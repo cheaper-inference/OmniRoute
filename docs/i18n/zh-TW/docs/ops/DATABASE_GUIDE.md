@@ -232,7 +232,7 @@ OmniRoute使用**版本化、冪等遷移**在`src/lib/db/migrations/`.每個遷
 
 | 拉取請求的更改                                                              | 結果                                                                                                                                                                                                                             |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 基地上存在的文件被重新命名，帶有`RENAMED_MIGRATION_COMPATIBILITY`條目       | **警告**如果內容相同，並且無論新時間戳如何，換向檢查都會運行；如果新位置更改了最終架構（撤消重命名，或在通勤時選擇另一個新時間戳），或者運行程序在升級的資料庫上再次應用重命名的文件，則該操作會失敗。**失敗**如果內容發生變化。 |
+| 基地上存在的文件被重新命名，帶有`RENAMED_MIGRATION_COMPATIBILITY`條目       | **警告**如果內容相同，並且無論新時間戳如何，換向檢查都會運行；如果新位置更改了最終架構（撤消重命名，或在通勤處選擇另一個新時間戳），或者運行程序在升級的資料庫上再次應用重命名的文件，則該操作會失敗。**失敗**如果內容發生變化。 |
 | 基地上存在的文件被重新命名，保留其時間戳（僅描述發生變化）                  | **失敗**，有或沒有條目：跑步者將再次應用它（帶有條目）或按版本跳過它（沒有條目）。使用另一個時間戳加上相容性條目，或保留名稱。                                                                                                   |
 | 基礎上存在的檔案被刪除，或在沒有條目的情況下重新命名                        | **失敗**，無論文件是否在發布標籤中。若要撤銷它，請使用`git checkout <base> -- src/lib/db/migrations/<file>`復原檔案；若要還原其架構，請使用`DROP ... IF EXISTS`新增的遷移。                                                      |
 | 基地上存在的文件有不同的內容                                                | **警告**（ GitHub操作中的`::warning`註釋），並且執行換向檢查。如果編輯更改了最終架構，則會失敗，因為升級的資料庫不會再次套用編輯的檔案：將變更放入新的遷移中。無害的編輯（評論， `IF NOT EXISTS`）僅發出警告。                   |
@@ -307,8 +307,9 @@ CREATE TABLE IF NOT EXISTS proxy_registry (
 1. **使用生成器建立文件**: `npm run db:new-migration -- <description>` （例如`npm run db:new-migration -- add combo priority`）。它使用當前UTC時間和註解標頭寫入`src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` ，如果採用該時間戳記則向前移動一秒，並且永遠不會覆蓋檔案。不要手動選擇號碼。
 2. **使用安全DDL** ： `CREATE TABLE IF NOT EXISTS`、 `CREATE INDEX IF NOT EXISTS`、 `ALTER TABLE ... ADD COLUMN`
 3. **仔細回填數據**：使用`UPDATE ... WHERE ...`處理現有行
-4. **檢查順序和命名**： `npm run test:migrations:fresh` （空資料庫上的所有遷移）和`npm run check:migration-numbering`
+4. **檢查順序和命名**： `npm run test:migrations:fresh` （空資料庫上的所有遷移）和`npm run check:migration-numbering`。當提交在`src/lib/db/migrations/`下暫存檔案時，husky 預先提交掛鉤會自行執行`check:migration-numbering` ，因此手動選擇或格式錯誤的名稱（例如`242_x.sql`）會導致本地提交失敗，並列印相同的訊息CI 。該鉤子僅檢查名稱、重複項和凍結的`001`–`241`系列；與PR基礎的比較（已刪除、重新命名或無序遷移）仍在CI中運行
 5. **在副本上測試**：永遠不要在生產環境中執行未經測試的遷移
+6. **從程式碼建立的表也需要遷移**：如果模組也延遲建立表（`CREATE TABLE IF NOT EXISTS`，保留為自我修復路徑），則遷移必須使用相同的DDL來建立它。否則，全新安裝和升級安裝最終會產生不同的架構，這取決於該程式碼路徑是否運作。 `tests/unit/db/lazy-table-migration-guard.test.ts`掃描`src/`和`open-sse/`並在沒有遷移的惰性`CREATE`上失敗 (#20557)。範例： `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`。
 
 例子：
 

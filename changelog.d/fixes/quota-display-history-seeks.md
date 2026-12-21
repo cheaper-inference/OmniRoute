@@ -1,0 +1,1 @@
+- **perf(quota):** Read the latest display snapshot per connection and window through the existing index instead of ranking every historical observation on dashboard polls.

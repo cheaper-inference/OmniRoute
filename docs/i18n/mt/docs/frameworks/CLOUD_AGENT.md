@@ -4,19 +4,13 @@
 
 ---
 
-> **Sors ewlieni tal-verità:** `src/lib/cloudAgent/` u `src/app/api/v1/agents/tasks/`
-> **Aġġornat l-aħħar:** 2026-06-28 — v3.8.40 (aġġornament tal-frontmatter; 4 aġenti inkluż cursor-cloud)
+> **Sors tal-verità:** `src/lib/cloudAgent/` u `src/app/api/v1/agents/tasks/`
 
-OmniRoute jorkestra aġenti ta’ kodifikazzjoni ospitati fil-cloud minn partijiet terzi (Codex Cloud, Cursor,
-Devin, Jules) bħala kompiti li jdumu għaddejjin fit-tul. Kull aġent jitgeżwer wara interfaċċa uniformi sabiex
-il-klijenti jkunu jistgħu jissottomettu prompt + URL tar-repożitorju u jirċievu r-riżultati mingħajr ma jkollhom
-jittrattaw APIs speċifiċi għall-fornitur.
+OmniRoute orkestra aġenti ta' kodifikazzjoni ta' partijiet terzi ospitati fil-cloud (Codex Cloud, Cursor, Devin, Jules) bħala kompiti fit-tul. Kull aġent huwa mgeżwer wara interface uniformi sabiex il-klijenti jkunu jistgħu jissottomettu + repo URL fil-pront u jirċievu riżultati mingħajr ma jittrattaw APIs speċifiku għall-fornitur.
 
-Kompitu ta’ Cloud Agent **mhuwiex** tlestija regolari ta’ chat. Huwa unità ta’ xogħol
-durabbli u b’diversi passi li tista’ tieħu minn minuti sa sigħat, tista’ tipproduċi Pull Request bħala
-l-artefatt tagħha, u tappoġġja messaġġi ta’ segwitu u (għal xi fornituri) stadji ta’ approvazzjoni tal-pjan.
+Kompitu ta' Cloud Agent huwa** le** tlestija ta' chat regolari. Hija unità ta 'xogħol durabbli u f'diversi stadji li tista' tieħu minuti sa sigħat, tista 'tipproduċi Pull Request bħala l-artifatt tagħha, u tappoġġja messaġġi ta' segwitu u (f'xi fornituri) gradi tal-approvazzjoni tal-pjan.
 
-![Ċiklu tal-ħajja ta’ kompitu ta’ Cloud Agent](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Sors: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 

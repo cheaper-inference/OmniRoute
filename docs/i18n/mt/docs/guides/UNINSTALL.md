@@ -4,55 +4,126 @@
 
 ---
 
-🌐 **Lingwi:** 🇺🇸 [English](./UNINSTALL.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/UNINSTALL.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/UNINSTALL.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/UNINSTALL.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/UNINSTALL.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/UNINSTALL.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/UNINSTALL.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/UNINSTALL.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/UNINSTALL.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/UNINSTALL.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/UNINSTALL.md) | 🇪🇸 [Español](../i18n/es/docs/guides/UNINSTALL.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/UNINSTALL.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/UNINSTALL.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/UNINSTALL.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/UNINSTALL.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/UNINSTALL.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/UNINSTALL.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/UNINSTALL.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/UNINSTALL.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/UNINSTALL.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/UNINSTALL.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/UNINSTALL.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/UNINSTALL.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/UNINSTALL.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/UNINSTALL.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/UNINSTALL.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/UNINSTALL.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/UNINSTALL.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/UNINSTALL.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/UNINSTALL.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/UNINSTALL.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/UNINSTALL.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/UNINSTALL.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/UNINSTALL.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/UNINSTALL.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/UNINSTALL.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/UNINSTALL.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/UNINSTALL.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/UNINSTALL.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/UNINSTALL.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/UNINSTALL.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/UNINSTALL.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/UNINSTALL.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/UNINSTALL.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/UNINSTALL.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/UNINSTALL.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/UNINSTALL.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/UNINSTALL.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/UNINSTALL.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/UNINSTALL.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/UNINSTALL.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/UNINSTALL.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/UNINSTALL.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/UNINSTALL.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/UNINSTALL.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/UNINSTALL.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/UNINSTALL.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/UNINSTALL.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/UNINSTALL.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/UNINSTALL.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/UNINSTALL.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/UNINSTALL.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/UNINSTALL.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/UNINSTALL.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/UNINSTALL.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/UNINSTALL.md)
+🌐 **Lingwi:** 🇺🇸 [Ingliż](./UNINSTALL.md) | 🇪🇹 [Amħariku](../i18n/am/docs/guides/UNINSTALL.md) | 🇸🇦 [Għarbi](../i18n/ar/docs/guides/UNINSTALL.md) | 🇦🇿 [Ażerbajġani](../i18n/az/docs/guides/UNINSTALL.md) | 🇧🇬 [Bulgaru](../i18n/bg/docs/guides/UNINSTALL.md) | 🇧🇩 [Bengali](../i18n/bn/docs/guides/UNINSTALL.md) | 🇧🇦 [Bosnjan](../i18n/bs/docs/guides/UNINSTALL.md) | 🇨🇿 [Ċek](../i18n/cs/docs/guides/UNINSTALL.md) | 🇩🇰 [Daniż](../i18n/da/docs/guides/UNINSTALL.md) | 🇩🇪 [Ġermaniż](../i18n/de/docs/guides/UNINSTALL.md) | 🇬🇷 [Grieg](../i18n/el/docs/guides/UNINSTALL.md) | 🇪🇸 [Spanjol](../i18n/es/docs/guides/UNINSTALL.md) | 🇪🇪 [Estonjan](../i18n/et/docs/guides/UNINSTALL.md) | 🇮🇷 [Persjan](../i18n/fa/docs/guides/UNINSTALL.md) | 🇫🇮 [Finlandiż](../i18n/fi/docs/guides/UNINSTALL.md) | 🇫🇷 [Franċiż](../i18n/fr/docs/guides/UNINSTALL.md) | 🇮🇪 [Irlandiż](../i18n/ga/docs/guides/UNINSTALL.md) | 🇮🇳 [Guġarati](../i18n/gu/docs/guides/UNINSTALL.md) | 🇳🇬 [Ħawsa](../i18n/ha/docs/guides/UNINSTALL.md) | 🇮🇱 [Ebrajk](../i18n/he/docs/guides/UNINSTALL.md) | 🇮🇳 [Ħindi](../i18n/hi/docs/guides/UNINSTALL.md) | 🇭🇷 [Kroat](../i18n/hr/docs/guides/UNINSTALL.md) | 🇭🇺 [Ungeriż](../i18n/hu/docs/guides/UNINSTALL.md) | 🇦🇲 [Armenjan](../i18n/hy/docs/guides/UNINSTALL.md) | 🇮🇩 [Indoneżjan](../i18n/id/docs/guides/UNINSTALL.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/UNINSTALL.md) | 🇮🇹 [Taljan](../i18n/it/docs/guides/UNINSTALL.md) | 🇯🇵 [Ġappuniż](../i18n/ja/docs/guides/UNINSTALL.md) | 🇬🇪 [Ġorġjan](../i18n/ka/docs/guides/UNINSTALL.md) | 🇰🇭 [Kmer](../i18n/km/docs/guides/UNINSTALL.md) | 🇮🇳 [Kannada](../i18n/kn/docs/guides/UNINSTALL.md) | 🇰🇷 [Korean](../i18n/ko/docs/guides/UNINSTALL.md) | 🇱🇹 [Litwan](../i18n/lt/docs/guides/UNINSTALL.md) | 🇱🇻 [Latvjan](../i18n/lv/docs/guides/UNINSTALL.md) | 🇮🇳 [Malajalamm](../i18n/ml/docs/guides/UNINSTALL.md) | 🇮🇳 [Marati](../i18n/mr/docs/guides/UNINSTALL.md) | 🇲🇾 [Malajan](../i18n/ms/docs/guides/UNINSTALL.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/UNINSTALL.md) | 🇲🇲 [Burmiż](../i18n/my/docs/guides/UNINSTALL.md) | 🇳🇵 [Nepaliż](../i18n/ne/docs/guides/UNINSTALL.md) | 🇳🇱 [Olandiż](../i18n/nl/docs/guides/UNINSTALL.md) | 🇳🇴 [Norveġiż](../i18n/no/docs/guides/UNINSTALL.md) | 🇮🇳 [Odiya](../i18n/or/docs/guides/UNINSTALL.md) | 🇮🇳 [Punġabi](../i18n/pa/docs/guides/UNINSTALL.md) | 🇵🇭 [Filippin](../i18n/phi/docs/guides/UNINSTALL.md) | 🇵🇱 [Pollakk](../i18n/pl/docs/guides/UNINSTALL.md) | 🇵🇹 [Portugiż (Portugall)](../i18n/pt/docs/guides/UNINSTALL.md) | 🇧🇷 [Portugiż (Brażil)](../i18n/pt-BR/docs/guides/UNINSTALL.md) | 🇷🇴 [Rumen](../i18n/ro/docs/guides/UNINSTALL.md) | 🇷🇺 [Russu](../i18n/ru/docs/guides/UNINSTALL.md) | 🇱🇰 [Sinħaliż](../i18n/si/docs/guides/UNINSTALL.md) | 🇸🇰 [Slovakk](../i18n/sk/docs/guides/UNINSTALL.md) | 🇸🇮 [Sloven](../i18n/sl/docs/guides/UNINSTALL.md) | 🇷🇸 [Serb](../i18n/sr/docs/guides/UNINSTALL.md) | 🇸🇪 [Svediż](../i18n/sv/docs/guides/UNINSTALL.md) | 🇰🇪 [Swaħili](../i18n/sw/docs/guides/UNINSTALL.md) | 🇮🇳 [Tamil](../i18n/ta/docs/guides/UNINSTALL.md) | 🇮🇳 [Telugu](../i18n/te/docs/guides/UNINSTALL.md) | 🇹🇭 [Tajlandiż](../i18n/th/docs/guides/UNINSTALL.md) | 🇹🇷 [Tork](../i18n/tr/docs/guides/UNINSTALL.md) | 🇺🇦 [Ukren](../i18n/uk-UA/docs/guides/UNINSTALL.md) | 🇵🇰 [Urdu](../i18n/ur/docs/guides/UNINSTALL.md) | 🇺🇿 [Użbek](../i18n/uz/docs/guides/UNINSTALL.md) | 🇻🇳 [Vjetnamiż](../i18n/vi/docs/guides/UNINSTALL.md) | 🇳🇬 [Joruba](../i18n/yo/docs/guides/UNINSTALL.md) | 🇨🇳 [Ċiniż (Simplifikat)](../i18n/zh-CN/docs/guides/UNINSTALL.md) | 🇹🇼 [Ċiniż (Tradizzjonali)](../i18n/zh-TW/docs/guides/UNINSTALL.md)
 
-Din il-gwida tispjega kif tneħħi lil OmniRoute mis-sistema tiegħek b'mod nadif.
+Din il-gwida tkopri kif tneħħi OmniRoute mis-sistema tiegħek b’mod nadif.
+
+## Irritorna l-konfigurazzjoni tal-klijent
+
+Id-diżinstallatur iwaqqaf il-proċess OmniRoute ġestit minn PM2, jekk ikun preżenti, u jħalli
+l-konfigurazzjoni tal-klijent f’postha. Klijenti li għadhom jindikaw lejn OmniRoute jitilfu
+l-konnessjoni tagħhom meta dan jieqaf. It-tneħħija sħiħa tħassar ukoll id-direttorju tad-dejta,
+`~/.omniroute` b’mod awtomatiku, flimkien mal-backups tal-konfigurazzjoni tal-klijent tiegħu.
+
+### 1. Uża d-dashboard waqt li OmniRoute ikun qed jaħdem
+
+Iftaħ **CLI Code** (`/dashboard/cli-code`) fid-dashboard u sib il-karta **Claude Code**.
+**Apply** jikteb fil-fajl tas-settings ta’ Claude Code tal-host ta’ OmniRoute,
+`~/.claude/settings.json` b’mod awtomatiku. Jekk għandek backup minn qabel ma tapplika
+s-settings ta’ OmniRoute, iftaħ **Backups** u rrestawrah. Inkella, agħżel **Reset** biex
+tneħħi s-settings tal-gateway minn `env`. Apply u Reset jagħmlu backup tal-fajl eżistenti
+l-ewwel. Il-backups jinħażnu taħt `<DATA_DIR>/backups`.
+
+Jekk `CLI_ALLOW_CONFIG_WRITES=false` jew id-dashboard ma tkunx disponibbli, irriverta l-fajl
+manwalment. Jekk OmniRoute jaħdem f’Docker u l-klijent jaħdem fuq il-host, irriverta
+l-konfigurazzjoni tal-host. Fajls f’home ta’ container mhux immuntat m’għandhom l-ebda effett
+fuq il-klijent tal-host.
+
+### 2. Irriverta l-bidliet li fadal manwalment
+
+Għal Claude Code, iċċekkja `~/.claude/settings.json`, is-`settings.json` f’`CLAUDE_CONFIG_DIR` jekk
+ikun issettjat, u l-`.claude/settings.json` tal-proġett. Reset ineħħi ċ-ċwievet li ġejjin minn `env`.
+Neħħi l-valuri li żidt għal OmniRoute jew irrestawra l-valuri preċedenti tiegħek.
+
+- `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"`, u `"ANTHROPIC_API_KEY"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, u
+  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"API_TIMEOUT_MS"`
+
+Reset iħalli `ANTHROPIC_MODEL` f’`env` u s-settings tal-ogħla livell `model` u `apiKeyHelper`
+f’posthom. Neħħihom jew irrestawrahom manwalment jekk jagħżlu mudell jew kredenzjali ta’
+OmniRoute. Tibqax tuża kwalunkwe profil ta’ OmniRoute maħluq minn `omniroute setup-claude` taħt
+`~/.claude/profiles/<name>/`, jew irriverta s-`settings.json` tiegħu. Il-kmand tas-setup jikteb
+il-profil mingħajr ma jbiddel il-fajl tas-settings awtomatiku jew isalva token.
+Neħħi jew irrestawra l-esportazzjonijiet korrispondenti fil-fajls tal-istartjar tal-shell tiegħek
+u ikklerja l-valuri l-qodma mill-shell kurrenti. `omniroute launch` u `omniroute run claude` jistabbilixxu
+l-URL u t-token tal-gateway għall-proċess child biss.
+
+Għal Codex, irrestawra l-provider u l-mudell preċedenti f’`~/.codex/config.toml` jekk ikun fih
+`model_provider = "omniroute"`. Neħħi `[model_providers.omniroute]` jekk kien miżjud għal dan
+il-gateway. Irrestawra jew neħħi `openai_base_url` jekk jindika lejn OmniRoute.
+Għal klijenti kompatibbli ma’ OpenAI, irrestawra jew ikklerja `OPENAI_BASE_URL` kull fejn
+issettjajtu għal OmniRoute.
+
+### 3. Ivverifika li l-klijent jaħdem b’OmniRoute waqaf
+
+Iċċekkja s-settings awtomatiċi ta’ Claude Code u l-ambjent tas-shell kurrenti.
+
+```bash
+grep -n ANTHROPIC ~/.claude/settings.json
+env | grep ANTHROPIC
+```
+
+L-ebda waħda mill-iċċekkjar m’għandha turi `ANTHROPIC_BASE_URL` li jindika lejn OmniRoute. Jekk
+tuża profil jew settings tal-proġett, iċċekkja dawk il-fajls ukoll. B’OmniRoute waqaf u bl-awtentikazzjoni
+tas-soltu tiegħek irrestawrata, ħaddem Claude Code direttament.
+
+```bash
+claude -p "say hello"
+```
+
+Claude Code għandu jwieġeb billi juża l-konfigurazzjoni rrestawrata. Jekk għadu jindika lejn il-
+gateway waqaf, it-talba tfalli bi żball ta’ konnessjoni.
 
 ---
 
-## Diżinstallazzjoni Rapida (v3.6.2+)
+## Diżinstallazzjoni rapida (v3.6.2+)
 
-OmniRoute jipprovdi żewġ skripts integrati għal tneħħija nadifa:
+> [Erġa' lura għall-konfigurazzjoni tal-klijent](#revert-client-configuration) l-ewwel, waqt li OmniRoute għadu jaħdem.
 
-### Żomm id-Data Tiegħek
+OmniRoute jipprovdi żewġ skripts integrati għat-tneħħija nadifa:
+
+### Żomm id-dejta tiegħek
 
 ```bash
 npm run uninstall
 ```
 
-Dan ineħħi l-applikazzjoni OmniRoute iżda **jippreserva** l-bażi tad-data, il-konfigurazzjonijiet, iċ-ċwievet tal-API, u s-settings tal-fornituri tiegħek f’`~/.omniroute/`. Uża dan jekk qed tippjana li terġa’ tinstalla aktar tard u trid iżżomm il-konfigurazzjoni tiegħek.
+Dan ineħħi l-applikazzjoni OmniRoute iżda **jżomm** id-database, il-konfigurazzjonijiet, iċ-ċwievet API u s-settings tal-fornituri tiegħek f'`~/.omniroute/`. Uża dan jekk qed tippjana li terġa' tinstallah aktar tard u trid iżżomm is-setup tiegħek.
 
-### Tneħħija Sħiħa
+### Tneħħija sħiħa
 
 ```bash
 npm run uninstall:full
 ```
 
-Dan ineħħi l-applikazzjoni **u jħassar b’mod permanenti** id-data kollha:
+Dan ineħħi l-applikazzjoni **u jħassar b'mod permanenti** d-dejta kollha:
 
-- Il-bażi tad-data (`storage.sqlite`)
-- Il-konfigurazzjonijiet tal-fornituri u ċ-ċwievet tal-API
-- Il-fajls tal-backup
-- Il-fajls tal-log
+- Database (`storage.sqlite`)
+- Konfigurazzjonijiet tal-fornituri u ċwievet API
+- Fajls tal-backup
+- Fajls tar-reġistri
 - Il-fajls kollha fid-direttorju `~/.omniroute/`
 
-> ⚠️ **Twissija:** `npm run uninstall:full` ma jistax jitreġġa’ lura. Il-konnessjonijiet kollha mal-fornituri, il-combos, iċ-ċwievet tal-API, u l-istorja tal-użu tiegħek se jitħassru b’mod permanenti.
+> ⚠️ **Twissija:** `npm run uninstall:full` ma jistax jitreġġa' lura. Il-konnessjonijiet kollha tiegħek mal-fornituri, il-kombinazzjonijiet, iċ-ċwievet API u l-istorja tal-użu se jitħassru b'mod permanenti.
 
 ---
 
 ## Diżinstallazzjoni Manwali
 
-### Installazzjoni Globali b’NPM
+> L-ewwel [aqleb lura l-konfigurazzjoni tal-klijent](#revert-client-configuration), waqt li OmniRoute għadu qed jaħdem.
+
+### Installazzjoni Globali ta' NPM
 
 ```bash
 # Neħħi l-pakkett globali
 npm uninstall -g omniroute
 
-# (Fakultattiv) Neħħi d-direttorju tad-data
+# (Mhux obbligatorju) Neħħi d-direttorju tad-dejta
 rm -rf ~/.omniroute
 ```
 
-### Installazzjoni Globali b’pnpm
+### Installazzjoni Globali ta' pnpm
 
 ```bash
 pnpm uninstall -g omniroute
@@ -66,10 +137,12 @@ rm -rf ~/.omniroute
 docker stop omniroute
 docker rm omniroute
 
-# Neħħi l-volum (iħassar id-data kollha)
+# Neħħi l-volum (tħassar id-dejta kollha)
 docker volume rm omniroute-data
 
-# (Fakultattiv) Neħħi l-immaġni
+# (Mhux obbligatorju) Neħħi l-immaġni
+docker rmi cheaperinference/omniroute:latest
+# Installazzjonijiet eqdem ġibdu l-isem legat:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
@@ -79,26 +152,26 @@ docker rmi diegosouzapw/omniroute:latest
 # Waqqaf u neħħi l-kontenituri
 docker compose down
 
-# Neħħi wkoll il-volumi (iħassar id-data kollha)
+# Neħħi wkoll il-volumi (tħassar id-dejta kollha)
 docker compose down -v
 ```
 
-### Applikazzjoni tad-Desktop Electron
+### Applikazzjoni Desktop Electron
 
 **Windows:**
 
 - Iftaħ `Settings → Apps → OmniRoute → Uninstall`
-- Jew ħaddem id-diżinstallatur NSIS mid-direttorju tal-installazzjoni
+- Jew ħaddem il-programm ta' diżinstallazzjoni NSIS mid-direttorju tal-installazzjoni
 
 **macOS:**
 
-- Iddreggja `OmniRoute.app` minn `/Applications` għat-Trash
-- Neħħi d-data: `rm -rf ~/Library/Application Support/omniroute`
+- Iddreggja `OmniRoute.app` minn `/Applications` għal Trash
+- Neħħi d-dejta: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
 - Neħħi l-fajl AppImage
-- Neħħi d-data: `rm -rf ~/.omniroute`
+- Neħħi d-dejta: `rm -rf ~/.omniroute`
 
 ### Installazzjoni mis-Sors (git clone)
 
@@ -106,7 +179,7 @@ docker compose down -v
 # Neħħi d-direttorju kklonat
 rm -rf /path/to/omniroute
 
-# (Fakultattiv) Neħħi d-direttorju tad-data
+# (Mhux obbligatorju) Neħħi d-direttorju tad-dejta
 rm -rf ~/.omniroute
 ```
 

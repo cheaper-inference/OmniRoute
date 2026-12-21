@@ -4,20 +4,15 @@
 
 ---
 
-> **Doğruluk kaynağı:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Son güncelleme:** 2026-06-28 — v3.8.40
+> **Gerçeğin kaynağı:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute, yerel sunucusunu (`http://localhost:20128`) üç tünel arka ucu
-aracılığıyla genel internete açabilir. Bu özellik şu durumlarda kullanışlıdır:
+OmniRoute yerel sunucusunu (`http://localhost:20128`) üç tünel arka ucu aracılığıyla genel internete sunabilir. Bu şu durumlarda faydalıdır:
 
-- Herkese açık olarak erişilebilen bir yönlendirme URL'sine ihtiyaç duyan bulut
-  sağlayıcılarından (Antigravity, Gemini, Cursor) gelen OAuth geri çağrıları.
-- Bir VM dağıtmadan yerel örneğinizi ekip arkadaşlarınızla paylaşma.
-- Mobil, uzaktan veya ağlar arası test.
+- Herkese açık olarak erişilebilen bir yönlendirme URL ihtiyaç duyan bulut sağlayıcılarından (Antigravity, Gemini, Cursor) gelen OAuth geri çağrıları.
+- Yerel örneğinizi VM dağıtmadan ekip arkadaşlarınızla paylaşma.
+- Mobil, uzaktan veya ağlar arası testler.
 
-Üç arka ucun tamamı süreç içinde yönetilir — OmniRoute, temel ikili dosyayı veya
-SDK'yı kontrol panelinden ya da REST API üzerinden başlatır/durdurur. Ters proxy
-veya systemd kurulumu gerekmez.
+Her üç arka uç da süreç içinde yönetilir — OmniRoute starts/stops temel ikili dosya veya SDK kontrol panelinden veya REST API. Ters proxy veya sistem kurulumu gerekmez.
 
 ## Arka uçlara genel bakış
 

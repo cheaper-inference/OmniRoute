@@ -96,52 +96,47 @@ Uyarılar, OmniRoute'un denetiminde olmayan üçüncü taraf paketlerdeki günce
 
 ---
 
-## npm install-scripts Engellendi Uyarısı (global kurulum)
+## npm install-scripts Engellendi Uyarısı (genel kurulum)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-`npm install -g omniroute` çalıştırıldığında, daha yeni npm sürümleri (v11+ ve v12+) paket yaşam döngüsü betiklerini varsayılan olarak engeller ve bir install-scripts uyarısı görüntüler:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Bu uyarı göz ardı edilebilir mi?
-
-**Kısmen, ancak betikler olmadan çalıştırılması önerilmez.** OmniRoute sorunsuz geri dönüş mekanizmaları içerir: yerel `better-sqlite3` bağlamaları bağımsız paketten yüklenemezse uygulama, `node:sqlite` veya `sql.js` gibi alternatif sürücülere geçer (bkz. [SQLite Çalışma Zamanı Çözümlemesi](../ops/SQLITE_RUNTIME.md)). Sunucu yine de başlatılır, ancak `sql.js` gibi WASM geri dönüşleriyle çalıştırmak SQLite WAL (Önden Yazmalı Günlükleme) modunu devre dışı bırakır ve bellek ile disk eşitleme yükünü artırır.
-
-### Gerçekte hangi betikler gereklidir?
-
-Engellenen betiklerin tümü OmniRoute'u çalıştırmak için gerekli değildir:
-
-- **Temel (`omniroute`, `better-sqlite3`):** OmniRoute, bir Next.js bağımsız uygulama paketinden (`dist/`) çalışır. Kurulum sırasında npm, ana sisteme özgü yerel SQLite sürücüsünü üst düzey `node_modules/better-sqlite3/` dizinine indirir veya derler. Ardından OmniRoute'un `postinstall` betiği (`scripts/build/postinstall.mjs`), bağımsız sunucunun bunlara erişebilmesi için ana sisteme özgü bu ikili dosyaları doğrular ve `dist/node_modules/` dizinine kopyalar. `omniroute` paketinin postinstall betiği engellenirse bu kopyalama adımı atlanır.
-- **İsteğe bağlı/geçişli (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Bunlar derleme yardımcıları, izleme araçları veya sistem anahtarlığı yardımcı programlarıdır. Bunlara izin verilmesi derleme uyarılarını önler, ancak temel yönlendirme işlevi için gerekli değildirler.
-- **Hariç tutulan (`onnxruntime-node`):** Yerel AI gömmeleri için isteğe bağlı bir bağımlılıktır ve OmniRoute'un çalışması için **gerekli değildir**. Bunun postinstall betiği NuGet üzerinden yaklaşık 300 MB boyutunda CUDA varlıkları indirir; desteklenen donanımda yerel ONNX hızlandırmasını kullanmayı açıkça amaçlamıyorsanız bunu izin verilenler listesine eklemeyin.
-
-### Önerilen düzeltme
-
-Global kurulum sırasında gerekli kurulum betiklerine izin vermek ve uyarıları susturmak için OmniRoute ile yerel bağımlılıkları adına `--allow-scripts` seçeneğini iletin:
+Daha yeni npm sürümleri, engellenen bağımlılık kancaları hakkında uyarı verebilir. Platform seçenekleri etkin ve yaşam döngüsü kancaları engellenmiş halde yükleyin.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Alternatif olarak, bunu kullanıcı hesabınızdaki tüm global kurulumlar için kalıcı olarak yapılandırabilirsiniz:
+Tanılama çıktısındaki `better-sqlite3.serverReady`, sunucunun npm kurulumundan `better-sqlite3` yükleyip yükleyemediğini, `:memory:` açıp bir sorguyu tamamlayıp tamamlayamayacağını bildirir. Yayınlanan paket, tüketicinin `node_modules` olan bağımlılıkları çözüyor. Eşleşen wreq bağlama, isteğe bağlı bir platform olarak gelir.
+
+### Sistem anahtarlığında mevcut kimlik bilgileri
+
+Anahtar zincirini zaten CLI kimlik bilgileri için kullanıyorsanız bu bağlamları kullanmadan önce yüklü `keytar@7.9.0` bağlamasını hazırlayın:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Kurulumunuzu doğrulayın
-
-Kurulumdan sonra, yerel bağlamaların ve çalışma zamanı ortamının sağlıklı olduğundan emin olmak için yerleşik tanılama aracını çalıştırın:
+Bu açık uyumluluk işlemi, keytar'ın ön yapısını GitHub npm'nin paket bütünlüğü denetimi dışında getirebilir. Ön yapı mevcut değilse keytar kancası yerel bir araç zinciri kullanabilir. Npm 12'de, genel kurulum sırasında yalnızca incelenen sürümü tercih edebilirsiniz.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### İsteğe bağlı ONNX CPU çalışma zamanı
+
+ONNX paketi CPU ikili dosyalarını içerir. Yaşam döngüleri etkinleştirilmiş eski npm sürümlerinde, Linux x64 ONNX kancası, NuGetCUDA indirmeyi deneyebilir. Kanca başarısız olursa npm bu isteğe bağlı bağımlılık zincirini bırakabilir. Paketlenmiş CPU çalışma zamanını kullanmak için `--ignore-scripts --include=optional` ile yeniden yükleyin. Eski yaşam döngüleri etkinken test yapmanız gerekiyorsa, npm'yi çalıştırmadan önce `ONNXRUNTIME_NODE_INSTALL=skip` ortam değişkenini ayarlayın.
+
+ONNX Runtime 1.30.0, x64 ve arm64'te Linux glibc ve Windows için CPU bağlamalarına ve arm64'te macOS sahiptir. Intel macOS, Linux musl ve Android/Termux CPU ikili kümesinin dışındadır. İsteğe bağlı çalışma zamanı kullanılamıyorsa LLMLingua sıkıştırması açılmaz. Çekirdek sunucu ve wreq bağımsız olarak çalışabilir.
+
+### Kaynak kontrolünden
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Ödeme, varsayılan olarak yaşam döngüsü kancalarını engeller. `setup:dev` incelenen geliştirme araçlarını hazırlar, yerel bağımlılıkları doğrular, `.env` `.env.example` senkronize eder ve Git kancalarını yükler.
 
 ---
 
@@ -188,87 +183,45 @@ içermez.
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG, `README.md` dosyasını `MD:HttpRequest-inf[Susp]` olarak karantinaya alıyor
+### Avast/AVG `README.md` `MD:HttpRequest-inf[Susp]` ile karantinaya alın
 
-**Bu bir yanlış pozitiftir. Hiçbir dosyaya virüs bulaşmamıştır ve herhangi bir işlem yapılması gerekmez.**
+**Bu yanlış bir pozitiftir. Hiçbir şeye virüs bulaşmadı ve herhangi bir işlem yapılmasına gerek yok.**
 
-Avast ve AVG, çok sayıda HTTP isteğine benzeyen bağlantı içeren düz metin/Markdown
-dosyalarını işaretleyen sezgisel bir tarama çalıştırır. OmniRoute'un `README.md` dosyası npm
-paketine dahildir (`package.json` → `files` altında listelenir), dolayısıyla global kurulumda
-`node_modules/omniroute/README.md` konumuna yerleştirilir ve yaklaşık 15
-`http://localhost:20128/...` örneği içerir (MCP HTTP/SSE uç noktaları, A2A `.well-known`
-URL'si ve `curl` örnekleri). Bu bağlantı yoğunluğu, sezgisel taramayı tetiklemek için
-yeterlidir.
+Avast ve AVG birçok HTTP isteği görünümlü bağlantı içeren plain-text/Markdown dosyalarını işaretleyen bir buluşsal yöntem çalıştırır. OmniRoute `README.md` npm paketi içinde gönderilir ( `package.json` → `files` içinde listelenir), dolayısıyla genel — kurulumunda `node_modules/omniroute/README.md` ulaşır ve ~ 15 `http://localhost:20128/...` örneği ( MCP HTTP/SSE uç noktaları, A2A `.well-known` URL ve `curl` parçacıkları) içerir. Bu bağlantı yoğunluğu buluşsal yöntemi tetiklemek için yeterlidir.
 
-Bu durum kısa süre önce başladıysa: dosyanın türünde bir değişiklik olmadı. README'deki uç
-noktalar tablosu genişletildi (MCP HTTP + SSE + A2A eklendi) ve daha fazla `curl` örneği
-eklendi; bu da dosyanın eşiği aşmasına neden oldu.
+Bu daha yeni başladıysa: dosya aynı şekilde değişmedi. README uç nokta tablosunu (MCP HTTP + SSE + A2A eklendi) ve daha fazla `curl` örneğini büyüttü ve bu da onu eşiğin ötesine itti.
 
-Dosya, hiçbir çalıştırılabilir içerik barındırmayan pasif bir dokümantasyon dosyasıdır. Dosyayı
-karantinadan güvenle geri yükleyebilirsiniz.
+Dosya, sıfır yürütülebilir içeriğe sahip atıl bir belgedir. Karantinadan güvenle geri yükleyebilirsiniz.
 
-**Yapılması gerekenler:**
+**Ne yapalım:**
 
-1. **Bildirimleri durdurun** — antivirüsünüzde kurulum dizinini hariç tutun
-   (Avast: Ayarlar → İstisnalar); global `node_modules` yolunuzu ve/veya OmniRoute veri
-   dizinini (`~/.omniroute/`) ekleyin.
-2. **Yanlış pozitifi bildirin** — <https://www.avast.com/false-positive-file-form.php>
-   adresine giderek karantinaya alınan `README.md` dosyasını ekleyin. Sorun, üreticinin
-   sezgisel taramasının bir metin dosyasına aşırı tepki vermesinden kaynaklandığı için herkese
-   yardımcı olacak çözüm budur.
+1. **Bildirimleri durdur** — antivirüsünüzdeki kurulum dizinini hariç tutun (Avast: Ayarlar → İstisnalar), genel `node_modules` yolunuzu and/or OmniRoute veri dizinine (`~/.omniroute/`) ekleyin.
+2. **Yanlış pozitifi bildirin** — <https://www.avast.com/false-positive-file-form.php>, karantinaya alınan `README.md` ekliyor. Bu, satıcının buluşsal yönteminin bir metin dosyasına aşırı tepki vermesi nedeniyle herkese yardımcı olan düzeltmedir.
 
-**Bunu neden kendi tarafımızda "düzeltmiyoruz":** örneklerin tümü `http://localhost`
-kullanır ve localhost, kendinden imzalı sertifikaların yol açtığı zorluklar olmadan `https`
-kullanamaz. Bir üreticinin sezgisel taramasından kaçınmak için dokümantasyonu bozmak, bir
-tarayıcı hatasını gidermek uğruna tüm okuyuculara zarar verir.
+**Bunu neden kendi tarafımıza "düzeltmiyoruz":** örneklerin tümü `http://localhost` ve localhost, kendinden imzalı sertifika sürtünmesi olmadan `https` olamaz. Bir satıcının buluşsal yönteminden kaçınmak için dokümanları karıştırmak, bir tarayıcı hatasını gidermek isteyen her okuyucuya zarar verecektir.
 
 ### Kaspersky, Masaüstü uygulamasını `PDM:Trojan.Win32.Generic` olarak işaretliyor
 
-**Bu, davranışsal bir sezgisel taramadan kaynaklanan yanlış pozitiftir. Hiçbir dosyaya virüs
-bulaşmamıştır.** Kaspersky'nin `PDM:` öneki, kararın Proactive Defense Module (System
-Watcher) tarafından verildiği anlamına gelir; bu modül, yükleyiciyi bilinen kötü amaçlı
-yazılımlarla eşleştirmek yerine yükleyicinin _ne yaptığını_ değerlendirir. Tetiklendiğinde
-Kaspersky tüm kurulumu "geri alır" ve daha önce yazdığı dosyaları siler; bunun sonucunda
-uygulama bozulur veya kaybolur.
+**Bu, davranışsal buluşsal yöntemden kaynaklanan hatalı bir pozitiftir. Hiçbir şey enfekte değil.** Kaspersky'nin `PDM:` öneki, kararın, bilinen kötü amaçlı yazılımlarla eşleştirmek yerine yükleyicinin ne yaptığını değerlendiren Proaktif Savunma Modülü'nden (Sistem İzleyici) geldiği anlamına gelir. Etkinleştiğinde Kaspersky, — kurulumunun tamamını "geri alır" ve — yazdığı dosyaları silerek uygulamanın bozulmasına veya kaybolmasına neden olur.
 
-İşaretlediği dosyalar, masaüstü uygulamasıyla birlikte paketlenen, beyan edilmiş açık kaynaklı
-bağımlılıkların standart parçalarıdır. Örneğin:
+İşaretlediği dosyalar, masaüstü uygulamasıyla birlikte verilen, bildirilen açık kaynaklı bağımlılıkların stok parçalarıdır; örneğin:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ve
-  `workerProcessEntry.js` — uygulama içi sağlayıcı oturum açma işlemleri ve tarayıcı destekli
-  sohbet için kullanılan tarayıcı otomasyon kütüphanesi
-  [Playwright](https://playwright.dev).
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — web çerezi kullanan sağlayıcılarda tarayıcı parmak izi taşıyan HTTP için kullanılan,
-  sürümü sabitlenmiş yerel `wreq-js` bağlaması (`<arch>`, `x64` veya `arm64` değeridir).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ve `workerProcessEntry.js` — [Playwright](https://playwright.dev), uygulama içi sağlayıcı oturum açma ve tarayıcı destekli sohbet için kullanılan tarayıcı otomasyon kitaplığı.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — web çerezi sağlayıcılarındaki tarayıcı parmak izi HTTP için kullanılan sabitlenmiş `wreq-js` yerel bağlamasıdır (`<arch>`, `x64` veya `arm64`).
 
-**Neden tetikleniyor:** Windows yükleyicisi **henüz kod imzalı değildir**; dolayısıyla
-imzasız bir NSIS yükleyicisinin itibarı sıfırdır ve davranışsal sezgisel taramalar en yüksek
-agresiflik düzeyinde çalışır. Buna paketlenmiş yerel bir DLL'nin ve
-`%LOCALAPPDATA%\Programs\OmniRoute` altına yazılan yüzlerce `.js` dosyasının (Next.js
-bağımsız derlemesinden gelen, adlarının sonunda karma değerleri bulunan paket dizinleri
-dahil) eklenmesi, sezgisel taramayı tetiklemek için yeterlidir. Kod imzalama planlanmaktadır;
-uygulanana kadar yeni sürümlerde bu durum tekrarlanabilir.
+**Neden patlıyor:** Windows yükleyicisi** henüz kod imzalı değil** yani imzasız bir NSIS yükleyicisinin itibarı sıfırdır ve davranışsal buluşsal yöntemler maksimum saldırganlıkla çalışır. Paketlenmiş bir yerel DLL ve `%LOCALAPPDATA%\Programs\OmniRoute` altında yazılmış yüzlerce `.js` dosyasıyla ( Next.js bağımsız yapısından karma son eklenmiş paket dizinleri dahil) bir araya getirildiğinde bu, buluşsal yöntemi tetiklemek için yeterlidir. Kod imzalanması planlanıyor; inene kadar yeni çıkanlar bunu tekrarlayabilir.
 
-**Yapılması gerekenler:**
+**Ne yapalım:**
 
-1. **Önce indirdiğiniz dosyayı doğrulayın** (dosyada oynanmış olma ihtimalini ortadan
-   kaldırır). Her sürüm, `sha512` alanı (base64) `OmniRoute.Setup.<version>.exe`
-   yükleyicisini kapsayan `latest.yml` dosyasını yayımlar. PowerShell'de, yükleyicinin
-   bulunduğu klasörden:
+1. **Önce indirmenizi doğrulayın** (Kurcalanmış bir dosyayı hariç tutar). Her sürüm, `sha512` alanı (base64) `OmniRoute.Setup.<version>.exe` yükleyicisini kapsayan `latest.yml` yayınlar. PowerShell dosyasında yükleyiciyi içeren klasörden:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Çıktı, `latest.yml` → `sha512` değeriyle eşleşmelidir. Eşleşmiyorsa dosyayı silin ve
-   yalnızca [GitHub sürümleri sayfasından](https://github.com/diegosouzapw/OmniRoute/releases)
-   yeniden indirin.
-2. **Geri yükleyin + hariç tutun** — geri alınan öğeleri karantinadan geri yükleyin,
-   `%LOCALAPPDATA%\Programs\OmniRoute` için bir hariç tutma kuralı ekleyin (Kaspersky →
-   Ayarlar → Tehditler ve Hariç Tutmalar), ardından yeniden yükleyin.
-3. **Yanlış pozitifi bildirin** — <https://opentip.kaspersky.com/>. Kullanıcıların gönderdiği
-   yanlış pozitif raporları, izin verilenler listesine ekleme sürecini gerçekten hızlandırır.
+   Çıktı `latest.yml` → `sha512` ile eşleşmelidir. Aksi takdirde dosyayı silin ve yalnızca [GitHub sürümleri sayfasından](https://github.com/cheaper-inference/OmniRoute/releases) yeniden indirin.
+2. **+ hariç tutmayı geri yükle** — geri alınan öğeleri karantinadan geri yükleyin ve `%LOCALAPPDATA%\Programs\OmniRoute` için bir hariç tutma ekleyin (Kaspersky → Ayarları → Tehditler ve Dışlamalar), ardından yeniden yükleyin.
+3. **Yanlış pozitifi bildirin** — <https://opentip.kaspersky.com/>. Kullanıcı tarafından gönderilen FP raporları, izin verilenler listesine eklemeyi gerçekten hızlandırır.
 
 ---
 
@@ -276,84 +229,57 @@ uygulanana kadar yeni sürümlerde bu durum tekrarlanabilir.
 
 <a name="nodejs-compatibility"></a>
 
-### Giriş sayfası çöküyor veya "Module self-registration" hatası gösteriyor
+### Giriş sayfası çöküyor veya "Modül kendi kendine kayıt" hatası gösteriyor
 
-**Neden:** OmniRoute'un onaylı güvenli çalışma zamanı alt sınırının dışında kalan bir Node.js sürümü kullanıyorsunuz. En yaygın durum, OmniRoute'un zorunlu tuttuğu güvenlik yamalı alt sınırın altında kalan eski bir Node 22 veya 24 yama sürümünün kullanılmasıdır.
+**Neden:** OmniRoute onaylı güvenli çalışma zamanı tabanının dışında bir Node.js sürümü çalıştırıyorsunuz. En yaygın durum, OmniRoute gerektirdiği yamalı güvenlik tabanının altına düşen daha eski bir Node 22 veya 24 yama düzeyini çalıştırmaktır.
 
 **Belirtiler:**
 
-- Giriş sayfası boş bir ekran veya sunucu hatası gösterir
-- Konsolda `Error: Module did not self-register` veya benzer yerel bağlama hataları gösterilir
-- Çalışma zamanı desteklenen güvenli politikanın dışındaysa giriş sayfasında Node sürümünüzle birlikte **turuncu bir uyarı bandı** gösterilir
+- Giriş sayfası boş bir ekran veya sunucu hatası gösteriyor
+- Konsol `Error: Module did not self-register` veya benzeri yerel bağlama hatalarını gösteriyor
+- Oturum açma sayfasında bir** turuncu uyarı pankartı** Çalışma zamanının desteklenen güvenli politikanın dışında olması durumunda Node sürümünüzle
 
-**Çözüm:**
+**Düzeltmek:**
 
-1. Desteklenen bir Node.js LTS sürümü yükleyin (önerilen: Node.js 24.x):
+1. Desteklenen bir Node.js LTS sürümünü yükleyin (önerilen: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Sürümünüzü doğrulayın: `node --version`, 24.x LTS serisinde `v24.0.0` veya daha yeni bir sürüm göstermelidir
-3. OmniRoute'u yeniden yükleyin: `npm install -g omniroute`
-4. Yeniden başlatın: `omniroute`
+2. Sürümünüzü doğrulayın: `node --version` 24.x LTS satırında `v24.0.0` veya daha yenisini göstermelidir
+3. OmniRoute yeniden yükleyin: `npm install -g omniroute`
+4. Yeniden başlat: `omniroute`
 
-> **Desteklenen güvenli sürümler:** `>=22.22.2 <23` veya `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) ve Node.js 26 tamamen desteklenir.
+> **Desteklenen güvenli sürümler:** `>=22.22.2 <23` veya `>=24.0.0 <27`. Node.js 24.x LTS (Kripton) ve Node.js 26 tamamen desteklenir.
 
-### npm v11+: `better-sqlite3` yüklenmedi (Modül bulunamıyor)
+### npm v11 +: `better-sqlite3` kurulu değil (Modül bulunamıyor)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Neden:** npm v11 (Node.js 24+ ile birlikte gelir), isteğe bağlı
-bağımlılıkların yükleme betiklerini varsayılan olarak engeller. `better-sqlite3`, `optionalDependencies`
-içinde listelendiğinden ve yerel derleme (`node-gyp rebuild`) gerektirdiğinden npm bunu sessizce atlar.
+Kurulumda isteğe bağlı bağımlılıklar atlanırsa isteğe bağlı paket eksik olabilir. Desteklenen platform ve mimari için `better-sqlite3` paketinde kullanılabilir bir ön yapı gelir.
 
-**Belirtiler:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Sunucu başlatılırken `Cannot find module 'better-sqlite3'` hatasıyla çöker
-- `ls node_modules/better-sqlite3`, "No such file or directory" çıktısını gösterir
-- `npm ls better-sqlite3`, `(empty)` çıktısını gösterir
+Beklenen paket kurulursa ve yerel sorgusu başarısız olursa sunucuyu durdurun ve `omniroute runtime repair` çalıştırın. Bu, incelenen kaynak yapısını kurulu SQLite paketinin içinde çalıştırır ve ortaya çıkan bağlamayı kontrol eder. Bir kaynak yapısının bu pakete, bir C ++ araç zincirine ve Node.js üstbilgilerine yazma erişimi olması gerekir. Termux'ta onarım talebinde bulunmadan önce yerel derleme araçlarını (`pkg install python clang make`) yükleyin.
 
-**Çözüm:**
+OmniRoute mevcut diğer SQLite sürücülerine başvurabilir. Geri dönüş sırası için bkz. [SQLite Çalışma Zamanı Çözünürlüğü](../ops/SQLITE_RUNTIME.md).
 
-1. Yükleme betiklerini onaylayın ve yeniden yükleyin:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Alternatif olarak, önceden derlenmiş paketi manuel olarak yükleyin:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Çalıştığını doğrulayın: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "dilim geçerli bir mach-o dosyası değil"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Neden:** Genel bir `npm install -g omniroute` işleminden sonra, paketin içindeki `better-sqlite3` yerel ikili dosyası, yerel olarak çalışan sürümden farklı bir mimari veya Node.js ABI'si için derlenmiş olabilir. Bu durum, önceden derlenmiş ikili dosya ortamınızla eşleşmediğinde macOS'ta (hem Apple Silicon hem de Intel) yaygın olarak görülür.
-
-**Belirtiler:**
-
-- Sunucu başlatılırken hemen bir `dlopen` hatasıyla başarısız olur
-- Hata `slice is not valid mach-o file` ifadesini içerir
-- Tam örnek:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Çözüm — yerel ortamınız için yeniden derleyin (Node.js sürümünü düşürmeniz gerekmez):**
+Farklı bir CPU mimarisinden gelen bir bağlama, `slice is not valid mach-o file` ile başarısız olabilir. Yükleme ve sunma için aynı Node.js mimarisini kullanın. Apple Silicon'da yeniden yüklemeden önce `process.arch` kontrol edin.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Not:** Bu işlem, yerel bağlamayı yerel Node.js sürümünüze ve CPU mimarinize göre yeniden derleyerek ikili dosya uyumsuzluğunu giderir. Resmî olarak desteklenen çalışma zamanı aralığı **`>=22.22.2 <23` veya `>=24.0.0 <27`** şeklindedir (`src/shared/utils/nodeRuntimeSupport.ts` içindeki `SUPPORTED_NODE_RANGE`; `package.json` dosyasındaki `engines` alanıyla uyumludur). Node.js 24.x LTS (Krypton) ve Node.js 26, `better-sqlite3` v12.x ile tamamen desteklenir.
+Beklenen SQLite paketi mevcutsa ve bağlama sorgusunda hâlâ başarısız oluyorsa Xcode Komut Satırı Araçlarını yükleyin ve `omniroute runtime repair` çalıştırın.
 
 ---
 
@@ -477,7 +403,7 @@ içe aktarma akışından herhangi biriyle yeniden ekleyin.
 2. **Kalıcı düzeltme:** `docker run` komutunuzda `-p 127.0.0.1:20128:20128` kullanarak açıkça IPv4'e bağlayın:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    Bu, IPv4 bağlamasını zorunlu kılar ve ayrıca proxy'nin ana makinenin tüm ağ arayüzlerinde açığa çıkmasını önler.
 
@@ -880,34 +806,10 @@ Daha fazla semptom:
 
 ---
 
-## CCR / tekilleştirme sorunları
+## Hala Sıkışmış Mısınız?
 
-Sıkıştırma CCR (`ccr`) ve `session-dedup` araçları için tanılama matrisi. Operatör referansının tamamı için (işaretçiler, ön koşullar, araca özel kapsamlar, erişim sayfalandırması) bkz. [Sıkıştırma Motorları → Önkoşullar / operatör kılavuzu](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
-
-| Belirti                                                                                                | Muhtemel sebep                                                                                                                                                             | Doğrulamak                                                                                                                             | Düzeltmek                                                                                                                                                                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **MCP 403** — `403 LOCAL_ONLY`                                                                         | Rota koruması geridöngü kimlik doğrulaması, bir aktarım hatası değil. Hiçbir `Bearer` veya `mcp:connect`/`manage`/`admin` olmayan bir anahtar `/api/mcp/` yoluna ulaşmadı. | İstek no/invalid `Authorization` başlığını taşıyordu.                                                                                  | Geçerli bir `Bearer` anahtarı gönderin. Uzak anahtar, `mcp:connect` (yalnızca `/api/mcp/` yerel olarak ayırma yetkisini verir) ve ihtiyaç duyduğu belirli read/write kapsamını tutabilir.                                                                                 |
-| **blok bulunamadı** — `omniroute_ccr_retrieve` hash'ı reddediyor                                       | Karma 24 onaltılık bir değer değil veya yanlış kopyalanmış ya da bloğun süresi dolmuş/çıkarılmış.                                                                          | Karmayı `[CCR retrieve hash=…]` işaretçisindeki 24-hex değeriyle karşılaştırın; mağaza durumu için `omniroute_ccr_stats` kontrol edin. | İşaretçiden 24-hex karmasını kelimesi kelimesine kopyalayın. Blok gerçekten gitmişse, TTL geçmiştir veya dayanıklı depoya hiç ulaşmamıştır (512 KB üzerindeki bloklar ve bulut çalışma zamanındaki her blok, yalnızca bellekte kalır ve yeniden başlatmadan sağ çıkamaz). |
-| **CCR işlemsiz** — bir blok sıkıştırılmaz (metin değişmeden geri gelir)                                | Sıkıştırma eşiğinin altında bloke edin veya CCR motoru / modu etkin değil.                                                                                                 | Aktif sıkıştırma `strategy`/`enabled` ve blok boyutunun eşiğe göre olup olmadığını kontrol edin.                                       | CCR (veya onu çalıştıran yığılmış modu) etkinleştirin ve bloğun depolanmaya değer olacak kadar büyük olduğunu doğrulayın. İşlem yapılmaması bir hata değildir — "sıkıştırılacak bir şey yok"tur.                                                                          |
-| **tekilleştirme işaretçisi** çıktıda — `[dedup:ref sha=…]` görünüyor                                   | **Kasıtlı geriye bakma** bir kayıp ya da hata değil. `session-dedup` aynı oturumun daha önceki bir aşamasında zaten gönderilmiş olan metni atladı.                         | Aynı metnin oturumun başlarında göründüğünü doğrulayın.                                                                                | Hiçbir şey yapmayın — bir araç çağırmayın ve onu yeniden yapılandırmaya çalışmayın. İlk oluşum kanonik kopyadır; mevcut sıra hiçbir zaman yeniden yazılmaz, daha sonraki bir sırada tekilleştirilir.                                                                      |
-| **Kod Modu** — `omniroute_ccr_*` araçları `tools[]` / CCR talimatında yok, enjekte edilmedi (OpenCode) | OpenCode Kod Modu (varsayılan), MCP araçlarını `tools[]` gizleyerek modele yalnızca yerel araçları tanıtır.                                                                | `codemode` için OpenCode MCP sunucu girişini kontrol edin.                                                                             | Sunucu girişinde `codemode: false` ayarlayın (a** müşteri** ayarı) böylece MCP araçları tanıtılır. CCR alma protokolü talimatı kapalı kalır: `omniroute` adlı bir sunucu `omniroute_omniroute_ccr_retrieve` gösterir ve `_` eşleşen bir ayırıcı değildir.                 |
-
-Daha fazla semptom:
-
-| Belirti                                                                                           | Muhtemel sebep                                                                                                                                                                  | Düzeltmek                                                                                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Insufficient MCP scopes for <tool>. Missing: <scope>.`                                           | Bir HTTP 403 değil, bir MCP aracı hatası sonucu (`isError: true`). Arayanın anahtarı gerekli kapsamdan yoksundur.                                                               | Alet başına tablodan kapsamı ekleyin (operatör kılavuzuna bakın). Örneğin `omniroute_ccr_retrieve` `read:compression` ihtiyacı var.                                                                         |
-| `Unknown Mcp-Session-Id`                                                                          | Streamable-HTTP oturumu boşta kaldı ve toplandı (`OMNIROUTE_MCP_SESSION_IDLE_MS`); sunucu HTTP 404'e cevap veriyor.                                                             | — do oturumunu yeniden bağlayın veya yeniden başlatın** Olumsuz** bir anahtarı döndürün, kapsamı değiştirin veya bir aracı yeniden adlandırın. Bu bir 401/403. değil                                        |
-| bir araç sonucunda `JSON Parse error` / `Unterminated string`                                     | MCP aracı metni, JSON'un ortasında `mcpAccessibility.maxTextChars` (varsayılan `50000`) etrafında kırpılır.                                                                     | Çıplak dolu yerine sayfalanmış bir `mode` kullanın: `mode:"grep"`, `mode:"lines"`, `mode:"head"`, `mode:"tail"` veya `mode:"stats"`. Temel kural: `chars > 40000` → `mode` kullanın.                        |
-| `Failed to open SSE stream`                                                                       | Aktarım `streamable` iken istemci eski `/api/mcp/sse` singleton'a ulaştı.                                                                                                       | İstemciyi `/api/mcp/sse` yerine `/api/mcp/stream` (aktarılabilir uç nokta) yönlendirin.                                                                                                                     |
-| **Ölü stdio kalp atışı** — `mcp-heartbeat.json`, HTTP aktarımı açıkken `pidAlive: false` gösterir | Kalp atışı dosyası bir stdio kalıntısıdır (eski PID veya farklı bir sürüm); HTTP aktarımları işlemdedir ve bunun yerine durumu `getMcpHttpStatus()` bildirir (dosya yazma yok). | Hiçbir işlem yapılmadı — ulaşım sağlıklı. Gerçek şu ki, kalp atışı dosyası değil, `/api/mcp/status` gelen `httpTransport.online` / `startedAt`. Sunucuyu yeniden başlatmayın veya bir anahtarı döndürmeyin. |
-
----
-
-## Hâlâ Takıldınız mı?
-
-- **GitHub Sorunları**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Mimari**: Dahili ayrıntılar için [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) belgesine bakın
-- **API Referansı**: Tüm uç noktalar için [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) belgesine bakın
-- **Sistem Durumu Panosu**: Gerçek zamanlı sistem durumu için **Pano → Sistem Durumu** bölümünü kontrol edin
-- **Çevirici**: Biçim sorunlarında hata ayıklamak için **Pano → Çevirici** bölümünü kullanın
+- **GitHub Sorunları** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Mimarlık** : Dahili ayrıntılar için [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) bakın
+- **API Referansı** : Tüm uç noktalar için [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) bakın
+- **Sağlık Kontrol Paneli** : Kontrol etmek** Kontrol Paneli → Sağlık** gerçek zamanlı sistem durumu için
+- **Çevirmen** : Kullanmak** Kontrol Paneli → Tercüman** biçim sorunlarının hatalarını ayıklamak için

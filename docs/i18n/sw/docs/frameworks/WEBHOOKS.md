@@ -4,54 +4,44 @@
 
 ---
 
-> **Chanzo rasmi:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Ilisasishwa mwisho:** 2026-06-28 — v3.8.40
+> **Chanzo cha ukweli:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute inaweza kutuma webhooks za HTTP wakati matukio ya jukwaa yanapotokea. Zitumie kuunganisha na
-Slack, PagerDuty, Datadog, huduma za ndani za arifa, au kipokeaji chochote cha HTTP.
+OmniRoute inaweza kurusha HTTP weboks kwenye matukio ya jukwaa. Zitumie kujumuika na Slack, PagerDuty, Datadog, huduma za arifa za ndani, au kipokezi chochote HTTP.
 
-Kisambazaji hutia saini kila uwasilishaji kwa HMAC-SHA256, hujaribu tena baada ya
-hitilafu za muda, hufuatilia hali ya uwasilishaji kwa kila webhook, na huzima kiotomatiki
-endpoints zinazoendelea kushindwa.
+Mtumaji hutia sahihi kila uwasilishaji kwa HMAC-SHA256, hujaribu tena matatizo ya muda mfupi, hufuatilia afya ya uwasilishaji kwa kila mtandao, na kuzima kiotomatiki sehemu za mwisho ambazo huendelea kutofaulu.
 
 ## Matukio Yanayotumika
 
-Aina ya `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, inayotumiwa na `src/lib/webhookDispatcher.ts`) kwa sasa ni mifano ya matukio manane:
+Aina ya `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) inafafanua matukio yanayotumika:
 
-| Tukio                     | Moto wakati                                                                                                                        |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `request.completed`       | Ombi la proksi linakamilika kwa mafanikio                                                                                          |
-| `request.failed`          | Ombi la wakala halifaulu baada ya retries/fallback zote                                                                            |
-| `quota.exceeded`          | Kitufe cha API kinavuka kizingiti cha budget/quota                                                                                 |
-| `proxy.set_aside`         | Mwanachama wa hifadhi ya wakala huwekwa kando baada ya kukataa mara kwa mara (mpito pekee)                                         |
-| `proxy.pool.exhausted`    | Kila mwanachama wa wigo wa bwawa la wakala ametengwa                                                                               |
-| `provider.reset_redeemed` | Kutuma otomatiki uwekaji upya uliowekwa kwenye benki kukomboa mkopo wa kuweka upya au uwekaji upya wa kipindi cha Claude kila wiki |
-| `provider.exhausted`      | Kila akaunti ya mtoa huduma inapunguza kasi (mara moja kwa kila mtoa huduma kila baada ya dakika 10)                               |
-| `test.ping`               | Tukio la usanifu linalotumiwa na sehemu ya mwisho ya jaribio                                                                       |
+| Tukio                     | Moto wakati                                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `request.completed`       | Ombi la proksi linakamilika kwa mafanikio                                                                                            |
+| `request.failed`          | Ombi la wakala halifaulu baada ya retries/fallback zote                                                                              |
+| `quota.exceeded`          | Kitufe cha API kinavuka kizingiti cha budget/quota                                                                                   |
+| `proxy.set_aside`         | Mwanachama wa hifadhi ya wakala huwekwa kando baada ya kukataa mara kwa mara (mpito pekee)                                           |
+| `proxy.pool.exhausted`    | Kila mwanachama wa wigo wa bwawa la wakala ametengwa                                                                                 |
+| `provider.reset_redeemed` | Kutuma otomatiki uwekaji upya uliowekwa kwenye benki kumekomboa mkopo wa kuweka upya au uwekaji upya wa kipindi cha Claude kila wiki |
+| `provider.exhausted`      | Kila akaunti ya mtoa huduma inapunguza kasi (mara moja kwa kila mtoa huduma kila baada ya dakika 10)                                 |
+| `token.refresh_failed`    | Uonyeshaji upya wa tokeni OAuth haukufaulu kwa muunganisho wa mtoa huduma (usajili wa wazi unahitajika)                              |
+| `test.ping`               | Tukio la usanifu linalotumiwa na sehemu ya mwisho ya jaribio                                                                         |
 
-Usajili unakubali `"*"` halisi ili kupokea kila tukio. Majina ya matukio yasiyojulikana katika `events` yanapuuzwa wakati wa kutuma.
+Usajili unakubali `"*"` kwa matukio ya kawaida. Ongeza `"token.refresh_failed"` kwa uwazi ili kupokea arifa za kuonyesha upya OAuth, ikiwa ni pamoja na wakati wa kujisajili kwa `"*"`. Arifa za kuonyesha upya hubeba mtoa huduma, ID ya muunganisho na uainishaji usiobadilika `refresh_failed`. Kitambulisho na maelezo ya hitilafu ya mkondo wa juu hayajajumuishwa.
 
 > Kumbuka: kisambazaji API kimefungwa, lakini tovuti za simu za uzalishaji kwa baadhi ya matukio yasiyo ya `test.ping` bado zinatua. Angalia `grep dispatchEvent` ili kuona ni njia zipi zinazoomba mtumaji kwa sasa katika toleo lako.
 
 ## Usanifu
 
 ```
-Mwitaji (kishughulikiaji, huduma, kifuatiliaji)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> chuja kwa webhook.events
-    -> kwa kila inayolingana (kwa sambamba):
-       deliverWebhook(url, payload, secret)
-         unda payload { event, timestamp, data }
-         tia saini body kwa HMAC-SHA256 (ikiwa secret ipo)
-         POST kwa muda wa juu wa sekunde 10
-         jaribu tena hadi mara 3 kwa 5xx / hitilafu ya mtandao
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Usambazaji hufanyika bila mwitaji kusubiri matokeo: `Promise.allSettled` huficha
-hitilafu za kila webhook ili kipokeaji kimoja kibaya kisiweze kuzuia vingine.
+Mfanyikazi anaanza na seva Node.js na anaanza tena akisubiri uwasilishaji baada ya kuanza tena. Kila uwasilishaji kwenye foleni hubeba `X-Webhook-Id` sawa kwa majaribio yote. Kuanzisha upya baada ya mpokeaji kukubali ombi na kabla ya SQLite kurekodi matokeo yanaweza kusababisha nakala. Wapokeaji wanaweza kutumia ID kutoa nakala.
 
 ## Utiaji Saini wa HMAC
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Daima thibitisha dhidi ya body **ghafi** ya ombi, kabla ya uchanganuzi wowote wa JSON.
 
-## Sera ya Kujaribu Tena na Kushindwa
+## Sera ya Kujaribu tena na Kushindwa
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Uwasilishaji kwenye foleni hutumia sera ifuatayo:
 
-- Kikomo cha muda cha sekunde 10 kwa kila jaribio (`AbortController`).
-- HTTP 2xx huhesabiwa kama mafanikio.
-- HTTP 3xx/4xx huhesabiwa kama hali ya mwisho isiyoweza kujaribiwa tena — hurekodiwa kuwa imewasilishwa
-  ikiwa na `success = res.ok`.
-- HTTP 5xx na hitilafu za mtandao hujaribiwa tena kwa muda wa kusubiri unaoongezeka kwa kasi:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Baada ya `maxRetries`, uwasilishaji hurekodiwa kuwa umeshindwa.
-- Kila uwasilishaji husasisha `last_triggered_at`, `last_status`, na ama huweka upya
-  au huongeza `failure_count`.
-- Kisambazaji huita `disableWebhooksWithHighFailures(10)` baada ya kila usambazaji,
-  hivyo webhook yoyote yenye `failure_count >= 10` huzimwa kiotomatiki.
+- Muda wa kuisha kwa sekunde 10 kwa kila jaribio (`AbortController`).
+- HTTP 2xx huhesabiwa kuwa mafanikio.
+- HTTP 4xx na maeneo yaliyozuiwa yanashindwa bila kujaribu tena. Maelekezo mengine yanakaguliwa na walinzi URL wanaotoka nje kwenye kila hop.
+- HTTP 5xx na hitilafu za mtandao zinajaribiwa tena kwa urejesho wa kielelezo: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Baada ya majaribio manne, uwasilishaji unarekodiwa kama umeshindwa.
+- Kila utoaji husasisha `last_triggered_at`, `last_status`, na ama kuweka upya au kuongeza `failure_count`.
+- Mtandao wenye `failure_count >= 10` huzimwa kiotomatiki.
 
 ## Hifadhidata
 
-Jedwali `webhooks` (uhamishaji `011_webhooks.sql`):
+Jedwali `webhooks` (uhamiaji `011_webhooks.sql`):
 
-| Safu                | Aina    | Maelezo                                          |
-| ------------------- | ------- | ------------------------------------------------ |
-| `id`                | TEXT PK | UUID                                             |
-| `url`               | TEXT    | URL lengwa                                       |
-| `events`            | TEXT    | Safu ya JSON; chaguo-msingi `["*"]`              |
-| `secret`            | TEXT    | Siri ya HMAC (huzalishwa kiotomatiki isipowekwa) |
-| `enabled`           | INT     | 0/1; chaguo-msingi ni 1                          |
-| `description`       | TEXT    | Lebo ya hiari inayosomeka na binadamu            |
-| `created_at`        | TEXT    | `datetime('now')`                                |
-| `last_triggered_at` | TEXT    | Husasishwa katika kila jaribio la uwasilishaji   |
-| `last_status`       | INT     | Hali ya HTTP ya jaribio la mwisho (0 = mtandao)  |
-| `failure_count`     | INT     | Huwekwa upya kuwa 0 ikifaulu, +1 ikishindwa      |
+| Safu                | Aina    | Vidokezo                                               |
+| ------------------- | ------- | ------------------------------------------------------ |
+| `id`                | TEXT PK | UUID                                                   |
+| `url`               | TEXT    | Marudio URL                                            |
+| `events`            | TEXT    | safu ya JSON ; `["*"]` chaguo-msingi                   |
+| `secret`            | TEXT    | HMAC siri (inayozalishwa otomatiki ikiwa haijatolewa)  |
+| `enabled`           | INT     | 0/1; chaguo-msingi kwa 1                               |
+| `description`       | TEXT    | Lebo ya hiari ya binadamu                              |
+| `created_at`        | TEXT    | `datetime('now')`                                      |
+| `last_triggered_at` | TEXT    | Inasasishwa kwa kila jaribio la uwasilishaji           |
+| `last_status`       | INT     | HTTP hali ya jaribio la mwisho (mtandao = 0)           |
+| `failure_count`     | INT     | Huweka upya hadi 0 kwenye mafanikio, + 1 kwa kutofaulu |
 
-Historia ya uwasilishaji huhifadhiwa katika jedwali maalumu la `webhook_deliveries`
-(uhamishaji `069_webhook_deliveries.sql`, ikiandikwa kupitia
-`src/lib/db/webhookDeliveries.ts::insertDelivery` katika kila jaribio), pamoja
-na vihesabu vya jumla kwenye safu ya `webhooks`. Metadata ya aina (Slack / Discord /
-Telegram / vibadilishaji maalumu vya payload) iliongezwa na `070_webhooks_kind_metadata.sql`.
+Historia ya uwasilishaji huendelezwa katika jedwali maalum `webhook_deliveries` (uhamiaji `069_webhook_deliveries.sql`) wakati uwasilishaji unafikia matokeo ya mwisho, pamoja na kaunta za jumla kwenye safu mlalo `webhooks`. Jedwali `webhook_delivery_queue` huhifadhi mizigo inayosubiri, hesabu za majaribio na ratiba za kujaribu tena hadi kukamilika. Metadata ya aina (Slack / Discord / Telegram / transfoma maalum ya upakiaji) iliongezwa na `070_webhooks_kind_metadata.sql`.
 
 ## API ya REST
 

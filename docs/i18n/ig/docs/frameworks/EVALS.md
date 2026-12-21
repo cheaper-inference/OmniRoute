@@ -4,26 +4,17 @@
 
 ---
 
-> **Isi iyi nke eziokwu:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Mmelite ikpeazụ:** 2026-06-28 — v3.8.40
+> **Isi mmalite nke eziokwu:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute na-abịa na usoro nlele izugbe ị nwere ike iji tụọ arụmọrụ nhazi
-ụzọ ntụgharị, otu ndị na-enye ọrụ/ụdị, ma ọ bụ nchịkọta ule "golden set" ndị e jikọtara.
-Jiri ya nyochaa mgbanwe ụzọ ntụgharị, kwado ndị na-enye ọrụ ọhụrụ, ma gbochie mwepụta
-tupu ebufee ha gaa na okporo ụzọ mmepụta.
+OmniRoute na-ebufe usoro nleba anya n'ozuzu nke ị nwere ike iji mee ka nhazi nhazi ụzọ benchmark, otu providers/models, ma ọ bụ nnukwu ụlọ "ọlaedo". Jiri ya iji nyochaa mgbanwe ntụgharị, kwado ndị na-eweta ọhụrụ, yana mwepụta ọnụ ụzọ tupu ịkwalite ha na okporo ụzọ mmepụta.
 
-E mebere usoro a dị ka:
+A na-emejuputa usoro ahụ dị ka:
 
-- Ihe na-agba ule na-enweghị mmetụta mpụga (`src/lib/evals/evalRunner.ts`) nke na-edebanye
-  nchịkọta ule arụnyere n'ime ebe nchekwa, na-atụnyere nsonaazụ na njirisi ndị a tụrụ anya,
-  ma na-achịkọta kaadị akara.
-- Oyi akwa nchekwa na-adịgide adịgide (`src/lib/db/evals.ts`) maka nchịkọta ule omenala
-  (nke onye ọrụ kọwara) na ndekọ ule ndị gara aga n'ime SQLite.
-- Oyi akwa nhazi ọrụ (`src/lib/evals/runtime.ts`) nke na-eme ikpe ọ bụla
-  site n'iziga ezigbo oku na `POST /v1/chat/completions`, na-edekọ oge nzaghachi
-  na nsonaazụ, ma na-echekwa ọsọ ule ahụ.
-- Ebe njedebe REST dị n'okpuru `/api/evals/*` (naanị ndị nwere nkwenye njikwa).
-- Ebe dashboard dị na `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Onye na-agba ọsọ dị ọcha (`src/lib/evals/evalRunner.ts`) nke na-edebanye aha n'ime ụlọ arụnyere n'ime ebe nchekwa, na-enyocha nsonaazụ megide njirisi a na-atụ anya ya, ma na-achịkọta akara akara.
+- Okpokoro nnọgidesi ike (`src/lib/db/evals.ts`) maka omenala (akọwapụtara onye ọrụ) suites na akụkọ ihe mere eme na-agba na SQLite.
+- Otu oyi akwa nke orchestration (`src/lib/evals/runtime.ts`) nke na-eme ikpe ọ bụla site na izipu ezigbo oku na `POST /v1/chat/completions`, na-ewepụta latency na mpụta, ma nọgide na-agba ọsọ.
+- REST njedebe n'okpuru `/api/evals/*` (naanị njikwa-auth).
+- Elu dashboard na `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Echiche ndị bụ isi
 

@@ -15,304 +15,696 @@ maimaitawa wanda bai dogara da takamaiman kayan aiki ba na wannan tsarin, duba
 
 ---
 
-## Ƙofar kaya da bayanan kisa
+## Jerin gate da bayanan martabar aiwatarwa
 
-### Shigar ɗan takara
+### Karɓar ɗan takara
 
-CI da Ƙofar Ƙofar Ƙofar Ƙofa tana fitar da tabbataccen hukunci: `Gate / CI` da `Gate / Quality`. Manufofin shigar da sigar su ta ƙididdige kowane aiki na sama kamar yadda ake buƙata ko shawara. Dole ne aikin da ake buƙata ya yi nasara: ɓacewa, sokewa, tsallakewa, jiran sakamakon da ba a san shi ba ba zai iya kafa PASS. Ingantacciyar takaddun shaida-kawai ko rarrabuwar kasida-kawai na iya sa layin lamba ba ya aiki; daftarin PR ba ɗan takara karɓuwa ba ne. Alamar `hotfix` baya barin shaida.
+Tsarin aikin CI da na Quality Gates kowannensu yana fitar da tabbataccen hukunci: `Gate / CI` da
+`Gate / Quality`. Manufar karɓarsu mai sigar da aka kayyade tana lissafa kowane aikin da ke gaba
+a matsayin wajibi ko na shawara. Duk aikin wajibi da ya shafa dole ne ya yi nasara: sakamakon da
+babu, wanda aka soke, aka tsallake, yake jiran kammalawa ko wanda ba a sani ba ba zai iya tabbatar
+da PASS ba. Ingantaccen rarrabuwar docs-only ko catalog-only na iya sa lane na code bai shafa ba;
+PR marar code zai zama dole ya kammala aikin `test-doc-pinned` (sharaɗi `pr-without-code`) a maimakonsa;
+ba a karɓar draft PR a matsayin ɗan takara. Lakabin `hotfix` ba ya kawar da buƙatar shaida.
 
-Dukansu ayyukan aiki suna rufe PRs cikin rassan main/release, turawa zuwa `main`, aikawa da hannu da abubuwan haɗin gwiwa. Tura, aika da haɗa-ƙungiyar suna gudanar da cikakken zaɓi. Turawa zuwa `release/**` baya fara su (2026-10-18): kowane canji ya riga ya aiwatar da matrix akan PR ɗin sa kuma haɗin haɗakar aikin Sakin-Green (`docs/ops/RUNNER_BOX.md` → Hosted line). Forks da ƙungiyoyi masu haɗaka suna amfani da masu gudu da aka karɓa don ayyukan da in ba haka ba zaɓaɓɓen masu gudu da kansu; Dole ne a tabbatar da isassun ƙarfin da aka karɓa kafin fitowa.
+Dukkan tsarin aikin biyu suna ɗaukar PRs zuwa rassan main/release, pushes zuwa `main`, manual dispatch
+da abubuwan merge-group. Push, dispatch da merge-group suna gudanar da cikakken zaɓi. Pushes zuwa
+`release/**` ba sa fara su (2026-10-18): kowane canji ya riga ya gudanar da matrix a PR ɗinsa,
+kuma haɗaɗɗiyar sigar da aka merge aikin Release-Green ce (`docs/ops/RUNNER_BOX.md` → Hosted lane). Forks
+da merge groups suna amfani da hosted runners ga ayyukan da in ba haka ba za su zaɓi self-hosted
+runners; dole ne a tabbatar da isasshen ƙarfin hosted kafin rollout.
 
-PR ta yau da kullun tana gudanar da zaɓe mai sauri. Hanyoyin `full-code` da `full-code-e2e` na manufofin shiga (E2E, haɗin kai, kayan tarihi na kunshin, Electron hayaki, Bun SQLite, tsarin halittu da abokan ciniki) suna gudana ne kawai akan daftarin layin Mergify ko kuma a kan cikakken gudu: `gh workflow run ci.yml --ref <branch>`.
+PR na yau da kullum yana gudanar da zaɓi mai sauri. Lanes na `full-code` a manufar karɓa
+(package artifact, Electron smoke, Bun SQLite, ecosystem da protocol clients) suna gudana ne kawai a
+Mergify queue draft ko a cikakken run:
+`gh workflow run ci.yml --ref <branch>`. Integration suite (`test-integration`, shards guda biyu)
+ya bar waɗannan lanes a 2026-11-28 kuma yana gudana a kowane ready code PR: lokacin da yake gudana kawai
+a omni-queue batch, PR da ya lalata integration test yana zama kore shi kaɗai amma ja a cikin
+batch.
 
-Kowane rasidin JSON yana gano SHA da aka bincika, tafiyar tafiyar aiki da ƙoƙari. CLI ya ƙi rashin daidaiton checkout/event SHA. Gwajin aikin aiki yana ɗaure membobin manufofin zuwa jerin `needs` na aikin hukunci don haka sabon layin ko cirewa ba zai iya ɓacewa shiru ba. Rasidun sun ƙunshi nasu tsarin aikin, ba buguwa ba, turawa, ko abubuwan ciki na na'urar daukar hotan takardu na ba da shawara. Kunna sunayen rajistan biyu a cikin dokokin reshe shine canjin gudanarwa na daban; ƙara waɗannan ayyukan ba shi da kansa ya kare reshe.
+Browser E2E (`test-e2e`, shards tara, sharaɗi `e2e-surface`) ya bar su a 2026-11-29 saboda
+dalili iri ɗaya: #21442 ya canja dashboard modal, ya tsallake E2E a CI nasa kuma ya fadi spec a
+omni-queue batch. Cikakken run har yanzu yana gudanar da shi ga kowane diff mai code wanda ba tests-only ba.
+Ready PR yana gudanar da shi, kuma `Gate / CI` yana buƙatarsa, idan diff ya taɓa E2E surface; sauran
+PRs suna tsallake shi. Surface ɗin fitarwa guda ɗaya ce ta classifier, `e2eSurface`
+(`touchesE2eSurface()` a cikin `scripts/quality/classify-pr-changes.mjs`), wadda duka `if` na aikin
+da sharaɗin karɓa suke karantawa. Tana karanta abin da PR ya canja a saman base tip: fayilolin
+merge commit da run ɗin ya checkout, idan aka kwatanta da parent ɗinsa na farko
+(`scripts/quality/pr-merge-files.mjs`, wanda aka miƙa da `--e2e-surface-from`). Sauran flags suna karanta
+`base.sha..head.sha`, kuma a PR da yake bayan base ɗinsa wannan diff ɗin yana kuma lissafa, a juye, abin da base
+ya canja tun daga branch point (#21344, yana baya da commits 103: fayiloli 333 idan aka kwatanta da 8). Idan ba
+za a iya karanta jerin merge commit ba, `e2eSurface` zai zama `true`. Surface ɗin ya ƙunshi:
 
-### Haɗa jerin gwano
+- interface: change domain na `ui` (`src/app/(dashboard)/**` da
+  `src/shared/components/**`), sauran `src/app/**` ban da `src/app/api/**` kuma ban da
+  route handlers (shafukan da ke wajen dashboard, layouts, `globals.css`, error
+  pages) da vendored kit `packages/ui-kit/**`, a kowane hali ba tare da tests da
+  documents nasu ba;
+- wuraren shigarwa da kowane shafi yake bi: `src/proxy.ts` da `src/server/authz/**` (authz
+  pipeline yana yanke shawarar damar shiga kowane shafi, ciki har da hanyar zuwa `/login`), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (ƙarin sigar `next`, `react` ko `@playwright/test`
+  yana canja app ko runner na suite ɗin kansa), `src/i18n/request.ts` da
+  `src/i18n/routeNamespaces.generated.json`, ba tare da tests da documents nasu ba;
+- fayilolin suite ɗin kansa: `tests/e2e/**` ban da fayilolin `*.test.*` da ke wurin (`ecosystem`,
+  `protocol-clients` da `system-failover` suna ƙarƙashin wasu ayyuka; `testMatch` na Playwright shi ne
+  `**/*.spec.ts`, don haka abin da ake ƙirgawa shi ne specs da modules da ke kusa da su waɗanda suke import),
+  `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` da `scripts/dev/run-next-playwright.mjs` (server da
+  Playwright yake farawa).
 
-Alamar `queue` tana aika PR zuwa layin Mergify (`.mergify.yml`). Mergify yana buɗe daftarin PR akan reshen `mergify/merge-queue/`, CI yana gudanar da cikakken zaɓi a wurin, kuma asalin PR yana haɗuwa lokacin da `Gate / CI`, `Gate / Quality` da `Merge integrity (changelog + generated skills)` suka wuce.
+An bar waɗannan da gangan, don haka irin wannan PR har yanzu zai fara haɗuwa da E2E specs a cikin omni-queue batch:
 
-Mergify yana rubuta taƙaitaccen jerin gwano a cikin bayanin daftarin, kuma wasu ƙa'idodi na iya gyara shi ma. Waki'ar `pull_request` `edited` akan irin wannan daftarin yana ɗaukar ƙungiyar haɗin gwiwa (`-queue-edit-<run_id>`) don haka ba zai iya soke ainihin aikin daftarin ba, kuma yana tsallake ƙofar da matrix. `Merge integrity` ne kawai ke gudana. Aikin gate ɗin da aka tsallake yana ɗauke da sunan rajistan daban, saboda Mergify yana karanta `Gate / CI` da aka tsallake a matsayin cak ɗin da ya gaza kuma ya ƙaddamar da PR.
+- `package.json` shi kaɗai: scripts nasa suna yawan canjawa kuma ba sa canja app (ƙarin sigar dependency
+  kuma yana canja `package-lock.json`, wanda ake ƙirgawa);
+- `public/**`: static files da server yake bayarwa yadda suke;
+- `src/i18n/messages/**`: diff na catalog-only ba code ba ne, don haka build ɗin da aikin E2E yake buƙata ba
+  ya gudana dominsa, kuma translation wave na release ne;
+- shared hooks da stores da ke wajen waɗannan paths: babu path prefix da zai iyakance su ba tare da import
+  graph ba;
+- backend code: `src/app/api/**` da kowane Next route handler
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) a wani wuri ƙarƙashin `src/app/**`, kamar `src/app/a2a/route.ts`
+  da `src/app/healthz/route.ts`. Handler da ke ƙarƙashin `src/app/(dashboard)/**` yana ci gaba da kasancewa a
+  domain na `ui`.
 
-Bayan dequee, tura ba koyaushe yana neman PR. Yi comment `@mergifyio queue` akai.
+PRs da suke bin bashin shards tara kafin `Gate / CI` tun bayan wannan sharaɗin, baya ga feature PRs da ke kan
+surface:
 
-### Riƙe shaida a cikin mai rage karɓa
+- release PR zuwa `main`, da zarar ya fita daga draft: merge commit nasa yana ɗauke da dukkan cycle;
+- sync-back PRs (`main` zuwa `release/vX.Y.Z` na gaba) waɗanda merge ɗinsu ya kawo interface
+  file ko ɗaya daga cikin wuraren shigarwa da ke sama;
+- robot PR daga `chore/derived-refresh` idan ya canja `config/quality/e2e-timings.json`.
 
-`scripts/quality/validate-release-acceptance.mjs` yana rage tsarin da aka kawowa da bayyanarsa; bai tabbatar da cewa shirin ya shafi cikakken bututun sakin ba. Rahotonta yana saita `releaseAcceptance: false` a sarari , koda lokacin da wannan shirin ya kasance `VERIFIED`. Gudun aikin `release-acceptance.yml` har yanzu yana amfani da kayan gyara inuwa, ba ainihin gini ba, fakiti, taya ko rasidun tallatawa.
+Kowane JSON receipt yana bayyana SHA da aka checkout, workflow run da attempt.
+CLI yana ƙin rashin daidaituwa tsakanin checkout/event SHA. Workflow tests suna ɗaure kasancewa a policy
+da jerin `needs` na verdict job domin kada sabon lane ko wanda aka cire ya ɓace a ɓoye.
+Receipts suna rufe workflow nasu ne, ba publication, deployment, ko abubuwan ciki
+na advisory scanner da yake akwai ba. Kunna dukkan check names biyun a branch rules
+wani canjin gudanarwa ne na daban; ƙara waɗannan ayyuka ba ya kare branch da kansa.
 
-CLI yana buƙatar `--evidence-root` don tabbatar da shaidar da aka riƙe. Ana warware fayiloli azaman `<evidence-root>/<artifact_id>/<member>` kuma ana hashed azaman SHA-256. Rikodin PASS ba tare da shaida ba, fayil ɗin da ya ɓace ko canza, hanya mara lafiya ko alamar haɗin gwiwa yana hana tabbatarwa. Fayilolin da suka ɓace ba su yi daidai da ɓangarorin rajistan ayyukan nasara ba. Canjin SHA/run/attempt da ke wanzu sun kasance masu zaman kansu: madaidaitan bytes ba za su iya ceton dattijon rasit ba. Mutuncin fayil ba hujja ba ce ta sahihancin aiwatarwa ko haɓaka kayan tarihi.
+### Merge queue
 
-### Ingantattun sikanin sikandire
+> **2026-11-19: an yi ritayar jerin gwano na Mergify** (shawarar mai shi). `.mergify.yml` ba
+> ya sake ayyana jerin gwano kuma yana ƙin umarnin Mergify da ke haɗa ko sake rubuta pull request.
+> Ana haɗa Release PRs da hannu bisa tsarin ma'ajiyar "Require green gates on the active
+> release" (`Gate / CI` + `Gate / Quality`) har sai omni-queue ya fara aiki a yanayin live, sannan
+> ta hanyar omni-queue ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). Har yanzu tsarin workflow da ke sarrafa drafts na Mergify da aka bayyana a ƙasa yana cikin `ci.yml` da `quality.yml`, amma ba a
+> sake buɗe wani Mergify draft ba.
 
-Ƙirar npm-alaas da aka ƙirƙira da zama memba na sikelin-scan suna rayuwa a cikin `config/quality/gate-manifest.json`. Gudun `npm run check:gate-manifest` don inganta sunayen rubutun da ainihin umarni akan `package.json`; kari, cirewa da drift umarni sun gaza duka ƙugiya na gida da ayyukan rarrabuwa a cikin CI. Laƙabi ba aikin gudana ba ne, misali matrix ko shari'ar gwaji: dole ne a gabatar da waɗannan ƙididdiga azaman masu musanyawa.
+Label ɗin `queue` yana aika PR zuwa jerin gwanon Mergify (`.mergify.yml`). Mergify yana buɗe draft PR a
+reshe na `mergify/merge-queue/`, CI yana gudanar da cikakken zaɓi a can, sannan a haɗa PR na asali
+idan `Gate / CI`, `Gate / Quality` da `Merge integrity (changelog + generated skills)` sun wuce.
 
-Yi amfani da `npm run quality:scan -- --list` ko `npm run quality:scan:fast -- --list` don bincika sunayen laƙabi da aka zaɓa ba tare da aiwatar da su ba. Mai gudu yana kiran wurin shigarwa na npm, don haka lokacin aiki (ciki har da Bun inda aka saita) ana kiyaye shi. Bayanin yana yin rikodin laƙabi a wajen waɗannan bayanan martaba kamar yadda aka kira daban, kuma an hana umarnin kulawa a bayanan bayanan karantawa kawai.
+Bayan cirewa daga jerin gwano, turawa ba koyaushe yake sake saka PR cikin jerin gwano ba. Yi sharhi da `@mergifyio queue` a kansa.
 
-Waɗannan bayanan martaba suna rufe siginar tsaye kawai. Ba sa tabbatar da gwajin samfur, ɗaukar hoto, marufi, cak na waje ko cikakken yarda da ɗan takara. Shigar da kwararar aiki yana amfani da haɗin `config/quality/admission-policy.json` da `scripts/quality/admission-verdict.mjs`. Bayanan martaba-mai lura sun kasance daban; duba cak da rasidun da suka dace da kansu. Ana bayyana cikakkun umarnin mai duba a cikin `config/quality/release-green-static-profile.json`, gami da `audit:deps`, zaɓin gwajin maye gurbi da bincikar fassarar. Mai ɗaukar kaya yana tabbatar da umarnin npm akan package.json da ƙirar CI/Quality ; yana ƙin drift maimakon aiwatar da alamun harsashi a matsayin hujja. Abubuwan na'urar daukar SKIP/INCOMPLETE da ake buƙata ba za a iya kafa PASS ba. Bayanan martaba yana yin rikodin keɓanta na waje kuma baya maye gurbin ɗaukar hoto, gwajin matrices, fakiti ko shaidar turawa. Ƙididdiga na ƙasidar da ke ƙasa abin tunani ne, ba hujjar cewa kofa ta gudu ba.
+### Gyaran take/jikin PR da sake nufa
 
-Rubutun suna rayuwa ƙarƙashin `scripts/check/` (ƙofofin siyasa) da `scripts/quality/` (injin ratchet). CI tushen gaskiya shine `.github/workflows/ci.yml`.
+`ci.yml`, `quality.yml` da `api-route-typecheck.yml` suna sauraron taron `pull_request` `edited`
+wanda GitHub ke aikawa saboda abubuwa biyu mabambanta:
 
-### Saki hanyar sauri ta PR (`quality.yml`)
+- **Canjin tushe** (sake nufa, kamar yadda yake a kowane daskarar da sakin). Taron yana ɗauke da
+  `changes.base`. Gudun yana tantance head ɗin a sabon tushensa kamar `synchronize`, a cikin
+  rukunin concurrency na bai ɗaya, don haka yana soke tsohon gudun da ke kan tsohon tushe.
+- **Gyaran take ko jiki** (`changes.title` ko `changes.body`, ba `changes.base` ba). Bots suna yin
+  da yawa a kowace pull request: Mergify yana rubuta taƙaitaccen jerin gwanonsa a cikin drafts ɗinsa,
+  CodeRabbit yana rubuta taƙaitaccensa, manhajar Blacksmith kuma tana saka ƙasan saƙonta. Irin wannan
+  gudun yana ɗaukar nasa rukunin concurrency (`-metadata-edit-<run_id>`), don haka ba zai iya soke
+  ainihin gudun da ke kan head ɗin nan ba, kuma ana tsallake kowane job, har da `Merge integrity`.
+  Gudun yana kammalawa da `skipped`.
 
-`.github/workflows/quality.yml` yana cika CI akan main/release PRs, turawa zuwa `main`, aikawa da haɗa ƙungiyoyi. PRs yi amfani da bincike mai sauri-tace. An cire kwafin ginin da aka kashe na dindindin; cak na ainihin build/package/boot ya kasance a cikin CI. Rukunin suite da vitest suna gudana ne kawai a cikin CI (`Unit Tests (N/8)` da `Vitest`).
+Taron `edited` da bai ambaci wani canji ba yana gudanar da komai.
 
-| Ayuba                                            | Iyakar                                                                                                                                                                                                                                                                                                                                                                  | Toshewa                      |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs da docs-duk                                                                                                                                                                                                                                                                                                                                | Ee                           |
-| `Fast Quality Gates`                             | Code PRs; cak na tsaye, nau'in nau'in nau'in nau'in nau'in nau'in nau'in nau'in nau'in nau'in nau'in nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i nau'i) wanda aka manta da gwajin gwaji (shawara) |
-| `No new ESLint warnings`                         | Code PRs; suppressions-sani lint guard                                                                                                                                                                                                                                                                                                                                  | Ee, gami da cokali mai yatsu |
-| `Merge integrity (changelog + generated skills)` | Ba daftarin PRs; canje-canje da ƙirƙira haɓaka fasaha                                                                                                                                                                                                                                                                                                                   | Ee, gami da cokali mai yatsu |
+Ana kiran skipped job da kalmar `name:` da ba a kimanta ta ba, don haka kowane job wanda wani mabukaci
+ke karanta check ɗinsa da suna (`Gate / CI`, `Gate / Quality`, `Merge integrity (changelog + generated
+skills)`, `API Route Typecheck`) yana da sunan expression. Skipped job na edit run saboda haka ba ya
+taɓa ɗaukar sunan da ake buƙata, kuma check na ainihin gudun yana ci gaba da kasancewa mafi sabo da
+wannan sunan ga dokokin reshe, Mergify da omni-queue. Skipped check mai sunan da ake buƙata zai
+karanta a matsayin ya wuce ga dokokin reshe, amma a matsayin ya fāɗi ga Mergify, wanda ya cire #18961
+daga jerin gwano a wani lokaci (2026-11-04). omni-queue ba ya barin gudun da ya kammala da `skipped`
+ya maye gurbin ainihin gudunan da ke kan wannan head
+([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
+An kulle wannan yarjejeniya ta `tests/unit/ci-mergify-candidate.test.mjs` da
+`tests/unit/merge-queue/workflows.test.mjs`.
 
-#### Rahoton gwajin 'yan uwa da aka manta
+### Shaidar da aka riƙe a cikin acceptance reducer
 
-`npm run check:forgotten-sibling-tests` yana gudana azaman matakin shawara na `Fast Quality Gates` kuma yana sake amfani da mai warware shigo da kaya bayan taswirar tasirin gwajin. Ga kowane samfurin samarwa da aka canza, yana bayar da rahoton sarƙoƙi na `changed module/symbol -> static consumer -> candidate sibling test` lokacin da gwajin ɗan takarar ya ɓace daga bambance-bambancen buƙatun ja. Takaitaccen bayanin Markdown da sakamakon JSON ana kiyaye su azaman kayan aikin `forgotten-sibling-tests` don daidaitawa kafin duk wani aikin toshewa.
+`scripts/quality/validate-release-acceptance.mjs` yana rage wani plan da aka bayar da manifests ɗinsa; ba
+ya tabbatar da cewa plan ɗin ya rufe cikakken tsarin sakin ba.
+Rahotanninsa suna sa `releaseAcceptance: false` a sarari, ko da wannan plan ɗin
+`VERIFIED` ne. Har yanzu workflow na `release-acceptance.yml` yana amfani da shadow fixtures, ba
+rasitocin gini, kunshi, boot ko promotion na ainihi ba.
 
-Sake fitar da ganga da shigo da kaya masu kuzarin gani ne kawai; ba su taɓa haifar da gano abin toshewa ba. Abubuwan da aka bita suna rayuwa a cikin `config/quality/forgotten-sibling-allowlist.json`. Kowane shigarwa dole ne ya ambaci mabukaci da gwajin ɗan takara, bayar da takamaiman dalili, kuma ya danganta batun GitHub ko buƙatar ja. An kasa rufe shigarwar mara kyau. Keɓancewa ba za su iya murkushe gwajin ɗan takara da aka goge ba ko bambancin da ke ƙara `.skip`/`.todo`; tabbatar da rauni da sauran abin rufe fuska sun kasance mallakin ƙofar `check:test-masking` mai zaman kanta.
+CLI yana buƙatar `--evidence-root` don tabbatar da shaidar da aka riƙe. Ana warware fayiloli
+a matsayin `<evidence-root>/<artifact_id>/<member>` kuma ana yi musu hash da SHA-256. Record na PASS
+ba tare da shaida ba, fayil da ya ɓace ko aka canza, hanya mara aminci ko symlink yana hana
+tabbatarwa. Fayilolin da suka ɓace ba su yi daidai da log ɗin nasara mara komai ba. Binciken
+SHA/run/attempt da ke akwai har yanzu masu zaman kansu ne: daidaituwar bytes ba za ta iya ceto
+rasit da ya tsufa ba. Ingancin fayil ba hujjar sahihancin aiwatarwa ko promotion na artifact ba ne.
 
-### Ayuba: `lint`
+### Jerin kayan aikin static scan
 
-Yana gudana akan kowane PR zuwa `main`. Tubalan sun haɗu akan gazawar.
+Jerin npm-alias mai sigar da kuma kasancewa cikin static-scan suna cikin
+`config/quality/gate-manifest.json`. Gudanar da `npm run check:gate-manifest` don tantance sunayen
+scripts da ainihin umarnai bisa `package.json`; ƙari, cirewa da sauyin umarni suna sa duka local hook
+da jobs na change-classification a CI su fāɗi.
+Alias ba workflow job, matrix instance ko test case ba ne: kada a gabatar da waɗannan ƙididdiga a matsayin
+abu guda da za a musanya.
 
-| Rubutun (`npm run ...`)           | Yana tabbatarwa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Toshewa                                |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `check:node-runtime`              | sigar Node.js tana cikin kewayon da aka goyan baya                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ee                                     |
-| `check:cycles`                    | Ana shigo da madauwari a duk faɗin `src/` + `open-sse/` ( tushen AST, tsconfig `paths` warware). Bare yana fita 1 a duk lokacin da kowane zagayowar ya wanzu (ba a rufe tun #15281) kuma yana lissafin SCCs. `check:cycles:ratchet` (abin da CI ke gudana) yana toshe lokacin da ƙidayar ta zarce silin `metrics.cycles` a `quality-baseline.json` — a halin yanzu 14, `direction: down`, don haka yana iya faɗuwa kawai (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Da (rasa)                              |
-| `check:boundary`                  | haɗakar `open-sse → src` : keɓaɓɓen shigo da fayil-zuwa-fayil daga injin zuwa cikin app (`scripts/quality/measure-boundary.mjs`; jeri na gefen shine v4 core/module-split remediation backlog). Bare = rahoton shawara (daidai da `quality:boundary`). `check:boundary:ratchet` (abin da CI ke gudana, shima a cikin `quality.yml` fast-gates ratchet loop) toshe lokacin da ƙidayar ta zarce silin `metrics.boundaryOpenSseToSrc` a cikin `quality-baseline.json` — iri a ma'aunin 771, `direction: down`; `--update` yana rage shi kawai; Dangin tushe akan PRs (`--base-ref`, duba ƙasa)                                                                                                                                                                                                                                                                                                                                      | Da (rasa)                              |
-| `check:route-validation:t06`      | tsare-tsaren Zod suna kan duk hanyoyin (manufofin Tier 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ee                                     |
-| `check:any-budget:t11`            | ƙidaya `@ts-expect-error // any` bai wuce kasafin kuɗi ba (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ee                                     |
-| `check:provider-consistency`      | Kowane mai bayarwa a cikin `providers.ts` yana da madaidaicin shigarwa a cikin `providerRegistry.ts` (kuma akasin haka, cikin jerin izini)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ee                                     |
-| `check:model-lifecycle`           | Teburan kewayawa da hannu guda uku suna tsayawa daidai da hoton zagayowar rayuwa da aka duba (#11503): `FITNESS_TABLE` (`taskFitness.ts`) babu alamar id mai ritaya da `REGISTRY` zai iya bi; kowane maƙasudin `BUILT_IN_ALIASES` yana nan a cikin `REGISTRY` kuma baya nan daga hoton-id mai ritaya; duk id mai ritaya har yanzu yana cikin `REGISTRY` ana tura shi ko a jera shi a cikin `allowedRetiredInCatalog`; kuma babu tushen `DEFAULT_DEGRADATION_MAP` ko manufa da ya bayyana ya yi ritaya a wannan hoton. Wannan baya tabbatar da cewa a halin yanzu ana amfani da samfurin ta hanyar kai tsaye. — na kan layi yana kwatanta da `config/quality/model-lifecycle.json`, an wartsake da hannu tare da `npm run quality:refresh-model-lifecycle` (cibiyar sadarwa; ba a haɗa shi cikin CI). `allowedRetiredInCatalog` bera ne mai ƙonawa: ƙara shigarwa kawai tare da batun bin diddigi.                                | Ee                                     |
-| `check:fetch-targets`             | Kowane `fetch("/api/...")` a cikin abokin ciniki-gefen `src/` yana warwarewa zuwa ainihin `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ee                                     |
-| `check:deps`                      | Duk `npm install` -able deps a fadin kowane `package.json` a cikin repo suna cikin `dependency-allowlist.json`; sabbin fakitin da ba a lanƙwasa ko gangare masu tuta                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ee                                     |
-| `audit:deps`                      | npm duba duk fayilolin kulle masu zaman kansu guda biyar (tushen, Electron, OpenCode plugins v1/v2 da mai bayarwa). Mahimman shawarwari toshe; manyan shawarwari sun kasance gargaɗin bayyane. Missing/failed duban su ne INCOMPLETE da toshe; Ana ajiye hashes na kulle kowane-ikon da rahotanni.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ee                                     |
-| `check:lockfile`                  | `package-lock.json` mutunci — https rajista, hashes na mutunci, babu mai watsa shiri da ya soke                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ee                                     |
-| `check:licenses`                  | Jerin izinin lasisi SPDX don abubuwan dogaro da samarwa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ee                                     |
-| `check:tracked-artifacts`         | Babu ginanniyar kayan tarihi / aikata `node_modules` symlinks (kuma yana gudana cikin husky pre-commit; pre-turawa yana da niyya haske — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ee                                     |
-| `check:ai-attribution`            | Babu AI/bot `Co-Authored-By` tirela ko ƙafar AI-ƙarni a cikin PR da ke aikatawa, take ko jiki — Hard Rule #16 (a cikin `quality.yml` madauki mai sauri don PR→ `release/**` — yana karanta nauyin taron, babu-op kashe PRs — da mataki na PR-kawai a cikin `ci.yml` lint don PR→ `main`; kuma an yarda copsky `commit-msg` ; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `check:vitest-exclusions`         | Kowane keɓanta Vitest suna suna batun bin diddigi kuma yana bayyana a cikin `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ee                                     |
-| `check:file-size`                 | Fayilolin tushe (`.ts`/`.tsx` a cikin `src/`, `open-sse/`, `electron/`, `bin/`) tsaya a cikin `cap` da fayilolin gwaji (`*.test.ts(x)`) a cikin `testCap`; Fayilolin da aka daskare a cikin `file-size-baseline.json` (`frozen` / `testFrozen`) dole ne su wuce girman da aka yi rikodin su                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ee                                     |
-| `check:error-helper`              | Amsoshin kuskure a cikin executors/handlers yi amfani da `buildErrorBody()` / `sanitizeErrorMessage()` (Hard Dokokin #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ee                                     |
-| `check:migration-numbering`       | Fayilolin ƙaura SQL ana ƙididdige su a jere, babu gibi ko kwafi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ee                                     |
-| `check:public-creds`              | Babu ainihin OAuth `client_id`/`client_secret` ko maɓallan gidan yanar gizo na Firebase a wajen `publicCreds.ts` (Hard Rule #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Ee                                     |
-| `check:db-rules`                  | Babu danyen SQL a wajen tsarin `src/lib/db/` ; babu ganga-shigo da ganga daga `localDb.ts` (Hard Dokokin #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ee                                     |
-| `check:known-symbols`             | Masu aiwatar da masu ba da izini, dabaru, da masu fassarorin da aka yi rajista a cikin allunan aika aika sun yi daidai da fayilolin da ke kan faifai — babu alamomin marayu ko waɗanda ba a bayyana ba.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ee                                     |
-| `check:route-guard-membership`    | Duk hanyar da ta haifar da tsarin yaro ana rarraba ta ta `isLocalOnlyPath()` (Hard Dokokin #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ee                                     |
-| `check:test-discovery`            | Kowane fayil `*.test.ts` / `*.spec.ts` a cikin repo ana tattara shi ta aƙalla mai gudu ɗaya (ratchet: jerin marayu a cikin `test-discovery-baseline.json` kawai zai iya raguwa)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ee                                     |
-| `check:test-tla-order`            | Babu fayil ɗin `node:test` ƙarƙashin `tests/unit` da yayi rijistar gwaji, ya sami babban matakin `await`, sannan yayi ƙarin rijista (#18045; ratchet: `test-tla-order-allowlist.json` zai iya raguwa kawai)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ee                                     |
-| `check:agent-skills-sync`         | Ƙirƙirar ƙwararrun ƙwararrun sana'o'in kayan tarihi sun dace da kasidar tushen su (babu drift). Yanayin sakin yana duba kowace fasaha; Siffar PR (yanayin `pr` ) yana bincika ƙwarewa kawai waɗanda rubutun da aka ƙirƙira yana gyara — duba [Fayilolin da aka ƙirƙira da tushen tushe.](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `check:provider-asset-provenance` | Mai ba da logos/assets yana ɗauke da shigarwar da aka yi rikodi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `lint:json`                       | JSON daidaita fayilolin ɓarna kuma ku gamsar da ƙa'idodin repo lint                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `typecheck:core`                  | harhada TypeScript ba tare da kurakurai ba ( gargaɗin shawara kawai)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ee                                     |
-| `typecheck:noimplicit:core`       | Tsananin `noImplicitAny` — mai kallon gaba; yawancin wuraren kiran da suka rigaya har yanzu suna buƙatar bayanai                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | **Nasiha** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc` scoped to `src/app/(dashboard)/**` (#7033) — `typecheck:core`'s curated 27-file allowlist baya haɗa da kowane dashboard TSX, kuma `next build` bai taɓa taɓa buga shi ko ɗaya ba (`next.config.mjs` yana saita `ignoreBuildErrors: true`), don haka koma baya ga marayu a can (#6625/#6909) CI ba ya iya gani. Ya bambanta da daskararren ƙidayar ƙidayar per-file/per-TS-code (`config/quality/dashboard-typecheck-baseline.json`, tsarin aiwatar da aiki iri ɗaya kamar `check:known-symbols`) — kurakurai NEW kawai fiye da ƙididdige ƙididdiga sun kasa ƙofar; ratchet saukar da `--update` lokacin da aka gyara kuskuren da ya gabata.                                                                                                                                                                                                                                                                                | Ee                                     |
-| `check:build-typecheck`           | Nau'in samarwa gabaɗaya aikace-aikacen duba `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), jerin izinin fayil 27 na saman `typecheck:core` da ƙofar dashboard ba sa rufe. Saɓani da `config/quality/build-typecheck-baseline.json`; sabon ko haɓaka kowane-- (fayil, code) ƙidaya ya gaza, ƙaramin ƙidayar yana tambayar ku don ratchet. `--update` ya ƙi yayin da gudu ya ƙunshi sabon ko ɗaga biyu sai dai idan an wuce `--force-regressions`, kuma ya ƙi sabon fayil ɗin shiru sai dai idan an wuce `--force-nocheck`, don haka faɗaɗa tushen don samun kore da ba da shiru na dindindin ayyuka biyu ne na gangan. An ƙi `--force` mara tushe. Hakanan yana duba ikon ginin `@ts-nocheck` akan `config/quality/ts-nocheck-baseline.json`, saboda fayil ɗin da ke amfani da shi yana ba da rahoton wani bincike ko kaɗan kuma in ba haka ba zai kasance ganuwa ga kowace kofa. | Ee                                     |
+Yi amfani da `npm run quality:scan -- --list` ko `npm run quality:scan:fast -- --list`
+don duba aliases da aka zaɓa ba tare da gudanar da su ba. Runner yana kiran npm entrypoint, don haka
+ana kiyaye runtime ɗinsa (har da Bun inda aka tsara shi).
+Manifest yana rubuta aliases da ke wajen waɗannan profiles a matsayin waɗanda ake kiran su daban,
+kuma an hana maintenance commands a cikin read-only scan profiles.
 
-#### Shirye-shiryen nau'in nau'i biyu suna amsa daban-daban
+Waɗannan profiles sun shafi static scan ne kawai. Ba sa tabbatar da product tests,
+coverage, packaging, external checks ko cikakkiyar release acceptance ta candidate.
+Shigar da workflow yana amfani da linked `config/quality/admission-policy.json` da
+`scripts/quality/admission-verdict.mjs`. Release-observer profiles suna nan dabam;
+duba checks da rasitocin da suka dace da su daban. Cikakken static commands na observer an ayyana su
+a `config/quality/release-green-static-profile.json`, har da `audit:deps`, zaɓin mutation-test da
+translation checks. Loader yana tantance umarnin npm bisa package.json da declarations na CI/Quality
+da aka tsara; yana ƙin drift maimakon aiwatar da shell tokens a matsayin arguments. Fitarwar SKIP/INCOMPLETE
+da scanner da ake buƙata ba za ta iya tabbatar da PASS ba. Profile yana rubuta exclusions na waje
+kuma ba ya maye gurbin hosted coverage, test matrices, package ko shaidar deployment. Jerin bayanin
+da ke ƙasa tunani ne kawai, ba hujjar cewa gate ya gudana ba.
 
-`typecheck:core` da `check:build-typecheck` suna tattara shirye-shirye daban-daban a ƙarƙashin zaɓuɓɓuka daban-daban, kuma fayil iri ɗaya na iya zama mai tsabta a cikin ɗayan kuma cike da kurakurai a ɗayan.
+Scripts suna ƙarƙashin `scripts/check/` (policy gates) da `scripts/quality/` (ratchet engine).
+Asalin gaskiyar CI yana cikin `.github/workflows/ci.yml`.
 
-`tsconfig.build.json` tana saita `"strict": false`, don haka an kashe `noImplicitAny`. Babban saitin yana tattara jerin izinin fayil 27 da aka keɓe tare da zaɓuɓɓuka masu tsauri kuma suna bin kowane jadawali shigo da shi, don haka fayilolin da ba su bayyana a cikin shirin ginin har yanzu ana duba su a can.
+### Hanyar saurin Release PR (`quality.yml`)
 
-Sakamakon yana da mahimmanci yayin yanke hukunci ko an buga fayil:** Sifili diagnostics karkashin `check:build-typecheck` baya nufin sifili** . Cire `@ts-nocheck` daga fayilolin 26 ya nuna 23 daga cikinsu mai tsabta a cikin shirin ginawa; goma sha shida daga cikin wadanda suka bayyana kusan 120 a fakaice-kowane kurakurai a cikin tsauraran. Bincika duka biyun kafin kiran fayil mai tsabta.
+`.github/workflows/quality.yml` yana ƙara cika CI a kan PR na main/release, tura canje-canje zuwa `main`,
+dispatch da rukunin merge. PR suna amfani da bincike mai sauri wanda aka tace bisa hanyoyi. An cire
+gine-ginen kwafi da aka kashe na dindindin; ainihin binciken build/package/boot sun ci gaba da kasancewa a CI.
+Rukunin unit da vitest suna gudana ne kawai a CI (`Unit Tests (N/16)` da `Vitest`).
 
-### Ayuba: `quality-gate`
+| Aikin                                            | Iyakar aiki                                                                                                                                          | Mai hana ci gaba |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `Docs Gates (fast-path)`                         | PR na docs/code; nassoshi na takardun API da docs-all                                                                                                | Ee               |
+| `Fast Quality Gates`                             | PR na code; binciken tsaye da babu wani aikin ci.yml da ke gudanarwa, new-code ratchets, TS7 ratchet, gwaje-gwajen sibling da aka manta (na shawara) | Ee               |
+| `Impacted unit tests (TIA shadow)`               | PR na code; unit tests da canjin ya shafa, a matsayin hujja ga #8084 (a wajen `Gate / Quality`)                                                      | A'a              |
+| `Merge integrity (changelog + generated skills)` | PR da ba draft ba; daidaita changelog da generated skill                                                                                             | Ee, har da forks |
 
-Gudu bayan `test-coverage`. Tubalan sun haɗu akan gazawar.
+#### Rahoton gwaje-gwajen sibling da aka manta
 
-| Rubutun                      | Yana tabbatarwa                                                                                                                                                                          | Toshewa                 |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `quality:collect`            | Emits `quality-metrics.json` (ƙididdigar faɗakarwar ESLint, ɗaukar hoto daga haɗewar rahoton shard)                                                                                      | Ee (na sama na ratchet) |
-| `quality:ratchet`            | Kowane ma'auni a cikin `quality-baseline.json` bai koma baya ba ( kashedin ESLint tushen tushen ≤, ɗaukar hoto ≥ tushe)                                                                  | Ee                      |
-| `check:duplication`          | Kwafin lamba (jscpd@4) baya wuce tushe a cikin `quality-baseline.json`                                                                                                                   | Ee                      |
-| `check:complexity`           | Matsalolin cyclomatic matakin-fayil baya wuce iyaka (zuriyar ESLint `complexity` + `max-lines-per-function`)                                                                             | Ee                      |
-| `check:cognitive-complexity` | Ƙwararren fahimta ratchet (`eslint-plugin-sonarjs`) — raba ESLint wucewa; CI yana gudanar da duka biyun a hade azaman matakin `check:complexity-ratchets` ɗaya                           | Ee                      |
-| `check:dead-code`            | Fitar da fayilolin da ba a yi amfani da su ba (knip) baya komawa baya vs asali                                                                                                           | Ee                      |
-| `check:compression-budget`   | Kasafin ma'aunin ma'aunin matsi — kowace injin token token-ajiye benaye dole ne kada su koma baya                                                                                        | Ee                      |
-| `check:type-coverage`        | ratchet nau'in kashi (`type-coverage`) baya komawa baya; mafi yawan subsues `typecheck:noimplicit:core`                                                                                  | Ee                      |
-| `check:codeql-ratchet`       | Buɗe ƙididdige faɗakarwar CodeQL baya komawa baya ( karanta ta hanyar `gh api`; Tsalle mai kyau ba tare da alama ba) — refresh cadence and manual trigger: duba "CodeQL ratchet" a ƙasa  | Ee                      |
-| `check:type-scale-ratchet`   | Nau'in sikelin Kit: masu girma a ƙarƙashin 12 px da `font-bold` a cikin `src/` kawai suna sauka (`typeScaleSubFloorSizes`, `typeScaleFontBold`); Hakanan a cikin ƙugiya kafin ƙaddamarwa | Ee                      |
+`npm run check:forgotten-sibling-tests` yana gudana a matsayin mataki na shawara na `Fast Quality Gates` kuma yana sake amfani
+da import resolver da ke bayan taswirar tasirin gwaji.
+Ga kowane production module da aka canza, yana bayar da rahoton jerin
+`changed module/symbol -> static consumer -> candidate sibling test` masu tabbas a duk lokacin da candidate
+test ɗin ba ya cikin bambancin pull-request. Ana adana taƙaitaccen Markdown da sakamakon JSON a matsayin
+artifact na workflow na `forgotten-sibling-tests` don daidaitawa kafin a fara aiwatar da tsarin hana ci gaba.
 
-### Ayuba: `quality-extended`
+Sake fitarwa daga barrel da imports masu canzawa kayan bincike ne kawai; ba sa taɓa ƙirƙirar
+sakamakon da ke hana ci gaba. Banda da aka duba suna cikin
+`config/quality/forgotten-sibling-allowlist.json`. Kowace shigarwa dole ta ambaci consumer da candidate
+test, ta ba da takamaiman dalili, kuma ta haɗa GitHub issue ko pull request. Shigarwar da ba ta da tsari daidai
+tana kasa ta hanyar rufewa. Banda ba za su iya ɓoye candidate test da aka share ko bambancin da ya ƙara `.skip`/`.todo` ba;
+raunana assertions da sauran hanyoyin ɓoyewa suna ƙarƙashin ikon
+`check:test-masking` gate mai zaman kansa wanda ke hana ci gaba.
 
-Haɗaɗɗen aiki, ba tare da matakin aiki ba `continue-on-error`: matakin da ya wuce `--ratchet` ya kasa aiki akan ma'auni na koma baya vs `quality-baseline.json`. `check:circular-deps` kawai da matakin shigar na'urar daukar hotan takardu ne shawara (matakin matakin `continue-on-error: true`). Ana shigar da na'urar daukar hotan takardu ta waje ta hanyar `gh release download`; `check:secrets` tsalle-tsalle (fita 0) lokacin da gitleaks ba ya nan, yayin da `check:vuln-ratchet`, `check:workflows` da `check:openapi-breaking` suka kasa rufe lokacin da awonsu ya ɓace.
+### Aiki: `lint`
 
-| Rubutun                  | Yana tabbatarwa                                                                                                                                                                                                                            | Toshewa                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| `check:circular-deps`    | Babu abin dogara da'ira (dpdm)                                                                                                                                                                                                             | **Nasiha**                                                 |
-| `check:bundle-size`      | Girman damfara bai wuce hula ba; girman da ba a aunawa ya kasa ma                                                                                                                                                                          | **Toshewa da --ratchet**                                   |
-| `check:secrets`          | Binciken sirri (gitleaks) — ya tsallake idan binary ba ya nan                                                                                                                                                                              | **Toshewa da --ratchet**                                   |
-| `check:vuln-ratchet`     | Lalacewar dogaro (osv-scanner) baya komawa baya — `--ratchet` ta gaza kamar INCOMPLETE (fita 2) idan ba a auna ba                                                                                                                          | **Toshewa da --ratchet**                                   |
-| `check:workflows`        | Ayyukan aiki (actionlint + zizmor); missing/broken na'urar daukar hotan takardu, rahotanni marasa inganci ko ɓataccen tushen ratchet sun kasa kamar INCOMPLETE. Bincike mai inganci yana bin manufofin strict/advisory/ratchet da aka zaɓa | Ana buƙatar aiwatar da kisa; zizmor ratchet blocking in CI |
-| `check:openapi-breaking` | Kwangilar API ta jama'a game da abubuwan da aka haɗa (PR merge-base, turawa kafin, tushen ƙungiyar; scheduled/manual wurin biya iyaye na farko); ma'aunin da ake buƙata ya kasa rufe                                                       | **Toshewa da --ratchet**                                   |
+Yana gudana don canje-canjen code a cikin PR da aka amince da su zuwa `main` ko `release/**`. Yana hana merge idan ya gaza.
 
-### Ayuba: `docs-sync-strict`
+| Script (`npm run ...`)            | Yana tabbatarwa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Toshewa                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `check:node-runtime`              | Sigar Node.js tana cikin zangon da ake tallafawa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ee                                         |
+| `check:cycles`                    | Shigo da fayiloli masu zagaye a dukkan `src/` + `open-sse/` (na tushen AST, an warware `paths` na tsconfig). Bare yana fita da lambar 1 duk lokacin da akwai wani zagaye (yana kin ci gaba idan akwai rashin tabbas tun daga #15281) kuma yana jera SCCs. `check:cycles:ratchet` (abin da CI ke gudanarwa) yana toshewa idan adadin ya wuce iyakar `metrics.cycles` da ke cikin `quality-baseline.json` — a halin yanzu 14, `direction: down`, don haka zai iya raguwa kawai (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ee (ratchet)                               |
+| `check:boundary`                  | Haɗin `open-sse → src`: shigo da fayil-zuwa-fayil na musamman daga injin zuwa manhajar (`scripts/quality/measure-boundary.mjs`; jerin gefuna shi ne jerin ayyukan gyaran v4 core/module-split da ake jira). Bare = rahoton shawara (daidai da `quality:boundary`). `check:boundary:ratchet` (abin da CI ke gudanarwa, har ila yau yana cikin zagayen ratchet na fast-gates na `quality.yml`) yana toshewa idan adadin ya wuce iyakar `metrics.boundaryOpenSseToSrc` da ke cikin `quality-baseline.json` — an fara saita shi zuwa ma’aunin 771, `direction: down`; `--update` yana rage shi kawai; yana dogara da tushen PR (`--base-ref`, duba ƙasa)                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ee (ratchet)                               |
+| `check:route-validation:t06`      | Tsare-tsaren Zod suna nan a dukkan hanyoyi (manufar Tier 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ee                                         |
+| `check:any-budget:t11`            | Ƙididdigar `@ts-expect-error // any` ba ta wuce kasafin kuɗi ba (ƙofar juyawa ta Tier 11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ee                                         |
+| `check:provider-consistency`      | Kowane mai samarwa a cikin `providers.ts` yana da shigarwa mai dacewa a cikin `providerRegistry.ts` (kuma akasin haka, a cikin jerin waɗanda aka amince da su)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ee                                         |
+| `check:model-lifecycle`           | Teburan kewayawa guda uku da ake kula da su da hannu suna nan cikin daidaito da hoton rayuwar samfurin da aka shigar (#11503): `FITNESS_TABLE` (`taskFitness.ts`) ba ya ƙididdige wani id da ya yi ritaya wanda `REGISTRY` zai iya kewayawa zuwa gare shi; kowace manufa ta `BUILT_IN_ALIASES` tana cikin `REGISTRY` kuma ba ta cikin hoton id-ɗin da suka yi ritaya; kowane id da ya yi ritaya wanda har yanzu yake cikin `REGISTRY` ana tura shi gaba ko kuma an jera shi a cikin `allowedRetiredInCatalog`; kuma babu wata tushe ko manufa ta `DEFAULT_DEGRADATION_MAP` da ta bayyana a matsayin wadda ta yi ritaya a cikin wannan hoton. Wannan ba ya tabbatar da cewa wani samfurin ana samar da shi a halin yanzu ta wani upstream mai aiki. Ba ya buƙatar hanyar sadarwa — yana kwatanta da `config/quality/model-lifecycle.json`, wanda ake sabunta shi da hannu ta hanyar `npm run quality:refresh-model-lifecycle` (hanyar sadarwa; ba a haɗa shi cikin CI ba). `allowedRetiredInCatalog` matakin rage ragowa ne: ƙara shigarwa ne kawai tare da batun bibiyar aiki.                    | Ee                                         |
+| `check:fetch-targets`             | Kowane `fetch("/api/...")` a cikin `src/` na gefen abokin ciniki yana warwarewa zuwa ainihin `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Ee                                         |
+| `check:deps`                      | Duk abubuwan dogaro da za a iya girkawa ta `npm install` a cikin kowane `package.json` na ma'ajiyar suna cikin `dependency-allowlist.json`; ana nuna sabbin fakiti marasa kulle sigarsu ko fakitin slopsquatted                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ee                                         |
+| `audit:deps`                      | Binciken `npm audit` na duk fayilolin kulle masu zaman kansu guda biyar (tushen, Electron, plugins na OpenCode v1/v2 da mai samarwa). Shawarwarin tsaro masu matakin High da Critical suna toshe buƙatar haɗa canji idan ya shafi `package.json` ko `package-lock.json` na waɗannan tushen, da kuma duk wani gudanarwa da ba na PR ba (Release-Green na dare yana buɗe base-red); sauran buƙatun haɗa canji suna samun gargaɗi. Keɓancewa da aka duba, masu ƙarewa a cikin `config/quality/dependency-audit-exceptions.json` (wanda aka raba da `check:vuln-ratchet`) na iya rufe shawarwarin tsaro da aka jera waɗanda ba su da mahimmanci na fakitin da ake amfani da shi kawai wajen haɓakawa; duba "Keɓancewar shawarwarin dogaro" a ƙasa. Binciken da ya ɓace ko ya gaza ana ɗaukarsa BAI CIKA BA kuma yana toshewa. Ana adana hash na kulle da rahotanni bisa kowane yanki.                                                                                                                                                                                                                 | Ee                                         |
+| `check:lockfile`                  | Ingancin `package-lock.json` — rajistar https, zaren integrity, babu sauye-sauyen host                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Eh                                         |
+| `check:licenses`                  | Jerin lasisin SPDX da aka amince da su don dogaro na samarwa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Eh                                         |
+| `check:tracked-artifacts`         | Babu kayan aikin gini / symlinks na `node_modules` da aka tura (yana kuma gudana a cikin husky pre-commit; pre-push an bar shi da sauƙi da gangan — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Eh                                         |
+| `check:ai-attribution`            | Babu trailer na `Co-Authored-By` na AI/bot ko rubutun ƙasa na samarwar AI a cikin commit, take ko jikin PR — Ka’ida Mai Tsauri #16 (a cikin madaukin fast-gates na `quality.yml` don PR→`release/**` — yana karanta bayanan taron, ba ya yin komai idan ba PR ba — da kuma mataki na PR kawai a cikin `ci.yml` lint don PR→`main`; haka kuma hook na `commit-msg` na husky; an yarda da masu haɗin gwiwa na mutane; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `check:vitest-exclusions`         | Kowace keɓancewar Vitest tana ambaton batun bin diddigi kuma tana bayyana a cikin `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Eh                                         |
+| `check:file-size`                 | Fayilolin tushe (`.ts`/`.tsx` a cikin `src/`, `open-sse/`, `electron/`, `bin/`) su kasance cikin `cap`, kuma fayilolin gwaji (`*.test.ts(x)`) su kasance cikin `testCap`; fayilolin da aka daskare a cikin `file-size-baseline.json` (`frozen` / `testFrozen`) ba su isa su girma fiye da girman da aka rubuta musu ba                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Eh                                         |
+| `check:error-helper`              | Amsoshin kuskure a cikin executors/handlers suna amfani da `buildErrorBody()` / `sanitizeErrorMessage()` (Doka Mai Tsauri #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ee                                         |
+| `check:migration-numbering`       | Sunayen fayilolin ƙaura: tsohuwar jerin `001`–`241` an daskarar da ita, kuma sabbin fayiloli su ne `YYYYMMDDHHMMSS_<description>.sql`. Bisa ga tushen PR, yana ƙin fayil ɗin ƙaura da aka cire, wanda aka sake masa suna ba tare da shigarwar daidaitawa ba, da wanda ba ya cikin tsari ko aka gyara shi ta yadda tsarin ƙarshe ba ya yin daidai. Haka kuma yana gudana a cikin ƙugiyar husky pre-commit idan commit ɗin ya shirya fayil a ƙarƙashin `src/lib/db/migrations/` (sunaye, maimaitattu, da jerin da aka daskarar kawai; kwatanta da tushen yana nan a CI — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `check:public-creds`              | Babu `client_id`/`client_secret` na OAuth a sarari ko maɓallan Web na Firebase a wajen `publicCreds.ts` (Doka Mai Tsauri #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ee                                         |
+| `check:db-rules`                  | Babu SQL kai tsaye a wajen modules na `src/lib/db/`; babu barrel-imports daga `localDb.ts` (Dokoki Masu Tsauri #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ee                                         |
+| `check:known-symbols`             | Masu aiwatarwa na Provider, dabarun routing, da masu fassara da aka yi wa rajista a cikin teburorin dispatch sun dace da fayilolin da ke kan faifai — babu alamomin da ba su da mai amfani ko waɗanda ba a ayyana su ba                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Ee                                         |
+| `check:route-guard-membership`    | Kowace hanya da ke ƙaddamar da tsarin yaro ana rarraba ta ta `isLocalOnlyPath()` (Dokoki Masu Tsauri #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ee                                         |
+| `check:test-discovery`            | Ana tattara kowane fayil na `*.test.ts` / `*.spec.ts` da ke cikin ma'ajiyar lambar ta aƙalla mai gudanar da gwaji guda ɗaya (ratchet: jerin fayilolin da ba a haɗa su ba a cikin `test-discovery-baseline.json` na iya raguwa kawai)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Eh                                         |
+| `check:test-tla-order`            | Babu wani fayil na `node:test` da ke ƙarƙashin `tests/unit` da ke rijistar gwaji, ya isa ga `await` na matakin sama, sannan ya sake rijistar wasu (#18045; ratchet: `test-tla-order-allowlist.json` na iya raguwa kawai)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Eh                                         |
+| `check:agent-skills-sync`         | Abubuwan da aka samar na ƙwarewar wakili sun yi daidai da kundin tushensu (babu rashin daidaito). Yanayin fitarwa yana duba kowace ƙwarewa; PR na fasali (yanayin `pr`) yana duba ƙwarewar da rubutun da aka samar ya gyara kawai — duba [Fayilolin da aka samar da ma'aunin tushe da aka samo](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `check:provider-asset-provenance` | Tamburan masu samarwa/abubuwan kadara suna ɗauke da shigarwar asalin da aka yi rikodi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `lint:json`                       | Fayilolin saitin JSON suna tantancewa kuma suna cika dokokin lint na ma'ajiyar lambar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `typecheck:core`                  | Haɗawar TypeScript ba tare da kurakurai ba (gargaɗin shawara kawai)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Eh                                         |
+| `typecheck:noimplicit:core`       | Tsattsauran `noImplicitAny` — shiri ne na gaba; wuraren kira da yawa da suka riga sun kasance har yanzu suna buƙatar ƙarin bayanin nau’i                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | **Na shawara** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc` da aka takaita ga `src/app/(dashboard)/**` (#7033) — jerin fayiloli 27 da aka zaɓa na `typecheck:core` bai ƙunshi kowane dashboard TSX ba, kuma `next build` ma ba ya duba nau’i (`next.config.mjs` yana saita `ignoreBuildErrors: true`), saboda haka koma-bayan masu gano abubuwan da ba a haɗa su ba a can (#6625/#6909) ba su bayyana ga CI ba. Yana kwatanta bambance-bambance da ƙayyadadden ma’aunin adadi na kowane fayil/kodin TS (`config/quality/dashboard-typecheck-baseline.json`, da irin tsarin tilasta tsohon ma’auni na `check:known-symbols`) — kurakurai SABBI ne kawai da suka wuce adadin da aka ajiye a ma’auni suke sa ƙofar ta fadi; a rage ma’aunin da `--update` idan an gyara wani kuskuren da ya riga ya kasance.                                                                                                                                                                                                                                                                                                                                               | Eh                                         |
+| `check:build-typecheck`           | Cikakken duba nau’in samarwa na manhajar gaba ɗaya a kan `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), wanda jerin fayiloli 27 na `typecheck:core` da aka zaɓa da ƙofar dashboard ba su rufe ba. Yana kwatanta bambance-bambance da `config/quality/build-typecheck-baseline.json`; sabon ƙidaya ko ƙidayar (fayil, kod) da ta ƙaru tana sa binciken ya fadi, yayin da ƙidayar da ta ragu ke neman ka rage ma’aunin. `--update` yana ƙi aiki yayin da gudanarwar ta ƙunshi sabon ma’aurin ko wanda ya ƙaru sai an ba da `--force-regressions`, kuma yana ƙin sabon fayil da aka yi masa shiru sai an ba da `--force-nocheck`, don haka faɗaɗa ma’aunin domin a samu nasara da kuma ba da izinin shiru na dindindin ayyuka ne biyu dabam da ake yi da gangan. Ba a karɓar `--force` shi kaɗai. Haka kuma yana bincika iyakar ginin don `@ts-nocheck` bisa ga `config/quality/ts-nocheck-baseline.json`, domin fayil da ke amfani da shi ba ya bayar da wani bayanin kuskure kwata-kwata, kuma da ba haka ba zai kasance ba a gani ga kowace ƙofa. | Eh                                         |
 
-Yana gudana akan kowane PR zuwa `main`. Tubalan sun haɗu akan gazawar.
+#### Shirye-shiryen typecheck guda biyu suna ba da amsoshi daban-daban
 
-| Rubutun                        | Yana tabbatarwa                                                                                                                                                                                   | Toshewa                   |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `check:docs-all`               | Meta-gate wanda ke tafiyar da ƙananan ƙofofin 6 a ƙasa a jere                                                                                                                                     | Ee                        |
-| ↳ `check:docs-sync`            | daidaiton sigar CHANGELOG / OpenAPI ; yanayin sakin kuma madubin `llm.txt` 66 da fassarar sassan CHANGELOG (yanayin PR : madubai sun yarda)                                                       | Ee                        |
-| ↳ `check:docs-counts`          | Ƙididdiga a cikin litattafai (ƙidaya masu bayarwa, ƙidayar ƙaura, da sauransu). Hanyoyi biyu: `pr` akan fasalin PRs, `release` wani wuri — duba "Dabi'u da aka samo" a ƙasa                       | Ee                        |
-| ↳ `check:env-doc-sync`         | Kowane env var a cikin `.env.example` an rubuta shi a cikin tebur na docs, kuma akasin haka                                                                                                       | Ee                        |
-| ↳ `check:deprecated-versions`  | Babu igiyoyin sigar da aka yanke a cikin takardu                                                                                                                                                  | Ee                        |
-| ↳ `check:doc-links`            | Hanyoyin haɗin alamar ciki a cikin docs suna warware fayiloli na ainihi ( siffan `[text]`/`(path)` )                                                                                              | Ee                        |
-| ↳ `check:fabricated-docs`      | Hanyoyi, env vars, umarnin CLI, sunayen ƙugiya, da hanyoyin fayil da aka ambata a cikin takaddun suna wanzu a cikin codebase. Ƙofa mai wuya ta hanyar `--strict`; taushi-kasa ba tare da tuta ba. | Ee (via `--strict` in CI) |
-| `check:cli-i18n`               | maɓallan CLI `t()` suna wanzu a cikin `bin/cli/locales/en.json` (duka hanyoyi biyu); pt-BR / zh-CN / zh-TW daidaici tare da `en.json` a cikin yanayin sakin kawai                                 | Ee                        |
-| `check:openapi-coverage`       | OpenAPI spec ya ƙunshi aƙalla bene mai ƙima na ainihin hanyoyi                                                                                                                                    | Ee                        |
-| `check:openapi-security-tiers` | Bayanan matakin tsaro a cikin `openapi.yaml` sun yi daidai da rabe-raben `routeGuard.ts`                                                                                                          | **Nasiha**                |
-| `check:openapi-routes`         | Kowace hanya a cikin `openapi.yaml` tana warwarewa zuwa ainihin `route.ts` (anti-hallucination)                                                                                                   | Ee                        |
-| `check:docs-symbols`           | Duk wata magana ta `/api/...` a cikin `docs/**/*.md` tana warwarewa zuwa ainihin `route.ts` (anti-hallucination)                                                                                  | Ee                        |
-| `i18n translation drift`       | madubin `docs/i18n/**` vs `.i18n-state.json` — nasiha akan PRs ( madubi suna farfaɗo da motsin fassarar), mai tsananin turawa da dare.                                                            | **Nasiha** ku PRs         |
+`typecheck:core` da `check:build-typecheck` suna tattara shirye-shirye daban-daban
+ƙarƙashin zaɓuɓɓuka daban-daban, kuma fayil ɗaya na iya kasancewa ba shi da matsala
+a ɗaya, amma ya cika da kurakurai a ɗayan.
 
-#### Fayiloli aka samo madubin fassarar (yanayin PR vs yanayin saki)
+`tsconfig.build.json` yana saita `"strict": false`, don haka `noImplicitAny` a kashe
+yake. Tsarin core yana tattara jerin fayiloli 27 da aka zaɓa tare da zaɓuɓɓuka mafi
+tsauri, sannan yana bin jadawalin shigo da kaya na kowace shigarwa, don haka ana
+duba fayilolin da ba su taɓa bayyana a cikin shirin gini ba a can.
 
-Siffar PR tana gyara tushen Turanci kawai. Madubin `docs/i18n/<locale>/**` (ciki har da kwafin 66 `llm.txt` da fayilolin `CHANGELOG.md` da aka fassara) da `.i18n-state.json` ana sake rubuta su a mataki ɗaya ta hanyar fassarar fassarar ( rassan `docs/i18n-*` / `chore/i18n-*`, `i18n-mirror-refresh.yml` da aka tsara ) da kuma ta hanyar saki (`npm run release:sync-changelog-i18n`). Don haka Ƙofofin madubi suna gudana ta hanyoyi biyu, ana warware su ta hanyar `scripts/check/lib/gateMode.mjs` (`--mode=pr|release`, sa'an nan `OMNIROUTE_GATE_MODE`, sannan taron Ayyuka; gudu na gida shine `release`):
+Sakamakon yana da muhimmanci yayin tantance ko an rubuta nau’in fayil: **rashin
+bayanan kuskure a ƙarƙashin `check:build-typecheck` ba yana nufin babu ko ɗaya ba**.
+Cire `@ts-nocheck` daga fayiloli 26 ya nuna cewa 23 daga cikinsu ba su da matsala a
+shirin gini; goma sha shida daga cikinsu sun bayyana kusan kurakuran implicit-any
+120 a cikin shirin mai tsauri. Duba duka biyun kafin ka ce fayil ba shi da matsala.
 
-- Yanayin sakin `check:docs-sync` — yana gudanar da kowane cak. yanayin PR yana kiyaye nau'in package.json/OpenAPI, tushen tushen CHANGELOG da masu gadi-docs, kuma yana buga `SKIP reason=pr-mode` don kwafin madubin `llm.txt` da sassan CHANGELOG da aka fassara — sai dai idan PR ya rubuta madubi: wani reshe na shugaban da aka ayyana a matsayin marubucin dangin `docs/i18n/**` a cikin `config/quality/derived-paths/*.json` wanda ke gudanar da duka biyun yana bincikawa sosai, kuma yana warwarewa lokacin da `docs/i18n/<locale>/llm.txt` ya canza. gudanar da `CHANGELOG.md` duba sosai. Tushen ba ya warwarewa a cikin wurin dubawar depth-1 (aikin `docs-sync-strict` ), don haka yanayin PR yana gudanar da cak ɗaya wanda ba ya buƙatar tushe: kowane madubin `llm.txt` dole ne ya wanzu, ya kiyaye `---` sa kuma yana ɗaukar tushen tushen ko jikin mafi yawan madubin. Tushen da ya motsa ya bar dukkan madubai daidai gwargwado kuma ya wuce; gyara hannun madubi daya ya kasa. Fayilolin `CHANGELOG.md` da aka fassara ba su da irin wannan cak a cikin wurin biya depth-1 PR.
-- Ƙungiya ta riga-kafi tana gudanar da `check-docs-sync.mjs --mode=pr`: an yi hukunci akan abin da yake aikatawa. Idan ba tare da tuta ba yanayin gudu na gida shine yanayin sakin, kuma ɗayan da aka haɗa PR wanda ke gyara tushen `llm.txt` zai toshe kowane daga baya aikata akan wannan tushe har sai igiyar ruwa ta gudu. Ka'idar iri ɗaya tana riƙe da kowane kofa mai sane da Husky ƙugiya tana gudana: ƙugiya ta wuce `--mode=pr`, kuma ƙaƙƙarfan hukunci yana tsayawa tare da yanayin sakin (sakin PR, yana turawa zuwa `main`, ƙaramar gudu ta gida).
-- Gwajin abun cikin madubi (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) yanayin sakin — yana tabbatar da kowane yanki. yanayin PR yana tabbatar da madubin da ke halin yanzu tare da tushen Ingilishi bisa ga `.i18n-state.json` (hash ɗin gabaɗaya, ko sashe da aka rubuta hash na sashin fitilun gwajin) kuma ya tsallake waɗanda suke tare da dalili. Takaddun shaida na `target_hash` yana gudana ga kowane yanki a cikin duka hanyoyin biyu. Freshness yana kowane sashin `## `, naúrar `run-translation.mjs` hashes; wani dogon sashe (kayan ƙofa na wannan fayil kusan rabinsa) yana nufin duk wani gyara da ke cikinsa ya bar waɗancan madubin sun tsaya cik, kuma yanayin yanayin su na PR ya tsallake har zuwa tashi na gaba. Anga tushen Ingilishi baya ƙunshe da shi yana komawa ga kwatancen fayil gabaɗaya.
-- `i18n translation drift` — nasiha akan PRs, mai tsananin turawa, da dare da yanke sakin, don haka dattijon madubi ba zai iya aikawa a cikin sakin ba.
+### Aiki: `quality-gate`
 
-`scripts/i18n/sync-llm-mirrors.mjs` (kuma ana fitar dashi a matsayin `syncLlmMirrors()`, tare da `--dry-run`) yana sake rubuta madubin `llm.txt` ; wartsakarwar sakin, kalaman fassarar da `i18n-mirror-refresh.yml` da aka tsara suna gudanar da shi (sakewar yana gano tsofaffin madubin `llm.txt` tare da busassun gudu, tunda rahoton drift ɗin bai jera su ba, kuma yana daidaita su kafin `check:docs-all`).
+Yana gudana bayan `lint` (yana karanta rahoton ESLint na aikin lint), a lokaci guda
+da rabe-raben unit da `test-coverage`: ba ya jira coverage. Yana hana haɗa canji
+idan ya gaza.
 
-An samar da SVGs README sha biyu a ƙarƙashin `docs/diagrams/` (`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` yana sake farfado da su duka). Kowannensu yana da gwajin kwatankwacin byte (`tests/unit/docs/readme-*-svg.test.ts`, `test-unit` aiki) wanda ya gaza lokacin da fayil ɗin da aka yi ya tsaya a yanayin sakin; a cikin PR, `check:generated-artifacts` yayi hukunci da SVG da gyaran PR kuma faifan tushe an bar shi zuwa sabuntawa (duba [Fayilolin da aka ƙirƙira da abubuwan da aka samo asali](#generated-files-and-derived-baselines-written-at-release) ) — da `check:docs-counts` suna karanta lambobin canonical daga `<text>` nodes — wanda shine dalilin da ya sa matakin bayyanawa ke kiyaye kowane kirtani a cikin fayil azaman `<text>` mara ganuwa. Duban lambobi-lambobin SVG yana karanta fayilolin da aka jera a cikin `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`, `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`, `tier-cascade.svg`, da `public/images/tier-flow-dark.svg` da `tier-flow-light.svg`; free-har abada, katalogi-shigarwa, maimaituwa-pool da maki-da'awar da'awar kuma karanta `promise-pillars.svg`, `free-tier-budget.svg` da `strategies-grid.svg`. Ƙididdigar waɗannan janareta sun zana (jimlar mai bayarwa, kayan aikin MCP, dabarun zazzagewa, masu ba da kyauta har abada,…) sun fito ne daga hoton gaskiyar `docs/reference/derived-facts.json` ta hanyar `scripts/docs/readmeFacts.mjs`, ba daga zahiri ba, don haka sake ƙirƙira zane akan kowane reshe yana sake haifar da aiwatar da fayil ɗin. `free-tier-budget.svg` yana zana layukansa daga hoto iri ɗaya (`code.freeTierBudget`, ƙasidar taƙaice bayanan bayanan binciken gaskiya), don haka canji zuwa `FREE_MODEL_BUDGETS` ya kai katin a wartsake na gaba maimakon juya CI ja.
+| Rubutun                      | Abin da yake tabbatarwa                                                                                                                                                                                       | Toshewa                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `quality:collect`            | Yana fitar da `quality-metrics.json` (ƙididdigar gargaɗi/kuskure ta ESLint daga rahoton aikin lint, ɗaukar OpenAPI da i18n UI; babu rahoton coverage a wannan aikin)                                          | Eh (a sama da ratchet) |
+| `quality:ratchet`            | Kowace ƙididdiga a cikin `quality-baseline.json` ban da `coverage.*` ba ta koma baya ba (`--allow-missing --except coverage.`; gargaɗin ESLint ≤ baseline)                                                    | Eh                     |
+| `check:duplication`          | Kwafin lamba (jscpd@4) bai wuce baseline da ke cikin `quality-baseline.json` ba                                                                                                                               | Eh                     |
+| `check:complexity`           | Rikitarwar cyclomatic ta matakin fayil ba ta wuce iyaka ba (ainihin ESLint `complexity` + `max-lines-per-function`)                                                                                           | Eh                     |
+| `check:cognitive-complexity` | Ratchet na rikitarwar fahimta (`eslint-plugin-sonarjs`) — wani zagayen ESLint na daban; CI yana gudanar da su biyun a haɗe a matsayin mataki guda na `check:complexity-ratchets`                              | Eh                     |
+| `check:dead-code`            | Ratchet na abubuwan da aka fitar / fayilolin da ba a yi amfani da su ba (knip) bai koma baya ba idan aka kwatanta da baseline                                                                                 | Eh                     |
+| `check:compression-budget`   | Kasafin ma’aunin matsawa — ƙaramin tanadin alamomi na kowane injin ba ya koma baya                                                                                                                            | Eh                     |
+| `check:type-coverage`        | Ratchet na kaso mai nau’in bayanai (`type-coverage`) bai koma baya ba; galibi yana maye gurbin `typecheck:noimplicit:core`                                                                                    | Eh                     |
+| `check:codeql-ratchet`       | Adadin faɗakarwar CodeQL da ke buɗe bai koma baya ba (yana karantawa ta `gh api`; yana tsallakewa cikin nutsuwa ba tare da token ba) — duba “CodeQL ratchet” a ƙasa don jadawalin sabuntawa da kunna da hannu | Eh                     |
+| `check:type-scale-ratchet`   | Ma’aunin nau’in Kit: girman da ke ƙasa da 12 px da `font-bold` a cikin `src/` kawai suna raguwa (`typeScaleSubFloorSizes`, `typeScaleFontBold`); kuma yana cikin ƙugiyar pre-commit                           | Eh                     |
 
-### Ƙimar da aka samo: hanyoyin `pr` da `release`
+#### Ratchet na coverage yana gudana a cikin `test-coverage`
 
-Siffar PR ba ta taɓa rubuta ƙima da ta dogara da yanayin tushenta: mai bayarwa, ƙaura, MCP-kayan aiki da ƙididdiga dabarun, lambobin README SVG, hoton gaskiya. Mataki ɗaya yana ƙididdige su duka, `npm run release:refresh-derived`, ana gudanar da su ta hanyar sakewa da kuma ta hanyar sabunta-refresh PR da dare. Don haka** tsakanin sakewa tushe yana bayan lambar rayuwa ta ƙira** , kuma kofa ko gwajin da aka kwatanta itacen tare da lambar rayuwa zai zama ja akan kowane PR bayan ɗan'uwa ya ƙara mai bayarwa. Ƙofofin da suka yi hukunci da ƙima suna gudana a ɗayan hanyoyi biyu, wanda aka warware ta hanyar `scripts/check/lib/gateMode.mjs` (nasara ta farko):
+Ba a tantance ma’aunin `coverage.*` na `quality-baseline.json` a cikin `quality-gate` ba. Aikin
+`test-coverage` (“Coverage”) shi da kansa yana tantance su, kai tsaye bayan matakin da ke gina
+haɗaɗɗen rahoto (`coverage/coverage-summary.json`):
 
-1. `--mode=pr|release` a kan layin umarni;
-2. canjin yanayi `OMNIROUTE_GATE_MODE` (`pr` ko `release`);
-3. atomatik, daga taron ayyukan GitHub : `pull_request` wanda kansa ba `release/v*`, `merge_group`, ko turawa zuwa `omni-queue/**` → `pr`; komai (turawa, tsarawa, aikawa, sakin PR `release/v* → main`, kowane gudu na gida) → `release`.
+```bash
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+```
 
-Abin da `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) ya gaza a kowane yanayi:
+- `--only <prefix>` yana riƙe ma’aunin da sunansa ya fara da prefix ɗin, `--except <prefix>`
+  yana riƙe duk sauran ma’aunai (`scripts/quality/lib/metric-filter.mjs`). Tare da `--only coverage.`
+  mai tattarawa yana karanta taƙaitaccen coverage kaɗai ba tare da wani abu dabam ba: babu zagayen ESLint
+  kuma babu kayan aikin lint, don haka `test-coverage` bai dogara da `lint` ba.
+- Gudanarwar da ke cikin `test-coverage` tana da tsauri: ba ta da `--allow-missing`, don haka idan rahoton
+  bai ƙunshi ma’aunin `coverage.*` na baseline ba, aikin zai gaza. Tace da ta zaɓi babu ma’aunin baseline
+  (kuskure a prefix) tana fita da 2 maimakon wucewa da ma’aunai sifili.
+- Ana tantance kowace ma’aunin baseline ta ɗaya tak daga cikin ayyukan biyu;
+  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` yana karanta baseline da `ci.yml` kuma
+  yana gaza idan ɓangarorin biyu sun haɗu ko suka bar wata ma’auni a waje.
 
-| Yanayin   | Ya kasa                                                                                                                                                                                                                                                                                                                                                                                                                                           | Yana buƙatar gaskiyar rayuwa |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `release` | Kowane rajistan, daidaiton daidaito a kan gaskiyar da aka tattara daga bishiyar (halayyar da ƙofar ke da ita): ƙididdige ƙididdigewa, juzu'i, bene mai ɗaukar hoto ko lambar SVG raɗaɗin STRICT ne.                                                                                                                                                                                                                                               | Ee                           |
-| `pr`      | Abin da canjin ya yi kawai, ya bambanta da tushen PR tare da masu fitar da da'awar iri ɗaya: (1) ƙimar sarrafawa wacce ba ta wanzu a cikin tushe na wannan cak da fayil ("PR ya gyara lambar sarrafawa — ya mayar da layin zuwa rubutun tushe"); (2) da'awar da ake buƙata tushen da aka ɗauka kuma kai ya ɓace. Maɓallin abun ciki waɗanda ba su buƙatar gaskiyar suna gudana kamar yanayin saki; an jera cak ɗin saki-kawai kuma an tsallake su | A'a                          |
+Dalilin rarrabawar: a da `quality-gate` yana jiran `test-coverage` ne kawai don karanta taƙaitaccen coverage,
+wanda ya sanya aikin gaba ɗaya a ƙarshen muhimmin hanyar CI, sannan `--allow-missing` ya mayar da rahoton
+coverage da ya ɓace zuwa ratchet da aka tsallake. Yanzu ratchet ɗin da ba ya dogara da yanayi yana gudana
+a duk inda gutsuttsuran unit ko aikin coverage suka faru. Koma bayan coverage yana gaza aikin
+`test-coverage` (duba “Coverage”), ba “Quality Ratchet” ba.
 
-Fayilolin umarni suna ɗauka** a'a** ƙidaya kwata-kwata: `AGENTS.md`, `llm.txt` (da kwafin `docs/i18n/*/llm.txt` ɗin sa), cokali mai yatsu na bs `AGENTS.md`, `open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`, `skills/README.md` da kowane `skills/*/SKILL.md` suna nuni ga tushen (misali `ROUTING_STRATEGY_VALUES` a `src/shared/constants/routingStrategies.ts`) da `npm run facts` maimakon. Maɓallin "Babu ƙididdige ƙididdigewa (fayil ɗin umarni-wakili…)" ya gaza ƙididdigewa a wurin (masu samarwa, ƙaura, kayan aikin MCP da scopes, dabarun kewayawa, abubuwan ƙira, fakitin yanayi) a cikin duka hanyoyin biyu, don haka wartsakewar sakewa ba zai taɓa sake rubuta fayil ɗin umarni ba.
+#### Coverage na unit: an haɗa shi ta kowane shard
 
-A cikin yanayin `pr` rassan marubuta na iya gyara dabi'un da aka sarrafa: `chore/derived-*` (sadarwar dare PR), `release/v*`, da fassarar fassarar `docs/i18n-*` da `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`). Batches Queue (`merge_group`, Mergify drafts, `omni-queue/**`) ba a sake yin hukunci: sun tara PRs ƙofar da aka riga an yi hukunci ɗaya bayan ɗaya.
+Kowane shard na `test-unit` yana haɗa raw coverage na V8 nasa, sannan `test-coverage` yana haɗa sakamako 16
+zuwa rahoton da ke yanke hukunci. A kowane lamari (pull request, push, ɗan takarar omni-queue,
+`merge_group`, dispatch):
 
-Lambobin fita: `0` mai tsabta · `1` STRICT drift (ko drift mai laushi tare da `--strict`) ko cin zarafi mai ƙima · `2` kayayyakin more rayuwa — ba za a iya tattara bayanan bayanan ba (binciken tsx ya gaza ko ya ƙare; lokacin ƙarewa shine `OMNIROUTE_FACTS_TIMEOUT_MS`, tsoho 600000 ms) ko, a cikin CI, ba za a iya warware tushen PR ba. Fitowa ta 2 ba ta taɓa zama rarrabuwar kawuna ba: sake gudanar da aikin ko gyara muhalli.
+- kowane shard yana gudanar da suite tare da raw coverage na V8, yana rufe shi (`prepare-v8-coverage.mjs pack`),
+  yana haɗa kayan da aka rufe zuwa jimillar wani ɓangare guda (`prepare-v8-coverage.mjs merge-shard`,
+  tare da admission, verification da fold da `prepare` ke amfani da su) sannan yana loda shi a matsayin
+  `coverage-partial-<attempt>-<shard>`. Wannan ɓangaren yana ɗauke da sealed raw manifest ɗin da aka haɗa daga gare shi
+  (`pack-manifest.json`, byte da byte). Shard mai nasara ba ya loda wani abu dabam; shard mai gazawa
+  har yanzu yana loda raw files ɗinsa a matsayin `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` yana zaɓar wanda ya samar da kowane shard tare da `select-v8-coverage.mjs <receipt> 16
+partial` (yunƙurin shard na ƙarshe, mai nasara, tare da kammala matakan packaging, merge da upload:
+  ƙa’idar da raw artifacts suka bi, ƙarƙashin tsarin receipt nasa
+  `v8-shard-partial-provenance-v1`), yana sauke waɗannan partial 16 ta ID na artifact, yana haɗa su
+  (`prepare-v8-coverage.mjs combine`) sannan yana fitar da rahoton c8 tare da iyakoki da ratchet na
+  coverage da aka bayyana a sama.
+
+Yana rufewa idan akwai gazawa. `combine` yana dakatar da aikin kafin c8 ya fara aiki idan wani partial ya ɓace, yana na wani yunƙuri, run ko candidate, an sauya shi (hash ɗinsa na packed ko raw), artifact ne na raw mai sunan partial, ba wanda receipt ta zaɓa ba ne, an haɗa shi a ƙarƙashin wani tushen checkout dabam da sauran, ko kuma yana bayyana raw inputs, bytes ko tushen candidate dabam da sealed manifest ɗin da yake ɗauke da shi. `prepare` da `merge-shard` suna ƙin partial mai sunan raw artifact, kuma kowane shard da ake tsammani dole ne ya kawo instrumented coverage. Binciken da ake yi kan sealed manifest na bayyanawa ne: yana tabbatar da cewa partial da manifest ɗin da yake ɗauke da shi sun yi daidai, ba cewa an gina partial ɗin daga waɗannan raw files ba, don haka partial da aka ƙirƙira ta bogi kuma aka sake sealing tare da manifest mai dacewa zai wuce, kamar yadda forged raw artifact ya wuce a da. `tests/unit/build/v8-shard-partials.test.mjs` da `tests/unit/build/v8-partial-selection.test.mjs` suna tabbatar da waɗannan ƙin amincewar;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` yana tabbatar da workflow kuma yana gudanar da matakansa daga farko zuwa ƙarshe.
+
+An auna a ainihin runs (46251359087 da 46277472990): partial tana da nauyin 25–29 MB, yayin da raw artifact na shard ɗin yana da nauyin 2.6–2.8 GB. Shard yana ɗaukar ƙarin 40–70 s: `merge-shard` yana ɗaukar 55–90 s, yayin da raw upload ɗin da ya maye gurbinsa ya ɗauki 15–26 s. Shard mafi jinkiri da aka auna tare da merge a cikinsa ya ɗauki mintuna 27.8, kusan mintuna 7 ƙasa da iyakar `test-unit` ta 35 (a kowane event). Matakin merge yana da iyakoki biyu, don haka merge da ya makale yana sa matakin ya gaza, kuma shard ɗin har yanzu yana riƙe da raw files ɗinsa: umarnin yana gudana ƙarƙashin `timeout --kill-after=30s 300` a cikin shell na job, yayin da `timeout-minutes` na matakin, wato mintuna 6, yake ci gaba da zama kariyar ƙarshe ta runner agent. Iyakar agent ita kaɗai ba ta kunna ba lokacin da shard 3 na candidate b156 ya makale (job 142010779551, an soke shi a iyakar job mintuna 30 daga baya). Heap ɗinsa 2048 MB ne ga kowane V8 isolate: babban thread da har zuwa threads 4 na tabbatarwa suna cikin runner mai 16 GB, inda 8192 MB ga kowanne ya ba da damar 40 GB. Lokacin ya dawo a `test-coverage`: ba ya sake sauke raw artifacts (126–259 s; 211 MB na partials maimakon 21.8 GB), ba ya sake fara sakin disk ɗin runner (52–147 s; hosted runner yana da 87 GB a buɗe kafin matakin ya gudana), kuma ba ya sake gudanar da raw fold, wanda ya sa Merge + report + gate suka ɗauki 711–764 s; `combine` ya ɗauki 26–29 s.
+
+**Canji ɗaya a lambobin.** Per-shard fold ɗin ya yi daidai da cikakken fold na kowane raw input wajen ƙididdigar execution a kowane offset na kowace function (an kwatanta functions 87,079 a wannan run, babu ko ɗaya da ke da ƙidaya dabam), haka kuma a statements, lines da functions, waɗanda suka yi daidai. Ba ya yi daidai da yadda ranges masu kusa suke nested: merge library yana haɗa ranges masu kusa masu ƙidaya iri ɗaya a kowane mataki, don haka nesting ɗin ya dogara da tsarin da samples suka haɗu, kuma c8 yana ƙirga branch ɗaya ga kowane range. A wannan run, per-shard fold ya ƙirga branches 1,360 fiye da haka, da branches 1,359 fiye gaba ɗaya: 84.86% ya zama 84.93% (+0.07 point). Wannan sauyi ne na hanya na lokaci ɗaya, ba hayaniya ba: sake tsara inputs iri ɗaya na full fold ya motsa branch count da aƙalla 5 cikin 10,838 a wani samfurin raw files 159. Coverage ratchet ba ya motsawa saboda wannan: `coverage.branches` (baseline 65.08, direction up) yana gaza ne kawai idan an samu raguwa, kuma `--require-tighten` shawara ce yayin da `_policy.requireTighten` yake `false` (velocity phase). Release ne yake sake auna baseline, ba wannan canjin ba.
+
+**Yadda aka yanke shawarar sauyawa.** Har zuwa sauyawar, per-shard merge yana gudana a shadow a kan pull requests, kusa da full fold, kuma `scripts/ci/compare-v8-coverage-shadow.mjs` yana kwatanta su biyun (artifact `coverage-shadow-compare`, ana riƙe shi na kwanaki 14). `acceptable` ɗinsa kuma yana buƙatar jimillar branches su kasance cikin hayaniyar tsarin da aka auna (0.05% na reference), wanda bambancin nesting na sama ya wuce ta hanyar da ba za a guje masa ba, don haka ma’aunin sauyawar shi ne `equivalent`: inputs, scripts, functions da source maps iri ɗaya, ƙidaya iri ɗaya a kowane offset, sannan statements, lines da functions su yi daidai. Full fold
+(`prepare`, wanda `select-v8-coverage.mjs` har yanzu yake bayarwa idan ba a ambaci kind ba) da kwatancin suna nan don amfani na gida: a yi fold na sealed raw artifacts iri ɗaya ta hanyoyi biyun sannan a kwatanta.
+
+**Iyakar da aka sani.** Partial ba ta ɗauke da shaidar transform, don haka `combine` ba zai iya project layout na source daga shard ɗaya zuwa wani ba: yana ƙin partials da aka haɗa a ƙarƙashin tushen checkout daban tun da farko (`partial-checkout-roots-differ`). Hosted runners suna yin checkout a ƙarƙashin hanya guda, don haka shards na can ba sa bambanta. Repository variable da ke aika test shards na pull request zuwa self-hosted slots (a kashe tun 2026-10-28) yana gudanar da su a ƙarƙashin hanyoyi daban-daban: idan aka kunna, Coverage job na kowane irin wannan pull request zai gaza da wannan ƙin amincewar har sai partials sun ɗauki wannan shaida (`docs/ops/RUNNER_BOX.md`).
+
+Akwai wani yanayi da aka sani yana canza execution counts: sample na matakin function (ba tare da bayanin block ba) wanda yake ɗauke da ƙidaya. V8 yana bayar da functions ba tare da bayanin block ba ne kawai idan ba su taɓa gudana ba, kuma babu ko ɗaya mai ƙidaya da ya bayyana a cikin samples na functions na gaske 171 dubu; incremental merge zai riƙe ƙidayar samples biyu na farko irin waɗannan, don haka sakamakon zai dogara da waɗanne samples suka fara haɗuwa.
+
+### Aiki: `quality-extended`
+
+Mixed job ne, ba tare da `continue-on-error` na matakin job ba: matakin da ya wuce `--ratchet` yana sa job ya gaza idan aka auna regression idan aka kwatanta da `quality-baseline.json`. `check:circular-deps` da matakin shigar da scanner ne kawai suke da shawara (matakin yana da `continue-on-error: true`). External scanners suna shigarwa ta `gh release download`; `check:secrets` yana tsallake kansa (exit 0) idan gitleaks ba ya nan, yayin da `check:vuln-ratchet`, `check:workflows` da `check:openapi-breaking` suke rufewa idan ma’auninsu ya ɓace.
+
+| Rubutun                  | Yana tantance                                                                                                                                                                                                                                                | Toshewa                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `check:circular-deps`    | Babu dogaron juna mai da'ira (dpdm)                                                                                                                                                                                                                          | **Shawara**                                             |
+| `check:bundle-size`      | Girman bundle bai wuce iyakar da aka sa ba; girman da ba za a iya aunawa ba ma yana sa a kasa                                                                                                                                                                | **Toshewa tare da --ratchet**                           |
+| `check:secrets`          | Binciken sirruka (gitleaks) — ana tsallake shi idan binary ɗin ba ya nan                                                                                                                                                                                     | **Toshewa tare da --ratchet**                           |
+| `check:vuln-ratchet`     | Raunin dogaro (osv-scanner) ba ya ƙara muni — `--ratchet` yana kasa a matsayin INCOMPLETE (exit 2) idan ba a auna shi ba                                                                                                                                     | **Toshewa tare da --ratchet**                           |
+| `check:workflows`        | Tantance workflow (actionlint + zizmor); rashin scanners ko lalacewarsu, rahotannin da ba su inganta ba, ko rashin ginshiƙin ratchet suna kasa a matsayin INCOMPLETE. Abubuwan da aka samu masu inganci suna bin manufar strict/advisory/ratchet da aka zaɓa | Ana buƙatar aiwatarwa; zizmor ratchet yana toshewa a CI |
+| `check:openapi-breaking` | Yarjejeniyar API ta jama'a bisa ga pinned event commits (merge-base na PR, kafin push, tushen merge-group; checkout na scheduled/manual yana amfani da parent na farko); ma'aunin da ake buƙata yana kasa ta hanyar rufewa                                   | **Toshewa tare da --ratchet**                           |
+
+### Aiki: `docs-sync-strict`
+
+Yana gudana don canje-canjen docs ko lamba a cikin PR da aka amince zuwa `main` ko `release/**`. Yana toshe haɗewa idan ya kasa.
+Aikin `docs-gates` da ke cikin `quality.yml` shi ma yana gudanar da `check:docs-all` don waɗannan canje-canjen.
+
+| Rubutun                        | Yana tantance                                                                                                                                                                                | Toshewa                 |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `check:docs-all`               | Meta-gate da ke gudanar da ƙananan gates 6 da ke ƙasa ɗaya bayan ɗaya                                                                                                                        | Ee                      |
+| ↳ `check:docs-sync`            | Daidaiton sigar CHANGELOG da OpenAPI, madubin `llm.txt` mai tsauri lokacin da PR ya gyara tushen, da cikakken binciken madubi a yanayin release                                              | Ee                      |
+| ↳ `check:docs-counts`          | Ƙididdiga a cikin rubutu (ƙididdigar masu samarwa, ƙididdigar migration, da sauransu). Yana da yanayi biyu: `pr` a feature PR, `release` a sauran wurare — duba “Ƙimomin da aka samo” a ƙasa | Ee                      |
+| ↳ `check:env-doc-sync`         | Ana rubuta kowace env var da ke cikin `.env.example` a teburin docs, kuma akasin haka                                                                                                        | Ee                      |
+| ↳ `check:deprecated-versions`  | Yana yi wa sigogin da aka danganta kai tsaye da OmniRoute alama (3.6.x da waɗanda suka gabata). Yana watsi da ranaku.                                                                        | Sai da `--strict`       |
+| ↳ `check:doc-links`            | Hanyoyin markdown na cikin gida a docs suna warwarewa zuwa fayiloli na gaske (`[text]`/`(path)` form)                                                                                        | Ee                      |
+| ↳ `check:fabricated-docs`      | Routes, env vars, CLI commands, sunayen hook, da hanyoyin fayil da aka ambata a docs suna wanzuwa a codebase. Ƙa'ida mai tsauri ta `--strict`; gazawa mai laushi ba tare da flag ɗin ba.     | Ee (ta `--strict` a CI) |
+| `check:cli-i18n`               | Maɓallan CLI `t()` suna wanzuwa a `bin/cli/locales/en.json` (a duka yanayi); daidaiton pt-BR / zh-CN / zh-TW da `en.json` a yanayin release kawai                                            | Ee                      |
+| `check:openapi-coverage`       | Bayanin OpenAPI ya rufe aƙalla ƙaramin matakin da aka sa na routes na gaske                                                                                                                  | Ee                      |
+| `check:openapi-security-tiers` | Bayanan matakin tsaro a `openapi.yaml` sun yi daidai da rarrabawar da `routeGuard.ts` ya yi                                                                                                  | **Shawara**             |
+| `check:openapi-routes`         | Kowace hanya a `openapi.yaml` tana warwarewa zuwa `route.ts` na gaske (hana ƙirƙirar bayanan ƙarya)                                                                                          | Ee                      |
+| `check:docs-symbols`           | Kowace magana ta `/api/...` a `docs/**/*.md` tana warwarewa zuwa `route.ts` na gaske (hana ƙirƙirar bayanan ƙarya)                                                                           | Ee                      |
+| `i18n translation drift`       | Madubin `docs/i18n/**` idan aka kwatanta da `.i18n-state.json` — shawara a kan PR (translation wave ne ke sabunta madubai), mai tsauri a kan push da nightly                                 | **Shawara** a kan PRs   |
+
+#### Madubin fassara fayiloli ne da ake samu ta atomatik (yanayin PR da yanayin release)
+
+Motsin fassara (`docs/i18n-*` / `chore/i18n-*`, har da jadawalin
+`i18n-mirror-refresh.yml`) da sabunta sakin sigar suna sake rubuta madubin da aka fassara da `.i18n-state.json`.
+PRs na fasali da suka canza tushen `llm.txt` su ma suna miƙa kwafinsa na inji. Ƙofofin madubi
+suna warware yanayinsu ta hanyar `scripts/check/lib/gateMode.mjs` cikin wannan tsari, `--mode=pr|release`,
+`OMNIROUTE_GATE_MODE`, sannan taron Actions. Gudanarwa a na’ura ta gida yana amfani da `release` ta tsohuwa.
+
+- `check:docs-sync` yana gudanar da kowace dubawa a yanayin release. Yanayin PR yana duba sigogin
+  package.json/OpenAPI, taken CHANGELOG na tushe da takardun da aka maye gurbinsu. Reshen head da aka
+  ayyana a matsayin marubucin fassara a `config/quality/derived-paths/*.json` yana gudanar da dukkan
+  dubawar madubi biyu cikin tsauri. PR da ya gyara `llm.txt` ko kwafinsa yana gudanar da tsauraran
+  dubawar `llm.txt`, kuma PR da ya gyara madubin CHANGELOG da aka fassara yana gudanar da tsauraran
+  dubawar CHANGELOG. Ayyukan docs guda biyu suna amfani da parent na farko na merge commit na PR na
+  Actions a matsayin tushen bambanci. Lokacin da PR ya canza tushen `llm.txt`, a gudanar da
+  `node scripts/i18n/sync-llm-mirrors.mjs` sannan a miƙa abin da ya samar tare da canjin tushen.
+  Ga sauran PRs, dubawar daidaito tana jure wa karkacewar `llm.txt` da aka gada idan kowane madubi
+  yana nan, yana riƙe mai raba `---` ɗinsa kuma yana ɗauke da ko dai jikin tushen ko jikin da
+  yawancin madubai suka yi tarayya da shi.
+- `check:pr-derived-paths` yana ba da izinin waɗannan kwafe na inji tare da canjin tushen `llm.txt`
+  idan kwafen da aka miƙa sun yi daidai da abin da mai kwafe ya samar daga sigogin tushe, har da
+  taken yankunansu. Sauran fassarori suna bin ƙa’idodin iyalin derived da ake da su.
+- Ƙugiyar pre-commit tana gudanar da `check-docs-sync.mjs --mode=pr` saboda gudanarwa ta gida kai
+  tsaye tana amfani da yanayin release ta tsohuwa, inda madubin da aka gada daga tushe kuma ya
+  tsufa zai hana kowace miƙa ta gaba har sai motsin fassara ya gudana. Wannan ƙa’ida tana aiki iri
+  ɗaya ga kowace ƙofa mai sanin yanayi da ƙugiyar Husky ke gudanarwa, inda ƙugiyar ke aika
+  `--mode=pr`, yayin da gudanarwar yanayin release ke bayar da hukunci mai tsauri.
+- Gwaje-gwajen unit na abin da ke cikin madubi (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
+  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
+  `docs/*-locales`) — yanayin release yana tabbatar da kowane yanki. Yanayin PR yana tabbatar da
+  madubai ne kawai da suke sabo da tushen Turanci bisa ga `.i18n-state.json` (hashin fayil gaba ɗaya,
+  ko hashin sashen da aka adana na sashen da gwajin ya kafa) kuma yana tsallake tsofaffin da dalili.
+  Binciken asalin `target_hash` yana gudana ga kowane yanki a kowane yanayi. Sabo yana bisa kowane
+  sashe na `## `, unit `run-translation.mjs` yana yin hash; dogon sashe (kundin ƙofofin wannan fayil
+  ya kai kusan rabinsa) yana nufin cewa duk wani gyara a cikinsa zai sa waɗannan madubai su tsufa,
+  kuma tabbatarwarsu a yanayin PR za ta tsallake su har zuwa motsi na gaba. Anchor da tushen
+  Turanci ba ya ƙara ƙunsar sa yana komawa ga kwatancin fayil gaba ɗaya.
+- `i18n translation drift` — shawara ce a kan PRs, mai tsauri a kan push, da dare da lokacin yanke
+  sakin sigar, don kada madubi da ya tsufa ya shiga sakin sigar.
+
+`scripts/i18n/sync-llm-mirrors.mjs` (wanda kuma ake fitarwa a matsayin `syncLlmMirrors()`, tare da
+`--dry-run`) yana sake rubuta madubin `llm.txt` a cikin PR da ya canza tushensu. Sabunta sakin sigar,
+motsin fassara da jadawalin `i18n-mirror-refresh.yml` su ma suna gudanar da shi. Sabuntawar da aka
+jadawalta tana gano karkacewar da aka gada ta hanyar dry run sannan ta daidaita kwafen kafin
+`check:docs-all`.
+
+SVG goma sha biyu na README da ke ƙarƙashin `docs/diagrams/` ana samar da su (`scripts/docs/gen-readme-<name>.mjs`;
+`npm run docs:readme-diagrams` yana sake samar da dukkaninsu). Kowanne yana da gwajin unit na
+kwatanta bytes (`tests/unit/docs/readme-*-svg.test.ts`, aiki `test-unit`) wanda ke faduwa idan fayil
+da aka miƙa ya tsufa a yanayin release; a cikin PR, `check:generated-artifacts` yana hukunta SVG da
+PR ya gyara, yayin da karkacewar tushe ake bari ga sabunta sakin sigar (duba [Fayilolin da aka samar da tushen da aka samu da aka rubuta lokacin sakin sigar](#generated-files-and-derived-baselines-written-at-release)) — kuma `check:docs-counts` yana karanta
+lambobin canonical daga nodes ɗin `<text>` ɗinsu — shi ya sa matakin zayyana yake riƙe kowace
+kirtani da aka zayyana a cikin fayil a matsayin `<text>` marar gani. Binciken lambobin canonical na
+SVG yana karanta fayilolin da aka jera a cikin `SVG_DIAGRAM_FILES`
+(`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
+`free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
+`tier-cascade.svg`, da `public/images/tier-flow-dark.svg` da `tier-flow-light.svg`; ikirarin
+free-forever, catalog-entry, recurring-pool da scoring-factors su ma suna karanta
+`promise-pillars.svg`, `free-tier-budget.svg` da `strategies-grid.svg`. Lambobin da waɗannan
+masu samarwa ke zana (jimillar providers, kayan aikin MCP, dabarun routing, providers na free-forever, …)
+suna fitowa daga hoton gaskiya `docs/reference/derived-facts.json` ta `scripts/docs/readmeFacts.mjs`,
+ba daga literals ba, don haka sake samar da zane a kowane reshe yana sake samar da fayil ɗin da aka
+miƙa. `free-tier-budget.svg` yana zana layukansa daga wannan hoton (`code.freeTierBudget`, taƙaitaccen
+catalog da facts probe ya rubuta), don haka canjin `FREE_MODEL_BUDGETS` zai isa katin a sabuntawa
+na gaba maimakon ya sa CI ya yi ja.
+
+### Ƙimomin da aka samu: yanayin ƙofa na `pr` da `release`
+
+PR na fasali ba ya taɓa rubuta ƙimar da ta dogara da yanayin tushensa: ƙididdigar provider,
+migration, kayan aikin MCP da dabaru, lambobin SVG na README, da hoton facts. Mataki ɗaya yana
+sake ƙididdige dukkaninsu, `npm run release:refresh-derived`, wanda sakin sigar da PR ɗin sabunta
+derived na dare ke gudanarwa. Saboda haka **tsakanin sakin sigogi tushe yana bayan lambar da ke
+aiki da gangan**, kuma ƙofa ko gwaji da ya kwatanta itacen da lambar da ke aiki zai yi ja a kowane
+PR bayan wani ɗan’uwa ya ƙara provider. Don haka ƙofofin da ke hukunta ƙimomin derived suna gudana
+a ɗaya daga cikin yanayi biyu, waɗanda `scripts/check/lib/gateMode.mjs` ke warwarewa (na farko da ya dace):
+
+1. `--mode=pr|release` a layin umarni;
+2. mabambanta `OMNIROUTE_GATE_MODE` (`pr` ko `release`);
+3. ta atomatik, daga taron GitHub Actions: `pull_request` wanda `head` ɗinsa ba `release/v*` ba ne,
+   `merge_group`, ko tura canje-canje zuwa `omni-queue/**` → `pr`; duk sauran abubuwa (push, jadawali,
+   dispatch, PR ɗin sakin `release/v* → main`, duk wani gudu na cikin gida) → `release`.
+
+Abin da `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) ke gaza a kowane yanayi:
+
+| Yanayi    | Yana gazawa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Yana buƙatar bayanan kai tsaye |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `release` | Kowane bincike, daidaito tsantsa da bayanan da aka tattara daga bishiyar (halin da ƙofar ta kasance tana da shi koyaushe): ƙidaya, sigar, ƙaramar matakin coverage ko lambar SVG da ta tsufa ƙauracewa STRICT ce                                                                                                                                                                                                                                                                                | Eh                             |
+| `pr`      | Abin da canjin ya yi kawai, an kwatanta shi da tushen PR ta amfani da masu cire iƙirari iri ɗaya: (1) ƙimar da ake sarrafawa wadda ba ta wanzu a tushen don wannan bincike da fayil ba ("PR ya gyara lambar da ake sarrafawa — mayar da layin zuwa rubutun tushen"); (2) iƙirarin da ake buƙata wanda tushen ya ƙunsa amma `head` ya rasa. Ƙa'idodin abun ciki waɗanda ba sa buƙatar bayanai suna gudana kamar a yanayin release; an jera binciken da ya keɓanta ga release kuma an tsallake su | A'a                            |
+
+Fayilolin umarnin wakili ba su ƙunshi wata ƙidaya da aka samo ba: `AGENTS.md`, `llm.txt` (da
+kwafinsa na `docs/i18n/*/llm.txt`), cokali na bs `AGENTS.md`,
+`open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`,
+`skills/README.md` da kowane `skills/*/SKILL.md` suna nuna tushen (misali
+`ROUTING_STRATEGY_VALUES` a cikin `src/shared/constants/routingStrategies.ts`) da kuma `npm run facts`.
+Ƙa'idar "Babu ƙidayoyin da aka samo (fayil ɗin umarnin wakili …)" tana kasa idan ta sami ƙidaya a can
+(masu samarwa, ƙaura, kayan aikin MCP da scopes, dabarun routing, abubuwan scoring, fakitin yanayi)
+a duka yanayoyin, don haka sabuntawar release ba za ta sake rubuta fayil ɗin umarni ba.
+
+A yanayin `pr`, rassan marubuta na iya gyara ƙimomin da ake sarrafawa: `chore/derived-*` (PR ɗin
+sabuntawar dare), `release/v*`, da raƙuman fassara `docs/i18n-*` da `chore/i18n-*`
+(`scripts/check/lib/derivedClaimsDiff.mjs`). Ba a sake tantance batches na layi (`merge_group`, zayyana na
+Mergify, `omni-queue/**`) ba: suna tara PRs waɗanda ƙofar ta riga ta tantance ɗaya bayan ɗaya.
+
+Lambobin fita: `0` babu matsala · `1` ƙauracewa STRICT (ko ƙauracewa mai laushi tare da `--strict`) ko
+keta ƙimar da ake sarrafawa · `2` matsalar ababen more rayuwa — ba a iya tattara bayanan lambar ba
+(probe ɗin tsx ya gaza ko ya ƙare lokaci; lokacin ƙarewa shi ne `OMNIROUTE_FACTS_TIMEOUT_MS`, tsoho
+600000 ms) ko, a CI, ba a iya warware tushen bambancin PR ba. Fita da lamba 2 ba ta taɓa zama
+bambancin takardu ba: sake gudanar da aikin ko gyara muhallin.
 
 Inda kowane yanayi ke gudana:
 
-| Ina                                                                                               | Yanayin                                                                                                                                                                                                                    |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fasalin PR — `ci.yml` aiki `docs-sync-strict`, `quality.yml` mataki "daidaicin Docs"              | `pr` (atomatik); aikin ya wuce tushe azaman `BASE_SHA` kuma yana dubawa tare da `fetch-depth: 2`                                                                                                                           |
-| `merge_group`, ƴan takarar `omni-queue/**`, cikakken jerin ƙofa na jirgin ƙasa                    | `pr`                                                                                                                                                                                                                       |
-| Saki PR (`release/v* → main`), turawa, tsarawa da gudanar da hannu                                | `release`                                                                                                                                                                                                                  |
-| Saki-Green (`scripts/quality/validate-release-green.mjs`)                                         | abubuwan HARD suna gudana tare da `OMNIROUTE_GATE_MODE=pr` ("shin tushe ya karya?"); abun DRIFT `derived-refresh` yana gudanar da `npm run release:refresh-derived -- --check` (madaidaicin kallo, baya buɗe ja mai tushe) |
-| Saki (`/generate-release` matakan 0a da 1; fasahar wayoyi daban-daban ne da aka yarda da mai shi) | `npm run release:refresh-derived` ya rubuta fayilolin da aka samo; sakewar PR na kansa cak sai yayi aiki a yanayin `release`                                                                                               |
-| `nightly-derived-refresh.yml` (kullum, mafi girma `release/vX.Y.Z`, tsallakewa ƙarƙashin daskare) | `npm run release:refresh-derived -- --profile=nightly`; akan bambance-bambancen yana kiyaye ONE PR a buɗe daga `chore/derived-refresh`; ba ya haɗuwa                                                                       |
+| Inda                                                                                                           | Yanayi                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feature PR — `ci.yml` aikin `docs-sync-strict`, mataki "Docs accuracy" na `quality.yml`                        | `pr` (na atomatik); aikin yana ba da tushen a matsayin `BASE_SHA` kuma yana fitar da shi da `fetch-depth: 2`                                                                                                                |
+| `merge_group`, ’yan takarar `omni-queue/**`, cikakken jerin ƙofofin jirgin haɗewar                             | `pr`                                                                                                                                                                                                                        |
+| Release PR (`release/v* → main`), turawa, gudanarwar da aka tsara da ta hannu                                  | `release`                                                                                                                                                                                                                   |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                                   | Abubuwan HARD suna gudana da `OMNIROUTE_GATE_MODE=pr` ("shin tushen ne ya lalace?"); abin DRIFT `derived-refresh` yana gudana da `npm run release:refresh-derived -- --check` (ra'ayi mai tsauri, ba ya taɓa buɗe base-red) |
+| Release (`/generate-release` matakai 0a da 1; haɗin skill wani canji ne dabam da mai shi ya amince da shi)     | `npm run release:refresh-derived` yana rubuta fayilolin da aka samo; binciken release PR ɗin kansa yana gudana a yanayin `release`                                                                                          |
+| `nightly-derived-refresh.yml` (kowace rana, mafi girman `release/vX.Y.Z`, ana tsallakewa yayin release-freeze) | `npm run release:refresh-derived -- --profile=nightly`; idan aka samu bambanci yana barin PR ƊAYA a buɗe daga `chore/derived-refresh`; ba ya haɗawa                                                                         |
 
-Umurnin da ke bayansa:
+Umarnin da ke bayan wannan:
 
-- `npm run facts` tana buga kowace lambar da aka samu azaman JSON (`scripts/release/facts.mjs`). `--key=code.mcpTools` yana buga ƙima ɗaya, `--snapshot` yana karanta ɗaukar hoto maimakon bishiyar mai rai. Fita 2 lokacin da ba za a iya tattara bayanan ba.
-- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) recomputes the derived files in one pass, in this order (step ids for `--only=`): `provider-reference` (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (the snapshot), `numbers` (the counts gate's rewrite plan applied to the docs, then carried to their `docs/i18n/` mirrors), `readme-diagrams`, `skills` (generated `SKILL.md`), `e2e-timings` (skipped until the tree ships `syncE2eTimings`), `ui-keys` (prunes keys `en.json` dropped and, with `--rewritten-since=<ref>` — default `origin/main` — re-queues English values rewritten since the last release), `llm-mirrors` and `verify-generated` (after a write, `check:generated-artifacts` and `check:agent-skills-sync` in release mode must pass; skipped in `--check` and when `--only` leaves it out; a failure is exit 2). The `changelog` step is opt-in (`--with-changelog`, release profile only). `--profile=nightly` never touches a version claim. With `-- --check` it writes nothing and exits 1 when any file would change or a managed value needs a manual edit (listing both); exit 2 on an infrastructure failure. `--json` prints the result as JSON.
-- `docs/reference/derived-facts.json` shine hoton gaskiyar abin da aka sabunta na ƙarshe da aka yi amfani da shi. Refresh kawai ya rubuta shi. Masu janareta README SVG sun karanta shi, kuma gwaje-gwaje na lokaci na PR sun kwatanta ayyukan da aka yi da kuma ƙirƙirar fayiloli tare da shi — ba tare da lambar rayuwa ba. Kwatancen rayuwa guda ɗaya na suite shine "sakiwar sakin yana rufe zagayowar" a cikin `tests/unit/check-docs-counts-sync.test.ts`: tare da gaskiyar rayuwa, shirin sake rubutawa na refresh da aka yi amfani da shi a cikin ƙwaƙwalwar ajiya ba ya barin STRICT ba ya ba da rahoto, kuma sake tsarawa ba ya canza komai.
+- `npm run facts` yana buga kowanne adadi da aka samo a matsayin JSON (`scripts/release/facts.mjs`).
+  `--key=code.mcpTools` yana buga ƙima ɗaya, `--snapshot` yana karanta snapshot ɗin da aka tabbatar maimakon bishiyar aiki.
+  Yana fita da 2 idan ba a iya tattara bayanan ba.
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) yana sake ƙididdige fayilolin da aka samo gaba ɗaya, cikin wannan tsari (ID ɗin matakai na `--only=`): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (snapshot), `docker-pulls`, `numbers`
+  (ana aiwatar da tsarin sake rubutawa na ƙofar ƙididdiga ga takardun, sannan a ɗauke shi zuwa madubin `docs/i18n/`), `readme-diagrams`,
+  `skills` (`SKILL.md` da aka samar), `e2e-timings` (ana tsallakewa har sai bishiyar ta samar da `syncE2eTimings`), `ui-keys` (yana cire maɓallan da
+  `en.json` ya jefar, kuma tare da `--rewritten-since=<ref>` — tsoho `origin/main` — yana sake saka ƙimomin Turanci da aka sake rubutawa tun
+  release na ƙarshe; ana fassara ƙimomin a cikin wannan gudu ta backend da aka tsara a muhalli ko a cikin `.env` (`OMNIROUTE_TRANSLATION_*`, waɗannan maɓallan kaɗai ake karantawa) ko ta injin Google. Idan babu backend ba ya taɓa rubuta alamomin `__MISSING__`: bayanin release yana kasa, nightly yana tsallake maɓallan, kuma `--allow-untranslated` yana rubuta su da gangan), `llm-mirrors` da `verify-generated` (bayan rubutu, `check:generated-artifacts`
+  da `check:agent-skills-sync` a yanayin release dole su wuce; ana tsallake su a `--check` da kuma lokacin da `--only`
+  ya bar su a waje; gazawa fita ce ta 2). Matakin
+  `changelog` zaɓi ne (`--with-changelog`, bayanin release kaɗai). `--profile=nightly`
+  ba ya taɓa iƙirarin sigar. Tare da `-- --check` ba ya rubuta komai kuma yana fita da 1 idan wani fayil zai
+  canza ko wata ƙima da ake sarrafawa na buƙatar gyaran hannu (yana jera duka biyun); yana fita da 2 idan
+  gazawar kayan aikin ta faru. `--json` yana buga sakamakon a matsayin JSON. Matakin `docker-pulls` yana tara
+  adadin jan fayil na `diegosouzapw/omniroute` da `cheaperinference/omniroute` a Docker Hub kuma yana rubuta
+  badge ɗin da aka tsara zuwa `docs/badges/docker-pulls.json`. Ana tsallake matakin a `--check`, kuma
+  sabuntawar tana ci gaba da duk wani fayil ɗin badge da ya riga ya kasance idan buƙatar Docker Hub ta kasa.
+- `docs/reference/derived-facts.json` shi ne snapshot na bayanan da sabuntawa na ƙarshe ya yi amfani da su. Sabuntawa kaɗai ne ke rubuta shi. Masu samar da SVG na README suna karanta shi, kuma gwaje-gwajen unit na lokacin PR suna kwatanta
+  takardun da aka tabbatar da fayilolin da aka samar da shi — ba da lambar aiki kai tsaye ba. Kwatancin aiki kai tsaye guda ɗaya na rukunin shi ne "sabuntawar release tana rufe zagayen" a
+  `tests/unit/check-docs-counts-sync.test.ts`: tare da bayanan aiki kai tsaye, tsarin sake rubutawa na sabuntawar da aka yi amfani da shi a ƙwaƙwalwa ba ya barin wani STRICT drift da bai bayar da rahoto ba, kuma sake tsara shirin ba ya canza komai.
 
-Don sake haifuwa a cikin gida (wasu gudu na gida sun gaza zuwa `release`):
+Don maimaitawa a kwamfutarka (gudun gida yana tsoho zuwa `release`):
 
 ```bash
-npm run check:docs-counts                                       # release: strict, live facts
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
+npm run check:docs-counts                                       # release: tsauri, bayanan aiki kai tsaye
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # abin da ake yi wa feature PR hukunci a kansa
 OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # what the release would rewrite
+npm run release:refresh-derived -- --check                       # abin da release zai sake rubutawa
 ```
 
-Ba tare da tushe mai warwarewa ba (ba `BASE_SHA`/`BASE_REF`, babu `origin/release/v<version>` na gida) `pr` na gida yana buga gargaɗi kuma ya tsallake bambancin maimakon kasawa.
+Idan babu tushen da za a warware (babu `BASE_SHA`/`BASE_REF`, babu na gida `origin/release/v<version>`) gudun
+`pr` na gida yana buga gargaɗi kuma yana tsallake bambancin maimakon ya kasa.
 
-### Ayuba: `i18n-ui-coverage`
+### Aiki: `i18n-ui-coverage`
 
-| Rubutun                           | Yana tabbatarwa                                                                                                                                                                                                | Toshewa                 |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `check-ui-keys-coverage` (inline) | UI i18n key ɗaukar hoto shine ≥ 65%                                                                                                                                                                            | Ee (hanyoyi biyu)       |
-| `check:ui-icu`                    | Kowane saƙo na kowane kundin kundin UI yana haɗa da `IntlMessageFormat`                                                                                                                                        | Ee (hanyoyi biyu)       |
-| `check-ui-value-drift` (inline)   | Turanci da aka sake rubuta** daraja** ba ya barin tafsirin fassarar baya                                                                                                                                       | Ee (yanayin saki kawai) |
-| `check-new-key-coverage` (inline) | A** sabo** Ana fassara maɓalli na Ingilishi a kowane wuri — an ƙi alamar `__MISSING__:`                                                                                                                        | Ee (yanayin saki kawai) |
-| `check-key-completeness` (inline) | Kowane kundin kundin UI (kuma, tare da `--catalog=cli`, kowane kundin CLI ) yana ɗauke da ainihin maɓalli na `en.json` ɗinsa; a cikin yanayin `pr`, kowane katalogin PR ya canza da kansa a gindin haɗin gwiwa | Ee (hanyoyi biyu)       |
-| `check-translation-ratio`         | Matsakaicin fassarar gaskiya a kowane yanki (daidai-zuwa-Turanci / mai riƙewa / bacewar ganye a wajen jerin izini) dole ne ya wuce `config/quality/i18n-translation-baseline.json` + slack                     | Ee (yanayin saki kawai) |
+| Script                            | Tabbatar da                                                                                                                                                                                                   | Toshewa                 |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `check-ui-keys-coverage` (inline) | Rufe maɓallan i18n na UI ya kai ≥ 65%                                                                                                                                                                         | Ee (duka hanyoyin)      |
+| `check:ui-icu`                    | Kowane saƙo na kowane kundin UI yana haɗuwa da `IntlMessageFormat`                                                                                                                                            | Ee (duka hanyoyin)      |
+| `check-ui-value-drift` (inline)   | Sake rubuta Turanci **ƙima** ba ya barin wata tsohuwar fassara a baya                                                                                                                                         | Ee (yanayin saki kawai) |
+| `check-new-key-coverage` (inline) | Ana fassara sabuwar maɓallin Turanci **a sabuwar** a kowane yare — ana ƙin alamar `__MISSING__:`                                                                                                              | Ee (yanayin saki kawai) |
+| `check-key-completeness` (inline) | Kowane kundin UI (da, tare da `--catalog=cli`, kowane kundin CLI) yana ɗauke da ainihin saitin maɓallan `en.json`; a yanayin `pr`, kowane kundin da PR ta canza ana kwatanta shi da kansa a tushen haɗawa     | Ee (duka hanyoyin)      |
+| `check-translation-ratio`         | Matsakaicin fassara ta gaske ga kowane yare (mai kama da Turanci / mai ɗauke da alamar wuri / wanda ya ɓace a wajen jerin izini) bai kamata ya wuce `config/quality/i18n-translation-baseline.json` + rata ba | Ee (yanayin saki kawai) |
 
-Yana buƙatar `fetch-depth: 0` — Ƙofar ɗimbin ƙima ta bambanta `en.json` da tushen haɗin kai.
+Yana buƙatar `fetch-depth: 0` — ƙofar value-drift tana kwatanta `en.json` da tushen haɗawa.
 
-**Hanyoyi biyu (tun 2026-11-13).** Siffar PR tana ƙara ko sake rubuta maɓalli a cikin `en.json` (da `bin/cli/locales/en.json`) kuma ba ta taɓa wani wuri ba; `check:pr-derived-paths` (aikin `pr-test-policy`, iyali `config/quality/derived-paths/translation.json`) ya gaza siffar PR da ke aikatawa. Sauran wuraren ana kammala sau ɗaya a kowace fitowa ta `release:refresh-derived`, wanda ke kiran `syncUiKeys()` a cikin `scripts/i18n/sync-ui-keys.mjs` (ƙara maɓallan da suka ɓace, datse waɗanda aka jefar, alamar fassarar Turanci da aka sake rubutawa da `rewrittenSinceRef`, fassara), ko ta hanyar fassarar fassarar. Ƙofofin suna karanta yanayin daga `scripts/check/lib/gateMode.mjs`: a yanayin `pr` (fasali PRs, `merge_group`, `omni-queue/**`) Ƙofofin yanayin sakin da ke sama da buga `SKIP reason=pr-mode` kuma fita 0; a yanayin `release` (sakin PR, yana turawa zuwa `main`, `workflow_dispatch`, gudu na gida) suna da tsauri kamar da, kuma akan sakin PR masu sani suna samun `BASE_REF=origin/main`, don haka suna yanke hukunci akan kowane maɓalli da aka ƙara ko sake rubutawa. Samfoti fasalin-PR hukunci a gida tare da `--mode=pr`.
+**Hanyoyi biyu (tun daga 2026-11-13).** PR na fasali yana ƙara ko sake rubuta maɓallai a cikin `en.json` (da
+`bin/cli/locales/en.json`) kuma ba ya taɓa wani yare; `check:pr-derived-paths` (a cikin aikin
+`pr-test-policy`, iyali `config/quality/derived-paths/translation.json`) yana gaza PR na fasali da
+ya yi haka. Ana kammala sauran yarukan sau ɗaya a kowane saki ta `release:refresh-derived`, wanda ke kiran
+`syncUiKeys()` a cikin `scripts/i18n/sync-ui-keys.mjs` (ƙara maɓallan da suka ɓace, cire waɗanda aka
+sauke, yi wa fassarar Turancin da aka sake rubutawa alama da `rewrittenSinceRef`, sannan a fassara), ko
+ta hanyar igiyar fassara. Ƙofofin suna karanta yanayin daga `scripts/check/lib/gateMode.mjs`: a
+yanayin `pr` (PR na fasali, `merge_group`, `omni-queue/**`) ƙofofin yanayin saki da ke sama suna buga
+`SKIP reason=pr-mode` kuma su fita da lambar 0; a yanayin `release` (PR na saki, turawa zuwa `main`,
+`workflow_dispatch`, gudanarwa na gida) suna da tsauri kamar da, kuma a kan PR na saki masu bambance-bambancen
+suna samun `BASE_REF=origin/main`, don haka su tantance kowace maɓalli da zagayen ya ƙara ko ya sake rubutawa.
+Duba hukuncin PR na fasali a gida ta amfani da `--mode=pr`.
 
-Ba a tsallake PR wanda har yanzu yana canza kas ɗin gida a yanayin `pr` (gudanar fassarar, wartsakewar saki, gyara fassarar kawai) ba a tsallake shi ba: `check-key-completeness` yana yin hukunci akan kowane katalogin da ya canza tare da kasidar guda ɗaya a gindin haɗin (`scripts/i18n/lib/touched-catalogs.mjs`) kuma ya kasa a kan maɓalli da kas ɗin ya ɓace, maɓalli `en.json` ya rasa, fassarar gaske ta zama madaidaicin rubutu wanda ba ya daɗe da `__MISSING__:`. placeholders/tags na zaren turanci PR bai taba ba. Sabbin kasida a cikin PR dole ne ya ɗauki duk saitin maɓalli `en.json`. Wannan ya ƙunshi, don kasidar da PR ya taɓa, abin da rabo da ƙofofin CLI-paraty za su gani.
+PR da har yanzu yake canza kundin yaruka a yanayin `pr` (igiyar fassara, sabunta saki, gyaran
+fassara-kawai) ba a tsallake shi: `check-key-completeness` yana tantance kowane kundin da ya canza
+a kan kundin ɗin nan a tushen haɗawa (`scripts/i18n/lib/touched-catalogs.mjs`) kuma yana gaza idan
+kundin ya rasa wata maɓalli, `en.json` bai ƙunshi wata maɓalli ba, an mayar da fassara ta gaske zuwa
+alamar `__MISSING__:` ko zuwa rubutun Turanci, ko wata ƙima ba ta ƙara haɗa alamomin wuri/tags na
+kirtaniyar Turanci da PR ba ta taɓa ba. Kundin da aka ƙara a cikin PR dole ne ya ɗauki cikakken
+saitin maɓallan `en.json`. Wannan yana rufe, ga kundin da PR ta taɓa, abin da ƙofofin
+ratio da CLI-parity za su gani.
 
-Gwajin naúrar gida-daidaitacce (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) suna bin hanyoyin iri ɗaya ta hanyar `tests/_helpers/localeParityMode.ts`: a cikin yanayin `pr` suna tsallake ikirari na maɓalli kuma su bar wa a saki suna wartsakar da maɓallan maɓalli waɗanda Ingilishi ya canza tun lokacin haɗin ginin (kowane maɓalli lokacin da aikin gwajin naúrar ba zai iya karantawa ba). Wannan mataimaki shine** kawai** Tsalle-tsalle mai sharaɗi: `check:test-masking` yana ƙirga `.skip(` da `{ skip: true }` amma ba ƙididdige `{ skip: "<reason>" }` da yake dawowa ba, don haka `tests/unit/locale-parity-mode.test.ts` ya sanya jerin gwaje-gwajen da aka ba da izinin amfani da shi — ƙara ɗaya shine gyara da aka bita zuwa waccan jeri.
+Gwaje-gwajen unit na daidaiton yaruka (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) suna bin hanyoyin nan ta `tests/_helpers/localeParityMode.ts`: a
+yanayin `pr` suna tsallake tabbacin daidaiton maɓallai kuma su bar wa sabuntawar saki daidaiton
+alamomin wuri na maɓallan da Turancinsu ya canza tun tushen haɗawa (duk maɓallai idan checkout
+mai zurfi kaɗan na aikin gwajin unit ba zai iya karanta shi ba). Wannan mataimaki shi ne **kawai**
+tsallake mai dogaro da yanayi da aka amince da shi:
+`check:test-masking` yana ƙirga `.skip(` da `{ skip: true }` amma ba ya ƙirga
+`{ skip: "<reason>" }` da yake mayarwa, don haka `tests/unit/locale-parity-mode.test.ts` yana
+kulle jerin gwaje-gwajen da aka yarda su yi amfani da shi — ƙara wani sabon gwaji gyara ne da ake
+duba cikin wannan jerin.
 
-#### `check-ui-value-drift` — stale-fassara ƙofar
+#### `check-ui-value-drift` — ƙofar tsohuwar fassara
 
-Ya kama koma bayan i18n da sauran ƙofofin ba za su iya gani ba: ana sake rubuta ƙimar Ingilishi kuma fassarorin da aka samo daga _previous_ turanci sun tsaya a baya, don haka masu amfani da Ingilishi ba su ci gaba da karantawa da tabbaci-kalmomi, kwafin yanzu ba daidai ba.
+Yana gano koma-bayan i18n guda ɗaya da sauran ƙofofi ba za su iya gani ta tsarin ba: an sake rubuta
+ƙimar Turanci, amma fassarorin da aka samo daga _tsohon_ Turancin sun tsaya a baya, don haka
+masu amfani da waɗanda ba Turanci ba su ci gaba da karanta rubutu mai gamsarwa amma yanzu ba daidai ba.
 
-An aika wannan don gaske. An sake rubuta `oauthModal.googleOAuthWarning` lokacin da mai taimakon shiga Antigravity ya sauka (#5203);** 39 daga cikin 43 yankuna** ya ci gaba da gaya wa masu aiki da rubutu su "kwafi cikakken URL su liƙa a ƙasa" — gudana wanda ba zai iya kammalawa ga mai badawa ba. Ba a lura da shi ba har #8463 saboda:
+An fitar da wannan a zahiri. An sake rubuta `oauthModal.googleOAuthWarning` lokacin da mataimakin
+shiga na Antigravity ya shigo (#5203); **yaruka 39 cikin 43** sun ci gaba da gaya wa masu aiki su
+“kwafi cikakkiyar URL sannan su manna ta a ƙasa” — tsarin da ba zai iya kammalawa ga wannan mai
+bayarwa ba. Ba a lura da hakan ba sai #8463 saboda:
 
-- `sync-ui-keys` kawai yana mayar da makullin da suke** ba ya nan** , ba wanda suke** tsayayye** ;
-- `check-ui-keys-coverage` yana ƙirga maɓalli _presence_, don haka madaidaicin fassarar maƙiyi kamar yadda aka rufe;
-- `check-translation-drift` yana bin `docs/i18n/<locale>/**.md` takaddun takaddun — ba ya karanta `src/i18n/messages/*.json`. Yana gudana a cikin aiki `docs-sync-strict`: shawara akan PRs, tsananin turawa da dare; kalaman fassarar yana wartsakar da madubai, ba fasalin PR.
+- `sync-ui-keys` yana cike maɓallan da **ba su nan** ne kawai, ba waɗanda suka **tsufa** ba;
+- `check-ui-keys-coverage` yana ƙirga _kasancewar_ maɓalli, don haka tsohuwar fassara tana samun maki kamar an rufe ta;
+- `check-translation-drift` yana bin madubin takardun `docs/i18n/<locale>/**.md` —
+  ba ya taɓa karanta `src/i18n/messages/*.json`. Yana gudana a cikin aikin `docs-sync-strict`: mai ba da shawara a PR,
+  mai tsauri a turawa da gudanarwar dare; igiyar fassara tana sabunta madubai, ba PR na fasali ba.
 
-**Bambance-bambance, ba mai goyan bayan tushe ba.** Yana kwatanta `en.json` a gindin haɗin kai da itacen aiki; ga kowane maɓalli wanda ƙimar Ingilishi ya canza, duk wani yanki da har yanzu yana riƙe da fassarar da ba a taɓa taɓawa ba ya daɗe. Wannan da gangan** daskare bashin da ya kasance** — diff ba zai iya bayyana wace tsohuwar turancin da aka daɗe da fassara ta fito ba, don haka ƙofar ta yanke hukunci kawai abin da canjin yanzu ya taɓa. Madadin (maɓallin maɓalli na kowane maɓalli) zai kashe fayil ɗin ~ 600 KB da aka samar, 3 × mafi girman tushen tushen da ake da shi, yana ɓarna akan kowane i18n PR.
+**Mai sane da bambanci, ba tare da dogaro da baseline ba.** Yana kwatanta `en.json` da ke merge base da bishiyar aiki; ga kowace maɓalli da darajar Turancinsa ta canza, duk locale da har yanzu ke riƙe da fassarar da ba a taɓa ta ba ta tsufa. Wannan da gangan yake **daskarar da bashin da ya riga ya kasance** — bambanci ba zai iya bayyana daga wane tsohon Turanci fassarar da ta daɗe ta samo asali ba, don haka ƙofar tantancewa tana hukunta abin da canjin yanzu kawai ya taɓa. Madadin haka (baseline mai hash na kowace maɓalli) zai kashe kusan fayil ɗin da aka samar mai girman ~600 KB, sau 3 girman baseline mafi girma da yake akwai, kuma zai yi canji a kowane PR na i18n.
 
-Hanyoyi biyu don gamsar da shi:
+Hanyoyi biyu na cika wannan:
 
 1. sabunta fassarorin da abin ya shafa, ko
-2. saita su zuwa `__MISSING__:<new english>` — lokacin aiki sannan a ba da ingantaccen Ingilishi (`src/i18n/request.ts::deepMergeFallback`, #7258) da maɓallan layukan fassara.
+2. sa su zama `__MISSING__:<new english>` — runtime zai ba da Turancin da aka gyara (`src/i18n/request.ts::deepMergeFallback`, #7258), kuma maɓallin zai shiga jerin jiran fassara.
 
-Idan igiyar ta** ma'ana** canza, gwammace** canza sunan maɓalli** : sabon maɓalli ba zai iya gadon juzu'in fassarar. Wato tsarin #8463 da aka yi amfani da shi.
+Idan **ma'anar** kirtani ta canza, an fi so a **sake sanya wa maɓallin suna**: sabon maɓalli ba zai iya gādon tsohuwar fassara ba. Wannan shi ne tsarin da #8463 ya yi amfani da shi.
 
 ```bash
-npm run i18n:check-value-drift          # strict (what CI runs)
-npm run i18n:check-value-drift:warn     # report only
+npm run i18n:check-value-drift          # tsauri (abin da CI ke gudanarwa)
+npm run i18n:check-value-drift:warn     # bayar da rahoto kawai
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-Yana fita 0 tare da `SKIP reason=base-unresolved` lokacin da ba za a iya karanta kasidar tushe ba (clone mai zurfi ba tare da ref na tushe ba), yana kwatanta `check-openapi-breaking`. Yanayin saki kawai: fasalin PR yana sake rubuta Turanci kuma ya tsaya a can; Sakin sakewar yana nuna alamar fassarorin da ya bari a baya (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, `findStaleTranslations` iri ɗaya).
+Yana fita da 0 tare da `SKIP reason=base-unresolved` idan ba a iya karanta kundin bayanan tushe ba (shallow clone ba tare da base ref ba), daidai da `check-openapi-breaking`. Yanayin release kawai: PR na fasali yana sake rubuta Turancin sannan ya tsaya a nan; sabunta release yana yi wa fassarar da ya bari alama (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, `findStaleTranslations` iri ɗaya).
 
-### Ayuba: `i18n`
+### Aiki: `i18n`
 
-Cikakken matrix ingantaccen i18n (aiki ɗaya a kowane yanki). Gabaɗayan aikin shawara ne.
+Cikakkiyar matrix ta tantancewar i18n (aiki ɗaya ga kowane locale). Aikin gaba ɗaya na ba da shawara ne.
 
-| Rubutun                         | Yana tabbatarwa                | Toshewa                                           |
-| ------------------------------- | ------------------------------ | ------------------------------------------------- |
-| `validate_translation.py quick` | Cikakken fassarar kowane yanki | **Nasiha** (`continue-on-error: true` on all job) |
+| Rubutu                          | Yana tantancewa                | Toshewa                                                                |
+| ------------------------------- | ------------------------------ | ---------------------------------------------------------------------- |
+| `validate_translation.py quick` | Cikar fassara ga kowane locale | **Na ba da shawara** (`continue-on-error: true` a kan aikin gaba ɗaya) |
 
-### Ayuba: `pr-test-policy`
+### Aiki: `pr-test-policy`
 
-Yana gudana akan buƙatun ja kawai.
+Yana gudana ne a kan pull request kawai.
 
-| Rubutun                | Yana tabbatarwa                                                                                                                          | Toshewa |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `check:pr-test-policy` | PRs wanda ke canza lambar samarwa a `src/`, `open-sse/`, `electron/`, ko `bin/` dole ne ya haɗa ko sabunta gwaje-gwaje (Hard Dokokin #8) | Ee      |
-| `check:test-masking`   | Fayilolin gwaji da aka canza baya rage ƙididdige ƙididdigewa ko ƙara tautologies `assert.ok(true)`                                       | Ee      |
-| `check:pr-evidence`    | Jikin PR ya kawo shaidar test/VPS don canji (Mai sarrafa Hard Rule #18 ta hanyar grepping PR prose — mai rauni, duba Backlog)            | Ee      |
+| Rubutu                 | Yana tantancewa                                                                                                                                         | Toshewa |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `check:pr-test-policy` | PRs da suka canza lambar samarwa a cikin `src/`, `open-sse/`, `electron/`, ko `bin/` dole ne su ƙunshi ko su sabunta gwaje-gwaje (Ƙa'ida Mai Tsauri #8) | Eh      |
+| `check:test-masking`   | Fayilolin gwaji da aka canza ba sa rage jimillar adadin assert ko ƙara tautology na `assert.ok(true)`                                                   | Eh      |
+| `check:pr-evidence`    | Jikin PR yana kawo shaidar gwaji/VPS kan canjin (yana aiwatar da Ƙa'ida Mai Tsauri #18 ta hanyar bincika rubutun PR — yana da rauni, duba Backlog)      | Eh      |
 
-### Ayuba: `test-vitest`
+### Aiki: `test-vitest`
 
-Gudu bayan `build`. Tubalan sun haɗu akan gazawar.
+Yana gudana bayan `build`. Rashin nasara yana hana merge.
 
-| Suite            | Yana tabbatarwa                                                     | Toshewa                                                                                                           |
-| ---------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `test:vitest`    | uwar garken MCP (kayan aikin 110), autoCombo, cache — vitest runner | Ee                                                                                                                |
-| `test:vitest:ui` | bangaren UI yana gwada — vitest mai gudu                            | **Toshewa** — da aka rigaya sun gaza an cire su a fili a cikin `vitest.config.ts`; sababbin gazawar sun kasa aiki |
+| Rukunin gwaji    | Yana tantancewa                                                      | Toshewa                                                                                                                           |
+| ---------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `test:vitest`    | Sabar MCP (kayan aiki 110), autoCombo, cache — mai gudanar da vitest | Eh                                                                                                                                |
+| `test:vitest:ui` | Gwaje-gwajen ɓangarorin UI — mai gudanar da vitest                   | **Yana toshewa** — an ware gazawar da ta riga ta kasance a sarari a cikin `vitest.config.ts`; sabbin gazawa suna sa aikin ya gaza |
 
-### Gudun aikin dare (tsara, shawara)
+### Aiki: `test-doc-pinned`
 
-Waɗannan suna gudana akan jadawalin cron ( da `workflow_dispatch`), ba a kan PRs. Duk nasiha ne.
+Yana gudana a kan pull request da ba shi da lamba da ke canza takardu ko kundin saƙonni
+(`code != 'true'` da `docs == 'true'` ko `i18n == 'true'`). Yana hana merge idan ya gaza
+(sharadin shigarwa `pr-without-code`, wanda ya yi daidai da `if` na aikin).
 
-| Gudun aiki             | Yana tabbatarwa                                                                                                                                                | Toshewa    |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `nightly-property`     | gwaje-gwajen kaddarorin da sauri-bincike tare da bazuwar iri + babban gudu                                                                                     | **Nasiha** |
-| `nightly-resilience`   | Ƙofar girma-girma, hargitsi laifin allura, k6 load/soak                                                                                                        | **Nasiha** |
-| `nightly-llm-security` | Mai gadin allura da gaggawa (yanayin toshe) + garak bincike (an tsallake ba tare da sirrin mai bayarwa ba)                                                     | **Nasiha** |
-| `nightly-schemathesis` | kwangilar OpenAPI mai ban mamaki (ƙirƙira) akan OmniRoute mai rai ta amfani da `docs/openapi.yaml` — saman fassarorin ketare / 500s marasa kulawa (Fase 8 B.4) | **Nasiha** |
-| `nightly-mutation`     | Makin gwajin maye gurbi na Stryker akan makin naúrar sauri — tsirar da mutants saman fage marasa ƙarfi.                                                        | **Nasiha** |
-| `nightly-compat`       | Matrix dacewa injin node a cikin jeri na `engines.node` da aka goyan baya                                                                                      | **Nasiha** |
+Irin wannan PR yana tsallake ayyukan unit, Vitest da integration, amma wasu gwaje-gwaje suna karanta takarda ko
+kundin bayanai a matsayin fayil (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). Har zuwa 2026-11-28, suna gudana ne kawai a cikin batch na omni-queue, inda
+PR na docs da ya karya ɗaya daga cikinsu zai sa batch ɗin gaba ɗaya ya nuna ja.
 
-Ana yin rikodi na tushen ayyuka (tuni, TTFB, lokacin ginawa), ba gated: duba [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+| Rubutu                                        | Abin da yake yi                                                                                                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Yana jera fayilolin gwaji da aka bi diddigi waɗanda suka ambaci takarda ko kundin bayanai da aka canza, ko kundin adireshi da ke ƙunshe da shi                      |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Yana gudanar da wannan jeri tare da umarnin `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` da `test:vitest:ui`, waɗanda aka karanta daga `package.json` |
+
+Ana karanta fayilolin da aka canza daga merge commit na pull request, wato parent na farko a kan merge
+(`git diff --name-only --no-renames HEAD^1 HEAD`): abin da PR ya canza a saman tip na tushe,
+tare da hanyoyin biyu na rename. Aikin ba ya sanya wa wani event SHA suna kuma ba ya fetch komai, kuma yana gaza
+idan checkout ɗin ba merge ne mai parents biyu ba.
+
+Gwaji yana ambaton fayil ta hanyar literal na hanya, ta import (na dangi, ko ta laƙabban `@/` da
+`@omniroute/open-sse/`), ko ta template mai interpolation, inda kundin adireshi na tsaye yake ƙidaya (`docs/i18n/${locale}/...` yana
+nufin `docs/i18n`). Ana bin mataki ɗaya na helpers: module da ba na gwaji ba a ƙarƙashin `tests/` ko `scripts/` wanda
+ya ambaci fayil ɗin da aka canza yana ɗaure kowane gwajin da ya import ɗinsa ko ya ambaci hanyarsa. Zaɓin yana karkata
+zuwa gudanar da gwaji. Fayil ɗin da babu wani rukunin wannan aikin da ya tattara shi (e2e spec, ko gwajin ƙaramin kunshin)
+ana jera shi a taƙaicen aikin kuma ba a gudanar da shi.
+
+Zaɓi mara komai yana ƙare aikin kafin a yi kowane girkawa. Idan akwai lamba a cikin diff, aikin yana tsallake: ayyukan
+unit, Vitest da haɗewa suna gudanar da kowane gwaji.
+
+Abin da zaɓin har yanzu ba zai iya gani ba, saboda haka har yanzu ana gudanar da shi ne kawai a cikin batch:
+
+- takardar da aka isa gare ta ta hanyar modules masu taimako biyu ko fiye (mai taimakon mai taimako);
+- takardar da wani script da gwajin ya ƙaddamar ya karanta ba tare da ambaton hanyar script ɗin a matsayin literal ba,
+  ko kuma module da ke ƙarƙashin `src/` ko `open-sse/` wanda gwajin ya shigo da shi.
+
+### Ayyukan Nightly (wanda aka tsara, na ba da shawara)
+
+Waɗannan suna gudana bisa jadawalin cron (da kuma `workflow_dispatch`), ba sa gudana a kan PRs. Dukkansu na ba da shawara ne.
+
+| Workflow               | Yana inganta                                                                                                                                                                       | Blocking             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `nightly-property`     | gwaje-gwajen property na fast-check tare da seed na bazuwar + adadin gudanarwa mai yawa                                                                                            | **Na ba da shawara** |
+| `nightly-resilience`   | ƙofar haɓakar heap, allurar kurakuran chaos, da ɗaukar kaya/soak na k6                                                                                                             | **Na ba da shawara** |
+| `nightly-llm-security` | kariyar allurar promptfoo (yanayin block) + probes na garak (ana tsallakewa ba tare da sirrin provider ba)                                                                         | **Na ba da shawara** |
+| `nightly-schemathesis` | fuzzing na kwangilar OpenAPI (schemathesis) a kan OmniRoute mai gudana ta amfani da `docs/openapi.yaml` — yana fallasa take dokokin spec / 500s da ba a kula da su ba (Fase 8 B.4) | **Na ba da shawara** |
+| `nightly-mutation`     | makin gwajin mutation na Stryker a kan layin unit mai sauri — mutant ɗin da suka tsira suna fallasa asserts marasa ƙarfi                                                           | **Na ba da shawara** |
+| `nightly-compat`       | matrix na dacewar injin Node a cikin kewayon `engines.node` da ake tallafawa                                                                                                       | **Na ba da shawara** |
+
+Ana yin rikodin ma’aunai na asali na aiki (heap, TTFB, lokacin ginawa), ba a sanya su a matsayin sharaɗin wucewa ba: duba [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
 
 ---
 
@@ -365,53 +757,108 @@ Dan takara a jerin gwano (turawa zuwa `omni-queue/**`, duba [OMNI_QUEUE.md](../o
 
 ## Ratchet Baseline (`quality-baseline.json`)
 
-Injin ratchet (`scripts/quality/check-quality-ratchet.mjs`) yana karanta `quality-baseline.json` kuma yana kwatanta shi da sabon `quality-metrics.json` da aka tattara. Duk wani awo da ya koma baya fiye da epsilon sa ya gaza gina ginin.
+Injin ratchet (`scripts/quality/check-quality-ratchet.mjs`) yana karanta `quality-baseline.json`
+kuma yana kwatanta shi da sabon `quality-metrics.json` da aka tattara. Duk wani ma'auni da ya koma baya
+fiye da epsilon ɗinsa yana sa ginin ya fadi. A cikin `ci.yml`, injin yana aiki sau biyu, a kan rabe-raben
+baseline marasa haɗuwa: `--only coverage.` a cikin `test-coverage` da `--except coverage.` a cikin
+`quality-gate` (duba
+[The coverage ratchet runs in `test-coverage`](#the-coverage-ratchet-runs-in-test-coverage)).
 
-Ma'auni na halin yanzu:
+Ma'aunan da ake bibiyarsu a yanzu:
 
-| Ma'auni               | Hanyar | Ma'ana                                  |
-| --------------------- | ------ | --------------------------------------- |
-| `eslintWarnings`      | `down` | ƙididdige gargaɗin ESLint kada ya girma |
-| `coverage.statements` | `up`   | Bayanin sanarwa bai kamata ya faɗi ba   |
-| `coverage.lines`      | `up`   | Dole ne kewayon layi ya faɗi            |
-| `coverage.functions`  | `up`   | Dole ne kewayon ayyuka kada ya faɗi     |
-| `coverage.branches`   | `up`   | Matsakaicin reshe bai kamata ya faɗi ba |
+| Ma'auni               | Hanya  | Ma'ana                                       |
+| --------------------- | ------ | -------------------------------------------- |
+| `eslintWarnings`      | `down` | Adadin gargadin ESLint bai kamata ya ƙaru ba |
+| `coverage.statements` | `up`   | Coverage na statements bai kamata ya ragu ba |
+| `coverage.lines`      | `up`   | Coverage na layuka bai kamata ya ragu ba     |
+| `coverage.functions`  | `up`   | Coverage na functions bai kamata ya ragu ba  |
+| `coverage.branches`   | `up`   | Coverage na branches bai kamata ya ragu ba   |
 
-Don sabunta tushen bayan ingantaccen haɓakawa:
+Don sabunta baseline bayan ingantawa ta gaske:
 
 ```bash
 npm run quality:ratchet -- --update
 git add quality-baseline.json
 ```
 
-Tutar `--update` tana rubuta ma'auni na yanzu zuwa `quality-baseline.json`. Haɓaka aikin banki shine aikin release/nightly, ba sifa ba PR's: `--require-tighten` (Fase 6A.5) ya kasa samun ci gaba mara banki kawai a yanayin sakin (turawa, jadawalin, sakin PR, gudanar da gida). A cikin fasalin PR (yanayin ƙofar `pr` ) yana buga haɓakawa azaman bayani kuma yana wucewa; wani koma baya ya gaza a cikin hanyoyi biyu. A lokacin saurin gudu yana ba da shawara a ko'ina (`_policy.requireTighten: false`). Duba [Fayilolin da aka ƙirƙira da tushen tushe](#generated-files-and-derived-baselines-written-at-release).
+Flag ɗin `--update` yana rubuta ƙimomin da aka auna a yanzu cikin `quality-baseline.json`.
+Ajiye ingantawa aiki ne na fitar da siga/aikin dare, ba na PR na fasali ba: `--require-tighten`
+(Fase 6A.5) yana sa ingantawar da ba a ajiye ba ta fadi ne kawai a yanayin fitar da siga (push, jadawali, PR ɗin fitar da siga,
+da gudanarwar gida). A cikin PR na fasali (`pr` gate mode), yana nuna ingantawar a matsayin bayani kuma
+ya wuce; koma baya yana faduwa a duka yanayin biyu. A lokacin matakin saurin isarwa, shawara ce kawai a ko'ina
+(`_policy.requireTighten: false`). Duba
+[Generated files and derived baselines](#generated-files-and-derived-baselines-written-at-release).
 
-### CodeQL ratchet: refresh cadence da manual jawo
+### CodeQL ratchet: tsarin sabuntawa da kunnawa da hannu
 
-`check:codeql-ratchet` karatu** repo state, an wartsake akan jadawalin — ba kowane PR ba.** `gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` yayi rahoton `state: configured`, `schedule: weekly`: GitHub's default-setup scan, ba bincike na kowane lokaci ba. Sakamakon: bayan PR wanda FIXES faɗakarwa ya haɗu, ratchet yana ci gaba da karanta tsofaffi, ƙididdiga masu girma har sai na gaba na binciken zai gudana — don haka yana ba da rahoton koma baya akan kowane PR mai buɗewa, gami da gyaran PR na kansa, har sai scan ɗin ya kama.
+**Iyakar aiki.** A kan pull request (`CODEQL_RATCHET_SCOPE: auto` a cikin `ci.yml` → `quality-gate` da
+`quality.yml` → `lint-guard`), gate ɗin yana tantance abin da PR ɗin ya ƙara: faɗakarwar CodeQL da ke
+buɗe daga binciken PR ɗin kansa (`refs/pull/N/head`, a commit ɗin ƙarshe), waɗanda lambar faɗakarwarsu ba ta buɗe a reshen
+tushe ba. Yana faduwa ne kawai lokacin da PR ɗin ya ƙara aƙalla faɗakarwa guda ɗaya kuma adadin tushe tare da
+waɗanda aka ƙara ya wuce `metrics.codeqlAlerts.value`. Yana jira har zuwa
+`CODEQL_RATCHET_WAIT_SECONDS` (900 a duka workflows; `--wait` yana da fifiko a kansa), yana bincika kowane sakan 60,
+don binciken head. Ana sake gwada kuskuren 5xx sau ɗaya. Idan babu bincike, ko kuma aka samu wani kuskuren API, yana
+komawa zuwa iyakar fitar da siga da ke ƙasa kuma ya faɗi hakan a log. Lokacin da tushe ya riga ya wuce
+iyakar, iyakar PR tana buga bayanin `::warning` ("release over the CodeQL ceiling: N > M")
+a kan binciken PR ba tare da sa PR ɗin ya fadi ba. Za a iya maimaita hukuncin PR a gida da
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
 
-**Wartsakewa da hannu** : `gh workflow run codeql.yml --ref release/vX.Y.Z` ta sake gudanar da bincike kuma ta sake buga faɗakarwa cikin mintuna. Karanta `.github/workflows/codeql.yml` da farko — kan kansa ya bayyana shi ne `workflow_dispatch` -only** saboda ya ci karo da "default settings" na GitHub** (`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`). Maidowa `push`/`pull_request`/ `schedule` jawo yana buƙatar wani** aikin mai shi na farko** : Saituna → Tsaro na lamba → CodeQL: Default → Na ci gaba. Kar a ƙara faɗakarwa na `schedule:` ba tare da wannan canjin — ba zai haifar da gazawar gudu kawai.
+**Inda iyakar fitar da siga ke hana ci gaba.** Iyakar fitar da siga tana ƙirga faɗakarwar da ke buɗe a reshen tsoho
+a kan iyakar. Tana hana ci gaba ne kawai a push zuwa `main`: `ci.yml` da `quality.yml` suna aiki a push
+kawai don `main` da `omni-queue/**`, matakin yana da `continue-on-error` a kan ɗan takarar omni-queue,
+kuma Release-Green yana rubuta shi a matsayin abu na DRIFT, wanda ba ya taɓa buɗe base-red. Don haka kafin `main`,
+fitar da siga da ta wuce iyaka ba ta hana komai: PR guda biyu da kowanne ya ƙara faɗakarwa guda ɗaya a tushe mai 5
+dukansu suna wucewa, kuma fitar da sigar ta kai 7 ba tare da jan alamar bincike ba, sai dai `::warning` a kan PR na gaba.
+Zaɓin `validate-release-green.mjs --codeql-hard` (a kashe ta tsohuwa; shawarar mai shi ce) yana mai da adadin da aka auna
+wanda ya wuce iyaka ya zama HARD, ta yadda zai buɗe batun base-red da ke riƙe merges. Ma'aunin da aka tsallake yana zama
+DRIFT. Kunna shi a cikin `nightly-release-green.yml` yana kuma buƙatar `security-events: read` da
+`GH_TOKEN` a matakin tantancewar. Ba tare da su ba, ratchet yana tsallakewa kuma abin yana ba da rahoton "not
+measured".
 
-**Ƙaddamar da tushe bayan ƙidayar ta faɗi** — `node scripts/check/check-codeql-ratchet.mjs --update` ya rubuta sabon ƙidayar ƙidaya zuwa `quality-baseline.json` → `metrics.codeqlAlerts.value`, don haka ratchet ba ya yin shiru ya ba da izinin koma baya har zuwa tsohon rufin. Misalin aiki (2026-09-02/03): PR #12502 ƙayyadaddun faɗakarwa na gaske 7 (13 → 6 buɗewa); PR #12530 ya ƙara ƙarfafa tushen daskararre 11 → 6 don daidaitawa; sauran 6 kuma an sallame su tare da tabbatar da faɗakarwa zuwa 0 a buɗe.
+Iyakar fitar da siga tana karanta **yanayin repo, wanda ake sabuntawa bisa jadawali — ba ga kowane PR ba.**
+`gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` yana bayar da
+`state: configured`, `schedule: weekly`: binciken default-setup na GitHub ne, ba binciken kowane push ba.
+Sakamakon haka: bayan PR da ya GYARA faɗakarwa ya yi merge, iyakar fitar da siga tana ci gaba da karanta
+tsohon adadi mafi girma har sai binciken da aka tsara na gaba ya gudana. Ana tantance buɗaɗɗun PR a cikin
+iyakar PR, don haka tsohon adadin fitar da siga ba ya sake sa su zama ja.
 
-**Korarwa shine kiran mai aiki (Hard Rule #14)** — bai taɓa yin watsi da faɗakarwar CodeQL ba tare da yin rikodin hujjar fasaha a cikin sharhin korar: `won't fix` don buƙatun ƙa'idar aiki, `used in tests` don ƙayyadaddun gwaji, `false positive` don sanitizer CodeQL ba zai iya gani ba (wanda ya gabata: `docs/security/ERROR_SANITIZATION.md`).
+**Sabuntawa da hannu**: `gh workflow run codeql.yml --ref release/vX.Y.Z` yana sake gudanar da
+binciken kuma ya sake wallafa faɗakarwa cikin 'yan mintuna. Karanta `.github/workflows/codeql.yml`
+da farko — taken fayil ɗin yana bayyana cewa `workflow_dispatch`-only ne **saboda yana karo da
+GitHub "default setup"** (`CodeQL analyses from advanced configurations cannot be
+processed when the default setup is enabled`). Mayar da triggers na `push`/`pull_request`/
+`schedule` yana buƙatar **matakin mai shi da farko**: Settings → Code security →
+CodeQL: Default → Advanced. Kada ka ƙara trigger na `schedule:` ba tare da wannan sauyin ba — zai
+haifar da runs masu faduwa kawai.
+
+**Ƙara tsaurin baseline bayan adadin ya ragu** — `node scripts/check/check-codeql-ratchet.mjs
+--update` yana rubuta sabon adadin da aka auna cikin `quality-baseline.json` →
+`metrics.codeqlAlerts.value`, don ratchet ɗin kada ya yarda a ɓoye da koma baya zuwa tsohuwar iyaka.
+Misalin aiki (2026-09-02/03): PR #12502 ya gyara faɗakarwa 7 na gaske
+(13 → 6 da aka auna suna buɗe); PR #12530 ya ƙara tsaurin baseline ɗin da aka daskarar daga 11 → 6 don ya dace;
+daga nan aka yi dismiss na 6 da suka rage tare da hujjar kowane faɗakarwa, har suka koma 0 da ke buɗe.
+
+**Dismissals shawarar mai gudanarwa ce (Hard Rule #14)** — kada a taɓa yin dismiss na faɗakarwar CodeQL
+ba tare da rubuta hujjar fasaha a cikin sharhin dismissal ba: `won't fix` don buƙatar ƙa'idar upstream,
+`used in tests` don fixture na gwaji, `false positive` don sanitizer da CodeQL ba zai iya gani ba
+(misali na baya: `docs/security/ERROR_SANITIZATION.md`).
 
 ---
 
-## Manufar Sake Gwaji (WS5.4, v3.8.49)
+## Manufar Maimaita Gwaji (WS5.4, v3.8.49)
 
-Sake gwaji yana keɓanta ga kowane runner, ba ya zama ƙa’ida gama-gari — sake gwaji gama-gari yana mayar da ainihin koma-baya
-zuwa matsalolin bazata da ba a iya gani:
+Maimaitawa tana kan kowane mai gudanarwa, ba maimaitawa ta gama-gari ba — maimaitawa ta gama-gari tana mayar da ainihin koma-baya
+zuwa kurakuran lokaci-lokaci marasa ganuwa:
 
-| Runner           | Manufa                                                                                                                                                                  | Dalili                                                                                                                                                        |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | `retries: 1` a CI kawai, tare da `trace: on-first-retry`                                                                                                                | Lokacin burauza/cibiyar sadarwa ba ya da tabbas a zahiri; sake gwaji sau ɗaya tare da trace yana mayar da matsalar bazata zuwa artifact da za a iya bincikowa |
-| Vitest           | BABU sake gwaji na gama-gari. Gwajin da aka tabbatar yana samun matsalar bazata zai samu sake gwaji takamaimai ga gwajin (a bayyane a cikin diff, kuma a duba shi a PR) | Yana adana jerin keɓewar a cikin repo, ba tare da ɓoye shi ba                                                                                                 |
-| node:test (unit) | BABU sake gwaji, har abada                                                                                                                                              | Gwajin unit mai matsalar bazata kwaro ne a cikin gwajin — a gyara shi, kada a sake gwada sa’a                                                                 |
+| Mai gudanarwa    | Manufa                                                                                                                                                                                 | Dalili                                                                                                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Playwright (e2e) | `retries: 2` a CI kawai, tare da `trace: on-first-retry`                                                                                                                               | Lokacin mai bincike/yanar gizo ba ya da tabbas da gaske; duk wani maimaitawa tare da trace yana mayar da kuskuren lokaci-lokaci zuwa wani bayanin da za a iya gano dalilinsa |
+| Vitest           | BABU maimaitawa ta duniya. Gwajin da aka tabbatar yana da kuskuren lokaci-lokaci yana samun maimaitawa ta musamman a kowane gwaji (a bayyane take a cikin diff, kuma ana duba ta a PR) | Yana kiyaye jerin gwaje-gwajen da aka ware a cikin ma'ajiyar lamba, ba a ɓoye ba                                                                                             |
+| node:test (unit) | BABU maimaitawa, har abada                                                                                                                                                             | Gwajin unit mai kuskuren lokaci-lokaci matsala ce a cikin gwajin — gyara shi, kada a sake gudanar da shi kawai                                                               |
 
-SLOs da ake hari da zarar telemetry na matsalolin bazata ya fara aiki (WS5.2/5.3): ƙasa da 1% na yawan matsalar bazata ga kowane gwaji
-(ma’aunin “gyara yanzu”), da yawan nasarar aƙalla 95% ga kowane pipeline. Waɗannan ƙimomin manuniya ne na masana’antu —
-a sake daidaita su da ma’aunanmu.
+Manufofin SLO da ake nufi da zarar bayanan flake sun samu (WS5.2/5.3): ƙasa da <1% na kuskuren lokaci-lokaci a kowane gwaji
+("ƙofar "gyara yanzu""), da ≥95% na nasarar wucewa a kowane pipeline. Ƙimomin tunani na masana'antu —
+sake daidaita su bisa ma'auninmu na kanmu.
 
 ## Kaucewar Ratchet a Matakin Release (WS5.5, v3.8.49)
 
@@ -423,32 +870,52 @@ shigar bayanin dalili. Kada a taɓa ɗora kaucewar haɗin kan PR na mai ba da gu
 sake saita baseline ga kowane PR (hakan yana ɓoye ainihin koma-baya). Da farko a bambance: a sake haifar da
 ja a kan tsantsar tip cikin probe worktree kafin a ɗauka cewa PR ɗinka ne ya jawo shi.
 
-## Fayilolin da aka ƙirƙira da tushen tushe (an rubuta a saki)
+## Fayilolin da aka samar da su da ma’aunan tushe da aka samo (ana rubuta su a lokacin fitarwa)
 
-Shirin 2026-11-13 ("lambobin da aka samo da rubutun da aka warware kawai a lokacin saki"): fasalin PR yana canza yanayin** tushe** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, kataloji na fasaha, katalojin mai matakin kyauta, sabon e2e ƙayyadaddun bayanai. Ba ya sake haifar da fayilolin da aka lissafta daga wannan tushe, kuma baya ba da ingantaccen ma'auni zuwa tushen tushe. Ana sake rubuta waɗancan fayilolin sau ɗaya, ta hanyar wartsakewa (`release:refresh-derived`) ko ta hanyar sabuntawar dare PR. Kafin wannan, kowane ɗan'uwa PR yana ɗaukar kwafinsa da aka sabunta kuma ya ci karo da haɗuwa ta gaba (2026-11-13: 30 na 321 buɗe PRs sake rubuta `PROVIDER_REFERENCE.md`, 26-28 sake rubuta zanen README ).
+Tsari na 2026-11-13 ("ana warware lambobi da rubutun da aka samo ne kawai a lokacin fitarwa"): PR na fasali yana
+canza **tushen** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, kundin ƙwarewa,
+kundin matakin kyauta, da sabon ƙayyadaddun e2e. Ba ya sake samar da fayilolin da aka ƙirƙira daga wannan tushen, kuma
+ba ya adana wani ingantaccen sakamako da aka auna a cikin ma’aunin tushe. Ana sake rubuta waɗannan fayiloli sau ɗaya,
+ta hanyar sabunta fitarwa (`release:refresh-derived`) ko kuma PR na sabuntawar dare. Kafin wannan, kowane PR na ’yan’uwa yana
+ƙunshe da nasa kwafin da aka sake samar, wanda ke cin karo da haɗin gaba (2026-11-13: 30 daga cikin 321 buɗaɗɗun
+PRs sun sake rubuta `PROVIDER_REFERENCE.md`, 26–28 sun sake rubuta zane-zanen README).
 
-**Mai gadi.** `check:pr-derived-paths` (aikin `pr-test-policy`) ya kasa fasalin PR wanda ya taɓa fayil ɗin iyali a cikin `config/quality/derived-paths/`:
+**Mai tsaron.** `check:pr-derived-paths` (aikin `pr-test-policy`) yana sa PR na fasali ya kasa idan ya taɓa
+fayil na wani rukuni da ke cikin `config/quality/derived-paths/`:
 
-| Iyali       | Fayiloli                                                                                                                                                                                          | Wanda aka sake rubutawa                                                                                                    |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; sha biyun da aka haifar README SVGs; `skills/*/references/**`; fayilolin `SKILL.md` waɗanda ba su da toshe na al'ada | `release:refresh-derived` (gaskiya), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                 | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                       |
+| Rukuni      | Fayiloli                                                                                                                                                                                                                                                                     | Wanda ke sake rubutawa                                                                                                                                                                   |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; SVG goma sha biyu da aka samar na README; `skills/*/references/**`; fayilolin `SKILL.md` waɗanda ba su da toshe na musamman | `release:refresh-derived` (facts, docker-pulls), `node scripts/release/reach-facts.mjs` (nightly), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                                            | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                     |
 
-Marubuta (`release/v*`, `chore/derived-*`, da `chore/bank-ratchet-*` don asali) an keɓe su; haka ma PR wanda ke canza iyali guda ɗaya da abokansa (na `generated`: rubutun janareta, gwaje-gwajen su, kayan aikin wakili- — `src/shared/constants/agentSkills.ts`, rubutattun `skills/**` docs, `docs/openapi.yaml` — da `changelog.d/**`), misali tsarin jarumta ya canza tare da sabunta SVG, ko gyaran fasaha wanda gwajinsa ya sake karanta `SKILL.md`. `SKILL.md` mai bulogin `<!-- skill:custom-start -->` da aka rubuta da hannu baya cikin dangi: tubalin sa na al'ada yana tsayawa kusa da wani fasali.
+Masu rubutawa (`release/v*`, `chore/derived-*`, da `chore/bank-ratchet-*` don ma’aunan tushe) an keɓe su; haka kuma
+PR ɗin da ke canza rukuni guda ɗaya kawai tare da fayilolin da ke tare da shi (don `generated`: rubutun samarwa, gwaje-gwajensu,
+abubuwan shigar da agent-skill — `src/shared/constants/agentSkills.ts`, takardun `skills/**` da aka rubuta da hannu,
+`docs/openapi.yaml` — da `changelog.d/**`), misali, canjin tsarin hero tare da SVG ɗinsa da aka sake samar, ko gyaran
+skills wanda gwajinsa ke karanta fayilolin `SKILL.md` da aka sake samar. `SKILL.md` mai ɗauke da
+toshe `<!-- skill:custom-start -->` da aka rubuta da hannu ba ya cikin rukunin: toshe na musamman ɗinsa yana nan
+ana iya gyara shi kusa da fasali.
 
-**Abubuwan dubawa, kowane yanayin kofa** (`scripts/check/lib/gateMode.mjs`; helper `scripts/check/lib/derivedArtifactScope.mjs`):
+Haka kuma ba a tantance tsaftace marasa iyaka ta rukunan ba: PR na iya share `docs/i18n/<locale>/<doc>`
+idan tushen haɗin yana da wannan madubin kuma `<doc>` ba ya wanzu a kan shugaban PR, kuma yana iya gyara
+`.i18n-state.json` ne kawai don cire irin waɗannan takardu daga `sources`. Mai tsaron yana jera waɗannan fayiloli a ƙarƙashin
+`orphan-cleanup`. Share madubin takardar da har yanzu take wanzu ya kasance keta doka: babu wani bututun aiki da ke bin wannan
+yanayi, kuma madubin `llm.txt` da `CHANGELOG.md` suna da nasu masu rubutawa.
 
-| Duba                                                                                 | `release` (turawa, tsarawa, saki PR, gida)                                      | `pr` (fasalin PR, jerin layi)                                                                                                                                                                                                         |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check:agent-skills-sync`                                                            | Dole ne kowace fasaha ta yi daidai da fitarwar janareta                         | Ƙwarewar da aka ƙirƙira rubutu kawai (a wajen shingen al'ada) ko `references/` gyaran PR ; in ba haka `SKIP reason=pr-mode`                                                                                                           |
-| `check:generated-artifacts` (README SVGs + e2e lokaci; yana buƙatar cikakken tarihi) | kowane SVG daidai yake da janareta; kowane ƙayyadaddun yana da shigarwar lokaci | kawai kayan tarihi da PR ke gyarawa; sauran `SKIP reason=pr-mode`; babu bambance-bambancen tushe → kowane kayan tarihi da aka yanke hukunci (nasara-rufe)                                                                             |
-| Gwaje-gwajen kwatancen README SVG (`tests/unit/docs/readme-*-svg.test.ts`)           | kullum SVG                                                                      | kawai SVG da PR yana gyarawa, lokacin da tushe ya warware; `test-unit`'s shallow PR checkout bashi da tushe, don haka a can gwajin ya tsallake da `SKIP reason=base-unresolved` kuma `check:generated-artifacts` ya mallaki kwatance. |
-| e2e timings cikar (`tests/unit/balance-e2e-shards.test.ts`)                          | kowane ƙayyadaddun bayanai yana da shigarwa                                     | ka'ida ɗaya kamar gwajin SVG (sabon ƙayyadaddun ƙayyadaddun bayanai yana gudana tare da matsakaicin nauyi)                                                                                                                            |
-| `check-quality-ratchet.mjs --require-tighten`                                        | inganta ba tare da banki ba ya kasa (sai dai idan `_policy`)                    | inganta rahoton, ba kasawa ba; koma baya har yanzu ya kasa                                                                                                                                                                            |
+**Binciken, bisa ga yanayin kofa** (`scripts/check/lib/gateMode.mjs`; mataimaki
+`scripts/check/lib/derivedArtifactScope.mjs`):
 
-Yanayin sakewa yana kiyaye hukunce-hukunce, lambobin fita da saƙon waɗannan cak ɗin kafin a raba; a galibi ana ƙara layi ɗaya, suna suna yanayin da aka warware (`[agent-skills-sync] mode=release (auto: local run)`). Gwaje-gwajen sun tsallake ta hanyar node:gwajin `{ skip: releaseOnlyUnlessTouched(...) }` zaɓi, wanda `check:test-masking` ya jera a cikin toshe rahoton-kawai (ba `.skip(` ba ne kuma ba `{ skip: true }`, don haka baya ƙidaya azaman tsalle mai wuya). `check:generated-artifacts` yana gudana inda tushe ke warwarewa: aiki `lint` (`fetch-depth: 0`), daidai bayan `check:agent-skills-sync`. A cikin gida, `npm run check:generated-artifacts -- --mode=pr` yana nuna abin da wannan matakin yayi hukunci akan PR. Mai ba da jimlar giciye-check na `check:docs-counts` ("Jimlar nunin Mai bayarwa (doc vs live modules)") wani ɓangare ne na ƙofar ƙirga kuma yana bin hanyoyin na ƙofar.
+| Dubawa                                                                                 | `release` (turawa, jadawali, PR na saki, na gida)                                | `pr` (PR na fasali, rukunin layi)                                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `check:agent-skills-sync`                                                              | kowane skill dole ya yi daidai da abin da generator ya samar                     | skills ɗin da aka samar waɗanda PR ɗin ya gyara ne kawai (a wajen custom block) ko kuma `references/`; in ba haka ba `SKIP reason=pr-mode`                                                                                                 |
+| `check:generated-artifacts` (README SVGs + lokutan e2e; yana buƙatar cikakken tarihin) | kowane SVG ya yi daidai da generator ɗinsa; kowane spec yana da shigarwar lokaci | artifacts ɗin da PR ɗin ya gyara ne kawai; sauran su `SKIP reason=pr-mode`; idan babu diff base → ana tantance kowane artifact (fail-closed)                                                                                               |
+| Gwaje-gwajen kwatanta byte na README SVG (`tests/unit/docs/readme-*-svg.test.ts`)      | kowane SVG                                                                       | SVG ɗin da PR ɗin ya gyara kawai, idan an warware base; `test-unit`'s shallow PR checkout ba shi da base, saboda haka gwajin yana tsallakewa da `SKIP reason=base-unresolved`, kuma `check:generated-artifacts` ne ke da alhakin kwatancen |
+| Cikawar lokutan e2e (`tests/unit/balance-e2e-shards.test.ts`)                          | kowane spec yana da shigarwa                                                     | doka ɗaya da gwaje-gwajen SVG (sabon spec yana gudana da ma'aunin median)                                                                                                                                                                  |
+| `check-quality-ratchet.mjs --require-tighten`                                          | ingantawar da ba a saka a banki ba tana faduwa (sai dai `_policy`)               | ana bayar da rahoton ingantawa, ba ta taɓa haifar da faduwa ba; koma baya har yanzu yana haifar da faduwa                                                                                                                                  |
 
-Ba a cikin iyali ba, bisa manufa: fayilolin manufofin da mutane suka yanke shawarar (`gate-manifest.json`, masu ba da izini, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) da kuma rufin rufin fasalin PR na iya zama dole a gyara tare da lambar ( shigarwar ma'auni na `quality-baseline.json`, tushen typecheck/file-size/complexity, `eslint-suppressions.json` — da aka yanke ta hanyar riga-kafin ESLint yayin da PR ya gyara kuskuren daskararre). Hakanan ana samar da `src/i18n/routeNamespaces.generated.json` amma yana kasancewa cikin fasalin PRs: app yana shigo da shi a lokacin gudu, don haka ba zai iya jira don wartsakewa ba.
+Yanayin release yana riƙe da hukunce-hukunce, lambobin fita da saƙonnin da waɗannan dubawa suke da su kafin rarrabawar; a mafi yawanci ana ƙara layi ɗaya, wanda ke bayyana yanayin da aka warware (`[agent-skills-sync] mode=release (auto: local run)`). Gwaje-gwajen suna tsallakewa ta zaɓin `{ skip: releaseOnlyUnlessTouched(...) }` na node:test, wanda `check:test-masking` ke jera a cikin wani ɓangaren rahoto-kawai (ba `.skip(` ba ne kuma ba `{ skip: true }` ba ne, saboda haka ba a ƙirga shi a matsayin tsallakewa ta tilas). `check:generated-artifacts` yana gudana inda za a iya warware base: a aikin `lint` (`fetch-depth: 0`), nan da nan bayan `check:agent-skills-sync`. A gida, `npm run check:generated-artifacts -- --mode=pr` yana nuna abin da wannan matakin yake tantancewa a kan PR. Binciken daidaiton jimillar masu samarwa na `check:docs-counts` ("Jimillar bayanan mai samarwa (takardu da modules masu aiki)") ɓangare ne na ƙofar ƙidaya kuma yana bin yanayin ƙofar nan na kansa.
+
+Ba a cikin wata ƙungiya ba, da gangan: fayilolin manufofi waɗanda mutane ke yanke shawara a kansu (`gate-manifest.json`, jerin izini, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) da kuma iyakokin da PR na fasali zai iya gyarawa tare da lambar (`quality-baseline.json` shigarwar ma'auni, ginshiƙan typecheck/file-size/complexity, `eslint-suppressions.json` — ana rage su ta aikin ESLint na pre-commit lokacin da PR ya gyara wata laifi da aka daskare). `src/i18n/routeNamespaces.generated.json` ma generated ne, amma yana nan a cikin PRs na fasali: app ɗin yana shigo da shi a lokacin aiki, saboda haka ba zai iya jira sabuntawa ba.
 
 ## Adana Raguwar Ratchet — alkiblar ƙasa (#8584)
 
@@ -547,34 +1014,55 @@ kuskuren haɗi ne kawai kuma ba ta taɓa karya zaman aiki ba.
 
 ---
 
-## Rationalization Backlog (ROI review — Fase 9 Onda 3)
+## Jerin Ayyukan Daidaitawa (Bitar ROI — Mataki na 9, Zagaye na 3)
 
-An daidaita wannan lissafin da `ci.yml` a kan 2026-06-17 (wanda aka rigaya ya tsallake `audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`, `check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`, `check:codeql-ratchet`, `check:pr-evidence`). Wani nazari na ROI na saitin sulhu ya gano waɗannan ƴan takara masu ra'ayi.** Haɗaɗɗen canje-canjen CI na injiniya ne; flips/drops yanke shawara ne na manufofin da aka keɓance don mai aiki.** Ba a yi amfani da wani abu a ƙasa tukuna.
+An daidaita wannan kundin bisa `ci.yml` a ranar 2026-06-17 (sigar da ta gabata ba ta ƙunshi
+`audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`,
+`check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`,
+`check:codeql-ratchet`, `check:pr-evidence` ba). Bitar ROI na jerin da aka daidaita
+ta gano waɗannan abubuwan da za a iya daidaitawa. **Haɗe-haɗen canje-canjen CI ne na inji; juyawa/yarwa yanke-shawarwarin manufa ne da aka tanada wa mai aiki.** Har yanzu ba a aiwatar da wani abu daga cikin waɗannan ba.
 
-**Har ila yau, babu takardun shaida a sama** (shawara, ƙananan sigina): aikin `docs-lint` (markdownlint + Vale, dukan aikin `continue-on-error`) da kuma na'urar daukar hotan takardu ta tsaye `semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` yana cikin `quality-baseline.json` amma ba a haɗa shi zuwa ratchet mai toshewa a cikin `ci.yml` — ma'aunin a halin yanzu marayu ne.
+**Haka kuma ba a rubuta a sama ba** (shawarwari, sigina mara ƙarfi): aikin `docs-lint`
+(markdownlint + Vale, aikin gaba ɗaya `continue-on-error`) da kuma workflows na scanner masu zaman kansu
+`semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` yana cikin
+`quality-baseline.json` amma ba a haɗa shi da ratchet mai hana wucewa a `ci.yml` ba — ma'aunin
+a halin yanzu ya zama marar alaƙa.
 
-### Haɗa / raba (masu aikin injiniya, ƙananan haɗari)
+### Haɗawa / cire maimaitawa (na inji, ƙaramin haɗari)
 
-An tabbatar da kowane ɗan takara a kan jihar mai rai a ranar 2026-06-17 (amincewa-amma-tabbace); da dama "bayyane" merges juya waje boye bashi kuma su ne** ba** tsaftataccen fadowa.
+An tabbatar da kowane ɗan takara bisa halin gate na yanzu a ranar 2026-06-17 (amincewa amma tabbatarwa);
+wasu haɗe-haɗen da suka yi kama da bayyane sun ɓoye basussuka kuma **ba su dace da haɗawa kai tsaye ba**.
 
-- **`check:docs-sync` gudu sau biyu** — a tsaye a cikin aikin `lint` kuma a cikin `check:docs-all` (`docs-sync-strict`) da husky pre-commit ƙugiya. ✅**DONE** An cire kiran — `lint` tsaye.
-- **CVE scanning** — ❌**NOT tsaftataccen hadewa.** `audit:deps` yana toshe shawarwari masu mahimmanci da kuma rashin cikakken bincike a cikin dukkan fayilolin kulle guda biyar, yayin da yake ba da rahoton manyan shawarwari a matsayin gargadi a ƙarƙashin manufar yanzu; `check:vuln-ratchet` (osv) kawai ya gaza akan _regression_ vs tushen da aka bincika kuma ya ƙi ma'aunin da ya ɓace lokacin da ake buƙata. Harsuna daban-daban — sauke `audit:deps` zai rasa cikakkiyar ƙofa mai mahimmanci da rasidun tantance fakiti mai zaman kansa. Ajiye duka biyun.
-- **Gano zagayowar** — ✅**DONE** (#15159 G-01/G-02). Tsohon rubutun nan da ake kira `check:cycles` "koren kore, curated" kofa kuma ya ba da tabbacin kiyaye shi tare da shi saboda `check:circular-deps` (dpdm) ya ba da rahoton zagayowar 91. Wannan kore ya kasance a** kore kore** : `check:cycles` ya duba kundin kundin adireshi guda 5 (fiyiloli 450), sun dace da daidaitattun `import|export … from` kawai, kuma ya jefar da kowane ma'anar `@/` da `@omniroute/open-sse/`, don haka ba zai iya ganin zagayowar zagayowar + mai ƙarfi da aka fi sani da shi wanda ya mamaye repo. Kafaffen: Ƙofar yanzu tana tafiya `src` + `open-sse` (fiyilolin 5023), yana tattara takamaiman bayanai daga TypeScript AST (don haka `import("…")` ƙidaya da nau'in matsayi `typeof import("…")` baya), kuma yana warware tsconfig `paths`. Yana samun** 14** cycles, ba 0. Domin 14 da suka rigaya ba za a iya gyara su a cikin ƙofar PR ba, `check:cycles` yanzu shine** ratsi** (`--ratchet`, rufin `metrics.cycles.value = 14` a cikin `quality-baseline.json`, `direction: down`) — yana toshe duk wani _regression_ kuma ƙidayar zata iya faɗuwa kawai. CI yana gudanar da `npm run check:cycles:ratchet`. Ƙona-ƙasa ke tafiya tare da**A-01** . `check:circular-deps` (dpdm) ya kasance mai ba da shawara a matsayin babban ra'ayi na biyu.
-- **Abun rikitarwa** — ✅**DONE** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): tafiya ESLint ɗaya, ƙidaya ta ruleId don haka cyclomatic + max-lines da fahimi tushe sun kasance masu zaman kansu; mutum `check:complexity` / `check:cognitive-complexity` ya rage don `--update` na gida.
-- **`/api` anti-hallucination** — ✅**DONE** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): lissafin FS ɗaya na `src/app/api`, openapi-hanyoyin + alamun alamun har yanzu suna ba da rahoto kai tsaye; mutane sun kasance don gudanar da gida.
-- **`check:node-runtime` yana aiki a cikin ayyuka 11** — ⚠️** yar ROI.** Kowane mai gudu daban ne kuma cak ɗin shine < 1s; jimlar ajiyar ~ 10s, a kan rasa mai gadin kowane aiki mai arha. Bai cancanci jinkiri ba.
-- **`typecheck:noimplicit:core` on CI lint** — ✅** cire daga lint aiki** (ya kasance nasiha `continue-on-error`); toshe nau'in saman shine `typecheck:core` + `check:type-coverage`. Rubutun gida yana riƙe.
+- **`check:docs-sync` yana gudana sau biyu** — shi kaɗai a cikin aikin `lint` sannan kuma a cikin `check:docs-all` (`docs-sync-strict`) da hook ɗin husky pre-commit. ✅ **AN KAMMALA** — an cire kiran shi kaɗai daga `lint`.
+- **Binciken CVE** — ❌ **BA haɗawa ce mai tsabta ba.** `audit:deps` yana toshe shawarwarin matsayi mai girma da na mahimmanci (a guduwan da ba na PR ba da kuma a pull request ɗin da ya canza manifest na dogaro) da kuma audits marasa cika a cikin dukkan lockfiles biyar. `check:vuln-ratchet` (osv) yana faduwa idan aka samu _komawa baya_ idan aka kwatanta da baseline da aka shigar, kuma yana ƙin ma'aunai da suka ɓace idan ana buƙatarsu. A riƙe su duka don kiyaye ƙayyadadden matakin tsananin npm, rasitocin audit masu zaman kansu na fakiti, da binciken baseline na OSV.
 
-### Juyawa / yanke shawara (manufofin mai aiki)
+### Keɓancewar shawarwarin dogaro
 
-- `check:openapi-security-tiers` (nasiha) — ❌**NOT mai tsafta mai jujjuyawa.** Yana fita 0 amma yayi kashedin cewa hanyoyin `traffic-inspector` da yawa ƙarƙashin `LOCAL_ONLY_API_PREFIXES` basu da bayanin `x-loopback-only: true`. Ƙaddamar da shi yana buƙatar ƙara waɗannan bayanan zuwa `openapi.yaml` da farko.
-- `typecheck:noimplicit:core` (shawarwari) — wanda aka mamaye shi ta hanyar toshe `check:type-coverage` ratchet. Juya zuwa ratchet ko jefar da m na biyu wuce `tsc`.
-- `test:vitest:ui` (yanzu** tarewa** ) gazawar — da aka rigaya an cire su a fili a cikin `vitest.config.ts` tare da sharhin bin diddigin `// #8618` ; sababbin gazawar sun kasa aiki.
-- `check:secrets` (gitleaks, toshe ratchet daskararre a 3 rubuce-rubucen tabbataccen ƙarya) — yana ba da izinin jerin 3 don isa 0, ko rage ƙasa zuwa shawara. Ya mamaye GitHub asali na binciken sirrin + `check:public-creds`.
-- `check:pr-evidence` (tarewa, greps PR-body prose) — babban haɗari mai inganci; yana raunana aiwatar da Dokokin Hard Rule #18 idan an jefar da shi, don haka wannan kiran manufa ce ta gaske.
-- `semgrep` (nasiha a tsaye) — ya mamaye CodeQL ga iyalan OWASP ; Wayar da tushen sa zuwa ratchet ko digo.
+`config/quality/dependency-audit-exceptions.json` yana ƙunshe da shawarwarin da `audit:deps` da
+`check:vuln-ratchet` suke ware yayin da ba za a iya shigar da gyara ba (`scripts/lib/dependency-audit-exceptions.mjs`).
+Shigarwa tana bayyana fakiti guda a ƙasa da wata siga, GHSA ids ɗin da take rufewa, iyayen dev da aka
+yarda su buƙace shi, wani `expiresAt`, batun bin diddigi da dalili. Shigarwa tana aiki ne kawai yayin da:
 
----
+- kowane kwafin fakitin da ke ƙasa da gyara a cikin wannan lockfile yake `dev: true` kuma iyayen dev da aka jera ne kaɗai suke buƙatarsa (hanyar production tana sa gate ya fadi);
+- aka jera shawarwarin kuma ba shi da mahimmanci (sabuwar shawara ko mai mahimmanci har yanzu tana toshewa);
+- bai ƙare ba, kuma sabbin sigogin da aka fitar a cikin `retireWhenLatest` ba su dogara da babban sigar da aka gyara ba tukuna.
+
+Ƙara ko tsawaita shigarwa shawarar mai shi ce. Shigarwa ta yanzu: `tar` a ƙasa da 8.0.0 (#21921).
+
+- **Gano zagaye** — ✅ **AN KAMMALA** (#15159 G-01/G-02). Tsohon rubutun nan ya kira `check:cycles` gate ɗin “mai kore, wanda aka tsara” kuma ya ba da hujjar a riƙe shi yana toshewa saboda `check:circular-deps` (dpdm) ya bayar da rahoton zagaye 91. Wannan koren ya kasance **koren ƙarya**: `check:cycles` ya duba ƙananan kundin adireshi 5 (fayil 450), ya dace da `import|export … from` na tsaye kaɗai, sannan ya watsar da duk masu ƙayyade `@/` da `@omniroute/open-sse/`, don haka bai iya ganin zagayen dynamic-import + alias da suka fi yawa a ma'ajiyar ba. An gyara: yanzu gate ɗin yana yawo cikin `src` + `open-sse` (fayil 5023), yana tattara masu ƙayyade daga TypeScript AST (don haka `import("…")` yana ƙirga, amma `typeof import("…")` na matsayin type ba ya ƙirguwa), kuma yana warware `paths` na tsconfig. Yana gano zagaye **14**, ba 0 ba. Saboda ba za a iya gyara zagaye 14 da suka riga suka kasance a cikin PR na gate ba, yanzu `check:cycles` ya zama **ratchet** (`--ratchet`, rufin `metrics.cycles.value = 14` a cikin `quality-baseline.json`, `direction: down`) — yana toshe duk wani _komawa baya_ kuma adadin zai iya raguwa kaɗai. CI yana gudanar da `npm run check:cycles:ratchet`. Rage bashin yana tafiya tare da **A-01**. `check:circular-deps` (dpdm) ya kasance shawara ce a matsayin ƙarin ra’ayi mai faɗi.
+- **Rikitarwa** — ✅ **AN KAMMALA** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): yawo ESLint guda ɗaya, yana ƙirga bisa ruleId don tushe na cyclomatic+max-lines da na cognitive su kasance masu zaman kansu; `check:complexity` / `check:cognitive-complexity` na mutum ɗaya sun ci gaba da kasancewa don `--update` na gida.
+- **`/api` na hana hallucination** — ✅ **AN KAMMALA** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): kundin bayanan FS guda ɗaya na `src/app/api`, openapi-routes + docs-symbols har yanzu suna ba da rahoto daban-daban; na mutum ɗaya sun ci gaba da kasancewa don gudanarwa na gida.
+- **`check:node-runtime` yana gudana a cikin ayyuka 11** — ⚠️ **ROI kaɗan.** Kowanne daban ne a runner kuma binciken bai wuce daƙiƙa 1 ba; jimillar tanadi kusan daƙiƙa 10 ne, a kan rasa kariya mai arha ta kowane aiki. Bai cancanci wannan sauyin ba.
+- **`typecheck:noimplicit:core` a CI lint** — ✅ **an cire shi daga aikin lint** (shawara ce `continue-on-error`); fuskar type mai toshewa ita ce `typecheck:core` + `check:type-coverage`. An riƙe script na gida.
+
+### Juyawa / yanke shawara (manufar mai aiki)
+
+- `check:openapi-security-tiers` (shawara) — ❌ **Ba za a iya juya shi cikin tsabta ba.** Yana fita da 0 amma yana gargaɗin cewa wasu hanyoyin `traffic-inspector` da ke ƙarƙashin `LOCAL_ONLY_API_PREFIXES` ba su da bayanin `x-loopback-only: true`. Tilasta hakan yana buƙatar fara ƙara waɗannan bayanai a `openapi.yaml`.
+- `typecheck:noimplicit:core` (shawara) — blocking `check:type-coverage` ratchet ya mamaye yawancinsa. A juya shi zuwa ratchet ko a yar da wucewar `tsc` ta biyu da ba ta da amfani.
+- `test:vitest:ui` (yanzu **mai toshewa**) — an ware gazawoyin da suka riga suka kasance a sarari a cikin `vitest.config.ts` tare da bayanan bibiyar `// #8618`; sabbin gazawoyi za su sa aikin ya fadi.
+- `check:secrets` (gitleaks, ratchet mai toshewa da aka daskarar a ƙaryar tabbatattun abubuwa 3) — a saka waɗannan 3 cikin allowlist don kaiwa 0, ko a mayar da shi shawara. Yana maimaita GitHub native secret-scanning + `check:public-creds`.
+- `check:pr-evidence` (mai toshewa, yana binciken rubutun jikin PR) — babban haɗarin tabbataccen kuskure; idan aka yar da shi, zai raunana aiwatar da Dokar Tsauri #18, don haka wannan ainihin shawarar manufa ce.
+- `semgrep` (shawara mai zaman kanta) — yana maimaita CodeQL ga iyalan OWASP; a haɗa baseline ɗinsa da ratchet ko a yar da shi.
 
 ## Takardu masu alaƙa
 

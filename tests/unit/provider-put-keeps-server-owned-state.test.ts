@@ -35,6 +35,7 @@ type Psd = {
   tier?: string;
   apiKeyHealth?: { primary?: { status: string; failures: number } };
   verificationUrl?: string;
+  verificationCooldownUntil?: string;
   alibabaFreeDrainedModels?: string[];
 };
 
@@ -75,6 +76,7 @@ test("PUT with a stale form does not undo runtime key health and account state",
   });
   await providers.mergeConnectionProviderSpecificData(id, {
     verificationUrl: "https://example.test/verify",
+    verificationCooldownUntil: "2026-11-30T00:00:00.000Z",
     alibabaFreeDrainedModels: ["model-a"],
   });
 
@@ -87,6 +89,7 @@ test("PUT with a stale form does not undo runtime key health and account state",
   assert.equal(psd.apiKeyHealth?.primary.status, "invalid");
   assert.equal(psd.apiKeyHealth?.primary.failures, 2);
   assert.equal(psd.verificationUrl, "https://example.test/verify");
+  assert.equal(psd.verificationCooldownUntil, "2026-11-30T00:00:00.000Z");
   assert.deepEqual(psd.alibabaFreeDrainedModels, ["model-a"]);
 });
 
@@ -95,11 +98,13 @@ test("PUT cannot inject server-owned keys the server never stored", async () => 
   await put(id, {
     providerSpecificData: {
       verificationUrl: "https://example.test/forged",
+      verificationCooldownUntil: "2026-12-30T00:00:00.000Z",
       alibabaFreeDrainedModels: ["forged-model"],
     },
   });
   const psd = await storedPsd(id);
   assert.equal(psd.verificationUrl, undefined);
+  assert.equal(psd.verificationCooldownUntil, undefined);
   assert.equal(psd.alibabaFreeDrainedModels, undefined);
   assert.equal(psd.apiKeyHealth?.primary.status, "warning");
 });

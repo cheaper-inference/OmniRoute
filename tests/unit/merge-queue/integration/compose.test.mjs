@@ -15,7 +15,9 @@ import {
   composeCandidate,
   deleteCandidate,
   fetchInputs,
+  mergeTree,
   prepareRepo,
+  probeMerge,
   pushCandidate,
   scratchGit,
 } from "../../../../scripts/merge-queue/compose.mjs";
@@ -149,6 +151,141 @@ test("conflict inside the batch: the later PR is excludedBatchConflict, the othe
     env: { GIT_DIR: git.cwd },
   });
   assert.equal(shared, "line 1\nPR ONE\nline 3");
+});
+
+function promisorError(oid) {
+  return (
+    `fatal: remote error: upload-pack: not our ref ${oid}\n` +
+    `fatal: could not fetch ${"b".repeat(40)} from promisor remote\n`
+  );
+}
+
+test("probeMerge: a criss-cross head (two merge bases with the tip) merges clean; a real conflict is one", (t) => {
+  const { sb, git } = setup(t);
+  // Two trains A and B from the same base; the base merges B into A, the PR head merges A into B
+  // and adds its own change: base tip and head then have two merge bases (A and B), the shape
+  // GitHub reported as dirty on #21733 (three merge bases there).
+  const a = sb.publishPr(91, { "a.txt": "a\n" });
+  const b = sb.publishPr(92, { "b.txt": "b\n" });
+  sb.work(["checkout", "--quiet", "--detach", a]);
+  sb.work(["merge", "--quiet", "--no-edit", b]);
+  const tip = sb.work(["rev-parse", "HEAD"]).stdout;
+  sb.work(["push", "--quiet", "origin", `${tip}:refs/heads/${BASE}`]);
+  sb.work(["checkout", "--quiet", "--detach", b]);
+  sb.work(["merge", "--quiet", "--no-edit", a]);
+  const head = sb.publishPr(1, { "c.txt": "c\n" }, { from: sb.work(["rev-parse", "HEAD"]).stdout });
+  const bases = sb.work(["merge-base", "--all", tip, head]).stdout.split("\n");
+  assert.deepEqual(
+    [...bases].sort((x, y) => x.localeCompare(y)),
+    [a, b].sort((x, y) => x.localeCompare(y))
+  );
+
+  const { baseSha, heads } = fetchInputs({ git, base: BASE, prs: [prRef(1, head)] });
+  assert.equal(baseSha, tip);
+  assert.equal(heads[1], head);
+  assert.equal(probeMerge(git, baseSha, head), "clean");
+
+  const conflicting = sb.publishPr(2, { "shared.txt": "PR two\nline 2\nline 3\n" });
+  sb.advanceBase({ "shared.txt": "BASE\nline 2\nline 3\n" }, "base edits line 1");
+  const fetched = fetchInputs({ git, base: BASE, prs: [prRef(2, conflicting)] });
+  assert.equal(probeMerge(git, fetched.baseSha, conflicting), "conflict");
+});
+
+test("probeMerge: an unknown commit or an exit 1 without a tree is an error, never a conflict", (t) => {
+  const { git } = setup(t);
+  const { baseSha } = fetchInputs({ git, base: BASE, prs: [] });
+  assert.throws(() => probeMerge(git, baseSha, "f".repeat(40)), /git merge-tree failed/);
+  const noTree = {
+    ...git,
+    run: () => ({ code: 1, stdout: "", stderr: "merge: not something we can merge" }),
+  };
+  assert.throws(() => probeMerge(noTree, baseSha, baseSha), /exit 1\): merge: not something/);
+});
+
+test("mergeTree retries a stale promisor lookup when the refused blob is already local", (t) => {
+  const { sb, git, scratch } = setup(t);
+  const left = prRef(1, sb.publishPr(1, { "shared.txt": "line 1\nleft\nline 3\n" }));
+  const right = prRef(2, sb.publishPr(2, { "shared.txt": "line 1\nright\nline 3\n" }));
+  fetchInputs({ git, base: BASE, prs: [left, right] });
+  const blob = git.out(["hash-object", "-w", "--stdin"], {
+    env: { GIT_DIR: scratch },
+    input: "virtual merge base\n",
+  });
+  const attempts = [];
+  const observed = {
+    ...git,
+    run(args, opts) {
+      assert.equal(opts.env.GIT_DIR, scratch);
+      if (args[0] === "cat-file") assert.equal(opts.env.GIT_NO_LAZY_FETCH, "1");
+      if (args[0] === "merge-tree") {
+        attempts.push(args);
+        if (attempts.length === 1) {
+          return { code: 128, stdout: "", stderr: promisorError(blob) };
+        }
+      }
+      return git.run(args, opts);
+    },
+  };
+  assert.deepEqual(mergeTree(observed, left.head, right.head), { clean: false });
+  assert.equal(attempts.length, 2);
+  assert.deepEqual(attempts[1], attempts[0]);
+});
+
+test("mergeTree retains failures without evidence of a local refused blob", (t) => {
+  const { sb, git } = setup(t);
+  const { baseSha } = fetchInputs({ git, base: BASE, prs: [] });
+  const missing = "a".repeat(40);
+  const cases = [
+    { code: 128, stderr: promisorError(missing), probe: missing },
+    { code: 128, stderr: promisorError(baseSha), probe: baseSha },
+    { code: 128, stderr: `fatal: upload-pack: not our ref ${baseSha}\n` },
+    { code: 129, stderr: promisorError(baseSha) },
+  ];
+  for (const { code, stderr, probe } of cases) {
+    const attempts = [];
+    const checked = [];
+    const observed = {
+      ...git,
+      run(args, opts) {
+        if (args[0] === "merge-tree") {
+          attempts.push(args);
+          return { code, stdout: "", stderr };
+        }
+        assert.deepEqual(args.slice(0, 2), ["cat-file", "-t"]);
+        assert.equal(opts.env.GIT_NO_LAZY_FETCH, "1");
+        checked.push(args[2]);
+        return git.run(args, opts);
+      },
+    };
+    assert.throws(() => mergeTree(observed, baseSha, sb.baseSha()), {
+      message: `git merge-tree failed (exit ${code}): ${stderr.trim()}`,
+    });
+    assert.equal(attempts.length, 1);
+    assert.deepEqual(checked, probe ? [probe] : []);
+  }
+});
+
+test("mergeTree surfaces an error that persists after one promisor retry", (t) => {
+  const { git, scratch } = setup(t);
+  const { baseSha } = fetchInputs({ git, base: BASE, prs: [] });
+  const blob = git.out(["hash-object", "-w", "--stdin"], {
+    env: { GIT_DIR: scratch },
+    input: "virtual merge base\n",
+  });
+  const stderr = promisorError(blob);
+  let attempts = 0;
+  const observed = {
+    ...git,
+    run(args, opts) {
+      if (args[0] !== "merge-tree") return git.run(args, opts);
+      assert.ok(++attempts <= 2, "the merge may be retried only once");
+      return { code: 128, stdout: "", stderr };
+    },
+  };
+  assert.throws(() => mergeTree(observed, baseSha, baseSha), {
+    message: `git merge-tree failed (exit 128): ${stderr.trim()}`,
+  });
+  assert.equal(attempts, 2);
 });
 
 test("conflict with the bare base: excludedBaseConflict (leaves the queue)", (t) => {

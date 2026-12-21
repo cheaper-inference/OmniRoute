@@ -9,17 +9,19 @@ import Icon from "@/shared/components/Icon";
  * Shown when OmniRoute was started with auto-generated secrets (zero-config mode).
  * The banner is dismissable and persists only for the current session.
  */
-export default function BootstrapBanner() {
+export default function BootstrapBanner({ serverEnvPath }: { serverEnvPath?: string }) {
   const t = useTranslations("common");
   const [dismissed, setDismissed] = useState(false);
 
   if (dismissed) return null;
 
-  // Determine default data dir hint based on platform hint from user-agent
+  // The server passes the real `<DATA_DIR>/server.env`; the user-agent guess is only a fallback,
+  // since DATA_DIR can point anywhere.
   const dataDir =
-    typeof navigator !== "undefined" && navigator.platform?.startsWith("Win")
+    serverEnvPath ??
+    (typeof navigator !== "undefined" && navigator.platform?.startsWith("Win")
       ? "%APPDATA%\\omniroute\\server.env"
-      : "~/.omniroute/server.env";
+      : "~/.omniroute/server.env");
 
   return (
     <Alert

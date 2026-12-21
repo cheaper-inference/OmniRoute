@@ -1,0 +1,1 @@
+- **fix(cli-tools):** The Crush card writes the real context window of the chosen model from the model catalog, so Crush compacts long sessions at the right size instead of at 128000 tokens; a model with no known window keeps 128000. ([#22596](https://github.com/cheaper-inference/OmniRoute/pull/22596))

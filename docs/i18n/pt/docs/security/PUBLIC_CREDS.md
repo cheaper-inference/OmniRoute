@@ -4,28 +4,24 @@
 
 ---
 
-> **Fonte de referência:** `open-sse/utils/publicCreds.ts`
-> **Testes:** `tests/unit/publicCreds.test.ts`
-> **Última atualização:** 2026-08-07 — v3.8.50
-> **Público-alvo:** Engenheiros que integrem fornecedores que disponibilizam OAuth client_id / client_secret / chaves da API Web do Firebase públicas nas respetivas CLIs públicas.
-> **Estado:** **OBRIGATÓRIO** para todo o código novo que incorpore identificadores de terceiros.
+> **Fonte da verdade:** `open-sse/utils/publicCreds.ts`** Testes:** `tests/unit/publicCreds.test.ts`** Audiência:** Engenheiros que integram fornecedores que enviam chaves públicas OAuth client_id/client_secret/Firebase Web API no seu CLIs público.** Estatuto:****MANDATORY** para todos os novos códigos que incorporam identificadores upstream.
 
-## Por que motivo isto existe
+## Por que razão existe
 
-- [OAuth 2.0 para aplicações nativas (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret para aplicações instaladas são públicos; o PKCE fornece a segurança efetiva.
-- [Chaves de API do Firebase](https://firebase.google.com/docs/projects/api-keys) — Os identificadores de clientes Web são públicos por conceção.
+- [OAuth 2.0 para aplicações nativas (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret para aplicações instaladas são públicos; PKCE fornece a segurança real.
+- [Chaves API do Firebase](https://firebase.google.com/docs/projects/api-keys) Os identificadores do cliente Web — são públicos por design.
 
-O OmniRoute tem de incorporar estes valores para que os utilizadores que não configurem o `.env` continuem a dispor de um fluxo OAuth funcional imediatamente. Sem uma alternativa incorporada, os fornecedores Gemini / Antigravity deixam de funcionar para qualquer utilizador que siga o processo de «clonar e executar».
+OmniRoute deve incorporar estes valores para que os utilizadores que não configuram `.env` ainda obtenham um fluxo OAuth funcional pronto a usar. Sem um substituto incorporado, os fornecedores Gemini / Antigravity deixam de funcionar para qualquer utilizador que siga o caminho "basta clonar e executar".
 
-No entanto, valores literais como `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` são detetados pelo **GitHub Secret Scanning**, pelo **Semgrep** e por ferramentas semelhantes de análise baseada em padrões. Cada versão torna-se num fluxo ruidoso de falsos positivos, a proteção contra envios bloqueia commits legítimos e os operadores deixam de confiar no fluxo de alertas.
+No entanto, valores literais como `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` são correspondidos por** Verificação secreta GitHub** ,** Semgrep** e scanners de padrões semelhantes. Cada lançamento torna-se um fluxo ruidoso de falsos positivos, a proteção push bloqueia os commits legítimos e os operadores deixam de confiar no feed de alertas.
 
-O utilitário `open-sse/utils/publicCreds.ts` resolve ambas as restrições em simultâneo:
+O auxiliar `open-sse/utils/publicCreds.ts` resolve ambas as restrições de uma só vez:
 
-- Incorpora o identificador público como uma **sequência de bytes mascarada com XOR** (sem padrões detetáveis no código-fonte).
-- Descodifica-o em tempo de execução através de `decodePublicCred` / `resolvePublicCred`.
-- Deteta valores em bruto que já seguem prefixos conhecidos (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) e transmite-os sem alterações, pelo que os utilizadores com valores em bruto nos respetivos `.env` existentes continuam a funcionar com **migração zero**.
+- Incorpora o identificador público como um** Sequência de bytes com máscara XOR** (sem padrão de scanner na origem).
+- Descodifica em tempo de execução através de `decodePublicCred` / `resolvePublicCred`.
+- Deteta valores brutos que já seguem prefixos conhecidos (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) e transmite-os inalterados, para que os utilizadores com valores brutos no seu `.env` existente continuem a trabalhar com** migração zero** .
 
-Isto é **ofuscação, não encriptação.** Qualquer pessoa que leia o código-fonte pode recuperar o valor — o que não constitui um problema, porque o valor é público por conceção. O único objetivo é evitar correspondências com as expressões regulares dos analisadores.
+Isto é** ofuscação, não encriptação.** Qualquer pessoa que leia a fonte pode recuperar o valor — o que é bom porque o valor é público por design. O único objetivo é evitar correspondências de regex do scanner.
 
 ## O padrão obrigatório
 

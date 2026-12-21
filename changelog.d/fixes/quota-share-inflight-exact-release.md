@@ -1,0 +1,1 @@
+- **fix(sse):** the per-connection in-flight counter used by the quota-share and quota-weighted strategies now releases the slot of the request that settled; a request that ran longer than its 120 s lease used to free the slot of another request still running on the same connection, so the connection looked less loaded than it was and could be picked past its concurrency cap

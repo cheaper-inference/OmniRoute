@@ -88,21 +88,10 @@ Benzile la nivel de octet limitează calea de parsare/comprimare cu consum mare 
 limitează costul de expediere per entitate găzduită. Criteriul 1 din #9654 („rafala unei sesiuni nu provoacă un răspuns 503
 pentru alta”) este impus necondiționat de sistemul 1 și de sistemul 2 după activarea explicită.
 
-## 4. `/v1/responses` de lungă durată într-un singur proces (marjă sănătoasă)
+## 4. `/v1/responses` lung cu un singur proces (spațiu pentru cap sănătos)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) a adăugat
-`tryAcquireHealthyHeadroom`, astfel încât o a doua cerere cu structură complexă să fie admisă
-atunci când heap-ul este sub `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Calea BYTE
-utilizată de `admitChatRequest` (corpuri ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-implicit 256 KiB, inclusiv `POST /v1/responses`) utilizează **aceeași** excepție.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) a adăugat `tryAcquireHealthyHeadroom` astfel încât este admisă oa doua solicitare structurală grea când heap-ul este sub `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Calea BYTE folosită de `admitChatRequest` (corpuri ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, implicit 256 KiB, inclusiv `POST /v1/responses`) folosește** aceleaşi** evadare.
 
-Aceasta este configurația acceptată cu **un singur proces** pentru mai mult de două conexiuni SSE
-`/v1/responses` de lungă durată simultane: măriți limita principală + marja sănătoasă numai atât cât permit heap-ul
-și bugetul de octeți în curs de procesare la nivelul întregului proces (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110). Zeci de clienți SSE de lungă durată (40–50) reprezintă o chestiune de buget de memorie,
-nu o limită fixă de produs de „maximum 2”. Un heap suprasolicitat continuă să respingă cereri cu un
-`503` care permite reîncercarea, astfel încât #7849 să nu reapară.
+Acesta este suportat** un singur proces** Rețetă pentru mai mult de două SSE `/v1/responses` lungi concomitente: creșteți + primar healthy-headroom numai în măsura în care o permite heap-ul și bugetul de octeți de zbor la nivel de proces (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Zeci de clienți SSE lungi (40–50) este acea întrebare privind bugetul de memorie, nu o limită de produs „maximum 2”. O grămadă sub presiune se pierde în continuare cu `503` reîncercat, astfel încât #7849 nu se întoarce.
 
-Pentru a **multiplica heap-urile**, rulați N directoare `DATA_DIR` independente (#11024). Nu utilizați niciodată
-`replicas > 1` pentru un singur fișier SQLite (#10350). Această secțiune nu redeschide discuția despre
-configurația de scalare orizontală bazată pe DATA_DIR.
+La** înmulți grămezi** , rulați N independent `DATA_DIR` s (#11024). Nu `replicas > 1` niciodată pe un fișier SQLite (#10350). Această secțiune nu este o redeschidere a rețetei DATA_DIR scale-out.

@@ -2,16 +2,22 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { FREE_MODEL_BUDGETS } from "../../open-sse/config/freeModelCatalog.data.ts";
+import { grantsFreeAccess } from "../../open-sse/config/freeModelCatalog.ts";
 import reviewedLiveIds from "../../open-sse/config/nvidiaHostedModels.snapshot.json" with { type: "json" };
 import { nvidiaProvider } from "../../open-sse/config/providers/registry/nvidia/index.ts";
 import { EMERGENCY_FALLBACK_CONFIG } from "../../open-sse/services/emergencyFallback.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { calculateCostDetailed } from "../../src/lib/usage/costCalculator.ts";
 import { getDefaultPricing } from "../../src/shared/constants/pricing.ts";
+
+test.after(() => resetDbInstance());
 
 const registryIds = new Set(nvidiaProvider.models.map((model) => model.id));
 
 const documentedFreeIds = new Set(
-  FREE_MODEL_BUDGETS.filter((model) => model.provider === "nvidia").map((model) => model.modelId)
+  FREE_MODEL_BUDGETS.filter(
+    (model) => model.provider === "nvidia" && grantsFreeAccess(model.freeType)
+  ).map((model) => model.modelId)
 );
 
 const reviewedIds = new Set(reviewedLiveIds);
@@ -45,15 +51,17 @@ test("NVIDIA static catalog metadata excludes superseded model ids", () => {
   }
 });
 
-test("NVIDIA reviewed snapshot matches the registry and trial entries remain valid", () => {
+test("NVIDIA reviewed snapshot matches the registry and deprecated rows are not advertised as free", () => {
   assert.deepEqual([...reviewedIds], [...registryIds]);
+  // https://integrate.api.nvidia.com/v1/models (2026-12-04) omits this ID.
+  // Registry cleanup is tracked separately from the free catalog retirement.
   assert.ok(
     registryIds.has("openai/gpt-oss-20b"),
-    "GPT OSS 20B must be discoverable in /v1/models"
+    "the static hosted-model snapshot retains GPT OSS 20B for now"
   );
   assert.ok(
-    documentedFreeIds.has("openai/gpt-oss-20b"),
-    "GPT OSS 20B must retain its documented free tier"
+    !documentedFreeIds.has("openai/gpt-oss-20b"),
+    "the upstream catalog no longer lists GPT OSS 20B"
   );
   for (const modelId of documentedFreeIds) {
     assert.ok(registryIds.has(modelId), `${modelId} must exist in the NVIDIA hosted catalog`);
@@ -68,6 +76,8 @@ test("emergency budget fallback targets a live NVIDIA free-catalog model (#18418
     `emergency fallback default ${model} is a retired NVIDIA model`
   );
   assert.ok(registryIds.has(model), `emergency fallback default ${model} must be in the registry`);
+  // https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b/modelcard (2026-12-04).
+  assert.equal(model, "nvidia/nemotron-3.5-super-vl-120b-a12b");
   assert.ok(
     documentedFreeIds.has(model),
     `emergency fallback default ${model} must be listed as free for nvidia`

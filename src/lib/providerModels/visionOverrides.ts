@@ -1,4 +1,4 @@
-import { mergeModelCompatOverride } from "@/lib/db/models";
+import { mergeModelCompatOverride } from "@/lib/db/models/compat";
 
 /** Clearing the operator override must not expose an older manual compat value. */
 export function clearLegacyVisionOverride(

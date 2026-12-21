@@ -14,6 +14,23 @@ export interface TextBufferStore {
 
 type Choice = { index?: number; delta: Record<string, unknown> };
 
+/** Keep the end of a summary in the same detail, never in the answer or delta.reasoning. */
+function drainDetailTails(store: TextBufferStore, index: number, delta: Choice["delta"]): void {
+  const details: Array<Record<string, unknown>> = [];
+  for (const [key, buffers] of store.takeAll()) {
+    if (!buffers.reasoning || !key.startsWith(`${index}_0:detail:`)) continue;
+    const [, , recordIndex, field] = key.split(":");
+    const detail: Record<string, unknown> = {
+      type: "reasoning.summary",
+      [field]: buffers.reasoning,
+    };
+    if (recordIndex !== "") detail.index = Number(recordIndex);
+    details.push(detail);
+    buffers.reasoning = "";
+  }
+  if (details.length) delta.reasoning_details = details;
+}
+
 function drainChoice(store: TextBufferStore, choice: Choice): void {
   const choiceIndex = choice.index ?? 0;
   const buffers = store.get(`${choiceIndex}_0`);
@@ -29,6 +46,7 @@ function drainChoice(store: TextBufferStore, choice: Choice): void {
     buf.toolArgs = "";
   }
   if (calls.length) choice.delta.tool_calls = calls;
+  drainDetailTails(store, choiceIndex, choice.delta);
 }
 
 /** Emit only held-back tails, never a previously emitted delta or finish/usage frame. */
@@ -53,4 +71,36 @@ export function flushOpenAiTextBuffers(
   }
   for (const choice of choices) drainChoice(store, choice);
   return { ...finalJson, choices };
+}
+
+/** Item id for a replayed Responses text tail: the event's own, its item's, else positional. */
+function responsesTailItemId(lastJson: Record<string, unknown>, idx: number): string {
+  if (typeof lastJson.item_id === "string") return lastJson.item_id;
+  const item = lastJson.item as { id?: unknown } | undefined;
+  return typeof item?.id === "string" ? item.id : `msg_${idx}`;
+}
+
+/**
+ * A fresh `output_text.delta` carrying held-back text after a non-delta frame. Strict
+ * Responses clients reject a delta without `item_id`/`content_index` (#20257).
+ */
+export function responsesTextTailDelta(
+  lastJson: Record<string, unknown>,
+  idx: number,
+  delta: string
+): Record<string, unknown> {
+  return {
+    type: "response.output_text.delta",
+    item_id: responsesTailItemId(lastJson, idx),
+    output_index: idx,
+    content_index: typeof lastJson.content_index === "number" ? lastJson.content_index : 0,
+    delta,
+  };
+}
+
+/** Fill the ids a strict Responses client requires on an `output_text.delta` (#20257). */
+export function ensureResponsesTextDeltaIds(json: Record<string, unknown>, idx: number): void {
+  if (json.type !== "response.output_text.delta") return;
+  if (json.item_id === undefined) json.item_id = `msg_${idx}`;
+  if (json.content_index === undefined) json.content_index = 0;
 }

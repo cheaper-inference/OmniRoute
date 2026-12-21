@@ -1,10 +1,19 @@
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
-import { createGeminiToolCallIdPairing } from "../helpers/geminiToolCallIds.ts";
+import {
+  createGeminiToolCallIdPairing,
+  createStableGeminiCallIdFactory,
+} from "../helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
+import { geminiTurnRole } from "./gemini-to-openai.ts";
+import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
+import { coerceContainsCount as coerceNonNegativeIntegerString } from "../helpers/schemaValueShapes.ts";
+import { applyGeminiToolChoice } from "../helpers/geminiRequestParams.ts";
+import { geminiMediaToOpenAI } from "../helpers/mediaContentParts.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
 import { normalizeEffort } from "@/shared/reasoning/effortStandardization";
+import { effortFromGeminiThinkingBudget } from "../helpers/geminiThinkingEffort.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -50,19 +59,18 @@ export function antigravityToOpenAIRequest(model, body, stream) {
     if (config.topK !== undefined) {
       result.top_k = config.topK;
     }
+    // stopSequences is Gemini's `stop`; drop empty and non-string entries.
+    if (Array.isArray(config.stopSequences)) {
+      const stop = config.stopSequences.filter(
+        (value) => typeof value === "string" && value !== ""
+      );
+      if (stop.length > 0) result.stop = stop;
+    }
 
     // Thinking config → reasoning_effort (skipped when an explicit override is present).
     if (effortOverride === undefined && config.thinkingConfig) {
-      const budget = config.thinkingConfig.thinkingBudget || 0;
-      if (budget > 0) {
-        if (budget <= 2048) {
-          result.reasoning_effort = "low";
-        } else if (budget <= 16384) {
-          result.reasoning_effort = "medium";
-        } else {
-          result.reasoning_effort = "high";
-        }
-      }
+      const effort = effortFromGeminiThinkingBudget(config.thinkingConfig.thinkingBudget || 0);
+      if (effort) result.reasoning_effort = effort;
     }
   }
 
@@ -83,7 +91,7 @@ export function antigravityToOpenAIRequest(model, body, stream) {
   // Convert contents to messages
   if (req.contents && Array.isArray(req.contents)) {
     const toolCallIds = createGeminiToolCallIdPairing(
-      () => `call_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+      createStableGeminiCallIdFactory(req.contents)
     );
     for (const content of req.contents) {
       toolCallIds.beginContent(content);
@@ -120,6 +128,8 @@ export function antigravityToOpenAIRequest(model, body, stream) {
     }
   }
 
+  applyGeminiToolChoice(result, req.toolConfig);
+
   // Guard against orphan tool_result/tool_use pairs (#6026). Antigravity IDE can ship a
   // truncated history whose first turn is a `functionResponse` with no preceding
   // `functionCall`. Left untouched, that becomes an orphan `role:"tool"` message here and,
@@ -136,35 +146,52 @@ export function antigravityToOpenAIRequest(model, body, stream) {
   return result;
 }
 
-// Recursively convert Antigravity schema types (OBJECT, STRING, etc.) to lowercase
-// and strip unsupported fields like enumDescriptions.
-function normalizeSchemaTypes(schema: unknown): unknown {
-  if (!schema || typeof schema !== "object") return schema;
+const NESTED_SCHEMA_KEYS = [
+  "items",
+  "additionalItems",
+  "prefixItems",
+  "contains",
+  "allOf",
+  "anyOf",
+  "oneOf",
+  "not",
+  "if",
+  "then",
+  "else",
+  "unevaluatedItems",
+  "unevaluatedProperties",
+  "contentSchema",
+] as const;
 
-  const result: JsonRecord = Array.isArray(schema)
-    ? ([...(schema as unknown[])] as unknown as JsonRecord)
-    : { ...(schema as JsonRecord) };
+// ProtoJSON represents int64 constraints as strings. Preserve values that cannot
+// be represented exactly as non-negative JavaScript integers.
+function normalizeProtoJsonLimits(schema: JsonRecord): void {
+  for (const key of SCHEMA_SIZE_LIMIT_FIELDS) {
+    if (key in schema) schema[key] = coerceNonNegativeIntegerString(schema[key]);
+  }
+}
 
-  if (typeof result.type === "string") {
-    result.type = result.type.toLowerCase();
+function normalizeSchema(schema: unknown): void {
+  if (!schema || typeof schema !== "object") return;
+  if (Array.isArray(schema)) {
+    for (const child of schema) normalizeSchema(child);
+    return;
   }
 
-  // Strip enumDescriptions — not supported by upstream APIs
-  delete result.enumDescriptions;
+  const record = schema as JsonRecord;
+  if (typeof record.type === "string") record.type = record.type.toLowerCase();
+  delete record.enumDescriptions;
+  normalizeProtoJsonLimits(record);
 
-  if (result.properties && typeof result.properties === "object") {
-    const normalized: JsonRecord = {};
-    for (const [key, val] of Object.entries(result.properties as JsonRecord)) {
-      normalized[key] = normalizeSchemaTypes(val);
+  // Only visit subschemas. Defaults, examples, and enum values may contain
+  // objects whose keys happen to match schema keywords.
+  for (const key of NESTED_SCHEMA_KEYS) normalizeSchema(record[key]);
+  for (const key of ["properties", "dependentSchemas", "dependencies"]) {
+    const map = record[key];
+    if (map && typeof map === "object") {
+      for (const child of Object.values(map)) normalizeSchema(child);
     }
-    result.properties = normalized;
   }
-
-  if (result.items) {
-    result.items = normalizeSchemaTypes(result.items);
-  }
-
-  return result;
 }
 
 // Clean a JSON Schema for Antigravity while PRESERVING the `required` array at every level.
@@ -176,9 +203,8 @@ function normalizeSchemaTypes(schema: unknown): unknown {
 function cleanSchemaPreservingRequired(schema: unknown): unknown {
   if (!schema || typeof schema !== "object") return schema;
 
-  // Reuse the existing recursion to lowercase types + strip enumDescriptions, then
-  // remove draft-meta keywords and reconcile `required` against the surviving properties.
-  const normalized = normalizeSchemaTypes(structuredClone(schema));
+  const normalized = structuredClone(schema);
+  normalizeSchema(normalized);
   stripDraftMeta(normalized);
   preserveRequired(normalized);
   return normalized;
@@ -272,11 +298,20 @@ function preserveRequired(obj: unknown): void {
   }
 }
 
+// Only an http(s) image, video or audio URL has a carrier that takes a URL. Any other type would
+// reach `file.file_data`, which the downstream readers take as base64 or a data: URL.
+function isHttpMediaFileUri(fileData: JsonRecord): boolean {
+  const uri = fileData.fileUri ?? fileData.file_uri;
+  const mime = String(fileData.mimeType ?? fileData.mime_type ?? "").toLowerCase();
+  return (
+    typeof uri === "string" && /^https?:\/\//i.test(uri) && /^(image|video|audio)\//.test(mime)
+  );
+}
+
 // Convert Antigravity content to OpenAI message
 // Handles: text, thought, thoughtSignature, functionCall, functionResponse, inlineData
 function convertContent(content, toolCallIds) {
-  const role =
-    content.role === "model" ? "assistant" : content.role === "user" ? "user" : content.role;
+  const role = geminiTurnRole(content);
 
   if (!content.parts || !Array.isArray(content.parts)) {
     return null;
@@ -318,6 +353,15 @@ function convertContent(content, toolCallIds) {
       });
     }
 
+    // File reference (fileData): the image, video and audio carriers of gemini-to-openai. Only an
+    // http(s) URI of those types maps; a document (PDF, text), a gs:// or a Files API reference
+    // would reach `file.file_data`, which the downstream readers take as base64 or a data: URL,
+    // so it stays dropped, as on the release branch.
+    if (part.fileData && isHttpMediaFileUri(part.fileData)) {
+      const media = geminiMediaToOpenAI(part);
+      if (media) textParts.push(media);
+    }
+
     // Function call
     if (part.functionCall) {
       toolCalls.push({
@@ -348,7 +392,8 @@ function convertContent(content, toolCallIds) {
   // nothing is dropped (previously only the tool messages survived).
   if (toolResults.length > 0) {
     if (toolCalls.length > 0 || textParts.length > 0 || reasoningContent) {
-      const assistantMsg: JsonRecord = { role: "assistant" };
+      // A user turn can carry a tool result plus a follow-up: keep that follow-up a user message.
+      const assistantMsg: JsonRecord = { role: role === "user" ? "user" : "assistant" };
       if (textParts.length > 0) {
         assistantMsg.content =
           textParts.length === 1 && textParts[0].type === "text" ? textParts[0].text : textParts;
@@ -356,7 +401,7 @@ function convertContent(content, toolCallIds) {
       if (reasoningContent) {
         assistantMsg.reasoning_content = reasoningContent;
       }
-      if (toolCalls.length > 0) {
+      if (toolCalls.length > 0 && assistantMsg.role === "assistant") {
         assistantMsg.tool_calls = toolCalls;
       }
       return [...toolResults, assistantMsg];

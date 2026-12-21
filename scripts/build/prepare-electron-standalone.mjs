@@ -4,7 +4,8 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assembleStandalone } from "./assembleStandalone.mjs";
-import { assertSqlitePrebuildExists } from "./electronRebuildPlan.mjs";
+import { pruneElectronBundledEnvFiles } from "./electronBundledEnvFiles.mjs";
+import { verifyElectronSqlitePrebuilds } from "./electronRebuildPlan.mjs";
 import { pruneElectronRuntimeDocs } from "./electronRuntimeDocs.mjs";
 import { stageOptionalPacks } from "./optionalPackStaging.mjs";
 import { runBuildTool } from "./buildToolRunner.mjs";
@@ -112,22 +113,15 @@ function assertNoStaleHashedNatives(baseDir, prefixes) {
 // better-sqlite3@12 only shipped prebuilds up to electron-v146 and electron 43
 // (v148) silently got no binary; v13 makes that obsolete.
 //
-// Instead of compiling from source on every build (tens of seconds to minutes
-// per platform), we fail fast when the prebuild for the CURRENT build platform
-// is missing — a missing prebuild must kill the build here, not the app on a
-// user machine with "Nenhum driver SQLite disponível — better-sqlite3 (falhou)".
+// Fail staging if the package or a prebuild for the host or any selected
+// packaging target is missing.
 
 function verifyBetterSqlite3Prebuilds(standaloneNodeModules) {
   const destMod = join(standaloneNodeModules, "better-sqlite3");
-  if (!existsSync(destMod)) {
-    console.warn("[electron] better-sqlite3 not found in standalone — skipping prebuild check.");
-    return;
-  }
-
-  // Fail fast when the loader would find no prebuild for THIS build platform.
-  // Mirrors better-sqlite3's own lib/binding.js selection logic.
-  const reportHeader = process.report?.getReport?.().header;
-  assertSqlitePrebuildExists(destMod, process.platform, process.arch, reportHeader);
+  const prebuilds = verifyElectronSqlitePrebuilds(destMod, {
+    targetPlatform: process.env.ELECTRON_TARGET_PLATFORM,
+    targetArchs: process.env.ELECTRON_TARGET_ARCHS,
+  });
 
   // Drop compile inputs and stale Node-ABI build outputs to keep the packaged
   // app lean and to guarantee the loader resolves the prebuild, not a leftover
@@ -135,9 +129,9 @@ function verifyBetterSqlite3Prebuilds(standaloneNodeModules) {
   for (const dir of ["build", "deps", "src"]) {
     rmSync(join(destMod, dir), { recursive: true, force: true });
   }
-  console.log(
-    `[electron] better-sqlite3 Node-API prebuilds verified for ${process.platform}-${process.arch}.`
-  );
+  if (prebuilds.length > 0) {
+    console.log(`[electron] better-sqlite3 Node-API prebuilds verified: ${prebuilds.join(", ")}`);
+  }
 }
 
 function logContextualError(error) {
@@ -200,14 +194,17 @@ if (docsPrune.removedFiles > 0) {
   );
 }
 
+const envPrune = pruneElectronBundledEnvFiles(ELECTRON_STANDALONE_DIR);
+if (envPrune.removedFiles > 0) {
+  console.log(`[electron] pruned ${envPrune.removedFiles} env file(s) from the staging bundle`);
+}
+
 // Electron-UNIQUE post-assembly steps
 removeGeneratedElectronArtifacts();
 
 // Verify better-sqlite3 Node-API prebuilds in the primary node_modules (where
-// the standalone server resolves it). keytar is still stripped so
-// electron-builder's @electron/rebuild handles it (it has electron prebuilds);
-// also drop any stray better-sqlite3 under .next/node_modules so it cannot
-// shadow the prebuild-backed one.
+// the standalone server resolves it). Strip keytar and any stray better-sqlite3
+// under the Next dist node_modules so stale native copies cannot shadow it.
 verifyBetterSqlite3Prebuilds(join(ELECTRON_STANDALONE_DIR, "node_modules"));
 removeNativeModules(join(ELECTRON_STANDALONE_DIR, "node_modules"), ["keytar"]);
 removeNativeModules(join(ELECTRON_STANDALONE_DIR, NEXT_DIST_DIR, "node_modules"), [

@@ -4,7 +4,7 @@
 
 ---
 
-## Ìbẹ̀rẹ̀ Kíákíá
+## Ibẹrẹ kiakia
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -25,36 +25,36 @@ export default definePlugin({
 });
 ```
 
-## Ìtọ́kasí API
+## API Reference
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Ìṣẹ́ factory tí ń ṣẹ̀dá ohun `Plugin` pẹ̀lú àwọn iye àìpé.
+Iṣẹ ile-iṣẹ ti o ṣẹda ohun itanna kan pẹlu awọn aiyipada.
 
-**Àwọn pírámítà:**
+**Awọn paramita:**
 
-- `name` (string, dandan) — Orúkọ plugin ní ìrísí kebab-case
-- `priority` (number, àṣàyàn, iye àìpé: 100) — Iye tí ó kéré máa ṣiṣẹ́ kọ́kọ́
-- `enabled` (boolean, àṣàyàn, iye àìpé: true) — Ṣé kí ó bẹ̀rẹ̀ ní títàn?
-- `onRequest` (function, àṣàyàn) — Ń ṣiṣẹ́ ṣáájú olùtọ́jú ìfọ̀rọ̀wérọ̀
-- `onResponse` (function, àṣàyàn) — Ń ṣiṣẹ́ lẹ́yìn olùtọ́jú ìfọ̀rọ̀wérọ̀
-- `onError` (function, àṣàyàn) — Ń ṣiṣẹ́ nígbà àṣìṣe olùtọ́jú
+- `name` (okun, beere) orukọ itanna — ni kebab-case
+- `priority` (nọmba, iyan, aiyipada: 100) — Isalẹ nṣiṣẹ akọkọ
+- `enabled` (boolean, iyan, aiyipada: otitọ) — Ibẹrẹ ṣiṣẹ bi?
+- `onRequest` (iṣẹ, iyan) — Ṣiṣe ṣaaju oluṣakoso iwiregbe
+- `onResponse` (iṣẹ, iyan) — Ṣiṣe lẹhin oluṣakoso iwiregbe
+- `onError` (iṣẹ, iyan) — Ṣiṣe lori aṣiṣe olutọju
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Dènà ìbéèrè náà, kí o sì dá èsì àkànṣe padà bí o bá fẹ́.
+Dina ibeere naa ki o da esi aṣa pada ni yiyan.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-Ṣàtúnṣe ara ìbéèrè náà kí ó tó dé ọ̀dọ̀ olupèsè.
+Ṣe atunṣe ara ibeere ṣaaju ki o de ọdọ olupese.
 
 ```ts
 onRequest: (ctx) => {
@@ -64,7 +64,7 @@ onRequest: (ctx) => {
 
 ### `addMetadata(metadata): PluginResult`
 
-So metadata mọ́ àyíká ìbéèrè náà.
+So metadata si ipo ibeere.
 
 ```ts
 onRequest: (ctx) => {
@@ -72,17 +72,20 @@ onRequest: (ctx) => {
 };
 ```
 
-## Àyíká Plugin (`PluginContext`)
+## Ọrọ itanna (`PluginContext`)
 
-| Ààyè        | Irú                       | Àpèjúwe                    |
-| ----------- | ------------------------- | -------------------------- |
-| `requestId` | `string`                  | Aṣèdámọ̀ ìbéèrè aláìlẹ́gbẹ́   |
-| `model`     | `string`                  | Orúkọ model tí a béèrè fún |
-| `provider`  | `string`                  | ID olupèsè àfojúsùn        |
-| `body`      | `Record<string, unknown>` | Ara ìbéèrè                 |
-| `headers`   | `Record<string, string>`  | Àwọn header ìbéèrè         |
-| `metadata`  | `Record<string, unknown>` | Metadata tí a lè yí padà   |
-| `timestamp` | `number`                  | Àkókò ìbéèrè               |
+| Aaye         | Iru                       | Apejuwe                          |
+| ------------ | ------------------------- | -------------------------------- |
+| `requestId`  | `string`                  | Oto ìbéèrè idamo                 |
+| `model`      | `string`                  | Ti beere orukọ awoṣe             |
+| `provider`   | `string`                  | Olupese afojusun ID              |
+| `body`       | `Record<string, unknown>` | Beere ara                        |
+| `headers`    | `Record<string, string>`  | Beere awọn akọle (wo akọsilẹ)    |
+| `metadata`   | `Record<string, unknown>` | metadata iyipada                 |
+| `timestamp`  | `number`                  | Beere timestamp                  |
+| `apiKeyInfo` | `object` (aṣayan)         | metadata bọtini API (wo akọsilẹ) |
+
+Ayika ko gbe awọn iwe-ẹri alabara: `authorization`, `x-api-key`, `proxy-authorization` ati awọn akọle `cookie` kuro (eyikeyi casing), ati `apiKeyInfo` tọju metadata bọtini (gẹgẹbi `id`, `name` ati `scopes`) ṣugbọn kii ṣe iye bọtini tabi itẹka rẹ (`redactPluginContext()` ni `src/lib/plugins/hooks.ts`). Eyi kan si `onRequest`, `onResponse` ati `onError`.
 
 ## Manifest (`plugin.json`)
 
@@ -138,19 +141,28 @@ Tàbí gẹ́gẹ́ bí àwọn boolean rírọrùn (ipò àṣíwájú àìpé 
 }
 ```
 
-## Ètò Ìgbaniláàyè
+## Eto igbanilaaye
 
-Àwọn plugin ń ṣiṣẹ́ nínú àyíká VM tí a ya sọ́tọ̀. Ìráyè sí àwọn ohun àmúlò ìta nílò ìgbaniláàyè pàtó:
+Nipa aiyipada awọn afikun ni** ko sandboxed** . Ohun itanna kọọkan n ṣiṣẹ bi lọtọ, ilana ọmọ Node.js lasan (`loadPlugin()` ni `src/lib/plugins/loader.ts`) labẹ olumulo ẹrọ ṣiṣe kanna bi OmniRoute, laisi ipo VM ati ko si awọn asia igbanilaaye Node.js. Awọn koodu itanna le lo `node:fs`, `node:child_process`, `fetch` ati gbogbo Node.js API miiran: o le ka ati kọ faili eyikeyi ti olumulo OmniRoute le (pẹlu itọsọna data), ṣiṣe awọn eto ati de nẹtiwọki.
 
-| Ìgbaniláàyè  | Ohun tí ó fàyè gbà                                           |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Aṣojú `process.env` tí ó jẹ́ kíkà-nìkan                       |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+`requires.permissions` farahan gba `network`, `file-read`, `file-write`, `env` ati `exec`. Pẹlu awọn eto aiyipada nikan `env` ni ipa ni akoko asiko.
 
-Láìsí ìgbaniláàyè kan, àwọn global tó bá a mu kò ní sí nínú sandbox náà rárá.
+### Awoṣe igbanilaaye ijade (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+Asia ẹya `PLUGIN_PERMISSION_MODEL_ENABLED` (ẹka `security`,** pipa nipa aiyipada** ) bẹrẹ ilana itanna kọọkan pẹlu [awoṣe igbanilaaye Node.js](https://nodejs.org/api/permissions.html) (`--permission`, ti a gba nipasẹ gbogbo laini Node.js ti o ni atilẹyin: 22.22 +, 24 ati 26). Awọn asia ti wa ni itumọ ti lati ifihan nipasẹ `buildPermissionModelArgs()` ni `src/lib/plugins/permissionModel.ts`. Awọn asia ti wa ni ka nigbati ohun itanna wa ni mu ṣiṣẹ, ki o kan si awọn afikun mu ṣiṣẹ lẹhin ti awọn ayipada; mu maṣiṣẹ ati mu ohun itanna nṣiṣẹ ṣiṣẹ lati lo.
+
+Itọsọna data itanna jẹ `plugin-data/<plugin-name>` lẹgbẹẹ gbongbo itanna (`~/.omniroute/plugin-data/<plugin-name>` nipasẹ aiyipada, `getPluginDataDir()`). Pẹlu asia ti wa ni titan, ọna rẹ ti kọja si ohun itanna bi `PLUGIN_DATA_DIR`.
+
+| Igbanilaaye  | Pa asia (aiyipada)                                                                                                                                                                                                      | Flag lori                                                                                                                                                                                                                                            |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (ko si)      | Awọn anfani ni kikun ti olumulo OmniRoute.                                                                                                                                                                              | Faili ka nikan inu ilana itanna. Ko si faili ti o kọwe, ko si awọn ilana ọmọ, ko si awọn okun oṣiṣẹ, ko si awọn addons abinibi, ko si WASI.                                                                                                          |
+| `env`        | Ilana itanna tun gba `PORT`, `HOSTNAME`, `TZ` ati `TMPDIR`. Laisi rẹ, o gba `PATH` nikan, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ati `PLUGIN_NAME` (pẹlu `SystemRoot` ati `windir` lori Windows). | Kanna bi pẹlu pa asia.                                                                                                                                                                                                                               |
+| `file-read`  | Kò si (ìkéde nikan).                                                                                                                                                                                                    | Itọsọna data itanna tun di kika (o ṣẹda ti o ba sonu).                                                                                                                                                                                               |
+| `file-write` | Kò si (ìkéde nikan).                                                                                                                                                                                                    | Itọsọna data itanna naa di kika ati kikọ (`--allow-fs-write`). Ko si ohun miiran ni kikọ.                                                                                                                                                            |
+| `exec`       | Kò si (ìkéde nikan).                                                                                                                                                                                                    | Awọn ilana ọmọde ni a gba laaye (`--allow-child-process`). Node.js gba awọn asia igbanilaaye si awọn ilana Node.js ọmọ nipasẹ `NODE_OPTIONS`, ṣugbọn eyikeyi eto miiran nṣiṣẹ laisi awọn ihamọ, nitorina `exec` gbe awọn opin-eto faili lọ daradara. |
+| `network`    | Kò si (ìkéde nikan).                                                                                                                                                                                                    | Ko si. Awoṣe igbanilaaye Node.js ni ihamọ iraye si nẹtiwọọki ti njade, nitorinaa `network` duro ni ikede kan ko si fi agbara mu rara.                                                                                                                |
+
+Titan asia lori awọn afikun fifọ ti o ka awọn faili ni ita itọsọna tiwọn (fun apẹẹrẹ module ti o yanju lati ọdọ obi `node_modules`), kọ nibikibi ṣugbọn ilana data wọn, tabi awọn ilana spawn laisi ikede `exec`. Paapaa pẹlu asia lori ohun itanna ntọju iraye si nẹtiwọọki ati ṣiṣe bi olumulo OmniRoute, nitorinaa fi sori ẹrọ awọn afikun nikan ti orisun ti o gbẹkẹle.
 
 ## Schema Ìṣètò
 
@@ -192,9 +204,9 @@ Láìsí ìgbaniláàyè kan, àwọn global tó bá a mu kò ní sí nínú san
 | `onDeactivate`    | Nígbà tí a bá dá plugin dúró                            | `{ name, version, manifest }` |
 | `onUninstall`     | Nígbà tí a bá yọ plugin kúrò (ṣáájú pípa àwọn fáìlì rẹ́) | `{ name, version, manifest }` |
 
-## Àwọn Àpẹẹrẹ
+## Awọn apẹẹrẹ
 
-### Olùkọ Àkọsílẹ̀ Request
+### Beere Logger
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +219,7 @@ export default definePlugin({
 });
 ```
 
-### Olùdín Rate Kù
+### Idiwọn Oṣuwọn
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // ìṣẹ́jú 1
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +246,7 @@ export default definePlugin({
 });
 ```
 
-### Olùyípadà Response
+### Amunawa idahun
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

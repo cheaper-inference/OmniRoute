@@ -25,36 +25,36 @@ export default definePlugin({
 });
 ```
 
-## Referenca API-ja
+## API Referenca
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Tvornička funkcija koja stvara objekt Plugin sa zadanim vrijednostima.
+Tvornička funkcija koja stvara Plugin objekt sa zadanim postavkama.
 
 **Parametri:**
 
-- `name` (string, obavezno) — Naziv dodatka u kebab-case formatu
-- `priority` (number, neobavezno, zadano: 100) — Niža vrijednost izvršava se prva
-- `enabled` (boolean, neobavezno, zadano: true) — Treba li započeti omogućeno?
-- `onRequest` (function, neobavezno) — Izvršava se prije rukovatelja razgovorom
-- `onResponse` (function, neobavezno) — Izvršava se nakon rukovatelja razgovorom
-- `onError` (function, neobavezno) — Izvršava se u slučaju pogreške rukovatelja
+- `name` (string, obavezno) — Naziv dodatka u kebab-case
+- `priority` (broj, izborno, zadano: 100) — Lower radi prvi
+- `enabled` (booleov, izborno, zadano: istinito) — Start omogućen?
+- `onRequest` (funkcija, izborno) — Pokreće se prije rukovatelja chatom
+- `onResponse` (funkcija, izborno) — Pokreće se nakon rukovatelja chatom
+- `onError` (funkcija, izborno) — Pokreće se nakon pogreške rukovatelja
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Blokira zahtjev i po potrebi vraća prilagođeni odgovor.
+Blokirajte zahtjev i po želji vratite prilagođeni odgovor.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-Mijenja tijelo zahtjeva prije nego što stigne do pružatelja usluge.
+Izmijenite tijelo zahtjeva prije nego što stigne do davatelja.
 
 ```ts
 onRequest: (ctx) => {
@@ -64,7 +64,7 @@ onRequest: (ctx) => {
 
 ### `addMetadata(metadata): PluginResult`
 
-Pridružuje metapodatke kontekstu zahtjeva.
+Priložite metapodatke kontekstu zahtjeva.
 
 ```ts
 onRequest: (ctx) => {
@@ -74,15 +74,18 @@ onRequest: (ctx) => {
 
 ## Kontekst dodatka (`PluginContext`)
 
-| Polje       | Vrsta                     | Opis                               |
-| ----------- | ------------------------- | ---------------------------------- |
-| `requestId` | `string`                  | Jedinstveni identifikator zahtjeva |
-| `model`     | `string`                  | Naziv zatraženog modela            |
-| `provider`  | `string`                  | ID ciljnog pružatelja usluge       |
-| `body`      | `Record<string, unknown>` | Tijelo zahtjeva                    |
-| `headers`   | `Record<string, string>`  | Zaglavlja zahtjeva                 |
-| `metadata`  | `Record<string, unknown>` | Promjenjivi metapodaci             |
-| `timestamp` | `number`                  | Vremenska oznaka zahtjeva          |
+| Polje        | Tip                       | Opis                                         |
+| ------------ | ------------------------- | -------------------------------------------- |
+| `requestId`  | `string`                  | Jedinstveni identifikator zahtjeva           |
+| `model`      | `string`                  | Traženi naziv modela                         |
+| `provider`   | `string`                  | Ciljani pružatelj ID                         |
+| `body`       | `Record<string, unknown>` | Tijelo zahtjeva                              |
+| `headers`    | `Record<string, string>`  | Zaglavlja zahtjeva (pogledajte napomenu)     |
+| `metadata`   | `Record<string, unknown>` | Promjenjivi metapodaci                       |
+| `timestamp`  | `number`                  | Vremenska oznaka zahtjeva                    |
+| `apiKeyInfo` | `object` (izborno)        | API ključni metapodaci (pogledajte napomenu) |
+
+Kontekst nikada ne nosi vjerodajnice klijenta: zaglavlja `authorization`, `x-api-key`, `proxy-authorization` i `cookie` se uklanjaju (svaka velika i mala slova), a `apiKeyInfo` čuva metapodatke ključa (kao što su `id`, `name` i `scopes`), ali ne vrijednost ključa ili njegov otisak (`redactPluginContext()` u `src/lib/plugins/hooks.ts`). Ovo se odnosi na `onRequest`, `onResponse` i `onError`.
 
 ## Manifest (`plugin.json`)
 
@@ -138,19 +141,28 @@ Ili kao jednostavne Booleove vrijednosti (zadani prioritet je 100):
 }
 ```
 
-## Sustav dozvola
+## Sustav dopuštenja
 
-Dodaci se izvode u izoliranom kontekstu virtualnog stroja. Pristup vanjskim resursima zahtijeva izričite dozvole:
+Prema zadanim postavkama dodaci su** nije u sandboxu** . Svaki aktivni dodatak radi kao zasebni, obični Node.js proces dijete (`loadPlugin()` u `src/lib/plugins/loader.ts`) pod istim korisnikom operativnog sustava kao OmniRoute, bez VM konteksta i Node.js oznaka dopuštenja. Kod dodatka može koristiti `node:fs`, `node:child_process`, `fetch` i svaki drugi Node.js API: može čitati i pisati bilo koju datoteku koju OmniRoute korisnik može (uključujući direktorij podataka), pokretati programe i doseći mrežu.
 
-| Dozvola      | Omogućuje                                                    |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Proxy za `process.env` samo za čitanje                       |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+`requires.permissions` manifesta prihvaća `network`, `file-read`, `file-write`, `env` i `exec`. Uz zadane postavke samo `env` ima učinak tijekom izvođenja.
 
-Bez dozvole odgovarajući globalni objekti jednostavno nisu dostupni u izoliranom okruženju.
+### Model dopuštenja za uključivanje (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+The `PLUGIN_PERMISSION_MODEL_ENABLED` feature flag (category `security`, **off by default**) starts each plugin process with the [Node.js permission model](https://nodejs.org/api/permissions.html) (`--permission`, accepted by every supported Node.js line: 22.22+, 24 and 26). The flags are built from the manifest by `buildPermissionModelArgs()` in `src/lib/plugins/permissionModel.ts`. The flag is read when a plugin is activated, so it applies to plugins activated after the change; deactivate and activate a running plugin to apply it.
+
+Direktorij podataka dodatka je `plugin-data/<plugin-name>` pored korijena dodatka (`~/.omniroute/plugin-data/<plugin-name>` prema zadanim postavkama, `getPluginDataDir()`). S uključenom zastavicom, njegov se put prosljeđuje dodatku kao `PLUGIN_DATA_DIR`.
+
+| Dopuštenje   | Označi isključeno (zadano)                                                                                                                                                                                             | Zastava uključena                                                                                                                                                                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (ništa)      | Pune privilegije OmniRoute korisnika.                                                                                                                                                                                  | Datoteka se čita samo unutar direktorija dodatka. Nema pisanja datoteka, nema podređenih procesa, nema radnih niti, nema izvornih dodataka, nema WASI.                                                                                                              |
+| `env`        | Proces dodatka također prima `PORT`, `HOSTNAME`, `TZ` i `TMPDIR`. Bez njega prima samo `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` i `PLUGIN_NAME` (plus `SystemRoot` i `windir` na Windows). | Isto kao sa skinutom zastavom.                                                                                                                                                                                                                                      |
+| `file-read`  | Nema (samo deklaracija).                                                                                                                                                                                               | Imenik podataka dodatka također postaje čitljiv (stvara se ako nedostaje).                                                                                                                                                                                          |
+| `file-write` | Nema (samo deklaracija).                                                                                                                                                                                               | Direktorij podataka dodatka postaje čitljiv i pisan (`--allow-fs-write`). Ništa drugo nije za pisanje.                                                                                                                                                              |
+| `exec`       | Nema (samo deklaracija).                                                                                                                                                                                               | Dopušteni su podređeni procesi (`--allow-child-process`). Node.js prosljeđuje oznake dopuštenja potomcima Node.js procesima kroz `NODE_OPTIONS`, ali bilo koji drugi program radi bez ograničenja, tako da `exec` učinkovito podiže ograničenja datotečnog sustava. |
+| `network`    | Nema (samo deklaracija).                                                                                                                                                                                               | Nijedan. Node.js model dopuštenja ne ograničava izlazni pristup mreži, tako da `network` ostaje deklaracija i nikada se ne provodi.                                                                                                                                 |
+
+Uključivanjem zastavice prekidaju se dodaci koji čitaju datoteke izvan vlastitog direktorija (na primjer, modul razriješen iz nadređenog `node_modules`), pišu bilo gdje osim u njihov direktorij podataka ili stvaraju procese bez deklariranja `exec`. Čak i sa zastavicom na dodatku zadržava pristup mreži i radi kao OmniRoute korisnik, stoga instalirajte samo dodatke čiji izvor vjerujete.
 
 ## Konfiguracijska shema
 
@@ -194,7 +206,7 @@ Konfiguracijske vrijednosti pohranjuju se u bazi podataka i dostupne su putem ko
 
 ## Primjeri
 
-### Zapisivač zahtjeva
+### Snimač zahtjeva
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 minuta
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +246,7 @@ export default definePlugin({
 });
 ```
 
-### Transformator odgovora
+### Transformator odziva
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

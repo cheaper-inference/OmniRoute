@@ -79,11 +79,15 @@ export default async function RootLayout({ children }) {
     <html
       lang={locale}
       dir={isRtl ? "rtl" : "ltr"}
-      className="ci-theme"
+      className="ci-theme ci-scrollbars"
       data-ci-appearance={EDITIONS_APPEARANCE_VALUE}
       suppressHydrationWarning
     >
       <head>
+        {/* OmniRoute ships its own dark theme. Dark Reader's dark-theme detection adds and removes
+            nodes in <head> even on sites it is disabled for, which races React's hoisted elements
+            ("removeChild ... parentNode is null" when a route is hidden). Opt out entirely. */}
+        <meta name="darkreader-lock" />
         {/* #16245: seed React's $RT so Suspense reveals while the tab is hidden. */}
         <script dangerouslySetInnerHTML={{ __html: HIDDEN_TAB_REVEAL_SCRIPT }} />
         {/* Pre-hydration cleanup: browser extensions (Bitdefender's

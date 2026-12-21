@@ -47,10 +47,10 @@ Combo（优先级/轮询）和 fusion 会在一个父请求下扇出 N 个模型
 
 字节级通道限制内存密集型解析/压缩路径；自适应通道则限制每个租户的分发成本。#9654 的标准 1（“一个会话的突发流量不会导致另一个会话收到 503”）始终由系统 1 强制保证，并在选择启用系统 2 后由系统 2 进一步保证。
 
-## 4. 单进程长时 `/v1/responses`（健康余量）
+## 4.单进程长`/v1/responses` （healthy-headroom）
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) 添加了 `tryAcquireHealthyHeadroom`，以便在堆内存低于 `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` 时，允许第二个结构复杂的请求进入。`admitChatRequest` 使用的 BYTE 路径（请求体 ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`，默认为 256 KiB，包括 `POST /v1/responses`）使用**相同的**宽限机制。
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437)添加了`tryAcquireHealthyHeadroom`因此当堆低于`OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`时，会允许第二个结构繁重的请求。 `admitChatRequest`使用的BYTE路径（主体≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`，默认 256 KiB，包括`POST /v1/responses`）使用**相同的**逃脱。
 
-这是支持在**单进程**中运行两个以上并发长时 SSE `/v1/responses` 的方案：仅在堆内存和进程级在途字节预算（`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110）允许的范围内，提高主要准入额度和健康余量。能否支持数十个长时 SSE 客户端（40–50 个）取决于该内存预算，而不是产品存在硬性的“最多 2 个”限制。堆内存面临压力时，系统仍会通过可重试的 `503` 进行卸载，从而避免 #7849 的问题再次出现。
+这是支持的**单一过程**两个以上并发长SSE `/v1/responses`的秘诀：仅在堆和进程范围内的飞行字节预算 (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) 允许的范围内提高主+健康空间。数十个长SSE客户端 (40-50) 是内存预算问题，而不是严格的“最大 2”产品限制。受压堆仍然会因可重试的`503`而脱落，因此#7849不会返回。
 
-若要**成倍增加可用堆内存**，请运行 N 个使用独立 `DATA_DIR` 的实例（#11024）。切勿在同一个 SQLite 文件上设置 `replicas > 1`（#10350）。本节并非重新讨论 DATA_DIR 横向扩展方案。
+到**乘法堆**，运行N个独立的`DATA_DIR`（#11024）。切勿对一个SQLite文件 (#10350) `replicas > 1` 。本节并不是对DATA_DIR横向扩展配方的重新阐述。

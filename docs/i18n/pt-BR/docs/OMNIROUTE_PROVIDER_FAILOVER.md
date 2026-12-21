@@ -15,9 +15,11 @@ A política padrão entre provedores permite até três tentativas de provedores
 - **Combos** failover entre seus alvos de acordo com a estratégia e configurações do próprio combo.
 - **Um ID de modelo simples** (sem prefixo `provider/` ) que vários provedores ativos atendem, sem nenhuma combinação desse nome exato, é enviado primeiro para as escolhas de inferência do provedor. Se essa tentativa falhar de forma que a política falhe, a mesma solicitação será enviada ao próximo provedor ativo que atende o ID. A resposta carrega `x-omniroute-fallback-attempts` com o número de provedores tentados antes daquele que atendeu.
   - Cada alternativa é autorizada exatamente como se a inferência a tivesse escolhido. Um alvo que a chave API bloqueia ou não admite é ignorado sem uma chamada upstream, e o cliente obtém o erro upstream real, e não uma rejeição de política para um alvo que ele nunca nomeou.
-  - Somente uma resposta com falha segue em frente: nada falha após o primeiro byte transmitido.
+  - Apenas uma resposta com falha segue em frente: nada falha após o primeiro byte transmitido.
   - A troca de modelo de fallback de emergência se aplica somente após a falha de todos os provedores do modelo solicitado.
   - Uma solicitação fixada em uma conexão (`x-omniroute-connection`) permanece nela.
   - Um id prefixado (`provider/model`) nunca é redirecionado para outro provedor.
 
 Os estados do circuito são `closed`, `open` e `half_open`. Um resfriamento agenda uma investigação limitada; uma sonda bem-sucedida fecha o circuito e uma sonda com falha o reabre.
+
+O failover do provedor é executado dentro do gateway. Consulte [Quando o próprio OmniRoute está inacessível](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) para o comportamento do cliente durante uma interrupção do gateway.

@@ -4,20 +4,15 @@
 
 ---
 
-> **የእውነት ምንጭ:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **መጨረሻ የተዘመነው:** 2026-06-28 — v3.8.40
+> **የእውነት ምንጭ፡-** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute በሦስት የቱነል ባክኤንዶች አማካይነት የአካባቢ አገልጋዩን (`http://localhost:20128`) ለሕዝባዊ
-በይነመረብ ተደራሽ ማድረግ ይችላል። ይህ ለሚከተሉት ጠቃሚ ነው፦
+OmniRoute የአካባቢ አገልጋዩን (`http://localhost:20128`) ለህዝብ በይነመረብ በሶስት መሿለኪያ ጀርባ ማጋለጥ ይችላል። ይህ ለሚከተሉት ይጠቅማል፡
 
-- በይፋ ተደራሽ የሆነ የማዘዋወሪያ URL ለሚፈልጉ የደመና አቅራቢዎች (Antigravity, Gemini, Cursor)
-  የOAuth መልሶ ጥሪዎች።
-- VM ሳያሰማሩ የአካባቢ ኢንስታንስዎን ከቡድን አባላትዎ ጋር ማጋራት።
-- የሞባይል፣ የርቀት ወይም የኔትወርክ-ተሻጋሪ ሙከራ።
+- OAuth ከደመና አቅራቢዎች (Antigravity፣ Gemini፣ Cursor) የሚመለሱ ጥሪዎች በይፋ ሊደረስ የሚችል ማዘዋወር URL ያስፈልጋቸዋል።
+- VM ሳትጠቀም የአካባቢህን ምሳሌ ከቡድን አጋሮች ጋር ማጋራት።
+- የሞባይል፣ የርቀት ወይም የኔትወርክ ሙከራ።
 
-ሦስቱም ባክኤንዶች በሂደቱ ውስጥ ይተዳደራሉ — OmniRoute ከዳሽቦርዱ ወይም ከREST API መሠረታዊውን
-ባይነሪ ወይም SDK ያስጀምራል/ያቆማል። የተገላቢጦሽ-ፕሮክሲ ወይም systemd ማዋቀር
-አያስፈልግም።
+ሦስቱም የኋላ ክፍሎች የሚተዳደሩት በሂደት ላይ ነው — OmniRoute starts/stops የስር ሁለትዮሽ ወይም SDK ከዳሽቦርድ ወይም REST API። ምንም የተገላቢጦሽ ተኪ ወይም ስርዓት ያለው ማዋቀር አያስፈልግም።
 
 ## የባክኤንዶች አጭር መግለጫ
 

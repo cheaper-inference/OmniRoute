@@ -3,7 +3,7 @@ import {
   isAccountUnavailable,
   isModelLocked,
 } from "@omniroute/open-sse/services/accountFallback.ts";
-import { isTerminalConnectionStatus } from "@/sse/services/auth";
+import { isTerminalConnectionStatus } from "@/lib/providerAvailability";
 
 type ConnectionRow = {
   id?: unknown;

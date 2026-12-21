@@ -1,0 +1,1 @@
+- **fix(providers):** the bulk web-session import for `chatgpt-web` now refuses a credential that is not valid Playwright storage-state JSON (for example a raw Cookie header) with the per-entry "does not match expected format" error, instead of saving a connection that answers 401 on every request ([#22202](https://github.com/cheaper-inference/OmniRoute/pull/22202))

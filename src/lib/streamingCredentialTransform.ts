@@ -1,7 +1,18 @@
-import { createSseTextTransform, type FieldCategory } from "./sseTextTransform";
+import {
+  createSseTextTransform,
+  classifyField,
+  isMetadataSubtree,
+  nextEnvelopeLocation,
+  omitEmittedOpaqueReasoningFromFlush,
+  type EnvelopeLocation,
+  type FieldCategory,
+} from "./sseTextTransform";
+import { resolveStreamIndices } from "./streamIndices";
 import {
   bufferField,
+  ensureResponsesTextDeltaIds,
   flushOpenAiTextBuffers,
+  responsesTextTailDelta,
   type BufferedField,
   type TextBuffers,
 } from "./sseTextBuffers";
@@ -22,6 +33,8 @@ export interface CredentialGate {
 
 const DEFAULT_WINDOW_SIZE = 512;
 const DEFAULT_MAX_BUFFERED_CHOICES = 32;
+// Bound per-stream detail metadata independently, even for empty summaries.
+const MAX_BUFFERED_DETAIL_LANES = 128;
 const DEFAULT_MAX_BUFFERED_BYTES = 65536;
 const MAX_PARTIAL_PROBE = 256;
 
@@ -255,12 +268,22 @@ export type ChoiceBufferStore = {
 
 function createChoiceBufferStore(maxBufferedChoices: number): ChoiceBufferStore {
   const buffers = new Map<string, TextBuffers>();
+  let detailLanes = 0;
   const get = (index: string | number): TextBuffers => {
     const key = String(index);
     const existing = buffers.get(key);
     if (existing) return existing;
-    if (buffers.size >= maxBufferedChoices)
+    const owner = /^(\d{1,16}_\d{1,16}):detail:/.exec(key)?.[1];
+    if (owner) {
+      // Charge the enclosing choice once, even when its first delta is a detail.
+      // All lanes still share the same pending-text budget and flush path.
+      get(owner);
+      if (detailLanes >= MAX_BUFFERED_DETAIL_LANES)
+        throw new Error("[PII] Credential stream detail limit exceeded");
+      detailLanes++;
+    } else if (buffers.size - detailLanes >= maxBufferedChoices) {
       throw new Error("[PII] Credential stream choice limit exceeded");
+    }
     const buf: TextBuffers = {
       content: "",
       reasoning: "",
@@ -379,7 +402,7 @@ function flushResponsesFormat(
       buffers.reasoning = "";
     }
     if (!parts.length) return null;
-    return { type: "response.output_text.delta", output_index: idx, delta: parts.join("") };
+    return responsesTextTailDelta(lastJson, idx, parts.join(""));
   }
   const finalJson = JSON.parse(JSON.stringify(lastJson)) as Record<string, unknown>;
   if (buffers.content) {
@@ -394,6 +417,7 @@ function flushResponsesFormat(
     finalJson.reasoning = buffers.reasoning;
     buffers.reasoning = "";
   }
+  ensureResponsesTextDeltaIds(finalJson, idx);
   return finalJson;
 }
 
@@ -426,56 +450,83 @@ function flushGenericFormat(
   templateJson: Record<string, unknown>
 ): Record<string, unknown> {
   const finalJson = JSON.parse(JSON.stringify(templateJson)) as Record<string, unknown>;
+  omitEmittedOpaqueReasoningFromFlush(finalJson);
   clearStringFields(finalJson);
   populateRemainingBuffers(store, finalJson, 0, 0);
   store.clearAll();
   return finalJson;
 }
 
-function clearStringFields(obj: unknown): void {
+function clearStringFields(
+  obj: unknown,
+  parentKey = "",
+  location: EnvelopeLocation = "root"
+): void {
   if (!obj || typeof obj !== "object") return;
-  for (const key of Object.keys(obj as Record<string, unknown>)) {
-    const record = obj as Record<string, unknown>;
-    if (typeof record[key] === "string") record[key] = "";
-    else if (record[key] && typeof record[key] === "object") clearStringFields(record[key]);
+  const record = obj as Record<string, unknown>;
+  const isArray = Array.isArray(obj);
+  for (const key of Object.keys(record)) {
+    const val = record[key];
+    if (typeof val === "string") {
+      if (classifyField(key, parentKey, location) !== null) record[key] = "";
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      clearStringFields(
+        val,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
+    }
   }
 }
 
-function resolveCompositeIndexes(
+function populateBufferField(
+  store: ChoiceBufferStore,
   record: Record<string, unknown>,
-  currentChoiceIdx: number,
-  currentToolIdx: number
-): { choiceIdx: number; toolIdx: number } {
-  const indexValue = record.index;
-  if (typeof indexValue !== "number")
-    return { choiceIdx: currentChoiceIdx, toolIdx: currentToolIdx };
-  if (record.delta || record.message || record.finish_reason)
-    return { choiceIdx: indexValue, toolIdx: currentToolIdx };
-  if (record.function || record.id || record.type === "function")
-    return { choiceIdx: currentChoiceIdx, toolIdx: indexValue };
-  return { choiceIdx: indexValue, toolIdx: currentToolIdx };
+  key: string,
+  compositeKey: string,
+  parentKey: string,
+  location: EnvelopeLocation
+): void {
+  const category = classifyField(key, parentKey, location);
+  if (category === null) return;
+  const choiceBuf = store.get(compositeKey);
+  const bucket = bufferField(category, key);
+  if (!choiceBuf[bucket]) return;
+  record[key] = ((record[key] as string) || "") + choiceBuf[bucket];
+  choiceBuf[bucket] = "";
 }
 
 function populateRemainingBuffers(
   store: ChoiceBufferStore,
   obj: unknown,
   currentChoiceIdx = 0,
-  currentToolIdx = 0
+  currentToolIdx = 0,
+  parentKey = "",
+  location: EnvelopeLocation = "root"
 ): void {
   if (!obj || typeof obj !== "object") return;
   const record = obj as Record<string, unknown>;
-  const { choiceIdx, toolIdx } = resolveCompositeIndexes(record, currentChoiceIdx, currentToolIdx);
+  const { choiceIdx, toolIdx } = resolveStreamIndices(
+    record,
+    currentChoiceIdx,
+    currentToolIdx,
+    parentKey
+  );
   const compositeKey = `${choiceIdx}_${toolIdx}`;
+  const isArray = Array.isArray(obj);
   for (const key of Object.keys(record)) {
-    if (typeof record[key] === "string") {
-      const choiceBuf = store.get(compositeKey);
-      const bucket = key === "arguments" || key === "partial_json" ? "toolArgs" : "content";
-      if (choiceBuf[bucket]) {
-        record[key] = ((record[key] as string) || "") + choiceBuf[bucket];
-        choiceBuf[bucket] = "";
-      }
-    } else if (record[key] && typeof record[key] === "object") {
-      populateRemainingBuffers(store, record[key], choiceIdx, toolIdx);
+    const val = record[key];
+    if (typeof val === "string") {
+      populateBufferField(store, record, key, compositeKey, parentKey, location);
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      populateRemainingBuffers(
+        store,
+        val,
+        choiceIdx,
+        toolIdx,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
     }
   }
 }

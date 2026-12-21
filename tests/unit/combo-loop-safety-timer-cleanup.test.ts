@@ -56,7 +56,9 @@ async function withControlledSafetyTimer(
     delay?: number,
     ...args: unknown[]
   ) => {
-    if (delay === SAFETY_TIMEOUT_MS) {
+    // The safety timer is armed with what is left of comboTimeoutMs since comboStartTime, so it
+    // lands a few ms under SAFETY_TIMEOUT_MS rather than exactly on it.
+    if (delay !== undefined && delay <= SAFETY_TIMEOUT_MS && delay > SAFETY_TIMEOUT_MS - 5_000) {
       const safetyHandle = { unref() {} } as unknown as ReturnType<typeof setTimeout>;
       safetyTimers.set(safetyHandle, () => callback(...args));
       safetyTimersCreated += 1;

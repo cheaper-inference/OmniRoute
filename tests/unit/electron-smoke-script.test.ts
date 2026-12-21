@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createServer } from "node:http";
+import { createServer as createNetServer } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
 import {
+  assessDashboardTargets,
   assertNativeDriverSelected,
   buildSmokeEnv,
   ensureSmokeEnvDirs,
@@ -13,6 +16,10 @@ import {
   stopApp,
   waitForDatabaseOpen,
   DB_TOUCH_PATH,
+  IPV6_DECOY_TITLE,
+  startIpv6LoopbackDecoy,
+  findFreeLoopbackPort,
+  assertDashboardSkippedDecoy,
 } from "../../scripts/dev/smoke-electron-packaged.mjs";
 import { tarPack } from "../../scripts/build/optionalPackStaging.mjs";
 
@@ -190,5 +197,144 @@ test("electron smoke driver guard: native line, DB evidence and sql.js fallback"
   assert.throws(
     () => assertNativeDriverSelected("[STARTUP] nothing here\n"),
     /no database activity/
+  );
+});
+
+test("electron smoke ipv6 decoy: answers on [::1] with its marker title and counts requests", async () => {
+  const decoy = await startIpv6LoopbackDecoy(0);
+  // A host without IPv6 loopback gets null, and the smoke logs that it left the check out.
+  // The CI runners have ::1, so there the requests below always run.
+  if (decoy === null) {
+    assert.equal(decoy, null);
+    return;
+  }
+  try {
+    const response = await fetch(`http://[::1]:${decoy.port}/`);
+    assert.match(await response.text(), new RegExp(`<title>${IPV6_DECOY_TITLE}</title>`));
+    assert.equal(decoy.hits, 1);
+  } finally {
+    await decoy.close();
+  }
+});
+
+test("electron smoke ipv6 decoy: the dashboard verdict", () => {
+  const appOrigin = "http://localhost:20128";
+  const omniroutePage = {
+    type: "page",
+    url: "http://localhost:20128/login",
+    title: "OmniRoute — AI Gateway for Multi-Provider LLMs",
+  };
+
+  assert.deepEqual(assessDashboardTargets([omniroutePage], { appOrigin, decoyHits: 0 }), {
+    ok: true,
+    title: omniroutePage.title,
+  });
+
+  const reached = assessDashboardTargets([omniroutePage], { appOrigin, decoyHits: 2 });
+  assert.equal(reached.ok, false);
+  assert.match(reached.reason, /reached the IPv6 loopback decoy \(2 request/);
+
+  const decoyPage = { type: "page", url: "http://localhost:20128/", title: IPV6_DECOY_TITLE };
+  assert.equal(assessDashboardTargets([decoyPage], { appOrigin, decoyHits: 0 }).ok, false);
+
+  const errorPage = { type: "page", url: "chrome-error://chromewebdata/", title: "localhost" };
+  const notLoaded = assessDashboardTargets([errorPage], { appOrigin, decoyHits: 0 });
+  assert.equal(notLoaded.ok, false);
+  assert.match(notLoaded.reason, /no dashboard page on http:\/\/localhost:20128/);
+
+  const otherOrigin = { ...omniroutePage, url: "http://127.0.0.1:20128/login" };
+  assert.equal(assessDashboardTargets([otherOrigin], { appOrigin, decoyHits: 0 }).ok, false);
+  assert.equal(assessDashboardTargets(null, { appOrigin, decoyHits: 0 }).ok, false);
+});
+
+test("electron smoke ipv6 decoy: a port already taken on [::1] is an error, not a silent skip", async () => {
+  const first = await startIpv6LoopbackDecoy(0);
+  // Without IPv6 loopback there is nothing to collide with; the CI runners have ::1.
+  if (first === null) {
+    assert.equal(first, null);
+    return;
+  }
+  try {
+    await assert.rejects(startIpv6LoopbackDecoy(first.port), /EADDRINUSE/);
+  } finally {
+    await first.close();
+  }
+});
+
+test("electron smoke debug port: findFreeLoopbackPort returns a port that can be bound on 127.0.0.1", async () => {
+  const port = await findFreeLoopbackPort();
+  assert.ok(Number.isInteger(port) && port > 0 && port < 65536);
+  const server = createNetServer();
+  await new Promise<void>((resolveListen, rejectListen) => {
+    server.once("error", rejectListen);
+    server.listen({ host: "127.0.0.1", port }, () => resolveListen());
+  });
+  await new Promise<void>((resolveClose) => server.close(() => resolveClose()));
+});
+
+test("electron smoke ipv6 decoy: a page whose url does not parse is not counted as the app", () => {
+  const verdict = assessDashboardTargets([{ type: "page", url: "not a url", title: "OmniRoute" }], {
+    appOrigin: "http://localhost:20128",
+    decoyHits: 0,
+  });
+  assert.equal(verdict.ok, false);
+});
+
+async function startDevToolsStub(targets: unknown[]) {
+  const server = createServer((request, response) => {
+    if (request.url === "/json/list") {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify(targets));
+      return;
+    }
+    response.writeHead(404);
+    response.end();
+  });
+  await new Promise<void>((resolveListen) =>
+    server.listen({ host: "127.0.0.1", port: 0 }, () => resolveListen())
+  );
+  const { port } = server.address() as { port: number };
+  return {
+    port,
+    close: () => new Promise<void>((resolveClose) => server.close(() => resolveClose())),
+  };
+}
+
+test("electron smoke ipv6 decoy: the DevTools check passes on an OmniRoute page and fails once the decoy is hit", async () => {
+  const appOrigin = "http://localhost:20128";
+  const stub = await startDevToolsStub([
+    { type: "page", url: `${appOrigin}/login`, title: "OmniRoute — AI Gateway" },
+  ]);
+  try {
+    await assertDashboardSkippedDecoy({
+      debugPort: stub.port,
+      decoy: { hits: 0 },
+      appOrigin,
+      timeoutMs: 5_000,
+    });
+    await assert.rejects(
+      assertDashboardSkippedDecoy({
+        debugPort: stub.port,
+        decoy: { hits: 1 },
+        appOrigin,
+        timeoutMs: 5_000,
+      }),
+      /IPv6 loopback decoy check failed: the dashboard window reached the IPv6 loopback decoy \(1 request\(s\)\)/
+    );
+  } finally {
+    await stub.close();
+  }
+});
+
+test("electron smoke ipv6 decoy: the DevTools check fails when the endpoint never answers", async () => {
+  const closedPort = await findFreeLoopbackPort();
+  await assert.rejects(
+    assertDashboardSkippedDecoy({
+      debugPort: closedPort,
+      decoy: { hits: 0 },
+      appOrigin: "http://localhost:20128",
+      timeoutMs: 600,
+    }),
+    /IPv6 loopback decoy check failed/
   );
 });

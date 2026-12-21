@@ -9,13 +9,12 @@
  * exhausted, last confirmed at X, recheckable at Y" — instead of collapsing every
  * unavailable case into "No active credentials".
  *
- * Terminal statuses mirror the routing layer's own set (`credits_exhausted`,
- * `banned`, `expired`; see `src/sse/services/auth.ts::isTerminalConnectionStatus`
- * and `src/lib/quota/connectionRecovery.ts::TERMINAL_CONNECTION_STATUSES`).
+ * The catalog and routing layer share these terminal statuses
+ * (`credits_exhausted`, `banned`, `expired`).
  */
 
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STATUSES } from "@/shared/utils/parkedStatus";
 /** Stored test statuses that mean "do not auto-recover on a timer". */
-const TERMINAL_STATUSES = new Set(["credits_exhausted", "banned", "expired"]);
 
 /** Terminal states confirmed longer ago than this are reported `STALE_TERMINAL`. */
 const DEFAULT_STALENESS_MS = 24 * 60 * 60 * 1000;
@@ -48,6 +47,10 @@ export interface ProviderConnectionAvailabilityInput {
 
 function normalize(value: string | null | undefined): string {
   return (value || "").trim().toLowerCase();
+}
+
+export function isTerminalConnectionStatus(connection: { testStatus?: string | null }): boolean {
+  return TERMINAL_STATUSES.has(normalize(connection.testStatus));
 }
 
 /** Parse an ISO-8601 string or an epoch-ms numeric string to epoch ms, else null. */

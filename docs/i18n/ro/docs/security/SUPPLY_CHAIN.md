@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute publică artefacte npm + Docker. Aceste porți oferă proveniență, inventar (SBOM) și scanare CVE, toate open-source (OSS), integrate în fluxurile de lucru de lansare. Abordare **consultativă inițial** — raportează acum, promovează la blocare după prima lansare reușită.
+OmniRoute publică artefacte npm + Docker. Aceste porți oferă proveniență, inventar (SBOM) și scanare CVE, toate OSS, conectate la fluxurile de lucru de lansare.** Consultativ-în primul rând** postura — ei raportează acum, promovează la blocare după prima lansare verde.
 
-| Poartă                 | Instrument                                     | Unde                          | Blochează?                   | Ieșire                                       |
-| :--------------------- | :--------------------------------------------- | :---------------------------- | :--------------------------- | :------------------------------------------- |
-| Proveniență SLSA (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | doar dacă publicarea eșuează | badge npmjs / `npm audit signatures`         |
-| SBOM npm               | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | doar dacă generarea eșuează  | Asset de lansare + artefact                  |
-| SBOM imagine           | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | consultativ                  | Artefact CycloneDX                           |
-| Trivy CVE (SARIF)      | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | consultativ                  | SARIF (HIGH+CRITICAL) → fila Securitate      |
-| Poartă CRITICAL Trivy  | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **blocare**                  | `exit-code: '1'` la CRITICAL remediabil      |
-| osv vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **blocare**                  | ajustează `metrics.vulnCount` (direcție:jos) |
-| OpenSSF Scorecard      | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | consultativ                  | SARIF → Securitate + badge                   |
+| Poartă                            | Instrument                                                                        | Unde                                                     | Blocuri?                       | Ieșire                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------ | --------------------------------------------------------- |
+| proveniența SLSA (npm)            | `npm --provenance` (OIDC)                                                         | `npm-publish.yml`                                        | numai dacă publicarea eșuează  | insigna npmjs / `npm audit signatures`                    |
+| SBOM npm                          | `@cyclonedx/cyclonedx-npm`                                                        | `npm-publish.yml`                                        | numai dacă generația eșuează   | Eliberați artefactul + material                           |
+| SBOM                              | `anchore/sbom-action` (syft)                                                      | `docker-publish.yml` (imbinare)                          | consultativ                    | artefact CycloneDX                                        |
+| atestarea imaginii SBOM           | BuildKit prin `docker/build-push-action` (`sbom: generator=…`, scaner syft fixat) | `docker-publish.yml` (construire, toate cele 4 variante) | numai dacă construcția eșuează | SPDX SBOM atașat la indexul imaginii din registru         |
+| Atestarea imaginii de proveniență | BuildKit prin `docker/build-push-action` (`provenance: mode=max`)                 | `docker-publish.yml` (construire, toate cele 4 variante) | numai dacă construcția eșuează | proveniența SLSA atașată la indexul imaginii din registru |
+| Trivy CVE (SARIF)                 | `aquasecurity/trivy-action`                                                       | `docker-publish.yml` (imbinare)                          | consultativ                    | SARIF (HIGH+CRITICAL) → Fila Securitate                   |
+| Poarta Trivy CRITICAL             | `aquasecurity/trivy-action`                                                       | `docker-publish.yml` (imbinare)                          | **blocare**                    | `exit-code: '1'` pe CRITICAL reparabil                    |
+| osv vulnCount                     | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                    | `ci.yml` (`quality-extended`)                            | **blocare**                    | clichete `metrics.vulnCount` (direcție: jos)              |
+| OpenSSF Scorecard                 | `ossf/scorecard-action`                                                           | `scorecard.yml` (cron)                                   | consultativ                    | SARIF → + securitate                                      |
 
-Mecanismul de ajustare CVE al imaginii utilizează **doi pași** în `docker-publish.yml`: pasul SARIF (`HIGH,CRITICAL`, `exit-code: 0`) menține vulnerabilitățile HIGH+CRITICAL vizibile în fila Securitate fără a bloca; pasul _porții CRITICAL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) eșuează lansarea la o vulnerabilitate CVE CRITICAL **cu o soluție disponibilă**. `ignore-unfixed` previne blocarea lansării pentru o vulnerabilitate CVE a imaginii de bază fără un patch upstream.
+Atât `audit:deps` cât și `check:vuln-ratchet` omit avizele acoperite de o intrare revizuită, care expiră în `config/quality/dependency-audit-exceptions.json` (doar căi pentru dezvoltatori, avizele listate și non-critice). Consultați `docs/architecture/QUALITY_GATES.md` → „Excepții de consultanță privind dependența”.
+
+Imaginea pe care o folosește CVE ratchet** doi pasi** în `docker-publish.yml`: pasul SARIF (`HIGH,CRITICAL`, `exit-code: 0`) păstrează HIGH+CRITICAL vizibil în fila Securitate fără blocare; pasul _CRITIC gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) nu reușește lansarea pe un CRITICAL CVE** cu o remediere disponibilă** . `ignore-unfixed` previne blocarea lansării pentru o imagine de bază CVE fără un patch în amonte.
+
+## Verificarea atestărilor de imagine
+
+SPDX SBOM atestat acoperă stadiul final al imaginii, care este implicit BuildKit. Lucrarea `merge` încă folosește `anchore/sbom-action` pentru a publica un CycloneDX SBOM complementar ca artefact de rulare a fluxului de lucru pentru alte versiuni decât `main`.
+
+Înlocuiți `<version>` cu o versiune publicată care include atestări și rulați aceste comenzi.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Aceleași comenzi funcționează cu sufixele etichetelor `-web`, `-bun` și `-web-bun` și cu imaginea `diegosouzapw/omniroute` de pe Docker Hub.
 
 ## ⚠️ Variația CVE (porți de blocare osv/Trivy)
 

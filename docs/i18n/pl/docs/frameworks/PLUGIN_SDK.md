@@ -1,10 +1,8 @@
----
-title: "OmniRoute Plugin SDK"
-version: 3.8.40
-lastUpdated: 2026-06-28
----
+# OmniRoute Plugin SDK (Polski)
 
-# OmniRoute Plugin SDK
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/PLUGIN_SDK.md) · 🇪🇹 [am](../../../am/docs/frameworks/PLUGIN_SDK.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/PLUGIN_SDK.md) · 🇦🇿 [az](../../../az/docs/frameworks/PLUGIN_SDK.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/PLUGIN_SDK.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/PLUGIN_SDK.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/PLUGIN_SDK.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/PLUGIN_SDK.md) · 🇩🇰 [da](../../../da/docs/frameworks/PLUGIN_SDK.md) · 🇩🇪 [de](../../../de/docs/frameworks/PLUGIN_SDK.md) · 🇬🇷 [el](../../../el/docs/frameworks/PLUGIN_SDK.md) · 🇪🇸 [es](../../../es/docs/frameworks/PLUGIN_SDK.md) · 🇪🇪 [et](../../../et/docs/frameworks/PLUGIN_SDK.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/PLUGIN_SDK.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/PLUGIN_SDK.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/PLUGIN_SDK.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/PLUGIN_SDK.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/PLUGIN_SDK.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/PLUGIN_SDK.md) · 🇮🇱 [he](../../../he/docs/frameworks/PLUGIN_SDK.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/PLUGIN_SDK.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/PLUGIN_SDK.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/PLUGIN_SDK.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/PLUGIN_SDK.md) · 🇮🇩 [id](../../../id/docs/frameworks/PLUGIN_SDK.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/PLUGIN_SDK.md) · 🇮🇹 [it](../../../it/docs/frameworks/PLUGIN_SDK.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/PLUGIN_SDK.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/PLUGIN_SDK.md) · 🇰🇭 [km](../../../km/docs/frameworks/PLUGIN_SDK.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/PLUGIN_SDK.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/PLUGIN_SDK.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/PLUGIN_SDK.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/PLUGIN_SDK.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/PLUGIN_SDK.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/PLUGIN_SDK.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/PLUGIN_SDK.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/PLUGIN_SDK.md) · 🇲🇲 [my](../../../my/docs/frameworks/PLUGIN_SDK.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/PLUGIN_SDK.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/PLUGIN_SDK.md) · 🇳🇴 [no](../../../no/docs/frameworks/PLUGIN_SDK.md) · 🇮🇳 [or](../../../or/docs/frameworks/PLUGIN_SDK.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/PLUGIN_SDK.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/PLUGIN_SDK.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/PLUGIN_SDK.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/PLUGIN_SDK.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/PLUGIN_SDK.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/PLUGIN_SDK.md) · 🇱🇰 [si](../../../si/docs/frameworks/PLUGIN_SDK.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/PLUGIN_SDK.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/PLUGIN_SDK.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/PLUGIN_SDK.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/PLUGIN_SDK.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/PLUGIN_SDK.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/PLUGIN_SDK.md) · 🇮🇳 [te](../../../te/docs/frameworks/PLUGIN_SDK.md) · 🇹🇭 [th](../../../th/docs/frameworks/PLUGIN_SDK.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/PLUGIN_SDK.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/PLUGIN_SDK.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/PLUGIN_SDK.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/PLUGIN_SDK.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/PLUGIN_SDK.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/PLUGIN_SDK.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/PLUGIN_SDK.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/PLUGIN_SDK.md)
+
+---
 
 ## Szybki start
 
@@ -27,36 +25,36 @@ export default definePlugin({
 });
 ```
 
-## Referencja API
+## API Odniesienie
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Funkcja fabrykująca, która tworzy obiekt Plugin z wartościami domyślnymi.
+Funkcja fabryczna, która tworzy obiekt wtyczki z wartościami domyślnymi.
 
 **Parametry:**
 
-- `name` (string, required) — Nazwa wtyczki w kebab-case
-- `priority` (number, optional, default: 100) — Niższa wartość uruchamia się wcześniej
-- `enabled` (boolean, optional, default: true) — Czy startować włączona?
-- `onRequest` (function, optional) — Uruchamiany przed chat handlerem
-- `onResponse` (function, optional) — Uruchamiany po chat handlerze
-- `onError` (function, optional) — Uruchamiany przy błędzie handlera
+- `name` (string, wymagany) — Nazwa wtyczki w kebabie
+- `priority` (liczba, opcjonalna, domyślnie: 100) — Najpierw działa dolna część
+- `enabled` (wartość logiczna, opcjonalna, domyślnie: prawda) — Włączono opcję Start?
+- `onRequest` (funkcja, opcjonalna) — Działa przed programem obsługi czatu
+- `onResponse` (funkcja, opcjonalna) — Działa po programie obsługi czatu
+- `onError` (funkcja, opcjonalna) — Działa w przypadku błędu procedury obsługi
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Blokuje żądanie i opcjonalnie zwraca niestandardową odpowiedź.
+Zablokuj żądanie i opcjonalnie zwróć niestandardową odpowiedź.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-Modyfikuje body żądania, zanim dotrze do providera.
+Zmodyfikuj treść żądania, zanim dotrze ona do dostawcy.
 
 ```ts
 onRequest: (ctx) => {
@@ -66,7 +64,7 @@ onRequest: (ctx) => {
 
 ### `addMetadata(metadata): PluginResult`
 
-Dołącza metadane do kontekstu żądania.
+Dołącz metadane do kontekstu żądania.
 
 ```ts
 onRequest: (ctx) => {
@@ -76,15 +74,18 @@ onRequest: (ctx) => {
 
 ## Kontekst wtyczki (`PluginContext`)
 
-| Field       | Type                      | Description                    |
-| ----------- | ------------------------- | ------------------------------ |
-| `requestId` | `string`                  | Unikalny identyfikator żądania |
-| `model`     | `string`                  | Żądana nazwa modelu            |
-| `provider`  | `string`                  | ID docelowego providera        |
-| `body`      | `Record<string, unknown>` | Body żądania                   |
-| `headers`   | `Record<string, string>`  | Nagłówki żądania               |
-| `metadata`  | `Record<string, unknown>` | Mutowalne metadane             |
-| `timestamp` | `number`                  | Znacznik czasu żądania         |
+| Pole         | Typ                       | Opis                              |
+| ------------ | ------------------------- | --------------------------------- |
+| `requestId`  | `string`                  | Unikalny identyfikator żądania    |
+| `model`      | `string`                  | Żądana nazwa modelu               |
+| `provider`   | `string`                  | Dostawca docelowy ID              |
+| `body`       | `Record<string, unknown>` | Treść żądania                     |
+| `headers`    | `Record<string, string>`  | Nagłówki żądań (patrz uwaga)      |
+| `metadata`   | `Record<string, unknown>` | Zmienne metadane                  |
+| `timestamp`  | `number`                  | Poproś o sygnaturę czasową        |
+| `apiKeyInfo` | `object` (opcjonalnie)    | metadane klucza API (patrz uwaga) |
+
+Kontekst nigdy nie przenosi poświadczeń klienta: nagłówki `authorization`, `x-api-key`, `proxy-authorization` i `cookie` są usuwane (dowolna wielkość liter), a `apiKeyInfo` przechowuje metadane klucza (takie jak `id`, `name` i `scopes`), ale nie wartość klucza ani jego odcisk palca (`redactPluginContext()` w `src/lib/plugins/hooks.ts`). Dotyczy to `onRequest`, `onResponse` i `onError`.
 
 ## Manifest (`plugin.json`)
 
@@ -113,9 +114,9 @@ onRequest: (ctx) => {
 }
 ```
 
-### Priorytet hooków
+### Priorytet haka
 
-Hooki można konfigurować z priorytetem (niższy = uruchamia się wcześniej):
+Hooki można skonfigurować z priorytetem (najpierw uruchamiane jest dolne = ):
 
 ```json
 {
@@ -126,7 +127,7 @@ Hooki można konfigurować z priorytetem (niższy = uruchamia się wcześniej):
 }
 ```
 
-Albo jako proste wartości boolean (domyślny priority 100):
+Lub jako proste wartości logiczne (domyślny priorytet 100):
 
 ```json
 {
@@ -139,17 +140,26 @@ Albo jako proste wartości boolean (domyślny priority 100):
 
 ## System uprawnień
 
-Wtyczki działają w sandboxowanym kontekście VM. Dostęp do zasobów zewnętrznych wymaga jawnych uprawnień:
+Domyślnie są to wtyczki** nie w piaskownicy** . Każda aktywna wtyczka działa jako oddzielny, zwykły proces potomny Node.js (`loadPlugin()` w `src/lib/plugins/loader.ts`) w ramach tego samego użytkownika systemu operacyjnego co OmniRoute, bez kontekstu VM i bez flag uprawnień Node.js. Kod wtyczki może używać `node:fs`, `node:child_process`, `fetch` i każdego innego Node.js API: może czytać i zapisywać dowolny plik, jaki może użytkownik OmniRoute (w tym katalog danych), uruchamiać programy i łączyć się z siecią.
 
-| Permission   | Grants                                                       |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Read-only `process.env` proxy                                |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+`requires.permissions` manifestu akceptuje `network`, `file-read`, `file-write`, `env` i `exec`. Przy ustawieniach domyślnych tylko `env` ma wpływ na środowisko wykonawcze.
 
-Bez uprawnienia odpowiadające globals po prostu nie są dostępne w sandboxie.
+### Model uprawnień opt-in (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+Flaga funkcji `PLUGIN_PERMISSION_MODEL_ENABLED` (kategoria `security`,** domyślnie wyłączone** ) rozpoczyna każdy proces wtyczki z [modelem uprawnień Node.js](https://nodejs.org/api/permissions.html) (`--permission`, akceptowany przez każdą obsługiwaną linię Node.js : 22.22 +, 24 i 26). Flagi są budowane z manifestu przez `buildPermissionModelArgs()` w `src/lib/plugins/permissionModel.ts`. Flaga jest odczytywana w momencie aktywacji wtyczki, zatem dotyczy wtyczek aktywowanych po zmianie; dezaktywuj i aktywuj działającą wtyczkę, aby ją zastosować.
+
+Katalog danych wtyczki to `plugin-data/<plugin-name>` obok katalogu głównego wtyczki (domyślnie `~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`). Gdy flaga jest włączona, jej ścieżka jest przekazywana do wtyczki jako `PLUGIN_DATA_DIR`.
+
+| Pozwolenie   | Flaga wyłączona (domyślnie)                                                                                                                                                                                                  | Flaga włączona                                                                                                                                                                                                                                             |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (nic)        | Pełne uprawnienia użytkownika OmniRoute.                                                                                                                                                                                     | Plik czyta się tylko w katalogu wtyczki. Żadnych zapisów plików, żadnych procesów potomnych, żadnych wątków roboczych, żadnych natywnych dodatków, żadnych WASI.                                                                                           |
+| `env`        | Proces wtyczki otrzymuje także `PORT`, `HOSTNAME`, `TZ` i `TMPDIR`. Bez tego otrzymuje tylko `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` i `PLUGIN_NAME` (plus `SystemRoot` i `windir` na Windows). | To samo, co przy zdjętej flagi.                                                                                                                                                                                                                            |
+| `file-read`  | Brak (tylko deklaracja).                                                                                                                                                                                                     | Katalog danych wtyczki również staje się czytelny (jest tworzony w przypadku jego braku).                                                                                                                                                                  |
+| `file-write` | Brak (tylko deklaracja).                                                                                                                                                                                                     | Katalog danych wtyczki staje się czytelny i zapisywalny (`--allow-fs-write`). Nic innego nie da się zapisać.                                                                                                                                               |
+| `exec`       | Brak (tylko deklaracja).                                                                                                                                                                                                     | Procesy potomne są dozwolone (`--allow-child-process`). Node.js przekazuje flagi uprawnień do potomnych procesów Node.js poprzez `NODE_OPTIONS`, ale każdy inny program działa bez ograniczeń, więc `exec` skutecznie podnosi ograniczenia systemu plików. |
+| `network`    | Brak (tylko deklaracja).                                                                                                                                                                                                     | Nic. Model uprawnień Node.js nie ogranicza wychodzącego dostępu do sieci, więc `network` pozostaje deklaracją i nigdy nie jest wymuszane.                                                                                                                  |
+
+Włączenie flagi powoduje przerwanie działania wtyczek, które czytają pliki poza ich własnym katalogiem (na przykład moduł wyodrębniony z nadrzędnego `node_modules`), zapisują gdziekolwiek poza swoim katalogiem danych lub uruchamiają procesy bez deklarowania `exec`. Nawet z flagą na wtyczce utrzymuje dostęp do sieci i działa jako użytkownik OmniRoute, więc instaluj tylko wtyczki, których źródła ufasz.
 
 ## Schemat konfiguracji
 
@@ -170,30 +180,30 @@ Typy pól: `string`, `number`, `boolean`, `select`
 
 Opcje pól: `default`, `min`, `max`, `enum`, `description`
 
-Wartości konfiguracji są utrwalane w bazie danych i dostępne przez stronę konfiguracji w dashboardzie.
+Wartości konfiguracji są utrwalane w bazie danych i są dostępne za pośrednictwem strony konfiguracji pulpitu nawigacyjnego.
 
 ## Wbudowane zdarzenia
 
-| Event             | When                                            | Payload                       |
+| Wydarzenie        | Gdy                                             | Ładunek                       |
 | ----------------- | ----------------------------------------------- | ----------------------------- |
-| `onRequest`       | Przed chat handlerem                            | Request context               |
-| `onResponse`      | Po chat handlerze                               | Response data                 |
-| `onError`         | Przy błędzie handlera                           | Error object                  |
-| `onModelSelect`   | Model wybrany do routingu                       | Model info                    |
-| `onComboResolve`  | Rozwiązany routing combo                        | Combo targets                 |
-| `onRateLimit`     | Trafiony rate limit                             | Limit info                    |
-| `onQuotaExhaust`  | Wyczerpana quota                                | Quota info                    |
-| `onProviderError` | Provider zwrócił błąd                           | Error details                 |
-| `onStreamStart`   | Rozpoczęty stream SSE                           | Stream info                   |
-| `onStreamEnd`     | Zakończony stream SSE                           | Stream stats                  |
+| `onRequest`       | Przed obsługą czatu                             | Kontekst żądania              |
+| `onResponse`      | Po obsłudze czatu                               | Dane odpowiedzi               |
+| `onError`         | W przypadku błędu obsługi                       | Obiekt błędu                  |
+| `onModelSelect`   | Model wybrany do trasowania                     | Informacje o modelu           |
+| `onComboResolve`  | Rozwiązano routing kombinowany                  | Cele kombinowane              |
+| `onRateLimit`     | Osiągnięto limit stawki                         | Ogranicz informacje           |
+| `onQuotaExhaust`  | Limit wyczerpany                                | Informacje o kwocie           |
+| `onProviderError` | Dostawca zwrócił błąd                           | Szczegóły błędu               |
+| `onStreamStart`   | Rozpoczęto transmisję SSE                       | Informacje o strumieniu       |
+| `onStreamEnd`     | Strumień SSE zakończył się                      | Statystyki transmisji         |
 | `onInstall`       | Wtyczka zainstalowana                           | `{ name, version, manifest }` |
 | `onActivate`      | Wtyczka aktywowana                              | `{ name, version, manifest }` |
-| `onDeactivate`    | Wtyczka deaktywowana                            | `{ name, version, manifest }` |
+| `onDeactivate`    | Wtyczka dezaktywowana                           | `{ name, version, manifest }` |
 | `onUninstall`     | Wtyczka odinstalowana (przed usunięciem plików) | `{ name, version, manifest }` |
 
 ## Przykłady
 
-### Request Logger
+### Rejestrator żądań
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -206,7 +216,7 @@ export default definePlugin({
 });
 ```
 
-### Rate Limiter
+### Ogranicznik szybkości
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -217,7 +227,7 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
     const window = 60000; // 1 minute
     const maxRequests = 100;
@@ -233,7 +243,7 @@ export default definePlugin({
 });
 ```
 
-### Response Transformer
+### Transformator odpowiedzi
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

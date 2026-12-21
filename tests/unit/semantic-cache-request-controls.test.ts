@@ -12,10 +12,16 @@ import {
 } from "../../open-sse/services/cache/semanticCacheManager.ts";
 import { storeSemanticCacheResponse } from "../../open-sse/handlers/chatCore/semanticCacheStore.ts";
 import { storeStreamingSemanticCacheResponse } from "../../open-sse/handlers/chatCore/streamingSemanticCacheStore.ts";
+import { resolveSemanticCacheConfig } from "../../open-sse/config/semanticCacheConfig.ts";
 
 const messages = [{ role: "user", content: "Return two plus two." }];
 const signature = (body: Record<string, unknown>, key = "synthetic-key") =>
-  generateSignature("synthetic-model", messages, 0, 1, key, outputContractOf(body));
+  generateSignature("synthetic-model", messages, 0, 1, key, outputContractOf(body), {
+    // #22632: the stores under test are called without a provider, so production
+    // scopes their legacy key to the shared "*" bucket; mirror that here.
+    provider: undefined,
+    cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
+  });
 const direct = (body: Record<string, unknown>) =>
   generateDirectHash("synthetic-model", messages, 0, 1, {}, outputContractOf(body));
 

@@ -24,13 +24,92 @@ async function freePort() {
   });
 }
 
+function listenOnEphemeral(server, host) {
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, host, () => resolve(server.address().port));
+  });
+}
+
+function connectSocket(options, sockets) {
+  return new Promise((resolve, reject) => {
+    const socket = net.connect(options);
+    sockets.push(socket);
+    socket.once("error", reject);
+    socket.once("connect", () => resolve(socket));
+  });
+}
+
+// A loopback port that stays closed until release() runs. freePort() returns a
+// port the kernel has just released, so a test file running beside this one
+// (the CI shards run 4 files at once) can be handed that same port by its own
+// listen(0), answer the health probe with 200 and turn the expected `false`
+// into `true`. Here the port stays BOUND on 127.0.0.1 and ::1, by the local
+// end of an outgoing connection to a throwaway listener, but never LISTENS:
+// a probe to it is refused, and the kernel assigns it to nobody else.
+const RETRYABLE_RESERVE_ERRORS = new Set(["EADDRINUSE", "EADDRNOTAVAIL"]);
+
+async function reserveClosedPort(maxAttempts = 20) {
+  for (let attempt = 1; ; attempt++) {
+    const sockets = [];
+    const anchors = [];
+    const release = async () => {
+      // RST instead of FIN: no TIME_WAIT entry keeps the port pair busy after the test.
+      for (const socket of sockets) {
+        if (!socket.destroyed) socket.resetAndDestroy();
+      }
+      await Promise.all(anchors.map((anchor) => new Promise((resolve) => anchor.close(resolve))));
+    };
+    try {
+      for (const host of ["127.0.0.1", "::1"]) {
+        const anchor = net.createServer((socket) => {
+          socket.on("error", () => socket.destroy());
+          sockets.push(socket);
+        });
+        anchors.push(anchor);
+        await listenOnEphemeral(anchor, host);
+      }
+      // IPv4 first with no localPort: the kernel picks the port while binding
+      // it, so there is no window in which it is free.
+      const ipv4 = await connectSocket(
+        { host: "127.0.0.1", port: anchors[0].address().port },
+        sockets
+      );
+      const port = ipv4.localPort;
+      await connectSocket(
+        { host: "::1", port: anchors[1].address().port, localAddress: "::1", localPort: port },
+        sockets
+      );
+      return { port, release };
+    } catch (err) {
+      await release();
+      // The ::1 bind can collide with another process's port, and a busy host
+      // can run short of ephemeral ports for a moment: both clear on retry.
+      if (!RETRYABLE_RESERVE_ERRORS.has(err?.code) || attempt >= maxAttempts) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+}
+
 test("waitForServer returns false on a closed port within the given timeout (#2460)", async () => {
-  const port = await freePort();
-  const start = Date.now();
-  const result = await waitForServer(port, 1200);
-  const elapsed = Date.now() - start;
-  assert.equal(result, false);
-  assert.ok(elapsed >= 1200 && elapsed < 4000, `elapsed ${elapsed}ms outside expected range`);
+  const { port, release } = await reserveClosedPort();
+  try {
+    const outcomes = [];
+    const start = Date.now();
+    const result = await waitForServer(port, 1200, {
+      onOutcome: (outcome) => outcomes.push(outcome),
+    });
+    const elapsed = Date.now() - start;
+    assert.equal(result, false);
+    assert.ok(elapsed >= 1200 && elapsed < 4000, `elapsed ${elapsed}ms outside expected range`);
+    assert.ok(outcomes.length > 0, "waitForServer must probe the port at least once");
+    assert.ok(
+      outcomes.every((outcome) => outcome !== "ready" && outcome !== "fast-reject"),
+      `no probe may find a listener on the reserved port, got ${outcomes.join(",")}`
+    );
+  } finally {
+    await release();
+  }
 });
 
 test("waitForServer returns true via TCP fallback when health requests are fast-rejected (route not yet mounted) (#2460)", async () => {

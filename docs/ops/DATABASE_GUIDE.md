@@ -309,7 +309,7 @@ Use `IF NOT EXISTS`, `IF EXISTS`, and `OR IGNORE` / `OR REPLACE` clauses liberal
 1. **Create the file with the generator**: `npm run db:new-migration -- <description>` (for example `npm run db:new-migration -- add combo priority`). It writes `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` with the current UTC time and a comment header, moves forward one second if that timestamp is taken, and never overwrites a file. Do not pick a number by hand.
 2. **Use safe DDL**: `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Backfill data carefully**: use `UPDATE ... WHERE ...` to handle existing rows
-4. **Check order and naming**: `npm run test:migrations:fresh` (all migrations on an empty database) and `npm run check:migration-numbering`
+4. **Check order and naming**: `npm run test:migrations:fresh` (all migrations on an empty database) and `npm run check:migration-numbering`. The husky pre-commit hook runs `check:migration-numbering` on its own when the commit stages a file under `src/lib/db/migrations/`, so a hand-picked or badly formed name (for example `242_x.sql`) fails the commit locally with the same message CI prints. The hook checks names, duplicates and the frozen `001`–`241` series only; the comparison with the PR base (removed, renamed or out-of-order migrations) still runs in CI
 5. **Test on a copy**: never run untested migrations on production
 6. **A table created from code needs a migration too**: if a module also creates the table lazily (`CREATE TABLE IF NOT EXISTS`, kept as a self-heal path), a migration must create it with the same DDL. Otherwise a clean install and an upgraded install end up with different schemas, depending on whether that code path ran. `tests/unit/db/lazy-table-migration-guard.test.ts` scans `src/` and `open-sse/` and fails on a lazy `CREATE` without a migration (#20557). Example: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -347,7 +347,10 @@ return { encrypted, iv, authTag };
 - `provider_connections.api_key` — encrypted at application level
 - `provider_connections.access_token`, `refresh_token`, `id_token` — encrypted at application level
 - `key_value` entries with `namespace = "secrets"` — encrypted at application level
-- `proxy_registry.auth` — encrypted at application level (if present)
+- `proxy_registry.password` — encrypted at application level
+- `webhooks.secret` — encrypted at application level (the key the webhook signature is made with)
+
+Proxy passwords and webhook secrets are encrypted when they are saved with `STORAGE_ENCRYPTION_KEY` set. Rows saved before the key was set are not rewritten at startup: they stay plaintext until they are edited and saved again, and they keep working in the meantime. To encrypt an old row, open the proxy or webhook in the dashboard and save it again.
 
 ### Encryption Key
 

@@ -8,9 +8,13 @@
  * DefaultExecutor and post a chat body to the decisions endpoint.
  */
 import { TYPESAFE_SYSTEMONE_PROVIDER_ID } from "./systemOneRegistry.ts";
+import { SUBQ_SYSTEMONE_PROVIDER_ID } from "./providers/registry/subq/index.ts";
+import { NACE_SYSTEMONE_PROVIDER_ID } from "./providers/registry/nace/index.ts";
 
 export const DECISIONS_ONLY_PROVIDER_IDS: ReadonlySet<string> = new Set([
   TYPESAFE_SYSTEMONE_PROVIDER_ID,
+  SUBQ_SYSTEMONE_PROVIDER_ID,
+  NACE_SYSTEMONE_PROVIDER_ID,
 ]);
 
 export function isDecisionsOnlyProvider(provider: string | null | undefined): boolean {

@@ -4,28 +4,24 @@
 
 ---
 
-> **अधिकृत स्रोत:** `open-sse/utils/publicCreds.ts`
-> **चाचण्या:** `tests/unit/publicCreds.test.ts`
-> **शेवटचे अद्यतन:** 2026-08-07 — v3.8.50
-> **वाचकवर्ग:** त्यांच्या सार्वजनिक CLIs मध्ये सार्वजनिक OAuth client_id / client_secret / Firebase Web API keys पुरवणारे providers समाकलित करणारे अभियंते.
-> **स्थिती:** upstream identifiers अंतर्भूत करणाऱ्या सर्व नवीन कोडसाठी **अनिवार्य**.
+> **सत्याचा स्रोत:** `open-sse/utils/publicCreds.ts`** चाचण्या:** `tests/unit/publicCreds.test.ts`** प्रेक्षक:** अभियंते समाकलित करणारे प्रदाते जे सार्वजनिक OAuth client_id / client_secret / Firebase Web API की त्यांच्या सार्वजनिक CLIs मध्ये पाठवतात.** स्थिती:****MANDATORY** अपस्ट्रीम आयडेंटिफायर्स एम्बेड करणाऱ्या सर्व नवीन कोडसाठी.
 
 ## हे का अस्तित्वात आहे
 
-- [मूळ apps साठी OAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — स्थापित apps साठीचे OAuth client_id / client_secret सार्वजनिक असतात; प्रत्यक्ष सुरक्षा PKCE पुरवते.
-- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — Web client identifiers हे रचनेनुसार सार्वजनिक असतात.
+- [नेटिव्ह ॲप्ससाठीOAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / स्थापित ॲप्ससाठी client_secret सार्वजनिक आहेत; PKCE वास्तविक सुरक्षा प्रदान करते.
+- [फायरबेस API की](https://firebase.google.com/docs/projects/api-keys) — वेब क्लायंट आयडेंटिफायर डिझाइननुसार सार्वजनिक आहेत.
 
-OmniRoute ने ही मूल्ये अंतर्भूत करणे आवश्यक आहे, जेणेकरून `.env` कॉन्फिगर न करणाऱ्या वापरकर्त्यांनाही कोणत्याही अतिरिक्त कॉन्फिगरेशनशिवाय कार्यरत OAuth flow मिळेल. अंतर्भूत fallback शिवाय, "फक्त clone करा आणि चालवा" हा मार्ग अनुसरणाऱ्या कोणत्याही वापरकर्त्यासाठी Gemini / Antigravity providers काम करणे थांबवतात.
+OmniRoute ही व्हॅल्यूज एम्बेड करणे आवश्यक आहे जेणेकरुन जे वापरकर्ते `.env` कॉन्फिगर करत नाहीत त्यांना अजूनही बॉक्सच्या बाहेर कार्यरत OAuth प्रवाह मिळेल. एम्बेडेड फॉलबॅकशिवाय, Gemini / Antigravity प्रदाते "फक्त क्लोन आणि रन" मार्गाचे अनुसरण करणाऱ्या कोणत्याही वापरकर्त्यासाठी कार्य करणे थांबवतात.
 
-मात्र, `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` यांसारखी अक्षरशः मूल्ये **GitHub Secret Scanning**, **Semgrep**, आणि तत्सम pattern scanners द्वारे जुळवली जातात. प्रत्येक release मध्ये false positives चा अनावश्यक पूर येतो, push protection वैध commits अवरोधित करते, आणि operators alert feed वर विश्वास ठेवणे थांबवतात.
+तथापि, `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` सारखी शाब्दिक मूल्ये जुळतात**GitHub गुप्त स्कॅनिंग** ,** सेमग्रेप** , आणि तत्सम पॅटर्न स्कॅनर. प्रत्येक रिलीझ खोट्या सकारात्मक गोष्टींचा गोंगाट करणारा प्रवाह बनतो, पुश प्रोटेक्शन ब्लॉक करते कायदेशीर कमिट आणि ऑपरेटर अलर्ट फीडवर विश्वास ठेवणे थांबवतात.
 
-`open-sse/utils/publicCreds.ts` helper दोन्ही निर्बंध एकाच वेळी सोडवतो:
+`open-sse/utils/publicCreds.ts` मदतनीस एकाच वेळी दोन्ही अडचणी सोडवतो:
 
-- सार्वजनिक identifier ला **XOR-masked byte sequence** म्हणून अंतर्भूत करतो (source मध्ये scanner pattern नसतो).
-- runtime वेळी `decodePublicCred` / `resolvePublicCred` द्वारे decode करतो.
-- आधीपासूनच सुप्रसिद्ध prefixes (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) अनुसरणारी raw values शोधतो आणि ती बदल न करता पुढे पाठवतो, त्यामुळे त्यांच्या विद्यमान `.env` मध्ये raw values असलेले वापरकर्ते **कोणत्याही migration शिवाय** काम सुरू ठेवू शकतात.
+- सार्वजनिक अभिज्ञापक म्हणून एम्बेड करते** XOR-मास्क केलेला बाइट क्रम** (स्रोतमध्ये कोणताही स्कॅनर नमुना नाही).
+- `decodePublicCred` / `resolvePublicCred` द्वारे रनटाइमवर डीकोड करते.
+- आधीच सुप्रसिद्ध उपसर्ग (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) फॉलो करणारी कच्ची मूल्ये शोधते आणि त्यांना अपरिवर्तित द्वारे पास करते, त्यामुळे त्यांच्या विद्यमान `.env` मधील कच्ची मूल्ये असलेले वापरकर्ते काम करत राहतात** शून्य स्थलांतर** .
 
-हे **obfuscation आहे, encryption नाही.** source वाचणारा कोणीही मूल्य पुनर्प्राप्त करू शकतो — आणि ते योग्यच आहे, कारण हे मूल्य रचनेनुसार सार्वजनिक आहे. scanner regex matches टाळणे हेच एकमेव उद्दिष्ट आहे.
+हे आहे** अस्पष्टता, एन्क्रिप्शन नाही.** स्रोत वाचणारा कोणीही — मूल्य पुनर्प्राप्त करू शकतो जे ठीक आहे कारण मूल्य डिझाइननुसार सार्वजनिक आहे. स्कॅनर regex जुळण्या टाळणे हे एकमेव ध्येय आहे.
 
 ## अनिवार्य pattern
 

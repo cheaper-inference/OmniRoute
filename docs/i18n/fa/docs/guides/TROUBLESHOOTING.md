@@ -96,52 +96,47 @@ npm install -g omniroute --legacy-peer-deps
 
 ---
 
-## هشدار مسدود شدن install-scripts در npm (نصب سراسری)
+## npm install-scripts اخطار مسدود شده (نصب جهانی)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-هنگام اجرای `npm install -g omniroute`، نسخههای جدیدتر npm (v11+ و v12+) اسکریپتهای چرخهٔ حیات بسته را بهطور پیشفرض مسدود میکنند و هشدار install-scripts را نمایش میدهند:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### آیا میتوان این هشدار را نادیده گرفت؟
-
-**تا حدی، اما اجرا بدون اسکریپتها توصیه نمیشود.** OmniRoute شامل سازوکارهای جایگزین مناسبی است: اگر بایندینگهای بومی `better-sqlite3` از بستهٔ مستقل بارگذاری نشوند، برنامه از درایورهای جایگزینی مانند `node:sqlite` یا `sql.js` استفاده میکند (به [تشخیص محیط اجرای SQLite](../ops/SQLITE_RUNTIME.md) مراجعه کنید). سرور همچنان راهاندازی میشود، اما اجرا با گزینههای جایگزین مبتنی بر WASM مانند `sql.js`، حالت WAL (ثبت پیشنگرانه) در SQLite را غیرفعال میکند و سربار حافظه و همگامسازی دیسک را افزایش میدهد.
-
-### کدام اسکریپتها واقعاً ضروری هستند؟
-
-همهٔ اسکریپتهای مسدودشده برای اجرای OmniRoute ضروری نیستند:
-
-- **ضروری (`omniroute`، `better-sqlite3`):** OmniRoute از یک بستهٔ مستقل برنامهٔ Next.js (`dist/`) اجرا میشود. هنگام نصب، npm درایور بومی SQLite مخصوص میزبان را در مسیر سطح بالای `node_modules/better-sqlite3/` دانلود یا کامپایل میکند. سپس اسکریپت `postinstall` متعلق به OmniRoute (`scripts/build/postinstall.mjs`) این فایلهای باینری مخصوص میزبان را بررسی کرده و در `dist/node_modules/` کپی میکند تا سرور مستقل بتواند به آنها دسترسی داشته باشد. اگر اسکریپت postinstall مربوط به `omniroute` مسدود شود، این مرحلهٔ کپی انجام نخواهد شد.
-- **اختیاری/انتقالی (`keytar`، `@parcel/watcher`، `@swc/core`، `protobufjs`، `esbuild`):** این موارد ابزارهای کمکی ساخت، ابزارهای پایش یا ابزارهای زنجیرهکلید سیستم هستند. اجازه دادن به آنها از هشدارهای ساخت جلوگیری میکند، اما برای قابلیت اصلی مسیریابی ضروری نیستند.
-- **مستثناشده (`onnxruntime-node`):** این بسته یک وابستگی اختیاری برای تعبیهسازیهای محلی هوش مصنوعی است و برای اجرای OmniRoute **ضروری نیست**. اسکریپت postinstall آن حدود 300MB از مؤلفههای CUDA را از NuGet دانلود میکند؛ مگر اینکه صراحتاً قصد استفاده از شتابدهی محلی ONNX روی سختافزار پشتیبانیشده را داشته باشید، آن را در فهرست مجاز قرار ندهید.
-
-### راهحل پیشنهادی
-
-برای مجاز کردن اسکریپتهای نصب موردنیاز هنگام نصب سراسری و حذف هشدارها، گزینهٔ `--allow-scripts` را برای OmniRoute و وابستگیهای بومی آن تعیین کنید:
+نسخه های جدیدتر npm می توانند در مورد قلاب های وابستگی مسدود شده هشدار دهند. نصب با پلتفرم اختیاری فعال و قلاب چرخه حیات مسدود شده است.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-همچنین میتوانید برای پیکربندی دائمی این مورد برای همهٔ نصبهای سراسری در حساب کاربری خود، از دستورهای زیر استفاده کنید:
+`better-sqlite3.serverReady` در خروجی تشخیصی گزارش می دهد که آیا سرور می تواند `better-sqlite3` از نصب npm بارگیری کند، `:memory:` را باز کند و یک پرس و جو را تکمیل کند. بسته منتشر شده وابستگی ها را از `node_modules` مصرف کننده برطرف می کند. اتصال wreq مطابق به عنوان یک پلت فرم اختیاری می رسد.
+
+### اعتبارنامه های موجود در زنجیره کلید سیستم
+
+اگر قبلاً از زنجیره کلید برای اعتبار CLI استفاده میکنید، قبل از استفاده از این زمینهها، صحافی نصب شده `keytar@7.9.0` را آماده کنید:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### نصب خود را بررسی کنید
-
-پس از نصب، ابزار تشخیصی داخلی را اجرا کنید تا از سالم بودن بایندینگهای بومی و محیط اجرا اطمینان حاصل شود:
+این عملیات سازگاری صریح میتواند پیشساخت keytar را از GitHub خارج از بررسی یکپارچگی بسته npm دریافت کند. اگر پیش ساخته در دسترس نباشد، قلاب کیتار می تواند از زنجیره ابزار محلی استفاده کند. در npm 12، در عوض میتوانید فقط نسخه بازبینی شده را در طول نصب جهانی انتخاب کنید.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### زمان اجرا ONNX CPU اختیاری
+
+بسته ONNX شامل باینری های CPU آن است. در نسخههای قدیمیتر npm با فعال بودن چرخه حیات، قلاب Linux x64 ONNX میتواند دانلود CUDA را از NuGet انجام دهد. npm می تواند آن زنجیره وابستگی اختیاری را در صورت خرابی هوک حذف کند. برای استفاده از زمان اجرای بسته بندی شده CPU ، با `--ignore-scripts --include=optional` دوباره نصب کنید. اگر نیاز به تست با چرخه حیات قدیمی دارید، قبل از اجرای npm، متغیر محیط `ONNXRUNTIME_NODE_INSTALL=skip` تنظیم کنید.
+
+ONNX Runtime 1.30.0 دارای اتصال CPU برای Linux glibc و Windows در x64 و arm64 و macOS در arm64 است. Intel macOS، Linux musl و Android/Termux خارج از مجموعه دودویی CPU هستند. اگر زمان اجرای اختیاری آن در دسترس نباشد، فشرده سازی LLMLingua باز نمی شود. سرور اصلی و wreq می توانند به طور مستقل کار کنند.
+
+### از یک منبع تسویه حساب
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+پرداخت به طور پیش فرض قلاب های چرخه عمر را مسدود می کند. `setup:dev` ابزارهای توسعهدهنده بررسیشده را آماده میکند، وابستگیهای بومی را تأیید میکند، `.env` از `.env.example` همگامسازی میکند، و قلابهای Git را نصب میکند.
 
 ---
 
@@ -185,142 +180,107 @@ OmniRoute را از یک ایمیج Docker اجرا میکنید، از ایمی
 
 ---
 
-## مثبتهای کاذب آنتیویروس
+## آنتی ویروس مثبت کاذب
 
 <a name="antivirus-false-positives"></a>
 
-### قرنطینهکردن `README.md` توسط Avast/AVG با تشخیص `MD:HttpRequest-inf[Susp]`
+### Avast/AVG قرنطینه `README.md` با `MD:HttpRequest-inf[Susp]`
 
-**این یک مثبت کاذب است. هیچ فایلی آلوده نیست و نیازی به هیچ اقدامی وجود ندارد.**
+**این یک مثبت کاذب است. هیچ چیز آلوده نیست و هیچ اقدامی لازم نیست.**
 
-Avast و AVG از یک روش اکتشافی استفاده میکنند که فایلهای متنی ساده/Markdown حاوی تعداد زیادی لینک شبیه به درخواست HTTP را علامتگذاری میکند. فایل `README.md` مربوط به OmniRoute درون بسته npm قرار دارد (در `package.json` ← `files` فهرست شده است)، بنابراین هنگام نصب سراسری در مسیر `node_modules/omniroute/README.md` قرار میگیرد — و شامل حدود ۱۵ نمونه `http://localhost:20128/...` است (نقاط پایانی HTTP/SSE مربوط به MCP، نشانی `.well-known` مربوط به A2A و قطعهکدهای `curl`). همین تراکم لینک برای فعالشدن این روش اکتشافی کافی است.
+Avast و AVG یک اکتشافی را اجرا می کنند که فایل های plain-text/Markdown حاوی بسیاری از پیوندهای درخواستی HTTP را علامت گذاری می کند. OmniRoute `README.md` در داخل بسته npm ارسال میشود (در `package.json` → `files` فهرست شده است)، بنابراین در `node_modules/omniroute/README.md` در — نصب جهانی فرود میآید و شامل ~ 15 مثال `http://localhost:20128/...` است (نقاط انتهایی MCP HTTP/SSE ، A2A `.well-known` URL و تکههای `curl` ). این چگالی پیوند برای حرکت اکتشافی کافی است.
 
-اگر این مشکل بهتازگی آغاز شده است: نوع فایل تغییری نکرده است. جدول نقاط پایانی README گسترش یافته (MCP HTTP + SSE + A2A اضافه شدهاند) و نمونههای `curl` بیشتری نیز افزوده شدهاند؛ در نتیجه، تعداد موارد از آستانه تشخیص عبور کرده است.
+اگر این اخیراً شروع شده است: فایل در نوع خود تغییری نکرده است. README جدول نقاط پایانی خود را افزایش داد (MCP HTTP + SSE + A2A اضافه شد) و نمونههای `curl` بیشتری را افزایش داد که آن را از آستانه عبور داد.
 
-این فایل صرفاً مستنداتی غیرفعال و فاقد هرگونه محتوای اجرایی است. میتوانید با خیال راحت آن را از قرنطینه بازیابی کنید.
+فایل سند بی اثر با محتوای اجرایی صفر است. می توانید با خیال راحت آن را از قرنطینه بازیابی کنید.
 
-**چه کاری باید انجام دهید:**
+**چه باید کرد:**
 
-1. **اعلانها را متوقف کنید** — دایرکتوری نصب را در آنتیویروس خود مستثنا کنید
-   (Avast: Settings ← Exceptions) و مسیر سراسری `node_modules` و/یا دایرکتوری دادههای
-   OmniRoute (`~/.omniroute/`) را اضافه کنید.
-2. **مثبت کاذب را گزارش دهید** — <https://www.avast.com/false-positive-file-form.php>،
-   و فایل قرنطینهشده `README.md` را پیوست کنید. این راهحلی است که به همه کمک میکند، زیرا مشکل از حساسیت بیش از حد روش اکتشافی شرکت سازنده نسبت به یک فایل متنی ناشی میشود.
+1. **اعلان ها را متوقف کنید** — دایرکتوری نصب را در آنتی ویروس خود حذف کنید (Avast: Settings → Exceptions)، با اضافه کردن مسیر `node_modules` جهانی شما and/or OmniRoute data dir (`~/.omniroute/`).
+2. **مثبت کاذب را گزارش دهید** — <https://www.avast.com/false-positive-file-form.php> ضمیمه `README.md` قرنطینه شده . این راه حلی است که به همه کمک می کند، زیرا این واکنش اکتشافی فروشنده به یک فایل متنی است.
 
-**چرا این مورد را از سمت خودمان «اصلاح» نمیکنیم:** همه نمونهها از `http://localhost` استفاده میکنند و localhost بدون دردسر گواهی خودامضا نمیتواند از `https` استفاده کند. دستکاری مستندات برای دورزدن روش اکتشافی یک شرکت سازنده، به همه خوانندگان آسیب میزند تا صرفاً یک باگ اسکنر برطرف شود.
+**چرا ما این را از طرف خودمان "تعیین" نمی کنیم:** نمونه ها همگی `http://localhost` هستند و لوکال هاست نمی تواند بدون اصطکاک گواهی امضا شده `https` باشد. به هم ریختن اسناد برای طفره رفتن از اکتشافی یک فروشنده، برای رفع اشکال اسکنر به هر خواننده آسیب می رساند.
 
-### علامتگذاری برنامه دسکتاپ توسط Kaspersky بهعنوان `PDM:Trojan.Win32.Generic`
+### Kaspersky برنامه دسکتاپ را به عنوان `PDM:Trojan.Win32.Generic` پرچم گذاری می کند
 
-**این یک مثبت کاذب ناشی از روش اکتشافی رفتاری است. هیچ فایلی آلوده نیست.** پیشوند `PDM:` در Kaspersky به این معناست که تشخیص توسط Proactive Defense Module (System Watcher) انجام شده است؛ این ماژول بهجای تطبیق فایل با بدافزارهای شناختهشده، عملکرد نصبکننده را ارزیابی میکند. با فعالشدن این تشخیص، Kaspersky کل فرایند نصب را «برمیگرداند» — و فایلهایی را که پیشتر نوشته بود حذف میکند — در نتیجه برنامه خراب میشود یا بهکلی از بین میرود.
+**این یک مثبت کاذب از یک اکتشافی رفتاری است. هیچ چیز آلوده نیست.** پیشوند `PDM:` کسپرسکی به این معنی است که حکم از ماژول دفاع پیشگیرانه (System Watcher) میآید، که به جای تطبیق آن با بدافزارهای شناخته شده، قضاوت میکند که نصبکننده چه میکند. هنگامی که فعال می شود، Kaspersky کل نصب — را به عقب برمی گرداند و فایل هایی را که قبلاً — نوشته بود حذف می کند تا برنامه خراب یا گم شود.
 
-فایلهایی که علامتگذاری میشوند، اجزای استاندارد وابستگیهای متنباز و اعلامشدهای هستند که همراه برنامه دسکتاپ بستهبندی شدهاند؛ برای مثال:
+فایلهایی که پرچمگذاری میکند، بخشهای موجودی از وابستگیهای منبع باز اعلامشده همراه با برنامه دسکتاپ هستند، برای مثال:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` و
-  `workerProcessEntry.js` — مربوط به [Playwright](https://playwright.dev)، کتابخانه خودکارسازی مرورگر که برای ورود به ارائهدهندگان درون برنامه و گفتوگوی مبتنی بر مرورگر استفاده میشود.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — اتصال بومی سنجاقشده `wreq-js` که برای HTTP با اثرانگشت مرورگر در ارائهدهندگان مبتنی بر کوکی وب استفاده میشود (`<arch>` برابر با `x64` یا `arm64` است).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` و `workerProcessEntry.js` — [Playwright](https://playwright.dev) ، کتابخانه اتوماسیون مرورگر مورد استفاده برای ورود به سیستم ارائهدهنده درون برنامهای و چت مبتنی بر مرورگر.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — صحافی بومی `wreq-js` پین شده که برای HTTP اثرانگشت مرورگر در ارائه دهندگان وب کوکی استفاده می شود (`<arch>` `x64` یا `arm64` است).
 
-**چرا این تشخیص فعال میشود:** نصبکننده Windows **هنوز با کد امضا نشده است**، بنابراین نصبکننده NSIS بدون امضا هیچ اعتباری ندارد و روشهای اکتشافی رفتاری با حداکثر حساسیت اجرا میشوند. وجود یک DLL بومی بستهبندیشده و صدها فایل `.js` که در
-`%LOCALAPPDATA%\Programs\OmniRoute` نوشته میشوند (از جمله دایرکتوریهای بسته دارای پسوند هش از ساخت مستقل Next.js)، در مجموع برای فعالشدن این روش اکتشافی کافی است. امضای کد برنامهریزی شده است؛ تا پیش از انجام آن، ممکن است این مشکل در انتشارهای جدید تکرار شود.
+**چرا شلیک می کند:** نصب کننده Windows است** هنوز رمز امضا نشده است** بنابراین یک نصبکننده NSIS بدون علامت شهرت صفر دارد و اکتشافیهای رفتاری با حداکثر پرخاشگری اجرا میشوند. همراه با یک DLL بومی همراه و صدها فایل `.js` که تحت `%LOCALAPPDATA%\Programs\OmniRoute` نوشته شدهاند (از جمله فهرست راهنمای بستههای دارای پسوند هش از بیلد مستقل Next.js )، برای اکتشاف اکتشافی کافی است. امضای کد برنامه ریزی شده است. تا زمانی که فرود بیاید، نسخه های جدید می توانند این کار را تکرار کنند.
 
-**چه کاری باید انجام دهید:**
+**چه باید کرد:**
 
-1. **ابتدا فایل دانلودشده را تأیید کنید** (تا دستکاریشدن فایل منتفی شود). هر انتشار شامل
-   `latest.yml` است که فیلد `sha512` آن (با قالب base64)، نصبکننده
-   `OmniRoute.Setup.<version>.exe` را پوشش میدهد. در PowerShell، از پوشه حاوی نصبکننده:
+1. **ابتدا دانلود خود را تأیید کنید** (فایل دستکاری شده را رد می کند). هر نسخه `latest.yml` را منتشر می کند که فیلد `sha512` آن (base64) نصب کننده `OmniRoute.Setup.<version>.exe` را پوشش می دهد. در PowerShell، از پوشه حاوی نصب کننده:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   خروجی باید با `latest.yml` ← `sha512` مطابقت داشته باشد. اگر مطابقت ندارد، فایل را حذف کنید و آن را فقط از [صفحه انتشارهای GitHub](https://github.com/diegosouzapw/OmniRoute/releases) دوباره دانلود کنید.
-2. **بازیابی + مستثناکردن** — موارد برگرداندهشده را از قرنطینه بازیابی کنید و برای
-   `%LOCALAPPDATA%\Programs\OmniRoute` یک استثنا اضافه کنید (Kaspersky ← Settings ← Threats and Exclusions)،
-   سپس دوباره نصب کنید.
-3. **مثبت کاذب را گزارش دهید** — <https://opentip.kaspersky.com/>. گزارشهای مثبت کاذب ارسالشده توسط کاربران واقعاً فرایند قرارگرفتن در فهرست مجاز را تسریع میکنند.
+   خروجی باید با `latest.yml` → `sha512` مطابقت داشته باشد. اگر اینطور نیست، فایل را حذف کنید و فقط از [صفحه انتشارات GitHub](https://github.com/cheaper-inference/OmniRoute/releases) دوباره دانلود کنید.
+2. **بازیابی + حذف** — موارد بازگردانده شده را از قرنطینه بازیابی می کند و یک استثنا برای `%LOCALAPPDATA%\Programs\OmniRoute` اضافه می کند (تنظیمات Kaspersky → → Threats and Exclusions)، سپس دوباره نصب کنید.
+3. **مثبت کاذب را گزارش دهید** — <https://opentip.kaspersky.com/>. گزارشهای FP ارسال شده توسط کاربر واقعاً فهرست مجاز را سرعت میبخشد.
 
 ---
 
-## سازگاری با Node.js
+## سازگاری Node.js
 
 <a name="nodejs-compatibility"></a>
 
-### صفحه ورود از کار میافتد یا خطای "Module self-registration" را نشان میدهد
+### صفحه ورود از کار می افتد یا خطای «ثبت نام ماژول» را نشان می دهد
 
-**علت:** شما نسخهای از Node.js را اجرا میکنید که خارج از حداقل نسخه امن مورد تأیید OmniRoute است. رایجترین حالت، اجرای نسخهای قدیمیتر از بهروزرسانیهای Node 22 یا 24 است که پایینتر از حداقل نسخه امنیتی اصلاحشده موردنیاز OmniRoute قرار دارد.
+**علت:** شما در حال اجرای یک نسخه Node.js در خارج از کف زمان اجرا ایمن تایید شده OmniRoute هستید. رایجترین مورد، اجرای یک سطح وصله Node 22 یا 24 قدیمی است که زیر سطح امنیتی اصلاح شده OmniRoute مورد نیاز است.
 
-**نشانهها:**
+**علائم:**
 
-- صفحه ورود، صفحهای خالی یا خطای سرور را نشان میدهد
-- کنسول خطای `Error: Module did not self-register` یا خطاهای مشابه مربوط به اتصالهای بومی را نشان میدهد
-- اگر محیط اجرا خارج از سیاست امنیتی پشتیبانیشده باشد، صفحه ورود یک **نوار هشدار نارنجی** حاوی نسخه Node شما نشان میدهد
+- صفحه ورود یک صفحه خالی یا یک خطای سرور را نشان می دهد
+- کنسول `Error: Module did not self-register` یا خطاهای اتصال بومی مشابه را نشان می دهد
+- صفحه ورود نشان می دهد** بنر هشدار نارنجی رنگ** اگر زمان اجرا خارج از خط مشی ایمن پشتیبانی شده باشد، با نسخه Node خود
 
-**راهحل:**
+**رفع:**
 
-1. یکی از نسخههای LTS پشتیبانیشده Node.js را نصب کنید (پیشنهاد: Node.js 24.x):
+1. نسخه پشتیبانی شده Node.js LTS را نصب کنید (توصیه می شود: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. نسخه را بررسی کنید: `node --version` باید در شاخه LTS نسخه 24.x، مقدار `v24.0.0` یا جدیدتر را نشان دهد
-3. OmniRoute را دوباره نصب کنید: `npm install -g omniroute`
-4. آن را مجدداً راهاندازی کنید: `omniroute`
+2. نسخه خود را تأیید کنید: `node --version` باید `v24.0.0` یا جدیدتر را در خط 24.x LTS نشان دهد
+3. OmniRoute: `npm install -g omniroute` را دوباره نصب کنید
+4. راه اندازی مجدد: `omniroute`
 
-> **نسخههای امن پشتیبانیشده:** `>=22.22.2 <23` یا `>=24.0.0 <27`. نسخه Node.js 24.x LTS (Krypton) و Node.js 26 کاملاً پشتیبانی میشوند.
+> **نسخه های امن پشتیبانی شده:** `>=22.22.2 <23` یا `>=24.0.0 <27`. Node.js 24.x LTS (کریپتون) و Node.js 26 به طور کامل پشتیبانی می شوند.
 
-### npm v11+: ‏`better-sqlite3` نصب نشده است (Cannot find module)
+### npm v11 +: `better-sqlite3` نصب نشده است (نمی توان ماژول را پیدا کرد)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**علت:** npm v11 (ارائهشده همراه با Node.js 24+) بهطور پیشفرض اسکریپتهای نصب وابستگیهای اختیاری را مسدود میکند. از آنجا که `better-sqlite3` در `optionalDependencies` فهرست شده است و به کامپایل بومی (`node-gyp rebuild`) نیاز دارد، npm بدون نمایش خطا از آن صرفنظر میکند.
+اگر نصب وابستگیهای اختیاری را حذف کند، بسته اختیاری ممکن است از بین برود. یک پیش ساخت قابل استفاده در بسته `better-sqlite3` برای پلتفرم و معماری پشتیبانی شده ارائه می شود.
 
-**نشانهها:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- سرور هنگام راهاندازی با خطای `Cannot find module 'better-sqlite3'` از کار میافتد
-- دستور `ls node_modules/better-sqlite3` پیام "No such file or directory" را نشان میدهد
-- دستور `npm ls better-sqlite3` مقدار `(empty)` را نشان میدهد
+اگر بسته مورد انتظار نصب شد و کوئری اصلی آن ناموفق بود، سرور را متوقف کنید و `omniroute runtime repair` را اجرا کنید. این بیلد منبع بررسی شده را در داخل بسته SQLite نصب شده اجرا می کند و اتصال حاصل را بررسی می کند. یک ساخت منبع نیاز به دسترسی نوشتن به آن بسته، یک زنجیره ابزار C ++ و هدرهای Node.js دارد. در Termux، قبل از درخواست تعمیر، ابزار ساخت محلی (`pkg install python clang make`) را نصب کنید.
 
-**راهحل:**
+OmniRoute می تواند به سایر درایورهای موجود SQLite بازگردد. برای سفارش بازگشتی [به رزولوشن زمان اجرا SQLite](../ops/SQLITE_RUNTIME.md) مراجعه کنید.
 
-1. اسکریپتهای نصب را تأیید کرده و دوباره نصب کنید:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. یا بسته ازپیشساختهشده را بهصورت دستی نصب کنید:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. از درست کار کردن آن مطمئن شوید: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: ‏`dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "slice فایل mach-o معتبر نیست"
 
 <a name="macos-native-module-rebuild"></a>
 
-**علت:** پس از اجرای سراسری `npm install -g omniroute`، ممکن است فایل باینری بومی `better-sqlite3` درون بسته برای معماری یا ABI متفاوتی از Node.js نسبت به محیط در حال اجرای محلی کامپایل شده باشد. این مشکل در macOS (هم Apple Silicon و هم Intel) زمانی رایج است که فایل باینری ازپیشساختهشده با محیط شما مطابقت ندارد.
-
-**نشانهها:**
-
-- سرور بلافاصله هنگام راهاندازی با خطای `dlopen` از کار میافتد
-- خطا شامل `slice is not valid mach-o file` است
-- نمونه کامل:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**راهحل — برای محیط محلی خود دوباره بیلد کنید (نیازی به دانگرید Node.js نیست):**
+یک اتصال از یک معماری CPU متفاوت می تواند با `slice is not valid mach-o file` شکست بخورد. از همان معماری Node.js برای نصب و سرویس استفاده کنید. در Apple Silicon، قبل از نصب مجدد، `process.arch` را بررسی کنید.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **نکته:** این کار اتصال بومی را متناسب با نسخه محلی Node.js و معماری CPU شما دوباره کامپایل میکند و ناسازگاری فایل باینری را برطرف میسازد. محدوده محیط اجرای رسمی پشتیبانیشده **`>=22.22.2 <23` یا `>=24.0.0 <27`** است (`SUPPORTED_NODE_RANGE` در `src/shared/utils/nodeRuntimeSupport.ts`، همراستا با فیلد `engines` در `package.json`). نسخه Node.js 24.x LTS (Krypton) و Node.js 26 همراه با `better-sqlite3` v12.x کاملاً پشتیبانی میشوند.
+اگر بسته SQLite مورد انتظار وجود دارد و binding همچنان درخواست خود را انجام نمی دهد، Xcode Command Line Tools را نصب کرده و `omniroute runtime repair` را اجرا کنید.
 
 ---
 
@@ -444,7 +404,7 @@ OmniRoute توکنها را بهطور خودکار نوسازی میکند. ا�
 2. **راهحل دائمی:** با استفاده از `-p 127.0.0.1:20128:20128` در دستور `docker run`، اتصال را صراحتاً به IPv4 محدود کنید:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    این کار اتصال IPv4 را اجباری میکند و همچنین از در معرض قرار گرفتن پراکسی روی تمام رابطهای میزبان جلوگیری میکند.
 
@@ -844,10 +804,10 @@ omniroute serve --ready-timeout 180000
 
 ---
 
-## هنوز مشکل دارید؟
+## هنوز گیر کرده اید؟
 
-- **مشکلات GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **معماری**: برای جزئیات داخلی، به [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) مراجعه کنید
-- **مرجع API**: برای مشاهدهٔ همهٔ نقاط پایانی، به [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) مراجعه کنید
-- **داشبورد سلامت**: برای مشاهدهٔ وضعیت لحظهای سیستم، بخش **Dashboard → Health** را بررسی کنید
-- **مترجم**: برای اشکالزدایی مشکلات قالببندی، از **Dashboard → Translator** استفاده کنید
+- **مسائل GitHub** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **معماری** : برای جزئیات داخلی به [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) مراجعه کنید
+- **مرجع API** : برای همه نقاط پایانی [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) ببینید
+- **داشبورد سلامت** : بررسی کنید** داشبورد → Health** برای وضعیت بلادرنگ سیستم
+- **مترجم** : استفاده کنید** مترجم داشبورد →** برای اشکال زدایی مشکلات قالب

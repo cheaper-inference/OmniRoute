@@ -321,11 +321,11 @@ test("a correlationId records the chat startup frame and keepalive ticks", async
   const recorded = takeEarlyKeepaliveBytes(correlationId).join("");
   assert.match(
     recorded,
-    /data: \{"id":"chatcmpl-keepalive","object":"chat\.completion\.chunk"/,
+    /data: \{"id":"","object":"chat\.completion\.chunk","created":0,"model":"","choices":\[\]\}/,
     "startup frame must be recorded"
   );
   assert.equal(
-    (recorded.match(/chatcmpl-keepalive/g) || []).length >= 2,
+    (recorded.match(/"choices":\[\]/g) || []).length >= 2,
     true,
     "startup frame plus at least one recurring keepalive tick must be recorded"
   );
@@ -438,10 +438,274 @@ test("errorFrame option overrides the default Anthropic-style event: error frame
     /^event: error/m,
     "must not fall back to the Anthropic-style event: error frame when a custom errorFrame is given"
   );
-  // The real upstream error body ("rate limited") is forwarded verbatim, framed as a
-  // plain data: line (matching errorFrame's format) instead of the generic fallback
-  // message — this is the dynamic real-body branch, distinct from the static default.
-  assert.match(body, /"error":\{"message":"rate limited","type":"rate_limit"\}/);
+  const errorData = body
+    .split("\n")
+    .find((line) => line.startsWith("data: {") && line.includes("rate limited"));
+  assert.ok(errorData, "must frame the real terminal error as Chat Completions data");
+  const payload = JSON.parse(errorData.slice("data: ".length));
+  assert.equal(payload.error.message, "rate limited");
+  assert.equal(payload.error.type, "rate_limit");
+  assert.equal(payload.error.status, 429, "must preserve the lost HTTP status in-band");
+  assert.equal(
+    body.match(/^data: \[DONE\]$/gm)?.length,
+    1,
+    "a late Chat error must terminate with exactly one [DONE] frame"
+  );
+});
+
+test("late Chat error preserves its string identifier, status, retry hint, and framing", async () => {
+  const slowFail = new Promise<Response>((resolve) => {
+    setTimeout(
+      () =>
+        resolve(
+          new Response(
+            JSON.stringify({
+              error: {
+                message: "all targets failed",
+                type: "server_error",
+                code: "bad_gateway",
+              },
+              diagnostics: { attempted: 2 },
+            }),
+            {
+              status: 502,
+              headers: { "Content-Type": "application/json", "Retry-After": "17" },
+            }
+          )
+        ),
+      50
+    );
+  });
+  const choicesOnlyKeepalive = new TextEncoder().encode(
+    'data: {"id":"chatcmpl-keepalive","object":"chat.completion.chunk","choices":[]}\n\n'
+  );
+
+  const result = await withEarlyStreamKeepalive(slowFail, {
+    thresholdMs: 5,
+    intervalMs: 250,
+    keepaliveFrame: choicesOnlyKeepalive,
+    startupFrame: choicesOnlyKeepalive,
+    errorFrame: OPENAI_CHAT_ERROR_FRAME,
+  });
+  assert.equal(result.status, 200);
+
+  const body = await readAll(result);
+  const frames = body.trim().split("\n\n");
+  const keepalive = JSON.parse(frames[0]!.slice("data: ".length));
+  assert.deepEqual(
+    keepalive.choices,
+    [],
+    "supports the choices: [] heartbeat contract from #18468"
+  );
+  const errorFrame = frames.find((frame) => frame.includes("all targets failed"));
+  assert.ok(errorFrame, "must emit a terminal Chat error frame");
+  const payload = JSON.parse(errorFrame.slice("data: ".length));
+  assert.equal(payload.error.code, "bad_gateway", "must preserve the semantic identifier");
+  assert.equal(payload.error.status, 502);
+  assert.equal(payload.error.retry_after, 17);
+  assert.deepEqual(payload.diagnostics, { attempted: 2 });
+  assert.equal(frames.at(-1), "data: [DONE]", "must end after the terminal error");
+  assert.equal(
+    frames.filter((frame) => frame === "data: [DONE]").length,
+    1,
+    "must not duplicate the terminal marker"
+  );
+  assert.ok(
+    frames.indexOf(errorFrame) < frames.indexOf("data: [DONE]"),
+    "the error must arrive before its terminal marker"
+  );
+});
+
+test("late Chat 429 and 503 errors retain status and safe Retry-After metadata", async () => {
+  for (const [status, retryAfter] of [
+    [429, "9"],
+    [503, "11"],
+  ] as const) {
+    const slowFail = new Promise<Response>((resolve) => {
+      setTimeout(
+        () =>
+          resolve(
+            new Response(
+              JSON.stringify({
+                error: { message: `failure ${status}`, code: "service_unavailable" },
+              }),
+              {
+                status,
+                headers: { "Content-Type": "application/json", "Retry-After": retryAfter },
+              }
+            )
+          ),
+        35
+      );
+    });
+    const result = await withEarlyStreamKeepalive(slowFail, {
+      thresholdMs: 5,
+      intervalMs: 250,
+      errorFrame: OPENAI_CHAT_ERROR_FRAME,
+    });
+    const body = await readAll(result);
+    const errorData = body
+      .split("\n")
+      .find((line) => line.startsWith("data: {") && line.includes(`failure ${status}`));
+    assert.ok(errorData, `must frame ${status} as a Chat error`);
+    const payload = JSON.parse(errorData.slice("data: ".length));
+    assert.equal(payload.error.status, status);
+    assert.equal(payload.error.retry_after, Number(retryAfter));
+    assert.equal(body.match(/^data: \[DONE\]$/gm)?.length, 1);
+  }
+});
+
+test("late Chat errors with a non-JSON body remain JSON-framed and do not echo it", async () => {
+  const slowFail = new Promise<Response>((resolve) => {
+    setTimeout(
+      () =>
+        resolve(
+          new Response("internal upstream detail: token=secret", {
+            status: 502,
+            headers: { "Content-Type": "text/plain" },
+          })
+        ),
+      35
+    );
+  });
+  const result = await withEarlyStreamKeepalive(slowFail, {
+    thresholdMs: 5,
+    intervalMs: 250,
+    errorFrame: OPENAI_CHAT_ERROR_FRAME,
+  });
+  const body = await readAll(result);
+  const errorData = body.split("\n").find((line) => line.startsWith("data: {"));
+  assert.ok(errorData, "must emit a JSON error frame");
+  const payload = JSON.parse(errorData.slice("data: ".length));
+  assert.deepEqual(payload.error, { message: "stream_error", type: "stream_error", status: 502 });
+  assert.doesNotMatch(body, /token=secret/);
+  assert.equal(body.match(/^data: \[DONE\]$/gm)?.length, 1);
+});
+
+test("fast Chat JSON errors remain verbatim HTTP errors", async () => {
+  const original = new Response(
+    JSON.stringify({
+      error: { message: "fast failure", type: "server_error", code: "bad_gateway" },
+    }),
+    {
+      status: 502,
+      headers: { "Content-Type": "application/json", "Retry-After": "7" },
+    }
+  );
+  const result = await withEarlyStreamKeepalive(Promise.resolve(original), {
+    thresholdMs: 100,
+    errorFrame: OPENAI_CHAT_ERROR_FRAME,
+  });
+  assert.equal(result, original);
+  assert.equal(result.status, 502);
+  assert.equal(result.headers.get("retry-after"), "7");
+  assert.deepEqual(await result.json(), {
+    error: { message: "fast failure", type: "server_error", code: "bad_gateway" },
+  });
+});
+
+test("a late non-error JSON body on the Chat route is not rewritten as an error", async () => {
+  const completion = {
+    id: "chatcmpl-late",
+    object: "chat.completion",
+    choices: [{ index: 0, message: { role: "assistant", content: "hello" } }],
+  };
+  const slowSuccess = new Promise<Response>((resolve) => {
+    setTimeout(
+      () =>
+        resolve(
+          new Response(JSON.stringify(completion), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        ),
+      35
+    );
+  });
+  const result = await withEarlyStreamKeepalive(slowSuccess, {
+    thresholdMs: 5,
+    intervalMs: 250,
+    errorFrame: OPENAI_CHAT_ERROR_FRAME,
+  });
+  const body = await readAll(result);
+  const frame = body
+    .split("\n")
+    .find((line) => line.startsWith("data: {") && line.includes("chatcmpl-late"));
+  assert.ok(frame, "the successful body must still reach the client");
+  assert.deepEqual(JSON.parse(frame.slice("data: ".length)), completion);
+  assert.doesNotMatch(body, /stream_error/, "a successful body must not become an error");
+  assert.doesNotMatch(body, /data: \[DONE\]/, "the error terminator applies to errors only");
+});
+
+test("late Anthropic and Responses errors retain their existing terminal framing", async () => {
+  const makeLateFailure = () =>
+    new Promise<Response>((resolve) => {
+      setTimeout(
+        () =>
+          resolve(
+            new Response(
+              JSON.stringify({ error: { message: "late failure", code: "bad_gateway" } }),
+              {
+                status: 503,
+                headers: { "Content-Type": "application/json", "Retry-After": "5" },
+              }
+            )
+          ),
+        35
+      );
+    });
+
+  const anthropic = await withEarlyStreamKeepalive(makeLateFailure(), {
+    thresholdMs: 5,
+    intervalMs: 250,
+  });
+  const anthropicBody = await readAll(anthropic);
+  assert.match(anthropicBody, /^event: error$/m);
+  assert.doesNotMatch(anthropicBody, /data: \[DONE\]/);
+
+  const responses = await withEarlyStreamKeepalive(makeLateFailure(), {
+    thresholdMs: 5,
+    intervalMs: 250,
+    errorFrame: OPENAI_RESPONSES_ERROR_FRAME,
+  });
+  const responsesBody = await readAll(responses);
+  const responsesData = responsesBody
+    .split("\n")
+    .find((line) => line.startsWith("data: {") && line.includes("late failure"));
+  assert.ok(responsesData);
+  const payload = JSON.parse(responsesData.slice("data: ".length));
+  assert.equal(payload.status_code, 503);
+  assert.equal(payload.retry_after_seconds, 5);
+  assert.doesNotMatch(responsesBody, /data: \[DONE\]/);
+});
+
+test("a late SSE response is forwarded unchanged after its provider stream begins", async () => {
+  const slowSse = new Promise<Response>((resolve) => {
+    setTimeout(
+      () =>
+        resolve(
+          sseResponse(
+            'data: {"choices":[{"delta":{"content":"partial"},"finish_reason":null}]}\n\n' +
+              'data: {"error":{"message":"provider stream failed"}}\n\n' +
+              "data: [DONE]\n\n"
+          )
+        ),
+      35
+    );
+  });
+  const result = await withEarlyStreamKeepalive(slowSse, {
+    thresholdMs: 5,
+    intervalMs: 250,
+    errorFrame: OPENAI_CHAT_ERROR_FRAME,
+  });
+  const body = await readAll(result);
+  assert.match(body, /provider stream failed/);
+  assert.equal(
+    body.match(/^data: \[DONE\]$/gm)?.length,
+    1,
+    "must forward the upstream terminator once"
+  );
+  assert.doesNotMatch(body, /"status":503/, "must not rewrite an already-started provider stream");
 });
 
 // #2544: a fast rejection must propagate so the route's normal error handling runs —
@@ -770,4 +1034,191 @@ test("withDeadlineSignal wraps a Next-style proxied request without throwing", a
   assert.equal(text, body);
   // The deadline token mechanism still resolves the controller downstream.
   assert.equal(getDeadlineController({ headers: wrappedReq.headers }), deadlineController);
+});
+
+test("slow handler forwards a 1 MB chunk and frames the cut after a clean event boundary", async () => {
+  // Create a 1 MB chunk ending cleanly on an SSE event boundary ("\n\n")
+  const largeData = new Uint8Array(1024 * 1024);
+  largeData.fill(65); // "A"
+  largeData[largeData.length - 2] = 0x0a;
+  largeData[largeData.length - 1] = 0x0a;
+
+  let sent = false;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (!sent) {
+        sent = true;
+        controller.enqueue(largeData);
+      } else {
+        controller.error(new Error("upstream cut after complete event"));
+      }
+    },
+  });
+
+  const slowHandler = new Promise<Response>((resolve) => {
+    setTimeout(
+      () =>
+        resolve(
+          new Response(stream, {
+            status: 200,
+            headers: { "Content-Type": "text/event-stream" },
+          })
+        ),
+      30
+    );
+  });
+
+  const result = await withEarlyStreamKeepalive(slowHandler, { thresholdMs: 10, intervalMs: 20 });
+  assert.equal(result.status, 200);
+
+  const reader = result.body!.getReader();
+  let receivedBytes = 0;
+  let sawErrorFrame = false;
+  const decoder = new TextDecoder();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      receivedBytes += value.byteLength;
+      const text = decoder.decode(value);
+      if (text.includes("event: error") || text.includes("Upstream stream error")) {
+        sawErrorFrame = true;
+      }
+    }
+  }
+
+  assert.ok(receivedBytes >= 1024 * 1024, "large chunk must be forwarded completely");
+  assert.equal(sawErrorFrame, true, "clean boundary before cut must emit in-band error frame");
+});
+
+test("slow handler ending on mid-event cut propagates error without in-band frame", async () => {
+  // Chunk ends mid-line (no \n\n)
+  const partial = new TextEncoder().encode("data: unfinished payload without boundary");
+
+  let sent2 = false;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (!sent2) {
+        sent2 = true;
+        controller.enqueue(partial);
+      } else {
+        controller.error(new Error("upstream connection reset mid-frame"));
+      }
+    },
+  });
+
+  const slowHandler = new Promise<Response>((resolve) => {
+    setTimeout(
+      () =>
+        resolve(
+          new Response(stream, {
+            status: 200,
+            headers: { "Content-Type": "text/event-stream" },
+          })
+        ),
+      30
+    );
+  });
+
+  const result = await withEarlyStreamKeepalive(slowHandler, { thresholdMs: 10, intervalMs: 20 });
+  const reader = result.body!.getReader();
+  const readAll = async () => {
+    while (true) {
+      const { done } = await reader.read();
+      if (done) return;
+    }
+  };
+
+  // A quiet EOF would hide the cut: the reader must reject with the keepalive's own message.
+  await assert.rejects(readAll(), /Upstream stream failed before completion/);
+});
+
+test("slow handler reads the stream tail without a per-byte array copy", async () => {
+  // The tail tracker used to shift a 4-slot array once per forwarded byte
+  // (tail.copyWithin(0, 1)), so one multi-megabyte chunk cost millions of
+  // synchronous calls on the event loop. Count them on a 256 KiB chunk.
+  const chunk = new Uint8Array(256 * 1024).fill(65);
+  chunk[chunk.length - 2] = 0x0a;
+  chunk[chunk.length - 1] = 0x0a;
+
+  let sent = false;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (!sent) {
+        sent = true;
+        controller.enqueue(chunk);
+      } else {
+        controller.error(new Error("upstream cut after complete event"));
+      }
+    },
+  });
+  const slowHandler = new Promise<Response>((resolve) => {
+    setTimeout(
+      () =>
+        resolve(
+          new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } })
+        ),
+      30
+    );
+  });
+
+  const originalCopyWithin = Array.prototype.copyWithin;
+  let copies = 0;
+  Array.prototype.copyWithin = function (
+    this: unknown[],
+    target: number,
+    start: number,
+    end?: number
+  ) {
+    copies += 1;
+    return originalCopyWithin.call(this, target, start, end);
+  } as unknown as typeof originalCopyWithin;
+  try {
+    const result = await withEarlyStreamKeepalive(slowHandler, { thresholdMs: 10, intervalMs: 20 });
+    await result.text();
+  } finally {
+    Array.prototype.copyWithin = originalCopyWithin;
+  }
+
+  assert.ok(
+    copies < 64,
+    `tail inspection made ${copies} array copies for one ${chunk.length}-byte chunk`
+  );
+});
+
+test("slow handler finds an event boundary that arrives in 1-byte chunks", async () => {
+  // Chunks under four bytes take the per-byte path of the tail tracker. Here the closing
+  // "\n\n" arrives as two 1-byte chunks, so the cut after it must still get the in-band
+  // error frame instead of rejecting the reader.
+  const encoder = new TextEncoder();
+  const chunks = [encoder.encode('data: {"a":1}'), encoder.encode("\n"), encoder.encode("\n")];
+  let index = 0;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (index < chunks.length) {
+        controller.enqueue(chunks[index++]);
+      } else {
+        controller.error(new Error("upstream cut after complete event"));
+      }
+    },
+  });
+  const slowHandler = new Promise<Response>((resolve) => {
+    setTimeout(
+      () =>
+        resolve(
+          new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } })
+        ),
+      30
+    );
+  });
+
+  const result = await withEarlyStreamKeepalive(slowHandler, { thresholdMs: 10, intervalMs: 20 });
+  const text = await result.text();
+
+  assert.match(text, /data: \{"a":1\}\n\n/);
+  assert.ok(
+    text.includes("event: error") || text.includes("Upstream stream error"),
+    "a cut after a boundary split across chunks must still emit the in-band error frame"
+  );
 });

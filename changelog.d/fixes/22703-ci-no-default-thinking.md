@@ -1,0 +1,1 @@
+- **fix(sse):** Cheaper Inference requests in Claude format no longer get thinking added from a default effort when the client made no reasoning choice, matching every other provider; effort-variant ids such as `claude-haiku-4.5-high` still turn into thinking ([#22703](https://github.com/cheaper-inference/OmniRoute/pull/22703))

@@ -17,9 +17,11 @@ import {
 } from "../../open-sse/handlers/sseParser.ts";
 
 test("getModelInfoCore resolves unique non-openai unprefixed model", async () => {
-  const info = await getModelInfoCore("claude-sonnet-4-5-20250929", {});
-  assert.equal(info.provider, "claude");
-  assert.equal(info.model, "claude-sonnet-4-5-20250929");
+  // contract changed: the claude registry no longer has a model of its own (every id is also
+  // in the anthropic registry), so a Grok CLI id stands in as the unique non-openai model.
+  const info = await getModelInfoCore("grok-code-fast-1", {});
+  assert.equal(info.provider, "grok-cli");
+  assert.equal(info.model, "grok-code-fast-1");
 });
 
 test("getModelInfoCore keeps openai fallback for gpt-4o", async () => {

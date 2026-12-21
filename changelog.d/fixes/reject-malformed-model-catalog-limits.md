@@ -1,0 +1,1 @@
+- **fix(api):** Ignore malformed page limits instead of consuming their numeric prefixes in both the standard and SystemOne model catalogs.

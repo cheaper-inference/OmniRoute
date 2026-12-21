@@ -4,9 +4,9 @@
 
 ---
 
-> **版本：** v3.8.44**最后更新：** 2026-10-28**观众：**工程师添加、维护或调试嵌入式服务（9Router、 CLIProxyAPI、Mux、Bifrost、open-wa、 LLMLingua、sing-box）。
+> **版本：** v3.8.44**观众：**工程师添加、维护或调试嵌入式服务（9Router、 CLIProxyAPI、Mux、Bifrost、open-wa、 LLMLingua、sing-box）。
 
-嵌入式服务是本地安装的进程边车工具， OmniRoute将其安装、监督并公开为一流的路由目标。与外部提供者（通过API密钥通过互联网访问）不同，嵌入式服务与OmniRoute运行在同一台机器上，并通过环回进行通信。
+嵌入式服务是本地安装的进程边车工具， OmniRoute将其安装、监督并公开为一流的路由目标。与外部提供者（通过API密钥通过互联网访问）不同，嵌入式服务与OmniRoute在同一台机器上运行，并通过环回进行通信。
 
 ---
 
@@ -555,6 +555,8 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 - 重写HTML响应以注入`<base href>`并规范化绝对路径 (`/foo` → `/dashboard/.../embed/foo`)
 
 嵌入式仪表板的WebSocket升级由专用端口上的配套服务器处理（请参阅`src/lib/services/embedWsProxy.ts`）。
+
+每次升级都会在隧道打开之前获得授权，规则与HTTP嵌入路由相同：对等点必须是环回且没有反向代理转发标头，浏览器`Origin`必须是仪表板源（`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS`扩展环回默认值），并且调用者需要仪表板会话或管理范围API密钥，除非禁用仪表板登录。
 
 **安全：**嵌入代理路由属于`LOCAL_ONLY_API_PREFIXES` ，只能从环回到达。通过Cloudflare/Ngrok隧道获取JWT的攻击者无法代理到嵌入式服务。
 

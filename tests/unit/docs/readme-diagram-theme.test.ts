@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   KIT,
-  SWITZER_ROLES,
+  OUTLINED_ROLES,
   afterKicker,
   roleWidth,
   themeCss,
@@ -13,7 +13,7 @@ import {
   esc,
 } from "../../../scripts/docs/readme-diagram-theme.mjs";
 
-// ci-tokens.css still owns the type scale (tracking, weights) the Switzer roles are checked
+// ci-tokens.css still owns the type scale (tracking, weights) the outlined roles are checked
 // against; the PALETTE is the kit's Editions appearance, OmniRoute's default look.
 const tokens = readFileSync("packages/ui-kit/src/ci-tokens.css", "utf8");
 const editions = readFileSync("packages/ui-kit/src/ci-editions.css", "utf8");
@@ -251,7 +251,7 @@ test("themeCss carries the status colors in both blocks under kebab-case variabl
   }
 });
 
-test("Switzer roles declare no font family, code roles sit on the mono stack", () => {
+test("outlined roles declare no font family, code roles sit on the mono stack", () => {
   const css = textRoleCss();
   for (const cls of [
     ".kicker",
@@ -266,7 +266,7 @@ test("Switzer roles declare no font family, code roles sit on the mono stack", (
   ]) {
     assert.ok(css.includes(cls), cls);
   }
-  for (const name of Object.keys(SWITZER_ROLES)) {
+  for (const name of Object.keys(OUTLINED_ROLES)) {
     const block = css.match(new RegExp(`\\.${name}\\{([^}]*)\\}`))?.[1];
     assert.ok(block, `.${name} missing`);
     assert.doesNotMatch(block, /font-family/, `.${name} must not name a family: it is drawn`);
@@ -278,7 +278,7 @@ test("Switzer roles declare no font family, code roles sit on the mono stack", (
   }
 });
 
-test("the kit's type tokens are the source of the Switzer roles", () => {
+test("the kit's type tokens are the source of the outlined roles", () => {
   // Type tokens live in ci-tokens.css's base (:root, .ci-theme) block, not in the palette.
   const typeStart = tokens.indexOf(":root,\n.ci-theme {");
   assert.ok(typeStart >= 0, "ci-tokens.css has its :root, .ci-theme block");
@@ -290,14 +290,14 @@ test("the kit's type tokens are the source of the Switzer roles", () => {
     ].map((m) => [m[1], m[2].trim()])
   );
   const em = (name: string) => Number(typeBlock.get(name)?.replace("em", ""));
-  assert.equal(SWITZER_ROLES.headline.tracking, em("--ci-letter-spacing-display"));
-  assert.equal(SWITZER_ROLES.h2.tracking, em("--ci-type-heading-tracking"));
-  assert.equal(SWITZER_ROLES.num.tracking, em("--ci-type-metric-tracking"));
-  assert.equal(SWITZER_ROLES.kicker.tracking, em("--ci-letter-spacing-caps"));
-  assert.equal(SWITZER_ROLES.small.tracking, em("--ci-type-caption-tracking"));
+  assert.equal(OUTLINED_ROLES.headline.tracking, em("--ci-letter-spacing-display"));
+  assert.equal(OUTLINED_ROLES.h2.tracking, em("--ci-type-heading-tracking"));
+  assert.equal(OUTLINED_ROLES.num.tracking, em("--ci-type-metric-tracking"));
+  assert.equal(OUTLINED_ROLES.kicker.tracking, em("--ci-letter-spacing-caps"));
+  assert.equal(OUTLINED_ROLES.small.tracking, em("--ci-type-caption-tracking"));
   assert.match(tokens, /--ci-font-display: var\(--ci-font-ui\)/);
-  assert.equal(Number(typeBlock.get("--ci-font-weight-medium")), SWITZER_ROLES.headline.weight);
-  for (const { weight } of Object.values(SWITZER_ROLES)) {
+  assert.equal(Number(typeBlock.get("--ci-font-weight-medium")), OUTLINED_ROLES.headline.weight);
+  for (const { weight } of Object.values(OUTLINED_ROLES)) {
     assert.ok([400, 500, 600].includes(weight), `the kit has no weight ${weight}`);
   }
 });
@@ -306,7 +306,7 @@ test("roleWidth measures with the role's own weight, size and tracking", () => {
   assert.ok(roleWidth("h3", "Provider") > roleWidth("h4", "Provider"));
   assert.ok(roleWidth("h4", "Provider") > roleWidth("cell", "Provider"));
   assert.ok(roleWidth("h4", "Provider", { size: 28 }) > roleWidth("h4", "Provider"));
-  assert.throws(() => roleWidth("mono" as never, "x"), /unknown Switzer role/);
+  assert.throws(() => roleWidth("mono" as never, "x"), /unknown outlined role/);
   assert.equal(
     afterKicker(40, "WHY OMNIROUTE"),
     Math.ceil(40 + roleWidth("kicker", "WHY OMNIROUTE") + 24)
@@ -351,7 +351,7 @@ test("ordering pin: textRoleCss() lines keep their positions — the original ni
   assert.ok(lines.length > heads.length, "the diagram type scale is appended after them");
 });
 
-// class → [family token ("" = drawn as Switzer outlines), weight, size, fill]
+// class → [family token ("" = drawn as outlines), weight, size, fill]
 const TYPE_SCALE: Record<string, [string, number, number, string]> = {
   ".h2": ["", 500, 40, "var(--ink)"],
   ".h3": ["", 600, 18, "var(--ink)"],

@@ -50,6 +50,31 @@ const CREDENTIAL_FAILURE_PATTERNS = [
   /\baccess\s+denied\b/i,
 ];
 
+/**
+ * Persist this key's health only, never the whole per-request providerSpecificData copy (it carries
+ * request-local keys). The patch function runs on the CURRENT stored row inside the merge
+ * transaction, so a sibling key's update or any other field saved since the request chose its
+ * credentials is kept.
+ */
+function persistKeyHealth(
+  connId: string,
+  keyId: string,
+  updated: KeyHealth,
+  log?: KeyHealthLog
+): void {
+  mergeConnectionProviderSpecificData(connId, (current) => ({
+    apiKeyHealth: {
+      ...((current.apiKeyHealth as Record<string, KeyHealth> | undefined) ?? {}),
+      [keyId]: updated,
+    },
+  })).catch((err: unknown) => {
+    log?.error?.(
+      "DB",
+      `Failed to persist apiKeyHealth: ${err instanceof Error ? err.message : String(err)}`
+    );
+  });
+}
+
 function isModelCapabilityFailure(status: number, failureDetail: string): boolean {
   if (!failureDetail) return false;
   const normalizedDetail = failureDetail.replace(/[_-]+/g, " ");
@@ -65,25 +90,6 @@ function isCredentialFailure(status: number, failureDetail: string): boolean {
   return CREDENTIAL_FAILURE_PATTERNS.some((pattern) => pattern.test(failureDetail));
 }
 
-/**
- * Persist the apiKeyHealth slice only. `creds.providerSpecificData` is a per-request copy that
- * carries request-local keys (ccSessionId, targetFormat, apiType, the rotated selectedKeyId), so
- * writing the whole object stored one request's values on the shared connection and overwrote
- * concurrent edits with a stale snapshot. The merge runs in a transaction on the stored row.
- */
-function persistKeyHealth(
-  connId: string,
-  apiKeyHealth: Record<string, KeyHealth>,
-  log?: KeyHealthLog
-): void {
-  mergeConnectionProviderSpecificData(connId, { apiKeyHealth }).catch((err: unknown) => {
-    log?.error?.(
-      "DB",
-      `Failed to persist apiKeyHealth: ${err instanceof Error ? err.message : String(err)}`
-    );
-  });
-}
-
 export function recordKeyHealthStatus(
   status: number,
   creds: Record<string, unknown> | null | undefined,
@@ -92,9 +98,9 @@ export function recordKeyHealthStatus(
   failureDetail = "",
   retryAfterMs?: number | null
 ): void {
-  // CLIProxyAPI owns a shared external credential pool. Its auth failures cannot be
+  // CLIProxyAPI and Dario own a shared external credential pool. Its auth failures cannot be
   // attributed to the native OmniRoute connection selected before proxy dispatch.
-  if (transport === "cliproxyapi") return;
+  if (transport === "cliproxyapi" || transport === "dario") return;
 
   const connId = creds?.connectionId as string | undefined;
   if (!connId) return;
@@ -125,7 +131,7 @@ export function recordKeyHealthStatus(
     const prevStatus = health?.[currentKeyId]?.status;
     const prevFailures = health?.[currentKeyId]?.failures ?? 0;
     if (updatedHealth.status !== prevStatus || updatedHealth.failures !== prevFailures) {
-      persistKeyHealth(connId, { ...health, [currentKeyId]: updatedHealth }, log);
+      persistKeyHealth(connId, currentKeyId, updatedHealth, log);
     }
   } else if (status === 402) {
     // 402 "Insufficient account balance" is terminal for this key on
@@ -150,7 +156,7 @@ export function recordKeyHealthStatus(
 
     const prevStatus = health?.[currentKeyId]?.status;
     if (updatedHealth.status !== prevStatus) {
-      persistKeyHealth(connId, { ...health, [currentKeyId]: updatedHealth }, log);
+      persistKeyHealth(connId, currentKeyId, updatedHealth, log);
     }
   } else if (status === 429) {
     // Per-key cooldown (#14573): a rate limit hits ONE key, not the credential
@@ -176,13 +182,13 @@ export function recordKeyHealthStatus(
 
     const prevCooldown = health?.[currentKeyId]?.cooldownUntil ?? null;
     if (updatedHealth.cooldownUntil !== prevCooldown) {
-      persistKeyHealth(connId, { ...health, [currentKeyId]: updatedHealth }, log);
+      persistKeyHealth(connId, currentKeyId, updatedHealth, log);
     }
   } else if (status >= 200 && status < 300) {
     const updatedHealth = recordKeySuccess(connId, currentKeyId);
     const prevStatus = health?.[currentKeyId]?.status;
     if (prevStatus === "warning" || prevStatus === "invalid") {
-      persistKeyHealth(connId, { ...health, [currentKeyId]: updatedHealth }, log);
+      persistKeyHealth(connId, currentKeyId, updatedHealth, log);
     }
   }
 }

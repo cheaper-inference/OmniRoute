@@ -2,6 +2,7 @@ import type { PrefixShadowedDiagnostic } from "@/shared/utils/providerConnection
 import type { CodexGlobalServiceMode } from "@/lib/providers/codexFastTier";
 import type { CodexAccountPoolProjection } from "@omniroute/open-sse/services/codexAccount/index.ts";
 import type { DiscoveryStateRecord } from "@/lib/db/discoveryState";
+import type { ConnectionRateLimitOverrides } from "@/lib/db/providers/columns";
 import type { ProviderQuotaCacheEntry } from "../hooks/useProviderQuota";
 import type { QuotaRefreshState } from "../hooks/providerQuotaRefresh";
 
@@ -31,6 +32,9 @@ export interface ConnectionRowConnection {
   syncedModelsAt?: string | null;
   discoveryState?: DiscoveryStateRecord | null;
   maxConcurrent?: number | null;
+  rateLimitOverrides?: ConnectionRateLimitOverrides | null;
+  healthCheckInterval?: number;
+  projectId?: string | null;
   authType?: string;
   proxyEnabled?: boolean;
   perKeyProxyEnabled?: boolean;
@@ -47,7 +51,7 @@ export interface ConnectionRowProps {
   isFirst: boolean;
   isLast: boolean;
   isSelected?: boolean;
-  onToggleSelect?: () => void;
+  onToggleSelect?: (action: { checked: boolean; shiftKey: boolean }) => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
   onToggleActive: (isActive?: boolean) => void | Promise<void>;
@@ -56,6 +60,8 @@ export interface ConnectionRowProps {
   onToggleClaudeExtraUsage?: (enabled?: boolean) => void;
   onToggleCodexPaidCredits?: (enabled: boolean) => void;
   onToggleAutoSync?: (enabled: boolean) => void;
+  /** #11777: scheduled model health check opt-in. */
+  onToggleHealthCheck?: (enabled: boolean) => void;
   onToggleCodex5h?: (enabled?: boolean) => void;
   onToggleCodexWeekly?: (enabled?: boolean) => void;
   isCcCompatible?: boolean;

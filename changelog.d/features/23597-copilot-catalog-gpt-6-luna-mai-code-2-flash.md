@@ -1,0 +1,1 @@
+- **feat(providers):** Add GPT-6 Luna (`gpt-6-luna`) and MAI Code 2 Flash (`mai-code-2-flash`) to the curated GitHub Copilot catalog and its static fallback list, and retire MAI-Code-1.1-Flash, which GitHub deprecated on 2026-12-18 ([#23597](https://github.com/cheaper-inference/OmniRoute/pull/23597))

@@ -6,15 +6,24 @@
 
 Den här sidan förklarar projektets lokala beteende för `.env` och hur miljöfiler och hemligheter ska hanteras vid utveckling av OmniRoute.
 
-## .env-beteende vid postinstall
+## Inställning av kassan
 
-Projektet kan generera en lokal `.env`-fil under `npm install` / `postinstall` för att underlätta för utvecklare. Den här filen är endast avsedd för lokal utveckling och testning och får aldrig checkas in i versionshanteringen.
+Kör dessa kommandon i en kassa med ett eget beroendeträd.
 
-Viktiga punkter:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Arkivets `.gitignore` ignorerar redan `.env*`-filer (se posten i `.gitignore`). Ta inte bort eller ändra den regeln såvida du inte avsiktligt vill checka in en specifik exempelfil och har en dokumenterad process för detta.
-- Om en riktig hemlighet av misstag checkas in i arkivet ska autentiseringsuppgiften omedelbart roteras eller återkallas och tas bort från arkivhistoriken (exempelvis med `git filter-repo` eller ett likvärdigt åtgärdsflöde). Kontakta den säkerhets- eller kontaktansvariga om du behöver hjälp.
-- För CI och produktion ska du använda CI-hemligheter eller en hemlighetshanterare (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault osv.) i stället för att checka in hemligheter i filer.
+Installationsskriptet förbereder `root-dev` profilen, verifierar de installerade beroendena, synkroniserar `.env` från `.env.example` och installerar Husky. Kör `npm run env:sync` igen efter att ha dragit ändringar i mallen. Befintliga värden bevaras.
+
+CI installerar med `npm ci --ignore-scripts` och använder [den granskade policyn](../config/quality/npm-install-scripts.json) för jobb som behöver Bun eller OpenCode. Den kör de inbyggda runtime-kontrollerna och synkroniserar `.env` för både nya installationer och återställda beroendecacher. För att se vilken krok en profil väljer, kör `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Huvudpunkter:
+
+- Förvarets `.gitignore` ignorerar redan `.env*` filer (se `.gitignore` posten). Ta inte bort eller ändra den regeln om du inte avsiktligt har för avsikt att begå en specifik exempelfil och har en dokumenterad process för den.
+- Om en verklig hemlighet av misstag har begåtts till repet, rotate/revoke autentiseringsuppgifterna omedelbart och ta bort det från förvarets historik (till exempel genom att använda `git filter-repo` eller ett motsvarande saneringsarbetsflöde). Kontakta security/contact ägaren om du behöver hjälp.
+- För CI och produktion, använd CI hemligheterna eller en hemlighetshanterare (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, etc.) istället för att begå hemligheter till filer.
 
 ## Rekommenderat lokalt arbetsflöde
 
