@@ -138,6 +138,8 @@ export async function resolveCredentialGate(args: {
 // literal prefix with the minimum secret-body length that must follow it in a
 // tail probe before the tail is retained. Short probes (a lone "key-" in prose)
 // are not retained; the catalog match at flush still redacts full secrets.
+// tests/unit/credential-partial-prefix-catalog.test.ts reads the fixed prefix of every catalog
+// pattern and fails when one of them is missing here.
 const PARTIAL_PREFIXES: Array<{ prefix: string; minBody: number }> = [
   { prefix: "sk-proj-", minBody: 8 },
   { prefix: "sk-ant-api", minBody: 8 },
@@ -169,6 +171,12 @@ const PARTIAL_PREFIXES: Array<{ prefix: string; minBody: number }> = [
   { prefix: "eyJ", minBody: 8 },
   { prefix: "sq0atp-", minBody: 8 },
   { prefix: "sq0csp-", minBody: 8 },
+  { prefix: "sk_live_", minBody: 8 },
+  { prefix: "sk_test_", minBody: 8 },
+  { prefix: "rk_live_", minBody: 8 },
+  { prefix: "rk_test_", minBody: 8 },
+  { prefix: "oma_live_", minBody: 8 },
+  { prefix: "SK", minBody: 8 },
 ];
 
 // Tail-anchored partial shapes for the long unclosed forms: an unclosed
