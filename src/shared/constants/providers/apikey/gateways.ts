@@ -1905,4 +1905,20 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key at https://modapi.ai/keys, then paste it here as a Bearer token. OpenAI-compatible base URL: https://modapi.ai/v1. Pay as you go, billed at a discount on each model's official rate.",
   },
+  // Sidehop (https://sidehop.com) — open-weight and uncensored models. OpenAI-compatible /v1;
+  // /v1/models is public, so models are discovered live.
+  sidehop: {
+    id: "sidehop",
+    serviceKinds: ["llm"],
+    alias: "sidehop",
+    name: "Sidehop",
+    icon: "hub",
+    color: "#111111",
+    textIcon: "SH",
+    passthroughModels: true,
+    website: "https://sidehop.com",
+    apiKeyUrl: "https://sidehop.com/dashboard/keys/",
+    apiHint:
+      "Create an API key at https://sidehop.com/dashboard/keys/, then paste it here as a Bearer token. OpenAI-compatible base URL: https://api.sidehop.com/v1.",
+  },
 };
