@@ -305,7 +305,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // tombstones (599 → 601), as the logfare and qwen-web retirements did, so a stale pin
   // fails closed instead of reaching a homonymous combo or a custom node.
   // google-ai-ultra-hermes (alias gau) adds two reserved prefixes (+2: 601 → 603).
-  assert.equal(RESERVED_PREFIX_COUNT, 603);
+  // Fluence registers id "fluence" and alias "fluence" (one prefix, +1: 603 → 604).
+  assert.equal(RESERVED_PREFIX_COUNT, 604);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tencent-aistudio-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tasw"), true);
   assert.equal(isReservedProviderPrefix(" TASW "), true);
