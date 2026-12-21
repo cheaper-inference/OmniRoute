@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b592",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b592-bb14f63ea1ba",
-    "candidateSha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
-    "baseSha": "6a45a7aaa2a03fa9a1b00d132a919755271bc13f",
-    "treeSha": "04eac5a464e930d238c35c77ddc1882fc3613521",
-    "prs": [
-      {
-        "n": 23603,
-        "head": "a8bf16194f5b7e1b84bc6c55b58cdb7510a070fd",
-        "title": "fix(translator): preserve standalone send_message_to_thread handoffs in Responses-to-Chat",
-        "author": "Prajeeth-12",
-        "labeledAt": "2026-12-21T16:47:05Z"
-      },
-      {
-        "n": 23717,
-        "head": "90ada8baf6c941462a8cc732cfd0a9e0693eb2a3",
-        "title": "fix(api): mask the session id headers in the detailed request log",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T16:47:15Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-21T16:56:03.206Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
+      "ref": "omni-queue/release-v3.8.56/b592-bb14f63ea1ba",
+      "status": "green",
+      "startedAt": "2026-12-21T16:56:03.206Z",
+      "signatures": []
+    },
     {
       "baseSha": "6a45a7aaa2a03fa9a1b00d132a919755271bc13f",
       "ref": "omni-queue/release-v3.8.56/b591-6a45a7aaa2a0",
@@ -94,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-21T04:46:35.928Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d226e35154da2d22c60eeab50efad6701fa81024",
-      "ref": "omni-queue/release-v3.8.56/b582-d226e35154da",
-      "status": "green",
-      "startedAt": "2026-12-21T03:43:41.263Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -109,36 +81,13 @@
   "counters": {
     "batchSeq": 592,
     "ciRuns": 472,
-    "landedPrs": 1126,
-    "landedBatches": 424,
+    "landedPrs": 1128,
+    "landedBatches": 425,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T23:22:53.632Z",
-      "type": "checks-green",
-      "batchId": "b542",
-      "prs": [
-        23184,
-        21304
-      ],
-      "sha": "59f67d0b0e08cfa9a50063a08b7ffa922669398d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50553272864"
-    },
-    {
-      "at": "2026-12-19T23:23:15.385Z",
-      "type": "land-blessed",
-      "batchId": "b542",
-      "prs": [
-        23184,
-        21304
-      ],
-      "sha": "59f67d0b0e08cfa9a50063a08b7ffa922669398d",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50553272864"
-    },
     {
       "at": "2026-12-19T23:23:18.379Z",
       "type": "landed",
@@ -2968,9 +2917,32 @@
       ],
       "sha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50856848884"
+    },
+    {
+      "at": "2026-12-21T17:22:25.598Z",
+      "type": "land-blessed",
+      "batchId": "b592",
+      "prs": [
+        23603,
+        23717
+      ],
+      "sha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50856848884"
+    },
+    {
+      "at": "2026-12-21T17:22:29.714Z",
+      "type": "landed",
+      "batchId": "b592",
+      "prs": [
+        23603,
+        23717
+      ],
+      "sha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50856848884"
     }
   ],
-  "updatedAt": "2026-12-21T17:22:23.147Z",
+  "updatedAt": "2026-12-21T17:22:40.289Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2980,10 +2952,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-21T17:15:44.042Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-21T17:22:23.147Z"
   }
 }
