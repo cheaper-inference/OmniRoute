@@ -259,6 +259,51 @@ function parsePaxRecords(data: Buffer, archivePath: string): Record<string, stri
   return records;
 }
 
+interface TarHeaderFields {
+  type: string;
+  size: number;
+  name: string;
+}
+
+function parseTarHeader(header: Buffer, archivePath: string): TarHeaderFields {
+  if (!tarChecksumOk(header)) {
+    throw new Error(
+      `Unable to validate archive ${path.basename(archivePath)}: invalid tar header checksum`
+    );
+  }
+  const rawType = header.toString("ascii", 156, 157);
+  const type = rawType === "" || rawType === "\0" ? "0" : rawType;
+  const size = readTarNumber(header, 124, 12);
+  const prefix = readTarString(header, 345, 155);
+  const rawName = readTarString(header, 0, 100);
+  return { type, size, name: prefix ? `${prefix}/${rawName}` : rawName };
+}
+
+interface PendingTarMetadata {
+  longName: string | null;
+  pax: Record<string, string>;
+}
+
+async function readTarMetadataEntry(
+  type: string,
+  size: number,
+  stream: TarStream,
+  archivePath: string,
+  pending: PendingTarMetadata
+): Promise<boolean> {
+  if (type === "L") {
+    const data = await stream.read(size);
+    pending.longName = data.toString("utf8").replace(/\0.*$/s, "");
+  } else if (type === "x") {
+    const data = await stream.read(size);
+    pending.pax = { ...pending.pax, ...parsePaxRecords(data, archivePath) };
+  } else {
+    return false;
+  }
+  await stream.skip(paddingFor(size));
+  return true;
+}
+
 /**
  * Parses tar headers directly. Only regular files, directories, GNU long names
  * and local PAX metadata headers are accepted; symlinks, hardlinks, devices,
@@ -268,8 +313,7 @@ async function listTarMembers(archivePath: string): Promise<ArchiveMember[]> {
   const label = path.basename(archivePath);
   const stream = new TarStream(archivePath);
   const members: ArchiveMember[] = [];
-  let pendingLongName: string | null = null;
-  let pendingPax: Record<string, string> = {};
+  const pending: PendingTarMetadata = { longName: null, pax: {} };
 
   try {
     while (true) {
@@ -282,38 +326,18 @@ async function listTarMembers(archivePath: string): Promise<ArchiveMember[]> {
         }
         break;
       }
-      if (!tarChecksumOk(header)) {
-        throw new Error(`Unable to validate archive ${label}: invalid tar header checksum`);
-      }
 
-      const rawType = header.toString("ascii", 156, 157);
-      const type = rawType === "" || rawType === "\0" ? "0" : rawType;
-      const size = readTarNumber(header, 124, 12);
-      const prefix = readTarString(header, 345, 155);
-      const rawName = readTarString(header, 0, 100);
-
-      if (type === "L") {
-        const data = await stream.read(size);
-        pendingLongName = data.toString("utf8").replace(/\0.*$/s, "");
-        await stream.skip(paddingFor(size));
-        continue;
-      }
-      if (type === "x") {
-        const data = await stream.read(size);
-        pendingPax = { ...pendingPax, ...parsePaxRecords(data, archivePath) };
-        await stream.skip(paddingFor(size));
-        continue;
-      }
+      const { type, size, name } = parseTarHeader(header, archivePath);
+      if (await readTarMetadataEntry(type, size, stream, archivePath, pending)) continue;
       if (type !== "0" && type !== "5") {
         throw new Error(
           `Unsafe archive entry type ${formatMember(type)} in ${label} is not allowed in release archives`
         );
       }
 
-      const fullName = prefix ? `${prefix}/${rawName}` : rawName;
-      members.push({ name: pendingPax.path ?? pendingLongName ?? fullName });
-      pendingLongName = null;
-      pendingPax = {};
+      members.push({ name: pending.pax.path ?? pending.longName ?? name });
+      pending.longName = null;
+      pending.pax = {};
       await stream.skip(size + paddingFor(size));
     }
   } finally {
