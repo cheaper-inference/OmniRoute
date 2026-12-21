@@ -11,13 +11,18 @@ import { isRequireApiKeyValueEnabled } from "@/shared/utils/requireApiKeyValue.m
  * Priority: DB override > process.env > definition.defaultValue
  */
 export function resolveFeatureFlag(key: string): string {
-  const dbOverride = getFeatureFlagOverride(key);
-  if (dbOverride !== undefined) return dbOverride;
+  const definition = FEATURE_FLAG_DEFINITIONS.find((d) => d.key === key);
+  // Env-only flags are read straight from the environment by their consumers,
+  // so honouring a dashboard override here would report a value the runtime
+  // never uses (#20778).
+  if (!definition?.envOnly) {
+    const dbOverride = getFeatureFlagOverride(key);
+    if (dbOverride !== undefined) return dbOverride;
+  }
 
   const envValue = process.env[key];
   if (envValue !== undefined && envValue !== "") return envValue;
 
-  const definition = FEATURE_FLAG_DEFINITIONS.find((d) => d.key === key);
   return definition?.defaultValue ?? "false";
 }
 
@@ -49,7 +54,7 @@ export function resolveAllFeatureFlags(): Array<{
     if (definition.key === "UNPRICED_USAGE_BUDGET_POLICY") {
       return { key: definition.key, ...resolveUnpricedUsageBudgetPolicy(), definition };
     }
-    const dbOverride = getFeatureFlagOverride(definition.key);
+    const dbOverride = definition.envOnly ? undefined : getFeatureFlagOverride(definition.key);
     if (dbOverride !== undefined) {
       return { key: definition.key, effectiveValue: dbOverride, source: "db", definition };
     }
@@ -66,15 +71,37 @@ export function resolveAllFeatureFlags(): Array<{
   });
 }
 
+let lastWarnedRequireApiKeyDbOverride: string | null = null;
+
 // Backward-compatible wrappers
 /**
  * REQUIRE_API_KEY ignores case and surrounding whitespace, unlike the generic
  * `isFeatureFlagEnabled`, so the gate agrees with the startup exposure warnings
  * that read the same value (see requireApiKeyValue.mjs).
+ *
+ * #21014: if `process.env.REQUIRE_API_KEY` is enabled (e.g. Docker/K8s default)
+ * while a DB feature-flag override disables it, emit a deduplicated `[SECURITY]`
+ * warning so the silent downgrade is always observable in server logs.
  */
 export function isRequireApiKeyEnabled(): boolean {
   try {
-    return isRequireApiKeyValueEnabled(resolveFeatureFlag("REQUIRE_API_KEY"));
+    const dbOverride = getFeatureFlagOverride("REQUIRE_API_KEY");
+    const enabled = isRequireApiKeyValueEnabled(resolveFeatureFlag("REQUIRE_API_KEY"));
+    if (
+      dbOverride !== undefined &&
+      !enabled &&
+      isRequireApiKeyValueEnabled(process.env.REQUIRE_API_KEY)
+    ) {
+      if (lastWarnedRequireApiKeyDbOverride !== dbOverride) {
+        lastWarnedRequireApiKeyDbOverride = dbOverride;
+        console.warn(
+          `[SECURITY] REQUIRE_API_KEY is enabled in the environment, but a database feature-flag override (${JSON.stringify(dbOverride)}) has disabled API-key enforcement on /v1/* endpoints. Remove or re-enable the REQUIRE_API_KEY database override unless anonymous inference access is intentional.`
+        );
+      }
+    } else {
+      lastWarnedRequireApiKeyDbOverride = null;
+    }
+    return enabled;
   } catch (error) {
     console.error(
       "[featureFlags] Failed to resolve REQUIRE_API_KEY, defaulting to required:",
@@ -683,6 +710,11 @@ export function isQuotaWindowBoundedParkEnabled(): boolean {
     return false;
   }
 }
+
+export function isAntigravityFamilyAggregateAdvisoryEnabled(): boolean {
+  return isDefaultOffFlagEnabled("ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY");
+}
+
 /**
  * Image generation long jobs (#16260). Opt-in: off keeps the fixed image fetch budget, no
  * caller cancellation (499) and no Playground SSE wrapping.

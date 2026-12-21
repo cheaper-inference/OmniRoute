@@ -85,12 +85,23 @@ test("an explicit apiType=responses is preserved (guard short-circuits the reass
 test("non azure/oci providers never get apiType forcing", () => {
   const out = resolveExecutionCredentials({
     ...base,
-    provider: "openai",
+    provider: "openrouter",
     targetFormat: RESPONSES,
   }) as Record<string, unknown>;
   const psd = out.providerSpecificData as Record<string, unknown>;
   assert.equal(psd.apiType, undefined);
   assert.equal(psd._omnirouteForceResponsesUpstream, undefined);
+});
+
+test("#22705 openai Responses targets mark the URL without forcing apiType", () => {
+  const out = resolveExecutionCredentials({
+    ...base,
+    provider: "openai",
+    targetFormat: RESPONSES,
+  }) as Record<string, unknown>;
+  const psd = out.providerSpecificData as Record<string, unknown>;
+  assert.equal(psd.apiType, undefined);
+  assert.equal(psd._omnirouteForceResponsesUpstream, true);
 });
 
 test("AgentRouter threads the resolved Responses protocol only into execution credentials", () => {
@@ -310,7 +321,7 @@ test("uncatalogued Codex model without any effort omits the metadata (#18947)", 
 test("non-Codex credentials never capture Codex effort metadata", () => {
   const out = resolveExecutionCredentials({
     ...codexBase,
-    provider: "openai",
+    provider: "openrouter",
     requestBody: { output_config: { effort: "medium" } },
   });
   assert.deepEqual(out.providerSpecificData, { foo: "bar" });

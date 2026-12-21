@@ -730,10 +730,15 @@ async function publishCombos(
       const mapped = mapComboToModelV2(combo, memberEntries, X, opts.baseURL, opts.apiFormat, {
         hasSkippedStep,
       });
-      mapped.name = buildModelDisplayName({ rawId: mapped.name, isCombo: true });
+      mapped.name = buildModelDisplayName({
+        rawId: mapped.name,
+        isCombo: true,
+        displayName: combo.displayName,
+      });
       const comboEnrichment = lookupEnrichment(combo.id, enrichment, canonicalToAlias);
       applyEnrichment(mapped, comboEnrichment, {
         isCombo: true,
+        displayName: combo.displayName,
       });
       const comboName = comboLookupName(combo);
       const comboInferred = isFreeInferred(combo.id, comboEnrichment);
@@ -816,6 +821,34 @@ export interface CollectedCatalog {
   counts: PublishCounts;
 }
 
+/**
+ * Warn-on-change gate for the structural catalog lines: identical counters
+ * republished every refresh are the same information, so each line is emitted
+ * once per options instance until its signature changes. State is keyed by
+ * the options object (one per plugin instance in production), never global.
+ */
+const catalogWarnSignatures = new WeakMap<object, { summary?: string; freeOnly?: string }>();
+
+function shouldEmitCatalogWarn(
+  opts: object,
+  kind: "summary" | "freeOnly",
+  signature: string
+): boolean {
+  let seen = catalogWarnSignatures.get(opts);
+  if (!seen) {
+    seen = {};
+    catalogWarnSignatures.set(opts, seen);
+  }
+  if (seen[kind] === signature) return false;
+  seen[kind] = signature;
+  return true;
+}
+
+function resetCatalogWarn(opts: object, kind: "summary" | "freeOnly"): void {
+  const seen = catalogWarnSignatures.get(opts);
+  if (seen) delete seen[kind];
+}
+
 export async function collectCatalog(
   opts: ResolvedOptions,
   fetchers?: CatalogFetchers
@@ -862,10 +895,18 @@ export async function collectCatalog(
     enrichment,
     canonicalToAlias
   );
-  if (opts.freeOnly === true && freeTotal > 0 && freeUnmatched > 0) {
-    log.warn(
-      `[omniroute-v2] freeOnly dropped ${freeUnmatched} of ${freeTotal} free-tier lines: ${freeMatched}/${freeTotal} free-tier entries match the served catalog.`
-    );
+  if (opts.freeOnly === true && freeTotal > 0) {
+    if (freeUnmatched > 0) {
+      const freeSignature = `${freeMatched}/${freeTotal} unmatched=${freeUnmatched}`;
+      if (shouldEmitCatalogWarn(opts, "freeOnly", freeSignature)) {
+        log.warn(
+          `[omniroute-v2] freeOnly dropped ${freeUnmatched} of ${freeTotal} free-tier lines: ${freeMatched}/${freeTotal} free-tier entries match the served catalog.`
+        );
+      }
+    } else {
+      // Healthy refresh: nothing to warn, but re-arm so a later relapse warns again.
+      resetCatalogWarn(opts, "freeOnly");
+    }
   }
 
   const usable = await resolveUsableAliases(
@@ -988,7 +1029,11 @@ export async function collectCatalog(
     });
     if (servedCombo) {
       // From the raw id: the mapper's name already carries the provider prefix.
-      mapped.name = buildModelDisplayName({ rawId: entry.id, isCombo: true });
+      mapped.name = buildModelDisplayName({
+        rawId: entry.id,
+        isCombo: true,
+        displayName: entry.display_name,
+      });
     }
     const enrichmentEntry = lookupEnrichment(
       entry.id,
@@ -998,6 +1043,7 @@ export async function collectCatalog(
     );
     applyEnrichment(mapped, enrichmentEntry, {
       isCombo: servedCombo,
+      displayName: servedCombo ? entry.display_name : undefined,
       rawModelId: entry.id,
       providerTag: opts.providerTag,
     });
@@ -1106,8 +1152,11 @@ export async function collectCatalog(
   // One summary line per successful refresh: the stage counters plus the
   // free-tier lines the served catalog never reached. Audible at the
   // default `warn` level so a service install (stdout lost) still reads
-  // the cause of a short catalog in the host log.
+  // the cause of a short catalog in the host log. Identical consecutive
+  // summaries are suppressed until the counters change.
   const emitSummary = (published: number): void => {
+    const signature = `${rawModels.length}:${afterDefaultView}:${afterPresets}:${published}:${freeUnmatched}`;
+    if (!shouldEmitCatalogWarn(opts, "summary", signature)) return;
     log.warn(
       `[omniroute-v2] catalog refresh: served=${rawModels.length} default=${afterDefaultView} presets=${afterPresets} published=${published} unmatched-free=${freeUnmatched}`
     );

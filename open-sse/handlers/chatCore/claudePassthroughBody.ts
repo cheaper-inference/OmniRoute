@@ -14,10 +14,7 @@
 import { shouldUseMidConversationSystem } from "../../executors/claudeIdentity.ts";
 import { detachClaudeCodeRewriteTargets } from "../../executors/claudeOauthBodyIsolation.ts";
 import { ensureCacheControlOnLastUserMessage } from "../../services/claudeCodeConstraints.ts";
-import {
-  acceptsInlineToolAdditions,
-  hoistDeferredToolsForTarget,
-} from "../../translator/helpers/claudeDeferredTools.ts";
+import { hoistDeferredToolsForTarget } from "../../translator/helpers/claudeDeferredTools.ts";
 import {
   disableManualThinkingWithoutFinalBlock,
   dropIncompatibleClaudeThinking,
@@ -43,8 +40,9 @@ const BILLING_LINE = /^x-anthropic-billing-header:[^\n]*(?:\r?\n)?/i;
 
 // Claude Code's billing line rotates every turn. A non-Claude target cannot use it, and it breaks
 // that target's prompt-cache prefix. Replace the system value; never mutate the client's array.
-// shortcut: Anthropic-shape means provider claude/anthropic/anthropic-compatible-* or a "claude"
-// model name; a custom host that proxies real Claude under another name keeps losing the line.
+// shortcut: the line stays for provider claude/anthropic or a "claude" model name, so an
+// anthropic-compatible-* target keeps it only for a Claude model; a custom host that proxies
+// real Claude under another name keeps losing the line.
 function dropBillingLine(body: Record<string, unknown>): void {
   const { system } = body;
   if (typeof system === "string") {
@@ -81,14 +79,21 @@ type ClaudePassthroughBodyInput = {
 };
 
 /**
- * Anthropic-native upstreams only: third-party Claude-shape providers have their own (or no)
- * caching semantics. A connection's cache override is the operator's opt-out.
+ * Anthropic-native upstreams only (OAuth `claude`, API-key `anthropic`, `anthropic-compatible-*`):
+ * third-party Claude-shape providers have their own (or no) caching semantics. A connection's
+ * cache override is the operator's opt-out.
  */
 function acceptsInjectedCacheBreakpoints(
   provider: string,
   connectionCacheOverride: ConnectionCacheOverride | null | undefined
 ): boolean {
-  if (provider !== "claude" && !provider.startsWith("anthropic-compatible-")) return false;
+  if (
+    provider !== "claude" &&
+    provider !== "anthropic" &&
+    !provider.startsWith("anthropic-compatible-")
+  ) {
+    return false;
+  }
   return (
     connectionCacheOverride?.supportsPromptCaching !== false &&
     connectionCacheOverride?.cacheControlPassthrough !== "strip"
@@ -140,11 +145,10 @@ export function buildClaudePassthroughBody({
   detachClaudeCodeRewriteTargets(translatedBody);
   dropIncompatibleClaudeThinking(translatedBody, provider, effectiveModel);
 
-  if (!acceptsInlineToolAdditions(provider) && !/claude/i.test(effectiveModel)) {
+  const isFirstPartyAnthropic = provider === "claude" || provider === "anthropic";
+  if (!isFirstPartyAnthropic && !/claude/i.test(effectiveModel)) {
     dropBillingLine(translatedBody);
   }
-
-  const isFirstPartyAnthropic = provider === "claude" || provider === "anthropic";
   // Sanitize historical thinking-block signatures for first-party Anthropic (OAuth + API key).
   // Only Anthropic's first-party API validates these signatures (token-bound); third-party
   // Claude-shape providers do not. See redactPassthroughThinkingSignatures + issue #2454.

@@ -1,6 +1,7 @@
 import { realpathSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
+import { rosebudTools, rosebudToolResult } from "./tools/rosebudTools.ts";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
@@ -95,7 +96,6 @@ import { skillTools } from "./tools/skillTools.ts";
 import { agentSkillTools } from "./tools/agentSkillTools.ts";
 import { githubSkillTools } from "./tools/githubSkillTools.ts";
 import { skillRegistry } from "../../src/lib/skills/registry.ts";
-import { skillExecutor } from "../../src/lib/skills/executor.ts";
 import { pluginTools } from "./tools/pluginTools.ts";
 import { compressionTools } from "./tools/compressionTools.ts";
 import { poolTools } from "./tools/poolTools.ts";
@@ -122,6 +122,14 @@ import { installScopeFilteredToolsList, recordToolScopes } from "./scopeToolsLis
 import type { TextToolResult } from "./toolResult.ts";
 export { getMcpModelsCatalog } from "./catalog.ts";
 
+let skillExecutorModulePromise: Promise<typeof import("../../src/lib/skills/executor.ts")> | null =
+  null;
+async function getSkillExecutor() {
+  const executorModule = await (skillExecutorModulePromise ??=
+    import("../../src/lib/skills/executor.ts"));
+  return executorModule.skillExecutor;
+}
+
 const MCP_ALLOWED_SCOPES = new Set(
   (process.env.OMNIROUTE_MCP_SCOPES || "")
     .split(",")
@@ -139,6 +147,7 @@ const TOTAL_MCP_TOOL_COUNT = countUniqueMcpTools({
   pluginTools,
   notionTools,
   obsidianTools,
+  rosebudTools,
   localCorpusTools,
   compressionTools,
 });
@@ -328,6 +337,7 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
     ...pluginTools.map((t) => t.name),
     ...gamificationTools.map((t) => t.name),
     ...obsidianTools.map((t) => t.name),
+    ...rosebudTools.map((t) => t.name),
     ...notionTools.map((t) => t.name),
     ...localCorpusTools.map((t) => t.name),
   ]);
@@ -961,6 +971,33 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
     );
   });
 
+  // ── Rosebud Asset Tools ─────────────
+  rosebudTools.forEach((tool) => {
+    server.registerTool(
+      tool.name,
+      { description: tool.description, inputSchema: tool.inputSchema },
+      withScopeEnforcement(
+        tool.name,
+        async (args) => {
+          try {
+            return rosebudToolResult(await tool.handler(args));
+          } catch (error) {
+            return {
+              isError: true,
+              content: [
+                {
+                  type: "text" as const,
+                  text: toSafeMcpErrorMessage(error, "Rosebud operation failed"),
+                },
+              ],
+            };
+          }
+        },
+        tool.scopes
+      )
+    );
+  });
+
   // ── Obsidian Context Source Tools ─────────────
   obsidianTools.forEach((toolDef) => {
     server.registerTool(
@@ -1013,11 +1050,9 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
             async (args, extra) => {
               const apiKeyId = (await resolveMcpToolOwnerId(extra)) ?? "mcp";
               try {
-                const execution = await skillExecutor.execute(
-                  skill.name,
-                  (args ?? {}) as Record<string, unknown>,
-                  { apiKeyId }
-                );
+                const execution = await (
+                  await getSkillExecutor()
+                ).execute(skill.name, (args ?? {}) as Record<string, unknown>, { apiKeyId });
                 return {
                   content: [
                     { type: "text" as const, text: JSON.stringify(execution.output, null, 2) },

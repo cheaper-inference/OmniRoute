@@ -9,6 +9,7 @@ import {
 } from "@/sse/services/keyConnectionScope";
 import { v1EmbeddingsSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { readRouteJsonBody } from "@/shared/middleware/bodySizeGuard";
 
 import { createEmbeddingResponse, type EmbeddingHandlerOptions } from "@/lib/embeddings/service";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
@@ -43,14 +44,13 @@ export async function handleValidatedEmbeddingRequestBody(
   return createEmbeddingResponse(body, options);
 }
 
-async function postHandler(request, context) {
-  let rawBody;
-  try {
-    rawBody = await request.json();
-  } catch {
+async function postHandler(request, _context) {
+  const rawBody = await readRouteJsonBody(request, (tooLarge) => {
+    if (tooLarge) return errorResponse(HTTP_STATUS.PAYLOAD_TOO_LARGE, "Request body too large");
     log.warn("EMBED", "Invalid JSON body");
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body");
-  }
+  });
+  if (rawBody instanceof Response) return rawBody;
 
   const validation = validateBody(v1EmbeddingsSchema, rawBody);
   if (isValidationFailure(validation)) {
@@ -65,7 +65,10 @@ async function postHandler(request, context) {
   if (authError) return authError;
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model);
+  // createEmbeddingResponse runs a combo for a bare stored name or `combo/<name>`.
+  const policy = await enforceApiKeyPolicy(request, body.model, {
+    comboRouting: "exact-or-prefixed",
+  });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct and per combo target) stays inside
   // the key's connection scope, the same scope chat applies.

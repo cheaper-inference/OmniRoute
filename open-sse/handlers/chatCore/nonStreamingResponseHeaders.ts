@@ -31,6 +31,9 @@ export function buildNonStreamingResponseHeaders(
     estimatedCost: number;
     requestId: string | null | undefined;
     compressionResponseMeta?: string | null | undefined;
+    effectiveEffortMeta?: string | null | undefined;
+    /** Request fields the upstream never received (formatDroppedRequestFields). */
+    droppedFields?: string | null;
     comboStrategy?: string | null | undefined;
     fallbackAttempts?: number;
     // #20345: with ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED on, a Claude-format client (/v1/messages)
@@ -66,8 +69,21 @@ export function buildNonStreamingResponseHeaders(
     strategy: args.comboStrategy ?? "single",
     ...(args.fallbackAttempts !== undefined ? { fallbackAttempts: args.fallbackAttempts } : {}),
   });
+  const { promptCompacted } = OMNIROUTE_RESPONSE_HEADERS;
+  if (
+    args.provider === "chatgpt-web" &&
+    args.providerHeaders?.[promptCompacted.toLowerCase()] === "true"
+  ) {
+    responseHeaders[promptCompacted] = "true";
+  }
   if (args.compressionResponseMeta) {
     responseHeaders[OMNIROUTE_RESPONSE_HEADERS.compression] = args.compressionResponseMeta;
+  }
+  if (args.effectiveEffortMeta) {
+    responseHeaders[OMNIROUTE_RESPONSE_HEADERS.effectiveEffort] = args.effectiveEffortMeta;
+  }
+  if (args.droppedFields) {
+    responseHeaders[OMNIROUTE_RESPONSE_HEADERS.droppedFields] = args.droppedFields;
   }
   return responseHeaders;
 }

@@ -67,17 +67,31 @@ export const THINKING_LEVEL_MAP: Record<string, number> = {
 export type Gemini38ThinkingLevel = "low" | "medium" | "high";
 
 /**
- * Gemini 3.8 Flash and every major version >= 4 (Gemini 4 Argon, future 5/6/10) speak
- * thinkingLevel; major versions <= 3 only know the numeric thinkingBudget. Provider
- * prefixes (vertex/, zed-hosted/) are fine; gemma-4-* is not a gemini- id, so it never matches.
+ * Gemini Helium is exposed as both `gemini-helium` and `gemini-4-helium`. It
+ * speaks the five-value thinkingLevel enum and rejects the numeric
+ * `thinking_budget` with HTTP 400, so it must never take the legacy budget path.
+ * Provider prefixes (vertex/, antigravity/, zed-hosted/) are fine.
+ */
+const GEMINI_HELIUM_MODEL = /(?:^|\/)gemini-(?:4-)?helium(?:$|[-.])/i;
+
+/**
+ * Gemini 3.8 Flash, every major version >= 4 (Gemini 4 Argon, future 5/6/10) and
+ * Helium speak thinkingLevel; major versions <= 3 only know the numeric
+ * thinkingBudget. Provider prefixes (vertex/, zed-hosted/) are fine; gemma-4-* is
+ * not a gemini- id, so it never matches.
  */
 export function isGeminiThinkingLevelModel(model: string): boolean {
-  return /(?:^|[\/])gemini-(?:3\.8|[4-9]|[1-9]\d+)(?:$|[-.])/i.test(model);
+  return (
+    GEMINI_HELIUM_MODEL.test(model) ||
+    /(?:^|[\/])gemini-(?:3\.8|[4-9]|[1-9]\d+)(?:$|[-.])/i.test(model)
+  );
 }
 
-/** Gemini major version >= 4 — these reject the numeric thinkingBudget off-switch (#18910). */
+/** Gemini major version >= 4 and Helium — these reject the numeric thinkingBudget off-switch (#18910). */
 export function isGemini4PlusModel(model: string): boolean {
-  return /(?:^|[\/])gemini-(?:[4-9]|[1-9]\d+)(?:$|[-.])/i.test(model);
+  return (
+    GEMINI_HELIUM_MODEL.test(model) || /(?:^|[\/])gemini-(?:[4-9]|[1-9]\d+)(?:$|[-.])/i.test(model)
+  );
 }
 
 /** @deprecated Pre-rename name of {@link isGeminiThinkingLevelModel}; kept for existing tests. */

@@ -42,9 +42,9 @@ test("refresh uses official metadata without credentials and aligns synchronous 
   assert.equal(await codexClient.refreshCodexClientVersion(fetchImpl), NEWER);
   assert.equal(codexClient.getCodexClientVersion(), NEWER);
   assert.equal(codexClient.getCodexDefaultHeaders().Version, NEWER);
-  assert.match(
-    codexClient.getCodexUserAgent(),
-    new RegExp(`^codex-cli/${NEWER.replace(/\./g, "\\.")} `)
+  assert.ok(
+    codexClient.getCodexUserAgent().startsWith(`codex-cli/${NEWER} `),
+    codexClient.getCodexUserAgent()
   );
   assert.equal(
     codexClient.getCodexCliRsHeaders()["User-Agent"],
@@ -110,10 +110,7 @@ test("offline refresh preserves last-known-good; failures are retried after a bo
   await codexClient.refreshCodexClientVersion(offline);
   assert.equal(calls, 1);
   now += 5 * 60 * 1_000 + 1;
-  assert.equal(
-    await codexClient.refreshCodexClientVersion(async () => registryResponse()),
-    NEWER
-  );
+  assert.equal(await codexClient.refreshCodexClientVersion(async () => registryResponse()), NEWER);
   now += 6 * 60 * 60 * 1_000 + 1;
   assert.equal(await codexClient.refreshCodexClientVersion(offline), NEWER);
   assert.equal(codexClient.getCodexClientVersion(), NEWER);
@@ -152,9 +149,9 @@ test("discovery refreshes before authenticated model fetch and accepts remote-on
       }
       assert.equal(new URL(url).searchParams.get("client_version"), NEWER);
       assert.equal(init.headers.Version, NEWER);
-      assert.match(
-        init.headers["User-Agent"],
-        new RegExp(`^codex-cli/${NEWER.replace(/\./g, "\\.")} `)
+      assert.ok(
+        init.headers["User-Agent"].startsWith(`codex-cli/${NEWER} `),
+        init.headers["User-Agent"]
       );
       assert.equal(init.headers.Authorization, "Bearer test-token");
       assert.equal(init.headers["chatgpt-account-id"], "test-account");

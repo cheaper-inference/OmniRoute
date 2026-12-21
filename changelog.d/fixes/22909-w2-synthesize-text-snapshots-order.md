@@ -1,0 +1,1 @@
+- **fix(translator):** a Chat client reading a Responses stream with two message items open at once now gets the text in output order. Text of a later item waits until the earlier item is done, so the text that completes the earlier item (a missed delta) is no longer placed after it. ([#22909](https://github.com/cheaper-inference/OmniRoute/pull/22909))

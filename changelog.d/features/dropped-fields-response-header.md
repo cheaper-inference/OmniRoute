@@ -1,0 +1,1 @@
+- **feat(sse):** responses now carry `X-OmniRoute-Dropped-Fields` when OmniRoute removed request fields before retrying an upstream 400/422, listing the field names (never their values), on streaming and non-streaming responses

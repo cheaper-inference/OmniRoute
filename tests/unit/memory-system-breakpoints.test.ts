@@ -38,7 +38,7 @@ for (const provider of ["anthropic", "anthropic-compatible-local", "xiaomi-mimo"
       assert.deepEqual(blocks.slice(0, -1), fixed);
       assert.deepEqual(blocks.at(-1), {
         type: "text",
-        text: "Memory context: " + (index === 0 ? "blue" : "gold"),
+        text: "Memory context:\n" + (index === 0 ? "blue" : "gold"),
       });
     }
     assert.deepEqual(request, saved);
@@ -46,7 +46,7 @@ for (const provider of ["anthropic", "anthropic-compatible-local", "xiaomi-mimo"
 }
 
 test("unchanged legacy placement for unmarked blocks, unknown markers and disabled caching", () => {
-  const expected = { type: "text", text: "Memory context: blue" };
+  const expected = { type: "text", text: "Memory context:\nblue" };
   assert.deepEqual(place("anthropic", "blue", request, false)[0], expected);
   for (const cache_control of [undefined, null, false, {}, { type: "other" }]) {
     const body = { ...request, system: [{ type: "text", text: "static", cache_control }] };
@@ -75,7 +75,7 @@ test("providers without a system role keep memory in a user turn and preserve to
     assert.deepEqual(result.system, saved.system);
     assert.deepEqual(result.messages, [
       { role: "user", content: "Earlier" },
-      { role: "user", content: "Memory context: blue\ngold" },
+      { role: "user", content: "Memory context:\nblue\n\ngold" },
       ...saved.messages,
     ]);
   }

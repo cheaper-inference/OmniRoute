@@ -1,10 +1,17 @@
-import { embeddedIpv4Host, isPrivateHost, isSameIpv6Address, normalizeHost } from "./privateHost";
+import {
+  embeddedIpv4Host,
+  isLoopbackHost,
+  isPrivateHost,
+  isSameIpv6Address,
+  normalizeHost,
+} from "./privateHost";
 
 // #11122: the host classification lives in `./privateHost.ts` because
 // `open-sse/config/providerRegistry.ts` imports it from a module reachable by a browser
 // bundle, and `node:net` cannot be resolved there. Re-exported so every existing caller of
-// `isPrivateHost` from this module keeps working unchanged.
-export { isPrivateHost };
+// `isPrivateHost` from this module keeps working unchanged. `isLoopbackHost` is re-exported
+// too, so open-sse reads it through the import of this module it already has.
+export { isLoopbackHost, isPrivateHost };
 
 export const PROVIDER_URL_BLOCKED_MESSAGE = "Blocked private or local provider URL";
 export const CLOUD_METADATA_BLOCKED_MESSAGE = "Blocked cloud-metadata endpoint";

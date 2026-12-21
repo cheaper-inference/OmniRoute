@@ -30,7 +30,7 @@
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
-    "electron": "^45.7.0",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
   },
   "overrides": {
@@ -78,6 +78,7 @@
       "lib/localServerStartup.js",
       "lib/windowClosePolicy.js",
       "lib/storeEdition.js",
+      "lib/rendererTrust.js",
       "assets/remoteServerPrompt.html",
       "package.json",
       "node_modules/**/*"

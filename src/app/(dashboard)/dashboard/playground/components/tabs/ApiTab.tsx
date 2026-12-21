@@ -18,6 +18,7 @@ import Card from "@/shared/components/Card";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import { ALIAS_TO_ID } from "@/shared/constants/providers";
+import { isVisionModelId } from "@/shared/constants/visionModels";
 import { pickDisplayValue } from "@/shared/utils/maskEmail";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import dynamic from "next/dynamic";
@@ -37,6 +38,10 @@ interface ModelInfo {
   id: string;
   object: string;
   owned_by: string;
+  capabilities?: {
+    vision?: boolean;
+  };
+  input_modalities?: string[];
 }
 
 interface ProviderOption {
@@ -125,28 +130,21 @@ const ENDPOINT_PATHS: Record<string, string> = {
   search: "/v1/search",
 };
 
-const VISION_MODELS = [
-  "gpt-4o",
-  "gpt-4o-mini",
-  "gpt-4-turbo",
-  "gpt-4-vision",
-  "claude-3",
-  "claude-sonnet",
-  "claude-opus",
-  "claude-haiku",
-  "gemini",
-  "llava",
-  "bakllava",
-  "pixtral",
-  "qwen-vl",
-  "qvq",
-  "mistral-pixtral",
-  "kimi",
-];
-
-function isVisionModel(modelId: string): boolean {
-  const lower = modelId.toLowerCase();
-  return VISION_MODELS.some((k) => lower.includes(k));
+function isPlaygroundVisionModel(modelId: string, modelInfo?: ModelInfo): boolean {
+  if (typeof modelInfo?.capabilities?.vision === "boolean") {
+    return modelInfo.capabilities.vision;
+  }
+  if (Array.isArray(modelInfo?.input_modalities)) {
+    if (
+      modelInfo.input_modalities.some((entry) => typeof entry === "string" && /image/i.test(entry))
+    ) {
+      return true;
+    }
+    if (modelInfo.input_modalities.length > 0) {
+      return false;
+    }
+  }
+  return isVisionModelId(modelId);
 }
 
 async function fileToBase64(file: File): Promise<string> {
@@ -207,11 +205,17 @@ export default function ApiTab(_props: ApiTabProps) {
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
 
+  const selectedModelInfo = useMemo(
+    () => models.find((m) => m.id === selectedModel),
+    [models, selectedModel]
+  );
+
   const isSearchEndpoint = selectedEndpoint === "search";
   const isTranscriptionEndpoint = selectedEndpoint === "transcription";
   const isChatEndpoint = selectedEndpoint === "chat";
   const isImageEndpoint = selectedEndpoint === "images";
-  const supportsVision = isChatEndpoint && isVisionModel(selectedModel);
+  const supportsVision =
+    isChatEndpoint && isPlaygroundVisionModel(selectedModel, selectedModelInfo);
 
   useEffect(() => {
     return () => {

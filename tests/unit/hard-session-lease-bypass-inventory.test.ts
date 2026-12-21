@@ -58,7 +58,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // can say "Jev is not configured"; no request is made with it (class B).
     "src/app/api/combos/test/route.ts": 1,
     "src/app/api/compression/compare/verify/route.ts": 1,
-    "src/app/api/internal/codex-responses-ws/route.ts": 1,
+    // Two sites: the bound-session re-read that keeps a resumed turn on its own
+    // account, and the fresh selection loop that skips saturated accounts.
+    "src/app/api/internal/codex-responses-ws/route.ts": 2,
     // PR #11390: rerank listing endpoint probes configured credentials so the
     // dashboard rerank selector only offers providers that can actually serve.
     "src/app/api/memory/rerank-providers/route.ts": 1,
@@ -94,7 +96,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #21031: the built-in OpenAI edit uses the same scoped quota-preflight selector (class B).
     "src/app/api/v1/images/edits/openAIEdit.ts": 1,
     "src/app/api/v1/images/edits/route.ts": 7,
-    "src/app/api/v1/images/generations/route.ts": 3,
+    // #18577: Rosebud selection has its own lookup, limited to the accounts whose catalog supports
+    // the model and to any pinned retry account. Same quota-preflight lookup (class B).
+    "src/app/api/v1/images/generations/route.ts": 4,
     "src/app/api/v1/images/upscale/route.ts": 1,
     "src/app/api/v1/messages/count_tokens/route.ts": 1,
     "src/app/api/v1/moderations/route.ts": 1,
@@ -129,10 +133,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // cannot dispatch. Ownership, connection limits and later-message budgets are route-tested.
     "src/lib/fal/runtime.ts": 1,
     "src/lib/images/adobeFireflyEdit.ts": 1,
-    // PR #11390: second site is the generic derived-provider listing fallback —
-    // read-only key presence probe used to decide whether a configured chat
-    // provider may appear in the memory embedding-source dropdown.
-    "src/lib/memory/embedding/index.ts": 2,
+    // PR #21478: the built-in embedding providers and the #11390 derived-provider
+    // fallback now share one read-only key presence probe, hasEmbeddingProviderCredentials,
+    // used to decide whether a provider may appear in the memory embedding-source dropdown, 2->1.
+    "src/lib/memory/embedding/index.ts": 1,
     "src/lib/search/executeWebSearch.ts": 2,
     "src/lib/skills/webFetchExecution.ts": 1,
     "src/sse/handlers/chat.ts": 1,
@@ -197,9 +201,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // volcengine-plan binding/auto-sync services query connections the same
     // way as their classified siblings.
     // v3.8.51 #12746 (6b587d004) split executeTarget out of combo.ts; the
-    // persisted-cooldown gate's connection read moved here byte-identically
-    // (readConnectionForCooldownGate), so this is the same site, renamed.
-    "open-sse/services/combo/executeTargetGates.ts": 1,
+    // persisted-cooldown gate's connection read (readConnectionForCooldownGate)
+    // moved into open-sse/services/providerConnectionPool.ts (#21499), so this is
+    // the same site, renamed.
+    "open-sse/services/providerConnectionPool.ts": 1,
     // #15927: providerWildcard.ts no longer queries connections itself — the Alibaba
     // free-tier drained-model filter now reads through getCachedProviderPoolConnections()
     // (open-sse/services/providerConnectionPool.ts), which goes through the shared
@@ -222,6 +227,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #16747: combo import reads the connection rows only for their provider names, to warn
     // about combos whose provider has no connection; no selection or dispatch (class C).
     "src/app/api/combos/import/route.ts": 1,
+    // #22103: the combo list reads the active rows and all rows only for their provider and
+    // testStatus, to leave seats with no route out of the minimum computed context length;
+    // no selection or dispatch (class C).
+    "src/app/api/combos/route.ts": 2,
     "src/app/api/models/route.ts": 1,
     // #13487 (61198da9e): Test-all reads the provider's rows once only to reject
     // with 409 when every connection is disabled — a state read behind the
@@ -245,14 +254,19 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/oauth/kiro/auto-import/route.ts": 2,
     "src/app/api/oauth/kiro/import/route.ts": 1,
     "src/app/api/oauth/kiro/social-exchange/route.ts": 1,
+    // Mistral Vibe local ~/.vibe/.env auto-import reads mistral-vibe connections behind
+    // management auth only to deduplicate update-vs-create during import; no dispatch (class C).
+    "src/app/api/oauth/mistral-vibe/auto-import/route.ts": 1,
     "src/app/api/playground/simulate-route/route.ts": 1,
     "src/app/api/provider-nodes/[id]/route.ts": 1,
     "src/app/api/providers/[id]/chatgpt-web-codex-doctor/route.ts": 1,
     "src/app/api/providers/[id]/refresh-token/route.ts": 1,
-    // #15130: the connection test re-reads the row uncached right before its write so an
-    // operator disable that landed mid-probe is honored — a state re-read of the connection
-    // under test, never a connection selection (class C).
-    "src/app/api/providers/[id]/test/route.ts": 1,
+    // #15130 / #21499: the connection test re-reads the row uncached before/during/after
+    // the probe so an operator disable, ban, or active exclusive lease is honored — state
+    // re-reads of the connection under test, never a connection selection (class C).
+    // #23119: one more re-read decides whether a deferred Kimi probe may switch on a
+    // never-tested connection, the same row under test.
+    "src/app/api/providers/[id]/test/route.ts": 4,
     "src/app/api/providers/bulk/route.ts": 1,
     "src/app/api/providers/client/route.ts": 1,
     "src/app/api/providers/free-onboarding/route.ts": 2,
@@ -359,6 +373,14 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/providers/volcenginePlanBinding.ts": 1,
     "src/lib/proxyEgress.ts": 1,
     "src/lib/quota/connectionRecovery.ts": 2,
+    // #23090: Persistent background lifecycle GET/cancel re-reads the exact bound
+    // connection_id recorded for an owned response_id; it never selects across accounts
+    // or runs inference fallback dispatch (class C).
+    "src/lib/responses/persistentLifecycle.ts": 1,
+    // #18577: reads a Rosebud connection's profile, activation and cached catalog. It selects nothing
+    // for dispatch: paid image requests run only on the connection the route's fenced lookup returned,
+    // so this is a state read (class C).
+    "src/lib/rosebud/provider.ts": 6,
     // #18630: the opt-in reset-credit auto-spend sweep lists the active Codex OAuth
     // connections only to hand each id to spendExpiringResetCredits() in
     // codexResetCredits.ts, whose loadCodexConnection() carries the auxiliary-lease
@@ -373,7 +395,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #15891: after a successful refresh, getRefreshRecoveryUpdate() re-reads the row's
     // rateLimitedUntil so it does not clear an active cooldown's diagnostics — a state
     // read, not connection selection or dispatch, class C like its siblings (3 -> 4).
-    "src/lib/tokenHealthCheck.ts": 4,
+    // #20809: the compare-and-swap guard re-reads the row's stored refresh token right
+    // before the refresh write, to skip it when another refresh already rotated the
+    // token. A state read, not connection selection or dispatch, class C (4 -> 5).
+    "src/lib/tokenHealthCheck.ts": 5,
     "src/lib/tokenHealthCheckCopilot.ts": 1,
     // Selective provider-account transfer: one read of every connection to build the
     // catalog, the export selection and the import match set. Read-only state, no dispatch.
@@ -399,6 +424,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // dispatch, so class C (same shape as resetCreditCooldownRelease.ts).
     "src/lib/usage/glmResetCardRecovery.ts": 1,
     "src/lib/usage/glmResetCards.ts": 1,
+    // Google AI Ultra quota fetcher re-reads the named connection row before persisting
+    // a rotated DPoP token; it never picks a connection for dispatch (class C).
+    "src/lib/usage/googleAiUltraQuotaFetcher.ts": 1,
     // v3.8.51 #12805 (c042a5188): grok-cli sibling of codexResetCredits.ts, same
     // shape — isConnectionUnavailableToAuxiliaryActivity() gates the lookup, so an
     // ACTIVE exclusive lease defers redemption (409 exclusive_lease_active).
@@ -407,6 +435,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // with the one the fetch used (an edit during the fetch retires the reading). It is a
     // read-back guard, never selection or dispatch, so the class stays the same.
     "src/lib/usage/providerLimits.ts": 5,
+    // After clearing recovered Antigravity family locks via mergeConnectionProviderSpecificData,
+    // re-reads the row by id only to return the refreshed connection state — a state read-back,
+    // never connection selection or dispatch, so class C (same shape as glmResetCardRecovery.ts).
+    "src/lib/usage/providerLimits/antigravityFamilyLockRecovery.ts": 1,
     // #4305 port: after a confirmed reset-credit redemption (whose caller already passed
     // the auxiliary-lease gate) the row is re-read only to check its terminal/codex-scope
     // state before lifting the local quota cooldown — a state read, never connection
@@ -429,7 +461,19 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // owner's connection id — so this is a state read (class C). Two reads: the claim, and
     // `museSessionIsOwned` deciding whether provider failover may change provider.
     "src/sse/handlers/chat/museOwnership.ts": 2,
+    // #23016: the opt-in revokedCredentialFailover guard lists the provider's connections only
+    // to find the revoked account's workspace siblings and add them to the selection exclusions.
+    // It never picks a connection or dispatches: selection still runs through chat.ts (class C).
+    "src/sse/handlers/chat/revokedCredentialFailover.ts": 1,
     "src/sse/handlers/chatHelpers.ts": 1,
+    // #22515: right before an explicit-pin probe turns a recovered connection back on,
+    // reactivateRecoveredConnection() re-reads that one row by id, so an operator switch-off
+    // made while the probe was in flight wins. The caller already names the connection:
+    // state read guarding a state write; no selection or dispatch (class C).
+    "src/sse/services/explicitInactiveProbe.ts": 1,
+    // After quota preflight, Astra rechecks the catalog for the already selected
+    // connection. This state read (class C) cannot select or dispatch to a new account.
+    "src/sse/services/astraInventory.ts": 1,
     "src/sse/services/auth.ts": 4,
     // #20525: Codex OAuth refresh reads the *already-selected* connection's row
     // before persisting a rotated token, solely to reject an owner mismatch.
@@ -469,7 +513,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
         "open-sse/handlers/chatCore/streamingResponse.ts",
         "open-sse/services/alibabaFreeTier.ts",
         "open-sse/services/alibabaFreeTierQuotaFetcher.ts",
-        "open-sse/services/combo/executeTargetGates.ts",
+        "open-sse/services/providerConnectionPool.ts",
         "open-sse/services/tokenRefresh.ts",
         "src/app/api/translator/send/route.ts",
         "src/lib/cliproxyCompat/managementApi.ts",
