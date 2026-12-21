@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b599",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b599-c66d788e359e",
+    "candidateSha": "c66d788e359edb44237917ebf01c898ce4c34f44",
+    "baseSha": "471196c7c8b019f14eb87207abca7157cdbde6c5",
+    "treeSha": "232560f62548a59ab6ce80bbebdafb4ee986d753",
+    "prs": [
+      {
+        "n": 23734,
+        "head": "83541972a20f84ab8ba100f5a864dbd1933c8fb4",
+        "title": "fix(ws): answer an unexpected Responses WebSocket frame failure with a fixed message",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-21T21:24:05Z"
+      },
+      {
+        "n": 23731,
+        "head": "7b92a437baab827d29656b2dcb63e1021c921c0c",
+        "title": "test(i18n): stop counting select option text as Vietnamese placeholders",
+        "author": "drdixit",
+        "labeledAt": "2026-12-21T21:24:13Z"
+      },
+      {
+        "n": 23712,
+        "head": "42b5233ffa1a53fec6e05f11373bd46e8edf92e3",
+        "title": "feat(sse): add Google Gemini Decisions API support to System One",
+        "author": "b3nw",
+        "labeledAt": "2026-12-21T21:24:22Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-21T21:29:39.067Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "471196c7c8b019f14eb87207abca7157cdbde6c5",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 598,
-    "ciRuns": 478,
+    "batchSeq": 599,
+    "ciRuns": 479,
     "landedPrs": 1147,
     "landedBatches": 431,
     "redBatches": 50,
@@ -88,16 +122,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T01:58:07.563Z",
-      "type": "checks-green",
-      "batchId": "b549",
-      "prs": [
-        20085
-      ],
-      "sha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50567688538"
-    },
     {
       "at": "2026-12-20T01:58:27.564Z",
       "type": "land-blessed",
@@ -2919,9 +2943,29 @@
       ],
       "sha": "471196c7c8b019f14eb87207abca7157cdbde6c5",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50895986917"
+    },
+    {
+      "at": "2026-12-21T21:29:42.501Z",
+      "type": "batch-started",
+      "batchId": "b599",
+      "prs": [
+        23734,
+        23731,
+        23712
+      ],
+      "sha": "c66d788e359edb44237917ebf01c898ce4c34f44",
+      "detail": "3 PR(s) on 471196c7c8b0; window 9",
+      "labeledAt": {
+        "23712": "2026-12-21T21:24:22Z",
+        "23731": "2026-12-21T21:24:13Z",
+        "23734": "2026-12-21T21:24:05Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50903427717"
     }
   ],
-  "updatedAt": "2026-12-21T20:51:07.801Z",
+  "updatedAt": "2026-12-21T21:29:44.085Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
