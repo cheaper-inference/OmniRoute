@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "보고된 캐시 읽기만 표시되며, 이미 총 입력에 포함되어 있습니다.",
     "title": "분석",
     "usageAnalyticsTitle": "사용량 분석",
+    "reportTimedOut": "사용 보고서를 로드하는 데 너무 오랜 시간이 걸렸습니다. 자동으로 다시 시도됩니다.",
     "tokenDisplayCompact": "간략",
     "tokenDisplayExact": "정확",
     "tokenDisplayMode": "토큰 표시 모드",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API 키가 생성되었습니다.",
     "keyCreatedSuccess": "키가 생성되었습니다!",
     "keyCreatedNote": "지금 이 키를 복사하여 저장하세요. 다시 표시되지 않습니다.",
+    "keyCreatedNoteRevealable": "지금 이 키를 복사하세요. 나중에 키 목록에서 보거나 복사할 수도 있습니다.",
     "done": "완료",
     "savePermissions": "권한 저장",
     "endpointRestrictions": "허용된 엔드포인트",
@@ -6247,6 +6249,7 @@
     "securityDesc": "대시보드를 보호하기 위해 비밀번호를 설정하거나 지금은 건너뛰세요.",
     "securityDescSkipWarning": "⚠️ 비밀번호가 없으면 설정 중에 제공자를 추가할 수 없습니다. 비밀번호를 설정한 후 대시보드에서 나중에 추가할 수 있습니다.",
     "passwordAlreadySet": "대시보드 비밀번호가 이미 설정되어 있습니다. 나중에 설정에서 변경할 수 있습니다.",
+    "passwordIsDefaultNotice": "누구나 추측할 수 있는 잘 알려진 기본 비밀번호(CHANGEME)로 로그인했습니다. 지금 직접 선택하세요.",
     "providerDesc": "첫 번째 AI 공급자를 연결하세요. 나중에 더 추가할 수 있습니다.",
     "providerRequiresPassword": "제공자를 추가하려면 먼저 비밀번호를 설정해야 합니다. 보안 단계로 돌아가 비밀번호를 설정하거나 나중에 대시보드에서 제공자를 추가하세요.",
     "apiKeyRequired": "API 키(필수)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "{count}개의 연결 비활성화됨",
     "batchUpdatePartial": "{count}개 업데이트됨, {skipped}개 건너뜀 (더 이상 존재하지 않음)",
     "batchUpdateNone": "업데이트된 연결이 없습니다 (더 이상 존재하지 않을 수 있습니다)",
+    "connectionActivationBlocked": "활성화가 차단되었기 때문에 연결이 비활성화된 상태로 유지됩니다.",
+    "batchUpdateBlocked": "{count} 업데이트되고, {blocked} 차단되고, {missing} 더 이상 존재하지 않습니다.",
+    "batchUpdateInterrupted": "배치 중지됨: {count} 업데이트되고, {blocked} 차단되고, {missing} 확인된 배치에 더 이상 존재하지 않습니다. {reason}",
+    "batchUpdateStatusUnconfirmed": "새로 고침에 실패하여 연결 상태가 확인되지 않습니다.",
     "batchRetestLimit": "한 번에 최대 {max}개의 연결 재테스트",
     "noConnectionsToTest": "테스트할 일치하는 연결이 없습니다",
     "batchDeleteConfirmTitle": "연결 삭제",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Snowflake 기본 URL 힌트",
     "supportedEndpointAudio": "오디오",
     "supportedEndpointChat": "채팅",
+    "supportedEndpointDecisions": "결정",
     "supportedEndpointEmbeddings": "임베딩",
     "supportedEndpointImages": "이미지",
     "supportedEndpointsLabel": "지원되는 엔드포인트",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "배치 및 파일 자동 정리",
         "description": "자동 정리 작업 시 OMNIROUTE_BATCH_RETENTION_DAYS보다 오래된 종료 상태(completed/failed/cancelled/expired)의 Batch API 작업과 해당 라인별 체크포인트를 삭제하고, expires_at이 지난 업로드 파일의 BLOB 콘텐츠를 비우도록 허용합니다. 기본값은 비활성화이며, 운영자가 직접 활성화하기 전까지 기존의 모든 설치 환경에서는 이전과 동일하게 데이터를 유지합니다. 운영자가 직접 호출하는 DELETE /api/v1/batches/delete-completed 경로는 별개의 무조건적인 퍼블릭 API 규약이므로 어느 쪽이든 영향을 받지 않습니다."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Antigravity 및 agy 브라우저 로그인에서 PKCE (S256) 코드 챌린지를 보내고 토큰 요청에서 일치하는 코드 확인기를 보냅니다. 기본적으로 꺼짐: PKCE 와 openid 범위를 결합한 이전 로그인이 데스크탑 클라이언트에 대한 Google 동의 화면을 지연시켰기 때문에 로그인은 이전과 마찬가지로 챌린지나 검증자를 보내지 않습니다. 현재 범위로 PKCE 시도하려면 이 기능을 켜십시오. 동의 화면이 멈추면 다시 끄세요."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity 계정 임대",

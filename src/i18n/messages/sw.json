@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Usomaji kutoka kwenye akiba ulioripotiwa pekee, ambao tayari umejumuishwa katika jumla ya ingizo.",
     "title": "Uchanganuzi",
     "usageAnalyticsTitle": "Uchambuzi wa Matumizi",
+    "reportTimedOut": "Ripoti ya matumizi ilichukua muda mrefu sana kupakiwa. Itajaribu tena kiotomatiki.",
     "tokenDisplayCompact": "Fupi",
     "tokenDisplayExact": "Kamili",
     "tokenDisplayMode": "Hali ya Kuonyesha Tokeni",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Ufunguo wa API Umeundwa",
     "keyCreatedSuccess": "Ufunguo umeundwa kwa mafanikio!",
     "keyCreatedNote": "Nakili na uhifadhi ufunguo huu sasa — hautaonyeshwa tena.",
+    "keyCreatedNoteRevealable": "Nakili ufunguo huu sasa. Unaweza pia kuitazama au kuinakili baadaye kutoka kwa orodha ya vitufe.",
     "done": "Imekamilika",
     "savePermissions": "Hifadhi Ruhusa",
     "endpointRestrictions": "Endpoint Zinazoruhusiwa",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Weka nenosiri ili kulinda dashibodi yako, au ruka kwa sasa.",
     "securityDescSkipWarning": "⚠️ Bila nenosiri, hutaweza kuongeza watoa huduma wakati wa usanidi. Unaweza kuwaongeza baadaye kupitia dashibodi baada ya kuweka nenosiri.",
     "passwordAlreadySet": "Nenosiri la dashibodi tayari limewekwa. Unaweza kulibadilisha baadaye katika Mipangilio.",
+    "passwordIsDefaultNotice": "Umeingia kwa kutumia nenosiri chaguo-msingi linalojulikana sana (CHANGEME), ambalo mtu yeyote anaweza kukisia. Chagua yako sasa.",
     "providerDesc": "Unganisha mtoa huduma wako wa kwanza wa AI. Unaweza kuongeza wengine baadaye.",
     "providerRequiresPassword": "Unahitaji kuweka nenosiri kwanza ili kuongeza watoa huduma. Tafadhali rudi kwenye hatua ya usalama na uweke nenosiri, au ongeza watoa huduma baadaye kupitia dashibodi.",
     "apiKeyRequired": "Ufunguo wa API (unahitajika)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "Imelemaza miunganisho {count}",
     "batchUpdatePartial": "{count} zimesasishwa, {skipped} zimerukwa (hazipo tena)",
     "batchUpdateNone": "Hakuna miunganisho iliyosasishwa (huenda haipo tena)",
+    "connectionActivationBlocked": "Muunganisho unasalia kuzimwa kwa sababu uwezeshaji ulizuiwa.",
+    "batchUpdateBlocked": "{count} imesasishwa, {blocked} imezuiwa, {missing} haipo tena.",
+    "batchUpdateInterrupted": "Kundi limesimamishwa: {count} imesasishwa, {blocked} imezuiwa, {missing} haipo tena katika makundi yaliyothibitishwa. {reason}",
+    "batchUpdateStatusUnconfirmed": "Hali ya muunganisho haijathibitishwa kwa sababu imeshindwa kuonyesha upya.",
     "batchRetestLimit": "Jaribu tena hadi miunganisho {max} kwa wakati mmoja",
     "noConnectionsToTest": "Hakuna miunganisho inayolingana ya kujaribu",
     "batchDeleteConfirmTitle": "Futa miunganisho",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Kidokezo cha URL ya msingi ya Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Maamuzi",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Usafishaji Otomatiki wa Batch na Faili",
         "description": "Ruhusu safu ya usafishaji otomatiki kufuta kazi za Batch API zilizomalizika (zilizomalizika/zilishindwa/zilijivunja/imeisha) zilizozidi umri wa OMNIROUTE_BATCH_RETENTION_DAYS, pamoja na makabla ya mstari kila mmoja, na kufuta maudishi ya BLOB ya faili zilizoponyezwa zilizopita siku ya mashindano yao. Imezimwa kwa chaguo-msingi: usakinishaji wa kila mchakato unaokaribia hujaza data hii kwa usahihi kama ilivyokuwa hadi mkuu wa mfumo anayechaguliwa. Njia ya DELETE /api/v1/batches/delete-completed inayotangazwa na mkuu wa mfumo haiathiriwa kwa njia yoyote — ni contract ya API ya ummma tofauti, isiyo na masharti."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Tuma changamoto ya msimbo wa PKCE (S256) katika kuingia katika akaunti ya Antigravity na agy browser, na kithibitishaji cha msimbo kinacholingana katika ombi la tokeni. Imezimwa kwa chaguo-msingi: kuingia hakutumi changamoto na hakuna kithibitishaji, haswa kama hapo awali, kwa sababu kuingia mapema ambako kulichanganya PKCE na upeo wa kufungua kulisimamisha skrini ya idhini Google kwa kiteja cha eneo-kazi. Iwashe ili kujaribu PKCE na mawanda ya sasa; ikiwa skrini ya idhini itakwama, izima tena."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Kira cha Hesabu ya Antigravity",

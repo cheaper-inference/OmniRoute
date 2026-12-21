@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Alleen gerapporteerde cachelezingen, die al in de totale invoer zijn opgenomen.",
     "title": "Analyses",
     "usageAnalyticsTitle": "Gebruiksanalyses",
+    "reportTimedOut": "Het laden van het gebruiksrapport duurde te lang. Het zal het automatisch opnieuw proberen.",
     "tokenDisplayCompact": "Compact",
     "tokenDisplayExact": "Exact",
     "tokenDisplayMode": "Weergavemodus voor tokens",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API-sleutel gemaakt",
     "keyCreatedSuccess": "Sleutel succesvol aangemaakt!",
     "keyCreatedNote": "Kopieer en bewaar deze sleutel nu. Deze wordt niet meer weergegeven.",
+    "keyCreatedNoteRevealable": "Kopieer deze sleutel nu. U kunt deze ook later vanuit de sleutellijst bekijken of kopiëren.",
     "done": "Klaar",
     "savePermissions": "Bewaar machtigingen",
     "endpointRestrictions": "Toegestane eindpunten",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Stel een wachtwoord in om uw dashboard te beschermen, of sla dit voorlopig over.",
     "securityDescSkipWarning": "⚠️ Zonder wachtwoord kun je tijdens de configuratie geen providers toevoegen. Je kunt ze later vanuit het dashboard toevoegen nadat je een wachtwoord hebt ingesteld.",
     "passwordAlreadySet": "Er is al een dashboardwachtwoord ingesteld. Je kunt het later wijzigen in Instellingen.",
+    "passwordIsDefaultNotice": "Je logt in met het bekende standaardwachtwoord (CHANGEME), dat iedereen kan raden. Kies nu je eigen.",
     "providerDesc": "Sluit uw eerste AI-provider aan. Je kunt later meer toevoegen.",
     "providerRequiresPassword": "Je moet eerst een wachtwoord instellen om providers toe te voegen. Ga terug naar de beveiligingsstap en stel een wachtwoord in, of voeg providers later vanuit het dashboard toe.",
     "apiKeyRequired": "API-sleutel (vereist)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "{count} verbinding(en) gedeactiveerd",
     "batchUpdatePartial": "{count} bijgewerkt, {skipped} overgeslagen (bestaan niet meer)",
     "batchUpdateNone": "Er zijn geen verbindingen bijgewerkt (mogelijk bestaan ze niet meer)",
+    "connectionActivationBlocked": "De verbinding blijft uitgeschakeld omdat de activering is geblokkeerd.",
+    "batchUpdateBlocked": "{count} bijgewerkt, {blocked} geblokkeerd, {missing} bestaat niet meer.",
+    "batchUpdateInterrupted": "Batch gestopt: {count} bijgewerkt, {blocked} geblokkeerd, {missing} bestaat niet meer in bevestigde batches. {reason}",
+    "batchUpdateStatusUnconfirmed": "De verbindingsstatus is niet bevestigd omdat vernieuwen is mislukt.",
     "batchRetestLimit": "Test maximaal {max} verbindingen tegelijk opnieuw",
     "noConnectionsToTest": "Geen overeenkomende verbindingen om te testen",
     "batchDeleteConfirmTitle": "Verbindingen verwijderen",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Hint voor Snowflake-basis-URL",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Beslissingen",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Automatische batch- en bestandsopschoning",
         "description": "Laat de automatische opschoonronde terminale (completed/failed/cancelled/expired) Batch API-taken verwijderen die ouder zijn dan OMNIROUTE_BATCH_RETENTION_DAYS, samen met hun checkpoints per regel, en wis de BLOB-inhoud van geüploade bestanden na hun eigen expires_at. Standaard uitgeschakeld: elke bestaande installatie behoudt deze gegevens precies zoals voorheen totdat een operator dit inschakelt. De door de operator geactiveerde DELETE /api/v1/batches/delete-completed-route blijft in beide gevallen onaangetast -- dit is een afzonderlijk, onvoorwaardelijk openbaar API-contract."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antizwaartekracht OAuth PKCE",
+        "description": "Verzend een PKCE -code-uitdaging (S256) in de Antigravity en agy-browseraanmelding en de overeenkomende codeverifier in de tokenaanvraag. Standaard uitgeschakeld: de aanmelding verzendt geen uitdaging en geen verificateur, precies zoals voorheen, omdat een eerdere aanmelding die PKCE combineerde met de openid-scope het Google toestemmingsscherm voor de desktopclient blokkeerde. Schakel het in om PKCE te proberen met de huidige scopes; Als het toestemmingsscherm vastloopt, schakelt u het weer uit."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity-accountlease",

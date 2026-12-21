@@ -556,8 +556,10 @@ export function classifyTestErrorQuota(errorText: string): {
     return { isQuota: true, isTransient: true };
   }
 
-  // Credits-exhausted is terminal — isQuota but NOT isTransient.
-  if (isCreditsExhausted(trimmed)) {
+  // Credits-exhausted is terminal — isQuota but NOT isTransient. "Payment required"
+  // is the 402 wording: the routing signal list no longer carries it (there the 402
+  // status counts on its own), but a test result here only has the message.
+  if (isCreditsExhausted(trimmed) || /\bpayment required\b/i.test(trimmed)) {
     return { isQuota: true };
   }
 

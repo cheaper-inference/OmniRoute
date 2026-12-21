@@ -8,7 +8,7 @@
 
 <br/>
 
-**~11.8B\* free tokens a month. 541 providers, 78 with free access. 308 distinct free models.**
+**~11.8B\* free tokens a month. 541 providers, 78 with free access. 311 distinct free models.**
 
 OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` API, along with your paid keys and any custom OpenAI-compatible or Anthropic endpoint endpoint. It picks a route for each request and moves to the next provider when one hits its limit. It tracks every quota, so you know what is left, and prompt compression makes each quota last longer. All of it is free and open source.
 
@@ -47,7 +47,7 @@ OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` AP
 
 ## ~11.8B\* Free Tokens / Month Across Third-Party Free Tiers
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~135M a month counting each shared quota once. Up to ~266M in your first month with one-time signup credits. 34 pools with a published quota and 366 catalog rows with free access behind one endpoint, catalog audited 2026-12-16. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~135M a month counting each shared quota once. Up to ~266M in your first month with one-time signup credits. 34 pools with a published quota and 369 catalog rows with free access behind one endpoint, catalog audited 2026-12-16. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
 </div>
 
@@ -686,7 +686,7 @@ deyin.ai and Zoo Code are not in the catalog or the CLI manifest. Configure them
 
 Each number counts something different. None of them is added to another.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 541 registered providers. 140+ flagged with a free offer. 78 with free access: 75 with an API key, 1 without a key, 2 through a tool account and 0 through a web chat. 366 catalog rows with free access, 308 distinct free models, 40 recurring or keyless providers, and 34 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~135M a month counting each shared quota once."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 541 registered providers. 140+ flagged with a free offer. 78 with free access: 75 with an API key, 1 without a key, 2 through a tool account and 0 through a web chat. 369 catalog rows with free access, 311 distinct free models, 40 recurring or keyless providers, and 34 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~135M a month counting each shared quota once."/>
 
 <sub>Chat catalog: static model lists from 255 of the providers, 3,335 provider/model pairs, 1,614 distinct raw model IDs.</sub>
 
@@ -807,16 +807,16 @@ Provider limits and eligibility change; check the provider before you rely on a 
 
 ### Distribution snapshot
 
-Collected on 2026-12-18.
+Collected on 2026-12-20.
 
 | Measure                            |      Count | Scope                                                                                                |
 | ---------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
-| npm downloads, last 30 days        |   251,000+ | `omniroute`, the 30 days before the collection date                                                  |
-| Docker pulls, both images          | 2,587,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
-| All GitHub release asset downloads |   744,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
-| Discord members                    |      2,574 | Members of the project's Discord server                                                              |
-| Telegram members                   |      2,398 | Members of the project's Telegram group                                                              |
-| WhatsApp followers                 |        376 | Followers of the project's WhatsApp channel                                                          |
+| npm downloads, last 30 days        |   259,000+ | `omniroute`, the 30 days before the collection date                                                  |
+| Docker pulls, both images          | 2,629,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
+| All GitHub release asset downloads |   758,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
+| Discord members                    |      2,578 | Members of the project's Discord server                                                              |
+| Telegram members                   |      2,410 | Members of the project's Telegram group                                                              |
+| WhatsApp followers                 |        378 | Followers of the project's WhatsApp channel                                                          |
 | npm downloads since first publish  | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | Docker pulls, historical image     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
 | Docker pulls, organization image   |      7,906 | `cheaperinference/omniroute`, the official image, 16 – 29 November 2026                              |
@@ -1348,12 +1348,12 @@ Creator titles and captions are their own. Some promise more than OmniRoute guar
 
 | <img width="2000" height="0" alt=""> Platform |    Videos |    Known views |
 | --------------------------------------------- | --------: | -------------: |
-| YouTube                                       |     2,437 |     16,918,390 |
-| Instagram                                     |       658 |     18,024,468 |
-| TikTok                                        |       791 |     13,109,577 |
-| **Total**                                     | **3,886** | **48,052,435** |
+| YouTube                                       |     2,473 |     17,122,075 |
+| Instagram                                     |       665 |     18,047,111 |
+| TikTok                                        |       803 |     13,328,868 |
+| **Total**                                     | **3,941** | **48,498,054** |
 
-Snapshot of 2026-12-18: **3,886 unique videos** (YouTube 2,437 · TikTok 791 · Instagram 658), **48,052,435 known views**, **2,386 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
+Snapshot of 2026-12-20: **3,941 unique videos** (YouTube 2,473 · TikTok 803 · Instagram 665), **48,498,054 known views**, **2,415 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
 
 ### If you made a video
 
@@ -1399,7 +1399,7 @@ What OmniRoute is built with, as declared in [`package.json`](package.json) on `
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x from 22.22.2, and 24.x to 26.x). Bun 1.4.2 is pinned only to run a few build scripts and a best-effort compatibility path; it is not a supported runtime</td></tr>
   <tr><td nowrap><b>Language</b></td><td>TypeScript 6 for the app and the streaming engine (<code>src/</code> and <code>open-sse/</code>); the <code>omniroute</code> CLI in <code>bin/</code> is ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, with the vendored Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite with WAL journaling through better-sqlite3, with a driver fallback chain — 178 modules in <code>src/lib/db/</code>, 278 migrations</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite with WAL journaling through better-sqlite3, with a driver fallback chain — 178 modules in <code>src/lib/db/</code>, 280 migrations</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + int8-quantized vector embeddings with typed decay; optional Qdrant</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contracts and MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) with A2A v1.0 client compatibility</td></tr>
@@ -1536,7 +1536,7 @@ Cost estimation, quota tracking, team budgets and free-tier data. Subject: **Usa
 | [Key Templates](docs/guides/KEY-TEMPLATES.md)                             | Reusable, secret-free snapshots of API key settings                   | `docs/guides/KEY-TEMPLATES.md`             |
 | [Cached input reporting](docs/ops/CACHED_INPUT_REPORTING.md)              | How cache-read tokens are shown in analytics                          | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Quota Telemetry](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                      | Provider quota telemetry versus accounting                            | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)            | 34 pools with a published quota and 366 catalog rows with free access | `docs/reference/FREE_TIERS.md`             |
+| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)            | 34 pools with a published quota and 369 catalog rows with free access | `docs/reference/FREE_TIERS.md`             |
 | [Free Provider Rankings](docs/guides/FREE_PROVIDER_RANKINGS.md)           | Arena ELO rankings and real-traffic reliability for free providers    | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitoring & Observability](docs/ops/MONITORING_GUIDE.md)                | Health endpoints, metrics and logs                                    | `docs/ops/MONITORING_GUIDE.md`             |
 | [Monitoring & Costs navigation](docs/architecture/MONITORING_SECTIONS.md) | Structure of the monitoring and cost pages                            | `docs/architecture/MONITORING_SECTIONS.md` |

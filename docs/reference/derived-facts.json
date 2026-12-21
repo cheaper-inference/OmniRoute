@@ -3,7 +3,7 @@
   "version": "3.8.56",
   "providers": 541,
   "providerReferenceTotal": 541,
-  "migrations": 278,
+  "migrations": 280,
   "locales": 67,
   "routingStrategies": 22,
   "scoringFactors": 16,
@@ -14,12 +14,12 @@
     "branches": 65.08
   },
   "executors": 198,
-  "oauthProviders": 35,
+  "oauthProviders": 36,
   "a2aSkills": 6,
   "cloudAgents": 4,
   "code": {
     "freeSteady": 135411000,
-    "entries": 735,
+    "entries": 738,
     "freeFirst": 266411000,
     "freeGated": 12016666,
     "freePools": 36,
@@ -43,7 +43,7 @@
     "sortBy": "reliability",
     "intelligentKeys": 16,
     "hardStop": 89,
-    "trainsOnPrompts": 64,
+    "trainsOnPrompts": 67,
     "freeTierCount": 86,
     "freeTierReg": 86,
     "manifestFreeTier": 86,
@@ -53,7 +53,7 @@
       "boost": 52800000,
       "gated": 12016666,
       "poolCount": 36,
-      "modelCount": 735,
+      "modelCount": 738,
       "discontinued": 322,
       "avoidProviders": 11,
       "pools": [
@@ -305,10 +305,10 @@
       "toolAccount": 2,
       "webChat": 0
     },
-    "freeModels": 308,
-    "freeAccessRows": 366,
+    "freeModels": 311,
+    "freeAccessRows": 369,
     "freePublishedPools": 34,
-    "hasFreeProviders": 187,
+    "hasFreeProviders": 186,
     "freeSearchProviders": {
       "providers": 10,
       "unit": "requests",
@@ -331,7 +331,7 @@
       "boost": 52800000,
       "gated": 12016666,
       "poolCount": 32,
-      "modelCount": 660,
+      "modelCount": 663,
       "discontinued": 294,
       "avoidProviders": 0,
       "pools": [
@@ -854,7 +854,7 @@
         "realTokensPerMonth": "uncapped\\*",
         "firstMonthCredit": "—",
         "tos": "caution",
-        "models": "4"
+        "models": "7"
       },
       {
         "provider": "gizmo",

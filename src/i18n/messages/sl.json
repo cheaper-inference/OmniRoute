@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Samo sporočena branja iz predpomnilnika, ki so že vključena v skupni vhod.",
     "title": "Analitika",
     "usageAnalyticsTitle": "Analitika uporabe",
+    "reportTimedOut": "Poročilo o uporabi se je nalagalo predolgo. Samodejno bo znova poskusil.",
     "tokenDisplayCompact": "Strnjeno",
     "tokenDisplayExact": "Natančno",
     "tokenDisplayMode": "Način prikaza žetonov",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Ključ API je ustvarjen",
     "keyCreatedSuccess": "Ključ je bil uspešno ustvarjen!",
     "keyCreatedNote": "Kopirajte in shranite ta ključ zdaj — ne bo več prikazan.",
+    "keyCreatedNoteRevealable": "Kopirajte ta ključ zdaj. Lahko si ga ogledate ali kopirate tudi pozneje s seznama ključev.",
     "done": "Končano",
     "savePermissions": "Shrani dovoljenja",
     "endpointRestrictions": "Dovoljene končne točke",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Nastavite geslo, da zaščitite nadzorno ploščo, ali pa ta korak za zdaj preskočite.",
     "securityDescSkipWarning": "⚠️ Brez gesla med nastavitvijo ne boste mogli dodati ponudnikov. Dodate jih lahko pozneje na nadzorni plošči, ko nastavite geslo.",
     "passwordAlreadySet": "Geslo za nadzorno ploščo je že nastavljeno. Pozneje ga lahko spremenite v Nastavitvah.",
+    "passwordIsDefaultNotice": "Prijavili ste se z dobro znanim privzetim geslom (CHANGEME), ki ga lahko kdo ugane. Izberite svojega zdaj.",
     "providerDesc": "Povežite svojega prvega ponudnika umetne inteligence. Več jih lahko dodate pozneje.",
     "providerRequiresPassword": "Če želite dodati ponudnike, morate najprej nastaviti geslo. Vrnite se na korak za varnost in nastavite geslo ali pa ponudnike dodajte pozneje na nadzorni plošči.",
     "apiKeyRequired": "Ključ API-ja (obvezno)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "Deaktiviranih povezav: {count}",
     "batchUpdatePartial": "Posodobljenih: {count}, preskočenih: {skipped} (ne obstajajo več)",
     "batchUpdateNone": "Nobena povezava ni bila posodobljena (morda ne obstajajo več)",
+    "connectionActivationBlocked": "Povezava ostaja onemogočena, ker je bila aktivacija blokirana.",
+    "batchUpdateBlocked": "{count} posodobljen, {blocked} blokiran, {missing} ne obstaja več.",
+    "batchUpdateInterrupted": "Paket ustavljen: {count} posodobljen, {blocked} blokiran, {missing} ne obstaja več v potrjenih paketih. {reason}",
+    "batchUpdateStatusUnconfirmed": "Stanje povezave ni potrjeno, ker osvežitev ni uspela.",
     "batchRetestLimit": "Hkrati lahko ponovno preizkusite največ {max} povezav",
     "noConnectionsToTest": "Ni ustreznih povezav za preizkus",
     "batchDeleteConfirmTitle": "Izbriši povezave",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Namig za osnovni URL Snowflake",
     "supportedEndpointAudio": "Zvok",
     "supportedEndpointChat": "Klepet",
+    "supportedEndpointDecisions": "Odločitve",
     "supportedEndpointEmbeddings": "Vdelave",
     "supportedEndpointImages": "Slike",
     "supportedEndpointsLabel": "Podprte končne točke",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Samodejno čiščenje skupin in datotek",
         "description": "Samodejno čiščenje počisti končne (zaključene/obdelane/preklicane/izčrpane) posle Batch API, starejše od OMNIROUTE_BATCH_RETENTION_DAYS, skupaj z njihovimi kontrolnimi točkami po vrsticah, ter počisti vsebino BLOB naloženih datotek, čigar rok veljavnosti (expires_at) je potekel. Privzeto izklopljeno: obstoječa namestitev ta ohranja podatke natančno takšne, kot so bile, dokoper operator ne izbere aktivacije. Root DELETE /api/v1/batches/delete-completed, sprožen od operatorja, v obeh primerih ni prizadet – je ločen, nogozdni javni API pogoj."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitacija OAuth PKCE",
+        "description": "Pošljite izziv kode PKCE (S256) pri prijavi v brskalnik Antigravity in agy ter preverjanje ujemajoče se kode v zahtevi za žeton. Privzeto izklopljeno: prijava ne pošlje nobenega izziva in nobenega preverjanja, natanko tako kot prej, ker je prejšnja prijava, ki je združila PKCE z obsegom openid, ustavila zaslon za soglasje Google za namiznega odjemalca. Vklopite ga, da poskusite PKCE s trenutnimi obsegi; če se zaslon za soglasje ustavi, ga znova izklopite."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Najem Antigravity računa",

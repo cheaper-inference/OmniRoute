@@ -1,4 +1,5 @@
 import { isKimiApiProviderBlocked } from "@omniroute/open-sse/config/kimiProvider.ts";
+import { GPT_6_3_ASTRA } from "@omniroute/open-sse/config/gpt62Models.ts";
 import { createCatalogConnectionExclusionFilter } from "@/lib/providerModels/copilotCatalogRejections";
 import { PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
 import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
@@ -9,6 +10,7 @@ import { getSettings } from "@/lib/db/settings";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { createLazyConnectionView } from "@/lib/db/providers/lazyConnectionView";
 import { extractAliasBackedModels } from "./aliasBackedModels";
+import { codexAstraSyncedFields, shouldHideCodexAstra } from "./catalogCodexAstra";
 import {
   buildSyncedModelIdsByCanonicalProvider,
   shouldSuppressStaticModelForExclusiveListing,
@@ -192,8 +194,11 @@ import {
 import { incrementCcDiscoveryHitCount } from "@/lib/db/ccDiscoveryMetrics";
 import { isUnifiedChatSourceModelSelectable } from "./catalogModelPolicy";
 import { decideHidePaid } from "./catalogPaidFilter";
+import { findCatalogRegistryModel } from "./catalogRegistryLookup";
+import { isHiddenUnderAnyKey, specialtyRelativeIdResolver } from "./catalogSpecialtyVisibility";
 import { isModelExposureAllowed } from "@/shared/utils/modelExposureList";
-import { collapseProviderPrefix, resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+import { resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+import { stripStoredModelPrefix } from "@/lib/providerModels/modelIdNormalization";
 import { isCodexDiscoveryModelExcluded } from "@/shared/services/codexDiscoveryPolicy";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 
@@ -688,8 +693,7 @@ async function prepareCatalogBuild(
     const keysToCheck = [providerKey, canonical, alias, nodePrefix].filter((k): k is string =>
       Boolean(k)
     );
-    const isHidden = getHiddenModelsForModality(modality);
-    return keysToCheck.some((key) => isHidden(key, modelId));
+    return isHiddenUnderAnyKey(keysToCheck, modelId, modality, getHiddenModelsForModality);
   };
   // `revealHidden` (management catalog only) keeps hidden model rows; combos still drop hidden targets.
   const isModelHiddenBulk: typeof isModelHiddenStrict = (...args) =>
@@ -796,7 +800,7 @@ async function prepareCatalogBuild(
   const getRegistryModel = (providerId: string, modelId: string) => {
     const alias = providerIdToAlias[providerId] || PROVIDER_ID_TO_ALIAS[providerId] || providerId;
     const providerModels = PROVIDER_MODELS[alias] || PROVIDER_MODELS[providerId] || [];
-    return providerModels.find((model) => model?.id === modelId) || null;
+    return findCatalogRegistryModel(providerModels, alias, modelId);
   };
 
   // prefixRoutesToProvider is imported directly from catalogProviderMaps.ts (no
@@ -944,7 +948,7 @@ async function prepareCatalogBuild(
       typeof synced?.attachment === "boolean"
         ? synced.attachment
         : syncedInputModalities.length > 0 || syncedOutputModalities.length > 0
-          ? [...syncedInputModalities, ...syncedOutputModalities].some((entry) =>
+          ? syncedInputModalities.some((entry) =>
               // eslint-disable-next-line no-restricted-syntax -- technical string check, not a user-text search
               entry.toLowerCase().includes("image")
             )
@@ -1383,6 +1387,7 @@ async function prepareCatalogBuild(
       // An authoritative active synced catalog replaces the static registry.
       // Partial discovery providers still use exact-id coverage suppression so
       // their intentionally omitted static routes remain available.
+      if (canonicalProviderId === "codex" && model.id === GPT_6_3_ASTRA) continue;
       const syncedForProvider = syncedModelIdsByCanonicalProvider.get(canonicalProviderId);
       const exclusiveListing =
         providerUsesExclusiveSyncedListing(canonicalProviderId) ||
@@ -1475,7 +1480,9 @@ async function prepareCatalogBuild(
     }
   }
 
+  const hideAstra = shouldHideCodexAstra(syncedModelsByProvider.codex);
   for (const modelId of CODEX_NATIVE_UNPREFIXED_MODELS) {
+    if (hideAstra && modelId === GPT_6_3_ASTRA) continue;
     if (isCodexDiscoveryModelExcluded({ id: modelId })) continue;
     const syncedCodexIds = syncedModelIdsByCanonicalProvider.get("codex");
     if (syncedCodexIds?.size && !syncedCodexIds.has(modelId)) continue;
@@ -1565,22 +1572,23 @@ async function prepareCatalogBuild(
         if (canonicalProviderId === "codex" && isCodexDiscoveryModelExcluded(sm)) {
           continue;
         }
+        if (canonicalProviderId === "codex" && hideAstra && sm.id === GPT_6_3_ASTRA) continue;
         const registryEntry = REGISTRY[providerId];
         const displayModelId =
           registryEntry?.modelIdPrefix && sm.id.startsWith(registryEntry.modelIdPrefix)
             ? sm.id.slice(registryEntry.modelIdPrefix.length)
             : sm.id;
         // A chain-proxied node (modelsPath aimed at another router's
-        // prefixed catalog) can sync ids that already carry this node's
-        // prefix; collapse so emission stays `<alias>/<bare>`. Scoped to
-        // nodes with a prefix (see the custom-row loop).
-        const bareModelId = prefix
-          ? collapseProviderPrefix(`${alias}/${displayModelId}`, [
-              alias,
-              providerId,
-              canonicalProviderId,
-            ])
-          : displayModelId;
+        // prefixed catalog) or built-in provider with a distinct public alias
+        // can carry a leading copy of its own prefix; collapse so emission
+        // stays `<alias>/<bare>`. Self-aliased canonical providers and
+        // alias-namespaced upstreams stay untouched.
+        const bareModelId = stripStoredModelPrefix(displayModelId, {
+          nodePrefix: prefix,
+          alias,
+          providerId,
+          canonicalProviderId,
+        });
         if (
           isModelHiddenBulk(providerId, sm.id, canonicalProviderId) ||
           (bareModelId !== sm.id && isModelHiddenBulk(providerId, bareModelId, canonicalProviderId))
@@ -1630,6 +1638,7 @@ async function prepareCatalogBuild(
         // so the effort_tiers exclusion (codex/glm/kimi) and the entries agree.
         const syncedOwnedBy = resolvePublicOwnerId(providerId, canonicalProviderId);
         const syncedFields = {
+          ...codexAstraSyncedFields(canonicalProviderId, sm),
           ...(sm.visibility ? { visibility: sm.visibility } : {}),
           ...(typeof sm.supportedInApi === "boolean"
             ? { supported_in_api: sm.supportedInApi }
@@ -1719,7 +1728,7 @@ async function prepareCatalogBuild(
         }
 
         if (includeCanonical && canonicalProviderId !== alias && !prefix) {
-          const providerPrefixedId = `${canonicalProviderId}/${displayModelId}`;
+          const providerPrefixedId = `${canonicalProviderId}/${bareModelId}`;
           if (!models.some((model) => model.id === providerPrefixedId)) {
             models.push({
               id: providerPrefixedId,
@@ -1869,13 +1878,11 @@ async function prepareCatalogBuild(
     scopedModelId: string
   ) => findEquivalentSpecialtyModel(providerId, rawModelId, type, scopedModelId) !== undefined;
 
-  // Helper: strip the provider prefix from a specialty model ID to get the
-  // provider-relative path (e.g. "openrouter/google/chirp-3" -> "google/chirp-3").
-  // This is the correct key used by the hidden-model lookup — using .split("/").pop()
-  // here would discard all but the last segment and miss stored flags for
-  // providers whose model IDs carry a sub-path (e.g. OpenRouter scoped models).
-  const getSpecialtyModelRelativeId = (modelId: string, provider: string): string =>
-    modelId.startsWith(`${provider}/`) ? modelId.slice(provider.length + 1) : modelId;
+  // Provider-relative id for the hidden-model lookup (catalogSpecialtyVisibility.ts).
+  const getSpecialtyModelRelativeId = specialtyRelativeIdResolver(
+    resolveCanonicalProviderId,
+    providerIdToAlias
+  );
 
   // Add embedding models (filtered by active providers)
   for (const embModel of getAllEmbeddingModels()) {
@@ -2140,18 +2147,20 @@ async function prepareCatalogBuild(
         if (speechProvider && isCustomSpeechModel(model)) continue;
         const modelId = typeof model.id === "string" ? model.id : null;
         if (!modelId) continue;
-        // A stored row can carry a stacked copy of this node's own prefix
-        // (written before the write paths normalized ids); collapse it so
-        // the row emits `<alias>/<bare>` instead of stacking another
-        // prefix. Scoped to nodes with a prefix: a canonical provider's ids
-        // may legitimately begin with its own name. Composing the alias
-        // into the collapse means a bare, single- or multi-prefixed stored
-        // id all emit the same `<alias>/<bare>`.
-        const bareModelId = prefix
-          ? collapseProviderPrefix(`${alias}/${modelId}`, [alias, providerId, canonicalProviderId])
-          : modelId;
+        // A stored row can carry a stacked copy of this node's prefix or a
+        // built-in provider's distinct public alias (written before the write
+        // paths normalized ids); collapse it so the row emits `<alias>/<bare>`
+        // and merges onto the real catalog row instead of creating a ghost.
+        // Self-aliased canonical providers (`nvidia/nemotron-*`) and
+        // alias-namespaced upstreams (`freetheai`'s `fta/*`) stay untouched.
+        const bareModelId = stripStoredModelPrefix(modelId, {
+          nodePrefix: prefix,
+          alias,
+          providerId,
+          canonicalProviderId,
+        });
         if (curatedProvider && isDiscoveryImportedCustomSource(model.source)) continue;
-        if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, { ...model, id: modelId }))
+        if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, { ...model, id: bareModelId }))
           continue;
         if (model.isHidden === true && !revealHidden) continue;
         if (
@@ -2244,10 +2253,19 @@ async function prepareCatalogBuild(
           if (existingIndex === -1) continue;
           const existing = models[existingIndex] as Record<string, unknown> & { id: string };
           const { endpoints, apiFormat } = customOverlayEndpointFields(model, existing);
+          const customVision = model.supportsVision
+            ? getCustomVisionCapabilityFields(model, aliasId, bareModelId)
+            : null;
           const visionFields =
             typeof model.supportsVision === "boolean"
-              ? model.supportsVision
-                ? getCustomVisionCapabilityFields(model, aliasId, bareModelId)
+              ? model.supportsVision && customVision
+                ? {
+                    ...customVision,
+                    capabilities: {
+                      ...((existing.capabilities as Record<string, unknown>) || {}),
+                      ...customVision.capabilities,
+                    },
+                  }
                 : {
                     capabilities: {
                       ...((existing.capabilities as Record<string, unknown>) || {}),
@@ -2394,12 +2412,15 @@ async function prepareCatalogBuild(
         continue;
       }
 
-      // Alias values can embed the node prefix twice (qualified from an
-      // already-prefixed id); collapse so emission stays `<alias>/<bare>`.
-      // Scoped to nodes with a prefix (see the custom-row loop).
-      const bareModelId = nodePrefix
-        ? collapseProviderPrefix(`${alias}/${modelId}`, [alias, providerKey, canonicalProviderId])
-        : modelId;
+      // Alias values can embed a node prefix or distinct built-in alias twice
+      // (qualified from an already-prefixed id); collapse so emission stays
+      // `<alias>/<bare>`.
+      const bareModelId = stripStoredModelPrefix(modelId, {
+        nodePrefix,
+        alias,
+        providerId: providerKey,
+        canonicalProviderId,
+      });
 
       if (
         isModelHiddenBulk(providerKey, modelId, canonicalProviderId) ||

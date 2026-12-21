@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Pouze nahlášená čtení z mezipaměti, která jsou již zahrnuta v celkovém vstupu.",
     "title": "Analytika",
     "usageAnalyticsTitle": "Analytika využití",
+    "reportTimedOut": "Načítání zprávy o využití trvalo příliš dlouho. Automaticky se pokusí znovu.",
     "tokenDisplayCompact": "Kompaktní",
     "tokenDisplayExact": "Přesné",
     "tokenDisplayMode": "Režim zobrazení tokenů",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API Klíč vytvořen",
     "keyCreatedSuccess": "Klíč úspěšně vytvořen!",
     "keyCreatedNote": "Teď di zkopírujte a uložte tento klíč – už se vám nezobrazí.",
+    "keyCreatedNoteRevealable": "Zkopírujte tento klíč nyní. Můžete jej také zobrazit nebo zkopírovat později ze seznamu klíčů.",
     "done": "Hotovo",
     "savePermissions": "Uložit oprávnění",
     "endpointRestrictions": "Povolené koncové body",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Nastavte heslo pro ochranu nástěnky nebo to teď přeskočte.",
     "securityDescSkipWarning": "⚠️ Bez hesla nebudete moci během nastavení přidat poskytovatele. Můžete je přidat později z řídicího panelu po nastavení hesla.",
     "passwordAlreadySet": "Heslo k řídicímu panelu je již nastaveno. Později ho můžete změnit v Nastavení.",
+    "passwordIsDefaultNotice": "Přihlásili jste se známým výchozím heslem (CHANGEME), které může každý uhodnout. Vyberte si ten svůj.",
     "providerDesc": "Připojte svého prvního AI poskytovatele. Další můžete přidat později.",
     "providerRequiresPassword": "Chcete-li přidat poskytovatele, musíte nejprve nastavit heslo. Vraťte se prosím ke kroku zabezpečení a nastavte heslo, nebo přidejte poskytovatele později z řídicího panelu.",
     "apiKeyRequired": "API klíč (povinný)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "Deaktivováno {count} připojení",
     "batchUpdatePartial": "{count} aktualizováno, {skipped} přeskočeno (již neexistují)",
     "batchUpdateNone": "Nebyla aktualizována žádná připojení (možná již neexistují)",
+    "connectionActivationBlocked": "Připojení zůstává zakázáno, protože aktivace byla zablokována.",
+    "batchUpdateBlocked": "{count} aktualizováno, {blocked} blokováno, {missing} již neexistuje.",
+    "batchUpdateInterrupted": "Dávka zastavena: {count} aktualizováno, {blocked} blokováno, {missing} již v potvrzených dávkách neexistuje. {reason}",
+    "batchUpdateStatusUnconfirmed": "Stav připojení není potvrzen, protože obnovení se nezdařilo.",
     "batchRetestLimit": "Znovu otestovat až {max} připojení současně",
     "noConnectionsToTest": "Žádná odpovídající připojení k otestování",
     "batchDeleteConfirmTitle": "Smazat připojení",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Tip pro základní URL Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Rozhodnutí",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Automatické čištění dávek a souborů",
         "description": "Umožní procesu automatického čištění mazat terminální úlohy Batch API (completed/failed/cancelled/expired) starší než OMNIROUTE_BATCH_RETENTION_DAYS, včetně jejich kontrolních bodů po jednotlivých řádcích, a vymazat obsah BLOB nahraných souborů, jejichž platnost překročila hodnotu expires_at. Ve výchozím stavu vypnuto: každá stávající instalace uchovává tato data přesně jako dříve, dokud se operátor nerozhodne tuto funkci aktivovat. Trasa DELETE /api/v1/batches/delete-completed spouštěná operátorem zůstává v obou případech nedotčena – jedná se o samostatný, nepodmíněný kontrakt veřejného API."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitační OAuth PKCE",
+        "description": "Odešlete výzvu s kódem PKCE (S256) při přihlášení do prohlížeče Antigravity a agy a ověřovatel odpovídajícího kódu v žádosti o token. Ve výchozím nastavení vypnuto: přihlášení neodesílá žádnou výzvu ani ověřovatel, přesně jako dříve, protože dřívější přihlášení, které kombinovalo PKCE s rozsahem openid, zastavilo obrazovku souhlasu Google pro desktopového klienta. Zapněte jej a zkuste PKCE s aktuálními rozsahy; pokud se obrazovka souhlasu zastaví, znovu ji vypněte."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Zapůjčení účtu Antigravity",

@@ -5,6 +5,7 @@ import { isModelAdvertisedByConnection } from "@/domain/connectionModelRules";
 import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
 import { isSelfHostedChatProvider } from "@/shared/constants/providers";
 import { inventoryOrFailOpen, isPerAccountCatalogProvider } from "./perAccountCatalogFilter.ts";
+import { collectAstraInventory } from "./astraInventory.ts";
 import { type ProviderConnectionView } from "@/lib/db/providers/lazyConnectionView";
 import {
   getSyncedAvailableModelsByConnection,
@@ -87,6 +88,7 @@ type InventoryAccumulator = {
   // a disabled or deleted account must not decide that "some account lists the model".
   perAccountPoolIds: Set<string>;
   codexPoolIds: Set<string>;
+  codexClientVersion?: string;
 };
 
 function recordPerAccountInventory(
@@ -157,6 +159,17 @@ async function collectProviderInventory(
     return;
   }
   if (providerId === "codex") {
+    if (
+      collectAstraInventory(
+        requestedModel,
+        connections,
+        byConnection,
+        acc.codexPoolIds,
+        acc.advertised,
+        acc.codexClientVersion
+      )
+    )
+      return;
     if (!isAdvertisedByAnyCodexAccount(byConnection, requestedModel, acc.codexPoolIds)) return;
     for (const connection of connections) {
       if (connection.provider === providerId) acc.advertised.set(connection.id, new Set());
@@ -241,7 +254,8 @@ function recordAzureDeployments(
 export async function loadAdvertisedModelsForConnections(
   connections: ProviderConnectionView[],
   requestedModel: string | null,
-  poolConnections: ProviderConnectionView[] = connections
+  poolConnections: ProviderConnectionView[] = connections,
+  codexClientVersion?: string
 ): Promise<Map<string, Set<string>>> {
   const advertised = new Map<string, Set<string>>();
   if (!requestedModel) return advertised;
@@ -260,6 +274,7 @@ export async function loadAdvertisedModelsForConnections(
   const acc: InventoryAccumulator = {
     advertised,
     perAccountInventory: new Map<string, Set<string>>(),
+    codexClientVersion,
     perAccountMalformed: false,
     perAccountPoolIds: new Set([...poolConnections, ...connections].map((c) => c.id)),
     codexPoolIds: new Set(poolConnections.filter((c) => c.provider === "codex").map((c) => c.id)),

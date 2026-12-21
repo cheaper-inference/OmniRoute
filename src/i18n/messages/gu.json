@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "માત્ર રિપોર્ટ કરાયેલા કૅશ રીડ, જે કુલ ઇનપુટમાં પહેલેથી જ સમાવિષ્ટ છે.",
     "title": "વિશ્લેષણ",
     "usageAnalyticsTitle": "વપરાશ એનાલિટિક્સ",
+    "reportTimedOut": "ઉપયોગ રિપોર્ટ લોડ થવામાં ઘણો સમય લાગ્યો. તે આપમેળે ફરી પ્રયાસ કરશે.",
     "tokenDisplayCompact": "સંક્ષિપ્ત",
     "tokenDisplayExact": "ચોક્કસ",
     "tokenDisplayMode": "ટોકન પ્રદર્શન મોડ",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API કી બનાવવામાં આવી",
     "keyCreatedSuccess": "કી સફળતાપૂર્વક બનાવવામાં આવી!",
     "keyCreatedNote": "આ કીને હમણાં જ કૉપિ કરીને સંગ્રહિત કરો — તે ફરીથી બતાવવામાં આવશે નહીં.",
+    "keyCreatedNoteRevealable": "હવે આ કી કોપી કરો. તમે કી સૂચિમાંથી તેને પછીથી જોઈ અથવા કૉપિ પણ કરી શકો છો.",
     "done": "પૂર્ણ",
     "savePermissions": "પરવાનગીઓ સાચવો",
     "endpointRestrictions": "મંજૂર એન્ડપોઇન્ટ્સ",
@@ -6247,6 +6249,7 @@
     "securityDesc": "તમારા ડૅશબોર્ડને સુરક્ષિત રાખવા માટે પાસવર્ડ સેટ કરો અથવા હમણાં માટે આ પગલું છોડી દો.",
     "securityDescSkipWarning": "⚠️ પાસવર્ડ વિના, તમે સેટઅપ દરમિયાન પ્રદાતાઓ ઉમેરી શકશો નહીં. પાસવર્ડ સેટ કર્યા પછી તમે તેમને ડૅશબોર્ડ પરથી પછીથી ઉમેરી શકો છો.",
     "passwordAlreadySet": "ડેશબોર્ડ પાસવર્ડ પહેલેથી સેટ છે. તમે તેને પછીથી સેટિંગ્સમાં બદલી શકો છો.",
+    "passwordIsDefaultNotice": "તમે જાણીતા ડિફૉલ્ટ પાસવર્ડ (CHANGEME) વડે સાઇન ઇન કર્યું છે, જેનો કોઈપણ અનુમાન કરી શકે છે. હવે તમારી પોતાની પસંદ કરો.",
     "providerDesc": "તમારા પ્રથમ AI પ્રદાતાને કનેક્ટ કરો. તમે પછીથી વધુ ઉમેરી શકો છો.",
     "providerRequiresPassword": "પ્રદાતાઓ ઉમેરવા માટે તમારે પહેલાં પાસવર્ડ સેટ કરવો પડશે. કૃપા કરીને સુરક્ષા પગલા પર પાછા જઈને પાસવર્ડ સેટ કરો અથવા ડૅશબોર્ડ પરથી પછીથી પ્રદાતાઓ ઉમેરો.",
     "apiKeyRequired": "API કી (જરૂરી)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "{count} કનેક્શન નિષ્ક્રિય કર્યા",
     "batchUpdatePartial": "{count} અપડેટ કર્યા, {skipped} અવગણ્યા (હવે અસ્તિત્વમાં નથી)",
     "batchUpdateNone": "કોઈ કનેક્શન્સ અપડેટ કરવામાં આવ્યા નથી (તે કદાચ હવે અસ્તિત્વમાં નથી)",
+    "connectionActivationBlocked": "કનેક્શન અક્ષમ રહે છે કારણ કે સક્રિયકરણ અવરોધિત હતું.",
+    "batchUpdateBlocked": "{count} અપડેટ, {blocked} અવરોધિત, {missing} હવે અસ્તિત્વમાં નથી.",
+    "batchUpdateInterrupted": "બેચ બંધ થઈ: {count} અપડેટ, {blocked} અવરોધિત, {missing} હવે પુષ્ટિ થયેલ બેચમાં અસ્તિત્વમાં નથી. {reason}",
+    "batchUpdateStatusUnconfirmed": "કનેક્શન સ્ટેટસ કન્ફર્મ નથી કારણ કે રિફ્રેશ નિષ્ફળ થયું.",
     "batchRetestLimit": "એક સમયે {max} કનેક્શન્સ સુધી ફરીથી પરીક્ષણ કરો",
     "noConnectionsToTest": "પરીક્ષણ કરવા માટે કોઈ મેળ ખાતા કનેક્શન્સ નથી",
     "batchDeleteConfirmTitle": "કનેક્શન્સ કાઢી નાખો",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Snowflake બેઝ URL માટેનો સંકેત",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "નિર્ણયો",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "બૅચ અને ફાઇલ ઑટો-ક્લીનઅપ",
         "description": "સ્વચાલિત ક્લીનઅપ સ્વીપને OMNIROUTE_BATCH_RETENTION_DAYS કરતાં જૂની ટર્મિનલ (completed/failed/cancelled/expired) Batch API જોબ્સને તેમની પ્રતિ-લાઇન ચેકપોઇન્ટ્સ સાથે ડિલીટ કરવા દો, અને અપલોડ કરેલી ફાઇલોની પોતાની expires_at વીતી ગયા પછી તેમની BLOB સામગ્રી સાફ કરવા દો. મૂળભૂત રીતે બંધ: જ્યાં સુધી કોઈ ઑપરેટર ઑપ્ટ-ઇન ન કરે ત્યાં સુધી દરેક વર્તમાન ઇન્સ્ટોલેશન આ ડેટાને પહેલાંની જેમ જ રાખે છે. ઑપરેટર દ્વારા ટ્રિગર કરાયેલ DELETE /api/v1/batches/delete-completed રૂટ કોઈપણ રીતે અપ્રભાવિત રહે છે -- તે એક અલગ, બિનશરતી પબ્લિક API કરાર છે."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "એન્ટિગ્રેવિટી OAuth PKCE",
+        "description": "એન્ટિગ્રેવિટી અને એજી બ્રાઉઝર સાઇન-ઇનમાં PKCE (S256) કોડ ચેલેન્જ અને ટોકન વિનંતીમાં મેચિંગ કોડ વેરિફાયર મોકલો. ડિફૉલ્ટ રૂપે બંધ: સાઇન-ઇન કોઈ પડકાર અને કોઈ વેરિફાયર મોકલતું નથી, બરાબર પહેલાની જેમ, કારણ કે અગાઉની સાઇન-ઇન કે જે PKCE openid સ્કોપ સાથે જોડીને ડેસ્કટૉપ ક્લાયન્ટ માટે Google સંમતિ સ્ક્રીનને અટકાવી દીધી હતી. વર્તમાન સ્કોપ્સ સાથે PKCE અજમાવવા માટે તેને ચાલુ કરો; જો સંમતિ સ્ક્રીન અટકી જાય, તો તેને ફરીથી બંધ કરો."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity એકાઉન્ટ લીઝ",

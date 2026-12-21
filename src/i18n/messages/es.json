@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Solo lecturas de caché notificadas, ya incluidas en la entrada total.",
     "title": "Analítica",
     "usageAnalyticsTitle": "Análisis de uso",
+    "reportTimedOut": "El informe de uso tardó demasiado en cargarse. Lo volverá a intentar automáticamente.",
     "tokenDisplayCompact": "Compacto",
     "tokenDisplayExact": "Exacto",
     "tokenDisplayMode": "Modo de visualización de tokens",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Clave API creada",
     "keyCreatedSuccess": "¡Clave creada exitosamente!",
     "keyCreatedNote": "Copie y almacene esta clave ahora; no se volverá a mostrar.",
+    "keyCreatedNoteRevealable": "Copie esta clave ahora. También puede verlo o copiarlo más tarde desde la lista de claves.",
     "done": "hecho",
     "savePermissions": "Guardar permisos",
     "endpointRestrictions": "Endpoints permitidos",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Establezca una contraseña para proteger su panel u omítala por ahora.",
     "securityDescSkipWarning": "⚠️ Sin una contraseña, no podrás añadir proveedores durante la configuración. Puedes añadirlos más adelante desde el panel después de establecer una contraseña.",
     "passwordAlreadySet": "Ya hay una contraseña configurada para el panel. Puedes cambiarla más tarde en Configuración.",
+    "passwordIsDefaultNotice": "Iniciaste sesión con la conocida contraseña predeterminada (CHANGEME), que cualquiera puede adivinar. Elige el tuyo ahora.",
     "providerDesc": "Conecte su primer proveedor de IA. Puedes agregar más más tarde.",
     "providerRequiresPassword": "Primero debes establecer una contraseña para añadir proveedores. Vuelve al paso de seguridad y establece una contraseña, o añade los proveedores más adelante desde el panel.",
     "apiKeyRequired": "Clave API (obligatoria)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "Se desactivaron {count} conexión(es)",
     "batchUpdatePartial": "{count} actualizada(s), {skipped} omitida(s) (ya no existen)",
     "batchUpdateNone": "No se actualizó ninguna conexión (es posible que ya no existan)",
+    "connectionActivationBlocked": "La conexión permanece deshabilitada porque se bloqueó la activación.",
+    "batchUpdateBlocked": "{count} actualizado, {blocked} bloqueado, {missing} ya no existe.",
+    "batchUpdateInterrupted": "Lote detenido: {count} actualizado, {blocked} bloqueado, {missing} ya no existe en lotes confirmados. {reason}",
+    "batchUpdateStatusUnconfirmed": "El estado de la conexión no se confirma porque falló la actualización.",
     "batchRetestLimit": "Volver a probar hasta {max} conexiones a la vez",
     "noConnectionsToTest": "No hay conexiones coincidentes para probar",
     "batchDeleteConfirmTitle": "Eliminar conexiones",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Ayuda para la URL base de Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Decisiones",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Limpieza automática de lotes y archivos",
         "description": "Permite que el barrido de limpieza automática elimine los trabajos de la Batch API en estado terminal (completed/failed/cancelled/expired) con una antigüedad superior a OMNIROUTE_BATCH_RETENTION_DAYS, junto con sus puntos de control por línea, y borre el contenido BLOB de los archivos subidos que hayan superado su propio expires_at. Desactivado por defecto: cada instalación existente conserva estos datos exactamente como antes hasta que un operador decida activarlo. La ruta DELETE /api/v1/batches/delete-completed ejecutada por el operador no se ve afectada en ningún caso; es un contrato de API pública independiente e incondicional."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravedad OAuth PKCE",
+        "description": "Envíe un desafío de código PKCE (S256) en el inicio de sesión del navegador Antigravity y agy, y el verificador de código coincidente en la solicitud de token. Desactivado de forma predeterminada: el inicio de sesión no envía ningún desafío ni verificador, exactamente como antes, porque un inicio de sesión anterior que combinaba PKCE con el alcance de openid detuvo la pantalla de consentimiento Google para el cliente de escritorio. Actívelo para probar PKCE con los alcances actuales; Si la pantalla de consentimiento se detiene, apágala nuevamente."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Arrendamiento de cuenta de Antigravity",

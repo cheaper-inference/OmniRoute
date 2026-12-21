@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Vain ilmoitetut välimuistista luvut, jotka sisältyvät jo syötteen kokonaismäärään.",
     "title": "Analytiikka",
     "usageAnalyticsTitle": "Käyttöanalytiikka",
+    "reportTimedOut": "Käyttöraportin lataaminen kesti liian kauan. Se yrittää automaattisesti uudelleen.",
     "tokenDisplayCompact": "Tiivis",
     "tokenDisplayExact": "Tarkka",
     "tokenDisplayMode": "Tokenien näyttötila",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API-avain luotu",
     "keyCreatedSuccess": "Avain luotu onnistuneesti!",
     "keyCreatedNote": "Kopioi ja tallenna tämä avain nyt – sitä ei näytetä uudelleen.",
+    "keyCreatedNoteRevealable": "Kopioi tämä avain nyt. Voit myös tarkastella tai kopioida sen myöhemmin avainluettelosta.",
     "done": "Valmis",
     "savePermissions": "Tallenna käyttöoikeudet",
     "endpointRestrictions": "Sallitut päätepisteet",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Aseta salasana kojelautasi suojaamiseksi tai ohita toistaiseksi.",
     "securityDescSkipWarning": "⚠️ Ilman salasanaa et voi lisätä palveluntarjoajia määrityksen aikana. Voit lisätä niitä myöhemmin hallintapaneelista salasanan asettamisen jälkeen.",
     "passwordAlreadySet": "Hallintapaneelin salasana on jo asetettu. Voit vaihtaa sen myöhemmin asetuksissa.",
+    "passwordIsDefaultNotice": "Kirjauduit sisään tunnetulla oletussalasanalla (CHANGEME), jonka kuka tahansa voi arvata. Valitse nyt omasi.",
     "providerDesc": "Yhdistä ensimmäinen AI-palveluntarjoajasi. Voit lisätä myöhemmin lisää.",
     "providerRequiresPassword": "Sinun on ensin asetettava salasana, jotta voit lisätä palveluntarjoajia. Palaa suojausvaiheeseen ja aseta salasana tai lisää palveluntarjoajat myöhemmin hallintapaneelista.",
     "apiKeyRequired": "API-avain (pakollinen)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "Poistettu käytöstä {count} yhteys(tä)",
     "batchUpdatePartial": "{count} päivitetty, {skipped} ohitettu (ei enää olemassa)",
     "batchUpdateNone": "Yhteyksiä ei päivitetty (ne eivät ehkä enää ole olemassa)",
+    "connectionActivationBlocked": "Yhteys pysyy poissa käytöstä, koska aktivointi estettiin.",
+    "batchUpdateBlocked": "{count} päivitetty, {blocked} estetty, {missing} ei ole enää olemassa.",
+    "batchUpdateInterrupted": "Erä pysäytetty: {count} päivitetty, {blocked} estetty, {missing} ei enää ole vahvistetuissa erissä. {reason}",
+    "batchUpdateStatusUnconfirmed": "Yhteyden tilaa ei ole vahvistettu, koska päivitys epäonnistui.",
     "batchRetestLimit": "Testaa uudelleen enintään {max} yhteyttä kerrallaan",
     "noConnectionsToTest": "Ei testattavia yhteyksiä, jotka vastaavat suodatusta",
     "batchDeleteConfirmTitle": "Poista yhteydet",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Snowflake-perus-URL:n vihje",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Päätökset",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Eräajojen ja tiedostojen automaattisiivous",
         "description": "Anna automaattisen siivousajon poistaa OMNIROUTE_BATCH_RETENTION_DAYS-arvoa vanhemmat päättyneet (completed/failed/cancelled/expired) Batch API -työt riveittäisine tarkistuspisteineen ja tyhjentää ladattujen tiedostojen BLOB-sisältö niiden oman expires_at-ajan umpeuduttua. Oletuksena pois käytöstä: jokainen nykyinen asennus säilyttää nämä tiedot täsmälleen kuten ennenkin, kunnes ylläpitäjä ottaa toiminnon käyttöön. Ylläpitäjän käynnistämään reittiin DELETE /api/v1/batches/delete-completed tämä ei vaikuta kummassakaan tapauksessa – se on erillinen, ehdoton julkinen API-sopimus."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitaatio OAuth PKCE",
+        "description": "Lähetä PKCE (S256) -koodihaaste Antigravity- ja agy-selaimen kirjautumisessa ja vastaavan koodin vahvistus tunnuspyynnössä. Ei käytössä oletuksena: sisäänkirjautuminen ei lähetä haastetta eikä varmentajaa, täsmälleen kuten ennenkin, koska aikaisempi sisäänkirjautuminen, jossa PKCE yhdistettiin avoimeen laajuuteen, pysäytti Google suostumusnäytön työpöytäasiakkaalle. Ota se käyttöön kokeillaksesi PKCE nykyisillä laajuuksilla; jos suostumusnäyttö pysähtyy, sammuta se uudelleen."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity-tilin varaus",

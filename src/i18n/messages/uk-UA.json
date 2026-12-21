@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Лише зафіксовані читання з кешу, уже включені до загальної кількості вхідних токенів.",
     "title": "Аналітика",
     "usageAnalyticsTitle": "Аналітика використання",
+    "reportTimedOut": "Звіт про використання завантажувався надто довго. Спроба повториться автоматично.",
     "tokenDisplayCompact": "Компактно",
     "tokenDisplayExact": "Точно",
     "tokenDisplayMode": "Режим відображення токенів",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Ключ API створено",
     "keyCreatedSuccess": "Ключ успішно створено!",
     "keyCreatedNote": "Скопіюйте та збережіть цей ключ зараз — він більше не відображатиметься.",
+    "keyCreatedNoteRevealable": "Скопіюйте цей ключ зараз. Ви також можете переглянути або скопіювати його пізніше зі списку ключів.",
     "done": "Готово",
     "savePermissions": "Зберегти дозволи",
     "endpointRestrictions": "Обмеження ендпоінтів",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Встановіть пароль, щоб захистити свою інформаційну панель, або пропустіть наразі.",
     "securityDescSkipWarning": "⚠️ Без пароля ви не зможете додати провайдерів під час налаштування. Їх можна буде додати пізніше з панелі керування після встановлення пароля.",
     "passwordAlreadySet": "Пароль панелі керування вже встановлено. Ви можете змінити його пізніше в налаштуваннях.",
+    "passwordIsDefaultNotice": "Ви ввійшли, використовуючи добре відомий пароль за замовчуванням (CHANGEME), який кожен може вгадати. Виберіть свій власний зараз.",
     "providerDesc": "Підключіть свого першого постачальника AI. Ви можете додати більше пізніше.",
     "providerRequiresPassword": "Щоб додати провайдерів, спочатку потрібно встановити пароль. Поверніться до кроку безпеки та встановіть пароль або додайте провайдерів пізніше з панелі керування.",
     "apiKeyRequired": "Ключ API (обов'язково)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "Деактивовано {count} підключення(ь)",
     "batchUpdatePartial": "{count} оновлено, {skipped} пропущено (більше не існують)",
     "batchUpdateNone": "Жодного підключення не оновлено (можливо, вони більше не існують)",
+    "connectionActivationBlocked": "Підключення залишається вимкненим, оскільки активація заблокована.",
+    "batchUpdateBlocked": "{count} оновлено, {blocked} заблоковано, {missing} більше не існує.",
+    "batchUpdateInterrupted": "Пакет зупинено: {count} оновлено, {blocked} заблоковано, {missing} більше не існує в підтверджених пакетах. {reason}",
+    "batchUpdateStatusUnconfirmed": "Статус підключення не підтверджено, оскільки не вдалося оновити.",
     "batchRetestLimit": "Повторно тестуйте до {max} підключень одночасно",
     "noConnectionsToTest": "Немає відповідних підключень для тестування",
     "batchDeleteConfirmTitle": "Видалити підключення",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Підказка щодо базової URL-адреси Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Рішення",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Автоматичне прибирання пакетів і файлів",
         "description": "Дозволити автоматичній очистці видаляти завершені (завершені/неудалені/анульовані/пробіліли) завдання Batch API, які старші за OMNIROUTE_BATCH_RETENTION_DAYS, разом із їхніми контрольними точками, та очистити вміст BLOB файлів, термін придатності яких минув. Вимкнено за замовчуванням: існуючі встановлення зберігають ці дані без змін, поки оператор не вмикає цю можливість. Маршрут DELETE /api/v1/batches/delete-completed, який ініціюється оператором, залишається незмінним — це окрема безумовна публічна API."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Антигравітація OAuth PKCE",
+        "description": "Send a PKCE (S256) code challenge in the Antigravity and agy browser sign-in, and the matching code verifier in the token request. Off by default: the sign-in sends no challenge and no verifier, exactly as before, because an earlier sign-in that combined PKCE with the openid scope stalled the Google consent screen for the desktop client. Turn it on to try PKCE with the current scopes; якщо екран згоди зупиняється, знову вимкніть його."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Оренда облікового запису Antigravity",

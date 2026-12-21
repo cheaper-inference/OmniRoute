@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "ሪፖርት የተደረጉ የመሸጎጫ ንባቦች ብቻ፤ አስቀድሞ በጠቅላላ ግቤት ውስጥ ተካትተዋል።",
     "title": "ትንታኔ",
     "usageAnalyticsTitle": "የአጠቃቀም ትንታኔ",
+    "reportTimedOut": "የአጠቃቀም ሪፖርቱ ለመጫን በጣም ረጅም ጊዜ ወስዷል። በራስ ሰር እንደገና ይሞክራል።",
     "tokenDisplayCompact": "አጭር",
     "tokenDisplayExact": "ትክክለኛ",
     "tokenDisplayMode": "የቶከን ማሳያ ሁነታ",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API ቁልፍ ተፈጥሯል",
     "keyCreatedSuccess": "ቁልፉ በተሳካ ሁኔታ ተፈጥሯል!",
     "keyCreatedNote": "ይህን ቁልፍ አሁን ገልብጠው ያስቀምጡት — እንደገና አይታይም።",
+    "keyCreatedNoteRevealable": "ይህን ቁልፍ አሁን ይቅዱ። እንዲሁም በኋላ ላይ ከቁልፍ ዝርዝር ውስጥ ማየት ወይም መቅዳት ይችላሉ።",
     "done": "ተጠናቋል",
     "savePermissions": "ፈቃዶችን አስቀምጥ",
     "endpointRestrictions": "የተፈቀዱ የAPI መዳረሻ ነጥቦች",
@@ -6247,6 +6249,7 @@
     "securityDesc": "ዳሽቦርድዎን ለመጠበቅ የይለፍ ቃል ያዘጋጁ፣ ወይም ለአሁን ይዝለሉ።",
     "securityDescSkipWarning": "⚠️ ያለ የይለፍ ቃል፣ በማዋቀር ጊዜ አቅራቢዎችን ማከል አይችሉም። የይለፍ ቃል ካዘጋጁ በኋላ ከዳሽቦርዱ ላይ ሊያክሏቸው ይችላሉ።",
     "passwordAlreadySet": "የዳሽቦርድ የይለፍ ቃል አስቀድሞ ተቀናብሯል። በኋላ በቅንብሮች ውስጥ ሊቀይሩት ይችላሉ።",
+    "passwordIsDefaultNotice": "ማንም ሰው ሊገምተው በሚታወቀው ነባሪ የይለፍ ቃል (CHANGEME) ገብተሃል። አሁን የራስዎን ይምረጡ።",
     "providerDesc": "የመጀመሪያውን AI አቅራቢዎን ያገናኙ። በኋላ ተጨማሪ ማከል ይችላሉ።",
     "providerRequiresPassword": "አቅራቢዎችን ለማከል መጀመሪያ የይለፍ ቃል ማዘጋጀት ያስፈልግዎታል። እባክዎ ወደ ደህንነት ደረጃ ተመልሰው የይለፍ ቃል ያዘጋጁ፣ ወይም በኋላ ከዳሽቦርዱ ላይ አቅራቢዎችን ያክሉ።",
     "apiKeyRequired": "API ቁልፍ (አስፈላጊ)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "{count} ግንኙነት እንዲቦዝኑ ተደርገዋል",
     "batchUpdatePartial": "{count} ተዘምነዋል፣ {skipped} ታልፈዋል (ከእንግዲህ የሉም)",
     "batchUpdateNone": "ምንም ግንኙነቶች አልተዘመኑም (ከእንግዲህ ላይኖሩ ይችላሉ)",
+    "connectionActivationBlocked": "ማግበር ስለታገደ ግንኙነቱ እንደተሰናከለ ይቆያል።",
+    "batchUpdateBlocked": "{count} ዘምኗል፣ {blocked} ታግዷል፣ {missing} ከእንግዲህ የለም።",
+    "batchUpdateInterrupted": "ባች ቆሟል {count} ዘምኗል፣ {blocked} ታግዷል፣ {missing} በተረጋገጡ ስብስቦች ውስጥ የለም። {reason}",
+    "batchUpdateStatusUnconfirmed": "ማደስ ስላልተሳካ የግንኙነት ሁኔታ አልተረጋገጠም።",
     "batchRetestLimit": "በአንድ ጊዜ እስከ {max} ግንኙነቶችን እንደገና ሞክር",
     "noConnectionsToTest": "ለመሞከር ምንም የሚዛመዱ ግንኙነቶች የሉም",
     "batchDeleteConfirmTitle": "ግንኙነቶችን ሰርዝ",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "የSnowflake መሠረታዊ URL ፍንጭ",
     "supportedEndpointAudio": "ኦዲዮ",
     "supportedEndpointChat": "ውይይት",
+    "supportedEndpointDecisions": "ውሳኔዎች",
     "supportedEndpointEmbeddings": "ኢምቤዲንጎች",
     "supportedEndpointImages": "ምስሎች",
     "supportedEndpointsLabel": "የሚደገፉ የመዳረሻ ነጥቦች",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "የBatch እና ፋይል ራስ-ሰር ጽዳት",
         "description": "ራስ-ሰር ጽዳቱ ከOMNIROUTE_BATCH_RETENTION_DAYS በላይ የቆዩ የመጨረሻ ደረጃ ላይ የደረሱ (የተጠናቀቁ/ያልተሳኩ/የተሰረዙ/ጊዜያቸው ያለፈባቸው) የBatch API ስራዎችን ከእያንዳንዱ-መስመር የፍተሻ ነጥቦቻቸው ጋር እንዲሰርዝ፣ እና ከተሰቀሉ ፋይሎች የራሳቸው expires_at ካለፈባቸው በኋላ የBLOB ይዘታቸውን እንዲያጸዳ ያድርጉ። በነባሪነት ጠፍቷል፡ አንድ ኦፕሬተር እስካልመረጠ ድረስ እያንዳንዱ ነባር ጭነት ይህንን ውሂብ ልክ እንደ ቀድሞው ይይዛል። በኦፕሬተር የሚቀሰቀሰው የDELETE /api/v1/batches/delete-completed ራውት በየትኛውም መንገድ አይነካም -- እሱ የተለየ እና ቅድመ-ሁኔታ የሌለው ይፋዊ የAPI ውል ነው።"
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "በAntigravity እና agy አሳሽ መግቢያ ላይ የ PKCE (S256) ኮድ ፈተናን እና በቶከን ጥያቄ ውስጥ ተዛማጅ ኮድ አረጋጋጭ ይላኩ። በነባሪነት ጠፍቷል፡ መግቢያው ልክ እንደበፊቱ ምንም ፈታኝ እና አረጋጋጭ አይልክም ምክንያቱም ቀደም ብሎ የመግባት PKCE ከክፍት ወሰን ጋር በማጣመር ለዴስክቶፕ ደንበኛው የ Google ፍቃድ ስክሪን ስላቆመው ነው። አሁን ካለው ወሰን ጋር PKCE ለመሞከር ያብሩት; የፍቃድ ስክሪኑ ከቆመ እንደገና ያጥፉት።"
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "የAntigravity መለያ ኪራይ",

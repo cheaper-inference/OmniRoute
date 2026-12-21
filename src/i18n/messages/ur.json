@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "صرف رپورٹ شدہ کیش ریڈز، جو پہلے ہی کل اِن پٹ میں شامل ہیں۔",
     "title": "تجزیات",
     "usageAnalyticsTitle": "استعمال کے تجزیات",
+    "reportTimedOut": "استعمال کی رپورٹ کو لوڈ ہونے میں کافی وقت لگا۔ یہ خود بخود دوبارہ کوشش کرے گا۔",
     "tokenDisplayCompact": "مختصر",
     "tokenDisplayExact": "درست",
     "tokenDisplayMode": "ٹوکن ڈسپلے موڈ",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API کلید بن گئی",
     "keyCreatedSuccess": "کلید کامیابی سے بن گئی!",
     "keyCreatedNote": "اس کلید کو ابھی کاپی اور محفوظ کریں — یہ دوبارہ نہیں دکھائی جائے گی۔",
+    "keyCreatedNoteRevealable": "اب اس کلید کو کاپی کریں۔ آپ اسے بعد میں کلیدی فہرست سے بھی دیکھ یا کاپی کر سکتے ہیں۔",
     "done": "مکمل",
     "savePermissions": "اجازتیں محفوظ کریں",
     "endpointRestrictions": "اجازت یافتہ اینڈ پوائنٹس",
@@ -6247,6 +6249,7 @@
     "securityDesc": "اپنے ڈیش بورڈ کی حفاظت کے لیے پاس ورڈ مقرر کریں، یا فی الحال اسے چھوڑ دیں۔",
     "securityDescSkipWarning": "⚠️ پاس ورڈ کے بغیر، آپ سیٹ اپ کے دوران فراہم کنندگان شامل نہیں کر سکیں گے۔ پاس ورڈ مقرر کرنے کے بعد آپ انہیں ڈیش بورڈ سے شامل کر سکتے ہیں۔",
     "passwordAlreadySet": "ڈیش بورڈ کا پاس ورڈ پہلے ہی سیٹ ہے۔ آپ اسے بعد میں ترتیبات میں تبدیل کر سکتے ہیں۔",
+    "passwordIsDefaultNotice": "آپ نے معروف ڈیفالٹ پاس ورڈ (CHANGEME) کے ساتھ سائن ان کیا ہے، جس کا کوئی بھی اندازہ لگا سکتا ہے۔ ابھی اپنا انتخاب کریں۔",
     "providerDesc": "اپنے پہلے AI فراہم کنندہ کو منسلک کریں۔ آپ بعد میں مزید شامل کر سکتے ہیں۔",
     "providerRequiresPassword": "فراہم کنندگان شامل کرنے کے لیے پہلے پاس ورڈ مقرر کرنا ضروری ہے۔ براہِ کرم سیکیورٹی کے مرحلے پر واپس جا کر پاس ورڈ مقرر کریں، یا بعد میں ڈیش بورڈ سے فراہم کنندگان شامل کریں۔",
     "apiKeyRequired": "API Key (درکار)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "{count} کنکشن غیر فعال کر دیے گئے",
     "batchUpdatePartial": "{count} اپ ڈیٹ ہو گئے، {skipped} چھوڑ دیے گئے (اب موجود نہیں ہیں)",
     "batchUpdateNone": "کوئی کنکشن اپ ڈیٹ نہیں ہوا (ہو سکتا ہے وہ اب موجود نہ ہوں)",
+    "connectionActivationBlocked": "ایکٹیویشن بلاک ہونے کی وجہ سے کنکشن غیر فعال ہے۔",
+    "batchUpdateBlocked": "{count} اپ ڈیٹ، {blocked} بلاک، {missing} اب موجود نہیں ہے۔",
+    "batchUpdateInterrupted": "بیچ روک دیا گیا: {count} اپ ڈیٹ، {blocked} بلاک، {missing} تصدیق شدہ بیچوں میں مزید موجود نہیں ہے۔ {reason}",
+    "batchUpdateStatusUnconfirmed": "کنکشن کی حیثیت کی تصدیق نہیں ہوئی کیونکہ ریفریش ناکام ہو گیا۔",
     "batchRetestLimit": "ایک وقت میں زیادہ سے زیادہ {max} کنکشنز کا دوبارہ ٹیسٹ کریں",
     "noConnectionsToTest": "ٹیسٹ کرنے کے لیے کوئی مماثل کنکشن نہیں ہے",
     "batchDeleteConfirmTitle": "کنکشنز حذف کریں",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Snowflake کے بنیادی URL کا اشارہ",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "فیصلے",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Batch اور File خودکار صفائی",
         "description": "خودکار صفائی کو اجازت دیں کہ وہ OMNIROUTE_BATCH_RETENTION_DAYS سے پرانے Batch API جابز (مکمل/ناکام/منسوخ/ختم شدہ) کو حذف کر دے، جن کے ساتھ ان کی لائن وار چیک پوائنٹس بھی شامل ہیں، اور اپ لوڈ کردہ فائلز کا BLOB مواد ان کے اپنی expires_at کے بعد صاف کر دے۔ بطورِ ڈیفالٹ غیر فعال: ہر موجودہ انسٹالیشن یہ ڈیٹا بالکل پہلے کی طرح برقرار رکھتا ہے جب تک آپریٹر آپٹ ان نہ کرے۔ آپریٹر کے ذریعے ٹریگر کردہ DELETE /api/v1/batches/delete-completed روٹ کو کوئی اثر نہیں پڑتا — یہ ایک الگ، بے شرط پبلک API کنٹریکٹ ہے۔"
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "اینٹی گریویٹی OAuth PKCE",
+        "description": "Antigravity اور agy براؤزر سائن ان میں PKCE (S256) کوڈ چیلنج بھیجیں، اور ٹوکن کی درخواست میں مماثل کوڈ کی تصدیق کنندہ۔ پہلے سے طے شدہ طور پر بند: سائن ان بالکل پہلے کی طرح کوئی چیلنج اور کوئی تصدیق کنندہ نہیں بھیجتا ہے، کیونکہ پہلے کے سائن ان جس نے PKCE Openid اسکوپ کے ساتھ ملایا تھا، ڈیسک ٹاپ کلائنٹ کے لیے Google رضامندی کی اسکرین کو روک دیا تھا۔ موجودہ اسکوپس کے ساتھ PKCE آزمانے کے لیے اسے آن کریں۔ اگر رضامندی کی سکرین رک جاتی ہے تو اسے دوبارہ بند کر دیں۔"
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity اکاؤنٹ لیز",

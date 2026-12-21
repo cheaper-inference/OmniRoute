@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Tik pateikti talpyklos skaitymai, jau įtraukti į bendrą įvesties kiekį.",
     "title": "Analitika",
     "usageAnalyticsTitle": "Naudojimo analitika",
+    "reportTimedOut": "Naudojimo ataskaita buvo įkelta per ilgai. Bus automatiškai bandoma iš naujo.",
     "tokenDisplayCompact": "Glaustas",
     "tokenDisplayExact": "Tikslus",
     "tokenDisplayMode": "Žetonų rodymo režimas",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API raktas sukurtas",
     "keyCreatedSuccess": "Raktas sėkmingai sukurtas!",
     "keyCreatedNote": "Nukopijuokite ir išsaugokite šį raktą dabar — daugiau jis nebus rodomas.",
+    "keyCreatedNoteRevealable": "Nukopijuokite šį raktą dabar. Taip pat galite peržiūrėti arba nukopijuoti jį vėliau iš raktų sąrašo.",
     "done": "Atlikta",
     "savePermissions": "Išsaugoti leidimus",
     "endpointRestrictions": "Leidžiami galiniai taškai",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Nustatykite slaptažodį, kad apsaugotumėte savo skydelį, arba praleiskite šį žingsnį.",
     "securityDescSkipWarning": "⚠️ Neturint slaptažodžio, sąrankos metu negalėsite pridėti teikėjų. Galėsite juos pridėti vėliau iš skydelio, nustatę slaptažodį.",
     "passwordAlreadySet": "Valdymo skydelio slaptažodis jau nustatytas. Vėliau jį galite pakeisti nustatymuose.",
+    "passwordIsDefaultNotice": "Prisijungėte naudodami gerai žinomą numatytąjį slaptažodį (CHANGEME), kurį kiekvienas gali atspėti. Pasirinkite savo dabar.",
     "providerDesc": "Prijunkite savo pirmą AI teikėją. Daugiau galėsite pridėti vėliau.",
     "providerRequiresPassword": "Norėdami pridėti teikėjų, pirmiausia turite nustatyti slaptažodį. Grįžkite į saugumo žingsnį ir nustatykite slaptažodį, arba pridėkite teikėjus vėliau iš skydelio.",
     "apiKeyRequired": "API raktas (būtinas)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "Išjungta ryšių: {count}",
     "batchUpdatePartial": "Atnaujinta: {count}, praleista: {skipped} (nebeegzistuoja)",
     "batchUpdateNone": "Nė vienas ryšys nebuvo atnaujintas (galbūt šių ryšių nebėra)",
+    "connectionActivationBlocked": "Ryšys lieka išjungtas, nes aktyvinimas buvo užblokuotas.",
+    "batchUpdateBlocked": "{count} atnaujintas, {blocked} užblokuotas, {missing} nebėra.",
+    "batchUpdateInterrupted": "Serija sustabdyta: {count} atnaujintas, {blocked} užblokuotas, {missing} nebėra patvirtintose partijose. {reason}",
+    "batchUpdateStatusUnconfirmed": "Ryšio būsena nepatvirtinta, nes atnaujinti nepavyko.",
     "batchRetestLimit": "Vienu metu iš naujo tikrinti iki {max} ryšių",
     "noConnectionsToTest": "Nėra kriterijus atitinkančių ryšių, kuriuos būtų galima patikrinti",
     "batchDeleteConfirmTitle": "Ištrinti ryšius",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Snowflake bazinio URL užuomina",
     "supportedEndpointAudio": "Garsas",
     "supportedEndpointChat": "Pokalbiai",
+    "supportedEndpointDecisions": "Sprendimai",
     "supportedEndpointEmbeddings": "Vektorinės reprezentacijos",
     "supportedEndpointImages": "Vaizdai",
     "supportedEndpointsLabel": "Palaikomi galiniai taškai",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Paketų & Failų Automatinis Valymas",
         "description": "Leisti automatiniam valymo procesui ištrinti galutines (completed/failed/cancelled/expired) Batch API užduotis, senesnes nei OMNIROUTE_BATCH_RETENTION_DAYS, kartu su jų kiekvienos eilutės kontroliniais taškais, ir išvalyti įkeltų failų, kurių pačių expires_at jau praėjo, BLOB turinį. Pagal numatytuosius nustatymus išjungta: kiekvienas esamas diegimas saugo šiuos duomenis tiksliai taip, kaip ir anksčiau, kol operatorius to nepasirenka. Operatoriaus inicijuojamas DELETE /api/v1/batches/delete-completed maršrutas bet kuriuo atveju lieka nepaveiktas -- tai yra atskira, besąlyginė viešosios API sutartis."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitacija OAuth PKCE",
+        "description": "Išsiųskite PKCE (S256) kodo iššūkį „Antigravity“ ir „Agy“ naršyklės prisijungime ir atitinkamo kodo tikrintuvą prieigos rakto užklausoje. Išjungta pagal numatytuosius nustatymus: prisijungimas nesiunčia jokių iššūkių ir nesiunčia patvirtinimo, kaip ir anksčiau, nes ankstesnis prisijungimas, kuris sujungė PKCE su atvira apimtimi, sustabdė stalinio kompiuterio kliento Google sutikimo ekraną. Įjunkite jį, kad išbandytumėte PKCE su dabartinėmis apimtimis; jei sutikimo ekranas užstringa, vėl jį išjunkite."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Paskyros Nuoma",

@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "قراءات ذاكرة التخزين المؤقت المُبلّغ عنها فقط، وهي مشمولة بالفعل في إجمالي الإدخال.",
     "title": "التحليلات",
     "usageAnalyticsTitle": "تحليلات الاستخدام",
+    "reportTimedOut": "استغرق تحميل تقرير الاستخدام وقتًا طويلاً. ستتم إعادة المحاولة تلقائيًا.",
     "tokenDisplayCompact": "مختصر",
     "tokenDisplayExact": "دقيق",
     "tokenDisplayMode": "وضع عرض الرموز",
@@ -2815,6 +2816,7 @@
     "keyCreated": "تم إنشاء مفتاح API",
     "keyCreatedSuccess": "تم إنشاء المفتاح بنجاح!",
     "keyCreatedNote": "انسخ هذا المفتاح وقم بتخزينه الآن - لن يتم عرضه مرة أخرى.",
+    "keyCreatedNoteRevealable": "انسخ هذا المفتاح الآن. يمكنك أيضًا عرضه أو نسخه لاحقًا من القائمة الرئيسية.",
     "done": "تم",
     "savePermissions": "حفظ الأذونات",
     "endpointRestrictions": "نقاط النهاية المسموح بها",
@@ -6247,6 +6249,7 @@
     "securityDesc": "قم بتعيين كلمة مرور لحماية لوحة المعلومات الخاصة بك، أو قم بالتخطي الآن.",
     "securityDescSkipWarning": "⚠️ بدون كلمة مرور، لن تتمكن من إضافة موفّري الخدمة أثناء الإعداد. يمكنك إضافتهم لاحقًا من لوحة المعلومات بعد تعيين كلمة مرور.",
     "passwordAlreadySet": "تم تعيين كلمة مرور للوحة التحكم بالفعل. يمكنك تغييرها لاحقًا من الإعدادات.",
+    "passwordIsDefaultNotice": "لقد قمت بتسجيل الدخول باستخدام كلمة المرور الافتراضية المعروفة (CHANGEME)، والتي يمكن لأي شخص تخمينها. اختر بنفسك الآن.",
     "providerDesc": "قم بتوصيل مزود الذكاء الاصطناعي الأول الخاص بك. يمكنك إضافة المزيد لاحقا.",
     "providerRequiresPassword": "يجب تعيين كلمة مرور أولًا لإضافة موفّري الخدمة. يُرجى الرجوع إلى خطوة الأمان وتعيين كلمة مرور، أو إضافة موفّري الخدمة لاحقًا من لوحة المعلومات.",
     "apiKeyRequired": "مفتاح واجهة برمجة التطبيقات (مطلوب)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "تم إلغاء تنشيط اتصال (اتصالات) {count}",
     "batchUpdatePartial": "تم تحديث {count}، وتم تخطي {skipped} (لم يعد موجودًا)",
     "batchUpdateNone": "لم يتم تحديث أي اتصالات (ربما لم تعد موجودة)",
+    "connectionActivationBlocked": "يظل الاتصال معطلاً بسبب حظر التنشيط.",
+    "batchUpdateBlocked": "تم تحديث {count} ، وتم حظر {blocked} ، ولم يعد {missing} موجودًا.",
+    "batchUpdateInterrupted": "تم إيقاف الدفعة: تم تحديث {count} ، وتم حظر {blocked} ، ولم تعد {missing} موجودة في الدفعات المؤكدة. {reason}",
+    "batchUpdateStatusUnconfirmed": "لم يتم تأكيد حالة الاتصال بسبب فشل التحديث.",
     "batchRetestLimit": "أعد اختبار ما يصل إلى اتصالات {max} في المرة الواحدة",
     "noConnectionsToTest": "لا توجد اتصالات مطابقة للاختبار",
     "batchDeleteConfirmTitle": "حذف الاتصالات",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "عنوان URL الأساسي لـ Snowflake",
     "supportedEndpointAudio": "يدعم الصوت",
     "supportedEndpointChat": "يدعم الدردشة",
+    "supportedEndpointDecisions": "القرارات",
     "supportedEndpointEmbeddings": "يدعم التضمينات",
     "supportedEndpointImages": "يدعم الصور",
     "supportedEndpointsLabel": "نقاط النهاية المدعومة",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "التنظيف التلقائي للدفعات والملفات",
         "description": "السماح لعملية التنظيف التلقائي بحذف مهام Batch API ذات الحالات النهائية (المكتملة/الفاشلة/الملغاة/منتهية الصلاحية) الأقدم من OMNIROUTE_BATCH_RETENTION_DAYS، إلى جانب نقاط الفحص الخاصة بكل سطر، ومسح محتوى BLOB للملفات المرفوعة التي تجاوزت expires_at الخاص بها. معطل افتراضياً: يحتفظ كل تثبيت حالي بهذه البيانات تماماً كما كانت سابقاً إلى أن يقوم المشغّل بتفعيل الخيار. لا يتأثر المسار DELETE /api/v1/batches/delete-completed الذي يُشغله المشغّل في كلتا الحالتين -- فهو عقد منفصل وغير مشروط لواجهة برمجة تطبيقات عامة."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "مكافحة الجاذبية OAuth PKCE",
+        "description": "أرسل اختبار رمز PKCE (S256) في تسجيل الدخول إلى متصفح Antigravity وagy، وأداة التحقق من الرمز المطابق في طلب الرمز المميز. متوقف بشكل افتراضي: لا يرسل تسجيل الدخول أي اعتراض أو أداة تحقق، تمامًا كما كان من قبل، لأن تسجيل الدخول السابق الذي جمع PKCE مع نطاق openid أدى إلى توقف شاشة موافقة Google لعميل سطح المكتب. قم بتشغيله لتجربة PKCE مع النطاقات الحالية؛ إذا توقفت شاشة الموافقة، قم بإيقاف تشغيلها مرة أخرى."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "حجز حساب Antigravity",

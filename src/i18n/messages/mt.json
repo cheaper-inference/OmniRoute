@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Qari rrappurtat mill-cache biss, diġà inkluż fit-total tal-input.",
     "title": "Analitika",
     "usageAnalyticsTitle": "Analitika tal-użu",
+    "reportTimedOut": "Ir-rapport tal-użu dam wisq biex jitgħabba. Se jerġa' jipprova awtomatikament.",
     "tokenDisplayCompact": "Kompatt",
     "tokenDisplayExact": "Eżatt",
     "tokenDisplayMode": "Modalità tal-wiri tat-tokens",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Inħolqot iċ-Ċavetta API",
     "keyCreatedSuccess": "Iċ-ċavetta nħolqot b'suċċess!",
     "keyCreatedNote": "Ikkopja u aħżen din iċ-ċavetta issa — mhux se terġa' tintwera.",
+    "keyCreatedNoteRevealable": "Ikkopja din iċ-ċavetta issa. Tista' wkoll taraha jew tikkopjaha aktar tard mil-lista ewlenin.",
     "done": "Lest",
     "savePermissions": "Issejvja l-Permessi",
     "endpointRestrictions": "Endpoints Permessi",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Issettja password biex tipproteġi d-dashboard tiegħek, jew aqbeż għalissa.",
     "securityDescSkipWarning": "⚠️ Mingħajr password, ma tkunx tista' żżid fornituri waqt l-issettjar. Tista' żżidhom aktar tard mid-dashboard wara li tissettja password.",
     "passwordAlreadySet": "Il-password tad-dashboard diġà ġiet issettjata. Tista' tbiddilha aktar tard fis-Settings.",
+    "passwordIsDefaultNotice": "Ffirmajt bil-password default magħrufa sew (CHANGEME), li kulħadd jista' raden. Agħżel tiegħek issa.",
     "providerDesc": "Qabbad l-ewwel fornitur tal-AI tiegħek. Tista' żżid aktar aktar tard.",
     "providerRequiresPassword": "L-ewwel trid tissettja password biex iżżid il-fornituri. Jekk jogħġbok mur lura għall-pass tas-sigurtà u ssettja password, jew żid il-fornituri aktar tard mid-dashboard.",
     "apiKeyRequired": "Ċavetta tal-API (meħtieġa)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "Ġew iddiżattivati {count} konnessjoni(jiet)",
     "batchUpdatePartial": "{count} ġew aġġornati, {skipped} inqabżu (ma għadhomx jeżistu)",
     "batchUpdateNone": "Ma ġiet aġġornata l-ebda konnessjoni (jista’ jkun li ma għadhomx jeżistu)",
+    "connectionActivationBlocked": "Il-konnessjoni tibqa' diżattivata minħabba li l-attivazzjoni ġiet imblukkata.",
+    "batchUpdateBlocked": "{count} aġġornat, {blocked} imblukkat, {missing} m'għadux jeżistu.",
+    "batchUpdateInterrupted": "Lott imwaqqaf: {count} aġġornat, {blocked} imblukkat, {missing} m'għadhomx jeżistu f'lottijiet ikkonfermati. {reason}",
+    "batchUpdateStatusUnconfirmed": "L-istatus tal-konnessjoni mhuwiex ikkonfermat minħabba li l-aġġornament falla.",
     "batchRetestLimit": "Erġa’ ttestja sa {max} konnessjoni(jiet) kull darba",
     "noConnectionsToTest": "Ma hemm l-ebda konnessjoni li taqbel biex tiġi ttestjata",
     "batchDeleteConfirmTitle": "Ħassar il-konnessjonijiet",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Ħjiel dwar il-URL bażi ta’ Snowflake",
     "supportedEndpointAudio": "Awdjo",
     "supportedEndpointChat": "Taħdita",
+    "supportedEndpointDecisions": "Deċiżjonijiet",
     "supportedEndpointEmbeddings": "Inkorporazzjonijiet",
     "supportedEndpointImages": "Stampi",
     "supportedEndpointsLabel": "Endpoints appoġġjati",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Tindif Awtomatiku ta' Batch u Fajls",
         "description": "Ħalli l-proċess tat-tindif awtomatiku jħassar xogħlijiet terminali (completed/failed/cancelled/expired) tal-Batch API li huma eqdem minn OMNIROUTE_BATCH_RETENTION_DAYS, flimkien maċ-checkpoints tagħhom għal kull linja, u jneħħi l-kontenut BLOB ta' fajls imtella' li qabżu l-expires_at tagħhom. Mitfija b'mod awtomatiku: kull installazzjoni eżistenti żżomm din id-dejta eżattament bħal qabel sakemm operatur jagħżel li jattivaha. Ir-rotta DELETE /api/v1/batches/delete-completed mibdija mill-operatur mhijiex affettwata bl-ebda mod -- hija kuntratt tal-API pubbliku separat u inkondizzjonat."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Ibgħat sfida tal-kodiċi PKCE (S256) fil-firma tal-browser Antigravity u agy, u l-verifikatur tal-kodiċi li jaqbel fit-talba tat-token. Mitfi b'mod awtomatiku: is-sign-in ma jibgħat l-ebda sfida u l-ebda verifikatur, eżattament bħal qabel, minħabba li reġistrazzjoni preċedenti li għaqqad PKCE mal-ambitu openid waqfet l-iskrin tal-kunsens Google għall-klijent tad-desktop. Ixgħelha biex tipprova PKCE bl-ambiti attwali; jekk l-iskrin tal-kunsens jieqaf, itfih mill-ġdid."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Lease tal-Kont ta' Antigravity",
