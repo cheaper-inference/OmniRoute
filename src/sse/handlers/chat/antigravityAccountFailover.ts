@@ -87,3 +87,27 @@ export async function hasAlternateAntigravityAccount(
     return isSelectableSibling(id, row, input.model);
   });
 }
+
+/** True when an upstream error body (parsed JSON or text) names MODEL_CAPACITY_EXHAUSTED. */
+function namesCapacityExhausted(body: unknown): boolean {
+  if (typeof body === "string") return body.includes("MODEL_CAPACITY_EXHAUSTED");
+  if (!body || typeof body !== "object") return false;
+  try {
+    return JSON.stringify(body).includes('"MODEL_CAPACITY_EXHAUSTED"');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * True when the executor handed this 503 back so another account takes it: a failover was
+ * available and the upstream body names MODEL_CAPACITY_EXHAUSTED. chat.ts then skips its
+ * same-account transport retry; any other 503 keeps it, as without a failover.
+ */
+export function isCapacityFailover503(
+  accountFailoverAvailable: boolean,
+  result: { status?: unknown; upstreamErrorBody?: unknown }
+): boolean {
+  if (!accountFailoverAvailable || Number(result.status) !== 503) return false;
+  return namesCapacityExhausted(result.upstreamErrorBody);
+}

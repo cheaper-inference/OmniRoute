@@ -137,3 +137,71 @@ test("a capacity 503 on account A sends the next model call with account B's cre
     globalThis.fetch = originalFetch;
   }
 });
+
+test("a 503 without the capacity reason keeps the same-account transport retry when another account exists", async () => {
+  // Account A always answers a plain 503. Alone, A gets the executor's retries plus the chat
+  // handler's one same-account transport retry. With account B present, A must get the same
+  // number of calls before the request moves to B.
+  const plain503 = () =>
+    new Response(
+      JSON.stringify({
+        error: {
+          code: 503,
+          message: "The service is currently unavailable.",
+          status: "UNAVAILABLE",
+          details: [{ "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "0.01s" }],
+        },
+      }),
+      { status: 503, headers: { "Content-Type": "application/json" } }
+    );
+  const originalFetch = globalThis.fetch;
+  const run = async (withSibling: boolean) => {
+    await resetStorage();
+    clearAllModelLockouts();
+    await settingsDb.updateSettings({ requestRetry: 0, maxRetryIntervalSec: 0 });
+    await createAccount("plain-a", TOKEN_A, 1);
+    if (withSibling) await createAccount("plain-b", TOKEN_B, 2);
+    const modelCalls: string[] = [];
+    globalThis.fetch = async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const url = new URL(request.url);
+      if (!url.hostname.endsWith("cloudcode-pa.googleapis.com")) {
+        return new Response("{}", { status: 404, headers: { "Content-Type": "application/json" } });
+      }
+      if (!/:(stream)?generateContent$/i.test(url.pathname)) {
+        return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      const token = bearer(request);
+      modelCalls.push(token);
+      if (token === TOKEN_A) return plain503();
+      return new Response(
+        'data: {"response":{"candidates":[{"content":{"parts":[{"text":"ok from account B"}]},"finishReason":"STOP"}]}}\n\n',
+        { status: 200, headers: { "Content-Type": "text/event-stream" } }
+      );
+    };
+    try {
+      const response = await handleChat(
+        buildRequest({
+          body: {
+            model: "antigravity/gemini-3.1-flash-lite",
+            stream: false,
+            messages: [{ role: "user", content: "hello" }],
+          },
+        })
+      );
+      await response.text();
+      const firstB = modelCalls.indexOf(TOKEN_B);
+      const callsOnA = (firstB < 0 ? modelCalls : modelCalls.slice(0, firstB)).length;
+      return { status: response.status, callsOnA, reachedB: firstB >= 0 };
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  };
+
+  const alone = await run(false);
+  const withSibling = await run(true);
+  assert.equal(alone.status, 503);
+  assert.ok(alone.callsOnA >= 2, `A alone should be retried, got ${alone.callsOnA} call(s)`);
+  assert.equal(withSibling.reachedB, true, "the request still moves to account B");
+  assert.equal(withSibling.callsOnA, alone.callsOnA, "A gets the same retries before B");
+});

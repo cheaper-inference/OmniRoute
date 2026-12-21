@@ -4,7 +4,7 @@ import { comboModelAddress, getComboPreflightModelInfo } from "./chat/comboPrefl
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
 import { resolveCodexAdvertisedVersion } from "@omniroute/open-sse/config/codexClient.ts";
 import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
-import { hasAlternateAntigravityAccount } from "./chat/antigravityAccountFailover.ts";
+import * as agFailover from "./chat/antigravityAccountFailover.ts";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
 import { createComboCredentialPreflight } from "./chat/comboCredentialPreflight.ts";
@@ -2835,7 +2835,7 @@ async function handleSingleModelChat(
         (runtimeOptions.isVirtualAutoCombo && isVisionCategoryAutoRoute(comboName));
       // 4. Execute chat via core after breaker gate checks (with optional TLS tracking)
       if (telemetry) telemetry.startPhase("connect");
-      const accountFailoverAvailable = await hasAlternateAntigravityAccount({
+      const accountFailoverAvailable = await agFailover.hasAlternateAntigravityAccount({
         provider,
         model: effectiveModel,
         connectionId: credentials.connectionId,
@@ -3563,8 +3563,7 @@ async function handleSingleModelChat(
         !runtimeOptions.providerFailoverPending &&
         !comboName &&
         !forceLiveComboTest &&
-        // The executor already handed this 503 back so another account takes it.
-        !(accountFailoverAvailable && result.status === 503) &&
+        !agFailover.isCapacityFailover503(accountFailoverAvailable, result) &&
         shouldRetrySameAccountTransport({
           provider,
           status: result.status,
