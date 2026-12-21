@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b581",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b581-a56981c66c22",
-    "candidateSha": "a56981c66c22e953bf6439272e43db7b6e11cab3",
-    "baseSha": "3a73105d737619bc0f8b5afa9421ceb97486f733",
-    "treeSha": "3e1f8aedce36ebe669659ab94848d567f2fae03c",
-    "prs": [
-      {
-        "n": 23692,
-        "head": "0a60c16a64bab67d96bda3946a3755d8240f5bcc",
-        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-21T02:30:04Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-21T02:31:05.183Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "a56981c66c22e953bf6439272e43db7b6e11cab3",
+      "ref": "omni-queue/release-v3.8.56/b581-a56981c66c22",
+      "status": "green",
+      "startedAt": "2026-12-21T02:31:05.183Z",
+      "signatures": []
+    },
     {
       "baseSha": "3a73105d737619bc0f8b5afa9421ceb97486f733",
       "ref": "omni-queue/release-v3.8.56/b580-3a73105d7376",
@@ -87,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-20T18:54:24.628Z",
       "signatures": []
-    },
-    {
-      "baseSha": "931ec7a8b019af90b6c92e91b0d06496c5c8e846",
-      "ref": "omni-queue/release-v3.8.56/b571-931ec7a8b019",
-      "status": "green",
-      "startedAt": "2026-12-20T16:37:07.898Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,44 +81,13 @@
   "counters": {
     "batchSeq": 581,
     "ciRuns": 461,
-    "landedPrs": 1099,
-    "landedBatches": 413,
+    "landedPrs": 1100,
+    "landedBatches": 414,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T19:44:48.741Z",
-      "type": "landed",
-      "batchId": "b531",
-      "prs": [
-        23355,
-        23376
-      ],
-      "sha": "34cdbc962de739156e10ae686d294f5c5b0d21c7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50531454739"
-    },
-    {
-      "at": "2026-12-19T19:45:39.608Z",
-      "type": "batch-started",
-      "batchId": "b533",
-      "prs": [
-        23374,
-        19940,
-        23372
-      ],
-      "sha": "626fb3a300d54a6db8a1b188538cf373a0f878fb",
-      "detail": "3 PR(s) on 8e769d7a2244; window 8; stacked on b532, compared with bc44ce827dbf",
-      "labeledAt": {
-        "19940": "2026-12-19T19:30:08Z",
-        "23372": "2026-12-19T19:30:14Z",
-        "23374": "2026-12-19T19:30:01Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50531454739"
-    },
     {
       "at": "2026-12-19T20:01:00.501Z",
       "type": "checks-green",
@@ -2954,9 +2902,30 @@
       ],
       "sha": "a56981c66c22e953bf6439272e43db7b6e11cab3",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50717666889"
+    },
+    {
+      "at": "2026-12-21T02:57:07.222Z",
+      "type": "land-blessed",
+      "batchId": "b581",
+      "prs": [
+        23692
+      ],
+      "sha": "a56981c66c22e953bf6439272e43db7b6e11cab3",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50717666889"
+    },
+    {
+      "at": "2026-12-21T02:57:10.508Z",
+      "type": "landed",
+      "batchId": "b581",
+      "prs": [
+        23692
+      ],
+      "sha": "a56981c66c22e953bf6439272e43db7b6e11cab3",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50717666889"
     }
   ],
-  "updatedAt": "2026-12-21T02:57:05.121Z",
+  "updatedAt": "2026-12-21T02:57:17.547Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2966,10 +2935,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-21T02:48:50.462Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-21T02:57:05.121Z"
   }
 }
