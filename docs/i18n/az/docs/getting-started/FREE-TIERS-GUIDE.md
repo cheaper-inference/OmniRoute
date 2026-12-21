@@ -107,28 +107,6 @@ Bir `NOAUTH` provayderi üçün OmniRoute yuxarı axın etimadnaməsini tələb 
 
 ---
 
-## dsh-dən "Pulsuz Modelimiz"dən gəlir
-
-dsh agent hostu üçün [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) plaqini iki yuxarı axına çatır. OmniRoute hər biri üçün artıq bir provayderi var, lakin onlardan yalnız biri OmniRoute-də pulsuz yoldur:
-
-| Plugin zolağı | Yuxarı                                      | OmniRoute provayderi        | OmniRoute pulsuz? | Necə qoşulmaq olar                                                                      |
-| ------------- | ------------------------------------------- | --------------------------- | ----------------- | --------------------------------------------------------------------------------------- |
-| Kilo kanalı   | Kilo AI gateway (`api.kilo.ai/api/gateway`) | `kilo-gateway` (ləqəb `kg`) | Bəli              | API açarı isteğe bağlıdır: şlüzün pulsuz hovuzundan istifadə etmək üçün onu boş buraxın |
-| Sərbəst zolaq | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | yox               | [opencode.ai/zen](https://opencode.ai/zen) -dən öz OpenCode API açarınız                |
-
-**Kilo.** Pulsuz hovuza `kilo-gateway/<model>` və ya `kg/<model>` kimi zəng edin, məsələn, `kg/kilo-auto/free` (Kilo-nun pulsuz avtomatik marşrutlaşdırıcısı) və ya şlüzün `:free` modellərindən biri. Sərbəst dəst fırlanır; `kilo-gateway` OmniRoute-in daxili siyahısında olmayan model id-lərindən keçir, ona görə də bu gün şlüzün siyahıya aldığı modeli kataloqa daxil etməmişdən əvvəl onu çağırmaq olar. Kilo-nun pulsuz model kartları deyir ki, göstərişlər yuxarı provayder tərəfindən daxil oluna və onun xidmətlərini təkmilləşdirmək üçün istifadə oluna bilər, ona görə də həssas məlumatları göndərməyin.
-
-**OpenCode.** Pluginin sərbəst zolağı OpenCode-nin açarsız təklifidir. OmniRoute bu təklifi pulsuz giriş kimi təmin etmir:
-
-- OmniRoute-nın açarsız OpenCode provayderi OpenCode-nin operatorunun tələbi ilə silindi ( [Silinmiş Provayderlərə](../reference/REMOVED_PROVIDERS.md) baxın).
-- OpenCode-nın [son nöqtə sənədləri](https://opencode.ai/v2/docs/console/models/#endpoints) pulsuz söhbət təkliflərini OpenCode-nin öz müştərisi ilə əlaqələndirir, ona görə də OmniRoute onları pulsuz hesab etmir və ya nişan vermir.
-
-Model `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` və `nemotron-3.5-lightning-free` kimi plaqinin göstərdiyi identifikatorlar `opencode-zen` kataloqundadır. OpenCode hesabınızın şərtlərinə uyğun olaraq istifadə etmək üçün `opencode-zen` öz OpenCode açarınızla birləşdirin.
-
-**Pluginin yerli portu.** Plugin öz modellərini yerli OpenAI-uyğun portda ifşa edə bilər (defolt `18899`). İstənilən belə son nöqtə [xüsusi OpenAI-a uyğun provayder](../guides/USER_GUIDE.md#custom-openai-compatible-providers) kimi əlavə edilə bilər, lakin OmniRoute plaqini quraşdırmır, işə salmır və ya yeniləmir və plagin hər sorğuya hansı yuxarı axının xidmət göstərəcəyinə qərar verir. Yuxarıdakı OpenCode məhdudiyyətləri hansı müştəri sorğu göndərirsə, OpenCode təklifinə tətbiq edilir.
-
----
-
 ## Kataloqu düzgün oxumaq
 
 - `NOAUTH` o deməkdir ki, OmniRoute sizdən provayder giriş məlumatı tələb etmir; bu,

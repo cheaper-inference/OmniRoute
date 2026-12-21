@@ -601,7 +601,7 @@ test("provider asset provenance gate binds auditedCommit to the physical provide
   }
 });
 
-test("repository provider asset manifest covers the audited 146-file snapshot", (t) => {
+test("repository provider asset manifest covers the audited 147-file snapshot", (t) => {
   const manifestPath = join(REPO_ROOT, "config/quality/provider-assets-provenance.jsonl");
   const { auditedCommit } = JSON.parse(readFileSync(manifestPath, "utf8").split("\n")[0]);
   if (!gitHasCommit(auditedCommit) && isShallowRepository()) {
@@ -619,7 +619,13 @@ test("repository provider asset manifest covers the audited 146-file snapshot", 
     // runcrate (#18061) adds one unresolved contributor-supplied logomark: 142 → 143.
     // gisoo (#18112) adds one unresolved contributor-supplied logomark: 143 → 144.
     // ChatGPT sign-in (#15201) adds two probable official SIWC logomarks: 144 → 146.
-    /146\/146 registered; proven=72 probable=71 unresolved=3; duplicate-groups=1/
+    // Desearch (#22502) adds one probable official logomark: 146 → 147.
+    // ModAPI (#22970) adds one unresolved logomark supplied by its team: 147 → 148.
+    // trustedrouter (#21364) adds one unresolved contributor-supplied logomark: 148 → 149.
+    // FlexAI (#22595) adds its black/white logomarks, proven by SVG path-data match: 149 → 151.
+    // inf-code adds one unresolved logomark built from the official Token
+    // Infinity InfCode vector logo (#18820): 151 → 152.
+    /152\/152 registered; proven=74 probable=72 unresolved=6; duplicate-groups=1/
   );
 });
 

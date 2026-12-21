@@ -5,6 +5,24 @@
  */
 
 import { z } from "zod";
+import { resolveMcpToolOwnerId } from "../mcpCallerIdentity.ts";
+import { resolveCallerScopeContext, type McpToolExtraLike } from "../scopeEnforcement.ts";
+import { hasManageScope } from "../../../src/shared/constants/managementScopes.ts";
+
+/**
+ * The key a tool may act as. The authenticated caller wins over an id written into the tool
+ * arguments; naming another key needs manage scope. No resolvable caller (a local process with
+ * no key) keeps the explicit argument. `undefined` = refuse.
+ */
+async function resolveActingKeyId(
+  requested: string,
+  extra: McpToolExtraLike | undefined
+): Promise<string | undefined> {
+  const owner = await resolveMcpToolOwnerId(extra);
+  if (!owner || owner === requested) return requested;
+  const { scopes } = resolveCallerScopeContext(extra);
+  return hasManageScope(scopes) ? requested : undefined;
+}
 
 export const gamificationTools = [
   {
@@ -94,19 +112,25 @@ export const gamificationTools = [
       amount: z.number().positive(),
       reason: z.string().optional(),
     }),
-    handler: async (args: {
-      fromApiKeyId: string;
-      toApiKeyId: string;
-      amount: number;
-      reason?: string;
-    }) => {
+    handler: async (
+      args: {
+        fromApiKeyId: string;
+        toApiKeyId: string;
+        amount: number;
+        reason?: string;
+      },
+      extra?: McpToolExtraLike
+    ) => {
+      const from = await resolveActingKeyId(args.fromApiKeyId, extra);
+      if (!from) {
+        return {
+          success: false,
+          idempotencyKey: "",
+          error: "fromApiKeyId must be the calling key",
+        };
+      }
       const { transferTokens } = await import("../../../src/lib/gamification/sharing");
-      const result = await transferTokens(
-        args.fromApiKeyId,
-        args.toApiKeyId,
-        args.amount,
-        args.reason
-      );
+      const result = await transferTokens(from, args.toApiKeyId, args.amount, args.reason);
       return result;
     },
   },
@@ -119,9 +143,14 @@ export const gamificationTools = [
       serverUrl: z.string().optional(),
       maxUses: z.number().positive().default(1),
     }),
-    handler: async (args: { apiKeyId: string; serverUrl?: string; maxUses: number }) => {
+    handler: async (
+      args: { apiKeyId: string; serverUrl?: string; maxUses: number },
+      extra?: McpToolExtraLike
+    ) => {
+      const creator = await resolveActingKeyId(args.apiKeyId, extra);
+      if (!creator) return { error: "apiKeyId must be the calling key" };
       const { createInvite } = await import("../../../src/lib/gamification/invites");
-      const result = await createInvite(args.apiKeyId, args.serverUrl, args.maxUses);
+      const result = await createInvite(creator, args.serverUrl, args.maxUses);
       return result;
     },
   },

@@ -1,0 +1,1 @@
+- **fix(sse):** Preserve native Responses tools, reasoning and streaming events on supported OpenAI models and Responses-configured Azure AI Foundry and OCI connections, including after combo retries ([#23331](https://github.com/cheaper-inference/OmniRoute/pull/23331)) — thanks @fidelix

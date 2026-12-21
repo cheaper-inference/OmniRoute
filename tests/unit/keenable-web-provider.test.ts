@@ -36,6 +36,7 @@ const { SEARCH_VALIDATOR_CONFIGS } =
 const { v1WebFetchSchema } = await import("../../src/shared/validation/schemas/apiV1.ts");
 const { AI_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const core = await import("../../src/lib/db/core.ts");
+const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const searchRoute = await import("../../src/app/api/v1/search/route.ts");
 const webFetchRoute = await import("../../src/app/api/v1/web/fetch/route.ts");
@@ -121,7 +122,12 @@ function postJson(route: { POST: (req: Request) => Promise<Response> }, p: strin
   );
 }
 
-test.after(() => {
+test.after(async () => {
+  // The search route saves call logs in the background; a save that lands after the
+  // reset reopens the database and writes call_logs/ while rmSync walks the directory.
+  // Each finished save also schedules a call-log rotation on the next immediate.
+  assert.equal(await waitForCallLogSaves(5_000), true);
+  await new Promise((resolve) => setImmediate(resolve));
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
@@ -197,6 +203,69 @@ test("ignores caller and connection base URLs", () => {
   assert.equal(req.url, SEARCH_URL);
 });
 
+test("provider_options.keenable.objective is forwarded trimmed; absent or blank leaves the body unchanged", () => {
+  const plain = bodyOf(buildKeenableSearchRequest(config, params).init);
+  assert.deepEqual(plain, { query: params.query, max_results: 5 });
+  for (const providerOptions of [
+    undefined,
+    {},
+    { keenable: {} },
+    { keenable: { objective: "   " } },
+    { keenable: { objective: 7 } },
+    { keenable: { objective: "x".repeat(1001) } },
+    { exa: { objective: "meant for Exa" } },
+  ]) {
+    assert.deepEqual(
+      bodyOf(buildKeenableSearchRequest(config, { ...params, providerOptions }).init),
+      plain
+    );
+  }
+  for (const providerOptions of [
+    { keenable: { objective: "  Find the 2026 filing deadline for Queensland sole traders.  " } },
+    {
+      "keenable-search": {
+        objective: "Find the 2026 filing deadline for Queensland sole traders.",
+      },
+    },
+  ]) {
+    assert.deepEqual(
+      bodyOf(buildKeenableSearchRequest(config, { ...params, providerOptions }).init),
+      {
+        ...plain,
+        objective: "Find the 2026 filing deadline for Queensland sole traders.",
+      }
+    );
+  }
+});
+
+test("a keenable objective never reaches another provider's request", async () => {
+  const bodies: unknown[] = [];
+  for (const providerOptions of [
+    undefined,
+    { keenable: { objective: "Find the 2026 filing deadline." } },
+  ]) {
+    await withFetch(
+      async (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return jsonResponse({ results: [] });
+      },
+      () =>
+        handleSearch({
+          query: params.query,
+          provider: "tavily-search",
+          maxResults: 5,
+          searchType: "web",
+          providerOptions,
+          credentials: { apiKey: "tvly_test" },
+          log: null,
+        })
+    );
+  }
+  assert.equal(bodies.length, 2);
+  assert.deepEqual(bodies[0], bodies[1]);
+  assert.equal(JSON.stringify(bodies).includes("objective"), false);
+});
+
 test("clamps max_results into 1..50", () => {
   for (const [requested, expected] of [
     [0, 1],
@@ -212,7 +281,7 @@ test("clamps max_results into 1..50", () => {
 test("maps a single include domain to site and time_range to published_after", () => {
   const req = buildKeenableSearchRequest(config, {
     ...params,
-    domainFilter: ["https://docs.python.org/3/"],
+    domainFilter: ["https://docs.python.org:8443/3/"],
     timeRange: "week",
   });
   const body = bodyOf(req.init);
@@ -327,8 +396,28 @@ test("enforces include and exclude domains on the results Keenable cannot filter
     "https://example.com/a",
   ]);
   assert.equal(run(["-excluded.org"]).totalResults, 4, "totalResults counts what is returned");
+  assert.equal(urlsOf(run(["not a domain"])).length, 0, "an invalid include matches no rows");
   assert.equal(urlsOf(run(undefined)).length, 6, "no filter keeps every row");
   assert.equal(urlsOf(run([])).length, 6);
+});
+
+test("matches a port-bearing result URL by host and drops every row for a malformed include", () => {
+  const rows = {
+    results: [
+      { title: "port", url: "https://docs.example.com:8443/guide" },
+      { title: "other port", url: "http://other.net:8080/x" },
+    ],
+  };
+  const run = (domainFilter?: string[]) =>
+    normalizeKeenableSearchResponse(rows, urlOnly, domainFilter);
+
+  assert.deepEqual(urlsOf(run(["example.com"])), ["https://docs.example.com:8443/guide"]);
+  assert.deepEqual(urlsOf(run(["https://example.com:8443/docs"])), [
+    "https://docs.example.com:8443/guide",
+  ]);
+  assert.deepEqual(urlsOf(run(["-example.com"])), ["http://other.net:8080/x"]);
+  assert.equal(urlsOf(run(["not a domain"])).length, 0, "a malformed include matches no rows");
+  assert.equal(urlsOf(run(["::::"])).length, 0, "a malformed include matches no rows");
 });
 
 // ── handleSearch pipeline ────────────────────────────────────────────────────

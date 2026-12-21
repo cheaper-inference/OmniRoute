@@ -48,8 +48,8 @@ describe("bazaarlink provider entry in APIKEY_PROVIDERS", () => {
       "registry must include auto:free model"
     );
     assert.ok(
-      entry.models.some((m: { id: string }) => m.id === "mimo-v2.5-pro"),
-      "registry must include mimo-v2.5-pro"
+      entry.models.some((m: { id: string }) => m.id === "qwen3.6-plus"),
+      "registry must include qwen3.6-plus"
     );
   });
 

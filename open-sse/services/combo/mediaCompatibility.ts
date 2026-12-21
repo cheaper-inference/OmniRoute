@@ -1,5 +1,6 @@
 import { containsMediaKind, type MediaKind } from "../../utils/mediaParts.ts";
 import { ciTransportSupportsInput } from "../../utils/ciTransportInput.ts";
+import { getRegisteredNativeVisionCheck } from "../../utils/registeredNativeVisionCheck.ts";
 import {
   getInputModalities,
   getResolvedModelCapabilities,
@@ -39,6 +40,25 @@ export function hasMediaRequirements(requirements: RequestCompatibilityRequireme
     requirements.requiresFiles
   );
 }
+
+/**
+ * Require a concrete model that can receive images over its own transport. The full rule
+ * (compatible-node vision, vision-bridge forced models) lives in
+ * src/lib/providerModels/nativeVision.ts and is read through the registry. Without it, only a
+ * resolved model that declares vision on a transport that carries images qualifies.
+ */
+export function supportsNativeVision(provider: string | null | undefined, model: string): boolean {
+  const registered = getRegisteredNativeVisionCheck();
+  if (registered) return registered(provider, model);
+  const caps = getResolvedModelCapabilities(provider ? { provider, model } : model);
+  return Boolean(
+    caps.provider &&
+    caps.model &&
+    !isTextOnlyChatTransport(caps.provider) &&
+    caps.supportsVision === true
+  );
+}
+
 /** Find required media the transport denies, preserving unknown non-CI PDF/file eligibility. */
 export function nonImageMediaFailures(
   target: Pick<ResolvedComboTarget, "provider" | "providerId" | "modelStr" | "connectionId">,

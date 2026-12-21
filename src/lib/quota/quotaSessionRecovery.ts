@@ -18,6 +18,8 @@ import {
 } from "@/lib/db/quotaRecoveryTickets";
 import { extractApiKey, isValidApiKey } from "@/sse/services/auth";
 import { CORS_HEADERS } from "@/shared/utils/cors";
+import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
+import { runAsBackgroundRequest } from "@omniroute/open-sse/utils/requestPriority.ts";
 
 const TURN_KEY_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const POLL_INTERVAL_MS = 60_000;
@@ -215,7 +217,7 @@ async function dispatchTicket(ticket: QuotaRecoveryTicket): Promise<void> {
       },
       body: JSON.stringify(stored.body),
     });
-    const response = await route.POST(request);
+    const response = await runAsBackgroundRequest(() => route.POST(request));
     if (response.ok) {
       const body = await response.text();
       if (Buffer.byteLength(body) > MAX_RESULT_BYTES) {
@@ -223,7 +225,10 @@ async function dispatchTicket(ticket: QuotaRecoveryTicket): Promise<void> {
         return;
       }
       completeQuotaRecoveryTicket(ticket.id, body);
-    } else if (await isTerminalQuotaResponse(response)) {
+    } else if (
+      isMarkedLocalProcessPressureResponse(response) ||
+      (await isTerminalQuotaResponse(response))
+    ) {
       rescheduleQuotaRecoveryTicket(
         ticket.id,
         new Date(Date.now() + quotaRecoveryDelayMs(response)).toISOString()

@@ -809,12 +809,18 @@ export function createOmnirouteWsBridge({
         });
         return true;
       } catch (error) {
+        // Hard Rule #12: the exception text can carry filesystem paths and internal
+        // addresses. Keep it in the server log and give the client a fixed message.
+        console.error(
+          "[v1-ws-bridge] upgrade failed:",
+          error instanceof Error ? error.message : String(error)
+        );
         writeHttpError(
           socket,
           500,
           JSON.stringify({
             error: {
-              message: error instanceof Error ? error.message : String(error),
+              message: "WebSocket bridge failed",
               code: "websocket_bridge_failed",
             },
           })

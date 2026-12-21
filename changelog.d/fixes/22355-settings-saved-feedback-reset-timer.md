@@ -1,0 +1,1 @@
+- **fix(dashboard):** Restart settings feedback timers on repeated updates and cancel pending resets when settings tabs unmount.

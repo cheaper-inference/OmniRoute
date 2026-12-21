@@ -90,7 +90,7 @@ test("the star unlock describes the approved terms for live access before the K-
   assert.equal(en.starUnlock.title, "Unlock the live catalog with a GitHub star");
   assert.equal(
     en.starUnlock.body,
-    "The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. We request no permissions and store nothing on our servers."
+    "The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. We request no permissions and keep neither the token nor the pass on our servers."
   );
   assert.equal(en.starUnlock.button, "Unlock with GitHub");
   assert.equal(

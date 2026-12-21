@@ -2,7 +2,7 @@ name: omniroute
 
 services:
   redis:
-    image: docker.io/library/redis:8.6.5-alpine
+    image: docker.io/library/redis:8.8.5-alpine
     container_name: omniroute-redis
     restart: unless-stopped
     # Compose-network only — not published to the host (Buzz pattern).

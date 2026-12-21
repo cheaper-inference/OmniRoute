@@ -107,28 +107,6 @@ Sopọ awọn olupese pupọ ti awọn ofin ati awoṣe asiri ba ọran lilo r�
 
 ---
 
-## Nbo Lati dsh "Awoṣe Ọfẹ Wa"
-
-Ohun itanna [dsh-ọfẹ-awoṣe](https://github.com/Ebony-Vinyl/dsh-our-free-model) fun agbalejo aṣoju dsh de awọn ọna oke meji. OmniRoute ti ni olupese fun ọkọọkan, ṣugbọn ọkan ninu wọn jẹ ọna ọfẹ ni OmniRoute:
-
-| Ona itanna  | Oke oke                                     | OmniRoute                     | Ọfẹ ni OmniRoute? | Bawo ni lati sopọ                                                        |
-| ----------- | ------------------------------------------- | ----------------------------- | ----------------- | ------------------------------------------------------------------------ |
-| Kilo ikanni | Kilo AI ẹnu-ọna (`api.kilo.ai/api/gateway`) | `kilo-gateway` (inagijẹ `kg`) | Bẹẹni             | aṣayan bọtini API : fi silẹ ni ofo lati lo adagun-odo ọfẹ ti ẹnu-ọna     |
-| Ofe ona     | OpenCode Zen (`opencode.ai`)                | `opencode-zen`                | Rara              | Bọtini OpenCode API tirẹ lati [opencode.ai/zen](https://opencode.ai/zen) |
-
-**kilo.** Pe adagun omi ọfẹ bi `kilo-gateway/<model>` tabi `kg/<model>`, fun apẹẹrẹ `kg/kilo-auto/free` (olulana adaṣe ọfẹ ti Kilo) tabi ọkan ninu awọn awoṣe `:free` ẹnu-ọna. Eto ọfẹ n yi; `kilo-gateway` kọja nipasẹ awọn ids awoṣe ti ko si ni atokọ ti a ṣe sinu OmniRoute, nitorinaa awoṣe awọn atokọ ẹnu-ọna loni ni a le pe ṣaaju ki katalogi pẹlu rẹ. Awọn kaadi awoṣe ọfẹ ti Kilo sọ pe awọn itọka le jẹ ibuwolu wọle nipasẹ olupese ti oke ati lo lati mu ilọsiwaju awọn iṣẹ rẹ, nitorinaa ma ṣe firanṣẹ data ifura.
-
-**OpenCode.** Ọ̀nà ọ̀fẹ́ àfikún náà jẹ́ ìfilọ̀ ọ̀fẹ́ bọtini OpenCode. OmniRoute ko pese ipese yẹn bi iraye si ọfẹ:
-
-- olupese OpenCode ti ko ni bọtini OmniRoute ti yọkuro ni ibeere ti oniṣẹ OpenCode's (wo [Awọn Olupese Yọkuro](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode's [endpoint documents](https://opencode.ai/v2/docs/console/models/#endpoints) so awọn ipese iwiregbe ọfẹ rẹ pọ si alabara ti ara rẹ OpenCode, nitorinaa OmniRoute ko ka tabi baji wọn bi ọfẹ.
-
-Awọn awoṣe ids ohun itanna fihan, gẹgẹbi `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` ati `nemotron-3.5-lightning-free`, wa ninu `opencode-zen` katalogi. So `opencode-zen` pọ pẹlu bọtini OpenCode tirẹ lati lo wọn labẹ awọn ofin akọọlẹ OpenCode rẹ.
-
-**Awọn ohun itanna ká agbegbe ibudo.** Ohun itanna naa le ṣafihan awọn awoṣe rẹ lori ibudo ibaramu OpenAI agbegbe kan ( `18899` aiyipada). Eyikeyi iru endpoint le fi kun bi [aṣa OpenAI-ibaramu olupese](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ṣugbọn OmniRoute ko fi sori ẹrọ, bẹrẹ tabi mu ohun itanna dojuiwọn, ati pe ohun itanna naa pinnu eyi ti oke n ṣe iranṣẹ ibeere kọọkan. Awọn ihamọ OpenCode ti o wa loke kan si ipese OpenCode eyikeyi alabara ti o firanṣẹ ibeere naa.
-
----
-
 ## Kíka Kátálọ́ọ̀gù Náà Lọ́nà Tó Tọ́
 
 - `NOAUTH` túmọ̀ sí pé OmniRoute kò ní béèrè ẹ̀rí ìdánimọ̀ olùpèsè lọ́wọ́ rẹ; kò sì

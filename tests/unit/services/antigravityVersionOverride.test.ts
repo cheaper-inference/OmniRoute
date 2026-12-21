@@ -48,7 +48,7 @@ test("the hub override wins over the feed and the floor, even below the floor (#
   });
 });
 
-for (const pinned of ["2.5.5", "2.9.0"]) {
+for (const pinned of ["2.5.5", "2.10.0"]) {
   test(`an existing IDE pin of ${pinned} is never sent as a hub version`, async () => {
     await withEnv(ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV, pinned, async () => {
       // The hub line still comes from the feed or the floor.
@@ -57,9 +57,10 @@ for (const pinned of ["2.5.5", "2.9.0"]) {
         ANTIGRAVITY_IDE_FALLBACK_VERSION
       );
       assert.equal(getCachedAntigravityIdeVersion(), ANTIGRAVITY_IDE_FALLBACK_VERSION);
-      assert.match(
-        antigravityIdeUserAgent(),
-        new RegExp(`^antigravity/hub/${ANTIGRAVITY_IDE_FALLBACK_VERSION.replace(/\./g, "\\.")} `)
+      const hubUserAgent = antigravityIdeUserAgent();
+      assert.ok(
+        hubUserAgent.startsWith(`antigravity/hub/${ANTIGRAVITY_IDE_FALLBACK_VERSION} `),
+        `unexpected hub User-Agent: ${hubUserAgent}`
       );
       // The pin keeps naming the IDE application, on the login and onboarding User-Agent.
       assert.equal(

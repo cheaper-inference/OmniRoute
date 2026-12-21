@@ -229,26 +229,11 @@ describe("v1-vs-v2 catalog parity", () => {
       const expectedPayload = JSON.parse(
         JSON.stringify({ ...(expected as object), providerID: undefined, name: undefined })
       );
-      // Regression guard for the host Model.Info contract: `limit.output`
-      // must always be a finite number. v1 published 0 when the gateway did
-      // not state `max_output_tokens`, and v2 must publish the same zero
-      // instead of omitting the key — the host rejects the whole
-      // `/api/model` payload when it is missing.
+      // v1 and v2 both publish `limit.output: 0` when the gateway omits
+      // `max_output_tokens`: OpenCode's model schema requires the field (#22449).
       if (typeof entry.max_output_tokens !== "number") {
-        assert.equal(
-          typeof viaShared.limit.output,
-          "number",
-          `v2 publishes a numeric limit.output for ${entry.id}`
-        );
-        assert.ok(
-          Number.isFinite(viaShared.limit.output),
-          `v2 publishes a finite limit.output for ${entry.id}`
-        );
-        assert.equal(
-          viaShared.limit.output,
-          0,
-          `v2 publishes the v1 zero fallback for ${entry.id}`
-        );
+        assert.equal(expectedPayload.limit.output, 0, `v1 records a zero output for ${entry.id}`);
+        assert.equal(viaShared.limit.output, 0, `v2 records a zero output for ${entry.id}`);
       }
 
       assert.deepEqual(

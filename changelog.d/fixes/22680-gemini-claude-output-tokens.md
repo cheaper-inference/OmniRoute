@@ -1,0 +1,1 @@
+- **fix(translator):** Claude-format clients routed to Gemini or Antigravity get the right `output_tokens` when a later usage snapshot omits `candidatesTokenCount` or `thoughtsTokenCount`: thought tokens are no longer counted twice or dropped ([#22680](https://github.com/cheaper-inference/OmniRoute/pull/22680))

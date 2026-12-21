@@ -1,0 +1,1 @@
+- **feat(providers):** add registry support for PipeLLM, Genesis (MatrixOrigin), JieKou AI, TokenFactory, TokenPlus, and TokenFlux.

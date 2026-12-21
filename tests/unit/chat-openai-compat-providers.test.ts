@@ -16,7 +16,7 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "ovhcloud",
   "baseten",
   "publicai",
-  "moonshot",
+  "kimi",
   "meta-llama",
   "v0-vercel",
   "morph",
@@ -47,6 +47,7 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "reka",
   "byteplus",
   "orcarouter",
+  "trustedrouter",
   "typhoon",
   "inception",
   "sarvam",
@@ -55,6 +56,9 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "clova-studio",
   "internlm",
   "ant-ling",
+  "ashna",
+  "gapgpt",
+  "hooshyar",
 ];
 
 test("chat-openai-compat providers are registered across provider metadata, registry and local catalog", () => {
