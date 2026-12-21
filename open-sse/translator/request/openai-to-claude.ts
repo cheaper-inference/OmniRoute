@@ -196,6 +196,20 @@ function keepsOptOutWithForcedTool(
   return !provider || acceptsThinkingDisabled(provider);
 }
 
+// The disabled that an effort opt-out (none or off) maps to, not one from a thinking object in
+// the body, goes only to the providers that accept it; any other routed provider gets no thinking
+// field, as before (#19862). With no routed provider it stays, as in the provider gate.
+function withoutUnverifiedEffortOptOut(
+  thinking: Record<string, unknown> | undefined,
+  body: Record<string, unknown> | null | undefined,
+  provider: unknown
+): Record<string, unknown> | undefined {
+  if (thinking?.type !== "disabled" || !provider || acceptsThinkingDisabled(provider)) {
+    return thinking;
+  }
+  return body?.thinking && typeof body.thinking === "object" ? thinking : undefined;
+}
+
 export function openaiToClaudeRequest(
   model,
   body,
@@ -278,7 +292,8 @@ export function openaiToClaudeRequest(
     applyKimiCodingThinking(result, body);
   } else {
     const mapped = claudeThinkingFromOpenAIRequest(body, model);
-    if (mapped.thinking) result.thinking = mapped.thinking;
+    const thinking = withoutUnverifiedEffortOptOut(mapped.thinking, body, routedProvider);
+    if (thinking) result.thinking = thinking;
     if (mapped.effort) {
       result.output_config = { ...(result.output_config || {}), effort: mapped.effort };
     }

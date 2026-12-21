@@ -130,6 +130,17 @@ function adaptResponsesRequestForZed(request: unknown): unknown {
   return request;
 }
 
+// Zed hosted is not in config/thinkingDisabledProviders.ts (#19862): the disabled thinking that
+// an effort opt-out (none or off) becomes goes out as no thinking field, as before. A thinking
+// object of the client's own is translated as it is.
+function withoutEffortOptOutThinking(request: unknown, body: unknown): unknown {
+  const record = asMutableRecord(request);
+  if (!record || asMutableRecord(record.thinking)?.type !== "disabled") return request;
+  if (asMutableRecord(asMutableRecord(body)?.thinking)) return request;
+  delete record.thinking;
+  return record;
+}
+
 function buildProviderRequest(
   provider: ZedProviderName,
   model: string,
@@ -138,7 +149,7 @@ function buildProviderRequest(
   credentials: ProviderCredentials
 ): unknown {
   if (provider === ZED_PROVIDER.anthropic) {
-    return openaiToClaudeRequest(model, body, true);
+    return withoutEffortOptOutThinking(openaiToClaudeRequest(model, body, true), body);
   }
   if (provider === ZED_PROVIDER.google) {
     return adaptGeminiRequestForZed(
