@@ -27,6 +27,8 @@ export const FLUSH_EMPTY_RETRY_MAX_BYTES = 256_000;
  * or a filtered turn (`content_filter`) is a valid completion, not an empty-turn
  * failure — never a retry trigger. */
 const LEGIT_EMPTY_TURN_FINISH = new Set(["length", "tool_calls", "content_filter"]);
+const TOOL_REJECTION_BANNER_PATTERN =
+  /^(?:\u26A0\uFE0F?\s*)?Could not execute tool(?:\s+call)?(?:\(s\)|s?):[^\r\n]*$/i;
 
 export type EmptyTurnSummary = {
   finishReason: string;
@@ -93,7 +95,10 @@ function hasUndecidedDraftPrefix(stripped: string): boolean {
  */
 export function hasUsableContentText(contentText: string | null | undefined): boolean {
   const text = typeof contentText === "string" ? contentText : "";
-  if (!text.trim()) return false;
+  const trimmed = text.trim();
+  if (!trimmed || TOOL_REJECTION_BANNER_PATTERN.test(trimmed)) {
+    return false;
+  }
   const { stripped, hasSubstantialBlock } = stripCompleteDraftBlocks(text);
   return hasSubstantialBlock || stripped.trim().length > 0;
 }
