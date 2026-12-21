@@ -15,6 +15,7 @@ const { classifyProviderError, PROVIDER_ERROR_TYPES } =
   await import("../../open-sse/services/errorClassifier.ts");
 const { runProviderExecutionPipeline } =
   await import("../../open-sse/handlers/chatCore/providerExecutionPipeline.ts");
+const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 
 // What the chat handler passes on a failed attempt: the extracted upstream message as the error
 // text, and the parsed upstream body next to it.
@@ -191,3 +192,64 @@ for (const [label, sentBody] of [
     );
   });
 }
+
+type ChatCoreArgs = Parameters<typeof handleChatCore>[0];
+type ChatCoreFailure = {
+  status?: number;
+  rawMessage?: string;
+  error?: unknown;
+  errorCode?: string | null;
+  errorType?: string | null;
+  upstreamErrorBody?: unknown;
+};
+
+test("a 400 with no body is not read from the request, through the chat handler", async () => {
+  // The same check on a whole request in the provider's own format: the body the handler reports
+  // must still be known as the request by the time the account is judged.
+  const model = "gemini-4-neon";
+  const quiet = { debug() {}, info() {}, warn() {}, error() {} };
+  const originalFetch = globalThis.fetch;
+  const sent: string[] = [];
+  globalThis.fetch = (async (_url: unknown, init: { body?: unknown } = {}) => {
+    sent.push(typeof init.body === "string" ? init.body : "");
+    return new Response("", { status: 400 });
+  }) as typeof fetch;
+  let result: ChatCoreFailure;
+  try {
+    result = (await handleChatCore({
+      body: structuredClone(SENT),
+      modelInfo: { provider: "gemini", model, extendedContext: false },
+      credentials: { apiKey: "synthetic-key", connectionId: "c1" },
+      log: quiet,
+      clientRawRequest: {
+        endpoint: `/v1beta/models/${model}:generateContent`,
+        body: structuredClone(SENT),
+        headers: new Headers({ accept: "application/json" }),
+      },
+      userAgent: "unit-test",
+      isCombo: false,
+      reasoningTransportFallback: "drop",
+    } as unknown as ChatCoreArgs)) as ChatCoreFailure;
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(result.status, 400);
+  assert.ok(
+    sent.some((body) => body.includes("API_KEY_INVALID")),
+    "the request must reach the upstream with its fields"
+  );
+  // What the chat route passes to markAccountUnavailable for this result.
+  const errorText = String(result.rawMessage ?? result.error ?? "");
+  const { testStatus } = await failedAttempt(
+    "gemini",
+    "gemini empty 400, chat handler",
+    errorText,
+    result.upstreamErrorBody,
+    { code: result.errorCode, type: result.errorType }
+  );
+  assert.notEqual(testStatus, "expired");
+  assert.notEqual(
+    classifyProviderError(400, errorText, "gemini", result.upstreamErrorBody),
+    PROVIDER_ERROR_TYPES.UNAUTHORIZED
+  );
+});
