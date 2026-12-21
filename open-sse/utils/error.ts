@@ -7,6 +7,7 @@ import {
   classifyProviderSafetyError,
   isOpenRouterGuardrailCode,
   isOpenRouterGuardrailRefusalBody,
+  isProviderSafetyStopsEnabled,
   OPENROUTER_GUARDRAIL_CODE,
 } from "./providerSafety.ts";
 import { markNoReplayResponse } from "./noReplayResponse.ts";
@@ -818,8 +819,9 @@ export function createErrorResult(
   // server-side classification (checkFallbackError, combo retry logic, etc.)
   // never sees a different value depending on this flag.
   if (requestBlocked) {
-    // Both account fallback and combo routing must stop, even with other safety flags off.
-    markNoReplayResponse(result.response);
+    // Account fallback never rotates on this refusal; the combo stops only when
+    // PROVIDER_SAFETY_STOPS_TERMINAL is on, like the other provider safety codes.
+    if (isProviderSafetyStopsEnabled()) markNoReplayResponse(result.response);
   } else if (opts?.passthrough) {
     const passthroughResponse = buildPassthroughErrorResponse(
       statusCode,

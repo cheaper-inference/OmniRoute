@@ -24,8 +24,8 @@ export function isProviderSafetyStopsEnabled(): boolean {
 export function isPublicProviderSafetyCode(value: string): boolean {
   const code = value.toLowerCase();
   return (
-    code === OPENROUTER_GUARDRAIL_CODE ||
-    (PROVIDER_SAFETY_ERROR_CODES.has(code) && isProviderSafetyStopsEnabled())
+    (PROVIDER_SAFETY_ERROR_CODES.has(code) || code === OPENROUTER_GUARDRAIL_CODE) &&
+    isProviderSafetyStopsEnabled()
   );
 }
 
