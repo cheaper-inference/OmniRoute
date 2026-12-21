@@ -1,0 +1,1 @@
+- **feat(providers):** add BeatAPI (`beatapi`) `alternateFormats` for OpenAI Responses (`/v1/responses`) and native Anthropic Messages (`/v1/messages` with `preserveThinkingSignatures: true`), and probe authenticated `GET /v1/tasks?limit=1` for API key validation
