@@ -15,6 +15,7 @@ import {
   getSearchCredentialFallbacks,
   autoSearchCandidates,
   admitsAutoCandidate,
+  normalizedSearchProviderOrder,
 } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { buildErrorBody, errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
@@ -56,7 +57,10 @@ import type { z } from "zod";
 import type { ApiKeyPolicyResult } from "@/shared/utils/apiKeyPolicy";
 import { runWebEndpointCombo } from "@/lib/combos/webEndpointCombo";
 import { isModelLocked } from "@omniroute/open-sse/services/accountFallback.ts";
-import { orderAutoSearchFallbacks } from "@/lib/search/codexSearchAutoFallback";
+import {
+  isCodexSearchAutoFallbackEnabled,
+  orderAutoSearchFallbacks,
+} from "@/lib/search/codexSearchAutoFallback";
 import { searchKeyLockModel } from "@omniroute/open-sse/handlers/search/borrowedKeyLock.ts";
 
 const CORS_HEADERS = {
@@ -231,6 +235,11 @@ async function executeSearchBody(
   const requestStartTime = Date.now();
   const settings = await getSettings().catch(() => ({}) as any);
   const blockedProviders = settings?.blockedProviders || [];
+  const preferredOrder = body.provider
+    ? []
+    : normalizedSearchProviderOrder(settings?.searchProviderOrder).filter(
+        (id) => id !== "codex-search" || isCodexSearchAutoFallbackEnabled()
+      );
 
   // Resolve provider and credentials
   if (body.provider) {
@@ -289,6 +298,7 @@ async function executeSearchBody(
   let credentials: Record<string, any> | null = null;
   let alternateProviderId: string | undefined;
   let alternateCredentials: Record<string, any> | null = null;
+  const preferredAlternates: Array<{ provider: string; credentials: Record<string, unknown> }> = [];
   let firstRateLimitedCredentials: {
     providerId: string;
     credentials: RateLimitedCredentials;
@@ -314,7 +324,7 @@ async function executeSearchBody(
     // Auto-select: walk the same admitted, cost-ranked candidates executeWebSearch uses
     // (a configured SearXNG included), so /v1/search and the web_search tool agree even
     // when two providers tie on cost. selectProvider's pick is only a seed for errors.
-    const sortedIds = autoSearchCandidates(body.search_type)
+    const sortedIds = autoSearchCandidates(body.search_type, preferredOrder)
       .filter((provider) => !isProviderBlockedByIdOrAlias(provider.id, blockedProviders))
       .map((p) => p.id);
 
@@ -327,7 +337,7 @@ async function executeSearchBody(
         firstRateLimitedCredentials ??= { providerId: pid, credentials: altCreds };
         continue;
       }
-      if (altConfig && admitsAutoCandidate(altConfig, altCreds)) {
+      if (altConfig && admitsAutoCandidate(altConfig, altCreds, preferredOrder)) {
         providerConfig = altConfig;
         credentials = altCreds;
         break;
@@ -392,17 +402,21 @@ async function executeSearchBody(
         ? await resolveSearchExecutionCredentials(altConfig, allowedConnections)
         : null;
       if (isAllRateLimitedCredentials(creds)) continue;
-      if (altConfig && admitsAutoCandidate(altConfig, creds)) {
-        alternateProviderId = pid;
-        alternateCredentials = creds;
-        break;
+      if (altConfig && creds && admitsAutoCandidate(altConfig, creds, preferredOrder)) {
+        if (preferredOrder.length) {
+          preferredAlternates.push({ provider: pid, credentials: creds });
+        } else {
+          alternateProviderId = pid;
+          alternateCredentials = creds;
+          break;
+        }
       }
     }
 
     // Last-resort: guarantee a free no-key fallback (e.g. duckduckgo-free) as the
     // failover so out-of-the-box search still works when no credentialed provider
     // is configured. Only used when no real alternate was found above.
-    if (!alternateProviderId) {
+    if (!alternateProviderId && !preferredAlternates.length) {
       for (const provider of orderAutoSearchFallbacks(Object.values(SEARCH_PROVIDERS))) {
         if (!provider.fallbackOnly || provider.id === providerConfig.id) continue;
         if (isProviderBlockedByIdOrAlias(provider.id, blockedProviders)) continue;
@@ -439,6 +453,7 @@ async function executeSearchBody(
       // is never served a result fetched through a connection outside its
       // scope. Unscoped callers keep sharing today's entries (key omitted).
       connection_scope: allowedConnections ? [...allowedConnections].sort() : undefined,
+      preferred_order: preferredOrder.length ? preferredOrder : undefined,
     }
   );
 
@@ -467,6 +482,7 @@ async function executeSearchBody(
           credentials,
           alternateProvider: alternateProviderId,
           alternateCredentials,
+          preferredAlternates,
           log,
           connectionId: credentials?.connectionId || undefined,
           apiKeyId: identity.apiKeyId ?? undefined,

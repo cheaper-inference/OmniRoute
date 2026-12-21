@@ -791,26 +791,53 @@ function isRemoteCleartextUrl(raw: string): boolean {
   return !(host === "localhost" || host === "::1" || /^127(?:\.\d{1,3}){3}$/.test(host));
 }
 
-/**
- * Auto-select candidates for a search type, cheapest first: every non-fallback provider
- * plus fallback-only providers that may become primary once configured. Callers must
- * confirm the latter with {@link isOperatorConfiguredPrimary} after resolving credentials.
- */
-export function autoSearchCandidates(searchType: string): SearchProviderConfig[] {
+/** Normalize operator preferences without changing provider eligibility. */
+export function normalizedSearchProviderOrder(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [
+    ...new Set(
+      value
+        .filter((entry): entry is string => typeof entry === "string")
+        .map((entry) => resolveSearchProviderId(entry))
+        .filter((id) => Object.hasOwn(SEARCH_PROVIDERS, id))
+    ),
+  ];
+}
+
+/** Rank preferred providers first; remaining eligible providers stay in cost order. */
+export function autoSearchCandidates(
+  searchType: string,
+  preferredOrder: readonly string[] = []
+): SearchProviderConfig[] {
+  const ranks = new Map(preferredOrder.map((id, rank) => [id, rank]));
   return Object.values(SEARCH_PROVIDERS)
     .filter(
       (provider) =>
         !provider.explicitOnly &&
-        (!provider.fallbackOnly || provider.primaryWhenConfigured === true) &&
+        (!provider.fallbackOnly ||
+          provider.primaryWhenConfigured === true ||
+          ranks.has(provider.id)) &&
         supportsSearchType(provider, searchType)
     )
-    .sort((a, b) => a.costPerQuery - b.costPerQuery);
+    .sort(
+      (a, b) =>
+        (ranks.get(a.id) ?? ranks.size) - (ranks.get(b.id) ?? ranks.size) ||
+        a.costPerQuery - b.costPerQuery
+    );
 }
 
-/** Credentials admit this candidate for auto-select (see {@link autoSearchCandidates}). */
-export function admitsAutoCandidate(provider: SearchProviderConfig, credentials: unknown): boolean {
+/** Credentials must still be admitted by the caller's policy before ordering. */
+export function admitsAutoCandidate(
+  provider: SearchProviderConfig,
+  credentials: unknown,
+  preferredOrder: readonly string[] = []
+): boolean {
   if (!credentials) return false;
-  return !provider.fallbackOnly || isOperatorConfiguredPrimary(provider, credentials);
+  return (
+    !provider.fallbackOnly ||
+    isOperatorConfiguredPrimary(provider, credentials) ||
+    preferredOrder.includes(provider.id)
+  );
 }
 
 export function getSearchProvider(providerId: string): SearchProviderConfig | null {

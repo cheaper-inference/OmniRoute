@@ -11,7 +11,10 @@ import {
 import { searchKeyLockModel } from "@omniroute/open-sse/handlers/search/borrowedKeyLock.ts";
 import { isCredentialDiagnosticSentinel } from "@/sse/services/credentialSentinel";
 import { isModelLocked } from "@omniroute/open-sse/services/accountFallback.ts";
-import { orderAutoSearchFallbacks } from "@/lib/search/codexSearchAutoFallback";
+import {
+  isCodexSearchAutoFallbackEnabled,
+  orderAutoSearchFallbacks,
+} from "@/lib/search/codexSearchAutoFallback";
 import { recordSearchUsageCost } from "@omniroute/open-sse/handlers/search/reportedCost.ts";
 import * as defaultLog from "@/sse/utils/logger";
 import {
@@ -25,6 +28,7 @@ import {
   type SearchProviderConfig,
   autoSearchCandidates,
   admitsAutoCandidate,
+  normalizedSearchProviderOrder,
 } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { handleSearch, type SearchResponse } from "@omniroute/open-sse/handlers/search.ts";
 import {
@@ -122,12 +126,6 @@ async function resolveSearchCredentials(providerId: string, allowedConnections: 
 }
 
 /** The blockedProviders policy /v1/search applies to an explicit provider and to auto-select. */
-async function loadAutoSelectPolicy() {
-  const settings = await getSettings().catch(() => null);
-  return (provider: SearchProviderConfig) =>
-    !isProviderBlockedByIdOrAlias(provider.id, settings?.blockedProviders);
-}
-
 /**
  * Hosted search runs for the same key as the chat turn, so it gets that key's
  * connection scope. "local" is the sentinel for keyless and local chat callers,
@@ -218,7 +216,25 @@ export async function executeWebSearch(
   }
   if (input.provider === "x-search" || input.provider === "xquik-search") input.search_type = "x";
   const searchType = input.search_type || "web";
-  const isAllowed = await loadAutoSelectPolicy();
+  const settings = await getSettings().catch(() => null);
+  const isAllowed = (provider: SearchProviderConfig) =>
+    !isProviderBlockedByIdOrAlias(provider.id, settings?.blockedProviders);
+  const preferredOrder = input.provider
+    ? []
+    : normalizedSearchProviderOrder(settings?.searchProviderOrder).filter(
+        (id) => id !== "codex-search" || isCodexSearchAutoFallbackEnabled()
+      );
+  const resolveAutoCredentials = async (provider: SearchProviderConfig) => {
+    const found = await resolveSearchCredentials(provider.id, allowedConnections);
+    if (found) return found;
+    if (
+      preferredOrder.includes(provider.id) &&
+      (provider.id === "keenable-search" || provider.id === "duckduckgo-free") &&
+      keyAdmitsKeylessProviders(allowedConnections)
+    )
+      return {};
+    return null;
+  };
 
   if (input.provider) {
     const explicitProvider = resolveSearchProvider(input.provider);
@@ -254,6 +270,7 @@ export async function executeWebSearch(
   let credentials: Record<string, any> | null = null;
   let alternateProviderId: string | undefined;
   let alternateCredentials: Record<string, any> | null = null;
+  const preferredAlternates: Array<{ provider: string; credentials: Record<string, unknown> }> = [];
 
   if (input.provider) {
     credentials = await resolveSearchCredentials(providerConfig.id, allowedConnections);
@@ -280,11 +297,11 @@ export async function executeWebSearch(
     // credentials. Fallback-only free providers are a last resort, so a
     // configured paid provider is never skipped just because a cheaper
     // no-credentials provider appears first in the cost sort (issue #11524).
-    const candidateProviders = autoSearchCandidates(searchType).filter(isAllowed);
+    const candidateProviders = autoSearchCandidates(searchType, preferredOrder).filter(isAllowed);
 
     for (const candidate of candidateProviders) {
-      const candidateCredentials = await resolveSearchCredentials(candidate.id, allowedConnections);
-      if (admitsAutoCandidate(candidate, candidateCredentials)) {
+      const candidateCredentials = await resolveAutoCredentials(candidate);
+      if (admitsAutoCandidate(candidate, candidateCredentials, preferredOrder)) {
         providerConfig = candidate;
         credentials = candidateCredentials;
         break;
@@ -338,11 +355,15 @@ export async function executeWebSearch(
 
     for (const providerId of otherIds) {
       const altConfig = getSearchProvider(providerId);
-      const altCreds = await resolveSearchCredentials(providerId, allowedConnections);
-      if (altConfig && admitsAutoCandidate(altConfig, altCreds)) {
-        alternateProviderId = providerId;
-        alternateCredentials = altCreds;
-        break;
+      const altCreds = altConfig ? await resolveAutoCredentials(altConfig) : null;
+      if (altConfig && altCreds && admitsAutoCandidate(altConfig, altCreds, preferredOrder)) {
+        if (preferredOrder.length) {
+          preferredAlternates.push({ provider: providerId, credentials: altCreds });
+        } else {
+          alternateProviderId = providerId;
+          alternateCredentials = altCreds;
+          break;
+        }
       }
     }
   }
@@ -359,6 +380,7 @@ export async function executeWebSearch(
       filters: input.filters,
       offset: input.offset,
       time_range: input.time_range,
+      preferred_order: preferredOrder.length ? preferredOrder : undefined,
       // A scoped result must not be served to another scope (or to an unscoped caller).
       connection_scope: allowedConnections
         ? [...allowedConnections].sort((a, b) => a.localeCompare(b))
@@ -384,6 +406,13 @@ export async function executeWebSearch(
       credentials,
       alternateProvider: alternateProviderId,
       alternateCredentials,
+      preferredAlternates,
+      timeoutMs:
+        typeof settings?.searchTimeoutMs === "number" ? settings.searchTimeoutMs : undefined,
+      providerTimeoutsMs:
+        settings?.searchProviderTimeoutsMs && typeof settings.searchProviderTimeoutsMs === "object"
+          ? settings.searchProviderTimeoutsMs
+          : undefined,
       log,
       connectionId: credentials?.connectionId || undefined,
       apiKeyId: input.apiKeyId || undefined,
