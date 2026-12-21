@@ -113,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 593,
-    "ciRuns": 473,
+    "batchSeq": 594,
+    "ciRuns": 474,
     "landedPrs": 1128,
     "landedBatches": 425,
     "redBatches": 50,
@@ -122,22 +122,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T23:36:14.662Z",
-      "type": "batch-started",
-      "batchId": "b544",
-      "prs": [
-        22050
-      ],
-      "sha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
-      "detail": "1 PR(s) on 512f6657b39c; window 9; stacked on b543, compared with a3e510290dae",
-      "labeledAt": {
-        "22050": "2026-12-19T23:26:05Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50554478434"
-    },
     {
       "at": "2026-12-19T23:40:54.202Z",
       "type": "checks-green",
@@ -2983,9 +2967,31 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50862077891"
+    },
+    {
+      "at": "2026-12-21T18:13:31.297Z",
+      "type": "batch-started",
+      "batchId": "b594",
+      "prs": [
+        23710,
+        23711,
+        23714,
+        23715
+      ],
+      "sha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
+      "detail": "4 PR(s) on a0f8be064566; window 9; stacked on b593, compared with bb14f63ea1ba",
+      "labeledAt": {
+        "23710": "2026-12-21T18:11:50Z",
+        "23711": "2026-12-21T18:11:59Z",
+        "23714": "2026-12-21T18:12:07Z",
+        "23715": "2026-12-21T18:12:16Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50866361546"
     }
   ],
-  "updatedAt": "2026-12-21T17:57:37.210Z",
+  "updatedAt": "2026-12-21T18:13:33.065Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2996,5 +3002,70 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-21T17:57:32.040Z"
+  "lastFullReadAt": "2026-12-21T18:12:40.563Z",
+  "stack": [
+    {
+      "batchId": "b594",
+      "candidateRef": "omni-queue/release-v3.8.56/b594-8eab2dd60e70",
+      "candidateSha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
+      "baseSha": "a0f8be064566ace749fdcf39636ec3e070cb0524",
+      "compareSha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
+      "treeSha": "696105b3f14a7e323f81063d61268d1cc5c23035",
+      "prs": [
+        {
+          "n": 23710,
+          "head": "0773738a229b3d0d479a84a27f003f87305068f7",
+          "title": "fix(combo): fail over after a reasoning-only output-limit close in the holdback",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-21T18:11:50Z"
+        },
+        {
+          "n": 23711,
+          "head": "86f65ecb5306ccd005708ee9da593b600255b755",
+          "title": "fix(providers): give a neutral message for an Arena 403 without a reCAPTCHA marker",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-21T18:11:59Z"
+        },
+        {
+          "n": 23714,
+          "head": "2705724b32eed2dfcf409368450f8288c7a198f7",
+          "title": "feat(providers): add Meta Muse Image to the fal image provider",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-21T18:12:07Z"
+        },
+        {
+          "n": 23715,
+          "head": "f73cda06aff4519c2766951c58fc8c9bc4b7b134",
+          "title": "fix(providers): describe the Kiro tool_call repair on non-streaming requests",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-21T18:12:16Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 21217,
+          "head": "d1e1ba86c078c86f7030046cf9cec55d7abeba1d",
+          "title": "fix(api): hide alias catalog ids whose target left the live synced catalog",
+          "author": "Rahulsharma0810",
+          "labeledAt": "2026-12-21T17:40:10Z"
+        },
+        {
+          "n": 23694,
+          "head": "8655c32e228bda2766649d2991efe4ca11017e5b",
+          "title": "fix(retry): flag standalone 200 OK tool-rejection banners as unusable content",
+          "author": "lukcamp",
+          "labeledAt": "2026-12-21T17:40:35Z"
+        },
+        {
+          "n": 23725,
+          "head": "d7777e37ade2de04b2e3db8ac28a39a0b1007045",
+          "title": "fix(providers): label the t3.chat web provider as experimental",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-21T17:41:01Z"
+        }
+      ],
+      "startedAt": "2026-12-21T18:13:27.546Z",
+      "status": "testing"
+    }
+  ]
 }
