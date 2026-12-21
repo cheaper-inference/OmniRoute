@@ -180,7 +180,10 @@ export const WEB_COOKIE_PROVIDERS = {
     id: "t3-web",
     serviceKinds: ["llm"],
     alias: "t3chat",
-    name: "t3.chat (Pro/Free)",
+    // #22416: t3.chat answers 429 to requests that do not come from its own web app, and
+    // this executor was never validated against live traffic. Label it like the other
+    // unvalidated web-session providers so nobody connects it expecting it to work.
+    name: "t3.chat (Unofficial/Experimental)",
     icon: "auto_awesome",
     color: "#7C3AED",
     textIcon: "T3",
