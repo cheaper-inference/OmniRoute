@@ -13,7 +13,9 @@ import { expirePendingCallLogDetails } from "../db/callLogDetails";
 import {
   findReferencedArtifacts,
   selectCallLogIdsBefore,
+  selectOldestArtifacts,
   selectOverflowArtifactPaths,
+  sumCallLogArtifactBytes,
 } from "./callLogsBoundedQueries";
 import {
   getCallLogsDir,
@@ -21,7 +23,7 @@ import {
   resolveInsideBase,
   type CallLogDetailState,
 } from "./callLogArtifacts";
-import { getCallLogMaxEntries, getCallLogsTableMaxRows } from "../logEnv";
+import { getCallLogMaxEntries, getCallLogMaxTotalBytes, getCallLogsTableMaxRows } from "../logEnv";
 import { resolveCallLogRetentionDays } from "./callLogRetention";
 import { isSqlitePagerCorruptError, notePagerCorruption } from "../db/healthCheck";
 
@@ -279,6 +281,93 @@ export function cleanupOverflowCallLogFiles(
   }
 }
 
+/**
+ * Claim (clear the DB reference of) the oldest artifacts until the referenced bytes fit
+ * `maxBytes`. Sum, selection and reference clearing run in ONE write transaction, so two
+ * processes never prune the same budget twice; only references this transaction actually
+ * cleared (`changes > 0`) are counted. Files are unlinked after commit: a failed unlink can
+ * never stall the queue because the reference is already gone (the orphan sweep removes the
+ * leftover file later).
+ */
+function claimOldestArtifactsOverBudget(
+  maxBytes: number,
+  limit: number
+): Array<{ relativePath: string; sizeBytes: number }> {
+  const db = getDbInstance();
+  const claim = db.transaction(() => {
+    let total = sumCallLogArtifactBytes();
+    const claimed: Array<{ relativePath: string; sizeBytes: number }> = [];
+    if (total <= maxBytes) return claimed;
+    const clear = db.prepare(
+      `UPDATE call_logs
+       SET detail_state = 'missing',
+           artifact_relpath = NULL,
+           artifact_size_bytes = NULL,
+           artifact_sha256 = NULL
+       WHERE artifact_relpath = ?`
+    );
+    for (const artifact of selectOldestArtifacts(limit)) {
+      if (total <= maxBytes) break;
+      const result = clear.run(artifact.artifact_relpath);
+      if (Number(result.changes) > 0) {
+        claimed.push({
+          relativePath: artifact.artifact_relpath,
+          sizeBytes: artifact.artifact_size_bytes,
+        });
+        total -= artifact.artifact_size_bytes;
+      }
+    }
+    return claimed;
+  }) as { (): unknown; immediate?: () => unknown };
+  return (typeof claim.immediate === "function" ? claim.immediate() : claim()) as Array<{
+    relativePath: string;
+    sizeBytes: number;
+  }>;
+}
+
+/**
+ * Delete the oldest artifacts until the referenced bytes fit `maxBytes`.
+ * Bounded: at most `maxDeletes` references per call. `maxBytes <= 0` disables the budget.
+ * SQLite pager corruption is rethrown so rotateCallLogs() can pause; other errors return
+ * the number of references already cleared.
+ */
+export function cleanupCallLogArtifactsOverByteBudget(
+  baseDir: string | null = getCallLogsDir(),
+  maxBytes: number = getCallLogMaxTotalBytes(),
+  maxDeletes = CALL_LOG_ROTATE_BATCH_SIZE
+) {
+  if (!baseDir || !fs.existsSync(baseDir)) return 0;
+  if (!Number.isFinite(maxBytes) || maxBytes <= 0 || maxDeletes <= 0) return 0;
+
+  let deleted = 0;
+  try {
+    while (deleted < maxDeletes) {
+      const claimed = claimOldestArtifactsOverBudget(
+        maxBytes,
+        Math.min(DELETE_ID_CHUNK_SIZE, maxDeletes - deleted)
+      );
+      if (claimed.length === 0) break;
+      deleted += claimed.length;
+      for (const { relativePath } of claimed) {
+        const absPath = resolveInsideBase(baseDir, relativePath);
+        if (!deleteCallArtifact(relativePath, baseDir) && absPath && fs.existsSync(absPath)) {
+          console.error(
+            `[callLogs] Could not unlink artifact over byte budget (reference already cleared): ${relativePath}`
+          );
+        }
+      }
+    }
+    return deleted;
+  } catch (error) {
+    if (isSqlitePagerCorruptError(error)) throw error;
+    console.error(
+      "[callLogs] Failed to prune artifacts over byte budget:",
+      (error as Error).message
+    );
+    return deleted;
+  }
+}
+
 export function deleteCallLogsBefore(
   cutoff: string,
   maxDeletes = Number.POSITIVE_INFINITY
@@ -364,6 +453,10 @@ export function rotateCallLogs() {
     deleteCallLogsBefore(cutoff, CALL_LOG_ROTATE_BATCH_SIZE);
     trimCallLogsToMaxRows(getCallLogsTableMaxRows(), CALL_LOG_ROTATE_BATCH_SIZE);
     cleanupOverflowCallLogFiles(logsDir, getCallLogMaxEntries(), CALL_LOG_ROTATE_BATCH_SIZE);
+    const maxTotalBytes = getCallLogMaxTotalBytes();
+    if (maxTotalBytes > 0) {
+      cleanupCallLogArtifactsOverByteBudget(logsDir, maxTotalBytes, CALL_LOG_ROTATE_BATCH_SIZE);
+    }
     cleanupOrphanCallLogFiles(logsDir, {
       maxCandidates: CALL_LOG_ROTATE_BATCH_SIZE,
       maxScanEntries: CALL_LOG_ROTATE_BATCH_SIZE,

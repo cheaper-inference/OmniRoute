@@ -72,3 +72,34 @@ export function findReferencedArtifacts(relativePaths: string[]): Set<string> {
     .all(...relativePaths, relativePaths.length) as Array<{ artifact_relpath: string }>;
   return new Set(rows.map((row) => row.artifact_relpath));
 }
+
+/** Total bytes of call_logs artifacts still referenced (aggregate; no row materialization). */
+export function sumCallLogArtifactBytes(): number {
+  const db = getDbInstance();
+  const row = db
+    .prepare(
+      "SELECT COALESCE(SUM(artifact_size_bytes), 0) AS total FROM call_logs WHERE artifact_relpath IS NOT NULL"
+    )
+    .get() as { total: number | null } | undefined;
+  return Number(row?.total ?? 0);
+}
+
+/** One bounded page of the oldest artifact references with their sizes (oldest first). */
+export function selectOldestArtifacts(
+  limit: number
+): Array<{ artifact_relpath: string; artifact_size_bytes: number }> {
+  const db = getDbInstance();
+  const rows = db
+    .prepare(
+      `SELECT artifact_relpath, COALESCE(artifact_size_bytes, 0) AS artifact_size_bytes
+       FROM call_logs
+       WHERE artifact_relpath IS NOT NULL
+       ORDER BY timestamp ASC, id ASC
+       LIMIT ?`
+    )
+    .all(limit) as Array<{ artifact_relpath: string; artifact_size_bytes: number }>;
+  return rows.map((r) => ({
+    artifact_relpath: String(r.artifact_relpath),
+    artifact_size_bytes: Number(r.artifact_size_bytes) || 0,
+  }));
+}

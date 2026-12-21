@@ -11,6 +11,7 @@ const DEFAULT_CALL_LOGS_TABLE_MAX_ROWS = 100000;
 const DEFAULT_CALL_LOG_PIPELINE_MAX_SIZE_KB = 512;
 const DEFAULT_PROXY_LOGS_TABLE_MAX_ROWS = 100000;
 const DEFAULT_CALL_LOG_MIN_FREE_DISK_MB = 512;
+export const DEFAULT_CALL_LOG_MAX_TOTAL_MB = 2048;
 /**
  * Default app log path, anchored to DATA_DIR (never `process.cwd()`).
  *
@@ -111,6 +112,21 @@ export function getAppLogMaxFiles(): number {
 
 export function getCallLogMaxEntries(): number {
   return parsePositiveInt(process.env.CALL_LOG_MAX_ENTRIES, DEFAULT_CALL_LOG_MAX_ENTRIES);
+}
+
+/**
+ * Byte budget for call_logs artifacts on disk (CALL_LOG_MAX_TOTAL_MB, MiB). 0 disables it.
+ * Invalid or negative values fall back to the default.
+ */
+export function getCallLogMaxTotalBytes(): number {
+  // Whole digits only (like CALL_LOG_MIN_FREE_DISK_MB): "0.5", "0oops", "1.9", "2GiB", "1e3"
+  // and unsafe-size values fall back to the default; an explicit "0" disables the budget.
+  const raw = process.env.CALL_LOG_MAX_TOTAL_MB?.trim();
+  if (raw && /^\d+$/.test(raw)) {
+    const bytes = Number(raw) * 1024 * 1024;
+    if (Number.isSafeInteger(bytes)) return bytes;
+  }
+  return DEFAULT_CALL_LOG_MAX_TOTAL_MB * 1024 * 1024;
 }
 
 export function getCallLogsTableMaxRows(): number {

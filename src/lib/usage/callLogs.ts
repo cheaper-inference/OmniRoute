@@ -87,6 +87,7 @@ import {
 import {
   clearArtifactReference,
   cleanupOrphanCallLogFiles,
+  cleanupCallLogArtifactsOverByteBudget,
   cleanupOverflowCallLogFiles,
   deleteCallLogsBefore,
   trimCallLogsToMaxRows,
@@ -103,6 +104,7 @@ function positiveInteger(value: number | undefined): number | undefined {
 // ./callLogRotation.ts (extracted to satisfy the file-size gate, #10125).
 export {
   cleanupOrphanCallLogFiles,
+  cleanupCallLogArtifactsOverByteBudget,
   cleanupOverflowCallLogFiles,
   deleteCallLogsBefore,
   trimCallLogsToMaxRows,
