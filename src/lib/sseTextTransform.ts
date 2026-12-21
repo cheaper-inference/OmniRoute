@@ -592,6 +592,36 @@ function descendAnswerChild(
  * Snapshots are processed independently; buffered tails drain before stop events or EOF.
  * Responses lanes use schema-aware routing and may release processor state after draining.
  */
+/**
+ * A string at the root of a Chat Completions or generic chunk is carried: its frame goes out
+ * at once and the value leaves later, whole, in a chunk of its own. A stop frame and a snapshot
+ * bring a complete value and keep it, and a Claude event keeps its own fields.
+ */
+function carriesRootMetadata(
+  json: unknown,
+  path: string,
+  mode: { stop: boolean; snapshot: boolean }
+): boolean {
+  return !path.includes("/") && !mode.stop && !mode.snapshot && !isClaudeStreamEvent(json);
+}
+
+const CARRIER_IDENTITY_KEYS = ["id", "object", "created", "model"];
+
+/**
+ * The chunk that takes carried metadata to the client: the identity of the frame the value
+ * arrived on and, for a Chat Completions chunk, an empty `choices`. That is the shape of the
+ * usage chunk, which clients already merge into the reply.
+ */
+function carrierChunk(source: Record<string, unknown>, carried: Record<string, string>): object {
+  const chunk: Record<string, unknown> = {};
+  for (const key of CARRIER_IDENTITY_KEYS) {
+    const value = source[key];
+    if (typeof value === "string" || typeof value === "number") chunk[key] = value;
+  }
+  if (Array.isArray(source.choices)) chunk.choices = [];
+  return Object.assign(chunk, carried);
+}
+
 export function createSseTextTransform(
   processor: (
     text: string,
@@ -610,7 +640,8 @@ export function createSseTextTransform(
     // across frames still redacts without ever entering the answer buffers. A frame whose
     // value is partly held waits, in order, until the tail resolves; a frame that writes answer
     // text and terminal events fold the tail back into that frame (sseMetadataHold), so it
-    // never leaves its envelope.
+    // never leaves its envelope. A string at the root of a chat chunk is the exception: its
+    // frame never waits, and the value leaves whole in a chunk of its own before the stream ends.
     metadataWindow?: MetadataWindow;
     maxDeferredBytes?: number;
     /**
@@ -671,9 +702,19 @@ export function createSseTextTransform(
     if (hold) hold.writeFrame(json, render, (out) => controller.enqueue(encoder.encode(out)));
     else controller.enqueue(encoder.encode(render()));
   };
-  // Before a terminal event goes out, every held tail returns to its own frame.
+  // The last frame that left a root value in the window: the chunk that carries the value out
+  // takes its identity.
+  let carrierSource: Record<string, unknown> = {};
+  // Before a terminal event goes out, every held tail returns to its own frame, and what the
+  // window carried leaves in one chunk behind the frames that still wait.
   const releaseHeld = (controller: TransformStreamDefaultController) => {
-    hold?.releaseAll((out) => controller.enqueue(encoder.encode(out)));
+    if (!hold) return;
+    const carried = hold.takeCarried();
+    if (carried) {
+      const chunk = carrierChunk(carrierSource, carried);
+      write(controller, lastPrefix + JSON.stringify(chunk) + "\n\n");
+    }
+    hold.releaseAll((out) => controller.enqueue(encoder.encode(out)));
   };
   let responsesStream = false;
   const emitResponses = (
@@ -791,7 +832,10 @@ export function createSseTextTransform(
             location: EnvelopeLocation
           ): void => {
             metadataTouched = true;
-            if (hold) {
+            if (hold && carriesRootMetadata(json, childPath, frame)) {
+              hold.carry(holder, key, childPath);
+              carrierSource = json;
+            } else if (hold) {
               // Claude owns message.usage on message_start. Its later metering updates
               // use the top-level usage path, so nothing can continue these values.
               const initialClaudeUsage =

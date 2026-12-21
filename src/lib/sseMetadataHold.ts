@@ -10,12 +10,18 @@
 // reply never waits on them; a terminal event (or the end of the stream) folds every remaining
 // tail, masked, back into the field it came from and writes the queue out.
 //
+// A carried value is the exception: its frame does not wait. The window keeps the value whole,
+// and the caller writes it once, masked, in a frame of its own before the stream ends.
+//
 // A leaf module on purpose: sseTextTransform.ts imports it, and it imports nothing.
 
 /** The path-keyed redaction window of the metadata strings (see streamingCredentialTransform). */
 export interface MetadataWindow {
-  /** Redact one value; part of it may stay held under `path`. `final` releases it whole. */
-  process: (text: string, path: string, final: boolean) => string;
+  /**
+   * Redact one value; part of it may stay held under `path`. `final` releases it whole.
+   * `holdShort` keeps a short value held too, even when nothing in it looks like a key yet.
+   */
+  process: (text: string, path: string, final: boolean, holdShort?: boolean) => string;
   /** True only when the held value cannot continue in the next value. */
   separates?: (text: string, path: string) => boolean;
   /** Whether a tail is still held under `path`. */
@@ -48,6 +54,13 @@ export interface MetadataHold {
     frame: Frame,
     mode: { stop: boolean; snapshot: boolean }
   ) => void;
+  /**
+   * Redact `holder[key]` through the window without making its frame wait: what the window
+   * keeps is owed to no frame and leaves through `takeCarried`.
+   */
+  carry: (holder: Record<string, unknown>, key: string, path: string) => void;
+  /** Take every carried value still held, masked, under the key it was read from. */
+  takeCarried: () => Record<string, string> | null;
   /** Write raw SSE text, behind any frame still waiting on a held tail. */
   write: (text: string, sink: Sink) => void;
   /** Write a frame; it waits while it owns a held tail or an earlier frame still waits. */
@@ -189,6 +202,9 @@ class DeferredFrames {
 
 export function createMetadataHold(window: MetadataWindow, maxDeferredBytes: number): MetadataHold {
   const owners = new Map<string, Owner>();
+  // Path to key of the values that were carried. A final value on the same path takes the
+  // held text with it, so the window says which of them are still held.
+  const carried = new Map<string, string>();
   const frames = new DeferredFrames(maxDeferredBytes);
   const removeOwner = (path: string) => {
     const owner = owners.get(path);
@@ -221,6 +237,18 @@ export function createMetadataHold(window: MetadataWindow, maxDeferredBytes: num
       }
       frames.assertBound();
     },
+    carry(holder, key, path) {
+      holder[key] = window.process(holder[key] as string, path, false, true);
+      carried.set(path, key);
+    },
+    takeCarried() {
+      let values: Record<string, string> | null = null;
+      for (const [path, key] of carried) {
+        if (window.holds(path)) (values ??= {})[key] = window.release(path);
+      }
+      carried.clear();
+      return values;
+    },
     write: (text, sink) => frames.write(text, sink),
     writeFrame: (frame, render, sink) => frames.writeFrame(frame, render, sink),
     releaseUntouched(frame) {
@@ -232,6 +260,7 @@ export function createMetadataHold(window: MetadataWindow, maxDeferredBytes: num
     },
     clear() {
       owners.clear();
+      carried.clear();
       frames.clear();
     },
   };

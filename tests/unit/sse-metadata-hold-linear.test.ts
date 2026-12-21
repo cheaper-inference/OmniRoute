@@ -240,10 +240,10 @@ test("the production window charges non-ASCII held tails as UTF-8", async () => 
     }
   })();
   const rejected = assert.rejects(consumed, /buffer limit exceeded/);
-  const payload = { choices: [], usage_evidence: "\u20ac".repeat(600) + "sk-proj-" };
+  const payload = { choices: [], usage_evidence: { note: "\u20ac".repeat(600) + "sk-proj-" } };
   const serialized = JSON.stringify(payload);
   assert.ok(serialized.length < 1500, "the complete envelope fits if charged as code units");
-  assert.ok(bytes(payload.usage_evidence) > 1500);
+  assert.ok(bytes(payload.usage_evidence.note) > 1500);
   try {
     await writer.write(new TextEncoder().encode(`data: ${JSON.stringify(payload)}\n\n`));
     // controller.error rejects subsequent writes, not the write that invoked transform.
@@ -252,6 +252,33 @@ test("the production window charges non-ASCII held tails as UTF-8", async () => 
   } finally {
     await writer.abort(new Error("buffer limit exceeded: test cleanup"));
   }
+});
+
+test("a carried value does not make its frame wait and leaves once", () => {
+  const hold = createMetadataHold(windowWithTail("t"), 1_000);
+  const written: string[] = [];
+  const sink = (value: string) => written.push(value);
+  const first = { note: "abc" };
+  hold.carry(first, "note", "note");
+  hold.writeFrame(first, () => JSON.stringify(first), sink);
+  assert.deepEqual(written, [JSON.stringify({ note: "abc" })]);
+  assert.deepEqual(hold.takeCarried(), { note: "t" });
+  assert.equal(hold.takeCarried(), null);
+});
+
+test("a carried value returns under its key, not under its escaped path", () => {
+  const hold = createMetadataHold(windowWithTail("t"), 1_000);
+  hold.carry({ "a/b": "abc" }, "a/b", "a~1b");
+  assert.deepEqual(hold.takeCarried(), { "a/b": "t" });
+});
+
+test("a carried value taken over by a final value is not handed out again", () => {
+  const hold = createMetadataHold(windowWithTail("t"), 1_000);
+  hold.carry({ note: "abc" }, "note", "note");
+  const last = { note: "def" };
+  hold.redact(last, "note", "note", last, { stop: true, snapshot: false });
+  assert.equal(last.note, "tdef");
+  assert.equal(hold.takeCarried(), null);
 });
 
 test("queued frames are rendered a linear number of times", () => {

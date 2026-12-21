@@ -822,21 +822,35 @@ test("Responses: held metadata is released on its own event before response.comp
 
 // ── a trailing fragment that can still grow into a credential prefix is held ────────────────
 
-async function splitEvidence(first: string, second: string): Promise<string> {
+// `nested` puts the value one level down, where every frame keeps its own metadata. At the
+// root of the chunk the two values are one value, which leaves in a chunk of its own.
+async function splitEvidence(first: string, second: string, nested = false): Promise<string> {
   const { createCredentialSseTransform } =
     await import("../../src/lib/streamingCredentialTransform.ts");
+  const evidence = (value: string) => (nested ? { note: value } : value);
   return runTransform(createCredentialSseTransform() as TransformStream, [
-    frame({ choices: [{ index: 0, delta: { content: "SMOKE" } }], usage_evidence: first }),
-    frame({ choices: [{ index: 0, delta: {} }], usage_evidence: second }),
+    frame({
+      choices: [{ index: 0, delta: { content: "SMOKE" } }],
+      usage_evidence: evidence(first),
+    }),
+    frame({ choices: [{ index: 0, delta: {} }], usage_evidence: evidence(second) }),
     "data: [DONE]\n\n",
   ]);
 }
 
 test("same-path ordinary words remain in their original metadata frames", async () => {
-  const out = await splitEvidence("note s", "global");
+  const out = await splitEvidence("note s", "global", true);
   assert.deepEqual(
     sseEvents(out).flatMap((event) => evidenceValues(event.json)),
     ["note s", "global"]
+  );
+});
+
+test("same-key ordinary words at the root leave joined, in the chunk before [DONE]", async () => {
+  const out = await splitEvidence("note s", "global");
+  assert.deepEqual(
+    sseEvents(out).flatMap((event) => evidenceValues(event.json)),
+    ["", "", "note sglobal"]
   );
 });
 
@@ -882,9 +896,10 @@ for (const nested of [false, true]) {
     ]);
     const events = sseEvents(out);
     assert.ok(!out.includes(body.slice(0, -1)), "a credential fragment reached the wire");
+    // At the root the frame keeps an empty field and the value leaves in its own chunk.
     assert.deepEqual(
       events.flatMap((event) => evidenceValues(event.json)),
-      ["password=[REDACTED:secret]"]
+      nested ? ["password=[REDACTED:secret]"] : ["", "password=[REDACTED:secret]"]
     );
     assert.equal(contentOf(out), "SMOKE");
     assert.equal(events.at(-1)?.data, "[DONE]");
@@ -950,9 +965,14 @@ test("a fragment still held at the end of the stream is released whole in its ow
   const events = sseEvents(out);
   assertNoBarePathMap(events);
   assert.equal(
-    at(events[0].json, "usage_evidence"),
+    at(events.at(-2)?.json, "usage_evidence"),
     "note sk-an",
     "the dangling value was not restored"
+  );
+  assert.deepEqual(
+    events.flatMap((event) => evidenceValues(event.json)),
+    ["", "note sk-an"],
+    "the dangling value was emitted more than once"
   );
   assert.equal(events.at(-1)?.data, "[DONE]");
   assert.equal(contentOf(out), "SMOKE");
@@ -962,8 +982,12 @@ test("frames held behind unresolved metadata are bounded by the deferral limit",
   const { createCredentialSseTransform } =
     await import("../../src/lib/streamingCredentialTransform.ts");
   const transform = createCredentialSseTransform({ maxDeferredBytes: 1024 }) as TransformStream;
+  // Nested metadata: its frame waits for the tail. A root value holds no frame back.
   const chunks = [
-    frame({ choices: [{ index: 0, delta: { content: "a" } }], usage_evidence: "sk-proj-" }),
+    frame({
+      choices: [{ index: 0, delta: { content: "a" } }],
+      usage_evidence: { note: "sk-proj-" },
+    }),
   ];
   for (let i = 0; i < 40; i++) {
     chunks.push(frame({ choices: [{ index: 0, delta: { content: "b".repeat(64) } }] }));
@@ -994,24 +1018,75 @@ test("frames held behind unresolved metadata are bounded by the deferral limit",
 const named = (event: Typed) => `event: ${event.type}\n` + frame(event);
 const responsesLane = { item_id: "msg_1", output_index: 0, content_index: 0 };
 
-// One stream per protocol. `open` leaves the last letter of "note s" held on a metadata path
-// that the answer deltas do not touch: it could still grow into a key prefix.
+// Write `first` and read until `arrived` holds: `close` is not written yet, so whatever is
+// read by then reached the client while the stream was still open. `whileOpen` checks that
+// output, then the stream is closed and read to its end.
+async function readBeforeClose(
+  first: string,
+  close: string,
+  arrived: (received: string) => boolean,
+  whileOpen: (received: string) => void
+): Promise<string> {
+  const { createCredentialSseTransform } =
+    await import("../../src/lib/streamingCredentialTransform.ts");
+  const transform = createCredentialSseTransform() as TransformStream<Uint8Array, Uint8Array>;
+  const reader = transform.readable.getReader();
+  const writer = transform.writable.getWriter();
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const pending = writer.write(encoder.encode(first));
+  void pending.catch(() => {});
+  const deadline = AbortSignal.timeout(1500);
+  let received = "";
+  const read = async () => {
+    const item = await Promise.race([
+      reader.read(),
+      new Promise<never>((_, reject) => {
+        const fail = () => reject(new Error("the answer was held behind the metadata tail"));
+        if (deadline.aborted) fail();
+        else deadline.addEventListener("abort", fail, { once: true });
+      }),
+    ]);
+    if (!item.done) received += decoder.decode(item.value, { stream: true });
+    return item.done;
+  };
+  try {
+    while (!arrived(received)) assert.equal(await read(), false);
+    whileOpen(received);
+    await pending;
+    const closing = writer.write(encoder.encode(close)).then(() => writer.close());
+    void closing.catch(() => {});
+    while (!(await read()));
+    await closing;
+    return received;
+  } finally {
+    await Promise.allSettled([reader.cancel(), pending, writer.closed]);
+  }
+}
+
+// One stream per protocol. `open` leaves a value held on a metadata path that the answer
+// deltas do not touch. The OpenAI value sits one level down: a string at the root of a chat
+// chunk never makes a frame wait (see the root section below).
 const ANSWER_STREAMS = [
   {
     protocol: "OpenAI",
-    open: frame({ choices: [{ index: 0, delta: { content: "SMOKE" } }], usage_evidence: "note s" }),
+    open: (note: string) =>
+      frame({ choices: [{ index: 0, delta: { content: "SMOKE" } }], usage_evidence: { note } }),
     lead: "SMOKE",
-    delta: (content: string, evidence?: string) =>
-      frame({ choices: [{ index: 0, delta: { content } }], usage_evidence: evidence }),
+    delta: (content: string, note?: string) =>
+      frame({
+        choices: [{ index: 0, delta: { content } }],
+        usage_evidence: note === undefined ? undefined : { note },
+      }),
     close: "data: [DONE]\n\n",
     answer: (output: string) => contentOf(output),
   },
   {
     protocol: "Claude",
-    open:
+    open: (note: string) =>
       named({
         type: "message_start",
-        message: { id: "msg_1", type: "message", role: "assistant", usage_evidence: "note s" },
+        message: { id: "msg_1", type: "message", role: "assistant", usage_evidence: note },
       }) +
       named({ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }),
     lead: "",
@@ -1030,7 +1105,8 @@ const ANSWER_STREAMS = [
   },
   {
     protocol: "Responses",
-    open: named({ type: "response.in_progress", response: { usage_evidence: "note s" } }),
+    open: (note: string) =>
+      named({ type: "response.in_progress", response: { usage_evidence: note } }),
     lead: "",
     delta: (delta: string, evidence?: string) =>
       named({
@@ -1048,52 +1124,32 @@ const ANSWER_STREAMS = [
   },
 ];
 
+// What the window holds is the end of an ordinary word as often as the start of a key. The
+// last letter of "note s" starts a listed prefix, and so do the last letters of "zero",
+// "random" and "aroma". "TASK list" contains a whole two-letter prefix and is held entire.
+const HELD_NOTES = ["note s", "zero", "random", "aroma", "TASK list"];
+
 for (const { protocol, open, lead, delta, close, answer } of ANSWER_STREAMS) {
-  test(
-    `${protocol}: an answer delta is not held behind a metadata tail on another path`,
-    { timeout: 3000 },
-    async () => {
-      const { createCredentialSseTransform } =
-        await import("../../src/lib/streamingCredentialTransform.ts");
-      const transform = createCredentialSseTransform() as TransformStream<Uint8Array, Uint8Array>;
-      const reader = transform.readable.getReader();
-      const writer = transform.writable.getWriter();
-      const encoder = new TextEncoder();
-      const decoder = new TextDecoder();
-      const text = "hello ".repeat(200);
-      const pending = writer.write(encoder.encode(open + delta(text)));
-      void pending.catch(() => {});
-      const deadline = AbortSignal.timeout(1500);
-      let received = "";
-      const read = async () => {
-        const item = await Promise.race([
-          reader.read(),
-          new Promise<never>((_, reject) => {
-            const fail = () => reject(new Error("the answer was held behind the metadata tail"));
-            if (deadline.aborted) fail();
-            else deadline.addEventListener("abort", fail, { once: true });
-          }),
-        ]);
-        if (!item.done) received += decoder.decode(item.value, { stream: true });
-        return item.done;
-      };
-      try {
+  for (const note of HELD_NOTES) {
+    test(
+      `${protocol}: an answer delta is not held behind a metadata tail on another path (${note})`,
+      { timeout: 3000 },
+      async () => {
+        const text = "hello ".repeat(200);
+        const value = JSON.stringify(note);
         // The terminal event is not written yet: the delta has to reach the client without it.
-        while (!answer(received).includes("hello")) assert.equal(await read(), false);
-        assert.ok(received.includes('"note s"'), "the held value did not go back to its frame");
-        await pending;
-        const closing = writer.write(encoder.encode(close)).then(() => writer.close());
-        void closing.catch(() => {});
-        while (!(await read()));
-        await closing;
+        const received = await readBeforeClose(
+          open(note) + delta(text),
+          close,
+          (seen) => answer(seen).includes("hello"),
+          (seen) => assert.ok(seen.includes(value), "the held value did not go back to its frame")
+        );
         assert.equal(answer(received), lead + text, "the answer changed on its way out");
-        assert.equal(received.split('"note s"').length, 2, "the value was emitted more than once");
+        assert.equal(received.split(value).length, 2, "the value was emitted more than once");
         assert.equal(sseEvents(received).at(-1)?.data, sseEvents(close).at(-1)?.data);
-      } finally {
-        await Promise.allSettled([reader.cancel(), pending, writer.closed]);
       }
-    }
-  );
+    );
+  }
 
   // The tail is freed only by answer text that goes out. An empty delta frees nothing, and
   // neither does a short answer the window still holds: the halves stay joined.
@@ -1138,7 +1194,10 @@ test("a reply behind a metadata tail does not run into the deferral limit", asyn
   const { createCredentialSseTransform } =
     await import("../../src/lib/streamingCredentialTransform.ts");
   const chunks = [
-    frame({ choices: [{ index: 0, delta: { content: "a " } }], usage_evidence: "sk-proj-" }),
+    frame({
+      choices: [{ index: 0, delta: { content: "a " } }],
+      usage_evidence: { note: "sk-proj-" },
+    }),
   ];
   for (let i = 0; i < 80; i++) {
     chunks.push(frame({ choices: [{ index: 0, delta: { content: "word ".repeat(13) } }] }));
@@ -1152,6 +1211,230 @@ test("a reply behind a metadata tail does not run into the deferral limit", asyn
   assert.deepEqual(
     sseEvents(out).flatMap((event) => evidenceValues(event.json)),
     ["sk-proj-"]
+  );
+});
+
+// ── root metadata of a chat chunk leaves in one chunk of its own ────────────────────────────
+
+// The window keeps a string at the root of a Chat Completions chunk whole, however short, and
+// the value leaves once, masked, in one chunk before the stream ends. The frames it arrived on
+// go out at once with the field empty: the reply never waits on the value, and no part of the
+// value is on the wire before the rest of it is known.
+const chunkIdentity = { id: "c1", object: "chat.completion.chunk", created: 7, model: "m" };
+const rootChunk = (content: string | undefined, fields: Record<string, unknown> = {}) =>
+  frame({
+    ...chunkIdentity,
+    choices: [{ index: 0, delta: content === undefined ? {} : { content } }],
+    ...fields,
+  });
+const DONE = "data: [DONE]\n\n";
+
+async function redacted(chunks: string[]): Promise<string> {
+  const { createCredentialSseTransform } =
+    await import("../../src/lib/streamingCredentialTransform.ts");
+  return runTransform(createCredentialSseTransform() as TransformStream, chunks);
+}
+
+for (const [where, close] of [
+  ["before [DONE]", DONE],
+  ["at the end of a stream that has no [DONE]", ""],
+]) {
+  test(`root metadata split across frames leaves masked in one chunk ${where}`, async () => {
+    const out = await redacted([
+      rootChunk("SMOKE", { usage_evidence: "seen " + SECRET.slice(0, 6) }),
+      rootChunk(undefined, {
+        usage_evidence: SECRET.slice(6) + " end",
+        usage: { prompt_tokens: 3 },
+      }),
+      close,
+    ]);
+    const events = sseEvents(out);
+    assertNoBarePathMap(events);
+    assert.ok(!out.includes(SECRET.slice(6, 30)), "the second half was emitted unmasked");
+    if (close) assert.equal(events.pop()?.data, "[DONE]", "[DONE] must stay the last event");
+    const { usage_evidence: value, ...envelope } = events.at(-1)?.json ?? {};
+    assert.match(String(value), /^seen \[REDACTED:\w+\] end$/);
+    assert.deepEqual(envelope, { ...chunkIdentity, choices: [] }, "more than the envelope left");
+    assert.deepEqual(
+      events.flatMap((event) => evidenceValues(event.json)),
+      ["", "", value]
+    );
+    assert.equal(contentOf(out), "SMOKE");
+  });
+}
+
+test("a stop frame takes the root value held so far into its own field", async () => {
+  const out = await redacted([
+    rootChunk("SMOKE", { usage_evidence: "seen " + SECRET.slice(0, 6) }),
+    frame({
+      ...chunkIdentity,
+      choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+      usage_evidence: SECRET.slice(6),
+    }),
+    DONE,
+  ]);
+  const events = sseEvents(out);
+  assert.ok(!out.includes(SECRET.slice(6, 30)), "the second half was emitted unmasked");
+  const stop = events.find((event) => at(event.json, "choices.0.finish_reason") === "stop");
+  assert.match(textAt(stop?.json, "usage_evidence"), /^seen \[REDACTED:\w+\]$/);
+  assert.deepEqual(
+    events.flatMap((event) => evidenceValues(event.json)),
+    ["", textAt(stop?.json, "usage_evidence")],
+    "the value left the stop frame or was emitted twice"
+  );
+  assert.equal(contentOf(out), "SMOKE");
+});
+
+test("two root fields leave in the same chunk, each masked as its own value", async () => {
+  const other = "ghp_" + "Zx9".repeat(12);
+  const out = await redacted([
+    rootChunk("SMOKE", {
+      usage_evidence: "seen " + SECRET.slice(0, 6),
+      cost_in_usd_ticks: other.slice(0, 10),
+    }),
+    rootChunk(undefined, {
+      usage_evidence: SECRET.slice(6),
+      cost_in_usd_ticks: other.slice(10),
+    }),
+    DONE,
+  ]);
+  const events = sseEvents(out);
+  assert.ok(!out.includes(SECRET.slice(6, 30)), "the second half was emitted unmasked");
+  assert.ok(!out.includes(other.slice(10)), "the second half of the other field was emitted");
+  const fields = (event: SseEvent) => [
+    at(event.json, "usage_evidence"),
+    at(event.json, "cost_in_usd_ticks"),
+  ];
+  assert.deepEqual(events.slice(0, 2).map(fields), [
+    ["", ""],
+    ["", ""],
+  ]);
+  const [evidence, cost] = fields(events.at(-2)!);
+  assert.match(String(evidence), /^seen \[REDACTED:\w+\]$/);
+  assert.match(String(cost), /^\[REDACTED:\w+\]$/);
+  assert.equal(events.filter((event) => fields(event).some(Boolean)).length, 1);
+});
+
+test("the chunk that carries root metadata copies only the identity of its frame", async () => {
+  const out = await redacted([
+    frame({ id: "g1", extra: { count: 2 }, usage_evidence: "note sk-an" }),
+  ]);
+  assert.deepEqual(
+    sseEvents(out).map((event) => event.json),
+    [
+      { id: "g1", extra: { count: 2 }, usage_evidence: "" },
+      { id: "g1", usage_evidence: "note sk-an" },
+    ]
+  );
+});
+
+test("the chunk that carries root metadata keeps the data prefix of the stream", async () => {
+  const compact = (value: unknown) => `data:${JSON.stringify(value)}\n\n`;
+  const out = await redacted([compact({ id: "g1", usage_evidence: "note sk-an" })]);
+  assert.deepEqual(out.split("\n\n").filter(Boolean), [
+    compact({ id: "g1", usage_evidence: "" }).trim(),
+    compact({ id: "g1", usage_evidence: "note sk-an" }).trim(),
+  ]);
+});
+
+test("a root value on a snapshot frame stays in that frame", async () => {
+  const snapshot = { type: "custom.done", usage_evidence: "note sk-an" };
+  const out = await redacted([frame(snapshot)]);
+  assert.deepEqual(
+    sseEvents(out).map((event) => event.json),
+    [snapshot]
+  );
+});
+
+// Feed `count` root chunks that each carry `value` to a transform limited to 1024 and read to
+// the end. The limit errors the stream and rejects the read; a stream that takes every chunk
+// completes and returns its output.
+async function rootValueInFrames(value: string, count: number): Promise<string> {
+  const { createCredentialSseTransform } =
+    await import("../../src/lib/streamingCredentialTransform.ts");
+  const transform = createCredentialSseTransform({ maxBufferedBytes: 1024 }) as TransformStream;
+  const writer = transform.writable.getWriter();
+  const reader = transform.readable.getReader();
+  const consumed = (async () => {
+    let out = "";
+    for (;;) {
+      const item = await reader.read();
+      if (item.done) return out;
+      out += new TextDecoder().decode(item.value);
+    }
+  })();
+  const chunk = new TextEncoder().encode(rootChunk(undefined, { usage_evidence: value }));
+  for (let i = 0; i < count; i++) {
+    await writer.write(chunk).catch(() => {
+      /* the limit error rejects the write; the assertion is on the stream error */
+    });
+  }
+  await writer.close().catch(() => {
+    /* already errored by the limit */
+  });
+  return consumed;
+}
+
+test("a root value that never ends is bounded by the window limit", async () => {
+  await assert.rejects(rootValueInFrames("x".repeat(64), 40), /buffer limit exceeded/);
+});
+
+// The limit is the one the reply shares. It is charged on everything held so far and counted
+// in UTF-16 code units: 16 frames of 64 three-byte characters are 1024 units and still fit.
+test("the window limit is charged on the whole root value", async () => {
+  const value = "\u20ac".repeat(64);
+  const out = await rootValueInFrames(value, 16);
+  assert.equal(at(sseEvents(out).at(-1)?.json, "usage_evidence"), value.repeat(16));
+  await assert.rejects(rootValueInFrames(value, 17), /buffer limit exceeded/);
+});
+
+test(
+  "a reply is not held behind root metadata, and the value stays off the wire until the end",
+  { timeout: 3000 },
+  async () => {
+    const text = "hello ".repeat(200);
+    const received = await readBeforeClose(
+      rootChunk("SMOKE", { usage_evidence: "note s" }) + rootChunk(text),
+      DONE,
+      (seen) => contentOf(seen).includes("hello"),
+      (seen) => assert.ok(!seen.includes("note s"), "the value left before the stream ended")
+    );
+    assert.equal(contentOf(received), "SMOKE" + text);
+    assert.deepEqual(
+      sseEvents(received).flatMap((event) => evidenceValues(event.json)),
+      ["", "note s"]
+    );
+  }
+);
+
+test("answer text between the halves of a root credential keeps it masked", async () => {
+  const text = "hello ".repeat(200);
+  const out = await redacted([
+    rootChunk("hi ", { usage_evidence: SECRET.slice(0, 6) }),
+    rootChunk(text),
+    rootChunk(" world", { usage_evidence: SECRET.slice(6) }),
+    DONE,
+  ]);
+  assert.ok(!out.includes(SECRET.slice(6, 30)), "the second half was emitted unmasked");
+  assert.match(textAt(sseEvents(out).at(-2)?.json, "usage_evidence"), /^\[REDACTED:\w+\]$/);
+  assert.equal(contentOf(out), "hi " + text + " world");
+});
+
+test("Claude: metadata at the root of an event returns to that event", async () => {
+  const out = await redacted([
+    named({
+      type: "message_start",
+      message: { id: "msg_1", type: "message", role: "assistant", content: [], usage: {} },
+    }),
+    named({ type: "message_delta", delta: { stop_reason: null }, usage_evidence: "note sk-an" }),
+    named({ type: "message_stop" }),
+  ]);
+  const events = sseEvents(out);
+  for (const event of events)
+    assert.equal(event.event, at(event.json, "type"), `unnamed event: ${event.data}`);
+  assert.deepEqual(
+    events.flatMap((event) => evidenceValues(event.json).map((value) => [event.event, value])),
+    [["message_delta", "note sk-an"]]
   );
 });
 

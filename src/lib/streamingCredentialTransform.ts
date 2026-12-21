@@ -755,15 +755,16 @@ type MetadataWindowLimits = {
 };
 
 /** How much of a metadata value can leave now; the rest stays held under its path. */
-function metadataEmitLength(raw: string, windowSize: number): number {
+function metadataEmitLength(raw: string, windowSize: number, holdShort: boolean): number {
   // A short value with no credential prefix is ordinary metadata (inference_geo, speed): it
-  // leaves with its frame, except a trailing fragment that may still become a prefix.
+  // leaves with its frame, except a trailing fragment that may still become a prefix. With
+  // `holdShort` it stays in the window like any other value: its frame does not wait for it.
   const looksLikeCredential =
     PARTIAL_PREFIXES.some(({ prefix }) => raw.includes(prefix)) ||
     findCredentialPartialTailIndex(raw) !== undefined;
   const sensitiveTail = credentialSensitiveTailStart(raw);
   let emitLength =
-    !looksLikeCredential && raw.length <= windowSize
+    !holdShort && !looksLikeCredential && raw.length <= windowSize
       ? raw.length
       : credentialSafeCut(raw, Math.max(0, raw.length - windowSize));
   for (const limit of [
@@ -784,7 +785,8 @@ function metadataEmitLength(raw: string, windowSize: number): number {
  * joining the reply: the frame that owns it waits (see sseMetadataHold) until a later value
  * on the same path takes the tail over or the stream terminates and `release` hands it back.
  * The path is the buffer identity, so two fields never share a window. The byte charge is
- * shared with the answer buffers through `limits`.
+ * shared with the answer buffers through `limits`, which also bounds a value that is carried
+ * (`holdShort`): no frame waits for it, so the window is all that holds it.
  */
 function createMetadataWindow(
   store: MetadataBufferStore,
@@ -798,7 +800,7 @@ function createMetadataWindow(
     store.set(path, "");
     return markUnclosedBeginHead(redactOutsideDataUrls(raw));
   };
-  const process = (text: string, path: string, final: boolean): string => {
+  const process = (text: string, path: string, final: boolean, holdShort = false): string => {
     const raw = store.get(path) + text;
     if (final) {
       // Emitted whole and retained nowhere: release the path first, then check what is still
@@ -809,7 +811,7 @@ function createMetadataWindow(
         throw new Error("[PII] Credential stream buffer limit exceeded");
       return markUnclosedBeginHead(redactOutsideDataUrls(raw));
     }
-    const emitLength = metadataEmitLength(raw, windowSize);
+    const emitLength = metadataEmitLength(raw, windowSize, holdShort);
     const rest = raw.slice(emitLength);
     track(store.get(path), rest);
     if (bufferedBytes() > maxBufferedBytes)
