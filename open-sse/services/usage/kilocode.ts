@@ -32,6 +32,15 @@ const KILO_EDITOR_NAME = "OmniRoute";
 const FETCH_TIMEOUT_MS = 8_000;
 /** Coding plans are independent; cap concurrent usage calls for accounts with many plans. */
 const CODING_PLAN_USAGE_CONCURRENCY = 4;
+/** Bounds on what a coding-plan response contributes. Its strings become quota keys and
+ * dashboard labels, and every queryable plan costs one upstream request per usage fetch. */
+const CODING_PLAN_MAX_QUERIED = 20;
+const CODING_PLAN_MAX_WINDOWS = 12;
+const CODING_PLAN_SUBSCRIPTION_ID_MAX = 128;
+const CODING_PLAN_LABEL_MAX = 80;
+const CODING_PLAN_PERIOD_UNIT_MAX = 16;
+/** A window id is a short plain token (short_term, weekly, monthly): it is the quota key suffix. */
+const CODING_PLAN_WINDOW_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
 
 /** Fallback token for Kilo's anonymous freetier (registry anonymousApiKey).
  * Balance/pass endpoints require authenticated accounts, value rejected
@@ -207,6 +216,11 @@ function asString(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
 }
 
+/** A display name from the response, cut to the label length. */
+function asLabel(value: unknown, fallback: string): string {
+  return asString(value, fallback).slice(0, CODING_PLAN_LABEL_MAX);
+}
+
 function asNullableString(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
@@ -216,13 +230,14 @@ function asNullableString(value: unknown): string | null {
 function parseCodingPlanSubscriptionEntry(raw: unknown): CodingPlanSubscription | null {
   const sub = toRecord(raw);
   if (typeof sub.id !== "string" || !sub.id) return null;
+  if (sub.id.length > CODING_PLAN_SUBSCRIPTION_ID_MAX) return null;
   if (typeof sub.status !== "string" || !CODING_PLAN_LIVE_STATUSES.has(sub.status)) return null;
   return {
     id: sub.id,
     planId: asString(sub.planId, ""),
-    planName: asString(sub.planName, "Coding Plan"),
+    planName: asLabel(sub.planName, "Coding Plan"),
     providerId: asString(sub.providerId, ""),
-    providerName: asString(sub.providerName, ""),
+    providerName: asLabel(sub.providerName, ""),
     status: sub.status,
     canQueryUsage: sub.canQueryUsage === true,
     currentPeriodEnd: asNullableString(sub.currentPeriodEnd),
@@ -260,17 +275,21 @@ export async function fetchCodingPlanSubscriptions(
   }
 }
 
+/** The period of a window, or undefined when it has no unit of a label length. */
+function parseCodingPlanPeriod(raw: unknown): CodingPlanWindow["period"] {
+  const period = toRecord(raw);
+  const unit = period?.unit;
+  if (typeof unit !== "string" || unit.length > CODING_PLAN_PERIOD_UNIT_MAX) return undefined;
+  return { unit, value: toNumber(period.value, 1) };
+}
+
 /** Parse a single window entry from codingPlans.getUsage. Returns null if invalid. */
 function parseCodingPlanWindow(raw: unknown): CodingPlanWindow | null {
   const win = toRecord(raw);
-  if (typeof win.id !== "string" || !win.id) return null;
+  if (typeof win.id !== "string" || !CODING_PLAN_WINDOW_ID.test(win.id)) return null;
   const pct = toNumber(win.remainingPercent, Number.NaN);
   if (!Number.isFinite(pct)) return null;
-  const periodRecord = toRecord(win.period);
-  const period =
-    typeof periodRecord?.unit === "string"
-      ? { unit: periodRecord.unit, value: toNumber(periodRecord.value, 1) }
-      : undefined;
+  const period = parseCodingPlanPeriod(win.period);
   return {
     id: win.id,
     remainingPercent: Math.max(0, Math.min(100, pct)),
@@ -291,6 +310,7 @@ export function parseCodingPlanUsage(
   if (!sub || !Array.isArray(sub.windows)) return null;
 
   const windows = sub.windows
+    .slice(0, CODING_PLAN_MAX_WINDOWS)
     .map(parseCodingPlanWindow)
     .filter((w): w is CodingPlanWindow => w !== null);
 
@@ -321,12 +341,12 @@ export async function fetchCodingPlanUsage(
   }
 }
 
-/** Fetch usage for all live coding plans that support usage querying, at most
- * CODING_PLAN_USAGE_CONCURRENCY plans at a time. Returns one CodingPlanUsage per
- * plan with available data. */
+/** Fetch usage for the live coding plans that support usage querying: the first
+ * CODING_PLAN_MAX_QUERIED of them, at most CODING_PLAN_USAGE_CONCURRENCY at a time.
+ * Returns one CodingPlanUsage per plan with available data. */
 export async function fetchAllCodingPlanUsage(token: string): Promise<CodingPlanUsage[]> {
   const subscriptions = await fetchCodingPlanSubscriptions(token);
-  const queryable = subscriptions.filter((s) => s.canQueryUsage);
+  const queryable = subscriptions.filter((s) => s.canQueryUsage).slice(0, CODING_PLAN_MAX_QUERIED);
   if (queryable.length === 0) return [];
 
   const usage: CodingPlanUsage[] = [];
