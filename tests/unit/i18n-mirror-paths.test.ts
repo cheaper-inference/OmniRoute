@@ -4,7 +4,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import os from "node:os";
 import path from "node:path";
 import {
+  headingSlug,
   isRelativeReference,
+  rebaseMirrorAnchors,
   rebaseMirrorPaths,
   rebaseReference,
   rebasesMirrorOf,
@@ -170,6 +172,106 @@ test("rebaseMirrorPaths is idempotent", () => {
   const once = rebaseMirrorPaths(input, ctx);
   assert.notEqual(once, input);
   assert.equal(rebaseMirrorPaths(once, ctx), once);
+});
+
+test("headingSlug keeps letters of every script and drops punctuation", () => {
+  assert.equal(headingSlug("The Promise"), "the-promise");
+  assert.equal(headingSlug("组合：旗舰功能"), "组合旗舰功能");
+  assert.equal(headingSlug("为什么选择 OmniRoute？"), "为什么选择-omniroute");
+  // backticks are stripped by the caller, as GitHub drops a code span's markup
+  assert.equal(headingSlug("零配置 auto"), "零配置-auto");
+  // inline HTML is not part of the slug
+  assert.equal(headingSlug("Resilience <sup>3</sup> layers"), "resilience-3-layers");
+});
+
+test("headingSlug drops an emoji and its variation selector, as GitHub does", () => {
+  // USER_GUIDE.md links `## ☁️ Cloud Agents` as `#-cloud-agents`: the emoji goes, and U+FE0F goes
+  // with it instead of surviving as a combining mark.
+  assert.equal(headingSlug("☁️ Cloud Agents"), "-cloud-agents");
+  assert.equal(headingSlug("💰 Pricing at a Glance"), "-pricing-at-a-glance");
+  // a bare U+FE0F with no emoji base does not leave a stray mark in the slug either
+  assert.equal(headingSlug("\uFE0F Cloud Agents"), "-cloud-agents");
+});
+
+test("rebaseMirrorAnchors points a dead table-of-contents anchor at the heading its text names", () => {
+  const input = [
+    "# README (中文 (简体))",
+    "",
+    "| **开始** | [组合](#combos-the-flagship) · [远程模式](#remote-mode) |",
+    "",
+    "## 组合：旗舰功能",
+    "",
+    "### 远程模式：笔记本电脑上的 CLI",
+  ].join("\n");
+  assert.equal(
+    rebaseMirrorAnchors(input),
+    [
+      "# README (中文 (简体))",
+      "",
+      "| **开始** | [组合](#组合旗舰功能) · [远程模式](#远程模式笔记本电脑上的-cli) |",
+      "",
+      "## 组合：旗舰功能",
+      "",
+      "### 远程模式：笔记本电脑上的 CLI",
+    ].join("\n")
+  );
+});
+
+test("rebaseMirrorAnchors leaves an anchor whose text is not a heading prefix alone", () => {
+  // The label names the section in the reader's words, but it is not the start of the mirror
+  // heading ("零配置：直接使用 auto"), so there is nothing safe to point the anchor at.
+  const input = [
+    "[零配置 `auto`](#zero-config-just-use-auto)",
+    "",
+    "## 零配置：直接使用 `auto`",
+  ].join("\n");
+  assert.equal(rebaseMirrorAnchors(input), input);
+});
+
+test("rebaseMirrorAnchors leaves an anchor alone when it resolves, is not a heading, or is ambiguous", () => {
+  const input = [
+    "- [already fine](#可用)",
+    "- [no such heading](#no-such-heading)",
+    "- [手写锚点](#free-tokens)",
+    "- [重复](#重复)",
+    "- [external](https://x.io/a#frag)",
+    "",
+    "## 可用",
+    "",
+    '<a id="free-tokens"></a>',
+    "",
+    "## 重复",
+    "",
+    "## 重复",
+  ].join("\n");
+  // every anchor resolves except the two with no single target, and those keep their form
+  assert.equal(rebaseMirrorAnchors(input), input);
+});
+
+test("rebaseMirrorAnchors does not resolve an ambiguous prefix", () => {
+  const input = ["- [路由](#routing)", "", "## 路由策略", "", "## 路由引擎"].join("\n");
+  assert.equal(rebaseMirrorAnchors(input), input);
+});
+
+test("rebaseMirrorAnchors never touches fenced code or inline code", () => {
+  const input = [
+    "```md",
+    "[组合](#combos-the-flagship)",
+    "```",
+    "Run `[组合](#combos-the-flagship)` literally.",
+    "",
+    "## 组合：旗舰功能",
+  ].join("\n");
+  const out = rebaseMirrorAnchors(input);
+  assert.equal(out.split("\n")[1], "[组合](#combos-the-flagship)");
+  assert.equal(out.split("\n")[3], "Run `[组合](#combos-the-flagship)` literally.");
+});
+
+test("rebaseMirrorAnchors is idempotent", () => {
+  const input = ["[组合](#combos-the-flagship)", "", "## 组合：旗舰功能"].join("\n");
+  const once = rebaseMirrorAnchors(input);
+  assert.equal(once, ["[组合](#组合旗舰功能)", "", "## 组合：旗舰功能"].join("\n"));
+  assert.equal(rebaseMirrorAnchors(once), once);
 });
 
 test("rebaseMirrors repairs mirrors of root sources and skips mirrors of docs pages", async () => {

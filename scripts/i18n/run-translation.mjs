@@ -66,7 +66,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { normalizeLocaleText } from "./glossary-normalize.mjs";
 import { buildMirrorBar } from "./lib/language-bar.mjs";
-import { rebaseMirrorPaths, rebasesMirrorOf } from "./lib/mirror-paths.mjs";
+import { rebaseMirrorAnchors, rebaseMirrorPaths, rebasesMirrorOf } from "./lib/mirror-paths.mjs";
 import {
   isFallbackWorthy,
   llmCircuit,
@@ -1757,10 +1757,15 @@ async function main() {
           : `# ${path.basename(task.rel, ".md")} (${localeEntry.native})`;
         const langBar = buildMirrorBar(task.rel, task.locale, config);
         const rawContent = `${heading}\n\n${langBar}\n\n---\n\n${translatedBody.trim()}\n`;
+        // The table of contents came over from the source too, so its `](#slug)` anchors are
+        // slugs of the English headings while the translated ones slug differently. Point each
+        // anchor at the mirror heading its own text names (see lib/mirror-paths.mjs), over the
+        // whole document so the heading and language bar above the body count as targets.
+        const anchoredContent = rebaseMirrorAnchors(rawContent);
         // Pre-format with Prettier (markdown parser) so the on-disk content
         // matches what `lint-staged` would produce. This keeps `target_hash`
         // stable across commit hooks.
-        const finalContent = await formatMarkdown(rawContent, task.targetAbs);
+        const finalContent = await formatMarkdown(anchoredContent, task.targetAbs);
 
         await fs.mkdir(path.dirname(task.targetAbs), { recursive: true });
         await fs.writeFile(task.targetAbs, finalContent, "utf8");

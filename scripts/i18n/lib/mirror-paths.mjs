@@ -9,6 +9,16 @@
 // language bar and any reference a translator already fixed alone, and never invents a path
 // for a reference that is broken in the source too.
 //
+// Table-of-contents links carry the same defect in another form: a `](#slug)` anchor is a heading
+// slug of the source, and the translated mirror's headings slug differently, so every such link
+// lands nowhere. rebaseMirrorAnchors rewrites an anchor to the mirror's own heading slug when the
+// link text names that heading, which is what a reader sees it point at.
+//
+// An anchor is rewritten only when it does not already resolve in the mirror and the link text's
+// own slug does. That keeps the pass idempotent, leaves an anchor the translator already fixed or
+// a hand-written `<a id>` target alone, and never guesses: a link whose text does not name a
+// mirror heading keeps the anchor it came with.
+//
 // Fenced code blocks and inline code spans are literals and are never touched.
 import path from "node:path";
 
@@ -19,6 +29,28 @@ const HTML_SRCSET = /(\bsrcset\s*=\s*)(["'])([^"'\n]*)\2/gi;
 // Same span shape run-translation's htmlProse strips before it compares HTML, except that a span
 // may wrap onto the next line: it only ends at a blank line, like the paragraph that holds it.
 const INLINE_CODE = /(`+)(?:(?!\n[ \t]*\n)[\s\S])*?\1/g;
+const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
+const EXPLICIT_ANCHOR = /<a\s+(?:id|name)\s*=\s*(["'])([^"']+)\1/gi;
+// An inline link or image: `[label](destination)`. The label may hold one level of nested
+// brackets, which is enough for the `[![badge](img)](url)` form the READMEs use.
+const INLINE_LINK = /\[((?:[^[\]\n]|\[[^\]\n]*\])*)\]\(([^)\s]*)(?:\s+"[^"\n]*")?\)/g;
+const ANCHOR_ONLY = /^#(.+)$/;
+
+/**
+ * A GitHub heading slug: lowercase, inline HTML dropped, punctuation and emoji removed, spaces to
+ * dashes. Letters and marks of every script are kept, so a translated heading slugs to its own
+ * anchor. Emoji go as GitHub drops them, and a variation selector (U+FE0F, which `\p{M}` would
+ * otherwise keep) goes with the character it modifies.
+ */
+export function headingSlug(text) {
+  return text
+    .trim()
+    .replace(/<[^>]+>/g, "")
+    .toLowerCase()
+    .replace(/[\uFE00-\uFE0F\u200D]/g, "")
+    .replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, "")
+    .replace(/\s/g, "-");
+}
 
 /**
  * Mirrors of root-level sources (`README.md`, `CLAUDE.md`, `CHANGELOG.md`, …) are read on GitHub,
@@ -169,6 +201,135 @@ export function rebaseMirrorPaths(markdown, ctx) {
   let fence = null;
   const flush = () => {
     if (prose.length > 0) out.push(...rebaseLines(prose, ctx));
+    prose = [];
+  };
+  for (const line of markdown.split("\n")) {
+    const open = FENCE.exec(line);
+    if (fence) {
+      if (open && open[1][0] === fence[0] && open[1].length >= fence.length) fence = null;
+      out.push(line);
+      continue;
+    }
+    if (open) {
+      flush();
+      fence = open[1];
+      out.push(line);
+      continue;
+    }
+    prose.push(line);
+  }
+  flush();
+  return out.join("\n");
+}
+
+/**
+ * Slugs that a reader can land on in `markdown`: the slug of every heading, plus every explicit
+ * `<a id>`/`<a name>` the document declares. Fenced code is skipped, and an inline code span's
+ * backticks are dropped from a heading before it is slugged, as GitHub does.
+ */
+function anchorTargets(markdown) {
+  const { targets } = scanHeadings(markdown);
+  for (const line of markdown.split("\n")) {
+    for (const match of line.matchAll(EXPLICIT_ANCHOR)) targets.add(match[2]);
+  }
+  return targets;
+}
+
+/**
+ * The headings of `markdown` as `{ slug, text }`, and their slugs as a set. A fence's body is not
+ * a heading, and backticks inside a heading are dropped before it is slugged, as GitHub does.
+ */
+function scanHeadings(markdown) {
+  const headings = [];
+  const targets = new Set();
+  let fence = null;
+  for (const line of markdown.split("\n")) {
+    const open = FENCE.exec(line);
+    if (fence) {
+      if (open && open[1][0] === fence[0] && open[1].length >= fence.length) fence = null;
+      continue;
+    }
+    if (open) {
+      fence = open[1];
+      continue;
+    }
+    const heading = HEADING.exec(line);
+    if (!heading) continue;
+    const text = heading[2].replace(/\s*#+$/, "").trim();
+    const slug = headingSlug(text.replace(/`/g, ""));
+    headings.push({ slug, text });
+    targets.add(slug);
+  }
+  return { headings, targets };
+}
+
+/**
+ * The heading a `](…)` label names, as a slug, or null when it names none or more than one.
+ *
+ * A table of contents abbreviates a heading, so the label is matched against the heading text
+ * three ways, each of which must land on exactly one heading: an exact match, a heading that
+ * starts with the label ("组合" for "组合：旗舰功能"), and a heading that contains it ("承诺" for
+ * "我们的承诺"). Two candidates at any step mean the link does not name one section, and the
+ * anchor is left alone rather than guessed.
+ */
+function slugNamedBy(label, headings) {
+  const text = label
+    .replace(/`/g, "")
+    .replace(/<[^>]+>/g, "")
+    .trim();
+  if (!text) return null;
+  const headingText = (heading) => heading.text.replace(/`/g, "").trim();
+  const pick = (matches) => (matches.length === 1 ? matches[0].slug : null);
+  return (
+    pick(headings.filter((heading) => headingText(heading) === text)) ??
+    pick(headings.filter((heading) => headingText(heading).startsWith(text))) ??
+    pick(headings.filter((heading) => headingText(heading).includes(text)))
+  );
+}
+
+/**
+ * Rewrites the `](#slug)` table-of-contents anchors that a mirror inherited from its source, so
+ * each one reaches the mirror's own heading.
+ *
+ * The anchor a mirror copied over is a slug of the source's heading. The mirror's heading is
+ * translated, so it slugs to something else and the link dead-ends. When the link text names a
+ * heading the mirror has, that heading is the one the reader expects the link to reach, so the
+ * anchor becomes its slug.
+ *
+ * Nothing else moves: an anchor that already resolves, one with no readable link text, and one
+ * whose text names no mirror heading (or more than one) keep the form they came with.
+ *
+ * @param {string} markdown mirror content
+ */
+export function rebaseMirrorAnchors(markdown) {
+  const { headings, targets } = scanHeadings(markdown);
+  const anchors = anchorTargets(markdown);
+  // The same pass as rebaseMirrorPaths: prose runs outside fenced code, and a link that starts
+  // inside a code span is literal text. A code span inside the label is still a link, as markdown
+  // reads it, so the decision is made on the match's own start offset.
+  const out = [];
+  let prose = [];
+  let fence = null;
+  const flush = () => {
+    if (prose.length === 0) return;
+    const text = prose.join("\n");
+    const spans = [...text.matchAll(INLINE_CODE)].map((m) => [m.index, m.index + m[0].length]);
+    let offset = 0;
+    out.push(
+      ...prose.map((line) => {
+        const start = offset;
+        offset += line.length + 1;
+        return line.replace(INLINE_LINK, (whole, label, destination, at) => {
+          const position = start + at;
+          if (spans.some(([s, e]) => s <= position && position < e)) return whole;
+          const anchor = ANCHOR_ONLY.exec(destination);
+          if (!anchor || anchors.has(anchor[1])) return whole;
+          const target = slugNamedBy(label, headings);
+          if (!target || !targets.has(target)) return whole;
+          return whole.replace(`](#${anchor[1]})`, `](#${target})`);
+        });
+      })
+    );
     prose = [];
   };
   for (const line of markdown.split("\n")) {
