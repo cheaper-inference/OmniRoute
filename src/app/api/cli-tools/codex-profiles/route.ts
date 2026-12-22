@@ -14,6 +14,7 @@ import {
 } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { restartRunningCodexDaemon } from "@/lib/cliTools/codexModelCatalogRuntime";
 import {
   readCodexContextWindow,
@@ -43,7 +44,7 @@ async function restoreProfileConfig(request: Request, configPath: string, config
   const doc = tryParseCodexConfig(configToml);
   const codexDir = path.dirname(configPath);
   if (!doc || !editableProfileModel(doc, codexDir)) {
-    await fs.writeFile(configPath, configToml);
+    await writeOwnerOnlyFile(configPath, configToml);
     return null;
   }
 
@@ -51,7 +52,7 @@ async function restoreProfileConfig(request: Request, configPath: string, config
   const needsCatalog = owned || readCodexContextWindow(doc) !== null;
   const catalog = needsCatalog ? await syncCodexConfigCatalog(request, codexDir, doc) : null;
   if (catalog?.warning && owned) delete doc.model_catalog_json;
-  await fs.writeFile(configPath, catalog ? stringifyCodexConfig(doc) : configToml);
+  await writeOwnerOnlyFile(configPath, catalog ? stringifyCodexConfig(doc) : configToml);
   return catalog;
 }
 
@@ -72,7 +73,7 @@ function safeProfilePath(...segments: string[]): string {
  * Ensure profiles directory exists
  */
 async function ensureProfilesDir() {
-  await fs.mkdir(PROFILES_DIR, { recursive: true });
+  await fs.mkdir(PROFILES_DIR, { recursive: true, mode: 0o700 });
   return PROFILES_DIR;
 }
 
@@ -223,7 +224,7 @@ async function saveProfile(request: Request) {
 
     await ensureProfilesDir();
     const profilePath = safeProfilePath(`${profileId}.json`);
-    await fs.writeFile(profilePath, JSON.stringify(profile, null, 2));
+    await writeOwnerOnlyFile(profilePath, JSON.stringify(profile, null, 2));
 
     return NextResponse.json({
       success: true,
@@ -269,7 +270,7 @@ async function editProfileContextWindow(request: Request) {
 
     setCodexContextWindow(doc, contextWindow);
     profile.configToml = stringifyCodexConfig(doc);
-    await fs.writeFile(profilePath, JSON.stringify(profile, null, 2));
+    await writeOwnerOnlyFile(profilePath, JSON.stringify(profile, null, 2));
     return NextResponse.json({ success: true, contextWindow });
   } catch (error) {
     if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
@@ -342,7 +343,7 @@ async function activateProfile(request: Request) {
       ? await restoreProfileConfig(request, paths.config, profile.configToml)
       : null;
     if (profile.authJson) {
-      await fs.writeFile(paths.auth, profile.authJson);
+      await writeOwnerOnlyFile(paths.auth, profile.authJson);
     }
 
     const daemonReload =

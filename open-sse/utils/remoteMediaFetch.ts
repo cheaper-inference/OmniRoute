@@ -47,6 +47,12 @@ export interface RemoteImageFetchOptions {
   pinDirectOnly?: boolean;
   guard?: OutboundUrlGuardMode;
   maxBytes?: number;
+  /**
+   * Decides this body's byte limit from its first bytes: called once, with at least
+   * `REMOTE_MEDIA_HEAD_BYTES` of the body, or the whole body when it is shorter. The result can
+   * keep or lower `maxBytes`, never raise it.
+   */
+  resolveMaxBytes?: (head: Buffer) => number;
   maxRedirects?: number;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -120,17 +126,70 @@ function combineSignals(signal: AbortSignal | undefined, timeoutMs: number) {
   return AbortSignal.any([signal, timeoutSignal]);
 }
 
-async function readResponseBuffer(response: Response, maxBytes: number) {
-  const contentLengthHeader = response.headers.get("content-length");
-  const contentLength = contentLengthHeader ? Number.parseInt(contentLengthHeader, 10) : null;
-  if (contentLength !== null && Number.isFinite(contentLength) && contentLength > maxBytes) {
-    throw new Error(`Remote media exceeds ${maxBytes} byte limit`);
+/** Bytes of a body read before `resolveMaxBytes` decides its limit: every signature callers sniff. */
+export const REMOTE_MEDIA_HEAD_BYTES = 12;
+
+function declaredContentLength(response: Response): number | null {
+  const header = response.headers.get("content-length");
+  const value = header ? Number.parseInt(header, 10) : null;
+  return value !== null && Number.isFinite(value) ? value : null;
+}
+
+/** A content-encoded body is read decoded, so its declared length only counts the encoded bytes. */
+function decodedContentLength(response: Response, contentLength: number | null): number | null {
+  const encoding = response.headers.get("content-encoding")?.trim().toLowerCase();
+  return !encoding || encoding === "identity" ? contentLength : null;
+}
+
+function byteLimitError(maxBytes: number): Error {
+  return new Error(`Remote media exceeds ${maxBytes} byte limit`);
+}
+
+/**
+ * The byte limit of one body: `maxBytes`, or the value `resolveMaxBytes` returns once on the
+ * first bytes, capped at `maxBytes`. `settle` returns true when the declared length is already
+ * above the decided limit, so the caller can stop without reading more.
+ */
+function createBodyLimit(
+  maxBytes: number,
+  resolveMaxBytes: ((head: Buffer) => number) | undefined,
+  contentLength: number | null
+) {
+  let limit = maxBytes;
+  let resolve = resolveMaxBytes;
+  return {
+    get value() {
+      return limit;
+    },
+    settle(chunks: Buffer[], totalBytes: number, ended: boolean): boolean {
+      if (!resolve || (totalBytes < REMOTE_MEDIA_HEAD_BYTES && !ended)) return false;
+      const resolved = resolve(Buffer.concat(chunks, totalBytes));
+      resolve = undefined;
+      if (Number.isFinite(resolved)) limit = Math.min(maxBytes, Math.max(0, resolved));
+      return contentLength !== null && contentLength > limit;
+    },
+  };
+}
+
+async function readResponseBuffer(
+  response: Response,
+  maxBytes: number,
+  resolveMaxBytes?: (head: Buffer) => number
+) {
+  const contentLength = declaredContentLength(response);
+  if (contentLength !== null && contentLength > maxBytes) {
+    throw byteLimitError(maxBytes);
   }
+  const limit = createBodyLimit(
+    maxBytes,
+    resolveMaxBytes,
+    decodedContentLength(response, contentLength)
+  );
 
   if (!response.body) {
     const buffer = Buffer.from(await response.arrayBuffer());
-    if (buffer.byteLength > maxBytes) {
-      throw new Error(`Remote media exceeds ${maxBytes} byte limit`);
+    if (limit.settle([buffer], buffer.byteLength, true) || buffer.byteLength > limit.value) {
+      throw byteLimitError(limit.value);
     }
     return buffer;
   }
@@ -146,11 +205,14 @@ async function readResponseBuffer(response: Response, maxBytes: number) {
 
       const chunk = Buffer.from(value);
       totalBytes += chunk.byteLength;
-      if (totalBytes > maxBytes) {
-        await reader.cancel();
-        throw new Error(`Remote media exceeds ${maxBytes} byte limit`);
-      }
       chunks.push(chunk);
+      if (limit.settle(chunks, totalBytes, false) || totalBytes > limit.value) {
+        await reader.cancel();
+        throw byteLimitError(limit.value);
+      }
+    }
+    if (limit.settle(chunks, totalBytes, true) || totalBytes > limit.value) {
+      throw byteLimitError(limit.value);
     }
   } finally {
     reader.releaseLock();
@@ -260,7 +322,7 @@ export async function fetchRemoteMedia(
     throw new Error(`Remote media fetch error ${response.status}`);
   }
   return {
-    buffer: await readResponseBuffer(response, maxBytes),
+    buffer: await readResponseBuffer(response, maxBytes, options.resolveMaxBytes),
     contentType: response.headers.get("content-type") || "application/octet-stream",
     url: url.toString(),
   };

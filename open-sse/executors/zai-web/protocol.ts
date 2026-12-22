@@ -8,7 +8,7 @@ export const ZAI_BASE_URL = "https://chat.z.ai";
 export const ZAI_NEW_CHAT_URL = `${ZAI_BASE_URL}/api/v1/chats/new`;
 export const ZAI_CHAT_URL = `${ZAI_BASE_URL}/api/v2/chat/completions`;
 export const ZAI_DEFAULT_MODEL = "glm-5.3";
-export const ZAI_DEFAULT_FE_VERSION = "prod-fe-1.1.92";
+export const ZAI_DEFAULT_FE_VERSION = "prod-fe-1.2.89";
 export const ZAI_USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36";
 export const ZAI_FE_VERSION_CACHE_TTL_MS = 15 * 60 * 1000;

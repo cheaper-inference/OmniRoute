@@ -24,7 +24,9 @@ type ClaudeEmptyLifecycleLike = {
   stopReason?: string | null;
 };
 
-const CLEAN_EMPTY_STOP_REASONS = new Set(["end_turn", "stop_sequence", "refusal"]);
+// Same set as CLEAN_EMPTY_CLAUDE_STOP_REASONS in stream.ts; `max_tokens` with no content
+// block is a short answer, not an empty stream.
+const CLEAN_EMPTY_STOP_REASONS = new Set(["end_turn", "stop_sequence", "refusal", "max_tokens"]);
 
 export function shouldAbortEmptyClaudeStream(
   lifecycle: ClaudeEmptyLifecycleLike,

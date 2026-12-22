@@ -157,8 +157,23 @@ function countAuditLogRows(db: SqliteAdapter, filter: AuditLogFilter): number {
 }
 
 /** Throws when the table is missing; the retention pass catches it. */
-function deleteAuditLogRowsBefore(db: SqliteAdapter, cutoffIso: string): number {
-  return db.prepare("DELETE FROM audit_log WHERE timestamp < ?").run(cutoffIso).changes;
+function deleteAuditLogRowsBefore(db: SqliteAdapter, cutoffIso: string, limit?: number): number {
+  if (limit === undefined) {
+    return db.prepare("DELETE FROM audit_log WHERE timestamp < ?").run(cutoffIso).changes;
+  }
+  if (!Number.isInteger(limit) || limit < 1) {
+    throw new RangeError(`limit must be a positive integer, got ${limit}`);
+  }
+  return db
+    .prepare(
+      `DELETE FROM audit_log
+       WHERE rowid IN (
+         SELECT rowid FROM audit_log
+         WHERE timestamp < ?
+         LIMIT ?
+       )`
+    )
+    .run(cutoffIso, limit).changes;
 }
 
 /** Newest identical successful touch at or after `cutoffIso`, if any. */

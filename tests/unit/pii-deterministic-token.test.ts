@@ -168,3 +168,14 @@ test("request mint history survives disposal without exposing a disposed vault",
   });
   assert.equal(hasMintedPiiTokens(), false);
 });
+
+test("vault enforces cumulative UTF-8 byte budget after multiple inserts", () => {
+  const vault = new RequestTokenVault({ limits: { maxTotalBytes: 6 } });
+  try {
+    assert.ok(vault.tokenize("PERSON", "王"));
+    assert.ok(vault.tokenize("PERSON", "李"));
+    assert.equal(vault.tokenize("PERSON", "A"), null);
+  } finally {
+    vault.dispose();
+  }
+});

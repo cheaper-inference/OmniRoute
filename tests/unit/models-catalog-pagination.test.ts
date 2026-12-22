@@ -25,10 +25,37 @@ test("parseCatalogPage accepts OpenAI-compatible limit and after", () => {
   });
 });
 
+test("parseCatalogPage still accepts an encoded leading plus on a positive limit", () => {
+  assert.deepEqual(parseCatalogPage(req("http://local/v1/models?limit=%2B20")), {
+    after: null,
+    limit: 20,
+  });
+});
+
 test("parseCatalogPage ignores non-positive limits", () => {
   assert.deepEqual(parseCatalogPage(req("http://local/v1/models?limit=0&after=")), {
     after: null,
     limit: null,
+  });
+});
+
+test("parseCatalogPage ignores malformed decimal limits instead of using their integer prefixes", () => {
+  const models = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  for (const limit of ["1.5", "1e2", "2models"]) {
+    const page = parseCatalogPage(req(`http://local/v1/models?limit=${encodeURIComponent(limit)}`));
+    assert.deepEqual(page, { after: null, limit: null }, limit);
+    assert.deepEqual(applyCatalogPage(models, page), { models, hasMore: false, lastId: null });
+  }
+});
+
+test("a malformed limit keeps a valid cursor; a valid oversized limit is still capped", () => {
+  assert.deepEqual(parseCatalogPage(req("http://local/v1/models?limit=1x&after=a")), {
+    after: "a",
+    limit: null,
+  });
+  assert.deepEqual(parseCatalogPage(req("http://local/v1/models?limit=%20000020000%20")), {
+    after: null,
+    limit: 10_000,
   });
 });
 

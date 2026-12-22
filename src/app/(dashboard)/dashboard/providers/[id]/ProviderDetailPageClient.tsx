@@ -1,4 +1,5 @@
 "use client";
+import RosebudPanel from "./components/RosebudPanel";
 
 // Issue #3501 strangler-fig decomposition — Phase 1t (final push)
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -40,7 +41,7 @@ import {
   resolveProviderHeaderLinks,
   resolveProviderOAuthBackendId,
 } from "../providerPageUtils";
-import { findDefaultReferral } from "@/lib/radar/referrals";
+import { findDefaultReferral, withRadarOfficialUrl } from "@/lib/radar/referrals";
 import {
   RadarReferralsFeedSchema,
   referralDisclosureOf,
@@ -89,7 +90,6 @@ import AnonymousFallbackToggle from "./components/AnonymousFallbackToggle";
 import ProviderRetryDelaySelect from "./components/ProviderRetryDelaySelect";
 import OpenRouterRoutingCard from "./components/OpenRouterRoutingCard";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
-// providerText used by UpstreamProxyCard (Phase 1t.7)
 
 const FixedReferralsResponseSchema = RadarReferralsFeedSchema.shape.referrals.pick({ fixed: true });
 
@@ -118,16 +118,20 @@ function useProviderRadarReferral(providerId: string) {
   }, [providerId]);
 
   return radarReferral?.provider === providerId
-    ? { ...radarReferral, disclosure: referralDisclosureOf(radarReferral.requiredAction) }
+    ? {
+        ...withRadarOfficialUrl(radarReferral),
+        disclosure: referralDisclosureOf(radarReferral.requiredAction),
+      }
     : null;
 }
 
 export default function ProviderDetailPageClient() {
-  const params = useParams();
-  const searchParams = useSearchParams();
-  const providerId = params.id as string;
+  const providerId = useParams().id as string;
+  return <ProviderDetail key={providerId} providerId={providerId} />;
+}
 
-  // ── UI-only modal state (not owned by hooks) ─────────────────────────────
+function ProviderDetail({ providerId }: { providerId: string }) {
+  const searchParams = useSearchParams();
   const [showOAuthModal, _setShowOAuthModal] = useState(false);
   const [reauthConnection, setReauthConnection] = useState<ConnectionRowConnection | null>(null);
   const [showKimiAuthMethodModal, setShowKimiAuthMethodModal] = useState(false);
@@ -146,6 +150,7 @@ export default function ProviderDetailPageClient() {
   const [importAgyModalOpen, setImportAgyModalOpen] = useState(false);
   const [importGeminiModalOpen, setImportGeminiModalOpen] = useState(false);
   const [importGrokCliModalOpen, setImportGrokCliModalOpen] = useState(false);
+  const [importMistralVibeModalOpen, setImportMistralVibeModalOpen] = useState(false);
   const [connectingVolcengineAccount, setConnectingVolcengineAccount] = useState(false);
   const isOpenAICompatible = isOpenAICompatibleProvider(providerId);
   const isCcCompatible = isClaudeCodeCompatibleProvider(providerId);
@@ -198,6 +203,8 @@ export default function ProviderDetailPageClient() {
     setBatchTestResults,
     setProviderNode,
     fetchConnections: fetchConnectionsWithResult,
+    refreshConnectionsWithoutResult: fetchConnections,
+    beginConnectionSave,
     refreshProxyState,
     deleteConfirm,
     handleUpdateConnectionStatus,
@@ -227,9 +234,6 @@ export default function ProviderDetailPageClient() {
     getAttachmentFilename,
     PAGE_SIZE,
   } = useProviderConnections(providerId, isCompatible || isSystemOne, hidesModelCatalog);
-  const fetchConnections = useCallback(async () => {
-    await fetchConnectionsWithResult();
-  }, [fetchConnectionsWithResult]);
 
   const {
     codexGlobalServiceMode,
@@ -251,6 +255,7 @@ export default function ProviderDetailPageClient() {
     modelMeta,
     syncedAvailableModels,
     syncedCatalogAuthoritative,
+    liveCatalog,
     modelAliases,
     fetchProviderModelMeta,
     fetchAliases,
@@ -364,6 +369,7 @@ export default function ProviderDetailPageClient() {
       registryModels,
       syncedModels: syncedAvailableModels,
       syncedCatalogAuthoritative,
+      liveCatalog,
       customModels: (modelMeta.customModels || []).map((cm) => ({
         ...cm,
         id: cm.id,
@@ -378,6 +384,7 @@ export default function ProviderDetailPageClient() {
     syncedAvailableModels,
     modelMeta.customModels,
     syncedCatalogAuthoritative,
+    liveCatalog,
     usesCuratedModelsOnly,
   ]);
   const isUpstreamProxyProvider = providerInfo?.category === "upstream-proxy";
@@ -523,20 +530,19 @@ export default function ProviderDetailPageClient() {
     notify,
   });
 
-  // Phase 1s: handleSaveApiKey extracted to hooks/useApiKeySave.ts
   const { handleSaveApiKey } = useApiKeySave({
     providerId,
+    beginConnectionSave,
     fetchConnections,
     fetchProviderModelMeta,
     setImportProgress,
     setShowImportModal,
-    setShowAddApiKeyModal,
-    setSiliconFlowInitialBaseUrl,
+    showAddApiKeyModal,
+    onClose: handleCloseAddApiKeyModal,
     notify,
     t,
   });
 
-  // ── Phase 1t.4: node/connection update handlers ──────────────────────────
   const { handleUpdateNode, handleUpdateConnection } = useProviderNodeActions({
     providerId,
     fetchConnections,
@@ -547,7 +553,6 @@ export default function ProviderDetailPageClient() {
     t,
   });
 
-  // Phase 1j: auth file handlers
   const {
     applyingCodexAuthId,
     applyCodexModalConnectionId,
@@ -771,6 +776,7 @@ export default function ProviderDetailPageClient() {
             onOpenImportAgy={() => setImportAgyModalOpen(true)}
             onOpenImportGemini={() => setImportGeminiModalOpen(true)}
             onOpenImportGrokCli={() => setImportGrokCliModalOpen(true)}
+            onOpenImportMistralVibe={() => setImportMistralVibeModalOpen(true)}
             t={t}
           />
 
@@ -793,6 +799,7 @@ export default function ProviderDetailPageClient() {
               onOpenImportAgy={() => setImportAgyModalOpen(true)}
               onOpenImportGemini={() => setImportGeminiModalOpen(true)}
               onOpenImportGrokCli={() => setImportGrokCliModalOpen(true)}
+              onOpenImportMistralVibe={() => setImportMistralVibeModalOpen(true)}
               t={t}
             />
           ) : (
@@ -973,6 +980,9 @@ export default function ProviderDetailPageClient() {
       {isSearchProvider && <SearchProviderCard providerId={providerId} t={t} />}
 
       {/* Playground + param filters — extracted to components/ProviderExtraPanels.tsx (#6649) */}
+      {providerId === "rosebud" && (
+        <RosebudPanel connections={connections} refresh={fetchConnections} />
+      )}
       {!isSystemOne && <ProviderExtraPanels providerId={providerId} />}
 
       <ProviderModalsPanel
@@ -1003,6 +1013,7 @@ export default function ProviderDetailPageClient() {
         commandCodeAuthState={commandCodeAuthState}
         handleStartCommandCodeAuth={handleStartCommandCodeAuth}
         handleSaveApiKey={handleSaveApiKey}
+        beginConnectionSave={beginConnectionSave}
         handleCloseAddApiKeyModal={handleCloseAddApiKeyModal}
         batchDeleteConfirmOpen={batchDeleteConfirmOpen}
         setBatchDeleteConfirmOpen={setBatchDeleteConfirmOpen}
@@ -1045,6 +1056,8 @@ export default function ProviderDetailPageClient() {
         setImportAgyModalOpen={setImportAgyModalOpen}
         importGrokCliModalOpen={importGrokCliModalOpen}
         setImportGrokCliModalOpen={setImportGrokCliModalOpen}
+        importMistralVibeModalOpen={importMistralVibeModalOpen}
+        setImportMistralVibeModalOpen={setImportMistralVibeModalOpen}
         batchTestResults={batchTestResults}
         setBatchTestResults={setBatchTestResults}
         emailsVisible={emailsVisible}

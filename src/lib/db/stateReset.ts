@@ -29,4 +29,17 @@ export function resetAllDbModuleState() {
       console.warn("[DB] Failed to reset module state:", error);
     }
   }
+  bumpAvailabilityCacheVersion();
+}
+
+const availabilityCacheState = getProcessStore("db.availabilityCacheState", () => ({
+  version: 0,
+}));
+
+export function getAvailabilityCacheVersion(): number {
+  return availabilityCacheState.version;
+}
+
+export function bumpAvailabilityCacheVersion(): void {
+  availabilityCacheState.version++;
 }

@@ -184,7 +184,9 @@
     "quota": {
       "description": "Exibir uso de quota dos provedores",
       "provider": "Filtrar por ID de provedor",
-      "check": "Mostrar se há quota disponível para uma nova requisição"
+      "check": "Mostrar se há quota disponível para uma nova requisição",
+      "subscriptionWindows": "Assinatura em cache Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (redefinir {resetAt})"
     },
     "agy": {
       "description": "Mostrar cota para a conta CLI do Antigravity conectada localmente",
