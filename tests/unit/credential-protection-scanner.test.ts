@@ -826,3 +826,20 @@ test("a query or fragment is not read as connection userinfo", async () => {
   assert.equal(result.value, text);
   assert.deepEqual(result.detections, []);
 });
+
+test("a schema declaration does not exempt the credential field beside it", async () => {
+  const key = "sk-" + "a".repeat(48);
+  // The object looks like a schema, but `api_key` is data: exempting the whole object left the
+  // key verbatim in the body that gets persisted.
+  const body = JSON.stringify({ type: "object", properties: { a: 1 }, api_key: key });
+  const text = await protectCredentialContent(body, options);
+  assert.equal(text.value.includes(key), false, "text path leaks the key");
+  assert.deepEqual(text.detections, [{ type: "openai", count: 1 }]);
+
+  const object = await protectCredentialContent(
+    { messages: [{ role: "user", content: [{ type: "object", properties: { a: 1 }, api_key: key }] }] },
+    options
+  );
+  assert.equal(JSON.stringify(object.value).includes(key), false, "decoded path leaks the key");
+  assert.ok(object.detections.length > 0);
+});

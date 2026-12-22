@@ -17,6 +17,9 @@ import {
 } from "./credentialTextScanner.ts";
 
 type JsonString = { start: number; end: number; value: string; closed: boolean; valid: boolean };
+/** Keys whose value is a declaration rather than data, so a schema may keep them verbatim. */
+const SCHEMA_CHILD_KEYS = new Set(["properties", "$defs", "definitions"]);
+
 const ESCAPES: Readonly<Record<string, string>> = {
   '"': '"',
   "\\": "\\",
@@ -114,12 +117,16 @@ type JsonFrame = {
   kind: "object" | "array";
   state: "key" | "colon" | "value" | "comma";
   key: string;
+  /** The key this frame was opened under; `key` moves on as the frame is walked. */
+  openKey: string;
   schema: boolean;
   opaque: boolean;
   mayEnd: boolean;
   objectType: boolean;
   properties: boolean;
   editsStart: number;
+  /** Child frames that closed under this one, so a schema can drop only its declarations. */
+  childSpans: Array<{ key: string; start: number; end: number }>;
   mediaType: { value: string };
   mediaRegion: JsonMediaRegion | null;
 };
@@ -268,11 +275,13 @@ function openJsonFrame(
     kind: c === "{" ? "object" : "array",
     state: c === "{" ? "key" : "value",
     key: "",
+    openKey: frame?.key ?? "",
     schema: frame?.schema === true,
     opaque: jsonFrameOpaque(frame),
     mayEnd: true,
     objectType: false,
     properties: false,
+    childSpans: [],
     editsStart: cursor.edits.length,
     mediaType,
     mediaRegion: region,
@@ -286,12 +295,32 @@ function closeJsonFrame(c: string, cursor: JsonCursor, budget: CredentialScanBud
     return;
   }
   if (!frame.mayEnd) cursor.malformed = true;
+  // A schema declaration is left alone, but only where it actually declares: dropping every edit
+  // in the object also dropped a credential field sitting next to `properties`.
   if (frame.schema || (frame.objectType && frame.properties)) {
-    budget.release((cursor.edits.length - frame.editsStart) * 5);
-    cursor.edits.length = frame.editsStart;
+    const declared = new Set(frame.childSpans.filter((span) => SCHEMA_CHILD_KEYS.has(span.key)));
+    if (declared.size === 0) {
+      budget.release((cursor.edits.length - frame.editsStart) * 5);
+      cursor.edits.length = frame.editsStart;
+    } else {
+      // Spans are edit indices; an edit's own `start` is a text offset, so compare positions in
+      // the array rather than the offsets it carries.
+      const base = frame.editsStart;
+      const ranges = [...declared].map((span) => [span.start - base, span.end - base] as const);
+      const kept = cursor.edits
+        .slice(base)
+        .filter((_, index) => !ranges.some(([from, to]) => index >= from && index < to));
+      const dropped = cursor.edits.length - frame.editsStart - kept.length;
+      budget.release(dropped * 5);
+      cursor.edits.length = frame.editsStart;
+      for (const edit of kept) cursor.edits.push(edit);
+    }
   }
   if (frame.mediaRegion) frame.mediaRegion.end = cursor.p + 1;
   cursor.frames.pop();
+  const parent = cursor.frames.at(-1);
+  if (parent)
+    parent.childSpans.push({ key: frame.openKey, start: frame.editsStart, end: cursor.edits.length });
   budget.release(12);
   if (!cursor.frames.length) cursor.rootEnded = true;
 }
@@ -737,6 +766,8 @@ function schemaObject(value: object): boolean {
 type DataObject = object;
 type Frame = {
   mode: Mode;
+  /** True when the object is a schema declaration rather than data. */
+  declaration: boolean;
   source: DataObject;
   keys: Generator<string, void, void>;
   copy: DataObject | null;
@@ -803,17 +834,21 @@ function* enterValue(
   if (value === null || typeof value !== "object") return { kind: "leaf", value };
   if (types.isProxy(value) || ancestors.has(value)) throw new CredentialProtectionFailure();
   const prototype = Object.getPrototypeOf(value);
-  if (
-    !(Array.isArray(value) || prototype === null || prototype === Object.prototype) ||
-    schemaObject(value)
-  )
+  if (!(Array.isArray(value) || prototype === null || prototype === Object.prototype))
     return { kind: "leaf", value };
   ancestors.add(value);
   budget.slot();
   budget.allocate(8);
   return {
     kind: "branch",
-    frame: { mode, source: value, keys: ownKeys(value), copy: null, key: null },
+    frame: {
+      mode,
+      source: value,
+      keys: ownKeys(value),
+      copy: null,
+      key: null,
+      declaration: schemaObject(value),
+    },
   };
 }
 
@@ -825,7 +860,10 @@ function* nextChild(
   frame.key = key;
   budget.text(key.length);
   const value = dataProperty(frame.source, key);
-  const mode = childMode(frame.mode, key, frame.source);
+  // A declaration container keeps its declarations verbatim; a credential field beside them is
+  // still data and still scanned.
+  const mode =
+    frame.declaration && SCHEMA_CHILD_KEYS.has(key) ? "skip" : childMode(frame.mode, key, frame.source);
   const explicit =
     (mode === "data" || mode === "content") &&
     typeof value === "string" &&
