@@ -33,6 +33,11 @@ import {
   META_AI_USER_AGENT,
   buildMetaAiValidationBody,
 } from "./metaAi";
+import { MUSE_SPARK_MISSING_CHROMIUM_ERROR } from "@omniroute/open-sse/executors/muse-spark-web/fresh-access-token.ts";
+import {
+  hasPlaywrightChromium,
+  resolveChromiumOverride,
+} from "@omniroute/open-sse/utils/playwrightChromium.ts";
 
 const LINE_TERMINATORS = ["\n", "\r", "\u2028", "\u2029"];
 
@@ -80,6 +85,23 @@ function graphqlErrorMessages(frame: string): string[] {
 
 function collectMetaAiGraphqlErrors(responseText: string): string[] {
   return [...new Set(metaAiResponseFrames(responseText).flatMap(graphqlErrorMessages))];
+}
+
+// The executor refreshes the WebSocket access token through headless Chromium from the shared
+// browser pool (#10727). Probe the same executable the pool launches by default.
+const defaultMuseSparkChromiumProbe = () => hasPlaywrightChromium(resolveChromiumOverride());
+let museSparkChromiumProbe: () => Promise<boolean> = defaultMuseSparkChromiumProbe;
+
+export function __setMuseSparkChromiumProbeForTesting(probe?: () => Promise<boolean>): void {
+  museSparkChromiumProbe = probe ?? defaultMuseSparkChromiumProbe;
+}
+
+// A working session is not enough: with no Chromium the executor cannot refresh the token and
+// every request reuses the stale static one, so report the host problem here too (#22524). The
+// credential health sweep runs this same validator through testSingleConnection().
+async function museSparkChromiumResult() {
+  if (await museSparkChromiumProbe()) return { valid: true, error: null };
+  return { valid: false, error: MUSE_SPARK_MISSING_CHROMIUM_ERROR };
 }
 
 export async function validateMuseSparkWebProvider({ apiKey, providerSpecificData = {} }: any) {
@@ -144,9 +166,7 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
       };
     }
 
-    if (response.ok) {
-      return { valid: true, error: null };
-    }
+    if (response.ok) return await museSparkChromiumResult();
 
     if (response.status >= 500) {
       return { valid: false, error: `Meta AI unavailable (${response.status})` };
