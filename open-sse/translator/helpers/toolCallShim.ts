@@ -59,6 +59,23 @@ export function findToolCallSchema(
   return undefined;
 }
 
+/** The selected identity of one tool call, as the lifecycle published it. */
+export type ToolCallSelection = { name: string; namespace?: string; wireName?: string };
+
+/**
+ * Resolve a schema by the wire name the request declared. A namespaced tool's selected
+ * `name` is only its leaf, which can collide with a flat tool of the same name, so the
+ * leaf is never used when the request declared a namespace.
+ */
+export function findToolCallSchemaFor(
+  selection: ToolCallSelection,
+  schemas?: ReadonlyMap<string, unknown> | null
+): ToolSchema | undefined {
+  if (selection.wireName) return findToolCallSchema(selection.wireName, schemas);
+  if (selection.namespace) return undefined;
+  return findToolCallSchema(selection.name, schemas);
+}
+
 function sanitizeFilePathArg(args: Record<string, unknown>, schema?: ToolSchema): void {
   const properties = schema?.properties;
   const declared =
@@ -158,23 +175,28 @@ function untypedKindMatches(record: Record<string, unknown>, kind: string): bool
   return kind === "object" ? record.properties !== undefined : record.items !== undefined;
 }
 
-// The schema itself, or the first `anyOf` / `oneOf` branch declaring `kind`, so a union's
-// nested `items` / `properties` stay reachable.
-function schemaForKind(schema: unknown, kind: string): Record<string, unknown> | undefined {
+function collectKindSchemas(schema: unknown, kind: string, out: Record<string, unknown>[]): void {
   const record = asRecord(schema);
-  if (!record) return undefined;
+  if (!record) return;
   const ownTypes = ownDeclaredTypes(record);
-  if (ownTypes.includes(kind)) return record;
-  if (ownTypes.length === 0 && untypedKindMatches(record, kind)) return record;
+  if (ownTypes.includes(kind) || (ownTypes.length === 0 && untypedKindMatches(record, kind))) {
+    out.push(record);
+    return;
+  }
   for (const key of ["anyOf", "oneOf"]) {
     const branches = record[key];
     if (!Array.isArray(branches)) continue;
-    for (const branch of branches) {
-      const found = schemaForKind(branch, kind);
-      if (found) return found;
-    }
+    for (const branch of branches) collectKindSchemas(branch, kind, out);
   }
-  return undefined;
+}
+
+// The one schema node describing `kind`, or undefined when a union offers several branches
+// of that kind. A discriminator (`const` / `enum`) decides which branch applies, so without
+// reading it a value must be preserved instead of coerced against the wrong branch.
+function schemaForKind(schema: unknown, kind: string): Record<string, unknown> | undefined {
+  const matches: Record<string, unknown>[] = [];
+  collectKindSchemas(schema, kind, matches);
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 // The gate runs per streamed chunk, so a schema's verdict is cached on the schema object.
@@ -245,15 +267,46 @@ function skipListSeparators(inner: string, start: number): number {
   return index;
 }
 
+const LIST_ESCAPES: Record<string, string> = {
+  n: "\n",
+  r: "\r",
+  t: "\t",
+  b: "\b",
+  f: "\f",
+  "\\": "\\",
+  "'": "'",
+  '"': '"',
+  "/": "/",
+};
+
+// Decode one backslash escape; an unsupported escape rejects the list conversion.
+function readListEscape(inner: string, index: number): { text: string; next: number } | null {
+  const marker = inner[index + 1];
+  if (marker === undefined) return null;
+  if (marker === "u") {
+    const hex = inner.slice(index + 2, index + 6);
+    if (!/^[0-9a-fA-F]{4}$/.test(hex)) return null;
+    return { text: String.fromCharCode(parseInt(hex, 16)), next: index + 6 };
+  }
+  const text = LIST_ESCAPES[marker];
+  return text !== undefined ? { text, next: index + 2 } : null;
+}
+
 function readQuotedItem(inner: string, start: number): { value: string; next: number } | null {
   const quote = inner[start];
   if (quote !== "'" && quote !== '"') return null;
   let index = start + 1;
   let value = "";
   while (index < inner.length && inner[index] !== quote) {
-    if (inner[index] === "\\" && index + 1 < inner.length) index++;
-    value += inner[index];
-    index++;
+    if (inner[index] !== "\\") {
+      value += inner[index];
+      index++;
+      continue;
+    }
+    const escaped = readListEscape(inner, index);
+    if (!escaped) return null;
+    value += escaped.text;
+    index = escaped.next;
   }
   if (index >= inner.length) return null;
   return { value, next: index + 1 };
@@ -298,7 +351,12 @@ function coerceStringToArray(value: string): unknown[] | undefined {
   return items.length > 0 ? items : undefined;
 }
 
-const NUMERIC_TEXT_PATTERN = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+// A numeric literal longer than this is not a value a model meant to send; the bound also
+// keeps the pattern linear on hostile input (AGENTS.md: no overlapping unbounded repetition).
+const MAX_NUMERIC_TEXT_LENGTH = 64;
+// The integer part and its optional fraction are disjoint (`\d+` then `.`), so a digit run
+// that does not end the text backtracks in O(1) per position instead of O(n).
+const NUMERIC_TEXT_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 /**
  * Coerce a stringified scalar the schema expects: `"5"` → 5, `"2.5"` → 2.5, `"true"` → true,
@@ -312,7 +370,7 @@ function coerceStringToScalar(value: string, types: string[]): unknown {
     return types.includes("boolean") ? text === "true" : undefined;
   }
   if (!types.includes("integer") && !types.includes("number")) return undefined;
-  if (!NUMERIC_TEXT_PATTERN.test(text)) return undefined;
+  if (text.length > MAX_NUMERIC_TEXT_LENGTH || !NUMERIC_TEXT_PATTERN.test(text)) return undefined;
   const parsed = Number(text);
   if (!Number.isFinite(parsed)) return undefined;
   if (types.includes("integer") && Number.isSafeInteger(parsed)) return parsed;
@@ -470,7 +528,7 @@ export function hasToolCallShim(name: string | undefined | null, schema?: ToolSc
  * so they enter here instead of `applyToolCallShimToBuffer`. Returns `value` itself when nothing needed repair.
  */
 export function applyToolCallShimToValue(
-  name: string,
+  name: string | undefined | null,
   value: unknown,
   schema?: ToolSchema
 ): unknown {
@@ -486,20 +544,33 @@ export function applyToolCallShimToValue(
  * Repair a tool call's JSON arguments text without ever losing it: text that is not a JSON
  * value (a stream cut mid-call) comes back byte for byte, and untouched text stays as is.
  */
-export function applyToolCallShimToJson(name: string, raw: string, schema?: ToolSchema): string {
+export function applyToolCallShimToJson(
+  name: string | undefined | null,
+  raw: string,
+  schema?: ToolSchema
+): string {
   if (!raw || !hasToolCallShim(name, schema)) return raw;
   let parsed: unknown;
+  let unwrapped = false;
   try {
     parsed = JSON.parse(raw);
+    // A whole-arguments string holding the JSON object is decoded once, as the buffer
+    // entry point does, so both paths repair the same arguments.
+    if (typeof parsed === "string") {
+      const inner: unknown = JSON.parse(parsed);
+      if (asRecord(inner) === null) return raw;
+      parsed = inner;
+      unwrapped = true;
+    }
   } catch {
     return raw;
   }
   const patched = applyToolCallShimToValue(name, parsed, schema);
-  if (patched === parsed) return raw;
+  if (!unwrapped && patched === parsed) return raw;
   const serialized = JSON.stringify(patched);
   // A registered shim clones its input even when it changes nothing; keep the original
   // text byte-for-byte when the repaired value is structurally unchanged.
-  return serialized === JSON.stringify(parsed) ? raw : serialized;
+  return !unwrapped && serialized === JSON.stringify(parsed) ? raw : serialized;
 }
 
 /**

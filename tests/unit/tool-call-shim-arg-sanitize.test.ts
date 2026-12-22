@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { applyToolCallShimToJson, applyToolCallShimToValue, hasToolCallShim, repairToolArguments } =
-  await import("../../open-sse/translator/helpers/toolCallShim.ts");
+const {
+  applyToolCallShimToJson,
+  applyToolCallShimToValue,
+  findToolCallSchemaFor,
+  hasToolCallShim,
+  repairToolArguments,
+} = await import("../../open-sse/translator/helpers/toolCallShim.ts");
 const { openaiToClaudeResponse } =
   await import("../../open-sse/translator/response/openai-to-claude.ts");
 const { openaiToOpenAIResponsesResponse } =
@@ -715,4 +720,230 @@ test("Responses JSON replay: closed function_call arguments are sanitized", () =
   const completed = events.find((e) => e.event === "response.completed");
   const output = (completed?.data.response as { output?: Array<Record<string, unknown>> })?.output;
   assert.equal(output?.[0]?.arguments, expected);
+});
+
+// -------- ambiguous unions, list escapes, double-encoded arguments, wire identity --------
+
+test("preserves a discriminated anyOf object union instead of coercing against one branch", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      payload: {
+        anyOf: [
+          {
+            type: "object",
+            properties: { mode: { const: "count" }, value: { type: "integer" } },
+          },
+          {
+            type: "object",
+            properties: { mode: { const: "text" }, value: { type: "string" } },
+          },
+        ],
+      },
+    },
+  };
+  assert.deepEqual(repair({ payload: { mode: "text", value: "007" } }, schema), {
+    payload: { mode: "text", value: "007" },
+  });
+});
+
+test("repairs an anyOf object union that offers a single object branch", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      payload: {
+        anyOf: [{ type: "object", properties: { count: { type: "integer" } } }, { type: "null" }],
+      },
+    },
+  };
+  assert.deepEqual(repair({ payload: { count: "5" } }, schema), { payload: { count: 5 } });
+});
+
+test("preserves an ambiguous anyOf array union and repairs a single-array union", () => {
+  const ambiguous = {
+    type: "object",
+    properties: {
+      tags: {
+        anyOf: [
+          { type: "array", items: { type: "integer" } },
+          { type: "array", items: { type: "string" } },
+        ],
+      },
+    },
+  };
+  assert.deepEqual(repair({ tags: ["1", "2"] }, ambiguous), { tags: ["1", "2"] });
+
+  const single = {
+    type: "object",
+    properties: {
+      tags: { anyOf: [{ type: "array", items: { type: "integer" } }, { type: "null" }] },
+    },
+  };
+  assert.deepEqual(repair({ tags: ["1", "2"] }, single), { tags: [1, 2] });
+});
+
+test("single-quoted list items decode escapes and reject unsupported ones", () => {
+  const schema = {
+    type: "object",
+    properties: { tags: { type: "array", items: { type: "string" } } },
+  };
+  assert.deepEqual(
+    repair({ tags: "['line\\nnext', '\\u0061', 'it\\'s', 'back\\\\slash']" }, schema),
+    {
+      tags: ["line\nnext", "a", "it's", "back\\slash"],
+    }
+  );
+  assert.deepEqual(repair({ tags: "['bad\\q']" }, schema), { tags: "['bad\\q']" });
+});
+
+test("applyToolCallShimToJson unwraps a stringified JSON object like the buffer entry point", () => {
+  const schema = { properties: { n: { type: "integer" } } };
+  const doubleEncoded = JSON.stringify(JSON.stringify({ n: "5" }));
+  assert.equal(applyToolCallShimToJson("t", doubleEncoded, schema), '{"n":5}');
+
+  const unchanged = JSON.stringify(JSON.stringify({ n: "x" }));
+  const stringSchema = { properties: { n: { type: "string" } } };
+  assert.equal(applyToolCallShimToJson("t", unchanged, stringSchema), '{"n":"x"}');
+
+  const notAnObject = JSON.stringify("plain text");
+  assert.equal(applyToolCallShimToJson("t", notAnObject, schema), notAnObject);
+});
+
+test("findToolCallSchemaFor resolves the wire name of a namespaced tool", () => {
+  const schemas = new Map<string, unknown>([
+    ["read_file", { properties: { path: { type: "integer" } } }],
+    ["files__read_file", { properties: { path: { type: "string" } } }],
+  ]);
+  assert.deepEqual(
+    findToolCallSchemaFor(
+      { name: "read_file", namespace: "files", wireName: "files__read_file" },
+      schemas
+    ),
+    { properties: { path: { type: "string" } } }
+  );
+  // A namespaced tool never falls back to a flat tool that shares its leaf.
+  assert.equal(
+    findToolCallSchemaFor({ name: "read_file", namespace: "files" }, schemas),
+    undefined
+  );
+  // A flat tool still resolves by its own name.
+  assert.deepEqual(findToolCallSchemaFor({ name: "read_file" }, schemas), {
+    properties: { path: { type: "integer" } },
+  });
+});
+
+test("Responses streaming: a namespaced tool repairs against its wire schema, not a same-leaf flat tool", () => {
+  const toolSchemas = new Map<string, unknown>([
+    ["read_file", { type: "object", properties: { path: { type: "integer" } } }],
+    ["files__read_file", { type: "object", properties: { path: { type: "string" } } }],
+  ]);
+  const state = initState(FORMATS.OPENAI_RESPONSES) as Record<string, unknown>;
+  state.toolSchemas = toolSchemas;
+  state.requestToolIdentityMap = new Map([
+    ["files__read_file", { namespace: "files", name: "read_file" }],
+  ]);
+  const events: TranslatorEvent[] = [];
+  for (const chunk of [
+    responsesToolNameChunk("files__read_file"),
+    responsesArgsChunk('{"path":"007"}'),
+    responsesFinishChunk(),
+    null,
+  ]) {
+    const result = openaiToOpenAIResponsesResponse(chunk, state) as TranslatorEvent[] | null;
+    if (result) events.push(...result);
+  }
+  const done = events.filter((e) => e.event === "response.function_call_arguments.done");
+  assert.equal(done.length, 1);
+  assert.equal(done[0].data.arguments, '{"path":"007"}');
+});
+
+test("Responses JSON replay: a namespaced item is never repaired against a same-leaf flat tool", () => {
+  const toolSchemas = new Map<string, unknown>([
+    ["read_file", { type: "object", properties: { path: { type: "integer" } } }],
+  ]);
+  const sse = synthesizeResponsesSseFromObject(
+    {
+      id: "resp_ns",
+      object: "response",
+      created_at: 1,
+      model: "m",
+      status: "completed",
+      output: [
+        {
+          id: "fc_ns",
+          type: "function_call",
+          call_id: "call_ns",
+          name: "read_file",
+          namespace: "files",
+          arguments: '{"path":"007"}',
+        },
+        {
+          id: "fc_read",
+          type: "function_call",
+          call_id: "call_read",
+          name: "read",
+          namespace: "files",
+          arguments: '{"path":"/etc/hosts"}',
+        },
+      ],
+    },
+    toolSchemas
+  );
+  const events = parseSse(sse);
+  const done = events
+    .filter((e) => e.event === "response.function_call_arguments.done")
+    .map((e) => e.data.arguments);
+  // Neither the flat schema nor the registered Read shim applies to a namespaced leaf.
+  assert.deepEqual(done, ['{"path":"007"}', '{"path":"/etc/hosts"}']);
+});
+
+test("Responses streaming: a namespaced tool never inherits the registered Read shim", () => {
+  const state = initState(FORMATS.OPENAI_RESPONSES) as Record<string, unknown>;
+  state.requestToolIdentityMap = new Map([["mcp__read", { namespace: "mcp", name: "read" }]]);
+  const events: TranslatorEvent[] = [];
+  for (const chunk of [
+    responsesToolNameChunk("mcp__read"),
+    responsesArgsChunk('{"path":"/etc/hosts"}'),
+    responsesFinishChunk(),
+    null,
+  ]) {
+    const result = openaiToOpenAIResponsesResponse(chunk, state) as TranslatorEvent[] | null;
+    if (result) events.push(...result);
+  }
+  const expected = '{"path":"/etc/hosts"}';
+  const done = events.find((e) => e.event === "response.function_call_arguments.done");
+  assert.equal(done?.data.arguments, expected);
+  const itemDone = events
+    .filter((e) => e.event === "response.output_item.done")
+    .map((e) => e.data.item as { type?: string; arguments?: string })
+    .find((item) => item.type === "function_call");
+  assert.equal(itemDone?.arguments, expected);
+});
+
+test("Responses transformer: a namespaced tool never inherits the registered Read shim", async () => {
+  const events = await runTransformer(
+    [
+      responsesToolNameChunk("mcp__read"),
+      responsesArgsChunk('{"path":"/etc/hosts"}'),
+      responsesFinishChunk(),
+    ],
+    { requestToolIdentityMap: new Map([["mcp__read", { namespace: "mcp", name: "read" }]]) }
+  );
+  const expected = '{"path":"/etc/hosts"}';
+  const done = events.find((e) => e.event === "response.function_call_arguments.done");
+  assert.equal(done?.data.arguments, expected);
+  const completed = events.find((e) => e.event === "response.completed");
+  const output = (completed?.data.response as { output?: Array<Record<string, unknown>> })?.output;
+  const completedCall = output?.find((item) => item.type === "function_call");
+  assert.equal(completedCall?.arguments, expected);
+});
+
+test("a long numeric-looking string is not coerced (linear, bounded numeric check)", () => {
+  const schema = { type: "object", properties: { count: { type: "integer" } } };
+  const withSuffix = "9".repeat(100_000) + "x";
+  const digitsOnly = "9".repeat(100_000);
+  const started = Date.now();
+  assert.deepEqual(repair({ count: withSuffix }, schema), { count: withSuffix });
+  assert.deepEqual(repair({ count: digitsOnly }, schema), { count: digitsOnly });
+  assert.ok(Date.now() - started < 2000, "the numeric check must stay linear");
 });

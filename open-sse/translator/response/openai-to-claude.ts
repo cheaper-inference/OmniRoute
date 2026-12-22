@@ -984,8 +984,11 @@ export function openaiToClaudeResponse(chunk, state) {
     for (const tc of xmlToolCalls) {
       const blockIndex = state.nextBlockIndex++;
       // XML/DSML calls never pass through a JSON arguments string, so the schema
-      // repair and the registered shim run on the parsed value here.
+      // repair and the registered shim run on the parsed value here. Without a
+      // schema there is nothing to repair, and the registered shim would rewrite
+      // path aliases the model already spelled correctly.
       const restoredName = restoreDeclaredToolName(tc.name, state.toolNameMap, state.clientTools);
+      const xmlSchema = findToolCallSchema(restoredName, state.toolSchemas);
       results.push({
         type: "content_block_start",
         index: blockIndex,
@@ -993,11 +996,7 @@ export function openaiToClaudeResponse(chunk, state) {
           type: "tool_use",
           id: tc.id,
           name: restoredName,
-          input: applyToolCallShimToValue(
-            restoredName,
-            tc.args,
-            findToolCallSchema(restoredName, state.toolSchemas)
-          ),
+          input: xmlSchema ? applyToolCallShimToValue(restoredName, tc.args, xmlSchema) : tc.args,
         },
       });
       results.push({

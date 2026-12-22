@@ -13,6 +13,7 @@ import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
 import {
   applyToolCallShimToJson,
   findToolCallSchema,
+  findToolCallSchemaFor,
   hasToolCallShim,
 } from "../helpers/toolCallShim.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
@@ -794,10 +795,14 @@ function canonicalizeEmittedToolName(state, name) {
 // closes; its raw deltas are withheld so the client never sees the malformed text.
 function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
   if (!delta) return;
-  const name =
-    translatorToolCallLifecycle(state).get(tcIdx)?.name ||
-    canonicalizeEmittedToolName(state, state.funcNames[tcIdx] || "");
-  if (hasToolCallShim(name, findToolCallSchema(name, state.toolSchemas))) return;
+  const selection = translatorToolCallLifecycle(state).get(tcIdx);
+  const name = selection?.name || canonicalizeEmittedToolName(state, state.funcNames[tcIdx] || "");
+  const toolSchema = selection
+    ? findToolCallSchemaFor(selection, state.toolSchemas)
+    : findToolCallSchema(name, state.toolSchemas);
+  // A registered shim matches by leaf name, which a namespaced tool must never inherit.
+  const shimName = selection?.namespace ? undefined : name;
+  if (hasToolCallShim(shimName, toolSchema)) return;
   emit("response.function_call_arguments.delta", {
     type: "response.function_call_arguments.delta",
     item_id: `fc_${state.funcCallIds[tcIdx]}`,
@@ -810,9 +815,11 @@ function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
 // client never received, so the delta stream and the completed item carry the same text.
 function emitShimmedToolArguments(state, emit, idx, rawArgs, selection): string {
   if (selection.custom) return rawArgs;
-  const toolSchema = findToolCallSchema(selection.name, state.toolSchemas);
-  if (!hasToolCallShim(selection.name, toolSchema)) return rawArgs;
-  const args = applyToolCallShimToJson(selection.name, rawArgs, toolSchema);
+  const toolSchema = findToolCallSchemaFor(selection, state.toolSchemas);
+  // A registered shim matches by leaf name, which a namespaced tool must never inherit.
+  const shimName = selection.namespace ? undefined : selection.name;
+  if (!hasToolCallShim(shimName, toolSchema)) return rawArgs;
+  const args = applyToolCallShimToJson(shimName, rawArgs, toolSchema);
   emit("response.function_call_arguments.delta", {
     type: "response.function_call_arguments.delta",
     item_id: `fc_${state.funcCallIds[idx]}`,

@@ -67,11 +67,11 @@ function emitFunctionCallItem(
 ): JsonObject {
   const rawArgs = textOf(item.arguments);
   const toolName = textOf(item.name);
-  const args = applyToolCallShimToJson(
-    toolName,
-    rawArgs,
-    findToolCallSchema(toolName, toolSchemas)
-  );
+  // A replayed namespaced call carries only its leaf name, so neither the schema repair
+  // nor a registered shim may run against a same-leaf flat tool or name.
+  const args = textOf(item.namespace)
+    ? rawArgs
+    : applyToolCallShimToJson(toolName, rawArgs, findToolCallSchema(toolName, toolSchemas));
   const where = { item_id: item.id, output_index: outputIndex };
   if (args) emit("response.function_call_arguments.delta", { ...where, delta: args });
   emit("response.function_call_arguments.done", { ...where, arguments: args });

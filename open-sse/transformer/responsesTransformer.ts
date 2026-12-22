@@ -4,6 +4,7 @@ import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import {
   applyToolCallShimToJson,
   findToolCallSchema,
+  findToolCallSchemaFor,
   hasToolCallShim,
 } from "../translator/helpers/toolCallShim.ts";
 import { mergeCacheCreationFields } from "../utils/cacheWriteUsage.ts";
@@ -586,8 +587,10 @@ export function createResponsesApiTransformStream(
       },
     });
     if (state.funcArgsBuf[idx] && !selection.custom) {
-      const bufferedSchema = findToolCallSchema(selection.name, options.toolSchemas);
-      if (!hasToolCallShim(selection.name, bufferedSchema)) {
+      const bufferedSchema = findToolCallSchemaFor(selection, options.toolSchemas);
+      // A registered shim matches by leaf name, which a namespaced tool must never inherit.
+      const bufferedShimName = selection.namespace ? undefined : selection.name;
+      if (!hasToolCallShim(bufferedShimName, bufferedSchema)) {
         emit(controller, "response.function_call_arguments.delta", {
           type: "response.function_call_arguments.delta",
           item_id: `fc_${state.funcCallIds[idx]}`,
@@ -602,9 +605,11 @@ export function createResponsesApiTransformStream(
   // client never received, so the delta stream and the completed item carry the same text.
   const emitShimmedArguments = (controller, idx, rawArgs, selection) => {
     if (selection.custom) return rawArgs;
-    const toolSchema = findToolCallSchema(selection.name, options.toolSchemas);
-    if (!hasToolCallShim(selection.name, toolSchema)) return rawArgs;
-    const args = applyToolCallShimToJson(selection.name, rawArgs, toolSchema);
+    const toolSchema = findToolCallSchemaFor(selection, options.toolSchemas);
+    // A registered shim matches by leaf name, which a namespaced tool must never inherit.
+    const shimName = selection.namespace ? undefined : selection.name;
+    if (!hasToolCallShim(shimName, toolSchema)) return rawArgs;
+    const args = applyToolCallShimToJson(shimName, rawArgs, toolSchema);
     state.funcArgsBuf[idx] = args;
     emit(controller, "response.function_call_arguments.delta", {
       type: "response.function_call_arguments.delta",
@@ -1117,15 +1122,16 @@ export function createResponsesApiTransformStream(
                   state.funcItemAdded[tcIdx] &&
                   lifecycle.get(tcIdx)?.custom !== true
                 ) {
-                  const emittedName = lifecycle.get(tcIdx)?.name || state.funcNames[tcIdx] || "";
+                  const tcSelection = lifecycle.get(tcIdx);
+                  const emittedName = tcSelection?.name || state.funcNames[tcIdx] || "";
                   // A shimmed call's raw deltas are withheld; closeToolCall emits the
                   // repaired arguments once so the client never sees the malformed text.
-                  if (
-                    !hasToolCallShim(
-                      emittedName,
-                      findToolCallSchema(emittedName, options.toolSchemas)
-                    )
-                  ) {
+                  const emittedSchema = tcSelection
+                    ? findToolCallSchemaFor(tcSelection, options.toolSchemas)
+                    : findToolCallSchema(emittedName, options.toolSchemas);
+                  // A registered shim matches by leaf name, which a namespaced tool must never inherit.
+                  const shimName = tcSelection?.namespace ? undefined : emittedName;
+                  if (!hasToolCallShim(shimName, emittedSchema)) {
                     emit(controller, "response.function_call_arguments.delta", {
                       type: "response.function_call_arguments.delta",
                       item_id: `fc_${refCallId}`,
