@@ -2,7 +2,55 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b608",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b608-c5f8c1396548",
+    "candidateSha": "c5f8c139654849a94316cd2e045c416dbc7d72a4",
+    "baseSha": "ea96ddeb6da8ec12e59f4b16c6666ae207f5c192",
+    "treeSha": "acd463a5020fd322a70b3196c65533e675248333",
+    "prs": [
+      {
+        "n": 23735,
+        "head": "b2e9e1260b9724efe5a66752c1b62d35ac428ffb",
+        "title": "fix(dashboard): list CoreWeave Serverless Inference and refresh fallback models",
+        "author": "crwvrosenblum",
+        "labeledAt": "2026-12-22T13:24:49Z"
+      },
+      {
+        "n": 19862,
+        "head": "ca7cdc45ccf86ed85388f5753bdda2e24b55b78e",
+        "title": "fix(thinking): AUTO budget mode keeps explicit opt-outs; reasoning_effort none -> thinking disabled on Claude",
+        "author": "patrykkopycinski",
+        "labeledAt": "2026-12-22T13:25:09Z"
+      },
+      {
+        "n": 23755,
+        "head": "72779df4696e2d08502ce194713caac6d2e147ae",
+        "title": "fix(executors): return the parsed muse-spark-web answer on idle timeout",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-22T13:25:24Z"
+      },
+      {
+        "n": 23751,
+        "head": "5ba86e61362b0b8984940e915288b6c1354d8da5",
+        "title": "fix(api): correct Codex image, transcribe and effort variant capabilities in the catalog",
+        "author": "admiraldata",
+        "labeledAt": "2026-12-22T13:25:34Z"
+      },
+      {
+        "n": 23746,
+        "head": "2665d5bf71397f296c6cd1d6d1eda8b7aaef9bae",
+        "title": "fix(providers): fail the muse-spark-web connection test when Playwright Chromium is missing",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-22T13:29:29Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-22T13:30:29.478Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "ea96ddeb6da8ec12e59f4b16c6666ae207f5c192",
@@ -79,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 607,
-    "ciRuns": 487,
+    "batchSeq": 608,
+    "ciRuns": 488,
     "landedPrs": 1166,
     "landedBatches": 440,
     "redBatches": 50,
@@ -88,16 +136,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T05:22:21.315Z",
-      "type": "checks-green",
-      "batchId": "b558",
-      "prs": [
-        22719
-      ],
-      "sha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50585534432"
-    },
     {
       "at": "2026-12-20T05:22:38.537Z",
       "type": "land-blessed",
@@ -2919,9 +2957,33 @@
       ],
       "sha": "ea96ddeb6da8ec12e59f4b16c6666ae207f5c192",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51067016898"
+    },
+    {
+      "at": "2026-12-22T13:30:33.991Z",
+      "type": "batch-started",
+      "batchId": "b608",
+      "prs": [
+        23735,
+        19862,
+        23755,
+        23751,
+        23746
+      ],
+      "sha": "c5f8c139654849a94316cd2e045c416dbc7d72a4",
+      "detail": "5 PR(s) on ea96ddeb6da8; window 9",
+      "labeledAt": {
+        "19862": "2026-12-22T13:25:09Z",
+        "23735": "2026-12-22T13:24:49Z",
+        "23746": "2026-12-22T13:29:29Z",
+        "23751": "2026-12-22T13:25:34Z",
+        "23755": "2026-12-22T13:25:24Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51069761434"
     }
   ],
-  "updatedAt": "2026-12-22T13:17:05.557Z",
+  "updatedAt": "2026-12-22T13:30:35.664Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
