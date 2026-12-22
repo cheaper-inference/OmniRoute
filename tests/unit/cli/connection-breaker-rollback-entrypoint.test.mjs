@@ -162,7 +162,11 @@ function run(f, method, overrides = {}) {
     {
       encoding: "utf8",
       env: {
-        PATH: path.join(f.root, "mocks") + ":/usr/bin:/bin",
+        // The script under test runs node for its own tooling. Only npm/docker/omniroute are
+        // shadowed by the mocks, so the running interpreter's directory has to stay reachable.
+        PATH: [path.join(f.root, "mocks"), path.dirname(process.execPath), "/usr/bin", "/bin"].join(
+          ":"
+        ),
         HOME: f.root,
         DATA_DIR: path.dirname(f.decoy),
         FIXTURE: f.root,
