@@ -309,6 +309,58 @@ test("queued frames are rendered a linear number of times", () => {
   assert.equal(renders, frameCount + 1);
 });
 
+test("a waiting frame is rendered again once, however many held fields return to it", () => {
+  const hold = createMetadataHold(windowWithTail("t"), 1_000_000);
+  const fieldCount = 4_000;
+  const value: Record<string, string> = {};
+  for (let index = 0; index < fieldCount; index++) value["k" + index] = "";
+  for (const key of Object.keys(value))
+    hold.redact(value, key, key, value, { stop: false, snapshot: false });
+  let renders = 0;
+  const written: string[] = [];
+  const sink = (text: string) => written.push(text);
+  const render = () => {
+    renders++;
+    return JSON.stringify(value);
+  };
+  hold.writeFrame(value, render, sink);
+  assert.deepEqual(written, [], "the frame still owns its tails");
+  hold.releaseUntouched({});
+  hold.write("next", sink);
+  // One render to charge the frame, one when it leaves with every tail back in place.
+  assert.equal(renders, 2);
+  const expected = Object.fromEntries(Object.keys(value).map((key) => [key, "t"]));
+  assert.deepEqual(written, [JSON.stringify(expected), "next"]);
+});
+
+test("returned tails are charged as they are written, to the byte", () => {
+  // A line break takes one byte in the window and two in the frame.
+  const tail = "\n\u20ac";
+  const keys = Array.from({ length: 40 }, (_, index) => "k" + index);
+  const first = { note: "" };
+  const final = Object.fromEntries(keys.map((key) => [key, "v" + tail]));
+  const exact = bytes(JSON.stringify(first)) + bytes(tail) + bytes(JSON.stringify(final));
+  for (const { limit, fits } of [
+    { limit: exact, fits: true },
+    { limit: exact - 1, fits: false },
+  ]) {
+    const hold = createMetadataHold(windowWithTail(tail), limit);
+    const written: string[] = [];
+    const sink = (text: string) => written.push(text);
+    const second = Object.fromEntries(keys.map((key) => [key, "v"]));
+    const blocker = { ...first };
+    hold.redact(blocker, "note", "note", blocker, { stop: false, snapshot: false });
+    hold.writeFrame(blocker, () => JSON.stringify(blocker), sink);
+    for (const key of keys) hold.redact(second, key, key, second, { stop: false, snapshot: false });
+    hold.writeFrame(second, () => JSON.stringify(second), sink);
+    // The first frame keeps its tail, so the second one stays queued with its tails returned.
+    const release = () => hold.releaseUntouched(blocker);
+    if (fits) assert.doesNotThrow(release);
+    else assert.throws(release, /buffer limit exceeded/);
+    assert.deepEqual(written, []);
+  }
+});
+
 test("a queued tail transfer releases its charge while another path blocks draining", () => {
   const first = { blocker: "", moving: "" };
   const second = { moving: "" };

@@ -41,6 +41,7 @@ type FrameEntry = {
   text: string;
   bytes: number;
   tails: number;
+  stale: boolean;
 };
 type Entry = { kind: "text"; text: string; bytes: number } | FrameEntry;
 type Sink = (text: string) => void;
@@ -128,14 +129,15 @@ class DeferredFrames {
     }
   }
 
-  // A tail release changes one JSON envelope, not every waiting frame.
-  refresh(frame: Frame): void {
+  // One string of a waiting frame changed. The charge moves by the size of that string as it
+  // is written, and the frame is rendered again once, when it leaves the queue.
+  refresh(frame: Frame, before: string, after: string): void {
     const entry = this.queuedFrames.get(frame);
     if (!entry) return;
-    entry.text = entry.render();
-    const size = this.byteLength(entry.text);
-    this.queuedBytes += size - entry.bytes;
-    entry.bytes = size;
+    const grown = this.byteLength(JSON.stringify(after)) - this.byteLength(JSON.stringify(before));
+    this.queuedBytes += grown;
+    entry.bytes += grown;
+    entry.stale = true;
     this.assertBound();
   }
 
@@ -152,7 +154,7 @@ class DeferredFrames {
       this.headIndex++;
       this.queuedBytes -= head.bytes + (head.kind === "frame" ? head.tails : 0);
       if (head.kind === "frame") this.queuedFrames.delete(head.frame);
-      sink(head.text);
+      sink(head.kind === "frame" && head.stale ? head.render() : head.text);
     }
     this.queue.length = 0;
     this.headIndex = 0;
@@ -187,6 +189,7 @@ class DeferredFrames {
       text,
       bytes: this.byteLength(text),
       tails: this.tailSizes.get(frame) ?? 0,
+      stale: false,
     });
   }
 
@@ -217,8 +220,10 @@ export function createMetadataHold(window: MetadataWindow, maxDeferredBytes: num
     if (!owner) return;
     removeOwner(path);
     const emitted = owner.holder[owner.key];
-    owner.holder[owner.key] = (typeof emitted === "string" ? emitted : "") + window.release(path);
-    frames.refresh(owner.frame);
+    const before = typeof emitted === "string" ? emitted : "";
+    const after = before + window.release(path);
+    owner.holder[owner.key] = after;
+    frames.refresh(owner.frame, before, after);
   };
   return {
     redact(holder, key, path, frame, { stop, snapshot }) {
@@ -226,9 +231,11 @@ export function createMetadataHold(window: MetadataWindow, maxDeferredBytes: num
       // back to its own frame instead of being prepended to the snapshot (no duplication).
       const text = holder[key] as string;
       if (snapshot || (owners.has(path) && window.separates?.(text, path))) releasePath(path);
-      holder[key] = window.process(text, path, stop || snapshot);
+      const before = holder[key] as string;
+      const after = window.process(text, path, stop || snapshot);
+      holder[key] = after;
       removeOwner(path);
-      frames.refresh(frame);
+      frames.refresh(frame, before, after);
       // Transfer the old tail's charge before assigning its successor.
       if (window.holds(path)) {
         const owner = { holder, key, frame, bytes: window.heldBytes?.(path) ?? 0 };
