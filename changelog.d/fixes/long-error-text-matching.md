@@ -1,0 +1,1 @@
+- **fix(sse):** Long error texts from providers are now matched in linear time.

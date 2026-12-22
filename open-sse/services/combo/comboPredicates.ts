@@ -30,6 +30,7 @@ import {
   AUTH_CREDENTIAL_ERROR_PATTERNS,
   isModelPermanentlyUnavailable,
   isProviderModelUnsupported400,
+  capErrorText,
   cooldownUntilMs,
 } from "../accountFallback.ts";
 import { isModelNotFound404 } from "../accountFallback/perModelFailureScope.ts";
@@ -689,6 +690,7 @@ export function shouldSkipConnDisable(
       errorText = errObj.error;
     }
   }
+  errorText = capErrorText(errorText);
   const isReqScoped400 =
     isRequestScoped400(result.status, errorText) ||
     isProviderWideUnsupported400(result.status, errorText, provider, result.errorCode) ||

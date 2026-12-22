@@ -1,4 +1,5 @@
 import { isDigitalOceanPausedKey } from "../utils/digitaloceanError.ts";
+import { inOrder } from "../utils/orderedText.ts";
 import {
   ACCOUNT_DEACTIVATED_SIGNALS,
   CREDITS_EXHAUSTED_SIGNALS,
@@ -163,14 +164,15 @@ export const CONTEXT_OVERFLOW_SIGNALS = [
   "token limit",
   "too many tokens",
   "context length",
-  "exceed.*context",
   "messages exceed",
 ];
 
-export const CONTEXT_OVERFLOW_REGEX = new RegExp(CONTEXT_OVERFLOW_SIGNALS.join("|"), "i");
+const CONTEXT_OVERFLOW_REGEX = new RegExp(CONTEXT_OVERFLOW_SIGNALS.join("|"), "i");
+const EXCEEDS_CONTEXT = inOrder(/exceed/i, /context/i);
 
 export function isContextOverflow(errorText: string): boolean {
-  return CONTEXT_OVERFLOW_REGEX.test(String(errorText || ""));
+  const text = String(errorText || "");
+  return CONTEXT_OVERFLOW_REGEX.test(text) || EXCEEDS_CONTEXT.test(text);
 }
 
 // Operator-actionable account-state prompts — the account is NOT dead, the human
