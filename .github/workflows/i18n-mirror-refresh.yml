@@ -14,11 +14,7 @@ name: i18n mirror refresh
 #      otherwise the structure-safe Google engine alone. The docs/i18n/<locale>/llm.txt mirrors
 #      are exact copies, not translations (run-translation and the drift check skip them):
 #      when the root llm.txt moved, scripts/i18n/sync-llm-mirrors.mjs rewrites them in the
-#      same run, since feature PRs edit only the root llm.txt. Mirrors of root-level sources that
-#      still carry the source's relative paths or unresolved heading anchors are repaired in
-#      place, including the ones whose retranslation keeps failing
-#      (scripts/i18n/rebase-mirror-paths.mjs --record-state --all, #23743); only an in-sync
-#      mirror's target_hash moves, so the drift check reports the same mirrors as before;
+#      same run, since feature PRs edit only the root llm.txt;
 #   4. `npm run check:docs-all` + the drift check must both pass; then the mirrors are committed
 #      to the fixed branch `chore/i18n-mirror-refresh` (force-reset from the target every run)
 #      and one PR is opened, or the open one is updated by the force-push;
@@ -163,26 +159,13 @@ jobs:
           else
             echo "llm=false" >> "$GITHUB_OUTPUT"
           fi
-          # Mirrors of root-level sources whose paths or heading anchors the on-disk repair would
-          # fix (#23743), counted with the same state rules the repair step applies.
-          REPAIR=$(node --input-type=module -e '
-            import { readState, rebaseMirrors, rootLevelMirrors } from "./scripts/i18n/rebase-mirror-paths.mjs";
-            const changed = await rebaseMirrors(rootLevelMirrors(), { dryRun: true, state: await readState() });
-            process.stdout.write(String(changed.length));
-          ')
-          if [ "$REPAIR" -gt 0 ]; then
-            echo "repair=true" >> "$GITHUB_OUTPUT"
-            echo "Mirrors to repair in place: $REPAIR" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "repair=false" >> "$GITHUB_OUTPUT"
-          fi
           if [ -z "$FILES" ]; then
             echo "files=" >> "$GITHUB_OUTPUT"
           else
             echo "Drifted sources: \`${FILES//,/\`, \`}\`" >> "$GITHUB_STEP_SUMMARY"
             echo "files=$FILES" >> "$GITHUB_OUTPUT"
           fi
-          if [ -z "$FILES" ] && [ "$LLM_STALE" -eq 0 ] && [ "$REPAIR" -eq 0 ]; then
+          if [ -z "$FILES" ] && [ "$LLM_STALE" -eq 0 ]; then
             echo "No drifted mirrors — nothing to refresh." >> "$GITHUB_STEP_SUMMARY"
             echo "refresh=false" >> "$GITHUB_OUTPUT"
           else
@@ -261,11 +244,6 @@ jobs:
           node scripts/i18n/restore-failing-mirror-locales.mjs --restore \
             --failures-json="$RUNNER_TEMP/translate-failures.json"
 
-      # After translation, so a mirror retranslated in this run is already repaired and in sync.
-      - name: Repair the mirrors on disk
-        if: steps.drift.outputs.repair == 'true'
-        run: node scripts/i18n/rebase-mirror-paths.mjs --record-state --all
-
       - name: Sync the llm.txt mirrors
         if: steps.drift.outputs.llm == 'true'
         run: node scripts/i18n/sync-llm-mirrors.mjs
@@ -337,13 +315,11 @@ jobs:
           PARTIAL: ${{ steps.translate.outputs.partial || (steps.restore.outputs.restored != '' && 'true') || '' }}
           FILES: ${{ steps.drift.outputs.files }}
           LLM: ${{ steps.drift.outputs.llm }}
-          REPAIR: ${{ steps.drift.outputs.repair }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           SOURCES="$FILES"
           if [ "${LLM:-}" = "true" ]; then SOURCES="${SOURCES:+$SOURCES,}llm.txt"; fi
-          if [ "${REPAIR:-}" = "true" ]; then SOURCES="${SOURCES:+$SOURCES,}in-place repair of root-level mirror paths and anchors"; fi
           git add -A docs/i18n .i18n-state.json
           if git diff --cached --quiet; then
             echo "Translation produced no change — nothing to commit." >> "$GITHUB_STEP_SUMMARY"

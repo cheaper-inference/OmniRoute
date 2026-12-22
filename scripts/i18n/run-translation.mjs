@@ -1751,14 +1751,18 @@ async function main() {
         // The translation keeps the source's relative links and images, which point where the
         // source lives; rebase them to the mirror's directory (see lib/mirror-paths.mjs).
         if (rebasesMirrorOf(task.rel)) {
+          const mirrorRel = path.relative(ROOT, task.targetAbs).split(path.sep).join("/");
           translatedBody = rebaseMirrorPaths(translatedBody, {
             sourceRel: task.rel,
-            mirrorRel: path.relative(ROOT, task.targetAbs).split(path.sep).join("/"),
+            mirrorRel,
             exists: (rel) => existsSync(path.join(ROOT, ...rel.split("/"))),
           });
           // Translated headings get new GitHub anchors; pin the source's where the mirror links
-          // to them (see lib/mirror-anchors.mjs, #23743).
-          translatedBody = pinSourceAnchors(translatedBody, body);
+          // to them (see lib/mirror-anchors.mjs, #23743). A fresh translation has the source's
+          // structure, so position is enough evidence.
+          translatedBody = pinSourceAnchors(translatedBody, body, {
+            mirrorDir: path.posix.dirname(mirrorRel),
+          });
         }
 
         const heading = topHeading

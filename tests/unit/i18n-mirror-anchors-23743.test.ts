@@ -7,8 +7,9 @@
  *
  * The relative-path rebase from #20329 shipped as code, but the README mirrors on disk were
  * never rewritten (feature PRs may not carry docs/i18n), and run-translation only rebases what it
- * retranslates, and the README retranslation keeps failing. The scheduled refresh now repairs the
- * mirrors already on disk and re-hashes only the in-sync ones, so the drift report is unchanged.
+ * retranslates, and the README retranslation keeps failing. rebase-mirror-paths.mjs now repairs
+ * paths and anchors in the mirrors already on disk; with --record-state it re-hashes only the
+ * in-sync ones, so the drift report is unchanged.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -26,9 +27,12 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { load } from "js-yaml";
-import { pinMirrorAnchors, stripPinnedAnchors } from "../../scripts/i18n/lib/mirror-anchors.mjs";
-import { rebaseMirrors } from "../../scripts/i18n/rebase-mirror-paths.mjs";
+import {
+  pinMirrorAnchors,
+  pinSourceAnchors,
+  stripPinnedAnchors,
+} from "../../scripts/i18n/lib/mirror-anchors.mjs";
+import { rebaseMirrors, saveRecords } from "../../scripts/i18n/rebase-mirror-paths.mjs";
 import { mirrorNeedsRebuild } from "../../scripts/i18n/run-translation.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -317,32 +321,81 @@ test("#23743: a stale mirror's reordered sections get no anchor, and the title s
   );
 });
 
-type Step = { name?: string; id?: string; run?: string; if?: string };
-const steps = (
-  load(readFileSync(path.join(REPO, ".github/workflows/i18n-mirror-refresh.yml"), "utf8")) as {
-    jobs: { refresh: { steps: Step[] } };
-  }
-).jobs.refresh.steps;
+test("#23743: headings pair on the repo paths their sections link to, not on file names", () => {
+  const source = [
+    "- [Config](#config)",
+    "- [API](#api)",
+    "",
+    "## Config",
+    "",
+    "See [the guide](docs/config/index.md).",
+    "",
+    "## API",
+    "",
+    "See [the guide](docs/api/index.md).",
+    "",
+  ].join("\n");
+  const toc = "- [設定](#config)\n- [API](#api)\n\n";
+  const section = (heading: string, dir: string) =>
+    `## ${heading}\n\n[ガイド](../../${dir}/index.md) を参照。\n\n`;
+  const opts = { mirrorDir: "docs/i18n/ja" };
+  // stale and swapped: both sections link to an index.md, in different directories
+  const swapped = toc + section("API", "api") + section("設定", "config");
+  assert.equal(pinSourceAnchors(swapped, source, opts), swapped);
+  // control: in the source's order, with rebased paths, the headings pair
+  const current = toc + section("設定", "config") + section("API の一覧", "api");
+  const pinned = pinSourceAnchors(current, source, opts);
+  assert.match(pinned, /<a id="config"><\/a>\n\n## 設定\n/);
+  assert.match(pinned, /<a id="api"><\/a>\n\n## API の一覧\n/);
+  // and with the paths not rebased yet, read from the mirror's directory
+  const unrebased = current.replaceAll("../../", "docs/");
+  assert.match(pinSourceAnchors(unrebased, source, opts), /<a id="config"><\/a>\n\n## 設定\n/);
+});
 
-test("#23743: the scheduled refresh repairs the mirrors on disk before checking and committing", () => {
-  const drift = steps.find((s) => s.id === "drift");
-  assert.ok(drift, "drift step");
-  // a repair the mirrors need is enough to run the refresh, even with no drifted source
-  assert.match(drift.run ?? "", /rebaseMirrors\([\s\S]*dryRun: true/);
-  assert.match(drift.run ?? "", /echo "repair=true" >> "\$GITHUB_OUTPUT"/);
+test("#23743: a mirror that may be behind its source gets no anchor on position alone", () => {
+  const source = "- [One](#one)\n- [Two](#two)\n\n## One\n\nProse.\n\n## Two\n\nMore prose.\n";
+  const mirror = "- [一](#one)\n- [二](#two)\n\n## 一\n\n文章。\n\n## 二\n\nさらに。\n";
+  // a fresh translation has the source's structure: position is enough
+  assert.match(pinSourceAnchors(mirror, source), /<a id="one"><\/a>\n\n## 一\n/);
+  // a possibly stale mirror with prose-only sections: nothing proves which heading is which
+  assert.equal(pinSourceAnchors(mirror, source, { requireEvidence: true }), mirror);
+});
 
-  const repair = steps.findIndex((s) =>
-    /node scripts\/i18n\/rebase-mirror-paths\.mjs --record-state\b/.test(s.run ?? "")
+test("#23743: the repair's records survive a later failure and keep another writer's records", async (t) => {
+  const inSync = "docs/i18n/ja/README.md";
+  const missing = "docs/i18n/ko/README.md"; // listed, but not on disk: rebaseMirrors throws
+  const text = MIRROR_HEAD + MIRROR_BODY;
+  const { root, read, exists } = repairFixture({ [inSync]: text });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const sourceHash = sha256(SOURCE);
+  const record = (target: string) => ({
+    source_hash: sourceHash,
+    target_hash: target,
+    updated_at: "then",
+  });
+  const initial = {
+    sources: {
+      "README.md": {
+        source_hash: sourceHash,
+        locales: { ja: record(sha256(text)), fr: record("fr-before") },
+      },
+    },
+  };
+  writeFileSync(path.join(root, ".i18n-state.json"), JSON.stringify(initial));
+  const state = structuredClone(initial);
+  const recorded: Array<{ sourceRel: string; locale: string; record: unknown }> = [];
+
+  await assert.rejects(
+    rebaseMirrors([inSync, missing], { root, exists, state, recorded, now: "now" })
   );
-  assert.notEqual(repair, -1, "missing step: repair the mirrors on disk");
-  assert.equal(steps[repair].if, "steps.drift.outputs.repair == 'true'");
-  const translate = steps.findIndex((s) => s.id === "translate");
-  const check = steps.findIndex((s) => /npm run check:docs-all/.test(s.run ?? ""));
-  const commit = steps.findIndex((s) => /git add -A docs\/i18n/.test(s.run ?? ""));
-  assert.ok(
-    translate < repair && repair < check && check < commit,
-    "translate → repair → check → commit"
-  );
-  // control: no blanket re-hash, which would also bless hand-edited mirrors
-  for (const s of steps) assert.doesNotMatch(s.run ?? "", /--targets-only/);
+  // another writer saved the fr record after the repair read the state
+  const other = structuredClone(initial);
+  other.sources["README.md"].locales.fr = record("fr-after");
+  writeFileSync(path.join(root, ".i18n-state.json"), JSON.stringify(other));
+  await saveRecords(recorded, root);
+
+  const saved = JSON.parse(read(".i18n-state.json"));
+  assert.equal(saved.sources["README.md"].locales.ja.target_hash, sha256(read(inSync)));
+  assert.equal(saved.sources["README.md"].locales.ja.updated_at, "now");
+  assert.equal(saved.sources["README.md"].locales.fr.target_hash, "fr-after");
 });

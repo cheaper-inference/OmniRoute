@@ -10,13 +10,17 @@
 //     both even when the source has moved sections since the mirror was translated;
 //   - within a segment the headings must agree in count and level, and are paired by position;
 //   - each pair must also hold the same untranslated parts in its section (link and image
-//     targets, inline code), so a stale mirror whose sections were reordered or rewritten is
-//     not paired.
+//     targets resolved to the repo path they reach, inline code), so a stale mirror whose
+//     sections were reordered or rewritten is not paired. With `requireEvidence`, a pair whose
+//     sections hold no such part at all is not paired either: position is the only evidence
+//     for it, which proves nothing in a mirror that may be behind its source.
 //
 // Only fragments the mirror links to are pinned, and only when the mirror does not already
 // resolve them, so the pass is idempotent and leaves the source's own `<a id>` anchors alone.
 // Both writers pin the body below run-translation's header (title, language bar, `---`) against
 // the source body below its top heading, so they pin the same anchors.
+
+import path from "node:path";
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
 const ATX_HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
@@ -47,17 +51,25 @@ export function githubSlug(raw) {
     .replace(/ /g, "-");
 }
 
-// A link target by its last path segment, so `../../../ROADMAP.md` and `ROADMAP.md` compare equal
-// whether or not the mirror's paths were rebased yet.
-function targetKey(target) {
-  return `→${target.replace(/^<|>$/g, "").split("/").pop()}`;
+// A link target by the repo path it reaches from `dir`, the document's directory, with a mirror's
+// `docs/i18n/<locale>/` prefix dropped: `LICENSE` in the source and both `../../../LICENSE`
+// (rebased) and `LICENSE` (not yet rebased) in a mirror compare equal, while `docs/a/index.md`
+// and `docs/b/index.md` stay apart. URLs and fragments are kept as written.
+function targetKey(target, dir) {
+  const raw = target.replace(/^<|>$/g, "");
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(raw)) return `→${raw}`;
+  const cut = raw.search(/[?#]/);
+  const file = cut === -1 ? raw : raw.slice(0, cut);
+  const suffix = cut === -1 ? "" : raw.slice(cut);
+  const resolved = path.posix.normalize(path.posix.join(dir, file));
+  return `→${resolved.replace(/^docs\/i18n\/[^/]+\//, "")}${suffix}`;
 }
 
 /** The parts of a line a translation keeps verbatim. */
-function untranslatedParts(line) {
+function untranslatedParts(line, dir) {
   return [
-    ...[...line.matchAll(LINK_TARGET)].map((m) => targetKey(m[1])),
-    ...[...line.matchAll(HTML_TARGET)].map((m) => targetKey(m[1])),
+    ...[...line.matchAll(LINK_TARGET)].map((m) => targetKey(m[1], dir)),
+    ...[...line.matchAll(HTML_TARGET)].map((m) => targetKey(m[1], dir)),
     ...[...line.matchAll(CODE_SPAN)].map((m) => `\`${m[1]}`),
   ];
 }
@@ -65,9 +77,9 @@ function untranslatedParts(line) {
 /**
  * Headings outside fenced code, with their line index, GitHub anchor, segment (the last explicit
  * anchor before them that `landmarks` accepts) and the untranslated parts of their section, plus
- * every explicit id.
+ * every explicit id. Relative link targets are read from `dir`.
  */
-function outline(markdown, landmarks = () => true) {
+function outline(markdown, landmarks = () => true, dir = ".") {
   const lines = markdown.split("\n");
   const headings = [];
   const ids = new Set();
@@ -91,7 +103,7 @@ function outline(markdown, landmarks = () => true) {
     }
     const heading = ATX_HEADING.exec(line);
     if (!heading) {
-      headings.at(-1)?.parts.push(...untranslatedParts(line));
+      headings.at(-1)?.parts.push(...untranslatedParts(line, dir));
       return;
     }
     const base = githubSlug(heading[2] ?? "");
@@ -126,7 +138,7 @@ const sameParts = (a, b) =>
   a.length === b.length && [...a].sort().join("\0") === [...b].sort().join("\0");
 
 /** The mirror heading for each source heading that passes the checks described above. */
-function alignHeadings(from, target) {
+function alignHeadings(from, target, requireEvidence) {
   const targetGroups = bySegment(target.headings);
   const mapped = new Map(); // source heading → mirror heading
   for (const [segment, sources] of bySegment(from.headings)) {
@@ -134,6 +146,7 @@ function alignHeadings(from, target) {
     if (mirrors.length !== sources.length) continue;
     if (!sources.every((h, i) => h.level === mirrors[i].level)) continue;
     sources.forEach((h, i) => {
+      if (requireEvidence && h.parts.length === 0) return;
       if (sameParts(h.parts, mirrors[i].parts)) mapped.set(h, mirrors[i]);
     });
   }
@@ -151,9 +164,16 @@ function uniqueIds(markdown) {
  *
  * @param {string} mirror translated markdown body
  * @param {string} source the English body it was translated from
+ * @param {{ mirrorDir?: string, sourceDir?: string, requireEvidence?: boolean }} [options]
+ *   the documents' repo directories, for comparing link targets; `requireEvidence` for a
+ *   mirror that may be behind its source (see above)
  * @returns {string} `mirror`, with `<a id="…"></a>` lines added where needed
  */
-export function pinSourceAnchors(mirror, source) {
+export function pinSourceAnchors(
+  mirror,
+  source,
+  { mirrorDir = ".", sourceDir = ".", requireEvidence = false } = {}
+) {
   const current = outline(mirror);
   const resolved = new Set([...current.ids, ...current.headings.map((h) => h.slug)]);
   const missing = [...linkedFragments(mirror)].filter((f) => !resolved.has(f));
@@ -162,9 +182,9 @@ export function pinSourceAnchors(mirror, source) {
   // Landmarks: explicit anchors that appear exactly once in both documents.
   const inMirror = uniqueIds(mirror);
   const shared = new Set([...uniqueIds(source)].filter((id) => inMirror.has(id)));
-  const from = outline(source, (id) => shared.has(id));
-  const target = outline(mirror, (id) => shared.has(id));
-  const mapped = alignHeadings(from, target);
+  const from = outline(source, (id) => shared.has(id), sourceDir);
+  const target = outline(mirror, (id) => shared.has(id), mirrorDir);
+  const mapped = alignHeadings(from, target, requireEvidence);
 
   const pins = new Map(); // mirror line index → anchors to put above it
   for (const fragment of missing) {
@@ -211,8 +231,8 @@ const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n+/;
 const TOP_HEADING = /^# .+\r?\n+/;
 
 /** pinSourceAnchors on a whole mirror file: its body against the source's body. */
-export function pinMirrorAnchors(mirrorText, sourceText) {
+export function pinMirrorAnchors(mirrorText, sourceText, options) {
   const header = MIRROR_HEADER.exec(mirrorText)?.[0] ?? "";
   const sourceBody = sourceText.replace(FRONT_MATTER, "").replace(TOP_HEADING, "");
-  return header + pinSourceAnchors(mirrorText.slice(header.length), sourceBody);
+  return header + pinSourceAnchors(mirrorText.slice(header.length), sourceBody, options);
 }

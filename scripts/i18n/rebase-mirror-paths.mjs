@@ -86,12 +86,22 @@ function repairMode(state, sourceRel, locale, sourceBytes, mirrorBytes) {
  * Repairs `mirrorRels` in place and returns the ones that changed (or would, with `dryRun`).
  * With `state` (a parsed `.i18n-state.json`), each mirror is repaired as repairMode allows, and
  * only an in-sync mirror's record gets the repaired file's target_hash and updated_at.
+ * Each record it moves is also pushed to `recorded` as `{ sourceRel, locale, record }`, right
+ * after its mirror is written, so a caller can save them even when a later mirror throws.
  * `format(text, absPath)` runs on a repaired mirror before it is written and hashed, so the
  * recorded hash matches what lint-staged would commit (run-translation formats the same way).
  */
 export async function rebaseMirrors(
   mirrorRels,
-  { root = ROOT, dryRun = false, exists, state, format, now = new Date().toISOString() } = {}
+  {
+    root = ROOT,
+    dryRun = false,
+    exists,
+    state,
+    format,
+    recorded = [],
+    now = new Date().toISOString(),
+  } = {}
 ) {
   const has =
     exists ??
@@ -113,8 +123,16 @@ export async function rebaseMirrors(
     if (mode === "skip") continue;
     const text = bytes.toString("utf8");
     const rebased = rebaseMirrorPaths(text, { sourceRel, mirrorRel, exists: has });
+    // Only an in-sync mirror is known to share its source's structure; any other one may be
+    // behind it, so its headings are paired on content evidence alone (lib/mirror-anchors.mjs).
+    const anchors = {
+      mirrorDir: path.posix.dirname(mirrorRel),
+      requireEvidence: mode !== "record",
+    };
     let next =
-      sourceBytes === null ? rebased : pinMirrorAnchors(rebased, sourceBytes.toString("utf8"));
+      sourceBytes === null
+        ? rebased
+        : pinMirrorAnchors(rebased, sourceBytes.toString("utf8"), anchors);
     if (next === text) continue;
     if (format && !dryRun) {
       next = await format(next, abs);
@@ -124,11 +142,13 @@ export async function rebaseMirrors(
     if (dryRun) continue;
     await fs.writeFile(abs, next, "utf8");
     if (mode === "record") {
-      state.sources[sourceRel].locales[locale] = {
+      const record = {
         ...state.sources[sourceRel].locales[locale],
         target_hash: sha256(Buffer.from(next, "utf8")),
         updated_at: now,
       };
+      state.sources[sourceRel].locales[locale] = record;
+      recorded.push({ sourceRel, locale, record });
     }
   }
   return changed;
@@ -139,8 +159,18 @@ export async function readState(root = ROOT) {
   return JSON.parse(await fs.readFile(path.join(root, STATE), "utf8"));
 }
 
-// Same format and temp-file-then-rename as run-translation's writeStateAtomic.
-async function writeState(root, state) {
+/**
+ * Writes `recorded` into `.i18n-state.json` as it is on disk now, not into the snapshot the repair
+ * read at startup, so a record another writer saved meanwhile is kept. Same format and
+ * temp-file-then-rename as run-translation's writeStateAtomic.
+ */
+export async function saveRecords(recorded, root = ROOT) {
+  if (recorded.length === 0) return;
+  const state = await readState(root);
+  for (const { sourceRel, locale, record } of recorded) {
+    const locales = state.sources?.[sourceRel]?.locales;
+    if (locales?.[locale]) locales[locale] = record;
+  }
   const file = path.join(root, STATE);
   const tmp = `${file}.${process.pid}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(state, null, 2) + "\n", "utf8");
@@ -164,11 +194,17 @@ if (isDirectRun) {
     process.exit(2);
   }
   const state = recordState ? await readState() : undefined;
-  // Loaded only to write: run-translation needs the installed dependencies (Prettier), and the
-  // refresh's dry-run probe runs before `npm ci`.
+  // Loaded only to write: run-translation needs the installed dependencies (Prettier), and a dry
+  // run has to work without them.
   const format = dryRun ? undefined : (await import("./run-translation.mjs")).formatMarkdown;
-  const changed = await rebaseMirrors(files, { dryRun, state, format });
-  if (state && changed.length && !dryRun) await writeState(ROOT, state);
+  const recorded = [];
+  let changed;
+  try {
+    changed = await rebaseMirrors(files, { dryRun, state, format, recorded });
+  } finally {
+    // the mirrors already rewritten keep their records even when a later one fails
+    await saveRecords(recorded);
+  }
   for (const rel of changed) console.log(`${dryRun ? "[DRY] " : ""}${rel}`);
   console.log(
     `${changed.length} of ${files.length} mirrors ${dryRun ? "would change" : "changed"}`
