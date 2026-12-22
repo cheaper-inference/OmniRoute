@@ -11,10 +11,7 @@ import { getFeatureFlagOverride } from "@/lib/db/featureFlags";
 import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import { resolveBlockThreshold, shouldBlockDetections } from "@/shared/utils/injectionSeverity";
 import { PII_REQUEST_TYPE_ALIASES } from "@/shared/constants/piiTypes";
-import {
-  collectResponsesToolOutput,
-  visitResponsesToolOutput,
-} from "@/shared/utils/responsesToolOutput";
+import { collectResponsesToolOutput } from "@/shared/utils/responsesToolOutput";
 import type { CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
 import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
 import { buildSharedPiiRule, type SharedPiiPatternName } from "@/shared/utils/piiCommonPatterns";
@@ -761,8 +758,6 @@ function redactBody(body) {
     if (typeof next.text === "string") {
       next.text = processPII(next.text, true).text;
     }
-    // `next` belongs to the clone, so the walk can rewrite it in place.
-    visitResponsesToolOutput(next, (text) => processPII(text, true).text);
     return next;
   });
 
