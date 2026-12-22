@@ -233,6 +233,7 @@ export interface ChatAdmissionLease {
 /** A parked waiter, grouped by fairness key for round-robin dispatch. */
 interface AdmissionWaiter {
   readonly key: string;
+  readonly heapPressureCheck?: () => boolean;
   readonly resolve: (lease: ChatAdmissionLease) => void;
 }
 
@@ -312,6 +313,7 @@ export function defaultPressureSeverity(
 export interface ChatAdmissionShedEvent {
   reason: ChatAdmissionShedReason;
   activeHeavy: number;
+  activeHealthyHeadroom: number;
   waiting: number;
   queuedBytes: number;
   lane: string;
@@ -322,6 +324,7 @@ export interface ChatAdmissionShedEvent {
   maxInflightBytes: number;
   maxQueuedBytes: number;
   maxHeavyInFlight: number;
+  healthyHeadroom: number;
 }
 
 export type ChatAdmissionShedSink = (event: ChatAdmissionShedEvent) => void;
@@ -357,6 +360,9 @@ export class ChatAdmissionController {
   /** #12135: acquisition time of every live heavy lease, keyed by an opaque token, so the
    * capacity 503 can advertise a `Retry-After` derived from observed occupancy. */
   #heavyLeaseStartedAt = new Map<symbol, number>();
+  /** #23776: acquisition time of every live healthy-headroom lease so healthy-heap
+   * capacity 503s reflect headroom turnover alongside primary leases. */
+  #healthyLeaseStartedAt = new Map<symbol, number>();
   /** Per-key FIFOs. A key groups one client's waiters so they are served
    * round-robin against the shared budget instead of monopolizing a strict
    * FIFO (see #dispatchFair). */
@@ -437,17 +443,11 @@ export class ChatAdmissionController {
     return this.#activeHealthy;
   }
 
-  /**
-   * Acquire one slot from the bounded, independent healthy-heap headroom budget
-   * (#10437). Unlike `tryAcquireHeavy()`, this never contends with the primary
-   * `maxHeavyInFlight` lease — it exists ONLY to give the "heap has real
-   * headroom" fast path a finite ceiling instead of an unconditional bypass.
-   * Returns `null` once `healthyHeadroom` concurrent leases are already active,
-   * at which point the caller must fall through to the bounded-wait/shed path.
-   */
-  tryAcquireHealthyHeadroom(): ChatAdmissionLease | null {
+  #acquireHealthyHeadroomSlot(): ChatAdmissionLease | null {
     if (this.#activeHealthy >= this.healthyHeadroom) return null;
     this.#activeHealthy += 1;
+    const token = Symbol("healthy-headroom-lease");
+    this.#healthyLeaseStartedAt.set(token, Date.now());
     const done = trackRequest();
     let released = false;
     return {
@@ -458,9 +458,31 @@ export class ChatAdmissionController {
         if (released) return;
         released = true;
         this.#activeHealthy = Math.max(0, this.#activeHealthy - 1);
+        this.#healthyLeaseStartedAt.delete(token);
         done();
+        this.#dispatchFair();
       },
     };
+  }
+
+  /**
+   * Acquire one slot from the bounded, independent healthy-heap headroom budget
+   * (#10437). Unlike `tryAcquireHeavy()`, this never contends with the primary
+   * `maxHeavyInFlight` lease — it exists ONLY to give the "heap has real
+   * headroom" fast path a finite ceiling instead of an unconditional bypass.
+   * Returns `null` once `healthyHeadroom` concurrent leases are already active,
+   * at which point the caller must fall through to the bounded-wait/shed path.
+   *
+   * Any eligible parked waiters are drained first (#23776) so a fresh arrival
+   * cannot jump ahead of requests that were already queued (e.g. if heap
+   * pressure cleared while they were waiting).
+   */
+  tryAcquireHealthyHeadroom(): ChatAdmissionLease | null {
+    if (this.#activeHealthy >= this.healthyHeadroom) return null;
+    while (this.#activeHealthy < this.healthyHeadroom && this.#dispatchFair()) {
+      // Drain eligible parked waiters before granting headroom to a fresh arrival.
+    }
+    return this.#acquireHealthyHeadroomSlot();
   }
 
   /** Total buffered bytes currently parked across all queues (heap valve accounting). */
@@ -511,6 +533,7 @@ export class ChatAdmissionController {
     this.#onShed({
       reason,
       activeHeavy: this.#activeHeavy,
+      activeHealthyHeadroom: this.#activeHealthy,
       waiting: this.waitingCount,
       queuedBytes: this.#queuedBytes,
       lane,
@@ -520,10 +543,11 @@ export class ChatAdmissionController {
       maxInflightBytes: this.maxInflightBytes,
       maxQueuedBytes: this.maxQueuedBytes,
       maxHeavyInFlight: this.maxHeavyInFlight,
+      healthyHeadroom: this.healthyHeadroom,
     });
   }
 
-  tryAcquireHeavy(): ChatAdmissionLease | null {
+  #acquireHeavySlot(): ChatAdmissionLease | null {
     if (this.#activeHeavy >= this.maxHeavyInFlight) return null;
     this.#activeHeavy += 1;
     const token = Symbol("heavy-lease");
@@ -545,6 +569,14 @@ export class ChatAdmissionController {
     };
   }
 
+  tryAcquireHeavy(): ChatAdmissionLease | null {
+    if (this.#activeHeavy >= this.maxHeavyInFlight) return null;
+    while (this.#activeHeavy < this.maxHeavyInFlight && this.#dispatchFair()) {
+      // Drain parked waiters before granting primary capacity to a fresh arrival.
+    }
+    return this.#acquireHeavySlot();
+  }
+
   /**
    * `Retry-After` (whole seconds) for a capacity 503, derived from live occupancy instead
    * of a fixed constant (#12135). A heavyweight lease is held for the ENTIRE SSE lifetime
@@ -553,18 +585,28 @@ export class ChatAdmissionController {
    * hint is the larger of:
    *  - `queueMs`, the bounded wait the caller already exhausted — the server itself needed
    *    longer than that, so advertising less is dishonest; and
-   *  - the age of the YOUNGEST live heavy lease: the time since heavyweight capacity last
-   *    turned over. Every slot has been continuously held at least that long, so it is the
-   *    observed floor on how long "busy" has lasted (the oldest lease would be a pessimist
-   *    with N slots in flight).
+   *  - the age of the YOUNGEST live eligible lease: the time since capacity last turned
+   *    over. For healthy-heap requests (`includeHealthyHeadroom: true`, default), both
+   *    primary and healthy-headroom leases can unblock admission (#23776); under heap
+   *    pressure (`includeHealthyHeadroom: false`), only primary leases can.
    * Rounded up and capped at `CHAT_ADMISSION_RETRY_AFTER_MAX_SECONDS`. The response
    * builders floor the result at their historical value (1 s structural, 2 s byte-stage),
    * so an idle gate answers exactly as before.
    */
-  retryAfterSeconds(queueMs: number, now = Date.now()): number {
+  retryAfterSeconds(
+    queueMs: number,
+    now = Date.now(),
+    options: { includeHealthyHeadroom?: boolean } = {}
+  ): number {
+    const includeHealthyHeadroom = options.includeHealthyHeadroom ?? true;
     let youngestAgeMs = Number.POSITIVE_INFINITY;
     for (const startedAt of this.#heavyLeaseStartedAt.values()) {
-      youngestAgeMs = Math.min(youngestAgeMs, now - startedAt);
+      youngestAgeMs = Math.min(youngestAgeMs, Math.max(0, now - startedAt));
+    }
+    if (includeHealthyHeadroom) {
+      for (const startedAt of this.#healthyLeaseStartedAt.values()) {
+        youngestAgeMs = Math.min(youngestAgeMs, Math.max(0, now - startedAt));
+      }
     }
     const occupancyMs = Number.isFinite(youngestAgeMs) ? youngestAgeMs : 0;
     const hintSeconds = Math.ceil(Math.max(0, queueMs, occupancyMs) / 1000);
@@ -598,8 +640,19 @@ export class ChatAdmissionController {
     timeoutMs: number,
     signal?: AbortSignal,
     queuedBytes = 0,
-    sessionKey = "default"
+    sessionKey = "default",
+    options?: {
+      /**
+       * Optional heap-pressure probe (#23776). When provided, this acquisition
+       * may also claim a bounded healthy-headroom slot whenever
+       * `heapPressureCheck()` is false — both on entry and when woken by a
+       * released headroom lease. When omitted, only primary `maxHeavyInFlight`
+       * slots are eligible.
+       */
+      heapPressureCheck?: () => boolean;
+    }
   ): Promise<ChatAdmissionLease | null> {
+    const heapPressureCheck = options?.heapPressureCheck;
     const startedAt = Date.now();
     const deadline = startedAt + Math.max(0, Math.floor(timeoutMs));
     const shedDetails = () => ({
@@ -608,7 +661,9 @@ export class ChatAdmissionController {
     });
     for (;;) {
       if (signal?.aborted) return null;
-      const lease = this.tryAcquireHeavy();
+      const lease =
+        this.tryAcquireHeavy() ??
+        (heapPressureCheck && !heapPressureCheck() ? this.tryAcquireHealthyHeadroom() : null);
       if (lease) return lease;
       const remaining = deadline - Date.now();
       if (remaining <= 0) {
@@ -637,6 +692,7 @@ export class ChatAdmissionController {
       const handoff: { lease: ChatAdmissionLease | null } = { lease: null };
       const waiter: AdmissionWaiter = {
         key: sessionKey,
+        heapPressureCheck,
         resolve: (lease) => {
           handoff.lease = lease;
           resolveParked?.();
@@ -704,25 +760,64 @@ export class ChatAdmissionController {
 
   /**
    * Round-robin dispatch across per-key queues (#9654 fairness, #10110 global
-   * budget). Called on every release; wakes exactly ONE waiter — the head of
-   * the next key in rotation — reserve the freed slot synchronously before
-   * waking the waiter, so a new arrival cannot steal it. A strict FIFO would let one client's burst consume
-   * every freed slot; rotating the cursor gives each contending key a turn.
+   * budget, #23776 healthy-headroom wakeups). Called on every primary or
+   * headroom release; wakes at most ONE eligible waiter — reserving the freed
+   * slot synchronously before waking the waiter so a new arrival cannot steal
+   * it. Primary slots are preferred and serve any waiter; when primary is full
+   * and a healthy-headroom slot is free, only a waiter with a healthy
+   * `heapPressureCheck` is eligible (preserving the #10437 / #10183 invariant).
    */
-  #dispatchFair(): void {
-    if (this.#fairKeys.length === 0) return;
-    for (let i = 0; i < this.#fairKeys.length; i++) {
-      const key = this.#fairKeys[this.#fairCursor % this.#fairKeys.length];
-      this.#fairCursor += 1;
+  #dispatchFair(): boolean {
+    if (this.#fairKeys.length === 0) return false;
+    if (this.#activeHeavy < this.maxHeavyInFlight) {
+      return this.#dispatchFairPrimary();
+    }
+    if (this.#activeHealthy < this.healthyHeadroom) {
+      return this.#dispatchFairHealthyHeadroom();
+    }
+    return false;
+  }
+
+  #dispatchFairPrimary(): boolean {
+    const keyCount = this.#fairKeys.length;
+    for (let i = 0; i < keyCount; i++) {
+      const slotIdx = (this.#fairCursor + i) % keyCount;
+      const key = this.#fairKeys[slotIdx];
       const queue = this.#queues.get(key);
       if (!queue || queue.length === 0) continue;
-      const lease = this.tryAcquireHeavy();
-      if (!lease) return;
+      const lease = this.#acquireHeavySlot();
+      if (!lease) return false;
       const waiter = queue.shift() as AdmissionWaiter;
+      this.#fairCursor = slotIdx + 1;
       if (queue.length === 0) this.#removeFairKey(key);
+      if (this.#fairKeys.length > 0) this.#fairCursor %= this.#fairKeys.length;
       waiter.resolve(lease);
-      return;
+      return true;
     }
+    return false;
+  }
+
+  #dispatchFairHealthyHeadroom(): boolean {
+    const keyCount = this.#fairKeys.length;
+    for (let i = 0; i < keyCount; i++) {
+      const slotIdx = (this.#fairCursor + i) % keyCount;
+      const key = this.#fairKeys[slotIdx];
+      const queue = this.#queues.get(key);
+      if (!queue || queue.length === 0) continue;
+      const waiterIdx = queue.findIndex(
+        (candidate) => candidate.heapPressureCheck !== undefined && !candidate.heapPressureCheck()
+      );
+      if (waiterIdx < 0) continue;
+      const lease = this.#acquireHealthyHeadroomSlot();
+      if (!lease) return false;
+      const [waiter] = queue.splice(waiterIdx, 1);
+      this.#fairCursor = slotIdx + 1;
+      if (queue.length === 0) this.#removeFairKey(key);
+      if (this.#fairKeys.length > 0) this.#fairCursor %= this.#fairKeys.length;
+      waiter.resolve(lease);
+      return true;
+    }
+    return false;
   }
 
   get inflightBytes(): number {
@@ -1023,11 +1118,13 @@ export async function admitChatStructure(
   // holds the byte-stage lease), so the conservative 256KB weight bounds the
   // parsed JSON the waiter keeps resident while parked.
   const queueMs = options.queueMs ?? 0;
+  const waitStartedAt = Date.now();
   const acquiredCount = await controller.acquireHeavyWithin(
     queueMs,
     options.signal,
     CHAT_LARGE_BODY_BYTES,
-    options.sessionId
+    options.sessionId,
+    { heapPressureCheck }
   );
   if (!acquiredCount) {
     return {
@@ -1035,15 +1132,18 @@ export async function admitChatStructure(
       response: structuralRejectionResponse(
         503,
         maxMessages,
-        controller.retryAfterSeconds(queueMs)
+        controller.retryAfterSeconds(queueMs, Date.now(), {
+          includeHealthyHeadroom: !heapPressureCheck(),
+        })
       ),
     };
   }
 
   // #503-fanout: same composed count+budget gate as the fast path above.
+  const remainingBudgetWaitMs = Math.max(0, queueMs - (Date.now() - waitStartedAt));
   const acquiredBudget = await controller.acquireBudgetWithin(
     CHAT_LARGE_BODY_BYTES,
-    queueMs,
+    remainingBudgetWaitMs,
     options.signal,
     options.sessionId
   );
@@ -1054,7 +1154,9 @@ export async function admitChatStructure(
       response: structuralRejectionResponse(
         503,
         maxMessages,
-        controller.retryAfterSeconds(queueMs)
+        controller.retryAfterSeconds(queueMs, Date.now(), {
+          includeHealthyHeadroom: !heapPressureCheck(),
+        })
       ),
     };
   }
@@ -1240,14 +1342,19 @@ export async function admitChatRequest(
     chargedBytes = bytes;
     return true;
   };
-  // #10437: busy primary + healthy heap uses tryAcquireHealthyHeadroom; else queue/shed.
+  // #10437 / #23776: busy primary + healthy heap uses tryAcquireHealthyHeadroom
+  // (including when waking from the bounded wait); else queue/shed.
   // Bodies at/above OMNIROUTE_CHAT_LARGE_BODY_BYTES take this same heavyweight lease.
   const reserve = async (bytes = 0): Promise<boolean> => {
     if (lease) return true;
-    const countLease =
-      controller.tryAcquireHeavy() ??
-      (!heapPressureCheck() ? controller.tryAcquireHealthyHeadroom() : null) ??
-      (await controller.acquireHeavyWithin(queueMs, request.signal, bytes, sessionId));
+    const waitStartedAt = Date.now();
+    const countLease = await controller.acquireHeavyWithin(
+      queueMs,
+      request.signal,
+      bytes,
+      sessionId,
+      { heapPressureCheck }
+    );
     if (!countLease) return false;
 
     // Additive ingest byte-budget gate (#503-fanout), layered on top of the
@@ -1255,9 +1362,12 @@ export async function admitChatRequest(
     // every controller a test constructs directly, so this resolves
     // synchronously true there — only the production singleton (built with a
     // real host-derived budget) is ever actually gated by it.
+    const remainingQueueMs = Math.max(0, queueMs - (Date.now() - waitStartedAt));
     const severity = controller.pressureSeverity();
     const budgetWaitMs =
-      severity === "high" ? queueMs : Math.min(queueMs, INGEST_NORMAL_MAX_WAIT_MS);
+      severity === "high"
+        ? remainingQueueMs
+        : Math.min(remainingQueueMs, INGEST_NORMAL_MAX_WAIT_MS);
     const budgetResult = await controller.acquireBudgetWithin(
       bytes,
       budgetWaitMs,
@@ -1282,9 +1392,15 @@ export async function admitChatRequest(
     lease: lease && extraLeases.length > 0 ? composeAdmissionLease(lease, ...extraLeases) : lease,
   });
 
-  // #12135: the capacity 503 advertises an occupancy-derived Retry-After.
+  // #12135 / #23776: the capacity 503 advertises an occupancy-derived Retry-After.
   const busyResponse = () =>
-    chatAdmissionRejectionResponse(503, hardMaxBytes, controller.retryAfterSeconds(queueMs));
+    chatAdmissionRejectionResponse(
+      503,
+      hardMaxBytes,
+      controller.retryAfterSeconds(queueMs, Date.now(), {
+        includeHealthyHeadroom: !heapPressureCheck(),
+      })
+    );
 
   // A known-large declaration can reserve before ingestion. Unknown lengths are boundedly
   // sniffed below; this avoids consuming scarce heavyweight capacity for small chunked bodies.
