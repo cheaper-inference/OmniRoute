@@ -49,42 +49,47 @@ export function setEmissaryReportTransportForTests(transport: EmissaryTransport 
   testTransport = transport;
 }
 
-/**
- * The provider's counts in Anthropic shape: `input_tokens` excludes both cache counts, which are
- * always present. `null` when the provider didn't return usable input and output counts.
- */
+/** Whether the provider itself returned usable input and output counts. */
+function hasProviderCounts(usage: UsageLike): boolean {
+  const output = usage.completion_tokens ?? usage.output_tokens;
+  if (
+    !usableTokenCounter(usage.prompt_tokens ?? usage.input_tokens) ||
+    !usableTokenCounter(output)
+  ) {
+    return false;
+  }
+  // A count the provider left out is recorded as 0 and marked unknown. Unknown output can still
+  // be real: Gemini counts thought tokens apart from the output.
+  const evidence = readUsageEvidence(usage);
+  if (evidence?.input.source === "unknown") return false;
+  return evidence?.output.source !== "unknown" || output !== 0;
+}
+
+/** Anthropic shape: `input_tokens` excludes both cache counts, which are always present. */
+function toAnthropicCounts(usage: UsageLike): ReportedUsage {
+  // A negative or malformed cache count is dropped first: the input total may add it.
+  const counts = withoutInvalidCacheCounters(usage);
+  const cacheRead = getPromptCacheReadTokens(counts);
+  const cacheWrite = getPromptCacheCreationTokens(counts);
+  const cachedInPrompt = cacheRead + (pickCacheCreationInPrompt(counts) === false ? 0 : cacheWrite);
+  return {
+    input_tokens: Math.max(0, Math.round(getLoggedInputTokens(counts) - cachedInPrompt)),
+    output_tokens: Math.round(getLoggedOutputTokens(counts)),
+    cache_read_input_tokens: cacheRead,
+    cache_creation_input_tokens: Math.round(cacheWrite),
+  };
+}
+
+/** The provider's counts, or `null` when it didn't return usable input and output counts. */
 export function toReportedUsage(
   usage: unknown,
   provider: string,
   host: Pick<EmissaryHost, "reportsUsage">
 ): ReportedUsage | null {
   if (!usage || typeof usage !== "object" || isEstimatedUsage(usage)) return null;
-  if (!host.reportsUsage(provider)) return null;
   const recorded = usage as UsageLike;
-  const output = recorded.completion_tokens ?? recorded.output_tokens;
-  if (
-    !usableTokenCounter(recorded.prompt_tokens ?? recorded.input_tokens) ||
-    !usableTokenCounter(output)
-  ) {
-    return null;
-  }
-  // A count the provider left out is recorded as 0 and marked unknown. Unknown output can still
-  // be real: Gemini counts thought tokens apart from the output.
-  const evidence = readUsageEvidence(recorded);
-  if (evidence?.input.source === "unknown") return null;
-  if (evidence?.output.source === "unknown" && output === 0) return null;
-
-  // A negative or malformed cache count is dropped first: the input total may add it.
-  const counts = withoutInvalidCacheCounters(recorded);
-  const cacheRead = getPromptCacheReadTokens(counts);
-  const cacheWrite = getPromptCacheCreationTokens(counts);
-  const cachedInPrompt = cacheRead + (pickCacheCreationInPrompt(counts) === false ? 0 : cacheWrite);
-  const reported = {
-    input_tokens: Math.max(0, Math.round(getLoggedInputTokens(counts) - cachedInPrompt)),
-    output_tokens: Math.round(getLoggedOutputTokens(counts)),
-    cache_read_input_tokens: cacheRead,
-    cache_creation_input_tokens: Math.round(cacheWrite),
-  };
+  if (!host.reportsUsage(provider) || !hasProviderCounts(recorded)) return null;
+  const reported = toAnthropicCounts(recorded);
   const hasInput =
     reported.input_tokens + reported.cache_read_input_tokens + reported.cache_creation_input_tokens;
   return hasInput > 0 ? reported : null;
