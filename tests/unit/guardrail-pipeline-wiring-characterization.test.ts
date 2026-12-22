@@ -265,6 +265,12 @@ test("minted tokens skip memory, the idempotency save and both semantic cache wr
   const core = read("open-sse/handlers/chatCore.ts");
   assert.match(core, /const piiTokensMinted = hasMintedPiiTokens\(\);/);
   assert.equal(core.match(/\n\s+piiTokensMinted,\n/g)?.length, 2, "passed to both response leaves");
+  assert.match(core, /runPiiExactCacheLookup\(\{[^}]*\bpiiTokensMinted,/);
+  const exactLookup = read("open-sse/handlers/chatCore/piiExactCacheDispatch.ts");
+  assert.match(
+    exactLookup,
+    /attemptPiiCacheRead\(\{[^}]*piiTokensMinted:\s*opts\.piiTokensMinted,/
+  );
   const leaf = read("open-sse/handlers/chatCore/nonStreamingResponse.ts");
   assert.match(
     leaf,

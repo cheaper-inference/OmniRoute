@@ -4,6 +4,7 @@ import { classifyProviderBreakerResult } from "./chatPredicates";
 type ProbeDispatch = {
   success?: boolean;
   status: number;
+  providerEvidence?: "cache-replay";
   response?: Response;
   errorCode?: string | null;
   errorType?: string | null;
