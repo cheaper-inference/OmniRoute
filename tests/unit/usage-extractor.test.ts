@@ -15,6 +15,16 @@ const {
 } = await import("../../src/lib/usage/tokenAccounting.ts");
 const { computeCostFromPricing } = await import("../../src/lib/usage/costCalculator.ts");
 
+/** Both token counts were reported; the cache counts as given. */
+function reportedWith(cacheRead: string, cacheCreation: string) {
+  return {
+    input: { source: "reported" },
+    output: { source: "reported" },
+    cacheRead: { source: cacheRead },
+    cacheCreation: { source: cacheCreation },
+  };
+}
+
 test("normalizeUsage keeps finite nested cache-read fields for stream cost calculation", () => {
   assert.deepEqual(
     normalizeUsage({
@@ -129,6 +139,7 @@ test("extractUsageFromResponse reads Responses API usage from the top-level usag
     cached_tokens: 4,
     cache_creation_input_tokens: 5,
     reasoning_tokens: 3,
+    usage_evidence: reportedWith("reported", "reported"),
   });
 });
 
@@ -154,6 +165,7 @@ test("extractUsageFromResponse reads Responses API usage from nested response.us
     cached_tokens: 2,
     cache_creation_input_tokens: undefined,
     reasoning_tokens: 1,
+    usage_evidence: reportedWith("reported", "unknown"),
   });
 });
 
@@ -177,6 +189,7 @@ test("extractUsageFromResponse reads Responses API usage with prompt_tokens_deta
     cached_tokens: 10,
     cache_creation_input_tokens: undefined,
     reasoning_tokens: 5,
+    usage_evidence: reportedWith("reported", "unknown"),
   });
 });
 
@@ -201,6 +214,7 @@ test("extractUsageFromResponse reads Responses API cache_read_input_tokens as ca
     cached_tokens: 15,
     cache_creation_input_tokens: 8,
     reasoning_tokens: 3,
+    usage_evidence: reportedWith("reported", "reported"),
   });
 });
 
@@ -300,6 +314,7 @@ test("extractUsageFromResponse reads Gemini usageMetadata and thinking tokens", 
     completion_tokens: 7,
     cache_evidence: "unreported",
     reasoning_tokens: 2,
+    usage_evidence: reportedWith("unknown", "unknown"),
   });
 });
 
@@ -326,6 +341,7 @@ test("extractUsageFromResponse reads Gemini usageMetadata from the antigravity r
     cached_tokens: 7,
     cache_evidence: "hit",
     reasoning_tokens: 4,
+    usage_evidence: reportedWith("reported", "unknown"),
   });
 });
 
@@ -343,6 +359,7 @@ test("extractUsageFromResponse prefers top-level usageMetadata over the envelope
     completion_tokens: 2,
     cache_evidence: "unreported",
     reasoning_tokens: 0,
+    usage_evidence: reportedWith("unknown", "unknown"),
   });
 });
 
@@ -382,6 +399,7 @@ test("extractUsageFromResponse surfaces Gemini cachedContentTokenCount as cached
     cached_tokens: 12,
     cache_evidence: "hit",
     reasoning_tokens: 3,
+    usage_evidence: reportedWith("reported", "unknown"),
   });
 });
 
