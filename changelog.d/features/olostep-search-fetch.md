@@ -1,0 +1,1 @@
+- Add Olostep as an API-key web search and web fetch provider with dashboard key validation.

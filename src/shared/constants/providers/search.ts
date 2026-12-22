@@ -173,6 +173,19 @@ export const SEARCH_PROVIDERS = {
     authHint: "API key from desearch.ai",
     serviceKinds: ["webSearch"],
   },
+  "olostep-search": {
+    id: "olostep-search",
+    alias: "olostep",
+    name: "Olostep",
+    icon: "travel_explore",
+    color: "#111827",
+    textIcon: "OL",
+    website: "https://www.olostep.com",
+    // https://docs.olostep.com/get-started/quickstart
+    freeNote: "New accounts get 500 free credits. No credit card required.",
+    authHint: "API key from https://www.olostep.com/dashboard/api-keys",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
   "keenable-search": {
     id: "keenable-search",
     alias: "keenable",

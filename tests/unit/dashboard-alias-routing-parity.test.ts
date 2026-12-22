@@ -36,6 +36,7 @@ const knownAliasGaps = {
   x_search: "x-search", // Resolved by the search registry.
   xquik: "xquik-search", // Resolved by the search registry.
   desearch: "desearch-search", // Resolved by the search registry.
+  olostep: "olostep-search", // Resolved by the search registry.
   dg: "deepgram", // Resolved by the audio registry.
   aai: "assemblyai", // Resolved by the audio registry.
   sx: "soniox", // Resolved by the audio registry.

@@ -92,6 +92,11 @@
       "status": 400,
       "throws": true
     },
+    "olostep-search": {
+      "message": "Provider \"olostep-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "parallel-search": {
       "message": "Provider \"parallel-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,
