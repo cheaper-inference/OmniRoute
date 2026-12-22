@@ -2,7 +2,48 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b614",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b614-860e774e9a95",
+    "candidateSha": "860e774e9a954d732fac05124ed30257ebf5a9ab",
+    "baseSha": "afeab0f8f0a5f1c1546e7936d50ed798acb4cd0c",
+    "treeSha": "d5cc695041b36d55a083da4d17ac24d03be7e202",
+    "prs": [
+      {
+        "n": 20508,
+        "head": "44240c762956f048c2dcd3e593f2ebf52b3df01f",
+        "title": "fix(sse): give metadata its own redaction window instead of the answer's",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-22T18:19:09Z"
+      },
+      {
+        "n": 23657,
+        "head": "40f822435cfea2a526d5b24a33778349f4fdf195",
+        "title": "fix(providers): retain live Codex audio declarations for Responses combos",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-22T18:19:27Z"
+      },
+      {
+        "n": 23784,
+        "head": "2d0e562fe36f6a48b57ea34fedf32f46e6109794",
+        "title": "fix(dashboard): write IP filter Block/Allow entries to the clicked list and surface failed saves",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-22T18:19:38Z"
+      },
+      {
+        "n": 23782,
+        "head": "c88fe7aaeba3ec95b8a8bbd509920ee6ed20c785",
+        "title": "fix(guardrails): read tool results sent in the Responses format",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-22T18:19:54Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-22T18:29:12.211Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "afeab0f8f0a5f1c1546e7936d50ed798acb4cd0c",
@@ -79,8 +120,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 613,
-    "ciRuns": 493,
+    "batchSeq": 614,
+    "ciRuns": 494,
     "landedPrs": 1179,
     "landedBatches": 446,
     "redBatches": 50,
@@ -88,17 +129,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T08:13:47.832Z",
-      "type": "land-blessed",
-      "batchId": "b564",
-      "prs": [
-        23659
-      ],
-      "sha": "93a8d2a7aa162fffa37e577fe1b028a26f79e35e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50600519130"
-    },
     {
       "at": "2026-12-20T08:13:51.114Z",
       "type": "landed",
@@ -2930,9 +2960,31 @@
       ],
       "sha": "afeab0f8f0a5f1c1546e7936d50ed798acb4cd0c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51111807889"
+    },
+    {
+      "at": "2026-12-22T18:29:16.613Z",
+      "type": "batch-started",
+      "batchId": "b614",
+      "prs": [
+        20508,
+        23657,
+        23784,
+        23782
+      ],
+      "sha": "860e774e9a954d732fac05124ed30257ebf5a9ab",
+      "detail": "4 PR(s) on afeab0f8f0a5; window 9",
+      "labeledAt": {
+        "20508": "2026-12-22T18:19:09Z",
+        "23657": "2026-12-22T18:19:27Z",
+        "23782": "2026-12-22T18:19:54Z",
+        "23784": "2026-12-22T18:19:38Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51136323205"
     }
   ],
-  "updatedAt": "2026-12-22T18:20:06.673Z",
+  "updatedAt": "2026-12-22T18:29:18.197Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
