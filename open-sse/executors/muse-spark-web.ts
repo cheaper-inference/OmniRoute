@@ -819,6 +819,7 @@ async function wsChat(
     });
     let settled = false;
     let accumulatedText = "";
+    let receivedFullAnswer = false;
     const contentDeltas: string[] = [];
     let timeout: ReturnType<typeof setTimeout> | null = null;
     let abortHandler: (() => void) | null = null;
@@ -842,7 +843,16 @@ async function wsChat(
     const armTimeout = () => {
       if (settled) return;
       if (timeout) clearTimeout(timeout);
-      timeout = setTimeout(() => fail(`Meta AI WS timed out (readyState=${ws.readyState})`), 30000);
+      timeout = setTimeout(() => {
+        // Meta can leave the socket open after sending the final answer snapshot
+        // (#22989). A `full` event is a complete snapshot, so an idle socket that
+        // already delivered one is a finished turn, not a timeout.
+        if (receivedFullAnswer && accumulatedText) {
+          finish({ content: accumulatedText, deltas: contentDeltas });
+          return;
+        }
+        fail(`Meta AI WS timed out (readyState=${ws.readyState})`);
+      }, 30000);
     };
     armTimeout();
     abortHandler = () => fail("Request aborted");
@@ -854,6 +864,7 @@ async function wsChat(
     };
 
     ws.onmessage = (event) => {
+      if (settled) return;
       armTimeout();
       const raw = wsFrameToString(event.data);
       if (!raw) return;
@@ -863,7 +874,9 @@ async function wsChat(
           const sections = evt.response?.sections || [];
           for (const section of sections) {
             const text = section?.view_model?.primitive?.text || "";
-            if (text && text !== accumulatedText) {
+            if (!text) continue;
+            receivedFullAnswer = true;
+            if (text !== accumulatedText) {
               const delta = accumulatedText ? text.slice(accumulatedText.length) || text : text;
               if (delta) contentDeltas.push(delta);
               accumulatedText = text;
