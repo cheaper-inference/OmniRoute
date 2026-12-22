@@ -220,12 +220,27 @@ test("k8s base Deployment and Helm chart point CLI_CONFIG_HOME under DATA_DIR (#
   );
 });
 
+test("k8s base and Helm chart keep the MiniMax Code sign-in under DATA_DIR (#21014)", () => {
+  assert.equal(
+    loadDoc("deploy/kubernetes/base/configmap.yaml").data?.MINIMAX_CODE_PROFILE_DIR,
+    "/app/data/minimax",
+    "k8s base ConfigMap must keep the MiniMax Code profile on the writable /app/data volume"
+  );
+
+  assert.match(
+    read("deploy/helm/omniroute/templates/configmap.yaml"),
+    /^  MINIMAX_CODE_PROFILE_DIR: \{\{ printf "%s\/minimax" \(\.Values\.config\.dataDir \| trimSuffix "\/"\) \| quote \}\}$/m,
+    "Helm ConfigMap must derive MINIMAX_CODE_PROFILE_DIR from config.dataDir"
+  );
+});
+
 test("the writable-path defaults never override an operator's own value (#21014)", () => {
   const keys = [
     "npm_config_cache",
     "OMNIROUTE_SKILLS_OUTPUT_DIR",
     "OMNIROUTE_PLUGINS_DIR",
     "CLI_CONFIG_HOME",
+    "MINIMAX_CODE_PROFILE_DIR",
   ];
   const container = loadDoc("deploy/kubernetes/base/deployment.yaml").spec.template.spec
     .containers[0];
@@ -257,6 +272,7 @@ test("omniroute deploy k8s sets the same writable-path defaults as the base Conf
     "OMNIROUTE_SKILLS_OUTPUT_DIR",
     "OMNIROUTE_PLUGINS_DIR",
     "CLI_CONFIG_HOME",
+    "MINIMAX_CODE_PROFILE_DIR",
   ]) {
     assert.ok(base[key], `k8s base ConfigMap must set ${key}`);
     assert.equal(generated[key], base[key], key);

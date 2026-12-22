@@ -69,6 +69,7 @@ export function buildConfigMap(spec: DeploySpec): ManifestObject {
       OMNIROUTE_SKILLS_OUTPUT_DIR: "/app/data/agent-skills",
       OMNIROUTE_PLUGINS_DIR: "/app/data/plugins",
       CLI_CONFIG_HOME: "/app/data/cli-home",
+      MINIMAX_CODE_PROFILE_DIR: "/app/data/minimax",
       NODE_OPTIONS: `--max-old-space-size=${spec.config.maxOldSpaceSizeMb}`,
     },
   };

@@ -45,6 +45,9 @@ data:
   # Config files written by the dashboard's CLI tool screens (Codex, Claude Code and
   # the other tools resolved through this variable).
   CLI_CONFIG_HOME: "/app/data/cli-home"
+  # Profile of the MiniMax Code provider: the dashboard sign-in keeps its credential only
+  # there. The default is under the home directory.
+  MINIMAX_CODE_PROFILE_DIR: "/app/data/minimax"
   # Keep in sync with resources.limits.memory in deployment.yaml: the V8 old
   # space must stay below the cgroup ceiling or the pod is OOMKilled instead of
   # throwing a recoverable heap error.

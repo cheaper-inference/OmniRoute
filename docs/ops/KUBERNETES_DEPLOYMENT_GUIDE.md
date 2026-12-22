@@ -151,8 +151,9 @@ configured the way you want, `omniroute deploy k8s` prints the equivalent
 manifests with those settings filled in, so you do not transcribe ports, origins
 and flags by hand.
 
-One difference: these manifests set the same `DATA_DIR` paths for plugins, agent skills and
-CLI tool configs, but keep a writable root filesystem and mount only the data volume.
+One difference: these manifests set the same `DATA_DIR` paths for plugins, agent skills, CLI
+tool configs and the MiniMax Code sign-in, but keep a writable root filesystem and mount only
+the data volume.
 
 It writes to stdout and touches nothing:
 
@@ -382,10 +383,10 @@ helm upgrade omniroute deploy/helm/omniroute -n omniroute --reuse-values \
 ### Read-only root filesystem when upgrading
 
 The Kustomize base and the Helm chart now run the container with
-`readOnlyRootFilesystem: true`. Plugins, generated agent skills and CLI tool configs move to
-`DATA_DIR` with the new manifests even if your root filesystem stays writable, as in a Helm
-upgrade with `--reuse-values` or in manifests from `omniroute deploy k8s`. Check these points
-before the upgrade:
+`readOnlyRootFilesystem: true`. Plugins, generated agent skills, CLI tool configs and the MiniMax
+Code sign-in move to `DATA_DIR` with the new manifests even if your root filesystem stays writable,
+as in a Helm upgrade with `--reuse-values` or in manifests from `omniroute deploy k8s`. Check
+these points before the upgrade:
 
 - **`OMNIROUTE_BASE_PATH` set at runtime.** On start the container rewrites the bundle
   when the variable differs from the subpath the image was built with. That write fails on
@@ -394,16 +395,20 @@ before the upgrade:
   (Helm: `--set containerSecurityContext.readOnlyRootFilesystem=false`; Kustomize: a patch
   in your overlay).
 - **Values you already set.** The ConfigMap now sets `npm_config_cache`,
-  `OMNIROUTE_SKILLS_OUTPUT_DIR`, `OMNIROUTE_PLUGINS_DIR` and `CLI_CONFIG_HOME`. Your own
-  value wins when it comes from the Secret, from `extraEnvFrom` or `extraEnv` in Helm, or
-  from a Kustomize patch of `omniroute-config`; it must point to a mounted volume. A patch
-  keeps the other keys. If you replace the whole ConfigMap with your own, these four are gone:
-  add them to it.
-- **Your own volume at `/home/node/.omniroute` or `/home/node/.codex`.** Plugins and CLI tool
-  configs now go to `DATA_DIR`, not to that volume. To keep the old paths, set
-  `OMNIROUTE_PLUGINS_DIR=/home/node/.omniroute/plugins` or `CLI_CONFIG_HOME=/home/node` (the
-  parent of `.codex`, not `.codex` itself). With that `CLI_CONFIG_HOME`, only the tools whose
-  folder is on a mounted volume can save.
+  `OMNIROUTE_SKILLS_OUTPUT_DIR`, `OMNIROUTE_PLUGINS_DIR`, `CLI_CONFIG_HOME` and
+  `MINIMAX_CODE_PROFILE_DIR`. Your own value wins when it comes from the Secret, from
+  `extraEnvFrom` or `extraEnv` in Helm, or from a Kustomize patch of `omniroute-config`; it must
+  point to a mounted volume. A patch keeps the other keys. If you replace the whole ConfigMap
+  with your own, these five are gone: add them to it.
+- **A different `DATA_DIR` in Kustomize.** The four folders under `/app/data` in that ConfigMap
+  are fixed paths. If you patch `DATA_DIR`, patch them and the volume's `mountPath` too. In
+  Helm, the chart derives all of them from `config.dataDir`.
+- **Your own volume at `/home/node/.omniroute`, `/home/node/.codex` or `/home/node/.minimax`.**
+  Plugins, CLI tool configs and the MiniMax Code sign-in now go to `DATA_DIR`, not to that
+  volume. To keep the old paths, set `OMNIROUTE_PLUGINS_DIR=/home/node/.omniroute/plugins`,
+  `CLI_CONFIG_HOME=/home/node` (the parent of `.codex`, not `.codex` itself) or
+  `MINIMAX_CODE_PROFILE_DIR=/home/node/.minimax`. With that `CLI_CONFIG_HOME`, only the tools
+  whose folder is on a mounted volume can save.
 - **`DATA_DIR` on a path without a volume.** With a read-only root the app cannot create that
   folder, and the pod is expected to fail on start. Mount a volume there first. In Helm,
   `config.dataDir` moves the mount too.
@@ -433,10 +438,10 @@ before the upgrade:
   downloaded inside `/app/node_modules`, so with a read-only root it is expected to fail. Keep
   `readOnlyRootFilesystem: false` if you use it.
 - **Files that now outlive the pod.** `<DATA_DIR>/cli-home` holds the CLI tool configs
-  written from the dashboard, such as `.codex/auth.json` and `.claude/settings.json`. They
-  contain API keys and OAuth tokens in plain text: `STORAGE_ENCRYPTION_KEY` covers the
-  database, not these files. Restrict access to the volume and its snapshots as you do for
-  the Secret. Files in `<DATA_DIR>/plugins` stay too, and active plugins load again on the
+  written from the dashboard, such as `.codex/auth.json` and `.claude/settings.json`, and
+  `<DATA_DIR>/minimax` holds the MiniMax Code sign-in. They contain API keys and OAuth tokens
+  in plain text: `STORAGE_ENCRYPTION_KEY` covers the database, not these files. Restrict access
+  to the volume and its snapshots as you do for the Secret. Files in `<DATA_DIR>/plugins` stay too, and active plugins load again on the
   first request after a start: to remove a plugin, uninstall it. Restarting the pod is not
   enough.
 - **The `-web` image.** It was not tested with these manifests. The `/tmp` volume hides the

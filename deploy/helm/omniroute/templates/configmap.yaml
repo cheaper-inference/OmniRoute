@@ -21,4 +21,5 @@ data:
   OMNIROUTE_SKILLS_OUTPUT_DIR: {{ printf "%s/agent-skills" (.Values.config.dataDir | trimSuffix "/") | quote }}
   OMNIROUTE_PLUGINS_DIR: {{ printf "%s/plugins" (.Values.config.dataDir | trimSuffix "/") | quote }}
   CLI_CONFIG_HOME: {{ printf "%s/cli-home" (.Values.config.dataDir | trimSuffix "/") | quote }}
+  MINIMAX_CODE_PROFILE_DIR: {{ printf "%s/minimax" (.Values.config.dataDir | trimSuffix "/") | quote }}
   NODE_OPTIONS: {{ printf "--max-old-space-size=%v" .Values.config.maxOldSpaceSizeMb | quote }}
