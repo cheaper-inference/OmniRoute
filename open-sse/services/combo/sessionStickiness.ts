@@ -587,6 +587,102 @@ export function canApplySessionStickiness(targets: ResolvedComboTarget[]): boole
  *                        for strategies whose first target is operator-declared.
  * @returns               Result with (possibly reordered) targets.
  */
+/**
+ * Is the pinned account unusable right now? Terminal status, a cooldown still in force, or an
+ * exhausted quota window. Utilisation is deliberately absent: a busy account is not a broken one.
+ */
+async function isPinnedAccountUnusable(connectionId: string, provider: string): Promise<boolean> {
+  const [connHealth, quotaExhausted] = await Promise.all([
+    resolveConnectionHealth(connectionId, provider),
+    isStickyConnectionQuotaExhausted(connectionId),
+  ]);
+  return isStickyConnectionTerminallyUnhealthy(connHealth, Date.now()) || quotaExhausted;
+}
+
+/**
+ * Move the pinned target to the head, unless the operator declared the head (#15241) — in that case
+ * the pin stays recorded for the next turn and the order is untouched.
+ */
+function promotePinnedHead(
+  targets: ResolvedComboTarget[],
+  index: number,
+  options: ApplyStickinessOptions | undefined
+): { targets: ResolvedComboTarget[]; stuck: boolean } {
+  if (options?.respectDeclaredOrder && index > 0) return { targets, stuck: false };
+  return {
+    targets: [targets[index], ...targets.slice(0, index), ...targets.slice(index + 1)],
+    stuck: true,
+  };
+}
+
+/**
+ * Resolve the sticky key for this request, or null when the request carries nothing that can own
+ * a pin. A provider-level combo has no account of its own, so only a real session identity may
+ * pin it; an `input:sha256:` fingerprint is content, not identity.
+ */
+function resolvePinKey(
+  orderedTargets: ResolvedComboTarget[],
+  messages: Array<{ role?: string; content?: unknown }> | null | undefined,
+  namespace: string | undefined,
+  options: ApplyStickinessOptions | undefined
+): string | null {
+  const requested = options?.sessionKey ?? null;
+  const sessionKey = requested && !isContentDerivedSessionKey(requested) ? requested : null;
+  const namesItsOwnAccount = orderedTargets.some((target) => target.connectionId);
+  if (!sessionKey && !namesItsOwnAccount) return null;
+  const rawMessageHash = deriveStickyBaseKey(messages, sessionKey);
+  return rawMessageHash ? scopeMessageHash(rawMessageHash, namespace) : null;
+}
+
+/**
+ * Read the live binding for this key: backfill the owning namespace (so combo-scoped eviction can
+ * find bindings recorded before that field existed) and drop an expired entry.
+ */
+function loadLiveBinding(messageHash: string, namespace: string | undefined): StickyEntry | null {
+  const entry = stickyMap.get(messageHash);
+  if (!entry) return null;
+  if (namespace && entry.namespace !== namespace) entry.namespace = namespace;
+  if (Date.now() - entry.lastUsedAt > TTL_MS) {
+    stickyMap.delete(messageHash);
+    return null;
+  }
+  return entry;
+}
+
+/**
+ * Locate the pinned target. A provider-level target names no account, so it can never match by id;
+ * it carries the pinned account as a preference instead and keeps its siblings as failover.
+ */
+function locatePinnedTarget(
+  orderedTargets: ResolvedComboTarget[],
+  existing: StickyEntry
+): { targets: ResolvedComboTarget[]; index: number; preferenceOnly: boolean } | null {
+  const matchesPin = (target: ResolvedComboTarget): boolean =>
+    target.connectionId === existing.connectionId &&
+    (!existing.modelStr || target.modelStr === existing.modelStr) &&
+    (!existing.stepKey || stepKeyOf(target.executionKey, target.connectionId) === existing.stepKey);
+
+  const exact = orderedTargets.findIndex(matchesPin);
+  if (exact !== -1) return { targets: orderedTargets, index: exact, preferenceOnly: false };
+
+  const providerIdx = findProviderLevelTarget(
+    orderedTargets,
+    existing.connectionId,
+    existing.modelStr ?? null,
+    existing.stepKey ?? null
+  );
+  if (providerIdx === -1) return null;
+  return {
+    targets: orderedTargets.map((target, index) =>
+      index === providerIdx
+        ? { ...target, stickyPreferredConnectionId: existing.connectionId }
+        : target
+    ),
+    index: providerIdx,
+    preferenceOnly: true,
+  };
+}
+
 export async function applySessionStickiness(
   orderedTargets: ResolvedComboTarget[],
   messages: Array<{ role?: string; content?: unknown }> | null | undefined,
@@ -594,128 +690,50 @@ export async function applySessionStickiness(
   options?: ApplyStickinessOptions
 ): Promise<ApplyStickinessResult> {
   const noOp: ApplyStickinessResult = { targets: orderedTargets, messageHash: null, stuck: false };
+  const keep = (messageHash: string): ApplyStickinessResult => ({
+    targets: orderedTargets,
+    messageHash,
+    stuck: false,
+  });
 
   try {
     if (!canApplySessionStickiness(orderedTargets)) return noOp;
 
-    const requestedSessionKey = options?.sessionKey ?? null;
-    // `extractSessionAffinityKey` hands back an `input:sha256:` fingerprint for clients that send
-    // no session id; that is content, not identity, so it does not count as one here.
-    const sessionKey =
-      requestedSessionKey && !isContentDerivedSessionKey(requestedSessionKey)
-        ? requestedSessionKey
-        : null;
-    // A provider-level combo names no account, so its pin is the only thing that could tie an
-    // otherwise stateless request to one account. Fingerprinting the first message is too coarse
-    // for that: two independent requests that happen to start alike would stop being distributed.
-    // Require a real session identity there; an explicitly pinned account keeps the fingerprint
-    // fallback it always had.
-    const namesItsOwnAccount = orderedTargets.some((target) => target.connectionId);
-    if (!sessionKey && !namesItsOwnAccount) {
-      // No client identity and no account of its own: the request is stateless as far as routing
-      // can tell, so leave it to the strategy's distribution instead of inventing a session.
-      return { targets: orderedTargets, messageHash: null, stuck: false };
+    const messageHash = resolvePinKey(orderedTargets, messages, namespace, options);
+    if (!messageHash) return noOp;
+
+    const existing = loadLiveBinding(messageHash, namespace);
+    if (!existing) return keep(messageHash);
+
+    // A deck promised a different model this turn; following the pin would undo that promise.
+    const chosenModelStr = orderedTargets[0]?.modelStr ?? null;
+    if (options?.respectModelDeck && existing.modelStr && chosenModelStr) {
+      if (existing.modelStr !== chosenModelStr) return keep(messageHash);
     }
 
-    const rawMessageHash = deriveStickyBaseKey(messages, sessionKey);
-    if (!rawMessageHash) return noOp;
-    const messageHash = scopeMessageHash(rawMessageHash, namespace);
+    const located = locatePinnedTarget(orderedTargets, existing);
+    // The candidate set cannot express this pin (model switched, scope narrowed, account expanded
+    // away). Keep the binding for its TTL instead of deleting it: a transient shape change must not
+    // cost the conversation its cache locality.
+    if (!located) return keep(messageHash);
 
-    const existing = stickyMap.get(messageHash);
-    if (!existing) return { targets: orderedTargets, messageHash, stuck: false };
-
-    // Backfill the owning namespace so combo-scoped eviction (combo edit /
-    // stickiness disable) can find bindings recorded before this field existed.
-    if (namespace && existing.namespace !== namespace) existing.namespace = namespace;
-
-    // Check TTL
-    if (Date.now() - existing.lastUsedAt > TTL_MS) {
-      stickyMap.delete(messageHash);
-      return { targets: orderedTargets, messageHash, stuck: false };
-    }
-
-    const { connectionId } = existing;
-
-    if (options?.respectModelDeck) {
-      const chosenModelStr = orderedTargets[0]?.modelStr ?? null;
-      if (existing.modelStr && chosenModelStr && existing.modelStr !== chosenModelStr) {
-        return { targets: orderedTargets, messageHash, stuck: false };
-      }
-    }
-
-    // Find the target that matches the sticky connection
-    const matchesPin = (target: ResolvedComboTarget): boolean =>
-      target.connectionId === connectionId &&
-      (!existing.modelStr || target.modelStr === existing.modelStr) &&
-      (!existing.stepKey ||
-        stepKeyOf(target.executionKey, target.connectionId) === existing.stepKey);
-
-    let workingTargets = orderedTargets;
-    let stickyIdx = workingTargets.findIndex(matchesPin);
-    let preferenceOnly = false;
-    if (stickyIdx === -1) {
-      // A provider-level target names no account, so it cannot match a pin by itself.
-      // Prefer the pinned account on it; the target keeps its sibling accounts as failover.
-      const providerIdx = findProviderLevelTarget(
-        orderedTargets,
-        connectionId,
-        existing.modelStr ?? null,
-        existing.stepKey ?? null
-      );
-      if (providerIdx !== -1) {
-        workingTargets = orderedTargets.map((target, index) =>
-          index === providerIdx ? { ...target, stickyPreferredConnectionId: connectionId } : target
-        );
-        stickyIdx = providerIdx;
-        preferenceOnly = true;
-      }
-    }
-    if (stickyIdx === -1) {
-      // The current candidate set cannot express this pin (model switched, scope narrowed, account
-      // expanded away). Keep the binding for the rest of its TTL instead of deleting it: a transient
-      // shape change must not cost the conversation its cache locality, and the TTL still reaps it.
-      return { targets: orderedTargets, messageHash, stuck: false };
-    }
-
-    // Gate: headroom must be above threshold AND the connection must not be
-    // durably unhealthy (#6692 — credits_exhausted/banned/expired/rate-limited
-    // accounts report healthy 5h/weekly utilization, so headroom alone never
-    // catches them).
+    const { targets: workingTargets, index: stickyIdx, preferenceOnly } = located;
     const stickyTarget = workingTargets[stickyIdx];
-    const [connHealth, quotaExhausted] = await Promise.all([
-      resolveConnectionHealth(connectionId, stickyTarget.provider),
-      isStickyConnectionQuotaExhausted(connectionId),
-    ]);
-
-    // Only real failures release a live pin: a terminal account, an exhausted quota window, or a
-    // cooldown still in force. Utilisation/headroom no longer does — a busy account is not a
-    // broken one, and dropping the pin there cost the conversation its cache without a failure.
-    if (isStickyConnectionTerminallyUnhealthy(connHealth, Date.now()) || quotaExhausted) {
+    if (await isPinnedAccountUnusable(existing.connectionId, stickyTarget.provider)) {
+      // Only a real failure releases a live pin: a terminal account, an exhausted quota window or a
+      // cooldown still in force. Utilisation is not a failure.
       clearStickyBinding(messageHash);
-      return { targets: orderedTargets, messageHash, stuck: false };
+      return keep(messageHash);
     }
 
     markStickyContinuation(stickyTarget, preferenceOnly);
+    const promoted = promotePinnedHead(workingTargets, stickyIdx, options);
+    // The operator's declared head wins the order, but the pinned account still travels with its
+    // target: dropping it here would lose the preference the provider-level pin exists for.
+    if (!promoted.stuck) return { targets: promoted.targets, messageHash, stuck: false };
 
-    // #15241: a caller preserving an operator-declared head keeps its order —
-    // a mid-list sticky connection stays mid-list.
-    if (options?.respectDeclaredOrder && stickyIdx > 0) {
-      // The operator's declared head wins the ORDER, but the pinned account still travels with
-      // its target: dropping it here would lose the preference the provider-level pin exists for.
-      return { targets: workingTargets, messageHash, stuck: false };
-    }
-
-    // Promote the sticky target to position 0
-    const reordered = [
-      workingTargets[stickyIdx],
-      ...workingTargets.slice(0, stickyIdx),
-      ...workingTargets.slice(stickyIdx + 1),
-    ];
-
-    // Refresh lastUsedAt
     existing.lastUsedAt = Date.now();
-
-    return { targets: reordered, messageHash, stuck: true };
+    return { targets: promoted.targets, messageHash, stuck: true };
   } catch {
     // Completely unexpected error — fail-open
     return noOp;
