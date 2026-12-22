@@ -1,0 +1,1 @@
+- **fix(api):** `/v1beta` requests keep a model turn's `thought: true` parts as `reasoning_content` instead of merging them into the assistant content ([#23761](https://github.com/cheaper-inference/OmniRoute/pull/23761)) — thanks @SanderYaz
