@@ -505,7 +505,13 @@ export function translateRequest(
   const readsNativeGeminiLevel =
     targetFormat === FORMATS.GEMINI ||
     (targetFormat === FORMATS.ANTIGRAVITY && sourceFormat !== FORMATS.CLAUDE);
-  result = applyThinkingBudget(result, null, readsNativeGeminiLevel ? normalizedModel : undefined);
+  result = applyThinkingBudget(
+    result,
+    null,
+    readsNativeGeminiLevel ? normalizedModel : undefined,
+    normalizedProvider,
+    sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE
+  );
   // Explicit reasoning-routing policies are final. The marker is internal and is
   // consumed here before any provider translation can see it.
   const rule = result?._omnirouteReasoningRule;
