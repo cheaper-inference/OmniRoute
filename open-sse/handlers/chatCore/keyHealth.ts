@@ -242,17 +242,18 @@ function dispatchScopeWording(detail: string): string {
   } catch {
     return detail;
   }
-  if (typeof parsed === "string") return parsed;
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "";
-  const root = parsed as Record<string, unknown>;
   const fields = ["message", "detail", "reason", "description", "error_description"];
-  const fieldsFrom = (value: Record<string, unknown>) => fields.map((field) => value[field]);
-  const error = root.error;
-  const wording =
-    typeof error === "object" && error && !Array.isArray(error)
-      ? fieldsFrom(error as Record<string, unknown>)
-      : [error];
-  return [...wording, ...fieldsFrom(root)]
+  const fieldsFrom = (value: unknown): unknown[] => {
+    if (typeof value === "string") return [value];
+    if (!value || typeof value !== "object" || Array.isArray(value)) return [];
+    const record = value as Record<string, unknown>;
+    return fields.map((field) => record[field]);
+  };
+  // Error arrays (including Cloudflare envelopes) contain real rejection messages.
+  // Do not widen this to arbitrary metadata or structured error codes.
+  const root = parsed as Record<string, unknown> | null;
+  const errors = Array.isArray(parsed) ? parsed : Array.isArray(root?.errors) ? root.errors : [];
+  return [...fieldsFrom(parsed), ...fieldsFrom(root?.error), ...errors.flatMap(fieldsFrom)]
     .filter((value): value is string => typeof value === "string")
     .join("\n");
 }
@@ -264,6 +265,8 @@ function dispatchedVerdict(
   retryAfterMs?: number | null
 ): Parameters<typeof applyKeyHealthVerdict>[1] | undefined {
   if (status === 401 || status === 403) {
+    // Preserve the release model-capability veto, including structured type/code.
+    if (isModelCapabilityFailure(status, failureDetail)) return undefined;
     const wording = dispatchScopeWording(failureDetail);
     if (!TARGET_SCOPED_REJECTION.test(wording) && isCredentialFailure(status, wording))
       return "failure";

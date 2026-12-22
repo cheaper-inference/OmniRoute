@@ -489,3 +489,33 @@ test("the eviction floor does not supersede a retained slot's own watermark", as
   assert.ok(apiKeyDispatchWatermark("evicted", "primary") >= 20_000);
   assert.equal(apiKeyDispatchWatermark("retained", "primary"), 2_000);
 });
+
+test("a missing-model code in an actual upstream 401 does not fail the dispatched key", async () => {
+  const id = await createAccount("sk-fixture-model-not-found");
+  let sends = 0;
+  globalThis.fetch = async (_url, init) => {
+    sends++;
+    assert.equal(
+      new Headers(init?.headers).get("Authorization"),
+      "Bearer sk-fixture-model-not-found"
+    );
+    return Response.json(
+      {
+        error: {
+          message: "The model `x` does not exist or you do not have access to it.",
+          code: "model_not_found",
+        },
+      },
+      { status: 401 }
+    );
+  };
+  try {
+    assert.equal((await chat("structured model rejection")).status, 401);
+    assert.ok(sends > 0);
+    const { stored, volatile } = await readKey(id);
+    assert.equal(stored?.failures ?? 0, 0);
+    assert.equal(volatile?.failures ?? 0, 0);
+  } finally {
+    await updateProviderConnection(id, { isActive: false });
+  }
+});

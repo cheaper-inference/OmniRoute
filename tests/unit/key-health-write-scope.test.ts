@@ -17,6 +17,7 @@ const core = await import("../../src/lib/db/core.ts");
 const { createProviderConnection, getProviderConnectionById, updateProviderConnection } =
   await import("../../src/lib/db/providers.ts");
 const {
+  bindDispatchedApiKeyFailure,
   captureApiKeyDispatch,
   markApiKeyDispatch,
   recordDispatchedKeyHealth,
@@ -33,9 +34,9 @@ test.after(() => {
 const K0 = "sk-primary-key-health";
 const K1 = "sk-extra-key-health";
 
-async function seedConnection(extra: Record<string, unknown> = {}) {
+async function seedConnection(extra: Record<string, unknown> = {}, provider = "openai") {
   const conn = (await createProviderConnection({
-    provider: "openai",
+    provider,
     authType: "apikey",
     name: `key-health-${Math.random().toString(36).slice(2)}`,
     apiKey: K0,
@@ -98,8 +99,8 @@ test("a sticky key in cooldown is not handed back by the rotator", () => {
   removeConnectionHealth(id);
 });
 
-function dispatchedExtraKey(id: string, psd: Record<string, unknown>) {
-  const creds = { ...requestCreds(id, psd), authType: "apikey", provider: "openai" };
+function dispatchedExtraKey(id: string, psd: Record<string, unknown>, provider = "openai") {
+  const creds = { ...requestCreds(id, psd), authType: "apikey", provider };
   const dispatch = captureApiKeyDispatch(creds);
   assert.ok(dispatch);
   markApiKeyDispatch(dispatch);
@@ -108,7 +109,7 @@ function dispatchedExtraKey(id: string, psd: Record<string, unknown>) {
 
 async function storedExtraKey(id: string) {
   const health = (await storedPsd(id)).apiKeyHealth as
-    Record<string, { cooldownUntil?: string; failures?: number }> | undefined;
+    Record<string, { cooldownUntil?: string; failures?: number; status?: string }> | undefined;
   return health?.extra_0;
 }
 
@@ -183,5 +184,73 @@ test("only actual rejection wording scopes a dispatched key verdict, not code or
     })
   );
   assert.equal((await storedExtraKey(id))?.failures, 1);
+  removeConnectionHealth(id);
+});
+
+for (const [status, reply] of [
+  [
+    401,
+    {
+      error: {
+        message: "The model `x` does not exist or you do not have access to it.",
+        code: "model_not_found",
+      },
+    },
+  ],
+  [401, { error: { type: "model_not_found", message: "Unauthorized" } }],
+  [403, { error: { message: "Forbidden", code: "unsupported_model" } }],
+] as const) {
+  test(`structured model signal on ${status} keeps the dispatched key healthy (${JSON.stringify(reply)})`, async () => {
+    const id = await seedConnection();
+    const { dispatch, creds } = dispatchedExtraKey(id, await storedPsd(id));
+    const response = Response.json(reply, { status });
+    bindDispatchedApiKeyFailure(response, dispatch, creds);
+    recordDispatchedKeyHealth(dispatch, status, creds, null, undefined, await response.text());
+    assert.equal(await storedExtraKey(id), undefined);
+    assert.equal(getAllKeyHealth()[`${id}:extra_0`], undefined);
+    removeConnectionHealth(id);
+  });
+}
+
+for (const reply of [
+  { errors: [{ code: 10000, message: "Authentication error" }], success: false },
+  [{ code: 10000, message: "Authentication error" }],
+]) {
+  test(`array credential rejection marks the dispatched key (${JSON.stringify(reply)})`, async () => {
+    const provider = "cloudflare-ai";
+    const id = await seedConnection({}, provider);
+    const { dispatch, creds } = dispatchedExtraKey(id, await storedPsd(id), provider);
+    const response = Response.json(reply, { status: 403 });
+    bindDispatchedApiKeyFailure(response, dispatch, creds);
+    recordDispatchedKeyHealth(
+      dispatch,
+      response.status,
+      creds,
+      null,
+      undefined,
+      await response.text()
+    );
+    assert.equal((await storedExtraKey(id))?.failures, 1);
+    assert.equal(getAllKeyHealth()[`${id}:extra_0`]?.failures, 1);
+    removeConnectionHealth(id);
+  });
+}
+
+test("a dispatched 402 invalidates only its key on a single-credential-quota provider", async () => {
+  const id = await seedConnection();
+  const { dispatch, creds } = dispatchedExtraKey(id, await storedPsd(id));
+  recordDispatchedKeyHealth(dispatch, 402, creds);
+  assert.equal((await storedExtraKey(id))?.status, "invalid");
+  assert.equal(getAllKeyHealth()[`${id}:extra_0`]?.status, "invalid");
+  assert.equal(resolveKeyForRequest(id, K0, [K1], "extra_0")?.keyId, "primary");
+  removeConnectionHealth(id);
+});
+test("a dispatched per-model 402 leaves the key unchanged", async () => {
+  const provider = "qoder";
+  const id = await seedConnection({}, provider);
+  const { dispatch, creds } = dispatchedExtraKey(id, await storedPsd(id), provider);
+  recordDispatchedKeyHealth(dispatch, 402, creds);
+  assert.equal(await storedExtraKey(id), undefined);
+  assert.equal(getAllKeyHealth()[`${id}:extra_0`], undefined);
   removeConnectionHealth(id);
 });
