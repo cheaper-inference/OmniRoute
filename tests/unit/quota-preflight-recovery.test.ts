@@ -42,10 +42,7 @@ function resetStorage(): void {
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
 }
 
-async function seedConn(
-  provider: string,
-  extra: Record<string, unknown> = {}
-): Promise<{ id: string }> {
+async function seedConn(provider: string, extra: Record<string, unknown> = {}): Promise<string> {
   const isOauth = extra.authType !== "apikey";
   const created = await providersDb.createProviderConnection({
     provider,
@@ -58,8 +55,32 @@ async function seedConn(
     testStatus: "active",
     ...extra,
   });
-  return { id: String(created.id) };
+  return String(created.id);
 }
+
+const readRow = async (id: string) =>
+  (await providersDb.getProviderConnectionById(id)) as Record<string, unknown>;
+
+const lockPf = (
+  provider: string,
+  id: string,
+  windowName: string,
+  model: string,
+  resetAt: string,
+  quotaPercent = 0.92
+) =>
+  markQuotaPreflightAccountUnavailable(
+    provider,
+    id,
+    { quotaPercent, resetAt, reason: "quota_exhausted", windowName },
+    model
+  );
+
+const recover = async (id: string, usage: Record<string, unknown>) =>
+  providerLimits.maybeClearRecoveredQuotaState((await readRow(id)) as never, usage);
+
+const statusAfter = async (id: string, usage: Record<string, unknown>) =>
+  (await recover(id, usage)).testStatus;
 
 function blockGate(provider: string, id: string): string {
   const key = semaphore.buildAccountSemaphoreKey({ provider, accountKey: id });
@@ -68,8 +89,11 @@ function blockGate(provider: string, id: string): string {
 }
 
 const gateUntil = (key: string) => semaphore.getStats()[key]?.blockedUntil ?? null;
-const readRow = async (id: string) =>
-  (await providersDb.getProviderConnectionById(id)) as Record<string, unknown>;
+const psdOf = (row: unknown) =>
+  ((row as Record<string, unknown>)?.providerSpecificData ?? {}) as Record<
+    string,
+    Record<string, string>
+  >;
 
 test.beforeEach(resetStorage);
 test.after(() => {
@@ -78,14 +102,9 @@ test.after(() => {
 });
 
 test("markQuotaPreflightAccountUnavailable records windowName and parses model/window context", async () => {
-  const { id } = await seedConn("claude");
+  const id = await seedConn("claude");
   const resetAt = futureIso(3 * DAY_MS);
-  await markQuotaPreflightAccountUnavailable(
-    "claude",
-    id,
-    { quotaPercent: 0.91, resetAt, reason: "quota_exhausted", windowName: "weekly (7d)" },
-    "claude-opus-4-6"
-  );
+  await lockPf("claude", id, "weekly (7d)", "claude-opus-4-6", resetAt, 0.91);
   const row = await readRow(id);
   assert.equal(row.lastErrorSource, "quota_preflight");
   assert.equal(row.rateLimitedUntil, resetAt);
@@ -114,7 +133,7 @@ test("universal quota_preflight recovery clears early-recovered locks across pro
       provider: "claude",
       authType: "oauth",
       model: "claude-opus-4-6",
-      windowName: "weekly (7d)",
+      win: "weekly (7d)",
       thresholds: { "session (5h)": 5, "weekly (7d)": 10 },
       quotas: {
         "session (5h)": { remainingPercentage: 95, resetAt: futureIso(3600_000) },
@@ -125,7 +144,7 @@ test("universal quota_preflight recovery clears early-recovered locks across pro
       provider: "glm",
       authType: "apikey",
       model: "glm-5",
-      windowName: "weekly",
+      win: "weekly",
       thresholds: { session: 5, weekly: 10 },
       quotas: {
         session: { remainingPercentage: 90, resetAt: futureIso(3600_000) },
@@ -136,33 +155,25 @@ test("universal quota_preflight recovery clears early-recovered locks across pro
       provider: "opencode",
       authType: "apikey",
       model: "opencode-pro",
-      windowName: "monthly",
+      win: "monthly",
       thresholds: { monthly: 15 },
       quotas: { monthly: { remainingPercentage: 80, resetAt } },
     },
   ];
 
   for (const tc of cases) {
-    const { id } = await seedConn(tc.provider, {
+    const id = await seedConn(tc.provider, {
       authType: tc.authType,
       quotaWindowThresholds: tc.thresholds,
     });
-    await markQuotaPreflightAccountUnavailable(
-      tc.provider,
-      id,
-      { quotaPercent: 0.92, resetAt, reason: "quota_exhausted", windowName: tc.windowName },
-      tc.model
-    );
+    await lockPf(tc.provider, id, tc.win, tc.model, resetAt);
     const gate = blockGate(tc.provider, id);
     let invalidated = 0;
     quotaPreflight.registerQuotaCacheInvalidator(tc.provider, (cid) => {
       if (cid === id) invalidated += 1;
     });
 
-    const res = await providerLimits.maybeClearRecoveredQuotaState(
-      (await providersDb.getProviderConnectionById(id)) as never,
-      { quotas: tc.quotas }
-    );
+    const res = await recover(id, { quotas: tc.quotas });
     assert.equal(res.testStatus, "active", tc.provider);
     assert.equal(res.rateLimitedUntil, null, tc.provider);
     assert.equal((await readRow(id)).rateLimitedUntil, undefined, tc.provider);
@@ -171,50 +182,33 @@ test("universal quota_preflight recovery clears early-recovered locks across pro
   }
 });
 
-test("effective cutoffs (connection, provider default, global), lowered/removed cutoffs, unlimited, OpenRouter :free, legacy lock, and Claude observed reset", async () => {
+test("effective cutoffs (connection, provider default, global), lowered/removed cutoffs, OpenRouter :free, unlimited, legacy lock, and Claude observed reset", async () => {
   const resetAt = futureIso(3 * DAY_MS);
+  const claudeUsage = (s: number, w: number) => ({
+    quotas: {
+      "session (5h)": { remainingPercentage: s, resetAt: futureIso(3600_000) },
+      "weekly (7d)": { remainingPercentage: w, resetAt },
+    },
+  });
 
   // Per-connection cutoffs + lowering + removing (1% clears, 0% stays locked)
-  const { id: claudeId } = await seedConn("claude", {
+  const claudeId = await seedConn("claude", {
     quotaWindowThresholds: { "session (5h)": 5, "weekly (7d)": 10 },
   });
-  await markQuotaPreflightAccountUnavailable(
-    "claude",
-    claudeId,
-    { quotaPercent: 0.91, resetAt, reason: "quota_exhausted", windowName: "weekly (7d)" },
-    "claude-sonnet-4-6"
-  );
-  const checkClaude = async (sessionPct: number, weeklyPct: number) =>
-    (
-      await providerLimits.maybeClearRecoveredQuotaState(
-        (await providersDb.getProviderConnectionById(claudeId)) as never,
-        {
-          quotas: {
-            "session (5h)": { remainingPercentage: sessionPct, resetAt: futureIso(3600_000) },
-            "weekly (7d)": { remainingPercentage: weeklyPct, resetAt },
-          },
-        }
-      )
-    ).testStatus;
-
-  assert.equal(await checkClaude(95, 10), "unavailable");
-  assert.equal(await checkClaude(4, 100), "unavailable");
+  await lockPf("claude", claudeId, "weekly (7d)", "claude-sonnet-4-6", resetAt, 0.91);
+  assert.equal(await statusAfter(claudeId, claudeUsage(95, 10)), "unavailable");
+  assert.equal(await statusAfter(claudeId, claudeUsage(4, 100)), "unavailable");
   await providersDb.updateProviderConnection(claudeId, {
     quotaWindowThresholds: { "session (5h)": 5, "weekly (7d)": 5 },
   });
-  assert.equal(await checkClaude(80, 8), "active");
+  assert.equal(await statusAfter(claudeId, claudeUsage(80, 8)), "active");
 
   await providersDb.updateProviderConnection(claudeId, { quotaWindowThresholds: null });
-  await markQuotaPreflightAccountUnavailable(
-    "claude",
-    claudeId,
-    { quotaPercent: 0.99, resetAt, reason: "quota_exhausted", windowName: "weekly (7d)" },
-    "claude-sonnet-4-6"
-  );
-  assert.equal(await checkClaude(90, 0), "unavailable");
-  assert.equal(await checkClaude(90, 1), "active");
+  await lockPf("claude", claudeId, "weekly (7d)", "claude-sonnet-4-6", resetAt, 0.99);
+  assert.equal(await statusAfter(claudeId, claudeUsage(90, 0)), "unavailable");
+  assert.equal(await statusAfter(claudeId, claudeUsage(90, 1)), "active");
 
-  // Per-provider window default and global defaultThresholdPercent
+  // Per-provider window default (glm: 15%) and global defaultThresholdPercent (opencode: 12%)
   await settingsDb.updateSettings({
     resilienceSettings: {
       quotaPreflight: {
@@ -224,116 +218,51 @@ test("effective cutoffs (connection, provider default, global), lowered/removed 
       },
     },
   });
-  const { id: glmId } = await seedConn("glm", { authType: "apikey" });
-  await markQuotaPreflightAccountUnavailable(
-    "glm",
-    glmId,
-    { quotaPercent: 0.88, resetAt, reason: "quota_exhausted", windowName: "weekly" },
-    "glm-5"
-  );
+  const glmId = await seedConn("glm", { authType: "apikey" });
+  await lockPf("glm", glmId, "weekly", "glm-5", resetAt, 0.88);
   assert.equal(
-    (
-      await providerLimits.maybeClearRecoveredQuotaState(
-        (await providersDb.getProviderConnectionById(glmId)) as never,
-        { quotas: { weekly: { remainingPercentage: 12, resetAt } } }
-      )
-    ).testStatus,
+    await statusAfter(glmId, { quotas: { weekly: { remainingPercentage: 12, resetAt } } }),
     "unavailable"
   );
   assert.equal(
-    (
-      await providerLimits.maybeClearRecoveredQuotaState(
-        (await providersDb.getProviderConnectionById(glmId)) as never,
-        { quotas: { weekly: { remainingPercentage: 20, resetAt } } }
-      )
-    ).testStatus,
+    await statusAfter(glmId, { quotas: { weekly: { remainingPercentage: 20, resetAt } } }),
     "active"
   );
 
-  const { id: ocId } = await seedConn("opencode", { authType: "apikey" });
-  await markQuotaPreflightAccountUnavailable(
-    "opencode",
-    ocId,
-    { quotaPercent: 0.9, resetAt, reason: "quota_exhausted", windowName: "session" },
-    "opencode-1"
-  );
+  const ocId = await seedConn("opencode", { authType: "apikey" });
+  await lockPf("opencode", ocId, "session", "opencode-1", resetAt, 0.9);
   assert.equal(
-    (
-      await providerLimits.maybeClearRecoveredQuotaState(
-        (await providersDb.getProviderConnectionById(ocId)) as never,
-        { quotas: { session: { remainingPercentage: 11, resetAt } } }
-      )
-    ).testStatus,
+    await statusAfter(ocId, { quotas: { session: { remainingPercentage: 11, resetAt } } }),
     "unavailable"
   );
   assert.equal(
-    (
-      await providerLimits.maybeClearRecoveredQuotaState(
-        (await providersDb.getProviderConnectionById(ocId)) as never,
-        { quotas: { session: { remainingPercentage: 13, resetAt } } }
-      )
-    ).testStatus,
+    await statusAfter(ocId, { quotas: { session: { remainingPercentage: 13, resetAt } } }),
     "active"
   );
 
   // OpenRouter :free recovery + unlimited upgrade
-  const { id: orId } = await seedConn("openrouter", {
+  const orId = await seedConn("openrouter", {
     authType: "apikey",
     quotaWindowThresholds: { free_daily: 10 },
   });
-  await markQuotaPreflightAccountUnavailable(
-    "openrouter",
-    orId,
-    { quotaPercent: 0.95, resetAt, reason: "quota_exhausted", windowName: "free_daily" },
-    "meta-llama/llama-3.3-70b-instruct:free"
-  );
+  await lockPf("openrouter", orId, "free_daily", "meta-llama/llama-3.3-70b-instruct:free", resetAt);
+  const freeQuotas = (pct: number) => ({
+    quotas: {
+      credit_balance: { unlimited: true, remainingPercentage: 100 },
+      free_daily: { remainingPercentage: pct, resetAt },
+    },
+  });
+  assert.equal(await statusAfter(orId, freeQuotas(5)), "unavailable");
+  assert.equal(await statusAfter(orId, freeQuotas(50)), "active");
+  await lockPf("openrouter", orId, "free_daily", "meta-llama/llama-3.3-70b-instruct:free", resetAt);
   assert.equal(
-    (
-      await providerLimits.maybeClearRecoveredQuotaState(
-        (await providersDb.getProviderConnectionById(orId)) as never,
-        {
-          quotas: {
-            credit_balance: { unlimited: true, remainingPercentage: 100 },
-            free_daily: { remainingPercentage: 5, resetAt },
-          },
-        }
-      )
-    ).testStatus,
-    "unavailable"
-  );
-  assert.equal(
-    (
-      await providerLimits.maybeClearRecoveredQuotaState(
-        (await providersDb.getProviderConnectionById(orId)) as never,
-        {
-          quotas: {
-            credit_balance: { unlimited: true, remainingPercentage: 100 },
-            free_daily: { remainingPercentage: 50, resetAt },
-          },
-        }
-      )
-    ).testStatus,
-    "active"
-  );
-  await markQuotaPreflightAccountUnavailable(
-    "openrouter",
-    orId,
-    { quotaPercent: 0.95, resetAt, reason: "quota_exhausted", windowName: "free_daily" },
-    "meta-llama/llama-3.3-70b-instruct:free"
-  );
-  assert.equal(
-    (
-      await providerLimits.maybeClearRecoveredQuotaState(
-        (await providersDb.getProviderConnectionById(orId)) as never,
-        { quotas: { monthly: { unlimited: true, remainingPercentage: 100 } } }
-      )
-    ).testStatus,
+    await statusAfter(orId, { quotas: { monthly: { unlimited: true, remainingPercentage: 100 } } }),
     "active"
   );
 
   // Legacy lock without [windowName] + Claude observed reset clears recovered quota model lock
   const now = Date.now();
-  const { id: legacyId } = await seedConn("claude", {
+  const legacyId = await seedConn("claude", {
     testStatus: "unavailable",
     lastError: "Quota preflight blocked for claude-sonnet-4-6: 91%",
     lastErrorAt: new Date(now - 60_000).toISOString(),
@@ -344,12 +273,7 @@ test("effective cutoffs (connection, provider default, global), lowered/removed 
     quotaWindowThresholds: { "session (5h)": 5, "weekly (7d)": 10 },
   });
   assert.equal(
-    (
-      await providerLimits.maybeClearRecoveredQuotaState(
-        (await providersDb.getProviderConnectionById(legacyId)) as never,
-        { quotas: { "session (5h)": { remainingPercentage: 95 } } }
-      )
-    ).testStatus,
+    await statusAfter(legacyId, { quotas: { "session (5h)": { remainingPercentage: 95 } } }),
     "unavailable"
   );
 
@@ -374,29 +298,23 @@ test("effective cutoffs (connection, provider default, global), lowered/removed 
     60_000
   );
   fallback.lockModel("claude", legacyId, "claude-haiku-4-5", RateLimitReason.SERVER_ERROR, 60_000);
-  const resetRes = await providerLimits.maybeClearRecoveredQuotaState(
-    (await providersDb.getProviderConnectionById(legacyId)) as never,
-    {
-      quotas: {
-        "session (5h)": { remainingPercentage: 98, resetAt: futureIso(3600_000) },
-        "weekly (7d)": { remainingPercentage: 100, resetAt },
-      },
-      modelQuotas: {
-        "weekly sonnet (7d)": {
-          remainingPercentage: 90,
-          resetAt,
-          claudeQuota: {
-            kind: "weekly_scoped",
-            active: false,
-            severity: null,
-            scopeKey: "model:claude-sonnet-4-6",
-            modelId: "claude-sonnet-4-6",
-            modelDisplayName: null,
-          },
+  const resetRes = await recover(legacyId, {
+    ...claudeUsage(98, 100),
+    modelQuotas: {
+      "weekly sonnet (7d)": {
+        remainingPercentage: 90,
+        resetAt,
+        claudeQuota: {
+          kind: "weekly_scoped",
+          active: false,
+          severity: null,
+          scopeKey: "model:claude-sonnet-4-6",
+          modelId: "claude-sonnet-4-6",
+          modelDisplayName: null,
         },
       },
-    }
-  );
+    },
+  });
   assert.equal(resetRes.testStatus, "active");
   assert.equal(fallback.isModelLocked("claude", legacyId, "claude-sonnet-4-6"), false);
   assert.equal(fallback.isModelLocked("claude", legacyId, "claude-haiku-4-5"), true);
@@ -404,13 +322,13 @@ test("effective cutoffs (connection, provider default, global), lowered/removed 
 
 test("guards preserved: upstream 429, extra_usage, terminal, verificationUrl, stale/error/partial/unreported/elapsed-0%, corrupt policy, and CAS race", async () => {
   const resetAt = futureIso(3 * DAY_MS);
-  const fullQuotas = {
+  const full = {
     "session (5h)": { remainingPercentage: 100, resetAt: futureIso(3600_000) },
     "weekly (7d)": { remainingPercentage: 100, resetAt },
   };
 
   for (const source of ["executor", "upstream", null, "extra_usage"]) {
-    const { id } = await seedConn("claude", {
+    const id = await seedConn("claude", {
       testStatus: "unavailable",
       lastError: "rate limit exceeded",
       lastErrorType: "quota_exhausted",
@@ -420,31 +338,21 @@ test("guards preserved: upstream 429, extra_usage, terminal, verificationUrl, st
       quotaWindowThresholds: { "weekly (7d)": 10 },
     });
     assert.equal(
-      (
-        await providerLimits.maybeClearRecoveredQuotaState(
-          (await providersDb.getProviderConnectionById(id)) as never,
-          { quotas: fullQuotas }
-        )
-      ).testStatus,
+      await statusAfter(id, { quotas: full }),
       "unavailable",
       `source=${String(source)}`
     );
   }
 
-  const { id } = await seedConn("claude", {
+  const id = await seedConn("claude", {
     quotaWindowThresholds: { "session (5h)": 5, "weekly (7d)": 10 },
   });
-  await markQuotaPreflightAccountUnavailable(
-    "claude",
-    id,
-    { quotaPercent: 0.91, resetAt, reason: "quota_exhausted", windowName: "weekly (7d)" },
-    "claude-opus-4-6"
-  );
-  const pfRow = await providersDb.getProviderConnectionById(id);
+  await lockPf("claude", id, "weekly (7d)", "claude-opus-4-6", resetAt, 0.91);
+  const pfRow = await readRow(id);
 
   const blockedUsages: Record<string, unknown>[] = [
-    { _stale: true, quotas: fullQuotas },
-    { message: "upstream 500", quotas: fullQuotas },
+    { _stale: true, quotas: full },
+    { message: "upstream 500", quotas: full },
     { quotas: { "session (5h)": { remainingPercentage: 100 } } },
     { quotas: { "weekly (7d)": { remainingPercentage: 100, resetAt } } },
     {
@@ -469,13 +377,12 @@ test("guards preserved: upstream 429, extra_usage, terminal, verificationUrl, st
       "unavailable"
     );
   }
-
   for (const terminal of ["banned", "expired", "credits_exhausted", "deactivated"]) {
     assert.equal(
       (
         await providerLimits.maybeClearRecoveredQuotaState(
-          { ...(pfRow as object), testStatus: terminal } as never,
-          { quotas: fullQuotas }
+          { ...pfRow, testStatus: terminal } as never,
+          { quotas: full }
         )
       ).testStatus,
       terminal
@@ -485,10 +392,10 @@ test("guards preserved: upstream 429, extra_usage, terminal, verificationUrl, st
     (
       await providerLimits.maybeClearRecoveredQuotaState(
         {
-          ...(pfRow as object),
+          ...pfRow,
           providerSpecificData: { verificationUrl: "https://accounts.google.com/verify" },
         } as never,
-        { quotas: fullQuotas }
+        { quotas: full }
       )
     ).testStatus,
     "unavailable"
@@ -499,25 +406,20 @@ test("guards preserved: upstream 429, extra_usage, terminal, verificationUrl, st
   db.prepare(
     "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'resilienceSettings', '{bad-json')"
   ).run();
-  assert.equal(
-    (await providerLimits.maybeClearRecoveredQuotaState(pfRow as never, { quotas: fullQuotas }))
-      .testStatus,
-    "unavailable"
-  );
+  assert.equal(await statusAfter(id, { quotas: full }), "unavailable");
   db.prepare(
     "DELETE FROM key_value WHERE namespace = 'settings' AND key = 'resilienceSettings'"
   ).run();
 
   // Concurrent upstream 429 defeats stale CAS and preserves gate
-  const newErrorAt = futureIso(1000);
   await providersDb.updateProviderConnection(id, {
-    lastErrorAt: newErrorAt,
+    lastErrorAt: futureIso(1000),
     lastErrorSource: "executor",
     rateLimitedUntil: futureIso(5 * DAY_MS),
   });
   const gate = blockGate("claude", id);
   assert.equal(
-    (await providerLimits.maybeClearRecoveredQuotaState(pfRow as never, { quotas: fullQuotas }))
+    (await providerLimits.maybeClearRecoveredQuotaState(pfRow as never, { quotas: full }))
       .testStatus,
     "unavailable"
   );
@@ -526,7 +428,7 @@ test("guards preserved: upstream 429, extra_usage, terminal, verificationUrl, st
 });
 
 test("Codex quota_preflight scope cooldown respects cutoffs in syncCodexQuotaObservation and saveQuotaSnapshot", async () => {
-  const { id } = await seedConn("codex", { quotaWindowThresholds: { session: 5, weekly: 10 } });
+  const id = await seedConn("codex", { quotaWindowThresholds: { session: 5, weekly: 10 } });
   const until = futureIso(3 * DAY_MS);
   await codexAccount.persistCodexChildCooldown({
     connectionId: id,
@@ -541,55 +443,40 @@ test("Codex quota_preflight scope cooldown respects cutoffs in syncCodexQuotaObs
     source: "quota_preflight",
   });
   const gate = blockGate("codex", id);
+  const usage8 = {
+    quotas: { session: { used: 10, total: 100 }, weekly: { used: 92, total: 100, resetAt: until } },
+  };
 
-  const locked = await readRow(id);
   await codexRecovery.syncCodexQuotaObservation(
     id,
-    {
-      quotas: {
-        session: { used: 10, total: 100 },
-        weekly: { used: 92, total: 100, resetAt: until },
-      },
-    },
-    locked.providerSpecificData
+    usage8,
+    (await readRow(id)).providerSpecificData
   );
   assert.equal(codexAccount.isCodexChildUnavailable((await readRow(id)) as never, "gpt-5.4"), true);
 
-  // Per-window snapshots: first window alone and second window at 8% <= 10% must not clear
-  quotaSnapshots.saveQuotaSnapshot({
-    provider: "codex",
-    connection_id: id,
-    window_key: "session",
-    remaining_percentage: 90,
-    is_exhausted: 0,
-    next_reset_at: futureIso(3600_000),
-    window_duration_ms: 18_000_000,
-    raw_data: null,
-  });
-  quotaSnapshots.saveQuotaSnapshot({
-    provider: "codex",
-    connection_id: id,
-    window_key: "weekly",
-    remaining_percentage: 8,
-    is_exhausted: 0,
-    next_reset_at: until,
-    window_duration_ms: 604_800_000,
-    raw_data: null,
-  });
+  for (const [window_key, remaining_percentage, window_duration_ms] of [
+    ["session", 90, 18_000_000],
+    ["weekly", 8, 604_800_000],
+  ] as const) {
+    quotaSnapshots.saveQuotaSnapshot({
+      provider: "codex",
+      connection_id: id,
+      window_key,
+      remaining_percentage,
+      is_exhausted: 0,
+      next_reset_at: until,
+      window_duration_ms,
+      raw_data: null,
+    });
+  }
   assert.equal(codexAccount.isCodexChildUnavailable((await readRow(id)) as never, "gpt-5.4"), true);
 
-  // Lowering cutoff to 5% clears codex scope while keeping spark and shared gate closed
   await providersDb.updateProviderConnection(id, {
     quotaWindowThresholds: { session: 5, weekly: 5 },
   });
   await codexRecovery.syncCodexQuotaObservation(
     id,
-    {
-      quotas: {
-        session: { used: 10, total: 100 },
-        weekly: { used: 92, total: 100, resetAt: until },
-      },
-    },
+    usage8,
     (await readRow(id)).providerSpecificData
   );
   const mid = await readRow(id);
@@ -597,7 +484,6 @@ test("Codex quota_preflight scope cooldown respects cutoffs in syncCodexQuotaObs
   assert.equal(codexAccount.isCodexChildUnavailable(mid as never, "gpt-5.3-codex-spark"), true);
   assert.notEqual(gateUntil(gate), null);
 
-  // Spark recovery clears spark and releases shared gate
   await codexRecovery.syncCodexQuotaObservation(
     id,
     {
@@ -616,9 +502,7 @@ test("Codex quota_preflight scope cooldown respects cutoffs in syncCodexQuotaObs
 });
 
 test("Antigravity quota_preflight family lock tracks source, respects cutoffs, guards unreported windows and source-upgrade CAS", async () => {
-  const { id } = await seedConn("antigravity", {
-    quotaWindowThresholds: { claude_gpt_weekly: 15 },
-  });
+  const id = await seedConn("antigravity", { quotaWindowThresholds: { claude_gpt_weekly: 15 } });
   const until = futureIso(3 * DAY_MS);
 
   await agyCooldown.persistAntigravityPreflightFamilyLock({
@@ -640,12 +524,9 @@ test("Antigravity quota_preflight family lock tracks source, respects cutoffs, g
   });
 
   const before = await readRow(id);
-  const psdOf = (row: Record<string, unknown>) =>
-    (row.providerSpecificData ?? {}) as Record<string, Record<string, string>>;
   assert.equal(psdOf(before).antigravityFamilyRateLimitSource?.claude, "quota_preflight");
   assert.equal(psdOf(before).antigravityFamilyRateLimitSource?.gemini, undefined);
 
-  // Below cutoff (10% <= 15%) and unreported window in family both keep lock
   for (const quotas of [
     {
       "claude-sonnet-4": { remainingPercentage: 80 },
@@ -660,15 +541,14 @@ test("Antigravity quota_preflight family lock tracks source, respects cutoffs, g
     const kept = await providerLimits.clearRecoveredAntigravityFamilyLocks(before as never, {
       quotas,
     });
-    assert.equal(psdOf(kept as never).antigravityFamilyRateLimitedUntil?.claude, until);
+    assert.equal(psdOf(kept).antigravityFamilyRateLimitedUntil?.claude, until);
   }
 
-  // Lowering cutoff to 5% clears claude (persisted + source + in-memory), keeps gemini
   await providersDb.updateProviderConnection(id, {
     quotaWindowThresholds: { claude_gpt_weekly: 5 },
   });
   const afterLower = await providerLimits.clearRecoveredAntigravityFamilyLocks(
-    (await providersDb.getProviderConnectionById(id)) as never,
+    (await readRow(id)) as never,
     {
       quotas: {
         "claude-sonnet-4": { remainingPercentage: 80 },
@@ -677,13 +557,13 @@ test("Antigravity quota_preflight family lock tracks source, respects cutoffs, g
       },
     }
   );
-  assert.equal(psdOf(afterLower as never).antigravityFamilyRateLimitedUntil?.claude, undefined);
-  assert.equal(psdOf(afterLower as never).antigravityFamilyRateLimitSource, undefined);
-  assert.equal(psdOf(afterLower as never).antigravityFamilyRateLimitedUntil?.gemini, until);
+  assert.equal(psdOf(afterLower).antigravityFamilyRateLimitedUntil?.claude, undefined);
+  assert.equal(psdOf(afterLower).antigravityFamilyRateLimitSource, undefined);
+  assert.equal(psdOf(afterLower).antigravityFamilyRateLimitedUntil?.gemini, until);
   assert.equal(fallback.isModelLocked("antigravity", id, "claude-sonnet-4"), false);
   assert.equal(fallback.isModelLocked("agy", id, "claude-sonnet-4"), false);
 
-  // Cutoffs removed: preflight clears at 1% (>0%), upstream stays held (<=2%), and source-upgrade CAS aborts
+  // Source-upgrade CAS must preserve upstream lock when source changes under same deadline
   await providersDb.updateProviderConnection(id, { quotaWindowThresholds: null });
   await agyCooldown.persistAntigravityPreflightFamilyLock({
     provider: "antigravity",
@@ -691,7 +571,7 @@ test("Antigravity quota_preflight family lock tracks source, respects cutoffs, g
     model: "claude-sonnet-4",
     unavailableUntil: until,
   });
-  const rowNoCutoff = await providersDb.getProviderConnectionById(id);
+  const rowNoCutoff = await readRow(id);
   const observed = captureObservedAntigravityLocks(rowNoCutoff as never);
   await agyCooldown.persistAntigravityFamilyCooldown({
     connectionId: id,
@@ -703,13 +583,9 @@ test("Antigravity quota_preflight family lock tracks source, respects cutoffs, g
     { quotas: { "claude-sonnet-4": { remainingPercentage: 1 } } },
     observed
   );
-  assert.equal(
-    psdOf(await readRow(id)).antigravityFamilyRateLimitedUntil?.claude,
-    until,
-    "source-upgrade CAS must preserve upstream lock"
-  );
+  assert.equal(psdOf(await readRow(id)).antigravityFamilyRateLimitedUntil?.claude, until);
 
-  // Re-install preflight lock, recover claude at 1%, then gemini at 50% -> unblocks gate
+  // Cutoffs removed: preflight clears at 1% (>0%), upstream stays held (<=2%), then clears at 50% -> unblocks gate
   await agyCooldown.clearAntigravityFamilyCooldown(id, "claude");
   await agyCooldown.persistAntigravityPreflightFamilyLock({
     provider: "antigravity",
@@ -719,7 +595,7 @@ test("Antigravity quota_preflight family lock tracks source, respects cutoffs, g
   });
   const gate = blockGate("antigravity", id);
   const mid = await providerLimits.clearRecoveredAntigravityFamilyLocks(
-    (await providersDb.getProviderConnectionById(id)) as never,
+    (await readRow(id)) as never,
     {
       quotas: {
         "claude-sonnet-4": { remainingPercentage: 1 },
@@ -727,8 +603,8 @@ test("Antigravity quota_preflight family lock tracks source, respects cutoffs, g
       },
     }
   );
-  assert.equal(psdOf(mid as never).antigravityFamilyRateLimitedUntil?.claude, undefined);
-  assert.equal(psdOf(mid as never).antigravityFamilyRateLimitedUntil?.gemini, until);
+  assert.equal(psdOf(mid).antigravityFamilyRateLimitedUntil?.claude, undefined);
+  assert.equal(psdOf(mid).antigravityFamilyRateLimitedUntil?.gemini, until);
   assert.notEqual(gateUntil(gate), null);
 
   await providerLimits.clearRecoveredAntigravityFamilyLocks(mid, {

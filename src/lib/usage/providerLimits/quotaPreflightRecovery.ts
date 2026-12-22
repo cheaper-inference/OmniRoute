@@ -21,94 +21,75 @@ type JsonRecord = Record<string, unknown>;
 
 const PREFLIGHT_ERROR_RE =
   /^Quota preflight blocked(?:\s+for\s+(.+?))?(?:\s+\[([^\]]+)\])?:\s+(?:\d+%|exhausted)\s*$/i;
+const WEEKLY_ALIASES = new Set(["weekly (7d)", "weekly", "7d", "seven_day", "seven day"]);
+const SESSION_ALIASES = new Set(["session (5h)", "session", "5h", "five_hour", "five hour"]);
 
 export function extractQuotaPreflightErrorContext(lastError: string | null | undefined): {
   requestedModel: string | null;
   windowName: string | null;
 } {
-  const match = typeof lastError === "string" ? PREFLIGHT_ERROR_RE.exec(lastError.trim()) : null;
-  return {
-    requestedModel: match?.[1]?.trim() || null,
-    windowName: match?.[2]?.trim() || null,
-  };
+  const m = typeof lastError === "string" ? PREFLIGHT_ERROR_RE.exec(lastError.trim()) : null;
+  return { requestedModel: m?.[1]?.trim() || null, windowName: m?.[2]?.trim() || null };
 }
 
 function canonicalWindowAlias(name: string): string {
-  const normalized = quotaWindowBase(name.trim().toLowerCase());
-  if (["weekly (7d)", "weekly", "7d", "seven_day", "seven day"].includes(normalized))
-    return "weekly";
-  if (["session (5h)", "session", "5h", "five_hour", "five hour"].includes(normalized)) {
-    return "session";
-  }
-  return normalized;
+  const n = quotaWindowBase(name.trim().toLowerCase());
+  return WEEKLY_ALIASES.has(n) ? "weekly" : SESSION_ALIASES.has(n) ? "session" : n;
 }
 
-function isTelemetryOnlyRow(entry: JsonRecord): boolean {
-  return entry.fractionReported === false && typeof entry.creditsUsed === "number";
-}
+const isTelemetryOnly = (e: JsonRecord) =>
+  e.fractionReported === false && typeof e.creditsUsed === "number";
 
-function isMeasurableEntry(entry: JsonRecord): boolean {
-  if (entry.unlimited === true) return true;
-  if (typeof entry.remainingPercentage === "number" && Number.isFinite(entry.remainingPercentage)) {
-    return true;
-  }
-  return (
-    typeof entry.used === "number" &&
-    Number.isFinite(entry.used) &&
-    typeof entry.total === "number" &&
-    Number.isFinite(entry.total) &&
-    entry.total > 0
-  );
-}
+const isMeasurable = (e: JsonRecord) =>
+  e.unlimited === true ||
+  (typeof e.remainingPercentage === "number" && Number.isFinite(e.remainingPercentage)) ||
+  (typeof e.used === "number" &&
+    Number.isFinite(e.used) &&
+    typeof e.total === "number" &&
+    Number.isFinite(e.total) &&
+    e.total > 0);
 
 function hasUnreportedBlockingWindow(quotas: JsonRecord): boolean {
   return Object.values(quotas).some((entry) => {
     if (isDisplayOnlyQuota(entry)) return false;
     if (!isRecord(entry)) return true;
-    if (entry.unlimited === true || isTelemetryOnlyRow(entry)) return false;
-    return entry.fractionReported === false || !isMeasurableEntry(entry);
+    if (entry.unlimited === true || isTelemetryOnly(entry)) return false;
+    return entry.fractionReported === false || !isMeasurable(entry);
   });
 }
 
 function buildWindowCoverageChecker(quotas: JsonRecord): (name: string) => boolean {
   const keys = new Set<string>();
   for (const [key, entry] of Object.entries(quotas)) {
-    if (isDisplayOnlyQuota(entry) || !isRecord(entry) || isTelemetryOnlyRow(entry)) continue;
-    if (
-      (entry.fractionReported === false && entry.unlimited !== true) ||
-      !isMeasurableEntry(entry)
-    ) {
+    if (isDisplayOnlyQuota(entry) || !isRecord(entry) || isTelemetryOnly(entry)) continue;
+    if ((entry.fractionReported === false && entry.unlimited !== true) || !isMeasurable(entry)) {
       continue;
     }
-    const trimmed = key.trim();
-    keys.add(trimmed);
-    keys.add(quotaWindowBase(trimmed));
-    keys.add(canonicalWindowAlias(trimmed));
+    const t = key.trim();
+    keys.add(t);
+    keys.add(quotaWindowBase(t));
+    keys.add(canonicalWindowAlias(t));
   }
   return (name: string) => {
-    const trimmed = name.trim();
+    const t = name.trim();
     return Boolean(
-      trimmed &&
-      (keys.has(trimmed) ||
-        keys.has(quotaWindowBase(trimmed)) ||
-        keys.has(canonicalWindowAlias(trimmed)))
+      t && (keys.has(t) || keys.has(quotaWindowBase(t)) || keys.has(canonicalWindowAlias(t)))
     );
   };
 }
 
 function thresholdsCovered(thresholds: unknown, isCovered: (name: string) => boolean): boolean {
-  if (!isRecord(thresholds)) return true;
-  return Object.entries(thresholds).every(
-    ([key, value]) => typeof value !== "number" || !Number.isFinite(value) || isCovered(key)
+  return (
+    !isRecord(thresholds) ||
+    Object.entries(thresholds).every(
+      ([k, v]) => typeof v !== "number" || !Number.isFinite(v) || isCovered(k)
+    )
   );
 }
 
 function stripElapsedResetAt(quota: QuotaInfo, nowMs: number): QuotaInfo {
-  const keepFuture = (resetAt: string | null | undefined): string | null => {
-    if (!resetAt) return null;
-    const ms = Date.parse(resetAt);
-    return Number.isFinite(ms) && ms <= nowMs ? null : resetAt;
-  };
+  const keepFuture = (r: string | null | undefined): string | null =>
+    r && Date.parse(r) > nowMs ? r : null;
   return {
     ...quota,
     resetAt: keepFuture(quota.resetAt),
@@ -133,18 +114,16 @@ function evaluatePreflightDecision(
   nowMs: number
 ): boolean {
   if (quota.unlimited === true) return true;
-  const cutoffEnabled = shouldApplyQuotaCutoff(
+  const thresholds: PreflightQuotaThresholds = shouldApplyQuotaCutoff(
     connection.provider,
     connection,
     policy,
     effectiveModel
-  );
-  const thresholds: PreflightQuotaThresholds = cutoffEnabled
+  )
     ? {
-        resolveMinRemainingPercent: (name) =>
-          resolveMinRemainingPercent(connection.provider, connection, policy, name),
-        isConfiguredCutoff: (name) =>
-          isConfiguredCutoff(connection.provider, connection, policy, name),
+        resolveMinRemainingPercent: (w) =>
+          resolveMinRemainingPercent(connection.provider, connection, policy, w),
+        isConfiguredCutoff: (w) => isConfiguredCutoff(connection.provider, connection, policy, w),
       }
     : { resolveMinRemainingPercent: () => 0, isConfiguredCutoff: () => false };
 
@@ -160,10 +139,12 @@ function isEligiblePreflightUsage(
   connection: ProviderConnectionLike,
   usage: JsonRecord
 ): usage is JsonRecord & { quotas: JsonRecord } {
-  if (connection.lastErrorSource !== "quota_preflight") return false;
-  if (connection.lastErrorType && connection.lastErrorType !== "quota_exhausted") return false;
-  if (!isRecord(usage) || usage._stale === true || Boolean(usage.message)) return false;
   return (
+    connection.lastErrorSource === "quota_preflight" &&
+    (!connection.lastErrorType || connection.lastErrorType === "quota_exhausted") &&
+    isRecord(usage) &&
+    usage._stale !== true &&
+    !usage.message &&
     isRecord(usage.quotas) &&
     Object.keys(usage.quotas).length > 0 &&
     !hasUnreportedBlockingWindow(usage.quotas)
