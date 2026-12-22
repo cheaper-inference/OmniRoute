@@ -566,8 +566,9 @@ function* parameterListEnd(
 
 /**
  * A padding-terminated run shorter than the signature floor, when it is shaped like a token: a digit
- * or the case mixing base64 shows (`dX`). `NotePad=` and `Username=` are words, so the gate matches
- * `isCredentialRun` rather than accepting any case change.
+ * or the case mixing base64 shows (`dX`). `Username=` has no such pair and stays a word; `NotePad=`
+ * does have one, so it is masked — the same answer `isCredentialRun` gives for a bare run, which is
+ * what "matches the shared predicate" means here.
  */
 function paddedTokenEnd(run: string): number | null {
   const stem = run.split(/[.,;:]/, 1)[0] ?? "";
