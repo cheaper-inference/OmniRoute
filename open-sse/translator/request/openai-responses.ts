@@ -49,6 +49,19 @@ import {
 // importers (tests). Host imports it back for registration below.
 export { openaiToOpenAIResponsesRequest } from "./openai-responses/toResponses.ts";
 
+// Codex sends the initial task to a new thread as an output without a matching call.
+// A regular create_thread result (e.g. a thread ID) must still use normal tool pairing.
+function isThreadHandoff(item: JsonRecord, name: string, output: string): boolean {
+  if (toString(item.call_id).trim() || !output?.trim()) return false;
+  if (name === "send_message_to_thread") return true;
+  return (
+    name === "create_thread" &&
+    (item.namespace === "codex_app" || item.namespace === "codex_tui") &&
+    output.trimStart().startsWith("<codex_delegation>") &&
+    output.trimEnd().endsWith("</codex_delegation>")
+  );
+}
+
 /**
  * #8459: Convert a tool output content-part array to a safe string for Chat Completions
  * tool content. Responses API tool outputs can contain `input_image` parts which have no
@@ -615,18 +628,9 @@ export function openaiResponsesToOpenAIRequest(
       // Add tool result immediately
       const outputText = toolOutputContentToString(item.output);
       const itemName = toString(item.name).trim();
-      // Check the raw call_id before claimToolCallId: an empty id claims the oldest pending
-      // call, which would turn the handoff into that call's output. A missing output gives
-      // undefined here (JSON.stringify(undefined)), hence the fallback.
-      if (
-        !toString(item.call_id).trim() &&
-        itemName === "send_message_to_thread" &&
-        (outputText ?? "").trim()
-      ) {
-        // #23329: Codex Desktop Dot records cross-thread handoffs as a standalone
-        // `function_call_output` named `send_message_to_thread` with no `call_id` and no
-        // matching `function_call`. Preserve this recognized handoff as labelled user context
-        // instead of dropping it under the #2893 empty-id tool-output guard.
+      // #23329: handle standalone handoffs before claimToolCallId can assign them
+      // to an unrelated pending call or the empty-id guard can discard them.
+      if (isThreadHandoff(item, itemName, outputText)) {
         messages.push({
           role: "user",
           content: `[Cross-thread handoff (${itemName})]\n${outputText}`,
