@@ -12,6 +12,17 @@ type Row = {
   last_failure_time: number | null;
   options: string | null;
 };
+type Match = { provider: string; id: string };
+type Statements = {
+  get: { get(name: string): Row | undefined };
+  insert: { run(...values: unknown[]): unknown };
+  replace: { run(...values: unknown[]): unknown };
+  remove: { run(name: string): unknown };
+};
+type OrphanChecks = {
+  providerInUse: { get(name: string): unknown } | null;
+  providerNode: { get(name: string): unknown } | null;
+};
 
 function rank(state: string): number {
   return ["CLOSED", "DEGRADED", "HALF_OPEN", "OPEN"].indexOf(state);
@@ -26,14 +37,48 @@ function preferLegacy(old: Row, current: Row): boolean {
   return (old.failure_count ?? 0) > (current.failure_count ?? 0);
 }
 
-function splitCandidates(name: string): Array<{ provider: string; id: string }> {
-  const candidates: Array<{ provider: string; id: string }> = [];
+function splitCandidates(name: string): Match[] {
+  const candidates: Match[] = [];
   for (let i = name.indexOf(LEGACY); i >= 0; i = name.indexOf(LEGACY, i + 1)) {
     const provider = name.slice(0, i);
     const id = name.slice(i + LEGACY.length);
     if (provider && id) candidates.push({ provider, id });
   }
   return candidates;
+}
+
+/**
+ * A legacy collision governed every exact live connection sharing that old key. Carry the
+ * state to each; do not guess ownership without an exact match.
+ */
+function liveOwners(
+  old: Row,
+  connections: { get(id: string): { provider: string } | undefined } | null
+): Match[] {
+  return splitCandidates(old.name).filter(({ provider, id }) => {
+    const row = connections?.get(id);
+    return row && (row.provider === provider || resolveProviderId(row.provider) === provider);
+  });
+}
+
+/** Copy the old row onto one target the migration owns, newest state winning. */
+function carryState(old: Row, match: Match, statements: Statements): void {
+  const name = encodeConnectionCircuitBreakerName(resolveProviderId(match.provider), match.id);
+  const current = statements.get.get(name);
+  if (!current) {
+    statements.insert.run(name, old.state, old.failure_count, old.last_failure_time, old.options);
+    return;
+  }
+  if (preferLegacy(old, current)) {
+    statements.replace.run(old.state, old.failure_count, old.last_failure_time, old.options, name);
+  }
+}
+
+/** True when the old key named nothing else, so the legacy row may be dropped. */
+function orphanedBeyondConnections(name: string, checks: OrphanChecks): boolean {
+  if (getProviderById(name)) return false;
+  if (checks.providerInUse?.get(name)) return false;
+  return !checks.providerNode?.get(name);
 }
 
 /** Called within the same transaction as the migration ledger write. */
@@ -43,54 +88,41 @@ export function migrateConnectionBreakerKeys(db: SqliteAdapter): void {
     "SELECT name, state, failure_count, last_failure_time, options FROM domain_circuit_breakers";
   const rows = db.prepare<Row>(`${select} WHERE instr(name, ?) > 0`).all(LEGACY);
   if (rows.length === 0) return;
-  const get = db.prepare<Row>(`${select} WHERE name = ?`);
-  const insert = db.prepare(
-    "INSERT INTO domain_circuit_breakers (name, state, failure_count, last_failure_time, options) VALUES (?, ?, ?, ?, ?)"
-  );
-  const replace = db.prepare(
-    "UPDATE domain_circuit_breakers SET state = ?, failure_count = ?, last_failure_time = ?, options = ? WHERE name = ?"
-  );
-  const remove = db.prepare("DELETE FROM domain_circuit_breakers WHERE name = ?");
+
+  const statements: Statements = {
+    get: db.prepare<Row>(`${select} WHERE name = ?`),
+    insert: db.prepare(
+      "INSERT INTO domain_circuit_breakers (name, state, failure_count, last_failure_time, options) VALUES (?, ?, ?, ?, ?)"
+    ),
+    replace: db.prepare(
+      "UPDATE domain_circuit_breakers SET state = ?, failure_count = ?, last_failure_time = ?, options = ? WHERE name = ?"
+    ),
+    remove: db.prepare("DELETE FROM domain_circuit_breakers WHERE name = ?"),
+  };
+
   const hasConnections = hasPhysicalTable(db, "provider_connections");
   const connections = hasConnections
     ? db.prepare<{ provider: string }>("SELECT provider FROM provider_connections WHERE id = ?")
     : null;
-  const providerInUse = hasConnections
-    ? db.prepare("SELECT 1 FROM provider_connections WHERE provider = ? LIMIT 1")
-    : null;
-  const providerNode = hasPhysicalTable(db, "provider_nodes")
-    ? db.prepare("SELECT 1 FROM provider_nodes WHERE id = ?")
-    : null;
+  const checks: OrphanChecks = {
+    providerInUse: hasConnections
+      ? db.prepare("SELECT 1 FROM provider_connections WHERE provider = ? LIMIT 1")
+      : null,
+    providerNode: hasPhysicalTable(db, "provider_nodes")
+      ? db.prepare("SELECT 1 FROM provider_nodes WHERE id = ?")
+      : null,
+  };
+
   let unresolved = 0;
   for (const old of rows) {
-    const candidates = splitCandidates(old.name);
-    // A legacy collision governed every exact live connection sharing that old
-    // key. Carry the state to each; do not guess ownership without an exact match.
-    const matches = candidates.filter(({ provider, id }) => {
-      const row = connections?.get(id);
-      return row && (row.provider === provider || resolveProviderId(row.provider) === provider);
-    });
+    const matches = liveOwners(old, connections);
     if (matches.length === 0) {
       unresolved += 1;
       continue;
     }
-    for (const { provider, id } of matches) {
-      const name = encodeConnectionCircuitBreakerName(resolveProviderId(provider), id);
-      const current = get.get(name);
-      if (!current)
-        insert.run(name, old.state, old.failure_count, old.last_failure_time, old.options);
-      else if (preferLegacy(old, current)) {
-        replace.run(old.state, old.failure_count, old.last_failure_time, old.options, name);
-      }
-    }
+    for (const match of matches) carryState(old, match, statements);
     // If this was also a named provider, retain its provider-wide state.
-    if (
-      !getProviderById(old.name) &&
-      !providerInUse?.get(old.name) &&
-      !providerNode?.get(old.name)
-    ) {
-      remove.run(old.name);
-    }
+    if (orphanedBeyondConnections(old.name, checks)) statements.remove.run(old.name);
   }
   if (unresolved > 0) {
     migrationConsole.warn(
