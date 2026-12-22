@@ -491,3 +491,28 @@ test("a disabled policy keeps the logged body, an enabled one redacts it", async
   assert.equal(on.messages[0].content.includes("sk-abcdefghijklmnopqrstuvwxyz0123456789"), false);
   assert.equal(on.messages[0].content.includes("[REDACTED:openai_compatible]"), true);
 });
+
+test("the masker follows the policy the request resolved, not a later setting change", async () => {
+  // A nonstreaming request can await the provider for seconds. If the operator switches the
+  // feature off in that window, the post-call hook must still mask the response it captured
+  // under the enabled policy.
+  const masker = await import("../../src/lib/guardrails/credentialMasker.ts");
+  const outside = { credentialRedactionEnabled: false };
+  const settingsDb = await import("../../src/lib/db/settings.ts");
+  const original = await settingsDb.getSettings();
+  await settingsDb.updateSettings({ credentialRedactionEnabled: false });
+  try {
+    assert.equal(await masker.isCredentialRedactionEnabled(), false, "unscoped reads the setting");
+    const enabled = await scope.runWithCredentialPolicy({ enabled: true, source: "saved" }, () =>
+      masker.isCredentialRedactionEnabled()
+    );
+    assert.equal(enabled, true, "a scoped request keeps the policy it resolved");
+    const disabled = await scope.runWithCredentialPolicy({ enabled: false, source: "default" }, () =>
+      masker.isCredentialRedactionEnabled()
+    );
+    assert.equal(disabled, false, "a scoped request that resolved off stays off");
+  } finally {
+    await settingsDb.updateSettings({ credentialRedactionEnabled: original.credentialRedactionEnabled === true });
+  }
+  void outside;
+});

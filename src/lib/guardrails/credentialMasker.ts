@@ -1,5 +1,6 @@
 import { CREDENTIAL_PATTERNS } from "@omniroute/open-sse/utils/credentialPatterns.ts";
 import { getSettings } from "@/lib/db/settings";
+import { getCredentialPolicy } from "./credentialProtectionScope";
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
 
 export { CREDENTIAL_PATTERNS };
@@ -21,8 +22,16 @@ export interface CredentialRedactionResult {
   modified: boolean;
 }
 
-/** Credential redaction switch shared by the pre/post-call hooks and stored session turns. */
+/**
+ * Credential redaction switch shared by the pre/post-call hooks and stored session turns.
+ *
+ * Inside a request scope the policy that request resolved decides, so a setting changed while
+ * the request awaited the provider cannot turn its own post-call mask off. Callers with no scope
+ * (scripts, stored turns, tests) read the setting.
+ */
 export async function isCredentialRedactionEnabled(): Promise<boolean> {
+  const scoped = getCredentialPolicy();
+  if (scoped) return scoped.enabled;
   const settings = await getSettings();
   return (
     settings.credentialRedactionEnabled === true ||

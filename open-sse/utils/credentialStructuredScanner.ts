@@ -770,16 +770,18 @@ function* store(
   const key = frame.key;
   if (key === null) throw new CredentialProtectionFailure();
   if (!Object.is(value, dataProperty(frame.source, key)) && !frame.copy) {
-    frame.copy = Array.isArray(frame.source)
+    const created: object = Array.isArray(frame.source)
       ? new Array(frame.source.length)
       : Object.create(Object.getPrototypeOf(frame.source));
+    frame.copy = created;
     for (const previous of ownKeys(frame.source)) {
       if (previous === key) break;
-      put(frame.copy, previous, dataProperty(frame.source, previous));
+      put(created, previous, dataProperty(frame.source, previous));
       if (budget.step(4)) yield;
     }
   }
-  if (frame.copy) put(frame.copy, key, value);
+  const copy = frame.copy;
+  if (copy) put(copy, key, value);
 }
 
 type Visit = { kind: "leaf"; value: unknown } | { kind: "branch"; frame: Frame };
