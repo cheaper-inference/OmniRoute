@@ -17,13 +17,18 @@ export interface PiiRuleConfig {
 }
 
 const DEFAULT_CONFIG: PiiRuleConfig = { enabledTypes: null, customRules: [] };
-/** How long a list missing a timed out rule is kept; a slow rule is costly to retry. */
-const TIMED_OUT_RETRY_MS = 30_000;
+/**
+ * How long a list missing a timed out rule is kept. A paused host recovers by the first retry; a
+ * rule that really is slow costs time on every retry, so the delay doubles up to the maximum.
+ */
+const FIRST_RETRY_MS = 30_000;
+const MAX_RETRY_MS = 3_600_000;
 
 let compiled: {
   source: object;
   signature: string;
   value: PiiRuleConfig;
+  retryMs: number;
   expiresAt: number;
 } | null = null;
 
@@ -53,10 +58,11 @@ function compileConfig(settings: PiiSettings, signature: string): PiiRuleConfig 
     customRules: compilePiiCustomRules(settings.customPatterns, (name) => timedOut.push(name)),
   };
   // A retry of the same settings was already reported.
-  const report = timedOut.length > 0 && compiled?.signature !== signature;
-  const expiresAt = timedOut.length > 0 ? Date.now() + TIMED_OUT_RETRY_MS : Infinity;
-  compiled = { source: settings, signature, value, expiresAt };
-  if (report) {
+  const previous = compiled?.signature === signature ? compiled : null;
+  const retryMs = previous ? Math.min(previous.retryMs * 2, MAX_RETRY_MS) : FIRST_RETRY_MS;
+  const expiresAt = timedOut.length > 0 ? Date.now() + retryMs : Infinity;
+  compiled = { source: settings, signature, value, retryMs, expiresAt };
+  if (timedOut.length > 0 && !previous) {
     console.warn(
       `[PII] Custom rules timed out while compiling and will be retried: ${JSON.stringify(timedOut)}`
     );

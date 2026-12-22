@@ -114,8 +114,12 @@ test("a rule left out for time comes back after 30 s, with one warning by name",
   assert.deepEqual(ruleNames(), []);
   assert.equal(probe.calls, 6);
 
+  // The second delay is twice the first.
   slow = false;
-  now += 30_000;
+  now += 59_999;
+  assert.deepEqual(ruleNames(), []);
+  assert.equal(probe.calls, 6);
+  now += 1;
   assert.deepEqual(ruleNames(), ["custom:proj"]);
 
   // Once every rule compiled, the list is kept until the settings change.
