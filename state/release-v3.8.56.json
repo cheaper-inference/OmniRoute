@@ -2,53 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b612",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b612-d0bc223426f6",
-    "candidateSha": "d0bc223426f631a2e3bf7e22389a2d4155cae736",
-    "baseSha": "8aea883ccaf3b2bb06495f67c21a0748c2487d0b",
-    "treeSha": "a6930232d290d91a2815cb5d2f29ebadc6341545",
-    "prs": [
-      {
-        "n": 22550,
-        "head": "0c5d314603c45c51f02e1f59709b1ff5b9e627a5",
-        "title": "fix: default missing detail for Responses API image inputs",
-        "author": "mahmudarslan",
-        "labeledAt": "2026-12-22T15:31:23Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-22T15:32:53.267Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "7684accab2e3267127011207ee25724867d24c57",
-    "chainPrs": [
-      {
-        "n": 23788,
-        "head": "1a8aaf9522ef8996566f65bf452e8944754cf297",
-        "title": "test(usage): save the call log fixtures with a current timestamp",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-22T15:03:29Z"
-      },
-      {
-        "n": 23749,
-        "head": "d8deb4113124c5cc4a41f00fb342be2dc8810893",
-        "title": "fix(db): cap call log artifacts by total bytes (CALL_LOG_MAX_TOTAL_MB)",
-        "author": "DavyMassoneto",
-        "labeledAt": "2026-12-22T15:03:48Z"
-      },
-      {
-        "n": 23741,
-        "head": "7faf579b77d9586d783a95da4277efc2010ef9e2",
-        "title": "fix(translator): keep Codex scheduled automation_run input and report dropped empty-id tool outputs (#23329)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-22T15:04:00Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "d0bc223426f631a2e3bf7e22389a2d4155cae736",
+      "ref": "omni-queue/release-v3.8.56/b612-d0bc223426f6",
+      "status": "green",
+      "startedAt": "2026-12-22T15:32:53.267Z",
+      "signatures": []
+    },
     {
       "baseSha": "8aea883ccaf3b2bb06495f67c21a0748c2487d0b",
       "ref": "omni-queue/release-v3.8.56/b611-8aea883ccaf3",
@@ -111,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-22T07:36:35.077Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b25990fde106b8b0817d99efcab850ea84e5664e",
-      "ref": "omni-queue/release-v3.8.56/b602-b25990fde106",
-      "status": "green",
-      "startedAt": "2026-12-22T06:05:16.926Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,34 +81,13 @@
   "counters": {
     "batchSeq": 612,
     "ciRuns": 492,
-    "landedPrs": 1177,
-    "landedBatches": 444,
+    "landedPrs": 1178,
+    "landedBatches": 445,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T06:55:18.030Z",
-      "type": "landed",
-      "batchId": "b562",
-      "prs": [
-        23303
-      ],
-      "sha": "1f0d644f330d1826e63145acdab325ce7c07139d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50593547946"
-    },
-    {
-      "at": "2026-12-20T07:04:48.086Z",
-      "type": "checks-green",
-      "batchId": "b563",
-      "prs": [
-        23652,
-        23653
-      ],
-      "sha": "7f25684d2a58f24623ef4fd1b9646b9d7e8f001b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50594415997"
-    },
     {
       "at": "2026-12-20T07:05:11.811Z",
       "type": "land-blessed",
@@ -2977,9 +2911,30 @@
       ],
       "sha": "d0bc223426f631a2e3bf7e22389a2d4155cae736",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51103107078"
+    },
+    {
+      "at": "2026-12-22T16:00:51.216Z",
+      "type": "land-blessed",
+      "batchId": "b612",
+      "prs": [
+        22550
+      ],
+      "sha": "d0bc223426f631a2e3bf7e22389a2d4155cae736",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51103107078"
+    },
+    {
+      "at": "2026-12-22T16:00:55.036Z",
+      "type": "landed",
+      "batchId": "b612",
+      "prs": [
+        22550
+      ],
+      "sha": "d0bc223426f631a2e3bf7e22389a2d4155cae736",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51103107078"
     }
   ],
-  "updatedAt": "2026-12-22T16:00:48.571Z",
+  "updatedAt": "2026-12-22T16:01:08.967Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2989,10 +2944,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-22T15:59:46.389Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-22T16:00:48.571Z"
   }
 }
