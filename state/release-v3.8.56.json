@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b616",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b616-82213a7a0602",
+    "candidateSha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
+    "baseSha": "675e63e9963245d652aaa39739a24f060e10501f",
+    "treeSha": "9fed9f81227f90915e586a531f6078bbfac22036",
+    "prs": [
+      {
+        "n": 21035,
+        "head": "2fc1b6e1412206f86714dc5c0973f72ce87bf75b",
+        "title": "fix(agent-skills,k8s): keep skills and plugin writes on DATA_DIR under a read-only root (#21014)",
+        "author": "same7soliman",
+        "labeledAt": "2026-12-22T20:28:16Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-22T20:28:48.996Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "675e63e9963245d652aaa39739a24f060e10501f",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 615,
-    "ciRuns": 495,
+    "batchSeq": 616,
+    "ciRuns": 496,
     "landedPrs": 1185,
     "landedBatches": 448,
     "redBatches": 50,
@@ -88,17 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T09:26:05.522Z",
-      "type": "land-blessed",
-      "batchId": "b566",
-      "prs": [
-        22418
-      ],
-      "sha": "b583fc0af8fcb3b641700c446460591bd0533d19",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50607368738"
-    },
     {
       "at": "2026-12-20T09:26:08.186Z",
       "type": "landed",
@@ -2950,9 +2959,25 @@
       ],
       "sha": "675e63e9963245d652aaa39739a24f060e10501f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51157094926"
+    },
+    {
+      "at": "2026-12-22T20:28:53.331Z",
+      "type": "batch-started",
+      "batchId": "b616",
+      "prs": [
+        21035
+      ],
+      "sha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
+      "detail": "1 PR(s) on 675e63e99632; window 9",
+      "labeledAt": {
+        "21035": "2026-12-22T20:28:16Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51161867492"
     }
   ],
-  "updatedAt": "2026-12-22T20:06:34.682Z",
+  "updatedAt": "2026-12-22T20:28:55.110Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
