@@ -568,7 +568,7 @@ function* parameterListEnd(
  * A padding-terminated run shorter than the signature floor, when it is shaped like a token: a digit
  * or the case mixing base64 shows (`dX`). `Username=` has no such pair and stays a word; `NotePad=`
  * does have one, so it is masked. The gate is the same digit-or-lowercase-to-uppercase test the
- * shared predicate applies, not a call to it: below five characters the two answers differ.
+ * shared predicate applies, not a call to it: at five characters or fewer the two answers differ.
  */
 function paddedTokenEnd(run: string): number | null {
   // A separator only ends the run when the text before it still looks like padding; a dotted run
