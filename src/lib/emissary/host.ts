@@ -7,6 +7,7 @@ import type {
 } from "@omniroute/open-sse/services/emissary/routerConfig.ts";
 import { resolveProviderAlias } from "@omniroute/open-sse/services/providerAlias.ts";
 
+import { isNoLog } from "@/lib/compliance/noLog";
 import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { isFlatRateProvider } from "@/lib/usage/flatRateProviders";
 import { NOAUTH_PROVIDERS, resolveProviderId } from "@/shared/constants/providers";
@@ -87,5 +88,6 @@ export const emissaryHost: EmissaryHost = {
   modelFacts: lookupModelFacts,
   reportsUsage: providerReportsUsage,
   isSubscriptionAuth: isSubscriptionAuthType,
+  isNoLog,
   modelFormats: lookupModelFormats,
 };

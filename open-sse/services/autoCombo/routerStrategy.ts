@@ -11,6 +11,7 @@
  *   - LKGPStrategy: tries last known good provider first
  *   - NadirStrategy: asks Nadir's decision API which model the prompt needs (nadirStrategy.ts)
  *   - DecisionStrategy: asks the combo's configured decider which model fits (decisionStrategy.ts)
+ *   - EmissaryStrategy: asks Emissary to rank the combo's mapped models (emissaryStrategy.ts)
  */
 
 import type { ProviderCandidate, ScoredProvider, ScoringWeights } from "./scoring.ts";
@@ -21,6 +22,7 @@ import { rankBySpeed } from "./speedRanking.ts";
 import type { SpeedCandidate } from "./speedRanking.ts";
 import { NadirStrategyImpl, type NadirRoutingConfig } from "./nadirStrategy.ts";
 import { DecisionStrategyImpl } from "./decisionStrategy.ts";
+import { EmissaryStrategyImpl, type EmissaryRoutingContext } from "./emissaryStrategy.ts";
 import type { DecisionRoutingContext } from "../decision/factory.ts";
 import type { RoutingHint } from "../manifestAdapter.ts";
 
@@ -48,6 +50,8 @@ export interface RoutingContext {
   nadir?: NadirRoutingConfig;
   /** The combo's decision block plus request seams; see decisionStrategy.ts. */
   decision?: DecisionRoutingContext;
+  /** The combo's Emissary config plus the request; see emissaryStrategy.ts. */
+  emissary?: EmissaryRoutingContext;
 }
 
 export interface RoutingDecision {
@@ -63,6 +67,12 @@ export interface RoutingDecision {
    * orders its fallback tail by it instead of by the weighted score (#20624).
    */
   ranking?: Array<{ provider: string; model: string }>;
+  /**
+   * Groups of model strings, best first, when the strategy decides the order across models
+   * (emissary). Later stages may reorder the models within a group, never across groups; a model
+   * in no group comes after all of them.
+   */
+  ownedOrder?: string[][];
 }
 
 export interface RouterStrategy {
@@ -416,6 +426,7 @@ strategyRegistry.set("sla", slaStrategy); // alias
 strategyRegistry.set("lkgp", lkgpStrategy);
 strategyRegistry.set("nadir", new NadirStrategyImpl({ fallback: rulesStrategy }));
 strategyRegistry.set("decision", new DecisionStrategyImpl({ fallback: rulesStrategy }));
+strategyRegistry.set("emissary", new EmissaryStrategyImpl({ fallback: rulesStrategy }));
 
 export function getStrategy(name: string): RouterStrategy {
   const strategy = strategyRegistry.get(name);
