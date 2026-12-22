@@ -36,10 +36,13 @@ const DEFAULT_POLL_INTERVAL_MS = 2000;
 
 class ImagineArtImageError extends Error {
   status: number;
+  /** The submit may have been accepted, so credential fallback must not replay it. */
+  submissionAmbiguous: boolean;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, submissionAmbiguous = false) {
     super(message);
     this.status = status;
+    this.submissionAmbiguous = submissionAmbiguous;
   }
 }
 
@@ -97,23 +100,42 @@ async function submitImagineArtGeneration({
     payload = await readJson(response);
   } catch (err) {
     if (!signal?.aborted && deadlineSignal.aborted) {
-      throw new ImagineArtImageError(504, `ImagineArt request timed out after ${timeoutMs}ms`);
+      throw new ImagineArtImageError(
+        504,
+        `ImagineArt request timed out after ${timeoutMs}ms`,
+        true
+      );
+    }
+    // A dropped connection may still have delivered the submit.
+    if (!signal?.aborted && !(err instanceof ImagineArtImageError)) {
+      throw new ImagineArtImageError(
+        502,
+        `ImagineArt request failed: ${sanitizeErrorMessage((err as Error)?.message || err)}`,
+        true
+      );
     }
     throw err;
   }
 
   if (!response.ok) {
+    const ambiguous =
+      response.status === 408 || response.status === 409 || response.status >= 500;
     throw new ImagineArtImageError(
       response.status,
-      upstreamErrorText(payload, `ImagineArt request failed (${response.status})`)
+      upstreamErrorText(payload, `ImagineArt request failed (${response.status})`),
+      ambiguous
     );
   }
   const failure = readImagineArtFailure(payload);
-  if (failure) throw new ImagineArtImageError(failure.status, failure.message);
+  if (failure) {
+    const ambiguous =
+      failure.status === 408 || failure.status === 409 || failure.status >= 500;
+    throw new ImagineArtImageError(failure.status, failure.message, ambiguous);
+  }
 
   const id = (payload as { data?: { id?: unknown } } | null)?.data?.id;
   if (typeof id !== "string" || !id) {
-    throw new ImagineArtImageError(502, "ImagineArt did not return a generation id");
+    throw new ImagineArtImageError(502, "ImagineArt did not return a generation id", true);
   }
   return { id, payload };
 }
@@ -232,6 +254,7 @@ export async function handleImagineArtImageGeneration({
     log.info("IMAGE", `${provider}/${model} (imagineart) | prompt: "${promptPreview}..."`);
   }
 
+  let submitted = false;
   try {
     const submit = await submitImagineArtGeneration({
       url: `${baseUrl}${IMAGINEART_IMAGE_SUBMIT_PATH}`,
@@ -244,6 +267,7 @@ export async function handleImagineArtImageGeneration({
       ),
       signal,
     });
+    submitted = true;
     // A generation that finished inside the submit response needs no polling.
     const outputs =
       generationStatus(submit.payload) === "completed"
@@ -259,7 +283,8 @@ export async function handleImagineArtImageGeneration({
             signal,
           });
 
-    const images = await normalizeProviderImagePayload({ data: outputs }, body, log, "url");
+    const images = await normalizeProviderImagePayload({ data: outputs }, body, log, "url", signal);
+    if (signal?.aborted) throw new ImagineArtImageError(499, "Request aborted", true);
     if (images.length === 0) {
       throw new ImagineArtImageError(502, "ImagineArt returned no image output");
     }
@@ -274,6 +299,8 @@ export async function handleImagineArtImageGeneration({
   } catch (err) {
     const { status, message, error } = imagineArtFailure(err, signal);
     if (log) log.error("IMAGE", `${provider} error ${status}: ${String(message).slice(0, 200)}`);
+    const ambiguous =
+      submitted || (err instanceof ImagineArtImageError && err.submissionAmbiguous);
     return saveImageErrorResult({
       provider,
       model,
@@ -281,6 +308,7 @@ export async function handleImagineArtImageGeneration({
       startTime,
       error,
       requestBody: { model, input },
+      ...(ambiguous ? { submissionState: "ambiguous" as const } : {}),
     });
   }
 }

@@ -52,10 +52,10 @@ export function imagineArtAspectRatio(size: unknown): string | null {
   if (/^\d+:\d+$/.test(trimmed)) return trimmed;
   const match = OPENAI_SIZE_PATTERN.exec(trimmed);
   if (!match) return null;
-  if (KNOWN_OPENAI_SIZES.has(trimmed.toLowerCase())) return mapImageSize(trimmed);
+  if (KNOWN_OPENAI_SIZES.has(trimmed.toLowerCase())) return mapImageSize(trimmed.toLowerCase());
   const width = Number(match[1]);
   const height = Number(match[2]);
-  if (!width || !height) return null;
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
   const divisor = gcd(width, height);
   return `${width / divisor}:${height / divisor}`;
 }
@@ -144,7 +144,7 @@ export function readImagineArtFailure(payload: unknown): ImagineArtFailure | nul
     return {
       status,
       message: message || `ImagineArt request failed (code ${code || "unknown"})`,
-      transient: isRetryableImagineArtPollStatus(status),
+      transient: isRetryableImagineArtPollStatus(code),
     };
   }
 

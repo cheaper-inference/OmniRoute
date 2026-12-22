@@ -90,6 +90,7 @@ export async function fanOutSingleImageCalls({
 
   const results: ImageResult[] = new Array(count);
   let failure: ImageResult | null = null;
+  let ambiguousFailure = false;
   let next = 0;
 
   const worker = async () => {
@@ -99,6 +100,7 @@ export async function fanOutSingleImageCalls({
       if (taskBody.seed === undefined) delete taskBody.seed;
       const result = await generateOne(taskBody);
       if (!result?.success) {
+        if (result?.submissionState === "ambiguous") ambiguousFailure = true;
         failure ??= result;
         return;
       }
@@ -108,9 +110,21 @@ export async function fanOutSingleImageCalls({
 
   await Promise.all(Array.from({ length: Math.min(count, concurrency) }, worker));
 
-  if (failure) return failure;
+  const anySucceeded = results.some((result) => result?.success);
+  if (failure) {
+    // A sibling that succeeded (or may have been accepted) must not be replayed
+    // by credential fallback when another call in the batch failed.
+    return anySucceeded || ambiguousFailure
+      ? { ...failure, submissionState: "ambiguous" }
+      : failure;
+  }
   if (signal?.aborted) {
-    return { success: false, status: 499, error: "Image generation aborted by client" };
+    return {
+      success: false,
+      status: 499,
+      error: "Image generation aborted by client",
+      ...(anySucceeded ? { submissionState: "ambiguous" } : {}),
+    };
   }
 
   return {

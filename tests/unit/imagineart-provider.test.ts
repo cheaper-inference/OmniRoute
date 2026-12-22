@@ -13,12 +13,14 @@ if (OWN_DATA_DIR) process.env.DATA_DIR = OWN_DATA_DIR;
 
 const { buildImagineArtImageInput, handleImagineArtImageGeneration } =
   await import("../../open-sse/handlers/imageGeneration/providers/imagineart.ts");
-const { SINGLE_IMAGE_FANOUT_FORMATS } =
+const { SINGLE_IMAGE_FANOUT_FORMATS, fanOutSingleImageCalls } =
   await import("../../open-sse/handlers/imageGeneration/fanOut.ts");
-const { buildImagineArtVideoInput, readImagineArtFailure } =
+const { buildImagineArtVideoInput, imagineArtAspectRatio, readImagineArtFailure } =
   await import("../../open-sse/handlers/mediaGeneration/imagineart.ts");
 const { getVideoJobPreset, handleVideoJobGeneration } =
   await import("../../open-sse/handlers/videoGeneration/job.ts");
+const { computePollRetryDelayMs } =
+  await import("../../open-sse/handlers/videoGeneration/pollRetry.ts");
 const { IMAGE_PROVIDERS } = await import("../../open-sse/config/imageRegistryData.ts");
 const { parseImageModel } = await import("../../open-sse/config/imageRegistry.ts");
 const { getVideoProvider, parseVideoModel } =
@@ -46,6 +48,19 @@ const CREDENTIALS = { apiKey: "ia-test-key" };
 
 type Call = { url: string; method: string; auth: string | null; body: Record<string, unknown> };
 type Responder = (call: Call, index: number) => Response;
+type ImageResult = {
+  success: boolean;
+  status?: number;
+  error?: string;
+  submissionState?: string;
+  data?: { data: Array<{ url?: string }> };
+};
+type VideoResult = {
+  success: boolean;
+  status?: number;
+  error?: string;
+  data?: { data: Array<{ url?: string }> };
+};
 
 function json(payload: unknown, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -197,9 +212,12 @@ test("image generation submits once, polls to completion and returns the output 
     });
   });
   try {
-    const result: any = await generateImage({ prompt: "a cat", size: "1024x1792" });
+    const result = (await generateImage({
+      prompt: "a cat",
+      size: "1024x1792",
+    })) as unknown as ImageResult;
     assert.equal(result.success, true);
-    assert.equal(result.data.data[0].url, "https://cdn.example/cat.png");
+    assert.equal(result.data?.data[0].url, "https://cdn.example/cat.png");
     assert.equal(api.posts().length, 1);
     assert.equal(api.posts()[0].url, `${API}/image/generate`);
     assert.equal(api.posts()[0].auth, "Bearer ia-test-key");
@@ -218,10 +236,11 @@ test("a rejected submit is reported with the upstream status and is not polled",
     json({ status: "error", code: 401, message: "invalid key" }, 401)
   );
   try {
-    const result: any = await generateImage({ prompt: "a cat" });
+    const result = (await generateImage({ prompt: "a cat" })) as unknown as ImageResult;
     assert.equal(result.success, false);
     assert.equal(result.status, 401);
-    assert.match(result.error, /invalid key/);
+    assert.match(result.error ?? "", /invalid key/);
+    assert.equal(result.submissionState, undefined);
     assert.equal(api.calls.length, 1);
   } finally {
     api.restore();
@@ -235,9 +254,9 @@ test("a failed generation surfaces its reason without resubmitting", async () =>
       : envelope({ id: "gen-2", status: "failed", message: "content rejected" })
   );
   try {
-    const result: any = await generateImage({ prompt: "a cat" });
+    const result = (await generateImage({ prompt: "a cat" })) as unknown as ImageResult;
     assert.equal(result.success, false);
-    assert.match(result.error, /content rejected/);
+    assert.match(result.error ?? "", /content rejected/);
     assert.equal(api.posts().length, 1);
   } finally {
     api.restore();
@@ -253,7 +272,7 @@ test("a throttled status read keeps polling the same generation", async () => {
     return envelope({ id: "gen-3", status: "completed", images: ["https://cdn.example/a.png"] });
   });
   try {
-    const result: any = await generateImage({ prompt: "a cat" });
+    const result = (await generateImage({ prompt: "a cat" })) as unknown as ImageResult;
     assert.equal(result.success, true);
     assert.equal(api.posts().length, 1);
     assert.equal(reads, 2);
@@ -269,7 +288,10 @@ test("polling stops at the deadline with 504 and never resubmits", async () => {
       : envelope({ id: "gen-4", status: "processing" })
   );
   try {
-    const result: any = await generateImage({ prompt: "a cat", timeout_ms: 30 });
+    const result = (await generateImage({
+      prompt: "a cat",
+      timeout_ms: 30,
+    })) as unknown as ImageResult;
     assert.equal(result.success, false);
     assert.equal(result.status, 504);
     assert.equal(api.posts().length, 1);
@@ -281,14 +303,14 @@ test("polling stops at the deadline with 504 and never resubmits", async () => {
 test("image generation without a key fails before any request", async () => {
   const api = mockImagineArt(() => envelope({}));
   try {
-    const result: any = await handleImagineArtImageGeneration({
+    const result = (await handleImagineArtImageGeneration({
       model: IMAGE_MODEL,
       provider: "imagineart",
       providerConfig: IMAGE_PROVIDERS.imagineart,
       body: { prompt: "a cat" },
       credentials: {},
       log: null,
-    });
+    })) as unknown as ImageResult;
     assert.equal(result.success, false);
     assert.equal(result.status, 401);
     assert.equal(api.calls.length, 0);
@@ -307,16 +329,16 @@ test("video preset submits { model, input } and returns the output URL", async (
     });
   });
   try {
-    const result: any = await handleVideoJobGeneration({
+    const result = (await handleVideoJobGeneration({
       model: VIDEO_MODEL,
       presetName: "imagineart-video-job",
       body: { prompt: "waves at dawn", duration: 5, resolution: "720p" },
       credentials: CREDENTIALS,
       log: null,
       pollIntervalMs: 1,
-    });
+    })) as unknown as VideoResult;
     assert.equal(result.success, true);
-    assert.equal(result.data.data[0].url, "https://cdn.example/clip.mp4");
+    assert.equal(result.data?.data[0].url, "https://cdn.example/clip.mp4");
     assert.equal(api.posts().length, 1);
     assert.equal(api.posts()[0].url, `${API}/video/generate`);
     assert.deepEqual(api.posts()[0].body, {
@@ -336,16 +358,61 @@ test("video preset reports a failed generation with its reason", async () => {
       : envelope({ id: "vid-2", status: "failed", message: "render failed" })
   );
   try {
-    const result: any = await handleVideoJobGeneration({
+    const result = (await handleVideoJobGeneration({
       model: VIDEO_MODEL,
       presetName: "imagineart-video-job",
       body: { prompt: "waves" },
       credentials: CREDENTIALS,
       log: null,
       pollIntervalMs: 1,
-    });
+    })) as unknown as VideoResult;
     assert.equal(result.success, false);
-    assert.match(result.error, /render failed/);
+    assert.match(result.error ?? "", /render failed/);
+    assert.equal(api.posts().length, 1);
+  } finally {
+    api.restore();
+  }
+});
+
+test("aspect ratio: uppercase size keeps orientation, huge dimensions do not recurse", () => {
+  assert.equal(imagineArtAspectRatio("1792X1024"), "16:9");
+  assert.equal(imagineArtAspectRatio("1280x720"), "16:9");
+  assert.equal(imagineArtAspectRatio(`${"9".repeat(309)}x1`), null);
+});
+
+test("poll retry delay caps backoff but not a server Retry-After", () => {
+  assert.equal(computePollRetryDelayMs(1000, 1, 60_000), 60_000);
+  assert.equal(computePollRetryDelayMs(1000, 10, 0), 30_000);
+});
+
+test("fan-out marks a partially accepted batch ambiguous", async () => {
+  let call = 0;
+  const result = await fanOutSingleImageCalls({
+    body: { prompt: "a cat" },
+    count: 2,
+    label: "imagineart",
+    generateOne: async () => {
+      call += 1;
+      return call === 1
+        ? { success: false, status: 401, error: "invalid key" }
+        : { success: true, data: { data: [{ url: "https://cdn.example/a.png" }] } };
+    },
+  });
+  assert.equal(result.success, false);
+  assert.equal(result.submissionState, "ambiguous");
+});
+
+test("a status-read failure after acceptance is marked ambiguous", async () => {
+  const api = mockImagineArt((call) =>
+    call.method === "POST"
+      ? envelope({ id: "gen-5", status: "queued" }, 202)
+      : json({ status: "error", code: 401, message: "key revoked" }, 401)
+  );
+  try {
+    const result = (await generateImage({ prompt: "a cat" })) as unknown as ImageResult;
+    assert.equal(result.success, false);
+    assert.equal(result.status, 401);
+    assert.equal(result.submissionState, "ambiguous");
     assert.equal(api.posts().length, 1);
   } finally {
     api.restore();

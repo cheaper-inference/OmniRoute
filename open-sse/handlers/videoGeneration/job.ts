@@ -677,6 +677,7 @@ async function runVideoJobGeneration({
     Math.max(1, Math.floor(windowCeilingMs / pollInterval))
   );
 
+  const pollDeadline = Date.now() + windowCeilingMs;
   const isRetryable = preset.isRetryablePollStatus ?? isRetryablePollStatus;
   let consecutiveRetries = 0;
   let nextDelay = pollInterval;
@@ -701,6 +702,9 @@ async function runVideoJobGeneration({
           consecutiveRetries,
           pollResult.retryAfterMs
         );
+        if (Date.now() + nextDelay > pollDeadline) {
+          return { success: false, status: pollResult.status, error: pollResult.error };
+        }
         attempt -= 1; // transient waits do not consume the poll budget
         continue;
       }
@@ -977,13 +981,17 @@ async function fetchJson(
   }
 ): Promise<FetchJsonResult> {
   try {
+    // Keep a deadline signal alive through the body read: fetchWithTimeout
+    // clears its own timer once headers arrive, so a stalled body would
+    // otherwise wait forever while the caller stays connected.
+    const deadlineSignal = AbortSignal.timeout(getConfiguredTimeout());
     const response = await fetchWithTimeout(url, {
       method,
       headers,
       ...(body !== undefined ? { body } : {}),
       timeoutMs: getConfiguredTimeout(),
       // A per-call derived signal: fetchWithTimeout never removes its abort listener.
-      ...(signal ? { signal: AbortSignal.any([signal]) } : {}),
+      signal: signal ? AbortSignal.any([signal, deadlineSignal]) : deadlineSignal,
     });
     return await readFetchJsonResponse(response, url, log, raw);
   } catch (err: unknown) {

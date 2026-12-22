@@ -24,5 +24,6 @@ export function computePollRetryDelayMs(
   retryAfterMs = 0
 ): number {
   const backoff = pollIntervalMs * 2 ** Math.max(0, consecutive - 1);
-  return Math.min(MAX_POLL_RETRY_DELAY_MS, Math.max(retryAfterMs, backoff));
+  // Cap our own backoff, never a server-provided Retry-After.
+  return Math.max(retryAfterMs, Math.min(MAX_POLL_RETRY_DELAY_MS, backoff));
 }
