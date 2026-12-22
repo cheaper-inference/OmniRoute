@@ -6,11 +6,17 @@ import { NOAUTH_PROVIDERS } from "../../shared/constants/providers/noauth.ts";
 import { logicalCallSql } from "./logicalCallSql.ts";
 import { MULTI_TURN_CONVERSATION_COUNT_SQL } from "./multiTurnConversationSql.ts";
 
+// Ids and aliases of the no-auth providers. They are catalogue constants, but filtered to
+// a safe charset anyway since they are inlined into the SQL text below.
 const NOAUTH_PROVIDER_KEYS = Object.values(NOAUTH_PROVIDERS)
   .flatMap((provider: { id: string; alias?: string }) => [provider.id, provider.alias])
   .filter((key): key is string => typeof key === "string" && /^[a-z0-9._-]+$/i.test(key));
 
-/** Live providers: a `provider_connections` row (#10714) or a no-auth provider id/alias. */
+/**
+ * `call_logs c` rows whose provider still exists: it has a `provider_connections` row
+ * (#10714 — a deleted provider must not resurface from retained logs), or it is a
+ * no-auth provider, which works without one and logs with connection_id "noauth".
+ */
 export const LIVE_PROVIDER_FILTER_SQL = `(
         EXISTS (SELECT 1 FROM provider_connections pc WHERE pc.provider = c.provider)
         OR c.provider IN (${NOAUTH_PROVIDER_KEYS.map((key) => `'${key}'`).join(", ") || "NULL"})
@@ -26,7 +32,8 @@ const LIMITED_KEY_SQL = `k.usage_limit_enabled = 1
 
 export const READ_QUERIES = {
   multiTurnConversationCount: MULTI_TURN_CONVERSATION_COUNT_SQL,
-  // Per raw provider (family totals folded in JS, #15005); excludes deleted providers (#10714).
+  // One row per raw provider (one per topology node, index-backed subqueries); family totals
+  // are folded in JS by `foldMetricRowsByFamily` (#15005).
   providerMetrics: `SELECT
       c.provider,
       COUNT(*) as totalRequests,

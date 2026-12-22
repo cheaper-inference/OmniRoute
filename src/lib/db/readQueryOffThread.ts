@@ -82,8 +82,8 @@ export async function runReadQuery<Row>(
   if (filePath) {
     try {
       return (await runner(filePath, name, params)) as Row[];
-    } catch {
-      // Worker failed (missing bundle, open error, etc.); fall back to the main connection.
+    } catch (err) {
+      console.warn(`[DB] ${name} falls back to the event loop:`, (err as Error).message);
     }
   }
   return executeReadQuery(getDbInstance(), name, params) as Row[];
@@ -92,6 +92,11 @@ export async function runReadQuery<Row>(
 /**
  * Single flight for one read. A caller that stops waiting gets an error while the run goes on,
  * so later callers join it instead of starting a second scan.
+ *
+ * - `waitMs`: how long a caller waits when there is no previous result.
+ * - `staleAfterMs`: keep the last result, and return it when the next run takes longer than this
+ *   (0: at once). Omitted: results are not kept.
+ * - `reuseMs`: return a kept result younger than this without a new run.
  */
 export function createSharedRead<T>() {
   let source: unknown = null;
@@ -149,7 +154,6 @@ export function createSharedRead<T>() {
               previous ? resolve(previous.value) : reject(new Error("Read query is still running")),
             timeoutMs
           );
-          timer.unref?.();
         }),
       ]).finally(() => clearTimeout(timer));
     },
