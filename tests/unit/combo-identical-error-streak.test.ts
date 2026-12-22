@@ -95,3 +95,26 @@ test("a custom streak length is honored", () => {
   assert.equal(hasIdenticalModelErrorStreak(errors, 2), true);
   assert.equal(hasIdenticalModelErrorStreak(errors, 3), false);
 });
+
+// #23767: one model can return the same 400 from every connection ("model
+// unavailable for your key", "unknown model"). That says nothing about the
+// request, so other models and providers in the combo can still serve it.
+for (const error of [
+  "[400]: model unavailable for this account",
+  "[400]: unknown model 'gpt-9-turbo'",
+  "[400]: The model `vendor/retired-model` does not exist or you do not have access to it.",
+  "[400]: model not found",
+]) {
+  test(`#23767 a model-scoped 400 streak does not stop the combo: ${error}`, () => {
+    const errors = Array.from({ length: IDENTICAL_MODEL_ERROR_STREAK }, () => entry({ error }));
+    assert.equal(hasIdenticalModelErrorStreak(errors), false);
+  });
+}
+
+test("#23767 a request-shape 400 that names the model still stops the combo", () => {
+  // isModelScoped400() treats the prefill rejection as request shape, not a missing model.
+  const errors = Array.from({ length: IDENTICAL_MODEL_ERROR_STREAK }, () =>
+    entry({ error: "[400]: This model does not support assistant message prefill." })
+  );
+  assert.equal(hasIdenticalModelErrorStreak(errors), true);
+});

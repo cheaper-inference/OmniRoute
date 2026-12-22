@@ -1,0 +1,1 @@
+- **fix(combo):** a combo no longer stops when three targets in a row return the same model-scoped 400 ("model unavailable for your key", "unknown model"); it moves on to the remaining targets, and the identical-error stop still applies to request-shape 400s ([#23767](https://github.com/cheaper-inference/OmniRoute/issues/23767))

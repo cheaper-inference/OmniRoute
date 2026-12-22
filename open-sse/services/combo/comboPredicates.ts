@@ -42,6 +42,7 @@ import { isChatGptWebBridgeFailure } from "../../utils/chatgptWebBridgeFailure.t
 import { getTrustedLocalRateLimitResponse } from "../rateLimitManager/errors.ts";
 import { TRANSLATION_FAILURE_CODE } from "../../handlers/chatCore/translationFailure.ts";
 import { isLocalModelPolicyResponse } from "../resolvedModelAccess.ts";
+import { isModelScoped400 } from "../modelAccessDenied.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
 import type { ResolvedComboTarget } from "./types.ts";
 import {
@@ -51,7 +52,7 @@ import {
 } from "./comboErrorAggregation.ts";
 import type { ResponseQualityResult } from "./validateQuality.ts";
 
-export { isModelScoped400 } from "../modelAccessDenied.ts";
+export { isModelScoped400 };
 
 // Status codes that should mark round-robin target semaphores as cooling down.
 export const TRANSIENT_FOR_SEMAPHORE = [429, 502, 503, 504];
@@ -192,6 +193,18 @@ export const MAX_GLOBAL_ATTEMPTS_HARD_CAP = 200;
 // `comboRequestMalformed` handling.
 export const IDENTICAL_MODEL_ERROR_STREAK = 3;
 
+/**
+ * Whether the last `streak` combo errors are the same request-shape 400, which
+ * means the remaining targets would reject the request the same way.
+ *
+ * A model-scoped 400 ("model unavailable for your key", "unknown model") does not
+ * count, even when every connection of one model returns the same text: it is about
+ * that model, not the request, so other targets can still serve it (#5249, #23767).
+ *
+ * @param comboErrors - Error entries recorded so far for this combo request, oldest first.
+ * @param streak - How many trailing identical entries stop the combo.
+ * @returns True when the combo should stop instead of trying the remaining targets.
+ */
 export function hasIdenticalModelErrorStreak(
   comboErrors: ReadonlyArray<ComboErrorEntry>,
   streak: number = IDENTICAL_MODEL_ERROR_STREAK
@@ -200,6 +213,7 @@ export function hasIdenticalModelErrorStreak(
   const tail = comboErrors.slice(-streak);
   const [first, ...rest] = tail;
   if (first.kind !== "model" || first.status !== 400) return false;
+  if (isModelScoped400(first.error)) return false;
   // Media support varies by selected transport, even when several targets decline it.
   if (tail.some((error) => error.code === "unsupported_media_input")) return false;
   return rest.every(
