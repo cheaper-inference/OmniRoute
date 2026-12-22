@@ -138,16 +138,28 @@ function resolveCallback(
   if (body.action !== "complete-url") return body;
   const pending = getChatGptAttempt(body.state, owner);
   if (!pending || pending.phase !== "pending") return errorResponse(400, EXPIRED_ATTEMPT_MESSAGE);
+  let callback: ChatGptCallback;
   try {
-    const callback = parseChatGptManualCallback(body.callbackUrl, pending.attempt);
-    resolveChatGptClientId(pending.attempt, callback.clientId);
-    return callback;
+    callback = parseChatGptManualCallback(body.callbackUrl, pending.attempt);
   } catch {
     return errorResponse(
       400,
       "Paste the complete callback URL from this sign-in, including code, state and client_id if present. If access was denied, start again."
     );
   }
+  try {
+    resolveChatGptClientId(pending.attempt, callback.clientId);
+  } catch (err) {
+    const failure = classifyCompletionFailure("client_id", err);
+    console.error("[chatgpt-oauth] completion failed", {
+      stage: "client_id",
+      code: failure.code,
+      httpStatus: failure.httpStatus,
+      oauthError: failure.oauthError,
+    });
+    return errorResponse(failure.status, failure.message, { code: failure.code });
+  }
+  return callback;
 }
 
 function buildTokenData(tokens: ChatGptTokens, verified: VerifiedIdentity, clientId: string) {
@@ -214,6 +226,38 @@ type CompletionStage =
   | "account_match"
   | "persist_connection";
 
+function classifyTokenExchangeFailure(httpStatus: number | null, oauthError: string | null) {
+  if (oauthError === "invalid_grant") {
+    return {
+      status: 400,
+      code: "token_exchange_rejected",
+      message:
+        "ChatGPT rejected the sign-in token exchange. Check server logs for details or start sign-in again.",
+      httpStatus,
+      oauthError,
+    };
+  }
+  if (httpStatus !== null && httpStatus >= 200 && httpStatus < 300) {
+    return {
+      status: 502,
+      code: "token_exchange_failed",
+      message: "ChatGPT returned an invalid token response. Start sign-in again.",
+      httpStatus,
+      oauthError,
+    };
+  }
+  return {
+    status: httpStatus !== null && httpStatus >= 400 && httpStatus < 500 ? 400 : 502,
+    code: "token_exchange_failed",
+    message:
+      httpStatus !== null
+        ? `ChatGPT token exchange failed (HTTP ${httpStatus}). Start sign-in again.`
+        : "Could not reach ChatGPT to complete sign-in. Check network connectivity and start sign-in again.",
+    httpStatus,
+    oauthError,
+  };
+}
+
 function classifyCompletionFailure(stage: CompletionStage, err: unknown) {
   const httpStatus = err instanceof ChatGptTokenExchangeError ? err.httpStatus : null;
   const oauthError = err instanceof ChatGptTokenExchangeError ? err.oauthError : null;
@@ -227,35 +271,7 @@ function classifyCompletionFailure(stage: CompletionStage, err: unknown) {
         oauthError,
       };
     case "token_exchange":
-      if (oauthError === "invalid_grant") {
-        return {
-          status: 400,
-          code: "token_exchange_rejected",
-          message:
-            "ChatGPT rejected the sign-in token exchange. Check server logs for details or start sign-in again.",
-          httpStatus,
-          oauthError,
-        };
-      }
-      if (httpStatus !== null && httpStatus >= 200 && httpStatus < 300) {
-        return {
-          status: 502,
-          code: "token_exchange_failed",
-          message: "ChatGPT returned an invalid token response. Start sign-in again.",
-          httpStatus,
-          oauthError,
-        };
-      }
-      return {
-        status: httpStatus !== null && httpStatus >= 400 && httpStatus < 500 ? 400 : 502,
-        code: "token_exchange_failed",
-        message:
-          httpStatus !== null
-            ? `ChatGPT token exchange failed (HTTP ${httpStatus}). Start sign-in again.`
-            : "Could not reach ChatGPT to complete sign-in. Check network connectivity and start sign-in again.",
-        httpStatus,
-        oauthError,
-      };
+      return classifyTokenExchangeFailure(httpStatus, oauthError);
     case "identity_verification":
       return {
         status: 400,

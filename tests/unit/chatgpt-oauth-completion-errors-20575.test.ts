@@ -236,13 +236,78 @@ test("completeAttempt returns distinct, secret-free error codes for each failure
     assert.ok(!/same account/i.test(json.error.message));
   }
 
+  // 6. complete-url with mismatched client_id -> client_id_mismatch (400) + sanitized log
+  {
+    const { attempt } = createChatGptAttempt("https://router.example", 1455, "host-6", {
+      clientId: "oaiapp_expected6",
+      subject: "subject-6",
+      connectionId: "conn-6",
+    });
+    saveChatGptAttempt(attempt, owner);
+    const callbackUrl = new URL(attempt.redirectUri);
+    callbackUrl.searchParams.set("code", "secret-auth-code-6");
+    callbackUrl.searchParams.set("state", attempt.state);
+    callbackUrl.searchParams.set("client_id", "oaiapp_wrong6");
+    const res = await send({
+      action: "complete-url",
+      state: attempt.state,
+      callbackUrl: callbackUrl.toString(),
+    });
+    assert.equal(res.status, 400);
+    const text = await res.text();
+    const json = JSON.parse(text);
+    assert.equal(json.error.code, "client_id_mismatch");
+    assert.ok(!text.includes("secret-auth-code-6"));
+    assert.ok(!text.includes("oaiapp_wrong6"));
+    assert.ok(!text.includes("oaiapp_expected6"));
+  }
+
+  // 7. Out-of-range expires_in on a new connection -> token_exchange_failed (502), not account_mismatch
+  {
+    const { attempt } = createChatGptAttempt("https://router.example", 1455, "host-7");
+    saveChatGptAttempt(attempt, owner);
+    const idToken = await new SignJWT({ nonce: attempt.nonce })
+      .setProtectedHeader({ alg: "RS256", kid: "kid-20575" })
+      .setIssuer("https://auth.openai.com")
+      .setAudience("oaiapp_test7")
+      .setSubject("new-subject-7")
+      .setIssuedAt()
+      .setExpirationTime("5m")
+      .sign(privateKey);
+    const fetchMock = t.mock.method(globalThis, "fetch", async (url: string | URL) => {
+      if (String(url).endsWith("/.well-known/jwks.json")) {
+        return Response.json({ keys: [{ ...jwk, kid: "kid-20575", alg: "RS256" }] });
+      }
+      return Response.json({
+        access_token: "secret-access-7",
+        refresh_token: "secret-refresh-7",
+        id_token: idToken,
+        token_type: "Bearer",
+        expires_in: 8_640_000_000_001,
+        scope: CHATGPT_PLAN_SCOPE,
+      });
+    });
+    const res = await send({
+      action: "complete",
+      state: attempt.state,
+      code: "secret-auth-code-7",
+      clientId: "oaiapp_test7",
+    });
+    fetchMock.mock.restore();
+    assert.equal(res.status, 502);
+    const json = await res.json();
+    assert.equal(json.error.code, "token_exchange_failed");
+    assert.match(json.error.message, /invalid token response/i);
+  }
+
   // Verify server logs were emitted for each failure and contain no secrets
-  assert.equal(logged.length, 6);
+  assert.equal(logged.length, 8);
   const serializedLogs = JSON.stringify(logged);
   assert.ok(!serializedLogs.includes("secret-auth-code"));
   assert.ok(!serializedLogs.includes("secret-access"));
   assert.ok(!serializedLogs.includes("oaiapp_"));
   assert.ok(!serializedLogs.includes("SECRET_CODE_DETAIL_DO_NOT_LEAK"));
   assert.ok(serializedLogs.includes("invalid_grant"));
+  assert.ok(serializedLogs.includes("client_id_mismatch"));
   void db;
 });

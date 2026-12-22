@@ -10,12 +10,14 @@ import {
 import { resolvePublicCred } from "@omniroute/open-sse/utils/publicCreds";
 import { generateCodeChallenge } from "./utils/pkce";
 
+const MAX_CHATGPT_TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60;
+
 export const chatGptTokensSchema = z.object({
   access_token: z.string().min(1),
   refresh_token: z.string().min(1),
   id_token: z.string().min(1),
   token_type: z.string().refine((v) => v.toLowerCase() === "bearer"),
-  expires_in: z.number().positive(),
+  expires_in: z.number().finite().positive().max(MAX_CHATGPT_TOKEN_TTL_SECONDS),
   scope: z.string(),
   earliest_refresh_at: z.union([z.string(), z.number()]).optional(),
 });
