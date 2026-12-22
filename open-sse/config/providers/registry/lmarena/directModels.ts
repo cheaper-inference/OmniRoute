@@ -520,8 +520,10 @@ export const LMARENA_DIRECT_IMAGE_ENTRIES: readonly LmarenaDirectModelEntry[] =
 
 /**
  * `vision` records Arena's own input capability, but the Direct chat executor sends
- * the prompt as text with no attachments (image parts become "[image]"), so the chat
- * registry does not advertise supportsVision until the executor can upload images.
+ * the prompt as text with no attachments (image parts become "[image]"), so chat rows
+ * set supportsVision: false until the executor can upload images. The flag must be an
+ * explicit false: a missing flag falls through to MODEL_SPECS and the id heuristic,
+ * which would mark vendor-named rows (gemini-*, kimi-k3, ...) as vision-capable.
  *
  * `requiresProviderPrefix`: Arena serves other vendors' models under their own names
  * (gemini-4-neon-high, minimax-m3, ...) plus generic labels such as `Max`, so a bare
@@ -530,6 +532,7 @@ export const LMARENA_DIRECT_IMAGE_ENTRIES: readonly LmarenaDirectModelEntry[] =
 export const LMARENA_DIRECT_MODELS: RegistryModel[] = LMARENA_DIRECT_CHAT_ENTRIES.map((m) => ({
   id: m.catalogId,
   name: m.displayName,
+  supportsVision: false,
   requiresProviderPrefix: true,
 }));
 

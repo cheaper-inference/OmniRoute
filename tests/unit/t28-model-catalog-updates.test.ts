@@ -6,6 +6,7 @@ import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { FREE_MODEL_BUDGETS } from "../../open-sse/config/freeModelCatalog.data.ts";
 import { getStaticModelsForProvider } from "../../src/lib/providers/staticModels.ts";
 import { LMARENA_DIRECT_MODEL_ENTRIES } from "../../open-sse/config/providers/registry/lmarena/directModels.ts";
+import { getResolvedModelCapabilities } from "../../src/lib/modelCapabilities.ts";
 
 test("T28: gemini AI Studio catalog includes current preview models", () => {
   // Gemini (AI Studio) carries a small hardcoded fallback for first-run UX when no
@@ -126,6 +127,15 @@ test("T28: lmarena registry seeds Direct-chat Text/search; image models in IMAGE
     [],
     "lmarena chat rows must not advertise image input the executor cannot send"
   );
+  // A missing flag falls through to MODEL_SPECS and the id heuristic, so check the
+  // resolved verdict too: vendor-named rows must still resolve as text-only.
+  for (const id of ["lmarena/gemini-3.8-flash-high", "lmarena/kimi-k3", "lmarena/minimax-m3"]) {
+    assert.equal(
+      getResolvedModelCapabilities(id).supportsVision,
+      false,
+      `${id} must resolve as text-only on the Arena chat path`
+    );
+  }
 
   // Every row maps to exactly one Arena UUID, and no two rows share a catalog id or UUID.
   const catalogIds = LMARENA_DIRECT_MODEL_ENTRIES.map((m) => m.catalogId.toLowerCase());
