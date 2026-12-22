@@ -89,6 +89,12 @@ spec:
             # filesystem.
             - name: OMNIROUTE_PLUGINS_DIR
               value: /app/data/plugins
+            # Keep the config files that the dashboard's CLI tool screens write (Codex,
+            # Claude Code and the other tools resolved through CLI_CONFIG_HOME) on the
+            # writable DATA_DIR volume: the default, the container user's home, sits on
+            # the read-only root filesystem.
+            - name: CLI_CONFIG_HOME
+              value: /app/data/cli-home
           volumeMounts:
             - name: data
               mountPath: /app/data

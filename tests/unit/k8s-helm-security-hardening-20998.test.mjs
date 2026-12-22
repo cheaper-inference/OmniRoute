@@ -212,6 +212,26 @@ test("k8s base Deployment and Helm chart point OMNIROUTE_PLUGINS_DIR under DATA_
   );
 });
 
+test("k8s base Deployment and Helm chart point CLI_CONFIG_HOME under DATA_DIR (#21014)", () => {
+  const deploy = loadDoc("deploy/kubernetes/base/deployment.yaml");
+  const container = deploy.spec?.template?.spec?.containers?.[0];
+  assert.ok(container, "expected omniroute container");
+  const cliHomeEnv = (container.env ?? []).find((e) => e.name === "CLI_CONFIG_HOME");
+  assert.equal(
+    cliHomeEnv?.value,
+    "/app/data/cli-home",
+    "k8s base Deployment must keep the CLI tool config writes on the writable /app/data volume"
+  );
+
+  const deployTpl = read("deploy/helm/omniroute/templates/deployment.yaml");
+  assert.match(deployTpl, /- name: CLI_CONFIG_HOME/, "Helm Deployment must set CLI_CONFIG_HOME");
+  assert.match(
+    deployTpl,
+    /printf "%s\/cli-home" \(\.Values\.config\.dataDir \| trimSuffix "\/"\) \| quote/,
+    "Helm Deployment must derive CLI_CONFIG_HOME from config.dataDir"
+  );
+});
+
 // ── 3. Live kubectl kustomize render verification (base + both overlays) ─────
 
 test("kubectl kustomize renders valid hardened manifests for base, k8s, and k3s", (t) => {
