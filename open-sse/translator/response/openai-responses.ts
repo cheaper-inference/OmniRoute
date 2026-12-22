@@ -11,10 +11,10 @@ import {
 import { FORMATS } from "../formats.ts";
 import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
 import {
-  applyToolCallShimToJson,
   findToolCallSchema,
   findToolCallSchemaFor,
-  hasToolCallShim,
+  hasToolCallSchemaRepair,
+  repairToolCallJson,
 } from "../helpers/toolCallShim.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
 import { translatorToolCallLifecycle } from "./openai-responses/toolCallLifecycle.ts";
@@ -800,9 +800,7 @@ function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
   const toolSchema = selection
     ? findToolCallSchemaFor(selection, state.toolSchemas)
     : findToolCallSchema(name, state.toolSchemas);
-  // A registered shim matches by leaf name, which a namespaced tool must never inherit.
-  const shimName = selection?.namespace ? undefined : name;
-  if (hasToolCallShim(shimName, toolSchema)) return;
+  if (hasToolCallSchemaRepair(toolSchema)) return;
   emit("response.function_call_arguments.delta", {
     type: "response.function_call_arguments.delta",
     item_id: `fc_${state.funcCallIds[tcIdx]}`,
@@ -816,10 +814,10 @@ function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
 function emitShimmedToolArguments(state, emit, idx, rawArgs, selection): string {
   if (selection.custom) return rawArgs;
   const toolSchema = findToolCallSchemaFor(selection, state.toolSchemas);
-  // A registered shim matches by leaf name, which a namespaced tool must never inherit.
-  const shimName = selection.namespace ? undefined : selection.name;
-  if (!hasToolCallShim(shimName, toolSchema)) return rawArgs;
-  const args = applyToolCallShimToJson(shimName, rawArgs, toolSchema);
+  // The Responses path applies the schema repair only: registered Claude Code shims
+  // (`Read` clamps, `submit_pr_review` arrays) are keyed by leaf name and stay Claude-only.
+  if (!hasToolCallSchemaRepair(toolSchema)) return rawArgs;
+  const args = repairToolCallJson(rawArgs, toolSchema);
   emit("response.function_call_arguments.delta", {
     type: "response.function_call_arguments.delta",
     item_id: `fc_${state.funcCallIds[idx]}`,

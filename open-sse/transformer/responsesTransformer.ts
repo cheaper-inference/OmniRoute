@@ -2,10 +2,10 @@ import { transformStreamWithCancel } from "../utils/cancelableTransformStream.ts
 import { RESPONSES_DEFERRED_COMPLETION_GRACE_MS } from "../config/constants.ts";
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import {
-  applyToolCallShimToJson,
   findToolCallSchema,
   findToolCallSchemaFor,
-  hasToolCallShim,
+  hasToolCallSchemaRepair,
+  repairToolCallJson,
 } from "../translator/helpers/toolCallShim.ts";
 import { mergeCacheCreationFields } from "../utils/cacheWriteUsage.ts";
 import { ToolCallLifecycle } from "../translator/response/openai-responses/toolCallLifecycle.ts";
@@ -588,9 +588,7 @@ export function createResponsesApiTransformStream(
     });
     if (state.funcArgsBuf[idx] && !selection.custom) {
       const bufferedSchema = findToolCallSchemaFor(selection, options.toolSchemas);
-      // A registered shim matches by leaf name, which a namespaced tool must never inherit.
-      const bufferedShimName = selection.namespace ? undefined : selection.name;
-      if (!hasToolCallShim(bufferedShimName, bufferedSchema)) {
+      if (!hasToolCallSchemaRepair(bufferedSchema)) {
         emit(controller, "response.function_call_arguments.delta", {
           type: "response.function_call_arguments.delta",
           item_id: `fc_${state.funcCallIds[idx]}`,
@@ -606,10 +604,10 @@ export function createResponsesApiTransformStream(
   const emitShimmedArguments = (controller, idx, rawArgs, selection) => {
     if (selection.custom) return rawArgs;
     const toolSchema = findToolCallSchemaFor(selection, options.toolSchemas);
-    // A registered shim matches by leaf name, which a namespaced tool must never inherit.
-    const shimName = selection.namespace ? undefined : selection.name;
-    if (!hasToolCallShim(shimName, toolSchema)) return rawArgs;
-    const args = applyToolCallShimToJson(shimName, rawArgs, toolSchema);
+    // The Responses path applies the schema repair only: registered Claude Code shims
+    // (`Read` clamps, `submit_pr_review` arrays) are keyed by leaf name and stay Claude-only.
+    if (!hasToolCallSchemaRepair(toolSchema)) return rawArgs;
+    const args = repairToolCallJson(rawArgs, toolSchema);
     state.funcArgsBuf[idx] = args;
     emit(controller, "response.function_call_arguments.delta", {
       type: "response.function_call_arguments.delta",
@@ -1129,9 +1127,7 @@ export function createResponsesApiTransformStream(
                   const emittedSchema = tcSelection
                     ? findToolCallSchemaFor(tcSelection, options.toolSchemas)
                     : findToolCallSchema(emittedName, options.toolSchemas);
-                  // A registered shim matches by leaf name, which a namespaced tool must never inherit.
-                  const shimName = tcSelection?.namespace ? undefined : emittedName;
-                  if (!hasToolCallShim(shimName, emittedSchema)) {
+                  if (!hasToolCallSchemaRepair(emittedSchema)) {
                     emit(controller, "response.function_call_arguments.delta", {
                       type: "response.function_call_arguments.delta",
                       item_id: `fc_${refCallId}`,

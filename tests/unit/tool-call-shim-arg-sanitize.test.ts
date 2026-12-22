@@ -18,6 +18,8 @@ const { initState } = await import("../../open-sse/translator/index.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 const { synthesizeResponsesSseFromObject } =
   await import("../../open-sse/handlers/chatCore/responsesObjectToSse.ts");
+const { translateNonStreamingResponse } =
+  await import("../../open-sse/handlers/responseTranslator.ts");
 
 // -------- helpers --------
 
@@ -633,7 +635,7 @@ test("strips deeply nested leaked wrapper tags", () => {
 test("trims only the edge whitespace exposed by leaked tags", () => {
   assert.deepEqual(
     repair({
-      body: "  indented body\n<value#a1><|eot_id|></value#a1>",
+      body: "  indented body\n<|eot_id|>",
       path: "<value#a1><arg_value>/etc/hosts</arg_value></value#a1>\n",
     }),
     { body: "  indented body", path: "/etc/hosts" }
@@ -984,4 +986,224 @@ test("a long stack of leaked tokens at either edge peels in linear time", () => 
   assert.deepEqual(repair({ body: trailing }, schema), { body: "x" });
   assert.deepEqual(repair({ body: leading }, schema), { body: "x" });
   assert.ok(Date.now() - started < 2000, "stacked edge tags must peel linearly");
+});
+
+// -------- matching wrapper pairs, ambiguous unions, null token, Responses-only schema repair --------
+
+test("keeps a closing tag whose matching opening tag was not removed from the start", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      body: { type: "string" },
+      command: { type: "string" },
+      stream: { type: "string" },
+      unpaired: { type: "string" },
+    },
+  };
+  assert.deepEqual(
+    repair(
+      {
+        body: '<parameter name="timeout">30</parameter>',
+        command: "cat file</parameter>",
+        stream: "  indented body\n<value#a1><|eot_id|></value#a1>",
+        unpaired: "<value#a1>kept</value#b2>",
+      },
+      schema
+    ),
+    {
+      body: '<parameter name="timeout">30</parameter>',
+      command: "cat file</parameter>",
+      stream: "  indented body\n<value#a1><|eot_id|></value#a1>",
+      unpaired: "kept</value#b2>",
+    }
+  );
+  assert.deepEqual(repair({ body: "<parameter=timeout>30</parameter>" }), { body: "30" });
+});
+
+test("never turns a non-empty tag-only value into an empty string", () => {
+  assert.deepEqual(repair({ path: "<parameter=name>" }), { path: "<parameter=name>" });
+  assert.deepEqual(repair({ path: "<|eot_id|>" }), { path: "<|eot_id|>" });
+  assert.deepEqual(repair({ path: "<value#a1></value#a1>" }), { path: "<value#a1></value#a1>" });
+});
+
+test("a typeless anyOf / oneOf branch leaves the value alone", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      mode: { anyOf: [{ type: "array", items: { type: "string" } }, { const: "fast" }] },
+      level: { oneOf: [{ type: "integer" }, { enum: [1, 2] }] },
+      ref: { anyOf: [{ type: "array" }, { $ref: "#/$defs/mode" }] },
+    },
+  };
+  assert.deepEqual(repair({ mode: "fast", level: "5", ref: "x" }, schema), {
+    mode: "fast",
+    level: "5",
+    ref: "x",
+  });
+  const typed = {
+    type: "object",
+    properties: {
+      tags: { anyOf: [{ type: "array", items: { type: "string" } }, { type: "null" }] },
+    },
+  };
+  assert.deepEqual(repair({ tags: "a,b" }, typed), { tags: ["a", "b"] });
+});
+
+test("leaves the text null unchanged in an array-only field", () => {
+  const schema = {
+    type: "object",
+    properties: { tags: { type: "array", items: { type: "string" } } },
+  };
+  assert.deepEqual(repair({ tags: "null" }, schema), { tags: "null" });
+  assert.deepEqual(repair({ tags: " null " }, schema), { tags: " null " });
+});
+
+test("a number field keeps an integer above 2^53 as text", () => {
+  const schema = { type: "object", properties: { count: { type: "number" } } };
+  assert.deepEqual(repair({ count: "9007199254740993" }, schema), { count: "9007199254740993" });
+  assert.deepEqual(repair({ count: "1.5e3" }, schema), { count: 1500 });
+});
+
+test("Responses streaming: the registered Claude Code Read shim does not apply to a flat read tool", () => {
+  const toolSchemas = new Map<string, unknown>([
+    [
+      "read",
+      {
+        type: "object",
+        properties: { file_path: { type: "string" }, limit: { type: "integer" } },
+      },
+    ],
+  ]);
+  const events = collectResponses(
+    [
+      responsesToolNameChunk("read"),
+      responsesArgsChunk('{"file_path":"/tmp/a.ts","limit":"9999"}'),
+      responsesFinishChunk(),
+    ],
+    toolSchemas
+  );
+  const expected = '{"file_path":"/tmp/a.ts","limit":9999}';
+  const argDeltas = events
+    .filter((e) => e.event === "response.function_call_arguments.delta")
+    .map((e) => e.data.delta);
+  assert.deepEqual(argDeltas, [expected]);
+  const done = events.find((e) => e.event === "response.function_call_arguments.done");
+  assert.equal(done?.data.arguments, expected);
+});
+
+test("Responses transformer: the registered Claude Code Read shim does not apply to a flat read tool", async () => {
+  const toolSchemas = new Map<string, unknown>([
+    [
+      "read",
+      {
+        type: "object",
+        properties: { file_path: { type: "string" }, limit: { type: "integer" } },
+      },
+    ],
+  ]);
+  const events = await runTransformer(
+    [
+      responsesToolNameChunk("read"),
+      responsesArgsChunk('{"file_path":"/tmp/a.ts","limit":"9999"}'),
+      responsesFinishChunk(),
+    ],
+    { toolSchemas }
+  );
+  const done = events.find((e) => e.event === "response.function_call_arguments.done");
+  assert.equal(done?.data.arguments, '{"file_path":"/tmp/a.ts","limit":9999}');
+});
+
+test("Responses JSON replay: the registered Claude Code Read shim does not apply to a flat read tool", () => {
+  const toolSchemas = new Map<string, unknown>([
+    [
+      "read",
+      {
+        type: "object",
+        properties: { file_path: { type: "string" }, limit: { type: "integer" } },
+      },
+    ],
+  ]);
+  const sse = synthesizeResponsesSseFromObject(
+    {
+      id: "resp_read",
+      object: "response",
+      created_at: 1,
+      model: "m",
+      status: "completed",
+      output: [
+        {
+          id: "fc_read",
+          type: "function_call",
+          call_id: "call_read",
+          name: "read",
+          arguments: '{"file_path":"/tmp/a.ts","limit":"9999"}',
+        },
+      ],
+    },
+    toolSchemas
+  );
+  const events = parseSse(sse);
+  const done = events
+    .filter((e) => e.event === "response.function_call_arguments.done")
+    .map((e) => e.data.arguments);
+  assert.deepEqual(done, ['{"file_path":"/tmp/a.ts","limit":9999}']);
+});
+
+test("Responses streaming: the registered submit_pr_review shim does not apply", () => {
+  const raw = '{"functionalChanges":"oops","findings":[]}';
+  const events = collectResponses([
+    responsesToolNameChunk("submit_pr_review"),
+    responsesArgsChunk(raw),
+    responsesFinishChunk(),
+  ]);
+  const argDeltas = events
+    .filter((e) => e.event === "response.function_call_arguments.delta")
+    .map((e) => e.data.delta);
+  assert.deepEqual(argDeltas, [raw]);
+  const done = events.find((e) => e.event === "response.function_call_arguments.done");
+  assert.equal(done?.data.arguments, raw);
+});
+
+test("non-streaming Claude response: parsed tool arguments go through the repair", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      url: { type: "string" },
+      max_results: { anyOf: [{ type: "integer" }, { type: "null" }] },
+    },
+  };
+  const result = translateNonStreamingResponse(
+    {
+      id: "chatcmpl-claude-ns",
+      object: "chat.completion",
+      model: "m",
+      choices: [
+        {
+          index: 0,
+          message: {
+            role: "assistant",
+            content: "",
+            tool_calls: [
+              {
+                id: "call_1",
+                type: "function",
+                function: {
+                  name: "webfetch",
+                  arguments:
+                    '{"url":"<value#abc>\\nhttps://example.com</value#abc>","max_results":"5"}',
+                },
+              },
+            ],
+          },
+          finish_reason: "tool_calls",
+        },
+      ],
+    },
+    FORMATS.OPENAI,
+    FORMATS.CLAUDE,
+    null,
+    new Map([["webfetch", schema]])
+  ) as { content: Array<{ type?: string; input?: unknown }> };
+  const toolUse = result.content.find((block) => block.type === "tool_use");
+  assert.deepEqual(toolUse?.input, { url: "https://example.com", max_results: 5 });
 });

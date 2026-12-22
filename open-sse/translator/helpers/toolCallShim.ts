@@ -155,7 +155,13 @@ function declaredTypes(schema: unknown): string[] {
   for (const key of ["anyOf", "oneOf"]) {
     const branches = record[key];
     if (!Array.isArray(branches)) continue;
-    for (const branch of branches) for (const type of declaredTypes(branch)) add(type);
+    for (const branch of branches) {
+      const branchTypes = declaredTypes(branch);
+      // A branch with no readable `type` (`const`, `enum`, `$ref`, a bare shape) may accept a
+      // string, so the union cannot be coerced as if string were excluded.
+      if (branchTypes.length === 0) add("string");
+      for (const type of branchTypes) add(type);
+    }
   }
   return types;
 }
@@ -218,50 +224,96 @@ function declaresRepairableProperty(schema: ToolSchema | undefined): boolean {
 }
 
 // Wrapper/delimiter tags some upstream models leak into JSON string values. Only these
-// exact shapes are stripped, and only when they touch the start or the end of the value:
-// legitimate text that merely mentions one (a command, a chat template, a file body) stays
-// byte-identical. Each tag is removed on its own, so nested or repeated edge leaks clear.
-// Every quantifier is bounded so the edge checks stay linear on hostile input, and the
-// longest tag (`</parameter ...>`) is 93 characters, so a bounded tail window holds any tag.
+// exact shapes are stripped, and only when they touch the start or the end of the value.
+// A wrapper is removed as a pair: its closing tag is stripped only when the matching opening
+// tag was removed from the start of the same value, so legitimate text ending in a closing
+// tag (e.g. `<parameter name="timeout">30</parameter>`) stays byte-identical. Delimiter
+// tokens (`<|...|>`) have no pair and are stripped at either edge. Every quantifier is
+// bounded so the edge checks stay linear on hostile input, and the longest tag
+// (`</parameter ...>`) is 93 characters, so a bounded tail window holds any tag.
 const LEAKED_TAG_SOURCE =
   "<(?:value#[0-9A-Za-z_-]{1,64}|arg_value|parameter=[^<>]{1,64})>" +
   "|</(?:value#[0-9A-Za-z_-]{1,64}|arg_value|parameter(?:\\s{0,16}=[^<>]{0,64})?)>" +
   "|<\\|(?:tool_call|tool_calls_section_begin|tool_calls_section_end|eot_id)\\|>";
-const LEADING_LEAKED_TAG_PATTERN = new RegExp(`^\\s*(?:${LEAKED_TAG_SOURCE})`);
-const TRAILING_LEAKED_TAG_PATTERN = new RegExp(`(?:${LEAKED_TAG_SOURCE})$`);
+const LEADING_LEAKED_TAG_PATTERN = new RegExp(`^\\s*(${LEAKED_TAG_SOURCE})`);
+const TRAILING_LEAKED_TAG_PATTERN = new RegExp(`(${LEAKED_TAG_SOURCE})$`);
 const TRAILING_TAG_WINDOW = 128;
 
-/**
- * Strip the known leaked wrapper/delimiter tags from the edges of one string argument value.
- * Wrapper pairs keep the text they wrap; bare delimiter tokens disappear. Only tags touching
- * an edge are removed, and whitespace is trimmed only at an edge where a tag was removed
- * (linear trimStart/trimEnd), so a value that merely mentions a leaked token keeps its text
- * and indentation, and untouched values stay byte-identical.
- */
-function stripLeakedWrapperTags(value: string): string {
-  if (!value.includes("<")) return value;
+type LeakedTag = { side: "open" | "close" | "delimiter"; kind: string };
+
+// Classify one matched leaked tag and its pairing key. Wrapper pairs share a kind
+// (`value#<id>`, `arg_value`, `parameter`); delimiter tokens are symmetric.
+function classifyLeakedTag(tag: string): LeakedTag {
+  if (tag.startsWith("<|")) return { side: "delimiter", kind: "delimiter" };
+  if (tag.startsWith("</")) {
+    if (tag.startsWith("</value#")) return { side: "close", kind: `value#${tag.slice(8, -1)}` };
+    if (tag === "</arg_value>") return { side: "close", kind: "arg_value" };
+    return { side: "close", kind: "parameter" };
+  }
+  if (tag.startsWith("<value#")) return { side: "open", kind: `value#${tag.slice(7, -1)}` };
+  if (tag === "<arg_value>") return { side: "open", kind: "arg_value" };
+  return { side: "open", kind: "parameter" };
+}
+
+function removeLeadingLeakedTags(
+  value: string,
+  openCounts: Map<string, number>
+): { stripped: string; removed: boolean } {
   let stripped = value;
-  let leadingRemoved = false;
+  let removed = false;
   // The leading check is anchored, so each pass reads only the bounded tag at the start.
   for (;;) {
     const match = LEADING_LEAKED_TAG_PATTERN.exec(stripped);
     if (!match) break;
+    const tag = classifyLeakedTag(match[1]);
+    if (tag.side === "close") break;
+    if (tag.side === "open") openCounts.set(tag.kind, (openCounts.get(tag.kind) ?? 0) + 1);
     stripped = stripped.slice(match[0].length);
-    leadingRemoved = true;
+    removed = true;
   }
-  if (leadingRemoved) stripped = stripped.trimStart();
+  return { stripped: removed ? stripped.trimStart() : stripped, removed };
+}
+
+function removeTrailingLeakedTags(
+  value: string,
+  openCounts: Map<string, number>
+): { stripped: string; removed: boolean } {
+  let tail = value.trimEnd();
+  let removed = false;
   // The trailing check inspects only a bounded tail window, so stacked trailing tags peel
   // in O(window) each instead of rescanning the whole remaining prefix on every pass.
-  let trailingRemoved = false;
-  let tail = stripped.trimEnd();
   for (;;) {
     const window = tail.slice(-TRAILING_TAG_WINDOW);
     const match = TRAILING_LEAKED_TAG_PATTERN.exec(window);
     if (!match) break;
+    const tag = classifyLeakedTag(match[1]);
+    if (tag.side === "open") break;
+    if (tag.side === "close") {
+      const remaining = openCounts.get(tag.kind) ?? 0;
+      if (remaining === 0) break;
+      openCounts.set(tag.kind, remaining - 1);
+    }
     tail = tail.slice(0, tail.length - window.length + match.index).trimEnd();
-    trailingRemoved = true;
+    removed = true;
   }
-  return trailingRemoved ? tail : stripped;
+  return { stripped: tail, removed };
+}
+
+/**
+ * Strip the known leaked wrapper/delimiter tags from the edges of one string argument value.
+ * Wrapper pairs keep the text they wrap; bare delimiter tokens disappear. A closing tag is
+ * removed only when its matching opening tag was removed from the start of this value.
+ * Only tags touching an edge are removed, and whitespace is trimmed only at an edge where a
+ * tag was removed (linear trimStart/trimEnd). A value that stripping would empty is kept
+ * as it was, so a search for `<parameter=name>` stays intact.
+ */
+function stripLeakedWrapperTags(value: string): string {
+  if (!value.includes("<")) return value;
+  const openCounts = new Map<string, number>();
+  const leading = removeLeadingLeakedTags(value, openCounts);
+  const trailing = removeTrailingLeakedTags(leading.stripped, openCounts);
+  const result = trailing.removed ? trailing.stripped : leading.stripped;
+  return result === "" && value !== "" ? value : result;
 }
 
 function skipListSeparators(inner: string, start: number): number {
@@ -342,6 +394,8 @@ function coerceStringToArray(value: string): unknown[] | undefined {
   if (value === "") return [];
   const text = value.trim();
   if (!text) return undefined;
+  // `null` is a null token, not a list item: leave it as the text it is.
+  if (text === "null") return undefined;
   if (text.startsWith("[")) {
     if (!text.endsWith("]")) return undefined;
     return parseSingleQuotedList(text.slice(1, -1)) ?? undefined;
@@ -361,6 +415,19 @@ const MAX_NUMERIC_TEXT_LENGTH = 64;
 // that does not end the text backtracks in O(1) per position instead of O(n).
 const NUMERIC_TEXT_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
+function coerceStringToNumber(text: string, types: string[]): number | undefined {
+  if (!types.includes("integer") && !types.includes("number")) return undefined;
+  if (text.length > MAX_NUMERIC_TEXT_LENGTH || !NUMERIC_TEXT_PATTERN.test(text)) return undefined;
+  const parsed = Number(text);
+  if (!Number.isFinite(parsed)) return undefined;
+  if (types.includes("integer") && Number.isSafeInteger(parsed)) return parsed;
+  if (!types.includes("number")) return undefined;
+  // A whole number outside the safe-integer range is rounded by `Number()`; leave the text
+  // as it is instead of sending a different value.
+  if (Number.isInteger(parsed) && !Number.isSafeInteger(parsed)) return undefined;
+  return parsed;
+}
+
 /**
  * Coerce a stringified scalar the schema expects: `"5"` → 5, `"2.5"` → 2.5, `"true"` → true,
  * `"null"` → null. Returns undefined when no declared type matches the text.
@@ -372,12 +439,7 @@ function coerceStringToScalar(value: string, types: string[]): unknown {
   if (text === "true" || text === "false") {
     return types.includes("boolean") ? text === "true" : undefined;
   }
-  if (!types.includes("integer") && !types.includes("number")) return undefined;
-  if (text.length > MAX_NUMERIC_TEXT_LENGTH || !NUMERIC_TEXT_PATTERN.test(text)) return undefined;
-  const parsed = Number(text);
-  if (!Number.isFinite(parsed)) return undefined;
-  if (types.includes("integer") && Number.isSafeInteger(parsed)) return parsed;
-  return types.includes("number") ? parsed : undefined;
+  return coerceStringToNumber(text, types);
 }
 
 // Decode a string only when the schema says array/object (and never string) and the
@@ -525,10 +587,15 @@ export function hasToolCallShim(name: string | undefined | null, schema?: ToolSc
   return Boolean(resolveToolCallShim(name)) || declaresRepairableProperty(schema);
 }
 
+/** True when the schema declares parameters the schema-only repair can walk. */
+export function hasToolCallSchemaRepair(schema?: ToolSchema): boolean {
+  return declaresRepairableProperty(schema);
+}
+
 /**
  * Apply the schema repair and the registered shim to a tool call's already-parsed
- * arguments. The Claude XML/DSML calls and the Responses close path never hold JSON text,
- * so they enter here instead of `applyToolCallShimToBuffer`. Returns `value` itself when nothing needed repair.
+ * arguments. The Claude XML/DSML calls never hold JSON text, so they enter here instead of
+ * `applyToolCallShimToBuffer`. Returns `value` itself when nothing needed repair.
  */
 export function applyToolCallShimToValue(
   name: string | undefined | null,
@@ -536,11 +603,38 @@ export function applyToolCallShimToValue(
   schema?: ToolSchema
 ): unknown {
   if (!hasToolCallShim(name, schema)) return value;
-  const changed = { v: false };
-  const repaired = repairValue(value, schema, changed);
-  const base = changed.v ? repaired : value;
+  const base = repairToolCallValue(value, schema);
   const shim = resolveToolCallShim(name);
   return shim ? shim(base, schema) : base;
+}
+
+type ParsedToolJson = { parsed: unknown; unwrapped: boolean };
+
+// Parse a tool call's JSON arguments text; a stringified JSON object is decoded once, as the
+// buffer entry point does. Returns null when the text is not a JSON object value.
+function parseToolCallJson(raw: string): ParsedToolJson | null {
+  try {
+    const outer: unknown = JSON.parse(raw);
+    if (typeof outer !== "string") return { parsed: outer, unwrapped: false };
+    const inner: unknown = JSON.parse(outer);
+    if (asRecord(inner) === null) return null;
+    return { parsed: inner, unwrapped: true };
+  } catch {
+    return null;
+  }
+}
+
+// Serialize a repaired value, keeping the original text when the value is unchanged (a
+// registered shim clones its input even when it changed nothing).
+function serializeRepaired(
+  original: unknown,
+  patched: unknown,
+  raw: string,
+  unwrapped: boolean
+): string {
+  if (!unwrapped && patched === original) return raw;
+  const serialized = JSON.stringify(patched);
+  return !unwrapped && serialized === JSON.stringify(original) ? raw : serialized;
 }
 
 /**
@@ -553,27 +647,32 @@ export function applyToolCallShimToJson(
   schema?: ToolSchema
 ): string {
   if (!raw || !hasToolCallShim(name, schema)) return raw;
-  let parsed: unknown;
-  let unwrapped = false;
-  try {
-    parsed = JSON.parse(raw);
-    // A whole-arguments string holding the JSON object is decoded once, as the buffer
-    // entry point does, so both paths repair the same arguments.
-    if (typeof parsed === "string") {
-      const inner: unknown = JSON.parse(parsed);
-      if (asRecord(inner) === null) return raw;
-      parsed = inner;
-      unwrapped = true;
-    }
-  } catch {
-    return raw;
-  }
-  const patched = applyToolCallShimToValue(name, parsed, schema);
-  if (!unwrapped && patched === parsed) return raw;
-  const serialized = JSON.stringify(patched);
-  // A registered shim clones its input even when it changes nothing; keep the original
-  // text byte-for-byte when the repaired value is structurally unchanged.
-  return !unwrapped && serialized === JSON.stringify(parsed) ? raw : serialized;
+  const decoded = parseToolCallJson(raw);
+  if (!decoded) return raw;
+  const patched = applyToolCallShimToValue(name, decoded.parsed, schema);
+  return serializeRepaired(decoded.parsed, patched, raw, decoded.unwrapped);
+}
+
+/**
+ * Schema-only repair of an already-parsed tool-call value for the Responses path. The
+ * registered Claude Code tool shims (Read's `limit` clamp, `submit_pr_review` arrays) are
+ * keyed by leaf name and belong to the Claude path only, so a Responses tool named `read`
+ * or `submit_pr_review` gets the schema repair and nothing else.
+ */
+export function repairToolCallValue(value: unknown, schema?: ToolSchema): unknown {
+  if (!declaresRepairableProperty(schema)) return value;
+  const changed = { v: false };
+  const repaired = repairValue(value, schema, changed);
+  return changed.v ? repaired : value;
+}
+
+/** Schema-only repair of a tool call's JSON arguments text for the Responses path. */
+export function repairToolCallJson(raw: string, schema?: ToolSchema): string {
+  if (!raw || !declaresRepairableProperty(schema)) return raw;
+  const decoded = parseToolCallJson(raw);
+  if (!decoded) return raw;
+  const patched = repairToolCallValue(decoded.parsed, schema);
+  return serializeRepaired(decoded.parsed, patched, raw, decoded.unwrapped);
 }
 
 /**
