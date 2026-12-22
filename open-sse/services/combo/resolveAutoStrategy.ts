@@ -63,7 +63,7 @@ import type {
 } from "./types.ts";
 import { normalizeAutoConnectionScope } from "./autoConnectionScope.ts";
 import { firstAccountPreferenceTier, orderAccountPreferences } from "./accountPreferences.ts";
-import { firstTierPerModel, rankOwnedOrder, type OwnedRank } from "./ownedOrder.ts";
+import { firstTierPerModel, rankOwnedOrder, unfitKeys, type OwnedRank } from "./ownedOrder.ts";
 
 /**
  * Dependency-injected `buildAutoCandidates` — it lives in `combo.ts` (the host of
@@ -607,10 +607,26 @@ export async function resolveAutoStrategyOrder(
           .map((candidate) => candidate.executionKey)
       : []
   );
-  const healthyCandidates = routableCandidates.filter(
+  // The order Emissary returns outranks the later compatibility stage, so what that stage would
+  // move back isn't offered to it.
+  const unfit = emissary
+    ? unfitKeys(
+        scoredTargets.map((entry) => entry.target),
+        routableCandidates,
+        body,
+        {
+          failOpen: compatFilterFailOpen,
+          ...resolveOutputLimitPolicy(config, settings, deps.sourceFormat),
+        }
+      )
+    : new Set<string>();
+  const fittingCandidates = routableCandidates.filter(
+    (candidate) => !unfit.has(candidate.executionKey)
+  );
+  const healthyCandidates = fittingCandidates.filter(
     (candidate) => !penalisedKeys.has(candidate.executionKey)
   );
-  const usableCandidates = healthyCandidates.length > 0 ? healthyCandidates : routableCandidates;
+  const usableCandidates = healthyCandidates.length > 0 ? healthyCandidates : fittingCandidates;
   // Emissary ranks every model, also one that only a lower tier's accounts serve.
   const selectionCandidates = emissary
     ? usableCandidates
@@ -772,12 +788,13 @@ export async function resolveAutoStrategyOrder(
         ...orderedTargets.filter((target) => penalisedKeys.has(target.executionKey)),
       ];
     }
-    if (ownedOrder) {
+    if (ownedOrder || unfit.size > 0) {
       ownedRank = rankOwnedOrder({
         head: headTargets,
         tail: fallbackTargets,
         penalised: penalisedKeys,
-        ownedOrder,
+        unfit,
+        ownedOrder: ownedOrder ?? [],
       });
     }
     if (hasAccountPreferences) {

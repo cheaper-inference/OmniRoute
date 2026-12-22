@@ -31,7 +31,13 @@ const ownedOrder = [["a/x", "b/x"], ["a/y"]];
 
 test("labels follow the owned order, order inside a label is kept", () => {
   const incoming = targets("a/y@1", "b/x@1", "a/x@1", "a/z@1");
-  const rank = rankOwnedOrder({ head: incoming, tail: [], penalised: none, ownedOrder });
+  const rank = rankOwnedOrder({
+    head: incoming,
+    tail: [],
+    penalised: none,
+    unfit: none,
+    ownedOrder,
+  });
   assert.deepEqual(keys(applyOwnedOrder(incoming, rank)), ["b/x@1", "a/x@1", "a/y@1", "a/z@1"]);
   assert.deepEqual(keys(incoming), ["a/y@1", "b/x@1", "a/x@1", "a/z@1"], "the input is untouched");
 });
@@ -40,7 +46,13 @@ test("tail and penalised targets stay last, expanded keys inherit", () => {
   const head = targets("a/y@1", "a/x@1", "b/x@1", "a/z@1");
   // a/x@2 is quota-blocked and only in the tail; a/x@1 is in both and keeps its head rank.
   const tail = targets("a/x@2", "a/x@1");
-  const rank = rankOwnedOrder({ head, tail, penalised: new Set(["b/x@1"]), ownedOrder });
+  const rank = rankOwnedOrder({
+    head,
+    tail,
+    penalised: new Set(["b/x@1"]),
+    unfit: none,
+    ownedOrder,
+  });
   const incoming = targets("b/x@1", "a/x@2", "a/z@1", "a/y@1", "a/x@1");
   assert.deepEqual(keys(applyOwnedOrder(incoming, rank)), [
     "a/x@1",
@@ -55,6 +67,7 @@ test("tail and penalised targets stay last, expanded keys inherit", () => {
     head: targets("a/y", "a/x"),
     tail: [],
     penalised: none,
+    unfit: none,
     ownedOrder,
   });
   const expanded = targets("a/y@7", "a/x@c9", "a/x@c8@fp:1", "a/new@1");
@@ -66,9 +79,28 @@ test("tail and penalised targets stay last, expanded keys inherit", () => {
   ]);
 });
 
+test("a target that can't take the request is last, whatever else it is", () => {
+  const head = targets("a/x@1", "b/x@1", "a/y@1");
+  const rank = rankOwnedOrder({
+    head,
+    tail: targets("a/x"),
+    penalised: new Set(["b/x@1", "a/y@1"]),
+    unfit: new Set(["a/x@1", "a/x", "b/x@1"]),
+    ownedOrder,
+  });
+  const incoming = targets("a/x@1", "b/x@1", "a/x@2", "a/y@1");
+  assert.deepEqual(keys(applyOwnedOrder(incoming, rank)), ["a/y@1", "a/x@1", "b/x@1", "a/x@2"]);
+});
+
 test("an account that is listed twice is only tried again at the very end", () => {
   const head = targets("a/x@1", "a/y@1");
-  const rank = rankOwnedOrder({ head, tail: targets("a/x", "a/y"), penalised: none, ownedOrder });
+  const rank = rankOwnedOrder({
+    head,
+    tail: targets("a/x", "a/y"),
+    penalised: none,
+    unfit: none,
+    ownedOrder,
+  });
   // Binding the unpinned tail to its accounts repeats the head's own.
   const incoming = targets("a/x@1", "a/y@1", "a/x@1", "a/x@2", "a/y@1");
   assert.deepEqual(keys(applyOwnedOrder(incoming, rank)), [

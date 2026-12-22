@@ -34,6 +34,10 @@ import { runWithEmissaryScope } from "../../open-sse/services/emissary/scope.ts"
 import { resetEvalRoutingCache } from "../../open-sse/services/evalRouting.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { saveEvalRun } from "../../src/lib/db/evals.ts";
+import {
+  removeModelContextOverride,
+  setModelContextOverride,
+} from "../../src/lib/db/modelContextOverrides.ts";
 import { createProviderConnection, getProviderConnections } from "../../src/lib/db/providers.ts";
 import { deleteProviderConnection } from "../../src/lib/db/providers/deletion.ts";
 import { emissaryHost } from "../../src/lib/emissary/host.ts";
@@ -44,6 +48,8 @@ const OPUS = "anthropic/claude-opus-5-5";
 const GPT = "openai/gpt-5.2"; // sent as Chat Completions
 const GEMINI = "openrouter/google/gemini-3-pro";
 const KIRO = "kiro/claude-sonnet-5"; // reports no token counts
+const MINI = "openai/gpt-4o-mini"; // 128k context; opus takes 1M
+const LONG = "openai/gpt-4.1-mini"; // 1M context
 
 const log = { info() {}, warn() {}, error() {}, debug() {} };
 const resilienceSettings = {
@@ -602,6 +608,127 @@ test("a fallback keeps its order too: the default, then the other mapped models"
   const order = await modelOrder();
   assert.equal(order[0], OPUS);
   assert.deepEqual([...order].sort(), [OPUS, GPT, GEMINI].sort());
+});
+
+// ── Requests too large for a model ───────────────────────────────────────────
+
+const words = (tokens: number) => "word".repeat(tokens); // four characters count as one token
+
+/** 140k tokens. The resolver's own filter reads only `messages`. */
+const largeResponses = {
+  body: { input: [{ role: "user", content: words(140_000) }], stream: false },
+  sourceFormat: "openai-responses",
+};
+const miniCombo = (args: Parameters<typeof emissaryCombo>[0] = {}) =>
+  emissaryCombo({ models: [MINI, OPUS], mapping: { opus: [OPUS], mini: [MINI] }, ...args });
+
+/** Every entry of `last` comes after every other model's. */
+function assertLast(targets: ResolvedComboTarget[], last: string, message?: string) {
+  const order = modelsOf(targets);
+  assert.ok(order.includes(last), message);
+  assert.ok(
+    order.slice(order.indexOf(last)).every((modelStr) => modelStr === last),
+    `${message ?? ""} ${order.join(", ")}`
+  );
+}
+
+test("a Responses request too large for the picked model goes to one that takes it", async () => {
+  await connectAll();
+  const sent = emissaryAnswers(["mini", "opus"]);
+  const { response, served } = await chat({ combo: miniCombo(), ...largeResponses });
+  assert.equal(response.status, 200);
+  assert.deepEqual(served, [OPUS]);
+  assert.deepEqual(enabledLabels(sent), { opus: true, mini: false });
+  const { orderedTargets } = await resolve({ combo: miniCombo(), ...largeResponses });
+  assertLast(orderedTargets, MINI);
+});
+
+test("max_tokens counts too", async () => {
+  await connectAll();
+  const sent = emissaryAnswers(["mini", "opus"]);
+  const messages = [{ role: "user", content: words(120_000) }];
+  const body = { messages, max_tokens: 16_000, stream: false };
+  const { served } = await chat({ combo: miniCombo(), body });
+  assert.deepEqual(served, [OPUS]);
+  assert.deepEqual(enabledLabels(sent), { opus: true, mini: false });
+  assertLast((await resolve({ combo: miniCombo(), body })).orderedTargets, MINI);
+
+  // Without it the same request fits.
+  const fits = await chat({ combo: miniCombo(), body: { messages, stream: false } });
+  assert.deepEqual(fits.served, [MINI]);
+});
+
+test("a model that can't write that much isn't offered, unless the limit is only advice", async () => {
+  await connectAll();
+  const body = { messages: [{ role: "user", content: PROMPT }], max_tokens: 20_000 };
+  for (const outputLimitAdvisory of [false, true]) {
+    const sent = emissaryAnswers(["mini", "opus"]); // mini writes at most 16,384 tokens
+    const order = await modelOrder({ combo: miniCombo(), body, config: { outputLimitAdvisory } });
+    assert.deepEqual(enabledLabels(sent), { opus: true, mini: outputLimitAdvisory });
+    assert.equal(order[0], outputLimitAdvisory ? MINI : OPUS);
+  }
+});
+
+test("a context window the operator set is trusted over the estimate", async (t) => {
+  await connectAll();
+  setModelContextOverride("openai", "gpt-4o-mini", 128_000, "manual");
+  t.after(() => removeModelContextOverride("openai", "gpt-4o-mini"));
+  const sent = emissaryAnswers(["mini", "opus"]);
+  const { served } = await chat({ combo: miniCombo(), ...largeResponses });
+  assert.deepEqual(enabledLabels(sent), { opus: true, mini: true });
+  assert.deepEqual(served, [MINI]);
+});
+
+test("Emissary is down and the default is too small: one that takes the request first", async () => {
+  const [anthropic, openai] = await connectAll();
+  const sent = emissaryAnswers(503);
+  const mapping = { mini: [MINI], opus: [OPUS] };
+  // Account preferences sort after the context check.
+  const auto = { accountPreferences: { [openai]: "preferred", [anthropic]: "reserve" } };
+  const combo = miniCombo({ mapping, auto });
+  const { orderedTargets } = await resolve({ combo, ...largeResponses });
+  assert.deepEqual(modelsOf(orderedTargets), [OPUS, MINI]);
+
+  const { served } = await chat({ combo: miniCombo({ mapping }), ...largeResponses });
+  assert.deepEqual([sent.length, served], [2, [OPUS]]);
+});
+
+test("a penalised account that takes the request goes before a model that can't", async () => {
+  const [anthropic] = await connectAll();
+  emissaryAnswers(["mini", "opus"]);
+  const penalising: typeof buildAutoCandidates = async (...args) =>
+    (await buildAutoCandidates(...args)).map((candidate) => ({
+      ...candidate,
+      statusPenalty: candidate.connectionId === anthropic,
+    }));
+  const { orderedTargets } = await resolve({
+    combo: miniCombo({ auto: { accountPreferences: { unrelated: "reserve" } } }),
+    buildAutoCandidates: penalising,
+    ...largeResponses,
+  });
+  assert.deepEqual(modelsOf(orderedTargets), [OPUS, MINI]);
+});
+
+test("no model takes the request: all are offered, in Emissary's order", async () => {
+  await connectAll();
+  const sent = emissaryAnswers(["mini", "4o"]);
+  const other = "openai/gpt-4o"; // 128k context
+  const combo = emissaryCombo({ models: [other, MINI], mapping: { "4o": [other], mini: [MINI] } });
+  assert.deepEqual(await modelOrder({ combo, ...largeResponses }), [MINI, other]);
+  assert.deepEqual(enabledLabels(sent), { "4o": true, mini: true });
+});
+
+test("a label is offered when one of its models takes the request, and that one serves", async () => {
+  await connectAll();
+  const sent = emissaryAnswers(["mixed", "opus"]);
+  const combo = emissaryCombo({
+    models: [MINI, OPUS, LONG],
+    mapping: { opus: [OPUS], mixed: [MINI, LONG] },
+  });
+  const { orderedTargets } = await resolve({ combo, ...largeResponses });
+  assert.deepEqual(enabledLabels(sent), { opus: true, mixed: true });
+  assert.deepEqual([...new Set(modelsOf(orderedTargets))], [LONG, OPUS, MINI]);
+  assertLast(orderedTargets, MINI);
 });
 
 // ── The trace ────────────────────────────────────────────────────────────────

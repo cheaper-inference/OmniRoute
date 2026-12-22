@@ -4,6 +4,8 @@
  * inside one group.
  */
 import { firstAccountPreferenceTier, type AccountPreferences } from "./accountPreferences.ts";
+import { selectFittingTargets } from "./comboStructure.ts";
+import type { CompatFilterOptions } from "./outputLimitPolicy.ts";
 import type { ResolvedComboTarget } from "./types.ts";
 
 /** Execution key → place in the order; targets with the same rank belong together. */
@@ -12,16 +14,37 @@ export type OwnedRank = ReadonlyMap<string, number>;
 const LAST = Number.MAX_SAFE_INTEGER;
 
 /**
+ * The execution keys of the targets that can't take this request, by the compatibility filter's
+ * own check. None when no candidate can: then every one is offered.
+ */
+export function unfitKeys(
+  targets: ResolvedComboTarget[],
+  candidates: { executionKey: string }[],
+  body: Record<string, unknown>,
+  options: CompatFilterOptions
+): ReadonlySet<string> {
+  const fitting = new Set(
+    selectFittingTargets(targets, body, options).map(({ executionKey }) => executionKey)
+  );
+  if (!candidates.some(({ executionKey }) => fitting.has(executionKey))) return new Set();
+  return new Set(
+    targets.map(({ executionKey }) => executionKey).filter((key) => !fitting.has(key))
+  );
+}
+
+/**
  * The groups in order, then head targets in no group, then the fallback tail, then penalised
- * accounts. A target in both `head` and `tail` counts as head.
+ * accounts, then targets that can't take the request. A target in both `head` and `tail` counts
+ * as head.
  */
 export function rankOwnedOrder(args: {
   head: ResolvedComboTarget[];
   tail: ResolvedComboTarget[];
   penalised: ReadonlySet<string>;
+  unfit: ReadonlySet<string>;
   ownedOrder: string[][];
 }): OwnedRank {
-  const { head, tail, penalised, ownedOrder } = args;
+  const { head, tail, penalised, unfit, ownedOrder } = args;
   const ungrouped = ownedOrder.length;
   const groups = new Map(
     ownedOrder.flatMap((models, index) => models.map((modelStr) => [modelStr, index] as const))
@@ -32,6 +55,7 @@ export function rankOwnedOrder(args: {
     rank.set(executionKey, groups.get(modelStr) ?? ungrouped);
   }
   for (const executionKey of penalised) rank.set(executionKey, ungrouped + 2);
+  for (const executionKey of unfit) rank.set(executionKey, ungrouped + 3);
   return rank;
 }
 
