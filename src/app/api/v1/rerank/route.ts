@@ -524,7 +524,7 @@ export async function handleValidatedRerankRequestBody(
 
 const guardedPostHandler = withInjectionGuard(postHandler);
 
-export function POST(request, context) {
+export function POST(request, context?) {
   const internalMark = trustedInternalTestMark(request.headers);
   if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
     return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>

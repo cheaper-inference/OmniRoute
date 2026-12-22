@@ -69,6 +69,20 @@ function appendStatusFilter(
   }
 }
 
+/**
+ * /dashboard/logs persistent visibility filters. Both are static NULL-safe predicates
+ * from ./callLogs/classification — no user input reaches SQL.
+ */
+function appendVisibilityFilters(conditions: string[], filter: CallLogFilter) {
+  if (filter.hideInternal === true) {
+    conditions.push(buildHideInternalSqlCondition());
+  }
+  const excludeCategoriesSql = buildExcludeCategoriesSqlCondition(filter.excludeCategories);
+  if (excludeCategoriesSql) {
+    conditions.push(excludeCategoriesSql);
+  }
+}
+
 export function buildCallLogFilterSql(filter: CallLogFilter) {
   const conditions: string[] = [];
   const params: Record<string, unknown> = {};
@@ -108,15 +122,7 @@ export function buildCallLogFilterSql(filter: CallLogFilter) {
     // Apply this before LIMIT so backend rows can never displace real traffic.
     conditions.push(`(cl.path LIKE '/v1/%' OR cl.path LIKE '/api/v1/%')`);
   }
-  // /dashboard/logs persistent visibility filters. Both are static NULL-safe
-  // predicates from ./callLogs/classification — no user input reaches SQL.
-  if (filter.hideInternal === true) {
-    conditions.push(buildHideInternalSqlCondition());
-  }
-  const excludeCategoriesSql = buildExcludeCategoriesSqlCondition(filter.excludeCategories);
-  if (excludeCategoriesSql) {
-    conditions.push(excludeCategoriesSql);
-  }
+  appendVisibilityFilters(conditions, filter);
   if (filter.since) {
     conditions.push("cl.timestamp >= @since");
     params.since = filter.since instanceof Date ? filter.since.toISOString() : String(filter.since);
