@@ -369,8 +369,11 @@ helm upgrade omniroute deploy/helm/omniroute -n omniroute --reuse-values \
 > **Note on `--reuse-values`:** Helm reuses the previous release's stored values
 > without merging newly changed defaults from `values.yaml`. Review new chart
 > defaults on upgrade — such as `config.requireApiKey=true` and
-> `containerSecurityContext.readOnlyRootFilesystem=true` — and pass `--set` (or
-> `-f values.yaml`) explicitly when adopting them.
+> `containerSecurityContext.readOnlyRootFilesystem=true` — and pass them explicitly when
+> adopting them, with `--set` or with `-f` and a small file of your own that has only the keys
+> you are changing. Do not pass the chart's own `values.yaml`: values from `-f` win over the
+> reused ones, so it puts every value it sets back to the chart default, including the Secret,
+> the image tag and the storage.
 
 > **Note on Kustomize:** `kubectl set image` does not bring the new manifests. Run
 > `kubectl apply -k deploy/kubernetes/overlays/<your-overlay>` for that. It also puts the image
@@ -396,6 +399,14 @@ before the upgrade:
   from a Kustomize patch of `omniroute-config`; it must point to a mounted volume. A patch
   keeps the other keys. If you replace the whole ConfigMap with your own, these four are gone:
   add them to it.
+- **Your own volume at `/home/node/.omniroute` or `/home/node/.codex`.** Plugins and CLI tool
+  configs now go to `DATA_DIR`, not to that volume. To keep the old paths, set
+  `OMNIROUTE_PLUGINS_DIR=/home/node/.omniroute/plugins` or `CLI_CONFIG_HOME=/home/node` (the
+  parent of `.codex`, not `.codex` itself). With that `CLI_CONFIG_HOME`, only the tools whose
+  folder is on a mounted volume can save.
+- **`DATA_DIR` on a path without a volume.** With a read-only root the app cannot create that
+  folder, and the pod is expected to fail on start. Mount a volume there first. In Helm,
+  `config.dataDir` moves the mount too.
 - **Plugins installed before the upgrade.** Plugins now live in `<DATA_DIR>/plugins`. The
   earlier location was inside the container, so its files do not survive the new pod while
   the plugin stays registered with the old path, and uninstalling or upgrading it then fails.
@@ -418,6 +429,9 @@ before the upgrade:
 - **Embedded OpenWA.** It downloads its browser to the home directory of the container user,
   which is now read-only, so installing or starting it may fail. If you use it, keep
   `readOnlyRootFilesystem: false`.
+- **Local memory embeddings with Transformers.js.** This option is off by default. The model is
+  downloaded inside `/app/node_modules`, so with a read-only root it is expected to fail. Keep
+  `readOnlyRootFilesystem: false` if you use it.
 - **Files that now outlive the pod.** `<DATA_DIR>/cli-home` holds the CLI tool configs
   written from the dashboard, such as `.codex/auth.json` and `.claude/settings.json`. They
   contain API keys and OAuth tokens in plain text: `STORAGE_ENCRYPTION_KEY` covers the
