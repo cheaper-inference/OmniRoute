@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 609,
-    "ciRuns": 489,
+    "batchSeq": 610,
+    "ciRuns": 490,
     "landedPrs": 1171,
     "landedBatches": 441,
     "redBatches": 50,
@@ -115,16 +115,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T05:41:06.927Z",
-      "type": "landed",
-      "batchId": "b559",
-      "prs": [
-        23594
-      ],
-      "sha": "57e6b3d9c73bd65701076a50c51914a45504581c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50587111148"
-    },
     {
       "at": "2026-12-20T06:03:44.546Z",
       "type": "batch-started",
@@ -2979,9 +2969,25 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51078477109"
+    },
+    {
+      "at": "2026-12-22T14:18:13.380Z",
+      "type": "batch-started",
+      "batchId": "b610",
+      "prs": [
+        20367
+      ],
+      "sha": "7684accab2e3267127011207ee25724867d24c57",
+      "detail": "1 PR(s) on 748b26bda1b9; window 9; stacked on b609, compared with c5f8c1396548",
+      "labeledAt": {
+        "20367": "2026-12-22T14:16:38Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51079827449"
     }
   ],
-  "updatedAt": "2026-12-22T14:11:31.254Z",
+  "updatedAt": "2026-12-22T14:18:15.282Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2991,5 +2997,43 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-22T14:17:38.777Z",
+  "stack": [
+    {
+      "batchId": "b610",
+      "candidateRef": "omni-queue/release-v3.8.56/b610-7684accab2e3",
+      "candidateSha": "7684accab2e3267127011207ee25724867d24c57",
+      "baseSha": "748b26bda1b9624f695539084aa793cc585d0f5c",
+      "compareSha": "c5f8c139654849a94316cd2e045c416dbc7d72a4",
+      "treeSha": "6286b0234a711df4cce981a89b21738e89bcb933",
+      "prs": [
+        {
+          "n": 20367,
+          "head": "2d329245130fce05e6f587dd14ca4f91302f16f8",
+          "title": "chore(plugin): align the OpenCode v2 plugin with the 2.3.0 SDK",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-22T14:16:38Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23747,
+          "head": "be8f59b5649915f8a69afd064554f4d35da48aa8",
+          "title": "fix(translator): preserve initial Codex create_thread handoffs on Chat routes",
+          "author": "NGChuen",
+          "labeledAt": "2026-12-22T14:04:57Z"
+        },
+        {
+          "n": 23759,
+          "head": "550db6a935abf562ebef246f7145db682104eada",
+          "title": "fix(i18n): pin translated heading anchors and repair README mirrors on disk",
+          "author": "davivargas",
+          "labeledAt": "2026-12-22T14:05:27Z"
+        }
+      ],
+      "startedAt": "2026-12-22T14:18:09.773Z",
+      "status": "testing"
+    }
+  ]
 }
