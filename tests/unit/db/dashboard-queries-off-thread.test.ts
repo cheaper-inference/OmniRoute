@@ -146,11 +146,16 @@ test("the worker runs listed names only", async () => {
 test("concurrent requests share one run per route", async () => {
   const runs = controlledRunner();
   const requests = [getMetrics(), getMetrics(), getMetrics(), getUnpriced(), getUnpriced()];
-  const deadline = Date.now() + 10_000;
-  while (runs.length < 2 && Date.now() < deadline) await tick();
-  await tick();
-  assert.deepEqual(runs.map((r) => r.name).sort(), ["providerMetrics", "usageModelGroups"]);
-  for (const run of runs) run.resolve([]);
+  try {
+    const deadline = Date.now() + 10_000;
+    while (runs.length < 2 && Date.now() < deadline) await tick();
+    await tick();
+    assert.deepEqual(runs.map((r) => r.name).sort(), ["providerMetrics", "usageModelGroups"]);
+  } finally {
+    // A failed check must not leave requests waiting for runs that nobody finishes.
+    for (const run of runs) run.resolve([]);
+    await Promise.allSettled(requests);
+  }
   for (const res of await Promise.all(requests)) assert.equal(res.status, 200);
   assert.equal(runs.length, 2);
 });
