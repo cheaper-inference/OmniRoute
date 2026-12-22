@@ -21,19 +21,30 @@ export type FailoverOnlyTracker = {
     withRoutingTelemetry: RoutingTelemetryWrapper
   ): void;
   readonly response: Response | null;
+  readonly connectionIds: ReadonlySet<string>;
   matches(response: Response): boolean;
 };
 
 export function createFailoverOnlyTracker(): FailoverOnlyTracker {
   let stored: Response | null = null;
+  // Every connection that dispatched an ambiguous request stays excluded for the rest of
+  // this request, including across a cooldown-aware restart that rebuilds the account loop's
+  // exclusion set (#23766). A later ordinary failure clears `stored` but not this set.
+  const connectionIds = new Set<string>();
   return {
     track(response, connectionId, withRoutingTelemetry) {
-      stored = isNoSameConnectionReplayResponse(response)
-        ? withRoutingTelemetry(response, connectionId)
-        : null;
+      if (!isNoSameConnectionReplayResponse(response)) {
+        stored = null;
+        return;
+      }
+      if (connectionId) connectionIds.add(connectionId);
+      stored = withRoutingTelemetry(response, connectionId);
     },
     get response() {
       return stored;
+    },
+    get connectionIds() {
+      return connectionIds;
     },
     matches: isNoSameConnectionReplayResponse,
   };

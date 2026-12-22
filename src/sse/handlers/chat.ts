@@ -2349,6 +2349,8 @@ async function handleSingleModelChat(
 
   requestAttemptLoop: while (true) {
     const excludedConnectionIds = new Set<string>(agy.on ? agy.attempted : []);
+    // A failover-only connection is never replayed, not even by the restart below (#23766).
+    for (const id of failoverOnly.connectionIds) excludedConnectionIds.add(id);
     // Empty unless revokedCredentialFailover closed accounts earlier in this request.
     const revokedBlockedIds = await excludeRevokedConnections(
       revokedFailover,
@@ -2460,9 +2462,7 @@ async function handleSingleModelChat(
         if (leaseError) return leaseError;
       }
 
-      // #9467: also treat the auth layer's allExpired verdict as a no-credentials
-      // outcome (auth.ts produces it; without this check an all-expired pool fell
-      // through to a connectionless dispatch).
+      // #9467: an allExpired pool must not fall through to a connectionless dispatch.
       if (
         !credentials ||
         "allRateLimited" in credentials ||
@@ -3039,7 +3039,7 @@ async function handleSingleModelChat(
       }
 
       // Failover-only: another key or combo target may serve it; this connection is not replayed.
-      failoverOnly.track(result.response, credentials.connectionId, withRoutingTelemetry);
+      failoverOnly.track(result.response, servedConnectionId, withRoutingTelemetry);
       // A trusted caller's deadline must not cool a shared connection.
       // A shorter *preferred* deadline may perform one in-request sibling hop,
       // without recording a connection failure or evicting session affinity.

@@ -19,8 +19,8 @@
  * | non-timeout 5xx with no usable answer, socket reset or           | next key / target |
  * |   mid-response transport break (ECONNRESET, EPIPE,               | (same connection  |
  * |   UND_ERR_SOCKET, UND_ERR_BODY_TIMEOUT)                          |  never replayed)  |
- * | timeout after the request was sent (408/504), malformed/unusable | no                |
- * |   2xx reply                                                      |                   |
+ * | timeout after the request was sent (408/504, including a body    | no                |
+ * |   timeout), malformed/unusable 2xx reply                         |                   |
  *
  * The absolute no-replay marker (custom JSON API nodes, malformed replies, timeouts) makes
  * the response the combo's final answer instead of resending the request to the next target
@@ -51,14 +51,21 @@ const MID_RESPONSE_ERROR_CODES = new Set([
 ]);
 
 // 5xx synthesized locally from an answered request that produced no usable output. The
-// upstream already ran (and likely billed) it, so these stay absolutely no-replay.
+// upstream already ran (and likely billed) it, so these stay absolutely no-replay. A
+// 200-then-close stream (STREAM_EARLY_EOF / empty_response) and a readiness timeout are the
+// same class: the connection answered, and the same-connection retry in chat.ts must not run.
 const NON_REPLAYABLE_LOCAL_ERROR_CODES = new Set([
+  "STREAM_EARLY_EOF",
+  "STREAM_READINESS_TIMEOUT",
   "empty_content",
+  "empty_response",
   "hedge_cancelled",
   "invalid_json_payload",
   "invalid_sse_payload",
   "malformed_tool_call_arguments",
   "malformed_translated_response",
+  "stream_early_eof",
+  "stream_timeout",
   "upstream_empty_response",
   "upstream_fake_success",
   "upstream_response_failed",
@@ -136,10 +143,13 @@ export function isDefiniteCustomNodeRejection(result: CustomNodeFailureResult): 
 export function isFailoverOnlyCustomNodeFailure(result: CustomNodeFailureResult): boolean {
   if (isDefiniteCustomNodeRejection(result)) return false;
   if (isNonReplayableLocalFailure(result)) return false;
-  if (brokeMidResponse(result)) return true;
   const status = Number(result.status);
+  // A timeout means the request was in flight: it stays absolutely non-replayable even when
+  // its transport cause is a reset or body break (e.g. 504 + UND_ERR_BODY_TIMEOUT, #23766).
+  if (status === 408 || status === 504) return false;
+  if (brokeMidResponse(result)) return true;
   // A non-timeout 5xx without an upstream answer produced no completion (#23766).
-  return Number.isFinite(status) && status >= 500 && status !== 504;
+  return Number.isFinite(status) && status >= 500;
 }
 
 /** Marks a custom-node failure so neither account nor combo fallback replays it unsafely. */

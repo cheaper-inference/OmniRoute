@@ -63,7 +63,7 @@ test("definite rejections, failover-only failures and withheld outcomes are clas
     { status: 502, error: "[502]: fetch failed (cause: EPIPE: broken pipe)" },
     { status: 502, originalError: transportError("ECONNRESET") },
     { status: 502, originalError: transportError("UND_ERR_SOCKET") },
-    { status: 504, error: "[504]: fetch failed (cause: UND_ERR_BODY_TIMEOUT: body timeout)" },
+    { status: 502, error: "[502]: fetch failed (cause: UND_ERR_BODY_TIMEOUT: body timeout)" },
   ];
   for (const result of failoverOnly) {
     assert.equal(isDefiniteCustomNodeRejection(result), false, JSON.stringify(result));
@@ -81,7 +81,17 @@ test("definite rejections, failover-only failures and withheld outcomes are clas
     { status: 502, errorCode: "empty_content", error: "Provider returned empty content" },
     { status: 502, errorCode: "malformed_tool_call_arguments", error: "Malformed tool arguments" },
     { status: 502, errorCode: "upstream_empty_response", error: "Upstream returned nothing" },
+    // A 200 that closed before a useful frame, or a readiness timeout: the connection
+    // answered, and chat.ts would otherwise re-attempt the same connection (#23766).
+    { status: 502, errorCode: "STREAM_EARLY_EOF", error: "stream closed early" },
+    { status: 502, errorCode: "empty_response", error: "empty response" },
+    { status: 502, errorType: "stream_early_eof", error: "stream closed early" },
+    { status: 502, errorCode: "STREAM_READINESS_TIMEOUT", error: "no readiness event" },
+    { status: 502, errorType: "stream_timeout", error: "no readiness event" },
     { status: 599, errorCode: "hedge_cancelled" },
+    // A timeout is withheld everywhere even when its transport cause is a body break.
+    { status: 504, error: "[504]: fetch failed (cause: UND_ERR_BODY_TIMEOUT: body timeout)" },
+    { status: 408, error: "[408]: fetch failed (cause: ECONNRESET: read ECONNRESET)" },
     { status: 504, upstreamErrorBody: upstreamBody },
     { status: 408, upstreamErrorBody: upstreamBody },
     { status: 200 },
@@ -271,6 +281,22 @@ test("the failover-only tracker keeps the marker on the wrapped response", async
   tracker.track(ordinary, "conn-2", withTelemetry);
   assert.equal(tracker.response, null, "a later ordinary failure replaces the stored one");
   assert.equal(tracker.matches(ordinary), false);
+  assert.deepEqual(
+    [...tracker.connectionIds],
+    ["conn-1"],
+    "the dispatching connection stays excluded after a later ordinary failure"
+  );
+});
+
+test("chat.ts keeps failover-only connections out of every request-loop restart", () => {
+  const source = fs.readFileSync(
+    new URL("../../src/sse/handlers/chat.ts", import.meta.url),
+    "utf8"
+  );
+  assert.match(
+    source,
+    /for \(const id of failoverOnly\.connectionIds\) excludedConnectionIds\.add\(id\)/
+  );
 });
 
 test("a streamed 5xx with an error body from a custom node still keeps the normal replay", async () => {

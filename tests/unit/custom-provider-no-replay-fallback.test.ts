@@ -67,6 +67,12 @@ const emptyBody502: UpstreamReply = (_request, response) => {
   response.end();
 };
 
+// The node answered 200, then closed the SSE before a useful frame.
+const earlyEofSse: UpstreamReply = (_request, response) => {
+  response.writeHead(200, { "content-type": "text/event-stream" });
+  response.end();
+};
+
 const malformed2xx: UpstreamReply = (_request, response) => {
   response.writeHead(200, { "content-type": "application/json" });
   response.end("{bad-json");
@@ -163,9 +169,12 @@ async function runWithSibling(primary: UpstreamReply, options: { primaryBaseUrl?
 async function runCombo(
   targetA: UpstreamReply,
   stream = false,
-  comboConfig: { maxRetries?: number } = {}
+  comboConfig: { maxRetries?: number; maxSetRetries?: number; targetB?: UpstreamReply } = {}
 ) {
-  const upstream = await startUpstream({ "sk-target-a": targetA, "sk-target-b": ok });
+  const upstream = await startUpstream({
+    "sk-target-a": targetA,
+    "sk-target-b": comboConfig.targetB ?? ok,
+  });
   try {
     await seedNode("openai-compatible-chat-target-a", "custom-a", upstream.baseUrl);
     await seedNode("openai-compatible-chat-target-b", "custom-b", upstream.baseUrl);
@@ -174,7 +183,12 @@ async function runCombo(
     await harness.combosDb.createCombo({
       name: "custom-node-combo",
       strategy: "priority",
-      config: { maxRetries: comboConfig.maxRetries ?? 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+      config: {
+        maxRetries: comboConfig.maxRetries ?? 0,
+        maxSetRetries: comboConfig.maxSetRetries ?? 0,
+        retryDelayMs: 0,
+        fallbackDelayMs: 0,
+      },
       models: [`custom-a/${MODEL}`, `custom-b/${MODEL}`],
     });
     const result = await chat("custom-node-combo", stream);
@@ -429,6 +443,30 @@ test("combo: a custom target socket reset does not retry the failed target with 
     `the failed target must not be dialed again: ${result.posts}`
   );
   assert.equal(result.status, 200, result.text);
+});
+
+test("combo: a failover-only custom target failure does not replay the set", async () => {
+  const result = await runCombo(emptyBody502, true, {
+    maxRetries: 1,
+    maxSetRetries: 1,
+    targetB: emptyBody502,
+  });
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a", "sk-target-b"],
+    `a set retry must not re-dial the connections: ${result.posts}`
+  );
+  assert.equal(result.status, 502);
+});
+
+test("combo: a custom target that closes its SSE early is not resent", async () => {
+  const result = await runCombo(earlyEofSse, true);
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a"],
+    `an answered-but-empty stream must not replay: ${result.posts}`
+  );
+  assert.ok(result.status >= 500, "an unusable stream must not become success");
 });
 
 test("combo: a malformed 2xx from a custom target is not resent to the next target", async () => {
