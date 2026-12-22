@@ -2,7 +2,55 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b602",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b602-b25990fde106",
+    "candidateSha": "b25990fde106b8b0817d99efcab850ea84e5664e",
+    "baseSha": "8a5aa00aaabe59de86933633b5fa9c86eac592fd",
+    "treeSha": "34905844cbd54269799c3af93ba8325bcc400d53",
+    "prs": [
+      {
+        "n": 23742,
+        "head": "c059ffb9cadca630e9fd23907542b85056673a92",
+        "title": "fix(api): infer the access-token scope from the application route under a base path",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-22T05:53:37Z"
+      },
+      {
+        "n": 23745,
+        "head": "4a7316b65b0d30c6a0b999b508a3c2eb23fe1a1d",
+        "title": "fix(sse): bound what a Kilo Code coding-plan response contributes to usage",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-22T05:53:46Z"
+      },
+      {
+        "n": 19800,
+        "head": "1f47c5f3bcc40c8c93d1e205b074a71440bda58a",
+        "title": "feat(provider): add LunaRoute API key support",
+        "author": "seanford",
+        "labeledAt": "2026-12-22T05:53:54Z"
+      },
+      {
+        "n": 22655,
+        "head": "7e1932fa01eeb49a94cc143eccb0c2c2771d7de9",
+        "title": "docs(routing): draft the routing neutrality page",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-22T05:54:03Z"
+      },
+      {
+        "n": 23737,
+        "head": "7f8f8d2c352f6d97d76092fcee6731c64b20f288",
+        "title": "fix(dashboard): match model search across space, dot and hyphen separators",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-22T05:54:11Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-22T06:05:16.926Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "8a5aa00aaabe59de86933633b5fa9c86eac592fd",
@@ -79,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 601,
-    "ciRuns": 481,
+    "batchSeq": 602,
+    "ciRuns": 482,
     "landedPrs": 1154,
     "landedBatches": 434,
     "redBatches": 50,
@@ -88,16 +136,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T02:50:13.577Z",
-      "type": "checks-green",
-      "batchId": "b552",
-      "prs": [
-        23642
-      ],
-      "sha": "2f4cdb2b27add0ca91aa998e4a61dbecddea160a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50572374245"
-    },
     {
       "at": "2026-12-20T02:50:34.431Z",
       "type": "land-blessed",
@@ -2916,9 +2954,33 @@
       ],
       "sha": "8a5aa00aaabe59de86933633b5fa9c86eac592fd",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50957150311"
+    },
+    {
+      "at": "2026-12-22T06:05:25.147Z",
+      "type": "batch-started",
+      "batchId": "b602",
+      "prs": [
+        23742,
+        23745,
+        19800,
+        22655,
+        23737
+      ],
+      "sha": "b25990fde106b8b0817d99efcab850ea84e5664e",
+      "detail": "5 PR(s) on 8a5aa00aaabe; window 9",
+      "labeledAt": {
+        "19800": "2026-12-22T05:53:54Z",
+        "22655": "2026-12-22T05:54:03Z",
+        "23737": "2026-12-22T05:54:11Z",
+        "23742": "2026-12-22T05:53:37Z",
+        "23745": "2026-12-22T05:53:46Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50986736717"
     }
   ],
-  "updatedAt": "2026-12-22T05:54:26.675Z",
+  "updatedAt": "2026-12-22T06:05:27.070Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
