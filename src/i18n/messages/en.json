@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Param filter config reset to defaults",
     "paramFiltersResetError": "Failed to reset param filter config: {error}",
     "interceptionSectionTitle": "Web Tool Interception",
-    "interceptionSectionHint": "Route this provider's native web_search / web_fetch tool calls through OmniRoute's own search and fetch endpoints instead of letting the provider run them natively. Off by default — existing behavior is unchanged.",
+    "interceptionSectionDefaultsHint": "Route this provider's native web_search / web_fetch tool calls through OmniRoute's own search and fetch endpoints instead of letting the provider run them natively. Each switch shows what applies now: the saved setting, or this provider's default when nothing is saved.",
     "interceptSearchLabel": "Intercept web_search",
     "interceptSearchHint": "Rewrite native web_search tool calls to OmniRoute's /v1/search.",
+    "interceptSearchDefaultHint": "On by default: this provider does not run web_search itself, so its web_search tool calls go to OmniRoute's /v1/search unless a rule says otherwise.",
     "interceptFetchLabel": "Intercept web_fetch",
     "interceptFetchHint": "Rewrite native web_fetch tool calls to OmniRoute's /v1/web/fetch.",
     "interceptionLoadError": "Failed to load interception settings: {error}",
@@ -7932,7 +7933,7 @@
       "volcengine": "Connect Volcengine with an API key.",
       "voyage-ai": "Bearer API key for Voyage AI embeddings and rerank APIs.",
       "wafer": "API key from https://wafer.ai",
-      "wandb": "Connect Weights & Biases Inference with an API key.",
+      "wandb": "Use a CoreWeave Forge API key. Enable Auto-fetch upstream models to load the current catalog.",
       "writer": "Writer Palmyra is OpenAI-compatible at https://api.writer.com/v1. palmyra-x5 offers a 1M-token context window.",
       "x5lab": "X5Lab exposes an OpenAI-compatible chat completions endpoint at https://api.x5lab.dev/v1/chat/completions, plus a live /v1/models catalog. OmniRoute uses the OpenAI protocol and lists models via passthrough.",
       "xai": "Connect xAI (Grok) with an API key.",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravity Family Quota Advisory",
         "description": "Limit automatic Antigravity account exclusion to the requested model's quota. Family session and weekly totals become advisory, and upstream 429 responses still trigger cooldowns. Off by default. When disabled, an exhausted family window can exclude the account."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravity Capacity Account Failover",
+        "description": "When Google answers an Antigravity request with 503 MODEL_CAPACITY_EXHAUSTED and another eligible Antigravity account could take it, move the request to that account at once instead of waiting out Google's retry delay on the same account. Off by default: the request waits and retries on the same account, as before."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Auto-Prune Stale Combo Steps",

@@ -307,7 +307,9 @@ export const KNOWN_TRANSITIVE_SPAWN_SINKS: Record<string, string> = {
   "src/lib/skills/containerProvider.ts": `${G09_BASELINE} (child_process)`,
   "src/lib/skills/sandbox.ts": `${G09_BASELINE} (child_process)`,
   "src/lib/tailscaleTunnel.ts": `${G09_BASELINE} (child_process)`,
-  "src/lib/versionManager/binaryManager.ts": `${G09_BASELINE} (child_process)`,
+  // #23705 moved the release extractors' execFile() calls here from binaryManager.ts,
+  // so this entry carries binaryManager.ts's frozen G-09 debt; it is not an approval.
+  "src/lib/versionManager/archiveSafety.ts": `${G09_BASELINE} (child_process)`,
   "src/lib/vncSession/service.ts": `${G09_BASELINE} (child_process)`,
   "src/mitm/cert/install.ts": `${G09_BASELINE} (child_process)`,
   "src/mitm/dns/dnsConfig.ts": `${G09_BASELINE} (child_process)`,
