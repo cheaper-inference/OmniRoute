@@ -1,0 +1,1 @@
+- **fix(translator):** Non-streaming Claude-format responses from OpenAI-format upstreams that report `input_tokens` / `output_tokens` now carry those counts and the cache read, as the streaming path already does ([#23801](https://github.com/cheaper-inference/OmniRoute/pull/23801))
