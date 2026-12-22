@@ -570,7 +570,7 @@ function* parameterListEnd(
  * `isCredentialRun` rather than accepting any case change.
  */
 function paddedTokenEnd(run: string): number | null {
-  const stem = run.replace(/[.,;:]$/, "");
+  const stem = run.split(/[.,;:]/, 1)[0] ?? "";
   const looksPadded =
     stem.length < 10 &&
     /^[A-Za-z0-9+/._~-]+=$/.test(stem) &&
