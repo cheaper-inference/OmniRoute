@@ -1,0 +1,1 @@
+- **fix(providers):** A Mistral Vibe plan key validated under the Studio `mistral` provider now keeps validating and warns that direct API calls bill the plan's `api_budget`, naming the `mistral-vibe` provider and the opt-in that spends `vibe_budget` (#23769).

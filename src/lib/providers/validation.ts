@@ -138,6 +138,7 @@ import { validateMegabrainProvider } from "./validation/megabrain";
 import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
+import { attachMistralVibePlanWarning } from "./validation/mistral";
 import {
   validateDatalabProvider,
   validateLlamaParseProvider,
@@ -657,7 +658,7 @@ async function dispatchProviderValidation({
     }
 
     if (OPENAI_LIKE_FORMATS.has(entry.format)) {
-      return await validateOpenAILikeProvider({
+      const result = await validateOpenAILikeProvider({
         apiKey,
         baseUrl,
         headers: {
@@ -672,6 +673,9 @@ async function dispatchProviderValidation({
         modelsUrl: usesAlibabaRegionalEndpoint ? "" : entry.testKeyModelsUrl || entry.modelsUrl,
         isLocal,
       });
+      // A Vibe plan key validates under `mistral` too, but the Studio connection
+      // bills its api_budget. Keep the verdict and surface where the key belongs (#23769).
+      return provider === "mistral" ? await attachMistralVibePlanWarning(result, apiKey) : result;
     }
 
     if (entry.format === "claude") {

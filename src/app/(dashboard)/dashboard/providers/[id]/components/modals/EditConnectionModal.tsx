@@ -101,7 +101,10 @@ import {
   hasOpenAIFormatCacheControl,
   withConnectionCacheControlPassthrough,
 } from "./connectionCacheControlPassthrough";
-import { buildProviderValidateRequestBody } from "./providerValidateRequestBody";
+import {
+  buildProviderValidateRequestBody,
+  surfacesValidationWarning,
+} from "./providerValidateRequestBody";
 import { getVertexCredentialCopy } from "./vertexCredentialCopy";
 import QuotaScrapingFields, {
   assignQuotaScrapingProviderData,
@@ -560,7 +563,7 @@ export default function EditConnectionModal({
         valid: !!data.valid,
         diagnosis: data.diagnosis || null,
         message: validationErrorMessage(data.error),
-        warning: provider === "byteplus" ? validationErrorMessage(data.warning) : null,
+        warning: surfacesValidationWarning(provider) ? validationErrorMessage(data.warning) : null,
       });
     } catch {
       setTestResult({
@@ -593,7 +596,8 @@ export default function EditConnectionModal({
     warning?: unknown;
     error?: unknown;
   }) => {
-    if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
+    if (surfacesValidationWarning(provider))
+      setValidationWarning(validationErrorMessage(data.warning));
     if (isVertex && !data.valid) setSaveError(validationErrorMessage(data.error));
   };
   const handleValidate = async () => {
@@ -723,7 +727,9 @@ export default function EditConnectionModal({
             const data = await res.json();
             isValid = !!data.valid;
             isUnsupported = !!data.unsupported;
-            warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
+            warning = surfacesValidationWarning(provider)
+              ? validationErrorMessage(data.warning)
+              : null;
             setValidationResult(validationResultState(data));
             if (
               isValid &&

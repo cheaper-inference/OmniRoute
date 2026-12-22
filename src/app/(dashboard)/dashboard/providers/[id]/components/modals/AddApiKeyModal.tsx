@@ -66,7 +66,10 @@ import { ByteplusEndpointModeField } from "./ByteplusEndpointModeField";
 import CacheControlPassthroughField from "./CacheControlPassthroughField";
 import { withConnectionCacheControlPassthrough } from "./connectionCacheControlPassthrough";
 import CommandCodeZdrToggle from "./CommandCodeZdrToggle";
-import { buildProviderValidateRequestBody } from "./providerValidateRequestBody";
+import {
+  buildProviderValidateRequestBody,
+  surfacesValidationWarning,
+} from "./providerValidateRequestBody";
 import { getCommandCodeAuthPhaseLabel } from "./commandCodeAuthPhase";
 import { createInitialAddApiKeyFormData } from "./addApiKeyInitialFormData";
 import { computeConnectionDefaultName } from "./computeConnectionDefaultName";
@@ -319,7 +322,8 @@ export default function AddApiKeyModal({
       const ok = !!data.valid;
       const unsupported = !!data.unsupported;
       setValidationResult(validationResultState(data));
-      if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
+      if (surfacesValidationWarning(provider))
+        setValidationWarning(validationErrorMessage(data.warning));
       setValidationCapabilities(
         ok && data.capabilities && typeof data.capabilities === "object" ? data.capabilities : null
       );
@@ -387,7 +391,9 @@ export default function AddApiKeyModal({
           if (!isCurrent()) return;
           isValid = !!data.valid;
           isUnsupported = !!data.unsupported;
-          warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
+          warning = surfacesValidationWarning(provider)
+            ? validationErrorMessage(data.warning)
+            : null;
           const submitReason = validationErrorMessage(data.error);
           if (!isValid && submitReason) {
             validationError = submitReason;

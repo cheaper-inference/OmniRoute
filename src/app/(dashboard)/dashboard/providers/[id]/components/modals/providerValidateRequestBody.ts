@@ -24,6 +24,19 @@ type ValidateFormFields = {
 
 const trimmedOrUndefined = (value: string) => value.trim() || undefined;
 
+/**
+ * Providers whose validation warning the add/edit dialogs display. BytePlus
+ * reports a plan warning on a successful check, and `mistral` reports that the
+ * key belongs to the `mistral-vibe` provider (#23769). Other validators use
+ * `warning` for incidental throttling notices the connection dialogs do not
+ * need to repeat.
+ */
+const VALIDATION_WARNING_PROVIDERS = new Set(["byteplus", "mistral"]);
+
+export function surfacesValidationWarning(provider: string | null | undefined): boolean {
+  return typeof provider === "string" && VALIDATION_WARNING_PROVIDERS.has(provider);
+}
+
 function validateRegion(
   formData: ValidateFormFields,
   isAwsPolly: boolean,
