@@ -27,6 +27,32 @@ describe("extractRemainingAllowance unlimited gate", () => {
     const usage = { quotas: { a: { unlimited: true }, b: { remainingPercentage: 42 } } };
     assert.equal(__testing.extractRemainingAllowance(usage, { isFreeTier: true }), 42);
   });
+
+  it("ignores display-only rows when computing remaining allowance", () => {
+    // A spent display-only coding-plan window must not drag down the allowance.
+    const usage = {
+      quotas: {
+        balance: { remainingPercentage: 80 },
+        codingPlan_byteplus_sub_a_monthly: {
+          remainingPercentage: 0,
+          displayOnly: true,
+        },
+      },
+    };
+    assert.equal(__testing.extractRemainingAllowance(usage, { isFreeTier: true }), 80);
+  });
+
+  it("display-only rows alone yield null (unknown), not 0", () => {
+    const usage = {
+      quotas: {
+        codingPlan_byteplus_sub_a_monthly: {
+          remainingPercentage: 0,
+          displayOnly: true,
+        },
+      },
+    };
+    assert.equal(__testing.extractRemainingAllowance(usage, { isFreeTier: true }), null);
+  });
 });
 
 describe("extractOverageState fail-closed tri-state (#20061)", () => {

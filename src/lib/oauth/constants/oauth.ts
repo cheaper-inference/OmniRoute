@@ -6,6 +6,7 @@ import {
 import {
   CODEBUDDY_CN_USER_AGENT,
   CODEBUDDY_INTL_USER_AGENT,
+  getCodeBuddyCnUserAgent,
   GITHUB_COPILOT_API_VERSION,
   GITHUB_COPILOT_CHAT_PLUGIN_VERSION,
   GITHUB_COPILOT_CHAT_USER_AGENT,
@@ -136,7 +137,10 @@ export const CODEBUDDY_CN_CONFIG = {
   stateUrl: "https://copilot.tencent.com/v2/plugin/auth/state",
   tokenUrl: "https://copilot.tencent.com/v2/plugin/auth/token",
   refreshUrl: "https://copilot.tencent.com/v2/plugin/auth/token/refresh",
-  userAgent: CODEBUDDY_CN_USER_AGENT,
+  // A getter: device-code and refresh calls show the same version as chat and usage (#12702).
+  get userAgent() {
+    return getCodeBuddyCnUserAgent();
+  },
   platform: "CLI",
   domain: "copilot.tencent.com",
   pollInterval: 5000,
@@ -404,6 +408,24 @@ export const AGY_CONFIG = {
   loadCodeAssistEndpoint: ANTIGRAVITY_CONFIG.loadCodeAssistEndpoint,
   onboardUserEndpoint: ANTIGRAVITY_CONFIG.onboardUserEndpoint,
   fetchAvailableModelsEndpoint: ANTIGRAVITY_CONFIG.fetchAvailableModelsEndpoint,
+};
+
+// Google AI Ultra (Hermes desktop client). The client id is Hermes' pinned
+// default. The secret is resolved at exchange and refresh time by
+// `resolveGoogleAiUltraClient` (`googleAiUltraAuth.ts`), never kept here.
+// Scopes mirror Hermes' sign-in, including the per-user quota scope its client
+// is consented for.
+export const GOOGLE_AI_ULTRA_CONFIG = {
+  clientId: resolvePublicCred("google_ai_ultra_id", "GOOGLE_AI_ULTRA_CLIENT_ID"),
+  clientSecret: "",
+  authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+  tokenUrl: "https://oauth2.googleapis.com/token",
+  scopes: [
+    "openid",
+    "email",
+    "profile",
+    "https://www.googleapis.com/auth/generative-language.peruserquota",
+  ],
 };
 
 // OpenAI OAuth Configuration (Authorization Code Flow with PKCE)
@@ -689,4 +711,5 @@ export const PROVIDERS = {
   MINIMAX_CODE: "minimax-code",
   MISTRAL_VIBE: "mistral-vibe",
   COPILOT_M365_WEB: "copilot-m365-web",
+  GOOGLE_AI_ULTRA_HERMES: "google-ai-ultra-hermes",
 };

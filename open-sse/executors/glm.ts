@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { stableSessionUuid } from "../utils/stableSessionUuid.ts";
+import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 import type { KeyHealth } from "../services/apiKeyRotator.ts";
 
 import { DefaultExecutor } from "./default.ts";
@@ -43,6 +45,7 @@ import {
 import { STREAM_READINESS_TIMEOUT_MS } from "../config/constants.ts";
 import { EFFORT_BUDGETS, THINKING_LEVEL_MAP } from "../services/thinkingBudget.ts";
 import { resolveSuppressThinkClose, THINKING_MARKER_HEADER } from "../utils/thinkCloseMarker.ts";
+import { upstreamDeclinesRetry } from "./rateLimitIntraRetry.ts";
 
 type JsonRecord = Record<string, unknown>;
 type GlmExecuteResult = Awaited<ReturnType<DefaultExecutor["execute"]>> & {
@@ -195,6 +198,14 @@ function isRetryableGlmFallbackStatus(status: number): boolean {
   return status === 404 || status === 408 || status === 409 || status === 429 || status >= 500;
 }
 
+/**
+ * Z.AI answers `x-should-retry: false` (or `0`) when sending the request again cannot help.
+ * A 404 is a route miss on this transport, not a retry, so it still tries the other transport.
+ */
+function providerDeclinesRetry(response: Response): boolean {
+  return response.status !== 404 && upstreamDeclinesRetry(response);
+}
+
 function isRetryableGlmFallbackError(error: unknown): boolean {
   if (!error) return false;
   const err = error instanceof Error ? error : new Error(String(error));
@@ -326,23 +337,33 @@ export class GlmExecutor extends DefaultExecutor {
   buildHeaders(
     credentials: ProviderCredentials,
     stream = true,
-    _clientHeaders?: Record<string, string> | null,
+    clientHeaders?: Record<string, string> | null,
     _model?: string,
     _health?: unknown,
-    _body?: unknown
+    body?: unknown
   ): Record<string, string> {
     const transport: GlmTransport = getGlmTransport(credentials.providerSpecificData);
+    // Resolved once: a rotating connection advances to its next key on every call, and the key
+    // that signs the request must be the key that scopes its session.
+    const effectiveKey = getEffectiveKey(credentials);
     if (transport === "openai") {
-      return buildGlmCodingHeaders(getEffectiveKey(credentials), stream);
+      return buildGlmCodingHeaders(effectiveKey, stream);
     }
 
     return {
-      ...buildGlmBaseHeaders(getEffectiveKey(credentials), stream),
+      ...buildGlmBaseHeaders(effectiveKey, stream),
       "X-Stainless-Arch": normalizeStainlessArch(),
       "X-Stainless-OS": normalizeStainlessPlatform(),
       "X-Stainless-Runtime-Version": getRuntimeVersion(),
       "X-Stainless-Package-Version": CLAUDE_CLI_STAINLESS_PACKAGE_VERSION,
-      "X-Claude-Code-Session-Id": randomUUID(),
+      // One session per conversation and upstream account (the key that signs this request, as
+      // ZCode scopes it); a request with no conversation identity stays random.
+      "X-Claude-Code-Session-Id":
+        stableSessionUuid(
+          `glm:${credentials.connectionId ?? ""}:${opaqueTokenFingerprint(effectiveKey)}`,
+          body,
+          clientHeaders
+        ) ?? randomUUID(),
       "x-client-request-id": randomUUID(),
     };
   }
@@ -492,9 +513,18 @@ export class GlmExecutor extends DefaultExecutor {
             },
             input.stream,
             input.clientHeaders,
-            input.model
+            input.model,
+            undefined,
+            input.body
           )
-        : this.buildHeaders(credentials, input.stream, input.clientHeaders, input.model);
+        : this.buildHeaders(
+            credentials,
+            input.stream,
+            input.clientHeaders,
+            input.model,
+            undefined,
+            input.body
+          );
     applyConfiguredUserAgent(headers, credentials.providerSpecificData);
     mergeUpstreamExtraHeaders(headers, input.upstreamExtraHeaders);
 
@@ -690,7 +720,10 @@ export class GlmExecutor extends DefaultExecutor {
     let primaryResult: GlmExecuteResult | null = null;
     try {
       primaryResult = await this.executeTransport(input, primaryTransport);
-      if (!isRetryableGlmFallbackStatus(primaryResult.response.status)) {
+      if (
+        !isRetryableGlmFallbackStatus(primaryResult.response.status) ||
+        providerDeclinesRetry(primaryResult.response)
+      ) {
         return primaryResult;
       }
       input.log?.debug?.(

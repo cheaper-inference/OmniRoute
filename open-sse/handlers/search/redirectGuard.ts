@@ -4,15 +4,11 @@
  * resolveSearchBaseUrl() (./baseUrl.ts) checks the base URL once, by name. A
  * plain fetch() then follows 3xx by itself, and a name can resolve to a
  * cloud-metadata address. This follows redirects by hand and runs the same
- * block-metadata check on every Location. On a direct connection, every
- * redirect hop goes through the connect-time guarded dispatcher
- * (GHSA-cmhj-wh2f-9cgx), which checks the addresses of the lookup the socket
- * actually uses. The first hop gets that dispatcher only when its origin
- * (scheme, host and port) differs from the provider's registry base URL, i.e.
- * for an operator or caller base URL; the fixed registry origin keeps the
- * pooled dispatcher and its retry, as with dispatchGuarded() for executors.
- * Loopback and LAN hops stay allowed, as they are for the base URL, so a
- * self-hosted SearXNG behind a redirect keeps working.
+ * host policy on every Location. On a direct connection, redirect hops use
+ * the connect-time guarded dispatcher (GHSA-cmhj-wh2f-9cgx) to check the
+ * addresses used by the socket. Public-only and local-only policies also guard
+ * the first hop. The fixed registry origin can keep its pooled dispatcher for
+ * the block-metadata policy.
  *
  * Behind a proxy the proxy resolves the name, so only the name check applies.
  * Under Bun, whose fetch ignores dispatchers, fetchWithConnectGuard() sends a
@@ -21,7 +17,7 @@
 
 import { canGuardDirectConnection } from "../../executors/dispatchPin.ts";
 import { fetchWithConnectGuard } from "../../utils/connectGuardDispatcher.ts";
-import { validateSearchRedirectUrl, type SearchUrlGuard } from "./baseUrl.ts";
+import { validateSearchUrl, type SearchUrlGuard } from "./baseUrl.ts";
 
 /** Lower than undici's 20; a search endpoint has no reason for long chains. */
 export const MAX_SEARCH_REDIRECTS = 5;
@@ -91,9 +87,10 @@ function fetchHop(
  * any hop that points at a cloud-metadata endpoint by name or, on a direct
  * connection, by resolved address. The first URL's name check is the caller's
  * responsibility (resolveSearchBaseUrl already did it). With `guardFirstHop`
- * false the first hop keeps the ordinary dispatcher; redirect hops are guarded
- * either way. `guard` is `public-only` for a caller base URL (see
- * searchBaseUrlGuard()): then every hop, the first included, must stay public.
+ * false the first hop keeps the ordinary dispatcher in block-metadata mode;
+ * redirect hops are guarded either way. `guard` is `public-only` for a caller
+ * base URL (see searchBaseUrlGuard()), or `local-only` for a loopback-only
+ * opt-in: in both modes every hop, the first included, is connect-guarded.
  */
 export async function fetchWithCheckedRedirects(
   url: string,
@@ -103,7 +100,7 @@ export async function fetchWithCheckedRedirects(
   { guard = "block-metadata" }: { guard?: SearchUrlGuard } = {}
 ): Promise<Response> {
   let currentUrl = new URL(url);
-  const firstHopGuard = guardFirstHop || guard === "public-only" ? guard : null;
+  const firstHopGuard = guardFirstHop || guard !== "block-metadata" ? guard : null;
   // A caller that already refuses redirects ("error") or wants the raw 3xx
   // ("manual"), such as parallelSearch.ts, keeps that mode; only the default
   // "follow" is replaced by the checked loop below.
@@ -128,7 +125,7 @@ export async function fetchWithCheckedRedirects(
     if (hop >= MAX_SEARCH_REDIRECTS) {
       throw new Error(`Search provider exceeded ${MAX_SEARCH_REDIRECTS} redirects`);
     }
-    const nextUrl = validateSearchRedirectUrl(new URL(location, currentUrl), guard);
+    const nextUrl = validateSearchUrl(new URL(location, currentUrl), guard);
     currentInit = nextHopInit(currentInit, response.status, currentUrl, nextUrl);
     currentUrl = nextUrl;
   }

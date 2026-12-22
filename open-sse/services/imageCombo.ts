@@ -24,6 +24,7 @@ import {
   type ComboKeyScope,
 } from "@omniroute/open-sse/services/comboKeyScope.ts";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
+import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { generateRequestId } from "@/shared/utils/requestId";
 import {
@@ -65,6 +66,7 @@ export interface ImageComboDispatchResult {
   status?: number;
   error?: unknown;
   stopFallback?: boolean;
+  submissionState?: "ambiguous" | "definitive-failure";
 }
 
 /**
@@ -101,6 +103,11 @@ export interface RunImageComboTargetsOptions<T extends ImageComboTarget> {
   onSuccess?: (credentials: unknown) => Promise<void>;
   /** Default error text when a dispatch failure carries no string error. */
   failureLabel?: string;
+  /**
+   * Images the caller asked for (`n`, default 1). An ambiguous paid submission stops the
+   * combo only when more than one image was requested; a single image tries the next target.
+   */
+  requestedImageCount?: number;
 }
 
 /**
@@ -192,6 +199,7 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
     // retrying the same unpinned account would only duplicate the failure.
     if (
       result.stopFallback ||
+      (result.submissionState === "ambiguous" && (opts.requestedImageCount ?? 1) > 1) ||
       isTerminalMediaFailure({
         status,
         provider,
@@ -314,6 +322,7 @@ export async function executeImageCombo(
   //    /v1/images/edits can reuse the exact same iteration semantics (#12547).
   const run = await runImageComboTargets(imageTargets, {
     resolveProvider: (target) => parseImageModel(target.modelStr),
+    requestedImageCount: resolveRequestedImageCount(body.n),
     resolveCredentials: (provider, target) =>
       resolveImageTargetCredentials(provider, target, allowedConnections),
     dispatch: async ({ target, provider, model, credentials }) =>

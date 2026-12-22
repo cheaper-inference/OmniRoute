@@ -22,6 +22,7 @@ interface ImageGenerationResult {
   retryable?: boolean;
   costUsd?: number;
   stopFallback?: boolean;
+  submissionState?: "ambiguous" | "definitive-failure";
 }
 
 interface ImageCredentialRetryOptions {
@@ -232,10 +233,11 @@ export async function executeImageWithCredentialFallback({
       return { credentials: lastCredentials, result: lastResult };
     }
     const shouldTryAnotherAccount =
-      Number(lastResult.status) === 401 ||
-      (provider === "pixelrouter" && [400, 402].includes(Number(lastResult.status))) ||
-      lastResult.retryable === true ||
-      isAntigravityImageQuotaExhausted(provider, lastResult);
+      lastResult.submissionState !== "ambiguous" &&
+      (Number(lastResult.status) === 401 ||
+        (provider === "pixelrouter" && [400, 402].includes(Number(lastResult.status))) ||
+        lastResult.retryable === true ||
+        isAntigravityImageQuotaExhausted(provider, lastResult));
     if (lastResult.success || !shouldTryAnotherAccount || !connectionId) {
       return { credentials: lastCredentials, result: lastResult };
     }

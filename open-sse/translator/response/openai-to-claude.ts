@@ -352,7 +352,9 @@ function readUsageCounters(usage) {
     promptTokens: firstNumber(usage.prompt_tokens, usage.input_tokens),
     outputTokens: firstNumber(usage.completion_tokens, usage.output_tokens),
     reportedCacheReadTokens: readChatCacheReadCounter(usage),
-    cacheCreateTokens: isTopLevelCacheWriteOnly(usage) ? null : readCacheWriteUsage(usage).total,
+    reportedCacheCreation: isTopLevelCacheWriteOnly(usage)
+      ? null
+      : readCacheWriteUsage(usage).total,
     writeInPrompt:
       (promptDetails?.cache_creation_in_prompt ?? inputDetails?.cache_creation_in_prompt) !== false,
     reasoningTokens: firstNumber(
@@ -363,6 +365,35 @@ function readUsageCounters(usage) {
   };
 }
 
+function resolveStreamCacheCreation(
+  previousUsage: Record<string, unknown> | undefined,
+  incomingUsage: unknown,
+  remainingPrompt: number,
+  reportedCacheCreation: number | null,
+  writeInPrompt: boolean
+) {
+  const creationFields = mergeCacheCreationFields(previousUsage, incomingUsage);
+  // #2215 reports cache creation outside prompt_tokens. Only clip inclusive writes.
+  const cacheCreationTokens =
+    writeInPrompt && reportedCacheCreation !== null
+      ? Math.min(remainingPrompt, reportedCacheCreation)
+      : reportedCacheCreation;
+  const clippedCreation = cacheCreationTokens !== reportedCacheCreation;
+  if (clippedCreation) {
+    // The provider's tier split does not describe the clipped total.
+    delete creationFields.cache_creation;
+    delete creationFields.cache_creation_input_tokens;
+  }
+  // An omitted follow-up count is not zero. Keep an earlier plain total
+  // even when it did not come with cache-creation tier buckets.
+  const previousCreation =
+    typeof previousUsage?.cache_creation_input_tokens === "number"
+      ? previousUsage.cache_creation_input_tokens
+      : 0;
+  const creationTokens = cacheCreationTokens ?? previousCreation;
+  return { creationFields, cacheCreationTokens, clippedCreation, creationTokens };
+}
+
 // Harvest the upstream usage block from any chunk, including trailing
 // usage-only chunks that carry `choices: []` (#11817).
 function trackUsageFromChunk(chunk, state) {
@@ -371,30 +402,24 @@ function trackUsageFromChunk(chunk, state) {
     promptTokens,
     outputTokens,
     reportedCacheReadTokens,
-    cacheCreateTokens,
+    reportedCacheCreation,
     writeInPrompt,
     reasoningTokens,
   } = readUsageCounters(chunk.usage);
 
-  // #2215 reports cache creation outside prompt_tokens.
-  const inputTokens = Math.max(
-    0,
-    promptTokens - (reportedCacheReadTokens ?? 0) - (writeInPrompt ? (cacheCreateTokens ?? 0) : 0)
-  );
-  const creationFields = mergeCacheCreationFields(state.usage, chunk.usage);
-  // A partial follow-up snapshot may omit the cache-creation total while the state
-  // retains it from an earlier chunk. mergeCacheCreationFields only preserves a total
-  // that arrived with tier buckets, so carry the retained plain total explicitly.
-  const previousCreation =
-    typeof state.usage?.cache_creation_input_tokens === "number"
-      ? state.usage.cache_creation_input_tokens
-      : 0;
-  const creationTokens = cacheCreateTokens !== null ? cacheCreateTokens : previousCreation;
-  // Anthropic's input_tokens EXCLUDES both cache counters, but call_logs and every
-  // accounting consumer treat prompt_tokens as the full input total. Keep the full
-  // count beside the client projection: dropping it made a cached Claude turn log
-  // the uncached tail as tokens_in (103152-token prompt recorded as 496).
-  const fullPromptTokens = inputTokens + (reportedCacheReadTokens ?? 0) + creationTokens;
+  const cacheReadTokens = Math.max(0, Math.min(promptTokens, reportedCacheReadTokens ?? 0));
+  const remainingPrompt = Math.max(0, promptTokens - cacheReadTokens);
+  const { creationFields, cacheCreationTokens, clippedCreation, creationTokens } =
+    resolveStreamCacheCreation(
+      state.usage,
+      chunk.usage,
+      remainingPrompt,
+      reportedCacheCreation,
+      writeInPrompt
+    );
+  const inputTokens = remainingPrompt - (writeInPrompt ? (cacheCreationTokens ?? 0) : 0);
+  // Claude's wire input excludes both cache counters; the call log keeps the full total.
+  const fullPromptTokens = inputTokens + cacheReadTokens + creationTokens;
 
   state.usage = {
     ...creationFields,
@@ -405,13 +430,13 @@ function trackUsageFromChunk(chunk, state) {
   };
 
   // A reported zero is evidence of no cached input, not an unknown count.
-  if (reportedCacheReadTokens !== undefined) {
-    state.usage.cache_read_input_tokens = reportedCacheReadTokens;
+  if (reportedCacheReadTokens === 0 || cacheReadTokens > 0) {
+    state.usage.cache_read_input_tokens = cacheReadTokens;
   }
 
   // Add cache_creation_input_tokens if present
-  if (cacheCreateTokens !== null) {
-    state.usage.cache_creation_input_tokens = cacheCreateTokens;
+  if (cacheCreationTokens !== null && (!clippedCreation || cacheCreationTokens > 0)) {
+    state.usage.cache_creation_input_tokens = cacheCreationTokens;
   }
 
   // Reasoning is already included in output_tokens — never add it on top. Keep the

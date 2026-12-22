@@ -19,6 +19,7 @@ import {
   USAGE_FETCHER_PROVIDERS,
   type UsageFetcherProvider,
 } from "./../usage.ts";
+import { isDisplayOnlyQuota } from "@omniroute/open-sse/services/usage/quota.ts";
 import { getCachedProviderConnections } from "@/lib/db/readCache";
 import { providerHasFreeModels } from "@/shared/utils/freeModels";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
@@ -115,6 +116,7 @@ function extractRemainingAllowance(usage: unknown, opts?: { isFreeTier?: boolean
   for (const raw of Object.values(quotas as Record<string, unknown>)) {
     if (!raw || typeof raw !== "object") continue;
     const q = raw as Record<string, unknown>;
+    if (isDisplayOnlyQuota(q)) continue;
     if (q.unlimited === true) {
       sawUnlimited = true;
       continue;

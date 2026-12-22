@@ -650,6 +650,73 @@ describe("LMArena Executor", () => {
     }
   });
 
+  for (const model of ["hy4-flash", "lmarena/gemini-3.8-flash-high"]) {
+    it(`rejects ${model} locally when it is missing from the Arena catalog (#23269)`, async () => {
+      const executor = new LMArenaExecutor();
+      let upstreamCalls = 0;
+      __setTlsFetchOverrideForTesting(async () => {
+        upstreamCalls++;
+        return {
+          status: 500,
+          headers: new Headers({ "Content-Type": "application/json" }),
+          text: JSON.stringify({ error: "modelAId must be a UUID" }),
+          body: null,
+        };
+      });
+
+      try {
+        const result = await executor.execute({
+          model,
+          body: { messages: [{ role: "user", content: "Hello" }] },
+          credentials: { cookie: "session=test" },
+          signal: new AbortController().signal,
+          log: console,
+        });
+
+        assert.equal(result.response.status, 404);
+        const errorBody = await result.response.json();
+        assert.equal(errorBody.error.code, "model_not_found");
+        assert.equal(errorBody.error.type, "invalid_request_error");
+        assert.match(errorBody.error.message, /Arena catalog/);
+        assert.doesNotMatch(errorBody.error.message, /hy4-flash|gemini-3\.8-flash-high/);
+        assert.equal(upstreamCalls, 0, "an unknown model name must not reach create-evaluation");
+      } finally {
+        __setTlsFetchOverrideForTesting(null);
+      }
+    });
+  }
+
+  it("still sends a raw Arena UUID upstream as modelAId (#23269)", async () => {
+    const executor = new LMArenaExecutor();
+    let upstreamCalls = 0;
+    __setTlsFetchOverrideForTesting(async () => {
+      upstreamCalls++;
+      return {
+        status: 200,
+        headers: new Headers({ "Content-Type": "text/event-stream" }),
+        text: '0:"ok"\nd:{"finishReason":"stop"}\n',
+        body: null,
+      };
+    });
+
+    try {
+      const result = await executor.execute({
+        model: TEST_ARENA_MODEL_ID,
+        body: { messages: [{ role: "user", content: "Hello" }] },
+        credentials: { cookie: "session=test" },
+        signal: new AbortController().signal,
+        log: console,
+      });
+
+      assert.equal(result.response.status, 200);
+      assert.equal(upstreamCalls, 1);
+      const body = result.transformedBody as { modelAId?: string };
+      assert.equal(body.modelAId, TEST_ARENA_MODEL_ID);
+    } finally {
+      __setTlsFetchOverrideForTesting(null);
+    }
+  });
+
   it("forwards optional browser reCAPTCHA token from credentials", () => {
     const executor = new LMArenaExecutor();
     const body = access(executor).transformRequest(

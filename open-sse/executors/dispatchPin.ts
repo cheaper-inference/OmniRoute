@@ -3,7 +3,10 @@ import {
   parseAndValidateNonMetadataUrl,
   parseAndValidatePublicUrl,
 } from "@/shared/network/outboundUrlGuard";
-import { getProviderValidationGuard } from "@/shared/network/outboundUrlGuardPolicy";
+import {
+  getProviderOutboundGuard,
+  getProviderValidationGuard,
+} from "@/shared/network/outboundUrlGuardPolicy";
 import { fetchWithConnectGuard } from "../utils/connectGuardDispatcher.ts";
 import {
   hasAmbientProxyContext,
@@ -11,6 +14,11 @@ import {
   isTlsFingerprintActive,
   resolveProxyForRequest,
 } from "../utils/proxyFetch.ts";
+
+// Re-exported for open-sse/handlers/search/baseUrl.ts. The search handlers already load this
+// module (redirectGuard.ts), so reading the provider outbound policy through this file's import
+// of the policy module adds no open-sse → src edge (metrics.boundaryOpenSseToSrc).
+export { getProviderOutboundGuard };
 
 /**
  * String-level SSRF guard for the runtime dispatch path (GHSA-4f49-hj64-448x) — moved verbatim

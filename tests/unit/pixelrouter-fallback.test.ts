@@ -34,6 +34,24 @@ test("a post-submission Pixel Router 401 never rotates credentials", async () =>
   assert.equal(rotations, 0);
 });
 
+test("Pixel Router only rotates on a 402 when submission is unambiguous", async () => {
+  for (const submissionState of ["ambiguous", "definitive-failure"] as const) {
+    let rotations = 0;
+    const response = await executeImageWithCredentialFallback({
+      provider: "pixelrouter",
+      requestedModel: "auto-image",
+      credentials: { connectionId: "original", apiKey: "fixture" },
+      execute: async () => ({ success: false, status: 402, submissionState }),
+      selectNextCredentials: async () => {
+        rotations++;
+        return null;
+      },
+    });
+    assert.equal(response.result.status, 402);
+    assert.equal(rotations, submissionState === "ambiguous" ? 0 : 1);
+  }
+});
+
 test("a lost Pixel Router acknowledgement ends the image combo after a single submission", async (t) => {
   const quote = { sandbox: false, model: "bytedance/seedream-5-5", type: "image", cost_usd: 0.04 };
   const calls: string[] = [];

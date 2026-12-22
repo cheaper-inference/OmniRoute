@@ -37,6 +37,7 @@
     "scripts/build/sync-env.mjs",
     "scripts/build/uninstall.mjs",
     "scripts/dev/responses-ws-proxy.mjs",
+    "scripts/dev/responses-pii.mjs",
     "scripts/dev/peer-stamp.mjs",
     "scripts/dev/tls-options.mjs",
     "scripts/check/check-supported-node-runtime.ts",
@@ -599,7 +600,14 @@
       "undici": "^7.30.2"
     },
     "node-gyp": {
-      "undici": "^6.28.0"
+      "undici": "^8.14.1",
+      "tar": "^8.1.9"
+    },
+    "@npmcli/run-script": {
+      "node-gyp": {
+        ".": "^13.2.0",
+        "tar": "^8.1.9"
+      }
     },
     "concurrently": {
       "shell-quote": "^1.9.0"
