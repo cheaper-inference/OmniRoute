@@ -169,7 +169,12 @@ async function runWithSibling(primary: UpstreamReply, options: { primaryBaseUrl?
 async function runCombo(
   targetA: UpstreamReply,
   stream = false,
-  comboConfig: { maxRetries?: number; maxSetRetries?: number; targetB?: UpstreamReply } = {}
+  comboConfig: {
+    maxRetries?: number;
+    maxSetRetries?: number;
+    targetB?: UpstreamReply;
+    strategy?: string;
+  } = {}
 ) {
   const upstream = await startUpstream({
     "sk-target-a": targetA,
@@ -182,7 +187,7 @@ async function runCombo(
     await seedKeyConnection("openai-compatible-chat-target-b", "sk-target-b", 1, upstream.baseUrl);
     await harness.combosDb.createCombo({
       name: "custom-node-combo",
-      strategy: "priority",
+      strategy: comboConfig.strategy ?? "priority",
       config: {
         maxRetries: comboConfig.maxRetries ?? 0,
         maxSetRetries: comboConfig.maxSetRetries ?? 0,
@@ -467,6 +472,16 @@ test("combo: a custom target that closes its SSE early is not resent", async () 
     `an answered-but-empty stream must not replay: ${result.posts}`
   );
   assert.ok(result.status >= 500, "an unusable stream must not become success");
+});
+
+test("round-robin: a failover-only custom target is not retried", async () => {
+  const result = await runCombo(emptyBody502, true, { maxRetries: 1, strategy: "round-robin" });
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a", "sk-target-b"],
+    `the failed round-robin target must not be dialed again: ${result.posts}`
+  );
+  assert.equal(result.status, 200, result.text);
 });
 
 test("combo: a malformed 2xx from a custom target is not resent to the next target", async () => {
