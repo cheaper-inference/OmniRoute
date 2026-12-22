@@ -571,7 +571,10 @@ function* parameterListEnd(
  * what "matches the shared predicate" means here.
  */
 function paddedTokenEnd(run: string): number | null {
-  const stem = run.split(/[.,;:]/, 1)[0] ?? "";
+  // A separator only ends the run when the text before it still looks like padding; a dotted run
+  // (`a.b1=`) would otherwise be cut down to a fragment that cannot end in `=`.
+  const cut = run.split(/[.,;:]/, 1)[0] ?? "";
+  const stem = cut.endsWith("=") ? cut : run;
   const looksPadded =
     stem.length < 10 &&
     /^[A-Za-z0-9+/._~-]+=$/.test(stem) &&

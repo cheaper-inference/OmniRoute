@@ -1355,6 +1355,26 @@ test("the padded-run rule keeps its punctuation and its shape gate", async () =>
     "Authorization: Digest account = abc123def456"
   );
 
+  // A separator only ends the padded run when what stands before it is still padding: the glued
+  // comma case and a dotted run both have to mask, and one fixture that only differs by the space
+  // cannot tell them apart.
+  const glued = await protectCredentialContent(
+    { messages: [{ role: "user", content: "Authorization: Bearer dG9rZW4=,next=1" }] },
+    options
+  );
+  assert.equal(
+    (glued.value as { messages: Array<{ content: string }> }).messages[0].content,
+    "Authorization: [REDACTED:auth_header],next=1"
+  );
+  const dotted = await protectCredentialContent(
+    { messages: [{ role: "user", content: "Authorization: Bearer a.b1=" }] },
+    options
+  );
+  assert.equal(
+    (dotted.value as { messages: Array<{ content: string }> }).messages[0].content,
+    "Authorization: [REDACTED:auth_header]"
+  );
+
   // A quoted value with a space before the `=` is a list value and must be masked as one; the fix
   // for that had nothing that noticed it before this row.
   const spaced = await protectCredentialContent(
