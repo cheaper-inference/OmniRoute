@@ -205,7 +205,7 @@ export function hasIdenticalModelErrorStreak(
   if (tail.some((error) => error.code === "unsupported_media_input")) return false;
   // #23767: identical text from one gateway or model family can still be about the target, and
   // the rest of the combo may serve the request.
-  if (isTargetScoped400(first.error)) return false;
+  if (isTargetScoped400(first.error) && !isBrokenToolHistory400(first.error)) return false;
   return rest.every(
     (e) => e.kind === first.kind && e.status === first.status && e.error === first.error
   );
@@ -1095,4 +1095,19 @@ export function isTargetScoped400(errorText: string | null | undefined): boolean
     isParamValidation400(errorText) ||
     isModelScoped400(errorText)
   );
+}
+
+const BROKEN_TOOL_HISTORY_PATTERNS = [
+  /\brole\W{1,4}tool\W{1,4}must (?:be a response to|follow)\b/i,
+  /\btool_(?:calls?|call_ids?)\b.{0,80}?\b(?:must be followed by|do(?:es)? not match|not found in)\b/i,
+];
+
+/**
+ * A tool result with no matching tool call, or the reverse. OpenAI-style APIs word it as
+ * "Invalid parameter: ...", which isParamValidation400() also matches, but the history is broken
+ * for every target.
+ */
+function isBrokenToolHistory400(errorText: string | null | undefined): boolean {
+  const text = String(errorText || "");
+  return BROKEN_TOOL_HISTORY_PATTERNS.some((pattern) => pattern.test(text));
 }

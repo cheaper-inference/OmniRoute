@@ -185,10 +185,19 @@ for (const [label, errorMessage] of [
   });
 }
 
-test("combo still stops after three identical request-shape 400s", async () => {
-  const { status, modelsCalled } = await runAfterThreeIdentical400s(
-    "Please ensure that function call turn comes immediately after a user turn or after a function response turn."
-  );
-  assert.deepEqual(modelsCalled, ["a/model-1", "b/model-2", "c/model-3"]);
-  assert.equal(status, 400);
-});
+for (const [label, errorMessage] of [
+  [
+    "request-shape",
+    "Please ensure that function call turn comes immediately after a user turn or after a function response turn.",
+  ],
+  [
+    "broken tool history",
+    "Invalid parameter: messages with role 'tool' must be a response to a preceding message with 'tool_calls'.",
+  ],
+]) {
+  test(`combo still stops after three identical ${label} 400s`, async () => {
+    const { status, modelsCalled } = await runAfterThreeIdentical400s(errorMessage);
+    assert.deepEqual(modelsCalled, ["a/model-1", "b/model-2", "c/model-3"]);
+    assert.equal(status, 400);
+  });
+}
