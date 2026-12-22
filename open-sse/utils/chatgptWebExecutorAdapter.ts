@@ -32,9 +32,13 @@ const MAX_PROMPT_BYTES = 4 * 1024 * 1024;
  * refused while ~1k works, so keep well inside it. Agentic clients routinely send a 66k-char
  * system prompt plus 19k of tool schemas, so the flattening step MUST budget, not just flatten.
  */
-const MAX_PROMPT_CHARS = 24_000;
+const DEFAULT_MAX_PROMPT_CHARS = 24_000;
+const MIN_MAX_PROMPT_CHARS = 4_000;
+const MAX_CONFIGURABLE_PROMPT_CHARS = 200_000;
 const SYSTEM_PROMPT_BUDGET_CHARS = 4_000;
 const TOOL_SYSTEM_PROMPT_BUDGET_CHARS = 1_600;
+const MAX_SCALED_SYSTEM_PROMPT_BUDGET_CHARS = 12_000;
+const TOOL_PROMPT_BUDGET_RATIO = 0.45;
 const FIRST_PARTY_COOKIE_HOSTS = ["chatgpt.com", "openai.com"] as const;
 const DEFAULT_CHATGPT_WEB_TURN_TIMEOUT_MS = 180_000;
 // Measured live: an ordinary text turn on a Free Luna account takes 49-86s, so a
@@ -84,6 +88,24 @@ function positiveTimeout(value: unknown, fallback: number): number {
  * budget keeps ordinary chat backwards-compatible while letting operators tune
  * agentic requests without accepting a client-controlled timeout.
  */
+/**
+ * Maximum flattened prompt size sent to ChatGPT Web. Defaults to 24,000 chars so
+ * Free accounts stay safely below ChatGPT's composer rejection threshold, while
+ * operators on paid tiers can raise it via CHATGPT_WEB_MAX_PROMPT_CHARS.
+ */
+export function resolveChatGptWebMaxPromptChars(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.CHATGPT_WEB_MAX_PROMPT_CHARS;
+  const parsed = typeof raw === "number" ? raw : Number(raw);
+  if (
+    Number.isFinite(parsed) &&
+    parsed >= MIN_MAX_PROMPT_CHARS &&
+    parsed <= MAX_CONFIGURABLE_PROMPT_CHARS
+  ) {
+    return Math.floor(parsed);
+  }
+  return DEFAULT_MAX_PROMPT_CHARS;
+}
+
 export function resolveChatGptWebTurnTimeoutMs(
   tools: unknown,
   env: NodeJS.ProcessEnv = process.env
@@ -297,22 +319,46 @@ function compactTranscript(
   // flattening (callers and tests rely on that exact shape).
   if (plain.length <= budget) return { transcript: plain, compacted: false };
 
-  // Compaction: always pin the ORIGINAL user request. Dropping it made the model answer
-  // "the task from the omitted earlier messages isn't visible here" instead of acting.
-  const pinnedIndex = messages.findIndex(({ role }) => role === "user");
+  // Compaction: always protect the latest message first so an oversized first user
+  // message (e.g. a 15k <system-reminder> wrapper) can never crowd out the active turn.
   const included = new Set<number>();
   const blocks: Array<{ index: number; text: string }> = [];
   let used = 0;
-  if (pinnedIndex !== -1) {
-    const pinned = render(messages[pinnedIndex]);
-    blocks.push({ index: pinnedIndex, text: `[Original request]\n${pinned}` });
-    included.add(pinnedIndex);
-    used += pinned.length;
+  let clampedBlock = false;
+
+  const latestIndex = messages.length - 1;
+  if (latestIndex >= 0) {
+    const rawLatest = render(messages[latestIndex]);
+    const latestCap = Math.max(2_000, Math.floor(budget * 0.6));
+    const latestText = rawLatest.length > latestCap ? clampText(rawLatest, latestCap) : rawLatest;
+    if (latestText !== rawLatest) clampedBlock = true;
+    blocks.push({ index: latestIndex, text: latestText });
+    included.add(latestIndex);
+    used += latestText.length;
   }
+
+  // Also pin the original user request (if distinct from latest), bounded so it cannot
+  // exhaust the budget before recent turns are considered.
+  const pinnedIndex = messages.findIndex(({ role }) => role === "user");
+  let pinnedSeparately = false;
+  if (pinnedIndex !== -1 && !included.has(pinnedIndex)) {
+    const remaining = Math.max(0, budget - used);
+    const pinnedCap = Math.min(remaining, Math.max(1_000, Math.floor(budget * 0.3)));
+    if (pinnedCap >= 200) {
+      const rawPinned = render(messages[pinnedIndex]);
+      const pinnedText = rawPinned.length > pinnedCap ? clampText(rawPinned, pinnedCap) : rawPinned;
+      if (pinnedText !== rawPinned) clampedBlock = true;
+      blocks.push({ index: pinnedIndex, text: `[Original request]\n${pinnedText}` });
+      included.add(pinnedIndex);
+      used += pinnedText.length + 20;
+      pinnedSeparately = true;
+    }
+  }
+
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     if (included.has(index)) continue;
     const block = render(messages[index]);
-    if (used + block.length > budget) break;
+    if (used + block.length > budget) continue;
     blocks.push({ index, text: block });
     included.add(index);
     used += block.length;
@@ -324,12 +370,19 @@ function compactTranscript(
       .filter((_, index) => !included.has(index))
       .map(({ role }) => role)
       .join(", ");
-    blocks.splice(pinnedIndex === -1 ? 0 : 1, 0, {
+    const insertAt = pinnedSeparately
+      ? blocks.findIndex((entry) => entry.index === pinnedIndex) + 1
+      : 0;
+    const preservedNote = pinnedSeparately ? " The original request above is preserved." : "";
+    blocks.splice(insertAt, 0, {
       index: -1,
-      text: `[Earlier conversation compacted: ${dropped} message(s) omitted (${roles}). The original request above is preserved.]`,
+      text: `[Earlier conversation compacted: ${dropped} message(s) omitted (${roles}).${preservedNote}]`,
     });
   }
-  return { transcript: blocks.map(({ text }) => text).join("\n\n"), compacted: dropped > 0 };
+  return {
+    transcript: blocks.map(({ text }) => text).join("\n\n"),
+    compacted: dropped > 0 || clampedBlock,
+  };
 }
 
 /** Flattens one OpenAI chat message (text, assistant tool requests, tool results) to prompt text. */
@@ -362,19 +415,27 @@ function normalizePromptMessage(value: unknown): { role: string; text: string } 
   return { role: value.role, text: [toolResult || text, toolCalls].filter(Boolean).join("\n") };
 }
 
-function buildPrompt(body: JsonRecord, tools: unknown[]): { prompt: string; compacted: boolean } {
+function buildPrompt(
+  body: JsonRecord,
+  tools: unknown[],
+  maxPromptChars: number
+): { prompt: string; compacted: boolean } {
   if (!Array.isArray(body.messages) || body.messages.length === 0) {
     throw new Error("ChatGPT Web clean-room adapter requires messages");
   }
   const messages = body.messages.map(normalizePromptMessage);
 
-  // Budget each section: the tool contract and the checkpoint are protocol-critical and stay
-  // intact; the system prompt and the transcript absorb the trimming.
-  // OpenCode resends verbose descriptions for every client tool on each continuation. The
-  // ChatGPT Web composer has no native tool registry, so keep the names and exact parameter
-  // schemas but trim prose-only descriptions to avoid making follow-up turns stall on a large
-  // flattened prompt.
-  const toolPrompt = serializeToolsToPrompt(tools, { descriptionMaxChars: 360 });
+  // Budget each section: the tool contract and the checkpoint are protocol-critical, but
+  // large MCP tool registries (e.g. 128 tools) cannot be allowed to starve the transcript.
+  const toolPromptBudget = Math.floor(maxPromptChars * TOOL_PROMPT_BUDGET_RATIO);
+  let toolPrompt = serializeToolsToPrompt(tools, { descriptionMaxChars: 360 });
+  let toolCompacted = false;
+  if (toolPrompt.length > toolPromptBudget) {
+    const tighter = serializeToolsToPrompt(tools, { descriptionMaxChars: 60 });
+    toolPrompt =
+      tighter.length <= toolPromptBudget ? tighter : clampText(tighter, toolPromptBudget);
+    toolCompacted = true;
+  }
   // The keyword heuristic only forces the FIRST tool call for the latest user request.
   // Once that request already has a tool result, forcing another <tool> block contradicts
   // the continuation checkpoint ("…or give the final answer") and pushes the model into a
@@ -396,27 +457,27 @@ function buildPrompt(body: JsonRecord, tools: unknown[]): { prompt: string; comp
   const userMessages = messages.filter(({ role }) => role === "user" || role === "tool");
   const singleUserOnly = userMessages.length === 1 && messages.length === 1;
   let transcript: string;
-  let compacted = false;
+  let compacted = toolCompacted;
   if (singleUserOnly) {
     transcript = userMessages[0].text;
     // A lone message is not compacted, so the clamp below would silently cut its middle.
-    if (transcript.length > MAX_PROMPT_CHARS) {
+    if (transcript.length > maxPromptChars) {
       throw new Error(
-        `ChatGPT Web clean-room adapter prompt is too large (${transcript.length} chars, limit ${MAX_PROMPT_CHARS})`
+        `ChatGPT Web clean-room adapter prompt is too large (${transcript.length} chars, limit ${maxPromptChars})`
       );
     }
   } else {
     const fixed = [toolPrompt, continuationCheckpoint, forcedToolInstruction]
       .filter(Boolean)
       .join("\n\n");
-    // System/developer instructions are advisory context; compress them hard when the request
-    // is large instead of dropping the protocol contract or failing the turn.
-    const transcriptBudget = Math.max(
-      4_000,
-      MAX_PROMPT_CHARS - fixed.length - SYSTEM_PROMPT_BUDGET_CHARS
-    );
-    const systemPromptBudget =
+    const transcriptBudget = Math.max(4_000, maxPromptChars - fixed.length - 200);
+    const scale = Math.max(1, maxPromptChars / DEFAULT_MAX_PROMPT_CHARS);
+    const baseSystemBudget =
       tools.length > 0 ? TOOL_SYSTEM_PROMPT_BUDGET_CHARS : SYSTEM_PROMPT_BUDGET_CHARS;
+    const systemPromptBudget = Math.min(
+      MAX_SCALED_SYSTEM_PROMPT_BUDGET_CHARS,
+      Math.floor(baseSystemBudget * scale)
+    );
     const normalized = messages.map(({ role, text }) =>
       role === "system" || role === "developer"
         ? { role, text: clampText(text, systemPromptBudget) }
@@ -424,22 +485,24 @@ function buildPrompt(body: JsonRecord, tools: unknown[]): { prompt: string; comp
     );
     const result = compactTranscript(normalized, transcriptBudget);
     transcript = result.transcript;
-    compacted = result.compacted || normalized.some(({ text }, i) => text !== messages[i].text);
+    compacted =
+      compacted || result.compacted || normalized.some(({ text }, i) => text !== messages[i].text);
   }
   const promptWithTools = [transcript, toolPrompt, continuationCheckpoint, forcedToolInstruction]
     .filter(Boolean)
     .join("\n\n");
-  return finalizePrompt(promptWithTools, compacted);
+  return finalizePrompt(promptWithTools, compacted, maxPromptChars);
 }
 
 function finalizePrompt(
   promptWithTools: string,
-  compacted: boolean
+  compacted: boolean,
+  maxPromptChars: number
 ): { prompt: string; compacted: boolean } {
   if (!promptWithTools.trim())
     throw new Error("ChatGPT Web clean-room adapter requires non-empty text");
-  if (promptWithTools.length > MAX_PROMPT_CHARS) {
-    return { prompt: clampText(promptWithTools, MAX_PROMPT_CHARS), compacted: true };
+  if (promptWithTools.length > maxPromptChars) {
+    return { prompt: clampText(promptWithTools, maxPromptChars), compacted: true };
   }
   if (new TextEncoder().encode(promptWithTools).byteLength > MAX_PROMPT_BYTES) {
     throw new Error("ChatGPT Web clean-room adapter prompt is too large");
@@ -524,11 +587,13 @@ function resolveSelection(model: string, body: JsonRecord): ChatGptWebUiSelectio
 
 export function prepareChatGptWebBrowserRequest(
   model: string,
-  body: unknown
+  body: unknown,
+  env: NodeJS.ProcessEnv = process.env
 ): PreparedChatGptWebBrowserRequest {
   if (!isRecord(body)) throw new Error("ChatGPT Web clean-room adapter requires an object body");
   const tools = requestedToolsForTurn(body);
-  const { prompt, compacted } = buildPrompt(body, tools);
+  const maxPromptChars = resolveChatGptWebMaxPromptChars(env);
+  const { prompt, compacted } = buildPrompt(body, tools, maxPromptChars);
   const attachments = extractChatGptWebAttachmentSources(
     body.messages as Array<{ role?: string; content?: unknown }>
   );
@@ -538,7 +603,7 @@ export function prepareChatGptWebBrowserRequest(
     selection: resolveSelection(model, body),
     attachments,
     tools,
-    timeoutMs: resolveChatGptWebTurnTimeoutMs(tools),
+    timeoutMs: resolveChatGptWebTurnTimeoutMs(tools, env),
   };
 }
 
@@ -991,7 +1056,7 @@ export async function executeChatGptWebCleanRoom(
         ) {
           // Re-issue once, telling the model that describing work is not doing it.
           const withReminder = prepared.prompt + TOOL_REMINDER_PROMPT;
-          correctedPrompt = clampText(withReminder, MAX_PROMPT_CHARS);
+          correctedPrompt = clampText(withReminder, resolveChatGptWebMaxPromptChars());
           compacted ||= correctedPrompt !== withReminder;
           continue;
         }

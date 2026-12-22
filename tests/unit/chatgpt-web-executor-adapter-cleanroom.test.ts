@@ -7,6 +7,7 @@ import {
   normalizeChatGptWebStorageState,
   prepareChatGptWebBrowserRequest,
   resolveChatGptWebChromeExecutable,
+  resolveChatGptWebMaxPromptChars,
   resolveChatGptWebTurnTimeoutMs,
   resolveChatGptWebHeadless,
   resolveChatGptWebBrowserAcquireTimeoutMs,
@@ -1002,5 +1003,99 @@ describe("ChatGPT Web clean-room executor response adapter", () => {
     );
     // A genuine failure must still not be retried blindly.
     assert.equal(isRetryableChatGptWebHandshake(new Error("something else went wrong")), false);
+  });
+
+  test("preserves the latest user turn when msg[0] and many MCP tools exceed the budget", () => {
+    // Regression: Claude Code sends ~128 tools (~90k serialized) plus a ~15k <system-reminder>
+    // first user turn. Previously, unbounded toolPrompt starved transcriptBudget to 4,000 and
+    // compactTranscript pinned msg[0] first, dropping the newest user message completely.
+    const tools = Array.from({ length: 128 }, (_, index) => ({
+      type: "function",
+      function: {
+        name: `mcp__server__tool_${index}`,
+        description: "Inspect or modify workspace resources and metadata. ".repeat(6),
+        parameters: {
+          type: "object",
+          properties: {
+            path: { type: "string", description: "Absolute path" },
+            mode: { type: "string", description: "Execution mode" },
+          },
+          required: ["path"],
+        },
+      },
+    }));
+    const prepared = prepareChatGptWebBrowserRequest("gpt-6", {
+      tools,
+      messages: [
+        {
+          role: "user",
+          content: `<system-reminder>${"Rule line.\n".repeat(1_400)}</system-reminder>\nhi`,
+        },
+        { role: "system", content: "Environment block.\n".repeat(1_500) },
+        { role: "assistant", content: "Hi!" },
+        { role: "user", content: "LATEST-VISUAL-REQUEST: draw a chart" },
+      ],
+    });
+
+    assert.ok(prepared.prompt.length <= 24_000, `prompt was ${prepared.prompt.length} chars`);
+    assert.match(prepared.prompt, /LATEST-VISUAL-REQUEST: draw a chart/);
+    assert.match(prepared.prompt, /<tool>/);
+    assert.equal(prepared.compacted, true);
+  });
+
+  test("skips an oversized middle tool output instead of dropping earlier small messages", () => {
+    const prepared = prepareChatGptWebBrowserRequest("gpt-6", {
+      messages: [
+        { role: "user", content: "FIRST-TURN" },
+        { role: "user", content: "EARLIER-FACT: ticket QX-7731" },
+        { role: "assistant", content: "Noted QX-7731." },
+        { role: "tool", tool_call_id: "c1", content: "HUGE-OUTPUT ".repeat(2_500) },
+        { role: "user", content: "What ticket number was given?" },
+      ],
+    });
+
+    assert.ok(prepared.prompt.length <= 24_000, `prompt was ${prepared.prompt.length} chars`);
+    assert.match(prepared.prompt, /FIRST-TURN/);
+    assert.match(prepared.prompt, /EARLIER-FACT: ticket QX-7731/);
+    assert.match(prepared.prompt, /What ticket number was given\?/);
+    assert.equal(prepared.compacted, true);
+  });
+
+  test("allows raising MAX_PROMPT_CHARS via CHATGPT_WEB_MAX_PROMPT_CHARS within bounds", () => {
+    assert.equal(resolveChatGptWebMaxPromptChars({}), 24_000);
+    assert.equal(
+      resolveChatGptWebMaxPromptChars({ CHATGPT_WEB_MAX_PROMPT_CHARS: "96000" }),
+      96_000
+    );
+    assert.equal(resolveChatGptWebMaxPromptChars({ CHATGPT_WEB_MAX_PROMPT_CHARS: "500" }), 24_000);
+    assert.equal(
+      resolveChatGptWebMaxPromptChars({ CHATGPT_WEB_MAX_PROMPT_CHARS: "9999999" }),
+      24_000
+    );
+    assert.equal(
+      resolveChatGptWebMaxPromptChars({ CHATGPT_WEB_MAX_PROMPT_CHARS: "invalid" }),
+      24_000
+    );
+
+    const pad = "service check completed normally. ".repeat(350);
+    const messages = [
+      { role: "user", content: "Ticket is QX-7731." },
+      { role: "assistant", content: "Noted." },
+      { role: "user", content: pad },
+      { role: "assistant", content: "Ack." },
+      { role: "user", content: pad },
+      { role: "assistant", content: "Ack." },
+      { role: "user", content: pad },
+      { role: "assistant", content: "Ack." },
+      { role: "user", content: "What ticket?" },
+    ];
+    const raised = prepareChatGptWebBrowserRequest(
+      "gpt-6",
+      { messages },
+      { CHATGPT_WEB_MAX_PROMPT_CHARS: "96000" }
+    );
+    assert.ok(raised.prompt.length > 24_000 && raised.prompt.length <= 96_000);
+    assert.match(raised.prompt, /QX-7731/);
+    assert.equal(raised.compacted, undefined);
   });
 });

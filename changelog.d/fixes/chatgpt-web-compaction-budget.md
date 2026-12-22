@@ -1,0 +1,1 @@
+- **fix(chatgpt-web):** preserve the latest user turn during prompt compaction when the first user message or a large tool registry exceeds the budget, skip oversized middle messages instead of aborting history compaction, cap serialized tool prompt size to 45% of the prompt budget, and allow configuring `CHATGPT_WEB_MAX_PROMPT_CHARS` (default 24,000) for paid ChatGPT tiers.
