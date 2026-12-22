@@ -47,6 +47,7 @@ import {
   getAutomaticOutputCapFallback,
   type CompatFilterOptions,
 } from "./outputLimitPolicy.ts";
+import { createOutputHeadroomOrder } from "./outputHeadroomOrder.ts";
 import {
   normalizeModelEntry,
   orderTargetsForWeightedFallback,
@@ -801,112 +802,6 @@ function preferConfirmedVisionTargets(
   return partitionConfirmedVisionTargets(targets, requirements).targets;
 }
 
-const REASONING_OFF_EFFORTS = new Set(["none", "off", "disabled"]);
-
-function isReasoningEffortOn(value: unknown): boolean {
-  if (typeof value !== "string") return false;
-  const effort = value.trim().toLowerCase();
-  return effort !== "" && !REASONING_OFF_EFFORTS.has(effort);
-}
-
-/** reasoning_effort, reasoning.effort or an enabled/adaptive thinking block (#23630). */
-function requestAsksForReasoning(body: Record<string, unknown>): boolean {
-  if (isReasoningEffortOn(body.reasoning_effort)) return true;
-  if (isRecord(body.reasoning) && isReasoningEffortOn(body.reasoning.effort)) return true;
-  const thinkingType =
-    isRecord(body.thinking) && typeof body.thinking.type === "string"
-      ? body.thinking.type.trim().toLowerCase()
-      : "";
-  return thinkingType === "enabled" || thinkingType === "adaptive";
-}
-
-type OutputHeadroom = "exhausted" | "larger" | "other";
-
-/**
- * "exhausted": a reasoning-capable target whose known output ceiling is all of
- * max_tokens. "larger": a known ceiling above max_tokens. Anything else (unknown
- * ceiling, or a target that does not reason) is "other" and never moves ahead.
- */
-function outputHeadroomOf(
-  target: ResolvedComboTarget,
-  requestedOutputTokens: number
-): OutputHeadroom {
-  const { maxOutputTokens, supportsThinking } = getResolvedModelCapabilities({
-    provider: target.providerId || target.provider || null,
-    model: target.modelStr,
-  });
-  if (typeof maxOutputTokens !== "number" || maxOutputTokens <= 0) return "other";
-  if (maxOutputTokens > requestedOutputTokens) return "larger";
-  return supportsThinking === true ? "exhausted" : "other";
-}
-
-/**
- * Inside one context subtier, keep the order up to the first exhausted target.
- * From there on, the targets with a known larger ceiling go first and the rest
- * keep their relative order, so missing data never moves a target ahead.
- */
-function demoteWithinSubtier(
-  members: ResolvedComboTarget[],
-  requestedOutputTokens: number
-): ResolvedComboTarget[] {
-  const headroom = members.map((target) => outputHeadroomOf(target, requestedOutputTokens));
-  const firstExhausted = headroom.indexOf("exhausted");
-  if (firstExhausted < 0) return members;
-  const tail = members.slice(firstExhausted);
-  const tailHeadroom = headroom.slice(firstExhausted);
-  const larger = tail.filter((_, index) => tailHeadroom[index] === "larger");
-  if (larger.length === 0) return members;
-  const rest = tail.filter((_, index) => tailHeadroom[index] !== "larger");
-  return [...members.slice(0, firstExhausted), ...larger, ...rest];
-}
-
-/**
- * Keep a target with no output headroom behind the targets of its context
- * subtier whose known ceiling is larger. A ceiling equal to the request may pass
- * the hard output-cap filter, but a reasoning model can spend the full budget
- * before it answers, so this applies only to a reasoning request on a target
- * that supports reasoning. The partition never crosses a context subtier (#13870).
- */
-function demoteZeroHeadroomTargets(
-  targets: ResolvedComboTarget[],
-  requirements: RequestCompatibilityRequirements,
-  asksForReasoning: boolean,
-  contextSubtiers: ReadonlyArray<readonly ResolvedComboTarget[]>,
-  log: ComboLogger,
-  label: string,
-  outputLimitAdvisory = false
-): ResolvedComboTarget[] {
-  // Advisory mode explicitly preserves the operator's saved target order even
-  // when the request's generous max_tokens exceeds a target's dispatch cap.
-  const requested = requirements.requestedOutputTokens;
-  if (outputLimitAdvisory || !asksForReasoning || requested <= 0 || targets.length < 2) {
-    return targets;
-  }
-
-  let reordered = targets;
-  for (const subtier of contextSubtiers) {
-    const slots = targets
-      .map((target, index) => (subtier.includes(target) ? index : -1))
-      .filter((index) => index >= 0);
-    if (slots.length < 2) continue;
-    const members = slots.map((slot) => targets[slot]);
-    const demoted = demoteWithinSubtier(members, requested);
-    if (demoted === members) continue;
-    if (reordered === targets) reordered = [...targets];
-    slots.forEach((slot, index) => {
-      reordered[slot] = demoted[index];
-    });
-  }
-  if (reordered === targets) return targets;
-  log.info(
-    "COMBO",
-    `${label}: zero-output-headroom targets demoted behind viable context-preferred targets to ${reordered
-      .map((target) => target.modelStr)
-      .join(", ")}`
-  );
-  return reordered;
-}
-
 type RequestCompatibilityDetails = {
   contextRequirementsByTarget: Map<ResolvedComboTarget, RequestCompatibilityRequirements>;
   usedAutomaticOutputCapFallback: boolean;
@@ -960,7 +855,6 @@ function filterTargetsWithCompatibilityDetails(
     requirements.requiresStructuredOutput ||
     requirements.requiredContextTokens > 0;
   if (!needsFiltering) return targets;
-  const asksForReasoning = requestAsksForReasoning(body);
 
   const rejected: Array<{ target: ResolvedComboTarget; reasons: string[] }> = [];
   const targetReasons = new Map<ResolvedComboTarget, string[]>();
@@ -985,9 +879,16 @@ function filterTargetsWithCompatibilityDetails(
   const hadKnownTooSmallContextTarget = rejected.some((entry) =>
     entry.reasons.includes("context_window")
   );
-  // #23630: output-headroom demotion stays inside these subtiers. When context
-  // tiering does not run, the compatible pool is a single subtier.
+  // Without context tiering the compatible pool is a single subtier.
   let contextSubtiers: ResolvedComboTarget[][] = [compatible];
+  const orderByOutputHeadroom = createOutputHeadroomOrder({
+    body,
+    requestedOutputTokens: requirements.requestedOutputTokens,
+    options,
+    fitsContext: (target) => hasKnownCompatibleContextLimit(target, requirementsFor(target)),
+    log,
+    label,
+  });
   if (
     requirements.requiredContextTokens > 0 &&
     hadKnownTooSmallContextTarget &&
@@ -1046,15 +947,7 @@ function filterTargetsWithCompatibilityDetails(
             .join(", ")}`
         );
         return preferConfirmedVisionTargets(
-          demoteZeroHeadroomTargets(
-            reordered,
-            requirements,
-            asksForReasoning,
-            contextSubtiers,
-            log,
-            label,
-            outputLimitAdvisory
-          ),
+          orderByOutputHeadroom(reordered, contextSubtiers),
           requirements
         );
       }
@@ -1063,15 +956,7 @@ function filterTargetsWithCompatibilityDetails(
 
   if (compatible.length === targets.length) {
     return preferConfirmedVisionTargets(
-      demoteZeroHeadroomTargets(
-        compatible,
-        requirements,
-        asksForReasoning,
-        contextSubtiers,
-        log,
-        label,
-        outputLimitAdvisory
-      ),
+      orderByOutputHeadroom(compatible, contextSubtiers),
       requirements
     );
   }
@@ -1184,15 +1069,7 @@ function filterTargetsWithCompatibilityDetails(
     );
   }
   return preferConfirmedVisionTargets(
-    demoteZeroHeadroomTargets(
-      compatible,
-      requirements,
-      asksForReasoning,
-      contextSubtiers,
-      log,
-      label,
-      outputLimitAdvisory
-    ),
+    orderByOutputHeadroom(compatible, contextSubtiers),
     requirements
   );
 }

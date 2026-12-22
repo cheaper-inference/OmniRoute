@@ -54,6 +54,7 @@ import {
   resolveWeightedTargets,
 } from "./comboStructure.ts";
 import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
+import { isZeroOutputHeadroomDemotionEnabled } from "./outputHeadroomOrder.ts";
 import { applyContextRequirements } from "./contextRequirements.ts";
 import { recordComboFailure } from "./failureTracker.ts";
 import { scopeHandoffSessionId } from "./handoffSessionScope.ts";
@@ -738,6 +739,7 @@ async function applyContinuityFilters(
     failOpen: isEnabledInConfigOrSettings(config, settings, "compatFilterFailOpen"),
     ...resolveOutputLimitPolicy(config, settings, deps.sourceFormat),
     preserveStrategyOrder: keepsStrategyOrderInContextTiering(deps.strategy),
+    demoteZeroOutputHeadroom: isZeroOutputHeadroomDemotionEnabled(combo.config),
   });
   orderedTargets = applyTargetFilter(orderedTargets, compatibility.targets, jevOwnsOrder);
   // #6238: keep the targets the compat pre-filter rejected so the dispatch loop

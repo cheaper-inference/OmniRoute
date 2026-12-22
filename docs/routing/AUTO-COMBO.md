@@ -409,6 +409,24 @@ targets with a stored override go first, then that manual-override target, then 
 fitting targets whose limit comes only from the catalog. A stored override may come from
 automatic model discovery as well as an operator edit.
 
+The combo option `demoteZeroOutputHeadroom`, off by default, lets the requested output change
+the order too. With it on, when a request asks for reasoning and a reasoning target's known
+output ceiling equals `max_tokens`, the later targets with a known larger ceiling are tried
+before it, because reasoning can use the whole budget before the answer starts. Claude Code
+requests with `max_tokens: 128000` can match this on models with a 128000 ceiling. Turn it on
+in the combo's advanced settings ("Try models with more output room first") or set it in the
+combo's `config`. The global combo defaults and the provider overrides refuse it. Three things
+limit the change:
+
+- A target set to advance only on quota exhaustion keeps its place, and no later target
+  moves ahead of it.
+- A target with an unknown context window never passes one that is known to fit.
+- `outputLimitAdvisory: true` keeps the saved order.
+
+Other strategies that run this filter apply the option after ordering their targets, and for
+some of them prompt-cache affinity can reorder the targets again. `round-robin` ignores the
+option, so its rotation stays even.
+
 Separately, if `evalRouting` is enabled, eligible recent evaluation results can reorder
 targets before the compatibility filter runs.
 
