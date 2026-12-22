@@ -944,9 +944,9 @@ test("a credential inside a declaration is still a credential", async () => {
     "the decoded carrier kept a key declared inside a schema"
   );
 
-  // The declaration's own shape survives: labels, defaults and enum values are not credentials.
-  const shape =
-    '{"type":"object","properties":{"password":{"type":"string","default":"x","enum":["a"]}}}';
+  // The declaration's own shape survives: a property named like a credential is structure, not a
+  // value, so the key-name mask must not fire here even though it does on the same text as data.
+  const shape = '{"type":"object","properties":{"password":"hunter2","api_key":{"type":"string"}}}';
   const kept = await protectCredentialContent(
     { messages: [{ role: "user", content: shape }] },
     options
@@ -1033,4 +1033,60 @@ test("both carriers decide a schema the same way", async () => {
       `the carriers disagreed on ${asString}`
     );
   }
+});
+
+test("the decoded carrier keeps an authorization value it must not rewrite", async () => {
+  // The headline defect of the round was here: the decoded lane carried only a boolean, so every
+  // authorization value was masked from its first character.
+  const cases: Array<[unknown, string]> = [
+    [{ headers: { Authorization: "Bearer ${GH_TOKEN}" } }, "Bearer ${GH_TOKEN}"],
+    [{ authorization: "read" }, "read"],
+    [{ authorization: "required" }, "required"],
+  ];
+  for (const [content, expected] of cases) {
+    const result = await protectCredentialContent(
+      { messages: [{ role: "assistant", tool_calls: [{ function: { arguments: content } }] }] },
+      options
+    );
+    const kept = JSON.stringify(result.value);
+    assert.equal(kept.includes(expected), true, `the decoded carrier lost ${expected}`);
+    assert.equal(kept.includes("[REDACTED"), false, `the decoded carrier masked ${expected}`);
+  }
+  const masked = await protectCredentialContent(
+    {
+      messages: [
+        {
+          role: "assistant",
+          tool_calls: [{ function: { arguments: { Authorization: "Bearer abc123def456" } } }],
+        },
+      ],
+    },
+    options
+  );
+  assert.equal(JSON.stringify(masked.value).includes("Bearer [REDACTED:secret]"), true);
+});
+
+test("an array named properties is data in both carriers", async () => {
+  const asString = '{"type":"object","properties":[{"password":"hunter2"}]}';
+  const asObject = { type: "object", properties: [{ password: "hunter2" }] };
+  const fromString = await protectCredentialContent(
+    { messages: [{ role: "user", content: asString }] },
+    options
+  );
+  const fromObject = await protectCredentialContent(
+    { messages: [{ role: "user", content: asObject }] },
+    options
+  );
+  assert.equal(
+    (fromString.value as { messages: Array<{ content: string }> }).messages[0].content.includes(
+      "hunter2"
+    ),
+    false
+  );
+  assert.equal(
+    (fromObject.value as { messages: Array<{ content: unknown }> }).messages[0].content
+      ? JSON.stringify(fromObject.value).includes("hunter2")
+      : false,
+    false
+  );
 });

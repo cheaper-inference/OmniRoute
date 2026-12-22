@@ -53,10 +53,10 @@ export async function withChatCredentialProtection<T>(
   } = {},
   resolve?: () => Promise<CredentialPolicy>
 ): Promise<T> {
-  // A self-hop is this process calling its own listener for a combo leg or a model test. Its
-  // content was already protected and counted by the request that produced it, so it neither
-  // protects again nor writes a second audit row. The scope it would open here is not visible to
-  // the originating request: AsyncLocalStorage does not cross the socket the hop goes over.
+  // A self-hop is this process calling its own listener for a combo leg or a model test, and its
+  // row belongs to the request that produced it. This hop does open a scope of its own — a socket
+  // starts a fresh async context, so nothing here can see the originator's — but it does not write
+  // a row, because the originator's row already accounts for this content.
   const selfHop = isOwnListenerSelfHop(request.headers.get(SELF_HOP_HEADER));
   return runWithCredentialProtection(async () => {
     try {

@@ -18,7 +18,11 @@ import {
 } from "./credentialTextScanner.ts";
 
 type JsonString = { start: number; end: number; value: string; closed: boolean; valid: boolean };
-/** Keys whose value is a declaration rather than data, so a schema may keep them verbatim. */
+/**
+ * Keys that open a declaration subtree. What a declaration keeps is its own shape: the mask a
+ * credential-looking key name would force does not apply inside it, while a credential a signature
+ * recognises is still masked.
+ */
 const SCHEMA_CHILD_KEYS = new Set(["properties", "$defs", "definitions"]);
 
 const ESCAPES: Readonly<Record<string, string>> = {
@@ -288,11 +292,6 @@ function openJsonFrame(
   });
 }
 
-/**
- * Drop the generic whole-value masks a declaration must not receive — its labels, defaults and enum
- * values stay as written. An edit a signature recognised is kept: a key pasted into a declaration
- * position is still a key.
- */
 function* declarationRanges(
   frame: JsonFrame,
   budget: CredentialScanBudget
@@ -307,6 +306,11 @@ function* declarationRanges(
   return ranges.sort((left, right) => left[0] - right[0]);
 }
 
+/**
+ * Drop the generic whole-value masks a declaration must not receive — its labels, defaults and enum
+ * values stay as written. An edit a signature recognised is kept: a key pasted into a declaration
+ * position is still a key.
+ */
 function* dropDeclarationMasks(
   cursor: JsonCursor,
   frame: JsonFrame,
@@ -806,7 +810,8 @@ function schemaObject(value: object): boolean {
   if (Object.getOwnPropertyDescriptor(value, "type")?.value !== "object") return false;
   for (const key of SCHEMA_CHILD_KEYS) {
     const child: unknown = Object.getOwnPropertyDescriptor(value, key)?.value;
-    if (typeof child === "object" && child !== null) return true;
+    // An array that happens to be named `properties` holds data, not declarations.
+    if (typeof child === "object" && child !== null && !Array.isArray(child)) return true;
   }
   return false;
 }
@@ -814,12 +819,10 @@ function schemaObject(value: object): boolean {
 type DataObject = object;
 type Frame = {
   mode: Mode;
-  /** True when this object is a schema declaration or lives inside one. */
-  declaration: boolean;
-  /** True when this object declares at least one declaration child. */
-  declarationChild: boolean;
-  /** Child containers that closed under this one, so a declaration can drop only its own masks. */
-  childSpans: Array<{ key: string; start: number; end: number; object: boolean }>;
+  /** True when this object holds declaration children, so its own shape is a schema. */
+  declares: boolean;
+  /** True when this object lives inside a declaration subtree. */
+  exempt: boolean;
   source: DataObject;
   keys: Generator<string, void, void>;
   copy: DataObject | null;
@@ -901,9 +904,8 @@ function* enterValue(
       keys: ownKeys(value),
       copy: null,
       key: null,
-      declaration: declaration || schemaObject(value),
-      declarationChild: false,
-      childSpans: [],
+      declares: schemaObject(value),
+      exempt: declaration,
     },
   };
 }
@@ -923,7 +925,8 @@ function* nextChild(
   // A declaration keeps its own shape: everything under it is walked, and no key there forces a
   // mask, so a credential is caught by its signature rather than by the name of the field it
   // happens to sit in.
-  const insideDeclaration = frame.declaration;
+  const declarationChild = frame.declares && SCHEMA_CHILD_KEYS.has(key);
+  const insideDeclaration = frame.exempt || declarationChild;
   const mode = insideDeclaration ? "data" : childMode(frame.mode, key, frame.source);
   const explicit =
     !insideDeclaration &&

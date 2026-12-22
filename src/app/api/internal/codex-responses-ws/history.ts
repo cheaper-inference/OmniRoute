@@ -265,7 +265,7 @@ function buildCallLogEntry(body: JsonRecord, context: ResponsesWsHistoryContext)
  * The same object also appears, masked, inside the logged response body, so keeping only finite
  * numbers here means the accounting copy cannot carry a string a provider put in it.
  */
-export function numericUsage(value: unknown, depth = 0): JsonRecord {
+function numericUsage(value: unknown, depth = 0): JsonRecord {
   if (!isRecord(value) || depth > 4) return {};
   const counts: JsonRecord = {};
   for (const [key, entry] of Object.entries(value)) {
