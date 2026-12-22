@@ -1172,6 +1172,17 @@ for (const { protocol, open, lead, delta, close, answer } of ANSWER_STREAMS) {
     });
   }
 
+  // "s" can start a listed prefix, so the window keeps the last letter of each value until the
+  // next one shows it was an ordinary letter. It goes back to the frame that brought it.
+  test(`${protocol}: a value repeated on its path arrives whole in each of its frames`, async () => {
+    const note = "observed_characters";
+    const out = await redacted([delta("", note), delta("", note), delta("", note), close]);
+    assert.deepEqual(
+      sseEvents(out).flatMap((event) => evidenceValues(event.json)),
+      [note, note, note]
+    );
+  });
+
   // Only the tails of other frames go back: a frame that writes answer text keeps its own.
   test(`${protocol}: a frame that writes answer text keeps the tail it carries itself`, async () => {
     const { createCredentialSseTransform } =

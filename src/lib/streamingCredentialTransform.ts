@@ -842,6 +842,7 @@ function createMetadataWindow(
     holds: (path) => store.get(path).length > 0,
     release,
     heldBytes: (path: string) => encoder.encode(store.get(path)).length,
+    held: store.get,
   };
 }
 

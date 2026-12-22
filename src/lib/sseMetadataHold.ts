@@ -30,6 +30,8 @@ export interface MetadataWindow {
   release: (path: string) => string;
   /** Bytes currently held under `path`, so the queue can be charged for them up front. */
   heldBytes?: (path: string) => number;
+  /** The text held under `path`, as it arrived. */
+  held?: (path: string) => string;
 }
 
 type Frame = object;
@@ -223,15 +225,17 @@ export function createMetadataHold(window: MetadataWindow, maxDeferredBytes: num
     owners.delete(path);
     frames.removeTail(owner);
   };
+  const fold = (owner: Owner, tail: string) => {
+    const emitted = owner.holder[owner.key];
+    const before = typeof emitted === "string" ? emitted : "";
+    owner.holder[owner.key] = before + tail;
+    frames.refresh(owner.frame, before, before + tail);
+  };
   const releasePath = (path: string) => {
     const owner = owners.get(path);
     if (!owner) return;
     removeOwner(path);
-    const emitted = owner.holder[owner.key];
-    const before = typeof emitted === "string" ? emitted : "";
-    const after = before + window.release(path);
-    owner.holder[owner.key] = after;
-    frames.refresh(owner.frame, before, after);
+    fold(owner, window.release(path));
   };
   return {
     redact(holder, key, path, frame, { stop, snapshot }) {
@@ -241,9 +245,17 @@ export function createMetadataHold(window: MetadataWindow, maxDeferredBytes: num
       const text = holder[key] as string;
       if (snapshot || (owners.has(path) && window.separates?.(text, path))) releasePath(path);
       const before = holder[key] as string;
-      const after = window.process(text, path, stop || snapshot);
-      holder[key] = after;
+      const previous = owners.get(path);
+      const held = (previous && window.held?.(path)) || "";
+      let after = window.process(text, path, stop || snapshot);
       removeOwner(path);
+      // The window masks the tail and this value as one text. A tail that comes out as it went
+      // in was ordinary text, and goes back to the frame that brought it.
+      if (held && after.startsWith(held)) {
+        fold(previous, held);
+        after = after.slice(held.length);
+      }
+      holder[key] = after;
       frames.refresh(frame, before, after);
       // Transfer the old tail's charge before assigning its successor.
       if (window.holds(path)) {
