@@ -50,8 +50,9 @@ import {
   type ComboOutcomeKind,
 } from "./comboErrorAggregation.ts";
 import type { ResponseQualityResult } from "./validateQuality.ts";
+import { isModelScoped400 } from "../modelAccessDenied.ts";
 
-export { isModelScoped400 } from "../modelAccessDenied.ts";
+export { isModelScoped400 };
 
 // Status codes that should mark round-robin target semaphores as cooling down.
 export const TRANSIENT_FOR_SEMAPHORE = [429, 502, 503, 504];
@@ -202,6 +203,9 @@ export function hasIdenticalModelErrorStreak(
   if (first.kind !== "model" || first.status !== 400) return false;
   // Media support varies by selected transport, even when several targets decline it.
   if (tail.some((error) => error.code === "unsupported_media_input")) return false;
+  // #23767: identical text from one gateway or model family can still be about the target, and
+  // the rest of the combo may serve the request.
+  if (isModelAvailability400(first.error) || isContextLimit400(first.error)) return false;
   return rest.every(
     (e) => e.kind === first.kind && e.status === first.status && e.error === first.error
   );
@@ -1077,5 +1081,32 @@ export function isParamValidation400(errorText: string | null | undefined): bool
     /\bparameter is illegal\b/i.test(text) ||
     /\bis illegal.*range\b/i.test(text) ||
     PARAM_VALIDATION_PATTERNS.some((p) => p.test(text))
+  );
+}
+
+/** The target does not serve this model. A rejected parameter that names the model is not that. */
+function isModelAvailability400(errorText: string | null | undefined): boolean {
+  const text = String(errorText || "");
+  return (
+    isModelScoped400(text) &&
+    !/\b(?:parameters?|arguments?|fields?|propert(?:y|ies)|extra inputs?|invalid value)\b/i.test(
+      text
+    )
+  );
+}
+
+/**
+ * The request does not fit this target's context window. isContextOverflow400() also matches text
+ * that only names a token or context field ("Unknown field: max_tokens"), so that needs explicit
+ * context wording too.
+ */
+function isContextLimit400(errorText: string | null | undefined): boolean {
+  const text = String(errorText || "");
+  return (
+    isContextOverflow400(text) &&
+    (/\bcontext (?:length|window|limit)\b|\bcontext_(?:length|window)_exceeded\b|\bexceed\w*\b.{0,80}\bcontext/i.test(
+      text
+    ) ||
+      !/\bmax[_\s-]?(?:(?:completion|output)[_\s-]?)?tokens|\bcontext_/i.test(text))
   );
 }
