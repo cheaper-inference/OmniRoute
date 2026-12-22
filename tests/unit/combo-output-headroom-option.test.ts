@@ -17,6 +17,7 @@ const { updatePricing } = await import("../../src/lib/db/settings.ts");
 const { saveModelsDevCapabilities, clearModelsDevCapabilities } =
   await import("../../src/lib/modelsDevSync.ts");
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
+const { _setSecureRandomFloatSource } = await import("../../src/shared/utils/secureRandom.ts");
 const { comboRuntimeConfigSchema, updateComboDefaultsSchema } =
   await import("../../src/shared/validation/schemas/combo.ts");
 
@@ -271,17 +272,22 @@ for (const { name, nested } of [
   });
 }
 
-// `roomy` goes first whichever target the draw picks, so no random source needs to be fixed.
 test("option on: weighted still tries a target with a weight and output headroom first", async () => {
-  assert.deepEqual(
-    await attemptOrder({
-      strategy: "weighted",
-      models: ["capped", "roomy"],
-      weights: [1, 1],
-      config: { demoteZeroOutputHeadroom: true },
-    }),
-    ["roomy", "capped"]
-  );
+  // A source fixed at 0 makes the draw land on `capped`, so only the option can put `roomy` first.
+  _setSecureRandomFloatSource(() => 0);
+  try {
+    assert.deepEqual(
+      await attemptOrder({
+        strategy: "weighted",
+        models: ["capped", "roomy"],
+        weights: [1, 1],
+        config: { demoteZeroOutputHeadroom: true },
+      }),
+      ["roomy", "capped"]
+    );
+  } finally {
+    _setSecureRandomFloatSource(null);
+  }
 });
 
 test("option on: outputLimitAdvisory still keeps the saved order", async () => {
