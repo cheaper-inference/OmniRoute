@@ -217,8 +217,13 @@ export async function createEmbeddingResponse(
       })
       .map((n) => {
         try {
-          if (n.id && n.prefix) dynamicNodeIdByPrefix.set(n.prefix, n.id);
-          return buildDynamicEmbeddingProvider(n);
+          const dynamicProvider = buildDynamicEmbeddingProvider(n);
+          // Prefixes are not unique. Keep the first node that builds, the same one
+          // `dynamicProviders.find` picks, so its config and connections stay paired.
+          if (n.id && n.prefix && !dynamicNodeIdByPrefix.has(n.prefix)) {
+            dynamicNodeIdByPrefix.set(n.prefix, n.id);
+          }
+          return dynamicProvider;
         } catch (err) {
           log.error("EMBED", `Skipping invalid provider_node ${n.prefix}: ${err}`);
           return null;

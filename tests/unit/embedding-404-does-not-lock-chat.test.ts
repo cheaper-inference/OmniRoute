@@ -29,8 +29,8 @@ function resetStorage() {
 }
 
 /** A custom OpenAI-compatible chat node plus one active connection on it. */
-async function seedCompatibleNode(prefix: string, baseUrl: string) {
-  const nodeId = `openai-compatible-chat-${prefix}-0000`;
+async function seedCompatibleNode(prefix: string, baseUrl: string, suffix = "0000") {
+  const nodeId = `openai-compatible-chat-${prefix}-${suffix}`;
   await nodesDb.createProviderNode({
     id: nodeId,
     type: "openai-compatible",
@@ -42,8 +42,8 @@ async function seedCompatibleNode(prefix: string, baseUrl: string) {
   const conn = (await providersDb.createProviderConnection({
     provider: nodeId,
     authType: "apikey",
-    apiKey: `${prefix}-key`,
-    name: prefix,
+    apiKey: `${prefix}-${suffix}-key`,
+    name: `${prefix}-${suffix}`,
     isActive: true,
     testStatus: "active",
   })) as Record<string, unknown>;
@@ -126,4 +126,41 @@ test("embeddings 500 on a local compatible node is classified by its node id", a
   // of the node id, because the prefix is not recognised as a compatible provider).
   const conn = await providersDb.getProviderConnectionById(connId);
   assert.equal(conn.rateLimitedUntil ?? null, null, "no connection-wide cooldown for a bare 500");
+});
+
+test("a key scoped to the first of two local nodes sharing a prefix still reaches that node", async () => {
+  resetStorage();
+  // Nodes load in id order, so "0001" is the one that builds the provider config.
+  const first = await seedCompatibleNode("dupe", "http://127.0.0.1:18997/v1", "0001");
+  await seedCompatibleNode("dupe", "http://127.0.0.1:18996/v1", "0002");
+
+  const calls: { url: string; authorization: string | null }[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({
+      url: input instanceof Request ? input.url : String(input),
+      authorization: new Headers(init?.headers).get("authorization"),
+    });
+    return Response.json({
+      object: "list",
+      data: [{ object: "embedding", index: 0, embedding: [0.1, 0.2] }],
+      model: MODEL,
+      usage: { prompt_tokens: 1, total_tokens: 1 },
+    });
+  }) as typeof globalThis.fetch;
+  try {
+    const { createEmbeddingResponse } = await import("../../src/lib/embeddings/service.ts");
+    const res = await createEmbeddingResponse(
+      { model: `dupe/${MODEL}`, input: "hello" },
+      { allowedConnections: [first.connId] }
+    );
+    await settle();
+    assert.equal(res.status, 200, "the scoped key must not be rejected");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  assert.deepEqual(calls, [
+    { url: "http://127.0.0.1:18997/v1/embeddings", authorization: "Bearer dupe-0001-key" },
+  ]);
 });
