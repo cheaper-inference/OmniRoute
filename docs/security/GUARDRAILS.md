@@ -1210,6 +1210,11 @@ and normalized to lowercase kebab-case (`pii_masker` → `pii-masker`), and empt
 entries are dropped. The result is passed through `context.disabledGuardrails`
 to the registry, which skips matching guardrails (`skipped: true` in `results`).
 
+In `block` mode the operator's choice wins: `prompt-injection` is dropped from
+channels 2 to 5, so only the list stored with the API key (channel 1) can skip it in
+the registry. In `warn` and `log` modes, and for every other guardrail, all five
+channels work as described above.
+
 The disable list only affects the **registry**. Prompt-injection `block` mode is
 a mandatory boundary: the injection-guard middleware
 (`src/middleware/promptInjectionGuard.ts`) calls `evaluatePromptInjection()`
@@ -1234,7 +1239,7 @@ For each request flowing through `src/sse/handlers/chat.ts` and
 [Coverage and limits](#coverage-and-limits)):
 
 1. `resolveDisabledGuardrails(...)` builds the skip list from API key, body,
-   and headers.
+   and headers (without `prompt-injection` from body and headers in `block` mode).
 2. `guardrailRegistry.runPreCallHooks(body, ctx)` runs guardrails in ascending
    priority order:
    - Disabled guardrails are recorded as `skipped`.

@@ -1,0 +1,1 @@
+- **fix(guardrails):** In `block` mode, only the list stored with an API key can turn off the prompt-injection guard. Request headers and body fields no longer do.
