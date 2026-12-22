@@ -251,6 +251,42 @@ export async function OPTIONS() {
   });
 }
 
+function withVariantId(model: CatalogModelEntry, id: string): CatalogModelEntry {
+  return {
+    ...model,
+    ...(model.id ? { id } : {}),
+    ...(model.name ? { name: id } : {}),
+    ...(model.root ? { root: id } : {}),
+  };
+}
+
+function appendReasoningVariants(model: CatalogModelEntry, expandedModels: CatalogModelEntry[]) {
+  const reasoningEffortValues = getReasoningEffortValues(model as VscodeCatalogModel);
+  if (!reasoningEffortValues || reasoningEffortValues.length === 0) {
+    return;
+  }
+
+  const rawModelId = (model.id || model.name || model.root || "").trim();
+  if (!rawModelId) {
+    return;
+  }
+
+  const parsedTierModel = parseVscodeServiceTierVariantModelId(rawModelId);
+  const baseReasoningModelId = getReasoningVariantBaseModelId(parsedTierModel.baseModelId);
+
+  for (const reasoningEffort of reasoningEffortValues) {
+    if (reasoningEffort === "none") {
+      continue;
+    }
+
+    const reasoningBaseModelId = `${baseReasoningModelId}-${reasoningEffort}`;
+    const reasoningVariantModelId = parsedTierModel.serviceTier
+      ? getVscodeServiceTierVariantModelId(reasoningBaseModelId, parsedTierModel.serviceTier)
+      : reasoningBaseModelId;
+    expandedModels.push(withVariantId(model, reasoningVariantModelId));
+  }
+}
+
 export function expandVscodeRawModels(models: CatalogModelEntry[]) {
   const normalizedModels = models.map((model) => {
     const rawModelId = (model.id || model.name || model.root || "").trim();
@@ -268,12 +304,7 @@ export function expandVscodeRawModels(models: CatalogModelEntry[]) {
       return model;
     }
 
-    return {
-      ...model,
-      ...(model.id ? { id: normalizedModelId } : {}),
-      ...(model.name ? { name: normalizedModelId } : {}),
-      ...(model.root ? { root: normalizedModelId } : {}),
-    };
+    return withVariantId(model, normalizedModelId);
   });
 
   const tierExpandedModels = expandVscodeServiceTierModels(normalizedModels);
@@ -281,36 +312,7 @@ export function expandVscodeRawModels(models: CatalogModelEntry[]) {
 
   for (const model of tierExpandedModels) {
     expandedModels.push(model);
-
-    const reasoningEffortValues = getReasoningEffortValues(model as VscodeCatalogModel);
-    if (!reasoningEffortValues || reasoningEffortValues.length === 0) {
-      continue;
-    }
-
-    const rawModelId = (model.id || model.name || model.root || "").trim();
-    if (!rawModelId) {
-      continue;
-    }
-
-    const parsedTierModel = parseVscodeServiceTierVariantModelId(rawModelId);
-    const baseReasoningModelId = getReasoningVariantBaseModelId(parsedTierModel.baseModelId);
-
-    for (const reasoningEffort of reasoningEffortValues) {
-      if (reasoningEffort === "none") {
-        continue;
-      }
-
-      const reasoningBaseModelId = `${baseReasoningModelId}-${reasoningEffort}`;
-      const reasoningVariantModelId = parsedTierModel.serviceTier
-        ? getVscodeServiceTierVariantModelId(reasoningBaseModelId, parsedTierModel.serviceTier)
-        : reasoningBaseModelId;
-      expandedModels.push({
-        ...model,
-        ...(model.id ? { id: reasoningVariantModelId } : {}),
-        ...(model.name ? { name: reasoningVariantModelId } : {}),
-        ...(model.root ? { root: reasoningVariantModelId } : {}),
-      });
-    }
+    appendReasoningVariants(model, expandedModels);
   }
 
   const uniqueModels = new Map<string, CatalogModelEntry>();

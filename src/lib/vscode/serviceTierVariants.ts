@@ -115,7 +115,7 @@ export function expandVscodeServiceTierModels<T extends VscodeServiceTierModelLi
     const baseModelId = stripVscodeServiceTierVariantModelId(rawModelId);
     const baseModel =
       rawModelId === baseModelId ? model : cloneModelIdentifiers(model, baseModelId);
-    expanded.push(baseModel as T);
+    expanded.push(baseModel);
 
     if (!supportsVscodeServiceTierVariants(model)) {
       continue;
@@ -124,7 +124,7 @@ export function expandVscodeServiceTierModels<T extends VscodeServiceTierModelLi
     for (const serviceTier of SUPPORTED_VSCODE_SERVICE_TIERS) {
       expanded.push(
         cloneModelIdentifiers(
-          baseModel as T,
+          baseModel,
           getVscodeServiceTierVariantModelId(baseModelId, serviceTier)
         )
       );
@@ -173,20 +173,24 @@ export function resolveVscodeServiceTierRequest(
   };
 }
 
+function isRequestBody(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 export async function rewriteVscodeServiceTierRequest(request: Request): Promise<Request> {
   if (request.method !== "POST") {
     return request;
   }
 
-  const body = await request
+  const body: unknown = await request
     .clone()
     .json()
     .catch(() => null);
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
+  if (!isRequestBody(body)) {
     return request;
   }
 
-  const rewrittenBody = resolveVscodeServiceTierRequest(body as Record<string, unknown>);
+  const rewrittenBody = resolveVscodeServiceTierRequest(body);
   if (rewrittenBody === body) {
     return request;
   }
