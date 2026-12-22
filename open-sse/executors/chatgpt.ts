@@ -9,6 +9,7 @@ import { PROVIDERS } from "../config/constants.ts";
 import { hasChatGptPlanScope } from "../config/chatgpt.ts";
 import { getAccessToken, runWithOnPersist } from "../services/tokenRefresh.ts";
 import { errorResponse } from "../utils/error.ts";
+import { deriveCodexConversationCacheKey } from "./codex/promptCacheKey.ts";
 
 const record = z.record(z.string(), z.unknown());
 const bodySchema = record;
@@ -77,9 +78,26 @@ export function prepareChatGptRequest(model: string, source: unknown) {
     const clientTools = tools.filter((tool) => tool.type === "function" || tool.type === "custom");
     body.tools = tools.filter((tool) => tool.type !== "function" && tool.type !== "custom");
     if (clientTools.length)
-      (body.input as unknown[]).unshift({ type: "additional_tools", role: "developer", tools: clientTools });
+      (body.input as unknown[]).unshift({
+        type: "additional_tools",
+        role: "developer",
+        tools: clientTools,
+      });
   }
   return body;
+}
+
+/**
+ * Returns the request as the conversation anchor sees it: without the `additional_tools`
+ * item that {@link prepareChatGptRequest} prepends. That item is payload packaging, not
+ * conversation content, so adding or removing tools must not change the derived key.
+ * @param request - Prepared ChatGPT request body.
+ * @returns The request with `additional_tools` input items left out.
+ */
+function withoutToolPackaging(request: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(request.input)) return request;
+  const input = request.input.filter((item) => record.parse(item).type !== "additional_tools");
+  return { ...request, input };
 }
 
 export class ChatGptExecutor extends BaseExecutor {
@@ -100,8 +118,30 @@ export class ChatGptExecutor extends BaseExecutor {
     };
   }
 
-  transformRequest(model: string, body: unknown) {
-    return prepareChatGptRequest(model, body);
+  /**
+   * Builds the public Responses payload and gives it a per-conversation `prompt_cache_key`.
+   * A client key is kept; otherwise one is derived from the turn-1 anchor (#23635), and the
+   * base executor repeats it as the `session_id` header.
+   * @param model - Upstream model id.
+   * @param body - Client request body.
+   * @param _stream - Unused; ChatGPT requests always stream.
+   * @param credentials - Connection credentials that scope the derived key per account.
+   * @returns The request body sent upstream.
+   */
+  transformRequest(
+    model: string,
+    body: unknown,
+    _stream?: boolean,
+    credentials?: ProviderCredentials | null
+  ) {
+    const request = prepareChatGptRequest(model, body);
+    // Without a stable key the Responses API picks a new one per request and later turns miss the cache.
+    const clientKey = request.prompt_cache_key;
+    if (typeof clientKey !== "string" || !clientKey.trim()) {
+      const derived = deriveCodexConversationCacheKey(withoutToolPackaging(request), credentials);
+      if (derived) request.prompt_cache_key = derived;
+    }
+    return request;
   }
 
   async refreshCredentials(credentials: ProviderCredentials, log: ExecutorLog | null) {

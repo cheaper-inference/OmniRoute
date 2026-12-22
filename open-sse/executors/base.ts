@@ -60,6 +60,7 @@ import {
   INTRA_RETRY_MAX_HINT_MS,
   readRateLimitRetryHintMs,
   shouldSkipIntraRetryFor429,
+  upstreamDeclinesRetry,
 } from "./rateLimitIntraRetry.ts";
 import type { PoolConfig } from "../services/sessionPool/types.ts";
 import type { Session } from "../services/sessionPool/session.ts";
@@ -176,6 +177,10 @@ import type { ProviderCredentials, StrictValidationDispatch } from "./base/valid
 export type { ProviderCredentials, StrictValidationDispatch } from "./base/validationDispatch.ts";
 import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts";
 import { applyMaxTokensRecovery } from "./base/maxTokensRecovery.ts";
+import {
+  applyBetaRejectionRecovery,
+  stripLearnedRejectedBetas,
+} from "./base/betaRejectionRecovery.ts";
 import { createAzureTokenLimitRecovery } from "./base/azureTokenLimitRecovery.ts";
 import {
   clampTopLevelMaxTokens,
@@ -278,6 +283,9 @@ export type ExecuteInput = {
   ) => Promise<void> | void;
   /** When true, skip the intra-URL 429 retry in execute() so the caller handles fallback. */
   skipUpstreamRetry?: boolean;
+  /** Antigravity only: another account can take this request, so a 503 is returned at
+   * once (the caller fails over) instead of being retried on this account. */
+  accountFailoverAvailable?: boolean;
   /** Custom OpenAI-compatible node: transport recovery resends only a pre-send failure. */
   nonReplayableRequest?: boolean;
   /** In-process capability; never accepted from an HTTP body or client header. */
@@ -1087,7 +1095,7 @@ export class BaseExecutor {
 
       // Re-synchronize skills beta with the finalized transformed body (#14200):
       syncSkillsBeta(headers, this.provider, transformedBody, usesClaudeCodeProtocol);
-      if (this.provider === "codex") {
+      if (this.provider === "codex" || this.provider === "chatgpt") {
         applyCodexCacheSessionHeader(headers, transformedBody, requestCredentials);
       }
 
@@ -1740,6 +1748,8 @@ export class BaseExecutor {
             });
           }
         }
+        // A beta this connection's upstream already refused is left out from the start.
+        stripLearnedRejectedBetas(finalHeaders, this.provider, requestCredentials?.connectionId);
         copilotIdentity.pin(finalHeaders);
         const fetchOptions: FetchWithDispatcherOptions = {
           method: "POST",
@@ -1782,6 +1792,19 @@ export class BaseExecutor {
           fetchWithStartTimeout,
         }));
         fetchOptions.headers = finalHeaders; // later recoveries reuse fetchOptions
+
+        // 400 "Unexpected value(s) `X` for the `anthropic-beta` header": resend once without that beta.
+        response = await applyBetaRejectionRecovery({
+          response,
+          url,
+          provider: this.provider,
+          connectionId: requestCredentials?.connectionId,
+          headers: finalHeaders,
+          clientBeta: clientHeaders?.["anthropic-beta"] ?? clientHeaders?.["Anthropic-Beta"],
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
+          log,
+        });
 
         // Context Editing 400-fallback for Claude-compatible relays.
         if (
@@ -2046,6 +2069,7 @@ export class BaseExecutor {
           !skipUpstreamRetry &&
           response.status === HTTP_STATUS.RATE_LIMITED &&
           (retryAttemptsByUrl[urlIndex] ?? 0) < BaseExecutor.RETRY_CONFIG.maxAttempts &&
+          !upstreamDeclinesRetry(response) &&
           !(await shouldSkipIntraRetryFor429(response))
         ) {
           retryAttemptsByUrl[urlIndex] = (retryAttemptsByUrl[urlIndex] ?? 0) + 1;
@@ -2075,7 +2099,11 @@ export class BaseExecutor {
           log?.warn?.("AUTH", `401 on ${logUrl} - API key may be invalid`);
         }
 
-        if (!skipUpstreamRetry && this.shouldRetry(response.status, urlIndex)) {
+        if (
+          !skipUpstreamRetry &&
+          !upstreamDeclinesRetry(response) &&
+          this.shouldRetry(response.status, urlIndex)
+        ) {
           log?.debug?.("RETRY", `${response.status} on ${logUrl}, trying fallback ${urlIndex + 1}`);
           lastStatus = response.status;
           continue;

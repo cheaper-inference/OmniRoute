@@ -238,20 +238,27 @@ export async function dispatchWithCooldownRetry(opts: {
   extra: DispatchWithCooldownRetryExtra;
 }): Promise<Response> {
   const { state, deps, extra } = opts;
+  // The cooldown-aware re-dispatch restarts this loop instead of recursing. It stays
+  // bounded by maxSetRetries, comboCooldownWait.maxAttempts and the cooldown budget.
+  let setTry = 0;
   // #7360: persist lastStatus/earliestRetryAfter across set retries; reset
   // only on a fresh dispatch (including cooldown-aware re-dispatch).
-  state.lastError = null;
-  state.earliestRetryAfter = null;
-  state.lastStatus = null;
-  state.skippedForCircuitOpen = false;
-  state.earliestCircuitOpenRetryMs = 0;
+  const resetForFreshDispatch = () => {
+    setTry = 0;
+    state.lastError = null;
+    state.earliestRetryAfter = null;
+    state.lastStatus = null;
+    state.skippedForCircuitOpen = false;
+    state.earliestCircuitOpenRetryMs = 0;
+  };
+  resetForFreshDispatch();
   // #11804: the loop-safety timer is armed per setTry iteration but must be
   // cleared on EVERY exit path, not just the happy one. Hoisted to function
   // scope so the `finally` at the end of this function always reaches it.
   let activeLoopSafetyTimer: ReturnType<typeof setTimeout> | null = null;
 
   try {
-    for (let setTry = 0; setTry <= extra.maxSetRetries; setTry++) {
+    while (setTry <= extra.maxSetRetries) {
       // Durable exhaustion (quota, credits, auth) survives the set boundary: a
       // provider or connection whose quota is gone stays skipped on the next
       // set. Transient failures (rate limit, connection error) are replayed.
@@ -690,7 +697,7 @@ export async function dispatchWithCooldownRetry(opts: {
           state.accountQueueTurn = granted;
           state.accountQueueTarget = granted.target;
           // Repeat eligibility checks for the same undelivered request. No upstream attempt is replayed.
-          setTry--;
+          // The while loop only advances setTry on a set retry, so this pass keeps the same set.
           continue;
         }
         if (
@@ -761,6 +768,7 @@ export async function dispatchWithCooldownRetry(opts: {
         !state.requestScopedFailureSeen &&
         !state.cachedQuotaFallbackUsed
       ) {
+        setTry++;
         continue;
       }
 
@@ -791,7 +799,8 @@ export async function dispatchWithCooldownRetry(opts: {
             0,
             extra.comboCooldownBudgetLeftMs.current - circuitOpenWait.waitMs
           );
-          return dispatchWithCooldownRetry({ state, deps, extra });
+          resetForFreshDispatch();
+          continue;
         }
         // #16319: a model-scoped cooldown is not a circuit-open skip. With zero
         // dispatched attempts nothing populates state.earliestRetryAfter, so the
@@ -827,7 +836,8 @@ export async function dispatchWithCooldownRetry(opts: {
             0,
             extra.comboCooldownBudgetLeftMs.current - modelLockWait.waitMs
           );
-          return dispatchWithCooldownRetry({ state, deps, extra });
+          resetForFreshDispatch();
+          continue;
         }
       }
 
@@ -1030,7 +1040,8 @@ export async function dispatchWithCooldownRetry(opts: {
             0,
             extra.comboCooldownBudgetLeftMs.current - decision.waitMs
           );
-          return dispatchWithCooldownRetry({ state, deps, extra });
+          resetForFreshDispatch();
+          continue;
         }
       }
 

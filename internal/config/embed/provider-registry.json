@@ -14926,7 +14926,7 @@
       "editor-version": "copilot/1.0.126",
       "openai-intent": "conversation-agent",
       "user-agent": "copilot/1.0.126 (win32) term/unknown",
-      "x-client-machine-id": "9e6e8fbc-5e8e-4fc9-92ac-fbfbeac94f0c",
+      "x-client-machine-id": "60a72055-229d-4f28-8ca7-efe96827bdaa",
       "x-github-api-version": "2026-08-01",
       "x-interaction-type": "conversation-user"
     },
@@ -15265,7 +15265,7 @@
       "editor-version": "copilot/1.0.126",
       "openai-intent": "conversation-agent",
       "user-agent": "copilot/1.0.126 (win32) term/unknown",
-      "x-client-machine-id": "9e6e8fbc-5e8e-4fc9-92ac-fbfbeac94f0c",
+      "x-client-machine-id": "60a72055-229d-4f28-8ca7-efe96827bdaa",
       "x-github-api-version": "2026-08-01",
       "x-interaction-type": "conversation-user"
     },
@@ -16528,6 +16528,60 @@
     "models": [],
     "modelsUrl": "https://api.gonkarouter.io/v1/models",
     "passthroughModels": true
+  },
+  "google-ai-ultra-hermes": {
+    "alias": "gau",
+    "authHeader": "bearer",
+    "authType": "oauth",
+    "baseUrl": "https://generativelanguage.googleapis.com/v1beta/interactions:createPerUserQuota",
+    "defaultContextLength": 1048576,
+    "executor": "google-ai-ultra-hermes",
+    "format": "openai",
+    "id": "google-ai-ultra-hermes",
+    "models": [
+      {
+        "id": "gemini-4-hydrogen",
+        "name": "Gemini 4 Hydrogen",
+        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh"],
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "supportsXHighEffort": true,
+        "toolCalling": true
+      },
+      {
+        "id": "gemini-4-carbon",
+        "name": "Gemini 4 Carbon",
+        "supportedThinkingEfforts": ["low", "medium", "high"],
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "toolCalling": true
+      },
+      {
+        "id": "gemini-4-neon",
+        "name": "Gemini 4 Neon",
+        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh"],
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "supportsXHighEffort": true,
+        "toolCalling": true
+      },
+      {
+        "id": "gemini-3.5-flash-lite",
+        "name": "Gemini 3.5 Flash-Lite",
+        "supportedThinkingEfforts": ["minimal", "low", "medium", "high"],
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "toolCalling": true
+      },
+      {
+        "id": "gemini-flash-lite-latest",
+        "name": "Gemini Flash-Lite (Latest)",
+        "supportedThinkingEfforts": ["minimal", "low", "medium", "high"],
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "toolCalling": true
+      }
+    ]
   },
   "greenpt": {
     "alias": "greenpt",
@@ -18919,6 +18973,91 @@
     "modelsUrl": "https://composite.lucidity.sh/v1/models",
     "passthroughModels": true
   },
+  "lunaroute": {
+    "alias": "lr",
+    "alternateFormats": [
+      {
+        "authHeader": "x-api-key",
+        "baseUrl": "https://gw.lunaroute.com/v1/messages",
+        "format": "claude",
+        "headers": {
+          "Anthropic-Version": "2023-06-01"
+        },
+        "label": "Anthropic-compatible"
+      }
+    ],
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://gw.lunaroute.com/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "lunaroute",
+    "models": [
+      {
+        "contextLength": 1048576,
+        "id": "deepseek-4.1-flash",
+        "maxInputTokens": 1048576,
+        "maxOutputTokens": 262144,
+        "name": "DeepSeek 4.1 Flash",
+        "requiresProviderPrefix": true,
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "toolCalling": true
+      },
+      {
+        "contextLength": 1048576,
+        "id": "deepseek-4.1-flash-background",
+        "maxInputTokens": 1048576,
+        "maxOutputTokens": 262144,
+        "name": "DeepSeek 4.1 Flash (Background)",
+        "requiresProviderPrefix": true,
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "toolCalling": true
+      },
+      {
+        "contextLength": 524288,
+        "id": "glm-5.3-flash",
+        "maxInputTokens": 524288,
+        "maxOutputTokens": 163840,
+        "name": "GLM 5.3 Flash",
+        "requiresProviderPrefix": true,
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "toolCalling": true
+      },
+      {
+        "contextLength": 524288,
+        "id": "glm-5.3-flash-background",
+        "maxInputTokens": 524288,
+        "maxOutputTokens": 163840,
+        "name": "GLM 5.3 Flash (Background)",
+        "requiresProviderPrefix": true,
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "toolCalling": true
+      },
+      {
+        "id": "muse-spark-open",
+        "name": "Muse Spark Open",
+        "requiresProviderPrefix": true,
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "toolCalling": true
+      },
+      {
+        "id": "muse-spark-open-background",
+        "name": "Muse Spark Open (Background)",
+        "requiresProviderPrefix": true,
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "toolCalling": true
+      }
+    ],
+    "modelsUrl": "https://gw.lunaroute.com/v1/models",
+    "passthroughModels": true,
+    "responsesBaseUrl": "https://gw.lunaroute.com/v1/responses"
+  },
   "lunomi": {
     "alias": "lunomi",
     "authHeader": "bearer",
@@ -19354,9 +19493,10 @@
     "id": "minimax",
     "models": [
       {
-        "contextLength": 1048576,
+        "contextLength": 1000000,
         "id": "MiniMax-M3",
         "name": "MiniMax M3",
+        "supportsVideo": true,
         "supportsVision": true
       },
       {
@@ -19399,9 +19539,10 @@
     "id": "minimax-cn",
     "models": [
       {
-        "contextLength": 1048576,
+        "contextLength": 1000000,
         "id": "MiniMax-M3",
         "name": "MiniMax M3",
+        "supportsVideo": true,
         "supportsVision": true
       },
       {
@@ -21112,7 +21253,8 @@
       {
         "contextLength": 1050000,
         "id": "gpt-5.5",
-        "name": "GPT-5.5"
+        "name": "GPT-5.5",
+        "supportsResponses": true
       },
       {
         "contextLength": 1050000,
@@ -21123,7 +21265,8 @@
       {
         "contextLength": 1050000,
         "id": "gpt-5.4",
-        "name": "GPT-5.4"
+        "name": "GPT-5.4",
+        "supportsResponses": true
       },
       {
         "contextLength": 1050000,
@@ -21134,52 +21277,62 @@
       {
         "contextLength": 400000,
         "id": "gpt-5.4-mini",
-        "name": "GPT-5.4 Mini"
+        "name": "GPT-5.4 Mini",
+        "supportsResponses": true
       },
       {
         "contextLength": 400000,
         "id": "gpt-5.4-nano",
-        "name": "GPT-5.4 Nano"
+        "name": "GPT-5.4 Nano",
+        "supportsResponses": true
       },
       {
         "contextLength": 1047576,
         "id": "gpt-4.1",
-        "name": "GPT-4.1"
+        "name": "GPT-4.1",
+        "supportsResponses": true
       },
       {
         "contextLength": 1047576,
         "id": "gpt-4.1-mini",
-        "name": "GPT-4.1 Mini"
+        "name": "GPT-4.1 Mini",
+        "supportsResponses": true
       },
       {
         "contextLength": 1047576,
         "id": "gpt-4.1-nano",
-        "name": "GPT-4.1 Nano"
+        "name": "GPT-4.1 Nano",
+        "supportsResponses": true
       },
       {
         "contextLength": 128000,
         "id": "gpt-4o",
-        "name": "GPT-4o"
+        "name": "GPT-4o",
+        "supportsResponses": true
       },
       {
         "contextLength": 128000,
         "id": "gpt-4o-2024-11-20",
-        "name": "GPT-4o (Nov 2024)"
+        "name": "GPT-4o (Nov 2024)",
+        "supportsResponses": true
       },
       {
         "contextLength": 128000,
         "id": "gpt-4o",
-        "name": "GPT-4o"
+        "name": "GPT-4o",
+        "supportsResponses": true
       },
       {
         "contextLength": 128000,
         "id": "gpt-4o-mini",
-        "name": "GPT-4o Mini"
+        "name": "GPT-4o Mini",
+        "supportsResponses": true
       },
       {
         "contextLength": 200000,
         "id": "o3",
         "name": "O3",
+        "supportsResponses": true,
         "unsupportedParams": [
           "temperature",
           "top_p",
@@ -21194,6 +21347,7 @@
         "contextLength": 200000,
         "id": "o3-mini",
         "name": "O3 Mini",
+        "supportsResponses": true,
         "unsupportedParams": [
           "temperature",
           "top_p",
@@ -21208,6 +21362,7 @@
         "contextLength": 200000,
         "id": "o4-mini",
         "name": "O4 Mini",
+        "supportsResponses": true,
         "unsupportedParams": [
           "temperature",
           "top_p",
@@ -21235,20 +21390,10 @@
     "id": "opencode-go",
     "models": [
       {
-        "id": "glm-5.2",
-        "name": "GLM-5.2",
-        "supportedThinkingEfforts": ["high", "max"],
-        "supportsReasoning": true
-      },
-      {
-        "id": "glm-5.2-high",
-        "name": "GLM-5.2 (high effort)",
-        "supportsReasoning": true
-      },
-      {
-        "id": "glm-5.2-max",
-        "name": "GLM-5.2 (max effort)",
-        "supportsReasoning": true
+        "id": "glm-5.3",
+        "name": "GLM-5.3",
+        "supportsReasoning": true,
+        "supportsVision": false
       },
       {
         "id": "kimi-k2.7-code",
@@ -21269,16 +21414,26 @@
         "targetFormat": "claude"
       },
       {
-        "id": "glm-5.3",
-        "name": "GLM-5.3",
-        "supportsReasoning": true,
-        "supportsVision": false
-      },
-      {
         "id": "glm-5.3-flash",
         "name": "GLM-5.3 Flash",
         "supportsReasoning": true,
         "supportsVision": true
+      },
+      {
+        "id": "glm-5.2",
+        "name": "GLM-5.2",
+        "supportedThinkingEfforts": ["high", "max"],
+        "supportsReasoning": true
+      },
+      {
+        "id": "glm-5.2-high",
+        "name": "GLM-5.2 (high effort)",
+        "supportsReasoning": true
+      },
+      {
+        "id": "glm-5.2-max",
+        "name": "GLM-5.2 (max effort)",
+        "supportsReasoning": true
       },
       {
         "id": "glm-5.1",
@@ -24927,108 +25082,6 @@
     "modelsUrl": "https://api.therouter.ai/v1/models",
     "passthroughModels": true
   },
-  "tinycms-web": {
-    "alias": "tcw",
-    "authHeader": "uuid",
-    "authType": "apikey",
-    "baseUrl": "https://gov.freegpt.win/api/openai/oneapi/v1/chat/completions",
-    "executor": "tinycms-web",
-    "format": "openai",
-    "id": "tinycms-web",
-    "models": [
-      {
-        "id": "claude-fable-5",
-        "name": "Claude Fable 5",
-        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
-        "supportsReasoning": true
-      },
-      {
-        "id": "claude-opus-5",
-        "name": "Claude Opus 5"
-      },
-      {
-        "id": "claude-sonnet-5",
-        "name": "Claude Sonnet 5"
-      },
-      {
-        "id": "gpt-5.6-sol",
-        "name": "GPT 5.6 Sol"
-      },
-      {
-        "id": "gpt-5.6-luna",
-        "name": "GPT 5.6 Luna"
-      },
-      {
-        "id": "gpt-5.5",
-        "name": "GPT 5.5"
-      },
-      {
-        "id": "gpt-5.4-mini",
-        "name": "GPT 5.4 Mini"
-      },
-      {
-        "id": "gpt-5.4-nano",
-        "name": "GPT 5.4 Nano"
-      },
-      {
-        "id": "gpt-5.3-thinking-free",
-        "name": "GPT 5.3 Thinking Free",
-        "supportsReasoning": true
-      },
-      {
-        "id": "gpt-5.3-free",
-        "name": "GPT 5.3 Free (Multimodal/Vision)"
-      },
-      {
-        "id": "gpt-oss-120b",
-        "name": "GPT-OSS 120B"
-      },
-      {
-        "id": "gemini-3.6-flash",
-        "name": "Gemini 3.6 Flash"
-      },
-      {
-        "id": "gemini-3.1-pro-preview",
-        "name": "Gemini 3.1 Pro"
-      },
-      {
-        "id": "gemini-3.1-flash-lite-preview",
-        "name": "Gemini 3.1 Flash Lite"
-      },
-      {
-        "id": "grok-4.5",
-        "name": "Grok 4.5"
-      },
-      {
-        "id": "deepseek-v4-pro",
-        "name": "DeepSeek V4 Pro"
-      },
-      {
-        "id": "deepseek-v4-flash",
-        "name": "DeepSeek V4 Flash"
-      },
-      {
-        "id": "kimi-k3",
-        "name": "Kimi K3"
-      },
-      {
-        "id": "glm-5.2",
-        "name": "GLM 5.2"
-      },
-      {
-        "id": "qwen3.6-plus",
-        "name": "Qwen 3.6 Plus"
-      },
-      {
-        "id": "mimo-v2.5-pro",
-        "name": "Mimo V2.5 Pro"
-      },
-      {
-        "id": "mimo-v2.5",
-        "name": "Mimo V2.5"
-      }
-    ]
-  },
   "together": {
     "alias": "together",
     "authHeader": "bearer",
@@ -26906,12 +26959,21 @@
         "name": "openai/gpt-oss-120b"
       },
       {
-        "id": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
-        "name": "Qwen/Qwen3-Coder-480B-A35B-Instruct"
-      },
-      {
         "id": "deepseek-ai/DeepSeek-V3.1",
         "name": "deepseek-ai/DeepSeek-V3.1"
+      },
+      {
+        "id": "Qwen/Qwen4-35B-A3B",
+        "name": "Qwen/Qwen4-35B-A3B"
+      },
+      {
+        "id": "deepseek-ai/DeepSeek-V4.1-Flash",
+        "name": "deepseek-ai/DeepSeek-V4.1-Flash",
+        "requiresProviderPrefix": true
+      },
+      {
+        "id": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+        "name": "Qwen3 Coder 480B (legacy)"
       }
     ]
   },

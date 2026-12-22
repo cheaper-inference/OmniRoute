@@ -2661,7 +2661,9 @@ export async function GET(
         // #5460/#5465 — providers with no discovery config (embedding/rerank/
         // web-cookie providers like voyage-ai, jina-ai, t3-web) are
         // intentionally local-catalog-only; model-sync imports rather than 502s.
-        intentional: true,
+        // `google-ai-ultra-hermes` also has no list endpoint, but its catalog IS the
+        // import: reporting it as "no listing" told the dialog nothing landed.
+        ...(provider === "google-ai-ultra-hermes" ? {} : { intentional: true }),
         warning: "Model discovery is not configured for this provider — using local catalog",
       });
     }

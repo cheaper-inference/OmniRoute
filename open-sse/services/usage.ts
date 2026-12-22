@@ -144,7 +144,12 @@ export type { UsageFetcherProvider } from "./usage/fetcherProviders.ts";
  */
 export async function getUsageForProvider(
   connection: UsageProviderConnection,
-  options: { forceRefresh?: boolean; bypassQuotaCache?: boolean; includePlan?: boolean } = {}
+  options: {
+    forceRefresh?: boolean;
+    bypassQuotaCache?: boolean;
+    includePlan?: boolean;
+    includeWeeklySummary?: boolean;
+  } = {}
 ) {
   const { id, provider, accessToken, apiKey, providerSpecificData, projectId, email } = connection;
 
@@ -191,14 +196,10 @@ export async function getUsageForProvider(
       return await getGitHubUsage(accessToken, providerSpecificData, id || "");
     case "antigravity":
     case "agy":
-      return await getAntigravityUsage(
-        provider,
-        accessToken,
-        providerSpecificData,
-        projectId,
-        id,
-        options
-      );
+      return await getAntigravityUsage(provider, accessToken, providerSpecificData, projectId, id, {
+        ...options,
+        accountEmail: email,
+      });
     case "claude":
       return await getClaudeUsage(accessToken, id || "", {
         forceRefresh: options.forceRefresh === true,

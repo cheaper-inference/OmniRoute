@@ -5193,6 +5193,20 @@
       "input": 3,
       "output": 15,
       "reasoning": 15
+    },
+    "gemini-decision-1": {
+      "cache_creation": 0,
+      "cached": 0,
+      "input": 0.1,
+      "output": 0,
+      "reasoning": 0
+    },
+    "gemini-decision-2": {
+      "cache_creation": 0,
+      "cached": 0,
+      "input": 0.1,
+      "output": 0,
+      "reasoning": 0
     }
   },
   "gh": {

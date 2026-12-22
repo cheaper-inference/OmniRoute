@@ -23,10 +23,11 @@ import {
   runWithCallLogApiKeyContext,
   toCallLogApiKeyContext,
 } from "@/lib/usage/callLogApiKeyContext";
-import { recordSpecialtyRequestUsage } from "@/lib/usage/specialtyRequestAccounting";
+import { recordBill, recordSpecialtyRequestUsage } from "@/lib/usage/specialtyRequestAccounting";
 import {
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
+  narrowConnectionScope,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
 import { v1SystemOneSchema } from "@/shared/validation/schemas";
@@ -40,9 +41,10 @@ import { buildOllamaSystemOneUrl } from "@/app/api/v1/_shared/systemOneOllamaUrl
 import { buildAlibabaSystemOneUrl } from "@/app/api/v1/_shared/systemOneAlibabaUrl";
 import {
   isSystemOneCloudflareBackendEnabled,
+  isSystemOneGeminiBackendEnabled,
   isSystemOneOllamaLocalBackendEnabled,
 } from "@/shared/utils/featureFlags";
-import { getCachedProviderNodes } from "@/lib/db/readCache";
+import { getCachedProviderNodes, getCachedRawProviderConnections } from "@/lib/db/readCache";
 import {
   SYSTEM_ONE_NODE_ID_PREFIX,
   SYSTEM_ONE_NODE_TYPE,
@@ -112,10 +114,30 @@ async function resolveCustomTarget(model: string): Promise<SystemOneTarget | nul
   };
 }
 
+const OPT_IN_SYSTEMONE_BACKENDS: Partial<
+  Record<SystemOneTarget["backend"], { label: string; flag: string; isEnabled: () => boolean }>
+> = {
+  cloudflare: {
+    label: "Cloudflare Workers AI",
+    flag: "SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED",
+    isEnabled: isSystemOneCloudflareBackendEnabled,
+  },
+  "ollama-local": {
+    label: "local Ollama",
+    flag: "SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED",
+    isEnabled: isSystemOneOllamaLocalBackendEnabled,
+  },
+  gemini: {
+    label: "Google Gemini Decisions",
+    flag: "SYSTEMONE_GEMINI_BACKEND_ENABLED",
+    isEnabled: isSystemOneGeminiBackendEnabled,
+  },
+};
+
 /**
  * Decisions backend for the request model, or the 400 to return: unknown model,
- * or a Cloudflare (#16676) / local Ollama (#14667) model while that backend's
- * default-off flag is off.
+ * or a Cloudflare (#16676), local Ollama (#14667), or Gemini Decisions model
+ * while that backend's default-off flag is off.
  */
 async function resolveEnabledTarget(
   model: string | undefined
@@ -130,6 +152,9 @@ async function resolveEnabledTarget(
           `a bare jev-* alias, "openrouter/<vendor>/<model>" for OpenRouter-hosted decisions models, ` +
           `"subq/subq-snap-preview" for SubQ Decisions, ` +
           `"liquid/<model>" for Liquid AI (d1, d1.2, ...), ` +
+          `"lunaroute/<model>" for LunaRoute, ` +
+          `"gemini/gemini-decision-1" or "gemini/gemini-decision-2" for Google Gemini Decisions ` +
+          `(needs the SYSTEMONE_GEMINI_BACKEND_ENABLED feature flag), ` +
           `"cloudflare-ai/<jev|clef|clef-flash>" for Cloudflare Workers AI ` +
           `(needs the SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED feature flag), ` +
           `"alibaba/decision-model" for Alibaba DashScope decision models, ` +
@@ -139,21 +164,13 @@ async function resolveEnabledTarget(
       ),
     };
   }
-  if (target.backend === "cloudflare" && !isSystemOneCloudflareBackendEnabled()) {
+  const optIn = OPT_IN_SYSTEMONE_BACKENDS[target.backend];
+  if (optIn && !optIn.isEnabled()) {
     return {
       rejection: errorResponse(
         HTTP_STATUS.BAD_REQUEST,
-        `Decisions model ${model} needs the Cloudflare Workers AI backend, which is off. ` +
-          `Enable the SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED feature flag to use it.`
-      ),
-    };
-  }
-  if (target.backend === "ollama-local" && !isSystemOneOllamaLocalBackendEnabled()) {
-    return {
-      rejection: errorResponse(
-        HTTP_STATUS.BAD_REQUEST,
-        `Decisions model ${model} needs the local Ollama backend, which is off. ` +
-          `Enable the SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED feature flag to use it.`
+        `Decisions model ${model} needs the ${optIn.label} backend, which is off. ` +
+          `Enable the ${optIn.flag} feature flag to use it.`
       ),
     };
   }
@@ -199,6 +216,119 @@ function bindConnectionUrl(
   }
 }
 
+/**
+ * Gemini Decisions requires a stored `gemini` API-key connection (`x-goog-api-key`),
+ * never OAuth connections or ambient `env:*` fallbacks.
+ */
+async function resolveGeminiApiKeyConnectionIds(provider: string): Promise<string[]> {
+  const rawConnections = (await getCachedRawProviderConnections({
+    provider,
+    isActive: true,
+  })) as Array<{ id?: unknown; authType?: unknown }>;
+  return rawConnections
+    .filter(
+      (conn) =>
+        typeof conn.id === "string" &&
+        conn.id.length > 0 &&
+        !conn.id.startsWith("env:") &&
+        (!conn.authType || conn.authType === "apikey")
+    )
+    .map((conn) => conn.id as string);
+}
+
+async function resolveSystemOneAllowedConnections(
+  target: SystemOneTarget,
+  baseAllowed: string[] | null
+): Promise<{ allowedConnections: string[] | null } | { rejection: Response }> {
+  if (target.backend !== "gemini") return { allowedConnections: baseAllowed };
+  const activeApiKeyIds = await resolveGeminiApiKeyConnectionIds(target.provider);
+  if (activeApiKeyIds.length === 0) {
+    return {
+      rejection: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `No active credentials for provider: ${target.provider}`
+      ),
+    };
+  }
+  return { allowedConnections: narrowConnectionScope(baseAllowed, activeApiKeyIds) };
+}
+
+function isDisallowedGeminiEnvCredential(target: SystemOneTarget, credentials: unknown): boolean {
+  if (target.backend !== "gemini") return false;
+  return String((credentials as { connectionId?: unknown } | null)?.connectionId ?? "").startsWith(
+    "env:"
+  );
+}
+
+async function recordSystemOneUsage(
+  target: SystemOneTarget,
+  identity: ReturnType<typeof toCallLogApiKeyContext>,
+  usage: {
+    provider: string;
+    model: string;
+    connectionId?: string | null;
+    startTime: number;
+    tokens: { input_tokens?: number; output_tokens?: number; cost_usd?: number };
+  }
+): Promise<void> {
+  const geminiCostUsd =
+    target.backend === "gemini" &&
+    typeof usage.tokens.cost_usd === "number" &&
+    Number.isFinite(usage.tokens.cost_usd) &&
+    usage.tokens.cost_usd >= 0
+      ? usage.tokens.cost_usd
+      : undefined;
+  await recordSpecialtyRequestUsage({
+    ...identity,
+    ...usage,
+    ...(geminiCostUsd !== undefined ? { calculatedCostUsd: geminiCostUsd } : {}),
+    endpoint: "/v1/systemone",
+  });
+  if (geminiCostUsd !== undefined && geminiCostUsd > 0) {
+    recordBill(
+      {
+        ...identity,
+        provider: usage.provider,
+        model: usage.model,
+        connectionId: usage.connectionId,
+        startTime: usage.startTime,
+      },
+      geminiCostUsd,
+      usage.tokens
+    );
+  }
+}
+
+async function resolveSystemOneCredentials(
+  target: SystemOneTarget,
+  baseAllowed: string[] | null
+): Promise<{ credentials: SystemOneCredentials } | { rejection: Response }> {
+  const narrowed = await resolveSystemOneAllowedConnections(target, baseAllowed);
+  if ("rejection" in narrowed) return narrowed;
+
+  const credentials = await getProviderCredentialsWithQuotaPreflight(
+    target.provider,
+    null,
+    narrowed.allowedConnections,
+    target.backend === "gemini" ? target.upstreamModel : null
+  );
+  if (!credentials || isDisallowedGeminiEnvCredential(target, credentials)) {
+    return {
+      rejection: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `No active credentials for provider: ${target.provider}`
+      ),
+    };
+  }
+  if (isKeyScopeBlockedCredentials(credentials)) {
+    return { rejection: keyScopeBlockedResponse(target.provider, credentials) };
+  }
+  if (isAllRateLimitedCredentials(credentials)) {
+    return { rejection: rateLimitedProviderResponse(target.provider, credentials) };
+  }
+  return { credentials: credentials as SystemOneCredentials };
+}
+
 async function postHandler(request: Request): Promise<Response> {
   let rawBody: unknown;
   try {
@@ -218,7 +348,11 @@ async function postHandler(request: Request): Promise<Response> {
   if ("rejection" in resolved) return resolved.rejection;
   const { target } = resolved;
 
-  const policy = await enforceApiKeyPolicy(request, model ?? target.upstreamModel);
+  const policyModel =
+    target.backend === "gemini"
+      ? `${target.provider}/${target.upstreamModel}`
+      : (model ?? target.upstreamModel);
+  const policy = await enforceApiKeyPolicy(request, policyModel);
   if (policy.rejection) return policy.rejection;
 
   // GHSA-3w2r: credential selection stays inside the key's connection scope,
@@ -226,27 +360,13 @@ async function postHandler(request: Request): Promise<Response> {
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
   if (scope.rejection) return scope.rejection;
 
-  const credentials = await getProviderCredentialsWithQuotaPreflight(
-    target.provider,
-    null,
-    scope.allowedConnections
-  );
-  if (!credentials) {
-    return errorResponse(
-      HTTP_STATUS.BAD_REQUEST,
-      `No active credentials for provider: ${target.provider}`
-    );
-  }
-  if (isKeyScopeBlockedCredentials(credentials)) {
-    return keyScopeBlockedResponse(target.provider, credentials);
-  }
-  if (isAllRateLimitedCredentials(credentials)) {
-    return rateLimitedProviderResponse(target.provider, credentials);
-  }
+  const resolvedCreds = await resolveSystemOneCredentials(target, scope.allowedConnections);
+  if ("rejection" in resolvedCreds) return resolvedCreds.rejection;
+  const { credentials } = resolvedCreds;
 
   // The key-scope-blocked and all-rate-limited sentinels were refused above;
   // what is left is a real credential record.
-  const bound = bindConnectionUrl(target, credentials as SystemOneCredentials);
+  const bound = bindConnectionUrl(target, credentials);
   if ("rejection" in bound) return bound.rejection;
 
   const identity = toCallLogApiKeyContext(policy.apiKeyInfo);
@@ -255,10 +375,9 @@ async function postHandler(request: Request): Promise<Response> {
       path: new URL(request.url).pathname,
       target: bound.target,
       body,
-      credentials: credentials as SystemOneCredentials,
+      credentials,
       requestedModel: model ?? null,
-      recordUsage: (usage) =>
-        recordSpecialtyRequestUsage({ ...identity, ...usage, endpoint: "/v1/systemone" }),
+      recordUsage: (usage) => recordSystemOneUsage(target, identity, usage),
     })
   );
   if (response.ok) {

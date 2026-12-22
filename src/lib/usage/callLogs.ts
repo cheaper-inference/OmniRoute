@@ -93,6 +93,7 @@ import {
   rotateCallLogs,
   scheduleCallLogRotation,
 } from "./callLogRotation";
+import { cleanupCallLogArtifactsOverByteBudget } from "./callLogByteBudget";
 
 function positiveInteger(value: number | undefined): number | undefined {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
@@ -102,6 +103,7 @@ function positiveInteger(value: number | undefined): number | undefined {
 // and the call-log rotation/cap test suite) — the implementation now lives in
 // ./callLogRotation.ts (extracted to satisfy the file-size gate, #10125).
 export {
+  cleanupCallLogArtifactsOverByteBudget,
   cleanupOrphanCallLogFiles,
   cleanupOverflowCallLogFiles,
   deleteCallLogsBefore,
@@ -276,7 +278,8 @@ function buildArtifact(
   requestBody: unknown,
   responseBody: unknown,
   error: unknown,
-  pipelinePayloads: RequestPipelinePayloads | null
+  pipelinePayloads: RequestPipelinePayloads | null,
+  outboundRequestShape: CallLogArtifact["outboundRequestShape"]
 ): CallLogArtifact {
   return {
     schemaVersion: 5,
@@ -312,6 +315,7 @@ function buildArtifact(
     requestBody: requestBody ?? null,
     responseBody: responseBody ?? null,
     error: error ?? null,
+    ...(outboundRequestShape ? { outboundRequestShape } : {}),
     ...(pipelinePayloads ? { pipeline: pipelinePayloads } : {}),
   };
 }
@@ -922,7 +926,8 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
             protectedRequestBody,
             protectedResponseBody,
             protectedError,
-            protectedPipelinePayloads
+            protectedPipelinePayloads,
+            entry.outboundRequestShape
           )
       : null,
   };
@@ -1137,7 +1142,7 @@ export async function getCallLogs(filter: CallLogFilter = {}) {
   return rows.map(mapSummaryRow);
 }
 
-export async function getCallLogById(id: string) {
+export async function getCallLogById(id: string, includeOutboundRequestShape = false) {
   const db = getDbInstance();
   const row = db
     .prepare(
@@ -1156,6 +1161,7 @@ export async function getCallLogById(id: string) {
   const entry = mapSummaryRow(row);
   return resolveCallLogDetail(db, entry, getCallLogsDir(), {
     io: dashboardDetailIo,
+    includeOutboundRequestShape,
     onArtifactState(relativePath, state) {
       if (state === "missing") clearArtifactReference(relativePath, "missing");
       else db.prepare("UPDATE call_logs SET detail_state = ? WHERE id = ?").run("corrupt", id);

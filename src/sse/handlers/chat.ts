@@ -1,16 +1,18 @@
 import { z } from "zod";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
-import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
+import { comboModelAddress, getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
 import { resolveCodexAdvertisedVersion } from "@omniroute/open-sse/config/codexClient.ts";
 import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
+import * as agFailover from "./chat/antigravityAccountFailover.ts";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
-import { getComboCredentialAvailability } from "./comboCredentialAvailability.ts";
+import { createComboCredentialPreflight } from "./chat/comboCredentialPreflight.ts";
 import {
   comboDispatchConnectionOptions,
-  comboExpandedConnectionOption,
+  comboConnectionAdmissionOptions,
   comboTargetConnectionOptions,
+  pinnedAdmissionPreflightTarget,
 } from "../services/freshSessionAdmission";
 import * as chatAdmission from "./chatAdmission.ts";
 import { buildClientRawRequest, resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
@@ -96,6 +98,7 @@ import { resolveComboCompressionOptions } from "./chat/comboCompressionOptions.t
 import { resolveComboConfig } from "@omniroute/open-sse/services/comboConfig.ts";
 import { injectHandoffIntoBody } from "@omniroute/open-sse/services/contextHandoff.ts";
 import { runWithTransientBackendRetry } from "@omniroute/open-sse/services/transientBackendRetry.ts";
+import { isClaudeEmptyStreamPreflightEnabled } from "@omniroute/open-sse/services/streamRecovery.ts";
 import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
 import {
   HTTP_STATUS,
@@ -188,6 +191,7 @@ import {
 import { buildModalityBridgeResponseHeaders } from "@/lib/guardrails/modalityBridge/bridgeResponseHeaders";
 import { type VideoBridgeLog, deriveVideoBridgeLog } from "./chat/videoBridgeLog.ts";
 import { discardServerOnlyBodyFields } from "./chat/serverOnlyBodyFields.ts";
+import { normalizePromptCacheKeyAlias } from "./chat/promptCacheKeyAlias.ts";
 import {
   resolveClientSessionId,
   resolveConversationId,
@@ -227,7 +231,7 @@ import { resolveAutoRoutingState } from "./autoRouting";
 import {
   getChatEndpointMismatch,
   getRedirectComboPolicy,
-  isChatImageOnlyModel,
+  getSpecialtyOnlyChatRejection,
   resolveChatCombo,
 } from "./chat/reservedAutoComboRouting.ts";
 import { dispatchWithProviderFailover } from "./chat/providerFailover.ts";
@@ -457,6 +461,8 @@ type ComboAvailabilityTarget = {
   ignoreCachedQuotaExhaustion?: boolean;
   connectionId?: string | null;
   expandedConnection?: boolean;
+  pinnedSessionAdmission?: boolean;
+  stickyConnection?: boolean;
   allowedConnectionIds?: string[] | null;
   executionKey?: string | null;
   providerId?: string | null;
@@ -526,10 +532,6 @@ export function normalizeChatPrompt(
   return { ...rest, messages: [{ role: "user", content: parsed.data }] };
 }
 
-/** Non-OAuth combo preflight credentials are cached only when no affinity binding is pending. */
-const canCacheComboCredentials = (creds: object, affinityBindingPending: boolean) =>
-  "authType" in creds && creds.authType !== "oauth" && !affinityBindingPending;
-
 async function handleAdmittedChat(
   request: any,
   clientRawRequest: any = null,
@@ -570,6 +572,8 @@ async function handleAdmittedChat(
       `phase=received request=${reqId} kind=${codexRequestTrace.requestKind} thread=${codexRequestTrace.threadTag} turn=${codexRequestTrace.turnTag} session=${codexRequestTrace.sessionTag ?? "none"} tools=${codexRequestTrace.toolCount} strict_json=${codexRequestTrace.strictJson}`
     );
   }
+  // Kilo's AI SDK sends `promptCacheKey`; every reader below looks for `prompt_cache_key`.
+  body = normalizePromptCacheKeyAlias(body);
 
   const url = new URL(request.url);
   if (isOllamaChatEndpoint(url.pathname)) {
@@ -852,15 +856,14 @@ async function handleAdmittedChat(
     });
   }
 
-  if (await isChatImageOnlyModel(modelStr)) {
-    log.warn("CHAT", `Rejecting image-generation model on chat endpoint: ${modelStr}`);
+  const specialtyPathname = new URL(request.url).pathname;
+  const specialtyRejection = await getSpecialtyOnlyChatRejection(modelStr, specialtyPathname);
+  if (specialtyRejection) {
+    log.warn("CHAT", specialtyRejection.logMessage);
     return logHandlerRejection(
-      errorResponse(
-        HTTP_STATUS.BAD_REQUEST,
-        `Model '${modelStr}' is an image-generation model and cannot be used on /v1/chat/completions. Use POST /v1/images/generations instead.`
-      ),
+      errorResponse(HTTP_STATUS.BAD_REQUEST, specialtyRejection.errorMessage),
       {
-        path: new URL(request.url).pathname,
+        path: specialtyPathname,
         model: modelStr,
         requestBody: body ?? null,
         apiKeyId: null,
@@ -1299,17 +1302,13 @@ async function handleAdmittedChat(
     // Pre-check function used by combo routing. A live-test marker may skip
     // availability only after target authorization succeeds.
     const comboPreselectedCredentials = new Map<string, any>();
-    const getComboCredentialCacheKey = (
-      modelString: string,
-      target?: { connectionId?: string | null; executionKey?: string | null }
-    ) => `${target?.executionKey || target?.connectionId || ""}:${modelString}`;
-    const takeComboPreselectedCredentials = (
-      ...args: Parameters<typeof getComboCredentialCacheKey>
-    ) => {
-      const key = getComboCredentialCacheKey(...args);
-      const credentials = comboPreselectedCredentials.get(key);
-      comboPreselectedCredentials.delete(key);
-      return credentials;
+    let pinnedSessionAdmissionBlocked = false;
+    const notePinnedSessionAdmissionBlocked = () => {
+      pinnedSessionAdmissionBlocked = true;
+    };
+    const foregroundDispatches: Array<{ upstreamDispatchedAt?: number | null }> = [];
+    const trackComboDispatch = (sink: { upstreamDispatchedAt?: number | null }) => {
+      foregroundDispatches.push(sink);
     };
     const availabilityForTarget = (modelString: string) =>
       modelAvailabilitySelectionOptions(
@@ -1323,8 +1322,20 @@ async function handleAdmittedChat(
       (settings || {}) as AffinityPinSettings
     );
     const affinityBindingPending = Boolean(sessionAffinityKey && affinityTtlMs > 0);
+    const { evaluateComboCredentials, takeComboPreselectedCredentials } =
+      createComboCredentialPreflight(
+        comboPreselectedCredentials,
+        affinityBindingPending,
+        notePinnedSessionAdmissionBlocked
+      );
     // An owned Muse session continues on its owner: not a fresh admission (#22553).
-    const museAdmissionTarget = <T extends { expandedConnection?: boolean }>(
+    const museAdmissionTarget = <
+      T extends {
+        connectionId?: string | null;
+        expandedConnection?: boolean;
+        pinnedSessionAdmission?: boolean;
+      },
+    >(
       target: T | null | undefined,
       provider: string
     ) =>
@@ -1333,7 +1344,11 @@ async function handleAdmittedChat(
         headers: request?.headers ?? null,
         apiKeyId: apiKeyInfo?.id ?? null,
       });
-    const checkModelAvailable = async (modelString: string, target?: ComboAvailabilityTarget) => {
+    const checkModelAvailable = async (
+      modelString: string,
+      target?: ComboAvailabilityTarget,
+      executingCombo: ComboLike = combo
+    ) => {
       const preflightDecision = await evaluateComboTargetPreflight({
         apiKey,
         apiKeyInfo,
@@ -1361,14 +1376,13 @@ async function handleAdmittedChat(
       );
       if (effortPlan?.kind === "error") return false;
       const antigravityEffort = effortPlan?.kind === "route" ? effortPlan : null;
-      const modelInfo = await getComboPreflightModelInfo(antigravityEffort?.address ?? modelString);
+      const stepProvider = comboTargetCredentialProviderId(target);
+      const modelInfo = await getComboPreflightModelInfo(
+        antigravityEffort?.address ?? comboModelAddress(modelString, stepProvider)
+      );
       if (!modelInfo) return false;
       if (modelInfo?.errorType === "model_not_found") return "model_not_in_catalog";
-      const provider = comboCheckProvider(
-        modelString,
-        modelInfo,
-        comboTargetCredentialProviderId(target)
-      );
+      const provider = comboCheckProvider(modelString, modelInfo, stepProvider);
       // A shadow target is checked without touching the foreground request's guard state.
       const recordState = trafficTypeOf(target) !== "shadow";
       if (agentGuardRefusal({ request, provider, modelStr: modelString, apiKeyInfo, recordState }))
@@ -1400,23 +1414,17 @@ async function handleAdmittedChat(
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
           ...(target?.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
           ...cachedQuotaRecoveryOption(target),
-          ...comboTargetConnectionOptions(await museAdmissionTarget(target, provider)),
+          ...comboTargetConnectionOptions(
+            await museAdmissionTarget(
+              pinnedAdmissionPreflightTarget(target, modelString, executingCombo, settings, body),
+              provider
+            )
+          ),
           ...(bypassProviderQuotaPolicy ? { bypassQuotaPolicy: true } : {}),
           ...(managedLease ? { lease: credentialLease(managedLease) } : {}),
         }
       );
-      const availability = getComboCredentialAvailability(creds);
-      if (availability !== true) return availability;
-
-      // OAuth selection must happen atomically with occupancy reservation in the
-      // actual dispatch. Availability preflight may finish well before a combo
-      // target runs, so caching OAuth credentials here would reintroduce a race.
-      // The preflight also selects with affinityReadOnly, so with session affinity
-      // on it never created or refreshed the binding: dispatch must re-select so
-      // the account that actually serves the request is the one bound.
-      if (canCacheComboCredentials(creds, affinityBindingPending))
-        comboPreselectedCredentials.set(getComboCredentialCacheKey(modelString, target), creds);
-      return true;
+      return evaluateComboCredentials(creds, modelString, target, recordState);
     };
 
     const relayConfig =
@@ -1467,21 +1475,16 @@ async function handleAdmittedChat(
       handleSingleModel: (
         b: any,
         m: string,
-        target?: ComboTargetSelectionFlags & {
-          ignoreCachedQuotaExhaustion?: boolean;
-          connectionId?: string | null;
-          executionKey?: string | null;
-          stepId?: string | null;
-          allowedConnectionIds?: string[] | null;
-          emptyTurnConnectionId?: string | null;
-          failoverBeforeRetry?: boolean;
-          providerId?: string | null;
-          effectiveComboStrategy?: string | null;
-          modelAbortSignal?: AbortSignal | null;
-          fallbackAttempts?: number;
-          comboFirstOutput?: SingleModelTarget["comboFirstOutput"];
-          trafficType?: "production" | "shadow";
-        }
+        target?: ComboTargetSelectionFlags &
+          ComboAvailabilityTarget & {
+            stepId?: string | null;
+            emptyTurnConnectionId?: string | null;
+            failoverBeforeRetry?: boolean;
+            effectiveComboStrategy?: string | null;
+            modelAbortSignal?: AbortSignal | null;
+            fallbackAttempts?: number;
+            comboFirstOutput?: SingleModelTarget["comboFirstOutput"];
+          }
       ) =>
         handleSingleModelChat(
           b,
@@ -1503,6 +1506,9 @@ async function handleAdmittedChat(
             ),
             isVirtualAutoCombo,
             ...comboDispatchConnectionOptions(target),
+            notePinnedSessionAdmissionBlocked:
+              trafficTypeOf(target) === "shadow" ? undefined : notePinnedSessionAdmissionBlocked,
+            trackComboDispatch: trafficTypeOf(target) === "shadow" ? undefined : trackComboDispatch,
             allowedConnectionIds: target?.allowedConnectionIds ?? null,
             emptyTurnConnectionId: target?.emptyTurnConnectionId ?? null,
             comboStepId: target?.stepId || null,
@@ -1575,10 +1581,14 @@ async function handleAdmittedChat(
     // ── Global Fallback Provider (#689) ────────────────────────────────────
     // If combo exhausted all models, try the global fallback before giving up. A local pressure
     // shed did not exhaust anything: the fallback would only be shed again, with retries.
+    // A capacity refusal without an actual foreground dispatch must not escape the pool.
     if (
       !response.ok &&
       [502, 503].includes(response.status) &&
+      (!pinnedSessionAdmissionBlocked ||
+        foregroundDispatches.some((sink) => sink.upstreamDispatchedAt != null)) &&
       !isMarkedLocalProcessPressureResponse(response) &&
+      !isNoReplayResponse(response) &&
       typeof (settings as any)?.globalFallbackModel === "string" &&
       (settings as any).globalFallbackModel.trim()
     ) {
@@ -1866,6 +1876,9 @@ async function handleSingleModelChat(
     forcedConnectionId?: string | null;
     /** forcedConnectionId came from a combo's per-account expansion, not an explicit pin. */
     comboExpandedConnection?: boolean;
+    comboPinnedSessionAdmission?: boolean;
+    notePinnedSessionAdmissionBlocked?: () => void;
+    trackComboDispatch?: (sink: { upstreamDispatchedAt?: number | null }) => void;
     /** The combo's session stickiness bound this conversation to forcedConnectionId. */
     comboStickyConnection?: boolean;
     allowedConnectionIds?: string[] | null;
@@ -1939,7 +1952,8 @@ async function handleSingleModelChat(
 
   // 1. Resolve model → provider/model
   const resolved = await resolveModelOrError(
-    antigravityEffort?.address ?? modelStr,
+    antigravityEffort?.address ??
+      (isCombo ? comboModelAddress(modelStr, runtimeOptions.providerId) : modelStr),
     body,
     clientRawRequest?.endpoint,
     clientRawRequest?.headers
@@ -2001,6 +2015,8 @@ async function handleSingleModelChat(
         isVerifiedNativeCodexRequest(body, clientRawRequest?.headers),
       handleSingleModel: (b: Record<string, unknown>, m: string, target?: SingleModelTarget) => {
         const resolvedTarget = target && "kind" in target ? target : null;
+        const isShadow =
+          runtimeOptions.trafficType === "shadow" || trafficTypeOf(resolvedTarget) === "shadow";
         return handleSingleModelChat(
           b,
           m,
@@ -2010,7 +2026,10 @@ async function handleSingleModelChat(
           apiKeyInfo,
           telemetry,
           {
-            sessionId: "", // safety-net redirect doesn't have session context
+            sessionId: resolvedTarget?.pinnedSessionAdmission ? runtimeOptions.sessionId : "",
+            sessionAffinityKey: resolvedTarget?.pinnedSessionAdmission
+              ? runtimeOptions.sessionAffinityKey
+              : undefined,
             forceLiveComboTest: false,
             agentGuardTrustedLiveTest: sNetTrustedLiveTest,
             // A probe stays a probe through the redirect, so each target is gated as one.
@@ -2020,8 +2039,15 @@ async function handleSingleModelChat(
               resolvedPolicy.comboAuthorizationOptions(apiKeyInfo, redirectCombo.name, false)),
             isVirtualAutoCombo: resolved.isVirtualAutoCombo,
             // The redirected combo's own target pin and allow-list win over the caller's pin.
+            // Expanded targets keep the legacy redirect path. Only configured pins opt in.
+            ...(resolvedTarget?.pinnedSessionAdmission &&
+              comboConnectionAdmissionOptions(resolvedTarget)),
             forcedConnectionId:
               resolvedTarget?.connectionId ?? runtimeOptions?.forcedConnectionId ?? null,
+            notePinnedSessionAdmissionBlocked: isShadow
+              ? undefined
+              : runtimeOptions.notePinnedSessionAdmissionBlocked,
+            trackComboDispatch: isShadow ? undefined : runtimeOptions.trackComboDispatch,
             allowedConnectionIds: resolvedTarget?.allowedConnectionIds ?? null,
             comboStepId: null,
             comboExecutionKey: null,
@@ -2315,9 +2341,10 @@ async function handleSingleModelChat(
   });
   if (museOwner instanceof Response) return museOwner;
   // An owned Muse session continues on its owner and cannot move: not a fresh session.
-  const comboAdmissionOption = comboExpandedConnectionOption({
+  const comboAdmissionOption = comboConnectionAdmissionOptions({
     connectionId: museOwner ? null : forcedConnectionId,
     expandedConnection: runtimeOptions.comboExpandedConnection,
+    pinnedSessionAdmission: runtimeOptions.comboPinnedSessionAdmission,
     stickyConnection: runtimeOptions.comboStickyConnection,
   });
 
@@ -2337,6 +2364,15 @@ async function handleSingleModelChat(
     // #16438 opt-in (EMPTY_STREAM_SIBLING_RECOVERY_ENABLED): read once per dispatch;
     // fail closed so any flag-resolution error keeps the release retry behavior.
     const emptyStreamSiblingRecovery = readEmptyStreamSiblingRecoveryFlag();
+    // CLAUDE_EMPTY_STREAM_PREFLIGHT_ENABLED arms the same probe for Claude alone, so a
+    // Claude `empty_content` turn reaches this handler while the sibling flag is off. It is
+    // the same stochastic empty turn: take the bounded, no-cooldown retry below instead of
+    // the generic 502 path, which cools the connection down and waits out its own cooldown
+    // ladder (5 s, 10 s, 20 s) before answering. Scoped to Claude because that is the only
+    // provider the new probe arms; the sibling *hop* still needs its own flag.
+    const emptyTurnRecovery =
+      emptyStreamSiblingRecovery ||
+      (provider === "claude" && isClaudeEmptyStreamPreflightEnabled());
     while (true) {
       const emptyTurnExcluded = getChatCredentialExclusions(excludedConnectionIds, {
         provider,
@@ -2406,6 +2442,8 @@ async function handleSingleModelChat(
         credentials = await selectCredentials(excludedConnectionIds);
       }
       preselectedCredentials = null;
+      if (credentials?.pinnedSessionAdmissionBlocked)
+        runtimeOptions.notePinnedSessionAdmissionBlocked?.();
       const museUnavailable = museOwner && muse.museOwnerUnavailable(museOwner, credentials);
       if (museUnavailable) return museUnavailable;
 
@@ -2766,9 +2804,12 @@ async function handleSingleModelChat(
       const appliedProxySink: {
         proxy: unknown;
         upstreamStatus?: number;
+        upstreamDispatchedAt?: number | null;
         rotationAccount?: string | null;
         reselectPoolMember?: () => Promise<unknown>;
       } = { proxy: null };
+      // Capture the executor's real dispatch marker, even if its target times out before returning.
+      runtimeOptions.trackComboDispatch?.(appliedProxySink);
       const proxyStartTime = Date.now();
       // A preferred API-key account can be given one shorter time-to-headers
       // deadline when a vetted sibling exists. Pins/leases/combo/Muse are excluded.
@@ -2793,6 +2834,14 @@ async function handleSingleModelChat(
         (runtimeOptions.isVirtualAutoCombo && isVisionCategoryAutoRoute(comboName));
       // 4. Execute chat via core after breaker gate checks (with optional TLS tracking)
       if (telemetry) telemetry.startPhase("connect");
+      const accountFailoverAvailable = await agFailover.hasAlternateAntigravityAccount({
+        provider,
+        model: effectiveModel,
+        connectionId: credentials.connectionId,
+        excludedConnectionIds,
+        allowedConnections: effectiveAllowedConnections,
+        pinned: hasForcedConnection || Boolean(museOwner) || Boolean(runtimeOptions.managedLease),
+      });
       let execution: Awaited<ReturnType<typeof dispatchChatWithAffinityEviction>>;
       try {
         execution = await dispatchChatWithAffinityEviction(
@@ -2832,6 +2881,7 @@ async function handleSingleModelChat(
             providerProfile,
             cachedSettings: runtimeOptions.cachedSettings,
             skipUpstreamRetry: runtimeOptions.skipUpstreamRetry ?? false,
+            accountFailoverAvailable,
             nonReplayableRequest: customProviderNoReplay,
             correlationId: runtimeOptions?.correlationId ?? null,
             conversationId: runtimeOptions?.conversationId ?? null,
@@ -3134,7 +3184,7 @@ async function handleSingleModelChat(
         (result.errorType === "stream_timeout" ||
           result.errorType === "stream_early_eof" ||
           result.errorCode === "empty_response" ||
-          (emptyStreamSiblingRecovery && result.errorCode === "empty_content")) &&
+          (emptyTurnRecovery && result.errorCode === "empty_content")) &&
         !isAntigravityStreamReadinessFailure
       ) {
         // Bug #3758: flaky OpenAI-compatible upstreams (e.g. NVIDIA NIM) sometimes
@@ -3148,7 +3198,7 @@ async function handleSingleModelChat(
           !noInRequestFallback &&
           // #16438 (flag-gated): never spend a retry on a client that already left, and
           // let the combo own empty_content recovery so the two layers never stack.
-          !(emptyStreamSiblingRecovery && requestSignal?.aborted) &&
+          !(emptyTurnRecovery && requestSignal?.aborted) &&
           !(isCombo && result.errorCode === "empty_content")
         ) {
           streamEarlyEofRetries += 1;
@@ -3512,6 +3562,7 @@ async function handleSingleModelChat(
         !runtimeOptions.providerFailoverPending &&
         !comboName &&
         !forceLiveComboTest &&
+        !agFailover.isCapacityFailover503(accountFailoverAvailable, result) &&
         shouldRetrySameAccountTransport({
           provider,
           status: result.status,

@@ -266,7 +266,7 @@ test("keepalive-committed 403 safety JSON is a terminal response.failed with the
   assert.equal(response.error.status_code, 403);
 });
 
-test("keepalive-committed non-safety error keeps the existing error frame contract", async () => {
+test("keepalive-committed non-safety error keeps the terminal Responses error frame contract", async () => {
   const res = await withEarlyStreamKeepalive(
     slowJson(
       { error: { message: "boom", type: "permission_error", code: "permission_denied" } },
@@ -275,9 +275,9 @@ test("keepalive-committed non-safety error keeps the existing error frame contra
     { thresholdMs: 10, intervalMs: 1000, errorFrame: OPENAI_RESPONSES_ERROR_FRAME }
   );
   const last = (await frames(res)).at(-1)!;
-  assert.equal(last.type, "error");
-  assert.equal(last.code, "permission_denied");
-  assert.equal(last.status_code, 403);
+  assert.equal(last.type, "response.failed");
+  assert.equal(last.response.error.code, "permission_denied");
+  assert.equal(last.response.error.status_code, 403);
 });
 
 test.after(() => {

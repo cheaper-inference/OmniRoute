@@ -136,7 +136,7 @@ test("a Claude apply records its gateway URL after the write, and a stale one re
   const applied = await claudeApply({ planFingerprint: fresh.planFingerprint });
   assert.equal(applied.status, 200);
   assert.ok(
-    readRecordedClaudeGatewayUrls().includes("http://gateway.fixture.test:20128"),
+    readRecordedClaudeGatewayUrls().some((url) => url === "http://gateway.fixture.test:20128"),
     "the Claude gateway URL of the written file is recorded"
   );
 });
