@@ -161,9 +161,11 @@ test("a value that opens with a fixed prefix is read for as long as the window",
 });
 
 test("the values that are read again are bounded, and the spans stay apart", () => {
-  for (const value of ["x", "s", "-", "sk-", SAMPLES.groq]) {
+  // The latest four and the new one, plus eight that open with a prefix.
+  const bounds = { x: 5, s: 5, "-": 5, "sk-": 13, [SAMPLES.groq]: 13 };
+  for (const [value, bound] of Object.entries(bounds)) {
     const { values } = heldAfter(Array(300).fill(value));
-    assert.ok(values.starts.length <= 13, value + ": " + values.starts.length);
+    assert.equal(values.starts.length, bound, value);
     values.spans.slice(1).forEach(({ mask }, at) => assert.ok(mask >= values.spans[at].end));
   }
 });

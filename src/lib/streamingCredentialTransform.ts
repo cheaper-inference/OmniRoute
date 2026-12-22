@@ -19,6 +19,7 @@ import {
 } from "./sseTextBuffers";
 import { CredentialOverflow } from "./credentialOverflow";
 import {
+  TOKEN_BOUNDARY,
   credentialMatchSafeCut,
   credentialSafeCut,
   credentialSensitiveTailStart,
@@ -814,9 +815,12 @@ function createMetadataWindow(
   };
   // What the catalog masks in the values still held under a path, each on its own or with the
   // ones next to it. Joining them can hide a credential from the catalog, so it is kept.
-  const heldValues = new Map<string, HeldValues>();
-  const valuesOf = (path: string): HeldValues => heldValues.get(path) ?? { spans: [], starts: [] };
-  const keep = (path: string, rest: string, values?: HeldValues): void => {
+  // `unbroken` is held text with no token boundary in it.
+  type HeldText = HeldValues & { unbroken: boolean };
+  const heldValues = new Map<string, HeldText>();
+  const valuesOf = (path: string): HeldText =>
+    heldValues.get(path) ?? { spans: [], starts: [], unbroken: true };
+  const keep = (path: string, rest: string, values?: HeldText): void => {
     store.set(path, rest);
     if (rest && values) heldValues.set(path, values);
     else heldValues.delete(path);
@@ -833,7 +837,8 @@ function createMetadataWindow(
   const process = (text: string, path: string, final: boolean, holdShort = false): string => {
     const held = store.get(path);
     const raw = held + text;
-    const values = addValue(valuesOf(path), held, text, known);
+    const before = valuesOf(path);
+    const values = addValue(before, held, text, known);
     if (final) {
       // Emitted whole and retained nowhere: release the path first, then check what is still
       // held, as the answer path does after its drain.
@@ -843,13 +848,20 @@ function createMetadataWindow(
         throw new Error("[PII] Credential stream buffer limit exceeded");
       return markUnclosedBeginHead(mask(raw, values.spans));
     }
-    const spans = values.spans.length ? joinedSpans(raw, values.spans) : [];
-    const emitLength = cutOutsideSpans(spans, metadataEmitLength(raw, windowSize, holdShort));
+    // Unbroken text longer than the window stays whole, so it is not read again to find a cut.
+    const unbroken = before.unbroken && !TOKEN_BOUNDARY.test(text);
+    const desired =
+      unbroken && raw.length > windowSize ? 0 : metadataEmitLength(raw, windowSize, holdShort);
+    const spans = desired && values.spans.length ? joinedSpans(raw, values.spans) : [];
+    const emitLength = cutOutsideSpans(spans, desired);
     const rest = raw.slice(emitLength);
     track(held, rest);
     if (bufferedBytes() > maxBufferedBytes)
       throw new Error("[PII] Credential stream buffer limit exceeded");
-    keep(path, rest, dropHead(values, emitLength));
+    keep(path, rest, {
+      ...dropHead(values, emitLength),
+      unbroken: emitLength ? !TOKEN_BOUNDARY.test(rest) : unbroken,
+    });
     return mask(
       raw.slice(0, emitLength),
       spans.filter(({ end }) => end <= emitLength)

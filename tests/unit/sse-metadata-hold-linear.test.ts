@@ -309,6 +309,35 @@ test("queued frames are rendered a linear number of times", () => {
   assert.equal(renders, frameCount + 1);
 });
 
+test("text with no token boundary is not read again once it is longer than the window", async () => {
+  const VALUES = 1_000;
+  const value = "sk-";
+  const put = `event: content_block_delta\ndata: ${JSON.stringify({
+    type: "content_block_delta",
+    index: 0,
+    delta: { type: "text_delta", text: "" },
+    usage_evidence: value,
+  })}\n\n`;
+  const stop = 'event: message_stop\ndata: {"type":"message_stop"}\n\n';
+  const matchAll = String.prototype.matchAll;
+  let read = 0;
+  String.prototype.matchAll = function (this: string, pattern: RegExp) {
+    read += this.length;
+    return matchAll.call(this, pattern);
+  };
+  try {
+    const source = new Response(put.repeat(VALUES) + stop).body!;
+    const out = await new Response(source.pipeThrough(createCredentialSseTransform())).text();
+    assert.equal(out.split("[REDACTED:").length, 2);
+    assert.ok(!out.includes(value));
+  } finally {
+    String.prototype.matchAll = matchAll;
+  }
+  // Reading all of it each time would take VALUES / 2 times its length, for every pattern.
+  const length = VALUES * value.length;
+  assert.ok(read < length * 5_000, `${read} characters read for ${length}`);
+});
+
 test("a waiting frame is rendered again once, however many held fields return to it", () => {
   const hold = createMetadataHold(windowWithTail("t"), 1_000_000);
   const fieldCount = 4_000;
