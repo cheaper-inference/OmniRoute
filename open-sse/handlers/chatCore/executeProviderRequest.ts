@@ -238,6 +238,13 @@ function getModelAvailabilityRequestId(ingress: object | null | undefined, trace
 const RETRY_HEALTH_ERROR_MAX_BYTES = 64 * 1024;
 const RETRY_HEALTH_ERROR_TIMEOUT_MS = 1_000;
 
+/**
+ * Read the provider's error detail within the retry classification limits.
+ * @param response - Failed retry response whose body can be consumed.
+ * @param signal - Abort signal for the upstream request.
+ * @returns Plain-text detail or the message from a JSON error, or null on read or
+ * parse failure or when the JSON has no string detail.
+ */
 async function readStreamRetryFailureDetail(
   response: Response,
   signal: AbortSignal
@@ -260,6 +267,12 @@ async function readStreamRetryFailureDetail(
   }
 }
 
+/**
+ * Check whether the retry status and credential type warrant OAuth failure classification.
+ * @param response - The upstream retry response.
+ * @param creds - The credentials used on that retry.
+ * @returns True for a 401 or 403 sent with an OAuth token and no API key.
+ */
 function isUnambiguousOAuthRetryFailure(
   response: Response,
   creds: Record<string, unknown>
@@ -271,6 +284,13 @@ function isUnambiguousOAuthRetryFailure(
   );
 }
 
+/**
+ * Record a classified retry failure only while its owner and lease are current.
+ * @param options - Retry response, owner fence, credentials, abort signal, lease
+ * assertion and health recorder.
+ * @returns A promise that resolves after recording the failure or skipping it.
+ * @throws If the lease assertion or health recorder throws, the promise rejects.
+ */
 async function recordFencedStreamRetryFailure({
   response,
   fence,

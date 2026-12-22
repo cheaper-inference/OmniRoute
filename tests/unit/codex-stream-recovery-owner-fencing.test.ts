@@ -199,16 +199,20 @@ for (const verdict of [
   },
   { status: 403, detail: "Invalid API key", recordsFailure: false, isolatedProbe: true },
   { status: 403, detail: "Invalid API key", recordsFailure: false, replaceDuringRead: true },
+  { status: 401, detail: "Invalid token", recordsFailure: false, loseLeaseAfterRead: true },
   { status: 403, detail: "Invalid API key", recordsFailure: false, oversizedBody: true },
   { status: 429, detail: "", recordsFailure: false, modelRateLimit: true },
 ]) {
-  test(`Codex stream retry attributes ${verdict.status} ${verdict.detail || "with Retry-After"}${verdict.replaceOwner ? " only to its original owner" : verdict.replaceDuringRead ? " after checking the owner again" : verdict.isolatedProbe ? " without updating a probe" : verdict.oversizedBody ? " without trusting an oversized error body" : ""}`, async () => {
+  test(`Codex stream retry attributes ${verdict.status} ${verdict.detail || "with Retry-After"}${verdict.loseLeaseAfterRead ? " only with a current post-read lease" : verdict.replaceOwner ? " only to its original owner" : verdict.replaceDuringRead ? " after checking the owner again" : verdict.isolatedProbe ? " without updating a probe" : verdict.oversizedBody ? " without trusting an oversized error body" : ""}`, async () => {
     const connection = await seed();
     const { getAllKeyHealth, removeConnectionHealth } =
       await import("../../open-sse/services/apiKeyRotator.ts");
     const { recordKeyHealthStatus } = await import("../../open-sse/handlers/chatCore/keyHealth.ts");
     let sends = 0;
     let cancelled = 0;
+    let retryBodyRead = false;
+    let rejectedLeases = 0;
+    let retryCleanupCalls = 0;
     const deps = dependencies(connection, async () => {
       if (++sends === 1) {
         return new Response(
@@ -225,6 +229,24 @@ for (const verdict of [
         error: { message: verdict.detail, code: verdict.code },
         hint: verdict.hint,
       });
+      if (verdict.loseLeaseAfterRead) {
+        const retryBody = new ReadableStream<Uint8Array>(
+          {
+            pull(controller) {
+              controller.enqueue(encoder.encode(error));
+              controller.close();
+              retryBodyRead = true;
+            },
+          },
+          { highWaterMark: 0 }
+        );
+        const cancel = retryBody.cancel.bind(retryBody);
+        retryBody.cancel = (reason?: unknown) => {
+          retryCleanupCalls++;
+          return cancel(reason);
+        };
+        return new Response(retryBody, { status: verdict.status });
+      }
       const body = verdict.modelRateLimit
         ? new ReadableStream({ cancel: () => void cancelled++ })
         : verdict.replaceDuringRead
@@ -246,6 +268,13 @@ for (const verdict of [
         headers: { "retry-after": "600" },
       });
     });
+    if (verdict.loseLeaseAfterRead) {
+      deps.assertManagedLeaseFence = () => {
+        if (!retryBodyRead) return;
+        rejectedLeases++;
+        throw new Error("lease lost after retry body read");
+      };
+    }
     deps.recordKeyHealthStatus = (status, creds, transport, detail, retryAfterMs) =>
       recordKeyHealthStatus(status, creds, null, transport, detail, retryAfterMs);
     try {
@@ -267,6 +296,11 @@ for (const verdict of [
           | undefined
       )?.apiKeyHealth;
       assert.equal(keyHealth?.primary?.failures ?? 0, Number(verdict.recordsFailure));
+      if (verdict.loseLeaseAfterRead) {
+        assert.equal(rejectedLeases, 1, "the post-read lease assertion rejected the verdict");
+        // A drained stream does not invoke its underlying source's cancel hook.
+        assert.equal(retryCleanupCalls, 1, "the error path still calls body.cancel once");
+      }
       if (verdict.modelRateLimit) {
         assert.equal(cancelled, 1, "the retry error body is discarded without waiting for bytes");
         assert.equal(health?.cooldownUntil ?? null, null, "a model-scoped 429 cannot cool a key");
