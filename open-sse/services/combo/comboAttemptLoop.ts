@@ -70,6 +70,7 @@ import { wrapComboAttemptForResume } from "./streamCheckpointAttempt.ts";
 import type { ResolvedComboTarget } from "./types.ts";
 import { buildComboDiag } from "./executeTargetClassify.ts";
 import { attemptCompatRejectedFallback } from "./comboCompatFallback.ts";
+import { trackLastResort } from "../emissary/attempt.ts";
 import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import type { AttemptLoopDeps, AttemptLoopState, ExecuteTargetResult } from "./attemptLoopTypes.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
@@ -853,11 +854,12 @@ export async function dispatchWithCooldownRetry(opts: {
           // fallback tier, not a permanently dropped target. Mirrors the
           // round-robin guard; a null result keeps the existing error path.
           if (extra.compatRejectedTargets.length > 0) {
+            const lastResort = trackLastResort(deps.combo.name, deps.handleSingleModelWithTimeout);
             const compatFallbackResult = await attemptCompatRejectedFallback(
               extra.compatRejectedTargets,
               deps.body,
               {
-                handleSingleModel: deps.handleSingleModelWithTimeout,
+                handleSingleModel: lastResort.dispatch,
                 isModelAvailable: deps.isModelAvailable,
                 isProviderInCooldown: (target) =>
                   deps.resilienceSettings.providerCooldown.enabled &&
@@ -873,6 +875,7 @@ export async function dispatchWithCooldownRetry(opts: {
             );
             if (compatFallbackResult) {
               if (!compatFallbackResult.ok) return compatFallbackResult;
+              lastResort.accept();
               recordComboRequest(deps.combo.name, null, {
                 success: true,
                 latencyMs: Date.now() - deps.startTime,

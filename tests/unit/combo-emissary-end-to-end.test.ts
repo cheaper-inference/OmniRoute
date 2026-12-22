@@ -21,6 +21,8 @@ const { currentEmissaryAttempt, runInEmissaryAttempt } =
   await import("../../open-sse/services/emissary/scope.ts");
 const { on } = await import("../../src/lib/events/eventBus.ts");
 const { createProxyAndAssign } = await import("../../src/lib/db/proxies.ts");
+const { clearModelsDevCapabilities, saveModelsDevCapabilities } =
+  await import("../../src/lib/modelsDevSync.ts");
 
 type Json = Record<string, unknown>;
 
@@ -33,6 +35,7 @@ const HOSTS: Record<string, string> = {
   "api.openai.com": "openai",
   "openrouter.ai": "openrouter",
   "api.anthropic.com": "anthropic",
+  "generativelanguage.googleapis.com": "gemini",
 };
 
 const originalFetch = globalThis.fetch;
@@ -98,7 +101,8 @@ function mockUpstreams(args: {
     const provider = HOSTS[url.hostname];
     assert.ok(provider, `unexpected call to ${url.hostname}`);
     // Account quota lookups, which run beside the chat calls.
-    if (!body.messages || body.max_tokens === 1) return new Response("{}", { status: 404 });
+    const asks = body.messages ?? body.input ?? body.contents;
+    if (!asks || body.max_tokens === 1) return new Response("{}", { status: 404 });
     const headers = toPlainHeaders(init?.headers) as Record<string, string>;
     const call = {
       provider,
@@ -526,6 +530,265 @@ test("global fallback fails: no report", async () => {
   await quiet();
   assert.equal(world.routes.length, 1);
   assert.equal(world.reports.length, 0);
+});
+
+const MESSAGES = "http://localhost/v1/messages";
+const RESPONSES = "http://localhost/v1/responses";
+const QUESTION = [{ role: "user", content: "What is the answer?" }];
+const STREAM_CLIENTS: Record<string, (model: string) => Request> = {
+  chat: (model) => buildRequest({ body: { model, stream: true, messages: QUESTION } }),
+  messages: (model) =>
+    buildRequest({
+      url: MESSAGES,
+      body: { model, stream: true, max_tokens: 256, messages: QUESTION },
+    }),
+  responses: (model) =>
+    buildRequest({ url: RESPONSES, body: { model, stream: true, input: "What is the answer?" } }),
+};
+
+/** An `openai` combo that fails, with this model as the global fallback. */
+async function fallBackTo(model: string): Promise<string> {
+  await connectAll();
+  await seedConnection("gemini");
+  await settingsDb.updateSettings({ globalFallbackModel: model });
+  return createEmissaryCombo({ labels: [{ label: "gpt", targets: [GPT] }] });
+}
+
+const usageChunk = (output: number) =>
+  chunk({ choices: [], usage: openAiUsage(output ? 25 : 999, output) });
+const answerChunks = (delta: Json, finish = "stop") => [
+  chunk({ choices: [{ index: 0, delta: { role: "assistant", ...delta } }] }),
+  chunk({ choices: [{ index: 0, delta: {}, finish_reason: finish }] }),
+  usageChunk(6),
+  "[DONE]",
+];
+const TOOL_CALL = {
+  index: 0,
+  id: "call_1",
+  type: "function",
+  function: { name: "lookup", arguments: '{"q":"answer"}' },
+};
+const IMAGE = { type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgo=" } };
+
+const CLAUDE_EVENTS = [
+  {
+    type: "message_start",
+    message: { id: "msg_1", type: "message", role: "assistant", usage: { input_tokens: 25 } },
+  },
+  { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+  { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "42" } },
+  { type: "content_block_stop", index: 0 },
+  { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 6 } },
+  { type: "message_stop" },
+];
+const GEMINI_EVENTS = [
+  {
+    candidates: [{ content: { role: "model", parts: [{ text: "42" }] }, finishReason: "STOP" }],
+    usageMetadata: { promptTokenCount: 25, candidatesTokenCount: 6, totalTokenCount: 31 },
+  },
+];
+const ALL = ["chat", "messages", "responses"];
+const SERVED_STREAMS: [string, string, unknown[], string[]][] = [
+  ["text", GEMINI, answerChunks({ content: "42" }), ALL],
+  ["text from Claude", OPUS, CLAUDE_EVENTS, ALL],
+  ["text from Gemini", "gemini/gemini-2.5-flash", GEMINI_EVENTS, ALL],
+  ["reasoning", GEMINI, answerChunks({ reasoning_content: "Thinking." }), ALL],
+  ["a tool call", GEMINI, answerChunks({ tool_calls: [TOOL_CALL] }, "tool_calls"), ALL],
+  ["a refusal", GEMINI, answerChunks({ refusal: "I can't help with that." }), ALL],
+  // The rest has no text, reasoning or tool call. A chat client still gets it as a success.
+  ["an image", GEMINI, answerChunks({ images: [IMAGE] }), ["chat"]],
+  ["audio", GEMINI, answerChunks({ audio: { id: "audio_1", data: "UklGRg==" } }), ["chat"]],
+  ["nothing before the token limit", GEMINI, answerChunks({}, "length"), ["chat"]],
+  ["a normal stop and nothing else", GEMINI, answerChunks({}), ["chat"]],
+];
+for (const [name, fallback, events, clients] of SERVED_STREAMS) {
+  for (const client of clients) {
+    test(`a global fallback stream is reported once: ${name}, ${client} client`, async () => {
+      const model = await fallBackTo(fallback);
+      const world = mockUpstreams({
+        picks: ["gpt"],
+        serve: (call) => (call.provider === "openai" ? failure(503) : sse(events)),
+      });
+
+      const response = (await handleChat(STREAM_CLIENTS[client](model))) as Response;
+      assert.equal(response.status, 200);
+      const text = await response.text();
+      assert.ok(text);
+      assert.doesNotMatch(text, /"error":\{/);
+      const [report] = await reported(world);
+      assert.deepEqual(report.body, { model: fallback, usage: counts(25, 6), status: 200 });
+    });
+  }
+}
+
+for (const client of ALL) {
+  test(`an empty global fallback stream isn't reported: ${client} client`, async (t) => {
+    const warnings = captureMissingUsage(t);
+    const model = await fallBackTo(GEMINI);
+    const world = mockUpstreams({
+      picks: ["gpt"],
+      serve: (call) => (call.provider === "openai" ? failure(503) : sse([usageChunk(0)])),
+    });
+
+    const response = (await handleChat(STREAM_CLIENTS[client](model))) as Response;
+    const text = await response.text();
+    assert.match(text, /"error":\{|^$/, "the client gets an error or nothing at all");
+    await quiet();
+    assert.equal(world.routes.length, 1);
+    assert.ok(world.calls.some((call) => call.provider === "openrouter"));
+    assert.equal(world.reports.length, 0);
+    assert.deepEqual(warnings, []);
+  });
+}
+
+for (const order of ["before", "after"]) {
+  test(`a client that leaves at the finish, ${order} the upstream ends, is reported`, async () => {
+    const model = await fallBackTo(GEMINI);
+    let end = () => {};
+    const ended = new Promise<void>((resolve) => (end = resolve));
+    const world = mockUpstreams({
+      picks: ["gpt"],
+      serve: (call) => {
+        if (call.provider === "openai") return failure(503);
+        const body = new ReadableStream<Uint8Array>({
+          async start(controller) {
+            for (const event of answerChunks({ content: "42" })) {
+              controller.enqueue(encodeEvent(event));
+            }
+            await ended;
+            controller.close();
+          },
+        });
+        return new Response(body, { headers: SSE_HEADERS });
+      },
+    });
+
+    const response = await chat(model, { stream: true });
+    const reader = response.body!.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    while (!text.includes('"finish_reason":"stop"')) {
+      text += decoder.decode((await reader.read()).value);
+    }
+    if (order === "after") end();
+    await quiet();
+    await reader.cancel();
+    await quiet();
+    end();
+    const [report] = await reported(world);
+    assert.deepEqual(report.body, { model: GEMINI, usage: counts(25, 6), status: 200 });
+  });
+}
+
+const LIMITS = {
+  tool_call: true,
+  reasoning: true,
+  attachment: false,
+  temperature: true,
+  modalities_input: JSON.stringify(["text"]),
+  modalities_output: JSON.stringify(["text"]),
+  knowledge_cutoff: null,
+  release_date: null,
+  last_updated: null,
+  status: null,
+  family: null,
+  open_weights: false,
+  limit_context: 128_000,
+  limit_input: 128_000,
+  interleaved_field: null,
+};
+
+/** `gpt` suits the request but its account is rate limited. The others are healthy and don't. */
+async function onlyLastResortLeft(
+  t: TestContext,
+  unsuited: Record<string, string> = { gemini: GEMINI }
+): Promise<string> {
+  t.after(clearModelsDevCapabilities);
+  const rateLimitedUntil = new Date(Date.now() + 3_600_000).toISOString();
+  await seedConnection("openai", { rateLimitedUntil });
+  await seedConnection("openrouter");
+  await seedConnection("anthropic");
+  const tooSmall = { ...LIMITS, structured_output: false, limit_output: 4096 };
+  saveModelsDevCapabilities({
+    openai: { "gpt-5.5": { ...LIMITS, structured_output: true, limit_output: 64_000 } },
+    openrouter: { "google/gemini-3-pro": tooSmall },
+    anthropic: { "claude-opus-5-5": tooSmall },
+  });
+  return createEmissaryCombo({
+    labels: [
+      { label: "gpt", targets: [GPT], effortRouting: true },
+      ...Object.entries(unsuited).map(([label, target]) => ({
+        label,
+        targets: [target],
+        effortRouting: true,
+      })),
+    ],
+  });
+}
+
+const SCHEMA = { type: "object", properties: { answer: { type: "string" } } };
+const UNSUITED: [string, Json][] = [
+  [
+    "structured output",
+    { response_format: { type: "json_schema", json_schema: { name: "answer", schema: SCHEMA } } },
+  ],
+  ["its output-token cap", { max_tokens: 9000 }],
+];
+for (const [reason, over] of UNSUITED) {
+  for (const stream of [false, true]) {
+    test(`the last-resort target is reported: rejected for ${reason}, stream ${stream}`, async (t) => {
+      const model = await onlyLastResortLeft(t);
+      const world = mockUpstreams({
+        picks: ["gpt", { model: "gemini", effort: "low" }],
+        serve: (call) => chatReply(call, openAiUsage(70, 7)),
+      });
+
+      const response = await chat(model, { ...over, stream, reasoning_effort: "high" });
+      assert.equal(response.status, 200);
+      assert.match(await response.text(), /The answer is 42/);
+      assert.deepEqual(
+        world.calls.map((call) => [call.provider, call.body.reasoning_effort]),
+        [["openrouter", "high"]],
+        "the client's own effort"
+      );
+      assert.deepEqual(await reported(world), [
+        {
+          id: "rd_1",
+          body: { model: "gemini", usage: counts(70, 7), status: 200 },
+          proxied: false,
+        },
+      ]);
+    });
+  }
+
+  test(`a last-resort target that fails isn't reported: rejected for ${reason}`, async (t) => {
+    const warnings = captureMissingUsage(t);
+    const model = await onlyLastResortLeft(t);
+    const world = mockUpstreams({ picks: ["gpt", "gemini"], serve: () => failure() });
+
+    const response = await chat(model, over);
+    assert.equal(response.ok, false);
+    assert.deepEqual([...new Set(world.calls.map((call) => call.provider))], ["openrouter"]);
+    await quiet();
+    assert.equal(world.reports.length, 0);
+    assert.deepEqual(warnings, []);
+  });
+}
+
+test("the second last-resort target serves: reported, not the first", async (t) => {
+  const model = await onlyLastResortLeft(t, { gemini: GEMINI, opus: OPUS });
+  const world = mockUpstreams({
+    picks: ["gpt"],
+    serve: (call) =>
+      call.provider === "anthropic" ? failure() : chatReply(call, openAiUsage(80, 8)),
+  });
+
+  const response = await chat(model, UNSUITED[0][1]);
+  assert.equal(response.status, 200);
+  const providers = [...new Set(world.calls.map((call) => call.provider))];
+  assert.deepEqual(providers, ["anthropic", "openrouter"]);
+  const [report] = await reported(world);
+  assert.deepEqual(report.body, { model: "gemini", usage: counts(80, 8), status: 200 });
 });
 
 test("Claude Messages requests route and report", async () => {
