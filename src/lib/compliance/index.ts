@@ -855,7 +855,11 @@ export function scheduleBootLogCleanup(
       })
       .catch((err: unknown) => {
         const msg = err instanceof Error ? err.message : String(err);
-        warn(`[COMPLIANCE] Could not clean up expired logs: ${msg}`);
+        try {
+          warn(`[COMPLIANCE] Could not clean up expired logs: ${msg}`);
+        } catch {
+          // Reporting failure must never turn the detached chain into an unhandled rejection.
+        }
       })
       .finally(settle);
   }, delayMs);

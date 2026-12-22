@@ -126,6 +126,31 @@ test("background cleanup failures are logged instead of becoming unhandled rejec
   assert.match(warnings[0], /disk full/);
 });
 
+test("a throwing warn callback cannot escape a detached cleanup failure", async () => {
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown) => {
+    unhandled.push(reason);
+  };
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    const handle = compliance.scheduleBootLogCleanup({
+      delayMs: 0,
+      cleanup: async () => {
+        throw new Error("disk full");
+      },
+      log: () => {},
+      warn: () => {
+        throw new Error("logger unavailable");
+      },
+    });
+    await handle.done;
+    await new Promise<void>((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(unhandled, []);
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+});
+
 test("cancelling before the timer fires prevents the pass from starting", async () => {
   let ran = false;
   const handle = compliance.scheduleBootLogCleanup({
@@ -223,10 +248,14 @@ test("scheduled post-startup pass still clears the backlog and logs progress per
   }
 });
 
-test("registerNodejs schedules the retention pass instead of awaiting it", () => {
+test("registerNodejs schedules the retention pass after readiness instead of awaiting it", () => {
   const source = fs.readFileSync("src/instrumentation-node.ts", "utf8");
   const body = source.slice(source.indexOf("export async function registerNodejs"));
   assert.match(body, /initAuditLog\(\);/);
   assert.match(body, /scheduleBootLogCleanup\(\)/);
+  assert.ok(
+    body.indexOf("scheduleBootLogCleanup()") > body.lastIndexOf("markServerReady()"),
+    "boot cleanup must be scheduled after startup reaches readiness"
+  );
   assert.doesNotMatch(body, /await\s+cleanupExpiredLogs\s*\(/);
 });

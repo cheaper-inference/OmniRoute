@@ -951,16 +951,9 @@ export async function registerNodejs(): Promise<void> {
   }
 
   try {
-    const { initAuditLog, scheduleBootLogCleanup } = await import("@/lib/compliance/index");
+    const { initAuditLog } = await import("@/lib/compliance/index");
     initAuditLog();
     console.log("[COMPLIANCE] Audit log table initialized");
-
-    // The retention pass can spend minutes clearing a large expired
-    // usage_history backlog, and it yields one UTC day at a time. Do not await
-    // it here (#23792): registerNodejs() must finish so the server starts
-    // answering requests; the pass runs after startup and the scheduled
-    // cleanup waits for it to finish instead of overlapping.
-    scheduleBootLogCleanup();
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[COMPLIANCE] Could not initialize audit log:", msg);
@@ -1073,4 +1066,17 @@ export async function registerNodejs(): Promise<void> {
     .catch(() => console.warn("[STARTUP] Webhook delivery worker failed to start"));
 
   markServerReady();
+
+  // The retention pass can spend minutes clearing a large expired
+  // usage_history backlog, and it yields one UTC day at a time. Schedule it
+  // only after the remaining startup awaits and readiness, so its timer cannot
+  // fire before startup completes (#23792); registerNodejs() never awaits the
+  // pass, and the scheduled cleanup waits for it to finish instead of overlapping.
+  try {
+    const { scheduleBootLogCleanup } = await import("@/lib/compliance/index");
+    scheduleBootLogCleanup();
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn("[COMPLIANCE] Could not schedule expired log cleanup:", msg);
+  }
 }
