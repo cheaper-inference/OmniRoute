@@ -451,7 +451,10 @@ export async function handleRoundRobinCombo({
         combo.name,
         // One conversation, one pin: an explicit session id keeps independent
         // sessions with the same opening apart.
-        { sessionKey: relayOptions?.occupancySessionKey ?? null }
+        {
+          sessionKey: relayOptions?.occupancySessionKey ?? null,
+          callerScope: relayOptions?.apiKeyId ?? null,
+        }
       );
   const rrAffinity = applyPromptCacheAffinity(
     filteredTargets,

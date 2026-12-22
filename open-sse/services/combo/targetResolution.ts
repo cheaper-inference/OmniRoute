@@ -93,7 +93,7 @@ import {
   resolveDisableSessionStickiness,
   type ApplyStickinessResult,
 } from "./sessionStickiness.ts";
-import { applyRequestTagRouting } from "./autoStrategy.ts";
+import { applyRequestTagRouting, _unregisterExecutionCandidates } from "./autoStrategy.ts";
 import { orderByJevStrategy } from "./jevPipeline.ts";
 import { getStrategyTraits, type StrategyTraits } from "./strategyRegistry.ts";
 import type {
@@ -664,6 +664,7 @@ async function resolveContinuitySticky(
     {
       respectDeclaredOrder: getStrategyTraits(deps.strategy).stickinessRespectsDeclaredOrder,
       respectModelDeck: getStrategyTraits(deps.strategy).stickinessRespectsModelDeck,
+      callerScope: deps.relayOptions?.apiKeyId ?? null,
       // Scope the pin to one conversation: independent sessions that open with the
       // same message must not share a binding (content-derived keys fall back to
       // the message fingerprint inside deriveStickyBaseKey).
@@ -881,6 +882,11 @@ export function protectFirstTarget(
   return [first, ...affinityTargets.filter((target) => target !== first)];
 }
 
+/** Drop an execution's candidate bucket when this pipeline answers before handing it back. */
+function releaseCandidateToken(token: number | undefined): void {
+  if (typeof token === "number") _unregisterExecutionCandidates([token]);
+}
+
 /** Front the pinned account when the order is already decided; otherwise leave the list alone. */
 function protectPinnedHead(
   targets: ResolvedComboTarget[],
@@ -1093,8 +1099,10 @@ export async function resolveComboTargetPipeline(
   );
   if ("earlyResponse" in continuity) {
     // #11371: selection already reserved the winner's in-flight slot; a hard
-    // filter exhausting the pool must not leak it.
+    // filter exhausting the pool must not leak it. The auto strategy also registered this
+    // execution's candidate bucket, and returning here skips the caller's cleanup block.
     quotaShareRelease?.();
+    releaseCandidateToken(ordering.candidateToken);
     return continuity;
   }
   orderedTargets = applyTaskAwareOrdering(deps, continuity.orderedTargets, autoUsedExplicitRouter);

@@ -542,6 +542,11 @@ export interface ApplyStickinessOptions {
    * may reorder accounts of the chosen model but must not drag the previous model back.
    */
   respectModelDeck?: boolean;
+  /**
+   * Caller scope (API key id). A first-message fingerprint is shared by anyone whose opening text
+   * matches, so folding the caller in keeps one key from reading or extending another's pin.
+   */
+  callerScope?: string | null;
 }
 
 /**
@@ -599,6 +604,15 @@ async function isPinnedAccountUnusable(connectionId: string, provider: string): 
   return isStickyConnectionTerminallyUnhealthy(connHealth, Date.now()) || quotaExhausted;
 }
 
+/** Does this turn's model differ from the one the pin was recorded on? (a deck promised it would) */
+function pinConflictsWithChosenModel(
+  orderedTargets: ResolvedComboTarget[],
+  existing: StickyEntry
+): boolean {
+  const chosenModelStr = orderedTargets[0]?.modelStr ?? null;
+  return Boolean(existing.modelStr && chosenModelStr && existing.modelStr !== chosenModelStr);
+}
+
 /**
  * Move the pinned target to the head, unless the operator declared the head (#15241) — in that case
  * the pin stays recorded for the next turn and the order is untouched.
@@ -631,7 +645,12 @@ function resolvePinKey(
   const namesItsOwnAccount = orderedTargets.some((target) => target.connectionId);
   if (!sessionKey && !namesItsOwnAccount) return null;
   const rawMessageHash = deriveStickyBaseKey(messages, sessionKey);
-  return rawMessageHash ? scopeMessageHash(rawMessageHash, namespace) : null;
+  if (!rawMessageHash) return null;
+  // Fold the caller into the namespace so a first-message fingerprint cannot cross callers: two API
+  // keys that open with the same text must not read or extend each other's pin.
+  const callerScope = options?.callerScope ?? null;
+  const scopedNamespace = callerScope ? `${namespace ?? ""}\0${callerScope}` : namespace;
+  return scopeMessageHash(rawMessageHash, scopedNamespace);
 }
 
 /**
@@ -706,9 +725,8 @@ export async function applySessionStickiness(
     if (!existing) return keep(messageHash);
 
     // A deck promised a different model this turn; following the pin would undo that promise.
-    const chosenModelStr = orderedTargets[0]?.modelStr ?? null;
-    if (options?.respectModelDeck && existing.modelStr && chosenModelStr) {
-      if (existing.modelStr !== chosenModelStr) return keep(messageHash);
+    if (options?.respectModelDeck && pinConflictsWithChosenModel(orderedTargets, existing)) {
+      return keep(messageHash);
     }
 
     const located = locatePinnedTarget(orderedTargets, existing);
@@ -721,11 +739,17 @@ export async function applySessionStickiness(
     const stickyTarget = workingTargets[stickyIdx];
     if (await isPinnedAccountUnusable(existing.connectionId, stickyTarget.provider)) {
       // Only a real failure releases a live pin: a terminal account, an exhausted quota window or a
-      // cooldown still in force. Utilisation is not a failure.
-      clearStickyBinding(messageHash);
+      // cooldown still in force. Utilisation is not a failure. The health check awaited, so another
+      // turn may have rebound the conversation meanwhile — only delete the binding we checked.
+      const stillBound = stickyMap.get(messageHash);
+      if (!stillBound || stillBound.connectionId === existing.connectionId) {
+        clearStickyBinding(messageHash);
+      }
       return keep(messageHash);
     }
 
+    // The key is caller-scoped above (session id and/or API key id), so this continuation belongs
+    // to one caller and may lift it above the new-session ceiling.
     markStickyContinuation(stickyTarget, preferenceOnly);
     const promoted = promotePinnedHead(workingTargets, stickyIdx, options);
     // The operator's declared head wins the order, but the pinned account still travels with its

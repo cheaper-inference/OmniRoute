@@ -391,6 +391,7 @@ async function previewJevSessionStickiness(
 
   const stickyPreview = await applySessionStickiness(previewTargets, messages, deps.combo.name, {
     sessionKey,
+    callerScope: deps.relayOptions?.apiKeyId ?? null,
   });
   const sticky = {
     ...stickyPreview,
