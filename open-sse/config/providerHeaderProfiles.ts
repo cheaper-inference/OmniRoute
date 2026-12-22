@@ -221,14 +221,31 @@ export const CODEBUDDY_INTL_USER_AGENT = "CLI/2.191.1 CodeBuddy/2.191.1";
 // Discovery intentionally omits the chat-only X-Agent-* intent headers.
 export const WORKBUDDY_UA_VERSION = "5.12.5";
 export const WORKBUDDY_USER_AGENT = `WorkBuddy/${WORKBUDDY_UA_VERSION}`;
+const WORKBUDDY_VERSION_OVERRIDE_ENV = "WORKBUDDY_CLIENT_VERSION";
+
+/**
+ * Resolve the advertised WorkBuddy client version. `WORKBUDDY_CLIENT_VERSION`
+ * (dotted triple, e.g. `5.12.6`) overrides the built-in pin across device
+ * auth, token refresh, discovery and chat so every route reports one version.
+ */
+export function getWorkbuddyUaVersion(): string {
+  const raw =
+    typeof process === "undefined" ? undefined : process.env?.[WORKBUDDY_VERSION_OVERRIDE_ENV];
+  return parseDottedTriple(raw) ?? WORKBUDDY_UA_VERSION;
+}
+
+export function getWorkbuddyUserAgent(): string {
+  return `WorkBuddy/${getWorkbuddyUaVersion()}`;
+}
 
 export function getWorkbuddyClientHeaders(): Record<string, string> {
+  const version = getWorkbuddyUaVersion();
   return {
-    "User-Agent": WORKBUDDY_USER_AGENT,
+    "User-Agent": `WorkBuddy/${version}`,
     "X-Product": "SaaS",
     "X-IDE-Type": "WorkBuddy",
     "X-IDE-Name": "WorkBuddy",
-    "X-IDE-Version": WORKBUDDY_UA_VERSION,
+    "X-IDE-Version": version,
     "X-Requested-With": "XMLHttpRequest",
     "X-Domain": "www.workbuddy.ai",
   };

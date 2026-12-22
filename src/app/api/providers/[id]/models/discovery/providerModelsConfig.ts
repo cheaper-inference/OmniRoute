@@ -1427,7 +1427,10 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
   workbuddy: {
     url: "https://www.workbuddy.ai/v3/config",
     method: "GET",
-    headers: { "Content-Type": "application/json", ...getWorkbuddyClientHeaders() },
+    // A getter: User-Agent and X-IDE-Version follow WORKBUDDY_CLIENT_VERSION on every sync.
+    get headers() {
+      return { "Content-Type": "application/json", ...getWorkbuddyClientHeaders() };
+    },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
     parseResponse: (data) => normalizeWorkbuddyModelsResponse(data),

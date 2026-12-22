@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   WORKBUDDY_DEFAULT_HEADERS,
   WORKBUDDY_USER_AGENT,
+  NEUTRAL_PROMPT,
   withWorkbuddyHeaders,
   fitTools,
   fitSchema,
@@ -11,6 +12,7 @@ import {
   sanitizeToolChoice,
   sanitizeWorkbuddyBody,
 } from "../../open-sse/utils/workbuddyGateway.ts";
+import { getWorkbuddyClientHeaders } from "../../open-sse/config/providerHeaderProfiles.ts";
 
 test("workbuddy default headers enforce client identity and craft purpose", () => {
   assert.equal(WORKBUDDY_DEFAULT_HEADERS["User-Agent"], WORKBUDDY_USER_AGENT);
@@ -42,9 +44,19 @@ test("withWorkbuddyHeaders derives stable turn and conversation keys", async (t)
     assert.equal(headers["X-Request-ID"], headers["X-Conversation-Message-ID"]);
   });
 
-  await t.test("keeps conversation id and turn id stable for repeated turn calls", () => {
+  await t.test("does not collide conversation ids on matching user text without a session", () => {
     const h1 = withWorkbuddyHeaders({}, body);
     const h2 = withWorkbuddyHeaders({}, body);
+    assert.ok(h1["X-Conversation-ID"]);
+    assert.ok(h2["X-Conversation-ID"]);
+    assert.notEqual(h1["X-Conversation-ID"], h2["X-Conversation-ID"]);
+    assert.notEqual(h1["X-Conversation-Request-ID"], h2["X-Conversation-Request-ID"]);
+    assert.notEqual(h1["X-Conversation-Message-ID"], h2["X-Conversation-Message-ID"]);
+  });
+
+  await t.test("keeps conversation and turn ids stable for an explicit session", () => {
+    const h1 = withWorkbuddyHeaders({}, body, "sess_1");
+    const h2 = withWorkbuddyHeaders({}, body, "sess_1");
     assert.equal(h1["X-Conversation-ID"], h2["X-Conversation-ID"]);
     assert.equal(h1["X-Conversation-Request-ID"], h2["X-Conversation-Request-ID"]);
     assert.notEqual(h1["X-Conversation-Message-ID"], h2["X-Conversation-Message-ID"]);
@@ -54,6 +66,77 @@ test("withWorkbuddyHeaders derives stable turn and conversation keys", async (t)
     const h1 = withWorkbuddyHeaders({}, body, "sess_1");
     const h2 = withWorkbuddyHeaders({}, body, "sess_2");
     assert.notEqual(h1["X-Conversation-ID"], h2["X-Conversation-ID"]);
+  });
+
+  await t.test("scopes session-derived ids to connectionId and adopts client headers", () => {
+    const connA = withWorkbuddyHeaders({}, body, undefined, {
+      clientHeaders: { "x-session-id": "cli-sess-1" },
+      connectionId: "conn-a",
+    });
+    const connARetry = withWorkbuddyHeaders({}, body, undefined, {
+      clientHeaders: { "x-session-id": "cli-sess-1" },
+      connectionId: "conn-a",
+    });
+    const connB = withWorkbuddyHeaders({}, body, undefined, {
+      clientHeaders: { "x-session-id": "cli-sess-1" },
+      connectionId: "conn-b",
+    });
+    assert.equal(connA["X-Conversation-ID"], connARetry["X-Conversation-ID"]);
+    assert.notEqual(connA["X-Conversation-ID"], connB["X-Conversation-ID"]);
+
+    const adopted = withWorkbuddyHeaders({}, body, "ignored-sess", {
+      clientHeaders: {
+        "x-conversation-id": "inbound-conv-id",
+        "x-conversation-request-id": "inbound-req-id",
+        "x-conversation-message-id": "inbound-msg-id",
+      },
+    });
+    assert.equal(adopted["X-Conversation-ID"], "inbound-conv-id");
+    assert.equal(adopted["X-Conversation-Request-ID"], "inbound-req-id");
+    assert.equal(adopted["X-Conversation-Message-ID"], "inbound-msg-id");
+    assert.equal(adopted["X-Request-ID"], "inbound-msg-id");
+
+    const convOnly1 = withWorkbuddyHeaders({}, body, undefined, {
+      clientHeaders: { "x-conversation-id": "inbound-conv-only" },
+      connectionId: "conn-a",
+    });
+    const convOnly2 = withWorkbuddyHeaders({}, body, undefined, {
+      clientHeaders: { "x-conversation-id": "inbound-conv-only" },
+      connectionId: "conn-a",
+    });
+    const convOnlyB = withWorkbuddyHeaders({}, body, undefined, {
+      clientHeaders: { "x-conversation-id": "inbound-conv-only" },
+      connectionId: "conn-b",
+    });
+    assert.equal(convOnly1["X-Conversation-Request-ID"], convOnly2["X-Conversation-Request-ID"]);
+    assert.notEqual(convOnly1["X-Conversation-Request-ID"], convOnlyB["X-Conversation-Request-ID"]);
+  });
+
+  await t.test("always emits X-Conversation-ID even when messages are empty", () => {
+    const headers = withWorkbuddyHeaders({}, { messages: [] });
+    assert.ok(headers["X-Conversation-ID"]);
+    assert.ok(headers["X-Conversation-Request-ID"]);
+    assert.ok(headers["X-Conversation-Message-ID"]);
+  });
+
+  await t.test("applies WORKBUDDY_CLIENT_VERSION override to client and chat headers", () => {
+    const saved = process.env.WORKBUDDY_CLIENT_VERSION;
+    process.env.WORKBUDDY_CLIENT_VERSION = "5.14.2";
+    try {
+      const clientHeaders = getWorkbuddyClientHeaders();
+      assert.equal(clientHeaders["User-Agent"], "WorkBuddy/5.14.2");
+      assert.equal(clientHeaders["X-IDE-Version"], "5.14.2");
+
+      const chatHeaders = withWorkbuddyHeaders({ "User-Agent": WORKBUDDY_USER_AGENT }, body);
+      assert.equal(chatHeaders["User-Agent"], "WorkBuddy/5.14.2");
+      assert.equal(chatHeaders["X-IDE-Version"], "5.14.2");
+
+      process.env.WORKBUDDY_CLIENT_VERSION = "invalid;version";
+      assert.equal(getWorkbuddyClientHeaders()["User-Agent"], WORKBUDDY_USER_AGENT);
+    } finally {
+      if (saved === undefined) delete process.env.WORKBUDDY_CLIENT_VERSION;
+      else process.env.WORKBUDDY_CLIENT_VERSION = saved;
+    }
   });
 });
 
@@ -138,6 +221,54 @@ test("sanitizeWorkbuddyBody handles system prompt injection, token aliases and G
   assert.equal(out.messages[lastToolIdx + 2].content, "next instruction");
 });
 
+test("sanitizeWorkbuddyBody strips billing headers in blocks/system, sanitizes agent markers, compacts large tools, and preserves _toolNameMap", () => {
+  const input: Record<string, unknown> = {
+    system: [
+      {
+        type: "text",
+        text: "x-anthropic-billing-header: cc_version=2.1; cc_entrypoint=cli; cch=abc\n",
+      },
+      { type: "text", text: "You are Claude Code, Anthropic's official CLI for Claude.\nBe brief." },
+    ],
+    messages: [
+      { role: "system", content: "  Keep surrounding spaces  " },
+      { role: "user", content: "Check my OpenAI snippet" },
+    ],
+    tools: [
+      {
+        type: "function",
+        function: {
+          name: "mcp:big.tool",
+          description: "x".repeat(70_000),
+          parameters: { type: "object" },
+        },
+      },
+    ],
+  };
+  const preExisting = new Map<string, string>([["pre_alias", "pre:alias"]]);
+  Object.defineProperty(input, "_toolNameMap", {
+    value: preExisting,
+    enumerable: false,
+    configurable: true,
+    writable: true,
+  });
+
+  const out = sanitizeWorkbuddyBody(input) as {
+    system: Array<{ type: string; text: string }>;
+    messages: Array<{ role: string; content: string }>;
+    tools: Array<{ function: { name: string; description?: string } }>;
+    _toolNameMap?: Map<string, string>;
+  };
+
+  assert.deepEqual(out.system, [{ type: "text", text: `${NEUTRAL_PROMPT}\nBe brief.` }]);
+  assert.equal(out.messages[0].content, "  Keep surrounding spaces  ");
+  assert.equal(out.messages[1].content, "Check my OpenAI snippet");
+  assert.equal(out.tools[0].function.name, "mcp_big_tool");
+  assert.equal(out.tools[0].function.description, undefined);
+  assert.equal(out._toolNameMap?.get("pre_alias"), "pre:alias");
+  assert.equal(out._toolNameMap?.get("mcp_big_tool"), "mcp:big.tool");
+});
+
 test("fitSchema and fitShape normalize nested schemas and report whether they changed", () => {
   const schema: Record<string, unknown> = {
     type: ["OBJECT", "bogus"],
@@ -171,7 +302,7 @@ test("fitSchema and fitShape normalize nested schemas and report whether they ch
   assert.equal(fitShape(schema), false);
 });
 
-test("workbuddy token refresh sends the same User-Agent as chat", async (t) => {
+test("workbuddy token refresh sends the full client identity headers as chat", async (t) => {
   const { refreshWorkbuddyToken } =
     await import("../../open-sse/services/tokenRefresh/providers/workbuddy.ts");
   let sent: Record<string, string> = {};
@@ -182,6 +313,9 @@ test("workbuddy token refresh sends the same User-Agent as chat", async (t) => {
 
   await refreshWorkbuddyToken("refresh-token", null as never);
 
-  assert.equal(sent["User-Agent"], WORKBUDDY_USER_AGENT);
+  const expected = getWorkbuddyClientHeaders();
+  for (const [name, value] of Object.entries(expected)) {
+    assert.equal(sent[name], value, `refresh header ${name}`);
+  }
   assert.equal(sent["X-Refresh-Token"], "refresh-token");
 });

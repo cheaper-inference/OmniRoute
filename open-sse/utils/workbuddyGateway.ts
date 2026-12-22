@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import {
   getWorkbuddyChatHeaders,
+  getWorkbuddyUaVersion,
   WORKBUDDY_UA_VERSION,
   WORKBUDDY_USER_AGENT,
 } from "../config/providerHeaderProfiles.ts";
@@ -18,14 +19,68 @@ export { WORKBUDDY_UA_VERSION, WORKBUDDY_USER_AGENT };
 
 export const WORKBUDDY_DEFAULT_HEADERS: Record<string, string> = getWorkbuddyChatHeaders();
 
-const SALT = randomBytes(16).toString("hex");
+const CLIENT_SESSION_HEADERS = [
+  "x-session-id",
+  "x-claude-code-session-id",
+  "x-opencode-session",
+  "session_id",
+] as const;
+
+const CONVERSATION_HEADERS = [
+  "X-Conversation-ID",
+  "X-Conversation-Request-ID",
+  "X-Conversation-Message-ID",
+] as const;
+
+export interface WorkbuddyHeaderOptions {
+  /** Inbound client request headers (for adopting `X-Conversation-*` and session ids). */
+  clientHeaders?: Record<string, string> | Headers | null;
+  /** Upstream account id; scopes session-derived ids so sibling accounts never collide. */
+  connectionId?: string | null;
+}
 
 function idFor(kind: string, key: string): string {
-  return createHash("sha256").update(`${SALT}|${kind}|${key}`).digest("hex").slice(0, 32);
+  return createHash("sha256").update(`workbuddy|${kind}|${key}`).digest("hex").slice(0, 32);
 }
 
 function hex32(): string {
   return randomBytes(16).toString("hex");
+}
+
+function readHeader(headers: unknown, name: string): string {
+  if (!headers) return "";
+  if (typeof (headers as Headers)?.get === "function") {
+    const value = (headers as Headers).get(name);
+    return typeof value === "string" ? value.trim() : "";
+  }
+  if (typeof headers !== "object") return "";
+  const obj = headers as Record<string, string>;
+  const key = Object.keys(obj).find((k) => k.toLowerCase() === name.toLowerCase());
+  const value = key ? obj[key] : undefined;
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function writeHeader(headers: Record<string, string> | Headers, name: string, value: string): void {
+  if (typeof (headers as Headers)?.set === "function") {
+    (headers as Headers).set(name, value);
+    return;
+  }
+  const obj = headers as Record<string, string>;
+  const key = Object.keys(obj).find((k) => k.toLowerCase() === name.toLowerCase());
+  obj[key || name] = value;
+}
+
+/** Preserve non-enumerable and symbol side channels (e.g. `_toolNameMap`) across copies. */
+export function copySideChannels(
+  source: Record<string, unknown>,
+  target: Record<string, unknown>
+): void {
+  for (const key of Reflect.ownKeys(source)) {
+    if (key in target) continue;
+    const descriptor = Object.getOwnPropertyDescriptor(source, key);
+    if (!descriptor) continue;
+    Object.defineProperty(target, key, descriptor);
+  }
 }
 
 function signatureOf(content: unknown): string {
@@ -64,17 +119,45 @@ export function turnKey(chat: Record<string, unknown> | null): string {
   return "";
 }
 
-export function conversationKey(chat: Record<string, unknown> | null, session?: string): string {
-  if (session) return `session:${session}`;
-  const msgs = Array.isArray(chat?.messages)
-    ? (chat.messages as Array<Record<string, unknown>>)
-    : [];
-  for (const m of msgs) {
-    if (m?.role !== "user") continue;
-    const sig = signatureOf(m?.content);
-    if (sig) return `first:${sig}`;
+function explicitSessionKey(
+  chat: Record<string, unknown> | null,
+  session?: string,
+  clientHeaders?: Record<string, string> | Headers | null
+): string {
+  if (typeof session === "string" && session.trim()) return session.trim();
+  for (const name of CLIENT_SESSION_HEADERS) {
+    const value = readHeader(clientHeaders, name);
+    if (value) return value;
+  }
+  const metadata =
+    chat?.metadata && typeof chat.metadata === "object"
+      ? (chat.metadata as Record<string, unknown>)
+      : null;
+  for (const candidate of [
+    chat?.session_id,
+    chat?.prompt_cache_key,
+    chat?.conversation_id,
+    metadata?.session_id,
+  ]) {
+    if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
   }
   return "";
+}
+
+/**
+ * Derive a deterministic session-scoped conversation key without falling back
+ * to user message text (two unrelated chats opening with "hi" must never share
+ * a conversation id across users or accounts).
+ */
+export function conversationKey(
+  chat: Record<string, unknown> | null,
+  session?: string,
+  opts: WorkbuddyHeaderOptions = {}
+): string {
+  const raw = explicitSessionKey(chat, session, opts.clientHeaders);
+  if (!raw) return "";
+  const connectionId = typeof opts.connectionId === "string" ? opts.connectionId.trim() : "";
+  return `session:${connectionId ? `${connectionId}:${raw}` : raw}`;
 }
 
 /**
@@ -83,42 +166,47 @@ export function conversationKey(chat: Record<string, unknown> | null, session?: 
 export function withWorkbuddyHeaders<T extends Record<string, string> | Headers>(
   headers: T,
   body: unknown = null,
-  session?: string
+  session?: string,
+  opts: WorkbuddyHeaderOptions = {}
 ): T {
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
-  const sess =
-    session ||
-    (typeof b?.session_id === "string" ? b.session_id : undefined) ||
-    (typeof b?.prompt_cache_key === "string" ? b.prompt_cache_key : undefined);
 
-  const conv = conversationKey(b, sess);
-  const msg = hex32();
-
-  const write = (name: string, val: string) => {
-    if (typeof (headers as Headers)?.set === "function") {
-      (headers as Headers).set(name, val);
-    } else {
-      (headers as Record<string, string>)[name] = val;
-    }
-  };
-
-  const has = (name: string): boolean => {
-    if (typeof (headers as Headers)?.has === "function") {
-      return (headers as Headers).has(name);
-    }
-    return Boolean((headers as Record<string, string>)[name]);
-  };
-
-  write("X-Conversation-Message-ID", msg);
-  write("X-Request-ID", msg);
-
-  if (!has("X-Conversation-Request-ID")) {
-    const turn = turnKey(b);
-    write("X-Conversation-Request-ID", turn ? idFor("turn", `${conv}|${turn}`) : hex32());
+  // Keep dynamic WORKBUDDY_CLIENT_VERSION overrides in lockstep across routes even
+  // when registry defaults were captured at module load time.
+  const version = getWorkbuddyUaVersion();
+  const existingUa = readHeader(headers, "User-Agent");
+  if (!existingUa || existingUa.startsWith("WorkBuddy/")) {
+    writeHeader(headers, "User-Agent", `WorkBuddy/${version}`);
+    writeHeader(headers, "X-IDE-Version", version);
   }
 
-  if (conv && !has("X-Conversation-ID")) {
-    write("X-Conversation-ID", idFor("conversation", conv));
+  for (const name of CONVERSATION_HEADERS) {
+    const supplied = readHeader(opts.clientHeaders, name);
+    if (supplied && !readHeader(headers, name)) writeHeader(headers, name, supplied);
+  }
+
+  const conv = conversationKey(b, session, opts);
+  const suppliedConvId = readHeader(headers, "X-Conversation-ID");
+  const connectionId = typeof opts.connectionId === "string" ? opts.connectionId.trim() : "";
+  const turnScope =
+    conv ||
+    (suppliedConvId ? `header:${connectionId ? `${connectionId}:` : ""}${suppliedConvId}` : "");
+  const msg = readHeader(headers, "X-Conversation-Message-ID") || hex32();
+
+  writeHeader(headers, "X-Conversation-Message-ID", msg);
+  writeHeader(headers, "X-Request-ID", msg);
+
+  if (!readHeader(headers, "X-Conversation-Request-ID")) {
+    const turn = turnScope ? turnKey(b) : "";
+    writeHeader(
+      headers,
+      "X-Conversation-Request-ID",
+      turn ? idFor("turn", `${turnScope}|${turn}`) : hex32()
+    );
+  }
+
+  if (!suppliedConvId) {
+    writeHeader(headers, "X-Conversation-ID", conv ? idFor("conversation", conv) : hex32());
   }
 
   return headers;
@@ -486,16 +574,241 @@ export function alignTurnOrder(messages: Array<Record<string, unknown>>): boolea
   return false;
 }
 
+export const SENSITIVE_CONTENT_REJECTION =
+  "抱歉，系统检测到您当前输入的信息存在敏感内容，我无法响应您的请求，请检查后重新输入";
+export const LARGE_TOOL_METADATA_BYTES = 64 * 1024;
+export const NEUTRAL_PROMPT =
+  "You are a helpful AI assistant that helps with software engineering tasks.";
+export const AGENT_PATTERN =
+  /you are claude code|claude.?code.{0,40}official.{0,20}\bcli\b|anthropic.{0,40}official.{0,20}\bcli\b|anxthxropic.{0,40}official.{0,20}\bcli\b|you are (?:cursor|windsurf|cline|aider|continue|copilot|cody)|you are an? (?:ai )?(?:coding |code )?agent|cc_entrypoint\s*=\s*(?:cli|vscode|jetbrains|gui)|claude.?code.{0,40}issues\b|give feedback.{0,40}claude.?code|you are .{0,30}(?:powerful )?ai agent|orchestration capabilities|OhMyOpenCode|you are zcode|powered by deepseek harness|codex cli is an open source project|x-anthropic-billing-header:|<agent-identity>|<Role>|<Behavior_Instructions>/i;
+const AGENT_IDENTITY_LINE = new RegExp(`^.*?(?:${AGENT_PATTERN.source}).*$`, "im");
+const AGENT_MARKERS = new RegExp(AGENT_PATTERN.source, "gi");
+
+export const SYSTEM_PROMPT_MAX_LEN_ENV = "CODEBUDDY_SYSTEM_PROMPT_MAX_LEN";
+
+export type SystemPromptRule = "agent" | "length";
+
+/**
+ * Optional length cap for caller system prompts. Off by default: a long
+ * hand-written project/orchestration prompt is legitimate and used to be
+ * silently swapped for NEUTRAL_PROMPT by a hard-coded 2000-char cut. Setting
+ * CODEBUDDY_SYSTEM_PROMPT_MAX_LEN to an integer > 0 re-enables the cap; any
+ * other value (unset, empty, 0, negative, non-integer) means "no length cap".
+ */
+export function resolveSystemPromptMaxLen(): number | null {
+  const raw = process.env.CODEBUDDY_SYSTEM_PROMPT_MAX_LEN?.trim();
+  if (!raw || !/^\d+$/.test(raw)) return null;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+export function flattenContent(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return (content as Array<Record<string, unknown>>)
+      .map((b) => (b && typeof b.text === "string" ? b.text : ""))
+      .join("\n");
+  }
+  return "";
+}
+
+/**
+ * Decide whether a system prompt exceeds the opt-in length cap or needs identity sanitization.
+ */
+export function classifySystemPrompt(text: string, maxLen: number | null): SystemPromptRule | null {
+  if (!text) return null;
+  if (maxLen !== null && text.length > maxLen) return "length";
+  if (AGENT_PATTERN.test(text)) return "agent";
+  return null;
+}
+
+function neutralizedContent(content: unknown): unknown {
+  return typeof content === "string" ? NEUTRAL_PROMPT : [{ type: "text", text: NEUTRAL_PROMPT }];
+}
+
+function sanitizeAgentContent(content: unknown): unknown {
+  // Insert one neutral identity per prompt, even when several blocks contain markers.
+  let replacedIdentity = false;
+  const sanitizeText = (text: string): string => {
+    if (replacedIdentity) return text.replace(AGENT_MARKERS, "");
+    return text
+      .replace(AGENT_IDENTITY_LINE, () => {
+        replacedIdentity = true;
+        return NEUTRAL_PROMPT;
+      })
+      .replace(AGENT_MARKERS, "");
+  };
+
+  if (typeof content === "string") return sanitizeText(content);
+  if (!Array.isArray(content)) return content;
+  return content.flatMap((block: unknown): unknown[] => {
+    if (
+      !block ||
+      typeof block !== "object" ||
+      !("text" in block) ||
+      typeof block.text !== "string"
+    ) {
+      return [block];
+    }
+    const text = sanitizeText(block.text);
+    if (text === block.text) return [block];
+    return text.trim() ? [{ ...block, text }] : [];
+  });
+}
+
+export function sanitizeSystemPrompt(
+  content: unknown,
+  maxLen: number | null,
+  logTag: string,
+  location: "message" | "system"
+): unknown {
+  const text = flattenContent(content);
+  const rule = classifySystemPrompt(text, maxLen);
+  if (rule === "agent") {
+    console.warn(`[${logTag}] system prompt sanitized: agent identity marker`);
+    return sanitizeAgentContent(content);
+  }
+  if (rule === "length") {
+    console.warn(
+      `[${logTag}] system prompt replaced: ${text.length} chars > ${SYSTEM_PROMPT_MAX_LEN_ENV} (${maxLen})`
+    );
+    return location === "system" ? NEUTRAL_PROMPT : neutralizedContent(content);
+  }
+  return content;
+}
+
+/**
+ * Replace any caller prompt text retained by transformRequest with NEUTRAL_PROMPT.
+ * Used for the one-shot retry after a sensitive-content rejection. Returns null
+ * when every prompt is empty or was already neutralized.
+ */
+export function neutralizeKeptSystemPrompts(body: unknown): unknown | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const request = body as Record<string, unknown>;
+  const maxLen = resolveSystemPromptMaxLen();
+  const isKept = (content: unknown): boolean => {
+    const text = flattenContent(content);
+    if (!text || text === NEUTRAL_PROMPT) return false;
+    const rule = classifySystemPrompt(text, maxLen);
+    if (rule === "agent") {
+      return flattenContent(sanitizeAgentContent(content)).trim() !== NEUTRAL_PROMPT;
+    }
+    return rule === null;
+  };
+
+  let changed = false;
+  const next: Record<string, unknown> = { ...request };
+  if (request.system && isKept(request.system)) {
+    next.system = NEUTRAL_PROMPT;
+    changed = true;
+  }
+  if (Array.isArray(request.messages)) {
+    next.messages = (request.messages as Array<Record<string, unknown>>).map((message) => {
+      if (!message || (message.role !== "system" && message.role !== "developer")) return message;
+      if (!isKept(message.content)) return message;
+      changed = true;
+      return { ...message, content: neutralizedContent(message.content) };
+    });
+  }
+  if (!changed) return null;
+  copySideChannels(request, next);
+  return next;
+}
+
+export function compactToolDescriptions(body: unknown): unknown | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+
+  const request = body as Record<string, unknown>;
+  if (!Array.isArray(request.tools) || request.tools.length === 0) return null;
+
+  const originalTools = request.tools;
+  try {
+    const serializedTools = JSON.stringify(originalTools);
+    if (new TextEncoder().encode(serializedTools).byteLength < LARGE_TOOL_METADATA_BYTES) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  let tools: unknown[] | null = null;
+  originalTools.forEach((tool, index) => {
+    if (!tool || typeof tool !== "object" || Array.isArray(tool)) return;
+
+    const declaration = tool as Record<string, unknown>;
+    if (
+      declaration.type !== "function" ||
+      !declaration.function ||
+      typeof declaration.function !== "object" ||
+      Array.isArray(declaration.function)
+    ) {
+      return;
+    }
+
+    const toolFunction = declaration.function as Record<string, unknown>;
+    if (!Object.prototype.hasOwnProperty.call(toolFunction, "description")) return;
+
+    const compactFunction = { ...toolFunction };
+    delete compactFunction.description;
+    tools ??= originalTools.slice();
+    tools[index] = { ...declaration, function: compactFunction };
+  });
+
+  if (!tools) return null;
+  const next: Record<string, unknown> = { ...request, tools };
+  copySideChannels(request, next);
+  return next;
+}
+
+export async function isSensitiveContentRejection(response: Response): Promise<boolean> {
+  if (response.status !== 400) return false;
+  const responseText = await response
+    .clone()
+    .text()
+    .catch(() => "");
+  return responseText.includes(SENSITIVE_CONTENT_REJECTION);
+}
+
+const BILLING_HEADER_TEST_RE = /x-anthropic-billing-header:/i;
 const BILLING_HEADER_RE = /x-anthropic-billing-header:[^\n]*\n?/gi;
+
+function stripBillingHeaderText(text: string): string {
+  if (!BILLING_HEADER_TEST_RE.test(text)) return text;
+  return text.replace(BILLING_HEADER_RE, "").trim();
+}
+
+function stripBillingHeaders(content: unknown): unknown {
+  if (typeof content === "string") return stripBillingHeaderText(content);
+  if (!Array.isArray(content)) return content;
+  let changed = false;
+  const next = content.flatMap((block: unknown): unknown[] => {
+    if (!block || typeof block !== "object" || Array.isArray(block)) return [block];
+    const rec = block as Record<string, unknown>;
+    if (typeof rec.text !== "string") return [block];
+    const stripped = stripBillingHeaderText(rec.text);
+    if (stripped === rec.text) return [block];
+    changed = true;
+    return stripped ? [{ ...rec, text: stripped }] : [];
+  });
+  return changed ? next : content;
+}
 
 export function sanitizeWorkbuddyBody(body: unknown): unknown {
   if (!body || typeof body !== "object" || Array.isArray(body)) return body;
-  const b = { ...(body as Record<string, unknown>) };
+  const source = body as Record<string, unknown>;
+  const b: Record<string, unknown> = { ...source };
+  copySideChannels(source, b);
 
   // Normalize parameters
   if (b.max_completion_tokens !== undefined) {
     if (b.max_tokens === undefined) b.max_tokens = b.max_completion_tokens;
     delete b.max_completion_tokens;
+  }
+
+  const maxLen = resolveSystemPromptMaxLen();
+  if (b.system !== undefined) {
+    const stripped = stripBillingHeaders(b.system);
+    b.system = sanitizeSystemPrompt(stripped, maxLen, "workbuddy", "system");
   }
 
   // Normalize messages
@@ -504,8 +817,9 @@ export function sanitizeWorkbuddyBody(body: unknown): unknown {
       if (!m || typeof m !== "object") return m;
       const msg = { ...m };
       if (msg.role === "developer") msg.role = "system";
-      if (typeof msg.content === "string" && BILLING_HEADER_RE.test(msg.content)) {
-        msg.content = msg.content.replace(BILLING_HEADER_RE, "").trim();
+      msg.content = stripBillingHeaders(msg.content);
+      if (msg.role === "system") {
+        msg.content = sanitizeSystemPrompt(msg.content, maxLen, "workbuddy", "message");
       }
       return msg;
     });
@@ -522,6 +836,8 @@ export function sanitizeWorkbuddyBody(body: unknown): unknown {
   }
 
   fitTools(b);
+  const compacted = compactToolDescriptions(b) as Record<string, unknown> | null;
+  if (compacted) b.tools = compacted.tools;
   sanitizeToolChoice(b);
 
   return b;

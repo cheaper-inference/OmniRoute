@@ -366,6 +366,16 @@ export function foldTrailingCommentary(messages: unknown[], declaresTools: boole
  * Used for upstreams that reject a body naming a competing client. Applied to
  * string values only, so keys, numbers, and structure are never touched.
  */
+/** Preserve non-enumerable and symbol side channels (e.g. `_toolNameMap`) across copies. */
+function copySideChannels(source: JsonRecord, target: JsonRecord): void {
+  for (const key of Reflect.ownKeys(source)) {
+    if (key in target) continue;
+    const descriptor = Object.getOwnPropertyDescriptor(source, key);
+    if (!descriptor) continue;
+    Object.defineProperty(target, key, descriptor);
+  }
+}
+
 export function replaceBodyStrings(
   value: unknown,
   replacements: ReadonlyArray<readonly [string, string]>
@@ -393,7 +403,9 @@ export function replaceBodyStrings(
       if (replaced !== item) changed = true;
       next[key] = replaced;
     }
-    return changed ? next : value;
+    if (!changed) return value;
+    copySideChannels(value, next);
+    return next;
   }
   return value;
 }
@@ -430,7 +442,9 @@ export function repairChatHistory(body: unknown, options: ChatHistoryRepairOptio
   messages = foldTrailingCommentary(messages, !isBlank(sanitized.tools));
 
   if (messages === sanitized.messages) return sanitized;
-  return { ...sanitized, messages };
+  const repaired: JsonRecord = { ...sanitized, messages };
+  copySideChannels(sanitized, repaired);
+  return repaired;
 }
 
 /**

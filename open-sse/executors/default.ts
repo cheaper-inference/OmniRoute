@@ -98,6 +98,7 @@ import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 import { applyRegistryBodyRepairs } from "../utils/strictChatHistory.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import { withWorkbuddyHeaders, sanitizeWorkbuddyBody } from "../utils/workbuddyGateway.ts";
+import { buildJwtAttributionHeaders } from "./codebuddy/credentials.ts";
 import {
   attachMuseCodeToolNameMap,
   sanitizeMuseCodeToolNames,
@@ -733,7 +734,18 @@ export class DefaultExecutor extends BaseExecutor {
     normalizeAnthropicHeaderVariants(headers);
 
     if (this.provider === "workbuddy") {
-      withWorkbuddyHeaders(headers, body);
+      if (credentials.accessToken) {
+        for (const [name, value] of Object.entries(
+          buildJwtAttributionHeaders(credentials.accessToken)
+        )) {
+          const exists = Object.keys(headers).some((k) => k.toLowerCase() === name.toLowerCase());
+          if (!exists) headers[name] = value;
+        }
+      }
+      withWorkbuddyHeaders(headers, body, undefined, {
+        clientHeaders,
+        connectionId: credentials.connectionId ?? null,
+      });
     }
 
     return headers;
