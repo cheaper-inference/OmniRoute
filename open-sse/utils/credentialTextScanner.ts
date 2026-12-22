@@ -72,14 +72,22 @@ export function* isCredentialField(
   return FIELD_SUFFIX.test(suffix);
 }
 
+const AUTHORIZATION_KEY = /authorization$/i;
+const AUTHORIZATION_SCHEME = /^(?:Bearer|Basic|Token)[\t ]+/i;
+/** A single unbroken run long enough to be a token rather than a word. */
+const TOKEN_SHAPED = /^\S{16,}$/;
+
 /**
- * Length of the scheme word an authorization value carries, so masking keeps it: the credential is
- * what follows `Bearer`, `Basic` or `Token`, and the scheme itself names no secret.
+ * Where the mask starts for a value whose key names an authorization header, or null when the
+ * value is not shaped like a credential and must not be rewritten — `authorization: read` is a real
+ * header value, and masking it would break the request. A scheme word (`Bearer`, `Basic`, `Token`)
+ * survives; the secret behind it does not.
  */
-export function authorizationSchemeLength(key: string, value: string): number {
-  if (!/authorization$/i.test(key.replace(/-/g, "_"))) return 0;
-  const scheme = /^(?:Bearer|Basic|Token)[ \t]+/i.exec(value);
-  return scheme ? scheme[0].length : 0;
+export function explicitMaskStart(key: string, value: string): number | null {
+  if (!AUTHORIZATION_KEY.test(key.replace(/-/g, "_"))) return 0;
+  const scheme = AUTHORIZATION_SCHEME.exec(value);
+  if (scheme) return scheme[0].length < value.length ? scheme[0].length : 0;
+  return TOKEN_SHAPED.test(value) ? 0 : null;
 }
 
 export function* isPreservedValue(
@@ -143,16 +151,21 @@ function* assignment(
     if (budget.step()) yield;
   }
   const keyEnd = p;
+  const key = text.slice(keyStart, keyEnd);
   p = yield* scanWhile(text, p, end, horizontal, budget);
-  if (text[p] !== "=" || !(yield* isCredentialField(text.slice(keyStart, keyEnd), budget)))
-    return null;
+  if (text[p] !== "=" || !(yield* isCredentialField(key, budget))) return null;
   p++;
   p = yield* scanWhile(text, p, end, horizontal, budget);
   if (p === end || text[p] === "#") return null;
   const { valueStart, valueEnd } = yield* assignmentBounds(text, p, end, budget);
-  const preserved = yield* isPreservedValue(text, valueStart, valueEnd, budget);
+  // An authorization value keeps its scheme word, and a value that is not shaped like a credential
+  // is left to the signature lane rather than rewritten.
+  const maskStart = explicitMaskStart(key, text.slice(valueStart, valueEnd));
+  if (maskStart === null) return null;
+  const from = valueStart + maskStart;
+  const preserved = yield* isPreservedValue(text, from, valueEnd, budget);
   return {
-    start: valueStart,
+    start: from,
     end: valueEnd,
     type: "secret",
     kind: preserved ? "preserved" : "explicit",
@@ -680,11 +693,12 @@ function appendMergedSpan(
 export function* findCredentialSpans(
   text: string,
   budget: CredentialScanBudget,
-  explicit = false
+  explicit = false,
+  explicitStart = 0
 ): Generator<void, CredentialSpan[], void> {
-  if (explicit && (yield* isPreservedValue(text, 0, text.length, budget))) return [];
+  if (explicit && (yield* isPreservedValue(text, explicitStart, text.length, budget))) return [];
   const fields: CredentialSpan[] = explicit
-    ? [{ start: 0, end: text.length, type: "secret", kind: "explicit" }]
+    ? [{ start: explicitStart, end: text.length, type: "secret", kind: "explicit" }]
     : yield* environmentSpans(text, budget);
   const found = yield* signatures(text, budget);
   const spans = yield* mergeSpans(fields, found, budget);

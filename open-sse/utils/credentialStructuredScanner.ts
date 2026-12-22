@@ -8,7 +8,7 @@ import {
 import { CredentialScanBudget, scheduleCredentialScan } from "./credentialScanScheduler.ts";
 import {
   CredentialDetections,
-  authorizationSchemeLength,
+  explicitMaskStart,
   isCredentialField,
   protectText,
   findCredentialSpans,
@@ -123,10 +123,10 @@ type JsonFrame = {
   opaque: boolean;
   mayEnd: boolean;
   objectType: boolean;
-  properties: boolean;
+  declarationChild: boolean;
   editsStart: number;
   /** Child frames that closed under this one, so a schema can drop only its declarations. */
-  childSpans: Array<{ key: string; start: number; end: number }>;
+  childSpans: Array<{ key: string; start: number; end: number; object: boolean }>;
   mediaType: { value: string };
   mediaRegion: JsonMediaRegion | null;
 };
@@ -260,7 +260,7 @@ function openJsonFrame(
   if (frame && frame.state !== "value") cursor.malformed = true;
   if (cursor.discoverMedia && (!frame || frame.kind === "array")) budget.slot();
   if (frame) {
-    if (frame.key === "properties") frame.properties = true;
+    if (SCHEMA_CHILD_KEYS.has(frame.key)) frame.declarationChild = true;
     frame.state = "comma";
     frame.mayEnd = true;
   }
@@ -279,7 +279,7 @@ function openJsonFrame(
     opaque: jsonFrameOpaque(frame),
     mayEnd: true,
     objectType: false,
-    properties: false,
+    declarationChild: false,
     childSpans: [],
     editsStart: cursor.edits.length,
     mediaType,
@@ -297,7 +297,9 @@ function* declaredRanges(
 ): Generator<void, Array<[number, number]>, void> {
   const ranges: Array<[number, number]> = [];
   for (const span of frame.childSpans) {
-    if (SCHEMA_CHILD_KEYS.has(span.key) && span.end > span.start) {
+    // Only a container can be a declaration: an array that happens to be named `properties`
+    // holds data.
+    if (span.object && SCHEMA_CHILD_KEYS.has(span.key) && span.end > span.start) {
       ranges.push([span.start - frame.editsStart, span.end - frame.editsStart]);
     }
     if (budget.step()) yield;
@@ -313,7 +315,11 @@ function* declaredRanges(
   return merged;
 }
 
-/** Drop the edits a declaration owns, keeping the rest in order with one pass over both sides. */
+/**
+ * Drop the masks a declaration must not receive, keeping the rest in order with one pass over both
+ * sides. A declaration's own shape survives — labels, defaults, enum values — while a credential
+ * that a signature recognises inside it is still masked.
+ */
 function* keepOnlyUndeclared(
   cursor: JsonCursor,
   frame: JsonFrame,
@@ -326,7 +332,8 @@ function* keepOnlyUndeclared(
     const index = read - frame.editsStart;
     while (next < ranges.length && index >= ranges[next][1]) next += 1;
     const declared = next < ranges.length && index >= ranges[next][0];
-    if (!declared) cursor.edits[write++] = cursor.edits[read];
+    if (!declared || cursor.edits[read].kind !== "explicit")
+      cursor.edits[write++] = cursor.edits[read];
     if (budget.step()) yield;
   }
   budget.release((cursor.edits.length - write) * 5);
@@ -346,7 +353,7 @@ function* closeJsonFrame(
   if (!frame.mayEnd) cursor.malformed = true;
   // A schema declaration is left alone, but only where it actually declares: dropping every edit
   // in the object also dropped a credential field sitting next to `properties`.
-  if (frame.objectType && frame.properties) {
+  if (frame.objectType && frame.declarationChild) {
     yield* keepOnlyUndeclared(cursor, frame, budget);
   }
   if (frame.mediaRegion) frame.mediaRegion.end = cursor.p + 1;
@@ -357,6 +364,7 @@ function* closeJsonFrame(
       key: frame.openKey,
       start: frame.editsStart,
       end: cursor.edits.length,
+      object: frame.kind === "object",
     });
   budget.release(12);
   if (!cursor.frames.length) cursor.rootEnded = true;
@@ -383,17 +391,15 @@ function rememberJsonType(frame: JsonFrame, value: string): void {
   if (value === "object") frame.objectType = true;
 }
 
-/** The scheme word names no secret, so the masked span starts after it. */
-function keepAuthorizationScheme(
-  spans: CredentialSpan[],
-  key: string,
+/** The spans one string value carries, with the key deciding whether the whole value is masked. */
+function* valueSpans(
   value: string,
-  explicit: boolean
-): void {
-  if (!explicit) return;
-  const scheme = authorizationSchemeLength(key, value);
-  if (scheme === 0) return;
-  for (const span of spans) if (span.start === 0) span.start = scheme;
+  key: string,
+  explicit: boolean,
+  budget: CredentialScanBudget
+): Generator<void, CredentialSpan[], void> {
+  const start = explicit ? explicitMaskStart(key, value) : 0;
+  return yield* findCredentialSpans(value, budget, explicit && start !== null, start ?? 0);
 }
 
 function* jsonStringValue(
@@ -411,8 +417,7 @@ function* jsonStringValue(
   if (explicit && invalid) throw new CredentialProtectionFailure();
   if (invalid) return false;
   rememberJsonType(frame, token.value);
-  const spans = skip ? [] : yield* findCredentialSpans(token.value, budget, explicit);
-  keepAuthorizationScheme(spans, frame.key, token.value, explicit);
+  const spans = skip ? [] : yield* valueSpans(token.value, frame.key, explicit, budget);
   yield* rawSpans(text, token, spans, budget);
   for (const span of spans) {
     cursor.edits.push(span);
@@ -806,11 +811,14 @@ function contentChildMode(mode: Mode, key: string): Mode {
   return "skip";
 }
 
+/** A declaration is an object-typed container holding at least one declaration child. */
 function schemaObject(value: object): boolean {
-  const schema = Object.getOwnPropertyDescriptor(value, "$schema");
-  if (schema && Object.hasOwn(schema, "value")) return true;
-  const type = Object.getOwnPropertyDescriptor(value, "type");
-  return type?.value === "object" && Object.hasOwn(value, "properties");
+  if (Object.getOwnPropertyDescriptor(value, "type")?.value !== "object") return false;
+  for (const key of SCHEMA_CHILD_KEYS) {
+    const child: unknown = Object.getOwnPropertyDescriptor(value, key)?.value;
+    if (typeof child === "object" && child !== null) return true;
+  }
+  return false;
 }
 
 type DataObject = object;
@@ -910,13 +918,13 @@ function* nextChild(
   frame.key = key;
   budget.text(key.length);
   const value = dataProperty(frame.source, key);
-  // A declaration container keeps its declarations verbatim; a credential field beside them is
-  // still data and still scanned.
-  const mode =
-    frame.declaration && SCHEMA_CHILD_KEYS.has(key)
-      ? "skip"
-      : childMode(frame.mode, key, frame.source);
+  // A declaration keeps its own shape: its children are walked, but no key inside them forces a
+  // mask, so a credential is caught by its signature rather than by the name of the field it
+  // happens to sit in.
+  const declared = frame.declaration && SCHEMA_CHILD_KEYS.has(key);
+  const mode = declared ? "data" : childMode(frame.mode, key, frame.source);
   const explicit =
+    !declared &&
     (mode === "data" || mode === "content") &&
     typeof value === "string" &&
     (yield* isCredentialField(key, budget));

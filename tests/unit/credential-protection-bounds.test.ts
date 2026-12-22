@@ -506,14 +506,13 @@ test("a scan waiting behind siblings is not billed for their time", async () => 
 });
 
 test("repeated schema declarations do not stall the loop", async (t) => {
-  // Every declaration that holds an edit adds a range to keep, and each kept range is compared
-  // against the edits around it. Comparing every edit against every range is quadratic; the sweep
-  // walks both sides once.
-  const declarations = 3000;
-  const secret = "sk-" + "a".repeat(48);
+  // Every declaration that owns an edit adds a range to keep out of the mask pass, and each range
+  // is compared against the edits around it. Comparing every edit against every range is
+  // quadratic; the sweep walks both sides once.
+  const declarations = 12000;
   const parts: string[] = ['{"type":"object"'];
   for (let i = 0; i < declarations; i++) {
-    parts.push(`,"properties":{"a":"${secret}"}`, `,"password":"${i}"`);
+    parts.push(',"properties":{"password":"placeholder"}', `,"password":"${i}"`);
   }
   parts.push("}");
   const content = parts.join("");
@@ -532,7 +531,11 @@ test("repeated schema declarations do not stall the loop", async (t) => {
     clearInterval(timer);
   }
   const out = (result.value as { messages: Array<{ content: string }> }).messages[0].content;
-  assert.equal(out.includes(secret), true, "a declared subtree must keep its value");
+  assert.equal(
+    out.includes('"properties":{"password":"placeholder"}'),
+    true,
+    "a declaration lost its own shape"
+  );
   assert.equal(out.includes('"password":"0"'), false, "the first sibling kept its secret");
   assert.equal(
     out.includes(`"password":"${declarations - 1}"`),

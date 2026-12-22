@@ -909,3 +909,66 @@ test("declaration children are exempt and repeated declarations do not shield si
   assert.equal(out.includes('{"keep":"me"}'), true, "a declared subtree was rewritten");
   assert.equal(out.includes('{"x":1}'), true, "a second declared subtree was rewritten");
 });
+
+test("a credential inside a declaration is still a credential", async () => {
+  const key = "sk-live-" + "b".repeat(32);
+  // The exemption exists so a tool definition keeps its shape; a string in a declaration position
+  // is data, and a real key sitting there reached the provider and the log verbatim.
+  const stringCarrier = `{"type":"object","properties":{"api_key":{"type":"string","default":"${key}"}}}`;
+  const fromString = await protectCredentialContent(
+    { messages: [{ role: "user", content: stringCarrier }] },
+    options
+  );
+  assert.equal(
+    (fromString.value as { messages: Array<{ content: string }> }).messages[0].content.includes(
+      key
+    ),
+    false,
+    "the string carrier kept a key declared inside a schema"
+  );
+
+  const objectCarrier = await protectCredentialContent(
+    {
+      messages: [
+        {
+          role: "user",
+          content: [{ type: "object", properties: { api_key: { type: "string", default: key } } }],
+        },
+      ],
+    },
+    options
+  );
+  assert.equal(
+    JSON.stringify(objectCarrier.value).includes(key),
+    false,
+    "the decoded carrier kept a key declared inside a schema"
+  );
+
+  // The declaration's own shape survives: labels, defaults and enum values are not credentials.
+  const shape =
+    '{"type":"object","properties":{"password":{"type":"string","default":"x","enum":["a"]}}}';
+  const kept = await protectCredentialContent(
+    { messages: [{ role: "user", content: shape }] },
+    options
+  );
+  assert.equal((kept.value as { messages: Array<{ content: string }> }).messages[0].content, shape);
+  assert.deepEqual(kept.detections, []);
+});
+
+test("an authorization header keeps a legitimate value and a reference", async () => {
+  const cases: Array<[string, string]> = [
+    // A header whose value is an ordinary word must survive: masking it breaks the request.
+    ['{"authorization":"read"}', '{"authorization":"read"}'],
+    ['{"Authorization":"Bearer ${AUTH_TOKEN}"}', '{"Authorization":"Bearer ${AUTH_TOKEN}"}'],
+    ['{"Authorization":"Bearer "}', '{"Authorization":"[REDACTED:secret]"}'],
+  ];
+  for (const [content, expected] of cases) {
+    const result = await protectCredentialContent(
+      { messages: [{ role: "user", content }] },
+      options
+    );
+    const out = (result.value as { messages: Array<{ content: string }> }).messages[0].content;
+    assert.equal(out, expected, `masked form for ${content}`);
+    if (expected === content) assert.deepEqual(result.detections, []);
+  }
+});

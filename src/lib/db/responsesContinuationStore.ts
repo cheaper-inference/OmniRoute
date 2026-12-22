@@ -120,9 +120,7 @@ function extractContinuationState(
   // never omits it on purpose), so chaining off `body.input` would silently drop every hop before
   // this one. Only artifacts that predate the field may use the compat fallback.
   const recordedEffectiveInput =
-    clientRawRequest !== null &&
-    typeof clientRawRequest === "object" &&
-    "effectiveInput" in clientRawRequest;
+    isPlainRecord(clientRawRequest) && "effectiveInput" in clientRawRequest;
   const input = Array.isArray(clientRawRequest?.effectiveInput)
     ? clientRawRequest.effectiveInput
     : recordedEffectiveInput

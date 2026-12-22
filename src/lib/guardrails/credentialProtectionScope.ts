@@ -96,11 +96,6 @@ export function runWithCredentialPolicy<T>(
   return storage.run(state, run);
 }
 
-/** True when this call already runs inside a request scope, so it must not finalize it. */
-export function hasCredentialProtectionScope(): boolean {
-  return storage.getStore() !== undefined;
-}
-
 export async function runWithCredentialProtection<T>(
   run: () => Promise<T>,
   resolve: () => Promise<CredentialPolicy> = resolveCredentialPolicy
@@ -273,11 +268,6 @@ export async function protectDerivedCredentialBody(
   if (result.modified && state.outcome === "unchanged") state.outcome = "redacted";
   return result.value;
 }
-
-/**
- * Protect one finite projection (a stored turn, a diagnostic string, a tool payload) before it
- * is truncated or persisted. Projections never inflate the initial counts.
- */
 
 /** The fixed, content-free failure envelope. It carries no error text or request data. */
 export function buildCredentialProtectionError(): Response {

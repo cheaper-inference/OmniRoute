@@ -181,7 +181,7 @@ export async function buildHistoryContext(
   const requestBody = scanned.requestBody;
   const terminalMessage = scanned.terminalMessage;
   const responseBody = scanned.responseBody;
-  const usage = isRecord(rawResponseBody?.usage) ? rawResponseBody.usage : {};
+  const usage = numericUsage(rawResponseBody?.usage);
   const outcome = resolveOutcome(body, getErrorRecord(body, responseBody));
   const timestamp = getTimestamp(body.startedAt);
   const durationMs = Math.max(0, Math.round(toFiniteNumber(body.durationMs, 0)));
@@ -195,10 +195,11 @@ export async function buildHistoryContext(
   const provider = toStringOrNull(body.provider) || "codex";
   const model =
     toStringOrNull(body.model) ||
-    toStringOrNull(responseBody?.model) ||
-    modelFromRequestBody(requestBody) ||
+    toStringOrNull(rawResponseBody?.model) ||
+    modelFromRequestBody(rawRequestBody) ||
     "-";
-  const requestedModel = toStringOrNull(body.requestedModel) || modelFromRequestBody(requestBody);
+  const requestedModel =
+    toStringOrNull(body.requestedModel) || modelFromRequestBody(rawRequestBody);
   const connectionId = toStringOrNull(body.connectionId);
   const path = getRequestPath(body);
   return {
@@ -257,6 +258,19 @@ function buildCallLogEntry(body: JsonRecord, context: ResponsesWsHistoryContext)
       clientResponse: context.terminalMessage,
     },
   };
+}
+
+/**
+ * The counts alone. The same object also appears, masked, inside the logged response body; keeping
+ * only finite numbers here means the accounting copy cannot carry a string a provider put in it.
+ */
+export function numericUsage(value: unknown): JsonRecord {
+  if (!isRecord(value)) return {};
+  const counts: JsonRecord = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (typeof entry === "number" && Number.isFinite(entry)) counts[key] = entry;
+  }
+  return counts;
 }
 
 function buildUsageEntry(context: ResponsesWsHistoryContext): JsonRecord {

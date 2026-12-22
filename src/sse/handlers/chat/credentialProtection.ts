@@ -5,7 +5,6 @@ import {
 import {
   buildCredentialProtectionError,
   markCredentialProtectionFailure,
-  hasCredentialProtectionScope,
   runWithCredentialProtection,
   setCredentialProtectionRequestId,
 } from "@/lib/guardrails/credentialProtectionScope";
@@ -41,9 +40,9 @@ function logProtectionCause(audit: { log?: Pick<Console, "warn"> }, error: unkno
  * Run one chat request inside the credential-protection scope.
  *
  * The audit row is written exactly once, from the scope's `finally`, and the scope's single
- * finalization slot keeps a second call idempotent. A self-hop that re-enters an existing scope
- * neither re-resolves the policy nor finalizes the outer request's history; one that arrives with
- * no scope of its own — an in-process model test — still owns and finalizes its row.
+ * finalization slot keeps a second call idempotent. A self-hop belongs to the request that produced
+ * it — the model test marks itself with the header for exactly that reason — so it re-enters the
+ * policy without writing a row of its own.
  */
 export async function withChatCredentialProtection<T>(
   request: Request,
@@ -54,11 +53,11 @@ export async function withChatCredentialProtection<T>(
   } = {},
   resolve?: () => Promise<CredentialPolicy>
 ): Promise<T> {
-  // A self-hop is this process calling its own listener for a combo leg. Its content was already
-  // protected and counted by the request that produced it, so a nested one neither protects again
-  // nor writes a second audit row.
+  // A self-hop is this process calling its own listener for a combo leg or a model test. Its
+  // content was already protected and counted by the request that produced it, so it neither
+  // protects again nor writes a second audit row. The scope it would open here is not visible to
+  // the originating request: AsyncLocalStorage does not cross the socket the hop goes over.
   const selfHop = isOwnListenerSelfHop(request.headers.get(SELF_HOP_HEADER));
-  const owner = !selfHop || !hasCredentialProtectionScope();
   return runWithCredentialProtection(async () => {
     try {
       return await run();
@@ -72,7 +71,7 @@ export async function withChatCredentialProtection<T>(
       }
       throw error;
     } finally {
-      if (owner) finalizeCredentialProtectionAudit(audit);
+      if (!selfHop) finalizeCredentialProtectionAudit(audit);
     }
   }, resolve);
 }
