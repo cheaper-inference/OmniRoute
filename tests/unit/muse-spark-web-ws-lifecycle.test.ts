@@ -107,7 +107,7 @@ test("muse-spark-web: a turn that keeps streaming past 30 s in total is not time
   }
 });
 
-test("muse-spark-web: a socket that never delivers a complete answer still times out 30 s after the last frame", async () => {
+test("muse-spark-web: a full snapshot without the final response still times out 30 s after the last frame", async () => {
   __resetMuseSparkConversationCacheForTesting();
   const { state, ScriptedWs } = scriptedSocket();
   const restore = __setMuseSparkWebSocketForTesting(ScriptedWs as unknown as typeof WebSocket);
@@ -118,7 +118,9 @@ test("muse-spark-web: a socket that never delivers a complete answer still times
       await state.ready;
       state.ws.readyState = 1;
       state.ws.onopen();
-      state.ws.onmessage({ data: patchFrame("partial") });
+      // A typed `full` event can still be followed by more answer text; only the
+      // untyped final response snapshot means the turn is complete.
+      state.ws.onmessage({ data: fullFrame("A") });
       mock.timers.tick(30_000);
       const result = await pending;
       const body = await result.response.json();
