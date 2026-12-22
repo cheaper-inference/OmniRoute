@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { extractWsTokenFromRequest } from "@/lib/ws/handshake";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { redactCredentialsForLog } from "@/lib/guardrails/logCredentialRedaction";
 
 const CODEX_RESPONSES_WS_URL = "wss://chatgpt.com/backend-api/codex/responses";
 type JsonRecord = Record<string, unknown>;
@@ -141,9 +142,10 @@ function resolveOutcome(
 
 async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistoryContext> {
   const metadata = await getApiKeyMetadataFromBody(body);
-  const requestBody = getResponseCreateBody(body);
-  const terminalMessage = getTerminalMessage(body);
-  const responseBody = getTerminalResponseBody(body);
+  // These three bodies are persisted; mask credential shapes before they leave the request.
+  const requestBody = redactCredentialsForLog(getResponseCreateBody(body));
+  const terminalMessage = redactCredentialsForLog(getTerminalMessage(body));
+  const responseBody = redactCredentialsForLog(getTerminalResponseBody(body));
   const usage = isRecord(responseBody?.usage) ? responseBody.usage : {};
   const outcome = resolveOutcome(body, getErrorRecord(body, responseBody));
   const timestamp = getTimestamp(body.startedAt);
