@@ -950,9 +950,11 @@ export async function registerNodejs(): Promise<void> {
     console.warn("[STARTUP] Could not start credential health scheduler:", msg);
   }
 
+  let scheduleBootLogCleanup: (() => void) | null = null;
   try {
-    const { initAuditLog } = await import("@/lib/compliance/index");
-    initAuditLog();
+    const compliance = await import("@/lib/compliance/index");
+    compliance.initAuditLog();
+    scheduleBootLogCleanup = compliance.scheduleBootLogCleanup;
     console.log("[COMPLIANCE] Audit log table initialized");
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -1069,14 +1071,15 @@ export async function registerNodejs(): Promise<void> {
 
   // The retention pass can spend minutes clearing a large expired
   // usage_history backlog, and it yields one UTC day at a time. Schedule it
-  // only after the remaining startup awaits and readiness, so its timer cannot
-  // fire before startup completes (#23792); registerNodejs() never awaits the
-  // pass, and the scheduled cleanup waits for it to finish instead of overlapping.
-  try {
-    const { scheduleBootLogCleanup } = await import("@/lib/compliance/index");
-    scheduleBootLogCleanup();
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.warn("[COMPLIANCE] Could not schedule expired log cleanup:", msg);
+  // only after all startup awaits and readiness, so its timer cannot fire
+  // before startup completes (#23792); registerNodejs() never awaits the pass,
+  // and the scheduled cleanup waits for it to finish instead of overlapping.
+  if (scheduleBootLogCleanup) {
+    try {
+      scheduleBootLogCleanup();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn("[COMPLIANCE] Could not schedule expired log cleanup:", msg);
+    }
   }
 }
