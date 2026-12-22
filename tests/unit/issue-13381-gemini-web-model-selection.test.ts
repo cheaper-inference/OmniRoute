@@ -25,7 +25,7 @@ import { withGeminiMenu } from "./helpers/geminiWebMenu.ts";
 const { GeminiWebExecutor } = await import("../../open-sse/executors/gemini-web.ts");
 const { GEMINI_WEB_UNSUPPORTED_CONTROL_CODE } =
   await import("../../open-sse/executors/gemini-web/capabilities.ts");
-const { GEMINI_WEB_MODEL_MODES, GEMINI_WEB_EXTENDED_THINKING_MODE } =
+const { GEMINI_WEB_MODEL_MODES } =
   await import("../../open-sse/executors/gemini-web/modeSelection.ts");
 
 type Call = { fn: string; args: unknown[] };
@@ -38,14 +38,15 @@ interface SelectorScriptEntry {
 interface PageScript {
   /** Keyed by the EXACT selector string the production descriptor uses. */
   selectors?: Record<string, SelectorScriptEntry>;
+  /** Thinking-level labels the fake menu offers already-checked (#22415). */
+  thinkingLevels?: readonly string[];
 }
 
 /**
  * A configurable fake Playwright whose `waitForSelector` resolves the prompt
  * editor unconditionally (every pre-#13381 gemini-web test relies on that)
  * and otherwise consults `script.selectors`, keyed by the exact selector
- * string — read from the real `GEMINI_WEB_MODEL_MODES` /
- * `GEMINI_WEB_EXTENDED_THINKING_MODE` descriptors below, never duplicated as
+ * string — read from the real `GEMINI_WEB_MODEL_MODES` descriptor below, never duplicated as
  * a literal, so this suite stays valid across a future selector update.
  */
 function makeFakePlaywright(calls: Call[], script: PageScript = {}) {
@@ -58,7 +59,8 @@ function makeFakePlaywright(calls: Call[], script: PageScript = {}) {
         },
         cookies: async () => [],
         newPage: async () =>
-          withGeminiMenu({
+          withGeminiMenu(
+            {
             on: (event: string) => {
               calls.push({ fn: "page.on", args: [event] });
             },
@@ -97,7 +99,9 @@ function makeFakePlaywright(calls: Call[], script: PageScript = {}) {
                 calls.push({ fn: "keyboard.press", args: [key] });
               },
             },
-          }),
+            },
+            { thinkingLevels: script.thinkingLevels }
+          ),
       };
     },
     close: async () => {
@@ -308,27 +312,24 @@ test("#13381: an advertised-but-unmapped model id fails closed instead of runnin
   assert.equal((body as ErrorBodyLike).error.code, GEMINI_WEB_UNSUPPORTED_CONTROL_CODE);
 });
 
-// ─── Extended Thinking (#13381 follow-up, 2026-09-11 reporter comment) ──────
+// ─── Thinking level (#22415 supersedes the #13381 Extended Thinking toggle) ──
+// The legacy single binary toggle answered every effort above "minimal" the
+// same way. #22415 replaces it with per-level menu selection + read-back;
+// these two tests keep the #13381 fail-closed contract under the new names.
 
-test("#13381: Extended Thinking is attempted and, once confirmed, the request proceeds", async () => {
-  const descriptor = GEMINI_WEB_EXTENDED_THINKING_MODE;
+test("#13381/#22415: thinking level is attempted and, once confirmed, the request proceeds", async () => {
   const { status, calls } = await runWithFakePage(
     "gemini-3.1-pro",
-    {
-      selectors: {
-        [descriptor.toggleSelector!]: { found: true },
-        [descriptor.activeIndicatorSelector!]: { found: true, text: "Deep Think enabled" },
-      },
-    },
+    { thinkingLevels: ["Low", "Medium", "High"] },
     { reasoning_effort: "high" }
   );
 
-  assert.equal(status, 502, "a CONFIRMED Extended Thinking switch must proceed to the prompt");
-  assert.ok(calls.some((c) => c.fn === "mode.click"));
+  assert.equal(status, 502, "a CONFIRMED thinking-level selection must proceed to the prompt");
+  assert.ok(calls.some((c) => c.fn === "editor.click"));
 });
 
 test(
-  "#13381: Extended Thinking fails closed with 400 when the control cannot be confirmed " +
+  "#13381/#22415: thinking level fails closed with 400 when the menu cannot confirm it " +
     "(no live account can verify it from this checkout)",
   async () => {
     const { status, body } = await runWithFakePage(
@@ -341,11 +342,11 @@ test(
     assert.equal(status, 400);
     const err = (body as ErrorBodyLike).error;
     assert.equal(err.code, GEMINI_WEB_UNSUPPORTED_CONTROL_CODE);
-    assert.match(err.message, /Extended Thinking/);
+    assert.match(err.message, /thinking level "high"/);
   }
 );
 
-test("#13381: reasoning_effort none/minimal never triggers the Extended Thinking control at all", async () => {
+test("#13381/#22415: reasoning_effort none/minimal never triggers thinking-level selection at all", async () => {
   for (const effort of ["none", "minimal"]) {
     const { status, calls } = await runWithFakePage(
       "gemini-3.1-pro",

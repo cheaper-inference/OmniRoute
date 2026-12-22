@@ -128,6 +128,54 @@ export const GEMINI_WEB_MODEL_MODES: Readonly<Record<string, GeminiWebModeDescri
   },
 };
 
+/**
+ * Thinking levels (#22415). Google documents Low/Medium/High where the chosen
+ * model offers selectable thinking. The mode menu lists a reasoning-level
+ * group whose items have NO `bard-mode-option-` id (live note above), so the
+ * model selector never matches them; level items are found by their visible
+ * label instead. Labels are localized (en/pt-BR/es observed shapes), so each
+ * level carries its spellings and matching is exact-label, never substring.
+ * UNVALIDATED like the other selectors: no live account backs these strings,
+ * so an unmatched label fails closed (`mode_not_offered`) instead of
+ * answering at the site default under a requested-level label.
+ */
+export type GeminiWebThinkingLevelName = "low" | "medium" | "high";
+
+export const GEMINI_WEB_THINKING_LEVEL_LABELS: Record<
+  GeminiWebThinkingLevelName,
+  readonly string[]
+> = {
+  low: ["Low", "Baixo", "Bajo"],
+  medium: ["Medium", "Médio", "Medio"],
+  high: ["High", "Alto"],
+};
+
+/** Selector for the level group: same radio items as the model group, minus model options. */
+const GEMINI_WEB_THINKING_LEVEL_OPTION = '[role="menuitemradio"]:not([data-test-id^="bard-mode-option-"])';
+
+/** Runs in the page: find the open menu's thinking-level item with exactly this label. */
+export function findThinkingLevelOptionInPage(args: {
+  selector: string;
+  labels: readonly string[];
+}): GeminiMenuOptionState | null {
+  const wanted = new Set(args.labels.map((label) => label.trim().toLowerCase()));
+  const options = Array.from(document.querySelectorAll(args.selector));
+  for (const opt of options) {
+    const leaves = Array.from(opt.querySelectorAll("*")).filter((e) => e.children.length === 0);
+    const label = leaves
+      .map((e) => (e.textContent || "").trim())
+      .find((text) => wanted.has(text.toLowerCase()));
+    if (!label) continue;
+    const testId = opt.getAttribute("data-test-id") || "";
+    return {
+      testId,
+      checked: opt.getAttribute("aria-checked") === "true",
+      locked: /upsell/i.test(testId) || opt.getAttribute("aria-disabled") === "true",
+    };
+  }
+  return null;
+}
+
 /** The Extended Thinking control (#13381 follow-up, 2026-09-11) — account-dependent, not a model. */
 export const GEMINI_WEB_EXTENDED_THINKING_MODE: GeminiWebModeDescriptor = {
   id: "extended-thinking",
@@ -196,6 +244,25 @@ async function readMenuOption(
   while (Date.now() < end) {
     const state = (await page.evaluate!(
       toInPageExpression(findMenuOptionInPage, { selector: GEMINI_WEB_MODE_OPTION, sublabel })
+    ).catch(() => null)) as GeminiMenuOptionState | null;
+    if (state) return state;
+    await page.waitForTimeout?.(200);
+  }
+  return null;
+}
+
+async function readThinkingLevelOption(
+  page: GeminiAutomationPage,
+  labels: readonly string[],
+  timeoutMs: number
+): Promise<GeminiMenuOptionState | null> {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const state = (await page.evaluate!(
+      toInPageExpression(findThinkingLevelOptionInPage, {
+        selector: GEMINI_WEB_THINKING_LEVEL_OPTION,
+        labels,
+      })
     ).catch(() => null)) as GeminiMenuOptionState | null;
     if (state) return state;
     await page.waitForTimeout?.(200);
@@ -375,6 +442,60 @@ export async function selectGeminiModel(
   return selectGeminiUiMode(page, descriptor, timeoutMs);
 }
 
+/**
+ * Thinking-level path (#22415): open the mode menu, pick the level item by
+ * exact label, then reopen the menu and require `aria-checked="true"` on it.
+ * Only called when a level was explicitly requested — no level requested
+ * leaves the site default untouched. A missing or locked level item fails
+ * closed with the same distinct reasons as model selection.
+ */
+export async function selectGeminiThinkingLevel(
+  page: GeminiAutomationPage,
+  level: GeminiWebThinkingLevelName,
+  timeoutMs = 5000
+): Promise<GeminiModeSelectionResult> {
+  const descriptor: GeminiWebModeDescriptor = { id: `thinking-level-${level}` };
+  const labels = GEMINI_WEB_THINKING_LEVEL_LABELS[level];
+  if (typeof page.evaluate !== "function" || typeof page.click !== "function") {
+    return { confirmed: false, reason: "control_not_found", descriptor };
+  }
+  const closeMenu = async () => {
+    await page.keyboard?.press("Escape").catch(() => {});
+  };
+  const button = await page
+    .waitForSelector(GEMINI_WEB_MODE_MENU_BUTTON, { timeout: timeoutMs })
+    .catch(() => null);
+  if (!button) return { confirmed: false, reason: "control_not_found", descriptor };
+
+  await page.click(GEMINI_WEB_MODE_MENU_BUTTON, { timeout: timeoutMs });
+  let option = await readThinkingLevelOption(page, labels, timeoutMs);
+  if (await isMenuSignedOut(page)) {
+    await closeMenu();
+    return { confirmed: false, reason: "signed_out", descriptor };
+  }
+  if (!option) {
+    await closeMenu();
+    return { confirmed: false, reason: "mode_not_offered", descriptor };
+  }
+  if (option.locked) {
+    await closeMenu();
+    return { confirmed: false, reason: "mode_locked", descriptor };
+  }
+  if (!option.checked) {
+    if (!option.testId) {
+      await closeMenu();
+      return { confirmed: false, reason: "indicator_mismatch", descriptor };
+    }
+    await page.click(`[data-test-id="${option.testId}"]`, { timeout: timeoutMs });
+    await page.waitForTimeout?.(500);
+    await page.click(GEMINI_WEB_MODE_MENU_BUTTON, { timeout: timeoutMs });
+    option = await readThinkingLevelOption(page, labels, timeoutMs);
+  }
+  await closeMenu();
+  if (!option?.checked) return { confirmed: false, reason: "indicator_mismatch", descriptor };
+  return { confirmed: true, descriptor };
+}
+
 /** Select + verify the Extended Thinking control (#13381 follow-up). */
 export async function selectGeminiExtendedThinking(
   page: GeminiAutomationPage,
@@ -388,8 +509,10 @@ const REASON_DETAIL: Record<GeminiModeSelectionFailureReason, string> = {
   control_not_found: "the Gemini UI control used to switch modes was not found",
   indicator_not_found: "the active-mode indicator used to confirm the switch was not found",
   indicator_mismatch: "the active-mode indicator did not confirm the switch after attempting it",
-  mode_not_offered: "this account's Gemini mode menu does not offer it",
-  mode_locked: "this account's Gemini plan does not include it (the option is locked)",
+  mode_not_offered:
+    "this account's Gemini mode menu does not offer it (the model or thinking level is absent for this account)",
+  mode_locked:
+    "this account's Gemini plan does not include it (the model or thinking-level option is locked)",
   signed_out: "the stored cookie no longer signs in to Gemini",
 };
 
