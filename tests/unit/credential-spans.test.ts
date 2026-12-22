@@ -130,7 +130,7 @@ test("own spans that cross or nest are blanked once", () => {
 });
 
 const NONE: HeldValues = { spans: [], starts: [] };
-const known = { prefixes: ["gsk_", "sk-"], window: 512 };
+const known = { prefixes: ["gsk_", "sk-", "oma_live_"], window: 512 };
 
 function heldAfter(values: string[]): { held: string; values: HeldValues } {
   let held = "";
@@ -158,6 +158,13 @@ test("a value that opens with a fixed prefix is read for as long as the window",
   );
   const { values } = heldAfter(["x", "gsk_", ..."-".repeat(600)]);
   assert.ok(!values.starts.includes(1));
+});
+
+test("a value stays known while it can still become a fixed prefix", () => {
+  // One character at a time, the start is no longer one of the latest values when `oma_live_` ends.
+  const text = SAMPLES.oma_live;
+  const { values } = heldAfter(["x", ...text]);
+  assert.equal(maskSpans("x" + text, values.spans), "x[REDACTED:oma]");
 });
 
 test("the values that are read again are bounded, and the spans stay apart", () => {

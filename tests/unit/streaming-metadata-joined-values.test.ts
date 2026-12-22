@@ -216,12 +216,14 @@ for (const { shape, put, stop, answer, close } of SHAPES) {
 }
 
 test("a credential with a known prefix is masked across many values", async () => {
-  const { text, secret } = CREDENTIALS.groq;
-  for (const { shape, put, close } of SHAPES)
-    for (const size of [1, 3, 5]) {
-      const pieces = text.match(new RegExp(`.{1,${size}}`, "g"))!;
-      const out = events(await transformed([...["x", ...pieces, "x"].map(put), close]));
-      const seen = out.map((event) => metadataText(event)).join("");
-      assert.ok(shown(secret, seen) < 8, `${shape}, pieces of ${size}: ${seen}`);
-    }
+  for (const name of ["groq", "stripe", "oma_live"]) {
+    const { text, secret } = CREDENTIALS[name];
+    for (const { shape, put, close } of SHAPES)
+      for (const size of [1, 3, 5]) {
+        const pieces = text.match(new RegExp(`.{1,${size}}`, "g"))!;
+        const out = events(await transformed([...["x", ...pieces, "x"].map(put), close]));
+        const seen = out.map((event) => metadataText(event)).join("");
+        assert.ok(shown(secret, seen) < 8, `${shape}, ${name} in pieces of ${size}: ${seen}`);
+      }
+  }
 });
