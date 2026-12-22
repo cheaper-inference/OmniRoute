@@ -274,6 +274,67 @@ test("rebaseMirrorAnchors is idempotent", () => {
   assert.equal(rebaseMirrorAnchors(once), once);
 });
 
+test("rebaseMirrorAnchors counts every form GitHub renders as a heading", () => {
+  // A setext heading declares `details`, so the existing `#details` link resolves and stays put.
+  const setext = ["[API](#details)", "", "Details", "-------", "", "## API"].join("\n");
+  assert.equal(rebaseMirrorAnchors(setext), setext);
+  // an ATX heading indented by up to three spaces is still a heading
+  assert.equal(
+    rebaseMirrorAnchors(["[API](#details)", "", "   ## Details"].join("\n")),
+    ["[API](#details)", "", "   ## Details"].join("\n")
+  );
+});
+
+test("rebaseMirrorAnchors leaves an anchor that a percent-decoded fragment already reaches", () => {
+  // Browsers decode the fragment before looking for the target, so this link already works.
+  const input = ["[API](#%E9%85%8D%E7%BD%AE)", "", "## 配置", "", "## API"].join("\n");
+  assert.equal(rebaseMirrorAnchors(input), input);
+  // a malformed sequence does not throw, and the anchor is judged on its literal form
+  assert.equal(rebaseMirrorAnchors("[API](#%E9)"), "[API](#%E9)");
+});
+
+test("rebaseMirrorAnchors numbers a repeated heading slug the way GitHub does", () => {
+  // `## Setup!` and `## Setup` render as `setup` and `setup-1`, so `#setup-1` already resolves.
+  const input = ["[Setup](#setup-1)", "", "## Setup!", "", "## Setup"].join("\n");
+  assert.equal(rebaseMirrorAnchors(input), input);
+});
+
+test("rebaseMirrorAnchors keeps a link title while replacing the destination", () => {
+  assert.equal(
+    rebaseMirrorAnchors(['[安装](#install "tip")', "", "## 安装"].join("\n")),
+    ['[安装](#安装 "tip")', "", "## 安装"].join("\n")
+  );
+});
+
+test("rebaseMirrorAnchors ignores a fence that only looks like it closes", () => {
+  // ```not-a-close does not close the block, so the link inside it stays literal.
+  const input = ["```not-a-close", "[安装](#install)", "```", "", "## 安装"].join("\n");
+  assert.equal(rebaseMirrorAnchors(input), input);
+});
+
+test("rebaseMirrorAnchors does not treat an anchor inside a fence as a target", () => {
+  // The `<a id="install">` is an example, not a target, so the prose link is repaired.
+  const input = [
+    "[安装](#install)",
+    "",
+    "```html",
+    '<a id="install"></a>',
+    "```",
+    "",
+    "## 安装",
+  ].join("\n");
+  assert.match(rebaseMirrorAnchors(input), /^\[安装\]\(#安装\)/);
+});
+
+test("rebaseMirrorAnchors slugs a heading from its rendered text, not its link destination", () => {
+  // The heading renders as "组合", so both the heading and the repaired link slug to 组合, and a
+  // second pass changes nothing.
+  const input = ["[组合](#old)", "", "## [组合](#old)"].join("\n");
+  const once = rebaseMirrorAnchors(input);
+  assert.equal(once, ["[组合](#组合)", "", "## [组合](#old)"].join("\n"));
+  assert.equal(rebaseMirrorAnchors(once), once);
+});
+
 test("rebaseMirrors repairs mirrors of root sources and skips mirrors of docs pages", async () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "mirror-paths-"));
   try {

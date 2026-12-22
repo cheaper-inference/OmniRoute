@@ -22,19 +22,25 @@
 // Fenced code blocks and inline code spans are literals and are never touched.
 import path from "node:path";
 
+// A fence opens on indent up to three spaces, and only a bare run of its own character (plus
+// trailing whitespace) closes it: ```not-a-close stays inside the block.
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
+const FENCE_CLOSE = /^\s{0,3}(`{3,}|~{3,})\s*$/;
+const SETEXT_UNDERLINE = /^\s{0,3}(=+|-{2,})\s*$/;
+// An ATX heading may be indented by up to three spaces, and closes with optional #s.
+const HEADING = /^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/;
+const EXPLICIT_ANCHOR = /<a\s+(?:id|name)\s*=\s*(["'])([^"']+)\1/gi;
+// An inline link or image: `[label](destination "title")`. The label may hold one level of nested
+// brackets, which is enough for the `[![badge](img)](url)` form the READMEs use.
+const INLINE_LINK =
+  /\[((?:[^[\]\n]|\[[^\]\n]*\])*)\]\(\s*(<[^>\n]*>|[^)\s]*)((?:\s+"?[^"\n]*"?)?)\)/g;
+const ANCHOR_ONLY = /^<([^>\n]*)>$|^([^\s<][^\s]*)$/;
 const REFERENCE_DEFINITION = /^(\s{0,3}\[[^\]\n]+\]:\s*)(<[^>\n]+>|\S+)/;
 const HTML_URL_ATTRIBUTE = /(\b(?:src|href|poster)\s*=\s*)(["'])([^"'\n]*)\2/gi;
 const HTML_SRCSET = /(\bsrcset\s*=\s*)(["'])([^"'\n]*)\2/gi;
 // Same span shape run-translation's htmlProse strips before it compares HTML, except that a span
 // may wrap onto the next line: it only ends at a blank line, like the paragraph that holds it.
 const INLINE_CODE = /(`+)(?:(?!\n[ \t]*\n)[\s\S])*?\1/g;
-const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
-const EXPLICIT_ANCHOR = /<a\s+(?:id|name)\s*=\s*(["'])([^"']+)\1/gi;
-// An inline link or image: `[label](destination)`. The label may hold one level of nested
-// brackets, which is enough for the `[![badge](img)](url)` form the READMEs use.
-const INLINE_LINK = /\[((?:[^[\]\n]|\[[^\]\n]*\])*)\]\(([^)\s]*)(?:\s+"[^"\n]*")?\)/g;
-const ANCHOR_ONLY = /^#(.+)$/;
 
 /**
  * A GitHub heading slug: lowercase, inline HTML dropped, punctuation and emoji removed, spaces to
@@ -206,7 +212,8 @@ export function rebaseMirrorPaths(markdown, ctx) {
   for (const line of markdown.split("\n")) {
     const open = FENCE.exec(line);
     if (fence) {
-      if (open && open[1][0] === fence[0] && open[1].length >= fence.length) fence = null;
+      const close = FENCE_CLOSE.exec(line);
+      if (close && close[1][0] === fence[0] && close[1].length >= fence.length) fence = null;
       out.push(line);
       continue;
     }
@@ -223,44 +230,99 @@ export function rebaseMirrorPaths(markdown, ctx) {
 }
 
 /**
- * Slugs that a reader can land on in `markdown`: the slug of every heading, plus every explicit
- * `<a id>`/`<a name>` the document declares. Fenced code is skipped, and an inline code span's
- * backticks are dropped from a heading before it is slugged, as GitHub does.
+ * Slugs that a reader can land on in `markdown` (see `scanHeadings`), including the explicit
+ * `<a id>`/`<a name>` targets the document declares outside code.
  */
 function anchorTargets(markdown) {
-  const { targets } = scanHeadings(markdown);
-  for (const line of markdown.split("\n")) {
-    for (const match of line.matchAll(EXPLICIT_ANCHOR)) targets.add(match[2]);
-  }
-  return targets;
+  return scanHeadings(markdown).targets;
 }
 
 /**
- * The headings of `markdown` as `{ slug, text }`, and their slugs as a set. A fence's body is not
- * a heading, and backticks inside a heading are dropped before it is slugged, as GitHub does.
+ * The headings of `markdown` as `{ slug, text }`, and the anchors a reader can land on as a set.
+ *
+ * GitHub takes the slug from the rendered heading text, so link destinations and inline markup are
+ * not part of it, and it numbers a repeated slug (`setup`, `setup-1`). Code is not content: a
+ * heading inside a fence, and an `<a id>` inside one, declare nothing. Setext headings and ATX
+ * headings indented by up to three spaces count, since they render as headings too.
  */
 function scanHeadings(markdown) {
   const headings = [];
   const targets = new Set();
+  const seen = new Map();
+  const lines = markdown.split("\n");
   let fence = null;
-  for (const line of markdown.split("\n")) {
-    const open = FENCE.exec(line);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (fence) {
-      if (open && open[1][0] === fence[0] && open[1].length >= fence.length) fence = null;
+      const close = FENCE_CLOSE.exec(line);
+      if (close && close[1][0] === fence[0] && close[1].length >= fence.length) fence = null;
       continue;
     }
+    const open = FENCE.exec(line);
     if (open) {
       fence = open[1];
       continue;
     }
-    const heading = HEADING.exec(line);
-    if (!heading) continue;
-    const text = heading[2].replace(/\s*#+$/, "").trim();
-    const slug = headingSlug(text.replace(/`/g, ""));
-    headings.push({ slug, text });
-    targets.add(slug);
+    for (const match of line.matchAll(EXPLICIT_ANCHOR)) targets.add(match[2]);
+    const atx = HEADING.exec(line);
+    if (atx) {
+      addHeading(atx[2], headings, targets, seen);
+      continue;
+    }
+    // A setext heading is a paragraph line underlined by === or ---. A `---` line is also a
+    // thematic break, so only the shape markdown gives a heading is taken: one text line, then
+    // the underline.
+    const underline = SETEXT_UNDERLINE.exec(lines[i + 1] ?? "");
+    if (underline && line.trim() && !HEADING.test(line) && !isFenceLine(line)) {
+      addHeading(line, headings, targets, seen);
+      i += 1;
+    }
   }
   return { headings, targets };
+}
+
+function isFenceLine(line) {
+  return FENCE.test(line);
+}
+
+/** Records `raw` as a heading, numbering a repeated slug the way GitHub does. */
+function addHeading(raw, headings, targets, seen) {
+  const text = raw.replace(/\s*#+$/, "").trim();
+  const base = headingSlug(renderedText(text));
+  if (!base) return;
+  const count = seen.get(base) ?? 0;
+  seen.set(base, count + 1);
+  const slug = count === 0 ? base : `${base}-${count}`;
+  headings.push({ slug, text });
+  targets.add(slug);
+}
+
+/**
+ * The text GitHub renders from a heading's markdown: a link or image contributes its label, an
+ * inline code span its literal content, and HTML its own nothing. Backticks stay out of the slug.
+ */
+function renderedText(markdown) {
+  return markdown
+    .replace(/!?\[((?:[^[\]\n]|\[[^\]\n]*\])*)\]\([^)\n]*\)/g, "$1")
+    .replace(/<[^>]+>/g, "")
+    .replace(/`/g, "")
+    .trim();
+}
+
+/** The fragment of an `#anchor` destination, or null when the destination is not one. */
+function anchorFragment(destination) {
+  const wrapped = destination.startsWith("<") && destination.endsWith(">");
+  const raw = wrapped ? destination.slice(1, -1) : destination;
+  return raw.startsWith("#") && raw.length > 1 ? raw.slice(1) : null;
+}
+
+/** Percent-decodes a fragment, returning it unchanged when the sequence is malformed. */
+function decodeFragment(fragment) {
+  try {
+    return decodeURIComponent(fragment);
+  } catch {
+    return fragment;
+  }
 }
 
 /**
@@ -303,7 +365,14 @@ function slugNamedBy(label, headings) {
  */
 export function rebaseMirrorAnchors(markdown) {
   const { headings, targets } = scanHeadings(markdown);
-  const anchors = anchorTargets(markdown);
+  // An anchor counts as resolving when the literal fragment does, and also when the
+  // percent-decoded one does: a browser decodes `%E9%85%8D%E7%BD%AE` before it looks for the
+  // target, so such a link already works and must not be redirected.
+  const resolves = (fragment) => {
+    if (targets.has(fragment)) return true;
+    const decoded = decodeFragment(fragment);
+    return decoded !== fragment && targets.has(decoded);
+  };
   // The same pass as rebaseMirrorPaths: prose runs outside fenced code, and a link that starts
   // inside a code span is literal text. A code span inside the label is still a link, as markdown
   // reads it, so the decision is made on the match's own start offset.
@@ -319,14 +388,18 @@ export function rebaseMirrorAnchors(markdown) {
       ...prose.map((line) => {
         const start = offset;
         offset += line.length + 1;
-        return line.replace(INLINE_LINK, (whole, label, destination, at) => {
+        // A heading's own links are part of its text, not a table-of-contents entry: changing one
+        // would move the anchor that other links reach.
+        if (HEADING.test(line)) return line;
+        return line.replace(INLINE_LINK, (whole, label, destination, title, at) => {
           const position = start + at;
           if (spans.some(([s, e]) => s <= position && position < e)) return whole;
-          const anchor = ANCHOR_ONLY.exec(destination);
-          if (!anchor || anchors.has(anchor[1])) return whole;
+          const fragment = anchorFragment(destination);
+          if (fragment === null || resolves(fragment)) return whole;
           const target = slugNamedBy(label, headings);
           if (!target || !targets.has(target)) return whole;
-          return whole.replace(`](#${anchor[1]})`, `](#${target})`);
+          // Replace the destination only: the title, if the link carries one, stays as it is.
+          return `[${label}](${`#${target}`}${title ?? ""})`;
         });
       })
     );
@@ -335,7 +408,8 @@ export function rebaseMirrorAnchors(markdown) {
   for (const line of markdown.split("\n")) {
     const open = FENCE.exec(line);
     if (fence) {
-      if (open && open[1][0] === fence[0] && open[1].length >= fence.length) fence = null;
+      const close = FENCE_CLOSE.exec(line);
+      if (close && close[1][0] === fence[0] && close[1].length >= fence.length) fence = null;
       out.push(line);
       continue;
     }
