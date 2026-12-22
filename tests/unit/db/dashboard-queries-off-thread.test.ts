@@ -146,7 +146,8 @@ test("the worker runs listed names only", async () => {
 test("concurrent requests share one run per route", async () => {
   const runs = controlledRunner();
   const requests = [getMetrics(), getMetrics(), getMetrics(), getUnpriced(), getUnpriced()];
-  while (runs.length < 2) await tick();
+  const deadline = Date.now() + 10_000;
+  while (runs.length < 2 && Date.now() < deadline) await tick();
   await tick();
   assert.deepEqual(runs.map((r) => r.name).sort(), ["providerMetrics", "usageModelGroups"]);
   for (const run of runs) run.resolve([]);
