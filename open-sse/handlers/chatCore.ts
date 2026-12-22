@@ -183,10 +183,7 @@ import { getUnsupportedParams, REGISTRY } from "../config/providerRegistry.ts";
 
 import { checkToolCallingRequiredButUnsupported } from "./chatCore/toolCallingRequiredCheck.ts";
 import { buildExecutorClientHeaders } from "./chatCore/executorClientHeaders.ts";
-import {
-  executeProviderRequest as executeProviderRequestLeaf,
-  prepareDispatchBody,
-} from "./chatCore/executeProviderRequest.ts";
+import { executeProviderRequest as executeProviderRequestLeaf } from "./chatCore/executeProviderRequest.ts";
 import { runNonStreamingResponse } from "./chatCore/nonStreamingResponse.ts";
 import {
   supportsMaxTokens,
@@ -388,13 +385,14 @@ import {
 } from "@/lib/idempotencyLayer";
 import { getActiveRequestTokenVault, hasMintedPiiTokens } from "../utils/piiTokenVault.ts";
 import {
-  attemptPiiCacheRead,
   discardPiiCacheWrite,
   isPiiExactCacheEnabled,
-  piiCacheHeaderContext,
   piiCacheLeasePolicyMatches,
-  piiExactCacheAllowsCurrentOutputPolicy,
 } from "./chatCore/piiExactCache.ts";
+import {
+  createPiiCacheDispatchState,
+  runPiiExactCacheLookup,
+} from "./chatCore/piiExactCacheDispatch.ts";
 
 import { computeRequestHash, shouldDeduplicate } from "../services/requestDedup.ts";
 import {
@@ -3346,20 +3344,7 @@ async function handleChatCoreInner({
 
   const toolDisclosure = resolveToolDisclosureConfig(settings);
   const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
-  let piiCacheDispatchHeaders: readonly [string, string] | undefined;
-  const checkedPiiCacheHeader = <T extends Record<string, string> | null | undefined>(
-    value: T,
-    index: 0 | 1
-  ): T => {
-    if (
-      piiCacheDispatchHeaders &&
-      piiCacheHeaderContext(value) !== piiCacheDispatchHeaders[index]
-    ) {
-      discardPiiCacheWrite();
-      piiCacheDispatchHeaders = undefined;
-    }
-    return value;
-  };
+  const piiDispatch = createPiiCacheDispatchState(piiTokensMinted);
   const executeProviderRequestDeps = {
     isOpenAIResponsesStoreEnabled,
     automaticOpenAIResponses,
@@ -3368,7 +3353,7 @@ async function handleChatCoreInner({
     agentGoalPolicy,
     assertManagedLeaseFence,
     buildUpstreamHeadersForExecute: (requested: string) =>
-      checkedPiiCacheHeader(buildUpstreamHeadersForExecute(requested), 0),
+      piiDispatch.checkHeader(buildUpstreamHeadersForExecute(requested), 0),
     clientRawRequest,
     clientResponseFormat,
     connectionId,
@@ -3381,7 +3366,7 @@ async function handleChatCoreInner({
     executor,
     extendedContext,
     getExecutionCredentials,
-    getExecutorClientHeaders: () => checkedPiiCacheHeader(getExecutorClientHeaders(), 1),
+    getExecutorClientHeaders: () => piiDispatch.checkHeader(getExecutorClientHeaders(), 1),
     isModelScope,
     isOpencodeClient,
     log,
@@ -3423,25 +3408,14 @@ async function handleChatCoreInner({
     translatedBody = next as typeof translatedBody;
     executeProviderRequestDeps.translatedBody = next as Record<string, unknown>;
   };
-  let initialDispatch: {
-    prepared: Awaited<ReturnType<typeof prepareDispatchBody>>;
-    source: string;
-    connection: string;
-  } | undefined;
   const executeProviderRequest = (
     modelToCall: string = effectiveModel,
     allowDedup: boolean = false,
     _policy?: { allowAccountRotation?: boolean },
     rejection?: HttpAttemptRejectionSlot
   ) => {
-    const first = initialDispatch;
-    initialDispatch = undefined;
-    if (first && first.connection === getCurrentConnectionId() && modelToCall === effectiveModel &&
-        first.source === JSON.stringify(translatedBody)) {
-      return executeProviderRequestLeaf(executeProviderRequestDeps, modelToCall, false, rejection, first.prepared);
-    }
-    if (piiTokensMinted) discardPiiCacheWrite();
-    return executeProviderRequestLeaf(executeProviderRequestDeps, modelToCall, allowDedup, rejection);
+    const prepared = piiDispatch.consume(modelToCall, effectiveModel, getCurrentConnectionId, () => translatedBody);
+    return executeProviderRequestLeaf(executeProviderRequestDeps, modelToCall, prepared ? false : allowDedup, rejection, prepared);
   };
 
   // Snapshot + message count helpers extracted to chatCore/providerRequestRegistration.ts
@@ -4170,78 +4144,20 @@ async function handleChatCoreInner({
     (!managedLease || managedLease.apiKeyId === cachePrincipalId) &&
     resolveDisabledGuardrails({ apiKeyInfo, body, headers: clientRawRequest?.headers }).length === 0
   ) {
-    // Before the provider leg starts, this branch owns pending-request cleanup.
-    const abandonDispatch = () =>
-      trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingScope.owner ?? pendingRequestId);
-    try {
-      // Defer failed preparation to the ordinary provider leg so it retains
-      // the existing status classification and failure receipt.
-      const prepared = await prepareDispatchBody(executeProviderRequestDeps, effectiveModel)
-        .catch(() => null);
-      if (prepared) {
-        initialDispatch = { prepared, source: JSON.stringify(translatedBody), connection: routeConnection };
-      }
-      if (prepared && prepared.logprobs !== true && !prepared.tools && !prepared.functions &&
-          (prepared.n === undefined || prepared.n === 1) &&
-          (await piiExactCacheAllowsCurrentOutputPolicy())) {
-        try {
-          assertManagedLeaseFence(routeConnection);
-        } catch (error) {
-          const code = getManagedLeaseFenceErrorCode(isJsonRecord(error) && typeof error.code === "string" ? error.code : undefined);
-          if (!code) throw error;
-          abandonDispatch();
-          return managedLeaseFenceErrorResult(code);
-        }
-        piiCacheDispatchHeaders = [
-          piiCacheHeaderContext(buildUpstreamHeadersForExecute(effectiveModel)),
-          piiCacheHeaderContext(getExecutorClientHeaders()),
-        ];
-        const piiCacheHit = attemptPiiCacheRead({
-          stream: false,
-          piiTokensMinted,
-          maskedBody: prepared,
-          callerId: cachePrincipalId,
-          provider,
-          model: effectiveModel,
-          endpoint: endpointPath,
-          connectionId: routeConnection,
-          headerContext: piiCacheDispatchHeaders,
-          lease: managedLease?.context ?? null,
-        });
-        if (piiCacheHit) {
-          // Match the semantic-cache hit's finalization: log the converted response, persist the attempt
-          // log (cacheSource), and finalize the pending scope so a masked hit is not a ghost in-flight.
-          // No await between checking policy/lease, accepting the entry and returning it.
-          const piiResponseBody = piiCacheHit.maskedResponse;
-          echoModelInObject(piiResponseBody, model);
-          if (echoModel) echoModelInObject(piiResponseBody, echoModel);
-          reqLogger.logConvertedResponse(piiResponseBody);
-          persistAttemptLogs({
-            status: 200,
-            tokens: piiResponseBody.usage,
-            responseBody: piiResponseBody,
-            providerRequest: null,
-            providerResponse: null,
-            clientResponse: piiResponseBody,
-            // attemptLogging only knows "semantic" | "upstream"; the PII-exact hit type is surfaced via
-            // the X-OmniRoute-Pii-Exact-Cache response header instead of a dedicated cacheSource label.
-            cacheSource: "semantic",
-          });
-          finalizePendingScope(pendingScope, { status: 200, providerResponse: piiResponseBody, clientResponse: piiResponseBody });
-          return {
-            success: true as const,
-            providerEvidence: "cache-replay" as const,
-            response: new Response(JSON.stringify(piiResponseBody), {
-              status: piiCacheHit.response.status,
-              headers: piiCacheHit.response.headers,
-            }),
-          };
-        }
-      }
-    } catch (error) {
-      abandonDispatch();
-      throw error;
-    }
+    const replay = await runPiiExactCacheLookup({
+      dispatch: piiDispatch, deps: executeProviderRequestDeps, connectionId: routeConnection,
+      piiTokensMinted, callerId: cachePrincipalId, provider, model: effectiveModel,
+      requestedModel: model, endpoint: endpointPath, echoModel, lease: managedLease?.context ?? null,
+      translatedBody: () => translatedBody, buildUpstreamHeadersForExecute, getExecutorClientHeaders,
+      assertManagedLeaseFence, getManagedLeaseFenceErrorCode, managedLeaseFenceErrorResult,
+      abandonDispatch: () =>
+        trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingScope.owner ?? pendingRequestId),
+      logConvertedResponse: (response) => reqLogger.logConvertedResponse(response),
+      persistAttemptLogs,
+      finalizeHit: (response) =>
+        finalizePendingScope(pendingScope, { status: 200, providerResponse: response, clientResponse: response }),
+    });
+    if (replay) return replay;
   }
 
   let pipelineRecovered = false;
