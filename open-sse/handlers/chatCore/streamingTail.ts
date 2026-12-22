@@ -90,6 +90,7 @@ import {
   isClaudeEmptyStreamPreflightEnabled,
   shouldArmEmptyStreamContentProbe,
 } from "../../services/streamRecovery.ts";
+import { currentEmissaryAttempt } from "../../services/emissary/scope.ts";
 import { getProviderCredentials } from "@/sse/services/auth";
 import { resolveCredentialGate } from "@/lib/streamingCredentialTransform";
 import {
@@ -116,6 +117,7 @@ function flushPendingStreamCapture(reqLogger: unknown): void {
 }
 
 export async function runStreamingTail(deps: StreamingTailDeps) {
+  const emissaryAttempt = currentEmissaryAttempt();
   const {
     agentGoalPolicy,
     apiKeyInfo,
@@ -503,7 +505,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     itlMs: streamItlMs,
     generationMs,
     maxOutputGapMs,
-    interrupted: _streamInterrupted,
+    interrupted: streamInterrupted,
     cacheEvidence: streamCacheEvidence,
     partialUsage: streamPartialUsage,
   }) => {
@@ -516,6 +518,13 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       if (streamFailureCompletionRecorded) return;
       streamFailureCompletionRecorded = true;
     }
+    emissaryAttempt?.recordUsage({
+      usage: streamUsage,
+      status: normalizedStreamStatus,
+      provider,
+      interrupted: streamInterrupted,
+      servedModel: currentModel === effectiveModel ? null : `${provider}/${currentModel}`,
+    });
     let cacheUsageLogMeta: ReturnType<typeof buildCacheUsageLogMeta>;
     let streamConnectionId = pendingConnId ?? connectionId;
     try {

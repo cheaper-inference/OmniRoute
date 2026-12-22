@@ -15,6 +15,7 @@ import {
   connectionUsageBlock,
   describeUsageBlock,
   isStreamingRequest,
+  upstreamFormat,
   type UsageBlockReason,
 } from "./usageCapability.ts";
 
@@ -125,6 +126,27 @@ async function judgeStep(
   const verdicts = connections.map((connection) => ({ connection, reason: check(connection) }));
   const able = verdicts.filter((verdict) => !verdict.reason).map((verdict) => verdict.connection);
   return { able, reason: able.length > 0 ? null : verdicts[0].reason };
+}
+
+/** The format this step's request is sent in. Its accounts are taken to share one. */
+export async function stepTargetFormat(
+  step: UsageStep,
+  host: EmissaryHost,
+  sourceFormat: string | null
+): Promise<string> {
+  const [connections, formats] = await Promise.all([
+    servingConnections(step, getCachedProviderPoolConnections, null),
+    host.modelFormats(step.modelStr, step.provider),
+  ]);
+  const connection = connections[0] ?? null;
+  const provider = formatProvider(step, connection);
+  return upstreamFormat({
+    provider: resolveProviderAlias(provider) ?? provider,
+    modelStr: step.modelStr,
+    settings: (connection?.providerSpecificData ?? {}) as Record<string, unknown>,
+    sourceFormat,
+    formats,
+  });
 }
 
 /** One entry per model, and only for models that no step can serve. */

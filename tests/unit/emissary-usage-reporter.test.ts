@@ -587,6 +587,41 @@ test("two attempts finishing together send one report", async () => {
   });
 });
 
+test("a hedge accepted just after the winner is never reported", async () => {
+  const calls = captureReports();
+  await decided({}, async (scope) => {
+    const [winner, loser] = [scope.beginAttempt("c", HAIKU)!, scope.beginAttempt("c", HAIKU)!];
+    winner.accept();
+    loser.accept();
+    // The winner still streams when the loser's short answer is complete.
+    loser.recordUsage({ ...good, usage: { prompt_tokens: 99, completion_tokens: 9 } });
+    winner.recordUsage(good);
+    await settle();
+    assert.deepEqual(
+      calls.map(({ body }) => body.usage),
+      [shape(10, 2)]
+    );
+  });
+});
+
+test("a retry ignores what the attempt before it still records", async () => {
+  const calls = captureReports();
+  await decided({}, async (scope) => {
+    const first = scope.beginAttempt("c", HAIKU)!;
+    const retry = scope.beginAttempt("c", HAIKU)!;
+    retry.accept();
+    first.recordUsage({ ...good, usage: { prompt_tokens: 99, completion_tokens: 9 } });
+    await settle();
+    assert.equal(calls.length, 0);
+    retry.recordUsage(good);
+    await settle();
+    assert.deepEqual(
+      calls.map(({ body }) => body.usage),
+      [shape(10, 2)]
+    );
+  });
+});
+
 test("requests at the same time report their own decision", async () => {
   const calls = captureReports();
   const serve = (id: string, tokens: number, first: Promise<void>, done: () => void) =>

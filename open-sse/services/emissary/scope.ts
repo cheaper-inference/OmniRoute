@@ -130,6 +130,7 @@ function createScope(host: EmissaryHost): EmissaryScope {
   let lastOutcome: Promise<unknown> = Promise.resolve();
   let decision: EmissaryDecision | null = null;
   let reported = false;
+  let acceptedCount = 0;
 
   const report = (made: EmissaryDecision, modelStr: string, record: AttemptUsage) => {
     if (!made.reportable || reported) return;
@@ -172,9 +173,19 @@ function createScope(host: EmissaryHost): EmissaryScope {
     beginAttempt(comboName, modelStr) {
       const made = decision;
       if (made?.comboName !== comboName) return null;
-      return createAttempt(lookupModel(made.effortByModel, modelStr) ?? null, (record) =>
+      const attempt = createAttempt(lookupModel(made.effortByModel, modelStr) ?? null, (record) =>
         report(made, modelStr, record)
       );
+      const acceptedBefore = acceptedCount;
+      return {
+        ...attempt,
+        accept() {
+          // Another attempt was accepted while this one ran: a hedge that lost.
+          if (acceptedCount !== acceptedBefore) return;
+          acceptedCount += 1;
+          attempt.accept();
+        },
+      };
     },
   };
 }
