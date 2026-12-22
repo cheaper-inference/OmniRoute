@@ -269,3 +269,29 @@ test("validateJsonl: strips UTF-8 BOM before parsing first line", () => {
   assert.equal(result.totalLines, 1);
   assert.equal(result.uniqueCustomIds, 1);
 });
+
+test("sampled mixed shapes retain error order and count IDs from invalid rows", () => {
+  const valid = makeLine("repeated");
+  const result = validateJsonl(
+    makeJsonl([
+      JSON.stringify({ custom_id: "repeated", params: [], method: "GET" }),
+      "not sampled",
+      JSON.stringify({ custom_id: "", method: "GET", url: "/unknown", body: null }),
+      valid,
+    ]),
+    { endpoint: ENDPOINT, maxLinesToInspect: 1, tailLinesToInspect: 2 }
+  );
+
+  assert.deepEqual(
+    result.errors.map(({ lineNumber, field }) => [lineNumber, field]),
+    [
+      [1, "params"],
+      [3, "custom_id"],
+      [3, "method"],
+      [3, "url"],
+      [3, "body"],
+    ]
+  );
+  assert.deepEqual(result.duplicateCustomIds, ["repeated"]);
+  assert.deepEqual(result.preview, [JSON.parse(valid)]);
+});
