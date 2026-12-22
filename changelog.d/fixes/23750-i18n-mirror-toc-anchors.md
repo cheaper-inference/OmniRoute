@@ -1,0 +1,1 @@
+- **fix(i18n):** translated README mirrors get table-of-contents anchors that reach their own headings instead of the English slugs, which stop resolving once the heading is translated ([#23750](https://github.com/cheaper-inference/OmniRoute/pull/23750)) — thanks @Goldloli
