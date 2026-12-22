@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 // Keep the quota fixtures in their active windows regardless of the test run date.
-test.beforeEach((t) =>
-  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-05-14T12:00:00Z") })
-);
+test.beforeEach((t) => {
+  assert.ok("mock" in t);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-05-14T12:00:00Z") });
+});
 
 const quotaPreflight = await import("../../open-sse/services/quotaPreflight.ts");
 
@@ -17,13 +18,20 @@ const {
   evaluateQuotaCutoff,
 } = quotaPreflight;
 
-function createConnection(providerSpecificData = {}) {
+function createConnection(providerSpecificData: { quotaPreflightEnabled?: boolean | string } = {}) {
   return { providerSpecificData };
 }
 
-async function withPatchedConsole(methodName, replacement, fn) {
+async function withCapturedConsole<T>(
+  methodName: "warn" | "info",
+  messages: string[],
+  fn: () => Promise<T>
+): Promise<T> {
   const original = console[methodName];
-  console[methodName] = replacement;
+  console[methodName] = (message: unknown) => {
+    assert.ok(typeof message === "string");
+    messages.push(message);
+  };
   try {
     return await fn();
   } finally {
@@ -77,11 +85,8 @@ test("preflightQuota (legacy single-signal): warns at 20% remaining by default",
     percentUsed: 0.8,
   }));
 
-  const result = await withPatchedConsole(
-    "warn",
-    (message: string) => warnings.push(message),
-    async () =>
-      preflightQuota("provider-warn", "conn-5", createConnection({ quotaPreflightEnabled: true }))
+  const result = await withCapturedConsole("warn", warnings, async () =>
+    preflightQuota("provider-warn", "conn-5", createConnection({ quotaPreflightEnabled: true }))
   );
 
   assert.deepEqual(result, { proceed: true, quotaPercent: 0.8 });
@@ -164,19 +169,16 @@ test("preflightQuota (per-window): blocks if ANY window falls to its cutoff", as
     },
   }));
 
-  const result = await withPatchedConsole(
-    "info",
-    (message: string) => infos.push(message),
-    async () =>
-      preflightQuota(
-        "provider-windows-block",
-        "conn-windows-1",
-        createConnection({ quotaPreflightEnabled: true }),
-        {
-          resolveMinRemainingPercent: (window) =>
-            window === "session" ? 5 : window === "weekly" ? 20 : 2,
-        }
-      )
+  const result = await withCapturedConsole("info", infos, async () =>
+    preflightQuota(
+      "provider-windows-block",
+      "conn-windows-1",
+      createConnection({ quotaPreflightEnabled: true }),
+      {
+        resolveMinRemainingPercent: (window) =>
+          window === "session" ? 5 : window === "weekly" ? 20 : 2,
+      }
+    )
   );
 
   assert.equal(result.proceed, false);
