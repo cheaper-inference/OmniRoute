@@ -71,6 +71,7 @@ describe("ModalityBridgeAudioTab", () => {
         return Response.json({
           blocked: false,
           results: [
+            { guardrail: "vision-bridge", meta: {} },
             {
               guardrail: "audio-bridge",
               meta: { clipsProcessed: 1, sttModel: "deepgram/nova-3" },
@@ -194,6 +195,8 @@ describe("ModalityBridgeAudioTab", () => {
       "audio self-test result"
     );
 
+    expect(el.querySelector('[role="status"]')?.textContent).toContain("modalityBridgeAudioTestOk");
+    expect(button?.disabled).toBe(false);
     const call = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/guardrails/test"));
     const body = JSON.parse(String(call?.[1]?.body)) as {
       input?: {
