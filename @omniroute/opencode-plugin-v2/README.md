@@ -54,6 +54,15 @@ Prerequisites when targeting a folder: run `npm run build` first (the root
 `server.js` re-exports `./dist/index.js`), and keep the folder's root
 `server.js` — `dist/` alone is not resolvable by the host.
 
+## Plugin logs
+
+The OpenCode 2.x Promise plugin context does not expose a host log sink. This
+plugin writes diagnostics to stderr, not to OpenCode's own log file. If you run
+OpenCode as a service, capture stderr in your service logs to keep plugin
+warnings. For local CLI troubleshooting, `opencode --standalone --print-logs
+models` shows server-side plugin warnings. Set `logLevel` or `startupDebug` to
+see more detail.
+
 ## Credentials
 
 The plugin needs a gateway key to read the catalog, and looks for one in this

@@ -223,7 +223,12 @@ test("handleChat opens one PII vault scope per client request and hands it to th
   const chat = read("src/sse/handlers/chat.ts");
   assert.match(
     chat,
-    /export const handleChat = chatAdmission\.withChatAdmission\(\s*\(\.\.\.args: Parameters<typeof handleChatImplementation>\) =>\s*runWithRequestTokenVault\(\(\) =>\s*runWithTurnExecutionOwnership\(\(\) => handleChatImplementation\(\.\.\.args\)\)\s*\)\s*\);/
+    /const handleChatWithAdmission = chatAdmission\.withChatAdmission\(\s*\(\.\.\.args: Parameters<typeof handleChatImplementation>\) =>\s*runWithRequestTokenVault\(\(\) =>\s*runWithTurnExecutionOwnership\(\(\) => handleChatImplementation\(\.\.\.args\)\)\s*\)\s*\);/
+  );
+  // The public export only adds the version header around that single scope (KEA-10840).
+  assert.match(
+    chat,
+    /export async function handleChat\(\.\.\.args: Parameters<typeof handleChatWithAdmission>\) \{\s*return withOmniRouteVersionHeader\(await handleChatWithAdmission\(\.\.\.args\)\);\s*\}/
   );
   const call = indexOrFail(chat, "guardrailRegistry.runPreCallHooks(body, {");
   assert.match(

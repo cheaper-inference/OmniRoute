@@ -1,0 +1,1 @@
+- **fix(skills):** The `eval_code` and `execute_command` builtin skills decode the sandbox container's stdout and stderr as streams, so a multi-byte UTF-8 character (accented letters, CJK, emoji) whose bytes land in two pipe reads comes back intact instead of as U+FFFD replacement characters ([#22403](https://github.com/cheaper-inference/OmniRoute/pull/22403))

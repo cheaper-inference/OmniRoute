@@ -38,3 +38,12 @@ export function runtimeRequire(specifier: string): unknown {
 
   return esmRuntimeRequire(specifier);
 }
+
+/**
+ * Where `runtimeRequire` would find `specifier`, without loading it. The better-sqlite3 child
+ * probe needs the path of an addon that must not be loaded in this process. Same anchor as the
+ * ESM fallback above: the process entry point, never process.cwd() when an entry point exists.
+ */
+export function runtimeResolve(specifier: string): string {
+  return Reflect.apply(esmRequire.resolve, esmRequire, [specifier]) as string;
+}

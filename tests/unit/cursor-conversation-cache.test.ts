@@ -10,6 +10,7 @@ import {
 } from "../../open-sse/executors/cursor";
 import { decodeAgentServerMessage } from "../../open-sse/utils/cursorAgentProtobuf.ts";
 import { resolveCursorWireConversationId } from "../../open-sse/executors/cursor/conversationId.ts";
+import { estimateInputTokens } from "../../open-sse/utils/usageEstimation.ts";
 import {
   cursorSessionManager,
   type CursorSession,
@@ -235,23 +236,6 @@ test("formatCursorTurnMetrics logs Cursor's TTFT split and cache usage", () => {
 
 // ─── Tool-resumed runs (turn_ended totals the whole run) ───────────────────
 
-test("a resumed segment reports only the run usage earlier segments did not", () => {
-  // Live 2026-09-28: segment 1 ended on tool_calls (no turn_ended, estimate
-  // reported); segment 2's turn_ended carried the whole run's totals.
-  const ctx = newStreamCtx("cursor-grok-4.6-medium", () => {});
-  ctx.priorReportedUsage = { prompt: 75707, completion: 165, cached: 0 };
-  processFrame(
-    buildTurnEndedWithUsage({ input: 175366, output: 182, cacheRead: 116736 }),
-    ctx,
-    new Set()
-  );
-  const usage = buildCursorUsage(ctx, SAMPLE_BODY) as Record<string, unknown>;
-  assert.equal(usage.prompt_tokens, 175366 - 75707);
-  assert.equal(usage.completion_tokens, 17);
-  assert.deepEqual(usage.prompt_tokens_details, { cached_tokens: 99659 });
-  assert.deepEqual(ctx.reportedUsage, { prompt: 99659, completion: 17, cached: 99659 });
-});
-
 test("buildCursorUsage records the estimate it reported for the next segment", () => {
   const ctx = newStreamCtx("auto", () => {});
   processFrame(buildTextDeltaPayload("calling a tool"), ctx, new Set());
@@ -300,19 +284,50 @@ test("an intermediate tool-resumed segment without turn_ended attributes the pri
   assert.equal(ctx2.reportedUsage?.cached, ctx1.reportedUsage!.prompt);
 });
 
-test("turn_ended subtracts the cached tokens earlier segments already reported", () => {
-  const ctx = newStreamCtx("claude-opus-5-5-high", () => {});
-  ctx.priorReportedUsage = { prompt: 2200, completion: 40, cached: 1000, lastPrompt: 1200 };
+test("a resumed segment reports its own prompt, not the run's turn_ended remainder", () => {
+  // Live: a 5-segment run billed input 921624; the earlier segments had reported
+  // ~535k, so the old remainder said 386k prompt tokens on a ~138k context and
+  // clients compacted on it.
+  const ctx = newStreamCtx("gpt-6.3-astra", () => {});
+  ctx.priorReportedUsage = { prompt: 535062, completion: 8611, cached: 396974, lastPrompt: 138088 };
+  processFrame(
+    buildTurnEndedWithUsage({ input: 921624, output: 3639, cacheRead: 800819 }),
+    ctx,
+    new Set()
+  );
+  const usage = buildCursorUsage(ctx, SAMPLE_BODY) as Record<string, unknown>;
+  const prompt = estimateInputTokens(SAMPLE_BODY);
+  assert.equal(usage.estimated, true);
+  assert.equal(usage.prompt_tokens, prompt);
+  assert.deepEqual(usage.prompt_tokens_details, { cached_tokens: Math.min(prompt, 138088) });
+  assert.ok((usage.completion_tokens as number) < 3639);
+});
+
+test("a resumed segment without token_delta counts its tool call in completion_tokens", () => {
+  const ctx = newStreamCtx("composer-2.5", () => {});
+  ctx.priorReportedUsage = { prompt: 2200, completion: 165, cached: 1000, lastPrompt: 1200 };
+  ctx.toolCalls.push({ id: "call_1", name: "read_file", argumentsJson: '{"path":"src/index.ts"}' });
+  processFrame(
+    buildTurnEndedWithUsage({ input: 3500, output: 182, cacheRead: 2000 }),
+    ctx,
+    new Set()
+  );
+  const usage = buildCursorUsage(ctx, SAMPLE_BODY) as Record<string, number>;
+  assert.ok(usage.completion_tokens > 0);
+});
+
+test("a single-segment run still reports Cursor's metered counts", () => {
+  const ctx = newStreamCtx("gpt-6.3-astra", () => {});
   processFrame(
     buildTurnEndedWithUsage({ input: 3500, output: 90, cacheRead: 2000 }),
     ctx,
     new Set()
   );
   const usage = buildCursorUsage(ctx, SAMPLE_BODY) as Record<string, unknown>;
-  assert.equal(usage.prompt_tokens, 1300);
-  assert.equal(usage.completion_tokens, 50);
-  assert.deepEqual(usage.prompt_tokens_details, { cached_tokens: 1000 });
-  assert.deepEqual(ctx.reportedUsage, { prompt: 1300, completion: 50, cached: 1000 });
+  assert.equal(usage.prompt_tokens, 3500);
+  assert.equal(usage.completion_tokens, 90);
+  assert.deepEqual(usage.prompt_tokens_details, { cached_tokens: 2000 });
+  assert.deepEqual(ctx.reportedUsage, { prompt: 3500, completion: 90, cached: 2000 });
 });
 
 // ─── Tool-resumed runs through the real execute() lifecycle ────────────────
@@ -452,22 +467,23 @@ for (const stream of [false, true]) {
       assert.equal(retained()?.cached, prompt1 + prompt2);
       assert.equal(retained()?.lastPrompt, prompt3);
 
-      // turn_ended totals the run: the segments must sum to Cursor's metering.
-      const reportedPrompt = prompt1 + prompt2 + prompt3;
-      const reportedCached = prompt1 + prompt2;
-      const cacheRead = reportedCached + 400;
+      // turn_ended totals the run (Cursor bills more per segment than the
+      // estimates). The last segment still reports its own prompt, not the
+      // remainder, or clients size their context from the run total.
+      const runInput = 3 * (prompt1 + prompt2 + prompt3);
       segments.push(
         Buffer.concat([
           connectFrame(buildTextDeltaPayload("all done")),
           connectFrame(
-            buildTurnEndedWithUsage({ input: reportedPrompt + 500, output: 9000, cacheRead })
+            buildTurnEndedWithUsage({ input: runInput, output: 9000, cacheRead: runInput - 400 })
           ),
         ])
       );
       answerTool(seg3.toolCallId);
       const seg4 = await runSegment();
-      assert.equal(seg4.usage.prompt_tokens, 500);
-      assert.deepEqual(seg4.usage.prompt_tokens_details, { cached_tokens: 400 });
+      const prompt4 = seg4.usage.prompt_tokens as number;
+      assert.ok(prompt4 > prompt3 && prompt4 < prompt1 + prompt2 + prompt3);
+      assert.deepEqual(seg4.usage.prompt_tokens_details, { cached_tokens: prompt3 });
       assert.equal(opens, 1, "every segment must resume the same h2 stream");
       assert.equal(retained(), undefined, "turn_ended closes the session");
     } finally {

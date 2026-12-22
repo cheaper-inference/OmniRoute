@@ -159,14 +159,18 @@ export const MODELS_DEV_PROVIDER_MAP: Record<string, string[]> = {
   "alibaba-coding-plan": ["bcp", "bailian-coding-plan"],
   zai: ["zai", "glm"], // GLM models via Z.AI
   "zai-coding-plan": ["zai", "glm"],
-  moonshotai: ["moonshot", "kimi"],
-  "moonshotai-cn": ["moonshot", "kimi"],
-  moonshot: ["moonshot", "kimi", "kimi-coding", "kmc", "kmca"],
+  moonshotai: ["kimi"],
+  "moonshotai-cn": ["kimi"],
+  moonshot: ["kimi", "kimi-coding", "kmc", "kmca"],
   minimax: ["minimax", "minimax-cn"],
   "minimax-cn": ["minimax-cn"],
   longcat: ["lc", "longcat"],
   pollinations: ["pol", "pollinations"],
-  cloudflare: ["cf"],
+  cloudflare: ["cloudflare-ai", "cf"],
+  "cloudflare-workers-ai": ["cloudflare-ai", "cf"],
+  // cloudflare-ai-gateway stays unmapped: its model ids are not Workers AI (@cf/...) ids, so
+  // mapping it to cloudflare-ai would attach prices and capabilities to models a Workers AI
+  // connection cannot serve (#21533).
   scaleway: ["scw"],
   ollama: ["ollamacloud", "ollama-cloud"],
   blackbox: ["bb", "blackbox"],
@@ -277,7 +281,7 @@ export function transformModelsDevToCapabilities(raw: ModelsDevData): Capabiliti
       let attachment = model.attachment ?? null;
       if (
         attachment === false &&
-        [...modalitiesInput, ...modalitiesOutput].some((entry) => {
+        modalitiesInput.some((entry) => {
           const lower = String(entry).toLowerCase();
           return lower.includes("image") || lower.includes("video");
         })

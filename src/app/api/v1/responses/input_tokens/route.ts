@@ -181,7 +181,8 @@ async function postHandler(request: Request): Promise<Response> {
   if (authError) return authError;
 
   const model = record.model ?? "";
-  const policy = await enforceApiKeyPolicy(request, model);
+  // Counting dispatches nothing; mirror the /v1/responses boundary (chat combo routing).
+  const policy = await enforceApiKeyPolicy(request, model, { comboRouting: "full" });
   if (policy.rejection) return policy.rejection;
 
   const ctx = tokenizerContextFromBody(record);

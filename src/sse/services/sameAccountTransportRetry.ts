@@ -98,6 +98,15 @@ export function shouldRetrySameAccountTransport(options: {
 }): boolean {
   if (options.hasForcedConnection) return false;
   if (options.hasEmittedOutput) return false;
+  // An explicit Codex overload is a capacity verdict, not a transport reset.
+  // Let the existing exact-model cooldown/fallback policy handle it immediately.
+  if (
+    options.provider === "codex" &&
+    (Number(options.status) === 502 || Number(options.status) === 503) &&
+    options.errorCode === "server_is_overloaded"
+  ) {
+    return false;
+  }
   // Antigravity 504 commonly means the upstream produced NO response headers
   // for the entire readiness budget. Retrying the same account doubles that
   // wait; select a different eligible account instead. Keep Codex's #9708
