@@ -10,6 +10,11 @@ import {
 } from "../../utils/cacheWriteUsage.ts";
 import { FORMATS } from "../formats.ts";
 import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
+import {
+  applyToolCallShimToJson,
+  findToolCallSchema,
+  hasToolCallShim,
+} from "../helpers/toolCallShim.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
 import { translatorToolCallLifecycle } from "./openai-responses/toolCallLifecycle.ts";
 import { projectCompletedStreamError } from "../../utils/streamErrorFormat.ts";
@@ -785,6 +790,22 @@ function canonicalizeEmittedToolName(state, name) {
   return result.name;
 }
 
+// A shimmed call buffers its arguments and emits them once, already repaired, when it
+// closes; its raw deltas are withheld so the client never sees the malformed text.
+function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
+  if (!delta) return;
+  const name =
+    translatorToolCallLifecycle(state).get(tcIdx)?.name ||
+    canonicalizeEmittedToolName(state, state.funcNames[tcIdx] || "");
+  if (hasToolCallShim(name, findToolCallSchema(name, state.toolSchemas))) return;
+  emit("response.function_call_arguments.delta", {
+    type: "response.function_call_arguments.delta",
+    item_id: `fc_${state.funcCallIds[tcIdx]}`,
+    output_index: outputIndex,
+    delta,
+  });
+}
+
 function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
   if (state.funcItemAdded[idx] || !state.funcCallIds[idx]) return;
   // Publish the canonical spelling (#16645) without overwriting the raw
@@ -807,12 +828,7 @@ function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
   state.funcItemAdded[idx] = true;
   const bufferedArgs = state.funcArgsBuf[idx] || "";
   if (bufferedArgs && !selection.custom) {
-    emit("response.function_call_arguments.delta", {
-      type: "response.function_call_arguments.delta",
-      item_id: `fc_${callId}`,
-      output_index: outputIndex,
-      delta: bufferedArgs,
-    });
+    appendToolCallArgumentsDelta(state, emit, idx, outputIndex, bufferedArgs);
   }
 }
 
@@ -992,12 +1008,7 @@ function emitToolCall(state, emit, tc) {
     state.funcArgsBuf[tcIdx] = nextArgs;
 
     if (refCallId && emittedDelta && !isCustomTool && state.funcItemAdded[tcIdx]) {
-      emit("response.function_call_arguments.delta", {
-        type: "response.function_call_arguments.delta",
-        item_id: `fc_${refCallId}`,
-        output_index: outputIndex,
-        delta: emittedDelta,
-      });
+      appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, emittedDelta);
     }
   }
 }
@@ -1017,10 +1028,23 @@ function closeToolCall(state, emit, idx) {
   const callId = state.funcCallIds[idx];
   if (callId && !state.funcItemDone[idx]) {
     const normalizedIndex = announcedToolOutputIndex(state, idx);
-    const args = finalToolCallArgs(state, idx);
+    const rawArgs = finalToolCallArgs(state, idx);
     emitToolCallAdded(state, emit, idx, normalizedIndex, true);
     const selection = translatorToolCallLifecycle(state).get(idx)!;
     const isCustomTool = selection.custom;
+    const toolSchema = findToolCallSchema(selection.name, state.toolSchemas);
+    const shimmed = !isCustomTool && hasToolCallShim(selection.name, toolSchema);
+    const args = shimmed ? applyToolCallShimToJson(selection.name, rawArgs, toolSchema) : rawArgs;
+    if (shimmed) {
+      // Deltas for this call were withheld; release the repaired arguments once so the
+      // delta stream and the completed item carry the same text.
+      emit("response.function_call_arguments.delta", {
+        type: "response.function_call_arguments.delta",
+        item_id: `fc_${callId}`,
+        output_index: normalizedIndex,
+        delta: args,
+      });
+    }
 
     let funcItem;
     if (isCustomTool) {

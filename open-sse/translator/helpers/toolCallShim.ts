@@ -49,12 +49,12 @@ const READ_PATH_KEYS = ["file_path", "filePath", "path"] as const;
 /** Exact spelling wins; restored Claude tool names may differ only in case. */
 export function findToolCallSchema(
   name: string,
-  schemas?: Map<string, ToolSchema> | null
+  schemas?: ReadonlyMap<string, unknown> | null
 ): ToolSchema | undefined {
   const exact = schemas?.get(name);
-  if (exact) return exact;
+  if (exact) return exact as ToolSchema;
   for (const [key, schema] of schemas ?? []) {
-    if (key.toLowerCase() === name.toLowerCase()) return schema;
+    if (key.toLowerCase() === name.toLowerCase()) return schema as ToolSchema;
   }
   return undefined;
 }
@@ -118,19 +118,184 @@ function sanitizeReadArgs(args: Record<string, unknown>, schema?: ToolSchema): v
 const asRecord = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
+/**
+ * Declared JSON-Schema types of one value schema, following `anyOf` / `oneOf` branches.
+ * Strict clients describe optional scalars as unions (`anyOf: [{type:"integer"},{type:"null"}]`),
+ * so reading only `type` misses every branch and no coercion ever fires.
+ */
 function declaredTypes(schema: unknown): string[] {
-  const type = asRecord(schema)?.type;
-  if (typeof type === "string") return [type];
-  return Array.isArray(type) ? type.filter((t): t is string => typeof t === "string") : [];
+  const record = asRecord(schema);
+  if (!record) return [];
+  const types: string[] = [];
+  const add = (value: unknown): void => {
+    if (typeof value === "string") {
+      if (!types.includes(value)) types.push(value);
+      return;
+    }
+    if (Array.isArray(value)) for (const entry of value) add(entry);
+  };
+  add(record.type);
+  for (const key of ["anyOf", "oneOf"]) {
+    const branches = record[key];
+    if (!Array.isArray(branches)) continue;
+    for (const branch of branches) for (const type of declaredTypes(branch)) add(type);
+  }
+  return types;
 }
 
-// True when the schema declares a property that a model may send as a JSON string.
-function declaresStructuredProperty(schema: ToolSchema | undefined): boolean {
-  const props = asRecord(schema?.properties);
-  return Object.values(props ?? {}).some((p) => {
-    const types = declaredTypes(p);
-    return !types.includes("string") && (types.includes("array") || types.includes("object"));
-  });
+// The schema itself, or the first `anyOf` / `oneOf` branch declaring `kind`, so a union's
+// nested `items` / `properties` stay reachable. A schema with no explicit `type` but a
+// `properties` / `items` shape is treated as object / array, as the pre-union code did.
+function schemaForKind(schema: unknown, kind: string): Record<string, unknown> | undefined {
+  const record = asRecord(schema);
+  if (!record) return undefined;
+  const own = record.type;
+  const ownTypes = typeof own === "string" ? [own] : Array.isArray(own) ? own : [];
+  if (ownTypes.includes(kind)) return record;
+  if (ownTypes.length === 0) {
+    if (kind === "object" && record.properties !== undefined) return record;
+    if (kind === "array" && record.items !== undefined) return record;
+  }
+  for (const key of ["anyOf", "oneOf"]) {
+    const branches = record[key];
+    if (!Array.isArray(branches)) continue;
+    for (const branch of branches) {
+      const found = schemaForKind(branch, kind);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+// The gate runs per streamed chunk, so a schema's verdict is cached on the schema object.
+const repairableSchemaCache = new WeakMap<ToolSchema, boolean>();
+
+/**
+ * True when the schema declares any parameter a tool call can carry: a string value may hold
+ * leaked wrapper tags, and a non-string value may arrive stringified. A tool without a schema
+ * has no property to walk, so only a registered shim opts it in.
+ */
+function declaresRepairableProperty(schema: ToolSchema | undefined): boolean {
+  if (!schema || typeof schema !== "object") return false;
+  const cached = repairableSchemaCache.get(schema);
+  if (cached !== undefined) return cached;
+  const props = asRecord(schema.properties);
+  const repairable = Object.keys(props ?? {}).length > 0;
+  repairableSchemaCache.set(schema, repairable);
+  return repairable;
+}
+
+// Wrapper/delimiter tags some upstream models leak into JSON string values. Only these
+// exact shapes are stripped: ordinary markup such as `<div>ok</div>` stays untouched.
+// Each tag is removed on its own, so nested or interleaved leaks all clear.
+const WRAPPER_OPEN_TAG_PATTERN = /<(?:value#[0-9A-Za-z_-]{1,64}|arg_value)>/g;
+const WRAPPER_CLOSE_TAG_PATTERN = /<\/(?:value#[0-9A-Za-z_-]{1,64}|arg_value)>/g;
+const PARAMETER_OPEN_TAG_PATTERN = /<parameter=[^<>]{1,64}>/g;
+const PARAMETER_CLOSE_TAG_PATTERN = /<\/parameter(?:\s*=[^<>]{0,64})?>/g;
+const DELIMITER_TAG_PATTERN =
+  /<\|(?:tool_call|tool_calls_section_begin|tool_calls_section_end|eot_id)\|>/g;
+
+// A leaked tag at either edge of the value: whitespace exposed by its removal is trimmed,
+// while indentation between untouched text stays byte-identical. Only the edge-adjacent
+// tag is tested, so both checks stay linear even on a long run of tags.
+const LEADING_LEAKED_TAG_PATTERN =
+  /^\s*<(?:value#[0-9A-Za-z_-]{1,64}|arg_value|parameter=[^<>]{1,64}|\|(?:tool_call|tool_calls_section_begin|tool_calls_section_end|eot_id)\|)>/;
+const TRAILING_LEAKED_TAG_PATTERN =
+  /(?:<\/(?:value#[0-9A-Za-z_-]{1,64}|arg_value)>|<\/parameter(?:\s*=[^<>]{0,64})?>|<\|(?:tool_call|tool_calls_section_begin|tool_calls_section_end|eot_id)\|>)\s*$/;
+
+/**
+ * Strip the known leaked wrapper/delimiter tags from one string argument value.
+ * Wrapper pairs keep the text they wrap; bare delimiter tokens disappear. Whitespace is
+ * trimmed only at an edge where a leaked tag was removed, so a value that merely contained
+ * a leaked token keeps its own indentation, and untouched values stay byte-identical.
+ */
+function stripLeakedWrapperTags(value: string): string {
+  if (!value.includes("<")) return value;
+  let stripped = value;
+  // A few passes also clear a tag a previous removal happened to join back together.
+  for (let pass = 0; pass < 4; pass++) {
+    const next = stripped
+      .replace(WRAPPER_OPEN_TAG_PATTERN, "")
+      .replace(WRAPPER_CLOSE_TAG_PATTERN, "")
+      .replace(PARAMETER_OPEN_TAG_PATTERN, "")
+      .replace(PARAMETER_CLOSE_TAG_PATTERN, "")
+      .replace(DELIMITER_TAG_PATTERN, "");
+    if (next === stripped) break;
+    stripped = next;
+  }
+  if (stripped === value) return value;
+  if (LEADING_LEAKED_TAG_PATTERN.test(value)) stripped = stripped.replace(/^\s+/, "");
+  if (TRAILING_LEAKED_TAG_PATTERN.test(value)) stripped = stripped.replace(/\s+$/, "");
+  return stripped;
+}
+
+/**
+ * Split a `['a', 'b']` list a model wrote with single quotes (JSON rejects it).
+ * Returns null when the text is not such a list.
+ */
+function parseSingleQuotedList(inner: string): string[] | null {
+  const items: string[] = [];
+  const length = inner.length;
+  let index = 0;
+  while (index < length) {
+    while (index < length && (inner[index] === "," || /\s/.test(inner[index]))) index++;
+    if (index >= length) break;
+    const quote = inner[index];
+    if (quote !== "'" && quote !== '"') return null;
+    index++;
+    let item = "";
+    while (index < length && inner[index] !== quote) {
+      if (inner[index] === "\\" && index + 1 < length) index++;
+      item += inner[index];
+      index++;
+    }
+    if (index >= length) return null;
+    index++;
+    items.push(item);
+  }
+  return items.length > 0 ? items : null;
+}
+
+/**
+ * Coerce a plain-text value into the array the schema expects: `"a, b"` → `["a", "b"]`,
+ * `"a"` → `["a"]`, `""` → `[]`. Returns undefined when the text is not array-shaped, so
+ * a value shaped like another JSON type is left for the caller.
+ */
+function coerceStringToArray(value: string): unknown[] | undefined {
+  if (value === "") return [];
+  const text = value.trim();
+  if (!text) return undefined;
+  if (text.startsWith("[")) {
+    if (!text.endsWith("]")) return undefined;
+    return parseSingleQuotedList(text.slice(1, -1)) ?? undefined;
+  }
+  if (text.startsWith("{") || text.startsWith('"')) return undefined;
+  const items = text
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+  return items.length > 0 ? items : undefined;
+}
+
+const NUMERIC_TEXT_PATTERN = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+/**
+ * Coerce a stringified scalar the schema expects: `"5"` → 5, `"2.5"` → 2.5, `"true"` → true,
+ * `"null"` → null. Returns undefined when no declared type matches the text.
+ */
+function coerceStringToScalar(value: string, types: string[]): unknown {
+  const text = value.trim();
+  if (!text) return undefined;
+  if (text === "null") return types.includes("null") ? null : undefined;
+  if (text === "true" || text === "false") {
+    return types.includes("boolean") ? text === "true" : undefined;
+  }
+  if (!types.includes("integer") && !types.includes("number")) return undefined;
+  if (!NUMERIC_TEXT_PATTERN.test(text)) return undefined;
+  const parsed = Number(text);
+  if (!Number.isFinite(parsed)) return undefined;
+  if (types.includes("integer") && Number.isSafeInteger(parsed)) return parsed;
+  return types.includes("number") ? parsed : undefined;
 }
 
 // Decode a string only when the schema says array/object (and never string) and the
@@ -150,26 +315,70 @@ function decodeStructuredString(value: string, types: string[]): unknown {
     : undefined;
 }
 
+// Repair one string value against its schema; unchanged strings come back as they are.
+function repairStringValue(value: string, schema: unknown, changed: { v: boolean }): unknown {
+  const stripped = stripLeakedWrapperTags(value);
+  if (stripped !== value) {
+    changed.v = true;
+    value = stripped;
+  }
+  const types = declaredTypes(schema);
+  if (types.length === 0 || types.includes("string")) return value;
+
+  const decoded = decodeStructuredString(value, types);
+  if (decoded !== undefined) {
+    changed.v = true;
+    return repairValue(decoded, schema, changed);
+  }
+
+  const scalar = coerceStringToScalar(value, types);
+  if (scalar !== undefined) {
+    changed.v = true;
+    return scalar;
+  }
+
+  if (types.includes("array")) {
+    const items = coerceStringToArray(value);
+    if (items !== undefined) {
+      changed.v = true;
+      return repairValue(items, schema, changed);
+    }
+  }
+  return value;
+}
+
+// True for an empty string the schema wants as an array (and never as a string).
+function isEmptyArrayArgument(value: unknown, schema: unknown): boolean {
+  if (value !== "") return false;
+  const types = declaredTypes(schema);
+  return types.includes("array") && !types.includes("string");
+}
+
 // Repair one value against its schema; anything else comes back unchanged. `changed.v` records a repair.
 function repairValue(value: unknown, schema: unknown, changed: { v: boolean }): unknown {
-  if (typeof value === "string") {
-    const parsed = decodeStructuredString(value, declaredTypes(schema));
-    if (parsed === undefined) return value;
-    changed.v = true;
-    return repairValue(parsed, schema, changed);
-  }
+  if (typeof value === "string") return repairStringValue(value, schema, changed);
   if (Array.isArray(value)) {
-    const items = asRecord(asRecord(schema)?.items);
+    const items = asRecord(schemaForKind(schema, "array")?.items);
     return items ? value.map((v) => repairValue(v, items, changed)) : value;
   }
   const obj = asRecord(value);
-  const props = asRecord(asRecord(schema)?.properties);
+  const objectSchema = schemaForKind(schema, "object");
+  const props = asRecord(objectSchema?.properties);
   if (!obj || !props) return value;
+  const required = Array.isArray(objectSchema?.required) ? objectSchema.required : [];
   const out: Record<string, unknown> = { ...obj };
   for (const key of Object.keys(props)) {
-    if (Object.prototype.hasOwnProperty.call(out, key)) {
-      out[key] = repairValue(out[key], props[key], changed);
+    if (!Object.prototype.hasOwnProperty.call(out, key)) continue;
+    const propSchema = props[key];
+    if (isEmptyArrayArgument(out[key], propSchema)) {
+      // An empty string where the schema expects an array: omit an optional argument (as
+      // the model meant) and keep a required one as the empty array it meant.
+      changed.v = true;
+      if (required.includes(key)) out[key] = [];
+      else delete out[key];
+      continue;
     }
+    out[key] = repairValue(out[key], propSchema, changed);
   }
   return out;
 }
@@ -229,9 +438,47 @@ function resolveToolCallShim(name: string | undefined | null): ShimFn | undefine
   return undefined;
 }
 
-/** True for registered shims, or when `schema` declares array/object parameters to repair. */
+/** True for registered shims, or when `schema` declares wrongly-typed parameters to repair. */
 export function hasToolCallShim(name: string | undefined | null, schema?: ToolSchema): boolean {
-  return Boolean(resolveToolCallShim(name)) || declaresStructuredProperty(schema);
+  return Boolean(resolveToolCallShim(name)) || declaresRepairableProperty(schema);
+}
+
+/**
+ * Apply the schema repair and the registered shim to a tool call's already-parsed
+ * arguments. The Claude XML/DSML calls and the Responses close path never hold JSON text,
+ * so they enter here instead of `applyToolCallShimToBuffer`. Returns `value` itself when nothing needed repair.
+ */
+export function applyToolCallShimToValue(
+  name: string,
+  value: unknown,
+  schema?: ToolSchema
+): unknown {
+  if (!hasToolCallShim(name, schema)) return value;
+  const changed = { v: false };
+  const repaired = repairValue(value, schema, changed);
+  const base = changed.v ? repaired : value;
+  const shim = resolveToolCallShim(name);
+  return shim ? shim(base, schema) : base;
+}
+
+/**
+ * Repair a tool call's JSON arguments text without ever losing it: text that is not a JSON
+ * value (a stream cut mid-call) comes back byte for byte, and untouched text stays as is.
+ */
+export function applyToolCallShimToJson(name: string, raw: string, schema?: ToolSchema): string {
+  if (!raw || !hasToolCallShim(name, schema)) return raw;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+  const patched = applyToolCallShimToValue(name, parsed, schema);
+  if (patched === parsed) return raw;
+  const serialized = JSON.stringify(patched);
+  // A registered shim clones its input even when it changes nothing; keep the original
+  // text byte-for-byte when the repaired value is structurally unchanged.
+  return serialized === JSON.stringify(parsed) ? raw : serialized;
 }
 
 /**

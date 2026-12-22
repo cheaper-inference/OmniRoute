@@ -1,0 +1,1 @@
+- **fix(sse):** Repair leaked wrapper/delimiter tags and wrongly-typed tool-call arguments (stringified scalars, plain-text arrays, `anyOf`/`oneOf` unions) across the Claude XML and Responses streaming paths, including tools whose schema declares only string parameters and replayed Responses JSON bodies.
