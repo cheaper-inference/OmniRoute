@@ -250,7 +250,33 @@ test("effective cutoffs (connection, provider default, global), lowered/removed 
     "active"
   );
 
-  // Unlimited upgrade & OpenRouter :free
+  const { id: ocId } = await seedConn("opencode", { authType: "apikey" });
+  await markQuotaPreflightAccountUnavailable(
+    "opencode",
+    ocId,
+    { quotaPercent: 0.9, resetAt, reason: "quota_exhausted", windowName: "session" },
+    "opencode-1"
+  );
+  assert.equal(
+    (
+      await providerLimits.maybeClearRecoveredQuotaState(
+        (await providersDb.getProviderConnectionById(ocId)) as never,
+        { quotas: { session: { remainingPercentage: 11, resetAt } } }
+      )
+    ).testStatus,
+    "unavailable"
+  );
+  assert.equal(
+    (
+      await providerLimits.maybeClearRecoveredQuotaState(
+        (await providersDb.getProviderConnectionById(ocId)) as never,
+        { quotas: { session: { remainingPercentage: 13, resetAt } } }
+      )
+    ).testStatus,
+    "active"
+  );
+
+  // OpenRouter :free recovery + unlimited upgrade
   const { id: orId } = await seedConn("openrouter", {
     authType: "apikey",
     quotaWindowThresholds: { free_daily: 10 },
@@ -274,6 +300,26 @@ test("effective cutoffs (connection, provider default, global), lowered/removed 
       )
     ).testStatus,
     "unavailable"
+  );
+  assert.equal(
+    (
+      await providerLimits.maybeClearRecoveredQuotaState(
+        (await providersDb.getProviderConnectionById(orId)) as never,
+        {
+          quotas: {
+            credit_balance: { unlimited: true, remainingPercentage: 100 },
+            free_daily: { remainingPercentage: 50, resetAt },
+          },
+        }
+      )
+    ).testStatus,
+    "active"
+  );
+  await markQuotaPreflightAccountUnavailable(
+    "openrouter",
+    orId,
+    { quotaPercent: 0.95, resetAt, reason: "quota_exhausted", windowName: "free_daily" },
+    "meta-llama/llama-3.3-70b-instruct:free"
   );
   assert.equal(
     (
