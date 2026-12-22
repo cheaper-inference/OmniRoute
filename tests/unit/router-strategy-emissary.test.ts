@@ -295,7 +295,7 @@ test("a mapping under a provider alias works end to end", async () => {
       assert.equal(gpt.input_per_mtok, undefined, "a subscription model has no API price");
       assert.equal(opus.input_per_mtok, 2);
       const kept = (await keptOutcome()) as EmissaryDecision;
-      assert.deepEqual(Object.fromEntries(kept.effortByModel), { "codex/gpt-5.5": "medium" });
+      assert.equal(kept.effortByModel.get("codex/gpt-5.5"), "medium");
       assert.equal(kept.labelByModel.get("codex/gpt-5.5"), "gpt");
     }
   );
@@ -307,6 +307,73 @@ test("a mapped model outside the pool still has its label for the usage report",
     await strategy(transport).selectAsync([cand(HAIKU)], context());
     const kept = (await keptOutcome()) as EmissaryDecision;
     assert.equal(kept.labelByModel.get(OPUS), "claude-opus-5.5");
+  });
+});
+
+const HAIKU_EFFORT = {
+  models: [
+    { label: "claude-opus-5.5", targets: [OPUS], effortRouting: true },
+    { label: "claude-haiku-5.5", targets: [HAIKU, HAIKU_OR], effortRouting: true },
+  ],
+};
+
+/** The effort a new attempt on `modelStr` gets from the request's decision. */
+function attemptEffort(modelStr: string) {
+  const attempt = currentEmissaryScope()!.beginAttempt(COMBO, modelStr);
+  assert.ok(attempt, "the combo made a decision");
+  return attempt.effort;
+}
+
+test("effort reaches a target whose provider breaker was open at decision time", async () => {
+  const { transport } = recorder(() => json(answer(pick("claude-haiku-5.5", "low"))));
+  await runWithEmissaryScope(host, async () => {
+    const candidates = [cand(OPUS), cand(HAIKU), cand(HAIKU_OR, { circuitBreakerState: "OPEN" })];
+    const decision = await strategy(transport).selectAsync(candidates, context({}, HAIKU_EFFORT));
+    assert.deepEqual(decision.ownedOrder, [[HAIKU]]);
+    assert.equal(attemptEffort(HAIKU), "low");
+    assert.equal(attemptEffort(HAIKU_OR), "low");
+  });
+});
+
+test("effort reaches the targets of a second resolution with another pool", async () => {
+  const { sent, transport } = recorder(() => json(answer(pick("claude-haiku-5.5", "low"))));
+  await runWithEmissaryScope(host, async () => {
+    const impl = strategy(transport);
+    await impl.selectAsync([cand(OPUS), cand(HAIKU)], context({}, HAIKU_EFFORT));
+    const second = await impl.selectAsync([cand(HAIKU_OR)], context({}, HAIKU_EFFORT));
+    assert.match(second.reason, /picked claude-haiku-5\.5@low/);
+    assert.equal(attemptEffort(HAIKU_OR), "low");
+  });
+  assert.equal(sent.length, 1);
+});
+
+test("effort reaches a target under another spelling of its provider", async () => {
+  for (const [target, other] of [
+    ["codex/gpt-5.5", "cx/gpt-5.5"],
+    ["cx/gpt-5.5", "codex/gpt-5.5"],
+  ]) {
+    const { transport } = recorder(() => json(answer(pick("gpt", "medium"))));
+    const mapping = {
+      default: "gpt",
+      models: [{ label: "gpt", targets: [target], effortRouting: true }],
+    };
+    await runWithEmissaryScope(host, async () => {
+      await strategy(transport).selectAsync([cand(target)], context({}, mapping));
+      assert.equal(attemptEffort(target), "medium");
+      assert.equal(attemptEffort(other), "medium");
+    });
+  }
+});
+
+test("no effort without effortRouting, nor for a label Emissary didn't return", async () => {
+  // Opus has effortRouting but isn't returned; haiku is returned without effortRouting.
+  const { transport } = recorder(() => json(answer(pick("claude-haiku-5.5", "low"))));
+  await runWithEmissaryScope(host, async () => {
+    const candidates = [cand(OPUS), cand(HAIKU), cand(HAIKU_OR, { circuitBreakerState: "OPEN" })];
+    await strategy(transport).selectAsync(candidates, context());
+    for (const modelStr of [OPUS, HAIKU, HAIKU_OR, "openai/gpt-9"]) {
+      assert.equal(attemptEffort(modelStr), null, modelStr);
+    }
   });
 });
 

@@ -169,21 +169,18 @@ function toOutcome(
 ): EmissaryOutcome {
   const { config, groups, request } = call;
   const unseen = new Map(config.models.map((model) => [model.label, model]));
-  const effortByModel = new Map<string, EmissaryEffort>();
+  const effortByLabel = new Map<string, EmissaryEffort>();
   const candidates = answer.candidates.filter(({ label, effort }) => {
     const model = unseen.get(label);
     if (!model) return false;
     unseen.delete(label);
-    if (model.effortRouting && effort) {
-      for (const modelStr of modelStrsOf(groups.get(label) ?? [])) {
-        effortByModel.set(modelStr, effort);
-      }
-    }
+    if (model.effortRouting && effort) effortByLabel.set(label, effort);
     return true;
   });
   if (!candidates.some(({ label }) => groups.has(label))) {
     return { fallback: "no_mapped_candidate" };
   }
+  const labelByModel = labelsByModel(config, groups);
   return {
     decisionId: answer.decisionId,
     reason: answer.reason,
@@ -191,8 +188,13 @@ function toOutcome(
     endpoint,
     reportable,
     candidates,
-    labelByModel: labelsByModel(config, groups),
-    effortByModel,
+    labelByModel,
+    effortByModel: new Map(
+      [...labelByModel].flatMap(([modelStr, label]) => {
+        const effort = effortByLabel.get(label);
+        return effort ? [[modelStr, effort] as const] : [];
+      })
+    ),
   };
 }
 
