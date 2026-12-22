@@ -59,7 +59,10 @@ export function errorJson(error) {
 const AUTH_STATUSES = new Set([401, 403]);
 const BAD_REQUEST_STATUSES = new Set([400, 422]);
 
-/** No credential was sent: the gateway has a password or API key, so loopback is not open. */
+/**
+ * No credential was sent and the gateway refuses anonymous launches (it has a dashboard
+ * password, OIDC sign-in, an API key or REQUIRE_API_KEY).
+ */
 const MISSING_CREDENTIAL_HINT =
   "this gateway requires an API key: create one on the dashboard's API Keys page and pass it " +
   "with --api-key or the OMNIROUTE_API_KEY environment variable";
