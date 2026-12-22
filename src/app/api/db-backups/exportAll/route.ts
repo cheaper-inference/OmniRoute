@@ -140,7 +140,7 @@ async function buildFullExportResponse(request: NextRequest): Promise<Response> 
       fs.mkdirSync(payloadDir);
       const sqlitePath = path.join(payloadDir, "storage.sqlite");
       await db.backup(sqlitePath);
-      await scrubSystemApiKeySecretsInCopy(sqlitePath);
+      await scrubSystemApiKeySecretsInCopy(sqlitePath, request.signal);
 
       writeExportSidecars(payloadDir);
 

@@ -39,7 +39,7 @@ export async function GET(request: Request) {
 
     try {
       await getDbInstance().backup(tmpPath);
-      await scrubSystemApiKeySecretsInCopy(tmpPath);
+      await scrubSystemApiKeySecretsInCopy(tmpPath, request.signal);
     } catch (backupError) {
       fs.rmSync(tmpDir, { recursive: true, force: true });
       throw backupError;

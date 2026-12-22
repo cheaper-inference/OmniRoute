@@ -242,6 +242,8 @@ export const KNOWN_UNCLASSIFIED_SOURCE_SPAWN: Record<string, string> = {
 export const TRANSITIVE_SPAWN_INFRA_MODULES: Record<string, string> = {
   "src/lib/db/adapters/driverFactory.ts":
     "spawnSync(process.execPath, ['-e', require('better-sqlite3')]) native-driver probe when the DB opens; fixed argv.",
+  "src/lib/db/exportCopyRunner.ts":
+    "Forks a fixed in-repo export worker to scrub a server-created staging file; no caller-provided command.",
   "src/lib/db/healthCheckRunner.ts":
     "fork()s the in-repo src/lib/db/healthCheckWorker for the DB health check; fixed script.",
   "src/lib/db/cleanup/backupPrune.ts":
