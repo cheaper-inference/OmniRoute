@@ -423,3 +423,71 @@ test("#23329: control characters in name or namespace never reach the log", asyn
     "TOOL_OUTPUT_DROPPED reason=empty_call_id count=1 items=function_call_output/tool____31mred/ns__x",
   ]);
 });
+
+test("#23329: an automation_run input with a null output is dropped with a warning", async () => {
+  const { messages, dropped } = await sendThroughPipeline([
+    structuredClone(USER_TURN),
+    {
+      type: "function_call_output",
+      namespace: "agent",
+      name: "automation_run",
+      call_id: "",
+      output: null,
+    },
+  ]);
+
+  assert.deepEqual(
+    messages.map((m) => m.role),
+    ["user"]
+  );
+  assert.equal(JSON.stringify(messages).includes("Scheduled input"), false);
+  assert.deepEqual(dropped, [
+    "TOOL_OUTPUT_DROPPED reason=empty_call_id count=1 items=function_call_output/automation_run/agent",
+  ]);
+});
+
+test("#23329: a null automation_run output does not take the place of a pending call's output", async () => {
+  const { messages, dropped } = await sendThroughPipeline([
+    structuredClone(USER_TURN),
+    { type: "function_call", call_id: "c1", name: "lookup", arguments: "{}" },
+    {
+      type: "function_call_output",
+      namespace: "agent",
+      name: "automation_run",
+      call_id: "",
+      output: null,
+    },
+    { type: "function_call_output", call_id: "c1", output: "out" },
+  ]);
+
+  assert.deepEqual(
+    messages.map((m) => m.role),
+    ["user", "assistant", "tool"]
+  );
+  assert.equal(messages[2].tool_call_id, "c1");
+  assert.equal(messages[2].content, "out");
+  assert.deepEqual(dropped, [
+    "TOOL_OUTPUT_DROPPED reason=empty_call_id count=1 items=function_call_output/automation_run/agent",
+  ]);
+});
+
+test('#23329: an automation_run input whose output is the text "null" still reaches the model', async () => {
+  const { messages, dropped } = await sendThroughPipeline([
+    structuredClone(USER_TURN),
+    {
+      type: "function_call_output",
+      namespace: "agent",
+      name: "automation_run",
+      call_id: "",
+      output: "null",
+    },
+  ]);
+
+  assert.equal(
+    messages.some(
+      (m) => m.role === "user" && m.content === "[Scheduled input (automation_run)]\nnull"
+    ),
+    true
+  );
+  assert.deepEqual(dropped, []);
+});

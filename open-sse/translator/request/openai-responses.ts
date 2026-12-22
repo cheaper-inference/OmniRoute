@@ -670,12 +670,17 @@ export function openaiResponsesToOpenAIRequest(
         continue;
       }
       const itemNamespace = toString(item.namespace).trim();
-      if (
+      const isScheduledInput =
         !toString(item.call_id).trim() &&
         itemNamespace === "agent" &&
-        itemName === "automation_run" &&
-        (outputText ?? "").trim()
-      ) {
+        itemName === "automation_run";
+      // #23329: a null output is no input at all, but it serializes to the text "null". Drop
+      // it here, before claimToolCallId, so it never becomes the output of a pending call.
+      if (isScheduledInput && item.output === null) {
+        noteDroppedEmptyIdToolOutput("function_call_output", item);
+        continue;
+      }
+      if (isScheduledInput && (outputText ?? "").trim()) {
         // #23329: Codex scheduled-task runs record their input as a standalone
         // `function_call_output` in the `agent` namespace named `automation_run`, also
         // with no `call_id` and no matching `function_call`. Preserve it as labelled
