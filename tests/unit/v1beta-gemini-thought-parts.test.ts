@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 
 const { convertGeminiToInternal } =
   await import("../../src/app/api/v1beta/models/[...path]/convertGeminiToInternal.ts");
+const { translateRequest } = await import("../../open-sse/translator/index.ts");
 
 function convert(modelParts: Array<Record<string, unknown>>) {
   const { messages } = convertGeminiToInternal(
@@ -51,4 +52,35 @@ test("v1beta thought-only model turn keeps an empty content", () => {
   assert.deepEqual(convert([{ text: "Only thinking.", thought: true }]), [
     { role: "assistant", content: "", reasoning_content: "Only thinking." },
   ]);
+});
+
+test("v1beta thought-only model turn survives translation for a reasoning-replay target", () => {
+  const body = convertGeminiToInternal(
+    {
+      contents: [
+        { role: "user", parts: [{ text: "question" }] },
+        { role: "model", parts: [{ text: "Only thinking.", thought: true }] },
+        { role: "user", parts: [{ text: "go on" }] },
+      ],
+    },
+    "deepseek-v4-pro",
+    false
+  );
+
+  const { messages } = translateRequest(
+    "openai",
+    "openai",
+    "deepseek-v4-pro",
+    body,
+    false,
+    null,
+    "deepseek"
+  );
+
+  assert.deepEqual(
+    messages.map((m: { role: string }) => m.role),
+    ["user", "assistant", "user"]
+  );
+  assert.equal(messages[1].content, "");
+  assert.equal(messages[1].reasoning_content, "Only thinking.");
 });

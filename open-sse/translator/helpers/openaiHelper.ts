@@ -306,6 +306,10 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
     // Moonshot partial assistant messages are output prefixes, and an empty
     // prefix is valid when `name` supplies the constrained value.
     if (msg.role === "assistant" && msg.partial === true) return true;
+    // A reasoning-only turn is still a turn for a target that replays reasoning.
+    if (preserveReasoningContent && msg.role === "assistant" && msg.reasoning_content?.trim?.()) {
+      return true;
+    }
 
     if (typeof msg.content === "string") return msg.content.trim() !== "";
     if (Array.isArray(msg.content)) {
