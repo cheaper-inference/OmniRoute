@@ -8,7 +8,7 @@
  * hasPerModelQuota("claude") is false and a 429 stays account-wide.
  */
 import { resolveProviderId } from "../../../src/shared/constants/providers";
-import { hasPerModelQuota } from "../accountFallback.ts";
+import { hasPerModelQuota } from "./perModelQuota.ts";
 import {
   isAnthropicAccountCreditExhausted,
   isAnthropicCreditProvider,
