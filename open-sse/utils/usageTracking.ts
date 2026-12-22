@@ -290,8 +290,17 @@ export function pickReportedCostUsd(usage: UsageLike | null | undefined): number
   return undefined;
 }
 
-/** Details holding only `cache_creation_in_prompt` were rebuilt for accounting, not for a client. */
-function dropAccountingDetails(usage: UsageLike): void {
+/** Keep the flag on a rebuilt usage that has a cache write: only then does the cost step need it. */
+function carryCacheWriteFlag<T extends UsageLike | null>(from: UsageLike, to: T): T {
+  return to?.cache_creation_input_tokens ? carryCacheCreationMarker(from, to) : to;
+}
+
+/**
+ * Remove what `carryCacheWriteFlag` added for accounting: details that hold only the flag, next to
+ * a cache write. Without a write, the Claude code sends such details to clients on purpose.
+ */
+export function dropAccountingDetails(usage: UsageLike): void {
+  if (!usage.cache_creation_input_tokens) return;
   for (const key of ["prompt_tokens_details", "input_tokens_details"] as const) {
     if (Object.keys(usage[key] ?? {}).join() === "cache_creation_in_prompt") delete usage[key];
   }
@@ -1039,7 +1048,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
           usage.reasoning_tokens,
       })
     );
-    return carryCacheCreationMarker(usage, extracted);
+    return carryCacheWriteFlag(usage, extracted);
   }
 
   // OpenAI format
@@ -1071,10 +1080,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
       // OpenRouter's provider-billed USD cost (bare number in `usage.cost`).
       cost_usd: pickReportedCostUsd(chunk.usage),
     });
-    return carryCacheCreationMarker(
-      chunk.usage,
-      carryEstimatedUsageMarker(chunk.usage, normalized)
-    );
+    return carryCacheWriteFlag(chunk.usage, carryEstimatedUsageMarker(chunk.usage, normalized));
   }
 
   // Gemini format (Antigravity)
