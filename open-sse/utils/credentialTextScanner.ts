@@ -84,10 +84,17 @@ const AUTHORIZATION_SCHEME =
   /^(?:Bearer|Basic|Token|Digest|Negotiate|NTLM|SSWS|OAuth|ApiKey|SharedKey)[ \t]+/i;
 /** A run this short is a header word a client may send, whatever it is made of. */
 const BARE_WORD_MAX = 5;
-/** A run is a credential rather than a word when it carries a digit or upper case, or is long. */
+/**
+ * A run is a credential rather than a word when it carries a digit, mixes case the way base64 does
+ * (`dX`, `Xp`), or is long. A capitalised word such as `Credentials` mixes case the other way and
+ * stays a word; so does `Authentication`.
+ */
 function isCredentialRun(run: string): boolean {
   const stem = run.endsWith(":") ? run.slice(0, -1) : run;
-  return stem.length > BARE_WORD_MAX && (/[A-Z0-9]/.test(stem) || stem.length >= 16);
+  return (
+    stem.length > BARE_WORD_MAX &&
+    (/\d/.test(stem) || /[a-z0-9][A-Z]/.test(stem) || stem.length >= 16)
+  );
 }
 
 /**
