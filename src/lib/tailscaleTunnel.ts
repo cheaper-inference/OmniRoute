@@ -1061,6 +1061,19 @@ function createStreamLogger(onProgress: ((message: string) => void) | undefined)
   };
 }
 
+/**
+ * Creates a private (0700) per-install staging directory for downloaded
+ * Tailscale installers. A fixed name in `os.tmpdir()` lets a local attacker
+ * pre-create or replace the file between download and privileged installation.
+ */
+export async function createTailscaleInstallStagingDir(): Promise<string> {
+  return fsPromises.mkdtemp(path.join(os.tmpdir(), "omniroute-tailscale-"));
+}
+
+async function removeStagingDir(stagingDir: string): Promise<void> {
+  await fsPromises.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
+}
+
 async function installTailscaleMac(password: string, onProgress?: (message: string) => void) {
   if (await hasBrew()) {
     await new Promise<void>((resolve, reject) => {
@@ -1086,48 +1099,48 @@ async function installTailscaleMac(password: string, onProgress?: (message: stri
   }
 
   const pkgUrl = "https://pkgs.tailscale.com/stable/tailscale-latest.pkg";
-  const pkgPath = path.join(os.tmpdir(), "tailscale.pkg");
+  const stagingDir = await createTailscaleInstallStagingDir();
+  const pkgPath = path.join(stagingDir, "tailscale.pkg");
 
-  await new Promise<void>((resolve, reject) => {
-    const child = spawn("curl", ["-fL", "--progress-bar", pkgUrl, "-o", pkgPath], {
-      windowsHide: true,
-      stdio: ["ignore", "pipe", "pipe"],
-      env: buildExecEnv(),
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn("curl", ["-fL", "--progress-bar", pkgUrl, "-o", pkgPath], {
+        windowsHide: true,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: buildExecEnv(),
+      });
+      child.stderr.on("data", createStreamLogger(onProgress));
+      child.on("close", (code) => {
+        if (code === 0) resolve();
+        else reject(new Error("Failed to download the Tailscale package"));
+      });
+      child.on("error", reject);
     });
-    child.stderr.on("data", createStreamLogger(onProgress));
-    child.on("close", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error("Failed to download the Tailscale package"));
-    });
-    child.on("error", reject);
-  });
 
-  await new Promise<void>((resolve, reject) => {
-    const child = spawn("sudo", ["-S", "installer", "-pkg", pkgPath, "-target", "/"], {
-      windowsHide: true,
-      stdio: ["pipe", "pipe", "pipe"],
-      env: buildExecEnv(),
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn("sudo", ["-S", "installer", "-pkg", pkgPath, "-target", "/"], {
+        windowsHide: true,
+        stdio: ["pipe", "pipe", "pipe"],
+        env: buildExecEnv(),
+      });
+      const log = createStreamLogger(onProgress);
+      let stderr = "";
+      child.stdin.write(`${password}\n`);
+      child.stdin.end();
+      child.stdout.on("data", log);
+      child.stderr.on("data", (chunk) => {
+        stderr += chunk.toString();
+        log(chunk);
+      });
+      child.on("close", (code) => {
+        if (code === 0) resolve();
+        else reject(new Error(stderr.trim() || `installer exited with code ${code}`));
+      });
+      child.on("error", reject);
     });
-    const log = createStreamLogger(onProgress);
-    let stderr = "";
-    child.stdin.write(`${password}\n`);
-    child.stdin.end();
-    child.stdout.on("data", log);
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk.toString();
-      log(chunk);
-    });
-    child.on("close", async (code) => {
-      try {
-        await fsPromises.unlink(pkgPath);
-      } catch {
-        // Ignore cleanup errors.
-      }
-      if (code === 0) resolve();
-      else reject(new Error(stderr.trim() || `installer exited with code ${code}`));
-    });
-    child.on("error", reject);
-  });
+  } finally {
+    await removeStagingDir(stagingDir);
+  }
 }
 
 async function installTailscaleLinux(password: string, onProgress?: (message: string) => void) {
@@ -1193,46 +1206,46 @@ export function buildWindowsTailscaleInstallCommand(msiPath: string): string {
 
 async function installTailscaleWindows(onProgress?: (message: string) => void) {
   const msiUrl = "https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi";
-  const msiPath = path.join(os.tmpdir(), "tailscale-setup.msi");
+  const stagingDir = await createTailscaleInstallStagingDir();
+  const msiPath = path.join(stagingDir, "tailscale-setup.msi");
 
-  await new Promise<void>((resolve, reject) => {
-    const child = spawn("curl.exe", ["-L", "-#", "-o", msiPath, msiUrl], {
-      windowsHide: true,
-      stdio: ["ignore", "pipe", "pipe"],
-      env: buildExecEnv(),
-    });
-    child.stderr.on("data", createStreamLogger(onProgress));
-    child.on("close", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error("Failed to download the Tailscale installer"));
-    });
-    child.on("error", reject);
-  });
-
-  await new Promise<void>((resolve, reject) => {
-    const child = spawn(
-      "powershell",
-      ["-NoProfile", "-NonInteractive", "-Command", buildWindowsTailscaleInstallCommand(msiPath)],
-      {
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn("curl.exe", ["-L", "-#", "-o", msiPath, msiUrl], {
         windowsHide: true,
         stdio: ["ignore", "pipe", "pipe"],
         env: buildExecEnv(),
-      }
-    );
-    const log = createStreamLogger(onProgress);
-    child.stdout.on("data", log);
-    child.stderr.on("data", log);
-    child.on("close", async (code) => {
-      try {
-        await fsPromises.unlink(msiPath);
-      } catch {
-        // Ignore cleanup errors.
-      }
-      if (code === 0) resolve();
-      else reject(new Error(`msiexec exited with code ${code}`));
+      });
+      child.stderr.on("data", createStreamLogger(onProgress));
+      child.on("close", (code) => {
+        if (code === 0) resolve();
+        else reject(new Error("Failed to download the Tailscale installer"));
+      });
+      child.on("error", reject);
     });
-    child.on("error", reject);
-  });
+
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(
+        "powershell",
+        ["-NoProfile", "-NonInteractive", "-Command", buildWindowsTailscaleInstallCommand(msiPath)],
+        {
+          windowsHide: true,
+          stdio: ["ignore", "pipe", "pipe"],
+          env: buildExecEnv(),
+        }
+      );
+      const log = createStreamLogger(onProgress);
+      child.stdout.on("data", log);
+      child.stderr.on("data", log);
+      child.on("close", (code) => {
+        if (code === 0) resolve();
+        else reject(new Error(`msiexec exited with code ${code}`));
+      });
+      child.on("error", reject);
+    });
+  } finally {
+    await removeStagingDir(stagingDir);
+  }
 }
 
 export async function installTailscale({

@@ -184,7 +184,9 @@
     "quota": {
       "description": "Kuva teenusepakkuja kvoodi kasutus",
       "provider": "Filtreeri teenusepakkuja ID järgi",
-      "check": "Kuva, kas kvoot on uue päringu jaoks saadaval"
+      "check": "Kuva, kas kvoot on uue päringu jaoks saadaval",
+      "subscriptionWindows": "Vahemällu salvestatud tellimus Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (lähtestage {resetAt})"
     },
     "agy": {
       "description": "Kuva kohalikult sisse logitud Antigravity CLI konto kvoot",

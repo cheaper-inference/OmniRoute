@@ -184,7 +184,9 @@
     "quota": {
       "description": "Ցուցադրել մատակարարի քվոտայի օգտագործումը",
       "provider": "Զտել ըստ մատակարարի ID-ի",
-      "check": "Ցուցադրել՝ արդյոք նոր հարցման համար քվոտա հասանելի է"
+      "check": "Ցուցադրել՝ արդյոք նոր հարցման համար քվոտա հասանելի է",
+      "subscriptionWindows": "Քեշավորված Բաժանորդագրություն Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (վերակայել {resetAt})"
     },
     "agy": {
       "description": "Ցույց տալ տեղամասում մուտք գործած Antigravity CLI հաշվի չափաբաժինը",

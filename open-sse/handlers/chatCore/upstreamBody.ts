@@ -26,6 +26,11 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { raiseResponsesOutputFloor } from "../../utils/responsesOutputFloor.ts";
+import {
+  liftTranslatedSystemPrompt,
+  restoreTranslatedSystemPrompt,
+} from "../../utils/responsesInstructionsAsDeveloper.ts";
 import { isGpt62Model } from "../../config/gpt62Models.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
@@ -336,7 +341,7 @@ function providerRejectsPromptCacheKey(
   provider: string | null | undefined,
   connectionCacheOverride: ConnectionCacheOverride | null
 ): boolean {
-  if (["nvidia", "xai"].includes(provider)) return true;
+  if (provider === "nvidia") return true;
   return isOpenCodeLane(provider) && connectionCacheOverride?.supportsPromptCaching !== true;
 }
 
@@ -368,7 +373,10 @@ async function injectPromptCacheKey(
   connectionCacheOverride: ConnectionCacheOverride | null
 ): Promise<Body> {
   const isChat = targetFormat === FORMATS.OPENAI && Array.isArray(bodyToSend.messages);
-  const isResponses = targetFormat === FORMATS.OPENAI_RESPONSES && provider === "mistral";
+  // Mistral and xAI accept `prompt_cache_key` on their Responses endpoints too. xAI's default
+  // connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
+  const isResponses =
+    targetFormat === FORMATS.OPENAI_RESPONSES && (provider === "mistral" || provider === "xai");
   if (
     (isChat || isResponses) &&
     providerSupportsCaching(
@@ -380,12 +388,15 @@ async function injectPromptCacheKey(
     !bodyToSend.prompt_cache_key &&
     !providerRejectsPromptCacheKey(provider, connectionCacheOverride)
   ) {
-    const { generatePromptCacheKey } = await import("@/lib/promptCache");
-    const cacheKey = generatePromptCacheKey(
+    const { analyzePrefix } = await import("@/lib/promptCache");
+    const analysis = analyzePrefix(
       isChat ? (bodyToSend.messages as never) : responsesBodyPrefixMessages(bodyToSend)
     );
-    if (cacheKey) {
-      bodyToSend = { ...bodyToSend, prompt_cache_key: cacheKey };
+    // No prefix (the first turn is already the user's): the analyzer's legacy empty-content
+    // hash is one constant, so every such body would share one cache key. Send none, as the
+    // affinity path does (promptCacheAffinity.ts).
+    if (analysis.prefixEndIdx >= 0) {
+      bodyToSend = { ...bodyToSend, prompt_cache_key: `omni-${analysis.prefixHash.slice(0, 32)}` };
     }
   }
   return bodyToSend;
@@ -440,7 +451,7 @@ function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: 
     targetFormat === FORMATS.OPENAI &&
     modelToCall === opts.originModel &&
     opts.resolvedThinkingEffort;
-  return applyModelRequestDefaults(body, {
+  const withDefaults = applyModelRequestDefaults(body, {
     source: (opts.clientRawRequest?.body as Body | undefined) ?? rawBody,
     provider,
     model: modelToCall,
@@ -455,6 +466,9 @@ function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: 
       hasChatEffortSuffix
     ),
   });
+  // A saved `maxTokens` default is written after the translation floored the value.
+  if (targetFormat === FORMATS.OPENAI_RESPONSES) raiseResponsesOutputFloor(withDefaults, provider);
+  return withDefaults;
 }
 
 function hasClaudeOutputEffort(body?: Body): boolean {
@@ -680,12 +694,17 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
       ? bodyToSend.model
       : modelToCall;
   const payloadRuleProtocols = resolvePayloadRuleProtocols({ provider, targetFormat });
-  const payloadRuleResult = await applyConfiguredPayloadRules(
+  // Rules see the system prompt in `instructions` even where the translator moved it into `input`.
+  const { body: bodyForRules, lifted } = liftTranslatedSystemPrompt(
     bodyToSend,
+    opts.translatedBody
+  );
+  const payloadRuleResult = await applyConfiguredPayloadRules(
+    bodyForRules,
     payloadRuleModel,
     payloadRuleProtocols
   );
-  bodyToSend = payloadRuleResult.payload;
+  bodyToSend = restoreTranslatedSystemPrompt(payloadRuleResult.payload, lifted);
 
   if (payloadRuleResult.applied.length > 0) {
     log?.debug?.(

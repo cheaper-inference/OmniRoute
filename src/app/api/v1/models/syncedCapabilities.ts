@@ -9,8 +9,8 @@
  * effort_tiers loop (2026-08-23): a runtime-learned accepted set (#11232,
  * learnedReasoningEffortCaps) REPLACES the synced `supportedThinkingEfforts`
  * when one exists — the proven contract beats the advertised one. Lookup is
- * model-scoped: executors record under connection ids while this module sees
- * provider ids, so an exact provider:model key would always miss.
+ * scoped to the node for compatible providers. Other providers still use
+ * the model key across connections.
  *
  * Kimi and GLM keep their existing suffix mechanisms. Kimi K3 base models
  * may expose their native tiers without generating synthetic suffix entries.
@@ -21,7 +21,7 @@
 // src/app/api/v1/models/ to open-sse/ would need 5 `../` and silently breaks under
 // refactors. (Confirmed convention: grep "from \"@omniroute/open-sse" src/app/api/v1/models/)
 import { getCodexWireEfforts } from "@/shared/reasoning/codexEfforts";
-import { getLearnedReasoningEffortForModel } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
+import { learnedSyncedEfforts } from "@/lib/providerModels/syncedEffort";
 import { isSkippedEffortProvider } from "@omniroute/open-sse/utils/syncedEffortVariants.ts";
 import {
   getRegistryModelThinkingEfforts,
@@ -57,10 +57,10 @@ function effectiveEffortTiers(sm: SyncedCapabilityFlags, ownedBy: string): strin
   // Preserve the dedicated Kimi/GLM suffix policies.
   if (isSkippedEffortProvider(ownedBy) && !isExemptKimiK3BaseModel(sm, ownedBy)) return undefined;
   if (ownedBy === "codex") {
-    const efforts = getCodexWireEfforts(sm.supportedThinkingEfforts || []);
+    const efforts = getCodexWireEfforts(sm.supportedThinkingEfforts || [], sm.id);
     return efforts.length > 0 ? efforts : undefined;
   }
-  const learned = sm.id ? getLearnedReasoningEffortForModel(sm.id) : null;
+  const learned = sm.id ? learnedSyncedEfforts(ownedBy, sm.id) : null;
   const synced =
     Array.isArray(sm.supportedThinkingEfforts) && sm.supportedThinkingEfforts.length > 0
       ? sm.supportedThinkingEfforts

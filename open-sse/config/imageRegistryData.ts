@@ -421,6 +421,17 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     supportedSizes: ["1024x1024", "512x512"],
   },
 
+  // FlexAI answers with b64_json whatever response_format asks for.
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [{ id: "FLUX.1-schnell", name: "FLUX.1 schnell" }],
+    supportedSizes: ["1024x1024", "512x512"],
+  },
+
   antigravity: {
     id: "antigravity",
     baseUrl: "https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent",
@@ -664,6 +675,8 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       { id: "recraft/v4/pro/text-to-image", name: "Recraft V4 Pro via Fal" },
       { id: "recraft/v4/text-to-image", name: "Recraft V4 via Fal" },
       { id: "stable-diffusion-v35-medium", name: "Stable Diffusion v3.5 Medium" },
+      // Published under fal's root `meta` namespace, so it is sent without `fal-ai/` (#18727).
+      { id: "meta/muse-image/text-to-image", name: "Meta Muse Image" },
     ],
     supportedSizes: ["1024x1024", "1024x1280", "1280x1024"],
   },
@@ -753,6 +766,27 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       },
     ],
     supportedSizes: ["512x512", "768x768", "1024x1024", "1024x1536", "1536x1024"],
+  },
+
+  // WaveSpeedAI async prediction API: the model id is the submit path (POST /api/v3/<model id>),
+  // results are polled from /api/v3/predictions/<id>/result. Any model id of the account can be
+  // addressed as wavespeed/<model id>; the entries below are the catalog defaults.
+  wavespeed: {
+    id: "wavespeed",
+    baseUrl: "https://api.wavespeed.ai",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "wavespeed-image",
+    models: [
+      {
+        id: "wavespeed-ai/z-image/turbo",
+        name: "Z-Image Turbo (WaveSpeedAI)",
+        supportedSizes: ["512x512", "768x768", "1024x1024", "1024x1536", "1536x1024"],
+      },
+      { id: "bytedance/seedream-v5.0-pro", name: "Seedream 5.0 Pro (WaveSpeedAI)" },
+      { id: "google/nano-banana-pro/text-to-image", name: "Nano Banana Pro (WaveSpeedAI)" },
+    ],
+    supportedSizes: ["1024x1024", "1792x1024", "1024x1792", "1536x1024", "1024x1536"],
   },
   nanogpt: {
     id: "nanogpt",
@@ -1077,6 +1111,31 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
   // Append new catalogs so bare ids keep resolving to existing providers first.
   renderhour: RENDERHOUR_IMAGE_PROVIDER,
   martllm: MARTLLM_IMAGE_PROVIDER,
+  // Keep LunaRoute after every provider that already served an id it also lists
+  // (qwen-image-2.1 is on nan): parseImageModel() resolves a bare id by first match, so
+  // the order keeps bare ids on their existing provider; `lunaroute/` and `lr/` still work.
+  lunaroute: {
+    id: "lunaroute",
+    alias: "lr",
+    baseUrl: "https://gw.lunaroute.com/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [
+      { id: "flux2-klein", name: "FLUX.2 Klein" },
+      { id: "qwen-image-2.1", name: "Qwen Image 2.1" },
+      { id: "qwen-image-2512", name: "Qwen Image 2512" },
+      {
+        id: "qwen-image-edit-2511",
+        name: "Qwen Image Edit 2511",
+        inputModalities: ["text", "image"],
+        imageRequired: true,
+      },
+    ],
+    // LunaRoute owns size validation and defaults; the dashboard does not
+    // publish a closed size allowlist for these live targets.
+    supportedSizes: [],
+  },
 };
 
 /**

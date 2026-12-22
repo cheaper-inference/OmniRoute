@@ -298,9 +298,12 @@ export function claudeToOpenAIResponse(chunk, state) {
         // minimum, so a 2-token "hi" can be reported as ~2008 prompt_tokens and
         // inflate downstream billing ~250x. cache_creation is still exposed
         // separately via prompt_tokens_details.cache_creation_tokens below.
+        // A delta that repeats input_tokens but omits the cache fields must keep the
+        // cache read reported by message_start, or prompt_tokens < cached_tokens.
+        const effectiveCacheReadTokens = cacheReadTokens || previousCacheReadTokens;
         const billableInputTokens =
           inputTokens > 0 || cacheReadTokens > 0 || cacheCreationTokens > 0
-            ? inputTokens + cacheReadTokens
+            ? inputTokens + effectiveCacheReadTokens
             : previousInputTokens;
         state.usage = {
           ...mergeCacheCreationFields(previousUsage, chunk.usage),
@@ -319,7 +322,6 @@ export function claudeToOpenAIResponse(chunk, state) {
         }
 
         // Store cache tokens if present (needed for prompt_tokens_details in final chunk)
-        const effectiveCacheReadTokens = cacheReadTokens || previousCacheReadTokens;
         const effectiveCacheCreationTokens = cacheCreationTokens || previousCacheCreationTokens;
         if (effectiveCacheReadTokens > 0) {
           state.usage.cache_read_input_tokens = effectiveCacheReadTokens;

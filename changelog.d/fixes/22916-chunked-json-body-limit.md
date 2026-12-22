@@ -1,0 +1,1 @@
+- **fix(api):** `/v1/embeddings`, `/v1/messages/count_tokens` and `/v1beta/models/*` now count the bytes of a request body as they read it, so a chunked body (no `Content-Length`) over the route limit gets `413` instead of being read in full; the prompt-guard wrapper reads its copy under the same limit ([#22916](https://github.com/cheaper-inference/OmniRoute/pull/22916))

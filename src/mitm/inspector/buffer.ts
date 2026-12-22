@@ -13,6 +13,7 @@
  * `12-traffic-inspector.plan.md` §4.1.
  */
 
+import { maskUrlQuery } from "../maskSecrets.ts";
 import { computeContextKey } from "./contextKey.ts";
 import { detectKind } from "./kindDetector.ts";
 import type { InterceptedRequest, ListFilters, WsEvent } from "./types.ts";
@@ -103,6 +104,7 @@ export class TrafficBuffer {
       if (key) req.contextKey = key;
     }
 
+    req.path = maskUrlQuery(req.path);
     req.requestBody = capBody(req.requestBody, this.maxBodyBytes);
     req.responseBody = capBody(req.responseBody, this.maxBodyBytes);
 
@@ -122,6 +124,7 @@ export class TrafficBuffer {
     const idx = this.buffer.findIndex((r) => r.id === id);
     if (idx < 0) return;
 
+    req.path = maskUrlQuery(req.path);
     req.requestBody = capBody(req.requestBody, this.maxBodyBytes);
     req.responseBody = capBody(req.responseBody, this.maxBodyBytes);
 

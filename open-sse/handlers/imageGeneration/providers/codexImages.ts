@@ -94,9 +94,13 @@ function saveCodexImagesFailure({
     status: transportResult.status,
     startTime,
     error: transportResult.error,
-    requestBody: transportResult.requestBodyForLog,
+    metadataError: transportResult.logError,
     path: logPath,
-    ...(transportResult.retryable || retryImageQuota ? { retryable: true } : {}),
+    ...(transportResult.submissionState === "ambiguous"
+      ? { submissionState: "ambiguous" as const, retryable: false }
+      : transportResult.retryable || retryImageQuota
+        ? { retryable: true }
+        : {}),
   });
 }
 
@@ -183,11 +187,7 @@ export async function handleCodexImagesApi({
     provider,
     model,
     startTime,
-    requestBody: transportResult.requestBodyForLog,
-    responseBody: {
-      images_count: images.length,
-      ...(transportResult.usage ? { usage: transportResult.usage } : {}),
-    },
+    metadataOnly: true,
     created: transportResult.created,
     images,
     path: logPath,
@@ -195,5 +195,8 @@ export async function handleCodexImagesApi({
   // The Images routes report token usage in the OpenAI gpt-image-* `usage` shape; pass it
   // through so callers (and future usage accounting) see what the image actually cost.
   if (transportResult.usage) (result.data as Record<string, unknown>).usage = transportResult.usage;
+  if (transportResult.partialCompletion) {
+    (result.data as Record<string, unknown>).partial_completion = transportResult.partialCompletion;
+  }
   return result;
 }
