@@ -3038,6 +3038,7 @@ async function handleChatCoreInner({
           preserveCacheControl,
           signatureNamespace: connectionId,
           copilotClient: copilotCompatibleReasoning,
+          opencodeClient: isOpencodeClient,
           reasoningCacheScope,
           antigravitySessionKey,
           videoTranscriptSensitive: videoBridgeObserved,
