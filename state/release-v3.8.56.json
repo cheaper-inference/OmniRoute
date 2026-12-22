@@ -2,46 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b610",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b610-7684accab2e3",
-    "candidateSha": "7684accab2e3267127011207ee25724867d24c57",
-    "baseSha": "748b26bda1b9624f695539084aa793cc585d0f5c",
-    "treeSha": "6286b0234a711df4cce981a89b21738e89bcb933",
-    "prs": [
-      {
-        "n": 20367,
-        "head": "2d329245130fce05e6f587dd14ca4f91302f16f8",
-        "title": "chore(plugin): align the OpenCode v2 plugin with the 2.3.0 SDK",
-        "author": "maxmad64bis",
-        "labeledAt": "2026-12-22T14:16:38Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-22T14:18:09.773Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "c5f8c139654849a94316cd2e045c416dbc7d72a4",
-    "chainPrs": [
-      {
-        "n": 23747,
-        "head": "be8f59b5649915f8a69afd064554f4d35da48aa8",
-        "title": "fix(translator): preserve initial Codex create_thread handoffs on Chat routes",
-        "author": "NGChuen",
-        "labeledAt": "2026-12-22T14:04:57Z"
-      },
-      {
-        "n": 23759,
-        "head": "550db6a935abf562ebef246f7145db682104eada",
-        "title": "fix(i18n): pin translated heading anchors and repair README mirrors on disk",
-        "author": "davivargas",
-        "labeledAt": "2026-12-22T14:05:27Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "7684accab2e3267127011207ee25724867d24c57",
+      "ref": "omni-queue/release-v3.8.56/b610-7684accab2e3",
+      "status": "green",
+      "startedAt": "2026-12-22T14:18:09.773Z",
+      "signatures": []
+    },
     {
       "baseSha": "748b26bda1b9624f695539084aa793cc585d0f5c",
       "ref": "omni-queue/release-v3.8.56/b609-748b26bda1b9",
@@ -104,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-22T02:22:22.584Z",
       "signatures": []
-    },
-    {
-      "baseSha": "785d0b40e59eff1cf0241f5cd0464680790d1101",
-      "ref": "omni-queue/release-v3.8.56/b600-785d0b40e59e",
-      "status": "green",
-      "startedAt": "2026-12-21T22:03:20.258Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,41 +81,13 @@
   "counters": {
     "batchSeq": 610,
     "ciRuns": 490,
-    "landedPrs": 1173,
-    "landedBatches": 442,
+    "landedPrs": 1174,
+    "landedBatches": 443,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T06:28:47.503Z",
-      "type": "landed",
-      "batchId": "b560",
-      "prs": [
-        23251,
-        23602,
-        23617
-      ],
-      "sha": "aeefcbad2875d75dfe7dff37491d14df8d1a4f3e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50591228391"
-    },
-    {
-      "at": "2026-12-20T06:29:29.050Z",
-      "type": "batch-started",
-      "batchId": "b562",
-      "prs": [
-        23303
-      ],
-      "sha": "1f0d644f330d1826e63145acdab325ce7c07139d",
-      "detail": "1 PR(s) on 73003d3d9495; window 8; stacked on b561, compared with 57e6b3d9c73b",
-      "labeledAt": {
-        "23303": "2026-12-20T06:09:03Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50591228391"
-    },
     {
       "at": "2026-12-20T06:37:35.172Z",
       "type": "checks-green",
@@ -2973,9 +2907,30 @@
       ],
       "sha": "7684accab2e3267127011207ee25724867d24c57",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51085888499"
+    },
+    {
+      "at": "2026-12-22T14:44:32.297Z",
+      "type": "land-blessed",
+      "batchId": "b610",
+      "prs": [
+        20367
+      ],
+      "sha": "7684accab2e3267127011207ee25724867d24c57",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51085888499"
+    },
+    {
+      "at": "2026-12-22T14:44:35.699Z",
+      "type": "landed",
+      "batchId": "b610",
+      "prs": [
+        20367
+      ],
+      "sha": "7684accab2e3267127011207ee25724867d24c57",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51085888499"
     }
   ],
-  "updatedAt": "2026-12-22T14:44:29.698Z",
+  "updatedAt": "2026-12-22T14:44:42.718Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2985,10 +2940,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-22T14:37:51.417Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-22T14:44:29.697Z"
   }
 }
