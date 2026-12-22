@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b615",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b615-675e63e99632",
-    "candidateSha": "675e63e9963245d652aaa39739a24f060e10501f",
-    "baseSha": "860e774e9a954d732fac05124ed30257ebf5a9ab",
-    "treeSha": "4999a3bc6cc059183a2ac06b6ce9e20394ff1d16",
-    "prs": [
-      {
-        "n": 23794,
-        "head": "055e3f98fe8e3f5c65d5dc6cb6c7c77bbfaf4ac3",
-        "title": "feat(providers): add Claude Opus 5.6 and Claude Sonnet 5.6",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-22T19:29:15Z"
-      },
-      {
-        "n": 23786,
-        "head": "ac236e69c9b84c26131ad2504ae6be39150c46e2",
-        "title": "fix(combo): keep trying healthy targets after three identical model errors",
-        "author": "drdixit",
-        "labeledAt": "2026-12-22T19:29:29Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-22T19:40:15.173Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "675e63e9963245d652aaa39739a24f060e10501f",
+      "ref": "omni-queue/release-v3.8.56/b615-675e63e99632",
+      "status": "green",
+      "startedAt": "2026-12-22T19:40:15.173Z",
+      "signatures": []
+    },
     {
       "baseSha": "860e774e9a954d732fac05124ed30257ebf5a9ab",
       "ref": "omni-queue/release-v3.8.56/b614-860e774e9a95",
@@ -94,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-22T12:43:25.293Z",
       "signatures": []
-    },
-    {
-      "baseSha": "907ca1c61a18163ebf0949ebf48b821f4bbbdbec",
-      "ref": "omni-queue/release-v3.8.56/b605-907ca1c61a18",
-      "status": "green",
-      "startedAt": "2026-12-22T08:03:10.478Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -109,39 +81,13 @@
   "counters": {
     "batchSeq": 615,
     "ciRuns": 495,
-    "landedPrs": 1183,
-    "landedBatches": 447,
+    "landedPrs": 1185,
+    "landedBatches": 448,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T08:59:25.946Z",
-      "type": "batch-started",
-      "batchId": "b566",
-      "prs": [
-        22418
-      ],
-      "sha": "b583fc0af8fcb3b641700c446460591bd0533d19",
-      "detail": "1 PR(s) on da8900aa165b; window 8",
-      "labeledAt": {
-        "22418": "2026-12-20T08:54:05Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50604677524"
-    },
-    {
-      "at": "2026-12-20T09:25:48.997Z",
-      "type": "checks-green",
-      "batchId": "b566",
-      "prs": [
-        22418
-      ],
-      "sha": "b583fc0af8fcb3b641700c446460591bd0533d19",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50607368738"
-    },
     {
       "at": "2026-12-20T09:26:05.522Z",
       "type": "land-blessed",
@@ -2981,9 +2927,32 @@
       ],
       "sha": "675e63e9963245d652aaa39739a24f060e10501f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51157094926"
+    },
+    {
+      "at": "2026-12-22T20:06:22.524Z",
+      "type": "land-blessed",
+      "batchId": "b615",
+      "prs": [
+        23794,
+        23786
+      ],
+      "sha": "675e63e9963245d652aaa39739a24f060e10501f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51157094926"
+    },
+    {
+      "at": "2026-12-22T20:06:25.414Z",
+      "type": "landed",
+      "batchId": "b615",
+      "prs": [
+        23794,
+        23786
+      ],
+      "sha": "675e63e9963245d652aaa39739a24f060e10501f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51157094926"
     }
   ],
-  "updatedAt": "2026-12-22T20:06:20.347Z",
+  "updatedAt": "2026-12-22T20:06:34.682Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2993,10 +2962,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-22T19:56:44.894Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-22T20:06:20.347Z"
   }
 }
