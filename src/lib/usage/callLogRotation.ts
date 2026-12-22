@@ -21,7 +21,8 @@ import {
   resolveInsideBase,
   type CallLogDetailState,
 } from "./callLogArtifacts";
-import { getCallLogMaxEntries, getCallLogsTableMaxRows } from "../logEnv";
+import { cleanupCallLogArtifactsOverByteBudget } from "./callLogByteBudget";
+import { getCallLogMaxEntries, getCallLogMaxTotalBytes, getCallLogsTableMaxRows } from "../logEnv";
 import { resolveCallLogRetentionDays } from "./callLogRetention";
 import { isSqlitePagerCorruptError, notePagerCorruption } from "../db/healthCheck";
 
@@ -364,6 +365,11 @@ export function rotateCallLogs() {
     deleteCallLogsBefore(cutoff, CALL_LOG_ROTATE_BATCH_SIZE);
     trimCallLogsToMaxRows(getCallLogsTableMaxRows(), CALL_LOG_ROTATE_BATCH_SIZE);
     cleanupOverflowCallLogFiles(logsDir, getCallLogMaxEntries(), CALL_LOG_ROTATE_BATCH_SIZE);
+    cleanupCallLogArtifactsOverByteBudget(
+      logsDir,
+      getCallLogMaxTotalBytes(),
+      CALL_LOG_ROTATE_BATCH_SIZE
+    );
     cleanupOrphanCallLogFiles(logsDir, {
       maxCandidates: CALL_LOG_ROTATE_BATCH_SIZE,
       maxScanEntries: CALL_LOG_ROTATE_BATCH_SIZE,
