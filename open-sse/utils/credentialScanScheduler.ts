@@ -11,7 +11,8 @@ export class CredentialScanBudget {
   private dispatches = 0;
   private allocated = 0;
   private quantum = 0;
-  private readonly started = performance.now();
+  /** Time this scan spent running, not wall clock since it was queued. */
+  private owned = 0;
 
   text(length: number): void {
     this.textUnits += length;
@@ -49,8 +50,15 @@ export class CredentialScanBudget {
     this.allocated -= slots;
   }
 
+  charge(milliseconds: number): void {
+    this.owned += milliseconds;
+    // Checked here as well as inside the walk, so a job that already overspent is stopped at its
+    // slice boundary rather than finishing the work first.
+    this.checkTime();
+  }
+
   checkTime(): void {
-    if (performance.now() - this.started > 5000 + 500 * Math.ceil(this.textUnits / 1048576)) {
+    if (this.owned > 5000 + 500 * Math.ceil(this.textUnits / 1048576)) {
       throw new CredentialProtectionFailure();
     }
   }
@@ -58,6 +66,7 @@ export class CredentialScanBudget {
 
 type Cursor = Generator<void, CredentialScanResult, void>;
 type Job = {
+  budget: CredentialScanBudget | null;
   previous: Job | null;
   next: Job | null;
   cursor: Cursor | null;
@@ -116,8 +125,10 @@ function pump(): void {
       const job = queue.head;
       if (!job || !job.cursor) break;
       remove(job);
+      const sliceStart = performance.now();
       try {
         const result = job.cursor.next();
+        job.budget?.charge(performance.now() - sliceStart);
         if (result.done) {
           const resolve = job.resolve;
           clear(job);
@@ -138,14 +149,24 @@ function pump(): void {
 
 export function scheduleCredentialScan(
   cursor: Cursor,
-  signal: AbortSignal | null
+  signal: AbortSignal | null,
+  budget: CredentialScanBudget | null = null
 ): Promise<CredentialScanResult> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
       reject(signal.reason);
       return;
     }
-    const job: Job = { previous: null, next: null, cursor, signal, abort: null, resolve, reject };
+    const job: Job = {
+      budget,
+      previous: null,
+      next: null,
+      cursor,
+      signal,
+      abort: null,
+      resolve,
+      reject,
+    };
     job.abort = () => {
       const reject = job.reject;
       const reason = job.signal?.reason;

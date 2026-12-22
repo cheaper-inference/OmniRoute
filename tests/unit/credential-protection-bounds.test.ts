@@ -25,7 +25,6 @@ const fixedFailure = {
 for (const resource of ["work", "allocation", "deadline"] as const) {
   test(`budget exhaustion ${resource} returns no partial result`, async (t) => {
     let reached = false;
-    let crossed = false;
     if (resource === "work") {
       const step = CredentialScanBudget.prototype.step;
       t.mock.method(
@@ -53,15 +52,15 @@ for (const resource of ["work", "allocation", "deadline"] as const) {
         }
       );
     } else {
-      const now = performance.now.bind(performance);
-      const checkTime = CredentialScanBudget.prototype.checkTime;
-      t.mock.method(performance, "now", () => now() + (crossed ? 60000 : 0));
+      // The ceiling is time this scan spent running, so the injection charges it rather than
+      // moving the clock: a wall-clock jump would also bill queue wait.
+      const charge = CredentialScanBudget.prototype.charge;
       t.mock.method(
         CredentialScanBudget.prototype,
-        "checkTime",
-        function (this: CredentialScanBudget) {
-          reached = crossed = true;
-          return checkTime.call(this);
+        "charge",
+        function (this: CredentialScanBudget, milliseconds: number) {
+          reached = true;
+          return charge.call(this, milliseconds + 60000);
         }
       );
     }
@@ -487,4 +486,19 @@ test("queued cancellation does not wait for sibling scans", async () => {
   assert.equal(getEventListeners(cancelled.signal, "abort").length, 0);
   await first;
   assert.equal(getEventListeners(sibling.signal, "abort").length, 0);
+});
+
+test("a scan waiting behind siblings is not billed for their time", async () => {
+  // Sixteen 1 MiB bodies at once: the pump round-robins, so wall clock since queueing is mostly
+  // other requests' work. Only the slices this scan ran count against its own ceiling.
+  const body = "x".repeat(1024 * 1024) + " sk-" + "a".repeat(48);
+  const results = await Promise.all(
+    Array.from({ length: 8 }, () =>
+      protectCredentialContent(body, { signal: null, carrier: "text" }).then(
+        () => "ok",
+        () => "refused"
+      )
+    )
+  );
+  assert.deepEqual(results, Array(8).fill("ok"));
 });

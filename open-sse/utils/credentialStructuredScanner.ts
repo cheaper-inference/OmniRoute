@@ -320,7 +320,11 @@ function closeJsonFrame(c: string, cursor: JsonCursor, budget: CredentialScanBud
   cursor.frames.pop();
   const parent = cursor.frames.at(-1);
   if (parent)
-    parent.childSpans.push({ key: frame.openKey, start: frame.editsStart, end: cursor.edits.length });
+    parent.childSpans.push({
+      key: frame.openKey,
+      start: frame.editsStart,
+      end: cursor.edits.length,
+    });
   budget.release(12);
   if (!cursor.frames.length) cursor.rootEnded = true;
 }
@@ -863,7 +867,9 @@ function* nextChild(
   // A declaration container keeps its declarations verbatim; a credential field beside them is
   // still data and still scanned.
   const mode =
-    frame.declaration && SCHEMA_CHILD_KEYS.has(key) ? "skip" : childMode(frame.mode, key, frame.source);
+    frame.declaration && SCHEMA_CHILD_KEYS.has(key)
+      ? "skip"
+      : childMode(frame.mode, key, frame.source);
   const explicit =
     (mode === "data" || mode === "content") &&
     typeof value === "string" &&
@@ -932,9 +938,9 @@ function* advanceCursor(
 
 function* scan(
   value: unknown,
-  options: CredentialScanOptions
+  options: CredentialScanOptions,
+  budget: CredentialScanBudget
 ): Generator<void, CredentialScanResult, void> {
-  const budget = new CredentialScanBudget();
   const counts = new CredentialDetections();
   const cursor: WalkCursor = {
     value,
@@ -962,5 +968,6 @@ export function protectCredentialContent(
   value: unknown,
   options: CredentialScanOptions
 ): Promise<CredentialScanResult> {
-  return scheduleCredentialScan(scan(value, options), options.signal);
+  const budget = new CredentialScanBudget();
+  return scheduleCredentialScan(scan(value, options, budget), options.signal, budget);
 }
