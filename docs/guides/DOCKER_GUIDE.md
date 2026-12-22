@@ -273,7 +273,7 @@ Qdrant does not support skipping minor versions on a single node: each start mig
    for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
      docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
        -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"
-     if ! timeout 300 bash -c 'until curl -fsS http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
        docker logs --tail 50 qdrant-upgrade
        echo "Qdrant $version did not become ready"
        break
