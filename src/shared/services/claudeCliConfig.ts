@@ -71,7 +71,7 @@ interface ClaudeCodeModelPlan {
 const CLAUDE_FAMILY = new Set(["claude", "anthropic"]);
 const MODEL_COLLATOR = new Intl.Collator("en", { numeric: true });
 /** Not a Claude Code default yet: a role takes one of these only when it has no other model. */
-const NOT_YET_DEFAULT_MODEL = /^claude-(?:opus|sonnet)-5-6(?!\d)/i;
+const NOT_YET_DEFAULT_MODEL = /(?:^|\.)claude-(?:opus|sonnet)-5-6(?!\d)/i;
 const LONG_CONTEXT_SUFFIX = "[1m]";
 /** Claude Code assumes 200K for a gateway model id it does not know. */
 const DEFAULT_AUTO_COMPACT_WINDOW = "190000";

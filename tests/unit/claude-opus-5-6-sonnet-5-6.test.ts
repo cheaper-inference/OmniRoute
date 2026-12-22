@@ -417,6 +417,17 @@ test("the quota page keeps the Claude Code roles it gave before the 5.6 models",
     fable: quotaId("claude-fable-5-2"),
   });
   for (const model of MODELS) assert.ok(plan.models.includes(quotaId(model)), model);
+
+  // Bedrock ids start with `anthropic.`, not with `claude-`.
+  const bedrockId = (id: string) => `qtSd/team/bedrock/anthropic.${id}`;
+  const bedrock = planClaudeCodeModels(
+    "bedrock",
+    modelIds("bedrock").map((id) => `qtSd/team/bedrock/${id}`)
+  );
+  assert.equal(bedrock.main, bedrockId("claude-sonnet-4-6"));
+  assert.equal(bedrock.tiers.sonnet, bedrockId("claude-sonnet-4-6"));
+  assert.equal(bedrock.tiers.opus, bedrockId("claude-opus-5-5"));
+  for (const model of MODELS) assert.ok(bedrock.models.includes(bedrockId(model)), model);
 });
 
 test("a key that may call only a 5.6 model still gets it as the Claude Code role", () => {
