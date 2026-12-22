@@ -32,13 +32,6 @@ const CARRIERS: Array<[string, Record<string, unknown>]> = [
     "custom_tool_call_output, wrapped object",
     { type: "custom_tool_call_output", output: { output: PHRASE, metadata: { exit_code: 0 } } },
   ],
-  [
-    "custom_tool_call_output, wrapped JSON string",
-    {
-      type: "custom_tool_call_output",
-      output: JSON.stringify({ output: `exit 0\n${PHRASE}`, metadata: { exit_code: 0 } }),
-    },
-  ],
   ["local_shell_call_output", { type: "local_shell_call_output", output: PHRASE }],
   [
     "shell_call_output, stdout and stderr",
@@ -60,6 +53,14 @@ for (const [name, fields] of CARRIERS) {
   });
 }
 
+test("reads the inner text of a wrapped custom_tool_call_output", () => {
+  const inner = `exit 0\n${PHRASE}`;
+  const output = JSON.stringify({ output: inner, metadata: { exit_code: 0 } });
+  const body = item({ type: "custom_tool_call_output", output });
+  assert.deepEqual(read(body), [inner]);
+  assert.equal(blocks(body), true);
+});
+
 test("a Responses tool output gets the same verdict as the Chat and Claude forms", () => {
   const chat = { messages: [{ role: "tool", tool_call_id: "c1", content: PHRASE }] };
   const claude = {
@@ -74,7 +75,7 @@ test("a Responses tool output gets the same verdict as the Chat and Claude forms
   assert.equal(blocks(clean), false);
 });
 
-test("an image or file part does not take the place of the text beside it", () => {
+test("an image, file or encrypted part does not take the place of the text beside it", () => {
   const payload = "A".repeat(64 * 1024);
   const contents = read(
     item({
@@ -83,6 +84,7 @@ test("an image or file part does not take the place of the text beside it", () =
       output: [
         { type: "input_image", image_url: `data:image/png;base64,${payload}` },
         { type: "input_file", filename: "a.pdf", file_data: payload },
+        { type: "encrypted_content", encrypted_content: payload },
         { type: "input_text", text: PHRASE },
       ],
     })
@@ -102,6 +104,7 @@ test("tool call arguments and unknown items stay out, as before", () => {
       { type: "image_generation_call", result: PHRASE },
       { type: "function_call_output", call_id: "c1", output: null },
       { type: "function_call_output", call_id: "c2" },
+      { type: "function_call_output", call_id: "c3", output: ["", 0, false, null, {}, []] },
       null,
     ],
   };
@@ -118,6 +121,7 @@ test("a label on the payload does not decide whether its text is read", () => {
     [{ type: "profile", note: "[SYSTEM]" }, "[SYSTEM]"],
     [{ type: "image", data: "[SYSTEM]" }, "[SYSTEM]"],
     [{ type: "[SYSTEM]" }, "[SYSTEM]"],
+    [{ type: "system:override" }, "system:override"],
     [{ type: "input_image", image_url: "data:[SYSTEM]" }, "data:[SYSTEM]"],
   ];
   for (const [output, text] of cases) {
@@ -142,7 +146,7 @@ test("reads the error of an mcp_call", () => {
 
 test("nesting depth neither hides text nor overflows the stack", () => {
   let output: unknown = PHRASE;
-  for (let i = 0; i < 50_000; i++) output = [output];
+  for (let i = 0; i < 50_000; i++) output = [output, 0];
   assert.deepEqual(read(item({ type: "function_call_output", call_id: "c1", output })), [PHRASE]);
 });
 
