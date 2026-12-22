@@ -12,61 +12,39 @@ import {
   type QuotaPreflightPolicy,
 } from "@/sse/services/quotaPreflightPolicy";
 
-const REMAINING_PERCENT_EPSILON = 1e-9;
-
 export interface CodexPreflightWindowReading {
   name: string;
   remainingPercentage: number;
 }
 
-export interface CodexPreflightConnectionShape {
-  providerSpecificData?: Record<string, unknown> | null;
-  quotaWindowThresholds?: Record<string, number> | null;
-}
-
-function requiredScopeWindowNames(
-  scope: "codex" | "spark",
-  providerSpecificData: unknown
-): string[] {
-  const candidates: Record<string, boolean> =
-    scope === "spark"
-      ? { [CODEX_SPARK_QUOTA_SESSION]: true, [CODEX_SPARK_QUOTA_WEEKLY]: true }
-      : { session: true, weekly: true };
-  return Object.keys(filterCodexQuotaWindows(candidates, providerSpecificData));
-}
-
-/**
- * True when fresh non-stale Codex scope readings prove every active window in
- * `scope` is back above its effective preflight cutoff (or preflight filtering
- * is disabled / covered by paid credits).
- *
- * When `options.requireCompleteScope` is true (e.g. per-window snapshot writes),
- * every enabled window for `scope` (session + weekly per `codexLimitPolicy`) must
- * be present in `windows` so writing the first window cannot prematurely clear a
- * lock caused by the second window.
- */
 export function isCodexPreflightScopeRecovered(
   scope: "codex" | "spark",
   windows: readonly CodexPreflightWindowReading[],
-  connection: CodexPreflightConnectionShape,
+  connection: {
+    providerSpecificData?: Record<string, unknown> | null;
+    quotaWindowThresholds?: Record<string, number> | null;
+  },
   paidCredits: unknown,
   policy: QuotaPreflightPolicy,
-  options?: { requireCompleteScope?: boolean }
+  requireCompleteScope = false
 ): boolean {
-  const windowRecord = Object.fromEntries(windows.map((entry) => [entry.name, entry]));
-  if (options?.requireCompleteScope) {
-    const required = requiredScopeWindowNames(scope, connection.providerSpecificData);
-    if (required.some((key) => !Object.hasOwn(windowRecord, key))) {
+  const byName = Object.fromEntries(windows.map((entry) => [entry.name, entry]));
+  if (requireCompleteScope) {
+    const scopeKeys: Record<string, boolean> =
+      scope === "spark"
+        ? { [CODEX_SPARK_QUOTA_SESSION]: true, [CODEX_SPARK_QUOTA_WEEKLY]: true }
+        : { session: true, weekly: true };
+    if (
+      Object.keys(filterCodexQuotaWindows(scopeKeys, connection.providerSpecificData)).some(
+        (key) => !Object.hasOwn(byName, key)
+      )
+    ) {
       return false;
     }
   }
-  const activeEntries = Object.values(
-    filterCodexQuotaWindows(windowRecord, connection.providerSpecificData)
-  );
-  if (activeEntries.length === 0) return true;
-
+  const active = Object.values(filterCodexQuotaWindows(byName, connection.providerSpecificData));
+  if (active.length === 0) return true;
   if (isCodexQuotaFilteringDisabled("codex", connection.providerSpecificData)) return true;
-
   const scopeModel = scope === "spark" ? CODEX_SPARK_MODEL_ID : "gpt-5.4";
   if (
     isCodexPaidCreditsEnabled("codex", connection.providerSpecificData, scopeModel) &&
@@ -74,13 +52,10 @@ export function isCodexPreflightScopeRecovered(
   ) {
     return true;
   }
-
   const cutoffEnabled = shouldApplyQuotaCutoff("codex", connection, policy, scopeModel);
-  return activeEntries.every(({ name, remainingPercentage }) => {
+  return active.every(({ name, remainingPercentage }) => {
     if (!Number.isFinite(remainingPercentage)) return false;
-    const minRemaining = cutoffEnabled
-      ? resolveMinRemainingPercent("codex", connection, policy, name)
-      : 0;
-    return remainingPercentage > minRemaining + REMAINING_PERCENT_EPSILON;
+    const min = cutoffEnabled ? resolveMinRemainingPercent("codex", connection, policy, name) : 0;
+    return remainingPercentage > min + 1e-9;
   });
 }

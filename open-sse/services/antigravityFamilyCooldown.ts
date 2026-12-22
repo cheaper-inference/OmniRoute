@@ -50,7 +50,7 @@ function lockAntigravityFamilyModel(
   }
 }
 
-function buildNextAntigravityFamilyCooldownPsd(
+function nextFamilyCooldownPsd(
   psd: JsonRecord,
   family: Exclude<AntigravityQuotaFamily, "other">,
   rateLimitedUntil: string,
@@ -63,22 +63,21 @@ function buildNextAntigravityFamilyCooldownPsd(
   if (!Number.isFinite(nextMs)) return null;
 
   const existingActive = Number.isFinite(existingMs) && existingMs > Date.now();
-  const incomingIsPreflight = source === "quota_preflight";
-  const existingIsPreflight = sources[family] === "quota_preflight";
-  // A local preflight cutoff must not downgrade an active upstream family lock.
-  if (existingActive && incomingIsPreflight && !existingIsPreflight) return null;
-  if (existingActive && existingMs >= nextMs && (incomingIsPreflight || !existingIsPreflight)) {
-    return null;
-  }
+  const isPreflight = source === "quota_preflight";
+  const wasPreflight = sources[family] === "quota_preflight";
+  if (existingActive && isPreflight && !wasPreflight) return null;
+  if (existingActive && existingMs >= nextMs && (isPreflight || !wasPreflight)) return null;
 
   const nextSources: JsonRecord = { ...sources };
-  if (incomingIsPreflight) nextSources[family] = "quota_preflight";
+  if (isPreflight) nextSources[family] = "quota_preflight";
   else delete nextSources[family];
 
-  const nextUntil = existingActive && existingMs >= nextMs ? untils[family] : rateLimitedUntil;
   const nextPsd: JsonRecord = {
     ...psd,
-    [FAMILY_PSD_KEY]: { ...untils, [family]: nextUntil },
+    [FAMILY_PSD_KEY]: {
+      ...untils,
+      [family]: existingActive && existingMs >= nextMs ? untils[family] : rateLimitedUntil,
+    },
   };
   if (Object.keys(nextSources).length > 0) nextPsd[FAMILY_SOURCE_PSD_KEY] = nextSources;
   else delete nextPsd[FAMILY_SOURCE_PSD_KEY];
@@ -104,14 +103,8 @@ export async function persistAntigravityFamilyCooldown(params: {
   if (!conn || !isAntigravityQuotaProvider(conn.provider ?? null)) return null;
 
   const psd = asRecord(conn.providerSpecificData);
-  const nextPsd = buildNextAntigravityFamilyCooldownPsd(
-    psd,
-    family,
-    params.rateLimitedUntil,
-    params.source
-  );
+  const nextPsd = nextFamilyCooldownPsd(psd, family, params.rateLimitedUntil, params.source);
   if (!nextPsd) return psd;
-
   await updateProviderConnection(params.connectionId, { providerSpecificData: nextPsd });
   return nextPsd;
 }

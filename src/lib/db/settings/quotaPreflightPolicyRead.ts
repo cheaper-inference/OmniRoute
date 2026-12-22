@@ -2,27 +2,16 @@ import { getDbInstance } from "../core";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import type { QuotaPreflightPolicy } from "@/sse/services/quotaPreflightPolicy";
 
-/**
- * Synchronously read the persisted `quotaPreflight` resilience policy for DB-layer
- * recovery paths (e.g. Codex scope observation and snapshot headroom checks) that
- * execute inside synchronous SQLite transactions.
- *
- * Returns `null` if the DB read or JSON parse fails so callers fail closed instead
- * of evaluating against factory defaults when the operator's saved policy is unknown.
- */
+/** Read persisted `quotaPreflight` policy synchronously; returns `null` on read/parse error (fail-closed). */
 export function readQuotaPreflightPolicySync(): QuotaPreflightPolicy | null {
   try {
-    const db = getDbInstance();
-    const row = db
+    const row = getDbInstance()
       .prepare(
         "SELECT value FROM key_value WHERE namespace = 'settings' AND key = 'resilienceSettings'"
       )
       .get() as { value?: string } | undefined;
-    if (!row?.value) {
-      return resolveResilienceSettings(null).quotaPreflight;
-    }
-    const parsed = JSON.parse(row.value);
-    return resolveResilienceSettings({ resilienceSettings: parsed }).quotaPreflight;
+    if (!row?.value) return resolveResilienceSettings(null).quotaPreflight;
+    return resolveResilienceSettings({ resilienceSettings: JSON.parse(row.value) }).quotaPreflight;
   } catch {
     return null;
   }

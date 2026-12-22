@@ -255,65 +255,37 @@ export function hasCodexScopeCooldown(id: string, scope: "codex" | "spark"): boo
   return Boolean(toRecord(psd.codexScopeRateLimitedUntil)[scope]);
 }
 
-function isQuotaResetCooldownStillAuthoritative(curSource: unknown, curUntil: unknown): boolean {
-  if (curSource !== "quota_reset") return false;
-  const curUntilMs = typeof curUntil === "string" ? new Date(curUntil).getTime() : NaN;
-  return Number.isFinite(curUntilMs) && curUntilMs > Date.now() - QUOTA_RESET_CLOCK_SKEW_GRACE_MS;
-}
-
-function canLiftPreflightScopeReadings(
+function isBlockedByCodexHeadroomGuard(
   scope: "codex" | "spark",
+  curSource: unknown,
+  curUntil: unknown,
   existingRecord: JsonRecord,
   currentPsd: JsonRecord,
   scopeReadings: readonly CodexPreflightWindowReading[] | undefined
 ): boolean {
-  if (!scopeReadings || scopeReadings.length === 0) return true;
+  const curUntilMs = typeof curUntil === "string" ? new Date(curUntil).getTime() : NaN;
+  if (
+    curSource === "quota_reset" &&
+    Number.isFinite(curUntilMs) &&
+    curUntilMs > Date.now() - QUOTA_RESET_CLOCK_SKEW_GRACE_MS
+  ) {
+    return true;
+  }
+  if (curSource !== "quota_preflight" || !scopeReadings?.length) return false;
   const policy = readQuotaPreflightPolicySync();
-  if (!policy) return false;
+  if (!policy) return true;
   const quotaWindowThresholds =
     existingRecord.quotaWindowThresholds && typeof existingRecord.quotaWindowThresholds === "object"
       ? (existingRecord.quotaWindowThresholds as Record<string, number>)
       : null;
-  return isCodexPreflightScopeRecovered(
+  return !isCodexPreflightScopeRecovered(
     scope,
     scopeReadings,
     { providerSpecificData: currentPsd, quotaWindowThresholds },
     undefined,
     policy,
-    { requireCompleteScope: true }
+    true
   );
-}
-
-function buildHeadroomLiftedPsd(
-  currentPsd: JsonRecord,
-  scope: "codex" | "spark"
-): { nextPsd: JsonRecord; gateReleasable: boolean } {
-  const currentCooldowns = { ...toRecord(currentPsd.codexScopeRateLimitedUntil) };
-  const currentSources = { ...toRecord(currentPsd.codexScopeRateLimitSource) };
-  delete currentCooldowns[scope];
-  delete currentSources[scope];
-
-  const nextPsd: JsonRecord = { ...currentPsd };
-  const nextCooldowns = omitEmptyRecord(currentCooldowns);
-  const nextSources = omitEmptyRecord(currentSources);
-  if (nextCooldowns) nextPsd.codexScopeRateLimitedUntil = nextCooldowns;
-  else delete nextPsd.codexScopeRateLimitedUntil;
-  if (nextSources) nextPsd.codexScopeRateLimitSource = nextSources;
-  else delete nextPsd.codexScopeRateLimitSource;
-
-  const exhaustedByScope = { ...toRecord(currentPsd.codexExhaustedWindowByScope) };
-  if (exhaustedByScope[scope]) {
-    delete exhaustedByScope[scope];
-    const nextExhausted = omitEmptyRecord(exhaustedByScope);
-    if (nextExhausted) nextPsd.codexExhaustedWindowByScope = nextExhausted;
-    else {
-      delete nextPsd.codexExhaustedWindowByScope;
-      delete nextPsd.codexExhaustedWindow;
-    }
-  }
-  const gateReleasable =
-    !nextCooldowns || !hasActiveCodexScopeCooldown(nextCooldowns, nextSources ?? {});
-  return { nextPsd, gateReleasable };
 }
 
 /**
@@ -348,25 +320,56 @@ export function liftCodexScopeCooldownOnHeadroom(
     const existingRecord = toRecord(rowToCamel(existing));
     if (existingRecord.provider !== "codex") return false;
     const currentPsd = toRecord(existingRecord.providerSpecificData);
-    const curUntil = toRecord(currentPsd.codexScopeRateLimitedUntil)[scope];
-    if (!curUntil) return false;
+    const currentCooldowns = { ...toRecord(currentPsd.codexScopeRateLimitedUntil) };
+    if (!currentCooldowns[scope]) return false;
 
-    const curSource = toRecord(currentPsd.codexScopeRateLimitSource)[scope];
-    if (isQuotaResetCooldownStillAuthoritative(curSource, curUntil)) return false;
-    if (curSource === "quota_preflight") {
-      if (!canLiftPreflightScopeReadings(scope, existingRecord, currentPsd, scopeReadings)) {
-        return false;
+    const currentSources = { ...toRecord(currentPsd.codexScopeRateLimitSource) };
+    const curSource = currentSources[scope];
+    if (
+      isBlockedByCodexHeadroomGuard(
+        scope,
+        curSource,
+        currentCooldowns[scope],
+        existingRecord,
+        currentPsd,
+        scopeReadings
+      )
+    ) {
+      return false;
+    }
+    liftedPreflight = curSource === "quota_preflight";
+
+    delete currentCooldowns[scope];
+    delete currentSources[scope];
+
+    const nextPsd: JsonRecord = { ...currentPsd };
+    const nextCooldowns = omitEmptyRecord(currentCooldowns);
+    const nextSources = omitEmptyRecord(currentSources);
+    if (nextCooldowns) nextPsd.codexScopeRateLimitedUntil = nextCooldowns;
+    else delete nextPsd.codexScopeRateLimitedUntil;
+    gateReleasable =
+      !nextCooldowns || !hasActiveCodexScopeCooldown(nextCooldowns, nextSources ?? {});
+    if (nextSources) nextPsd.codexScopeRateLimitSource = nextSources;
+    else delete nextPsd.codexScopeRateLimitSource;
+
+    const exhaustedByScope = { ...toRecord(currentPsd.codexExhaustedWindowByScope) };
+    if (exhaustedByScope[scope]) {
+      delete exhaustedByScope[scope];
+      const nextExhausted = omitEmptyRecord(exhaustedByScope);
+      if (nextExhausted) {
+        nextPsd.codexExhaustedWindowByScope = nextExhausted;
+      } else {
+        delete nextPsd.codexExhaustedWindowByScope;
+        delete nextPsd.codexExhaustedWindow;
       }
-      liftedPreflight = true;
     }
 
-    const lifted = buildHeadroomLiftedPsd(currentPsd, scope);
-    gateReleasable = lifted.gateReleasable;
+    const now = new Date().toISOString();
     db.prepare(
       `UPDATE provider_connections
        SET provider_specific_data = ?, updated_at = ?
        WHERE id = ?`
-    ).run(JSON.stringify(lifted.nextPsd), new Date().toISOString(), id);
+    ).run(JSON.stringify(nextPsd), now, id);
     return true;
   })();
 

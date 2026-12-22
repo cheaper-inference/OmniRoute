@@ -127,7 +127,6 @@ import {
   invalidatePreflightQuotaCacheOnRecovery,
 } from "./providerLimits/quotaPreflightRecovery";
 import { readQuotaPreflightPolicySync } from "@/lib/db/settings/quotaPreflightPolicyRead";
-import type { QuotaPreflightPolicy } from "@/sse/services/quotaPreflightPolicy";
 type JsonRecord = Record<string, unknown>;
 type SyncSource = "manual" | "scheduled";
 
@@ -478,6 +477,40 @@ export function shouldClearErrorStateOnValidProbe(
 }
 
 /**
+ * May an active cooldown be released because the REAL quota windows recovered?
+ *
+ * An ordinary quota poll may not overrule a real upstream 429 (#11277).
+ * There are only two narrow recovery paths: a synthetic cooldown whose real
+ * windows have elapsed (#10534), or a Claude weekly reset event positively
+ * observed AFTER that exact 429 with every reported quota window replenished
+ * (#17043). Unobserved/partial/stale windows preserve the original cooldown.
+ */
+
+/**
+ * Is an explicit cooldown still in the future?
+ *
+ * A rateLimitedUntil set by the upstream 429 handler is a hard statement and
+ * must never be overruled by a quota poll.
+ *
+ * Gate on the timestamp alone; lastErrorType stays irrelevant here.
+ */
+
+/**
+ * Whether a connection test may wipe the persisted error/cooldown state.
+ *
+ * A successful probe proves the CREDENTIAL is valid; it does not prove an
+ * exhausted quota window reopened — the probe is a cheap auth/models call that
+ * never touches the chat quota a weekly cap applies to. The credential-health
+ * scheduler runs that probe against every connection every 300s, so without this
+ * gate a weekly-capped connection was reset to `active` / `rateLimitedUntil=null`
+ * within 30s of every restart and dispatched straight back into the same 429.
+ *
+ * Same rule as `maybeClearRecoveredQuotaState`: a future `rateLimitedUntil` is
+ * the 429 handler's hard statement and no poller may overrule it. Once the
+ * window elapses, the next probe clears the state normally.
+ */
+
+/**
  * A weekly reset event cannot release an unrelated Claude RPM or monthly-spend
  * cooldown. Require weekly provenance from the persisted upstream error: either
  * a named weekly window or Claude's native account-rate-limit quota wording.
@@ -609,8 +642,7 @@ function clearRecoveredClaudeQuotaModelLocks(connectionId: string, usage: JsonRe
 
 export async function maybeClearRecoveredQuotaState(
   connection: ProviderConnectionLike,
-  usage: JsonRecord,
-  options?: { quotaPreflightPolicy?: QuotaPreflightPolicy }
+  usage: JsonRecord
 ): Promise<ProviderConnectionLike> {
   if (!hasUsableQuota(usage)) return connection;
   if (isTerminalStatusForQuotaRecovery(connection.testStatus)) return connection;
@@ -622,7 +654,7 @@ export async function maybeClearRecoveredQuotaState(
   const isPreflightCooldown = connection.lastErrorSource === "quota_preflight";
   if (hasActiveCooldown(connection)) {
     const auth = authorizeActiveCooldownRecovery(connection, usage, {
-      readPolicy: () => options?.quotaPreflightPolicy ?? readQuotaPreflightPolicySync(),
+      readPolicy: readQuotaPreflightPolicySync,
       syntheticOutlived: syntheticCooldownOutlivedByRealWindows,
       observedReset: canRecoverClaudeFromObservedReset,
     });
