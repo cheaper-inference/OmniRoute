@@ -988,7 +988,8 @@ test("a scheme-only or parameter-form authorization value is masked whole", asyn
       '{"authorization":"Digest [REDACTED:secret]","x":1}',
     ],
     ['{"authorization":"token1234567"}', '{"authorization":"[REDACTED:secret]"}'],
-    // A sentence behind a scheme word is a message, not a credential.
+    // A sentence behind a scheme word is a message, not a credential: the predicate declines every
+    // lower-case word and the header lane finds nothing else to mask.
     ['{"authorization":"Token budget is 500"}', '{"authorization":"Token budget is 500"}'],
   ];
   for (const [content, expected] of cases) {
@@ -1281,8 +1282,8 @@ test("a parameter list written with spaces around the equals is masked too", asy
       `spaced list for ${content}`
     );
   }
-  // An unquoted value still has to sit immediately after the `=`, or a sentence ending in one would
-  // be read as a list and lose the words behind it.
+  // An unquoted value still has to sit immediately after the `=`: this sentence ends in one, and the
+  // words behind it must survive.
   const sentence = "I sent Authorization: Bearer dG9rZW4= and got a 401";
   const kept = await protectCredentialContent(
     { messages: [{ role: "user", content: sentence }] },
