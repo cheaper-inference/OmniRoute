@@ -518,10 +518,14 @@ export const LMARENA_DIRECT_CHAT_ENTRIES: readonly LmarenaDirectModelEntry[] =
 export const LMARENA_DIRECT_IMAGE_ENTRIES: readonly LmarenaDirectModelEntry[] =
   LMARENA_DIRECT_MODEL_ENTRIES.filter((m) => m.category === "Image");
 
+/**
+ * `vision` records Arena's own input capability, but the Direct chat executor sends
+ * the prompt as text with no attachments (image parts become "[image]"), so the chat
+ * registry does not advertise supportsVision until the executor can upload images.
+ */
 export const LMARENA_DIRECT_MODELS: RegistryModel[] = LMARENA_DIRECT_CHAT_ENTRIES.map((m) => ({
   id: m.catalogId,
   name: m.displayName,
-  ...(m.vision ? { supportsVision: true as const } : {}),
 }));
 
 export const LMARENA_DIRECT_IMAGE_MODELS: Array<{

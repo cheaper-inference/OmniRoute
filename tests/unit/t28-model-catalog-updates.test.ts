@@ -100,7 +100,7 @@ test("T28: lmarena registry seeds Direct-chat Text/search; image models in IMAGE
   const imageIds = (IMAGE_PROVIDERS.lmarena?.models || []).map((m: { id: string }) => m.id);
 
   // Chat registry: Text + Search only (not Image thrash)
-  assert.ok(lmarenaIds.length >= 20 && lmarenaIds.length < 60);
+  assert.equal(lmarenaIds.length, 32);
   // Refreshed from Arena's Direct list (#23269); the July 2026 UUIDs are gone upstream.
   assert.ok(lmarenaIds.includes("gemini-3.8-flash-high"));
   assert.ok(lmarenaIds.includes("claude-sonnet-5-5-high"));
@@ -112,13 +112,20 @@ test("T28: lmarena registry seeds Direct-chat Text/search; image models in IMAGE
   );
 
   // Image registry: Direct-chat Image category
-  assert.ok(imageIds.length >= 10);
+  assert.equal(imageIds.length, 22);
   assert.ok(imageIds.includes("gpt-image-2 (medium)"));
   assert.ok(
     !imageIds.includes("gemini-3.8-flash-high"),
     "chat models must not live in image registry"
   );
   assert.ok(IMAGE_PROVIDERS.lmarena, "lmarena must be an IMAGE_PROVIDERS key");
+
+  // The Direct chat executor sends no attachments, so chat rows must not claim vision.
+  assert.deepEqual(
+    REGISTRY.lmarena.models.filter((m) => m.supportsVision).map((m) => m.id),
+    [],
+    "lmarena chat rows must not advertise image input the executor cannot send"
+  );
 
   // Every row maps to exactly one Arena UUID, and no two rows share a catalog id or UUID.
   const catalogIds = LMARENA_DIRECT_MODEL_ENTRIES.map((m) => m.catalogId.toLowerCase());
