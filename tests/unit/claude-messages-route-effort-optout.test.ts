@@ -9,6 +9,8 @@ import assert from "node:assert/strict";
 
 const coreDb = await import("../../src/lib/db/core.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+const { buildClaudePassthroughBody } =
+  await import("../../open-sse/handlers/chatCore/claudePassthroughBody.ts");
 const { applyNoThinkingAlias } = await import("../../open-sse/utils/noThinkingAlias.ts");
 const { normalizeReasoningRequest } =
   await import("../../src/shared/reasoning/effortStandardization.ts");
@@ -229,6 +231,49 @@ test("an effort opt-out drops the clear_thinking context edit and keeps the othe
       context_management: { edits: [clearThinking] },
     });
     assert.equal("context_management" in alone, false, provider);
+  }
+});
+
+// A combo hands every leg a shallow copy of one body, so a write into a nested object of that body
+// reaches the next leg.
+test("an effort opt-out on one combo leg does not reach the body of the next leg", () => {
+  const shared: Body = {
+    model: MODEL,
+    max_tokens: 4000,
+    messages: [{ role: "user", content: [{ type: "text", text: "Hello" }] }],
+    reasoning_effort: "none",
+    reasoning: { effort: "none", summary: "auto" },
+    output_config: { effort: "none", format: { type: "json_schema", schema: { type: "object" } } },
+    context_management: {
+      edits: [
+        { type: "clear_thinking_20251015", keep: "all" },
+        { type: "clear_tool_uses_20250919" },
+      ],
+    },
+  };
+  const original = structuredClone(shared);
+  const leg = (provider: string): Body =>
+    buildClaudePassthroughBody({
+      body: { ...shared },
+      provider,
+      clientHeaders: {},
+      isClaudeCodeSemanticPassthrough: false,
+      effectiveModel: MODEL,
+      targetFormat: "claude",
+      preserveCacheControl: true,
+      normalizeClaudeUpstreamMessages: () => {},
+      applyReasoningRuleDirective: (body: unknown) => body,
+    });
+  for (const provider of NATIVE_PROVIDERS) {
+    const sent = leg(provider);
+    assert.deepEqual(sent.thinking, { type: "disabled" }, provider);
+    assert.deepEqual(sent.context_management, { edits: [{ type: "clear_tool_uses_20250919" }] });
+    assert.deepEqual(shared, original, `${provider} wrote into the shared body`);
+  }
+  // The next leg, to a provider this change does not cover, still gets the client's own fields.
+  const next = leg("agentrouter");
+  for (const field of ["reasoning_effort", "reasoning", "context_management"]) {
+    assert.deepEqual(next[field], original[field], field);
   }
 });
 
