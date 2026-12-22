@@ -240,7 +240,13 @@ func OpenGatewayDB(path string) (*DB, error) {
 		}
 	}
 
-	sqlDB, err := sql.Open("sqlite", abs)
+	dsn := sqliteDSN(abs,
+		"busy_timeout(5000)",
+		"synchronous(NORMAL)",
+		"foreign_keys(1)",
+		"mmap_size(0)",
+	)
+	sqlDB, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("gateway_store: open %q: %w", abs, err)
 	}
@@ -250,18 +256,11 @@ func OpenGatewayDB(path string) (*DB, error) {
 	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
 	sqlDB.SetConnMaxLifetime(30 * time.Minute)
 
-	// Install busy_timeout first so concurrent WAL opens do not fail with SQLITE_BUSY.
-	for _, stmt := range []string{
-		"PRAGMA busy_timeout=5000",
-		"PRAGMA journal_mode=WAL",
-		"PRAGMA synchronous=NORMAL",
-		"PRAGMA foreign_keys=ON",
-		"PRAGMA mmap_size=0",
-	} {
-		if _, err := sqlDB.Exec(stmt); err != nil {
-			_ = sqlDB.Close()
-			return nil, fmt.Errorf("gateway_store: pragma %q: %w", stmt, err)
-		}
+	// journal_mode=WAL is persistent at the database level; busy_timeout is
+	// already installed on every pooled connection via the DSN _pragma above.
+	if _, err := sqlDB.Exec("PRAGMA journal_mode=WAL"); err != nil {
+		_ = sqlDB.Close()
+		return nil, fmt.Errorf("gateway_store: pragma %q: %w", "PRAGMA journal_mode=WAL", err)
 	}
 
 	pingCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -1345,6 +1344,8 @@ type GatewaySettings struct {
 	InjectionGuardMode        string
 	CustomSystemPromptEnabled bool
 	CustomSystemPrompt        string
+	HidePaidModels            bool
+	ExposeCombosOnly          bool
 	CustomModels              map[string][]GatewayCustomModel
 	ModelAliases              map[string]string
 	HiddenModels              map[string]map[string]bool
@@ -1497,6 +1498,18 @@ func (s *GatewayStore) GetGatewaySettings(ctx context.Context) (*GatewaySettings
 			case "customSystemPrompt":
 				if sv, ok := decoded.(string); ok {
 					gs.CustomSystemPrompt = sv
+				}
+			case "hidePaidModels":
+				if b, ok := decoded.(bool); ok {
+					gs.HidePaidModels = b
+				} else if sv, ok := decoded.(string); ok {
+					gs.HidePaidModels = parseRequireAPIKeyRaw(sv)
+				}
+			case "exposeCombosOnly":
+				if b, ok := decoded.(bool); ok {
+					gs.ExposeCombosOnly = b
+				} else if sv, ok := decoded.(string); ok {
+					gs.ExposeCombosOnly = parseRequireAPIKeyRaw(sv)
 				}
 			}
 

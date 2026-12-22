@@ -431,9 +431,9 @@ test("local sqlite configuration enables WAL and sane pragmas", serial, async ()
       const db = core.getDbInstance();
 
       assert.equal(db.pragma("journal_mode", { simple: true }), "wal");
-      // Dual-process Node + Go SQLite WAL safety sets busy_timeout = 5000ms
-      // (matching modernc.org/sqlite) — see src/lib/db/core.ts.
-      assert.equal(db.pragma("busy_timeout", { simple: true }), 5000);
+      // Synchronous Node SQLite keeps busy_timeout = 2000ms to bound event-loop stalls.
+      // (Go's modernc.org/sqlite connections independently configure 5000ms.)
+      assert.equal(db.pragma("busy_timeout", { simple: true }), 2000);
       assert.equal(db.pragma("synchronous", { simple: true }), 1);
       // cache_size/mmap_size are settings-driven (migration 046 seeds cacheSize=16384 KiB;
       // mmap falls back to 256MiB) — operators with RAM to spare raise them via the

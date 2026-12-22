@@ -788,6 +788,7 @@ async function main() {
 
   const jsonOutPath = path.join(ROOT, "migration", "zero-config-providers.json");
   const mdOutPath = path.join(ROOT, "migration", "ZERO_CONFIG_PROVIDERS.md");
+  fs.mkdirSync(path.dirname(jsonOutPath), { recursive: true });
   fs.writeFileSync(jsonOutPath, JSON.stringify(summary, null, 2) + "\n", "utf8");
 
   const lines: string[] = [

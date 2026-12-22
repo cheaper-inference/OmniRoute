@@ -43,7 +43,7 @@ func TestHelperFixtures(t *testing.T) {
 
 			var got any
 			switch name {
-			case "maxTokensHelper_adjustMaxTokens":
+			case "maxTokensHelper_adjustMaxTokens", "maxTokensHelper_adjustMaxTokens_default":
 				body, ok := input.(map[string]any)
 				if !ok {
 					t.Fatalf("fixture input has type %T, want object", input)
@@ -546,5 +546,48 @@ func TestConcurrentToolIDGenerationAndSanitization(t *testing.T) {
 	}
 	if len(xmlSeen) != goroutines*perGoroutine {
 		t.Fatalf("got %d xml IDs, want %d", len(xmlSeen), goroutines*perGoroutine)
+	}
+}
+
+func TestAliasOpenAIToolName_LargeMaxLengthNoPanic(t *testing.T) {
+	aliases := make(ToolNameAliases)
+	got := aliasOpenAIToolName("a.b", 64, aliases)
+	if got == "" || len(got) > 64 {
+		t.Fatalf("unexpected alias %q for maxLength=64", got)
+	}
+	got13 := aliasOpenAIToolName("a.b", 13, aliases)
+	if got13 == "" || len(got13) > 13 {
+		t.Fatalf("unexpected alias %q for maxLength=13", got13)
+	}
+}
+
+func TestExtractXmlInvokeBlocks_LengthAndSplitOpeningMarker(t *testing.T) {
+	state := &XmlInvokeState{}
+	cleaned, calls := ExtractXmlInvokeBlocks(`before <invoke name="x"></invoke> after`, state)
+	if len(calls) != 1 || calls[0].Name != "x" {
+		t.Fatalf("calls = %+v, want 1 invoke named x", calls)
+	}
+	if cleaned != "before  after" {
+		t.Fatalf("cleaned = %q, want %q", cleaned, "before  after")
+	}
+
+	// Chunk-split "<tool_" + "call>" must buffer the prefix instead of emitting it verbatim.
+	splitState := &XmlInvokeState{}
+	c1, t1 := ExtractXmlInvokeBlocks("hello <tool_", splitState)
+	if c1 != "hello " || len(t1) != 0 || splitState.XmlInvokeBuffer != "<tool_" {
+		t.Fatalf("chunk 1 = (%q, %v, buf=%q)", c1, t1, splitState.XmlInvokeBuffer)
+	}
+	c2, t2 := ExtractXmlInvokeBlocks(`call>{"name":"ping","arguments":{"v":1}}</tool_call> done`, splitState)
+	if c2 != " done" || len(t2) != 1 || t2[0].Name != "ping" {
+		t.Fatalf("chunk 2 = (%q, %+v, buf=%q)", c2, t2, splitState.XmlInvokeBuffer)
+	}
+}
+
+func TestEscapeJsonStringValues_PreservesMultibyteUTF8(t *testing.T) {
+	state := CreateJsonStringEscapeState()
+	in := `{"text":"é","escaped":"a\nb"}`
+	got := EscapeJsonStringValues(in, state)
+	if got != in {
+		t.Fatalf("got %q, want %q", got, in)
 	}
 }

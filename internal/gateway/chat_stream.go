@@ -21,6 +21,33 @@ import (
 	"omniroute/internal/translator/response"
 )
 
+const (
+	defaultMaxSSELineBytes  = 16 << 20 // 16 MiB per SSE line
+	defaultMaxSSEEventBytes = 16 << 20 // 16 MiB accumulated data payload per SSE event
+)
+
+var errSSELineTooLarge = errors.New("gateway: upstream SSE line exceeds maximum size")
+
+func readBoundedSSELine(reader *bufio.Reader, maxBytes int) ([]byte, error) {
+	var line []byte
+	for {
+		frag, err := reader.ReadSlice('\n')
+		if len(frag) > 0 {
+			if len(line)+len(frag) > maxBytes {
+				return nil, errSSELineTooLarge
+			}
+			line = append(line, frag...)
+		}
+		if err == nil {
+			return line, nil
+		}
+		if errors.Is(err, bufio.ErrBufferFull) {
+			continue
+		}
+		return line, err
+	}
+}
+
 func (g *Gateway) dispatchStream(w http.ResponseWriter, r *http.Request, reqCtx *chatRequestContext) error {
 	if isFusionCombo(reqCtx) {
 		return g.dispatchFusionStream(w, r, reqCtx)
@@ -131,9 +158,7 @@ func (g *Gateway) streamUpstreamAttempt(w http.ResponseWriter, r *http.Request, 
 				chunk["type"] = eventType
 			}
 		}
-		if u := g.usageExtractor.ExtractUsageFromResponse(chunk, attempt.target.providerID); u != nil {
-			lastUsage = u
-		}
+		lastUsage = g.usageExtractor.MergeUsageFromRaw(lastUsage, chunk, attempt.target.providerID)
 
 		var outEvents []map[string]any
 		if needsTranslation {
@@ -161,7 +186,13 @@ streamLoop:
 			streamErr = ctxErr
 			break
 		}
-		line, readErr := reader.ReadBytes('\n')
+		line, readErr := readBoundedSSELine(reader, defaultMaxSSELineBytes)
+		if errors.Is(readErr, errSSELineTooLarge) {
+			_ = WriteStreamError(w, http.StatusBadGateway, "Upstream SSE line too large")
+			_ = rc.Flush()
+			streamErr = readErr
+			break
+		}
 		if len(line) > 0 {
 			line = bytes.TrimSuffix(line, []byte{'\n'})
 			line = bytes.TrimSuffix(line, []byte{'\r'})
@@ -185,6 +216,16 @@ streamLoop:
 				case "event":
 					eventType = string(val)
 				case "data":
+					extra := len(val)
+					if len(eventData) > 0 {
+						extra++
+					}
+					if len(eventData)+extra > defaultMaxSSEEventBytes {
+						_ = WriteStreamError(w, http.StatusBadGateway, "Upstream SSE event too large")
+						_ = rc.Flush()
+						streamErr = errSSELineTooLarge
+						break streamLoop
+					}
 					if len(eventData) > 0 {
 						eventData = append(eventData, '\n')
 					}

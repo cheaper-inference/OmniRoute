@@ -1231,3 +1231,44 @@ func TestGatewayUsageWriterRetainsBatchForCloseRetryAndReportsTerminalError(t *t
 		}
 	})
 }
+
+func TestOpenGatewayDB_ConnectionLocalPragmasOnSecondConnection(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "pooled.sqlite")
+
+	db, err := OpenGatewayDB(dbPath)
+	if err != nil {
+		t.Fatalf("OpenGatewayDB(): %v", err)
+	}
+	defer db.Close()
+
+	db.SetMaxOpenConns(2)
+	db.SetMaxIdleConns(2)
+
+	ctx := t.Context()
+	conn1, err := db.Conn(ctx)
+	if err != nil {
+		t.Fatalf("db.Conn(1): %v", err)
+	}
+	defer conn1.Close()
+
+	conn2, err := db.Conn(ctx)
+	if err != nil {
+		t.Fatalf("db.Conn(2): %v", err)
+	}
+	defer conn2.Close()
+
+	var busyTimeout, foreignKeys int
+	if err := conn2.QueryRowContext(ctx, "PRAGMA busy_timeout").Scan(&busyTimeout); err != nil {
+		t.Fatalf("PRAGMA busy_timeout on conn2: %v", err)
+	}
+	if err := conn2.QueryRowContext(ctx, "PRAGMA foreign_keys").Scan(&foreignKeys); err != nil {
+		t.Fatalf("PRAGMA foreign_keys on conn2: %v", err)
+	}
+	if busyTimeout != 5000 {
+		t.Fatalf("conn2 busy_timeout = %d, want 5000", busyTimeout)
+	}
+	if foreignKeys != 1 {
+		t.Fatalf("conn2 foreign_keys = %d, want 1", foreignKeys)
+	}
+}

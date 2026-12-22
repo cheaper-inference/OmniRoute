@@ -165,7 +165,7 @@ func TestIsLoopbackRequest(t *testing.T) {
 			name:       "X-Forwarded-For loopback",
 			remoteAddr: "192.168.1.1:12345",
 			forwarded:  "127.0.0.1",
-			expected:   true,
+			expected:   false,
 		},
 		{
 			name:       "X-Forwarded-For non-loopback",
@@ -177,7 +177,7 @@ func TestIsLoopbackRequest(t *testing.T) {
 			name:       "X-Forwarded-For chain with loopback first",
 			remoteAddr: "192.168.1.1:12345",
 			forwarded:  "127.0.0.1, 10.0.0.1, 192.168.1.1",
-			expected:   true,
+			expected:   false,
 		},
 	}
 
@@ -432,11 +432,11 @@ func TestAuthenticator_AuthenticateMutationRequest(t *testing.T) {
 		t.Fatalf("valid key should pass mutation auth, got %+v", res)
 	}
 
-	// Dashboard session cookie succeeds.
+	// Unverified dashboard session cookie is rejected when no verifier is configured.
 	reqDash := httptest.NewRequest("POST", "/", nil)
 	reqDash.AddCookie(&http.Cookie{Name: "session", Value: "valid-session-token-12345"})
-	if res := auth.AuthenticateMutationRequest(reqDash); !res.Authenticated || res.KeyType != "dashboard" {
-		t.Fatalf("dashboard session should pass mutation auth, got %+v", res)
+	if res := auth.AuthenticateMutationRequest(reqDash); res.Authenticated {
+		t.Fatalf("unverified dashboard session cookie must be rejected, got %+v", res)
 	}
 
 	// Non-loopback without credentials is rejected even when RequireAPIKey=false.
@@ -1048,4 +1048,26 @@ func authenticateDashboardSession(r *http.Request) bool {
 //go:fix inline
 func timePtr(t time.Time) *time.Time {
 	return new(t)
+}
+
+func TestIsLoopbackIgnoresSpoofedXFFAndCookieRejectedWithoutVerifier(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "/api/internal/test", nil)
+	req.RemoteAddr = "192.168.1.1:12345"
+	req.Header.Set("X-Forwarded-For", "127.0.0.1")
+	if IsLoopbackRequest(req) {
+		t.Fatal("IsLoopbackRequest must ignore spoofed X-Forwarded-For header")
+	}
+
+	reqLoop := httptest.NewRequest(http.MethodPost, "/api/internal/test", nil)
+	reqLoop.RemoteAddr = "127.0.0.1:54321"
+	if !IsLoopbackRequest(reqLoop) {
+		t.Fatal("IsLoopbackRequest must allow verified loopback RemoteAddr")
+	}
+
+	auth := NewAuthenticator(AuthConfig{RequireAPIKey: true, Secret: "test-secret"}, nil)
+	mutReq := httptest.NewRequest(http.MethodPost, "/api/v1/test", nil)
+	mutReq.AddCookie(&http.Cookie{Name: "session", Value: "abcdefghijk"})
+	if res := auth.AuthenticateMutationRequest(mutReq); res.Authenticated {
+		t.Fatal("AuthenticateMutationRequest must reject unverified session cookie when RequireAPIKey=true")
+	}
 }

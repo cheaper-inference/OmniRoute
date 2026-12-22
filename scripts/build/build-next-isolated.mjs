@@ -460,16 +460,22 @@ export async function restoreWebpackGoRoutesFallback(state, fsImpl = fs) {
 export async function prepareWebpackGoRoutesFallback(
   rootDir = projectRoot,
   fallbackBackupRoot = backupRoot,
-  fsImpl = fs
+  fsImpl = fs,
+  sharedState = null
 ) {
   const goRoutePath = path.join(rootDir, GO_CATCHALL_REL);
   const backupGoRoutePath = path.join(fallbackBackupRoot, "route.go");
-  const state = {
+  const state = sharedState ?? {
     goRoutePath,
     backupGoRoutePath,
     movedGoRoute: false,
     createdShims: [],
   };
+  state.goRoutePath = goRoutePath;
+  state.backupGoRoutePath = backupGoRoutePath;
+  if (!Array.isArray(state.createdShims)) {
+    state.createdShims = [];
+  }
 
   let hasGoRoute = false;
   try {
@@ -496,8 +502,8 @@ export async function prepareWebpackGoRoutesFallback(
       }
       if (alreadyExists) continue;
       await fsImpl.mkdir(path.dirname(shimPath), { recursive: true });
-      await fsImpl.writeFile(shimPath, shim.content, "utf8");
       state.createdShims.push(shimPath);
+      await fsImpl.writeFile(shimPath, shim.content, "utf8");
     }
   } catch (err) {
     await restoreWebpackGoRoutesFallback(state, fsImpl);
@@ -516,6 +522,14 @@ export async function main() {
   // API route handler. Restored in `finally` and on SIGINT/SIGTERM (git-recoverable regardless).
   let stubbedPages = [];
   let goRoutesFallback = null;
+  let goRouteRestoreFailed = false;
+  let signalHandlersAttached = false;
+  const attachFatalSignalHandlers = () => {
+    if (signalHandlersAttached) return;
+    signalHandlersAttached = true;
+    process.once("SIGINT", onFatalSignal);
+    process.once("SIGTERM", onFatalSignal);
+  };
   const restoreStubbedPagesOnce = () => {
     if (stubbedPages.length > 0) {
       restoreDashboardPages(stubbedPages);
@@ -529,9 +543,13 @@ export async function main() {
     await restoreWebpackGoRoutesFallback(state);
   };
   const onFatalSignal = (signal) => {
-    console.warn(`[build-next-isolated] Received ${signal} — restoring stubbed pages before exit`);
+    console.warn(`[build-next-isolated] Received ${signal} — restoring build state before exit`);
     restoreStubbedPagesOnce();
-    void restoreGoRoutesFallbackOnce().finally(() => process.exit(1));
+    void restoreGoRoutesFallbackOnce()
+      .catch((err) => {
+        console.error("[build-next-isolated] Signal restore error:", err);
+      })
+      .finally(() => process.exit(1));
   };
 
   try {
@@ -554,8 +572,7 @@ export async function main() {
           "[build-next-isolated] Contributor profile: instrumentation entrypoint stubbed for compile-only validation"
         );
       }
-      process.once("SIGINT", onFatalSignal);
-      process.once("SIGTERM", onFatalSignal);
+      attachFatalSignalHandlers();
     }
 
     await resetStandaloneOutput(projectRoot);
@@ -564,7 +581,14 @@ export async function main() {
       console.log(
         "[build-next-isolated] Webpack build selected — temporarily swapping route.go for ephemeral TS v1 route shims"
       );
-      goRoutesFallback = await prepareWebpackGoRoutesFallback(projectRoot, backupRoot);
+      attachFatalSignalHandlers();
+      goRoutesFallback = {
+        goRoutePath: path.join(projectRoot, GO_CATCHALL_REL),
+        backupGoRoutePath: path.join(backupRoot, "route.go"),
+        movedGoRoute: false,
+        createdShims: [],
+      };
+      await prepareWebpackGoRoutesFallback(projectRoot, backupRoot, fs, goRoutesFallback);
     }
 
     const result = await runNextBuild();
@@ -678,11 +702,15 @@ export async function main() {
     try {
       await restoreGoRoutesFallbackOnce();
     } catch (restoreGoErr) {
+      goRouteRestoreFailed = true;
       console.error("[build-next-isolated] Failed to restore route.go fallback:", restoreGoErr);
       process.exitCode = 1;
     }
-    process.off("SIGINT", onFatalSignal);
-    process.off("SIGTERM", onFatalSignal);
+    if (signalHandlersAttached) {
+      process.off("SIGINT", onFatalSignal);
+      process.off("SIGTERM", onFatalSignal);
+      signalHandlersAttached = false;
+    }
 
     while (movedPaths.length > 0) {
       const entry = movedPaths.pop();
@@ -698,10 +726,14 @@ export async function main() {
       }
     }
 
-    try {
-      await fs.rm(backupRoot, { recursive: true, force: true });
-    } catch (cleanupError) {
-      console.warn("[build-next-isolated] Failed to clean temporary backup root:", cleanupError);
+    if (goRouteRestoreFailed) {
+      console.error(`[build-next-isolated] Retained backup for recovery: ${backupRoot}`);
+    } else {
+      try {
+        await fs.rm(backupRoot, { recursive: true, force: true });
+      } catch (cleanupError) {
+        console.warn("[build-next-isolated] Failed to clean temporary backup root:", cleanupError);
+      }
     }
   }
 }

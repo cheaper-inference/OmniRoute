@@ -302,7 +302,13 @@ func (b *BifrostClient) TryForward(
 			if r.Context().Err() != nil {
 				return true, "", ""
 			}
-			line, readErr := reader.ReadBytes('\n')
+			line, readErr := readBoundedSSELine(reader, defaultMaxSSELineBytes)
+			if errors.Is(readErr, errSSELineTooLarge) {
+				_ = WriteStreamError(w, http.StatusBadGateway, "Upstream SSE line too large")
+				_ = rc.Flush()
+				_ = resp.Body.Close()
+				return true, "", ""
+			}
 			if len(line) > 0 {
 				if _, wErr := w.Write(line); wErr != nil {
 					return true, "", ""
@@ -318,9 +324,14 @@ func (b *BifrostClient) TryForward(
 		}
 	}
 
-	bodyOut, readErr := io.ReadAll(io.LimitReader(resp.Body, defaultMaxResponseBytes))
+	bodyOut, readErr := io.ReadAll(io.LimitReader(resp.Body, defaultMaxResponseBytes+1))
 	if readErr != nil {
 		writeJSONError(w, http.StatusBadGateway, "Failed to read Bifrost response", nil)
+		return true, "", ""
+	}
+	if len(bodyOut) > defaultMaxResponseBytes {
+		_ = resp.Body.Close()
+		writeJSONError(w, http.StatusBadGateway, "Bifrost response exceeds maximum allowed size", nil)
 		return true, "", ""
 	}
 	if w.Header().Get("Content-Type") == "" {

@@ -341,6 +341,7 @@ test("prepareWebpackGoRoutesFallback rolls back route.go and partial shims on wr
       writeFile: async (...args) => {
         writeCalls += 1;
         if (writeCalls === 2) {
+          await fs.writeFile(args[0], "partial", "utf8");
           throw new Error("simulated disk full");
         }
         return fs.writeFile(...args);

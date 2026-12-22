@@ -177,3 +177,27 @@ test("bootstrapZeroConfigAutoEnable is non-blocking and does not throw", async (
   await zeroConfig.bootstrapZeroConfigAutoEnable();
   assert.strictEqual(zeroConfig.isOptedOut(), false);
 });
+
+test("seedZeroConfigProviders skips providers blocked or fallback-disabled by alias", async () => {
+  await resetStorage();
+  process.env.NODE_ENV = "development";
+  delete process.env.OMNIROUTE_AUTO_ENABLE_ZERO_CONFIG;
+
+  const db = core.getDbInstance();
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'blockedProviders', ?)"
+  ).run(JSON.stringify(["horde"]));
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'noAuthFallbackDisabledProviders', ?)"
+  ).run(JSON.stringify(["kc"]));
+
+  const result = await zeroConfig.seedZeroConfigProviders();
+  assert.strictEqual(result.seeded.includes("aihorde"), false, "alias 'horde' must block aihorde");
+  assert.strictEqual(
+    result.seeded.includes("kilocode"),
+    false,
+    "alias 'kc' in noAuthFallbackDisabledProviders must block kilocode"
+  );
+  assert.strictEqual(result.reason["aihorde"], "blocked_by_settings");
+  assert.strictEqual(result.reason["kilocode"], "blocked_by_settings");
+});

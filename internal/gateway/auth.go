@@ -109,19 +109,7 @@ func (a *GatewayAuth) Authenticate(r *http.Request, settings *store.GatewaySetti
 	if len(candidates) > 0 {
 		for _, rawKey := range candidates {
 			ak, found, active := a.lookupAndValidateKey(r, rawKey)
-			if found {
-				if !active {
-					// Key was found in DB but is inactive/banned/revoked/expired.
-					if !requireKey {
-						return &AuthContext{
-							Authenticated: true,
-							Anonymous:     true,
-							AuthKind:      "anonymous",
-							PeerLocality:  peerLocality,
-						}, nil
-					}
-					return nil, buildAuthRejection(r, http.StatusUnauthorized, "authentication_error", "Invalid API key")
-				}
+			if found && active {
 				return &AuthContext{
 					Authenticated: true,
 					APIKey:        ak,
@@ -131,6 +119,8 @@ func (a *GatewayAuth) Authenticate(r *http.Request, settings *store.GatewaySetti
 					PeerLocality:  peerLocality,
 				}, nil
 			}
+			// Inactive/banned/revoked/expired candidate: continue checking remaining
+			// candidates (matches src/server/authz/policies/clientApi.ts:202-229).
 		}
 
 		// Candidate(s) presented, none matched DB.

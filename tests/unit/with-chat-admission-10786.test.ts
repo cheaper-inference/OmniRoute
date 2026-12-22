@@ -88,6 +88,15 @@ test("responses admits inline before json; messages wrap withChatAdmission befor
   );
   assert.match(catchAll, /export const POST = withChatAdmission\(postHandler\)/);
   assert.doesNotMatch(catchAll, /export async function POST/);
+
+  const goChatCore = readFileSync(
+    new URL("../../internal/gateway/chat_core.go", import.meta.url),
+    "utf8"
+  );
+  const goAdmitAt = goChatCore.indexOf("gw.admitChatRequest(w, r)");
+  const goReadAt = goChatCore.indexOf("io.ReadAll(r.Body)");
+  assert.ok(goAdmitAt >= 0, "Go chat_core.go must call gw.admitChatRequest");
+  assert.ok(goReadAt > goAdmitAt, "Go chat_core.go must admit before reading r.Body");
 });
 
 test("remaining handleChat aliases wrap POST with withChatAdmission (#10790)", async () => {

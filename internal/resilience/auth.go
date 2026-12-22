@@ -100,24 +100,17 @@ func ExtractAPIKey(r *http.Request) string {
 	return ""
 }
 
-// IsLoopbackRequest checks if the request is from loopback (127.0.0.1 or ::1).
+// IsLoopbackRequest checks if the request originates from loopback (127.0.0.1, ::1, or localhost)
+// using the verified peer address (r.RemoteAddr), never caller-supplied forwarding headers.
 func IsLoopbackRequest(r *http.Request) bool {
-	// Check X-Forwarded-For for proxied requests
-	forwarded := r.Header.Get("X-Forwarded-For")
-	if forwarded != "" {
-		// Take the first IP in the chain
-		firstIP, _, _ := strings.Cut(forwarded, ",")
-		clientIP := strings.TrimSpace(firstIP)
-		return clientIP == "127.0.0.1" || clientIP == "::1" || clientIP == "localhost"
+	if r == nil {
+		return false
 	}
-
-	// Check RemoteAddr
-	remoteAddr := r.RemoteAddr
+	remoteAddr := strings.TrimSpace(r.RemoteAddr)
 	if strings.HasPrefix(remoteAddr, "127.0.0.1:") || strings.HasPrefix(remoteAddr, "[::1]:") || strings.HasPrefix(remoteAddr, "localhost:") {
 		return true
 	}
-
-	return false
+	return remoteAddr == "127.0.0.1" || remoteAddr == "::1" || remoteAddr == "localhost"
 }
 
 // AuthenticateRequest authenticates an HTTP request.
@@ -285,17 +278,10 @@ func (a *Authenticator) authenticateSSO(r *http.Request) AuthResult {
 	return AuthResult{Authenticated: false, Error: errors.New("invalid SSO credentials")}
 }
 
-// authenticateDashboardSession checks for authenticated dashboard session cookie.
-func (a *Authenticator) authenticateDashboardSession(r *http.Request) bool {
-	// Check for session cookie
-	cookie, err := r.Cookie("session")
-	if err != nil {
-		return false
-	}
-
-	// In a real implementation, validate the session cookie
-	// For now, just check if it exists and looks valid
-	return cookie.Value != "" && len(cookie.Value) > 10
+// authenticateDashboardSession rejects cookie authentication when no real
+// session verifier is configured (never trusting cookie length alone).
+func (a *Authenticator) authenticateDashboardSession(_ *http.Request) bool {
+	return false
 }
 
 // getSecret returns the API key hashing secret.

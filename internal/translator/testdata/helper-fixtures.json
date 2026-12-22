@@ -1,7 +1,12 @@
 {
   "maxTokensHelper_adjustMaxTokens": {
     "input": {
-      "maxTokens": 4096,
+      "max_tokens": 4096
+    },
+    "output": 4096
+  },
+  "maxTokensHelper_adjustMaxTokens_default": {
+    "input": {
       "model": "claude-3-5-sonnet",
       "provider": "anthropic"
     },

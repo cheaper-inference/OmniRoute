@@ -503,19 +503,19 @@ func EscapeJsonStringValues(jsonStr string, state *JsonStringEscapeState) string
 		ch := jsonStr[i]
 
 		if pendingEscape {
-			result.WriteString(string(ch))
+			result.WriteByte(ch)
 			pendingEscape = false
 			continue
 		}
 
 		if inString && ch == '\\' {
-			result.WriteString(string(ch))
+			result.WriteByte(ch)
 			pendingEscape = true
 			continue
 		}
 
 		if ch == '"' {
-			result.WriteString(string(ch))
+			result.WriteByte(ch)
 			inString = !inString
 			continue
 		}
@@ -531,7 +531,7 @@ func EscapeJsonStringValues(jsonStr string, state *JsonStringEscapeState) string
 			continue
 		}
 
-		result.WriteString(string(ch))
+		result.WriteByte(ch)
 	}
 
 	state.InString = inString

@@ -174,7 +174,13 @@ func OpenGatewayUsageWriter(path string, opts ...GatewayUsageWriterOption) (*Gat
 		}
 	}
 
-	sqlDB, err := sql.Open("sqlite", abs)
+	dsn := sqliteDSN(abs,
+		"busy_timeout(5000)",
+		"synchronous(NORMAL)",
+		"foreign_keys(1)",
+		"mmap_size(0)",
+	)
+	sqlDB, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("gateway_usage_writer: open %q: %w", abs, err)
 	}
@@ -184,17 +190,9 @@ func OpenGatewayUsageWriter(path string, opts ...GatewayUsageWriterOption) (*Gat
 	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
 	sqlDB.SetConnMaxLifetime(30 * time.Minute)
 
-	for _, stmt := range []string{
-		"PRAGMA busy_timeout=5000",
-		"PRAGMA journal_mode=WAL",
-		"PRAGMA synchronous=NORMAL",
-		"PRAGMA foreign_keys=ON",
-		"PRAGMA mmap_size=0",
-	} {
-		if _, err := sqlDB.Exec(stmt); err != nil {
-			_ = sqlDB.Close()
-			return nil, fmt.Errorf("gateway_usage_writer: pragma %q: %w", stmt, err)
-		}
+	if _, err := sqlDB.Exec("PRAGMA journal_mode=WAL"); err != nil {
+		_ = sqlDB.Close()
+		return nil, fmt.Errorf("gateway_usage_writer: pragma %q: %w", "PRAGMA journal_mode=WAL", err)
 	}
 
 	pingCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

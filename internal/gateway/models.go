@@ -5,12 +5,28 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"omniroute/internal/store"
 )
+
+const omniRouteVersion = "3.8.56"
+
+func isCodexModelCatalogClient(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	originator := strings.ToLower(strings.TrimSpace(r.Header.Get("originator")))
+	if strings.HasPrefix(originator, "codex") {
+		return true
+	}
+	ua := strings.ToLower(strings.TrimSpace(r.Header.Get("user-agent")))
+	return strings.HasPrefix(ua, "codex")
+}
 
 type modelsCacheEntry struct {
 	data      []map[string]any
@@ -51,6 +67,7 @@ type modelCatalogFilters struct {
 func (g *Gateway) handleModels(w http.ResponseWriter, r *http.Request) {
 	correlationID := resolveCorrelationID(r)
 	w.Header().Set(HeaderCorrelationID, correlationID)
+	w.Header().Set(HeaderVersion, omniRouteVersion)
 
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusNoContent)
@@ -89,7 +106,7 @@ func (g *Gateway) handleModels(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := r.URL.Query()
-	if q.Get("catalog") == "codex" {
+	if q.Get("catalog") == "codex" || isCodexModelCatalogClient(r) || (settings != nil && settings.HidePaidModels) {
 		gw.fallbackProxy.ProxyRequest(w, r, "models", nil, correlationID)
 		return
 	}
@@ -99,13 +116,21 @@ func (g *Gateway) handleModels(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadRequest, filterErr, nil)
 		return
 	}
+	if filters.kind != "" && filters.kind != "chat" {
+		gw.fallbackProxy.ProxyRequest(w, r, "models", nil, correlationID)
+		return
+	}
 
 	// Check for cache bypass via Cache-Control: no-cache
 	cacheControl := r.Header.Get("Cache-Control")
 	bypassCache := strings.Contains(strings.ToLower(cacheControl), "no-cache")
 
 	// Get or build the full catalog (cached for 5s by default)
-	rows := gw.getOrBuildModelsCatalog(ctx, authCtx, settings, q, bypassCache)
+	rows, buildErr := gw.getOrBuildModelsCatalog(ctx, authCtx, settings, q, bypassCache)
+	if buildErr != nil {
+		writeJSONError(w, http.StatusInternalServerError, "Failed to load models catalog", nil)
+		return
+	}
 
 	if hasDiscovery {
 		rows = applyModelsDiscoveryFilters(rows, filters)
@@ -149,18 +174,20 @@ func (g *Gateway) getOrBuildModelsCatalog(
 	settings *store.GatewaySettings,
 	q url.Values,
 	bypassCache bool,
-) []map[string]any {
-	if g.modelsCacheDisabled.Load() || bypassCache {
+) ([]map[string]any, error) {
+	hasUnidentifiableKey := authCtx != nil && authCtx.APIKey != nil && authCtx.APIKey.ID == ""
+	if g.modelsCacheDisabled.Load() || bypassCache || hasUnidentifiableKey {
 		return g.buildModelsCatalog(rFromContext(ctx), authCtx, settings, q)
 	}
 
-	// Build a cache key from the query parameters that affect the catalog output.
-	// We include the most influential params: prefix, capability, min_context, kind, q.
-	cacheKey := buildCacheKey(q)
+	// Build a cache key from the query parameters, API-key identity, and
+	// settings that affect catalog visibility so restricted callers can never
+	// receive another caller's cached rows.
+	cacheKey := buildModelsCacheKey(q, authCtx, settings)
 
 	// Fast path: check if we have a valid cached entry
 	if entry := g.modelsCache.Load(); entry != nil && time.Now().Before(entry.expiresAt) && entry.cacheKey == cacheKey {
-		return cloneModelRows(entry.data)
+		return cloneModelRows(entry.data), nil
 	}
 
 	// Slow path: use singleflight to build the catalog once
@@ -172,7 +199,10 @@ func (g *Gateway) getOrBuildModelsCatalog(
 
 		// Build the catalog (need a request-like object for buildModelsCatalog)
 		req := rFromContext(ctx)
-		rows := g.buildModelsCatalog(req, authCtx, settings, q)
+		rows, buildErr := g.buildModelsCatalog(req, authCtx, settings, q)
+		if buildErr != nil {
+			return nil, buildErr
+		}
 
 		// Store in cache with TTL
 		ttl := g.modelsCacheTTL
@@ -188,27 +218,36 @@ func (g *Gateway) getOrBuildModelsCatalog(
 	})
 
 	if err != nil {
-		// On error, fall back to building without cache
-		return g.buildModelsCatalog(rFromContext(ctx), authCtx, settings, q)
+		return nil, err
 	}
 
-	return v.([]map[string]any)
+	return cloneModelRows(v.([]map[string]any)), nil
 }
 
-// buildCacheKey builds a cache key from the query parameters that affect the
-// models catalog output. Only parameters that meaningfully change the result are
-// included to keep the key short and stable.
-func buildCacheKey(q url.Values) string {
+// buildModelsCacheKey builds a cache key from query parameters, API key scope
+// identity, and catalog visibility flags.
+func buildModelsCacheKey(q url.Values, authCtx *AuthContext, settings *store.GatewaySettings) string {
 	var keys []string
 	for _, k := range []string{"prefix", "capability", "min_context", "kind", "q"} {
 		if vals := q[k]; len(vals) > 0 {
 			keys = append(keys, k+"="+vals[0])
 		}
 	}
+	if authCtx != nil && authCtx.APIKey != nil && authCtx.APIKey.ID != "" {
+		keys = append(keys, "key="+url.QueryEscape(authCtx.APIKey.ID))
+	}
+	if settings != nil && settings.ExposeCombosOnly {
+		keys = append(keys, "combos_only=1")
+	}
 	if len(keys) == 0 {
 		return "models-catalog"
 	}
 	return "models-catalog?" + strings.Join(keys, "&")
+}
+
+// buildCacheKey preserves the query-only cache key helper for existing callers.
+func buildCacheKey(q url.Values) string {
+	return buildModelsCacheKey(q, nil, nil)
 }
 
 // cloneModelRows returns a deep copy of the model rows to prevent data races
@@ -294,7 +333,7 @@ func parseModelsDiscoveryFilters(q url.Values) (modelCatalogFilters, bool, strin
 		if needle == "" {
 			return f, true, "q must not be empty"
 		}
-		if len(needle) > 200 {
+		if utf8.RuneCountInString(needle) > 200 {
 			return f, true, "q must be at most 200 characters"
 		}
 		f.query = strings.ToLower(needle)
@@ -323,7 +362,7 @@ func (g *Gateway) buildModelsCatalog(
 	authCtx *AuthContext,
 	settings *store.GatewaySettings,
 	q url.Values,
-) []map[string]any {
+) ([]map[string]any, error) {
 	g.ensureCatalogParsed()
 	ctx := r.Context()
 	nowUnix := time.Now().Unix()
@@ -334,16 +373,24 @@ func (g *Gateway) buildModelsCatalog(
 	}
 	includeAlias := prefixMode != "canonical"
 	includeCanonical := prefixMode != "alias"
+	combosOnly := settings != nil && settings.ExposeCombosOnly
 
 	var (
 		connections []*store.GatewayProviderConnection
 		nodes       []*store.GatewayProviderNode
 		combos      []*store.GatewayCombo
+		err         error
 	)
 	if g.store != nil {
-		connections, _ = g.store.ListActiveProviderConnections(ctx, "")
-		nodes, _ = g.store.ListProviderNodes(ctx)
-		combos, _ = g.store.ListCombos(ctx)
+		if connections, err = g.store.ListActiveProviderConnections(ctx, ""); err != nil {
+			return nil, err
+		}
+		if nodes, err = g.store.ListProviderNodes(ctx); err != nil {
+			return nil, err
+		}
+		if combos, err = g.store.ListCombos(ctx); err != nil {
+			return nil, err
+		}
 	}
 
 	nodeByID := make(map[string]*store.GatewayProviderNode, len(nodes))
@@ -358,12 +405,16 @@ func (g *Gateway) buildModelsCatalog(
 		if id == "" {
 			return
 		}
+		ownedBy, _ := row["owned_by"].(string)
+		if combosOnly && ownedBy != "combo" {
+			return
+		}
 		if _, dup := seen[id]; dup {
 			return
 		}
 		if authCtx != nil && authCtx.APIKey != nil {
 			ak := authCtx.APIKey
-			if ownedBy, _ := row["owned_by"].(string); ownedBy == "combo" {
+			if ownedBy == "combo" {
 				if !isComboAllowedForKey(ak.AllowedCombos, id, id) {
 					return
 				}
@@ -465,7 +516,13 @@ func (g *Gateway) buildModelsCatalog(
 		}
 	}
 
-	return rows
+	slices.SortFunc(rows, func(a, b map[string]any) int {
+		aID, _ := a["id"].(string)
+		bID, _ := b["id"].(string)
+		return strings.Compare(aID, bID)
+	})
+
+	return rows, nil
 }
 
 func (g *Gateway) appendNodeModels(

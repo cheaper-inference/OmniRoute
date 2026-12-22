@@ -222,3 +222,21 @@ test("deleteProviderConnection does not trigger opt-out for non-zero-config prov
     "Opt-out should NOT be triggered for non-zero-config provider"
   );
 });
+
+test("updateProviderConnection partial patch without apiKey or priority=0 does not trigger opt-out", async () => {
+  await resetStorage();
+
+  await zeroConfig.seedZeroConfigProviders();
+  assert.strictEqual(zeroConfig.isOptedOut(), false, "Should not be opted out initially");
+
+  const connections = await providersDb.getProviderConnections({ provider: "kilo-gateway" });
+  assert.ok(connections.length > 0, "kilo-gateway connection should exist");
+
+  await providersDb.updateProviderConnection(connections[0].id, { testStatus: "active" });
+
+  assert.strictEqual(
+    zeroConfig.isOptedOut(),
+    false,
+    "Partial patch omitting apiKey must not trigger global opt-out"
+  );
+});

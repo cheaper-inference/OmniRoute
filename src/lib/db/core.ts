@@ -1332,15 +1332,15 @@ export function getDbInstance(): SqliteDatabase {
     // selected on the server's primary DB path too, not only the backup-import
     // route.
     console.log(`[DB] Driver: ${db.driver} | file: ${sqliteFile}`);
-    // Set busy_timeout = 5000ms (with journal_mode = WAL) so Node.js and Go (modernc.org/sqlite)
-    // share identical dual-process lock retry headroom without premature SQLITE_BUSY errors.
-    // Normal writes complete in <1ms; retries remain below the 6s liveness probe ceiling.
+    // Keep Node's synchronous busy_timeout at 2000ms so lock contention cannot stall
+    // the event loop for 5 seconds (Go's modernc.org/sqlite connections independently
+    // use busy_timeout=5000).
     //
     // Install the busy handler before the connection's first statement. `journal_mode = WAL`
     // needs a SHARED lock, and another process closing its WAL connection briefly holds the
     // file EXCLUSIVE (checkpoint + WAL delete); node:sqlite opens with busy timeout 0, so with
     // the pragmas in the other order that window surfaced as `database is locked` at startup.
-    db.pragma("busy_timeout = 5000");
+    db.pragma("busy_timeout = 2000");
     // auto_vacuum only takes effect before the first page is written; `journal_mode = WAL` writes
     // the header, so set it first and only on an empty file. Migration 046 seeds INCREMENTAL, so a
     // new database starts in the mode it is configured for and never needs a conversion VACUUM.

@@ -39,16 +39,31 @@ func (e *UsageExtractor) ExtractUsageFromResponse(responseBody map[string]any, p
 	}
 
 	// Claude format: known Anthropic provider ids, or any Anthropic Messages body
-	if usage, ok := responseBody["usage"].(map[string]any); ok {
-		hasInputTokens := usage["input_tokens"] != nil
-		hasOutputTokens := usage["output_tokens"] != nil
-
-		isAnthropicMessage := responseBody["type"] == "message" &&
-			usage["input_tokens_details"] == nil &&
-			usage["prompt_tokens_details"] == nil
-
-		if (hasInputTokens || hasOutputTokens) && (isClaudeProvider || isAnthropicMessage) {
-			return e.extractClaudeUsage(usage, isClaudeProvider)
+	// (including streaming message_start.message.usage and message_delta.usage).
+	var claudeUsage map[string]any
+	eventType, _ := responseBody["type"].(string)
+	if msg, ok := responseBody["message"].(map[string]any); ok {
+		if u, ok := msg["usage"].(map[string]any); ok && (isClaudeProvider || eventType == "message_start" || msg["type"] == "message") {
+			claudeUsage = u
+		}
+	}
+	if claudeUsage == nil {
+		if u, ok := responseBody["usage"].(map[string]any); ok {
+			isAnthropicMessage := (eventType == "message" || eventType == "message_delta") &&
+				u["input_tokens_details"] == nil &&
+				u["prompt_tokens_details"] == nil
+			if isClaudeProvider || isAnthropicMessage {
+				claudeUsage = u
+			}
+		}
+	}
+	if claudeUsage != nil {
+		hasInputTokens := claudeUsage["input_tokens"] != nil
+		hasOutputTokens := claudeUsage["output_tokens"] != nil
+		hasCacheRead := claudeUsage["cache_read_input_tokens"] != nil
+		hasCacheCreation := claudeUsage["cache_creation_input_tokens"] != nil
+		if hasInputTokens || hasOutputTokens || hasCacheRead || hasCacheCreation {
+			return e.extractClaudeUsage(claudeUsage, isClaudeProvider)
 		}
 	}
 
@@ -224,6 +239,110 @@ func (e *UsageExtractor) extractClaudeUsage(usage map[string]any, isClaudeProvid
 	}
 
 	return result
+}
+
+// MergeUsageFromRaw extracts usage from rawEvent and merges it into prev so
+// Claude streaming events (such as message_delta reporting only output_tokens)
+// never overwrite previously reported input/cache counts with absent-field defaults.
+func (e *UsageExtractor) MergeUsageFromRaw(prev, rawEvent map[string]any, provider string) map[string]any {
+	next := e.ExtractUsageFromResponse(rawEvent, provider)
+	if next == nil {
+		return prev
+	}
+	if prev == nil {
+		return next
+	}
+
+	providerID := strings.ToLower(provider)
+	isClaudeProvider := providerID == "claude" ||
+		providerID == "anthropic" ||
+		providerID == "vertex" ||
+		providerID == "vertex-partner" ||
+		strings.HasPrefix(providerID, "anthropic-compatible")
+	eventType, _ := rawEvent["type"].(string)
+
+	var claudeUsage map[string]any
+	if msg, ok := rawEvent["message"].(map[string]any); ok {
+		if u, ok := msg["usage"].(map[string]any); ok && (isClaudeProvider || eventType == "message_start" || msg["type"] == "message") {
+			claudeUsage = u
+		}
+	}
+	if claudeUsage == nil {
+		if u, ok := rawEvent["usage"].(map[string]any); ok {
+			isAnthropicMessage := (eventType == "message" || eventType == "message_delta") &&
+				u["input_tokens_details"] == nil &&
+				u["prompt_tokens_details"] == nil
+			if isClaudeProvider || isAnthropicMessage {
+				claudeUsage = u
+			}
+		}
+	}
+	if claudeUsage == nil {
+		return next
+	}
+
+	hasInput := isUsableTokenCounter(claudeUsage["input_tokens"])
+	hasOutput := isUsableTokenCounter(claudeUsage["output_tokens"])
+	hasCacheRead := isUsableTokenCounter(claudeUsage["cache_read_input_tokens"])
+	hasCacheCreation := e.readCacheWriteUsage(claudeUsage) != nil
+	hasReasoning := isUsableTokenCounter(e.getFirstNonNil(
+		e.getNested(claudeUsage, "output_tokens_details", "thinking_tokens"),
+		e.getNested(claudeUsage, "output_tokens_details", "reasoning_tokens"),
+		claudeUsage["reasoning_tokens"],
+	))
+
+	merged := maps.Clone(prev)
+	if hasInput {
+		merged["prompt_tokens"] = next["prompt_tokens"]
+	} else if hasCacheRead || hasCacheCreation {
+		prevIn, _ := toIntAny(merged["prompt_tokens"])
+		prevCR, _ := toIntAny(merged["cache_read_input_tokens"])
+		prevCC, _ := toIntAny(merged["cache_creation_input_tokens"])
+		baseIn := max(prevIn-prevCR-prevCC, 0)
+		newCR := prevCR
+		if hasCacheRead {
+			newCR, _ = toIntAny(next["cache_read_input_tokens"])
+		}
+		newCC := prevCC
+		if hasCacheCreation {
+			newCC, _ = toIntAny(next["cache_creation_input_tokens"])
+		}
+		merged["prompt_tokens"] = baseIn + newCR + newCC
+	}
+	if hasOutput || merged["completion_tokens"] == nil {
+		merged["completion_tokens"] = next["completion_tokens"]
+	}
+	if hasCacheRead {
+		if v, ok := next["cache_read_input_tokens"]; ok {
+			merged["cache_read_input_tokens"] = v
+		}
+	}
+	if hasCacheCreation {
+		for _, k := range []string{"cache_creation_input_tokens", "cache_write_5m_tokens", "cache_write_1h_tokens"} {
+			if v, ok := next[k]; ok {
+				merged[k] = v
+			}
+		}
+	}
+	if hasReasoning {
+		if v, ok := next["reasoning_tokens"]; ok {
+			merged["reasoning_tokens"] = v
+		}
+	}
+	return merged
+}
+
+func toIntAny(v any) (int, bool) {
+	switch n := v.(type) {
+	case int:
+		return n, true
+	case int64:
+		return int(n), true
+	case float64:
+		return int(n), true
+	default:
+		return 0, false
+	}
 }
 
 func (e *UsageExtractor) extractResponsesUsage(usage map[string]any) map[string]any {

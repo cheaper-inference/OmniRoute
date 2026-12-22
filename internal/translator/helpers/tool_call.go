@@ -67,7 +67,7 @@ func aliasOpenAIToolName(name string, maxLength int, aliases ToolNameAliases) st
 	if prefixLength > 0 && len(safe) > prefixLength {
 		shortened = safe[:prefixLength] + "_" + hashHex
 	} else {
-		shortened = hashHex[:maxLength]
+		shortened = hashHex[:min(maxLength, len(hashHex))]
 	}
 
 	aliases[shortened] = name

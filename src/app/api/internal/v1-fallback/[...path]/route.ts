@@ -18,6 +18,7 @@ import {
   AUTHZ_HEADER_REQUEST_ID,
 } from "@/server/authz/headers";
 import { clientApiPolicy } from "@/server/authz/policies/clientApi";
+import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 
 const V1_FALLBACK_SECRET_HEADER = "x-omniroute-v1-fallback-secret";
 const V1_FALLBACK_GO_HEADER = "x-omniroute-go-fallback";
@@ -42,13 +43,10 @@ function normalizeFallbackPath(segments?: string[]): string {
 
 function methodNotAllowed(allowed: string[]): Response {
   return Response.json(
-    {
-      error: {
-        message: "Method not allowed",
-        type: "invalid_request_error",
-        code: "method_not_allowed",
-      },
-    },
+    buildErrorBody(405, "Method not allowed", null, {
+      type: "invalid_request_error",
+      code: "method_not_allowed",
+    }),
     {
       status: 405,
       headers: { Allow: allowed.join(", ") },
@@ -56,7 +54,10 @@ function methodNotAllowed(allowed: string[]): Response {
   );
 }
 
-async function buildForwardedV1Request(request: Request, routePath: string): Promise<Request> {
+async function buildForwardedV1Request(
+  request: Request,
+  routePath: string
+): Promise<{ request: Request } | { rejection: Response }> {
   const inUrl = new URL(request.url, "http://127.0.0.1");
   const rewrittenUrl = new URL(`/api/v1/${routePath}${inUrl.search}`, inUrl.origin);
   const headers = new Headers(request.headers);
@@ -82,6 +83,19 @@ async function buildForwardedV1Request(request: Request, routePath: string): Pro
     classification: classifyRoute(rewrittenUrl.pathname, request.method),
     requestId: headers.get(AUTHZ_HEADER_REQUEST_ID) ?? "v1-fallback-reauth",
   });
+  if (!outcome.allow && outcome.code !== "AUTH_002") {
+    // Preserve final SSO/OIDC rejections instead of silently degrading to anonymous;
+    // keep #2257 invalid-API-key behavior (AUTH_002 is only emitted when keys are required).
+    return {
+      rejection: Response.json(
+        buildErrorBody(outcome.status, outcome.message, null, {
+          type: outcome.status === 403 ? "permission_error" : "authentication_error",
+          code: outcome.code,
+        }),
+        { status: outcome.status }
+      ),
+    };
+  }
   if (outcome.allow && outcome.subject.kind === "sso_user") {
     headers.set(AUTHZ_HEADER_AUTH_KIND, "sso_user");
     headers.set(AUTHZ_HEADER_AUTH_ID, outcome.subject.id);
@@ -104,7 +118,7 @@ async function buildForwardedV1Request(request: Request, routePath: string): Pro
     init.duplex = "half";
   }
 
-  return new Request(rewrittenUrl.toString(), init);
+  return { request: new Request(rewrittenUrl.toString(), init) };
 }
 
 type RouteContext = { params: Promise<{ path?: string[] }> };
@@ -112,13 +126,10 @@ type RouteContext = { params: Promise<{ path?: string[] }> };
 async function dispatchFallback(request: Request, context: RouteContext): Promise<Response> {
   if (!hasValidFallbackSecret(request)) {
     return Response.json(
-      {
-        error: {
-          message: "Unauthorized internal fallback request",
-          type: "authentication_error",
-          code: "unauthorized",
-        },
-      },
+      buildErrorBody(401, "Unauthorized internal fallback request", null, {
+        type: "authentication_error",
+        code: "unauthorized",
+      }),
       { status: 401 }
     );
   }
@@ -130,21 +141,27 @@ async function dispatchFallback(request: Request, context: RouteContext): Promis
   switch (routePath) {
     case "chat/completions": {
       if (method === "POST") {
-        return chatCompletionsPost(await buildForwardedV1Request(request, routePath));
+        const forwarded = await buildForwardedV1Request(request, routePath);
+        if ("rejection" in forwarded) return forwarded.rejection;
+        return chatCompletionsPost(forwarded.request);
       }
       if (method === "OPTIONS") return chatCompletionsOptions();
       return methodNotAllowed(["POST", "OPTIONS"]);
     }
     case "messages": {
       if (method === "POST") {
-        return messagesPost(await buildForwardedV1Request(request, routePath), resolvedParams);
+        const forwarded = await buildForwardedV1Request(request, routePath);
+        if ("rejection" in forwarded) return forwarded.rejection;
+        return messagesPost(forwarded.request, resolvedParams);
       }
       if (method === "OPTIONS") return messagesOptions();
       return methodNotAllowed(["POST", "OPTIONS"]);
     }
     case "models": {
       if (method === "GET") {
-        return modelsGet(await buildForwardedV1Request(request, routePath));
+        const forwarded = await buildForwardedV1Request(request, routePath);
+        if ("rejection" in forwarded) return forwarded.rejection;
+        return modelsGet(forwarded.request);
       }
       if (method === "HEAD") return modelsHead();
       if (method === "OPTIONS") return modelsOptions();
@@ -152,13 +169,10 @@ async function dispatchFallback(request: Request, context: RouteContext): Promis
     }
     default: {
       return Response.json(
-        {
-          error: {
-            message: "Unknown fallback route",
-            type: "not_found",
-            code: "unknown_route",
-          },
-        },
+        buildErrorBody(404, "Unknown fallback route", null, {
+          type: "not_found",
+          code: "unknown_route",
+        }),
         { status: 404 }
       );
     }

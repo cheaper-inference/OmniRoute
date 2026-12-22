@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -813,9 +814,11 @@ func TestModels_CacheQueryParamKeyIsolation(t *testing.T) {
 		t.Error("min_context=1000000 leaked 256k model my-node/node-model-1")
 	}
 
-	embRows := get("/api/v1/models?kind=embedding")
-	if _, ok := embRows["my-node/node-model-1"]; ok {
-		t.Error("kind=embedding leaked chat model my-node/node-model-1")
+	embReq := httptest.NewRequest(http.MethodGet, "/api/v1/models?kind=embedding", nil)
+	embRec := httptest.NewRecorder()
+	router.ServeHTTP(embRec, embReq)
+	if embRec.Code != http.StatusNotImplemented {
+		t.Errorf("kind=embedding status = %d, want 501 (delegated to TS fallback)", embRec.Code)
 	}
 
 	qRows := get("/api/v1/models?q=mistral-large-4")
@@ -824,5 +827,104 @@ func TestModels_CacheQueryParamKeyIsolation(t *testing.T) {
 	}
 	if _, ok := qRows["SmartCombo"]; ok {
 		t.Error("q=mistral-large-4 leaked SmartCombo")
+	}
+}
+
+func TestModels_APIKeyCacheIsolationAndSecurityParity(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	seedModelsTestDB(t, db)
+	insertTestCombo(t, db, "cmb-only", "OnlyCombo", map[string]any{
+		"strategy": "priority",
+		"enabled":  true,
+		"models":   []any{"openai/gpt-4o"},
+	})
+
+	gwStore := store.NewGatewayStore(db)
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                gwStore,
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gw.Close()
+	gw.SetModelsCacheTTL(5 * time.Second)
+	router := NewRouter(gw)
+
+	// 1. Warm cache with unrestricted request, then verify restricted key does NOT get unrestricted rows.
+	unrestrictedReq := httptest.NewRequest(http.MethodGet, "/api/v1/models", nil)
+	unrestrictedRec := httptest.NewRecorder()
+	router.ServeHTTP(unrestrictedRec, unrestrictedReq)
+	if unrestrictedRec.Code != http.StatusOK {
+		t.Fatalf("unrestricted status = %d", unrestrictedRec.Code)
+	}
+	if unrestrictedRec.Header().Get(HeaderVersion) == "" {
+		t.Fatalf("expected %s header on /api/v1/models", HeaderVersion)
+	}
+
+	restrictedCtx := &AuthContext{
+		Authenticated: true,
+		APIKey: &store.GatewayAPIKey{
+			ID:              "ak-restricted",
+			ModelAccessMode: "restricted",
+			AllowedModels:   []string{"SmartCombo"},
+			AllowedCombos:   []string{"SmartCombo"},
+		},
+	}
+	restrictedRows, err := gw.getOrBuildModelsCatalog(t.Context(), restrictedCtx, &store.GatewaySettings{}, url.Values{}, false)
+	if err != nil {
+		t.Fatalf("restricted getOrBuildModelsCatalog: %v", err)
+	}
+	if len(restrictedRows) != 1 || restrictedRows[0]["id"] != "SmartCombo" {
+		t.Fatalf("cache leaked unrestricted rows to restricted key: %+v", restrictedRows)
+	}
+
+	// 2. exposeCombosOnly keeps only combo rows.
+	combosOnlyRows, err := gw.getOrBuildModelsCatalog(t.Context(), nil, &store.GatewaySettings{ExposeCombosOnly: true}, url.Values{}, true)
+	if err != nil {
+		t.Fatalf("combosOnly build: %v", err)
+	}
+	for _, row := range combosOnlyRows {
+		if row["owned_by"] != "combo" {
+			t.Fatalf("exposeCombosOnly leaked non-combo row: %+v", row)
+		}
+	}
+
+	// 3. UTF-8 rune count limit allows 200 multi-byte runes and rejects 201.
+	q200 := url.Values{"q": {strings.Repeat("é", 200)}}
+	if _, _, errMsg := parseModelsDiscoveryFilters(q200); errMsg != "" {
+		t.Fatalf("200 UTF-8 runes should be valid, got error: %s", errMsg)
+	}
+	q201 := url.Values{"q": {strings.Repeat("é", 201)}}
+	if _, _, errMsg := parseModelsDiscoveryFilters(q201); errMsg == "" {
+		t.Fatal("201 UTF-8 runes must be rejected")
+	}
+
+	// 4. Failed store read must return error and NOT overwrite cache.
+	closedDB, _ := openGatewayTestDB(t)
+	_ = closedDB.Close()
+	gwFail := NewGateway(GatewayDeps{
+		DB:                   closedDB,
+		Store:                store.NewGatewayStore(closedDB),
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gwFail.Close()
+	if _, err := gwFail.getOrBuildModelsCatalog(t.Context(), nil, nil, url.Values{}, false); err == nil {
+		t.Fatal("expected error when store read fails")
+	}
+	if gwFail.modelsCache.Load() != nil {
+		t.Fatal("failed store read must not populate modelsCache")
+	}
+
+	// 5. Codex header client detection delegates instead of returning bare OpenAI list.
+	codexReq := httptest.NewRequest(http.MethodGet, "/api/v1/models?client_version=0.137.0", nil)
+	codexReq.Header.Set("Originator", "codex_cli_rs")
+	codexRec := httptest.NewRecorder()
+	router.ServeHTTP(codexRec, codexReq)
+	if codexRec.Code == http.StatusOK {
+		t.Fatalf("expected Codex header request to delegate (fallback disabled), got 200: %s", codexRec.Body.String())
 	}
 }

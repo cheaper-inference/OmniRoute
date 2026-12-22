@@ -27,9 +27,23 @@ import (
 )
 
 const (
-	defaultMaxRequestBodyBytes = 32 << 20 // 32 MiB
+	defaultMaxRequestBodyBytes = 50 << 20 // 50 MiB (matches bodySizeGuard.ts MAX_BODY_BYTES_LLM_API)
 	defaultMaxResponseBytes    = 32 << 20 // 32 MiB
 )
+
+func resolveMaxRequestBodyBytes() int64 {
+	if raw := strings.TrimSpace(os.Getenv("OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES")); raw != "" {
+		if v := parsePositiveEnvInt64("OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES", 0); v > 0 {
+			return v
+		}
+	}
+	if raw := strings.TrimSpace(os.Getenv("MAX_BODY_SIZE_BYTES")); raw != "" {
+		if v := parsePositiveEnvInt64("MAX_BODY_SIZE_BYTES", 0); v > 0 {
+			return v
+		}
+	}
+	return defaultMaxRequestBodyBytes
+}
 
 type registryModelEntry struct {
 	ID                       string   `json:"id"`
@@ -113,6 +127,7 @@ type Gateway struct {
 	auth            *GatewayAuth
 	sanitizer       *sse.Sanitizer
 	usageExtractor  *sse.UsageExtractor
+	chatAdmission   *chatAdmissionController
 
 	comboRoutersMu sync.Mutex
 	comboRouters   map[string]*ComboRouter

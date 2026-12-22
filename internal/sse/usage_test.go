@@ -185,3 +185,43 @@ func TestExtractUsageFromJSONFixtures(t *testing.T) {
 		})
 	}
 }
+
+func TestClaudeStreamingUsageAccumulation(t *testing.T) {
+	extractor := NewUsageExtractor()
+	start := map[string]any{
+		"type": "message_start",
+		"message": map[string]any{
+			"type": "message",
+			"usage": map[string]any{
+				"input_tokens":               float64(15),
+				"cache_read_input_tokens":    float64(4),
+				"cache_creation_input_tokens": float64(2),
+				"output_tokens":              float64(0),
+			},
+		},
+	}
+	delta := map[string]any{
+		"type": "message_delta",
+		"usage": map[string]any{
+			"output_tokens": float64(7),
+		},
+	}
+
+	u1 := extractor.MergeUsageFromRaw(nil, start, "anthropic")
+	if u1 == nil {
+		t.Fatal("expected usage from message_start.message.usage")
+	}
+	merged := extractor.MergeUsageFromRaw(u1, delta, "anthropic")
+	if merged["prompt_tokens"] != 21 {
+		t.Fatalf("prompt_tokens = %v, want 21 (15+4+2)", merged["prompt_tokens"])
+	}
+	if merged["completion_tokens"] != 7 {
+		t.Fatalf("completion_tokens = %v, want 7", merged["completion_tokens"])
+	}
+	if merged["cache_read_input_tokens"] != 4 {
+		t.Fatalf("cache_read_input_tokens = %v, want 4", merged["cache_read_input_tokens"])
+	}
+	if merged["cache_creation_input_tokens"] != 2 {
+		t.Fatalf("cache_creation_input_tokens = %v, want 2", merged["cache_creation_input_tokens"])
+	}
+}

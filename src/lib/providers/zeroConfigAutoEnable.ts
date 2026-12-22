@@ -26,7 +26,10 @@
 
 import { getDbInstance, isBuildPhase, isCloud } from "@/lib/db/core";
 import { getCachedSettings } from "@/lib/db/readCache";
-import { normalizeBlockedProviderSet } from "@/shared/utils/noAuthProviders";
+import {
+  isProviderBlockedByIdOrAlias,
+  normalizeBlockedProviderSet,
+} from "@/shared/utils/noAuthProviders";
 
 const NAMESPACE = "zero_config_auto_enable";
 const KEY_OPTED_OUT = "optedOut";
@@ -160,21 +163,20 @@ function setSeededProviderIds(ids: Set<string>): void {
 }
 
 /** Read blockedProviders + noAuthFallbackDisabledProviders from settings. */
-async function getBlockedProviderIds(): Promise<Set<string>> {
+async function getBlockedProviderLists(): Promise<{
+  blocked: Set<string>;
+  fallbackDisabled: Set<string>;
+}> {
   try {
     const settings = await getCachedSettings();
-    const blocked = normalizeBlockedProviderSet(
-      (settings as Record<string, unknown>).blockedProviders
-    );
-    const fallbackDisabled = normalizeBlockedProviderSet(
-      (settings as Record<string, unknown>).noAuthFallbackDisabledProviders
-    );
-    const combined = new Set<string>();
-    for (const id of blocked) combined.add(id);
-    for (const id of fallbackDisabled) combined.add(id);
-    return combined;
+    return {
+      blocked: normalizeBlockedProviderSet((settings as Record<string, unknown>).blockedProviders),
+      fallbackDisabled: normalizeBlockedProviderSet(
+        (settings as Record<string, unknown>).noAuthFallbackDisabledProviders
+      ),
+    };
   } catch {
-    return new Set();
+    return { blocked: new Set(), fallbackDisabled: new Set() };
   }
 }
 
@@ -196,7 +198,7 @@ export async function seedZeroConfigProviders(): Promise<{
   if (isDisabled()) return { seeded: [], skipped: [], reason: {} };
   if (isOptedOut()) return { seeded: [], skipped: [], reason: {} };
 
-  const blocked = await getBlockedProviderIds();
+  const { blocked, fallbackDisabled } = await getBlockedProviderLists();
   const alreadySeeded = getSeededProviderIds();
   const seeded: string[] = [];
   const skipped: string[] = [];
@@ -205,8 +207,13 @@ export async function seedZeroConfigProviders(): Promise<{
   const db = getDbInstance() as unknown as DbLike;
 
   for (const provider of ZERO_CONFIG_PROVIDERS) {
-    // Skip if blocked by settings.
-    if (blocked.has(provider.id)) {
+    if (isOptedOut()) break;
+
+    // Skip if blocked by settings or fallback-disabled (by canonical id or alias).
+    if (
+      isProviderBlockedByIdOrAlias(provider.id, blocked) ||
+      isProviderBlockedByIdOrAlias(provider.id, fallbackDisabled)
+    ) {
       skipped.push(provider.id);
       reason[provider.id] = "blocked_by_settings";
       continue;
@@ -271,7 +278,7 @@ export async function onUpdateProviderConnection(
   // User disabling the connection: priority 0 means "move to top" but in the
   // context of zero-config seeding, an explicit priority change signals
   // user intent to manage this connection manually.
-  if (priority === 0 || apiKey === null || apiKey === undefined) {
+  if (priority === 0 || apiKey === null) {
     setOptedOut(true);
   }
 }

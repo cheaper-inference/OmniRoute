@@ -15,11 +15,20 @@
  *   - internal/config/embed/zero-config-providers.json (copied from migration/zero-config-providers.json)
  */
 
-import { writeFileSync, mkdirSync, readFileSync } from "fs";
+import { existsSync, writeFileSync, mkdirSync, readFileSync } from "fs";
 import { join } from "path";
 
 const EMBED_DIR = join(process.cwd(), "internal", "config", "embed");
 mkdirSync(EMBED_DIR, { recursive: true });
+
+// Load zero-config-providers.json before writing any outputs so clean checkouts
+// without untracked migration/ artifacts fail early only if the tracked copy is missing.
+const migrationZeroConfigPath = join(process.cwd(), "migration", "zero-config-providers.json");
+const trackedZeroConfigPath = join(EMBED_DIR, "zero-config-providers.json");
+const zeroConfigSrcPath = existsSync(migrationZeroConfigPath)
+  ? migrationZeroConfigPath
+  : trackedZeroConfigPath;
+const zeroConfigData = JSON.parse(readFileSync(zeroConfigSrcPath, "utf8"));
 
 function sortedJson(value: unknown): string {
   return JSON.stringify(
@@ -116,13 +125,8 @@ writeEmbed("provider-catalog.json", providerCatalog);
 writeEmbed("pricing.json", DEFAULT_PRICING);
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Copy zero-config-providers.json from migration/
+// Export zero-config-providers.json
 // ─────────────────────────────────────────────────────────────────────────────
-const zeroConfigSrc = readFileSync(
-  join(process.cwd(), "migration", "zero-config-providers.json"),
-  "utf8"
-);
-const zeroConfigData = JSON.parse(zeroConfigSrc);
 writeEmbed("zero-config-providers.json", zeroConfigData);
 
 console.log("[export-go-catalog] All exports complete.");

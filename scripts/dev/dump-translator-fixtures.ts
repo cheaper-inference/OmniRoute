@@ -633,8 +633,12 @@ async function main() {
 
   // maxTokensHelper
   helperFixtures.maxTokensHelper_adjustMaxTokens = {
-    input: { maxTokens: 4096, model: "claude-3-5-sonnet", provider: "anthropic" },
-    output: adjustMaxTokens(4096, "claude-3-5-sonnet", "anthropic"),
+    input: { max_tokens: 4096 },
+    output: adjustMaxTokens({ max_tokens: 4096 }),
+  };
+  helperFixtures.maxTokensHelper_adjustMaxTokens_default = {
+    input: { model: "claude-3-5-sonnet", provider: "anthropic" },
+    output: adjustMaxTokens({ model: "claude-3-5-sonnet", provider: "anthropic" }),
   };
 
   // schemaCoercion

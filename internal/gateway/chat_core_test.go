@@ -2135,3 +2135,218 @@ func TestShouldDelegateChatToFallback_InjectionGuardMode(t *testing.T) {
 		}
 	})
 }
+
+type failingReadCloser struct {
+	readCalled bool
+}
+
+func (f *failingReadCloser) Read(_ []byte) (int, error) {
+	f.readCalled = true
+	return 0, io.EOF
+}
+
+func (f *failingReadCloser) Close() error { return nil }
+
+func TestGateway_ChatAdmissionRejectsBeforeBodyRead(t *testing.T) {
+	ctrl := newChatAdmissionController(1, 10, 0)
+	occupied := httptest.NewRequest(http.MethodPost, "/api/v1/messages", nil)
+	occupied.ContentLength = 64
+	release, ok := ctrl.acquire(occupied)
+	if !ok {
+		t.Fatal("expected initial acquire to succeed")
+	}
+	defer release()
+
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gw.Close()
+	gw.chatAdmission = ctrl
+
+	body := &failingReadCloser{}
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/messages", body)
+	req.Header.Set("Content-Type", "application/json")
+	req.ContentLength = 64
+	rec := httptest.NewRecorder()
+	NewRouter(gw).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503", rec.Code)
+	}
+	if rec.Header().Get("Retry-After") != "2" {
+		t.Fatalf("Retry-After = %q, want 2", rec.Header().Get("Retry-After"))
+	}
+	if body.readCalled {
+		t.Fatal("request body must not be read when chat admission rejects")
+	}
+}
+
+func TestGatewayAuth_InactiveBearerFallsThroughToValidXAPIKey(t *testing.T) {
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	addAPIKeyPolicyColumnsForTest(t, db)
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO api_keys (id, name, key, key_hash, is_active, created_at) VALUES
+		('ak-inactive', 'Inactive', 'sk-inactive', ?, 0, '2026-01-01T00:00:00Z'),
+		('ak-valid', 'Valid', 'sk-valid', ?, 1, '2026-01-01T00:00:00Z')
+	`, HashAPIKeySHA256("sk-inactive"), HashAPIKeySHA256("sk-valid")); err != nil {
+		t.Fatalf("seed api_keys: %v", err)
+	}
+	auth := NewGatewayAuth(store.NewGatewayStore(db), nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+	req.Header.Set("Authorization", "Bearer sk-inactive")
+	req.Header.Set("x-api-key", "sk-valid")
+	require := true
+	ctx, rej := auth.Authenticate(req, &store.GatewaySettings{RequireAPIKey: &require})
+	if rej != nil || ctx == nil || ctx.APIKey == nil || ctx.APIKey.ID != "ak-valid" {
+		t.Fatalf("got (ctx=%+v, rej=%+v), want ak-valid", ctx, rej)
+	}
+}
+
+func TestApplyCustomSystemPrompt_ClaudeShapes(t *testing.T) {
+	t.Run("array system appends text block", func(t *testing.T) {
+		body := map[string]any{"system": []any{map[string]any{"type": "text", "text": "base"}}}
+		applyCustomSystemPrompt(body, "custom", translator.FormatClaude)
+		arr, ok := body["system"].([]any)
+		if !ok || len(arr) != 2 {
+			t.Fatalf("system = %#v, want 2-element slice", body["system"])
+		}
+		last, _ := arr[1].(map[string]any)
+		if last["text"] != "custom" {
+			t.Fatalf("last block = %#v, want text=custom", last)
+		}
+	})
+	t.Run("empty string and null", func(t *testing.T) {
+		b1 := map[string]any{"system": ""}
+		applyCustomSystemPrompt(b1, "custom", translator.FormatClaude)
+		if b1["system"] != "custom" {
+			t.Fatalf("empty system = %#v, want custom", b1["system"])
+		}
+		b2 := map[string]any{"system": nil}
+		applyCustomSystemPrompt(b2, "custom", translator.FormatClaude)
+		if b2["system"] != "custom" {
+			t.Fatalf("null system = %#v, want custom", b2["system"])
+		}
+	})
+}
+
+func TestBoundedSSEAndBifrostOversizedResponse(t *testing.T) {
+	t.Run("readBoundedSSELine rejects unterminated oversized line", func(t *testing.T) {
+		r := bufio.NewReaderSize(strings.NewReader(strings.Repeat("a", 128)), 32)
+		if _, err := readBoundedSSELine(r, 64); !errors.Is(err, errSSELineTooLarge) {
+			t.Fatalf("err = %v, want errSSELineTooLarge", err)
+		}
+	})
+
+	t.Run("streamUpstreamAttempt rejects oversized accumulated eventData", func(t *testing.T) {
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		gw := NewGateway(GatewayDeps{DB: db, Store: store.NewGatewayStore(db), DisableFallbackProxy: true, OwnsRateLimiter: true})
+		defer gw.Close()
+		var sseBuf strings.Builder
+		chunk := strings.Repeat("x", 1024*1024)
+		for range 17 {
+			sseBuf.WriteString("data: ")
+			sseBuf.WriteString(chunk)
+			sseBuf.WriteByte('\n')
+		}
+		resp := &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": {"text/event-stream"}},
+			Body:       io.NopCloser(strings.NewReader(sseBuf.String())),
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		rec := httptest.NewRecorder()
+		reqCtx := &chatRequestContext{clientFormat: translator.FormatOpenAI, startTime: time.Now()}
+		attempt := &upstreamAttempt{resp: resp, target: resolvedTarget{providerID: "openai", format: translator.FormatOpenAI}, releaseSlot: func() {}}
+		_ = gw.streamUpstreamAttempt(rec, req, reqCtx, attempt)
+		if !strings.Contains(rec.Body.String(), "Upstream SSE event too large") {
+			t.Fatalf("expected oversized SSE event error, got %q", rec.Body.String()[:min(200, len(rec.Body.String()))])
+		}
+	})
+
+	t.Run("Bifrost rejects oversized buffered response before writing 200", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			buf := make([]byte, 1<<20)
+			for range 33 {
+				_, _ = w.Write(buf)
+			}
+		}))
+		defer srv.Close()
+		bc := NewBifrostClient(BifrostConfig{Enabled: true, Backend: "bifrost", BaseURL: srv.URL, Timeout: 10 * time.Second})
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{}`))
+		rec := httptest.NewRecorder()
+		bc.TryForward(rec, req, []byte(`{}`), "/v1/chat/completions", "corr-big", false)
+		if rec.Code != http.StatusBadGateway {
+			t.Fatalf("status = %d, want 502 (must not return truncated 200)", rec.Code)
+		}
+	})
+}
+
+func TestStreamUpstreamAttempt_ClaudeUsageMergedAcrossEvents(t *testing.T) {
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	writer := store.NewGatewayUsageWriter(db, store.WithFlushSize(10), store.WithFlushInterval(50*time.Millisecond))
+	defer writer.Close()
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		UsageWriter:          writer,
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gw.Close()
+
+	stream := strings.Join([]string{
+		`event: message_start`,
+		`data: {"type":"message_start","message":{"id":"msg_1","type":"message","usage":{"input_tokens":15,"cache_read_input_tokens":4,"cache_creation_input_tokens":2,"output_tokens":0}}}`,
+		``,
+		`event: content_block_delta`,
+		`data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hi"}}`,
+		``,
+		`event: message_delta`,
+		`data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":7}}`,
+		``,
+		`event: message_stop`,
+		`data: {"type":"message_stop"}`,
+		``,
+		``,
+	}, "\n")
+
+	resp := &http.Response{
+		StatusCode: http.StatusOK,
+		Header:     http.Header{"Content-Type": {"text/event-stream"}},
+		Body:       io.NopCloser(strings.NewReader(stream)),
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/messages", nil)
+	rec := httptest.NewRecorder()
+	reqCtx := &chatRequestContext{clientFormat: translator.FormatClaude, startTime: time.Now(), modelStr: "claude-sonnet-4"}
+	attempt := &upstreamAttempt{
+		resp:    resp,
+		conn:    &store.GatewayProviderConnection{ID: "conn-1"},
+		target:      resolvedTarget{providerID: "anthropic", model: "claude-sonnet-4", format: translator.FormatClaude},
+		releaseSlot: func() {},
+	}
+	if err := gw.streamUpstreamAttempt(rec, req, reqCtx, attempt); err != nil {
+		t.Fatalf("streamUpstreamAttempt: %v", err)
+	}
+	if err := writer.Flush(t.Context()); err != nil {
+		t.Fatalf("writer.Flush: %v", err)
+	}
+	var tokensIn, tokensOut, cacheRead, cacheCreate int64
+	if err := db.QueryRowContext(t.Context(), `
+		SELECT tokens_input, tokens_output, tokens_cache_read, tokens_cache_creation FROM usage_history LIMIT 1
+	`).Scan(&tokensIn, &tokensOut, &cacheRead, &cacheCreate); err != nil {
+		t.Fatalf("query usage_history: %v", err)
+	}
+	if tokensIn != 21 || tokensOut != 7 || cacheRead != 4 || cacheCreate != 2 {
+		t.Fatalf("persisted usage = (in=%d, out=%d, cr=%d, cc=%d), want (21, 7, 4, 2)", tokensIn, tokensOut, cacheRead, cacheCreate)
+	}
+}

@@ -103,8 +103,15 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		return
 	}
 
+	// Admit heavyweight bodies before reading r.Body (matches TS withChatAdmission).
+	if releaseAdmission, admitted := gw.admitChatRequest(w, r); !admitted {
+		return
+	} else if releaseAdmission != nil {
+		defer releaseAdmission()
+	}
+
 	// Read bounded body once
-	r.Body = http.MaxBytesReader(w, r.Body, defaultMaxRequestBodyBytes)
+	r.Body = http.MaxBytesReader(w, r.Body, resolveMaxRequestBodyBytes())
 	defer r.Body.Close()
 	rawBody, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -531,9 +538,24 @@ func applyCustomSystemPrompt(body map[string]any, prompt, clientFormat string) {
 		return
 	}
 	if clientFormat == translator.FormatClaude {
-		if existing, ok := body["system"].(string); ok && existing != "" {
-			body["system"] = prompt + "\n\n" + existing
-		} else if _, exists := body["system"]; !exists {
+		existing, exists := body["system"]
+		if !exists {
+			body["system"] = prompt
+			return
+		}
+		switch sys := existing.(type) {
+		case string:
+			if sys != "" {
+				body["system"] = prompt + "\n\n" + sys
+			} else {
+				body["system"] = prompt
+			}
+		case []any:
+			blocks := make([]any, 0, len(sys)+1)
+			blocks = append(blocks, sys...)
+			blocks = append(blocks, map[string]any{"type": "text", "text": prompt})
+			body["system"] = blocks
+		default:
 			body["system"] = prompt
 		}
 		return

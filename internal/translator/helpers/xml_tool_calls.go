@@ -91,7 +91,7 @@ func parseInvokeBlock(rest string, startMatch []string, callIndex int) *Consumed
 	}
 
 	return &Consumed{
-		Length: endMatch[0] + endMatch[1],
+		Length: endMatch[1],
 		ToolCall: &XmlToolCall{
 			ID:   nextXMLToolCallID("toolu_xml_", callIndex),
 			Name: startMatch[1],
@@ -212,6 +212,26 @@ func consumeCandidate(candidate *ToolCallCandidate, rest string, callIndex int) 
 	return nil
 }
 
+var xmlOpeningMarkers = []string{
+	"<invoke",
+	"<tool_call>",
+	"TOOL_CALL ",
+}
+
+func trailingMarkerPrefixLen(text string) int {
+	maxKeep := 0
+	for _, marker := range xmlOpeningMarkers {
+		limit := min(len(marker)-1, len(text))
+		for n := limit; n > maxKeep; n-- {
+			if strings.HasSuffix(text, marker[:n]) {
+				maxKeep = n
+				break
+			}
+		}
+	}
+	return maxKeep
+}
+
 func ExtractXmlInvokeBlocks(text string, state *XmlInvokeState) (cleaned string, toolCalls []XmlToolCall) {
 	toolCalls = make([]XmlToolCall, 0)
 	remaining := state.XmlInvokeBuffer + text
@@ -221,7 +241,13 @@ func ExtractXmlInvokeBlocks(text string, state *XmlInvokeState) (cleaned string,
 	for len(remaining) > 0 {
 		first := findEarliestCandidate(remaining)
 		if first == nil {
-			cleaned += remaining
+			keep := trailingMarkerPrefixLen(remaining)
+			if keep > 0 {
+				cleaned += remaining[:len(remaining)-keep]
+				state.XmlInvokeBuffer = remaining[len(remaining)-keep:]
+			} else {
+				cleaned += remaining
+			}
 			break
 		}
 		cleaned += remaining[:first.Index]

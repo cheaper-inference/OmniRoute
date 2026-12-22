@@ -458,4 +458,68 @@ describe("internal v1-fallback route", () => {
       evalMock.mock.restore();
     }
   });
+
+  it("propagates SSO/OIDC policy rejections through buildErrorBody instead of forwarding anonymously", async () => {
+    const evalMock = mock.method(clientApiPolicy, "evaluate", async () => ({
+      allow: false as const,
+      status: 401,
+      code: "AUTH_OIDC_EXPIRED",
+      message: "OIDC token expired",
+    }));
+
+    try {
+      const res = await fallbackRoute.GET(
+        makeFallbackRequest(["models"], {
+          method: "GET",
+          headers: {
+            "x-omniroute-v1-fallback-secret": FALLBACK_SECRET,
+            authorization: "Bearer expired.jwt.token",
+          },
+        }),
+        paramsFor("models")
+      );
+      assert.equal(res.status, 401);
+      const body = (await res.json()) as {
+        error?: { message?: string; type?: string; code?: string };
+      };
+      assert.equal(body.error?.code, "invalid_api_key");
+      assert.equal(body.error?.type, "authentication_error");
+      assert.match(body.error?.message ?? "", /expired/i);
+    } finally {
+      evalMock.mock.restore();
+    }
+  });
+
+  it("returns buildErrorBody shapes for 405 (preserving Allow) and 404", async () => {
+    const res405 = await fallbackRoute.GET(
+      makeFallbackRequest(["chat", "completions"], {
+        method: "GET",
+        headers: { "x-omniroute-v1-fallback-secret": FALLBACK_SECRET },
+      }),
+      paramsFor("chat", "completions")
+    );
+    assert.equal(res405.status, 405);
+    assert.equal(res405.headers.get("Allow"), "POST, OPTIONS");
+    const body405 = (await res405.json()) as {
+      error?: { message?: string; code?: string; type?: string };
+    };
+    assert.equal(body405.error?.message, "Method not allowed");
+    assert.equal(body405.error?.type, "invalid_request_error");
+    assert.equal(typeof body405.error?.code, "string");
+
+    const res404 = await fallbackRoute.GET(
+      makeFallbackRequest(["nonexistent"], {
+        method: "GET",
+        headers: { "x-omniroute-v1-fallback-secret": FALLBACK_SECRET },
+      }),
+      paramsFor("nonexistent")
+    );
+    assert.equal(res404.status, 404);
+    const body404 = (await res404.json()) as {
+      error?: { message?: string; code?: string; type?: string };
+    };
+    assert.equal(body404.error?.message, "Unknown fallback route");
+    assert.equal(body404.error?.type, "not_found");
+    assert.equal(typeof body404.error?.code, "string");
+  });
 });
