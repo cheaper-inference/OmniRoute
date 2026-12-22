@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b607",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b607-ea96ddeb6da8",
-    "candidateSha": "ea96ddeb6da8ec12e59f4b16c6666ae207f5c192",
-    "baseSha": "7b8187c88919c2d021375c85d627acaa6a59e86d",
-    "treeSha": "caa41045951e5d6538a4a832d45bfaf872f5b6d4",
-    "prs": [
-      {
-        "n": 23063,
-        "head": "7a7cca4c091679926850d44d913a1be205d32ce8",
-        "title": "fix(sse): emit terminal response.failed frames for Responses stream errors",
-        "author": "lepkov",
-        "labeledAt": "2026-12-22T12:43:05Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-22T12:50:40.086Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "907ca1c61a18163ebf0949ebf48b821f4bbbdbec",
-    "chainPrs": [
-      {
-        "n": 23756,
-        "head": "928c2fa229340eda0e4d09b0aa4460461b72376d",
-        "title": "fix(claude-web): accept numeric organization ids from /api/organizations",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-22T12:42:25Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "ea96ddeb6da8ec12e59f4b16c6666ae207f5c192",
+      "ref": "omni-queue/release-v3.8.56/b607-ea96ddeb6da8",
+      "status": "green",
+      "startedAt": "2026-12-22T12:50:40.086Z",
+      "signatures": []
+    },
     {
       "baseSha": "7b8187c88919c2d021375c85d627acaa6a59e86d",
       "ref": "omni-queue/release-v3.8.56/b606-7b8187c88919",
@@ -97,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-21T20:25:21.022Z",
       "signatures": []
-    },
-    {
-      "baseSha": "801b3b5c1b7b6966cb00db323e7d6a0d33c769fe",
-      "ref": "omni-queue/release-v3.8.56/b597-801b3b5c1b7b",
-      "status": "green",
-      "startedAt": "2026-12-21T19:33:05.535Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,40 +81,13 @@
   "counters": {
     "batchSeq": 607,
     "ciRuns": 487,
-    "landedPrs": 1165,
-    "landedBatches": 439,
+    "landedPrs": 1166,
+    "landedBatches": 440,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T05:14:25.305Z",
-      "type": "landed",
-      "batchId": "b557",
-      "prs": [
-        23598,
-        23325
-      ],
-      "sha": "85778f6afd12acfc776a7769704a86675fc50f54",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50584802022"
-    },
-    {
-      "at": "2026-12-20T05:15:17.603Z",
-      "type": "batch-started",
-      "batchId": "b559",
-      "prs": [
-        23594
-      ],
-      "sha": "57e6b3d9c73bd65701076a50c51914a45504581c",
-      "detail": "1 PR(s) on f37300fd75d6; window 8; stacked on b558, compared with 75af49477759",
-      "labeledAt": {
-        "23594": "2026-12-20T05:12:36Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50584802022"
-    },
     {
       "at": "2026-12-20T05:22:21.315Z",
       "type": "checks-green",
@@ -2956,9 +2898,30 @@
       ],
       "sha": "ea96ddeb6da8ec12e59f4b16c6666ae207f5c192",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51067016898"
+    },
+    {
+      "at": "2026-12-22T13:16:55.302Z",
+      "type": "land-blessed",
+      "batchId": "b607",
+      "prs": [
+        23063
+      ],
+      "sha": "ea96ddeb6da8ec12e59f4b16c6666ae207f5c192",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51067016898"
+    },
+    {
+      "at": "2026-12-22T13:16:58.624Z",
+      "type": "landed",
+      "batchId": "b607",
+      "prs": [
+        23063
+      ],
+      "sha": "ea96ddeb6da8ec12e59f4b16c6666ae207f5c192",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51067016898"
     }
   ],
-  "updatedAt": "2026-12-22T13:16:53.190Z",
+  "updatedAt": "2026-12-22T13:17:05.557Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2968,10 +2931,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-22T13:10:51.813Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-22T13:16:53.190Z"
   }
 }
