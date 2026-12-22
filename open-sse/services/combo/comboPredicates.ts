@@ -1104,7 +1104,7 @@ function isContextLimit400(errorText: string | null | undefined): boolean {
   const text = String(errorText || "");
   return (
     isContextOverflow400(text) &&
-    (/\bcontext (?:length|window|limit)\b|\bcontext_length_exceeded\b|\bexceed\w*\b.{0,80}\bcontext/i.test(
+    (/\bcontext (?:length|window|limit)\b|\bcontext_(?:length|window)_exceeded\b|\bexceed\w*\b.{0,80}\bcontext/i.test(
       text
     ) ||
       !/\bmax[_\s-]?(?:(?:completion|output)[_\s-]?)?tokens|\bcontext_/i.test(text))

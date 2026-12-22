@@ -65,6 +65,8 @@ for (const error of [
   "[400]: input length and `max_tokens` exceed context limit: 188240 + 21333 > 200000",
   "[400]: Invalid input: maximum context length is 8192 tokens",
   "[400]: Input exceeds model context_length",
+  "[400]: context_window_exceeded",
+  "[400]: bad_request: context_window_exceeded",
   "[400]: Your request exceeded model token limit: 262144 (requested: 308458)",
   "[400]: prompt is too long: 210000 tokens > 200000 maximum",
   "[400]: The number of tokens required exceeds the maximum number of tokens allowed: 9000 > 8192",
