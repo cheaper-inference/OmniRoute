@@ -1296,7 +1296,9 @@ export class BaseExecutor {
               tb.thinking = { type: "adaptive" };
               appliedThinking = "adaptive";
             }
-            if (tb.context_management === undefined) {
+            // Anthropic answers 400 to clear_thinking edits while thinking is off.
+            const thinkingOff = (tb.thinking as { type?: unknown } | null)?.type === "disabled";
+            if (tb.context_management === undefined && !thinkingOff) {
               tb.context_management = {
                 edits: [{ type: "clear_thinking_20251015", keep: "all" }],
               };

@@ -11,6 +11,7 @@
  * open-sse → src import edge.
  */
 
+import { getRegistryModelThinkingEfforts } from "../../config/providerRegistry.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
 import { shouldUseMidConversationSystem } from "../../executors/claudeIdentity.ts";
 import { detachClaudeCodeRewriteTargets } from "../../executors/claudeOauthBodyIsolation.ts";
@@ -27,6 +28,8 @@ import {
 } from "../../translator/helpers/claudeHelper.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import type { ConnectionCacheOverride } from "../../utils/cacheControlPolicy.ts";
+import { hasActiveClaudeThinking } from "../../utils/thinkingBudget.ts";
+import { isForcedToolChoice } from "../../utils/toolChoice.ts";
 import { sanitizeAnthropicPassthroughHistory } from "./anthropicPassthroughHistory.ts";
 import { normalizeAdvisorToolModels } from "./claudeAdvisorTool.ts";
 import {
@@ -67,28 +70,48 @@ function isReasoningOff(effort: unknown): boolean {
 }
 
 /**
- * Messages has no "none"/"off" effort level: left in the body, the executor's effort clamp raises
- * it to the model's lowest level ("low"). Send the opt-out as disabled thinking instead. A model
- * that always reasons rejects that: ask it for its lowest effort, because its default is higher.
- * The body is a shallow copy shared across combo legs, so nested objects are replaced, never
- * written into.
+ * Whether the model can still reason after an effort opt-out, so that dropping the effort would
+ * leave it at its default, which is higher than "low": it always reasons, the client sent active
+ * thinking, or the executor will remove the disabled object (Claude OAuth beside a forced tool).
+ * In the last two cases "low" goes only to a model that declares it: Sonnet 4.5 has no levels.
  */
-function sendEffortOptOutAsDisabledThinking(body: Record<string, unknown>, model: string): void {
-  if (!isReasoningOff(readBodyReasoningEffort(body))) return;
+function needsLowestEffort(
+  body: Record<string, unknown>,
+  provider: string,
+  model: string
+): boolean {
+  if (rejectsThinkingDisabled(model)) return true;
+  const losesDisabledThinking = provider === "claude" && isForcedToolChoice(body.tool_choice);
+  if (!losesDisabledThinking && !hasActiveClaudeThinking(body)) return false;
+  return getRegistryModelThinkingEfforts(provider, model)?.includes("low") === true;
+}
+
+/**
+ * Messages has no "none"/"off" effort level: left in the body, the executor's effort clamp raises
+ * it to the model's lowest level ("low"). Send the opt-out as disabled thinking instead, and keep
+ * "low" only where the model can still reason. A top-level `effort` decides only when the body has
+ * none of the fields the executor reads. The body is a shallow copy shared across combo legs, so
+ * nested objects are replaced, never written into.
+ */
+function sendEffortOptOutAsDisabledThinking(
+  body: Record<string, unknown>,
+  provider: string,
+  model: string
+): void {
+  if (!isReasoningOff(readBodyReasoningEffort(body) ?? body.effort)) return;
   delete body.reasoning_effort;
   delete body.reasoningEffort;
   delete body.reasoning;
   delete body.effort;
   const outputConfig = body.output_config as Record<string, unknown> | null | undefined;
-  if (rejectsThinkingDisabled(model)) {
+  if (needsLowestEffort(body, provider, model)) {
     body.output_config = { ...outputConfig, effort: "low" };
-    return;
-  }
-  if (isReasoningOff(outputConfig?.effort)) {
+  } else if (isReasoningOff(outputConfig?.effort)) {
     const { effort: _optOut, ...rest } = outputConfig;
     if (Object.keys(rest).length > 0) body.output_config = rest;
     else delete body.output_config;
   }
+  if (rejectsThinkingDisabled(model)) return;
   // The client's own thinking object wins over an effort field, as on the Chat route.
   if (body.thinking && typeof body.thinking === "object") return;
   body.thinking = { type: "disabled" };
@@ -197,7 +220,7 @@ export function buildClaudePassthroughBody({
     // Manual `enabled` thinking needs a thinking block on the final tool_use turn; with none
     // left (unsigned ones were dropped) turn thinking off instead of injecting a placeholder.
     disableManualThinkingWithoutFinalBlock(translatedBody as ClaudeRequestBody);
-    sendEffortOptOutAsDisabledThinking(translatedBody, effectiveModel);
+    sendEffortOptOutAsDisabledThinking(translatedBody, provider, effectiveModel);
 
     stripClaudeRejectedTopLevelFields(translatedBody, clientHeaders);
   }
