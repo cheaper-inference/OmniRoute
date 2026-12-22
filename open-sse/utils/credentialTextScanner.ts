@@ -540,7 +540,7 @@ function* parameterListEnd(
   from: number,
   bound: number
 ): Generator<void, number | null, void> {
-  const pair = /\s*[A-Za-z_][\w.-]*\s*=\s*(?:"[^"]*"|'[^']*'|[^,\s]+)/y;
+  const pair = /\s*[A-Za-z_][\w.-]*=(?:"[^"]*"|'[^']*'|[^,\s]+)/y;
   const single = /^[A-Za-z_][\w.-]*:\S+/;
   let cursor = from;
   let end: number | null = null;
@@ -557,6 +557,8 @@ function* parameterListEnd(
   if (end !== null) return end;
   const run = single.exec(text.slice(from, from + 512));
   return run ? from + run[0].length : null;
+  // Nothing parsed as a list: the caller must not fall back to masking the line, or the word after
+  // a trailing `=` disappears with it.
 }
 
 function* headerParameterEnd(
@@ -579,6 +581,7 @@ function* headerParameterEnd(
     // A list longer than the window cannot be masked safely by cutting it: the cut lands inside a
     // quoted value and leaves the pairs behind it in the clear. Mask the line instead.
     if (end !== null && end <= start + 512) return end;
+    if (end === null) return null;
     const stop = /[\n\r]/.exec(text.slice(after, after + 512));
     return after + (stop ? stop.index : Math.min(512, text.length - after));
   }
