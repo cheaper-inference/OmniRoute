@@ -157,6 +157,9 @@ test("only actual rejection wording scopes a dispatched key verdict, not code or
     [401, { error: { message: "API key invalid for this endpoint", code: "invalid_api_key" } }],
     [403, { error: { code: "invalid_api_key" }, hint: "Invalid API key" }],
     [403, { error: { message: "Access denied on the selected model" } }],
+    [403, { error: { msg: "Invalid API key for this endpoint" } }],
+    [403, { error: { code: "invalid_api_key" }, metadata: { msg: "Invalid API key" } }],
+    [403, { error: { msg: "Forbidden", code: "unsupported_model" } }],
   ] as const) {
     const attempt = dispatchedExtraKey(id, await storedPsd(id));
     recordDispatchedKeyHealth(
@@ -220,6 +223,30 @@ for (const reply of [
     const provider = "cloudflare-ai";
     const id = await seedConnection({}, provider);
     const { dispatch, creds } = dispatchedExtraKey(id, await storedPsd(id), provider);
+    const response = Response.json(reply, { status: 403 });
+    bindDispatchedApiKeyFailure(response, dispatch, creds);
+    recordDispatchedKeyHealth(
+      dispatch,
+      response.status,
+      creds,
+      null,
+      undefined,
+      await response.text()
+    );
+    assert.equal((await storedExtraKey(id))?.failures, 1);
+    assert.equal(getAllKeyHealth()[`${id}:extra_0`]?.failures, 1);
+    removeConnectionHealth(id);
+  });
+}
+
+for (const reply of [
+  { msg: "Invalid API key" },
+  { msg: "Authentication error" },
+  { error: { msg: "Authentication error" } },
+]) {
+  test(`explicit msg rejection marks the dispatched key (${JSON.stringify(reply)})`, async () => {
+    const id = await seedConnection();
+    const { dispatch, creds } = dispatchedExtraKey(id, await storedPsd(id));
     const response = Response.json(reply, { status: 403 });
     bindDispatchedApiKeyFailure(response, dispatch, creds);
     recordDispatchedKeyHealth(

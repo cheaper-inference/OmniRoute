@@ -242,7 +242,7 @@ function dispatchScopeWording(detail: string): string {
   } catch {
     return detail;
   }
-  const fields = ["message", "detail", "reason", "description", "error_description"];
+  const fields = ["message", "msg", "detail", "reason", "description", "error_description"];
   const fieldsFrom = (value: unknown): unknown[] => {
     if (typeof value === "string") return [value];
     if (!value || typeof value !== "object" || Array.isArray(value)) return [];
