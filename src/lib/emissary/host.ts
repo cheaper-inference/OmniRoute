@@ -67,9 +67,16 @@ export const lookupModelFacts: EmissaryFactsLookup = async (modelStr) => {
 };
 
 /** What getModelInfo would hand chatCore. Lazy: only needed when usage is turned off. */
-async function lookupModelFormats(modelStr: string) {
-  const { getModelInfo } = await import("@/sse/services/model");
-  const info = (await getModelInfo(modelStr)) as { apiFormat?: unknown; targetFormat?: unknown };
+async function lookupModelFormats(modelStr: string, provider: string) {
+  const [{ getModelInfo }, { comboModelAddress }] = await Promise.all([
+    import("@/sse/services/model"),
+    import("@/sse/handlers/chat/comboPreflightModelInfo"),
+  ]);
+  // Dispatch's address: a node's raw vendor/model is qualified with the node.
+  const info = (await getModelInfo(comboModelAddress(modelStr, provider))) as {
+    apiFormat?: unknown;
+    targetFormat?: unknown;
+  };
   return {
     ...(typeof info.apiFormat === "string" ? { apiFormat: info.apiFormat } : {}),
     ...(typeof info.targetFormat === "string" ? { targetFormat: info.targetFormat } : {}),

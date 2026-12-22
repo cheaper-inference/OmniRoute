@@ -99,7 +99,7 @@ async function judgeStep(
   let formats: Awaited<ReturnType<EmissaryHost["modelFormats"]>> | undefined;
   if (usageTurnedOff(connections) && host.reportsUsage(step.provider)) {
     try {
-      formats = await host.modelFormats(step.modelStr);
+      formats = await host.modelFormats(step.modelStr, step.provider);
     } catch {
       // Without the overrides the format is unknown, and a wrong 400 is the worse mistake.
       return { able: connections, reason: null };

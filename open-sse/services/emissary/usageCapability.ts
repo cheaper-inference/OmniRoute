@@ -37,6 +37,9 @@ function upstreamFormat(args: {
   formats?: { apiFormat?: string; targetFormat?: string };
 }): string {
   const { provider, settings, formats } = args;
+  // A node's raw "vendor/model" is all model; only the step's own prefix is stripped.
+  const parsed = parseModel(args.modelStr);
+  const model = (parsed.provider === provider && parsed.model) || args.modelStr;
   const sourceFormat = args.sourceFormat ?? undefined;
   const isResponsesRequest = sourceFormat === "openai-responses";
   // The pool has no request path, so a Responses request counts as one sent to /responses.
@@ -44,7 +47,7 @@ function upstreamFormat(args: {
   const passthrough = { provider, sourceFormat, endpointPath, providerSpecificData: settings };
   return resolveChatCoreTargetFormat({
     provider,
-    resolvedModel: resolveModelAlias(parseModel(args.modelStr).model ?? args.modelStr, provider),
+    resolvedModel: resolveModelAlias(model, provider),
     apiFormat: formats?.apiFormat,
     sourceFormat,
     isResponsesRequest,
@@ -72,6 +75,8 @@ export function connectionUsageBlock(args: {
   const settings = connection?.providerSpecificData as Record<string, unknown> | null | undefined;
   if (!settings?.disableStreamOptions) return null;
   if (!streaming && !isForceStreamProvider(provider)) return null;
+  // Its format follows the model's declared supportedFormats, which the pool doesn't have.
+  if (provider === "dothoosh") return null;
   // The setting only matters where the executor would have added stream_options: an
   // OpenAI-format provider, sending a Chat Completions body.
   if (getTargetFormat(provider, settings) !== "openai") return null;

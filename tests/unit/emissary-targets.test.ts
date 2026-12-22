@@ -10,6 +10,7 @@ import {
 } from "../../open-sse/services/emissary/targets.ts";
 import { addCustomModel } from "../../src/lib/db/models.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
+import { createProviderNode } from "../../src/lib/db/providers/nodes.ts";
 import { emissaryHost } from "../../src/lib/emissary/host.ts";
 
 after(() => resetDbInstance());
@@ -306,6 +307,30 @@ test("save check: an alias spelling that is served clears the model", async () =
   ];
   assert.equal((await findUsageBlocks([steps[0]], emissaryHost, getConnections)).length, 1);
   assert.deepEqual(await findUsageBlocks(steps, emissaryHost, getConnections), []);
+});
+
+test("pool: a raw vendor/model on a node is looked up under the node", async () => {
+  const node = "openai-compatible-chat-abc";
+  await createProviderNode({ id: node, type: "openai-compatible", name: "Acme", prefix: "acme-n" });
+  const save = (model: string, targetFormat?: string) =>
+    addCustomModel(node, model, model, "manual", "chat-completions", ["chat"], targetFormat);
+  await save("anthropic/claude-sonnet-5", "claude");
+  await save("acme/plain-model", "openai-responses");
+  await save("anthropic/claude-opus-5-5");
+
+  const judge = (modelStr: string) =>
+    pool({
+      targets: [target(modelStr, { provider: node, providerId: node })],
+      config: config(modelStr),
+      getConnections: connections({ id: "c1", provider: node, providerSpecificData: off }),
+    });
+  for (const modelStr of ["anthropic/claude-sonnet-5", "acme/plain-model"]) {
+    const result = await judge(modelStr);
+    assert.deepEqual(result.blocked, [], modelStr);
+    assert.equal(result.usable.length, 1, modelStr);
+  }
+  const plain = await judge("anthropic/claude-opus-5-5"); // saved without a format override
+  assert.equal(plain.blocked[0]?.reason, "stream_usage_disabled");
 });
 
 test("400 names every model and what to do", async () => {

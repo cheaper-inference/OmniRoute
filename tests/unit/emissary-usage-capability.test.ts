@@ -101,6 +101,11 @@ test("a Claude-format model on an OpenAI-format provider", () => {
   assert.equal(check({ provider: "github", modelStr: "github/claude-sonnet-5" }), null);
 });
 
+test("dothoosh's format depends on declared formats the pool doesn't have", () => {
+  for (const provider of ["dothoosh", "dh"])
+    assert.equal(check({ provider, modelStr: `${provider}/glm-5` }), null, provider);
+});
+
 test("native Responses passthrough", () => {
   const xai = { provider: "xai", modelStr: "xai/some-model" };
   assert.equal(check(xai), "stream_usage_disabled");
