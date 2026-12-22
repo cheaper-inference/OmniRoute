@@ -564,13 +564,17 @@ function* parameterListEnd(
   // a trailing `=` disappears with it.
 }
 
-/** A short `=`-terminated run is base64 padding when it also mixes case or carries a digit. */
+/**
+ * A padding-terminated run shorter than the signature floor, when it is shaped like a token: a digit
+ * or the case mixing base64 shows (`dX`). `NotePad=` and `Username=` are words, so the gate matches
+ * `isCredentialRun` rather than accepting any case change.
+ */
 function paddedTokenEnd(run: string): number | null {
   const stem = run.replace(/[.,;:]$/, "");
   const looksPadded =
     stem.length < 10 &&
     /^[A-Za-z0-9+/._~-]+=$/.test(stem) &&
-    (/\d/.test(stem) || /[a-z][A-Z]/.test(stem) || /[A-Z][a-z]/.test(stem));
+    (/\d/.test(stem) || /[a-z][A-Z]/.test(stem));
   return looksPadded ? stem.length : null;
 }
 

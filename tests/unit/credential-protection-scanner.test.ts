@@ -1198,16 +1198,16 @@ test("an assignment inside a declaration is masked in both carriers", async () =
 });
 
 test("a token a sentence ends with is still masked", async () => {
-  // The sentence branch keys on a bare word before the colon: `authentication:` names a thing,
-  // `abc123def456:` is a token the sentence happens to end with.
+  // A word before the colon is a sentence; a token the sentence happens to end with is not, and the
+  // shared predicate is what tells them apart.
   const content = "sent Authorization: Bearer abc123def456: it failed";
   const result = await protectCredentialContent({ messages: [{ role: "user", content }] }, options);
   const out = (result.value as { messages: Array<{ content: string }> }).messages[0].content;
   assert.equal(out.includes("abc123def456"), false, "a token before a colon was left unmasked");
   assert.equal(out.includes("Authorization: Bearer"), true, "the scheme was rewritten");
 
-  // A base64-looking run is a token even though it is all letters, so the sentence branch must key
-  // on the shape of a word rather than on "no digits".
+  // A base64-looking run is a token even though it carries no digit, so the predicate keys on shape
+  // rather than on "has a digit".
   const base64 = "Authorization: Basic MIIEowIBAAKCAQEA:";
   const token = await protectCredentialContent(
     { messages: [{ role: "user", content: base64 }] },
@@ -1345,12 +1345,24 @@ test("the padded-run rule keeps its punctuation and its shape gate", async () =>
   );
 
   // An unquoted spaced value is not a list value, so it is left alone rather than masked by halves.
+  // `Digest` is in the scheme list, so this row actually reaches the list path; `token` did not.
   const unquoted = await protectCredentialContent(
-    { messages: [{ role: "user", content: "Authorization: token = abc123def456" }] },
+    { messages: [{ role: "user", content: "Authorization: Digest account = abc123def456" }] },
     options
   );
   assert.equal(
     (unquoted.value as { messages: Array<{ content: string }> }).messages[0].content,
-    "Authorization: token = abc123def456"
+    "Authorization: Digest account = abc123def456"
+  );
+
+  // A quoted value with a space before the `=` is a list value and must be masked as one; the fix
+  // for that had nothing that noticed it before this row.
+  const spaced = await protectCredentialContent(
+    { messages: [{ role: "user", content: 'Authorization: Digest key= "s3cr3tvalue"' }] },
+    options
+  );
+  assert.equal(
+    (spaced.value as { messages: Array<{ content: string }> }).messages[0].content,
+    "Authorization: [REDACTED:auth_header]"
   );
 });
