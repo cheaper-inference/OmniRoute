@@ -7,9 +7,6 @@ import {
   getCredentialProtectionState,
 } from "./credentialProtectionScope";
 
-/** The outcomes a request can report. A failed history write is not one of them. */
-export type CredentialProtectionAuditOutcome = "unchanged" | "redacted" | "failed";
-
 export type CredentialProtectionAuditResult = Readonly<{
   finalized: boolean;
   written: boolean;
