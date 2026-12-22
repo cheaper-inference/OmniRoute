@@ -1,0 +1,1 @@
+- **fix(k8s):** the Kubernetes base and the Helm chart run with a read-only root filesystem and keep generated agent skills, plugins and most dashboard CLI tool configs on the `DATA_DIR` volume. Uninstall plugins before the upgrade and install them again after it ([#21035](https://github.com/cheaper-inference/OmniRoute/pull/21035)) — thanks @same7soliman

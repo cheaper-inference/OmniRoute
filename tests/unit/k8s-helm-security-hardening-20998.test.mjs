@@ -232,6 +232,15 @@ test("k8s base Deployment and Helm chart point CLI_CONFIG_HOME under DATA_DIR (#
   );
 });
 
+test("the deployment guide's Upgrades section covers the read-only root filesystem (#21014)", () => {
+  const guide = read("docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md");
+  const section = guide.slice(guide.indexOf("## 5. Upgrades"), guide.indexOf("## 6. Storage"));
+  assert.match(section, /--set containerSecurityContext\.readOnlyRootFilesystem=true/);
+  assert.match(section, /--build-arg OMNIROUTE_BASE_PATH/);
+  assert.match(section, /Plugins installed before the upgrade/);
+  assert.match(section, /Files that now outlive the pod/);
+});
+
 // ── 3. Live kubectl kustomize render verification (base + both overlays) ─────
 
 test("kubectl kustomize renders valid hardened manifests for base, k8s, and k3s", (t) => {

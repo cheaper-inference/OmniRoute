@@ -369,6 +369,53 @@ helm upgrade omniroute deploy/helm/omniroute -n omniroute --reuse-values \
 > `containerSecurityContext.readOnlyRootFilesystem=true` — and pass `--set` (or
 > `-f values.yaml`) explicitly when adopting them.
 
+### Read-only root filesystem when upgrading
+
+The Kustomize base and the Helm chart now run the container with
+`readOnlyRootFilesystem: true`. Check these points before the upgrade:
+
+- **`OMNIROUTE_BASE_PATH` set at runtime.** On start the container rewrites the bundle
+  when the variable differs from the subpath the image was built with. That write fails on
+  a read-only root and the pod exits. Build the image with
+  `--build-arg OMNIROUTE_BASE_PATH=/your-subpath`, or keep `readOnlyRootFilesystem: false`
+  (Helm: `--set containerSecurityContext.readOnlyRootFilesystem=false`; Kustomize: a patch
+  in your overlay).
+- **Plugins installed before the upgrade.** Plugins now live in `<DATA_DIR>/plugins`. The
+  earlier location was inside the container, so its files do not survive the new pod while
+  the plugin stays registered with the old path, and uninstalling or upgrading it then fails.
+  Uninstall your plugins before the upgrade and install them again after it. Local-path
+  installs now read from `<DATA_DIR>/plugin-sources`. If you already upgraded, follow the
+  steps below this list.
+- **Generated agent skills.** `POST /api/agent-skills/generate` with `dryRun: false` writes to
+  `<DATA_DIR>/agent-skills`. Treat that folder as an export: the dashboard keeps reading the
+  `SKILL.md` files bundled in the image, and the hand-written blocks of those files are not
+  copied into the export. With `prune: true` the generator deletes every directory there that
+  is not in the catalog, so keep nothing else in it.
+- **Files that now outlive the pod.** `<DATA_DIR>/cli-home` holds the CLI tool configs
+  written from the dashboard, such as `.codex/auth.json` and `.claude/settings.json`. They
+  contain API keys and OAuth tokens in plain text: `STORAGE_ENCRYPTION_KEY` covers the
+  database, not these files. Restrict access to the volume and its snapshots as you do for
+  the Secret. Files in `<DATA_DIR>/plugins` stay too, and active plugins load again on
+  start: to remove a plugin, uninstall it. Restarting the pod is not enough.
+- **The `-web` image.** It was not tested with these manifests. The `/tmp` volume hides the
+  `/tmp/.X11-unix` directory that the image creates for Xvfb, so providers that need a headed
+  browser may fail. Test them before you rely on that image here.
+
+If you upgraded with plugins still installed, point the plugin root back at the old path,
+uninstall them, and restore it. Each `set env` restarts the pod:
+
+```bash
+kubectl -n omniroute set env deploy/omniroute OMNIROUTE_PLUGINS_DIR=/home/node/.omniroute/plugins
+kubectl -n omniroute rollout status deploy/omniroute
+kubectl -n omniroute port-forward svc/omniroute 20128:20128
+# Uninstall each old plugin at http://localhost:20128/dashboard/plugins, then stop the port-forward
+kubectl -n omniroute set env deploy/omniroute OMNIROUTE_PLUGINS_DIR=/app/data/plugins
+```
+
+These commands use the Kustomize names, which are also the Helm names when the release is
+called `omniroute`. The last value is `<config.dataDir>/plugins` if you changed
+`config.dataDir`. Then install the plugins again.
+
 **Every upgrade is a full outage.** Recreate terminates the only pod before
 starting its replacement:
 

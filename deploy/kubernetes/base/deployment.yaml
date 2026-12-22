@@ -81,9 +81,10 @@ spec:
             # Redirect runtime Agent Skills apply-mode writes (`POST /api/agent-skills/generate`
             # with dryRun=false) onto the writable DATA_DIR volume so readOnlyRootFilesystem
             # pods do not fail with EROFS on /app/skills, while bundled SKILL.md catalog
-            # reads remain intact at /app/skills (#21014).
+            # reads remain intact at /app/skills (#21014). Not /app/data/skills: that directory
+            # holds the file_read/file_write skill workspaces.
             - name: OMNIROUTE_SKILLS_OUTPUT_DIR
-              value: /app/data/skills
+              value: /app/data/agent-skills
             # Keep the runtime plugin scanner and installer on the writable DATA_DIR volume:
             # the home-derived default (~/.omniroute/plugins) sits on the read-only root
             # filesystem.
