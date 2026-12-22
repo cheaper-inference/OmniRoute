@@ -1253,7 +1253,7 @@ function thinkingConstraintsApply(spec: ModelSpec): boolean {
   );
 }
 
-function rejectsThinkingDisabled(modelId: string): boolean {
+export function rejectsThinkingDisabled(modelId: string): boolean {
   const spec = getModelSpec(modelId);
   return spec?.rejectsThinkingDisabled === true && thinkingConstraintsApply(spec);
 }

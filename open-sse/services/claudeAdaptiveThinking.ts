@@ -1,8 +1,9 @@
 import {
   getMaxEffortWhenThinkingDisabled,
   isAdaptiveThinkingOnly,
+  rejectsThinkingDisabled,
 } from "@/shared/constants/modelSpecs.ts";
-export { isAdaptiveThinkingOnly };
+export { isAdaptiveThinkingOnly, rejectsThinkingDisabled };
 
 type JsonRecord = Record<string, unknown>;
 const DIRECT_ANTHROPIC_API_PROVIDERS = new Set(["anthropic", "claude"]);

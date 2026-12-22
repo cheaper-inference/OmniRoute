@@ -172,14 +172,38 @@ for (const mode of MODES) {
   }
 }
 
-test("a model that rejects disabled thinking gets no reasoning field for an effort opt-out", async (t) => {
+// These models always reason. Dropping the opt-out alone would leave them at their default effort,
+// medium or high: more reasoning than the client got before.
+test("a model that rejects disabled thinking gets effort low for an effort opt-out", async (t) => {
+  const lowest: Body = { output_config: { effort: "low" } };
+  const format = { type: "json_schema", schema: { type: "object", properties: {} } };
+  const adaptive: Body = { thinking: { type: "adaptive" } };
   for (const provider of NATIVE_PROVIDERS) {
     for (const model of ["claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"]) {
-      const asDisabled = reasoningFields(await messagesRoute(t, provider, DISABLED, { model }));
-      assert.deepEqual(asDisabled, {}, `${provider} ${model} disabled object`);
-      for (const [label, optOut] of Object.entries(OPT_OUTS)) {
-        const sent = await messagesRoute(t, provider, optOut, { model });
-        assert.deepEqual(reasoningFields(sent), {}, `${provider} ${model} ${label}`);
+      const cases: Record<string, [Body, Body]> = {
+        "disabled object alone": [DISABLED, {}],
+        "disabled object and none": [{ ...DISABLED, reasoning_effort: "none" }, lowest],
+        "adaptive object and none": [
+          { ...adaptive, reasoning_effort: "none" },
+          { ...adaptive, ...lowest },
+        ],
+        "none beside a real effort": [
+          { reasoning_effort: "none", output_config: { effort: "high" } },
+          lowest,
+        ],
+        "none beside a format": [
+          { output_config: { effort: "none", format } },
+          { output_config: { effort: "low", format } },
+        ],
+        "a real effort": [
+          { output_config: { effort: "high" } },
+          { output_config: { effort: "high" } },
+        ],
+      };
+      for (const [label, optOut] of Object.entries(OPT_OUTS)) cases[label] = [optOut, lowest];
+      for (const [label, [extra, expected]] of Object.entries(cases)) {
+        const sent = await messagesRoute(t, provider, extra, { model });
+        assert.deepEqual(reasoningFields(sent), expected, `${provider} ${model} ${label}`);
       }
     }
   }
