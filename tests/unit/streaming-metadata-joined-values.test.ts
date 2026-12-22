@@ -92,6 +92,16 @@ const CREDENTIALS: Record<string, { text: string; secret: string }> = {
     secret: word(20) + "." + word(27) + "." + word(22),
   },
   auth_header: { text: "Authorization: Bearer " + word(30), secret: word(30) },
+  slack: { text: "xox" + "b-" + word(24), secret: word(24) },
+  oma_live: { text: "oma" + "_live_" + word(32), secret: word(32) },
+  openai_compatible: { text: "sk" + "-" + hex, secret: hex },
+};
+// Used at the root of a Chat chunk, where a value is carried whole however short.
+const CARRIED: typeof CREDENTIALS = {
+  discord: {
+    text: "M" + word(23) + "." + word(6) + "." + word(27),
+    secret: word(23) + "." + word(6) + "." + word(27),
+  },
 };
 
 /** The values that reach one path, in order. `own` is the credential and `other` another one. */
@@ -108,6 +118,24 @@ const SEQUENCES: Record<string, (own: string, other: string) => string[]> = {
   "before another credential": (own, other) => [own, other],
   "around another credential": (own, other) => [own, other, own],
   "after an image": (own) => ["data:image/png;base64,AAAA", own],
+};
+
+/** The same credential in pieces, alone or next to something that hides where it starts or ends. */
+const splits = (own: string, other: string): Record<string, string[]> => {
+  const halves = (text: string) => [text.slice(0, text.length >> 1), text.slice(text.length >> 1)];
+  const quarters = halves(own).flatMap(halves);
+  return {
+    "in halves": halves(own),
+    "in four pieces": quarters,
+    "whole, then in halves": [own, ...halves(own)],
+    "in halves, then whole": [...halves(own), own],
+    "in halves between two whole ones": [own, ...halves(own), own],
+    "in halves twice": [...halves(own), ...halves(own)],
+    "in halves before another in halves": [...halves(own), ...halves(other)],
+    "in halves after a letter": ["x", ...halves(own)],
+    "in halves before a letter": [...halves(own), "x"],
+    "in four pieces between letters": ["x", ...quarters, "x"],
+  };
 };
 
 async function transformed(chunks: string[]): Promise<string> {
@@ -169,19 +197,31 @@ for (const { shape, put, stop, answer, close } of SHAPES) {
   }
 
   test(`${shape}: a credential split between values is still masked`, async () => {
-    for (const [name, { text, secret }] of Object.entries(CREDENTIALS)) {
-      const half = text.length >> 1;
-      const halves = [text.slice(0, half), text.slice(half)];
-      for (const values of [halves, [text, ...halves], [...halves, text], [text, ...halves, text]])
+    const carried = shape === "root Chat metadata" ? CARRIED : {};
+    const credentials = Object.entries({ ...CREDENTIALS, ...carried });
+    for (const [index, [name, { text, secret }]] of credentials.entries()) {
+      const other = credentials[(index + 1) % credentials.length][1].text;
+      for (const [where, values] of Object.entries(splits(text, other)))
         for (const [exit, chunks] of Object.entries(exits)) {
           // Answer text sets the first half free, and a `done` event brings a complete value.
-          if (exit === "answer text in between") continue;
+          if (exit === "answer text in between" && shape !== "root Chat metadata") continue;
           if (exit === "a stop frame" && shape === "Responses metadata") continue;
           const seen = events(await transformed(chunks(values)))
             .map((event) => metadataText(event))
             .join("");
-          assert.ok(shown(secret, seen) < 8, `${name}, released by ${exit}: ${seen}`);
+          assert.ok(shown(secret, seen) < 8, `${name}, ${where}, released by ${exit}: ${seen}`);
         }
     }
   });
 }
+
+test("a credential with a known prefix is masked across many values", async () => {
+  const { text, secret } = CREDENTIALS.groq;
+  for (const { shape, put, close } of SHAPES)
+    for (const size of [1, 3, 5]) {
+      const pieces = text.match(new RegExp(`.{1,${size}}`, "g"))!;
+      const out = events(await transformed([...["x", ...pieces, "x"].map(put), close]));
+      const seen = out.map((event) => metadataText(event)).join("");
+      assert.ok(shown(secret, seen) < 8, `${shape}, pieces of ${size}: ${seen}`);
+    }
+});

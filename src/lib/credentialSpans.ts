@@ -7,9 +7,22 @@ import { IMAGE_DATA } from "./credentialStreamBoundary";
  */
 export type CredentialSpan = { start: number; mask: number; end: number; label: string };
 
+/**
+ * What is known of the values held as one text: the spans found so far, apart from each other,
+ * and where the values that can still open a credential start.
+ */
+export type HeldValues = { spans: CredentialSpan[]; starts: number[] };
+
+/** The fixed prefixes of the catalog, and how far back a value that opens with one is read. */
+export type ValuePrefixes = { prefixes: string[]; window: number };
+
+// The values read again when a new one arrives: the latest ones, whatever they hold, and as many
+// earlier ones that open with a fixed prefix.
+const RECENT_VALUES = 4;
+const PREFIXED_VALUES = 8;
+
 // As long as the text it stands for. No pattern reads into it, as with `[REDACTED:…]`.
-const blank = (length: number): string =>
-  length < 2 ? ":".repeat(length) : "[" + ":".repeat(length - 2) + "]";
+const blank = (length: number): string => "[" + ":".repeat(length - 2) + "]";
 
 /**
  * Where the catalog masks `text`. The patterns run in catalog order, each on what the earlier
@@ -45,16 +58,55 @@ export function joinedSpans(text: string, own: CredentialSpan[]): CredentialSpan
   if (!own.length) return credentialSpans(text);
   let rest = "";
   let read = 0;
-  for (const { mask, end } of inOrder(own)) {
-    if (end <= read) continue;
-    const from = Math.max(mask, read);
-    rest += text.slice(read, from) + blank(end - from);
+  for (const { mask, end } of mergeSpans(own)) {
+    rest += text.slice(read, mask) + blank(end - mask);
     read = end;
   }
   return [...credentialSpans(text), ...own, ...credentialSpans(rest + text.slice(read))];
 }
 
-export function shiftSpans(spans: CredentialSpan[], by: number): CredentialSpan[] {
+/**
+ * Add the value `text` to the ones held as `held`. What the catalog finds in it alone stays
+ * masked, and so does what it finds from the start of an earlier value to the end of this one:
+ * neither depends on what comes before or after.
+ */
+export function addValue(
+  { spans, starts }: HeldValues,
+  held: string,
+  text: string,
+  { prefixes, window }: ValuePrefixes
+): HeldValues {
+  if (!text) return { spans, starts };
+  const joined = held + text;
+  const opens = (start: number): boolean =>
+    held.length - start <= window &&
+    prefixes.some(
+      (prefix) =>
+        joined.startsWith(prefix, start) ||
+        prefix.startsWith(joined.slice(start, start + prefix.length))
+    );
+  const read = [
+    ...starts.slice(0, -RECENT_VALUES).filter(opens).slice(-PREFIXED_VALUES),
+    ...starts.slice(-RECENT_VALUES),
+  ];
+  const found = [...read, held.length].flatMap((start) =>
+    shiftSpans(credentialSpans(joined.slice(start)), start)
+  );
+  return { spans: mergeSpans([...spans, ...found]), starts: [...read, held.length] };
+}
+
+/** What stays known once the first `length` characters have left. */
+export function dropHead({ spans, starts }: HeldValues, length: number): HeldValues {
+  return {
+    spans: shiftSpans(
+      spans.filter(({ end }) => end > length),
+      -length
+    ),
+    starts: starts.filter((start) => start >= length).map((start) => start - length),
+  };
+}
+
+function shiftSpans(spans: CredentialSpan[], by: number): CredentialSpan[] {
   return spans.map(({ start, mask, end, label }) => ({
     start: start + by,
     mask: mask + by,
@@ -63,16 +115,26 @@ export function shiftSpans(spans: CredentialSpan[], by: number): CredentialSpan[
   }));
 }
 
-const inOrder = (spans: CredentialSpan[]): CredentialSpan[] =>
-  [...spans].sort((a, b) => a.mask - b.mask || b.end - a.end);
+/** Put spans in order, with the ones that cross as one under the first label. */
+function mergeSpans(spans: CredentialSpan[]): CredentialSpan[] {
+  const merged: CredentialSpan[] = [];
+  for (const span of [...spans].sort((a, b) => a.mask - b.mask || b.end - a.end)) {
+    const last = merged[merged.length - 1];
+    if (last && span.mask < last.end) {
+      last.start = Math.min(last.start, span.start);
+      last.end = Math.max(last.end, span.end);
+    } else merged.push({ ...span });
+  }
+  return merged;
+}
 
 /** Mask every span of `text`. Spans that cross are masked as one, under the first label. */
 export function maskSpans(text: string, spans: CredentialSpan[]): string {
   let masked = "";
   let shown = 0;
-  for (const { mask, end, label } of inOrder(spans)) {
-    if (mask >= shown) masked += text.slice(shown, mask) + label;
-    shown = Math.max(shown, end);
+  for (const { mask, end, label } of mergeSpans(spans)) {
+    masked += text.slice(shown, mask) + label;
+    shown = end;
   }
   return masked + text.slice(shown);
 }

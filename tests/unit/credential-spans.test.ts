@@ -4,10 +4,13 @@ import test from "node:test";
 import { CREDENTIAL_PATTERNS } from "../../open-sse/utils/credentialPatterns.ts";
 import { redactCredentials } from "../../src/lib/guardrails/credentialMasker.ts";
 import {
+  addValue,
   credentialSpans,
   cutOutsideSpans,
+  dropHead,
   joinedSpans,
   maskSpans,
+  type HeldValues,
 } from "../../src/lib/credentialSpans.ts";
 
 // The metadata window needs to know where the catalog masks a text, not only the masked text.
@@ -124,4 +127,50 @@ test("own spans that cross or nest are blanked once", () => {
     const found = joinedSpans(text, own);
     assert.ok(found.some(({ start, end }) => start === 10 && end === text.length));
   }
+});
+
+const NONE: HeldValues = { spans: [], starts: [] };
+const known = { prefixes: ["gsk_", "sk-"], window: 512 };
+
+function heldAfter(values: string[]): { held: string; values: HeldValues } {
+  let held = "";
+  let state = NONE;
+  for (const value of values) {
+    state = addValue(state, held, value, known);
+    held += value;
+  }
+  return { held, values: state };
+}
+
+test("a credential in four values is found whatever is around it", () => {
+  const text = SAMPLES.discord;
+  const pieces = [0, 15, 30, 45].map((at) => text.slice(at, at === 45 ? undefined : at + 15));
+  const { held, values } = heldAfter(["x", ...pieces, "x"]);
+  assert.equal(redactCredentials(held).modified, false);
+  assert.equal(maskSpans(held, values.spans), "x[REDACTED:discord]x");
+});
+
+test("a value that opens with a fixed prefix is read for as long as the window", () => {
+  const pieces = [...SAMPLES.groq];
+  assert.equal(
+    maskSpans("x" + SAMPLES.groq, heldAfter(["x", ...pieces]).values.spans),
+    "x[REDACTED:groq]"
+  );
+  const { values } = heldAfter(["x", "gsk_", ..."-".repeat(600)]);
+  assert.ok(!values.starts.includes(1));
+});
+
+test("the values that are read again are bounded, and the spans stay apart", () => {
+  for (const value of ["x", "s", "-", "sk-", SAMPLES.groq]) {
+    const { values } = heldAfter(Array(300).fill(value));
+    assert.ok(values.starts.length <= 13, value + ": " + values.starts.length);
+    values.spans.slice(1).forEach(({ mask }, at) => assert.ok(mask >= values.spans[at].end));
+  }
+});
+
+test("an empty value changes nothing, and the head takes its spans and starts with it", () => {
+  const { held, values } = heldAfter(["ab", SAMPLES.groq, " cd"]);
+  assert.deepEqual(addValue(values, held, "", known), values);
+  assert.deepEqual(dropHead(values, 2), heldAfter([SAMPLES.groq, " cd"]).values);
+  assert.deepEqual(dropHead(values, 2 + SAMPLES.groq.length), { spans: [], starts: [0] });
 });
