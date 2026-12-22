@@ -121,11 +121,12 @@ test("T28: lmarena registry seeds Direct-chat Text/search; image models in IMAGE
   );
   assert.ok(IMAGE_PROVIDERS.lmarena, "lmarena must be an IMAGE_PROVIDERS key");
 
-  // The Direct chat executor sends no attachments, so chat rows must not claim vision.
+  // The Direct chat executor sends no attachments, so chat rows must declare vision
+  // false explicitly (a missing flag would not stop capability resolution here).
   assert.deepEqual(
-    REGISTRY.lmarena.models.filter((m) => m.supportsVision).map((m) => m.id),
+    REGISTRY.lmarena.models.filter((m) => m.supportsVision !== false).map((m) => m.id),
     [],
-    "lmarena chat rows must not advertise image input the executor cannot send"
+    "lmarena chat rows must explicitly declare supportsVision: false"
   );
   // A missing flag falls through to MODEL_SPECS and the id heuristic, so check the
   // resolved verdict too: vendor-named rows must still resolve as text-only.
