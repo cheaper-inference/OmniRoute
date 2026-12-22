@@ -102,7 +102,6 @@ async function waitForCdpEndpoint(endpoint: string, timeoutMs: number): Promise<
   return false;
 }
 
-/** Ensure the shared Obscura server is up; returns its endpoint or null. */
 /** True when the browser pool would find an Obscura server: an external CDP endpoint or a binary. */
 export async function hasObscuraRuntime(): Promise<boolean> {
   if (!isObscuraUsable()) return false;
@@ -111,6 +110,7 @@ export async function hasObscuraRuntime(): Promise<boolean> {
   return bin !== null && (await isSpawnableBinary(bin));
 }
 
+/** Ensure the shared Obscura server is up; returns its endpoint or null. */
 export async function ensureObscuraServer(): Promise<{
   child: ChildProcess | null;
   endpoint: string;

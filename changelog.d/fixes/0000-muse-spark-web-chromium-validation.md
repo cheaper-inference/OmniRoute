@@ -1,1 +1,0 @@
-- **fix(providers):** the muse-spark-web connection test and credential health check now fail with the install step when Playwright Chromium is missing, instead of reporting a connection healthy that can only reuse its stale static token ([#22524](https://github.com/cheaper-inference/OmniRoute/issues/22524)).
