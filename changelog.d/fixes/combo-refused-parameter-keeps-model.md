@@ -1,0 +1,1 @@
+- **fix(combo):** A provider's 400 about a request parameter no longer marks the model as unavailable.
