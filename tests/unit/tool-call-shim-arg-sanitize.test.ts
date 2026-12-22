@@ -947,3 +947,41 @@ test("a long numeric-looking string is not coerced (linear, bounded numeric chec
   assert.deepEqual(repair({ count: digitsOnly }, schema), { count: digitsOnly });
   assert.ok(Date.now() - started < 2000, "the numeric check must stay linear");
 });
+
+test("keeps a leaked tag that sits in the middle of a command or file body", () => {
+  const schema = {
+    type: "object",
+    properties: { command: { type: "string" }, body: { type: "string" } },
+  };
+  assert.deepEqual(
+    repair(
+      {
+        command: "grep '<parameter=name>' src/app.ts",
+        body: "template: {% for m in msgs %}<|eot_id|>{% endfor %}\n<arg_value>stays</arg_value> inside",
+      },
+      schema
+    ),
+    {
+      command: "grep '<parameter=name>' src/app.ts",
+      body: "template: {% for m in msgs %}<|eot_id|>{% endfor %}\n<arg_value>stays</arg_value> inside",
+    }
+  );
+});
+
+test("a long whitespace run before a trailing leaked token stays linear", () => {
+  const schema = { type: "object", properties: { body: { type: "string" } } };
+  const value = "a" + " ".repeat(60_000) + "b<|eot_id|>";
+  const started = Date.now();
+  assert.deepEqual(repair({ body: value }, schema), { body: "a" + " ".repeat(60_000) + "b" });
+  assert.ok(Date.now() - started < 2000, "trailing whitespace cleanup must stay linear");
+});
+
+test("a long stack of leaked tokens at either edge peels in linear time", () => {
+  const schema = { type: "object", properties: { body: { type: "string" } } };
+  const trailing = "x" + "<|eot_id|>".repeat(20_000);
+  const leading = "<|eot_id|>".repeat(20_000) + "x";
+  const started = Date.now();
+  assert.deepEqual(repair({ body: trailing }, schema), { body: "x" });
+  assert.deepEqual(repair({ body: leading }, schema), { body: "x" });
+  assert.ok(Date.now() - started < 2000, "stacked edge tags must peel linearly");
+});

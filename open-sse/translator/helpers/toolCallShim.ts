@@ -218,47 +218,50 @@ function declaresRepairableProperty(schema: ToolSchema | undefined): boolean {
 }
 
 // Wrapper/delimiter tags some upstream models leak into JSON string values. Only these
-// exact shapes are stripped: ordinary markup such as `<div>ok</div>` stays untouched.
-// Each tag is removed on its own, so nested or interleaved leaks all clear.
-const WRAPPER_OPEN_TAG_PATTERN = /<(?:value#[0-9A-Za-z_-]{1,64}|arg_value)>/g;
-const WRAPPER_CLOSE_TAG_PATTERN = /<\/(?:value#[0-9A-Za-z_-]{1,64}|arg_value)>/g;
-const PARAMETER_OPEN_TAG_PATTERN = /<parameter=[^<>]{1,64}>/g;
-const PARAMETER_CLOSE_TAG_PATTERN = /<\/parameter(?:\s*=[^<>]{0,64})?>/g;
-const DELIMITER_TAG_PATTERN =
-  /<\|(?:tool_call|tool_calls_section_begin|tool_calls_section_end|eot_id)\|>/g;
-
-// A leaked tag at either edge of the value: whitespace exposed by its removal is trimmed,
-// while indentation between untouched text stays byte-identical. Only the edge-adjacent
-// tag is tested, so both checks stay linear even on a long run of tags.
-const LEADING_LEAKED_TAG_PATTERN =
-  /^\s*<(?:value#[0-9A-Za-z_-]{1,64}|arg_value|parameter=[^<>]{1,64}|\|(?:tool_call|tool_calls_section_begin|tool_calls_section_end|eot_id)\|)>/;
-const TRAILING_LEAKED_TAG_PATTERN =
-  /(?:<\/(?:value#[0-9A-Za-z_-]{1,64}|arg_value)>|<\/parameter(?:\s*=[^<>]{0,64})?>|<\|(?:tool_call|tool_calls_section_begin|tool_calls_section_end|eot_id)\|>)\s*$/;
+// exact shapes are stripped, and only when they touch the start or the end of the value:
+// legitimate text that merely mentions one (a command, a chat template, a file body) stays
+// byte-identical. Each tag is removed on its own, so nested or repeated edge leaks clear.
+// Every quantifier is bounded so the edge checks stay linear on hostile input, and the
+// longest tag (`</parameter ...>`) is 93 characters, so a bounded tail window holds any tag.
+const LEAKED_TAG_SOURCE =
+  "<(?:value#[0-9A-Za-z_-]{1,64}|arg_value|parameter=[^<>]{1,64})>" +
+  "|</(?:value#[0-9A-Za-z_-]{1,64}|arg_value|parameter(?:\\s{0,16}=[^<>]{0,64})?)>" +
+  "|<\\|(?:tool_call|tool_calls_section_begin|tool_calls_section_end|eot_id)\\|>";
+const LEADING_LEAKED_TAG_PATTERN = new RegExp(`^\\s*(?:${LEAKED_TAG_SOURCE})`);
+const TRAILING_LEAKED_TAG_PATTERN = new RegExp(`(?:${LEAKED_TAG_SOURCE})$`);
+const TRAILING_TAG_WINDOW = 128;
 
 /**
- * Strip the known leaked wrapper/delimiter tags from one string argument value.
- * Wrapper pairs keep the text they wrap; bare delimiter tokens disappear. Whitespace is
- * trimmed only at an edge where a leaked tag was removed, so a value that merely contained
- * a leaked token keeps its own indentation, and untouched values stay byte-identical.
+ * Strip the known leaked wrapper/delimiter tags from the edges of one string argument value.
+ * Wrapper pairs keep the text they wrap; bare delimiter tokens disappear. Only tags touching
+ * an edge are removed, and whitespace is trimmed only at an edge where a tag was removed
+ * (linear trimStart/trimEnd), so a value that merely mentions a leaked token keeps its text
+ * and indentation, and untouched values stay byte-identical.
  */
 function stripLeakedWrapperTags(value: string): string {
   if (!value.includes("<")) return value;
   let stripped = value;
-  // A few passes also clear a tag a previous removal happened to join back together.
-  for (let pass = 0; pass < 4; pass++) {
-    const next = stripped
-      .replace(WRAPPER_OPEN_TAG_PATTERN, "")
-      .replace(WRAPPER_CLOSE_TAG_PATTERN, "")
-      .replace(PARAMETER_OPEN_TAG_PATTERN, "")
-      .replace(PARAMETER_CLOSE_TAG_PATTERN, "")
-      .replace(DELIMITER_TAG_PATTERN, "");
-    if (next === stripped) break;
-    stripped = next;
+  let leadingRemoved = false;
+  // The leading check is anchored, so each pass reads only the bounded tag at the start.
+  for (;;) {
+    const match = LEADING_LEAKED_TAG_PATTERN.exec(stripped);
+    if (!match) break;
+    stripped = stripped.slice(match[0].length);
+    leadingRemoved = true;
   }
-  if (stripped === value) return value;
-  if (LEADING_LEAKED_TAG_PATTERN.test(value)) stripped = stripped.replace(/^\s+/, "");
-  if (TRAILING_LEAKED_TAG_PATTERN.test(value)) stripped = stripped.replace(/\s+$/, "");
-  return stripped;
+  if (leadingRemoved) stripped = stripped.trimStart();
+  // The trailing check inspects only a bounded tail window, so stacked trailing tags peel
+  // in O(window) each instead of rescanning the whole remaining prefix on every pass.
+  let trailingRemoved = false;
+  let tail = stripped.trimEnd();
+  for (;;) {
+    const window = tail.slice(-TRAILING_TAG_WINDOW);
+    const match = TRAILING_LEAKED_TAG_PATTERN.exec(window);
+    if (!match) break;
+    tail = tail.slice(0, tail.length - window.length + match.index).trimEnd();
+    trailingRemoved = true;
+  }
+  return trailingRemoved ? tail : stripped;
 }
 
 function skipListSeparators(inner: string, start: number): number {
