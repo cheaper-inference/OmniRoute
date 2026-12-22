@@ -12,7 +12,11 @@ import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import { resolveBlockThreshold, shouldBlockDetections } from "@/shared/utils/injectionSeverity";
 import { PII_REQUEST_TYPE_ALIASES } from "@/shared/constants/piiTypes";
 import type { CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
-import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
+import {
+  buildGdprPopiaRules,
+  precedingContext,
+  type CompiledGdprPopiaRule,
+} from "@/shared/utils/piiPatterns";
 import { buildSharedPiiRule, type SharedPiiPatternName } from "@/shared/utils/piiCommonPatterns";
 
 // ─── Prompt Injection Patterns ───────────────────────────────────────
@@ -125,8 +129,15 @@ function sharedRequestRule(name: SharedPiiPatternName) {
   return { name: rule.name, pattern: rule.regex, replacement: rule.replacement };
 }
 
-/** @type {Array<{name: string, pattern: RegExp, replacement: string, validate?: (match: string, context: string) => boolean}>} */
-const PII_PATTERNS = [
+type RequestPiiRule = {
+  name: string;
+  pattern: RegExp;
+  replacement: string;
+};
+type ValidatedPiiRule = RequestPiiRule & Pick<CompiledGdprPopiaRule, "validate">;
+type PiiRule = RequestPiiRule | ValidatedPiiRule;
+
+const PII_PATTERNS: PiiRule[] = [
   {
     name: "email",
     // The same matches as `\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b`, in linear
@@ -236,6 +247,8 @@ function getConfig() {
  * @property {Object} [sanitizedBody] - Modified body (if PII redaction active)
  */
 
+type MessagePart = string | { text?: unknown; content?: unknown } | null;
+
 /**
  * Extract all message content strings from a chat body.
  * Supports both `messages[]` (OpenAI/Claude) and `input[]` (Responses API).
@@ -251,7 +264,7 @@ function getConfig() {
  * @param {*} part
  * @param {string[]} contents
  */
-function collectPartText(part, contents) {
+function collectPartText(part: MessagePart, contents: string[]) {
   if (typeof part === "string") {
     contents.push(part);
     return;
@@ -266,7 +279,8 @@ function collectPartText(part, contents) {
     }
 }
 
-function extractMessageContents(body) {
+function extractMessageContents(request: object) {
+  const body = request as Record<string, unknown>;
   const contents: string[] = [];
 
   // Scan `messages` and `input` both: a body can carry the two, and the Responses
@@ -331,7 +345,7 @@ function extractMessageContents(body) {
  * @param {string} text
  * @returns {string}
  */
-function buildInjectionScanText(text) {
+function buildInjectionScanText(text: string) {
   if (text.length <= MAX_INJECTION_SCAN_BYTES) return text;
   // The gap comes out of the budget, so the pattern loop still never sees more
   // than MAX_INJECTION_SCAN_BYTES characters.
@@ -358,7 +372,7 @@ const NOT_READABLE_RE = /[\u0000-\u0008\u000e-\u001f\u007f\ufffd]/;
 const ENCODING_EVASION_RULE = INJECTION_PATTERNS.find((rule) => rule.name === "encoding_evasion");
 
 /** The decoded text when the bytes read as text, else null (hashes, keys, binary). */
-function readableText(bytes) {
+function readableText(bytes: Buffer) {
   const decoded = bytes.toString("utf8");
   return decoded.trim() && !NOT_READABLE_RE.test(decoded) ? decoded : null;
 }
@@ -368,7 +382,7 @@ function readableText(bytes) {
  * @param {string} text
  * @returns {string | null}
  */
-function decodePercentOnce(text) {
+function decodePercentOnce(text: string) {
   if (!text.includes("%")) return null;
   const unescaped = text.replace(PERCENT_RUN_RE, (run) => {
     try {
@@ -385,7 +399,7 @@ function decodePercentOnce(text) {
  * @param {string} text
  * @returns {Buffer[]}
  */
-function byteCandidates(text) {
+function byteCandidates(text: string) {
   const candidates: Buffer[] = [];
   for (const run of text.match(HEX_RUN_RE) ?? []) {
     candidates.push(Buffer.from(run, "hex"));
@@ -403,7 +417,7 @@ function byteCandidates(text) {
  * @param {{ left: number }} budget
  * @returns {string[]}
  */
-function decodeOneLayer(layer, budget) {
+function decodeOneLayer(layer: string[], budget: { left: number }) {
   const next: string[] = [];
   for (const source of layer) {
     const unescaped = decodePercentOnce(source);
@@ -425,7 +439,7 @@ function decodeOneLayer(layer, budget) {
  * @param {string} text
  * @returns {string[]}
  */
-function decodeEncodedLayers(text) {
+function decodeEncodedLayers(text: string) {
   const found: string[] = [];
   const budget = { left: MAX_DECODE_BYTES };
   let layer = [text];
@@ -441,7 +455,7 @@ function decodeEncodedLayers(text) {
  * @param {string} text
  * @returns {Array<{pattern: string, severity: string, match: string}>}
  */
-function detectInjection(text) {
+function detectInjection(text: string) {
   const detections: Array<{ pattern: string; severity: string; match: string }> = [];
   const scanText = buildInjectionScanText(text);
   for (const rule of INJECTION_PATTERNS) {
@@ -478,7 +492,7 @@ function detectInjection(text) {
  * followed by any pre-compiled custom rules.
  * @param {{ enabledTypes?: ReadonlySet<string> | null, customRules?: Array<{name: string, regex: RegExp, replacement: string}> }} [options]
  */
-function resolvePiiRules(options) {
+function resolvePiiRules(options?: PiiRuleOptions): PiiRule[] {
   const enabled = options?.enabledTypes ?? null;
   const builtins = enabled
     ? PII_PATTERNS.filter((rule) => enabled.has(PII_REQUEST_TYPE_ALIASES[rule.name] ?? rule.name))
@@ -509,7 +523,7 @@ const PII_VAULT_TOKEN = /<<PII_[A-Z0-9_]{1,40}>>/g;
  * @param {string} match
  * @param {((type: string, value: string) => string | null) | undefined} tokenize
  */
-function piiSubstitute(rule, match, tokenize) {
+function piiSubstitute(rule: RequestPiiRule, match: string, tokenize: PiiRuleOptions["tokenize"]) {
   if (!tokenize) return rule.replacement;
   try {
     const token = tokenize(rule.name, match);
@@ -520,7 +534,7 @@ function piiSubstitute(rule, match, tokenize) {
 }
 
 /** @param {string} text */
-function vaultTokenSpans(text) {
+function vaultTokenSpans(text: string) {
   const spans: Array<[number, number]> = [];
   if (!text.includes("<<PII_")) return spans;
   for (const match of text.matchAll(PII_VAULT_TOKEN)) {
@@ -530,7 +544,7 @@ function vaultTokenSpans(text) {
   return spans;
 }
 
-function insideSpan(spans, index) {
+function insideSpan(spans: [number, number][], index: number) {
   return spans.some(([start, end]) => index >= start && index < end);
 }
 
@@ -540,9 +554,13 @@ function insideSpan(spans, index) {
  * @param {{ name: string, pattern: RegExp, replacement: string }} rule
  * @param {(type: string, value: string) => string | null} tokenize
  */
-function tokenizeMatches(text, rule, tokenize) {
+function tokenizeMatches(
+  text: string,
+  rule: RequestPiiRule,
+  tokenize: NonNullable<PiiRuleOptions["tokenize"]>
+) {
   const spans = vaultTokenSpans(text);
-  return text.replace(rule.pattern, (match, ...rest) => {
+  return text.replace(rule.pattern, (match, ...rest: unknown[]) => {
     const offset = rest.find((value) => typeof value === "number");
     if (typeof offset === "number" && insideSpan(spans, offset)) return match;
     return piiSubstitute(rule, match, tokenize);
@@ -556,13 +574,13 @@ function tokenizeMatches(text, rule, tokenize) {
  * @param {{ enabledTypes?: ReadonlySet<string> | null, customRules?: Array<{name: string, regex: RegExp, replacement: string}>, tokenize?: (type: string, value: string) => string | null }} [options] - per-type selection, custom rules, and the reversible-vault minter (only the pii-masker passes one)
  * @returns {{ text: string, detections: Array<{type: string, count: number}> }}
  */
-function processPII(text, redact = false, options?: PiiRuleOptions) {
+function processPII(text: string, redact = false, options?: PiiRuleOptions) {
   const detections: Array<{ type: string; count: number }> = [];
   let processed = text;
   const tokenize = redact && typeof options?.tokenize === "function" ? options.tokenize : undefined;
 
   for (const rule of resolvePiiRules(options)) {
-    if (rule.validate) {
+    if ("validate" in rule) {
       const validated = redactValidatedMatches(processed, rule, redact, tokenize);
       if (validated.count > 0) {
         detections.push({ type: rule.name, count: validated.count });
@@ -586,7 +604,11 @@ function processPII(text, redact = false, options?: PiiRuleOptions) {
  * @param {{ name: string, pattern: RegExp, replacement: string }} rule
  * @param {((type: string, value: string) => string | null) | undefined} tokenize
  */
-function redactRuleMatches(text, rule, tokenize) {
+function redactRuleMatches(
+  text: string,
+  rule: RequestPiiRule,
+  tokenize: PiiRuleOptions["tokenize"]
+) {
   return tokenize
     ? tokenizeMatches(text, rule, tokenize)
     : text.replace(rule.pattern, rule.replacement);
@@ -601,10 +623,10 @@ function redactRuleMatches(text, rule, tokenize) {
  * @returns {{ text: string, count: number }}
  */
 function redactValidatedMatches(
-  text,
-  rule,
-  redact,
-  tokenize: ((type: string, value: string) => string | null) | undefined = undefined
+  text: string,
+  rule: ValidatedPiiRule,
+  redact: boolean,
+  tokenize: PiiRuleOptions["tokenize"] = undefined
 ) {
   let count = 0;
   let output = "";
@@ -628,7 +650,7 @@ function redactValidatedMatches(
  * @param {Object} [logger] - Logger instance (defaults to console)
  * @returns {SanitizeResult}
  */
-export function sanitizeRequest(body, logger = console) {
+export function sanitizeRequest(body: object, logger: Pick<Console, "info" | "warn"> = console) {
   const config = getConfig();
 
   const result: {
@@ -698,9 +720,9 @@ export function sanitizeRequest(body, logger = console) {
  * @param {Object} body
  * @returns {Object}
  */
-function redactBody(body) {
+function redactBody(body: object) {
   // Deep clone to avoid mutating original
-  const clone = JSON.parse(JSON.stringify(body));
+  const clone: Record<string, unknown> = JSON.parse(JSON.stringify(body));
   const messageSource = clone.messages !== undefined ? clone.messages : clone.input;
   const messages = Array.isArray(messageSource)
     ? messageSource
@@ -708,7 +730,7 @@ function redactBody(body) {
       ? []
       : [messageSource];
 
-  const redactContentValue = (value) => {
+  const redactContentValue = (value: unknown) => {
     if (typeof value === "string") {
       return processPII(value, true).text;
     }
@@ -725,7 +747,7 @@ function redactBody(body) {
           if (typeof next.content === "string") {
             next.content = processPII(next.content, true).text;
           } else if (Array.isArray(next.content)) {
-            next.content = next.content.map((nested) => {
+            next.content = next.content.map((nested: MessagePart) => {
               if (typeof nested === "string") return processPII(nested, true).text;
               if (nested && typeof nested === "object" && typeof nested.text === "string") {
                 return { ...nested, text: processPII(nested.text, true).text };
@@ -767,7 +789,7 @@ function redactBody(body) {
   if (typeof clone.system === "string") {
     clone.system = processPII(clone.system, true).text;
   } else if (Array.isArray(clone.system)) {
-    clone.system = clone.system.map((entry) => {
+    clone.system = clone.system.map((entry: MessagePart) => {
       if (typeof entry === "string") return processPII(entry, true).text;
       if (entry && typeof entry === "object") {
         const next = { ...entry };
@@ -785,7 +807,7 @@ function redactBody(body) {
   if (typeof clone.prompt === "string") {
     clone.prompt = processPII(clone.prompt, true).text;
   } else if (Array.isArray(clone.prompt)) {
-    clone.prompt = clone.prompt.map((entry) =>
+    clone.prompt = clone.prompt.map((entry: unknown) =>
       typeof entry === "string" ? processPII(entry, true).text : entry
     );
   }
