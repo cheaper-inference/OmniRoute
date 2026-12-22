@@ -50,6 +50,7 @@ export const AUTO_ROUTING_STRATEGY_VALUES = [
   "lkgp",
   "nadir",
   "decision",
+  "emissary",
 ] as const;
 
 export type AutoRoutingStrategyValue = (typeof AUTO_ROUTING_STRATEGY_VALUES)[number];

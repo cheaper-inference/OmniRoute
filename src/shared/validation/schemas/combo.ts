@@ -22,6 +22,7 @@ import {
 import { OPENAI_SERVICE_TIER_VALUES } from "@omniroute/open-sse/config/serviceTier.ts";
 import { jevInstructionsSchema } from "@omniroute/open-sse/services/combo/jevInstructions.ts";
 import { decisionRoutingConfigSchema } from "@omniroute/open-sse/services/decision/schema.ts";
+import { emissaryRoutingConfigSchema } from "@omniroute/open-sse/services/emissary/schema.ts";
 
 // ──── Combo Schemas ────
 
@@ -278,10 +279,15 @@ export const comboRuntimeConfigSchema = z
     // `decision` auto-router strategy (open-sse/services/autoCombo/decisionStrategy.ts).
     // Strict: the credential is a connectionId reference, never a stored apiKey.
     decision: decisionRoutingConfigSchema.optional(),
-    // Virtual/auto combos keep their router knobs under `config.auto`; only its decision
-    // block is validated here, the rest stays as free-form as before.
+    // `emissary` auto-router strategy. Strict for the same reason as `decision`.
+    emissary: emissaryRoutingConfigSchema.optional(),
+    // Virtual/auto combos keep their router knobs under `config.auto`; only its decision and
+    // emissary blocks are validated here, the rest stays as free-form as before.
     auto: z
-      .object({ decision: decisionRoutingConfigSchema.optional() })
+      .object({
+        decision: decisionRoutingConfigSchema.optional(),
+        emissary: emissaryRoutingConfigSchema.optional(),
+      })
       .passthrough()
       .nullable()
       .optional(),
