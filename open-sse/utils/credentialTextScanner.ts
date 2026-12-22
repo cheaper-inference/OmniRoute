@@ -533,20 +533,17 @@ function* labelValueOffset(
 }
 
 /**
- * Where a parameter-form header value ends, or "sentence" when the run behind the scheme names no
- * secret. `Digest username="…", nonce="…"` and `SharedKey account:key` are parameter forms: the
- * credential sits behind a name, so the whole value is masked rather than the first run of it.
- */
-/**
- * End of a `name="value", name=value` list, or null when the value is not one. A single
- * `name:secret` pair ends with its run.
+ * End of the parameter list a header value carries, or null when the value is not one.
+ * `Digest username="…", nonce="…"` and `SharedKey account:key` are parameter forms: the credential
+ * sits behind a name, so the whole list is masked rather than the first run of it.
  */
 function* parameterListEnd(
   text: string,
   from: number,
   bound: number
 ): Generator<void, number | null, void> {
-  const pair = /\s*[A-Za-z_][\w.-]*=(?:"[^"]*"|'[^']*'|[^,\s]+)/y;
+  const pair =
+    /\s*(?:[A-Za-z_][\w.-]*=(?:"[^"]*"|'[^']*'|[^,\s]+)|[A-Za-z_][\w.-]*[ \t]+=[ \t]*(?:"[^"]*"|'[^']*'))/y;
   const single = /^[A-Za-z_][\w.-]*:\S+/;
   let cursor = from;
   let end: number | null = null;
@@ -567,6 +564,7 @@ function* parameterListEnd(
   // a trailing `=` disappears with it.
 }
 
+/** Where the masked region of a parameter-form header value ends, or null when it is not one. */
 function* headerParameterEnd(
   text: string,
   start: number,
@@ -581,7 +579,10 @@ function* headerParameterEnd(
   if (budget.step(run[0].length)) yield;
   // A name followed by `=` or `:` and a value is a parameter form. The mask covers the parameter
   // list only: pasting one into a sentence must not delete the sentence behind it.
-  const parameter = /^[A-Za-z_][\w.-]*[=:]\S/.test(run[0]) || /^[A-Za-z_][\w.-]*=$/.test(run[0]);
+  const parameter =
+    /^[A-Za-z_][\w.-]*[=:]\S/.test(run[0]) ||
+    /^[A-Za-z_][\w.-]*=$/.test(run[0]) ||
+    /^[A-Za-z_][\w.-]*[ \t]+=[ \t]*["']/.test(window);
   if (parameter) {
     const end = yield* parameterListEnd(text, after, start);
     // A list longer than the window cannot be masked safely by cutting it: the cut lands inside a

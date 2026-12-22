@@ -1256,3 +1256,66 @@ test("an array beside a declaration child is still data", async () => {
     );
   }
 });
+
+test("a parameter list written with spaces around the equals is masked too", async () => {
+  // Both shapes reach the same list: `name="value"` and `name = "value"`. The second used to be
+  // forwarded whole, three raw copies of a shared key in the persisted artifact.
+  const cases: Array<[string, string]> = [
+    [
+      'Authorization: Digest username = "Mufasa", nonce = "abc", response = "deadbeef"',
+      "Authorization: [REDACTED:auth_header]",
+    ],
+    [
+      'Authorization: SharedKey account = "acct", key = "s3cr3t"',
+      "Authorization: [REDACTED:auth_header]",
+    ],
+  ];
+  for (const [content, expected] of cases) {
+    const result = await protectCredentialContent(
+      { messages: [{ role: "user", content }] },
+      options
+    );
+    assert.equal(
+      (result.value as { messages: Array<{ content: string }> }).messages[0].content,
+      expected,
+      `spaced list for ${content}`
+    );
+  }
+  // An unquoted value still has to sit immediately after the `=`, or a sentence ending in one would
+  // be read as a list and lose the words behind it.
+  const sentence = "I sent Authorization: Bearer dG9rZW4= and got a 401";
+  const kept = await protectCredentialContent(
+    { messages: [{ role: "user", content: sentence }] },
+    options
+  );
+  const text = (kept.value as { messages: Array<{ content: string }> }).messages[0].content;
+  assert.equal(text.includes("and got a 401"), true, "the word behind a trailing equals was eaten");
+  assert.equal(text.includes("dG9rZW4="), false, "the padded token was left in the clear");
+});
+
+test("a capitalised word behind a scheme stays a word", async () => {
+  // Counting any upper case made this a credential and rewrote the user's sentence.
+  for (const word of ["Credentials", "Authentication"]) {
+    const content = `Authorization: Basic ${word} for this endpoint`;
+    const result = await protectCredentialContent(
+      { messages: [{ role: "user", content }] },
+      options
+    );
+    assert.equal(
+      (
+        (result.value as { messages: Array<{ content: string }> }).messages[0].content as string
+      ).includes(word),
+      true,
+      `${word} was rewritten`
+    );
+  }
+  // Base64 case mixing is the other shape: `dX` is a lowercase run followed by upper case.
+  const base64 = await protectCredentialContent(
+    { messages: [{ role: "user", content: "Authorization: Basic dXNlcjpwYXNz" }] },
+    options
+  );
+  assert.equal(
+    (base64.value as { messages: Array<{ content: string }> }).messages[0].content,
+    "Authorization: Basic [REDACTED:auth_header]"
+  );
+});
