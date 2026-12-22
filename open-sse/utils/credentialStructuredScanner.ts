@@ -324,6 +324,7 @@ function* dropDeclarationMasks(
     while (next < ranges.length && index >= ranges[next][1]) next += 1;
     const declared = next < ranges.length && index >= ranges[next][0];
     const edit = cursor.edits[read];
+    // Only the mask a key name forced is dropped; see `CredentialSpan.field` for what clears it.
     if (!declared || edit.field !== true) cursor.edits[write++] = edit;
     if (budget.step()) yield;
   }

@@ -16,7 +16,11 @@ export type CredentialSpan = {
   end: number;
   type: CredentialCategory;
   kind: "signature" | "explicit" | "preserved";
-  /** Set on the whole-value mask a credential-looking key name forces; a declaration drops it. */
+  /**
+   * Set on the whole-value mask a credential-looking key name forces, and cleared when a signature
+   * is found inside that value. A schema declaration drops exactly the masks still carrying it:
+   * its own labels keep their shape, while a credential the catalog recognises stays masked.
+   */
   field?: true;
 };
 const SECRET_MARKER = "[REDACTED:secret]";
@@ -80,6 +84,10 @@ const AUTHORIZATION_SCHEME =
   /^(?:Bearer|Basic|Token|Digest|Negotiate|NTLM|SSWS|OAuth|ApiKey|SharedKey)[ \t]+/i;
 /** A bare run this short, or one without a digit, is a header word a client may send. */
 const BARE_WORD_MAX = 5;
+/** A run is a credential rather than a word when it carries a digit or is long. */
+function isCredentialRun(run: string): boolean {
+  return run.length > BARE_WORD_MAX && (/\d/.test(run) || run.length >= 16);
+}
 
 /**
  * Where the mask starts for a value whose key names an authorization header, or null when the value
@@ -96,10 +104,7 @@ export function explicitMaskStart(key: string, value: string): number | null {
   if (tail.length === 0) return 0;
   // A single unbroken run is a token when it carries a digit or is long; `read`, `required` and
   // `authenticated` are values a client sends.
-  if (!/\s/.test(tail)) {
-    const tokenLike = /\d/.test(tail) || tail.length >= 16;
-    return tokenLike && tail.length > BARE_WORD_MAX ? start : null;
-  }
+  if (!/\s/.test(tail)) return isCredentialRun(tail) ? start : null;
   // A parameter list (`Digest username="…"`) or a `key:secret` pair carries a credential.
   return /[=,:]/.test(tail) ? start : null;
 }
@@ -592,7 +597,7 @@ function* headerValueOffset(
   if (!scheme) return start;
   const after = start + scheme[0].length;
   const tail = /^[^\s"'\],;]+/.exec(text.slice(after, after + 512));
-  if (!tail || tail[0].length <= 5) return start;
+  if (!tail || !isCredentialRun(tail[0])) return start;
   return yield* scanWhile(text, after, text.length, whitespace, budget);
 }
 
