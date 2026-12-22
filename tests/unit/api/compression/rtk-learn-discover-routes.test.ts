@@ -116,3 +116,23 @@ test("GET /learn filters out other commands' samples", async () => {
   const body = (await res.json()) as { sampleCount: number };
   assert.equal(body.sampleCount, 3, "the cargo sample is excluded");
 });
+
+test("discover and learn floor fractional limits and fall back for invalid values", async () => {
+  seedSamples();
+  for (const [limit, count] of [
+    ["2.9", 2],
+    ["0", 3],
+    ["bad", 3],
+  ] as const) {
+    const discover = await discoverRoute.GET(
+      get(`http://localhost/api/context/rtk/discover?limit=${limit}`)
+    );
+    const learn = await learnRoute.GET(
+      get(`http://localhost/api/context/rtk/learn?command=npm+install&limit=${limit}`)
+    );
+    for (const result of [discover, learn]) {
+      assert.equal(result.status, 200);
+      assert.equal((await result.json()).sampleCount, count);
+    }
+  }
+});
