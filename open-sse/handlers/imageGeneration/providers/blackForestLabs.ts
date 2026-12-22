@@ -16,9 +16,8 @@ import {
   normalizeRequestedImageFormat,
   parseSizeToDimensions,
   resolveImageSource,
-  saveImageErrorResult,
-  saveImageSuccessResult,
-} from "../../imageGeneration.ts";
+} from "../imagePayload.ts";
+import { saveImageErrorResult, saveImageSuccessResult } from "../../imageResult.ts";
 
 const BFL_MODEL_ENDPOINTS = {
   "flux-2-max": "/v1/flux-2-max",

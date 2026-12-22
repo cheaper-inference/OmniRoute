@@ -61,7 +61,7 @@ import {
   type CostRange,
 } from "./costExplorerParams";
 import { ApiKeyUsageLimitCard } from "./components/ApiKeyUsageLimitCard";
-import { TopListCard } from "./components/TopListCard";
+import { TopListCard, createCurrencyFormatter } from "./components/TopListCard";
 import { useApiKeyUsageLimits } from "./useApiKeyUsageLimits";
 
 interface UsageAnalyticsSummary {
@@ -188,14 +188,10 @@ function formatWeekdayLabel(day: string, locale: string): string {
   );
 }
 
-export function createCurrencyFormatter(locale: string) {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
+// createCurrencyFormatter lives in ./components/TopListCard (this tab imports
+// that card, so defining it here would close an import cycle). Re-exported
+// for existing importers.
+export { createCurrencyFormatter } from "./components/TopListCard";
 
 /** USD with 6 / 4 / 2 fraction digits below $0.01 / $1 / above; 0 and non-finite are $0.00. */
 function currencyCostFormatOptions(value: number): Intl.NumberFormatOptions {
