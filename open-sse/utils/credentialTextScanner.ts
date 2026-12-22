@@ -76,7 +76,7 @@ const AUTHORIZATION_KEY = /authorization$/i;
 /** Header schemes that carry a credential: RFC 7235 plus the SASL and proprietary ones in use. */
 const AUTHORIZATION_SCHEME =
   /^(?:Bearer|Basic|Token|Digest|Negotiate|NTLM|SSWS|OAuth|ApiKey|SharedKey)[ \t]+/i;
-/** A run this short with no punctuation is a header word a client may legitimately send. */
+/** A bare run this short, or one without a digit, is a header word a client may send. */
 const BARE_WORD_MAX = 5;
 
 /**
@@ -92,8 +92,12 @@ export function explicitMaskStart(key: string, value: string): number | null {
   const tail = value.slice(start);
   // Only a scheme, nothing behind it: the whole value is the mask target.
   if (tail.length === 0) return 0;
-  // A single unbroken run is a token; the masked part is what follows the scheme.
-  if (!/\s/.test(tail)) return tail.length > BARE_WORD_MAX ? start : null;
+  // A single unbroken run is a token when it carries a digit or is long; `read`, `required` and
+  // `authenticated` are values a client sends.
+  if (!/\s/.test(tail)) {
+    const tokenLike = /\d/.test(tail) || tail.length >= 16;
+    return tokenLike && tail.length > BARE_WORD_MAX ? start : null;
+  }
   // A parameter list (`Digest username="…"`) or a `key:secret` pair carries a credential.
   return /[=,:]/.test(tail) ? start : null;
 }
@@ -513,9 +517,17 @@ function* headerValueOffset(
   start: number,
   budget: CredentialScanBudget
 ): Generator<void, number, void> {
-  const scheme = /^(?:Bearer|Basic|Token)\s/i.exec(text.slice(start, start + 8));
+  // The same schemes the structured lane knows, but only when a credential actually follows: a
+  // sentence such as `Basic authentication: required` names a scheme and no secret.
+  const scheme =
+    /^(?:Bearer|Basic|Token|Digest|Negotiate|NTLM|SSWS|OAuth|ApiKey|SharedKey)[ \t]+/i.exec(
+      text.slice(start, start + 16)
+    );
   if (!scheme) return start;
-  return yield* scanWhile(text, start + scheme[0].length, text.length, whitespace, budget);
+  const after = start + scheme[0].length;
+  const tail = /^[^\s"'\],;]+/.exec(text.slice(after, after + 512));
+  if (!tail || tail[0].length <= 5) return start;
+  return yield* scanWhile(text, after, text.length, whitespace, budget);
 }
 
 function* candidate(
