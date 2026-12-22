@@ -82,7 +82,7 @@ const AUTHORIZATION_KEY = /authorization$/i;
 /** Header schemes that carry a credential: RFC 7235 plus the SASL and proprietary ones in use. */
 const AUTHORIZATION_SCHEME =
   /^(?:Bearer|Basic|Token|Digest|Negotiate|NTLM|SSWS|OAuth|ApiKey|SharedKey)[ \t]+/i;
-/** A bare run this short, or one without a digit, is a header word a client may send. */
+/** A run this short is a header word a client may send, whatever it is made of. */
 const BARE_WORD_MAX = 5;
 /** A run is a credential rather than a word when it carries a digit or upper case, or is long. */
 function isCredentialRun(run: string): boolean {
@@ -103,8 +103,8 @@ export function explicitMaskStart(key: string, value: string): number | null {
   const tail = value.slice(start);
   // Only a scheme, nothing behind it: the whole value is the mask target.
   if (tail.length === 0) return 0;
-  // A single unbroken run is a token when it carries a digit or is long; `read`, `required` and
-  // `authenticated` are values a client sends.
+  // A single unbroken run is judged by the shared predicate: `read`, `required` and `authenticated`
+  // are values a client sends, while a base64 run or anything carrying a digit is a token.
   if (!/\s/.test(tail)) return isCredentialRun(tail) ? start : null;
   // A parameter list (`Digest username="…"`) or a `key:secret` pair carries a credential.
   return /[=,:]/.test(tail) ? start : null;

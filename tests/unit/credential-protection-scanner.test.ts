@@ -1139,6 +1139,9 @@ test("the prose header lane masks a parameter-form credential and leaves a sente
       "Authorization: [REDACTED:auth_header]",
     ],
     ["Authorization: SSWS 00T6hXabcdefghij", "Authorization: SSWS [REDACTED:auth_header]"],
+    // base64 of `user:pass`, the shape a Kubernetes secret holds: no digit, no length to hide
+    // behind, so only the case of the run tells it apart from a word.
+    ["Authorization: Basic dXNlcjpwYXNz", "Authorization: Basic [REDACTED:auth_header]"],
     ["Authorization: Bearer abc123tokenvalue", "Authorization: Bearer [REDACTED:auth_header]"],
   ];
   for (const [content, expected] of masked) {
