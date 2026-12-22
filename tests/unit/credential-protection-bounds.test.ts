@@ -362,10 +362,12 @@ test("one admitted large value and 31 lightweight scans share the pump", async (
       assert.ok(delays.length > 0);
       assert.ok(timerTailMs <= 50);
       assert.ok(timerMaxMs <= 100);
+      // No wall-clock bound per job here: the ceiling bills the slices a scan ran, so elapsed time
+      // from the shared start measures the siblings' work too. The solo "frozen workload" cases
+      // above are where wall clock is the scan's own and the ceiling is asserted.
       for (const [index, result] of results.entries()) {
         assert.equal(result.status, "fulfilled");
         if (result.status !== "fulfilled") continue;
-        assert.ok(result.value.elapsedMs < 5000 + 500 * Math.ceil(inputs[index].length / MiB));
         assert.equal(
           result.value.result.value,
           enabled

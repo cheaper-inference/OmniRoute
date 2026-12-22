@@ -24,7 +24,7 @@ Register automaticky načíta tieto zábradlia v poradí podľa priority pri imp
 | `7`      | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
 | `10`     | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
 | `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
-| `9`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
+| `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Spustia sa čísla s nižšou prioritou** najprv** .
 

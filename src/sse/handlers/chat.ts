@@ -12,14 +12,7 @@ import {
 } from "../services/freshSessionAdmission";
 import * as chatAdmission from "./chatAdmission.ts";
 import { buildClientRawRequest, resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
-import {
-  credentialProtectionErrorResponse,
-  noteChatRequestId,
-  expandAndRescanCredentialBody,
-  protectDerivedCredentialBody,
-  protectInitialCredentialBody,
-  withChatCredentialProtection,
-} from "./chat/credentialProtection.ts";
+import * as credentialProtection from "./chat/credentialProtection.ts";
 import type { ComboStalledConnections } from "./chat/comboStalledConnections.ts";
 import {
   createRevokedCredentialFailoverGuard,
@@ -545,7 +538,7 @@ async function handleAdmittedChat(
 ) {
   // Pipeline: Start request telemetry
   const reqId = correlationId || generateRequestId();
-  noteChatRequestId(reqId);
+  credentialProtection.noteChatRequestId(reqId);
   const telemetry = new RequestTelemetry(reqId);
 
   let body;
@@ -565,11 +558,9 @@ async function handleAdmittedChat(
     });
   }
 
-  // Scan before any rejection log. The checks below persist the body they reject, and a
-  // field-name redaction does not cover a credential sitting inside message content. The scan is
-  // idempotent, so the later call that records the audit counts stays exactly as it is.
-  body = (await protectInitialCredentialBody(body, signal)) as typeof body;
-
+  // Before the rejection checks: they persist the body they reject, which field-name redaction
+  // does not cover inside message content.
+  body = (await credentialProtection.protectInitialCredentialBody(body, signal)) as typeof body;
   if ((body = rejectPayload(body, request, reqId)) instanceof Response) return body;
   // Only the server's policy resolver may attach execution directives or route traces.
   // Discard lookalike JSON fields supplied by callers before evaluating any rule.
@@ -676,9 +667,12 @@ async function handleAdmittedChat(
   }
 
   // Opt-in prompt templates (OMNIROUTE_PROMPT_TEMPLATES=1): expand `template://slug` messages.
-  // Expansion splices the caller's template_params into message content after the scan above, so
-  // the result is scanned again as derived content. The initial counts stay as captured.
-  const templated = await expandAndRescanCredentialBody(body, signal, expandChatPromptTemplates);
+  // Templates splice caller content in after the scan above, so the result is rescanned.
+  const templated = await credentialProtection.expandAndRescanCredentialBody(
+    body,
+    signal,
+    expandChatPromptTemplates
+  );
   if (templated instanceof Response) return templated;
   body = templated;
 
@@ -1012,11 +1006,13 @@ async function handleAdmittedChat(
     const deltaInput = Array.isArray((body as { input?: unknown }).input)
       ? (body as { input: unknown[] }).input
       : [];
-    // The restored history was stored before this request's scan, so it is protected as derived
-    // content before anything logs or forwards it. The client's own delta was already scanned.
+    // Stored history predates this request's scan, so it is protected before anything logs it.
     body = {
       ...body,
-      input: await protectDerivedCredentialBody(withStoredHistory(deltaInput, stored), signal),
+      input: await credentialProtection.protectDerivedCredentialBody(
+        withStoredHistory(deltaInput, stored),
+        signal
+      ),
     };
     delete (body as { previous_response_id?: unknown }).previous_response_id;
     // resume flag for the attempt store in handleChatCore (inherited downstream via body).
@@ -1781,13 +1777,13 @@ async function handleAdmittedChat(
 const handleChatWithAdmission = chatAdmission.withChatAdmission(
   async (...args: Parameters<typeof handleChatImplementation>) => {
     try {
-      return await withChatCredentialProtection(args[0], () =>
+      return await credentialProtection.withChatCredentialProtection(args[0], () =>
         runWithRequestTokenVault(() =>
           runWithTurnExecutionOwnership(() => handleChatImplementation(...args))
         )
       );
     } catch (error) {
-      const protectionResponse = credentialProtectionErrorResponse(error);
+      const protectionResponse = credentialProtection.credentialProtectionErrorResponse(error);
       if (protectionResponse) return protectionResponse;
       throw error;
     }

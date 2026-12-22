@@ -2,9 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { BaseGuardrail } from "../../src/lib/guardrails/base.ts";
-import {
-  finalizeCredentialProtectionAudit,
-} from "../../src/lib/guardrails/credentialProtectionAudit.ts";
+import { finalizeCredentialProtectionAudit } from "../../src/lib/guardrails/credentialProtectionAudit.ts";
 import * as scope from "../../src/lib/guardrails/credentialProtectionScope.ts";
 import { withChatCredentialProtection } from "../../src/sse/handlers/chat/credentialProtection.ts";
 import { GuardrailRegistry } from "../../src/lib/guardrails/registry.ts";
@@ -79,9 +77,7 @@ test("a nested dispatch reuses the outer policy instead of resolving again", asy
   const outer = { enabled: true, source: "saved" } as const;
   await scope.runWithCredentialPolicy(outer, async () => {
     assert.deepEqual(scope.getCredentialPolicy(), outer);
-    const seen = await scope.runWithCredentialProtection(
-      async () => scope.getCredentialPolicy()
-    );
+    const seen = await scope.runWithCredentialProtection(async () => scope.getCredentialPolicy());
     assert.deepEqual(seen, outer);
   });
 });
@@ -459,7 +455,8 @@ test("every rejection logged before the scan carries a null body", async () => {
     path.join(path.dirname(fileURLToPath(import.meta.url)), "../../src/sse/handlers/chat.ts"),
     "utf8"
   );
-  const scanAt = source.indexOf("await protectInitialCredentialBody");
+  // The handler reaches the scan through a namespace import, so the qualifier is optional here.
+  const scanAt = source.search(/await (?:credentialProtection\.)?protectInitialCredentialBody/);
   assert.equal(scanAt > 0, true, "the scan must be present");
   const head = source.slice(0, scanAt);
   const logged = head.split("return logHandlerRejection").length - 1;
@@ -502,12 +499,15 @@ test("the masker follows the policy the request resolved, not a later setting ch
       masker.isCredentialRedactionEnabled()
     );
     assert.equal(enabled, true, "a scoped request keeps the policy it resolved");
-    const disabled = await scope.runWithCredentialPolicy({ enabled: false, source: "default" }, () =>
-      masker.isCredentialRedactionEnabled()
+    const disabled = await scope.runWithCredentialPolicy(
+      { enabled: false, source: "default" },
+      () => masker.isCredentialRedactionEnabled()
     );
     assert.equal(disabled, false, "a scoped request that resolved off stays off");
   } finally {
-    await settingsDb.updateSettings({ credentialRedactionEnabled: original.credentialRedactionEnabled === true });
+    await settingsDb.updateSettings({
+      credentialRedactionEnabled: original.credentialRedactionEnabled === true,
+    });
   }
   void outside;
 });

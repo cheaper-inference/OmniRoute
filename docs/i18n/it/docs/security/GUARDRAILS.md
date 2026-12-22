@@ -24,7 +24,7 @@ Il registro carica automaticamente questi guardrail in ordine di priorità al mo
 | `7`      | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
 | `10`     | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
 | `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
-| `9`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
+| `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Vengono eseguiti i numeri con priorità inferiore** Primo** .
 
