@@ -8,6 +8,7 @@ import {
 import { CredentialScanBudget, scheduleCredentialScan } from "./credentialScanScheduler.ts";
 import {
   CredentialDetections,
+  authorizationSchemeLength,
   isCredentialField,
   protectText,
   findCredentialSpans,
@@ -119,7 +120,6 @@ type JsonFrame = {
   key: string;
   /** The key this frame was opened under; `key` moves on as the frame is walked. */
   openKey: string;
-  schema: boolean;
   opaque: boolean;
   mayEnd: boolean;
   objectType: boolean;
@@ -276,7 +276,6 @@ function openJsonFrame(
     state: c === "{" ? "key" : "value",
     key: "",
     openKey: frame?.key ?? "",
-    schema: frame?.schema === true,
     opaque: jsonFrameOpaque(frame),
     mayEnd: true,
     objectType: false,
@@ -288,7 +287,57 @@ function openJsonFrame(
   });
 }
 
-function closeJsonFrame(c: string, cursor: JsonCursor, budget: CredentialScanBudget): void {
+/**
+ * The edit-index ranges a schema declaration owns, merged so the caller can sweep them with one
+ * cursor. Ordered and charged: the previous nested filter compared every edit against every range.
+ */
+function* declaredRanges(
+  frame: JsonFrame,
+  budget: CredentialScanBudget
+): Generator<void, Array<[number, number]>, void> {
+  const ranges: Array<[number, number]> = [];
+  for (const span of frame.childSpans) {
+    if (SCHEMA_CHILD_KEYS.has(span.key) && span.end > span.start) {
+      ranges.push([span.start - frame.editsStart, span.end - frame.editsStart]);
+    }
+    if (budget.step()) yield;
+  }
+  ranges.sort((left, right) => left[0] - right[0]);
+  const merged: Array<[number, number]> = [];
+  for (const range of ranges) {
+    const last = merged.at(-1);
+    if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+    else merged.push([range[0], range[1]]);
+    if (budget.step()) yield;
+  }
+  return merged;
+}
+
+/** Drop the edits a declaration owns, keeping the rest in order with one pass over both sides. */
+function* keepOnlyUndeclared(
+  cursor: JsonCursor,
+  frame: JsonFrame,
+  budget: CredentialScanBudget
+): Generator<void, void, void> {
+  const ranges = yield* declaredRanges(frame, budget);
+  let next = 0;
+  let write = frame.editsStart;
+  for (let read = frame.editsStart; read < cursor.edits.length; read++) {
+    const index = read - frame.editsStart;
+    while (next < ranges.length && index >= ranges[next][1]) next += 1;
+    const declared = next < ranges.length && index >= ranges[next][0];
+    if (!declared) cursor.edits[write++] = cursor.edits[read];
+    if (budget.step()) yield;
+  }
+  budget.release((cursor.edits.length - write) * 5);
+  cursor.edits.length = write;
+}
+
+function* closeJsonFrame(
+  c: string,
+  cursor: JsonCursor,
+  budget: CredentialScanBudget
+): Generator<void, void, void> {
   const frame = cursor.frames.at(-1);
   if (!frame || (c === "}" ? frame.kind !== "object" : frame.kind !== "array")) {
     cursor.malformed = true;
@@ -297,24 +346,8 @@ function closeJsonFrame(c: string, cursor: JsonCursor, budget: CredentialScanBud
   if (!frame.mayEnd) cursor.malformed = true;
   // A schema declaration is left alone, but only where it actually declares: dropping every edit
   // in the object also dropped a credential field sitting next to `properties`.
-  if (frame.schema || (frame.objectType && frame.properties)) {
-    const declared = new Set(frame.childSpans.filter((span) => SCHEMA_CHILD_KEYS.has(span.key)));
-    if (declared.size === 0) {
-      budget.release((cursor.edits.length - frame.editsStart) * 5);
-      cursor.edits.length = frame.editsStart;
-    } else {
-      // Spans are edit indices; an edit's own `start` is a text offset, so compare positions in
-      // the array rather than the offsets it carries.
-      const base = frame.editsStart;
-      const ranges = [...declared].map((span) => [span.start - base, span.end - base] as const);
-      const kept = cursor.edits
-        .slice(base)
-        .filter((_, index) => !ranges.some(([from, to]) => index >= from && index < to));
-      const dropped = cursor.edits.length - frame.editsStart - kept.length;
-      budget.release(dropped * 5);
-      cursor.edits.length = frame.editsStart;
-      for (const edit of kept) cursor.edits.push(edit);
-    }
+  if (frame.objectType && frame.properties) {
+    yield* keepOnlyUndeclared(cursor, frame, budget);
   }
   if (frame.mediaRegion) frame.mediaRegion.end = cursor.p + 1;
   cursor.frames.pop();
@@ -350,6 +383,19 @@ function rememberJsonType(frame: JsonFrame, value: string): void {
   if (value === "object") frame.objectType = true;
 }
 
+/** The scheme word names no secret, so the masked span starts after it. */
+function keepAuthorizationScheme(
+  spans: CredentialSpan[],
+  key: string,
+  value: string,
+  explicit: boolean
+): void {
+  if (!explicit) return;
+  const scheme = authorizationSchemeLength(key, value);
+  if (scheme === 0) return;
+  for (const span of spans) if (span.start === 0) span.start = scheme;
+}
+
 function* jsonStringValue(
   text: string,
   token: JsonString,
@@ -359,13 +405,14 @@ function* jsonStringValue(
 ): Generator<void, boolean, void> {
   if (frame.state !== "value") return false;
   if (cursor.discoverMedia && frame.kind === "array") budget.slot();
-  const skip = cursor.discoverMedia || frame.schema || frame.opaque || OPAQUE_KEYS.has(frame.key);
+  const skip = cursor.discoverMedia || frame.opaque || OPAQUE_KEYS.has(frame.key);
   const explicit = !skip && (yield* isCredentialField(frame.key, budget));
   const invalid = !token.closed || !token.valid;
   if (explicit && invalid) throw new CredentialProtectionFailure();
   if (invalid) return false;
   rememberJsonType(frame, token.value);
   const spans = skip ? [] : yield* findCredentialSpans(token.value, budget, explicit);
+  keepAuthorizationScheme(spans, frame.key, token.value, explicit);
   yield* rawSpans(text, token, spans, budget);
   for (const span of spans) {
     cursor.edits.push(span);
@@ -390,7 +437,6 @@ function* jsonStringToken(
     frame.key = token.value;
     frame.state = "colon";
     frame.mayEnd = false;
-    if (token.value === "$schema") frame.schema = true;
   } else if (!(yield* jsonStringValue(text, token, frame, cursor, budget))) return false;
   if (!token.closed || !token.valid) return false;
   cursor.p = token.end;
@@ -429,7 +475,7 @@ function* jsonToken(
       return true;
     case "}":
     case "]":
-      closeJsonFrame(c, cursor, budget);
+      yield* closeJsonFrame(c, cursor, budget);
       return true;
     case ":":
     case ",":

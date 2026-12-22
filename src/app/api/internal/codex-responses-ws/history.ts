@@ -101,6 +101,8 @@ type ResponsesWsHistoryContext = {
   terminalMessage: JsonRecord | null;
   responseBody: JsonRecord | null;
   usage: JsonRecord;
+  /** Read from the raw request body so a failed scan does not clear it. */
+  serviceTier: string | null;
   status: number;
   success: boolean;
   errorCode: string | null;
@@ -165,13 +167,21 @@ export async function scanPersistedBodies(
   };
 }
 
-async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistoryContext> {
+/** Exported so a test can inject a failing scan and check what the row still records. */
+export async function buildHistoryContext(
+  body: JsonRecord,
+  scan: typeof protectLoggedCredentialBody = protectLoggedCredentialBody
+): Promise<ResponsesWsHistoryContext> {
   const metadata = await getApiKeyMetadataFromBody(body);
-  const scanned = await scanPersistedBodies(body);
+  // Accounting fields are read from the raw bodies: a scan that omits a body must not also erase
+  // the token counts and service tier this row exists to record.
+  const rawRequestBody = getResponseCreateBody(body);
+  const rawResponseBody = getTerminalResponseBody(body);
+  const scanned = await scanPersistedBodies(body, scan);
   const requestBody = scanned.requestBody;
   const terminalMessage = scanned.terminalMessage;
   const responseBody = scanned.responseBody;
-  const usage = isRecord(responseBody?.usage) ? responseBody.usage : {};
+  const usage = isRecord(rawResponseBody?.usage) ? rawResponseBody.usage : {};
   const outcome = resolveOutcome(body, getErrorRecord(body, responseBody));
   const timestamp = getTimestamp(body.startedAt);
   const durationMs = Math.max(0, Math.round(toFiniteNumber(body.durationMs, 0)));
@@ -197,6 +207,7 @@ async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistory
     terminalMessage,
     responseBody,
     usage,
+    serviceTier: getServiceTier(rawRequestBody),
     ...outcome,
     timestamp,
     durationMs,
@@ -257,7 +268,7 @@ function buildUsageEntry(context: ResponsesWsHistoryContext): JsonRecord {
     apiKeyId: context.apiKeyId,
     apiKeyName: context.apiKeyName,
     tokens: context.usage,
-    serviceTier: getServiceTier(context.requestBody),
+    serviceTier: context.serviceTier,
     status: String(context.status),
     success: context.success,
     latencyMs: context.durationMs,

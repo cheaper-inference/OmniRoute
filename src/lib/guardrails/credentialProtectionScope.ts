@@ -96,6 +96,11 @@ export function runWithCredentialPolicy<T>(
   return storage.run(state, run);
 }
 
+/** True when this call already runs inside a request scope, so it must not finalize it. */
+export function hasCredentialProtectionScope(): boolean {
+  return storage.getStore() !== undefined;
+}
+
 export async function runWithCredentialProtection<T>(
   run: () => Promise<T>,
   resolve: () => Promise<CredentialPolicy> = resolveCredentialPolicy

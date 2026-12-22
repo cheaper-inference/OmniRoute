@@ -19,7 +19,7 @@ export type CredentialSpan = {
 };
 export const SECRET_MARKER = "[REDACTED:secret]";
 const FIELD_SUFFIX =
-  /(?:^|_)(?:password|passwd|secret|secret_key|secret_access_key|api_key|access_token|refresh_token|auth_token|private_key)$/;
+  /(?:^|_)(?:password|passwd|secret|secret_key|secret_access_key|api_key|access_token|refresh_token|auth_token|private_key|authorization)$/;
 const REFERENCE =
   /^(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%)$/;
 const MARKER = /^(?:<password>|\[REDACTED(?::[A-Za-z0-9_]+)?\]|<<PII_[A-Za-z0-9_]{1,40}>>)$/;
@@ -70,6 +70,16 @@ export function* isCredentialField(
     if (budget.step()) yield;
   }
   return FIELD_SUFFIX.test(suffix);
+}
+
+/**
+ * Length of the scheme word an authorization value carries, so masking keeps it: the credential is
+ * what follows `Bearer`, `Basic` or `Token`, and the scheme itself names no secret.
+ */
+export function authorizationSchemeLength(key: string, value: string): number {
+  if (!/authorization$/i.test(key.replace(/-/g, "_"))) return 0;
+  const scheme = /^(?:Bearer|Basic|Token)[ \t]+/i.exec(value);
+  return scheme ? scheme[0].length : 0;
 }
 
 export function* isPreservedValue(

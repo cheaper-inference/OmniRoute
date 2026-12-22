@@ -225,7 +225,7 @@ test("handleChat opens one PII vault scope per client request and hands it to th
   // nesting rather than only the two inner wrappers: scope > vault > turn ownership > handler.
   assert.match(
     chat,
-    /const handleChatWithAdmission = chatAdmission\.withChatAdmission\(\s*async \(\.\.\.args: Parameters<typeof handleChatImplementation>\) => \{\s*try \{\s*return await withChatCredentialProtection\(args\[0\], \(\) =>\s*runWithRequestTokenVault\(\(\) =>\s*runWithTurnExecutionOwnership\(\(\) => handleChatImplementation\(\.\.\.args\)\)\s*\)\s*\);\s*\} catch/
+    /const handleChatWithAdmission = chatAdmission\.withChatAdmission\(\s*async \(\.\.\.args: Parameters<typeof handleChatImplementation>\) => \{\s*try \{\s*return await (?:credentialProtection\.)?withChatCredentialProtection\(args\[0\], \(\) =>\s*runWithRequestTokenVault\(\(\) =>\s*runWithTurnExecutionOwnership\(\(\) => handleChatImplementation\(\.\.\.args\)\)\s*\)\s*\);\s*\} catch/
   );
   const call = indexOrFail(chat, "guardrailRegistry.runPreCallHooks(body, {");
   assert.match(

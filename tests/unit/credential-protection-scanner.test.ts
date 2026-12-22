@@ -837,9 +837,75 @@ test("a schema declaration does not exempt the credential field beside it", asyn
   assert.deepEqual(text.detections, [{ type: "openai", count: 1 }]);
 
   const object = await protectCredentialContent(
-    { messages: [{ role: "user", content: [{ type: "object", properties: { a: 1 }, api_key: key }] }] },
+    {
+      messages: [
+        { role: "user", content: [{ type: "object", properties: { a: 1 }, api_key: key }] },
+      ],
+    },
     options
   );
   assert.equal(JSON.stringify(object.value).includes(key), false, "decoded path leaks the key");
   assert.ok(object.detections.length > 0);
+});
+
+test("reading $schema does not exempt its siblings", async () => {
+  const opened = JSON.stringify({ messages: [{ role: "user", content: "" }] });
+  const cases = [
+    // The declaration marker alone used to mark the whole object as a schema.
+    '{"$schema":"https://example.test/s.json","password":"hunter2"}',
+    '{"$schema":"https://example.test/s.json","note":"plain","api_key":"hunter2"}',
+  ];
+  for (const content of cases) {
+    const body = JSON.parse(opened) as { messages: Array<{ role: string; content: string }> };
+    body.messages[0].content = content;
+    const result = await protectCredentialContent(body, options);
+    assert.equal(
+      JSON.stringify(result.value).includes("hunter2"),
+      false,
+      `a sibling beside $schema kept its secret: ${content}`
+    );
+    assert.ok(result.detections.length > 0, `no detection for ${content}`);
+    assert.equal(
+      (result.value as typeof body).messages[0].content.includes('"$schema"'),
+      true,
+      "the declaration key itself must survive"
+    );
+  }
+});
+
+test("an authorization value is masked and keeps its scheme word", async () => {
+  const literal = '{"Authorization":"Bearer abc123tokenvalue"}';
+  const escaped = '{"\\u0041uthorization":"Bearer abc123tokenvalue"}';
+  const bodies: Array<[string, string]> = [
+    [literal, '{"Authorization":"Bearer [REDACTED:secret]"}'],
+    [escaped, '{"\\u0041uthorization":"Bearer [REDACTED:secret]"}'],
+    ['{"Authorization":"Basic abc123tokenvalue"}', '{"Authorization":"Basic [REDACTED:secret]"}'],
+    ['{"Authorization":"Token abc123tokenvalue"}', '{"Authorization":"Token [REDACTED:secret]"}'],
+    ['{"Authorization":"abc123tokenvalue"}', '{"Authorization":"[REDACTED:secret]"}'],
+    [
+      '{"Proxy-Authorization":"Bearer abc123tokenvalue"}',
+      '{"Proxy-Authorization":"Bearer [REDACTED:secret]"}',
+    ],
+  ];
+  for (const [content, expected] of bodies) {
+    const result = await protectCredentialContent(
+      { messages: [{ role: "user", content }] },
+      options
+    );
+    const out = (result.value as { messages: Array<{ content: string }> }).messages[0].content;
+    assert.equal(out, expected, `masked form for ${content}`);
+    assert.equal(out.includes("abc123tokenvalue"), false);
+    assert.deepEqual(result.detections, [{ type: "secret", count: 1 }]);
+  }
+});
+
+test("declaration children are exempt and repeated declarations do not shield siblings", async () => {
+  const content =
+    '{"type":"object","properties":{"keep":"me"},"properties":{},"password":"first","properties":{"x":1},"api_key":"second"}';
+  const result = await protectCredentialContent({ messages: [{ role: "user", content }] }, options);
+  const out = (result.value as { messages: Array<{ content: string }> }).messages[0].content;
+  assert.equal(out.includes("first"), false, "a sibling between declarations survived");
+  assert.equal(out.includes("second"), false, "a sibling after the last declaration survived");
+  assert.equal(out.includes('{"keep":"me"}'), true, "a declared subtree was rewritten");
+  assert.equal(out.includes('{"x":1}'), true, "a second declared subtree was rewritten");
 });

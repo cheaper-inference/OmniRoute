@@ -504,3 +504,44 @@ test("a scan waiting behind siblings is not billed for their time", async () => 
   );
   assert.deepEqual(results, Array(8).fill("ok"));
 });
+
+test("repeated schema declarations do not stall the loop", async (t) => {
+  // Every declaration that holds an edit adds a range to keep, and each kept range is compared
+  // against the edits around it. Comparing every edit against every range is quadratic; the sweep
+  // walks both sides once.
+  const declarations = 3000;
+  const secret = "sk-" + "a".repeat(48);
+  const parts: string[] = ['{"type":"object"'];
+  for (let i = 0; i < declarations; i++) {
+    parts.push(`,"properties":{"a":"${secret}"}`, `,"password":"${i}"`);
+  }
+  parts.push("}");
+  const content = parts.join("");
+  let result: Awaited<ReturnType<typeof protectCredentialContent>>;
+  let last = performance.now();
+  const delays: number[] = [];
+  const timer = setInterval(() => {
+    const now = performance.now();
+    delays.push(Math.max(0, now - last - 5));
+    last = now;
+  }, 5);
+  try {
+    result = await protectCredentialContent({ messages: [{ role: "user", content }] }, options);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  } finally {
+    clearInterval(timer);
+  }
+  const out = (result.value as { messages: Array<{ content: string }> }).messages[0].content;
+  assert.equal(out.includes(secret), true, "a declared subtree must keep its value");
+  assert.equal(out.includes('"password":"0"'), false, "the first sibling kept its secret");
+  assert.equal(
+    out.includes(`"password":"${declarations - 1}"`),
+    false,
+    "the last sibling kept its secret"
+  );
+  const max = Math.max(...delays);
+  t.diagnostic(
+    JSON.stringify({ name: "declaration-sweep", samples: delays.length, maxDelayMs: max })
+  );
+  assert.ok(max <= 100, `event loop stalled for ${max}ms during the sweep`);
+});

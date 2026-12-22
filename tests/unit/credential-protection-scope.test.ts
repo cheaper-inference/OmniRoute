@@ -511,3 +511,76 @@ test("the masker follows the policy the request resolved, not a later setting ch
   }
   void outside;
 });
+
+test("a self-hop with a scope of its own still writes its row", async () => {
+  // A nested self-hop reuses the outer request's scope and must stay silent. A standalone one —
+  // an in-process model test — owns the scope it opens, and the row is its only record.
+  const { SELF_HOP_HEADER, ownListenerSelfHopToken } =
+    await import("../../open-sse/utils/selfHop.ts");
+  const rows: Array<Record<string, unknown>> = [];
+  const standalone = new Request("http://127.0.0.1/api/chat", {
+    method: "POST",
+    headers: { [SELF_HOP_HEADER]: ownListenerSelfHopToken() },
+  });
+  await withChatCredentialProtection(
+    standalone,
+    async () => "ok",
+    { write: (entry) => rows.push(entry as Record<string, unknown>) > 0 },
+    async () => ({ enabled: true, source: "saved" })
+  );
+  assert.equal(rows.length, 1, "a standalone self-hop lost its only audit row");
+
+  const nestedRows: Array<Record<string, unknown>> = [];
+  const outer = new Request("http://127.0.0.1/api/chat", { method: "POST" });
+  await withChatCredentialProtection(
+    outer,
+    async () =>
+      withChatCredentialProtection(
+        standalone,
+        async () => "inner",
+        { write: (entry) => nestedRows.push(entry as Record<string, unknown>) > 0 },
+        async () => ({ enabled: true, source: "saved" })
+      ),
+    { write: (entry) => nestedRows.push(entry as Record<string, unknown>) > 0 },
+    async () => ({ enabled: true, source: "saved" })
+  );
+  assert.equal(nestedRows.length, 1, "a nested self-hop wrote a second row");
+});
+
+test("an audit write failure is reported even without an injected logger", async () => {
+  const audit = await import("../../src/lib/guardrails/credentialProtectionAudit.ts");
+  const warnings: unknown[][] = [];
+  const original = console.warn;
+  console.warn = (...args: unknown[]) => {
+    warnings.push(args);
+  };
+  try {
+    await scope.runWithCredentialPolicy({ enabled: true, source: "saved" }, async () => {
+      const result = audit.finalizeCredentialProtectionAudit({ write: () => false });
+      assert.equal(result.written, false);
+    });
+  } finally {
+    console.warn = original;
+  }
+  assert.equal(warnings.length, 1, "a failed audit write went unreported");
+  assert.match(String(warnings[0][0]), /audit history unavailable/);
+});
+
+test("a scan that omits a websocket body keeps its usage and service tier", async () => {
+  const history = await import("../../src/app/api/internal/codex-responses-ws/history.ts");
+  const context = await history.buildHistoryContext(
+    {
+      clientRequest: { model: "gpt-5", service_tier: "priority", input: "hello" },
+      terminalMessage: { response: { output: "reply" } },
+      responseBody: {
+        output: "done",
+        usage: { input_tokens: 11, output_tokens: 7, total_tokens: 18 },
+      },
+      status: 200,
+    },
+    async () => null
+  );
+  assert.deepEqual(context.usage, { input_tokens: 11, output_tokens: 7, total_tokens: 18 });
+  assert.equal(context.serviceTier, "priority");
+  assert.equal(context.requestBody, null, "the omitted body must stay omitted from the log");
+});

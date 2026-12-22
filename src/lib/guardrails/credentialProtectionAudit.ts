@@ -61,6 +61,7 @@ export function finalizeCredentialProtectionAudit(input: {
       outcome: state.outcome,
     },
   });
-  if (!written) input.log?.warn?.(`[guardrail] ${ACTION}: audit history unavailable`);
+  // A caller that injects no logger still needs the failure visible; the chat handler injects none.
+  if (!written) (input.log ?? console).warn?.(`[guardrail] ${ACTION}: audit history unavailable`);
   return { finalized: true, written };
 }

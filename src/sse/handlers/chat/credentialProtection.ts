@@ -5,6 +5,7 @@ import {
 import {
   buildCredentialProtectionError,
   markCredentialProtectionFailure,
+  hasCredentialProtectionScope,
   runWithCredentialProtection,
   setCredentialProtectionRequestId,
 } from "@/lib/guardrails/credentialProtectionScope";
@@ -40,8 +41,9 @@ function logProtectionCause(audit: { log?: Pick<Console, "warn"> }, error: unkno
  * Run one chat request inside the credential-protection scope.
  *
  * The audit row is written exactly once, from the scope's `finally`, and the scope's single
- * finalization slot keeps a second call idempotent. A nested self-hop re-enters the existing
- * scope, so it neither re-resolves the policy nor finalizes the outer request's history.
+ * finalization slot keeps a second call idempotent. A self-hop that re-enters an existing scope
+ * neither re-resolves the policy nor finalizes the outer request's history; one that arrives with
+ * no scope of its own — an in-process model test — still owns and finalizes its row.
  */
 export async function withChatCredentialProtection<T>(
   request: Request,
@@ -53,9 +55,10 @@ export async function withChatCredentialProtection<T>(
   resolve?: () => Promise<CredentialPolicy>
 ): Promise<T> {
   // A self-hop is this process calling its own listener for a combo leg. Its content was already
-  // protected and counted by the request that produced it, so it neither protects again nor writes
-  // a second audit row.
+  // protected and counted by the request that produced it, so a nested one neither protects again
+  // nor writes a second audit row.
   const selfHop = isOwnListenerSelfHop(request.headers.get(SELF_HOP_HEADER));
+  const owner = !selfHop || !hasCredentialProtectionScope();
   return runWithCredentialProtection(async () => {
     try {
       return await run();
@@ -69,7 +72,7 @@ export async function withChatCredentialProtection<T>(
       }
       throw error;
     } finally {
-      if (!selfHop) finalizeCredentialProtectionAudit(audit);
+      if (owner) finalizeCredentialProtectionAudit(audit);
     }
   }, resolve);
 }
