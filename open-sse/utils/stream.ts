@@ -79,8 +79,10 @@ import {
   formatTranslatedStreamError,
   prepareTranslatedStreamFailure,
   projectStreamFailureEvent,
+  type ProjectedStreamFailureEvent,
   type StreamFailurePayload,
 } from "./streamErrorFormat.ts";
+import { createBareSseErrorBuffer } from "./bareSseError.ts";
 import { createStreamFailureAborter, clearIdleTimerOnError } from "./streamFailureBoundary.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
 import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughFinish.ts";
@@ -1142,6 +1144,12 @@ export function createSSEStream(options: StreamOptions = {}) {
   let passthroughSawTerminalEvent = false;
   /** Passthrough: the newest `data:` payload was not JSON and no valid payload followed it */
   let passthroughUnparsableDataTail = false;
+  /**
+   * Passthrough: upstream error JSON delivered on lines without the `data:` prefix (#23768).
+   * Both the live loop and the flush/tail buffer feed it, so a mid-stream bare error body
+   * becomes a real stream failure instead of a clean finish with a synthetic stop.
+   */
+  const passthroughBareError = createBareSseErrorBuffer();
   /** A success or failure outcome was already recorded; the flush catch must not record a second one */
   let outcomeRecorded = false;
   /** Passthrough: accumulate tool_calls deltas for call log responseBody */
@@ -1928,6 +1936,34 @@ export function createSSEStream(options: StreamOptions = {}) {
     );
   };
 
+  // #23768 — a non-`data:` line group carried an upstream error object (a gateway that
+  // injects pretty-printed JSON mid-stream). The client never saw those lines as a frame,
+  // so emit one sanitized error frame in its protocol and fail the stream, exactly like
+  // the same error delivered on a `data:` line.
+  const abortBareUpstreamFailure = (
+    controller: TransformStreamDefaultController<Uint8Array>,
+    projected: ProjectedStreamFailureEvent
+  ) => {
+    const failure = projected.internalFailure;
+    failure.streamSnapshot ??= buildStreamFailureSnapshot(providerPayloadCollector);
+    try {
+      const output = formatTranslatedStreamError(
+        failure,
+        clientResponseFormat ?? sourceFormat ?? undefined
+      );
+      reqLogger?.appendConvertedChunk?.(output);
+      forward(controller, encoder.encode(output));
+    } catch (e) {
+      console.debug(`[STREAM] failed to queue the error frame (${model || "unknown"}):`, e);
+    }
+    upstreamErrorForwarded = true;
+    doneSent = true;
+    abortStreamFailure(controller, failure, projected.publicMessage, {
+      notifyComplete: true,
+      ...failureBoundaryOptions(),
+    });
+  };
+
   // Translators (or the passthrough tool-call log) refused to keep more text for this stream.
   const abortRetainedBudget = (controller: TransformStreamDefaultController<Uint8Array>) =>
     abortWithPublicStreamError(controller, RETAINED_BUDGET_EXCEEDED_MESSAGE, "invalid_sse_payload");
@@ -2048,6 +2084,17 @@ export function createSSEStream(options: StreamOptions = {}) {
             let clientPayload: unknown = null;
             let failurePayload: StreamFailurePayload | null = null;
             let publicFailureMessage: string | null = null;
+
+            // #23768 — a bare error JSON group must fail the stream, never reach the
+            // clean-finish path with a synthetic stop. Every line feeds the buffer, so a
+            // blank/`data:`/control line closes the group. A line after the upstream's own
+            // terminal event is trailing noise and must not turn a finished answer into a
+            // failure (same policy as the unparsable `data:` tail).
+            const bareFailure = passthroughBareError.push(trimmed);
+            if (bareFailure && !passthroughSawTerminalEvent) {
+              abortBareUpstreamFailure(controller, bareFailure);
+              return;
+            }
 
             if (skipPassthroughEvent) {
               if (!trimmed) {
@@ -3344,6 +3391,12 @@ export function createSSEStream(options: StreamOptions = {}) {
                 abortStreamFailure(controller, failure, publicMessage, {
                   ...failureBoundaryOptions(),
                 }),
+              reportBareErrorLine: (line: string) => {
+                const failure = passthroughBareError.push(line);
+                if (!failure || passthroughSawTerminalEvent) return false;
+                abortBareUpstreamFailure(controller, failure);
+                return true;
+              },
             };
 
             for (const line of normalizedTailLines) {
@@ -3374,6 +3427,15 @@ export function createSSEStream(options: StreamOptions = {}) {
               }
             }
             const bufferedLine = buffer.trim();
+            // #23768 — the error JSON may also be the unterminated tail (the closing `}` of
+            // the error object is the last line of the stream, with no trailing blank line).
+            const bufferedBareFailure = bufferedLine
+              ? passthroughBareError.push(bufferedLine)
+              : null;
+            if (bufferedBareFailure && !passthroughSawTerminalEvent) {
+              abortBareUpstreamFailure(controller, bufferedBareFailure);
+              return;
+            }
             if (skipPassthroughEvent || /^event:\s*keepalive\b/i.test(bufferedLine)) {
               skipPassthroughEvent = false;
               clearPendingPassthroughEvent();

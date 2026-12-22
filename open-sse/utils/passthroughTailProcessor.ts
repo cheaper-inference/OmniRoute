@@ -57,6 +57,8 @@ export type PassthroughTailProcessorContext = {
   restoreResponsesToolNames: (parsed: JsonRecord) => boolean;
   restoreOpenAIToolNames: (parsed: JsonRecord) => boolean;
   abortFailure: (failure: StreamFailurePayload, publicMessage: string) => void;
+  /** #23768 — a non-`data:` error JSON group detected on the flush/tail lines. */
+  reportBareErrorLine: (line: string) => boolean;
 };
 
 function asRecord(value: unknown): JsonRecord {
@@ -269,6 +271,12 @@ export function processBufferedPassthroughLine(
   context: PassthroughTailProcessorContext
 ): boolean {
   const trimmed = line.trim();
+
+  // #23768 — an error JSON group on lines without the `data:` prefix fails the stream
+  // instead of being buffered into the event-prefix frame and then dropped by clients.
+  if (context.reportBareErrorLine(trimmed)) {
+    return true;
+  }
 
   if (context.getSkipPassthroughEvent()) {
     if (!trimmed) {
