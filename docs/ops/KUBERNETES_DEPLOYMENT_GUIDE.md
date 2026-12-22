@@ -395,8 +395,9 @@ The Kustomize base and the Helm chart now run the container with
   written from the dashboard, such as `.codex/auth.json` and `.claude/settings.json`. They
   contain API keys and OAuth tokens in plain text: `STORAGE_ENCRYPTION_KEY` covers the
   database, not these files. Restrict access to the volume and its snapshots as you do for
-  the Secret. Files in `<DATA_DIR>/plugins` stay too, and active plugins load again on
-  start: to remove a plugin, uninstall it. Restarting the pod is not enough.
+  the Secret. Files in `<DATA_DIR>/plugins` stay too, and active plugins load again on the
+  first request after a start: to remove a plugin, uninstall it. Restarting the pod is not
+  enough.
 - **The `-web` image.** It was not tested with these manifests. The `/tmp` volume hides the
   `/tmp/.X11-unix` directory that the image creates for Xvfb, so providers that need a headed
   browser may fail. Test them before you rely on that image here.
