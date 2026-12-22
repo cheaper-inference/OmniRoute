@@ -37,9 +37,11 @@ export async function proxy(request: NextRequest) {
   const panelGate = quotaPanelGateResponse(request);
   if (panelGate) return panelGate;
   const response = await runAuthzPipeline(request, { enforce: true });
-  // Every client API answer names the build, also when the route never gets to set its own
-  // headers: a refusal, or a stream whose 200 opens before the handler settles.
-  if (response.headers.get(AUTHZ_HEADER_ROUTE_CLASS) === "CLIENT_API") {
+  // The answer to an admitted client API request names the build, also when the route never
+  // gets to set its own headers (a stream whose 200 opens before the handler settles).
+  // Refusals and preflights leave as the pipeline wrote them.
+  const admitted = response.headers.get("x-middleware-next") === "1";
+  if (admitted && response.headers.get(AUTHZ_HEADER_ROUTE_CLASS) === "CLIENT_API") {
     response.headers.set(OMNIROUTE_RESPONSE_HEADERS.version, APP_CONFIG.version);
   }
   return response;

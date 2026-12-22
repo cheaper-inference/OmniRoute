@@ -45,8 +45,8 @@ const CLIENT_API_ROUTES: Array<[method: string, pathname: string]> = [
   ["POST", "/v1/responses/input_tokens"],
 ];
 
-const request = (method: string, pathname: string) =>
-  new NextRequest(`http://localhost${pathname}`, { method });
+const request = (method: string, pathname: string, headers?: Record<string, string>) =>
+  new NextRequest(`http://localhost${pathname}`, { method, headers });
 
 /** Status, headers and body with the per-request id masked, so two runs can be compared. */
 async function snapshot(response: Response) {
@@ -60,36 +60,57 @@ async function snapshot(response: Response) {
   };
 }
 
+/** The pipeline's own answer and the proxy's answer to the same request. */
+async function bothAnswers(method: string, pathname: string, headers?: Record<string, string>) {
+  return {
+    pipeline: await snapshot(
+      await runAuthzPipeline(request(method, pathname, headers), { enforce: true })
+    ),
+    proxied: await snapshot(await proxy(request(method, pathname, headers))),
+  };
+}
+
 for (const [method, pathname] of CLIENT_API_ROUTES) {
-  test(`${method} ${pathname} without a key: the 401 gains the version and nothing else`, async () => {
-    process.env.REQUIRE_API_KEY = "true";
-    const before = await snapshot(
-      await runAuthzPipeline(request(method, pathname), { enforce: true })
-    );
-    const after = await snapshot(await proxy(request(method, pathname)));
-
-    assert.equal(after.status, 401);
-    assert.equal(before.headers[VERSION_HEADER], undefined);
-    assert.deepEqual(after, {
-      ...before,
-      headers: { ...before.headers, [VERSION_HEADER]: APP_CONFIG.version },
-    });
-  });
-
   test(`${method} ${pathname} admitted: the version goes out with the route's answer`, async () => {
     process.env.REQUIRE_API_KEY = "false";
-    const before = await snapshot(
-      await runAuthzPipeline(request(method, pathname), { enforce: true })
-    );
-    const after = await snapshot(await proxy(request(method, pathname)));
+    const { pipeline, proxied } = await bothAnswers(method, pathname);
 
-    assert.equal(after.headers["x-middleware-next"], "1", "the request still reaches its route");
-    assert.deepEqual(after, {
-      ...before,
-      headers: { ...before.headers, [VERSION_HEADER]: APP_CONFIG.version },
+    assert.equal(proxied.headers["x-middleware-next"], "1", "the request still reaches its route");
+    assert.deepEqual(proxied, {
+      ...pipeline,
+      headers: { ...pipeline.headers, [VERSION_HEADER]: APP_CONFIG.version },
     });
   });
+
+  test(`${method} ${pathname} without a key: the 401 is the pipeline's, unchanged`, async () => {
+    process.env.REQUIRE_API_KEY = "true";
+    const { pipeline, proxied } = await bothAnswers(method, pathname);
+
+    assert.equal(proxied.status, 401);
+    assert.equal(proxied.headers[VERSION_HEADER], undefined);
+    assert.deepEqual(proxied, pipeline);
+  });
 }
+
+test("a CORS preflight is the pipeline's, unchanged", async () => {
+  process.env.REQUIRE_API_KEY = "false";
+  const { pipeline, proxied } = await bothAnswers("OPTIONS", "/v1/chat/completions");
+
+  assert.equal(proxied.status, 204);
+  assert.equal(proxied.headers[VERSION_HEADER], undefined);
+  assert.deepEqual(proxied, pipeline);
+});
+
+test("a body over the limit: the 413 is the pipeline's, unchanged", async () => {
+  process.env.REQUIRE_API_KEY = "false";
+  const { pipeline, proxied } = await bothAnswers("POST", "/v1/chat/completions", {
+    "content-length": String(99 * 1024 * 1024),
+  });
+
+  assert.equal(proxied.status, 413);
+  assert.equal(proxied.headers[VERSION_HEADER], undefined);
+  assert.deepEqual(proxied, pipeline);
+});
 
 test("management and public routes do not gain the version header", async () => {
   process.env.REQUIRE_API_KEY = "true";
