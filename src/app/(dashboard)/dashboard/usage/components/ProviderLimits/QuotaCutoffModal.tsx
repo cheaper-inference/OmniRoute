@@ -36,6 +36,12 @@ interface QuotaCutoffModalProps {
   providerDefaults: Record<string, number>;
   /** Global fallback used when no provider/window default exists. */
   globalDefaultPercent: number;
+  /** True when `providerSpecificData.quotaPreflightEnabled === false` disables preflight cutoffs. */
+  quotaPreflightDisabled?: boolean;
+  /** True when `providerSpecificData.limitPolicy.enabled === false` disables local limit policy. */
+  limitPolicyDisabled?: boolean;
+  /** Clears hidden opt-out flags (`quotaPreflightEnabled: false` / `limitPolicy.enabled: false`). */
+  onReenableQuotaChecks?: () => Promise<void>;
   /**
    * Called when the user clicks Save. Receives the patch in the same shape
    * the API expects: each window key is either a number (set override) or
@@ -55,6 +61,9 @@ export default function QuotaCutoffModal({
   current,
   providerDefaults,
   globalDefaultPercent,
+  quotaPreflightDisabled = false,
+  limitPolicyDisabled = false,
+  onReenableQuotaChecks,
   onSave,
 }: QuotaCutoffModalProps) {
   const t = useTranslations("usage");
@@ -63,6 +72,7 @@ export default function QuotaCutoffModal({
   // Local draft: string per window so empty-string means "inherit".
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [reenabling, setReenabling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const wasOpenRef = useRef(false);
   const seededConnectionIdRef = useRef<string | null>(null);
@@ -112,19 +122,38 @@ export default function QuotaCutoffModal({
       setError(tr("quotaThresholdInvalid", "Enter a whole number from 0 to 100."));
       return;
     }
-    if (Object.keys(patch).length === 0) {
+    const effectivePatch =
+      Object.keys(patch).length > 0
+        ? patch
+        : quotaPreflightDisabled && current && Object.keys(current).length > 0
+          ? { ...current }
+          : null;
+    if (!effectivePatch) {
       onClose();
       return;
     }
     setSaving(true);
     setError(null);
     try {
-      await onSave(patch);
+      await onSave(effectivePatch);
       onClose();
     } catch (err: any) {
       setError(err?.message || "Failed to save");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleReenable = async () => {
+    if (!onReenableQuotaChecks) return;
+    setReenabling(true);
+    setError(null);
+    try {
+      await onReenableQuotaChecks();
+    } catch (err: any) {
+      setError(err?.message || "Failed to re-enable quota checks");
+    } finally {
+      setReenabling(false);
     }
   };
 
@@ -141,8 +170,31 @@ export default function QuotaCutoffModal({
     }
   };
 
+  const busy = saving || reenabling;
   const hasAnyOverride =
     current !== null && current !== undefined && Object.keys(current).length > 0;
+  const hasOptOutWarning = quotaPreflightDisabled || limitPolicyDisabled;
+  const warningTitle =
+    quotaPreflightDisabled && limitPolicyDisabled
+      ? tr("quotaCutoffsDisabledBothTitle", "Quota checks are disabled for this account")
+      : quotaPreflightDisabled
+        ? tr("quotaCutoffsDisabledTitle", "Quota cutoffs are disabled for this account")
+        : tr("quotaLimitPolicyDisabledTitle", "Local quota limit policy is disabled");
+  const warningDescription =
+    quotaPreflightDisabled && limitPolicyDisabled
+      ? tr(
+          "quotaCutoffsDisabledBothDesc",
+          "Preflight cutoffs (quotaPreflightEnabled: false) and local limit policy (limitPolicy.enabled: false) are disabled. Configured cutoffs are currently ignored until re-enabled or saved."
+        )
+      : quotaPreflightDisabled
+        ? tr(
+            "quotaCutoffsDisabledDesc",
+            "Preflight cutoff evaluation is opted out (quotaPreflightEnabled: false). Configured cutoffs are currently ignored until re-enabled or saved."
+          )
+        : tr(
+            "quotaLimitPolicyDisabledDesc",
+            "Local limit policy enforcement is disabled (limitPolicy.enabled: false) on this account. Re-enable it to restore default quota filtering."
+          );
 
   return (
     <Modal
@@ -156,19 +208,48 @@ export default function QuotaCutoffModal({
       footer={
         <>
           {hasAnyOverride && (
-            <Button variant="ghost" onClick={handleResetAll} disabled={saving}>
+            <Button variant="ghost" onClick={handleResetAll} disabled={busy}>
               {tr("quotaCutoffsResetAll", "Reset all")}
             </Button>
           )}
-          <Button variant="ghost" onClick={onClose} disabled={saving}>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
             {tr("cancel", "Cancel")}
           </Button>
-          <Button onClick={handleSave} loading={saving}>
+          <Button onClick={handleSave} loading={saving} disabled={reenabling}>
             {tr("save", "Save")}
           </Button>
         </>
       }
     >
+      {hasOptOutWarning && (
+        <div
+          role="alert"
+          data-quota-optout-warning
+          className="mb-4 rounded-lg border border-warning/40 bg-warning-bg p-3 text-xs text-text-main"
+        >
+          <div className="flex items-start gap-2">
+            <Icon name="warning" size={16} className="mt-0.5 shrink-0 text-warning" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="font-medium text-text-main">{warningTitle}</div>
+              <p className="text-text-muted leading-relaxed">{warningDescription}</p>
+              {onReenableQuotaChecks && (
+                <div className="pt-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleReenable}
+                    loading={reenabling}
+                    disabled={saving}
+                    className="border-warning/50 text-warning"
+                  >
+                    {tr("quotaCutoffsReenableButton", "Re-enable quota checks")}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       <p className="text-sm text-text-muted mb-4">
         {tr(
           "quotaCutoffsExplainer",
@@ -204,7 +285,7 @@ export default function QuotaCutoffModal({
                   step={1}
                   value={(drafts[w.key] ?? "") === "" ? null : Number(drafts[w.key])}
                   placeholder={placeholder}
-                  disabled={saving}
+                  disabled={busy}
                   aria-label={w.displayName}
                   onValueChange={(value) =>
                     setDrafts((prev) => ({ ...prev, [w.key]: value === null ? "" : String(value) }))

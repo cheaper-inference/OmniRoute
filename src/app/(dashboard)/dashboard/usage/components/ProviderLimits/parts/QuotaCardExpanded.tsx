@@ -160,6 +160,8 @@ interface Props {
   onOpenResetCredits?: () => void;
   canEditCutoff: boolean;
   hasCutoffOverrides: boolean;
+  quotaPreflightDisabled?: boolean;
+  limitPolicyDisabled?: boolean;
   canRedeemResetCredit?: boolean;
   redeemingResetCredit?: boolean;
   loadingResetCredits?: boolean;
@@ -433,6 +435,8 @@ export default function QuotaCardExpanded({
   onOpenResetCredits,
   canEditCutoff,
   hasCutoffOverrides,
+  quotaPreflightDisabled = false,
+  limitPolicyDisabled = false,
   canRedeemResetCredit = false,
   redeemingResetCredit = false,
   loadingResetCredits = false,
@@ -580,6 +584,31 @@ export default function QuotaCardExpanded({
       )}
 
       <div className="min-w-0 space-y-1.5 pt-1.5 border-t border-border/40">
+        {(quotaPreflightDisabled || limitPolicyDisabled) && (
+          <div
+            role="status"
+            data-quota-optout-badge
+            className="flex items-center gap-1.5 rounded border border-warning/40 bg-warning-bg px-2 py-1 text-2xs text-warning"
+            title={
+              quotaPreflightDisabled
+                ? tr(
+                    "quotaCutoffsDisabledCardHint",
+                    "Preflight cutoffs are disabled (quotaPreflightEnabled: false). Open Edit cutoffs to re-enable."
+                  )
+                : tr(
+                    "quotaLimitPolicyDisabledCardHint",
+                    "Local quota limit policy is disabled (limitPolicy.enabled: false). Open Edit cutoffs to re-enable."
+                  )
+            }
+          >
+            <Icon name="warning" size={12} className="shrink-0" />
+            <span className="truncate font-medium">
+              {quotaPreflightDisabled
+                ? tr("quotaCutoffsDisabledBadge", "Quota cutoffs disabled")
+                : tr("quotaLimitPolicyDisabledBadge", "Limit policy disabled")}
+            </span>
+          </div>
+        )}
         <div className="flex min-w-0 items-center justify-end gap-2">
           {refreshedLabel && (
             <span
@@ -639,7 +668,11 @@ export default function QuotaCardExpanded({
               onOpenCutoff();
             }}
             className={`h-auto min-h-0 min-w-0 gap-1 whitespace-normal break-words px-1.5 py-1.5 text-2xs ${
-              hasCutoffOverrides ? "border-primary/40 text-primary" : ""
+              quotaPreflightDisabled || limitPolicyDisabled
+                ? "border-warning/50 text-warning"
+                : hasCutoffOverrides
+                  ? "border-primary/40 text-primary"
+                  : ""
             }`}
           >
             <Icon name="tune" size={12} />

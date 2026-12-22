@@ -89,15 +89,23 @@ export type ConnectionProviderSpecificDataOptions = {
    * RELOGIN_KEPT_SETTING_KEYS it does not supply.
    */
   relogin?: boolean;
+  /**
+   * Operator-control keys explicitly cleared by this write (e.g. `quotaPreflightEnabled`
+   * cleared when saving explicit `quotaWindowThresholds` or via an explicit `null` patch).
+   * Prevents `carryMissingKeys` from restoring those keys from the stored row.
+   */
+  clearedOperatorControlKeys?: readonly string[];
 };
 
 function carryMissingKeys(
   target: Metadata,
   incoming: Metadata,
   existing: Metadata,
-  keys: readonly string[]
+  keys: readonly string[],
+  clearedKeys?: ReadonlySet<string>
 ): void {
   for (const key of keys) {
+    if (clearedKeys?.has(key)) continue;
     if (!Object.hasOwn(incoming, key) && Object.hasOwn(existing, key)) {
       target[key] = existing[key];
     }
@@ -124,11 +132,15 @@ export function normalizeConnectionProviderSpecificData(
 
   // `null` / a non-object payload is an explicit clear, so no operator control is carried over.
   if (isMetadata(providerSpecificData) && isMetadata(existingProviderSpecificData)) {
+    const clearedKeys = options?.clearedOperatorControlKeys?.length
+      ? new Set(options.clearedOperatorControlKeys)
+      : undefined;
     carryMissingKeys(
       withExpiry,
       providerSpecificData,
       existingProviderSpecificData,
-      OPERATOR_CONTROL_KEYS
+      OPERATOR_CONTROL_KEYS,
+      clearedKeys
     );
     // Before the Codex seed below: it reads codexFingerprintMode to decide whether a
     // fresh seed is needed, so it must see the operator's mode, not the default.

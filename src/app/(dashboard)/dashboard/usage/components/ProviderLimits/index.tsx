@@ -54,8 +54,10 @@ import {
 import { useAvailability } from "./useAvailability";
 import {
   useConfirmedAvailabilityChange,
+  useReenableQuotaChecks,
   useSaveQuotaWindowThresholds,
 } from "./useConfirmedAvailabilityChange";
+import { getQuotaCheckOptOutState } from "@/lib/providers/quotaPreflightOptOut";
 import { useCachedQuotaPolling } from "./useCachedQuotaPolling";
 import { useQuotaClock } from "./useQuotaClock";
 import { useAutomaticQuotaRequests } from "./useAutomaticQuotaRequests";
@@ -411,6 +413,7 @@ export default function ProviderLimits({
     refreshAvailability
   );
   const saveQuotaWindowThresholds = useSaveQuotaWindowThresholds(confirmAvailabilityChange);
+  const reenableQuotaChecks = useReenableQuotaChecks(confirmAvailabilityChange);
   const beginAppServerReset = useCallback(
     (connectionId: string) =>
       beginAppServerResetObservation(appServerCacheFloorsRef.current, connectionId),
@@ -1155,47 +1158,83 @@ export default function ProviderLimits({
         />
       )}
 
-      {cutoffModalConn && (
-        <QuotaCutoffModal
-          isOpen={!!cutoffModalConn}
-          onClose={() => {
-            setCutoffModalConn(null);
-            setCutoffModalWindows([]);
-          }}
-          connectionId={cutoffModalConn.id}
-          connectionName={
-            pickDisplayValue(
-              [cutoffModalConn.name, cutoffModalConn.displayName, cutoffModalConn.email],
-              emailsVisible,
-              cutoffModalConn.provider
-            ) || cutoffModalConn.provider
-          }
-          provider={cutoffModalConn.provider}
-          windows={cutoffModalWindows.map((q: any) => ({
-            key: q.name,
-            displayName: q.displayName || formatQuotaLabel(q.name),
-          }))}
-          current={cutoffModalConn.quotaWindowThresholds || null}
-          providerDefaults={providerWindowDefaults[cutoffModalConn.provider] || {}}
-          globalDefaultPercent={globalThresholdDefault}
-          onSave={async (patch) => {
-            await saveQuotaWindowThresholds(cutoffModalConn.id, patch);
-            setCutoffModalConn((prev: any) => {
-              if (!prev) return prev;
-              if (patch === null) return { ...prev, quotaWindowThresholds: null };
-              const next = { ...(prev.quotaWindowThresholds || {}) };
-              for (const [k, v] of Object.entries(patch)) {
-                if (v === null) delete next[k];
-                else next[k] = v;
+      {cutoffModalConn &&
+        (() => {
+          const cutoffOptOut = getQuotaCheckOptOutState(cutoffModalConn.providerSpecificData);
+          return (
+            <QuotaCutoffModal
+              isOpen={!!cutoffModalConn}
+              onClose={() => {
+                setCutoffModalConn(null);
+                setCutoffModalWindows([]);
+              }}
+              connectionId={cutoffModalConn.id}
+              connectionName={
+                pickDisplayValue(
+                  [cutoffModalConn.name, cutoffModalConn.displayName, cutoffModalConn.email],
+                  emailsVisible,
+                  cutoffModalConn.provider
+                ) || cutoffModalConn.provider
               }
-              return {
-                ...prev,
-                quotaWindowThresholds: Object.keys(next).length === 0 ? null : next,
-              };
-            });
-          }}
-        />
-      )}
+              provider={cutoffModalConn.provider}
+              windows={cutoffModalWindows.map((q: any) => ({
+                key: q.name,
+                displayName: q.displayName || formatQuotaLabel(q.name),
+              }))}
+              current={cutoffModalConn.quotaWindowThresholds || null}
+              providerDefaults={providerWindowDefaults[cutoffModalConn.provider] || {}}
+              globalDefaultPercent={globalThresholdDefault}
+              quotaPreflightDisabled={cutoffOptOut.quotaPreflightDisabled}
+              limitPolicyDisabled={cutoffOptOut.limitPolicyDisabled}
+              onReenableQuotaChecks={
+                cutoffOptOut.hasAnyOptOut
+                  ? async () => {
+                      await reenableQuotaChecks(cutoffModalConn.id, cutoffOptOut.reenablePatch);
+                      setCutoffModalConn((prev: any) => {
+                        if (!prev) return prev;
+                        const nextPsd = { ...(prev.providerSpecificData || {}) };
+                        for (const key of Object.keys(cutoffOptOut.reenablePatch)) {
+                          delete nextPsd[key];
+                        }
+                        return { ...prev, providerSpecificData: nextPsd };
+                      });
+                    }
+                  : undefined
+              }
+              onSave={async (patch) => {
+                await saveQuotaWindowThresholds(cutoffModalConn.id, patch);
+                setCutoffModalConn((prev: any) => {
+                  if (!prev) return prev;
+                  if (patch === null) return { ...prev, quotaWindowThresholds: null };
+                  const next = { ...(prev.quotaWindowThresholds || {}) };
+                  let hasExplicitNumber = false;
+                  for (const [k, v] of Object.entries(patch)) {
+                    if (v === null) delete next[k];
+                    else {
+                      next[k] = v;
+                      hasExplicitNumber = true;
+                    }
+                  }
+                  const nextPsd =
+                    hasExplicitNumber &&
+                    Object.keys(next).length > 0 &&
+                    prev.providerSpecificData?.quotaPreflightEnabled === false
+                      ? Object.fromEntries(
+                          Object.entries(prev.providerSpecificData).filter(
+                            ([key]) => key !== "quotaPreflightEnabled"
+                          )
+                        )
+                      : prev.providerSpecificData;
+                  return {
+                    ...prev,
+                    quotaWindowThresholds: Object.keys(next).length === 0 ? null : next,
+                    providerSpecificData: nextPsd,
+                  };
+                });
+              }}
+            />
+          );
+        })()}
     </div>
   );
 }

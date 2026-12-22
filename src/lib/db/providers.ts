@@ -1105,6 +1105,8 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
    * Connection edits leave this unset, so omitting a setting there still clears it.
    */
   relogin?: boolean;
+  /** Operator-control keys explicitly cleared by this update so carry-over does not restore them. */
+  clearedOperatorControlKeys?: readonly string[];
   /**
    * Apply the write only while providerSpecificData still holds this exact
    * (decrypted) value. The comparison runs inside the same transaction as the
@@ -1177,7 +1179,10 @@ function buildMergedConnectionUpdate(
       merged.providerSpecificData,
       merged,
       existingCamel.providerSpecificData,
-      { relogin: opts?.relogin === true }
+      {
+        relogin: opts?.relogin === true,
+        clearedOperatorControlKeys: opts?.clearedOperatorControlKeys,
+      }
     )
   );
   sanitizeMergedConnectionOverrides(merged);
