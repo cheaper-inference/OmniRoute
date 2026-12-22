@@ -190,8 +190,6 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   "cloudflare-playground": () =>
     import("./cloudflare-playground.ts").then((m) => new m.CloudflarePlaygroundExecutor()),
   cfp: () => import("./cloudflare-playground.ts").then((m) => new m.CloudflarePlaygroundExecutor()), // Alias for cloudflare-playground
-  "tinycms-web": () => import("./tinycms.ts").then((m) => new m.TinyCmsExecutor()),
-  tcw: () => import("./tinycms.ts").then((m) => new m.TinyCmsExecutor()), // Alias
   hyperagent: () => import("./hyperagent.ts").then((m) => new m.HyperAgentExecutor()),
   ha: () => import("./hyperagent.ts").then((m) => new m.HyperAgentExecutor()), // Alias
   zmf: () => import("./zenmux-free.ts").then((m) => new m.ZenmuxFreeExecutor()), // Alias for zenmux-free

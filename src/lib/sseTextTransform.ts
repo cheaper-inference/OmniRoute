@@ -1,6 +1,7 @@
 import { transformStreamWithCancel } from "../../open-sse/utils/cancelableTransformStream.ts";
 import { resolveStreamIndices } from "./streamIndices";
 import { createResponsesSseText } from "./responsesSseText";
+import { createToolCallOrder } from "./sseToolCallOrder";
 export type FieldCategory = "content" | "reasoning" | "toolArgs" | "partialJson";
 
 // Keys that always map to a fixed category, regardless of where they appear in the chunk.
@@ -388,6 +389,11 @@ export function createSseTextTransform(
      * processor and no drain on that frame. Tails still drain at `[DONE]` and end of stream.
      */
     deferChatFinishDrain?: boolean;
+    /**
+     * Keep Chat Completions tool calls contiguous (#19247): drain a completed call when the
+     * choice moves to the next index and drop empty argument deltas. Needs processToolArgs.
+     */
+    contiguousToolCalls?: boolean;
   }
 ): TransformStream {
   const deferChatFinish = opts?.deferChatFinishDrain === true;
@@ -411,6 +417,10 @@ export function createSseTextTransform(
     nextEnvelopeLocation,
   });
   let responsesStream = false;
+  const toolCallOrder =
+    opts?.contiguousToolCalls === true && opts?.processToolArgs === true
+      ? createToolCallOrder()
+      : null;
   const emitResponses = (
     events: Record<string, unknown>[],
     controller: TransformStreamDefaultController
@@ -610,7 +620,11 @@ export function createSseTextTransform(
           } else if (claudeEvent) {
             matched = sanitizeClaudeEvent();
           } else {
+            const drainPoints = toolCallOrder?.plan(json) ?? [];
             sanitizeObject(json, 0, 0);
+            toolCallOrder?.apply(json, drainPoints, (lane) =>
+              processor("", "toolArgs", true, lane, false, "arguments")
+            );
           }
 
           if (!matched) {

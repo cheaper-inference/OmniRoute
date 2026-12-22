@@ -549,7 +549,10 @@ combo cannot fail over cleanly. The holdback closes that gap for combos that ask
   every held byte reaches the client once, in order. At most **64 KiB** is held, and the
   target's remaining first-output budget still applies.
 - If the target is cut, times out or exceeds the cap while reasoning, the combo moves to the
-  next target. Only a cut or timeout leaves a draft; overflow never forwards one. The draft
+  next target. The same happens when the turn closes on the output limit (`finish_reason`
+  `length`, or a raw `max_tokens`) after reasoning only: nothing of that target reaches the
+  client, and when no later target answers the combo returns its aggregated `502` error.
+  Only a cut or timeout leaves a draft; overflow and the output limit never forward one. The draft
   is forwarded only to a target whose provider is listed in the combo's
   `reasoningCheckpointProviders`, quoted as untrusted JSON data in a leading system message
   with credential-shaped strings redacted. A target that is not listed, or a request that

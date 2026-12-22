@@ -323,10 +323,12 @@ class WebSocketSession {
       this.close(1002, "protocol_error");
       return;
     }
-    this.sendProtocolError(
-      "frame_decode_failed",
+    // Hard Rule #12: an unexpected failure keeps its text in the server log.
+    console.error(
+      "[v1-ws-bridge] frame handling failed:",
       error instanceof Error ? error.message : String(error)
     );
+    this.sendProtocolError("frame_decode_failed", "WebSocket frame could not be processed");
   }
 
   sendFrame(opcode, payload) {
@@ -550,11 +552,19 @@ class WebSocketSession {
     const abortController = new AbortController();
     this.activeRequests.set(requestId, { abortController });
     this.executeRequest(requestId, endpoint, requestPayload, abortController).catch((error) => {
+      const cancelled = abortController.signal.aborted;
+      // Hard Rule #12: the exception text stays in the server log; the client gets a fixed message.
+      if (!cancelled) {
+        console.error(
+          "[v1-ws-bridge] request failed:",
+          error instanceof Error ? error.message : String(error)
+        );
+      }
       this.sendJson({
-        type: abortController.signal.aborted ? "response.cancelled" : "response.error",
+        type: cancelled ? "response.cancelled" : "response.error",
         id: requestId,
-        code: abortController.signal.aborted ? "client_cancelled" : "request_failed",
-        message: error instanceof Error ? error.message : String(error),
+        code: cancelled ? "client_cancelled" : "request_failed",
+        message: cancelled ? "Request cancelled" : "Request failed",
       });
       this.activeRequests.delete(requestId);
     });

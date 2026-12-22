@@ -751,6 +751,7 @@ export function createCredentialSseTransform(
 
   return createSseTextTransform(processor, onFlush, undefined, {
     processToolArgs: true,
+    contiguousToolCalls: true,
     // Only after a Responses lane is drained: dropping the buffer also drops its
     // WeakMap-backed overflow continuation state without recycling identities.
     releaseResponsesLane: (index) => store.buffers.delete(index),
