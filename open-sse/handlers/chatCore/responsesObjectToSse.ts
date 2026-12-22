@@ -57,6 +57,27 @@ function openedItem(item: JsonObject): JsonObject {
   return "status" in item ? { ...item, status: "in_progress" } : { ...item };
 }
 
+// Repair an upstream function_call's closed arguments before the Codex client sees them,
+// then emit its delta/done pair. Returns the item carrying the repaired arguments.
+function emitFunctionCallItem(
+  emit: (type: string, fields: JsonObject) => void,
+  item: JsonObject,
+  outputIndex: number,
+  toolSchemas?: ReadonlyMap<string, unknown> | null
+): JsonObject {
+  const rawArgs = textOf(item.arguments);
+  const toolName = textOf(item.name);
+  const args = applyToolCallShimToJson(
+    toolName,
+    rawArgs,
+    findToolCallSchema(toolName, toolSchemas)
+  );
+  const where = { item_id: item.id, output_index: outputIndex };
+  if (args) emit("response.function_call_arguments.delta", { ...where, delta: args });
+  emit("response.function_call_arguments.done", { ...where, arguments: args });
+  return args === rawArgs ? item : { ...item, arguments: args };
+}
+
 export function synthesizeResponsesSseFromObject(
   response: JsonObject,
   toolSchemas?: ReadonlyMap<string, unknown> | null
@@ -120,21 +141,8 @@ export function synthesizeResponsesSseFromObject(
         emit("response.reasoning_summary_part.done", { ...where, part });
       });
     } else if (item.type === "function_call") {
-      const rawArgs = textOf(item.arguments);
-      const toolName = textOf(item.name);
-      // Repair the upstream's closed arguments before the Codex client sees them.
-      const args = applyToolCallShimToJson(
-        toolName,
-        rawArgs,
-        findToolCallSchema(toolName, toolSchemas)
-      );
-      if (args !== rawArgs) {
-        emittedItem = { ...item, arguments: args };
-        output[outputIndex] = emittedItem;
-      }
-      const where = { item_id: itemId, output_index: outputIndex };
-      if (args) emit("response.function_call_arguments.delta", { ...where, delta: args });
-      emit("response.function_call_arguments.done", { ...where, arguments: args });
+      emittedItem = emitFunctionCallItem(emit, item, outputIndex, toolSchemas);
+      output[outputIndex] = emittedItem;
     }
 
     emit("response.output_item.done", { output_index: outputIndex, item: emittedItem });

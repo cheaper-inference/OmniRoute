@@ -598,6 +598,23 @@ export function createResponsesApiTransformStream(
     }
   };
 
+  // A shimmed call buffered its arguments; repair them and release the single delta the
+  // client never received, so the delta stream and the completed item carry the same text.
+  const emitShimmedArguments = (controller, idx, rawArgs, selection) => {
+    if (selection.custom) return rawArgs;
+    const toolSchema = findToolCallSchema(selection.name, options.toolSchemas);
+    if (!hasToolCallShim(selection.name, toolSchema)) return rawArgs;
+    const args = applyToolCallShimToJson(selection.name, rawArgs, toolSchema);
+    state.funcArgsBuf[idx] = args;
+    emit(controller, "response.function_call_arguments.delta", {
+      type: "response.function_call_arguments.delta",
+      item_id: `fc_${state.funcCallIds[idx]}`,
+      output_index: state.funcOutputIndex[idx],
+      delta: args,
+    });
+    return args;
+  };
+
   const closeToolCall = (controller, idx, recordAsCompleted = true) => {
     const callId = state.funcCallIds[idx];
     if (callId && !state.funcItemDone[idx]) {
@@ -622,20 +639,7 @@ export function createResponsesApiTransformStream(
         }
       }
 
-      const toolSchema = findToolCallSchema(selection.name, options.toolSchemas);
-      const shimmed = !isCustomTool && hasToolCallShim(selection.name, toolSchema);
-      if (shimmed) {
-        args = applyToolCallShimToJson(selection.name, args, toolSchema);
-        state.funcArgsBuf[idx] = args;
-        // Deltas for this call were withheld; release the repaired arguments once so the
-        // delta stream and the completed item carry the same text.
-        emit(controller, "response.function_call_arguments.delta", {
-          type: "response.function_call_arguments.delta",
-          item_id: `fc_${callId}`,
-          output_index: normalizedIndex,
-          delta: args,
-        });
-      }
+      args = emitShimmedArguments(controller, idx, args, selection);
 
       let funcItem;
       if (isCustomTool) {

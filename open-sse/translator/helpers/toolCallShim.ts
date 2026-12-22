@@ -143,19 +143,29 @@ function declaredTypes(schema: unknown): string[] {
   return types;
 }
 
+// Declared `type` of one schema node, ignoring its `anyOf` / `oneOf` branches.
+function ownDeclaredTypes(record: Record<string, unknown>): string[] {
+  const own = record.type;
+  if (typeof own === "string") return [own];
+  return Array.isArray(own)
+    ? own.filter((entry): entry is string => typeof entry === "string")
+    : [];
+}
+
+// A schema with no explicit `type` but a `properties` / `items` shape is treated as
+// object / array, as the pre-union code did.
+function untypedKindMatches(record: Record<string, unknown>, kind: string): boolean {
+  return kind === "object" ? record.properties !== undefined : record.items !== undefined;
+}
+
 // The schema itself, or the first `anyOf` / `oneOf` branch declaring `kind`, so a union's
-// nested `items` / `properties` stay reachable. A schema with no explicit `type` but a
-// `properties` / `items` shape is treated as object / array, as the pre-union code did.
+// nested `items` / `properties` stay reachable.
 function schemaForKind(schema: unknown, kind: string): Record<string, unknown> | undefined {
   const record = asRecord(schema);
   if (!record) return undefined;
-  const own = record.type;
-  const ownTypes = typeof own === "string" ? [own] : Array.isArray(own) ? own : [];
+  const ownTypes = ownDeclaredTypes(record);
   if (ownTypes.includes(kind)) return record;
-  if (ownTypes.length === 0) {
-    if (kind === "object" && record.properties !== undefined) return record;
-    if (kind === "array" && record.items !== undefined) return record;
-  }
+  if (ownTypes.length === 0 && untypedKindMatches(record, kind)) return record;
   for (const key of ["anyOf", "oneOf"]) {
     const branches = record[key];
     if (!Array.isArray(branches)) continue;
@@ -229,29 +239,40 @@ function stripLeakedWrapperTags(value: string): string {
   return stripped;
 }
 
+function skipListSeparators(inner: string, start: number): number {
+  let index = start;
+  while (index < inner.length && (inner[index] === "," || /\s/.test(inner[index]))) index++;
+  return index;
+}
+
+function readQuotedItem(inner: string, start: number): { value: string; next: number } | null {
+  const quote = inner[start];
+  if (quote !== "'" && quote !== '"') return null;
+  let index = start + 1;
+  let value = "";
+  while (index < inner.length && inner[index] !== quote) {
+    if (inner[index] === "\\" && index + 1 < inner.length) index++;
+    value += inner[index];
+    index++;
+  }
+  if (index >= inner.length) return null;
+  return { value, next: index + 1 };
+}
+
 /**
  * Split a `['a', 'b']` list a model wrote with single quotes (JSON rejects it).
  * Returns null when the text is not such a list.
  */
 function parseSingleQuotedList(inner: string): string[] | null {
   const items: string[] = [];
-  const length = inner.length;
   let index = 0;
-  while (index < length) {
-    while (index < length && (inner[index] === "," || /\s/.test(inner[index]))) index++;
-    if (index >= length) break;
-    const quote = inner[index];
-    if (quote !== "'" && quote !== '"') return null;
-    index++;
-    let item = "";
-    while (index < length && inner[index] !== quote) {
-      if (inner[index] === "\\" && index + 1 < length) index++;
-      item += inner[index];
-      index++;
-    }
-    if (index >= length) return null;
-    index++;
-    items.push(item);
+  while (index < inner.length) {
+    index = skipListSeparators(inner, index);
+    if (index >= inner.length) break;
+    const item = readQuotedItem(inner, index);
+    if (!item) return null;
+    items.push(item.value);
+    index = item.next;
   }
   return items.length > 0 ? items : null;
 }
