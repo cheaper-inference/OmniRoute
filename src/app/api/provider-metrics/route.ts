@@ -3,11 +3,13 @@ import pino from "pino";
 
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 
-import { getSharedProviderMetrics, type ProviderMetricRow } from "@/lib/db/callLogStats";
+import { getProviderMetrics, type ProviderMetricRow } from "@/lib/db/callLogStats";
+import { createSharedRead } from "@/lib/db/readQueryOffThread";
 import { foldMetricRowsByFamily } from "@/lib/providerFamilyAgg";
 import { toNumber, toNumberOrNull } from "@/shared/utils/numeric";
 
 const logger = pino({ name: "provider-metrics-api" });
+const sharedProviderMetrics = createSharedRead<ProviderMetricRow[]>();
 
 interface ProviderMetric {
   totalRequests: number;
@@ -42,7 +44,7 @@ function toProviderMetric(row: ProviderMetricRow): ProviderMetric {
  */
 export async function GET() {
   try {
-    const rows = await getSharedProviderMetrics();
+    const rows = await sharedProviderMetrics.read(getProviderMetrics, { staleAfterMs: 1_000 });
 
     const metrics: Record<string, ProviderMetric> = {};
     let lastProvider = "";

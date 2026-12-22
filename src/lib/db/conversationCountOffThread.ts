@@ -65,8 +65,6 @@ export function parseConversationCountOffThreadEnv(
   };
 }
 
-type CountRunner = (filePath: string) => Promise<number>;
-
 async function runCountInWorker(filePath: string): Promise<number> {
   const [row] = (await runReadQueryInWorker(filePath, "multiTurnConversationCount")) as Array<{
     c?: unknown;
@@ -76,11 +74,11 @@ async function runCountInWorker(filePath: string): Promise<number> {
   return total;
 }
 
-let runner: CountRunner = runCountInWorker;
+let runner: typeof runCountInWorker = runCountInWorker;
 const sharedCount = createSharedRead<number>();
 
 /** Test seam: replace the worker runner (null restores it) and clear shared state. */
-export function __setConversationCountRunnerForTests(next: CountRunner | null): void {
+export function __setConversationCountRunnerForTests(next: typeof runCountInWorker | null): void {
   runner = next ?? runCountInWorker;
   sharedCount.reset();
 }

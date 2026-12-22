@@ -1,7 +1,7 @@
 import { logicalCallSql, logicalCallWhere } from "./logicalCallSql";
 import { getDbInstance } from "./core";
 import { LIVE_PROVIDER_FILTER_SQL } from "./readQueries";
-import { createSharedRead, runReadQuery } from "./readQueryOffThread";
+import { runReadQuery } from "./readQueryOffThread";
 import { ERROR_TYPE_CONTRACT } from "@omniroute/open-sse/services/errorClassifier.ts";
 import {
   SEARCH_CREDENTIAL_FALLBACKS,
@@ -78,24 +78,9 @@ export interface SearchProviderCountRow {
 // /api/provider-metrics — aggregate per-provider stats
 // ---------------------------------------------------------------------------
 
-/**
- * One row per provider (see `providerMetrics` in readQueries.ts). It reads the whole
- * `call_logs` table, so it runs off the event loop (#17944).
- */
+/** One row per provider (see `providerMetrics` in readQueries.ts), run off the event loop (#17944). */
 export function getProviderMetrics(): Promise<ProviderMetricRow[]> {
   return runReadQuery<ProviderMetricRow>("providerMetrics");
-}
-
-// The home page asks again 3 s after every answer. A run that finishes within this time is
-// returned fresh; behind a slower one the page keeps showing the previous result.
-const PROVIDER_METRICS_STALE_AFTER_MS = 1_000;
-const sharedProviderMetrics = createSharedRead<ProviderMetricRow[]>();
-
-/** `getProviderMetrics()` for the polling route: one run serves every concurrent caller. */
-export function getSharedProviderMetrics(): Promise<ProviderMetricRow[]> {
-  return sharedProviderMetrics.read(getProviderMetrics, {
-    staleAfterMs: PROVIDER_METRICS_STALE_AFTER_MS,
-  });
 }
 
 // ---------------------------------------------------------------------------

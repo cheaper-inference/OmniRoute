@@ -13,7 +13,6 @@ import {
   countLimitedApiKeysUsingModelsSince,
   getSuccessfulUsageModelGroupsSince,
 } from "@/lib/db/usageModelGroups";
-import { createSharedRead } from "@/lib/db/readQueryOffThread";
 import { calculateCostDetailed } from "./costCalculator";
 import {
   getUnpricedUsageBudgetPolicy,
@@ -84,11 +83,4 @@ export async function getUnpricedUsageReport(
   );
 
   return { policy, sinceIso, models, limitedApiKeysAffected };
-}
-
-const sharedReport = createSharedRead<UnpricedUsageReport>();
-
-/** The report for the dashboard route: concurrent requests share one run (#17944). */
-export function getSharedUnpricedUsageReport(): Promise<UnpricedUsageReport> {
-  return sharedReport.read(() => getUnpricedUsageReport());
 }

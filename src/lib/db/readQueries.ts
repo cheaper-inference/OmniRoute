@@ -1,44 +1,33 @@
 /**
- * The read-only statements that may run in readQueryWorker.ts, by name.
- *
- * Callers pick a name and bind parameters; no SQL text crosses the thread boundary. The
- * event-loop fallback runs the same text, so both paths give the same rows. The worker loads
- * this file natively, so it may import only leaf modules, with explicit .ts extensions, and
- * never the DB singleton.
+ * Allowlisted read-only statements for readQueryWorker.ts (and the main-thread fallback).
+ * Loaded natively in worker_threads without tsx: import only leaf modules with explicit .ts.
  */
 import { NOAUTH_PROVIDERS } from "../../shared/constants/providers/noauth.ts";
 import { logicalCallSql } from "./logicalCallSql.ts";
 import { MULTI_TURN_CONVERSATION_COUNT_SQL } from "./multiTurnConversationSql.ts";
 
-// Ids and aliases of the no-auth providers. They are catalogue constants, but filtered to
-// a safe charset anyway since they are inlined into the SQL text below.
 const NOAUTH_PROVIDER_KEYS = Object.values(NOAUTH_PROVIDERS)
   .flatMap((provider: { id: string; alias?: string }) => [provider.id, provider.alias])
   .filter((key): key is string => typeof key === "string" && /^[a-z0-9._-]+$/i.test(key));
 
-/**
- * `call_logs c` rows whose provider still exists: it has a `provider_connections` row
- * (#10714 — a deleted provider must not resurface from retained logs), or it is a
- * no-auth provider, which works without one and logs with connection_id "noauth".
- */
+/** Live providers: a `provider_connections` row (#10714) or a no-auth provider id/alias. */
 export const LIVE_PROVIDER_FILTER_SQL = `(
         EXISTS (SELECT 1 FROM provider_connections pc WHERE pc.provider = c.provider)
         OR c.provider IN (${NOAUTH_PROVIDER_KEYS.map((key) => `'${key}'`).join(", ") || "NULL"})
       )`;
 
-/**
- * Returns one row per provider with call-level aggregates plus last-status
- * subselects. Excludes rows where provider is NULL or '-', and excludes
- * providers with no live row in `provider_connections` — a deleted provider
- * connection must not keep surfacing as a ghost topology node forever from
- * its retained historical call_logs rows. See #10714. No-auth providers never
- * get a connection row (they are on unless blocked), so they are admitted by id
- * instead — see `LIVE_PROVIDER_FILTER_SQL`.
- *
- * Rows stay per raw provider (one per topology node, index-backed subqueries);
- * family totals are folded in JS by `foldMetricRowsByFamily` (#15005).
- */
-const PROVIDER_METRICS_SQL = `SELECT
+// A key with an enforceable USD limit; see usageModelGroups.ts.
+const LIMITED_KEY_SQL = `k.usage_limit_enabled = 1
+  AND (
+    COALESCE(k.daily_usage_limit_usd, 0) > 0
+    OR COALESCE(k.weekly_usage_limit_usd, 0) > 0
+    OR COALESCE(k.five_hour_usage_limit_usd, 0) > 0
+  )`;
+
+export const READ_QUERIES = {
+  multiTurnConversationCount: MULTI_TURN_CONVERSATION_COUNT_SQL,
+  // Per raw provider (family totals folded in JS, #15005); excludes deleted providers (#10714).
+  providerMetrics: `SELECT
       c.provider,
       COUNT(*) as totalRequests,
       SUM(CASE WHEN status >= 200 AND status < 400 THEN 1 ELSE 0 END) as totalSuccesses,
@@ -74,17 +63,8 @@ const PROVIDER_METRICS_SQL = `SELECT
     FROM call_logs c
     WHERE ${logicalCallSql("c")} AND c.provider IS NOT NULL AND c.provider != '-'
       AND ${LIVE_PROVIDER_FILTER_SQL}
-    GROUP BY c.provider`;
-
-// A key with an enforceable USD limit; see usageModelGroups.ts.
-const LIMITED_KEY_SQL = `k.usage_limit_enabled = 1
-  AND (
-    COALESCE(k.daily_usage_limit_usd, 0) > 0
-    OR COALESCE(k.weekly_usage_limit_usd, 0) > 0
-    OR COALESCE(k.five_hour_usage_limit_usd, 0) > 0
-  )`;
-
-const USAGE_MODEL_GROUPS_SQL = `SELECT
+    GROUP BY c.provider`,
+  usageModelGroups: `SELECT
     LOWER(u.provider) as provider,
     LOWER(u.model) as model,
     COUNT(*) as requests,
@@ -97,28 +77,21 @@ const USAGE_MODEL_GROUPS_SQL = `SELECT
   WHERE u.timestamp >= @sinceIso
     AND u.success = 1
     AND COALESCE(u.provider_cost_usd, u.calculated_cost_usd) IS NULL
-  GROUP BY LOWER(u.provider), LOWER(u.model)`;
-
-const LIMITED_API_KEYS_USING_MODELS_SQL = `SELECT COUNT(DISTINCT u.api_key_id) as affected
+  GROUP BY LOWER(u.provider), LOWER(u.model)`,
+  limitedApiKeysUsingModels: `SELECT COUNT(DISTINCT u.api_key_id) as affected
   FROM usage_history u
   JOIN api_keys k ON k.id = u.api_key_id
   WHERE u.timestamp >= @sinceIso
     AND u.success = 1
     AND COALESCE(u.provider_cost_usd, u.calculated_cost_usd) IS NULL
     AND ${LIMITED_KEY_SQL}
-    AND (LOWER(u.provider) || '/' || LOWER(u.model)) IN (SELECT value FROM json_each(@labels))`;
-
-export const READ_QUERIES = {
-  multiTurnConversationCount: MULTI_TURN_CONVERSATION_COUNT_SQL,
-  providerMetrics: PROVIDER_METRICS_SQL,
-  usageModelGroups: USAGE_MODEL_GROUPS_SQL,
-  limitedApiKeysUsingModels: LIMITED_API_KEYS_USING_MODELS_SQL,
+    AND (LOWER(u.provider) || '/' || LOWER(u.model)) IN (SELECT value FROM json_each(@labels))`,
 } as const;
 
 export type ReadQueryName = keyof typeof READ_QUERIES;
 export type ReadQueryParams = Record<string, string | number | null>;
 
-/** Runs a listed query on `db`; any other name throws. */
+/** Runs an allowlisted query on `db`; any other name throws. */
 export function executeReadQuery(
   db: { prepare(sql: string): { all(...params: unknown[]): unknown[] } },
   name: ReadQueryName,

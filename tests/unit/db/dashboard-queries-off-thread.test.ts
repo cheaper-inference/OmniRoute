@@ -1,11 +1,4 @@
-/**
- * #17944: the two heavy dashboard-home queries do not hold the event loop.
- *
- * GET /api/provider-metrics and GET /api/pricing/unpriced-usage aggregate call_logs and
- * usage_history. better-sqlite3 is synchronous, so on a large database each of them stopped
- * every other request while it ran. They now run in a worker thread on a read-only
- * connection, and concurrent callers share one run.
- */
+// #17944: GET /api/provider-metrics and GET /api/pricing/unpriced-usage run off the event loop.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -26,17 +19,6 @@ const unpricedRoute = await import("../../../src/app/api/pricing/unpriced-usage/
 type QueryName = keyof typeof READ_QUERIES;
 
 const NOW = new Date().toISOString();
-const SINCE = new Date(Date.now() - 86_400_000).toISOString();
-const PARAMS: Record<QueryName, Record<string, string> | undefined> = {
-  multiTurnConversationCount: undefined,
-  providerMetrics: undefined,
-  usageModelGroups: { sinceIso: SINCE },
-  limitedApiKeysUsingModels: {
-    sinceIso: SINCE,
-    labels: JSON.stringify(["openai/off-thread-unpriced"]),
-  },
-};
-
 const db = core.getDbInstance();
 db.exec(`
   INSERT INTO provider_connections (id, provider, created_at, updated_at)
@@ -56,16 +38,16 @@ db.exec(`
 `);
 const { secret } = accessTokens.createAccessToken({ name: "off-thread", scope: "read" });
 
-test.after(() => {
+const resetEnv = () => {
   offThread.__setReadQueryRunnerForTests(null);
   delete process.env.OMNIROUTE_DASHBOARD_QUERIES_OFF_THREAD;
+};
+
+test.beforeEach(resetEnv);
+test.after(() => {
+  resetEnv();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-});
-
-test.beforeEach(() => {
-  offThread.__setReadQueryRunnerForTests(null);
-  delete process.env.OMNIROUTE_DASHBOARD_QUERIES_OFF_THREAD;
 });
 
 const getMetrics = () => metricsRoute.GET();
@@ -76,7 +58,6 @@ const getUnpriced = () =>
     })
   );
 
-/** Runs `work` and lists the heavy statements that the main connection prepared meanwhile. */
 async function heavyOnMainConnection(work: () => Promise<unknown>): Promise<string[]> {
   const seen: string[] = [];
   const original = db.prepare;
@@ -92,17 +73,12 @@ async function heavyOnMainConnection(work: () => Promise<unknown>): Promise<stri
   return seen;
 }
 
-/** A runner whose calls stay pending until the test settles them. */
 function controlledRunner() {
-  const runs: Array<{
-    name: string;
-    resolve: (rows: unknown[]) => void;
-    reject: (err: Error) => void;
-  }> = [];
+  const runs: Array<{ name: string; resolve: (rows: unknown[]) => void }> = [];
   offThread.__setReadQueryRunnerForTests(
     (_file, name) =>
-      new Promise((resolve, reject) => {
-        runs.push({ name, resolve, reject });
+      new Promise((resolve) => {
+        runs.push({ name, resolve });
       })
   );
   return runs;
@@ -125,10 +101,10 @@ test("both routes leave the event loop free and keep their answers", async () =>
   const offLoop = await heavyOnMainConnection(async () => {
     const responses = await Promise.all([getMetrics(), getUnpriced()]);
     assert.deepEqual(
-      responses.map((response) => response.status),
+      responses.map((r) => r.status),
       [200, 200]
     );
-    actual = await Promise.all(responses.map((response) => response.json()));
+    actual = await Promise.all(responses.map((r) => r.json()));
   });
   clearInterval(timer);
 
@@ -144,14 +120,17 @@ test("both routes leave the event loop free and keep their answers", async () =>
 });
 
 test("the worker returns the same rows as the main connection for every listed query", async () => {
+  const sinceIso = new Date(Date.now() - 86_400_000).toISOString();
+  const params: Record<QueryName, Record<string, string> | undefined> = {
+    multiTurnConversationCount: undefined,
+    providerMetrics: undefined,
+    usageModelGroups: { sinceIso },
+    limitedApiKeysUsingModels: { sinceIso, labels: JSON.stringify(["openai/off-thread-unpriced"]) },
+  };
   for (const name of Object.keys(READ_QUERIES) as QueryName[]) {
-    const expected = executeReadQuery(db, name, PARAMS[name]);
+    const expected = executeReadQuery(db, name, params[name]);
     assert.ok(expected.length > 0, name);
-    assert.deepEqual(
-      await offThread.runReadQueryInWorker(db.name, name, PARAMS[name]),
-      expected,
-      name
-    );
+    assert.deepEqual(await offThread.runReadQueryInWorker(db.name, name, params[name]), expected);
   }
 });
 
@@ -166,15 +145,12 @@ test("the worker runs listed names only", async () => {
 
 test("concurrent requests share one run per route", async () => {
   const runs = controlledRunner();
-  const metrics = [getMetrics(), getMetrics(), getMetrics()];
-  const reports = [getUnpriced(), getUnpriced()];
+  const requests = [getMetrics(), getMetrics(), getMetrics(), getUnpriced(), getUnpriced()];
   while (runs.length < 2) await tick();
   await tick();
-  assert.deepEqual(runs.map((run) => run.name).sort(), ["providerMetrics", "usageModelGroups"]);
+  assert.deepEqual(runs.map((r) => r.name).sort(), ["providerMetrics", "usageModelGroups"]);
   for (const run of runs) run.resolve([]);
-  for (const response of await Promise.all([...metrics, ...reports])) {
-    assert.equal(response.status, 200);
-  }
+  for (const res of await Promise.all(requests)) assert.equal(res.status, 200);
   assert.equal(runs.length, 2);
 });
 
@@ -183,9 +159,8 @@ test("a failed worker falls back to the event loop once for all concurrent reque
     throw new Error("Read query worker is missing");
   });
   const statements = await heavyOnMainConnection(async () => {
-    const responses = await Promise.all([getMetrics(), getMetrics(), getMetrics()]);
-    for (const response of responses) {
-      const body = (await response.json()) as { metrics: object };
+    for (const res of await Promise.all([getMetrics(), getMetrics(), getMetrics()])) {
+      const body = (await res.json()) as { metrics: object };
       assert.deepEqual(Object.keys(body.metrics).sort(), ["claude", "openai"]);
     }
   });
@@ -242,16 +217,15 @@ test("a slow refresh returns the previous result, then the new one", async () =>
   await tick();
   pending[0]("first");
   assert.equal(await first, "first");
-  assert.equal(await read(), "first", "the refresh is slow");
+  assert.equal(await read(), "first", "slow refresh serves previous result");
   assert.equal(await read(), "first");
   assert.equal(pending.length, 2, "one refresh at a time");
   pending[1]("second");
   await tick();
-
   const third = read();
   await tick();
   pending[2]("third");
-  assert.equal(await third, "third", "a quick refresh is returned at once");
+  assert.equal(await third, "third", "quick refresh returns fresh result");
 });
 
 test("a failed refresh is reported and drops the previous result", async () => {

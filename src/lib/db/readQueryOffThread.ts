@@ -1,14 +1,6 @@
 /**
- * Runs the heavy aggregates listed in readQueries.ts off the event loop (#17944).
- *
- * better-sqlite3 is synchronous: a statement that scans a large table on the main connection
- * stops every /v1 stream and /healthz until it returns. `runReadQuery` runs it in a worker
- * thread on its own read-only connection instead, and `createSharedRead` lets concurrent
- * callers share one run.
- *
- * If the database cannot be opened from a worker (other driver, in-memory) or the worker
- * fails, the same statement runs on the main connection, as before. Slowness is never a
- * reason for that: a query too slow for the caller would hold the event loop just as long.
+ * Runs allowlisted readQueries.ts statements off the event loop in a worker thread (#17944).
+ * Falls back to the main connection when a worker cannot open the DB or fails, never on slowness.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -19,72 +11,50 @@ import { getDbInstance } from "./core";
 import { executeReadQuery, type ReadQueryName, type ReadQueryParams } from "./readQueries";
 import type { ReadQueryReply, ReadQueryRequest } from "./readQueryWorker";
 
-const DEFAULT_WAIT_MS = 120_000;
-const WORKER_BUSY_TIMEOUT_MS = 5_000;
 const WORKER_FILE = "readQueryWorker";
-
-type ReadQueryRunner = (
-  filePath: string,
-  name: ReadQueryName,
-  params?: ReadQueryParams
-) => Promise<unknown[]>;
-
-function fileExistsAtRuntime(candidate: string): boolean {
-  // Explicit packaging copies the worker; keep the probe opaque to Next's build tracer.
-  return Reflect.apply(fs.existsSync, fs, [candidate]) as boolean;
-}
 
 function resolveReadQueryWorker(): string {
   let moduleDir: string | null = null;
   try {
     moduleDir = path.dirname(fileURLToPath(import.meta.url));
   } catch {
-    /* A bundled module may have no file URL; the other candidates still apply. */
+    /* A bundled module may have no file URL; entry/cwd candidates still apply. */
   }
-  const cwd = process.cwd();
-  const entryFile = process.argv[1];
+  const entryDir = process.argv[1] ? path.dirname(path.resolve(process.argv[1])) : null;
   const rel = path.join("src", "lib", "db");
-  const candidates = [
-    moduleDir ? path.join(moduleDir, `${WORKER_FILE}.js`) : null,
-    entryFile ? path.join(path.dirname(path.resolve(entryFile)), rel, `${WORKER_FILE}.js`) : null,
-    path.resolve(cwd, rel, `${WORKER_FILE}.js`),
-    moduleDir ? path.join(moduleDir, `${WORKER_FILE}.ts`) : null,
-    path.resolve(cwd, rel, `${WORKER_FILE}.ts`),
-  ].filter((candidate): candidate is string => candidate !== null);
-  const found = candidates.find(fileExistsAtRuntime);
+  const found = [
+    moduleDir && path.join(moduleDir, `${WORKER_FILE}.js`),
+    entryDir && path.join(entryDir, rel, `${WORKER_FILE}.js`),
+    path.resolve(rel, `${WORKER_FILE}.js`),
+    moduleDir && path.join(moduleDir, `${WORKER_FILE}.ts`),
+    path.resolve(rel, `${WORKER_FILE}.ts`),
+  ].find(
+    // Explicit packaging copies the worker; keep the probe opaque to Next's build tracer.
+    (candidate): candidate is string =>
+      Boolean(candidate && Reflect.apply(fs.existsSync, fs, [candidate]))
+  );
   if (!found) throw new Error("Read query worker is missing");
   return found;
 }
 
-/** One query in one short-lived worker. It has no time limit: SQLite cannot be interrupted. */
+/** One query in one short-lived worker. No time limit: SQLite cannot be interrupted. */
 export async function runReadQueryInWorker(
   filePath: string,
   name: ReadQueryName,
   params?: ReadQueryParams
 ): Promise<unknown[]> {
-  const workerFile = resolveReadQueryWorker();
-  return new Promise((resolve, reject) => {
-    // Reflect.construct keeps Next/Turbopack from tracing the runtime-selected worker path.
-    const worker = Reflect.construct(Worker, [pathToFileURL(workerFile)]) as Worker;
-    // Only the first call settles the promise; the later "exit" event is a no-op.
-    const fail = (reason: string) => {
-      void worker.terminate().catch(() => {});
-      reject(new Error(`Read query worker ${reason}`));
-    };
-    worker.once("message", (reply: ReadQueryReply) => {
-      if (reply?.ok !== true) return fail(`failed: ${reply?.error ?? "no reply"}`);
-      void worker.terminate().catch(() => {});
-      resolve(reply.rows);
-    });
+  // Reflect.construct keeps Next/Turbopack from tracing the runtime-selected worker path.
+  const worker = Reflect.construct(Worker, [pathToFileURL(resolveReadQueryWorker())]) as Worker;
+  return new Promise<unknown[]>((resolve, reject) => {
+    const fail = (reason: string) => reject(new Error(`Read query worker ${reason}`));
+    worker.once("message", (reply: ReadQueryReply) =>
+      reply?.ok === true ? resolve(reply.rows) : fail(`failed: ${reply?.error ?? "no reply"}`)
+    );
     worker.once("error", (err) => fail(`failed: ${err instanceof Error ? err.name : "Error"}`));
     worker.once("exit", () => fail("exited without a result"));
-    const request: ReadQueryRequest = {
-      filePath,
-      busyTimeoutMs: WORKER_BUSY_TIMEOUT_MS,
-      name,
-      params,
-    };
-    worker.postMessage(request);
+    worker.postMessage({ filePath, name, params } satisfies ReadQueryRequest);
+  }).finally(() => {
+    void worker.terminate().catch(() => {});
   });
 }
 
@@ -95,16 +65,11 @@ export function getReadQueryWorkerTarget(): string | null {
   return db.name;
 }
 
-let runner: ReadQueryRunner = runReadQueryInWorker;
+let runner: typeof runReadQueryInWorker = runReadQueryInWorker;
 
 /** Test seam: replace the worker runner (null restores it). */
-export function __setReadQueryRunnerForTests(next: ReadQueryRunner | null): void {
+export function __setReadQueryRunnerForTests(next: typeof runReadQueryInWorker | null): void {
   runner = next ?? runReadQueryInWorker;
-}
-
-function isOffThreadEnabled(): boolean {
-  const flag = process.env.OMNIROUTE_DASHBOARD_QUERIES_OFF_THREAD?.trim().toLowerCase() ?? "";
-  return flag !== "false" && flag !== "0";
 }
 
 /** Rows of a listed query, read off the event loop whenever a worker can answer. */
@@ -112,94 +77,81 @@ export async function runReadQuery<Row>(
   name: ReadQueryName,
   params?: ReadQueryParams
 ): Promise<Row[]> {
-  const filePath = isOffThreadEnabled() ? getReadQueryWorkerTarget() : null;
+  const flag = process.env.OMNIROUTE_DASHBOARD_QUERIES_OFF_THREAD?.trim().toLowerCase() ?? "";
+  const filePath = flag !== "false" && flag !== "0" ? getReadQueryWorkerTarget() : null;
   if (filePath) {
     try {
       return (await runner(filePath, name, params)) as Row[];
-    } catch (err) {
-      console.warn(`[DB] ${name} falls back to the event loop:`, (err as Error).message);
+    } catch {
+      // Worker failed (missing bundle, open error, etc.); fall back to the main connection.
     }
   }
   return executeReadQuery(getDbInstance(), name, params) as Row[];
 }
 
-export interface SharedReadOptions {
-  /** How long a caller waits when there is no previous result. */
-  waitMs?: number;
-  /**
-   * Keep the last result, and return it when the next run takes longer than this
-   * (0: at once). Omitted: results are not kept.
-   */
-  staleAfterMs?: number;
-  /** Return a kept result younger than this without a new run. */
-  reuseMs?: number;
-}
-
-function settleWithin<T>(work: Promise<T>, ms: number, onTimeout: () => T): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      try {
-        resolve(onTimeout());
-      } catch (err) {
-        reject(err);
-      }
-    }, ms);
-    work.then(resolve, reject).finally(() => clearTimeout(timer));
-  });
-}
-
 /**
- * Single flight for one read. A caller that stops waiting gets an error, but the run goes on:
- * later callers join it instead of starting another scan beside it.
+ * Single flight for one read. A caller that stops waiting gets an error while the run goes on,
+ * so later callers join it instead of starting a second scan.
  */
 export function createSharedRead<T>() {
   let source: unknown = null;
   let inflight: Promise<T> | null = null;
   let last: { value: T; at: number } | null = null;
 
-  function start(run: () => Promise<T>, keep: boolean): Promise<T> {
-    const current: Promise<T> = Promise.resolve()
-      .then(run)
-      .then(
-        (value) => {
-          if (inflight === current) last = keep ? { value, at: Date.now() } : null;
-          return value;
-        },
-        (err: unknown) => {
-          if (inflight === current) last = null;
-          throw err;
-        }
-      )
-      .finally(() => {
-        if (inflight === current) inflight = null;
-      });
-    current.catch(() => {});
-    return current;
-  }
-
-  function reset(): void {
+  const reset = () => {
     inflight = null;
     last = null;
-  }
+  };
 
   return {
     reset,
-    async read(run: () => Promise<T>, options: SharedReadOptions = {}): Promise<T> {
-      const { waitMs = DEFAULT_WAIT_MS, staleAfterMs, reuseMs = 0 } = options;
+    async read(
+      run: () => Promise<T>,
+      options: { waitMs?: number; staleAfterMs?: number; reuseMs?: number } = {}
+    ): Promise<T> {
+      const { waitMs = 120_000, staleAfterMs, reuseMs = 0 } = options;
       // A reopened or restored database must not answer with the old one's rows.
       const db = getDbInstance();
       if (db !== source) {
         reset();
         source = db;
       }
-      const previous = staleAfterMs === undefined ? null : last;
+      const keep = staleAfterMs !== undefined;
+      const previous = keep ? last : null;
       if (previous && Date.now() - previous.at < reuseMs) return previous.value;
-      inflight ??= start(run, staleAfterMs !== undefined);
+      if (!inflight) {
+        const current: Promise<T> = Promise.resolve()
+          .then(run)
+          .then(
+            (value) => {
+              if (inflight === current) last = keep ? { value, at: Date.now() } : null;
+              return value;
+            },
+            (err: unknown) => {
+              if (inflight === current) last = null;
+              throw err;
+            }
+          )
+          .finally(() => {
+            if (inflight === current) inflight = null;
+          });
+        current.catch(() => {});
+        inflight = current;
+      }
       if (previous && staleAfterMs === 0) return previous.value;
-      if (previous) return settleWithin(inflight, staleAfterMs, () => previous.value);
-      return settleWithin(inflight, waitMs, () => {
-        throw new Error("Read query is still running");
-      });
+      const timeoutMs = previous && staleAfterMs !== undefined ? staleAfterMs : waitMs;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      return Promise.race([
+        inflight,
+        new Promise<T>((resolve, reject) => {
+          timer = setTimeout(
+            () =>
+              previous ? resolve(previous.value) : reject(new Error("Read query is still running")),
+            timeoutMs
+          );
+          timer.unref?.();
+        }),
+      ]).finally(() => clearTimeout(timer));
     },
   };
 }
