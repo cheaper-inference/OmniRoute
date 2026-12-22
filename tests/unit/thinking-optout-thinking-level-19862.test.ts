@@ -54,7 +54,8 @@ function withNoneRule(model: string) {
     } as unknown as Parameters<typeof attachReasoningRuleDirective>[1]);
 }
 
-// The Chat route (src/sse/handlers/chat.ts), or /v1/messages when messagesRoute is set: alias,
+// The Chat route (src/sse/handlers/chat.ts) or, when messagesRoute is set, the Claude-source
+// translation (translateRequest from a Claude body, not the /v1/messages route handler): alias,
 // reasoning fold, a routing rule on the routed body, translateRequest with the routed provider,
 // prepareUpstreamBody and the executor's last effort sanitizer.
 async function send(

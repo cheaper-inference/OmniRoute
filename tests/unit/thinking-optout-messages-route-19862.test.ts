@@ -1,8 +1,14 @@
-// #19862: in operator AUTO mode a reasoning_effort opt-out (none or off) sent on the /v1/messages
-// route reaches a provider in config/thinkingDisabledProviders.ts in the same form as on the Chat
-// route: `thinking: {type: "disabled"}`, or no thinking field for a model that rejects disabled.
-// It never goes out as a reasoning_effort field, which the Messages body does not have.
-import { test, before, after } from "node:test";
+// #19862: the Claude-to-Claude translation (translateRequest from a Claude body to a Claude target
+// with the routed provider, as the follow-up legs of the server-side tool loop call it). In operator
+// AUTO mode a reasoning_effort opt-out (none or off) reaches a provider in
+// config/thinkingDisabledProviders.ts in the same form as on the Chat route:
+// `thinking: {type: "disabled"}`, or no thinking field for a model that rejects disabled, and never
+// as a reasoning_effort field.
+// The /v1/messages route handler does not use this translation for a Claude-format provider:
+// chatCore sends the client's body through handlers/chatCore/claudePassthroughBody.ts, with no
+// thinking-budget mode. The last tests pin that passthrough body as it is on the release branch;
+// this PR does not change it.
+import { test, before, after, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 
 const coreDb = await import("../../src/lib/db/core.ts");
@@ -16,6 +22,7 @@ const { captureDeferredClientRawBody } = await import("../../src/sse/handlers/ch
 const { setThinkingBudgetConfig } = await import("../../open-sse/services/thinkingBudget.ts");
 const { sanitizeReasoningEffortForProvider } =
   await import("../../open-sse/executors/base/reasoningEffort.ts");
+const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 
 type Body = Record<string, unknown>;
 
@@ -57,9 +64,10 @@ async function withAutoMode(run: () => Promise<void>) {
   }
 }
 
-// The /v1/messages route (Claude source) or the Chat route (OpenAI source) to a Claude-format
-// target: alias, reasoning fold, translateRequest with the routed provider, prepareUpstreamBody
-// and the executor's last effort sanitizer.
+// The Claude-to-Claude translation (Claude source) or the Chat route (OpenAI source) to a
+// Claude-format target: alias, reasoning fold, translateRequest with the routed provider,
+// prepareUpstreamBody and the executor's last effort sanitizer. This is not the /v1/messages route
+// handler, which sends a Claude body to a Claude-format provider through the passthrough body.
 async function send(provider: string, model: string, client: Body, messagesRoute: boolean) {
   const body = structuredClone(client);
   const deferred = captureDeferredClientRawBody(body);
@@ -113,7 +121,7 @@ const LISTED_TARGETS: Array<[string, string, Body]> = [
   ["anthropic", "claude-sonnet-5-5", {}],
 ];
 
-test("AUTO: a reasoning_effort opt-out on /v1/messages reaches a listed provider as on the Chat route", async () => {
+test("AUTO: the Claude-to-Claude translation sends a reasoning_effort opt-out to a listed provider as on the Chat route", async () => {
   await withAutoMode(async () => {
     for (const [provider, model, expected] of LISTED_TARGETS) {
       for (const effort of ["none", "off"]) {
@@ -146,7 +154,7 @@ test("AUTO: a reasoning_effort opt-out on /v1/messages reaches a listed provider
   });
 });
 
-test("AUTO: the /v1/messages body of a reasoning_effort opt-out equals the one of a disabled thinking object", async () => {
+test("AUTO: in the Claude-to-Claude translation a reasoning_effort opt-out gives the body of a disabled thinking object", async () => {
   await withAutoMode(async () => {
     for (const provider of ["anthropic", "claude"]) {
       for (const tools of Object.values(MESSAGES_TOOL_VARIANTS)) {
@@ -184,7 +192,7 @@ test("AUTO: the /v1/messages body of a reasoning_effort opt-out equals the one o
   });
 });
 
-test("AUTO: a disabled thinking object on /v1/messages still reaches a listed provider unchanged", async () => {
+test("AUTO: the Claude-to-Claude translation keeps a disabled thinking object for a listed provider", async () => {
   await withAutoMode(async () => {
     for (const provider of ["anthropic", "claude"]) {
       const body = await send(
@@ -198,7 +206,7 @@ test("AUTO: a disabled thinking object on /v1/messages still reaches a listed pr
   });
 });
 
-test("AUTO: a reasoning_effort opt-out on /v1/messages still reaches a provider outside the list as no reasoning field", async () => {
+test("AUTO: the Claude-to-Claude translation sends a provider outside the list no reasoning field for a reasoning_effort opt-out", async () => {
   await withAutoMode(async () => {
     const provider = "agentrouter";
     const model = "claude-sonnet-4-6";
@@ -219,3 +227,60 @@ test("AUTO: a reasoning_effort opt-out on /v1/messages still reaches a provider 
     }
   });
 });
+
+// The /v1/messages route handler: chatCore with the route's endpoint and a simulated upstream. A
+// Claude body for anthropic goes through the passthrough body, with no thinking-budget mode, so an
+// effort opt-out leaves as the client sent it after the executor's effort clamp. These tests pin
+// that body as it is on the release branch; this PR does not change it.
+async function messagesRouteBody(t: TestContext, extra: Body): Promise<Body> {
+  const sent: Body[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit = {}) => {
+    sent.push(JSON.parse(String(init.body)) as Body);
+    return Response.json(
+      { error: { type: "invalid_request_error", message: "stop" } },
+      { status: 400 }
+    );
+  });
+  const body = {
+    model: "claude-sonnet-4-6",
+    max_tokens: 4000,
+    stream: false,
+    messages: [{ role: "user", content: [{ type: "text", text: "Hello" }] }],
+    ...extra,
+  };
+  try {
+    await handleChatCore({
+      body: structuredClone(body),
+      credentials: { apiKey: "fixture-key", providerSpecificData: {} },
+      modelInfo: { provider: "anthropic", model: "claude-sonnet-4-6", extendedContext: false },
+      clientRawRequest: {
+        endpoint: "/v1/messages",
+        headers: new Headers({ "content-type": "application/json" }),
+        body: structuredClone(body),
+      },
+      userAgent: "fixture/1.0",
+      log: { debug() {}, info() {}, warn() {}, error() {} },
+    } as Parameters<typeof handleChatCore>[0]);
+  } finally {
+    t.mock.restoreAll();
+  }
+  assert.equal(sent.length, 1);
+  return sent[0];
+}
+
+for (const mode of ["auto", "passthrough"]) {
+  test(`${mode}: the /v1/messages passthrough body to anthropic stays as on the release branch, unchanged by this PR`, async (t) => {
+    setThinkingBudgetConfig({ mode });
+    try {
+      for (const effort of ["none", "off"]) {
+        const sent = await messagesRouteBody(t, { reasoning_effort: effort });
+        assert.equal(sent.reasoning_effort, "low", effort);
+        assert.equal(Object.hasOwn(sent, "thinking"), false, effort);
+      }
+      const disabled = await messagesRouteBody(t, { thinking: { type: "disabled" } });
+      assert.deepEqual(disabled.thinking, { type: "disabled" });
+    } finally {
+      setThinkingBudgetConfig({ mode: "passthrough" });
+    }
+  });
+}
