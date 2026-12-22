@@ -587,7 +587,13 @@ function* headerParameterEnd(
     // A list longer than the window cannot be masked safely by cutting it: the cut lands inside a
     // quoted value and leaves the pairs behind it in the clear. Mask the line instead.
     if (end !== null && end <= start + 512) return end;
-    if (end === null) return null;
+    if (end === null) {
+      // A single run that ends in `=` and is too short for the 10-character signature floor is
+      // base64 padding, not a word: mask that run and stop at the space, so the credential is
+      // covered without the word behind it disappearing.
+      if (run[0].length < 10 && /^[A-Za-z0-9+/._~-]+=$/.test(run[0])) return after + run[0].length;
+      return null;
+    }
     const stop = /[\n\r]/.exec(text.slice(after, after + 512));
     return after + (stop ? stop.index : Math.min(512, text.length - after));
   }
