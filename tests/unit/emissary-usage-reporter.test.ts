@@ -16,8 +16,12 @@ const { currentEmissaryAttempt, currentEmissaryScope, runInEmissaryAttempt, runW
   await import("../../open-sse/services/emissary/scope.ts");
 const { setEmissaryReportTransportForTests, toReportedUsage } =
   await import("../../open-sse/services/emissary/usageReporter.ts");
-const { carryEstimatedUsageMarker, sanitizeProviderUsageForRequest } =
+const { carryEstimatedUsageMarker, extractUsage, sanitizeProviderUsageForRequest } =
   await import("../../open-sse/utils/usageTracking.ts");
+const { extractUsageFromResponse } = await import("../../open-sse/handlers/usageExtractor.ts");
+const { finalizeStreamingUsage } = await import("../../open-sse/utils/finalizeStreamingUsage.ts");
+const { createNativeClaudeUsageTracker } =
+  await import("../../open-sse/utils/nativeClaudeUsage.ts");
 const { emissaryHost } = await import("../../src/lib/emissary/host.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 
@@ -232,6 +236,120 @@ test("estimates made by OmniRoute's own helpers are recognized", () => {
     assert.equal(toReportedUsage(usage, "openai", emissaryHost), null);
   }
 });
+
+/** What a stream hands over: the extracted usage, finalized without any observed content. */
+const streamed = (chunk: Parameters<typeof extractUsage>[0]) =>
+  finalizeStreamingUsage(extractUsage(chunk), {}, 0);
+
+function claudeStream(...events: unknown[]) {
+  const tracker = createNativeClaudeUsageTracker({});
+  for (const event of events) tracker.observe(event);
+  return tracker.getUsage(0);
+}
+
+const message = (usage: Record<string, unknown>) => ({ type: "message", usage });
+const messageStart = (usage: Record<string, unknown>) => ({
+  type: "message_start",
+  message: { usage },
+});
+const claudeUsage = {
+  input_tokens: 100,
+  output_tokens: 5,
+  cache_read_input_tokens: 700,
+  cache_creation_input_tokens: 200,
+};
+const chatUsage = {
+  prompt_tokens: 1000,
+  completion_tokens: 80,
+  prompt_tokens_details: { cached_tokens: 600 },
+};
+const responsesUsage = {
+  input_tokens: 1000,
+  output_tokens: 80,
+  input_tokens_details: { cached_tokens: 600 },
+};
+const geminiUsage = {
+  promptTokenCount: 100,
+  candidatesTokenCount: 10,
+  cachedContentTokenCount: 40,
+};
+const thoughtsOnly = { promptTokenCount: 10, thoughtsTokenCount: 50 };
+
+// The extractors write 0 for a count the provider left out.
+for (const [name, usage, expected] of [
+  [
+    "openai without completion_tokens",
+    extractUsageFromResponse({ usage: { prompt_tokens: 10 } }, "openai"),
+    null,
+  ],
+  [
+    "openai with null completion_tokens",
+    extractUsageFromResponse({ usage: { prompt_tokens: 10, completion_tokens: null } }, "openai"),
+    null,
+  ],
+  [
+    "anthropic without output_tokens",
+    extractUsageFromResponse(message({ input_tokens: 10 }), "anthropic"),
+    null,
+  ],
+  [
+    "anthropic without input_tokens",
+    extractUsageFromResponse(
+      message({ output_tokens: 5, cache_read_input_tokens: 700 }),
+      "anthropic"
+    ),
+    null,
+  ],
+  ["openai stream without output", streamed({ usage: { prompt_tokens: 10 } }), null],
+  ["gemini stream without output", streamed({ usageMetadata: { promptTokenCount: 10 } }), null],
+  ["claude stream without output", streamed(messageStart({ input_tokens: 10 })), null],
+  [
+    "native claude stream without output",
+    claudeStream(messageStart({ input_tokens: 10, output_tokens: 1 })),
+    null,
+  ],
+  [
+    "gemini with only thought tokens",
+    extractUsageFromResponse({ usageMetadata: thoughtsOnly }, "gemini"),
+    shape(10, 50),
+  ],
+  [
+    "gemini stream with only thought tokens",
+    streamed({ usageMetadata: thoughtsOnly }),
+    shape(10, 50),
+  ],
+  ["openai", extractUsageFromResponse({ usage: chatUsage }, "openai"), shape(400, 80, 600)],
+  ["openai stream", streamed({ usage: chatUsage }), shape(400, 80, 600)],
+  [
+    "openai with a real zero output",
+    extractUsageFromResponse({ usage: { prompt_tokens: 10, completion_tokens: 0 } }, "openai"),
+    shape(10, 0),
+  ],
+  ["responses", extractUsageFromResponse({ usage: responsesUsage }, "openai"), shape(400, 80, 600)],
+  [
+    "responses stream",
+    streamed({ type: "response.completed", response: { usage: responsesUsage } }),
+    shape(400, 80, 600),
+  ],
+  ["gemini", extractUsageFromResponse({ usageMetadata: geminiUsage }, "gemini"), shape(60, 10, 40)],
+  ["gemini stream", streamed({ usageMetadata: geminiUsage }), shape(60, 10, 40)],
+  [
+    "anthropic",
+    extractUsageFromResponse(message(claudeUsage), "anthropic"),
+    shape(100, 5, 700, 200),
+  ],
+  [
+    "native claude stream",
+    claudeStream(messageStart({ ...claudeUsage, output_tokens: 1 }), {
+      type: "message_delta",
+      usage: { output_tokens: 5 },
+    }),
+    shape(100, 5, 700, 200),
+  ],
+] as const) {
+  test(`extracted usage: ${name}`, () =>
+    assert.deepEqual(toReportedUsage(usage, "openai", emissaryHost), expected));
+}
 
 test("converting doesn't change the recorded usage", () => {
   const usage = { prompt_tokens: 100, completion_tokens: 5, cache_read_input_tokens: -40 };
@@ -577,10 +695,18 @@ test("labels", async () => {
     [HAIKU, null, "claude-haiku-5.5"],
     ["openai/gpt-5.2", undefined, "openai/gpt-5.2"],
     [HAIKU, "anthropic/claude-sonnet-5", "anthropic/claude-sonnet-5"],
+    [HAIKU, "anthropic/claude-opus-5-5", "claude-opus-5.5"],
+    // The mapping can name the provider by its alias; the model that served is spelled out.
+    [HAIKU, "codex/gpt-5.5", "gpt-5.5"],
   ];
+  const labelByModel = new Map([
+    [HAIKU, "claude-haiku-5.5"],
+    ["anthropic/claude-opus-5-5", "claude-opus-5.5"],
+    ["cx/gpt-5.5", "gpt-5.5"],
+  ]);
   for (const [modelStr, servedModel, expected] of cases) {
     const calls = captureReports();
-    await decided({}, async (scope) => {
+    await decided({ labelByModel }, async (scope) => {
       const attempt = scope.beginAttempt("c", modelStr)!;
       attempt.recordUsage({ ...good, servedModel });
       attempt.accept();

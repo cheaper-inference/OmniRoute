@@ -12,6 +12,7 @@ import type {
   EmissaryFailureReason,
 } from "./client.ts";
 import type { EmissaryHost } from "./host.ts";
+import { targetKey } from "./targets.ts";
 import {
   sendReportInBackground,
   toReportedUsage,
@@ -86,6 +87,15 @@ function isCleanSuccess({ status, interrupted }: AttemptUsage): boolean {
   return status >= 200 && status < 300 && !interrupted;
 }
 
+/** The label the model is mapped to, under any spelling of its provider, else the model itself. */
+function labelOf(labelByModel: ReadonlyMap<string, string>, modelStr: string): string {
+  const exact = labelByModel.get(modelStr);
+  if (exact) return exact;
+  const key = targetKey(modelStr);
+  const alias = [...labelByModel].find(([mapped]) => targetKey(mapped) === key);
+  return alias?.[1] ?? modelStr;
+}
+
 function createAttempt(
   effort: EmissaryEffort | null,
   onServed: (record: AttemptUsage) => void
@@ -132,9 +142,9 @@ function createScope(host: EmissaryHost): EmissaryScope {
         warnMissingUsage(made.comboName, servedModel, decisionId);
         return;
       }
-      reported = true;
-      const model = record.servedModel || (made.labelByModel.get(modelStr) ?? modelStr);
+      const model = labelOf(made.labelByModel, servedModel);
       const payload = { model, usage, status: record.status };
+      reported = true;
       inRequestContext(() => sendReportInBackground({ endpoint, decisionId, payload }));
     } catch {
       warnReportError(servedModel, decisionId);

@@ -4,7 +4,11 @@
  */
 import { logger } from "../../utils/logger.ts";
 import { pickCacheCreationInPrompt } from "../../utils/pickCacheCreationTokens.ts";
-import { usableTokenCounter, withoutInvalidCacheCounters } from "../../utils/usageEvidence.ts";
+import {
+  readUsageEvidence,
+  usableTokenCounter,
+  withoutInvalidCacheCounters,
+} from "../../utils/usageEvidence.ts";
 import {
   getLoggedInputTokens,
   getLoggedOutputTokens,
@@ -57,12 +61,18 @@ export function toReportedUsage(
   if (!usage || typeof usage !== "object" || isEstimatedUsage(usage)) return null;
   if (!host.reportsUsage(provider)) return null;
   const recorded = usage as UsageLike;
+  const output = recorded.completion_tokens ?? recorded.output_tokens;
   if (
     !usableTokenCounter(recorded.prompt_tokens ?? recorded.input_tokens) ||
-    !usableTokenCounter(recorded.completion_tokens ?? recorded.output_tokens)
+    !usableTokenCounter(output)
   ) {
     return null;
   }
+  // A count the provider left out is recorded as 0 and marked unknown. Unknown output can still
+  // be real: Gemini counts thought tokens apart from the output.
+  const evidence = readUsageEvidence(recorded);
+  if (evidence?.input.source === "unknown") return null;
+  if (evidence?.output.source === "unknown" && output === 0) return null;
 
   // A negative or malformed cache count is dropped first: the input total may add it.
   const counts = withoutInvalidCacheCounters(recorded);
