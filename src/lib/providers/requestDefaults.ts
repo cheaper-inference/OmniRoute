@@ -191,15 +191,6 @@ function normalizeNestedSubObjects(
   ) {
     delete normalized.quotaPreflightEnabled;
   }
-
-  if (
-    "limitPolicy" in normalized &&
-    (normalized.limitPolicy === null ||
-      typeof normalized.limitPolicy !== "object" ||
-      Array.isArray(normalized.limitPolicy))
-  ) {
-    delete normalized.limitPolicy;
-  }
 }
 
 export function normalizeProviderSpecificData(

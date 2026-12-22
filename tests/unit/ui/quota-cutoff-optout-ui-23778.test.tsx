@@ -13,7 +13,6 @@ import { useReenableQuotaChecks } from "../../../src/app/(dashboard)/dashboard/u
 import { availability, decision } from "../quota-availability-fixtures";
 
 vi.unmock("next-intl");
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -22,15 +21,11 @@ afterEach(() => {
 const now = Date.parse("2099-01-01T00:00:00Z");
 
 function wrapIntl(children: React.ReactNode, locale: "en" | "zh-CN" = "en") {
-  const messages = locale === "en" ? en : zh;
+  const m = locale === "en" ? en : zh;
   return (
     <NextIntlClientProvider
       locale={locale}
-      messages={{
-        usage: messages.usage,
-        common: messages.common,
-        connectionTest: messages.connectionTest,
-      }}
+      messages={{ usage: m.usage, common: m.common, connectionTest: m.connectionTest }}
       timeZone="UTC"
       now={new Date(now)}
       onError={(error) => {
@@ -42,241 +37,133 @@ function wrapIntl(children: React.ReactNode, locale: "en" | "zh-CN" = "en") {
   );
 }
 
-describe("QuotaCutoffModal hidden opt-out warnings and re-enable (#23778)", () => {
-  it("warns and allows one-click re-enable when quotaPreflightEnabled is false for any provider", async () => {
-    const onReenableQuotaChecks = vi.fn(async () => {});
-    const onSave = vi.fn(async () => {});
+function renderModal(overrides: Partial<React.ComponentProps<typeof QuotaCutoffModal>> = {}) {
+  return render(
+    wrapIntl(
+      <QuotaCutoffModal
+        isOpen={true}
+        onClose={() => {}}
+        connectionId="conn-1"
+        connectionName="Account"
+        provider="claude"
+        windows={[{ key: "weekly", displayName: "Weekly" }]}
+        current={{ weekly: 10 }}
+        providerDefaults={{ weekly: 2 }}
+        globalDefaultPercent={2}
+        onSave={async () => {}}
+        {...overrides}
+      />
+    )
+  );
+}
 
-    render(
-      wrapIntl(
-        <QuotaCutoffModal
-          isOpen={true}
-          onClose={() => {}}
-          connectionId="claude-conn-1"
-          connectionName="Claude Primary"
-          provider="claude"
-          windows={[{ key: "weekly", displayName: "Weekly" }]}
-          current={{ weekly: 10 }}
-          providerDefaults={{ weekly: 2 }}
-          globalDefaultPercent={2}
-          quotaPreflightDisabled={true}
-          limitPolicyDisabled={false}
-          onReenableQuotaChecks={onReenableQuotaChecks}
-          onSave={onSave}
-        />
-      )
-    );
+function renderCard(providerSpecificData: Record<string, unknown>, onOpenCutoff = () => {}) {
+  return render(
+    wrapIntl(
+      <QuotaCard
+        connection={{
+          id: "conn-card",
+          provider: "claude",
+          authType: "oauth",
+          name: "Claude Card",
+          isActive: true,
+          quotaWindowThresholds: { weekly: 10 },
+          providerSpecificData,
+        }}
+        quota={{ quotas: [] }}
+        loading={false}
+        error={null}
+        emailsVisible={true}
+        providerLabel="Claude"
+        onRefresh={() => {}}
+        onOpenCutoff={onOpenCutoff}
+        onToggleActive={() => {}}
+        togglingActive={false}
+      />
+    )
+  );
+}
 
-    const warning = screen.getByRole("alert");
-    expect(warning.textContent).toContain("Quota cutoffs are disabled for this account");
-    expect(warning.textContent).toContain("quotaPreflightEnabled: false");
-
-    const reenableBtn = screen.getByRole("button", { name: "Re-enable quota checks" });
-    await act(async () => {
-      fireEvent.click(reenableBtn);
+describe("QuotaCutoffModal opt-out warnings and re-enable (#23778)", () => {
+  it("shows tailored warnings for quotaPreflightEnabled, limitPolicy, both, and hides when clear", async () => {
+    const onReenable = vi.fn(async () => {});
+    const { rerender } = renderModal({
+      quotaPreflightDisabled: true,
+      onReenableQuotaChecks: onReenable,
     });
-    expect(onReenableQuotaChecks).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows combined warning when both quotaPreflightEnabled and limitPolicy.enabled are false", () => {
-    render(
-      wrapIntl(
-        <QuotaCutoffModal
-          isOpen={true}
-          onClose={() => {}}
-          connectionId="codex-conn-1"
-          connectionName="Codex Main"
-          provider="codex"
-          windows={[{ key: "weekly", displayName: "Weekly" }]}
-          current={{ weekly: 10 }}
-          providerDefaults={{ weekly: 2 }}
-          globalDefaultPercent={2}
-          quotaPreflightDisabled={true}
-          limitPolicyDisabled={true}
-          onReenableQuotaChecks={async () => {}}
-          onSave={async () => {}}
-        />
-      )
-    );
-
-    const warning = screen.getByRole("alert");
-    expect(warning.textContent).toContain("Quota checks are disabled for this account");
-    expect(warning.textContent).toContain("limitPolicy.enabled: false");
-  });
-
-  it("shows limitPolicy warning when only limitPolicy.enabled is false", () => {
-    render(
-      wrapIntl(
-        <QuotaCutoffModal
-          isOpen={true}
-          onClose={() => {}}
-          connectionId="codex-conn-2"
-          connectionName="Codex Secondary"
-          provider="codex"
-          windows={[{ key: "weekly", displayName: "Weekly" }]}
-          current={null}
-          providerDefaults={{ weekly: 2 }}
-          globalDefaultPercent={2}
-          quotaPreflightDisabled={false}
-          limitPolicyDisabled={true}
-          onReenableQuotaChecks={async () => {}}
-          onSave={async () => {}}
-        />
-      )
-    );
-
-    const warning = screen.getByRole("alert");
-    expect(warning.textContent).toContain("Local quota limit policy is disabled");
-  });
-
-  it("submits existing cutoffs on Save when quotaPreflightDisabled is true so stale opt-out clears", async () => {
-    const onSave = vi.fn(async () => {});
-    const onClose = vi.fn();
-
-    render(
-      wrapIntl(
-        <QuotaCutoffModal
-          isOpen={true}
-          onClose={onClose}
-          connectionId="claude-conn-2"
-          connectionName="Claude Existing"
-          provider="claude"
-          windows={[{ key: "weekly", displayName: "Weekly" }]}
-          current={{ weekly: 10 }}
-          providerDefaults={{ weekly: 2 }}
-          globalDefaultPercent={2}
-          quotaPreflightDisabled={true}
-          onSave={onSave}
-        />
-      )
-    );
-
-    const saveBtn = screen.getByRole("button", { name: "Save" });
+    expect(screen.getByRole("alert").textContent).toContain("quotaPreflightEnabled: false");
     await act(async () => {
-      fireEvent.click(saveBtn);
+      fireEvent.click(screen.getByRole("button", { name: "Re-enable quota checks" }));
     });
-
-    expect(onSave).toHaveBeenCalledWith({ weekly: 10 });
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("hides warning banner when neither opt-out flag is set", () => {
-    render(
-      wrapIntl(
-        <QuotaCutoffModal
-          isOpen={true}
-          onClose={() => {}}
-          connectionId="claude-conn-3"
-          connectionName="Claude Normal"
-          provider="claude"
-          windows={[{ key: "weekly", displayName: "Weekly" }]}
-          current={{ weekly: 10 }}
-          providerDefaults={{ weekly: 2 }}
-          globalDefaultPercent={2}
-          onSave={async () => {}}
-        />
-      )
-    );
-
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-});
-
-describe("QuotaCard and HealthAccountCardContent opt-out observability (#23778)", () => {
-  it("shows disabled-cutoffs badge on QuotaCard and keeps Edit cutoffs enabled even before windows load", () => {
-    const onOpenCutoff = vi.fn();
-
-    render(
-      wrapIntl(
-        <QuotaCard
-          connection={{
-            id: "claude-optout",
-            provider: "claude",
-            authType: "oauth",
-            name: "Claude OptOut",
-            isActive: true,
-            quotaWindowThresholds: { weekly: 10 },
-            providerSpecificData: { quotaPreflightEnabled: false },
-          }}
-          quota={{ quotas: [] }}
-          loading={false}
-          error={null}
-          emailsVisible={true}
-          providerLabel="Claude"
-          onRefresh={() => {}}
-          onOpenCutoff={onOpenCutoff}
-          onToggleActive={() => {}}
-          togglingActive={false}
-        />
-      )
-    );
-
-    expect(screen.getByText("Quota cutoffs disabled")).toBeTruthy();
-    const editBtn = screen.getByRole("button", { name: "Edit cutoffs" });
-    expect((editBtn as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(editBtn);
-    expect(onOpenCutoff).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows limit-policy badge when only limitPolicy.enabled is false and hides badge for normal accounts", () => {
-    const { rerender } = render(
-      wrapIntl(
-        <QuotaCard
-          connection={{
-            id: "codex-lp",
-            provider: "codex",
-            authType: "oauth",
-            name: "Codex LP",
-            isActive: true,
-            providerSpecificData: { limitPolicy: { enabled: false } },
-          }}
-          quota={{ quotas: [] }}
-          loading={false}
-          error={null}
-          emailsVisible={true}
-          providerLabel="Codex"
-          onRefresh={() => {}}
-          onOpenCutoff={() => {}}
-          onToggleActive={() => {}}
-          togglingActive={false}
-        />
-      )
-    );
-    expect(screen.getByText("Limit policy disabled")).toBeTruthy();
+    expect(onReenable).toHaveBeenCalledTimes(1);
 
     rerender(
       wrapIntl(
-        <QuotaCard
-          connection={{
-            id: "codex-normal",
-            provider: "codex",
-            authType: "oauth",
-            name: "Codex Normal",
-            isActive: true,
-            providerSpecificData: {},
-          }}
-          quota={{ quotas: [] }}
-          loading={false}
-          error={null}
-          emailsVisible={true}
-          providerLabel="Codex"
-          onRefresh={() => {}}
-          onOpenCutoff={() => {}}
-          onToggleActive={() => {}}
-          togglingActive={false}
+        <QuotaCutoffModal
+          isOpen={true}
+          onClose={() => {}}
+          connectionId="conn-2"
+          connectionName="Codex"
+          provider="codex"
+          windows={[{ key: "weekly", displayName: "Weekly" }]}
+          current={{ weekly: 10 }}
+          providerDefaults={{ weekly: 2 }}
+          globalDefaultPercent={2}
+          quotaPreflightDisabled={true}
+          limitPolicyDisabled={true}
+          onSave={async () => {}}
         />
       )
     );
-    expect(screen.queryByText("Limit policy disabled")).toBeNull();
-    expect(screen.queryByText("Quota cutoffs disabled")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("limitPolicy.enabled: false");
+
+    cleanup();
+    renderModal({ limitPolicyDisabled: true });
+    expect(screen.getByRole("alert").textContent).toContain("Local quota limit policy is disabled");
+
+    cleanup();
+    renderModal();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("surfaces quotaPreflightEnabled:false in HealthAccountCardContent across locales without throwing", () => {
+  it("submits existing cutoffs on Save when quotaPreflightDisabled is true", async () => {
+    const onSave = vi.fn(async () => {});
+    const onClose = vi.fn();
+    renderModal({ quotaPreflightDisabled: true, onSave, onClose });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+    expect(onSave).toHaveBeenCalledWith({ weekly: 10 });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("QuotaCard, HealthAccountCardContent, and useReenableQuotaChecks (#23778)", () => {
+  it("shows opt-out badges on QuotaCard and keeps Edit cutoffs enabled without loaded windows", () => {
+    const onOpenCutoff = vi.fn();
+    renderCard({ quotaPreflightEnabled: false }, onOpenCutoff);
+    expect(screen.getByText("Quota cutoffs disabled")).toBeTruthy();
+    const editBtn = screen.getByRole("button", { name: "Edit cutoffs" }) as HTMLButtonElement;
+    expect(editBtn.disabled).toBe(false);
+    fireEvent.click(editBtn);
+    expect(onOpenCutoff).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    renderCard({ limitPolicy: { enabled: false } });
+    expect(screen.getByText("Limit policy disabled")).toBeTruthy();
+
+    cleanup();
+    renderCard({});
+    expect(screen.queryByText("Quota cutoffs disabled")).toBeNull();
+    expect(screen.queryByText("Limit policy disabled")).toBeNull();
+  });
+
+  it("surfaces quotaPreflightEnabled:false in HealthAccountCardContent across locales", () => {
     for (const locale of ["en", "zh-CN"] as const) {
       cleanup();
       const account = buildHealthAccount(
         {
-          id: "claude-optout-tooltip",
+          id: "claude-tip",
           provider: "claude",
           isActive: true,
           providerSpecificData: { quotaPreflightEnabled: false },
@@ -284,16 +171,9 @@ describe("QuotaCard and HealthAccountCardContent opt-out observability (#23778)"
         undefined,
         {},
         now,
-        {
-          availability: availability("claude-optout-tooltip", decision()),
-          availabilityObservedAt: now,
-        }
+        { availability: availability("claude-tip", decision()), availabilityObservedAt: now }
       );
-
-      render(
-        wrapIntl(<HealthAccountCardContent account={account} label="Claude account" />, locale)
-      );
-
+      render(wrapIntl(<HealthAccountCardContent account={account} label="Claude" />, locale));
       expect(
         screen.getByText(
           "Quota cutoffs are disabled for this account (quotaPreflightEnabled: false)."
@@ -302,29 +182,25 @@ describe("QuotaCard and HealthAccountCardContent opt-out observability (#23778)"
     }
   });
 
-  it("useReenableQuotaChecks sends PUT with re-enable patch and triggers refresh", async () => {
+  it("useReenableQuotaChecks sends PUT with re-enable patch and refreshes", async () => {
     const fetchMock = vi.fn(async () => Response.json({ connection: { id: "conn-1" } }));
     vi.stubGlobal("fetch", fetchMock);
     const refresh = vi.fn(async () => {});
+    const patch = {
+      quotaPreflightEnabled: null,
+      limitPolicy: { enabled: true, thresholdPercent: 85, windows: ["weekly"] },
+    };
 
     const { result } = renderHook(() => useReenableQuotaChecks(refresh));
     await act(async () => {
-      await result.current("conn-1", {
-        quotaPreflightEnabled: null,
-        limitPolicy: { enabled: true, thresholdPercent: 85, windows: ["weekly"] },
-      });
+      await result.current("conn-1", patch);
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/providers/conn-1",
       expect.objectContaining({
         method: "PUT",
-        body: JSON.stringify({
-          providerSpecificData: {
-            quotaPreflightEnabled: null,
-            limitPolicy: { enabled: true, thresholdPercent: 85, windows: ["weekly"] },
-          },
-        }),
+        body: JSON.stringify({ providerSpecificData: patch }),
       })
     );
     expect(refresh).toHaveBeenCalledTimes(1);

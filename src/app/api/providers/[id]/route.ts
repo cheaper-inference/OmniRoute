@@ -46,10 +46,7 @@ import {
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
 import { chatGptWebStorageStateFromCookieHeader } from "@omniroute/open-sse/utils/chatgptWebExecutorAdapter.ts";
 import { applyOperatorActivationIntent } from "@/lib/providers/operatorDisable";
-import {
-  collectExplicitlyClearedQuotaControls,
-  shouldClearStaleQuotaPreflightOptOut,
-} from "@/lib/providers/quotaPreflightOptOut";
+import { shouldClearStaleQuotaPreflightOptOut } from "@/lib/providers/quotaPreflightOptOut";
 import { parseM365RefreshToken } from "@/lib/providers/m365RefreshToken";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { getQuotaCacheState } from "@/domain/quotaCacheState";
@@ -501,28 +498,23 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       }
     }
 
-    const clearedOperatorControlKeys = collectExplicitlyClearedQuotaControls(rawIncomingPsd);
-    if (
+    const shouldClearQuotaPreflightOptOut =
+      rawIncomingPsd?.quotaPreflightEnabled === null ||
       shouldClearStaleQuotaPreflightOptOut({
         incomingWindowThresholds,
         resolvedWindowThresholds: updateData.quotaWindowThresholds,
         incomingPsd: rawIncomingPsd,
         existingPsd: existing.providerSpecificData,
-      })
-    ) {
-      const existingPsdRecord =
-        existing.providerSpecificData && typeof existing.providerSpecificData === "object"
-          ? (existing.providerSpecificData as Record<string, unknown>)
-          : {};
-      const nextPsd: Record<string, unknown> = {
-        ...(updateData.providerSpecificData ?? existingPsdRecord),
-      };
-      delete nextPsd.quotaPreflightEnabled;
-      updateData.providerSpecificData =
-        normalizeProviderSpecificData(existing.provider, nextPsd) || {};
-      if (!clearedOperatorControlKeys.includes("quotaPreflightEnabled")) {
-        clearedOperatorControlKeys.push("quotaPreflightEnabled");
-      }
+      });
+    if (shouldClearQuotaPreflightOptOut) {
+      const basePsd =
+        updateData.providerSpecificData ??
+        (existing.providerSpecificData && typeof existing.providerSpecificData === "object"
+          ? existing.providerSpecificData
+          : {});
+      // Explicit `null` tells normalizeConnectionProviderSpecificData not to carry
+      // the stored `false` back over, while normalizeProviderSpecificData strips the key.
+      updateData.providerSpecificData = { ...basePsd, quotaPreflightEnabled: null };
     }
 
     // Fields the caller changed, for the audit trail. Captured before the
@@ -546,8 +538,6 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           ? undefined
           : getDisabledMediaKinds(rawIncomingPsd),
       mediaServiceChange: mediaService,
-      clearedOperatorControlKeys:
-        clearedOperatorControlKeys.length > 0 ? clearedOperatorControlKeys : undefined,
     });
 
     // A new key starts with a clean quota state: the old key's exhausted snapshot must not pause

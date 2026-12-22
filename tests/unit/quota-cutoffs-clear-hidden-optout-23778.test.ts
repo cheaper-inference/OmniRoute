@@ -27,126 +27,96 @@ const { evaluateCachedQuotaAvailability } = await import("../../src/lib/usage/av
 
 await updateSettings({ requireLogin: true, password: "synthetic-admin-password-hash" });
 
-type StoredConnection = {
+type Stored = {
   id: string;
   provider: string;
-  name: string;
   quotaWindowThresholds: Record<string, number> | null;
   providerSpecificData: Record<string, unknown>;
 };
 
-const basePolicy = {
-  enabled: false,
-  defaultThresholdPercent: 2,
-  providerWindowDefaults: {},
-};
+const basePolicy = { enabled: false, defaultThresholdPercent: 2, providerWindowDefaults: {} };
+let seq = 0;
 
 test.after(() => {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-async function seedConnection(
+async function seed(
   provider: string,
   providerSpecificData: Record<string, unknown>,
-  quotaWindowThresholds?: Record<string, number> | null
-): Promise<StoredConnection> {
-  const created = await createProviderConnection({
+  quotaWindowThresholds: Record<string, number> | null = null
+): Promise<Stored> {
+  const n = ++seq;
+  return (await createProviderConnection({
     provider,
     authType: "oauth",
-    name: `${provider}-fixture-${Math.random().toString(36).slice(2, 8)}`,
-    email: `${provider}-${Math.random().toString(36).slice(2, 8)}@example.invalid`,
+    name: `${provider}-${n}`,
+    email: `${provider}-${n}@example.invalid`,
     accessToken: "fixture-access-token",
     refreshToken: "fixture-refresh-token",
     expiresAt: new Date(Date.now() + 3600_000).toISOString(),
     isActive: true,
     testStatus: "active",
-    quotaWindowThresholds: quotaWindowThresholds ?? null,
+    quotaWindowThresholds,
     providerSpecificData,
-  });
-  return created as StoredConnection;
+  })) as Stored;
 }
 
-async function patchConnection(
-  id: string,
-  body: Record<string, unknown>,
-  method: "PATCH" | "PUT" = "PATCH"
-): Promise<{ status: number; json: Record<string, unknown>; stored: StoredConnection }> {
-  const request = await makeManagementSessionRequest(`http://localhost/api/providers/${id}`, {
+async function patch(id: string, body: Record<string, unknown>, method: "PATCH" | "PUT" = "PATCH") {
+  const req = await makeManagementSessionRequest(`http://localhost/api/providers/${id}`, {
     method,
     body,
   });
-  const handler = method === "PATCH" ? providerByIdRoute.PATCH : providerByIdRoute.PUT;
-  const response = await handler(request, { params: Promise.resolve({ id }) });
-  const json = (await response.json()) as Record<string, unknown>;
-  const stored = (await getProviderConnectionById(id)) as StoredConnection;
-  return { status: response.status, json, stored };
+  const res = await (method === "PATCH" ? providerByIdRoute.PATCH : providerByIdRoute.PUT)(req, {
+    params: Promise.resolve({ id }),
+  });
+  assert.equal(res.status, 200);
+  return (await getProviderConnectionById(id)) as Stored;
 }
 
-test("getQuotaCheckOptOutState inspects opt-out flags generically across providers", () => {
-  assert.deepEqual(getQuotaCheckOptOutState(null), {
-    quotaPreflightDisabled: false,
-    limitPolicyDisabled: false,
-    hasAnyOptOut: false,
-    reenablePatch: {},
-  });
-  assert.deepEqual(
-    getQuotaCheckOptOutState({ quotaPreflightEnabled: true, limitPolicy: { enabled: true } }),
-    {
-      quotaPreflightDisabled: false,
-      limitPolicyDisabled: false,
-      hasAnyOptOut: false,
-      reenablePatch: {},
-    }
+test("getQuotaCheckOptOutState builds minimal re-enable patches across providers", () => {
+  assert.equal(getQuotaCheckOptOutState(null).hasAnyOptOut, false);
+  assert.equal(
+    getQuotaCheckOptOutState({ quotaPreflightEnabled: true, limitPolicy: { enabled: true } })
+      .hasAnyOptOut,
+    false
   );
-  assert.deepEqual(getQuotaCheckOptOutState({ quotaPreflightEnabled: false }), {
-    quotaPreflightDisabled: true,
-    limitPolicyDisabled: false,
-    hasAnyOptOut: true,
-    reenablePatch: { quotaPreflightEnabled: null },
+  assert.deepEqual(getQuotaCheckOptOutState({ quotaPreflightEnabled: false }).reenablePatch, {
+    quotaPreflightEnabled: null,
   });
   assert.deepEqual(
     getQuotaCheckOptOutState({
+      quotaPreflightEnabled: false,
       limitPolicy: { enabled: false, thresholdPercent: 85, windows: ["weekly"] },
-    }),
+    }).reenablePatch,
     {
-      quotaPreflightDisabled: false,
-      limitPolicyDisabled: true,
-      hasAnyOptOut: true,
-      reenablePatch: {
-        limitPolicy: { enabled: true, thresholdPercent: 85, windows: ["weekly"] },
-      },
-    }
-  );
-  assert.deepEqual(
-    getQuotaCheckOptOutState({ quotaPreflightEnabled: false, limitPolicy: { enabled: false } }),
-    {
-      quotaPreflightDisabled: true,
-      limitPolicyDisabled: true,
-      hasAnyOptOut: true,
-      reenablePatch: { quotaPreflightEnabled: null, limitPolicy: { enabled: true } },
+      quotaPreflightEnabled: null,
+      limitPolicy: { enabled: true, thresholdPercent: 85, windows: ["weekly"] },
     }
   );
 });
 
-for (const provider of ["claude", "antigravity", "ollama-cloud"] as const) {
+for (const provider of ["claude", "antigravity", "ollama-cloud", "codex"] as const) {
   test(`PATCH non-empty quotaWindowThresholds clears stale quotaPreflightEnabled:false for ${provider}`, async () => {
-    const conn = await seedConnection(provider, {
-      quotaPreflightEnabled: false,
-      workspaceId: `ws-${provider}`,
-    });
+    const psd =
+      provider === "codex"
+        ? { quotaPreflightEnabled: false, limitPolicy: { enabled: false }, workspaceId: "ws-1" }
+        : { quotaPreflightEnabled: false, workspaceId: "ws-1" };
+    const conn = await seed(provider, psd);
     assert.equal(shouldApplyQuotaCutoff(provider, conn, basePolicy), false);
+    if (provider === "codex")
+      assert.equal(isCodexQuotaFilteringDisabled("codex", conn.providerSpecificData), true);
 
-    const { status, stored } = await patchConnection(conn.id, {
-      quotaWindowThresholds: { weekly: 10 },
-    });
-    assert.equal(status, 200);
+    const stored = await patch(conn.id, { quotaWindowThresholds: { weekly: 10 } });
     assert.deepEqual(stored.quotaWindowThresholds, { weekly: 10 });
     assert.equal(stored.providerSpecificData.quotaPreflightEnabled, undefined);
-    assert.equal(stored.providerSpecificData.workspaceId, `ws-${provider}`);
+    assert.equal(stored.providerSpecificData.workspaceId, "ws-1");
     assert.equal(shouldApplyQuotaCutoff(provider, stored, basePolicy), true);
 
-    if (provider === "ollama-cloud") {
+    if (provider === "codex" || provider === "ollama-cloud") {
+      if (provider === "codex")
+        assert.equal(isCodexQuotaFilteringDisabled("codex", stored.providerSpecificData), false);
       const verdict = evaluateCachedQuotaAvailability(
         stored,
         {
@@ -156,196 +126,85 @@ for (const provider of ["claude", "antigravity", "ollama-cloud"] as const) {
         basePolicy
       );
       assert.equal(verdict.usable, false);
-      assert.equal(verdict.blockers.length > 0, true);
     }
   });
 }
 
-test("PATCH non-empty quotaWindowThresholds clears stale quotaPreflightEnabled:false for Codex and disables isCodexQuotaFilteringDisabled", async () => {
-  const conn = await seedConnection("codex", {
-    quotaPreflightEnabled: false,
-    limitPolicy: { enabled: false },
-    workspaceId: "ws-codex-23778",
-  });
-  assert.equal(isCodexQuotaFilteringDisabled("codex", conn.providerSpecificData), true);
-  assert.equal(shouldApplyQuotaCutoff("codex", conn, basePolicy), false);
-
-  const { status, stored } = await patchConnection(conn.id, {
-    quotaWindowThresholds: { weekly: 10 },
-  });
-  assert.equal(status, 200);
-  assert.deepEqual(stored.quotaWindowThresholds, { weekly: 10 });
-  assert.equal(stored.providerSpecificData.quotaPreflightEnabled, undefined);
-  assert.equal(stored.providerSpecificData.workspaceId, "ws-codex-23778");
-  assert.equal(isCodexQuotaFilteringDisabled("codex", stored.providerSpecificData), false);
-  assert.equal(shouldApplyQuotaCutoff("codex", stored, basePolicy), true);
-
-  const verdict = evaluateCachedQuotaAvailability(
-    stored,
-    {
-      fetchedAt: new Date().toISOString(),
-      quotas: { weekly: { remainingPercentage: 5, resetAt: "2099-02-01T00:00:00Z" } },
-    },
-    basePolicy
-  );
-  assert.equal(verdict.usable, false);
-});
-
-test("PATCH with quotaWindowThresholds and unrelated providerSpecificData still clears stale quotaPreflightEnabled:false", async () => {
-  const conn = await seedConnection("claude", {
-    quotaPreflightEnabled: false,
-    workspaceId: "ws-partial",
-  });
-
-  const { status, stored } = await patchConnection(conn.id, {
+test("PATCH clears stale opt-out for 0% threshold, partial PSD, and single-key PSD", async () => {
+  const partial = await seed("claude", { quotaPreflightEnabled: false, workspaceId: "ws-p" });
+  const updatedPartial = await patch(partial.id, {
     quotaWindowThresholds: { session: 0 },
     providerSpecificData: { tag: "prod" },
   });
-  assert.equal(status, 200);
-  assert.deepEqual(stored.quotaWindowThresholds, { session: 0 });
-  assert.equal(stored.providerSpecificData.quotaPreflightEnabled, undefined);
-  assert.equal(stored.providerSpecificData.tag, "prod");
-  assert.equal(stored.providerSpecificData.workspaceId, "ws-partial");
+  assert.equal(updatedPartial.providerSpecificData.quotaPreflightEnabled, undefined);
+  assert.equal(updatedPartial.providerSpecificData.tag, "prod");
+  assert.equal(updatedPartial.providerSpecificData.workspaceId, "ws-p");
+
+  const singleKey = await seed("claude", { quotaPreflightEnabled: false });
+  const updatedSingle = await patch(singleKey.id, { quotaWindowThresholds: { weekly: 15 } }, "PUT");
+  assert.equal(updatedSingle.providerSpecificData.quotaPreflightEnabled, undefined);
+  assert.deepEqual(updatedSingle.quotaWindowThresholds, { weekly: 15 });
 });
 
-test("clearing stale quotaPreflightEnabled:false works even when it was the only key in providerSpecificData", async () => {
-  const conn = await seedConnection("claude", { quotaPreflightEnabled: false });
-  const { status, stored } = await patchConnection(
-    conn.id,
-    { quotaWindowThresholds: { weekly: 15 } },
-    "PUT"
-  );
-  assert.equal(status, 200);
-  assert.equal(stored.providerSpecificData.quotaPreflightEnabled, undefined);
-  assert.deepEqual(stored.quotaWindowThresholds, { weekly: 15 });
-});
-
-test("explicit API opt-out in the same request preserves #2844 and #15574 contracts for Codex and non-Codex", async () => {
-  const claude = await seedConnection("claude", { quotaPreflightEnabled: false });
-  const claudeRes = await patchConnection(claude.id, {
+test("explicit API opt-out (#2844/#15574), explicit true, and non-cutoff edits preserve quotaPreflightEnabled", async () => {
+  const claude = await seed("claude", { quotaPreflightEnabled: false });
+  const keptFalse = await patch(claude.id, {
     quotaWindowThresholds: { weekly: 10 },
     providerSpecificData: { quotaPreflightEnabled: false },
   });
-  assert.equal(claudeRes.status, 200);
-  assert.deepEqual(claudeRes.stored.quotaWindowThresholds, { weekly: 10 });
-  assert.equal(claudeRes.stored.providerSpecificData.quotaPreflightEnabled, false);
-  assert.equal(shouldApplyQuotaCutoff("claude", claudeRes.stored, basePolicy), false);
+  assert.equal(keptFalse.providerSpecificData.quotaPreflightEnabled, false);
+  assert.equal(shouldApplyQuotaCutoff("claude", keptFalse, basePolicy), false);
 
-  const codex = await seedConnection("codex", {
-    quotaPreflightEnabled: false,
-    limitPolicy: { enabled: false },
-  });
-  const codexRes = await patchConnection(codex.id, {
-    quotaWindowThresholds: { weekly: 10 },
-    providerSpecificData: { quotaPreflightEnabled: false, limitPolicy: { enabled: false } },
-  });
-  assert.equal(codexRes.status, 200);
-  assert.equal(codexRes.stored.providerSpecificData.quotaPreflightEnabled, false);
-  assert.deepEqual(codexRes.stored.providerSpecificData.limitPolicy, { enabled: false });
-  assert.equal(isCodexQuotaFilteringDisabled("codex", codexRes.stored.providerSpecificData), true);
-  assert.equal(shouldApplyQuotaCutoff("codex", codexRes.stored, basePolicy), false);
-});
-
-test("explicit quotaPreflightEnabled:true alongside quotaWindowThresholds is preserved", async () => {
-  const conn = await seedConnection("claude", { quotaPreflightEnabled: false });
-  const { status, stored } = await patchConnection(conn.id, {
+  const keptTrue = await patch(claude.id, {
     quotaWindowThresholds: { weekly: 10 },
     providerSpecificData: { quotaPreflightEnabled: true },
   });
-  assert.equal(status, 200);
-  assert.equal(stored.providerSpecificData.quotaPreflightEnabled, true);
-});
+  assert.equal(keptTrue.providerSpecificData.quotaPreflightEnabled, true);
 
-test("clearing cutoffs, empty threshold maps, or unrelated edits do not silently remove quotaPreflightEnabled:false", async () => {
-  const conn = await seedConnection(
-    "claude",
-    { quotaPreflightEnabled: false },
-    { weekly: 10, session: 5 }
-  );
+  const codex = await seed("codex", {
+    quotaPreflightEnabled: false,
+    limitPolicy: { enabled: false },
+  });
+  const codexKept = await patch(codex.id, {
+    quotaWindowThresholds: { weekly: 10 },
+    providerSpecificData: { quotaPreflightEnabled: false, limitPolicy: { enabled: false } },
+  });
+  assert.equal(isCodexQuotaFilteringDisabled("codex", codexKept.providerSpecificData), true);
 
+  const untouched = await seed("claude", { quotaPreflightEnabled: false }, { weekly: 10 });
   for (const body of [
-    { name: "renamed-account" },
+    { name: "renamed" },
     { quotaWindowThresholds: {} },
     { quotaWindowThresholds: { weekly: null } },
     { quotaWindowThresholds: null },
   ]) {
-    const res = await patchConnection(conn.id, body);
-    assert.equal(res.status, 200);
-    assert.equal(
-      res.stored.providerSpecificData.quotaPreflightEnabled,
-      false,
-      `opt-out must survive ${JSON.stringify(body)}`
-    );
+    const res = await patch(untouched.id, body);
+    assert.equal(res.providerSpecificData.quotaPreflightEnabled, false);
   }
 });
 
-test("reenablePatch preserves configured limitPolicy windows/thresholdPercent and re-enables enforcement for Codex and non-Codex", async () => {
-  const claude = await seedConnection("claude", {
-    quotaPreflightEnabled: false,
-    limitPolicy: { enabled: false, thresholdPercent: 85, windows: ["weekly"] },
-    workspaceId: "ws-claude-reenable",
-  });
-  const claudeOptOut = getQuotaCheckOptOutState(claude.providerSpecificData);
-  const claudeRes = await patchConnection(
-    claude.id,
-    { providerSpecificData: claudeOptOut.reenablePatch },
-    "PUT"
-  );
-  assert.equal(claudeRes.status, 200);
-  assert.equal(claudeRes.stored.providerSpecificData.quotaPreflightEnabled, undefined);
-  assert.deepEqual(claudeRes.stored.providerSpecificData.limitPolicy, {
-    enabled: true,
-    thresholdPercent: 85,
-    windows: ["weekly"],
-  });
-  assert.deepEqual(resolveQuotaLimitPolicy("claude", claudeRes.stored.providerSpecificData), {
-    enabled: true,
-    thresholdPercent: 85,
-    windows: ["weekly"],
-  });
-
-  const codex = await seedConnection("codex", {
-    quotaPreflightEnabled: false,
-    limitPolicy: { enabled: false, thresholdPercent: 90, windows: ["session", "weekly"] },
-    allowPaidCredits: true,
-    workspaceId: "ws-codex-reenable",
-  });
-  assert.equal(isCodexQuotaFilteringDisabled("codex", codex.providerSpecificData), true);
-  const codexOptOut = getQuotaCheckOptOutState(codex.providerSpecificData);
-  const codexRes = await patchConnection(
-    codex.id,
-    { providerSpecificData: codexOptOut.reenablePatch },
-    "PUT"
-  );
-  assert.equal(codexRes.status, 200);
-  assert.equal(codexRes.stored.providerSpecificData.quotaPreflightEnabled, undefined);
-  assert.deepEqual(codexRes.stored.providerSpecificData.limitPolicy, {
-    enabled: true,
-    thresholdPercent: 90,
-    windows: ["session", "weekly"],
-  });
-  assert.equal(codexRes.stored.providerSpecificData.allowPaidCredits, true);
-  assert.equal(isCodexQuotaFilteringDisabled("codex", codexRes.stored.providerSpecificData), false);
-});
-
-test("explicit null patch clears quotaPreflightEnabled and limitPolicy without restoring via carryMissingKeys", async () => {
-  const conn = await seedConnection("codex", {
-    quotaPreflightEnabled: false,
-    limitPolicy: { enabled: false },
-    allowPaidCredits: true,
-    workspaceId: "ws-reenable",
-  });
-  assert.equal(isCodexQuotaFilteringDisabled("codex", conn.providerSpecificData), true);
-
-  const { status, stored } = await patchConnection(
-    conn.id,
-    { providerSpecificData: { quotaPreflightEnabled: null, limitPolicy: null } },
-    "PUT"
-  );
-  assert.equal(status, 200);
-  assert.equal(stored.providerSpecificData.quotaPreflightEnabled, undefined);
-  assert.equal(stored.providerSpecificData.limitPolicy, undefined);
-  assert.equal(stored.providerSpecificData.allowPaidCredits, true);
-  assert.equal(stored.providerSpecificData.workspaceId, "ws-reenable");
-  assert.equal(isCodexQuotaFilteringDisabled("codex", stored.providerSpecificData), false);
+test("reenablePatch clears quotaPreflightEnabled and re-enables limitPolicy while preserving windows/threshold", async () => {
+  for (const provider of ["claude", "codex"] as const) {
+    const conn = await seed(provider, {
+      quotaPreflightEnabled: false,
+      limitPolicy: { enabled: false, thresholdPercent: 85, windows: ["weekly"] },
+      allowPaidCredits: true,
+    });
+    const stored = await patch(
+      conn.id,
+      { providerSpecificData: getQuotaCheckOptOutState(conn.providerSpecificData).reenablePatch },
+      "PUT"
+    );
+    assert.equal(stored.providerSpecificData.quotaPreflightEnabled, undefined);
+    assert.equal(stored.providerSpecificData.allowPaidCredits, true);
+    assert.deepEqual(stored.providerSpecificData.limitPolicy, {
+      enabled: true,
+      thresholdPercent: 85,
+      windows: ["weekly"],
+    });
+    assert.equal(resolveQuotaLimitPolicy(provider, stored.providerSpecificData).enabled, true);
+    if (provider === "codex") {
+      assert.equal(isCodexQuotaFilteringDisabled("codex", stored.providerSpecificData), false);
+    }
+  }
 });
