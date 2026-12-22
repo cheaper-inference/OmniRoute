@@ -145,7 +145,6 @@ import {
   shouldStreamUpstreamForFirstOutput,
 } from "../services/combo/nonStreamFirstOutput.ts";
 import { injectSystemPromptPreTranslation } from "../services/systemPrompt.ts";
-import { defaultImageDetail } from "./chatCore/opencodeImageDetail.ts";
 import { takeUpstreamOnlyMarker } from "../services/combo/requestPersistence.ts";
 import { applyCustomSystemPrompt } from "./chatCore/customSystemPrompt.ts";
 import { applyProviderSystemTransforms } from "../services/systemTransforms.ts";
@@ -3022,10 +3021,6 @@ async function handleChatCoreInner({
       // into the client body BEFORE translation so their user-merge /
       // relocation paths carry the global prompt (baseline coverage of the
       // removed pre-translation pass). The gate writes ONE carrier only.
-      // OpenCode omits image_url.detail and its default must be resolved BEFORE the
-      // translation: a Chat -> Responses translator fills a generic "auto" first, and the
-      // post-translation pass in prepareUpstreamBody can then no longer see the omission.
-      translatedBody = defaultImageDetail(translatedBody, isOpencodeClient);
       translatedBody = injectSystemPromptPreTranslation(translatedBody, { targetFormat });
       translatedBody = translateRequest(
         sourceFormat,
@@ -3042,6 +3037,7 @@ async function handleChatCoreInner({
           preserveCacheControl,
           signatureNamespace: connectionId,
           copilotClient: copilotCompatibleReasoning,
+          opencodeClient: isOpencodeClient,
           reasoningCacheScope,
           antigravitySessionKey,
           videoTranscriptSensitive: videoBridgeObserved,

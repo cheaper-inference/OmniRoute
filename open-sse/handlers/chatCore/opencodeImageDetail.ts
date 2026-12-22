@@ -8,10 +8,10 @@
  * other caller on every provider.
  *
  * This runs twice on the normal path, and both calls matter:
- *   - BEFORE translation (chatCore, Responses targets) — the Chat -> Responses translator
- *     defaults a missing detail to "auto", so the omission must be resolved while the part
- *     is still an `image_url`; once a detail exists the later pass can no longer tell that
- *     the client omitted it.
+ *   - DURING translation (translateRequest, on the OpenAI pivot) — the Chat -> Responses
+ *     translator defaults a missing detail to "auto", so the omission must be resolved while
+ *     the part is still an `image_url`; once a detail exists the later pass can no longer tell
+ *     that the client omitted it. On the pivot an Anthropic or Gemini image is an `image_url` too.
  *   - AFTER translation (prepareUpstreamBody) — covers native Responses requests and retry
  *     bodies that never passed through the Chat translator.
  */
@@ -98,7 +98,10 @@ function applyImageDetail(body: ImageDetailBody): ImageDetailBody {
   return nextBody;
 }
 
-export function defaultImageDetail<T extends ImageDetailBody>(body: T, isOpencodeClient: boolean): T {
+export function defaultImageDetail<T extends ImageDetailBody>(
+  body: T,
+  isOpencodeClient: boolean
+): T {
   if (!isOpencodeClient) return body;
   return applyImageDetail(body) as T;
 }
