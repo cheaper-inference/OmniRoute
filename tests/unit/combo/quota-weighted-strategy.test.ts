@@ -902,6 +902,7 @@ for (const transfer of [false, true]) {
     now += DEFAULT_LEASE_MS / 2;
     const second = await resolve();
     assert.ok(!("earlyResponse" in second));
+    assert.equal(second.sticky.stuck, transfer, "the pin still applies on the second resolve");
     assert.equal(second.orderedTargets[0]?.connectionId, dispatched);
     assert.ok(second.quotaShareRelease);
     assert.equal(getInflight(dispatched), 2);
