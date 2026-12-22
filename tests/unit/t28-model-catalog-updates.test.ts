@@ -5,6 +5,7 @@ import { getModelInfoCore } from "../../open-sse/services/model.ts";
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { FREE_MODEL_BUDGETS } from "../../open-sse/config/freeModelCatalog.data.ts";
 import { getStaticModelsForProvider } from "../../src/lib/providers/staticModels.ts";
+import { LMARENA_DIRECT_MODEL_ENTRIES } from "../../open-sse/config/providers/registry/lmarena/directModels.ts";
 
 test("T28: gemini AI Studio catalog includes current preview models", () => {
   // Gemini (AI Studio) carries a small hardcoded fallback for first-run UX when no
@@ -99,23 +100,38 @@ test("T28: lmarena registry seeds Direct-chat Text/search; image models in IMAGE
   const imageIds = (IMAGE_PROVIDERS.lmarena?.models || []).map((m: { id: string }) => m.id);
 
   // Chat registry: Text + Search only (not Image thrash)
-  assert.ok(lmarenaIds.length >= 40 && lmarenaIds.length < 60);
-  assert.ok(lmarenaIds.includes("gemini-3.1-pro-preview"));
-  assert.ok(lmarenaIds.includes("gemini-3.6-flash"));
-  assert.ok(lmarenaIds.includes("claude-sonnet-5"));
-  assert.ok(!lmarenaIds.includes("flux-2-pro"), "image models must not live in chat registry");
+  assert.ok(lmarenaIds.length >= 20 && lmarenaIds.length < 60);
+  // Refreshed from Arena's Direct list (#23269); the July 2026 UUIDs are gone upstream.
+  assert.ok(lmarenaIds.includes("gemini-3.8-flash-high"));
+  assert.ok(lmarenaIds.includes("claude-sonnet-5-5-high"));
+  assert.ok(lmarenaIds.includes("hy4-flash"));
+  assert.ok(!lmarenaIds.includes("gemini-3.1-pro-preview"), "retired July 2026 row");
+  assert.ok(
+    !lmarenaIds.includes("gpt-image-2 (medium)"),
+    "image models must not live in chat registry"
+  );
 
   // Image registry: Direct-chat Image category
-  assert.ok(imageIds.length >= 20);
-  assert.ok(imageIds.includes("flux-2-pro") || imageIds.includes("flux-2-dev"));
+  assert.ok(imageIds.length >= 10);
+  assert.ok(imageIds.includes("gpt-image-2 (medium)"));
+  assert.ok(
+    !imageIds.includes("gemini-3.8-flash-high"),
+    "chat models must not live in image registry"
+  );
   assert.ok(IMAGE_PROVIDERS.lmarena, "lmarena must be an IMAGE_PROVIDERS key");
 
-  // publicName collision → category-suffixed catalog id (chat side)
-  assert.ok(lmarenaIds.includes("grok-4.3/text") || lmarenaIds.includes("grok-4.3/search"));
+  // Every row maps to exactly one Arena UUID, and no two rows share a catalog id or UUID.
+  const catalogIds = LMARENA_DIRECT_MODEL_ENTRIES.map((m) => m.catalogId.toLowerCase());
+  const arenaIds = LMARENA_DIRECT_MODEL_ENTRIES.map((m) => m.arenaId);
+  assert.equal(new Set(catalogIds).size, catalogIds.length, "duplicate catalogId");
+  assert.equal(new Set(arenaIds).size, arenaIds.length, "duplicate arenaId");
+  for (const id of arenaIds) {
+    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  }
 
-  const resolved = await getModelInfoCore("lma/gemini-3.1-pro-preview", {});
+  const resolved = await getModelInfoCore("lma/gemini-3.8-flash-high", {});
   assert.equal(resolved.provider, "lmarena");
-  assert.equal(resolved.model, "gemini-3.1-pro-preview");
+  assert.equal(resolved.model, "gemini-3.8-flash-high");
 });
 
 test("T28: vertex catalog includes partner models when vertex executor is available", () => {
