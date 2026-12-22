@@ -468,7 +468,6 @@ function* labelSpan(
     return null;
   if (header) {
     const parameterEnd = yield* headerParameterEnd(text, p, budget);
-    if (parameterEnd === "sentence") return null;
     if (parameterEnd !== null)
       return { start: p, end: parameterEnd, type: pattern.name, kind: "signature" };
     p = yield* headerValueOffset(text, p, budget);
@@ -565,7 +564,7 @@ function* headerParameterEnd(
   text: string,
   start: number,
   budget: CredentialScanBudget
-): Generator<void, number | "sentence" | null, void> {
+): Generator<void, number | null, void> {
   const scheme = AUTHORIZATION_SCHEME.exec(text.slice(start, start + 16));
   if (!scheme) return null;
   const after = start + scheme[0].length;
@@ -587,9 +586,6 @@ function* headerParameterEnd(
   }
   // A lowercase word before the colon names a thing (`authentication:`); a mixed-case or
   // base64-looking run (`MIIEowIBAAKCAQEA:`) is a credential a sentence happens to end with.
-  // A sentence names a thing in lower-case words; anything the shared predicate would mask is a
-  // credential even when the sentence happens to end with it.
-  if (/^[a-z][a-z-]{2,23}:$/.test(run[0]) && !isCredentialRun(run[0])) return "sentence";
   return null;
 }
 
