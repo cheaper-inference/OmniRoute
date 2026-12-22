@@ -817,3 +817,12 @@ test("JSON media selectors do not hide sibling credentials or textual documents"
     input.replace('"password":"x"', `"password":"${marker}"`)
   );
 });
+
+test("a query or fragment is not read as connection userinfo", async () => {
+  // A URL with no userinfo whose query holds a colon and an at-sign used to be rewritten from
+  // the scheme through the query, because the authority scan only stopped at a path.
+  const text = "mongodb://db.example.com?next=a:b@c&x=1";
+  const result = await protectCredentialContent(text, options);
+  assert.equal(result.value, text);
+  assert.deepEqual(result.detections, []);
+});

@@ -383,7 +383,9 @@ function* connectionEnd(
   let p = start + prefix.length;
   for (const separator of [":", "@"]) {
     const begin = p;
-    while (p < text.length && !/[:/@\s"']/.test(text[p])) {
+    // The authority ends at a path, a query or a fragment. Without `?`/`#` a colon and an
+    // at-sign in the query of a URL with no userinfo would be read as credentials.
+    while (p < text.length && !/[:/@?#\s"']/.test(text[p])) {
       p++;
       if (budget.step()) yield;
     }
