@@ -7,7 +7,7 @@ import {
   getCredentialProtectionState,
 } from "./credentialProtectionScope";
 
-export type CredentialProtectionAuditResult = Readonly<{
+type CredentialProtectionAuditResult = Readonly<{
   finalized: boolean;
   written: boolean;
 }>;

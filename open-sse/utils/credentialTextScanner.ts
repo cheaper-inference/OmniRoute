@@ -16,8 +16,10 @@ export type CredentialSpan = {
   end: number;
   type: CredentialCategory;
   kind: "signature" | "explicit" | "preserved";
+  /** Set on the whole-value mask a credential-looking key name forces; a declaration drops it. */
+  field?: true;
 };
-export const SECRET_MARKER = "[REDACTED:secret]";
+const SECRET_MARKER = "[REDACTED:secret]";
 const FIELD_SUFFIX =
   /(?:^|_)(?:password|passwd|secret|secret_key|secret_access_key|api_key|access_token|refresh_token|auth_token|private_key|authorization)$/;
 const REFERENCE =
@@ -102,7 +104,7 @@ export function explicitMaskStart(key: string, value: string): number | null {
   return /[=,:]/.test(tail) ? start : null;
 }
 
-export function* isPreservedValue(
+function* isPreservedValue(
   text: string,
   start: number,
   end: number,
@@ -261,7 +263,7 @@ function* unquotedAssignmentBounds(
   return { valueStart: start, valueEnd };
 }
 
-export function* environmentSpans(
+function* environmentSpans(
   text: string,
   budget: CredentialScanBudget
 ): Generator<void, CredentialSpan[], void> {
@@ -458,7 +460,13 @@ function* labelSpan(
   if (p === null) return null;
   if (!header && !LABEL_KEYWORD_TAIL.test(text.slice(Math.max(start, labelEnd - 64), labelEnd)))
     return null;
-  if (header) p = yield* headerValueOffset(text, p, budget);
+  if (header) {
+    const parameterEnd = yield* headerParameterEnd(text, p, budget);
+    if (parameterEnd === "sentence") return null;
+    if (parameterEnd !== null)
+      return { start: p, end: parameterEnd, type: pattern.name, kind: "signature" };
+    p = yield* headerValueOffset(text, p, budget);
+  }
   const end = yield* consume(
     text,
     p,
@@ -512,17 +520,41 @@ function* labelValueOffset(
   return p;
 }
 
+/**
+ * Where a parameter-form header value ends, or "sentence" when the run behind the scheme names no
+ * secret. `Digest username="…", nonce="…"` and `SharedKey account:key` are parameter forms: the
+ * credential sits behind a name, so the whole value is masked rather than the first run of it.
+ */
+function* headerParameterEnd(
+  text: string,
+  start: number,
+  budget: CredentialScanBudget
+): Generator<void, number | "sentence" | null, void> {
+  const scheme = AUTHORIZATION_SCHEME.exec(text.slice(start, start + 16));
+  if (!scheme) return null;
+  const after = start + scheme[0].length;
+  const window = text.slice(after, after + 512);
+  const run = /^[^\s"']+/.exec(window);
+  if (!run) return null;
+  if (budget.step(run[0].length)) yield;
+  // A name followed by `=` or `:` and a value is a parameter form.
+  const parameter = /^[A-Za-z_][\w.-]*[=:]\S/.test(run[0]) || /^[A-Za-z_][\w.-]*=$/.test(run[0]);
+  if (parameter) {
+    const stop = /[\n\r]/.exec(text.slice(after, after + 512));
+    return after + (stop ? stop.index : Math.min(512, text.length - after));
+  }
+  // `authentication:` names a thing; a credential run carries no trailing colon.
+  if (run[0].endsWith(":")) return "sentence";
+  return null;
+}
+
 function* headerValueOffset(
   text: string,
   start: number,
   budget: CredentialScanBudget
 ): Generator<void, number, void> {
-  // The same schemes the structured lane knows, but only when a credential actually follows: a
-  // sentence such as `Basic authentication: required` names a scheme and no secret.
-  const scheme =
-    /^(?:Bearer|Basic|Token|Digest|Negotiate|NTLM|SSWS|OAuth|ApiKey|SharedKey)[ \t]+/i.exec(
-      text.slice(start, start + 16)
-    );
+  // The same scheme list the key lane uses, so the two cannot drift apart.
+  const scheme = AUTHORIZATION_SCHEME.exec(text.slice(start, start + 16));
   if (!scheme) return start;
   const after = start + scheme[0].length;
   const tail = /^[^\s"'\],;]+/.exec(text.slice(after, after + 512));
@@ -683,6 +715,9 @@ function* mergeExplicitSpan(
   let next = start;
   while (next < signatures.length && signatures[next].start < field.end) {
     const inside = signatures[next++];
+    // A signature inside the value means this span is no longer only the mask a key name forced,
+    // which is what a declaration is allowed to drop.
+    delete span.field;
     if (inside.type !== "labelled_secret" && rank(inside.type) < rank(span.type))
       span.type = inside.type;
     if (span.kind !== "preserved") span.end = Math.max(span.end, inside.end);
@@ -718,7 +753,7 @@ export function* findCredentialSpans(
 ): Generator<void, CredentialSpan[], void> {
   if (explicit && (yield* isPreservedValue(text, explicitStart, text.length, budget))) return [];
   const fields: CredentialSpan[] = explicit
-    ? [{ start: explicitStart, end: text.length, type: "secret", kind: "explicit" }]
+    ? [{ start: explicitStart, end: text.length, type: "secret", kind: "explicit", field: true }]
     : yield* environmentSpans(text, budget);
   const found = yield* signatures(text, budget);
   const spans = yield* mergeSpans(fields, found, budget);

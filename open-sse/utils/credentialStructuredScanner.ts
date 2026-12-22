@@ -324,8 +324,7 @@ function* dropDeclarationMasks(
     while (next < ranges.length && index >= ranges[next][1]) next += 1;
     const declared = next < ranges.length && index >= ranges[next][0];
     const edit = cursor.edits[read];
-    const genericMask = edit.kind === "explicit" && edit.type === "secret";
-    if (!declared || !genericMask) cursor.edits[write++] = edit;
+    if (!declared || edit.field !== true) cursor.edits[write++] = edit;
     if (budget.step()) yield;
   }
   budget.release((cursor.edits.length - write) * 5);
@@ -925,7 +924,12 @@ function* nextChild(
   // A declaration keeps its own shape: everything under it is walked, and no key there forces a
   // mask, so a credential is caught by its signature rather than by the name of the field it
   // happens to sit in.
-  const declarationChild = frame.declares && SCHEMA_CHILD_KEYS.has(key);
+  const declarationChild =
+    frame.declares &&
+    SCHEMA_CHILD_KEYS.has(key) &&
+    !Array.isArray(value) &&
+    value !== null &&
+    typeof value === "object";
   const insideDeclaration = frame.exempt || declarationChild;
   const mode = insideDeclaration ? "data" : childMode(frame.mode, key, frame.source);
   const explicit =

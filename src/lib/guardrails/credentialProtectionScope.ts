@@ -1,9 +1,11 @@
 /**
  * Request-scoped credential protection policy and lifecycle.
  *
- * The policy is resolved once per original request (environment predicate first, then the
- * saved settings row) and carried through nested dispatch with AsyncLocalStorage, so a
- * self-hop or a retry reuses the outer decision instead of re-reading the database.
+ * The policy is resolved once per request scope (environment predicate first, then the saved
+ * settings row) and carried through nested dispatch with AsyncLocalStorage. A retry or a nested
+ * call inside the same async context reuses that decision instead of re-reading the database; a
+ * self-hop crosses a socket and therefore starts a scope of its own, which is why the caller — not
+ * this module — decides whether the hop owns an audit row.
  *
  * No header, body field or API-key attribute can supply a policy: the only inputs are the
  * process environment and the server-side settings reader.
