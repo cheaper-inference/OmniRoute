@@ -1088,6 +1088,22 @@ export function isParamValidation400(errorText: string | null | undefined): bool
 }
 
 /**
+ * A schema error about the max_tokens field ("Unknown field: max_tokens", "max_tokens is required").
+ * isContextOverflow400() reads any "max ... token" text as an overflow, so it matches these too.
+ */
+function isMaxTokensSchema400(text: string): boolean {
+  if (!/\bmax_?(?:completion_?|output_?)?tokens\b/i.test(text) || /\bcontext\b/i.test(text)) {
+    return false;
+  }
+  return (
+    /\b(?:is required|missing|unsupported)\b/i.test(text) ||
+    // "must be an integer" is a type error; "an integer between 1 and 8192" is a limit.
+    /\binteger\b(?!.*\d)/i.test(text) ||
+    (!isParamLimit400(text) && PARAM_VALIDATION_PATTERNS.some((p) => p.test(text)))
+  );
+}
+
+/**
  * A 400 that names a limit of the target that answered (its context window, parameter limits or
  * model catalog), so another combo target may still serve the request. Generic schema text such as
  * "Invalid input: ..." is left out: it is also how providers report a broken request, so three
@@ -1095,5 +1111,7 @@ export function isParamValidation400(errorText: string | null | undefined): bool
  */
 function isTargetScoped400(errorText: string | null | undefined): boolean {
   const text = String(errorText || "");
-  return isContextOverflow400(text) || isParamLimit400(text) || isModelScoped400(text);
+  if (isModelScoped400(text)) return true;
+  if (isMaxTokensSchema400(text)) return false;
+  return isContextOverflow400(text) || isParamLimit400(text);
 }

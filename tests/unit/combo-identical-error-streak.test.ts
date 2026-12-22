@@ -65,6 +65,19 @@ for (const [label, error] of [
   ["parameter limit", "[400]: max_tokens must be in range [1, 8192]"],
   ["wrapped parameter limit", "[400]: Invalid parameter: max_tokens must be in range [1, 8192]"],
   ["wrapped context window", "[400]: Invalid input: maximum context length is 8192 tokens"],
+  [
+    "wrapped context window naming max_tokens",
+    "[400]: Invalid input: max_tokens 9000 exceeds the maximum context length of 8192",
+  ],
+  [
+    "output token ceiling",
+    "[400]: max_tokens is too large: 9000. This endpoint supports at most 4096 completion tokens.",
+  ],
+  ["integer range", "[400]: max_tokens must be an integer between 1 and 8192"],
+  [
+    "tokens required",
+    "[400]: The number of tokens required exceeds the maximum number of tokens allowed: 9000 > 8192",
+  ],
   ["wrapped model availability", "[400]: Invalid parameter: model gpt-x is not supported"],
 ]) {
   test(`false when the identical error is target-scoped (${label})`, () => {
@@ -81,6 +94,14 @@ for (const error of [
   "[400]: Invalid field: foo is not a recognized field",
   "[400]: Unknown field: foo",
   "[400]: foo: Extra inputs are not permitted",
+  // Naming max_tokens does not make a schema error a token limit.
+  "[400]: Unknown field: max_tokens",
+  "[400]: max_tokens: Extra inputs are not permitted",
+  "[400]: max_tokens is required",
+  "[400]: Missing required parameter: 'max_tokens'",
+  "[400]: Unsupported parameter: max_completion_tokens",
+  "[400]: Unrecognized field: maxTokens",
+  "[400]: max_tokens must be an integer",
 ]) {
   test(`true when the identical error is generic schema validation (${error})`, () => {
     const errors = Array.from({ length: IDENTICAL_MODEL_ERROR_STREAK }, () => entry({ error }));
