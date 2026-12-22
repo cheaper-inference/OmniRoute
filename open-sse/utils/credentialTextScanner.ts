@@ -564,7 +564,6 @@ function* parameterListEnd(
   // a trailing `=` disappears with it.
 }
 
-/** Where the masked region of a parameter-form header value ends, or null when it is not one. */
 /** A short `=`-terminated run is base64 padding when it also mixes case or carries a digit. */
 function paddedTokenEnd(run: string): number | null {
   const stem = run.replace(/[.,;:]$/, "");
@@ -575,6 +574,7 @@ function paddedTokenEnd(run: string): number | null {
   return looksPadded ? stem.length : null;
 }
 
+/** Where the masked region of a parameter-form header value ends, or null when it is not one. */
 function* headerParameterEnd(
   text: string,
   start: number,
