@@ -17,14 +17,19 @@
  *
  * SSE clients ignore those lines (they are not a `data:` field), so before this guard the
  * stream reached the clean-finish path and the client received a truncated 200 reply with
- * a synthetic `finish_reason: "stop"`, and combo fallback never ran. The passthrough path
- * buffers non-`data:` lines in its event-prefix buffer, so both the live loop and the
+ * a synthetic `finish_reason: "stop"`, and the failure was never recorded. The passthrough
+ * path buffers non-`data:` lines in its event-prefix buffer, so both the live loop and the
  * flush/tail buffer feed them here.
  *
  * Detection is deliberately narrow: only a complete JSON value for an `"error"` key that
- * carries an error field (or a non-empty message string) is a failure. SSE framing lines
- * (`event:`, `id:`, `retry:`, `:` comments) and blank lines reset the group, and anything
- * else keeps its existing passthrough behavior.
+ * carries an error field (or a non-empty message string) is a failure. An open value stops
+ * the scan until more lines close it; a closed value that is not itself an error is parsed
+ * once, searched for a nested `"error"`, and its text span is skipped. The scan position
+ * only moves forward, so one pushed line costs at most one pass over the group. SSE
+ * framing lines (`event:`, `id:`, `retry:`, `:` comments) and blank lines reset the group,
+ * except that a blank line is ignored while an `"error"` value is still open (a pretty
+ * printer that separates fields with empty lines). Anything else keeps its existing
+ * passthrough behavior.
  *
  * A group that grows past the line/size bound below is dropped without detection: a bare
  * error object is small, so an oversized group is not one, and the miss is documented here
@@ -43,6 +48,8 @@ type JsonRecord = Record<string, unknown>;
 /** A group of bare lines longer than this is not an upstream error object. */
 const MAX_BARE_ERROR_LINES = 64;
 const MAX_BARE_ERROR_CHARS = 16 * 1024;
+/** Node budget for the nested-`error` walk of a closed, non-error value. */
+const MAX_NESTED_ERROR_NODES = 2000;
 /** SSE protocol lines that are framing, never payload text. */
 const SSE_CONTROL_LINE_RE = /^(?:event:|id:|retry:|:)/i;
 const ERROR_KEY = '"error"';
@@ -67,33 +74,55 @@ export type BareSseErrorBuffer = {
   push: (trimmedLine: string) => ProjectedStreamFailureEvent | null;
 };
 
+type BareErrorScan = {
+  /** Joined text of the current group of bare lines. */
+  text: string;
+  /** Next index in `text` to look for an `"error"` key; only moves forward. */
+  pos: number;
+  /** True while `pos` sits on an `"error"` key whose JSON value is still open. */
+  open: boolean;
+};
+
+type JsonValueRead =
+  { kind: "not-value" } | { kind: "incomplete" } | { kind: "value"; text: string; end: number };
+
 export function createBareSseErrorBuffer(): BareSseErrorBuffer {
-  let lines: string[] = [];
+  const scan: BareErrorScan = { text: "", pos: 0, open: false };
   let chars = 0;
+  let lineCount = 0;
   let hasErrorKey = false;
   const reset = () => {
-    lines = [];
+    scan.text = "";
+    scan.pos = 0;
+    scan.open = false;
     chars = 0;
+    lineCount = 0;
     hasErrorKey = false;
   };
   return {
     push(trimmed) {
-      // A `data:` field, a blank line or another SSE field ends the bare-line group.
-      if (!trimmed || trimmed.startsWith("data:") || SSE_CONTROL_LINE_RE.test(trimmed)) {
+      // A blank line ends the bare-line group unless an `"error"` value is still open.
+      if (!trimmed) {
+        if (!scan.open) reset();
+        return null;
+      }
+      // A `data:` field or another SSE field always ends the bare-line group.
+      if (trimmed.startsWith("data:") || SSE_CONTROL_LINE_RE.test(trimmed)) {
         reset();
         return null;
       }
-      lines.push(trimmed);
+      scan.text = scan.text ? `${scan.text}\n${trimmed}` : trimmed;
       chars += trimmed.length;
+      lineCount++;
       if (trimmed.includes(ERROR_KEY)) hasErrorKey = true;
-      if (lines.length > MAX_BARE_ERROR_LINES || chars > MAX_BARE_ERROR_CHARS) {
+      if (lineCount > MAX_BARE_ERROR_LINES || chars > MAX_BARE_ERROR_CHARS) {
         reset();
         return null;
       }
       // Only a group that carries an `"error"` key can be an upstream failure: skip the
-      // join + JSON scan for every other bare line group.
+      // scan for every other bare line group.
       if (!hasErrorKey) return null;
-      const errorValue = readBareErrorValue(lines);
+      const errorValue = findBareErrorValue(scan);
       if (errorValue === null) return null;
       reset();
       return projectBareStreamFailure(errorValue);
@@ -101,42 +130,73 @@ export function createBareSseErrorBuffer(): BareSseErrorBuffer {
   };
 }
 
-/** The `"error"` value the buffered lines carry, once its JSON is complete. */
-function readBareErrorValue(lines: readonly string[]): JsonRecord | string | null {
-  const text = lines.join("\n");
-  if (!text.includes(ERROR_KEY)) return null;
-  let searchFrom = 0;
-  for (;;) {
-    const keyIndex = text.indexOf(ERROR_KEY, searchFrom);
-    if (keyIndex < 0) return null;
-    searchFrom = keyIndex + ERROR_KEY.length;
-    const valueText = readJsonValueText(text, searchFrom);
-    if (valueText === null) continue;
-    let value: unknown;
+/** The `"error"` value the buffered group carries, once its JSON is complete. */
+function findBareErrorValue(scan: BareErrorScan): JsonRecord | string | null {
+  const text = scan.text;
+  scan.open = false;
+  while (scan.pos < text.length) {
+    const keyIndex = text.indexOf(ERROR_KEY, scan.pos);
+    if (keyIndex < 0) {
+      scan.pos = text.length;
+      return null;
+    }
+    const afterKey = keyIndex + ERROR_KEY.length;
+    const value = readJsonValueText(text, afterKey);
+    if (value.kind === "incomplete") {
+      // Everything after this key may live inside the open value (a nested `"error"` key
+      // included), so wait for more lines instead of scanning past it.
+      scan.pos = keyIndex;
+      scan.open = true;
+      return null;
+    }
+    if (value.kind === "not-value") {
+      // `"error"` used as a plain value (`"type":"error"`) or a non-object value (`null`).
+      scan.pos = afterKey;
+      continue;
+    }
+    scan.pos = value.end + 1;
+    let parsed: unknown;
     try {
-      value = JSON.parse(valueText);
+      parsed = JSON.parse(value.text);
     } catch {
       continue;
     }
-    if (isUpstreamErrorValue(value)) return value as JsonRecord | string;
+    if (isUpstreamErrorValue(parsed)) return parsed as JsonRecord | string;
+    // A wrapper object that is not an error itself may carry one deeper, e.g.
+    // `{"response": {"error": {"code": 503, "message": "..."}}}`; the parsed walk sees it
+    // without re-scanning the closed value as text.
+    const nested = findNestedErrorValue(parsed);
+    if (nested !== null) return nested;
   }
+  return null;
 }
 
-/** The raw JSON text of the value following a `:` at `from`, or null while incomplete. */
-function readJsonValueText(text: string, from: number): string | null {
+/**
+ * The JSON value after a `:` at `from`: a complete object/array/string value with its end
+ * index, "incomplete" while the text ends inside the value, or "not-value" when what
+ * follows the key is not a JSON object/array/string value.
+ */
+function readJsonValueText(text: string, from: number): JsonValueRead {
   let index = skipWhitespace(text, from);
-  if (text[index] !== ":") return null;
+  if (index >= text.length) return { kind: "incomplete" };
+  if (text[index] !== ":") return { kind: "not-value" };
   index = skipWhitespace(text, index + 1);
+  if (index >= text.length) return { kind: "incomplete" };
   const first = text[index];
   if (first === "{" || first === "[") {
     const end = findJsonValueEnd(text, index);
-    return end < 0 ? null : text.slice(index, end + 1);
+    return end < 0
+      ? { kind: "incomplete" }
+      : { kind: "value", text: text.slice(index, end + 1), end };
   }
   if (first === '"') {
     const end = findJsonStringEnd(text, index);
-    return end < 0 ? null : text.slice(index, end + 1);
+    if (end >= 0) return { kind: "value", text: text.slice(index, end + 1), end };
+    // A JSON string never spans lines: a newline before the closing quote means this is
+    // not a JSON string value, not an unfinished one.
+    return text.indexOf("\n", index) < 0 ? { kind: "incomplete" } : { kind: "not-value" };
   }
-  return null;
+  return { kind: "not-value" };
 }
 
 function skipWhitespace(text: string, from: number): number {
@@ -186,6 +246,33 @@ function findJsonStringEnd(text: string, start: number): number {
   return -1;
 }
 
+/**
+ * The first nested `"error"` value inside a parsed value that is not itself an error
+ * (depth-first, node-bounded): e.g. `{"inner": {"error": {"code": 503, "message": "..."}}}`.
+ */
+function findNestedErrorValue(root: unknown): JsonRecord | string | null {
+  const pending: unknown[] = [root];
+  let budget = MAX_NESTED_ERROR_NODES;
+  while (pending.length > 0 && budget-- > 0) {
+    const record = pending.pop() as JsonRecord | null | undefined;
+    if (!record || typeof record !== "object") continue;
+    const direct = record.error;
+    if (direct !== undefined && isUpstreamErrorValue(direct)) {
+      return direct as JsonRecord | string;
+    }
+    pending.push(...nestedObjects(record));
+  }
+  return null;
+}
+
+/** The object-valued children of a parsed JSON value (array items or record fields). */
+function nestedObjects(value: unknown): unknown[] {
+  if (Array.isArray(value)) {
+    return value.filter((item) => item && typeof item === "object");
+  }
+  return Object.values(value as JsonRecord).filter((child) => child && typeof child === "object");
+}
+
 function isUpstreamErrorValue(value: unknown): boolean {
   if (typeof value === "string") return value.trim().length > 0;
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -201,9 +288,16 @@ function isUpstreamErrorValue(value: unknown): boolean {
 
 /**
  * Google-style error objects carry the HTTP status in a numeric `code`
- * (`{"code": 503, "status": "UNAVAILABLE"}`); promote it to `status_code` so the
- * failure keeps the upstream status (and its resilience scope) instead of a generic
- * 502 — the same mapping the Gemini translator applies (#4177).
+ * (`{"code": 503, "status": "UNAVAILABLE"}`); promote it to `status_code` when it names a
+ * rate limit or a server failure so the projection keeps that status instead of falling
+ * back to a generic 502. This is a narrowed form of the Gemini translator's mapping
+ * (#4177), which promotes every numeric 400-599.
+ *
+ * Only 429 and 5xx are promoted. The upstream already answered 200 and sent content, so
+ * the key was accepted: a 401/402/403 here describes the gateway's own upstream failure,
+ * and promoting it would mark the working key unavailable (`expired`) on the next
+ * credential check. Those codes take the generic status, as does the same JSON on a
+ * `data:` line.
  */
 function withPromotedStatus(errorValue: JsonRecord | string): JsonRecord | string {
   if (typeof errorValue === "string") return errorValue;
@@ -211,8 +305,7 @@ function withPromotedStatus(errorValue: JsonRecord | string): JsonRecord | strin
   if (
     typeof numericCode === "number" &&
     Number.isInteger(numericCode) &&
-    numericCode >= 400 &&
-    numericCode <= 599 &&
+    (numericCode === 429 || (numericCode >= 500 && numericCode <= 599)) &&
     errorValue.status_code == null
   ) {
     return { ...errorValue, status_code: numericCode };

@@ -1938,8 +1938,9 @@ export function createSSEStream(options: StreamOptions = {}) {
 
   // #23768 — a non-`data:` line group carried an upstream error object (a gateway that
   // injects pretty-printed JSON mid-stream). The client never saw those lines as a frame,
-  // so emit one sanitized error frame in its protocol and fail the stream, exactly like
-  // the same error delivered on a `data:` line.
+  // so emit one sanitized error frame in its protocol and fail the stream with the
+  // projected status. `notifyComplete` also reports the failed completion (`onComplete`),
+  // since no terminal upstream event was seen before this abort.
   const abortBareUpstreamFailure = (
     controller: TransformStreamDefaultController<Uint8Array>,
     projected: ProjectedStreamFailureEvent
