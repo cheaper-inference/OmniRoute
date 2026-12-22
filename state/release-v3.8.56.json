@@ -3,13 +3,41 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b603",
+    "batchId": "b604",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b603-5cfe7193afc9",
-    "candidateSha": "5cfe7193afc9010dd8a2f6fa2d0451f5e7e296b2",
-    "baseSha": "b25990fde106b8b0817d99efcab850ea84e5664e",
-    "treeSha": "0eddfbb634a1b8a4e50ca50e1921a682ee0fec58",
+    "candidateRef": "omni-queue/release-v3.8.56/b604-577fcff2dadb",
+    "candidateSha": "577fcff2dadba98c68c2b2d03ea785850ff67568",
+    "baseSha": "5cfe7193afc9010dd8a2f6fa2d0451f5e7e296b2",
+    "treeSha": "7bb875d4ff16b28266e262a50e3b7df7e2c1eb3d",
     "prs": [
+      {
+        "n": 23713,
+        "head": "56c4d0abee20e87e2146e0818683287a8b6dda82",
+        "title": "fix(security): harden sqlite cold start, archive extraction, and tailscale staging",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-22T07:40:54Z"
+      },
+      {
+        "n": 23738,
+        "head": "9a4312cbe59e2e57950b83fb3a62e2ec983f9e08",
+        "title": "fix(dashboard): show web_search interception on by default for GitHub Copilot and MiniMax",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-22T07:41:07Z"
+      },
+      {
+        "n": 23651,
+        "head": "8b20301492787325029c6ab5d20e726e0eddf571",
+        "title": "fix(auth): return stage-specific error codes on ChatGPT OAuth completion failure",
+        "author": "pcbeingused33",
+        "labeledAt": "2026-12-22T07:41:19Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-22T07:42:23.869Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "b25990fde106b8b0817d99efcab850ea84e5664e",
+    "chainPrs": [
       {
         "n": 23757,
         "head": "5808a6dcbf6a811d60c99b61838dae052523a6d2",
@@ -17,14 +45,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-22T07:35:33Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-22T07:36:35.077Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "5cfe7193afc9010dd8a2f6fa2d0451f5e7e296b2",
+      "ref": "omni-queue/release-v3.8.56/b603-5cfe7193afc9",
+      "status": "green",
+      "startedAt": "2026-12-22T07:36:35.077Z",
+      "signatures": []
+    },
     {
       "baseSha": "b25990fde106b8b0817d99efcab850ea84e5664e",
       "ref": "omni-queue/release-v3.8.56/b602-b25990fde106",
@@ -87,65 +117,21 @@
       "status": "green",
       "startedAt": "2026-12-21T18:13:27.546Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a0f8be064566ace749fdcf39636ec3e070cb0524",
-      "ref": "omni-queue/release-v3.8.56/b593-a0f8be064566",
-      "status": "green",
-      "startedAt": "2026-12-21T17:49:53.800Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 604,
-    "ciRuns": 484,
-    "landedPrs": 1159,
-    "landedBatches": 435,
+    "batchSeq": 605,
+    "ciRuns": 485,
+    "landedPrs": 1160,
+    "landedBatches": 436,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T03:40:54.199Z",
-      "type": "batch-started",
-      "batchId": "b555",
-      "prs": [
-        23587
-      ],
-      "sha": "790e03b90336f2f36e9585b6ccfdd51e7593d421",
-      "detail": "1 PR(s) on 84240a1b68b6; window 8; stacked on b554, compared with ce58f96bc96e",
-      "labeledAt": {
-        "23587": "2026-12-20T03:39:29Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50576725440"
-    },
-    {
-      "at": "2026-12-20T03:41:24.423Z",
-      "type": "checks-green",
-      "batchId": "b554",
-      "prs": [
-        22482
-      ],
-      "sha": "84240a1b68b6d41029d4eac697c991e4e6e8b235",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50576839656"
-    },
-    {
-      "at": "2026-12-20T03:41:45.470Z",
-      "type": "land-blessed",
-      "batchId": "b554",
-      "prs": [
-        22482
-      ],
-      "sha": "84240a1b68b6d41029d4eac697c991e4e6e8b235",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50576839656"
-    },
     {
       "at": "2026-12-20T03:41:49.180Z",
       "type": "landed",
@@ -2960,9 +2946,46 @@
       ],
       "sha": "5cfe7193afc9010dd8a2f6fa2d0451f5e7e296b2",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51006050389"
+    },
+    {
+      "at": "2026-12-22T08:02:21.872Z",
+      "type": "land-blessed",
+      "batchId": "b603",
+      "prs": [
+        23757
+      ],
+      "sha": "5cfe7193afc9010dd8a2f6fa2d0451f5e7e296b2",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51006050389"
+    },
+    {
+      "at": "2026-12-22T08:02:25.546Z",
+      "type": "landed",
+      "batchId": "b603",
+      "prs": [
+        23757
+      ],
+      "sha": "5cfe7193afc9010dd8a2f6fa2d0451f5e7e296b2",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51006050389"
+    },
+    {
+      "at": "2026-12-22T08:03:16.167Z",
+      "type": "batch-started",
+      "batchId": "b605",
+      "prs": [
+        20093
+      ],
+      "sha": "907ca1c61a18163ebf0949ebf48b821f4bbbdbec",
+      "detail": "1 PR(s) on 577fcff2dadb; window 9; stacked on b604, compared with b25990fde106",
+      "labeledAt": {
+        "20093": "2026-12-22T07:41:45Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51006050389"
     }
   ],
-  "updatedAt": "2026-12-22T08:02:19.676Z",
+  "updatedAt": "2026-12-22T08:03:17.464Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2973,16 +2996,32 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-22T07:41:44.880Z",
+  "lastFullReadAt": "2026-12-22T08:02:31.609Z",
   "stack": [
     {
-      "batchId": "b604",
-      "candidateRef": "omni-queue/release-v3.8.56/b604-577fcff2dadb",
-      "candidateSha": "577fcff2dadba98c68c2b2d03ea785850ff67568",
-      "baseSha": "5cfe7193afc9010dd8a2f6fa2d0451f5e7e296b2",
+      "batchId": "b605",
+      "candidateRef": "omni-queue/release-v3.8.56/b605-907ca1c61a18",
+      "candidateSha": "907ca1c61a18163ebf0949ebf48b821f4bbbdbec",
+      "baseSha": "577fcff2dadba98c68c2b2d03ea785850ff67568",
       "compareSha": "b25990fde106b8b0817d99efcab850ea84e5664e",
-      "treeSha": "7bb875d4ff16b28266e262a50e3b7df7e2c1eb3d",
+      "treeSha": "a9763548b76b4a95525b0e89f983eb0232c5a64e",
       "prs": [
+        {
+          "n": 20093,
+          "head": "aa72dad16bda10ddd019936965940b67faf0fed4",
+          "title": "fix(sse): move an Antigravity 503 to another account instead of waiting on the same one",
+          "author": "mokbhai",
+          "labeledAt": "2026-12-22T07:41:45Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23757,
+          "head": "5808a6dcbf6a811d60c99b61838dae052523a6d2",
+          "title": "fix(deps): clear the parse5 and plist advisories that fail audit:deps",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-22T07:35:33Z"
+        },
         {
           "n": 23713,
           "head": "56c4d0abee20e87e2146e0818683287a8b6dda82",
@@ -3005,21 +3044,8 @@
           "labeledAt": "2026-12-22T07:41:19Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 23757,
-          "head": "5808a6dcbf6a811d60c99b61838dae052523a6d2",
-          "title": "fix(deps): clear the parse5 and plist advisories that fail audit:deps",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-22T07:35:33Z"
-        }
-      ],
-      "startedAt": "2026-12-22T07:42:23.869Z",
+      "startedAt": "2026-12-22T08:03:10.478Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-22T08:02:19.676Z"
-  }
+  ]
 }
