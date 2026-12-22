@@ -9,8 +9,9 @@ const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
+const rrStateModule = await import("../../open-sse/services/combo/rrState.ts");
 const { advanceRrCounter, recordStickyRoundRobinSuccess, rrCounters, rrStickyTargets } =
-  await import("../../open-sse/services/combo/rrState.ts");
+  rrStateModule;
 const stick = await import("../../open-sse/services/combo/sessionStickiness.ts");
 const dbCore = await import("../../src/lib/db/core.ts");
 const { getSettings } = await import("../../src/lib/db/settings.ts");
@@ -285,4 +286,26 @@ test("a sticky round-robin success advances the pointer and never rewinds it", (
   );
   assert.ok((rrCounters.get("combo-sticky-counter") ?? 0) >= 4, "still monotonic");
   rrCounters.delete("combo-sticky-counter");
+});
+
+test("a sticky batch completion advances into the current cycle instead of stalling", () => {
+  // Three targets, sticky limit 2: A,A,B,B,C,C leaves the counter at 3. The next A batch must
+  // propose the position after A *in this cycle* (1 + cycleStart), not the raw index 1.
+  const targets = [{ executionKey: "a" }, { executionKey: "b" }, { executionKey: "c" }] as never[];
+  rrCounters.set("combo-cycle", 3);
+  const { recordStickyRoundRobinSuccess, advanceRrCounterToServed } = rrStateModule;
+  // Two successes complete the batch (sticky limit 2) and only then advance the pointer.
+  recordStickyRoundRobinSuccess("combo-cycle", { executionKey: "a" } as never, 2, targets);
+  recordStickyRoundRobinSuccess("combo-cycle", { executionKey: "a" } as never, 2, targets);
+  assert.equal(
+    rrCounters.get("combo-cycle"),
+    4,
+    "the pointer must move past the served position inside the current cycle"
+  );
+
+  // A fallback that served position 2 in a later cycle must land after that position.
+  rrCounters.set("combo-cycle", 7);
+  advanceRrCounterToServed("combo-cycle", 2, 3);
+  assert.equal(rrCounters.get("combo-cycle"), 9);
+  rrCounters.delete("combo-cycle");
 });

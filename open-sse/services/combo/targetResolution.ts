@@ -860,7 +860,9 @@ function findProtectedFirst(
   const byPrefix = affinityTargets.find((target) =>
     target.executionKey.startsWith(`${protectedOriginal.executionKey}@`)
   );
-  return byIdentity ?? byExactKey ?? byStep ?? byPrefix ?? protectedOriginal;
+  // The protected target's own key wins over the constructed `key@account` form: a combo may
+  // legitimately declare a step whose id is another step's id plus "@account".
+  return byIdentity ?? byStep ?? byExactKey ?? byPrefix ?? protectedOriginal;
 }
 
 export function protectFirstTarget(

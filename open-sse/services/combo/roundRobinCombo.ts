@@ -82,6 +82,7 @@ import type {
 import {
   MAX_RR_COUNTERS,
   advanceRrCounter,
+  advanceRrCounterToServed,
   rrCounters,
   rrStickyTargets,
   getStickyRoundRobinStartIndex,
@@ -1174,7 +1175,7 @@ export async function handleRoundRobinCombo({
               // Only a fallback needs the correction, and only forwards: a first-try success was
               // already counted at request start, and a concurrent sibling may have advanced the
               // pointer further than this request's snapshot.
-              advanceRrCounter(combo.name, servedIndex >= 0 ? servedIndex + 1 : counter + 1);
+              advanceRrCounterToServed(combo.name, servedIndex, initialTargets.length);
             }
 
             // #3825: (re)record the sticky binding so the next turn re-pins (prompt-cache).

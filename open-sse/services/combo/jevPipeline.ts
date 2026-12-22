@@ -344,6 +344,32 @@ function buildJevAllTargetsBlockedResponse(
   );
 }
 
+/** Expand the pinned account into concrete targets, unless the pin may not use it. */
+async function expandForPinnedAccount(
+  deps: JevPipelineDeps,
+  targets: ResolvedComboTarget[],
+  binding: ReturnType<typeof peekSessionStickinessBinding>
+): Promise<ResolvedComboTarget[] | null> {
+  // A single provider-level step is expanded to a concrete account, which the stickiness gate then
+  // rejects as a sole concrete target — the preview would return the unmodified target and the pin
+  // would never be used. Leave that shape alone: stickiness expresses it as an account preference.
+  if (targets.length === 1 && !targets[0]?.connectionId) return null;
+  if (!binding.connectionId) return null;
+  if (targets.some((target) => target.connectionId === binding.connectionId)) return null;
+  if (
+    deps.apiKeyAllowedConnections?.length &&
+    !deps.apiKeyAllowedConnections.includes(binding.connectionId)
+  ) {
+    return null;
+  }
+  return expandStickyConnectionTargets(targets, {
+    connectionId: binding.connectionId,
+    modelStr: binding.modelStr,
+    allowedConnectionIds: deps.apiKeyAllowedConnections,
+    log: deps.log,
+  });
+}
+
 async function previewJevSessionStickiness(
   deps: JevPipelineDeps,
   targets: ResolvedComboTarget[]
@@ -368,27 +394,7 @@ async function previewJevSessionStickiness(
   }
   if (!canApplySessionStickiness(targets)) return { targets, sticky: noPin };
 
-  let previewTargets = targets;
-  if (
-    binding.connectionId &&
-    !targets.some((target) => target.connectionId === binding.connectionId)
-  ) {
-    if (
-      deps.apiKeyAllowedConnections?.length &&
-      !deps.apiKeyAllowedConnections.includes(binding.connectionId)
-    ) {
-      return { targets, sticky: noPin };
-    }
-    const expanded = await expandStickyConnectionTargets(targets, {
-      connectionId: binding.connectionId,
-      modelStr: binding.modelStr,
-      allowedConnectionIds: deps.apiKeyAllowedConnections,
-      log: deps.log,
-    });
-    if (!expanded) return { targets, sticky: noPin };
-    previewTargets = expanded;
-  }
-
+  const previewTargets = (await expandForPinnedAccount(deps, targets, binding)) ?? targets;
   const stickyPreview = await applySessionStickiness(previewTargets, messages, deps.combo.name, {
     sessionKey,
     callerScope: deps.relayOptions?.apiKeyId ?? null,

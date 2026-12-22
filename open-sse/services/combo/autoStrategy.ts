@@ -189,10 +189,18 @@ export function setCandidateQuotaSoftPenalty(
   if (!comboExecutionKey || !comboStepId) return;
   const buckets = _activeExecutionCandidates.get(comboExecutionKey);
   if (!buckets) return;
-  // A long execution keeps marking penalties; refresh each bucket's age so the sweep only reaps
-  // executions that really stopped talking, not ones still running.
-  const now = Date.now();
-  for (const token of buckets.keys()) _candidateTokenTouchedAt.set(token, now);
+  // Only the youngest bucket can belong to the request that is reporting this penalty; renewing an
+  // older one would keep an abandoned execution alive for as long as traffic continues.
+  let youngest: number | null = null;
+  let youngestAt = -Infinity;
+  for (const token of buckets.keys()) {
+    const at = _candidateTokenTouchedAt.get(token) ?? 0;
+    if (at > youngestAt) {
+      youngestAt = at;
+      youngest = token;
+    }
+  }
+  if (youngest !== null) _candidateTokenTouchedAt.set(youngest, Date.now());
   // Every in-flight request on this step gets the same penalty: they are the same combo step.
   for (const byStep of buckets.values()) {
     for (const candidate of byStep.get(comboStepId) ?? []) {

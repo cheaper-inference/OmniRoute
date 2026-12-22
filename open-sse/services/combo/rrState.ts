@@ -28,6 +28,22 @@ export const rrCounters = new Map<string, number>();
  * sibling already accounted for (#20191). Callers pass the index they want the next request to
  * start at, and the pointer only moves forward.
  */
+/**
+ * Advance the pointer to just past the target at `servedIndex`, staying in the current cycle.
+ * `advanceRrCounter` compares absolute values, so a raw array index would be discarded as soon as
+ * the counter passed one cycle and the rotation would stop moving.
+ */
+export function advanceRrCounterToServed(
+  comboName: string,
+  servedIndex: number,
+  targetCount: number
+): number {
+  const current = rrCounters.get(comboName) ?? 0;
+  const cycle = targetCount > 0 ? Math.floor(current / targetCount) * targetCount : 0;
+  const next = servedIndex >= 0 ? cycle + servedIndex + 1 : current + 1;
+  return advanceRrCounter(comboName, next);
+}
+
 export function advanceRrCounter(comboName: string, nextIndex: number): number {
   const current = rrCounters.get(comboName);
   const next = Number.isFinite(nextIndex) ? nextIndex : 0;
@@ -98,11 +114,9 @@ export function recordStickyRoundRobinSuccess(
   if (successCount >= stickyLimit) {
     const servedIndex = targets.findIndex((entry) => entry.executionKey === target.executionKey);
     // Advance only forwards, like every other writer: a burst that started earlier may already
-    // have moved the pointer past this request's snapshot.
-    advanceRrCounter(
-      comboName,
-      servedIndex >= 0 ? servedIndex + 1 : (rrCounters.get(comboName) || 0) + 1
-    );
+    // have moved the pointer past this request's snapshot. The served position is array-relative,
+    // so it is lifted into the current cycle first.
+    advanceRrCounterToServed(comboName, servedIndex, targets.length);
     rrStickyTargets.delete(comboName);
     return;
   }
