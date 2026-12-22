@@ -10,7 +10,7 @@
 import { getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import { isRecord } from "./comboData.ts";
 import type { CompatFilterOptions } from "./outputLimitPolicy.ts";
-import type { ComboLogger, ResolvedComboTarget } from "./types.ts";
+import type { ComboLogger, ComboRuntimeStep, ResolvedComboTarget } from "./types.ts";
 
 /**
  * Read the option from the combo's own config, not from the resolved cascade: it belongs
@@ -18,6 +18,21 @@ import type { ComboLogger, ResolvedComboTarget } from "./types.ts";
  */
 export function isZeroOutputHeadroomDemotionEnabled(comboConfig: unknown): boolean {
   return isRecord(comboConfig) && comboConfig.demoteZeroOutputHeadroom === true;
+}
+
+/**
+ * In a weighted combo a step with weight 0 is only a reserve, so its targets never move
+ * ahead. The weight comes from the top-level step: a nested combo's own weights do not count.
+ */
+export function createZeroWeightReserveCheck(
+  weighted: { orderedSteps: readonly ComboRuntimeStep[] } | null,
+  stepKeyOf: (target: ResolvedComboTarget) => string | null
+): CompatFilterOptions["isReserveTarget"] {
+  if (!weighted) return undefined;
+  const reserveKeys = new Set(
+    weighted.orderedSteps.filter((step) => !(step.weight > 0)).map((step) => step.executionKey)
+  );
+  return (target) => reserveKeys.has(stepKeyOf(target) ?? "");
 }
 
 const REASONING_OFF_EFFORTS = new Set(["none", "off", "disabled"]);
@@ -62,16 +77,20 @@ function outputHeadroomOf(
 /**
  * Inside one context subtier, move each target with a known larger ceiling ahead of
  * the first exhausted target it may pass. Every other target keeps its relative order,
- * so missing data never moves a target ahead. Two limits apply:
+ * so missing data never moves a target ahead. Three limits apply:
  * - `fallbackOnlyOnQuotaExhaustion` is a barrier: a protected target keeps its place
  *   and nothing behind it moves ahead of it while it still has quota.
+ * - a reserve target (weight 0 in a weighted combo) never moves ahead.
  * - a target not known to fit the context never passes one that is.
  */
 function demoteWithinSubtier(
   members: ResolvedComboTarget[],
   requestedOutputTokens: number,
-  fitsContext: (target: ResolvedComboTarget) => boolean
+  fitsContext: (target: ResolvedComboTarget) => boolean,
+  isReserveTarget: CompatFilterOptions["isReserveTarget"]
 ): ResolvedComboTarget[] {
+  const canMove = (target: ResolvedComboTarget) =>
+    !target.fallbackOnlyOnQuotaExhaustion && !isReserveTarget?.(target);
   const headroom = new Map(
     members.map((target) => [target, outputHeadroomOf(target, requestedOutputTokens)])
   );
@@ -79,7 +98,7 @@ function demoteWithinSubtier(
   let moved = false;
   for (const target of members) {
     let slot = -1;
-    if (headroom.get(target) === "larger" && !target.fallbackOnlyOnQuotaExhaustion) {
+    if (headroom.get(target) === "larger" && canMove(target)) {
       const fits = fitsContext(target);
       const floor = ordered.findLastIndex(
         (earlier) => earlier.fallbackOnlyOnQuotaExhaustion || (!fits && fitsContext(earlier))
@@ -135,7 +154,12 @@ export function createOutputHeadroomOrder(input: OutputHeadroomOrderInput) {
     for (const subtier of contextSubtiers) {
       const slots = pool.flatMap((target, index) => (subtier.includes(target) ? [index] : []));
       const members = slots.map((slot) => pool[slot]);
-      const demoted = demoteWithinSubtier(members, input.requestedOutputTokens, input.fitsContext);
+      const demoted = demoteWithinSubtier(
+        members,
+        input.requestedOutputTokens,
+        input.fitsContext,
+        input.options?.isReserveTarget
+      );
       if (demoted === members) continue;
       if (reordered === pool) reordered = [...pool];
       slots.forEach((slot, index) => {

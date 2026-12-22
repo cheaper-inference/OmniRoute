@@ -59,6 +59,10 @@ let runCount = 0;
 async function attemptOrder(input: {
   strategy: string;
   models: ModelName[];
+  /** One weight per model, for the weighted strategy. */
+  weights?: number[];
+  /** Put this model behind a combo-ref step that has its weight; inside, the model weighs 1. */
+  nested?: ModelName;
   content?: string;
   config?: Record<string, unknown>;
   settings?: Record<string, unknown>;
@@ -102,6 +106,29 @@ async function attemptOrder(input: {
     )
   );
 
+  const step = (name: ModelName, index: number) => {
+    const weight = input.weights?.[index];
+    if (name === input.nested) return { kind: "combo-ref", comboName: `${run}-nested`, weight };
+    return weight === undefined ? `${run}-${name}/m` : { model: `${run}-${name}/m`, weight };
+  };
+  const combo = {
+    name: run,
+    strategy: input.strategy,
+    config: {
+      maxRetries: 0,
+      maxSetRetries: 0,
+      comboCooldownWaitEnabled: false,
+      disableSessionStickiness: true,
+      ...input.config,
+    },
+    models: input.models.map(step),
+  };
+  const nestedCombo = {
+    name: `${run}-nested`,
+    strategy: "priority",
+    models: [{ model: `${run}-${input.nested}/m`, weight: 1 }],
+  };
+
   const attempts: string[] = [];
   const response = await handleComboChat({
     body: {
@@ -109,18 +136,8 @@ async function attemptOrder(input: {
       max_tokens: MAX_TOKENS,
       reasoning_effort: "high",
     },
-    combo: {
-      name: run,
-      strategy: input.strategy,
-      config: {
-        maxRetries: 0,
-        maxSetRetries: 0,
-        comboCooldownWaitEnabled: false,
-        disableSessionStickiness: true,
-        ...input.config,
-      },
-      models: input.models.map((name) => `${run}-${name}/m`),
-    },
+    combo,
+    allCombos: input.nested ? [combo, nestedCombo] : undefined,
     settings: input.settings,
     handleSingleModel: async (_body: Record<string, unknown>, modelStr: string) => {
       attempts.push(modelStr.slice(run.length + 1, -"/m".length));
@@ -234,6 +251,38 @@ for (const { strategy, request, content, models, off, on } of ORDER_CASES) {
     );
   });
 }
+
+// Weights 1 and 0 make the draw land on `capped` every time.
+for (const { name, nested } of [
+  { name: "a weight 0 target", nested: undefined },
+  { name: "a target inside a weight 0 nested combo", nested: "roomy" as const },
+]) {
+  test(`option on: weighted keeps ${name} as a reserve`, async () => {
+    assert.deepEqual(
+      await attemptOrder({
+        strategy: "weighted",
+        models: ["capped", "roomy"],
+        weights: [1, 0],
+        nested,
+        config: { demoteZeroOutputHeadroom: true },
+      }),
+      ["capped", "roomy"]
+    );
+  });
+}
+
+// `roomy` goes first whichever target the draw picks, so no random source needs to be fixed.
+test("option on: weighted still tries a target with a weight and output headroom first", async () => {
+  assert.deepEqual(
+    await attemptOrder({
+      strategy: "weighted",
+      models: ["capped", "roomy"],
+      weights: [1, 1],
+      config: { demoteZeroOutputHeadroom: true },
+    }),
+    ["roomy", "capped"]
+  );
+});
 
 test("option on: outputLimitAdvisory still keeps the saved order", async () => {
   assert.deepEqual(

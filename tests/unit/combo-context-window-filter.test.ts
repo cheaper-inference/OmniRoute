@@ -1156,7 +1156,7 @@ test("a ceiling below the requested output is filtered, and advisory mode keeps 
   );
 });
 
-test("a weighted combo dispatches to the target with output headroom only for a reasoning request", async () => {
+test("a weighted combo keeps a weight 0 target as a reserve even when it has output headroom", async () => {
   saveModelsDevCapabilities({
     "unit-23630-weighted": {
       capped: reasoningEntry(1_000_000, 1_000_000, 1024),
@@ -1199,6 +1199,6 @@ test("a weighted combo dispatches to the target with output headroom only for a 
     ["unit-23630-weighted/capped"]
   );
   assert.deepEqual(await run("weighted-23630-reasoning", reasoningBody("hello")), [
-    "unit-23630-weighted/roomy",
+    "unit-23630-weighted/capped",
   ]);
 });
