@@ -193,13 +193,31 @@ export const MAX_GLOBAL_ATTEMPTS_HARD_CAP = 200;
 // `comboRequestMalformed` handling.
 export const IDENTICAL_MODEL_ERROR_STREAK = 3;
 
+// A 400 that rejects a request parameter or argument ("Unsupported parameter:
+// 'temperature' is not supported with this model") is about the request, even
+// when the text names the model.
+const REQUEST_PARAMETER_REJECTION = /\b(?:parameters?|arguments?)\b|\binvalid value for\b/i;
+
+/**
+ * Whether a 400 says the model itself is unavailable to this target ("model
+ * unavailable for your key", "unknown model", "model not found"), so another
+ * target in the combo can still serve the same request.
+ *
+ * @param errorText - The error text recorded for the failed target.
+ * @returns True for model-availability errors; false for parameter or other request-shape errors.
+ */
+function isModelAvailability400(errorText: string): boolean {
+  return isModelScoped400(errorText) && !REQUEST_PARAMETER_REJECTION.test(errorText);
+}
+
 /**
  * Whether the last `streak` combo errors are the same request-shape 400, which
  * means the remaining targets would reject the request the same way.
  *
- * A model-scoped 400 ("model unavailable for your key", "unknown model") does not
- * count, even when every connection of one model returns the same text: it is about
- * that model, not the request, so other targets can still serve it (#5249, #23767).
+ * A model-availability 400 ("model unavailable for your key", "unknown model") does
+ * not count, even when every connection of one model returns the same text: it is
+ * about that model, not the request, so other targets can still serve it (#5249,
+ * #23767). A rejected parameter still counts, even when the text names the model.
  *
  * @param comboErrors - Error entries recorded so far for this combo request, oldest first.
  * @param streak - How many trailing identical entries stop the combo.
@@ -213,7 +231,7 @@ export function hasIdenticalModelErrorStreak(
   const tail = comboErrors.slice(-streak);
   const [first, ...rest] = tail;
   if (first.kind !== "model" || first.status !== 400) return false;
-  if (isModelScoped400(first.error)) return false;
+  if (isModelAvailability400(first.error)) return false;
   // Media support varies by selected transport, even when several targets decline it.
   if (tail.some((error) => error.code === "unsupported_media_input")) return false;
   return rest.every(

@@ -11,12 +11,17 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { cleanupTempDataDir } from "../_setup/tempDataDir.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-combo-23767-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "combo-23767-test-secret";
 
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
+
+test.after(async () => {
+  await cleanupTempDataDir(TEST_DATA_DIR);
+});
 
 const noop = () => {};
 const log = { info: noop, warn: noop, debug: noop, error: noop };

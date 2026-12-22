@@ -118,6 +118,9 @@ for (const error of [
   "[400]: prompt is too long: 210000 tokens > 200000 maximum",
   "[400]: tools.0.custom.input_schema: JSON schema is invalid",
   "[400]: * GenerateContentRequest.contents[1].role: Please use a valid role: user, model.",
+  // These name the model, but the request carries a parameter the target rejects.
+  "[400]: Unsupported parameter: 'temperature' is not supported with this model.",
+  "[400]: Invalid value for 'reasoning_effort': this model does not support 'xhigh'.",
 ]) {
   test(`#23767 a request-shape 400 streak still stops the combo: ${error}`, () => {
     const errors = Array.from({ length: IDENTICAL_MODEL_ERROR_STREAK }, () => entry({ error }));
