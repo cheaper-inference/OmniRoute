@@ -11,12 +11,14 @@
  * open-sse → src import edge.
  */
 
+import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
 import { shouldUseMidConversationSystem } from "../../executors/claudeIdentity.ts";
 import { detachClaudeCodeRewriteTargets } from "../../executors/claudeOauthBodyIsolation.ts";
 import { ensureCacheControlOnLastUserMessage } from "../../services/claudeCodeConstraints.ts";
 import { hoistDeferredToolsForTarget } from "../../translator/helpers/claudeDeferredTools.ts";
 import {
   disableManualThinkingWithoutFinalBlock,
+  dropClearThinkingEdits,
   dropIncompatibleClaudeThinking,
   ensurePassthroughCacheBreakpoints,
   splitMisplacedToolResults,
@@ -57,6 +59,34 @@ function dropBillingLine(body: Record<string, unknown>): void {
       return rest ? [{ ...block, text: rest }] : [];
     });
   }
+}
+
+function isReasoningOff(effort: unknown): boolean {
+  return typeof effort === "string" && /^(?:none|off)$/i.test(effort.trim());
+}
+
+/**
+ * Messages has no "none"/"off" effort level: left in the body, the executor's effort clamp raises
+ * it to the model's lowest level ("low"). Send the opt-out as disabled thinking instead. The body
+ * is a shallow copy shared across combo legs, so nested objects are replaced, never written into.
+ */
+function sendEffortOptOutAsDisabledThinking(body: Record<string, unknown>): void {
+  if (!isReasoningOff(readBodyReasoningEffort(body))) return;
+  delete body.reasoning_effort;
+  delete body.reasoningEffort;
+  delete body.reasoning;
+  delete body.effort;
+  const outputConfig = body.output_config as Record<string, unknown> | null | undefined;
+  if (isReasoningOff(outputConfig?.effort)) {
+    const { effort: _optOut, ...rest } = outputConfig;
+    if (Object.keys(rest).length > 0) body.output_config = rest;
+    else delete body.output_config;
+  }
+  // The client's own thinking object wins over an effort field, as on the Chat route.
+  if (body.thinking && typeof body.thinking === "object") return;
+  body.thinking = { type: "disabled" };
+  // Anthropic answers 400 to clear_thinking edits while thinking is off.
+  dropClearThinkingEdits(body as ClaudeRequestBody);
 }
 
 type LoggerLike = { debug?: (...args: unknown[]) => void } | null | undefined;
@@ -160,6 +190,7 @@ export function buildClaudePassthroughBody({
     // Manual `enabled` thinking needs a thinking block on the final tool_use turn; with none
     // left (unsigned ones were dropped) turn thinking off instead of injecting a placeholder.
     disableManualThinkingWithoutFinalBlock(translatedBody as ClaudeRequestBody);
+    sendEffortOptOutAsDisabledThinking(translatedBody);
 
     stripClaudeRejectedTopLevelFields(translatedBody, clientHeaders);
   }

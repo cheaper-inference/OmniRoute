@@ -1,0 +1,1 @@
+- **fix(sse):** `/v1/messages` requests to the `anthropic` and `claude` providers that turn reasoning off by effort (`none` or `off` in `reasoning_effort`, `reasoning.effort`, `effort` or `output_config.effort`) now leave with `thinking: {"type": "disabled"}` instead of effort `low`; a model that rejects disabled thinking gets no reasoning field
