@@ -210,12 +210,10 @@ import {
   inheritProviderProbeResponse,
   inheritResponsePolicies,
   isNoReplayResponse,
-  markCustomJsonNoReplay,
+  markCustomNodeResponsePolicies,
 } from "./chat/responsePolicies.ts";
-import {
-  isCustomOpenAICompatibleProvider,
-  markAmbiguousCustomNodeFailure,
-} from "./chat/customNodeReplayPolicy.ts";
+import { createFailoverOnlyTracker } from "./chat/failoverOnlyResponse.ts";
+import { isCustomOpenAICompatibleProvider } from "./chat/customNodeReplayPolicy.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
 import {
   extractReasoningIntent,
@@ -2272,6 +2270,7 @@ async function handleSingleModelChat(
   let earlyEofOriginal: Response | null = null;
   // Preferred connection start timeout is a single-hop routing hint, never a cooldown.
   let preferredTimeoutOriginal: Response | null = null;
+  const failoverOnly = createFailoverOnlyTracker();
   let preferredFailoverUsed = false;
   const sameAccountTransportRetries = new Map<string, number>();
   // An obsolete Codex selection/response is not a fault of the current account. Reselect once
@@ -2472,6 +2471,7 @@ async function handleSingleModelChat(
       ) {
         if (preferredTimeoutOriginal) return preferredTimeoutOriginal;
         if (earlyEofOriginal) return withRoutingTelemetry(earlyEofOriginal, null);
+        if (failoverOnly.response) return failoverOnly.response;
         if (!credentials?.allRateLimited && agy.earliestRetryHintAtMs !== null)
           return agyLease.buildAntigravityPoolBusyResponse(
             agy.earliestRetryHintAtMs,
@@ -2916,8 +2916,7 @@ async function handleSingleModelChat(
       const upstreamScopeHeaders =
         ("rawUpstreamHeaders" in result ? result.rawUpstreamHeaders : undefined) ??
         ("upstreamHeaders" in result ? result.upstreamHeaders : undefined);
-      markCustomJsonNoReplay(result.response, credentials?.providerSpecificData);
-      markAmbiguousCustomNodeFailure(provider, result);
+      markCustomNodeResponsePolicies(provider, result, credentials?.providerSpecificData);
       if (!result.success) releaseOAuthSession();
       // The combo only gets the sanitized response: carry the raw Claude scope headers on it.
       if (!result.success) recordClaudeScopeHeaders(result.response, upstreamScopeHeaders);
@@ -3039,6 +3038,8 @@ async function handleSingleModelChat(
         return withSelectedConnectionHeader(result.response, credentials.connectionId);
       }
 
+      // Failover-only: another key or combo target may serve it; this connection is not replayed.
+      failoverOnly.track(result.response, credentials.connectionId, withRoutingTelemetry);
       // A trusted caller's deadline must not cool a shared connection.
       // A shorter *preferred* deadline may perform one in-request sibling hop,
       // without recording a connection failure or evicting session affinity.
@@ -3558,6 +3559,7 @@ async function handleSingleModelChat(
       // policy and can surface the wrong terminal status when a later hop throws.
       const transportAttempts = sameAccountTransportRetries.get(credentials.connectionId) || 0;
       if (
+        !failoverOnly.matches(result.response) &&
         !runtimeOptions.emergencyFallbackTried &&
         !runtimeOptions.providerFailoverPending &&
         !comboName &&

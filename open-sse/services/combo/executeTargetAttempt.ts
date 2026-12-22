@@ -7,6 +7,7 @@
  */
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { noteResilienceAction } from "../../utils/resilienceActionsContext.ts";
+import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   checkFallbackError,
   classifyLockoutReason,
@@ -1294,6 +1295,10 @@ export async function executeTargetAttempt(
     const isTransient =
       !isStreamReadinessFailure &&
       !isTokenLimitBreach &&
+      // A custom node that gave no usable answer already had its connection excluded by the
+      // account loop (#23766): retrying the same target would dial that connection again, so
+      // move straight to the next key/target instead.
+      !isNoSameConnectionReplayResponse(result) &&
       (!scopedFailure || isAccountSemaphoreCapacityFailure(structuredError)) &&
       [408, 429, 500, 502, 503, 504].includes(result.status);
     // failoverBeforeRetry means what it says: prefer the next sibling

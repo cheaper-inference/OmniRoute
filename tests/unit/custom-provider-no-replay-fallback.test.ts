@@ -56,6 +56,17 @@ const ok = json(200, {
 
 const destroySocket: UpstreamReply = (request) => request.socket.destroy();
 
+// The node read the request, then the connection dropped before any response header.
+const resetAfterRequestBody: UpstreamReply = (request) => {
+  setTimeout(() => request.socket.destroy(), 20);
+};
+
+// A gateway 502 with no usable answer: no body and no error frame.
+const emptyBody502: UpstreamReply = (_request, response) => {
+  response.writeHead(502, { "content-type": "application/json" });
+  response.end();
+};
+
 const malformed2xx: UpstreamReply = (_request, response) => {
   response.writeHead(200, { "content-type": "application/json" });
   response.end("{bad-json");
@@ -149,7 +160,11 @@ async function runWithSibling(primary: UpstreamReply, options: { primaryBaseUrl?
 }
 
 /** A priority combo over two custom nodes: target A first, then target B. */
-async function runCombo(targetA: UpstreamReply) {
+async function runCombo(
+  targetA: UpstreamReply,
+  stream = false,
+  comboConfig: { maxRetries?: number } = {}
+) {
   const upstream = await startUpstream({ "sk-target-a": targetA, "sk-target-b": ok });
   try {
     await seedNode("openai-compatible-chat-target-a", "custom-a", upstream.baseUrl);
@@ -159,10 +174,10 @@ async function runCombo(targetA: UpstreamReply) {
     await harness.combosDb.createCombo({
       name: "custom-node-combo",
       strategy: "priority",
-      config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+      config: { maxRetries: comboConfig.maxRetries ?? 0, retryDelayMs: 0, fallbackDelayMs: 0 },
       models: [`custom-a/${MODEL}`, `custom-b/${MODEL}`],
     });
-    const result = await chat("custom-node-combo");
+    const result = await chat("custom-node-combo", stream);
     return { ...result, posts: [...upstream.posts] };
   } finally {
     await upstream.close();
@@ -306,10 +321,24 @@ test("custom node connect error before sending falls back to a sibling connectio
   assert.equal(result.status, 200, result.text);
 });
 
-test("custom node ambiguous transport failure is not replayed on a sibling connection", async () => {
+test("custom node socket reset fails over to a sibling connection", async () => {
+  const result = await runWithSibling(resetAfterRequestBody);
+  assert.deepEqual(
+    result.posts,
+    [PRIMARY_KEY, SIBLING_KEY],
+    `a socket reset with no answer must fail over: ${result.posts}`
+  );
+  assert.equal(result.status, 200, result.text);
+});
+
+test("custom node immediate socket destroy fails over to a sibling connection", async () => {
   const result = await runWithSibling(destroySocket);
-  assert.deepEqual(result.posts, [PRIMARY_KEY], `one uncertain dispatch only: ${result.posts}`);
-  assert.equal(result.status, 502);
+  assert.deepEqual(
+    result.posts,
+    [PRIMARY_KEY, SIBLING_KEY],
+    `a socket reset with no answer must fail over: ${result.posts}`
+  );
+  assert.equal(result.status, 200, result.text);
 });
 
 test("custom node 429 on its only connection keeps the normal same-node retry", async () => {
@@ -350,10 +379,56 @@ test("combo: custom target 5xx with an error body fails over to the next target"
   assert.equal(result.status, 200, result.text);
 });
 
-test("combo: an ambiguous custom target failure is not resent to the next target", async () => {
-  const result = await runCombo(destroySocket);
-  assert.deepEqual(result.posts, ["sk-target-a"], `one uncertain dispatch only: ${result.posts}`);
-  assert.equal(result.status, 502);
+test("combo: a custom target socket reset moves to the next target", async () => {
+  const result = await runCombo(resetAfterRequestBody);
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a", "sk-target-b"],
+    `a socket reset with no answer must fail over: ${result.posts}`
+  );
+  assert.equal(result.status, 200, result.text);
+});
+
+test("combo: an immediate custom target socket destroy moves to the next target", async () => {
+  const result = await runCombo(destroySocket, true);
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a", "sk-target-b"],
+    `a socket reset with no answer must fail over: ${result.posts}`
+  );
+  assert.equal(result.status, 200, result.text);
+});
+
+for (const stream of [false, true]) {
+  test(`combo: a custom target empty-body 502 fails over to the next target (stream=${stream})`, async () => {
+    const result = await runCombo(emptyBody502, stream);
+    assert.deepEqual(
+      result.posts,
+      ["sk-target-a", "sk-target-b"],
+      `an empty-body 502 must fail over: ${result.posts}`
+    );
+    assert.equal(result.status, 200, result.text);
+  });
+}
+
+test("combo: a custom target empty-body 502 does not retry the failed target with default retries", async () => {
+  const result = await runCombo(emptyBody502, true, { maxRetries: 1 });
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a", "sk-target-b"],
+    `the failed target must not be dialed again: ${result.posts}`
+  );
+  assert.equal(result.status, 200, result.text);
+});
+
+test("combo: a custom target socket reset does not retry the failed target with default retries", async () => {
+  const result = await runCombo(destroySocket, true, { maxRetries: 1 });
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a", "sk-target-b"],
+    `the failed target must not be dialed again: ${result.posts}`
+  );
+  assert.equal(result.status, 200, result.text);
 });
 
 test("combo: a malformed 2xx from a custom target is not resent to the next target", async () => {

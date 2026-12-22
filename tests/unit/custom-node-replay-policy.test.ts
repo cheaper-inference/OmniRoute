@@ -10,9 +10,14 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 import {
   isCustomOpenAICompatibleProvider,
   isDefiniteCustomNodeRejection,
+  isFailoverOnlyCustomNodeFailure,
   markAmbiguousCustomNodeFailure,
 } from "../../src/sse/handlers/chat/customNodeReplayPolicy.ts";
-import { isNoReplayResponse } from "../../open-sse/utils/noReplayResponse.ts";
+import {
+  isNoReplayResponse,
+  isNoSameConnectionReplayResponse,
+  markNoSameConnectionReplayResponse,
+} from "../../open-sse/utils/noReplayResponse.ts";
 import {
   PROXY_FETCH_NO_REPLAY,
   canResendAfterTransportError,
@@ -29,7 +34,7 @@ test("only openai-compatible-* provider ids are custom OpenAI-compatible nodes",
   assert.equal(isCustomOpenAICompatibleProvider(undefined), false);
 });
 
-test("definite rejections keep normal replay; ambiguous outcomes do not", () => {
+test("definite rejections, failover-only failures and withheld outcomes are classified separately", () => {
   const upstreamBody = { error: { message: "x" } };
   const definite = [
     { status: 429, upstreamErrorBody: upstreamBody },
@@ -45,16 +50,38 @@ test("definite rejections keep normal replay; ambiguous outcomes do not", () => 
   ];
   for (const result of definite) {
     assert.equal(isDefiniteCustomNodeRejection(result), true, JSON.stringify(result));
+    assert.equal(isFailoverOnlyCustomNodeFailure(result), false, JSON.stringify(result));
+  }
+  // No usable answer was produced, but the upstream may have executed the POST: another
+  // key or combo target may serve the request; the same connection is not replayed (#23766).
+  const failoverOnly = [
+    { status: 502 },
+    { status: 500, upstreamErrorBody: "   " },
+    { status: 503, errorCode: "upstream_503" },
+    { status: 502, error: "[502]: fetch failed (cause: UND_ERR_SOCKET: other side closed)" },
+    { status: 502, error: "[502]: fetch failed (cause: ECONNRESET: read ECONNRESET)" },
+    { status: 502, error: "[502]: fetch failed (cause: EPIPE: broken pipe)" },
+    { status: 502, originalError: transportError("ECONNRESET") },
+    { status: 502, originalError: transportError("UND_ERR_SOCKET") },
+    { status: 504, error: "[504]: fetch failed (cause: UND_ERR_BODY_TIMEOUT: body timeout)" },
+  ];
+  for (const result of failoverOnly) {
+    assert.equal(isDefiniteCustomNodeRejection(result), false, JSON.stringify(result));
+    assert.equal(isFailoverOnlyCustomNodeFailure(result), true, JSON.stringify(result));
   }
   const ambiguous = [
-    { status: 502, error: "[502]: fetch failed (cause: UND_ERR_SOCKET: other side closed)" },
-    { status: 502, originalError: transportError("ECONNRESET") },
+    // The upstream answered 2xx but the reply was unusable: it did run the request.
     {
       status: 502,
       errorCode: "invalid_json_payload",
       error: "Invalid JSON response from provider",
     },
-    { status: 502, upstreamErrorBody: "   " },
+    { status: 502, errorCode: "invalid_sse_payload", error: "Invalid SSE response" },
+    { status: 502, errorType: "invalid_sse_payload", error: "Invalid SSE response" },
+    { status: 502, errorCode: "empty_content", error: "Provider returned empty content" },
+    { status: 502, errorCode: "malformed_tool_call_arguments", error: "Malformed tool arguments" },
+    { status: 502, errorCode: "upstream_empty_response", error: "Upstream returned nothing" },
+    { status: 599, errorCode: "hedge_cancelled" },
     { status: 504, upstreamErrorBody: upstreamBody },
     { status: 408, upstreamErrorBody: upstreamBody },
     { status: 200 },
@@ -62,26 +89,74 @@ test("definite rejections keep normal replay; ambiguous outcomes do not", () => 
   ];
   for (const result of ambiguous) {
     assert.equal(isDefiniteCustomNodeRejection(result), false, JSON.stringify(result));
+    assert.equal(isFailoverOnlyCustomNodeFailure(result), false, JSON.stringify(result));
   }
 });
 
 test("markAmbiguousCustomNodeFailure marks only ambiguous custom-node failures", () => {
-  const ambiguous = () => ({ success: false, status: 502, response: new Response("x") });
+  const assertMarkers = (
+    result: { response: Response },
+    expected: { noReplay: boolean; failoverOnly: boolean },
+    message: string
+  ) => {
+    assert.equal(isNoReplayResponse(result.response), expected.noReplay, message);
+    assert.equal(isNoSameConnectionReplayResponse(result.response), expected.failoverOnly, message);
+  };
+
+  const ambiguous = () => ({ success: false, status: 504, response: new Response("x") });
   const custom = ambiguous();
   markAmbiguousCustomNodeFailure("openai-compatible-chat-abc", custom);
-  assert.equal(isNoReplayResponse(custom.response), true);
+  assertMarkers(custom, { noReplay: true, failoverOnly: false }, "timeout is withheld everywhere");
+
+  const unusableReply = {
+    success: false,
+    status: 502,
+    errorCode: "invalid_json_payload",
+    response: new Response("x"),
+  };
+  markAmbiguousCustomNodeFailure("openai-compatible-chat-abc", unusableReply);
+  assertMarkers(
+    unusableReply,
+    { noReplay: true, failoverOnly: false },
+    "an answered request with an unusable reply is withheld everywhere"
+  );
+
+  const noAnswer5xx = { success: false, status: 502, response: new Response("x") };
+  markAmbiguousCustomNodeFailure("openai-compatible-chat-abc", noAnswer5xx);
+  assertMarkers(
+    noAnswer5xx,
+    { noReplay: false, failoverOnly: true },
+    "an empty-body 5xx may fail over but must not replay on the same connection"
+  );
+
+  const socketReset = {
+    success: false,
+    status: 502,
+    originalError: transportError("ECONNRESET"),
+    response: new Response("x"),
+  };
+  markAmbiguousCustomNodeFailure("openai-compatible-chat-abc", socketReset);
+  assertMarkers(
+    socketReset,
+    { noReplay: false, failoverOnly: true },
+    "a socket reset may fail over but must not replay on the same connection"
+  );
 
   const otherProvider = ambiguous();
   markAmbiguousCustomNodeFailure("openai", otherProvider);
-  assert.equal(isNoReplayResponse(otherProvider.response), false);
+  assertMarkers(
+    otherProvider,
+    { noReplay: false, failoverOnly: false },
+    "other providers untouched"
+  );
 
   const rejected = { success: false, status: 429, response: new Response("x") };
   markAmbiguousCustomNodeFailure("openai-compatible-chat-abc", rejected);
-  assert.equal(isNoReplayResponse(rejected.response), false);
+  assertMarkers(rejected, { noReplay: false, failoverOnly: false }, "a 429 keeps normal retry");
 
   const success = { success: true, status: 200, response: new Response("x") };
   markAmbiguousCustomNodeFailure("openai-compatible-chat-abc", success);
-  assert.equal(isNoReplayResponse(success.response), false);
+  assertMarkers(success, { noReplay: false, failoverOnly: false }, "success is untouched");
 });
 
 test("PROXY_FETCH_NO_REPLAY resends only a transport error raised before sending", () => {
@@ -144,7 +219,7 @@ async function streamedFailure(status: number, body: string) {
   }
 }
 
-test("a streamed 5xx with an empty body from a custom node is not replayed", async () => {
+test("a streamed 5xx with an empty body from a custom node fails over but does not replay on the same connection", async () => {
   const result = await streamedFailure(502, "");
   assert.equal(result.success, false);
   assert.equal(result.status, 502);
@@ -154,8 +229,48 @@ test("a streamed 5xx with an empty body from a custom node is not replayed", asy
     "raw headers must not sit on the field the policy reads"
   );
   assert.equal(isDefiniteCustomNodeRejection(result), false);
+  assert.equal(isFailoverOnlyCustomNodeFailure(result), true);
   markAmbiguousCustomNodeFailure("openai-compatible-replay", result);
-  assert.equal(isNoReplayResponse(result.response), true);
+  assert.equal(isNoReplayResponse(result.response), false);
+  assert.equal(isNoSameConnectionReplayResponse(result.response), true);
+});
+
+test("the no-same-connection marker survives response wrapping", async () => {
+  const { inheritResponsePolicies } =
+    await import("../../src/sse/handlers/chat/responsePolicies.ts");
+  const source = markNoSameConnectionReplayResponse(new Response("x"));
+  const wrapped = inheritResponsePolicies(source, new Response("x"));
+  assert.equal(isNoSameConnectionReplayResponse(wrapped), true);
+  assert.equal(isNoReplayResponse(wrapped), false);
+  const plain = inheritResponsePolicies(new Response("y"), new Response("y"));
+  assert.equal(isNoSameConnectionReplayResponse(plain), false);
+});
+
+test("the failover-only tracker keeps the marker on the wrapped response", async () => {
+  const { createFailoverOnlyTracker } =
+    await import("../../src/sse/handlers/chat/failoverOnlyResponse.ts");
+  const { inheritResponsePolicies } =
+    await import("../../src/sse/handlers/chat/responsePolicies.ts");
+  const tracker = createFailoverOnlyTracker();
+  const tracked: Array<string | null | undefined> = [];
+  const withTelemetry = (response: Response, connectionId: string | null | undefined) => {
+    tracked.push(connectionId);
+    return inheritResponsePolicies(
+      response,
+      new Response(response.body, { status: response.status })
+    );
+  };
+  const raw = markNoSameConnectionReplayResponse(new Response("x", { status: 502 }));
+  tracker.track(raw, "conn-1", withTelemetry);
+  assert.deepEqual(tracked, ["conn-1"]);
+  assert.ok(tracker.response);
+  assert.equal(isNoSameConnectionReplayResponse(tracker.response), true);
+  assert.equal(tracker.matches(raw), true);
+
+  const ordinary = new Response("y", { status: 429 });
+  tracker.track(ordinary, "conn-2", withTelemetry);
+  assert.equal(tracker.response, null, "a later ordinary failure replaces the stored one");
+  assert.equal(tracker.matches(ordinary), false);
 });
 
 test("a streamed 5xx with an error body from a custom node still keeps the normal replay", async () => {
