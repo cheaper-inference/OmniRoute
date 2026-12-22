@@ -40,6 +40,7 @@ import {
   normalizeVerbosity,
   normalizeResponsesReasoningEffort,
 } from "./helpers.ts";
+import { toCodexAudioPart } from "./codexAudio.ts";
 
 // A Chat-Completions client can only express reasoning via the top-level
 // `reasoning_effort` hint; it has no way to request a reasoning summary. When we
@@ -475,7 +476,7 @@ export function openaiToOpenAIResponsesRequest(
                   }
                   return fileResult;
                 }
-                return contentValue;
+                return toCodexAudioPart(credentialRecord._provider, contentValue);
               })
             : [{ type: "input_text", text: "" }];
 
