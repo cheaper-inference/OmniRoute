@@ -1949,7 +1949,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     try {
       const output = formatTranslatedStreamError(
         failure,
-        clientResponseFormat ?? sourceFormat ?? undefined
+        (mode === STREAM_MODE.PASSTHROUGH ? clientResponseFormat : sourceFormat) ?? undefined
       );
       reqLogger?.appendConvertedChunk?.(output);
       forward(controller, encoder.encode(output));
@@ -2085,23 +2085,23 @@ export function createSSEStream(options: StreamOptions = {}) {
             let failurePayload: StreamFailurePayload | null = null;
             let publicFailureMessage: string | null = null;
 
-            // #23768 — a bare error JSON group must fail the stream, never reach the
-            // clean-finish path with a synthetic stop. Every line feeds the buffer, so a
-            // blank/`data:`/control line closes the group. A line after the upstream's own
-            // terminal event is trailing noise and must not turn a finished answer into a
-            // failure (same policy as the unparsable `data:` tail).
-            const bareFailure = passthroughBareError.push(trimmed);
-            if (bareFailure && !passthroughSawTerminalEvent) {
-              abortBareUpstreamFailure(controller, bareFailure);
-              return;
-            }
-
             if (skipPassthroughEvent) {
               if (!trimmed) {
                 skipPassthroughEvent = false;
                 clearPendingPassthroughEvent();
               }
               continue;
+            }
+
+            // #23768 — a bare error JSON group must fail the stream, never reach the
+            // clean-finish path with a synthetic stop. Every non-skipped line feeds the
+            // buffer, so a blank/`data:`/control line closes the group. A line after the
+            // upstream's own terminal event is trailing noise and must not turn a finished
+            // answer into a failure (same policy as the unparsable `data:` tail).
+            const bareFailure = passthroughBareError.push(trimmed);
+            if (bareFailure && !passthroughSawTerminalEvent) {
+              abortBareUpstreamFailure(controller, bareFailure);
+              return;
             }
 
             // Drop whole keepalive event blocks — strict OpenAI-compatible SDKs
@@ -3417,6 +3417,8 @@ export function createSSEStream(options: StreamOptions = {}) {
               }
               if (!skipPassthroughEvent && isUnparsableDataLine(line.trim())) {
                 // Same policy as the raw tail below: never forward it, report it once.
+                // A `data:` line also closes any bare error group.
+                passthroughBareError.push(line.trim());
                 if (!passthroughSawTerminalEvent) passthroughUnparsableDataTail = true;
                 clearPendingPassthroughEvent();
                 continue;
@@ -3427,16 +3429,19 @@ export function createSSEStream(options: StreamOptions = {}) {
               }
             }
             const bufferedLine = buffer.trim();
+            // A skipped keepalive block (or its body) is never inspected, so it must not
+            // feed the bare-error detector either.
+            const skipBareTail =
+              skipPassthroughEvent || /^event:\s*keepalive\b/i.test(bufferedLine);
             // #23768 — the error JSON may also be the unterminated tail (the closing `}` of
             // the error object is the last line of the stream, with no trailing blank line).
-            const bufferedBareFailure = bufferedLine
-              ? passthroughBareError.push(bufferedLine)
-              : null;
+            const bufferedBareFailure =
+              bufferedLine && !skipBareTail ? passthroughBareError.push(bufferedLine) : null;
             if (bufferedBareFailure && !passthroughSawTerminalEvent) {
               abortBareUpstreamFailure(controller, bufferedBareFailure);
               return;
             }
-            if (skipPassthroughEvent || /^event:\s*keepalive\b/i.test(bufferedLine)) {
+            if (skipBareTail) {
               skipPassthroughEvent = false;
               clearPendingPassthroughEvent();
             } else if (isUnparsableDataLine(bufferedLine)) {

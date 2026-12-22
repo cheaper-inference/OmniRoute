@@ -25,6 +25,12 @@
  * carries an error field (or a non-empty message string) is a failure. SSE framing lines
  * (`event:`, `id:`, `retry:`, `:` comments) and blank lines reset the group, and anything
  * else keeps its existing passthrough behavior.
+ *
+ * A group that grows past the line/size bound below is dropped without detection: a bare
+ * error object is small, so an oversized group is not one, and the miss is documented here
+ * rather than discovered later. The raw group is not pushed into the provider payload
+ * collector: the failure snapshot keeps the events that preceded it, and the projected
+ * failure already carries the sanitized error body.
  */
 
 import {
@@ -53,10 +59,12 @@ const ERROR_FIELDS = [
 
 export type BareSseErrorBuffer = {
   /**
-   * Feed one SSE line. Returns the upstream failure the current group of non-`data:`
-   * lines completes, or null while the group is not (yet) an error object.
+   * Feed one SSE line, already trimmed by the caller (every passthrough path trims
+   * before feeding, so the hot loop does not trim the same line twice). Returns the
+   * upstream failure the current group of non-`data:` lines completes, or null while
+   * the group is not (yet) an error object.
    */
-  push: (line: string) => ProjectedStreamFailureEvent | null;
+  push: (trimmedLine: string) => ProjectedStreamFailureEvent | null;
 };
 
 export function createBareSseErrorBuffer(): BareSseErrorBuffer {
@@ -69,8 +77,7 @@ export function createBareSseErrorBuffer(): BareSseErrorBuffer {
     hasErrorKey = false;
   };
   return {
-    push(line) {
-      const trimmed = line.trim();
+    push(trimmed) {
       // A `data:` field, a blank line or another SSE field ends the bare-line group.
       if (!trimmed || trimmed.startsWith("data:") || SSE_CONTROL_LINE_RE.test(trimmed)) {
         reset();
@@ -145,26 +152,27 @@ function skipWhitespace(text: string, from: number): number {
 /** Index of the bracket that closes the object/array opening at `start`, or -1. */
 function findJsonValueEnd(text: string, start: number): number {
   const stack: string[] = [];
-  let inString = false;
-  for (let index = start; index < text.length; index++) {
+  let index = start;
+  while (index < text.length) {
     const char = text[index];
-    if (inString) {
-      if (char === "\\") index++;
-      else if (char === '"') inString = false;
-      continue;
-    }
     if (char === '"') {
-      inString = true;
+      // Skip the whole string: brackets inside it are content, not structure.
+      index = findJsonStringEnd(text, index);
+      if (index < 0) return -1;
     } else if (char === "{" || char === "[") {
       stack.push(char);
     } else if (char === "}" || char === "]") {
-      const open = stack.pop();
-      if (!open) return -1;
-      if ((char === "}") !== (open === "{")) return -1;
+      if (!closesBracket(stack.pop(), char)) return -1;
       if (stack.length === 0) return index;
     }
+    index++;
   }
   return -1;
+}
+
+/** Whether `close` closes the bracket `open` (undefined = no bracket to close). */
+function closesBracket(open: string | undefined, close: string): boolean {
+  return open !== undefined && (close === "}") === (open === "{");
 }
 
 /** Index of the quote closing the JSON string opening at `start`, or -1 when unterminated. */
@@ -182,6 +190,9 @@ function isUpstreamErrorValue(value: unknown): boolean {
   if (typeof value === "string") return value.trim().length > 0;
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const record = value as JsonRecord;
+  // Any error field counts, even a lone `code` (e.g. `{"error":{"code":0}}`): this lane
+  // only sees a value under an `"error"` key, so over-detection is safer than a silent
+  // truncation, and the projection turns it into a sanitized generic failure.
   return ERROR_FIELDS.some((field) => {
     const fieldValue = record[field];
     return fieldValue !== undefined && fieldValue !== null && fieldValue !== "";

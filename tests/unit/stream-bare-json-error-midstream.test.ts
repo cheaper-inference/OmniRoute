@@ -259,6 +259,23 @@ test("#23768: normal passthrough frames and control lines are unaffected", async
   assert.equal(r.completes[0].status, 200);
 });
 
+test("#23768: a keepalive block whose body looks like an error does not fail the stream", async () => {
+  const r = await run([
+    chunk("Hello "),
+    'event: keepalive\n{"error":{"code":503,"message":"previous probe failed"}}\n\n',
+    chunk("world"),
+    chunk("", "stop"),
+    "data: [DONE]\n\n",
+  ]);
+
+  assert.equal(r.readerError, null);
+  assert.match(r.text, /world/);
+  assert.equal(r.errorFrames.length, 0, `skipped keepalive bodies stay skipped:\n${r.text}`);
+  assert.equal(r.failures.length, 0);
+  assert.equal(r.completes.length, 1);
+  assert.equal(r.completes[0].status, 200);
+});
+
 test("#23768: a bare error object wrapped in an outer array of lines is detected", async () => {
   const r = await run([
     chunk("partial"),

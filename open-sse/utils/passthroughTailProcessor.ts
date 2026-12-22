@@ -272,18 +272,18 @@ export function processBufferedPassthroughLine(
 ): boolean {
   const trimmed = line.trim();
 
-  // #23768 — an error JSON group on lines without the `data:` prefix fails the stream
-  // instead of being buffered into the event-prefix frame and then dropped by clients.
-  if (context.reportBareErrorLine(trimmed)) {
-    return true;
-  }
-
   if (context.getSkipPassthroughEvent()) {
     if (!trimmed) {
       context.setSkipPassthroughEvent(false);
       context.clearPendingPassthroughEvent();
     }
     return false;
+  }
+
+  // #23768 — an error JSON group on lines without the `data:` prefix fails the stream
+  // instead of being buffered into the event-prefix frame and then dropped by clients.
+  if (context.reportBareErrorLine(trimmed)) {
+    return true;
   }
 
   if (/^event:\s*keepalive\b/i.test(trimmed)) {
