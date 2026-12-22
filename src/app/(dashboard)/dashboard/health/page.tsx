@@ -12,6 +12,7 @@ import IconChip from "@/shared/components/IconChip";
 
 import Badge from "@/shared/components/Badge";
 import Card from "@/shared/components/Card";
+import Notice from "@/shared/components/Notice";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { getProviderDisplayName } from "@/lib/display/names";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
@@ -83,6 +84,27 @@ function HealthLayout({
       {header ?? null}
       <ConcurrencyQueuesCard />
       {children}
+    </div>
+  );
+}
+
+function HealthStatusBanner({ healthy, t }: { healthy: boolean; t: (key: string) => string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`rounded-xl p-4 flex items-center gap-3 ${
+        healthy ? "bg-success/10 border border-success/20" : "bg-error/10 border border-error/20"
+      }`}
+    >
+      <Icon
+        name={healthy ? "check_circle" : "error"}
+        size={24}
+        className={healthy ? "text-success" : "text-error"}
+      />
+      <span className={healthy ? "text-success" : "text-error"}>
+        {healthy ? t("allOperational") : t("issuesDetected")}
+      </span>
     </div>
   );
 }
@@ -307,18 +329,34 @@ function HealthSnapshot() {
       ? "warning"
       : "muted";
 
+  const verdictTitle =
+    data.status === "healthy"
+      ? t("healthVerdictReady")
+      : data.status === "cooling"
+        ? t("healthVerdictCoolingDown")
+        : t("healthVerdictActionRequired");
+
+  // Without a management session the route answers only the liveness view ({ status },
+  // GHSA-mvf8-qc78-5mxm); the detail cards below need the full snapshot.
+  if (!data.system) {
+    return (
+      <HealthLayout
+        header={<PageHeader compact title={verdictTitle} description={t("healthSubtitle")} />}
+      >
+        <HealthStatusBanner healthy={data.status === "healthy"} t={t} />
+        <Notice variant="info" icon="lock">
+          {t("detailsNeedSignIn")}
+        </Notice>
+      </HealthLayout>
+    );
+  }
+
   return (
     <HealthLayout
       header={
         <PageHeader
           compact
-          title={
-            data.status === "healthy"
-              ? t("healthVerdictReady")
-              : data.status === "cooling"
-                ? t("healthVerdictCoolingDown")
-                : t("healthVerdictActionRequired")
-          }
+          title={verdictTitle}
           description={t("healthSubtitle")}
           actions={
             <>
@@ -344,25 +382,7 @@ function HealthSnapshot() {
         />
       }
     >
-      {/* Status Details */}
-      <div
-        role="status"
-        aria-live="polite"
-        className={`rounded-xl p-4 flex items-center gap-3 ${
-          data.status === "healthy"
-            ? "bg-success/10 border border-success/20"
-            : "bg-error/10 border border-error/20"
-        }`}
-      >
-        <Icon
-          name={data.status === "healthy" ? "check_circle" : "error"}
-          size={24}
-          className={data.status === "healthy" ? "text-success" : "text-error"}
-        />
-        <span className={data.status === "healthy" ? "text-success" : "text-error"}>
-          {data.status === "healthy" ? t("allOperational") : t("issuesDetected")}
-        </span>
-      </div>
+      <HealthStatusBanner healthy={data.status === "healthy"} t={t} />
 
       {/* Advanced Diagnostics Section */}
       <div className="mt-8">
