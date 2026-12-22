@@ -5,10 +5,36 @@ import type {
   EmissaryFactsLookup,
   EmissaryModelFacts,
 } from "@omniroute/open-sse/services/emissary/routerConfig.ts";
+import { resolveProviderAlias } from "@omniroute/open-sse/services/providerAlias.ts";
 
 import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { isFlatRateProvider } from "@/lib/usage/flatRateProviders";
-import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
+import { NOAUTH_PROVIDERS, resolveProviderId } from "@/shared/constants/providers";
+import { WEB_COOKIE_PROVIDERS } from "@/shared/constants/providers/web-cookie";
+import { isSubscriptionAuthType } from "@/shared/utils/autoDisableBanned";
+
+/** Web sessions, except the two that don't make counts up, plus adapters without them. */
+const NO_COUNT_PROVIDERS: ReadonlySet<string> = new Set([
+  ...Object.keys(WEB_COOKIE_PROVIDERS).filter((id) => id !== "syntx" && id !== "chatgpt-web-codex"),
+  "kiro",
+  "amazon-q",
+  "gitlab",
+  "gitlab-duo",
+  "nlpcloud",
+  "replicate",
+  "oneminai",
+  "auggie",
+  "devin-cli",
+  "devin-cli-agentic",
+  "cloudflare-playground",
+  "duckduckgo-web",
+]);
+
+export function providerReportsUsage(provider: string): boolean {
+  // The second lookup covers aliases only the provider catalog knows, such as `nw`.
+  const id = resolveProviderId(resolveProviderAlias(provider) ?? provider);
+  return !NO_COUNT_PROVIDERS.has(id);
+}
 
 async function lookupPrice(modelStr: string): Promise<EmissaryModelFacts["price"]> {
   const parsed = parseModel(modelStr);
@@ -39,4 +65,8 @@ export const lookupModelFacts: EmissaryFactsLookup = async (modelStr) => {
   return facts;
 };
 
-export const emissaryHost: EmissaryHost = { modelFacts: lookupModelFacts };
+export const emissaryHost: EmissaryHost = {
+  modelFacts: lookupModelFacts,
+  reportsUsage: providerReportsUsage,
+  isSubscriptionAuth: isSubscriptionAuthType,
+};
