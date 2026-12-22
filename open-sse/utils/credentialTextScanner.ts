@@ -543,7 +543,7 @@ function* parameterListEnd(
   bound: number
 ): Generator<void, number | null, void> {
   const pair =
-    /\s*(?:[A-Za-z_][\w.-]*=(?:"[^"]*"|'[^']*'|[^,\s]+)|[A-Za-z_][\w.-]*[ \t]+=[ \t]*(?:"[^"]*"|'[^']*'))/y;
+    /\s*(?:[A-Za-z_][\w.-]*=(?:"[^"]*"|'[^']*'|[^,\s]+)|[A-Za-z_][\w.-]*[ \t]*=[ \t]*(?:"[^"]*"|'[^']*'))/y;
   const single = /^[A-Za-z_][\w.-]*:\S+/;
   let cursor = from;
   let end: number | null = null;
@@ -565,6 +565,16 @@ function* parameterListEnd(
 }
 
 /** Where the masked region of a parameter-form header value ends, or null when it is not one. */
+/** A short `=`-terminated run is base64 padding when it also mixes case or carries a digit. */
+function paddedTokenEnd(run: string): number | null {
+  const stem = run.replace(/[.,;:]$/, "");
+  const looksPadded =
+    stem.length < 10 &&
+    /^[A-Za-z0-9+/._~-]+=$/.test(stem) &&
+    (/\d/.test(stem) || /[a-z][A-Z]/.test(stem) || /[A-Z][a-z]/.test(stem));
+  return looksPadded ? stem.length : null;
+}
+
 function* headerParameterEnd(
   text: string,
   start: number,
@@ -582,24 +592,21 @@ function* headerParameterEnd(
   const parameter =
     /^[A-Za-z_][\w.-]*[=:]\S/.test(run[0]) ||
     /^[A-Za-z_][\w.-]*=$/.test(run[0]) ||
-    /^[A-Za-z_][\w.-]*[ \t]+=[ \t]*["']/.test(window);
+    /^[A-Za-z_][\w.-]*[ \t]*=[ \t]*["']/.test(window);
   if (parameter) {
     const end = yield* parameterListEnd(text, after, start);
     // A list longer than the window cannot be masked safely by cutting it: the cut lands inside a
     // quoted value and leaves the pairs behind it in the clear. Mask the line instead.
     if (end !== null && end <= start + 512) return end;
     if (end === null) {
-      // A single run that ends in `=` and is too short for the 10-character signature floor is
-      // base64 padding, not a word: mask that run and stop at the space, so the credential is
-      // covered without the word behind it disappearing.
-      if (run[0].length < 10 && /^[A-Za-z0-9+/._~-]+=$/.test(run[0])) return after + run[0].length;
-      return null;
+      // A run that ends in `=` and is too short for the signature floor is padding, not a word: mask
+      // that run and stop at the space, so the credential is covered and the word behind it stays.
+      const padded = paddedTokenEnd(run[0]);
+      return padded === null ? null : after + padded;
     }
     const stop = /[\n\r]/.exec(text.slice(after, after + 512));
     return after + (stop ? stop.index : Math.min(512, text.length - after));
   }
-  // A lowercase word before the colon names a thing (`authentication:`); a mixed-case or
-  // base64-looking run (`MIIEowIBAAKCAQEA:`) is a credential a sentence happens to end with.
   return null;
 }
 
