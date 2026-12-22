@@ -56,7 +56,7 @@ function isThreadHandoff(item: JsonRecord, name: string, output: string): boolea
   if (name === "send_message_to_thread") return true;
   return (
     name === "create_thread" &&
-    item.namespace === "codex_tui" &&
+    (item.namespace === "codex_app" || item.namespace === "codex_tui") &&
     output.trimStart().startsWith("<codex_delegation>") &&
     output.trimEnd().endsWith("</codex_delegation>")
   );
