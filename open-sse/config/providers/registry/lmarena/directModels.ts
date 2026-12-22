@@ -522,10 +522,15 @@ export const LMARENA_DIRECT_IMAGE_ENTRIES: readonly LmarenaDirectModelEntry[] =
  * `vision` records Arena's own input capability, but the Direct chat executor sends
  * the prompt as text with no attachments (image parts become "[image]"), so the chat
  * registry does not advertise supportsVision until the executor can upload images.
+ *
+ * `requiresProviderPrefix`: Arena serves other vendors' models under their own names
+ * (gemini-4-neon-high, minimax-m3, ...) plus generic labels such as `Max`, so a bare
+ * id must not infer Arena and shadow the vendor's provider. Use `lmarena/<id>`.
  */
 export const LMARENA_DIRECT_MODELS: RegistryModel[] = LMARENA_DIRECT_CHAT_ENTRIES.map((m) => ({
   id: m.catalogId,
   name: m.displayName,
+  requiresProviderPrefix: true,
 }));
 
 export const LMARENA_DIRECT_IMAGE_MODELS: Array<{

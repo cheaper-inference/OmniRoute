@@ -139,6 +139,15 @@ test("T28: lmarena registry seeds Direct-chat Text/search; image models in IMAGE
   const resolved = await getModelInfoCore("lma/gemini-3.8-flash-high", {});
   assert.equal(resolved.provider, "lmarena");
   assert.equal(resolved.model, "gemini-3.8-flash-high");
+
+  // Arena reuses vendor model names, so its rows are reachable only with a prefix.
+  assert.deepEqual(
+    REGISTRY.lmarena.models.filter((m) => m.requiresProviderPrefix !== true).map((m) => m.id),
+    [],
+    "lmarena chat rows must require the provider prefix"
+  );
+  const bare = await getModelInfoCore("gemini-4-neon-high", null);
+  assert.notEqual(bare.provider, "lmarena", "a bare vendor id must not infer Arena");
 });
 
 test("T28: vertex catalog includes partner models when vertex executor is available", () => {
