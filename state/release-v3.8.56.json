@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b606",
+    "batchId": "b607",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b606-7b8187c88919",
-    "candidateSha": "7b8187c88919c2d021375c85d627acaa6a59e86d",
-    "baseSha": "907ca1c61a18163ebf0949ebf48b821f4bbbdbec",
-    "treeSha": "0f777659db9f78c4f3953ad59797e67dc0d82838",
+    "candidateRef": "omni-queue/release-v3.8.56/b607-ea96ddeb6da8",
+    "candidateSha": "ea96ddeb6da8ec12e59f4b16c6666ae207f5c192",
+    "baseSha": "7b8187c88919c2d021375c85d627acaa6a59e86d",
+    "treeSha": "caa41045951e5d6538a4a832d45bfaf872f5b6d4",
     "prs": [
+      {
+        "n": 23063,
+        "head": "7a7cca4c091679926850d44d913a1be205d32ce8",
+        "title": "fix(sse): emit terminal response.failed frames for Responses stream errors",
+        "author": "lepkov",
+        "labeledAt": "2026-12-22T12:43:05Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-22T12:50:40.086Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "907ca1c61a18163ebf0949ebf48b821f4bbbdbec",
+    "chainPrs": [
       {
         "n": 23756,
         "head": "928c2fa229340eda0e4d09b0aa4460461b72376d",
@@ -17,14 +31,16 @@
         "author": "CavoruBot",
         "labeledAt": "2026-12-22T12:42:25Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-22T12:43:25.293Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "7b8187c88919c2d021375c85d627acaa6a59e86d",
+      "ref": "omni-queue/release-v3.8.56/b606-7b8187c88919",
+      "status": "green",
+      "startedAt": "2026-12-22T12:43:25.293Z",
+      "signatures": []
+    },
     {
       "baseSha": "907ca1c61a18163ebf0949ebf48b821f4bbbdbec",
       "ref": "omni-queue/release-v3.8.56/b605-907ca1c61a18",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-21T19:33:05.535Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3762143c8348137939583169c02c75e13254550b",
-      "ref": "omni-queue/release-v3.8.56/b596-3762143c8348",
-      "status": "green",
-      "startedAt": "2026-12-21T19:20:52.222Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,40 +111,13 @@
   "counters": {
     "batchSeq": 607,
     "ciRuns": 487,
-    "landedPrs": 1164,
-    "landedBatches": 438,
+    "landedPrs": 1165,
+    "landedBatches": 439,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T04:56:55.878Z",
-      "type": "batch-started",
-      "batchId": "b558",
-      "prs": [
-        22719
-      ],
-      "sha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
-      "detail": "1 PR(s) on 85778f6afd12; window 8; stacked on b557, compared with 75af49477759",
-      "labeledAt": {
-        "22719": "2026-12-20T04:54:02Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50583243304"
-    },
-    {
-      "at": "2026-12-20T05:14:01.577Z",
-      "type": "checks-green",
-      "batchId": "b557",
-      "prs": [
-        23598,
-        23325
-      ],
-      "sha": "85778f6afd12acfc776a7769704a86675fc50f54",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50584802022"
-    },
     {
       "at": "2026-12-20T05:14:23.075Z",
       "type": "land-blessed",
@@ -2954,9 +2936,30 @@
       ],
       "sha": "7b8187c88919c2d021375c85d627acaa6a59e86d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51065709400"
+    },
+    {
+      "at": "2026-12-22T13:10:39.954Z",
+      "type": "land-blessed",
+      "batchId": "b606",
+      "prs": [
+        23756
+      ],
+      "sha": "7b8187c88919c2d021375c85d627acaa6a59e86d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51065709400"
+    },
+    {
+      "at": "2026-12-22T13:10:44.110Z",
+      "type": "landed",
+      "batchId": "b606",
+      "prs": [
+        23756
+      ],
+      "sha": "7b8187c88919c2d021375c85d627acaa6a59e86d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51065709400"
     }
   ],
-  "updatedAt": "2026-12-22T13:10:37.550Z",
+  "updatedAt": "2026-12-22T13:10:57.499Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2967,39 +2970,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-22T12:50:02.833Z",
-  "stack": [
-    {
-      "batchId": "b607",
-      "candidateRef": "omni-queue/release-v3.8.56/b607-ea96ddeb6da8",
-      "candidateSha": "ea96ddeb6da8ec12e59f4b16c6666ae207f5c192",
-      "baseSha": "7b8187c88919c2d021375c85d627acaa6a59e86d",
-      "compareSha": "907ca1c61a18163ebf0949ebf48b821f4bbbdbec",
-      "treeSha": "caa41045951e5d6538a4a832d45bfaf872f5b6d4",
-      "prs": [
-        {
-          "n": 23063,
-          "head": "7a7cca4c091679926850d44d913a1be205d32ce8",
-          "title": "fix(sse): emit terminal response.failed frames for Responses stream errors",
-          "author": "lepkov",
-          "labeledAt": "2026-12-22T12:43:05Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23756,
-          "head": "928c2fa229340eda0e4d09b0aa4460461b72376d",
-          "title": "fix(claude-web): accept numeric organization ids from /api/organizations",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-22T12:42:25Z"
-        }
-      ],
-      "startedAt": "2026-12-22T12:50:40.086Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-22T13:10:37.550Z"
-  }
+  "lastFullReadAt": "2026-12-22T13:10:51.813Z"
 }
