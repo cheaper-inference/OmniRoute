@@ -19,7 +19,7 @@
  */
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
-import { redactCredentialsForLog } from "@/lib/guardrails/logCredentialRedaction";
+import { protectLoggedCredentialBody } from "@/lib/guardrails/credentialProtectionScope";
 
 export interface RejectedRequestUsageInput {
   status: number;
@@ -92,7 +92,7 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     requestBody:
       requestBody == null
         ? requestBody
-        : redactVideoTranscriptFieldsForLog(redactCredentialsForLog(requestBody)),
+        : redactVideoTranscriptFieldsForLog(await protectLoggedCredentialBody(requestBody)),
     comboName,
     comboStepId,
     comboExecutionKey,

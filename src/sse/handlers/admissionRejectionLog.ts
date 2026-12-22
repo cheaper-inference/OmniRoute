@@ -13,7 +13,7 @@ import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { cloneLogPayload } from "@/lib/logPayloads";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
-import { redactCredentialsForLog } from "@/lib/guardrails/logCredentialRedaction";
+import { protectLoggedCredentialBody } from "@/lib/guardrails/credentialProtectionScope";
 import * as log from "../utils/logger";
 
 export interface AdmissionRejectionLogEntry {
@@ -54,7 +54,7 @@ export async function logAdmissionRejection(
       error: admissionError,
       requestBody:
         cloneLogPayload(
-          redactVideoTranscriptFieldsForLog(redactCredentialsForLog(entry.requestBody))
+          redactVideoTranscriptFieldsForLog(await protectLoggedCredentialBody(entry.requestBody))
         ) ?? null,
       apiKeyId: entry.apiKeyId,
       apiKeyName: entry.apiKeyName,

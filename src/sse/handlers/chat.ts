@@ -12,6 +12,14 @@ import {
 } from "../services/freshSessionAdmission";
 import * as chatAdmission from "./chatAdmission.ts";
 import { buildClientRawRequest, resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
+import {
+  credentialProtectionErrorResponse,
+  noteChatRequestId,
+  expandAndRescanCredentialBody,
+  protectDerivedCredentialBody,
+  protectInitialCredentialBody,
+  withChatCredentialProtection,
+} from "./chat/credentialProtection.ts";
 import type { ComboStalledConnections } from "./chat/comboStalledConnections.ts";
 import {
   createRevokedCredentialFailoverGuard,
@@ -537,6 +545,7 @@ async function handleAdmittedChat(
 ) {
   // Pipeline: Start request telemetry
   const reqId = correlationId || generateRequestId();
+  noteChatRequestId(reqId);
   const telemetry = new RequestTelemetry(reqId);
 
   let body;
@@ -555,6 +564,11 @@ async function handleAdmittedChat(
       correlationId: reqId,
     });
   }
+
+  // Scan before any rejection log. The checks below persist the body they reject, and a
+  // field-name redaction does not cover a credential sitting inside message content. The scan is
+  // idempotent, so the later call that records the audit counts stays exactly as it is.
+  body = (await protectInitialCredentialBody(body, signal)) as typeof body;
 
   if ((body = rejectPayload(body, request, reqId)) instanceof Response) return body;
   // Only the server's policy resolver may attach execution directives or route traces.
@@ -662,7 +676,9 @@ async function handleAdmittedChat(
   }
 
   // Opt-in prompt templates (OMNIROUTE_PROMPT_TEMPLATES=1): expand `template://slug` messages.
-  const templated = expandChatPromptTemplates(body);
+  // Expansion splices the caller's template_params into message content after the scan above, so
+  // the result is scanned again as derived content. The initial counts stay as captured.
+  const templated = await expandAndRescanCredentialBody(body, signal, expandChatPromptTemplates);
   if (templated instanceof Response) return templated;
   body = templated;
 
@@ -733,6 +749,10 @@ async function handleAdmittedChat(
     }
   }
 
+  // The body was scanned before the rejection checks above. This second call is the idempotent
+  // one: it records the audit counts without scanning again. The deferred capture below restores
+  // the client-visible fields, so it has to come after the scan.
+  body = (await protectInitialCredentialBody(body, signal)) as typeof body;
   const deferredClientRawBody = chatAdmission.captureDeferredClientRawBody(body);
 
   // T01 — Accept-header streaming opt-in (#302 / #5305). A bare `Accept:
@@ -996,7 +1016,12 @@ async function handleAdmittedChat(
     const deltaInput = Array.isArray((body as { input?: unknown }).input)
       ? (body as { input: unknown[] }).input
       : [];
-    body = { ...body, input: withStoredHistory(deltaInput, stored) };
+    // The restored history was stored before this request's scan, so it is protected as derived
+    // content before anything logs or forwards it. The client's own delta was already scanned.
+    body = {
+      ...body,
+      input: await protectDerivedCredentialBody(withStoredHistory(deltaInput, stored), signal),
+    };
     delete (body as { previous_response_id?: unknown }).previous_response_id;
     // resume flag for the attempt store in handleChatCore (inherited downstream via body).
     (body as { _omniroutePreviousResponseResumed?: boolean })._omniroutePreviousResponseResumed =
@@ -1036,6 +1061,9 @@ async function handleAdmittedChat(
     ).input;
   }
 
+  // Credential protection runs before the guardrail chain: bridges and PII must never see
+  // unredacted secrets, and these counts are the ones the audit row reports.
+  body = (await protectInitialCredentialBody(body, signal)) as typeof body;
   // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
   telemetry.startPhase("validate");
   const preCallGuardrails = await guardrailRegistry.runPreCallHooks(body, {
@@ -1758,10 +1786,19 @@ async function handleAdmittedChat(
 // The reversible PII vault is scoped the same way: one vault per client request, restored once
 // on the response that leaves here (a no-op unless both PII vault flags are on).
 const handleChatWithAdmission = chatAdmission.withChatAdmission(
-  (...args: Parameters<typeof handleChatImplementation>) =>
-    runWithRequestTokenVault(() =>
-      runWithTurnExecutionOwnership(() => handleChatImplementation(...args))
-    )
+  async (...args: Parameters<typeof handleChatImplementation>) => {
+    try {
+      return await withChatCredentialProtection(args[0], () =>
+        runWithRequestTokenVault(() =>
+          runWithTurnExecutionOwnership(() => handleChatImplementation(...args))
+        )
+      );
+    } catch (error) {
+      const protectionResponse = credentialProtectionErrorResponse(error);
+      if (protectionResponse) return protectionResponse;
+      throw error;
+    }
+  }
 );
 
 export async function handleChat(...args: Parameters<typeof handleChatWithAdmission>) {
