@@ -36,6 +36,8 @@ export const SINGLE_IMAGE_FANOUT_FORMATS: ReadonlySet<string> = new Set([
   "cloudflare-ai-image",
   // One WaveSpeedAI prediction per call: the catalog models take no image-count input.
   "wavespeed-image",
+  // One ImagineArt generation per call: the models take no image-count input.
+  "imagineart-image",
 ]);
 
 // OpenAI documents `n` as 1-10 for the images API. Larger requests are clamped, not rejected.

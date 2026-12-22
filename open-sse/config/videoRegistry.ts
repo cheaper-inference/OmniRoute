@@ -427,6 +427,17 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "alibaba/wan-3.0/text-to-video", name: "Wan 3.0 (WaveSpeedAI)" },
     ],
   },
+
+  // ImagineArt async generation API, handled by the "imagineart-video-job" preset:
+  // POST /v1/video/generate { model, input }, polled from /v1/generations/<id>/status.
+  imagineart: {
+    id: "imagineart",
+    baseUrl: "https://api.imagine.art/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "imagineart-video-job",
+    models: [{ id: "happy-wan", name: "Happy Wan (ImagineArt)" }],
+  },
   // FlexAI: submit → poll on /v1/videos/generations, clip returned inline as base64;
   // handled by the "flexai-video-job" preset.
   flexai: {

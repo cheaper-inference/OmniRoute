@@ -423,6 +423,20 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     apiHint:
       "WaveSpeedAI serves image and video generation through its prediction API at https://api.wavespeed.ai/api/v3 (no chat/completions). Address a model as wavespeed/<model id>, e.g. wavespeed/wavespeed-ai/z-image/turbo or wavespeed/google/veo3.1-fast/text-to-video. Request fields other than model, n and response_format are forwarded as the model's input (aspect_ratio, resolution, duration, seed, ...).",
   },
+  imagineart: {
+    id: "imagineart",
+    serviceKinds: [],
+    alias: "imagineart",
+    name: "ImagineArt",
+    icon: "image",
+    color: "#7C3AED",
+    textIcon: "IA",
+    website: "https://www.imagine.art",
+    authHint:
+      "Use your ImagineArt API key as Authorization: Bearer <key>. OmniRoute targets the generation API at https://api.imagine.art/v1.",
+    apiHint:
+      "ImagineArt serves image and video generation through its async generation API at https://api.imagine.art/v1 (no chat/completions). Address a model as imagineart/<model id>, e.g. imagineart/imagineart-2.0 for images or imagineart/happy-wan for video. Native input fields (aspect_ratio, resolution, duration, style, ...) are forwarded in the model input; an OpenAI size is translated to aspect_ratio.",
+  },
   "cursor-api": {
     id: "cursor-api",
     serviceKinds: ["llm"],

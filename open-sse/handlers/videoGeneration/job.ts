@@ -34,6 +34,14 @@ import {
   pickWavespeedModelInput,
   readWavespeedFailure,
 } from "../mediaGeneration/wavespeed.ts";
+import {
+  IMAGINEART_BASE_URL,
+  IMAGINEART_STATUS_PATH,
+  IMAGINEART_VIDEO_SUBMIT_PATH,
+  buildImagineArtVideoInput,
+  isRetryableImagineArtPollStatus,
+  readImagineArtFailure,
+} from "../mediaGeneration/imagineart.ts";
 
 interface LogLike {
   info?: (tag: string, msg: string, meta?: unknown) => void;
@@ -388,6 +396,36 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     isRetryablePollStatus: isRetryableWavespeedPollStatus,
     maxPolls: 600,
     pollIntervalMs: 1000,
+  },
+  // ImagineArt generation API (https://api.imagine.art/v1). POST /v1/video/generate
+  // takes { model, input } and answers 202 { status: "success", data: { id, status } };
+  // GET /v1/generations/{id}/status moves data.status to completed | failed, with the
+  // clip URLs in data.videos or the reason in data.message. Errors use an envelope
+  // ({ status: "error", code, message }), hence readFailure.
+  "imagineart-video-job": {
+    id: "imagineart-video-job",
+    displayName: "ImagineArt",
+    authHeaderName: "Authorization",
+    authScheme: "bearer",
+    baseUrlFallback: IMAGINEART_BASE_URL,
+    submit: {
+      method: "POST",
+      path: IMAGINEART_VIDEO_SUBMIT_PATH,
+      buildBody: ({ model, prompt, duration, extras }) => ({
+        model,
+        input: buildImagineArtVideoInput({ prompt, duration, extras }),
+      }),
+    },
+    taskIdPath: "data.id",
+    poll: { pathTemplate: IMAGINEART_STATUS_PATH },
+    statusPath: "data.status",
+    statusDone: ["completed"],
+    statusFailed: ["failed"],
+    resultPath: "data.videos",
+    readFailure: readImagineArtFailure,
+    isRetryablePollStatus: isRetryableImagineArtPollStatus,
+    maxPolls: 120,
+    pollIntervalMs: 5000,
   },
   // FlexAI (https://docs.flex.ai/inference-api/guides/video): POST /v1/videos/generations
   // answers 202 with { id }; GET /v1/videos/generations/{id} moves through processing →

@@ -31,6 +31,10 @@ const IMAGE_PROVIDER_VALIDATION_ENDPOINTS: Record<
   wavespeed: {
     path: "/api/v3/balance",
   },
+  // Account balance: a free authenticated read (error envelope for an invalid key).
+  imagineart: {
+    path: "/usage/balance",
+  },
   recraft: {
     path: "/v1/users/me",
   },

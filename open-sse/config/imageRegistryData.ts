@@ -788,6 +788,19 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     ],
     supportedSizes: ["1024x1024", "1792x1024", "1024x1792", "1536x1024", "1024x1536"],
   },
+
+  // ImagineArt async generation API: POST /v1/image/generate { model, input }, results
+  // polled from /v1/generations/<id>/status. Any image model id of the account can be
+  // addressed as imagineart/<model id>; the entry below is the catalog default.
+  imagineart: {
+    id: "imagineart",
+    baseUrl: "https://api.imagine.art/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "imagineart-image",
+    models: [{ id: "imagineart-2.0", name: "ImagineArt 2.0" }],
+    supportedSizes: ["1024x1024", "1792x1024", "1024x1792", "1536x1024", "1024x1536"],
+  },
   nanogpt: {
     id: "nanogpt",
     baseUrl: "https://nano-gpt.com/api/v1/images/generations",
