@@ -11,6 +11,7 @@ import { getFeatureFlagOverride } from "@/lib/db/featureFlags";
 import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import { resolveBlockThreshold, shouldBlockDetections } from "@/shared/utils/injectionSeverity";
 import { PII_REQUEST_TYPE_ALIASES } from "@/shared/constants/piiTypes";
+import { collectResponsesToolOutput } from "@/shared/utils/responsesToolOutput";
 import type { CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
 import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
 import { buildSharedPiiRule, type SharedPiiPatternName } from "@/shared/utils/piiCommonPatterns";
@@ -288,6 +289,8 @@ function extractMessageContents(body) {
           collectPartText(part, contents);
         }
       }
+      // A Responses tool result carries its payload on the item, not on `content`.
+      collectResponsesToolOutput(msg, contents);
     }
   }
 
