@@ -108,14 +108,25 @@ async function setActive(connectionId: string, isActive: boolean): Promise<void>
   assert.equal(response.status, 200, `PUT isActive failed: ${await response.text()}`);
 }
 
-function readRow(connectionId: string): { isActive: number; psd: Record<string, unknown> } {
+function readRow(connectionId: string): {
+  isActive: number;
+  psd: Record<string, unknown>;
+  lastTested: string | null;
+} {
   const row = core
     .getDbInstance()
-    .prepare("SELECT is_active, provider_specific_data FROM provider_connections WHERE id = ?")
-    .get(connectionId) as { is_active: number; provider_specific_data: string | null };
+    .prepare(
+      "SELECT is_active, provider_specific_data, last_tested FROM provider_connections WHERE id = ?"
+    )
+    .get(connectionId) as {
+    is_active: number;
+    provider_specific_data: string | null;
+    last_tested: string | null;
+  };
   return {
     isActive: row.is_active,
     psd: row.provider_specific_data ? JSON.parse(row.provider_specific_data) : {},
+    lastTested: row.last_tested,
   };
 }
 
@@ -231,6 +242,36 @@ test("a skipped (unverifiable) test does not re-enable an operator-disabled conn
   );
 });
 
+test("an explicit test waits for the auto-test of the same connection", async () => {
+  // POST /api/providers starts an auto-test as a follow-up and the onboarding wizard asks for the
+  // explicit test right after it answers. Probing twice at once makes the second probe snapshot
+  // health the first has not persisted, so its guarded write is deferred and a working key is
+  // reported as failed. Holding the first probe shows whether the second waits or races it.
+  let releaseProbe: () => void = () => {};
+  probeGate = new Promise<void>((resolve) => {
+    releaseProbe = resolve;
+  });
+  try {
+    const nodeId = await createCompatibleNode("probe-wait");
+    const connectionId = await createConnection(nodeId, "Probe Wait");
+
+    const explicit = testSingleConnection(connectionId);
+    // Let the explicit test reach its wait while the auto-test probe is still held.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    releaseProbe();
+    const result = await explicit;
+    assert.equal(await waitForConnectionFollowUps(10_000), true, "the auto-test settles");
+
+    assert.notEqual(result.skipped, true, `expected a real probe, got ${JSON.stringify(result)}`);
+    assert.equal(result.valid, true, `expected the key to pass, got ${JSON.stringify(result)}`);
+    assert.ok(result.testedAt, "the explicit test reports its own timestamp");
+    assert.equal(typeof readRow(connectionId).lastTested, "string");
+  } finally {
+    releaseProbe();
+    probeGate = null;
+  }
+});
+
 test("an operator disable during an in-flight probe is not undone when the probe passes", async () => {
   // The probe of a connection test can take seconds, and POST /api/providers
   // fires one in the background on create. When the operator switched the
@@ -256,11 +297,10 @@ test("an operator disable during an in-flight probe is not undone when the probe
     releaseProbe();
     const result = await inFlight;
     assert.equal(result.valid, true, `expected a passing test, got ${JSON.stringify(result)}`);
-    assert.equal(
-      result.testedAt,
-      null,
-      "a suppressed health write must not report a new test timestamp"
-    );
+    // The probe that was held is the creation auto-test; this explicit call waited for it and
+    // then ran on its own, so it reports its own timestamp. What must not change is the row:
+    // the held probe's write was suppressed, and the operator disable still stands.
+    assert.equal(typeof result.testedAt, "string");
     // The create route's background auto-test was held by the same gate.
     assert.equal(await waitForConnectionFollowUps(10_000), true);
 
