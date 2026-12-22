@@ -123,10 +123,11 @@ type JsonFrame = {
   opaque: boolean;
   mayEnd: boolean;
   objectType: boolean;
+  /** Set when a declaration child (`properties`, `$defs`, `definitions`) was opened here. */
   declarationChild: boolean;
-  editsStart: number;
-  /** Child frames that closed under this one, so a schema can drop only its declarations. */
+  /** Child containers that closed under this one, with the edits they own. */
   childSpans: Array<{ key: string; start: number; end: number; object: boolean }>;
+  editsStart: number;
   mediaType: { value: string };
   mediaRegion: JsonMediaRegion | null;
 };
@@ -288,52 +289,39 @@ function openJsonFrame(
 }
 
 /**
- * The edit-index ranges a schema declaration owns, merged so the caller can sweep them with one
- * cursor. Ordered and charged: the previous nested filter compared every edit against every range.
+ * Drop the generic whole-value masks a declaration must not receive — its labels, defaults and enum
+ * values stay as written. An edit a signature recognised is kept: a key pasted into a declaration
+ * position is still a key.
  */
-function* declaredRanges(
+function* declarationRanges(
   frame: JsonFrame,
   budget: CredentialScanBudget
 ): Generator<void, Array<[number, number]>, void> {
   const ranges: Array<[number, number]> = [];
   for (const span of frame.childSpans) {
-    // Only a container can be a declaration: an array that happens to be named `properties`
-    // holds data.
     if (span.object && SCHEMA_CHILD_KEYS.has(span.key) && span.end > span.start) {
       ranges.push([span.start - frame.editsStart, span.end - frame.editsStart]);
     }
     if (budget.step()) yield;
   }
-  ranges.sort((left, right) => left[0] - right[0]);
-  const merged: Array<[number, number]> = [];
-  for (const range of ranges) {
-    const last = merged.at(-1);
-    if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
-    else merged.push([range[0], range[1]]);
-    if (budget.step()) yield;
-  }
-  return merged;
+  return ranges.sort((left, right) => left[0] - right[0]);
 }
 
-/**
- * Drop the masks a declaration must not receive, keeping the rest in order with one pass over both
- * sides. A declaration's own shape survives — labels, defaults, enum values — while a credential
- * that a signature recognises inside it is still masked.
- */
-function* keepOnlyUndeclared(
+function* dropDeclarationMasks(
   cursor: JsonCursor,
   frame: JsonFrame,
   budget: CredentialScanBudget
 ): Generator<void, void, void> {
-  const ranges = yield* declaredRanges(frame, budget);
+  const ranges = yield* declarationRanges(frame, budget);
   let next = 0;
   let write = frame.editsStart;
   for (let read = frame.editsStart; read < cursor.edits.length; read++) {
     const index = read - frame.editsStart;
     while (next < ranges.length && index >= ranges[next][1]) next += 1;
     const declared = next < ranges.length && index >= ranges[next][0];
-    if (!declared || cursor.edits[read].kind !== "explicit")
-      cursor.edits[write++] = cursor.edits[read];
+    const edit = cursor.edits[read];
+    const genericMask = edit.kind === "explicit" && edit.type === "secret";
+    if (!declared || !genericMask) cursor.edits[write++] = edit;
     if (budget.step()) yield;
   }
   budget.release((cursor.edits.length - write) * 5);
@@ -351,10 +339,11 @@ function* closeJsonFrame(
     return;
   }
   if (!frame.mayEnd) cursor.malformed = true;
-  // A schema declaration is left alone, but only where it actually declares: dropping every edit
-  // in the object also dropped a credential field sitting next to `properties`.
+  // A schema declaration keeps its labels; the mask a credential name would force inside it does
+  // not apply. Dropping every edit here also dropped a credential field sitting beside
+  // `properties`, and dropping the whole span also dropped a key a signature had recognised.
   if (frame.objectType && frame.declarationChild) {
-    yield* keepOnlyUndeclared(cursor, frame, budget);
+    yield* dropDeclarationMasks(cursor, frame, budget);
   }
   if (frame.mediaRegion) frame.mediaRegion.end = cursor.p + 1;
   cursor.frames.pop();
@@ -588,9 +577,10 @@ function* textualValue(
   text: string,
   budget: CredentialScanBudget,
   counts: CredentialDetections,
-  explicit: boolean
+  explicit: boolean,
+  explicitStart = 0
 ): Generator<void, string, void> {
-  if (explicit) return yield* protectText(text, budget, counts, true);
+  if (explicit) return yield* protectText(text, budget, counts, true, explicitStart);
   const spans = yield* jsonSpans(text, budget);
   if (spans) return yield* applyDetectedSpans(text, spans, budget, counts);
   return yield* fencedText(text, budget, counts);
@@ -824,8 +814,12 @@ function schemaObject(value: object): boolean {
 type DataObject = object;
 type Frame = {
   mode: Mode;
-  /** True when the object is a schema declaration rather than data. */
+  /** True when this object is a schema declaration or lives inside one. */
   declaration: boolean;
+  /** True when this object declares at least one declaration child. */
+  declarationChild: boolean;
+  /** Child containers that closed under this one, so a declaration can drop only its own masks. */
+  childSpans: Array<{ key: string; start: number; end: number; object: boolean }>;
   source: DataObject;
   keys: Generator<string, void, void>;
   copy: DataObject | null;
@@ -879,6 +873,8 @@ function* enterValue(
   value: unknown,
   mode: Mode,
   explicit: boolean,
+  explicitStart: number,
+  declaration: boolean,
   ancestors: WeakSet<object>,
   budget: CredentialScanBudget,
   counts: CredentialDetections
@@ -886,7 +882,7 @@ function* enterValue(
   if (mode === "skip") return { kind: "leaf", value };
   if (typeof value === "string") {
     budget.text(value.length);
-    const next = yield* textualValue(value, budget, counts, explicit);
+    const next = yield* textualValue(value, budget, counts, explicit, explicitStart);
     return { kind: "leaf", value: next };
   }
   if (value === null || typeof value !== "object") return { kind: "leaf", value };
@@ -905,7 +901,9 @@ function* enterValue(
       keys: ownKeys(value),
       copy: null,
       key: null,
-      declaration: schemaObject(value),
+      declaration: declaration || schemaObject(value),
+      declarationChild: false,
+      childSpans: [],
     },
   };
 }
@@ -914,27 +912,41 @@ function* nextChild(
   frame: Frame,
   key: string,
   budget: CredentialScanBudget
-): Generator<void, { value: unknown; mode: Mode; explicit: boolean }, void> {
+): Generator<
+  void,
+  { value: unknown; mode: Mode; explicit: boolean; explicitStart: number; declaration: boolean },
+  void
+> {
   frame.key = key;
   budget.text(key.length);
   const value = dataProperty(frame.source, key);
-  // A declaration keeps its own shape: its children are walked, but no key inside them forces a
+  // A declaration keeps its own shape: everything under it is walked, and no key there forces a
   // mask, so a credential is caught by its signature rather than by the name of the field it
   // happens to sit in.
-  const declared = frame.declaration && SCHEMA_CHILD_KEYS.has(key);
-  const mode = declared ? "data" : childMode(frame.mode, key, frame.source);
+  const insideDeclaration = frame.declaration;
+  const mode = insideDeclaration ? "data" : childMode(frame.mode, key, frame.source);
   const explicit =
-    !declared &&
+    !insideDeclaration &&
     (mode === "data" || mode === "content") &&
     typeof value === "string" &&
     (yield* isCredentialField(key, budget));
-  return { value, mode, explicit };
+  // An authorization value keeps its scheme word, and a plain word is not rewritten at all.
+  const start = explicit ? explicitMaskStart(key, String(value)) : 0;
+  return {
+    value,
+    mode,
+    explicit: explicit && start !== null,
+    explicitStart: start ?? 0,
+    declaration: insideDeclaration,
+  };
 }
 
 type WalkCursor = {
   value: unknown;
   mode: Mode;
   explicit: boolean;
+  explicitStart: number;
+  declaration: boolean;
   entering: boolean;
   stack: Frame[];
   ancestors: WeakSet<object>;
@@ -949,6 +961,8 @@ function* enterCursor(
     cursor.value,
     cursor.mode,
     cursor.explicit,
+    cursor.explicitStart,
+    cursor.declaration,
     cursor.ancestors,
     budget,
     counts
@@ -985,6 +999,8 @@ function* advanceCursor(
     cursor.value = child.value;
     cursor.mode = child.mode;
     cursor.explicit = child.explicit;
+    cursor.explicitStart = child.explicitStart;
+    cursor.declaration = child.declaration;
     cursor.entering = true;
   }
   return true;
@@ -1001,6 +1017,8 @@ function* scan(
     mode:
       options.carrier === "request" || options.carrier === "response" ? options.carrier : "data",
     explicit: false,
+    explicitStart: 0,
+    declaration: false,
     entering: true,
     stack: [],
     ancestors: new WeakSet<object>(),

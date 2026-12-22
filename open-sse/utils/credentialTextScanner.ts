@@ -73,21 +73,29 @@ export function* isCredentialField(
 }
 
 const AUTHORIZATION_KEY = /authorization$/i;
-const AUTHORIZATION_SCHEME = /^(?:Bearer|Basic|Token)[\t ]+/i;
-/** A single unbroken run long enough to be a token rather than a word. */
-const TOKEN_SHAPED = /^\S{16,}$/;
+/** Header schemes that carry a credential: RFC 7235 plus the SASL and proprietary ones in use. */
+const AUTHORIZATION_SCHEME =
+  /^(?:Bearer|Basic|Token|Digest|Negotiate|NTLM|SSWS|OAuth|ApiKey|SharedKey)[ \t]+/i;
+/** A run this short with no punctuation is a header word a client may legitimately send. */
+const BARE_WORD_MAX = 5;
 
 /**
- * Where the mask starts for a value whose key names an authorization header, or null when the
- * value is not shaped like a credential and must not be rewritten — `authorization: read` is a real
- * header value, and masking it would break the request. A scheme word (`Bearer`, `Basic`, `Token`)
- * survives; the secret behind it does not.
+ * Where the mask starts for a value whose key names an authorization header, or null when the value
+ * is plainly not a credential and must not be rewritten. A scheme word survives; the secret behind
+ * it does not. A plain phrase such as `Token budget is 500` is left to the signature lane, because
+ * no scheme carries a sentence and masking it would corrupt the message.
  */
 export function explicitMaskStart(key: string, value: string): number | null {
   if (!AUTHORIZATION_KEY.test(key.replace(/-/g, "_"))) return 0;
   const scheme = AUTHORIZATION_SCHEME.exec(value);
-  if (scheme) return scheme[0].length < value.length ? scheme[0].length : 0;
-  return TOKEN_SHAPED.test(value) ? 0 : null;
+  const start = scheme ? scheme[0].length : 0;
+  const tail = value.slice(start);
+  // Only a scheme, nothing behind it: the whole value is the mask target.
+  if (tail.length === 0) return 0;
+  // A single unbroken run is a token; the masked part is what follows the scheme.
+  if (!/\s/.test(tail)) return tail.length > BARE_WORD_MAX ? start : null;
+  // A parameter list (`Digest username="…"`) or a `key:secret` pair carries a credential.
+  return /[=,:]/.test(tail) ? start : null;
 }
 
 export function* isPreservedValue(
@@ -710,9 +718,10 @@ export function* protectText(
   text: string,
   budget: CredentialScanBudget,
   counts: CredentialDetections,
-  explicit = false
+  explicit = false,
+  explicitStart = 0
 ): Generator<void, string, void> {
-  const spans = yield* findCredentialSpans(text, budget, explicit);
+  const spans = yield* findCredentialSpans(text, budget, explicit, explicitStart);
   const result = yield* applyCredentialSpans(text, spans, budget);
   for (const span of spans) {
     counts.add(span.type);

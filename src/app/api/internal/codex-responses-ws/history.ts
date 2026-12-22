@@ -261,14 +261,19 @@ function buildCallLogEntry(body: JsonRecord, context: ResponsesWsHistoryContext)
 }
 
 /**
- * The counts alone. The same object also appears, masked, inside the logged response body; keeping
- * only finite numbers here means the accounting copy cannot carry a string a provider put in it.
+ * The counts alone, at every depth: `input_tokens_details.cached_tokens` is where cache reads live.
+ * The same object also appears, masked, inside the logged response body, so keeping only finite
+ * numbers here means the accounting copy cannot carry a string a provider put in it.
  */
-export function numericUsage(value: unknown): JsonRecord {
-  if (!isRecord(value)) return {};
+export function numericUsage(value: unknown, depth = 0): JsonRecord {
+  if (!isRecord(value) || depth > 4) return {};
   const counts: JsonRecord = {};
   for (const [key, entry] of Object.entries(value)) {
     if (typeof entry === "number" && Number.isFinite(entry)) counts[key] = entry;
+    else if (isRecord(entry)) {
+      const nested = numericUsage(entry, depth + 1);
+      if (Object.keys(nested).length > 0) counts[key] = nested;
+    }
   }
   return counts;
 }

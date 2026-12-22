@@ -972,3 +972,65 @@ test("an authorization header keeps a legitimate value and a reference", async (
     if (expected === content) assert.deepEqual(result.detections, []);
   }
 });
+
+test("a scheme-only or parameter-form authorization value is masked whole", async () => {
+  const cases: Array<[string, string]> = [
+    // Custom and SASL schemes carry the secret after a space, so the space cannot mean "not a key".
+    [
+      '{"authorization":"SharedKey myaccount:abc123"}',
+      '{"authorization":"SharedKey [REDACTED:secret]"}',
+    ],
+    ['{"authorization":"ApiKey abc123def456"}', '{"authorization":"ApiKey [REDACTED:secret]"}'],
+    [
+      '{"authorization":"Digest username=\\"u\\", nonce=\\"n\\"","x":1}',
+      '{"authorization":"Digest [REDACTED:secret]","x":1}',
+    ],
+    ['{"authorization":"token1234567"}', '{"authorization":"[REDACTED:secret]"}'],
+    // A sentence behind a scheme word is a message, not a credential.
+    ['{"authorization":"Token budget is 500"}', '{"authorization":"Token budget is 500"}'],
+  ];
+  for (const [content, expected] of cases) {
+    const result = await protectCredentialContent(
+      { messages: [{ role: "user", content }] },
+      options
+    );
+    const out = (result.value as { messages: Array<{ content: string }> }).messages[0].content;
+    assert.equal(out, expected, `masked form for ${content}`);
+  }
+});
+
+test("both carriers decide a schema the same way", async () => {
+  const key = "sk-live-" + "c".repeat(32);
+  const pairs: Array<[string, unknown]> = [
+    [
+      `{"type":"object","properties":{"api_key":"${key}"}}`,
+      { type: "object", properties: { api_key: key } },
+    ],
+    [
+      '{"type":"object","properties":{"password":"hunter2"}}',
+      { type: "object", properties: { password: "hunter2" } },
+    ],
+    ['{"properties":{"password":"hunter2"}}', { properties: { password: "hunter2" } }],
+    [
+      '{"type":"object","properties":{"p":{"default":{"password":"hunter2"}}}}',
+      { type: "object", properties: { p: { default: { password: "hunter2" } } } },
+    ],
+  ];
+  for (const [asString, asObject] of pairs) {
+    const fromString = await protectCredentialContent(
+      { messages: [{ role: "user", content: asString }] },
+      options
+    );
+    const fromObject = await protectCredentialContent(
+      { messages: [{ role: "user", content: asObject }] },
+      options
+    );
+    assert.deepEqual(
+      JSON.parse(
+        (fromString.value as { messages: Array<{ content: string }> }).messages[0].content
+      ),
+      (fromObject.value as { messages: Array<{ content: unknown }> }).messages[0].content,
+      `the carriers disagreed on ${asString}`
+    );
+  }
+});
