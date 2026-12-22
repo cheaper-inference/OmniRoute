@@ -1322,8 +1322,8 @@ test("a capitalised word behind a scheme stays a word", async () => {
 });
 
 test("the padded-run rule keeps its punctuation and its shape gate", async () => {
-  // A comma glued to the padding is data: the run is trimmed before it is judged, and the comma
-  // survives next to the mask.
+  // A comma glued to the padding is data: the run is cut at the separator before it is judged, and
+  // the comma survives next to the mask.
   const comma = await protectCredentialContent(
     { messages: [{ role: "user", content: "Authorization: Bearer YWJjZGU=, next hop" }] },
     options
