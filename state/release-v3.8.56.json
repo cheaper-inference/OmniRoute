@@ -2,57 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b602",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b602-b25990fde106",
-    "candidateSha": "b25990fde106b8b0817d99efcab850ea84e5664e",
-    "baseSha": "8a5aa00aaabe59de86933633b5fa9c86eac592fd",
-    "treeSha": "34905844cbd54269799c3af93ba8325bcc400d53",
-    "prs": [
-      {
-        "n": 23742,
-        "head": "c059ffb9cadca630e9fd23907542b85056673a92",
-        "title": "fix(api): infer the access-token scope from the application route under a base path",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-22T05:53:37Z"
-      },
-      {
-        "n": 23745,
-        "head": "4a7316b65b0d30c6a0b999b508a3c2eb23fe1a1d",
-        "title": "fix(sse): bound what a Kilo Code coding-plan response contributes to usage",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-22T05:53:46Z"
-      },
-      {
-        "n": 19800,
-        "head": "1f47c5f3bcc40c8c93d1e205b074a71440bda58a",
-        "title": "feat(provider): add LunaRoute API key support",
-        "author": "seanford",
-        "labeledAt": "2026-12-22T05:53:54Z"
-      },
-      {
-        "n": 22655,
-        "head": "7e1932fa01eeb49a94cc143eccb0c2c2771d7de9",
-        "title": "docs(routing): draft the routing neutrality page",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-22T05:54:03Z"
-      },
-      {
-        "n": 23737,
-        "head": "7f8f8d2c352f6d97d76092fcee6731c64b20f288",
-        "title": "fix(dashboard): match model search across space, dot and hyphen separators",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-22T05:54:11Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-22T06:05:16.926Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "b25990fde106b8b0817d99efcab850ea84e5664e",
+      "ref": "omni-queue/release-v3.8.56/b602-b25990fde106",
+      "status": "green",
+      "startedAt": "2026-12-22T06:05:16.926Z",
+      "signatures": []
+    },
     {
       "baseSha": "8a5aa00aaabe59de86933633b5fa9c86eac592fd",
       "ref": "omni-queue/release-v3.8.56/b601-8a5aa00aaabe",
@@ -115,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-21T17:49:53.800Z",
       "signatures": []
-    },
-    {
-      "baseSha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
-      "ref": "omni-queue/release-v3.8.56/b592-bb14f63ea1ba",
-      "status": "green",
-      "startedAt": "2026-12-21T16:56:03.206Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -130,37 +81,13 @@
   "counters": {
     "batchSeq": 602,
     "ciRuns": 482,
-    "landedPrs": 1154,
-    "landedBatches": 434,
+    "landedPrs": 1159,
+    "landedBatches": 435,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T02:50:37.245Z",
-      "type": "landed",
-      "batchId": "b552",
-      "prs": [
-        23642
-      ],
-      "sha": "2f4cdb2b27add0ca91aa998e4a61dbecddea160a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50572374245"
-    },
-    {
-      "at": "2026-12-20T03:00:28.765Z",
-      "type": "checks-green",
-      "batchId": "b553",
-      "prs": [
-        23609,
-        23623,
-        23615,
-        23624,
-        20430
-      ],
-      "sha": "ce58f96bc96ec388dcfc00c5a366178ba553a540",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50573216349"
-    },
     {
       "at": "2026-12-20T03:00:56.781Z",
       "type": "land-blessed",
@@ -2982,9 +2909,38 @@
       ],
       "sha": "b25990fde106b8b0817d99efcab850ea84e5664e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50990968472"
+    },
+    {
+      "at": "2026-12-22T06:31:42.382Z",
+      "type": "land-blessed",
+      "batchId": "b602",
+      "prs": [
+        23742,
+        23745,
+        19800,
+        22655,
+        23737
+      ],
+      "sha": "b25990fde106b8b0817d99efcab850ea84e5664e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50990968472"
+    },
+    {
+      "at": "2026-12-22T06:31:46.163Z",
+      "type": "landed",
+      "batchId": "b602",
+      "prs": [
+        23742,
+        23745,
+        19800,
+        22655,
+        23737
+      ],
+      "sha": "b25990fde106b8b0817d99efcab850ea84e5664e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50990968472"
     }
   ],
-  "updatedAt": "2026-12-22T06:31:39.982Z",
+  "updatedAt": "2026-12-22T06:32:02.874Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2994,10 +2950,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-22T06:24:06.038Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-22T06:31:39.982Z"
   }
 }
