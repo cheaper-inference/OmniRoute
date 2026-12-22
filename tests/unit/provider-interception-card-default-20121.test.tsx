@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProviderInterceptionSection from "../../src/app/(dashboard)/dashboard/providers/[id]/components/ProviderInterceptionSection";
 import en from "../../src/i18n/messages/en.json";
+import { useNotificationStore } from "../../src/store/notificationStore";
 
 const stableTranslate = (key: string, values?: Record<string, string>) =>
   values ? `${key}:${JSON.stringify(values)}` : key;
@@ -17,11 +18,9 @@ vi.mock("next-intl", () => ({
   useTranslations: () => stableTranslate,
 }));
 
-const notifyError = vi.fn();
-const stableNotify = { error: notifyError, success: vi.fn() };
-vi.mock("@/store/notificationStore", () => ({
-  useNotificationStore: () => stableNotify,
-}));
+// The real store: its state object changes with every notification, which a fixed mock hides.
+const initialNotifications = useNotificationStore.getState();
+const notifyError = vi.fn(initialNotifications.error);
 
 const cleanups: Array<() => void> = [];
 
@@ -76,12 +75,15 @@ describe("ProviderInterceptionSection default state (#20121)", () => {
       globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
     ).IS_REACT_ACT_ENVIRONMENT = true;
     notifyError.mockClear();
+    useNotificationStore.setState({ notifications: [], error: notifyError });
   });
 
   afterEach(() => {
     while (cleanups.length) cleanups.pop()?.();
     document.body.innerHTML = "";
     vi.unstubAllGlobals();
+    vi.useRealTimers();
+    useNotificationStore.setState(initialNotifications, true);
   });
 
   it("shows web_search interception on for github when no rule is stored", async () => {
@@ -193,13 +195,17 @@ describe("ProviderInterceptionSection default state (#20121)", () => {
     expect(switchFor(container, "interceptSearchLabel").checked).toBe(true);
   });
 
-  /** GETs fail for the listed providers; the rest answer with `rules`. Records every call. */
+  /**
+   * GETs fail for the listed providers; the rest answer with `rules`. Records every call. From the
+   * fifth call on it never answers, so a load that repeats itself fails the test, not hangs it.
+   */
   function stubFailingLoad(failing: string[], rules: Record<string, unknown> = {}): FetchCall[] {
     const calls: FetchCall[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn((url: string, init?: RequestInit) => {
         calls.push({ url, init });
+        if (calls.length > 4) return new Promise<Response>(() => {});
         const fails = failing.some((id) => url === `/api/providers/${id}/interception-rules`);
         return Promise.resolve(
           fails
@@ -235,6 +241,120 @@ describe("ProviderInterceptionSection default state (#20121)", () => {
       'interceptionLoadError:{"error":"The database is locked"}'
     );
     await expectLocked(container, calls);
+  });
+
+  /** Lets pending responses, effects and re-renders run; only `setTimeout` may be faked. */
+  async function settle() {
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+    }
+  }
+
+  it("loads once and warns once when the load fails, also after the notification is gone", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const calls = stubFailingLoad(["openai"]);
+    renderComponent(<ProviderInterceptionSection providerId="openai" />);
+    await settle();
+    expect(calls).toHaveLength(1);
+    expect(notifyError).toHaveBeenCalledTimes(1);
+    expect(useNotificationStore.getState().notifications).toHaveLength(1);
+
+    act(() => {
+      vi.advanceTimersByTime(8000);
+    });
+    expect(useNotificationStore.getState().notifications).toHaveLength(0);
+    await settle();
+    expect(calls).toHaveLength(1);
+    expect(notifyError).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not load again when another part of the page notifies", async () => {
+    const calls = stubFailingLoad([], { defaults: { interceptSearch: "on" } });
+    const container = renderComponent(<ProviderInterceptionSection providerId="github" />);
+    await settle();
+    expect(calls).toHaveLength(1);
+
+    act(() => {
+      useNotificationStore.getState().success("Saved elsewhere");
+    });
+    await settle();
+    expect(calls).toHaveLength(1);
+    expect(switchFor(container, "interceptSearchLabel").checked).toBe(true);
+  });
+
+  /** The first GET answers at once; later ones, and every PUT, wait for `release`. */
+  function stubSlowAnswers(rules: Record<string, unknown>) {
+    const calls: FetchCall[] = [];
+    const waiting: Array<{ method: string; answer: () => void }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => {
+        calls.push({ url, init });
+        const method = init?.method ?? "GET";
+        const response = Response.json(method === "PUT" ? { success: true } : rules);
+        if (calls.length === 1) return Promise.resolve(response);
+        return new Promise<Response>((resolve) => {
+          waiting.push({ method, answer: () => resolve(response) });
+        });
+      })
+    );
+    const release = async (method: string) => {
+      for (const entry of waiting.filter((item) => item.method === method)) entry.answer();
+      await settle();
+    };
+    const puts = () =>
+      calls
+        .filter((call) => call.init?.method === "PUT")
+        .map((call) => JSON.parse(String(call.init?.body)));
+    return { release, puts };
+  }
+
+  async function click(container: HTMLElement, label: string) {
+    await act(async () => {
+      switchFor(container, label).click();
+    });
+    await settle();
+  }
+
+  it("keeps a saved change when a notification appears around the save", async () => {
+    const { release, puts } = stubSlowAnswers({ defaults: { interceptSearch: "off" } });
+    const container = renderComponent(<ProviderInterceptionSection providerId="gemini" />);
+    await settle();
+
+    act(() => {
+      useNotificationStore.getState().success("Saved elsewhere");
+    });
+    await settle();
+    await click(container, "interceptSearchLabel");
+    await release("PUT");
+    // An answer requested before the save must not bring the old rules back.
+    await release("GET");
+    expect(switchFor(container, "interceptSearchLabel").checked).toBe(true);
+
+    await click(container, "interceptFetchLabel");
+    expect(puts()).toEqual([
+      { interceptSearch: true },
+      { interceptSearch: true, interceptFetch: true },
+    ]);
+  });
+
+  it("locks both switches while one is being saved", async () => {
+    const { release, puts } = stubSlowAnswers({ defaults: { interceptSearch: "off" } });
+    const container = renderComponent(<ProviderInterceptionSection providerId="gemini" />);
+    await settle();
+
+    await click(container, "interceptSearchLabel");
+    expect(switchFor(container, "interceptSearchLabel").disabled).toBe(true);
+    expect(switchFor(container, "interceptFetchLabel").disabled).toBe(true);
+    await click(container, "interceptFetchLabel");
+    expect(puts()).toEqual([{ interceptSearch: true }]);
+
+    await release("PUT");
+    expect(switchFor(container, "interceptFetchLabel").disabled).toBe(false);
+    await click(container, "interceptFetchLabel");
+    expect(puts()[1]).toEqual({ interceptSearch: true, interceptFetch: true });
   });
 
   it("does not keep the previous provider's rules when the next one cannot be loaded", async () => {

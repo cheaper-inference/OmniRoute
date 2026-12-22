@@ -131,7 +131,9 @@ async function fetchInterceptionStateSafe(
 }
 
 function useProviderInterceptionToggles(providerId: string, t: Translate) {
-  const notify = useNotificationStore();
+  // Only the stable action: the whole state changes with every notification, and as an effect
+  // dependency it would load the rules again each time.
+  const notifyError = useNotificationStore((s) => s.error);
   // Null until a load succeeds: after a failed one there is nothing to show or write back.
   const [state, setState] = useState<InterceptionState | null>(null);
   // Loading is derived: true until a load attempt for the CURRENT provider
@@ -148,12 +150,12 @@ function useProviderInterceptionToggles(providerId: string, t: Translate) {
       const outcome = await fetchInterceptionStateSafe(providerId);
       setState(outcome.state);
       if (!outcome.state) {
-        notify.error(t("interceptionLoadError", { error: outcome.error }));
+        notifyError(t("interceptionLoadError", { error: outcome.error }));
       }
       setLoadedProviderId(providerId);
     };
     void run();
-  }, [providerId, notify, t]);
+  }, [providerId, notifyError, t]);
 
   const handleToggle = useCallback(
     async (key: keyof InterceptionToggles, value: boolean) => {
@@ -164,12 +166,12 @@ function useProviderInterceptionToggles(providerId: string, t: Translate) {
         await putInterceptionRules(providerId, next);
         setState({ ...state, stored: next });
       } catch (err) {
-        notify.error(t("interceptionSaveError", { error: errorMessage(err) }));
+        notifyError(t("interceptionSaveError", { error: errorMessage(err) }));
       } finally {
         setSavingKey(null);
       }
     },
-    [providerId, state, notify, t]
+    [providerId, state, notifyError, t]
   );
 
   return {
@@ -201,6 +203,9 @@ export default function ProviderInterceptionSection({
     return <InterceptionSectionSkeleton />;
   }
 
+  // Each PUT carries the whole rule set, so a second one sent during a save would undo the first.
+  const locked = !loaded || savingKey !== null;
+
   return (
     <Card padding="sm" className="p-5">
       <h2 className="text-base text-text-main mb-1">{t("interceptionSectionTitle")}</h2>
@@ -211,7 +216,7 @@ export default function ProviderInterceptionSection({
         <Toggle
           size="sm"
           checked={toggles.interceptSearch}
-          disabled={!loaded || savingKey === "interceptSearch"}
+          disabled={locked}
           onChange={(value) => handleToggle("interceptSearch", value)}
           label={t("interceptSearchLabel")}
           description={t(searchHint)}
@@ -219,7 +224,7 @@ export default function ProviderInterceptionSection({
         <Toggle
           size="sm"
           checked={toggles.interceptFetch}
-          disabled={!loaded || savingKey === "interceptFetch"}
+          disabled={locked}
           onChange={(value) => handleToggle("interceptFetch", value)}
           label={t("interceptFetchLabel")}
           description={t("interceptFetchHint")}
