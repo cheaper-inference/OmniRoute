@@ -194,6 +194,34 @@ test("a passing probe commits recovery when only the connection name changes in 
   }
 });
 
+test("probe recovery does not overwrite an operator setting changed during validation", async (t) => {
+  const connection = await createConnection({
+    name: "edited-during-probe",
+    primary: WARNING_HEALTH,
+  });
+  const successfulProbe = globalThis.fetch;
+  syncHealthFromDB(connection.id, { primary: WARNING_HEALTH });
+  const fetch = t.mock.method(globalThis, "fetch", async (...args: Parameters<typeof fetch>) => {
+    const row = await providersDb.getProviderConnectionById(connection.id);
+    await providersDb.updateProviderConnection(connection.id, {
+      providerSpecificData: { ...row.providerSpecificData, reasoningControl: "openai" },
+    });
+    return successfulProbe(...args);
+  });
+  try {
+    const result = await testSingleConnection(connection.id);
+    assert.equal(fetch.mock.callCount(), 1);
+    assert.equal(result.diagnosis?.code, "connection_changed");
+    const updated = await providersDb.getProviderConnectionById(connection.id);
+    assert.equal(updated.providerSpecificData.reasoningControl, "openai");
+    assert.deepEqual(updated.providerSpecificData.apiKeyHealth.primary, WARNING_HEALTH);
+    assert.deepEqual(getAllKeyHealth()[`${connection.id}:primary`], WARNING_HEALTH);
+    assert.equal(updated.lastTested ?? null, null);
+  } finally {
+    removeConnectionHealth(connection.id);
+  }
+});
+
 test("a passing probe cannot recover a primary key rejected while it was in flight", async () => {
   const connection = await createConnection({ name: "late-rejection", primary: WARNING_HEALTH });
   const successfulProbe = globalThis.fetch;

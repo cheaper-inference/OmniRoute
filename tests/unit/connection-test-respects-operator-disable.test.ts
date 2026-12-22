@@ -20,6 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
+import { waitForConnectionFollowUps } from "../../src/lib/providers/connectionFollowUps.ts";
 import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
 
 settleConnectionFollowUpsAfterEachTest();
@@ -48,6 +49,7 @@ const probeFetch = (async (input: string | URL | Request) => {
 }) as typeof fetch;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const providerNodesRoute = await import("../../src/app/api/provider-nodes/route.ts");
 const providersRoute = await import("../../src/app/api/providers/route.ts");
 const providerByIdRoute = await import("../../src/app/api/providers/[id]/route.ts");
@@ -139,7 +141,18 @@ test("operator-disable intent remains authoritative if isActive is true", () => 
 
 test("a passing test does not re-enable a connection the operator switched off", async () => {
   const nodeId = await createCompatibleNode("opdisable-single");
-  const connectionId = await createConnection(nodeId, "Operator Disable Single");
+  // Seed without the create route's background probe; this test owns the first verdict.
+  const connection = await createProviderConnection({
+    provider: nodeId,
+    authType: "apikey",
+    apiKey: "sk-operator-disable-test",
+    name: "Operator Disable Single",
+    isActive: false,
+    testStatus: "unknown",
+    providerSpecificData: { baseUrl: VALIDATION_BASE_URL },
+  });
+  assert.ok(connection);
+  const connectionId = connection.id;
 
   // Never activated: the first passing test still activates it (#11446).
   const first = await testSingleConnection(connectionId);
@@ -170,7 +183,7 @@ test("a passing test does not re-enable a connection the operator switched off",
 test("bulk deactivation is also respected by a later passing test", async () => {
   const nodeId = await createCompatibleNode("opdisable-bulk");
   const connectionId = await createConnection(nodeId, "Operator Disable Bulk");
-  await testSingleConnection(connectionId);
+  assert.equal(await waitForConnectionFollowUps(10_000), true);
   assert.equal(readRow(connectionId).isActive, 1);
 
   const response = await providersRoute.PATCH(
@@ -243,8 +256,13 @@ test("an operator disable during an in-flight probe is not undone when the probe
     releaseProbe();
     const result = await inFlight;
     assert.equal(result.valid, true, `expected a passing test, got ${JSON.stringify(result)}`);
+    assert.equal(
+      result.testedAt,
+      null,
+      "a suppressed health write must not report a new test timestamp"
+    );
     // The create route's background auto-test was held by the same gate.
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(await waitForConnectionFollowUps(10_000), true);
 
     const row = readRow(connectionId);
     assert.equal(row.isActive, 0, "an in-flight passing probe must not undo an operator disable");

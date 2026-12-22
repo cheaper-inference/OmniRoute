@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { requireRosebudAccess } from "@/lib/rosebud/authorization";
 import { testRosebudAccount } from "./rosebudConnectionTest";
+import { readRosebudAccount } from "@/lib/rosebud/provider";
 import { isKimiCoding } from "@omniroute/open-sse/services/kimiConcurrency.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { NextResponse } from "next/server";
@@ -73,7 +74,7 @@ import { CLI_RUNTIME_PROVIDER_MAP, hasQoderToken } from "./cliRuntimeProviderMap
 import { testChatGptConnection } from "./chatgptTest";
 import { isBanDisabled, isOperatorDisabled } from "@/lib/providers/operatorDisable";
 import { isExclusiveConnectionActivelyLeased } from "@/lib/db/exclusiveConnectionLeases";
-import { decrypt } from "@/lib/db/encryption";
+import { decrypt, decryptConnectionFields } from "@/lib/db/encryption";
 import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
 
 /** POST body is optional; when present, only known fields are validated. */
@@ -1155,6 +1156,12 @@ async function activateAfterDeferredProbe(
   throw error;
 }
 
+function probeMetadata(row: Record<string, unknown>): Record<string, unknown> {
+  return (row.providerSpecificData as Record<string, unknown> | undefined) ?? {};
+}
+
+class OperatorDisabledProbeWrite extends Error {}
+
 async function runConnectionTest(
   connectionId: string,
   validationModelId: string | undefined,
@@ -1213,13 +1220,33 @@ async function runConnectionTest(
   kimiProbeState?.(connection);
   const validateTarget = kimiProbeState ?? probedKeyStateCheck(provider, connection);
   const initialHealth = structuredClone(probeHealthState(connection));
+  const initialMetadata = structuredClone(probeMetadata(connection));
+  let rosebudMetadata: Record<string, unknown> | undefined;
   const persist = (id: string, update: Record<string, unknown>) =>
     updateProviderConnection(id, update, {
       validateProbeState(row) {
         validateTarget(row);
+        if (
+          row &&
+          provider === "rosebud" &&
+          probeMetadata(row).rosebudProfile !== initialMetadata.rosebudProfile
+        ) {
+          throw new DeferredKimiValidation("connection_changed");
+        }
         // The DB calls this with the row it is about to update, inside the write transaction.
         if (row && !isDeepStrictEqual(probeHealthState(row), initialHealth)) {
+          // A still-matching probe may report its measurement, but must not write
+          // health or reactivate an account the operator has switched off.
+          if (isOperatorDisabled(row) && Object.hasOwn(update, "lastTested")) {
+            throw new OperatorDisabledProbeWrite();
+          }
           throw new DeferredKimiValidation("connection_changed");
+        }
+        if (row && update.providerSpecificData !== undefined) {
+          const currentMetadata = probeMetadata(decryptConnectionFields({ ...row }));
+          if (!isDeepStrictEqual(currentMetadata, initialMetadata)) {
+            throw new DeferredKimiValidation("connection_changed");
+          }
         }
       },
     });
@@ -1253,7 +1280,11 @@ async function runConnectionTest(
       diagnosis: (runtime as any).diagnosis,
     };
   } else if (provider === "rosebud") {
-    result = await testRosebudAccount(connectionId);
+    result = await testRosebudAccount(connectionId, async (id) => {
+      const account = await readRosebudAccount(id);
+      rosebudMetadata = { rosebudAccount: account, rosebudLastChecked: new Date().toISOString() };
+      return account;
+    });
   } else if (appServerResult) {
     result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
       Promise.resolve(appServerResult)
@@ -1353,18 +1384,40 @@ async function runConnectionTest(
     connection as { rateLimitedUntil?: string | null },
     result.valid
   );
-  await persistConnectionTestHealth({
-    connectionId,
-    provider,
-    connection,
-    latest,
-    result,
-    diagnosis,
-    operatorDisabled,
-    clearErrorState,
-    now,
-    persist,
-  });
+  try {
+    await persistConnectionTestHealth({
+      connectionId,
+      provider,
+      connection,
+      latest,
+      result,
+      diagnosis,
+      operatorDisabled,
+      clearErrorState,
+      now,
+      persist: rosebudMetadata
+        ? (id, update) =>
+            persist(id, {
+              ...update,
+              ...(!result.valid ? { isActive: false, testStatus: "expired" } : {}),
+              providerSpecificData: { ...probeMetadata(latest), ...rosebudMetadata },
+            })
+        : persist,
+    });
+  } catch (error) {
+    if (!(error instanceof OperatorDisabledProbeWrite)) throw error;
+    return {
+      valid: result.valid,
+      error: result.error,
+      warning: result.warning || null,
+      refreshed: false,
+      diagnosis,
+      latencyMs,
+      statusCode: result.statusCode || null,
+      runtime: publicRuntime,
+      testedAt: null,
+    };
+  }
   // A representative-model 402 on an openai-compatible / per-model-quota
   // gateway must lock only that model. The connection stays selectable for
   // sibling upstreams that still return 200. The lock waits for the health
