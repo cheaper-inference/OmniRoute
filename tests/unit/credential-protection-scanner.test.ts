@@ -1355,9 +1355,9 @@ test("the padded-run rule keeps its punctuation and its shape gate", async () =>
     "Authorization: Digest account = abc123def456"
   );
 
-  // A separator only ends the padded run when what stands before it is still padding: the glued
-  // comma case and a dotted run both have to mask, and one fixture that only differs by the space
-  // cannot tell them apart.
+  // A separator only ends the padded run when what stands before it is still padding. The dotted row
+  // is the one that discriminates: without the condition it is cut to `a` and forwarded, while the
+  // glued-comma row masks either way.
   const glued = await protectCredentialContent(
     { messages: [{ role: "user", content: "Authorization: Bearer dG9rZW4=,next=1" }] },
     options

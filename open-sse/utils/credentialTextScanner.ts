@@ -567,8 +567,8 @@ function* parameterListEnd(
 /**
  * A padding-terminated run shorter than the signature floor, when it is shaped like a token: a digit
  * or the case mixing base64 shows (`dX`). `Username=` has no such pair and stays a word; `NotePad=`
- * does have one, so it is masked — the same answer `isCredentialRun` gives for a bare run, which is
- * what "matches the shared predicate" means here.
+ * does have one, so it is masked. The gate is the same digit-or-lowercase-to-uppercase test the
+ * shared predicate applies, not a call to it: below five characters the two answers differ.
  */
 function paddedTokenEnd(run: string): number | null {
   // A separator only ends the run when the text before it still looks like padding; a dotted run
@@ -607,8 +607,9 @@ function* headerParameterEnd(
     // quoted value and leaves the pairs behind it in the clear. Mask the line instead.
     if (end !== null && end <= start + 512) return end;
     if (end === null) {
-      // A run that ends in `=` and is too short for the signature floor is padding, not a word: mask
-      // that run and stop at the space, so the credential is covered and the word behind it stays.
+      // The first run is the whole mask target here. It ends where the run reader stopped, which is
+      // a space or a quote, and `paddedTokenEnd` may shorten it further at a separator so a comma
+      // glued to the padding stays where it was.
       const padded = paddedTokenEnd(run[0]);
       return padded === null ? null : after + padded;
     }
