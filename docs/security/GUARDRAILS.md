@@ -762,8 +762,10 @@ Runs on **both** stages.
   `output_text` and `output[].content[].text`). If any redaction occurs, the
   modified response replaces the original.
 
-The guardrail never blocks; it only annotates (`meta.detections`,
-`meta.redacted`) or rewrites.
+The guardrail never blocks a request; it only annotates (`meta.detections`,
+`meta.redacted`) or rewrites. It blocks a non-streaming response, which then gets a
+`400`, when `PII_RESPONSE_SANITIZATION_MODE=block` finds a match and when the
+response cannot be checked.
 
 **Reversible vault (`PII_REVERSIBLE_VAULT_ENABLED`, default `false`).** When both
 `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on (DB override >

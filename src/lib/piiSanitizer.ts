@@ -37,6 +37,11 @@ const getMode = (): PiiMode => {
   return "redact";
 };
 
+function getModeFor(options: SanitizePiiOptions): PiiMode {
+  const mode = getMode();
+  return mode === "block" && options.stored ? "redact" : mode;
+}
+
 /** Current response-sanitization mode (redact | warn | block | off). */
 export function getPiiResponseMode(): PiiMode {
   return getMode();
@@ -122,6 +127,18 @@ export interface SanitizePiiOptions {
   rules?: PiiRuleConfig;
   /** Count the detections in the dashboard stats (response masking paths only). */
   recordStats?: boolean;
+  /** The text is kept (log, history, memory), not returned to the client: `block` redacts it. */
+  stored?: boolean;
+}
+
+/** Options for text that is kept, not returned to the client. */
+export const PII_STORED: SanitizePiiOptions = { stored: true };
+
+const BLOCKED_RESPONSE = "[PII] Blocked response";
+
+/** Whether the sanitizer refused the response, as opposed to failing on it. */
+export function isPiiBlockedResponse(error: unknown): boolean {
+  return error instanceof Error && error.message.startsWith(BLOCKED_RESPONSE);
 }
 
 export interface SanitizeResult {
@@ -374,7 +391,7 @@ function handlePiiModeSideEffects(
     console.warn(
       `[PII] Blocked response due to PII detection: ${detections.map((d) => d.pattern).join(", ")}`
     );
-    throw new Error("[PII] Blocked response due to PII detection");
+    throw new Error(`${BLOCKED_RESPONSE} due to PII detection`);
   }
 }
 
@@ -437,7 +454,7 @@ export function sanitizePII(
     return { text, detections: [], redacted: false };
   }
 
-  const mode = getMode();
+  const mode = getModeFor(options);
   const activePatterns = resolveActivePatterns(options.rules ?? getPiiRuleConfig());
   const { cleanText, cleanToOrig } = buildCleanTextMap(text);
   const ctx: PatternScanContext = { text, cleanText, cleanToOrig, isStreaming };
@@ -468,7 +485,7 @@ export async function sanitizePIIAsync(
     return sanitizePII(text, isStreaming, options);
   }
 
-  const mode = getMode();
+  const mode = getModeFor(options);
   const activePatterns = resolveActivePatterns(options.rules ?? getPiiRuleConfig());
   const { cleanText, cleanToOrig } = await buildCleanTextMapAsync(text);
   const ctx: PatternScanContext = { text, cleanText, cleanToOrig, isStreaming };
@@ -548,7 +565,7 @@ export function sanitizePIIResponse(response: any): any {
 
     return deepSanitize(response);
   } catch (err: any) {
-    if (err?.message?.startsWith("[PII] Blocked response")) {
+    if (isPiiBlockedResponse(err)) {
       throw err;
     }
     // Fail secure — try raw string sanitization instead of failing open
@@ -560,7 +577,7 @@ export function sanitizePIIResponse(response: any): any {
       // Suppress err.message — never surface upstream error detail to the client
       // (Hard Rule #12). The underlying error is available in server logs.
       console.warn("[PII] Sanitization fallback failed:", err?.message);
-      throw new Error("[PII] Blocked response due to sanitization failure");
+      throw new Error(`${BLOCKED_RESPONSE} due to sanitization failure`);
     }
   }
 }
