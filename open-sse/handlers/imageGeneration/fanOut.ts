@@ -63,9 +63,12 @@ function offsetSeed(seed: unknown, index: number): unknown {
 
 /**
  * Run `count` single-image calls (each with `n: 1`, seed offset by call index) through a
- * bounded pool. All-or-nothing: the first failure is returned as-is and no further calls are
- * started, because OpenAI-compatible clients read `data.length < n` as success and would
- * silently lose images.
+ * bounded pool. All-or-nothing: no further calls are started after a failure, because
+ * OpenAI-compatible clients read `data.length < n` as success and would silently lose
+ * images. The first failure is returned as-is when every started call was definitively
+ * rejected, so credential fallback may try another account; if a sibling succeeded or
+ * may have been accepted, the failure is marked `submissionState: "ambiguous"` instead,
+ * so the batch is never replayed.
  */
 export async function fanOutSingleImageCalls({
   body,

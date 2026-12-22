@@ -101,15 +101,22 @@ export function buildImagineArtVideoInput({
 }): Record<string, unknown> {
   const input = pickImagineArtInput(extras);
   if (prompt !== undefined) input.prompt = prompt;
-  const seconds = typeof extras.seconds === "number" ? extras.seconds : undefined;
+  const seconds =
+    typeof extras.seconds === "number"
+      ? extras.seconds
+      : typeof extras.seconds === "string" && extras.seconds.trim() !== ""
+        ? Number(extras.seconds)
+        : undefined;
   const effectiveDuration = typeof duration === "number" ? duration : seconds;
-  if (typeof effectiveDuration === "number") input.duration = effectiveDuration;
+  if (typeof effectiveDuration === "number" && Number.isFinite(effectiveDuration)) {
+    input.duration = effectiveDuration;
+  }
   return input;
 }
 
 /** Whether a failed status read should be retried (the submit POST never is). */
 export function isRetryableImagineArtPollStatus(status: number): boolean {
-  return status === 408 || status === 429 || status >= 500;
+  return status === 408 || status === 429 || (status >= 500 && status <= 599);
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -120,6 +127,8 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 export type ImagineArtFailure = {
   status: number;
+  /** The raw envelope code, when the failure came from an error envelope. */
+  code?: number;
   message: string;
   /** An error envelope with a retryable code: a status read may be retried, a submit may not. */
   transient: boolean;
@@ -143,6 +152,7 @@ export function readImagineArtFailure(payload: unknown): ImagineArtFailure | nul
       "";
     return {
       status,
+      code,
       message: message || `ImagineArt request failed (code ${code || "unknown"})`,
       transient: isRetryableImagineArtPollStatus(code),
     };

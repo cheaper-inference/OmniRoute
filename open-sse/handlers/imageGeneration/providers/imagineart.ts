@@ -47,9 +47,7 @@ class ImagineArtImageError extends Error {
 }
 
 /** The ImagineArt model input for an OpenAI-style image request. */
-export function buildImagineArtImageInput(
-  body: Record<string, unknown>
-): Record<string, unknown> {
+export function buildImagineArtImageInput(body: Record<string, unknown>): Record<string, unknown> {
   const input = pickImagineArtInput(body);
   input.prompt = typeof body.prompt === "string" ? body.prompt : String(body.prompt ?? "");
   return input;
@@ -118,8 +116,7 @@ async function submitImagineArtGeneration({
   }
 
   if (!response.ok) {
-    const ambiguous =
-      response.status === 408 || response.status === 409 || response.status >= 500;
+    const ambiguous = response.status === 408 || response.status === 409 || response.status >= 500;
     throw new ImagineArtImageError(
       response.status,
       upstreamErrorText(payload, `ImagineArt request failed (${response.status})`),
@@ -128,8 +125,14 @@ async function submitImagineArtGeneration({
   }
   const failure = readImagineArtFailure(payload);
   if (failure) {
+    // An error envelope is a definite refusal unless its own code says the
+    // submit may have been accepted (408/409/5xx); a code outside 400-599
+    // (e.g. 1000) still maps to a 502 status but keeps account rotation.
+    const code = failure.code;
     const ambiguous =
-      failure.status === 408 || failure.status === 409 || failure.status >= 500;
+      code !== undefined
+        ? code === 408 || code === 409 || (code >= 500 && code <= 599)
+        : failure.status === 408 || failure.status === 409 || failure.status >= 500;
     throw new ImagineArtImageError(failure.status, failure.message, ambiguous);
   }
 
@@ -177,7 +180,12 @@ async function pollImagineArtGeneration({ url, token, body, log, signal }): Prom
         retryAfterMs = parseRetryAfterMs(response.headers.get("retry-after"));
         if (transientFailures >= MAX_CONSECUTIVE_POLL_RETRIES) throw error;
         transientFailures += 1;
-        delayMs = computePollRetryDelayMs(pollIntervalMs, transientFailures, retryAfterMs);
+        // ImagineArt may ask for a wait past the shared 30s cap; honor it
+        // here only, bounded by the time left before the poll deadline.
+        delayMs = Math.max(
+          computePollRetryDelayMs(pollIntervalMs, transientFailures, retryAfterMs),
+          Math.min(retryAfterMs, Math.max(0, deadline - Date.now()))
+        );
         continue;
       }
     } catch (err) {
@@ -185,10 +193,7 @@ async function pollImagineArtGeneration({ url, token, body, log, signal }): Prom
       if (signal?.aborted) throw new ImagineArtImageError(499, "Request aborted");
       if (deadlineSignal.aborted) break;
       const message = sanitizeErrorMessage((err as Error)?.message || err);
-      const error = new ImagineArtImageError(
-        502,
-        `ImagineArt status request failed: ${message}`
-      );
+      const error = new ImagineArtImageError(502, `ImagineArt status request failed: ${message}`);
       if (transientFailures >= MAX_CONSECUTIVE_POLL_RETRIES) throw error;
       transientFailures += 1;
       delayMs = computePollRetryDelayMs(pollIntervalMs, transientFailures, 0);
@@ -299,8 +304,7 @@ export async function handleImagineArtImageGeneration({
   } catch (err) {
     const { status, message, error } = imagineArtFailure(err, signal);
     if (log) log.error("IMAGE", `${provider} error ${status}: ${String(message).slice(0, 200)}`);
-    const ambiguous =
-      submitted || (err instanceof ImagineArtImageError && err.submissionAmbiguous);
+    const ambiguous = submitted || (err instanceof ImagineArtImageError && err.submissionAmbiguous);
     return saveImageErrorResult({
       provider,
       model,

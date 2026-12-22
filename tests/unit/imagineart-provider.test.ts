@@ -15,8 +15,12 @@ const { buildImagineArtImageInput, handleImagineArtImageGeneration } =
   await import("../../open-sse/handlers/imageGeneration/providers/imagineart.ts");
 const { SINGLE_IMAGE_FANOUT_FORMATS, fanOutSingleImageCalls } =
   await import("../../open-sse/handlers/imageGeneration/fanOut.ts");
-const { buildImagineArtVideoInput, imagineArtAspectRatio, readImagineArtFailure } =
-  await import("../../open-sse/handlers/mediaGeneration/imagineart.ts");
+const {
+  buildImagineArtVideoInput,
+  imagineArtAspectRatio,
+  isRetryableImagineArtPollStatus,
+  readImagineArtFailure,
+} = await import("../../open-sse/handlers/mediaGeneration/imagineart.ts");
 const { getVideoJobPreset, handleVideoJobGeneration } =
   await import("../../open-sse/handlers/videoGeneration/job.ts");
 const { computePollRetryDelayMs } =
@@ -179,26 +183,38 @@ test("video input: prompt/duration join native fields, resolution is normalized"
     buildImagineArtVideoInput({ prompt: "waves", extras: { seconds: 10, size: "1280x720" } }),
     { prompt: "waves", duration: 10, aspect_ratio: "16:9" }
   );
+  // OpenAI clients also send seconds as a numeric string.
+  assert.deepEqual(buildImagineArtVideoInput({ prompt: "waves", extras: { seconds: "10" } }), {
+    prompt: "waves",
+    duration: 10,
+  });
+  assert.deepEqual(buildImagineArtVideoInput({ prompt: "waves", extras: { seconds: "ten" } }), {
+    prompt: "waves",
+  });
 });
 
 test("readImagineArtFailure reads error envelopes and failed generations", () => {
-  assert.deepEqual(
-    readImagineArtFailure({ status: "error", code: 401, message: "bad key" }),
-    { status: 401, message: "bad key", transient: false }
-  );
+  assert.deepEqual(readImagineArtFailure({ status: "error", code: 401, message: "bad key" }), {
+    status: 401,
+    code: 401,
+    message: "bad key",
+    transient: false,
+  });
   assert.deepEqual(readImagineArtFailure({ status: "error", code: 1000, message: "no key" }), {
     status: 502,
+    code: 1000,
     message: "no key",
     transient: false,
   });
+  assert.equal(isRetryableImagineArtPollStatus(503), true);
+  assert.equal(isRetryableImagineArtPollStatus(599), true);
+  assert.equal(isRetryableImagineArtPollStatus(600), false);
+  assert.equal(isRetryableImagineArtPollStatus(1000), false);
   assert.deepEqual(
     readImagineArtFailure({ status: "success", data: { status: "failed", message: "refunded" } }),
     { status: 502, message: "refunded", transient: false }
   );
-  assert.equal(
-    readImagineArtFailure({ status: "success", data: { status: "processing" } }),
-    null
-  );
+  assert.equal(readImagineArtFailure({ status: "success", data: { status: "processing" } }), null);
 });
 
 test("image generation submits once, polls to completion and returns the output URL", async () => {
@@ -380,8 +396,9 @@ test("aspect ratio: uppercase size keeps orientation, huge dimensions do not rec
   assert.equal(imagineArtAspectRatio(`${"9".repeat(309)}x1`), null);
 });
 
-test("poll retry delay caps backoff but not a server Retry-After", () => {
-  assert.equal(computePollRetryDelayMs(1000, 1, 60_000), 60_000);
+test("poll retry delay caps backoff and a server Retry-After at 30 seconds", () => {
+  assert.equal(computePollRetryDelayMs(1000, 1, 60_000), 30_000);
+  assert.equal(computePollRetryDelayMs(1000, 1, 8_000), 8_000);
   assert.equal(computePollRetryDelayMs(1000, 10, 0), 30_000);
 });
 
@@ -400,6 +417,32 @@ test("fan-out marks a partially accepted batch ambiguous", async () => {
   });
   assert.equal(result.success, false);
   assert.equal(result.submissionState, "ambiguous");
+});
+
+test("fan-out keeps account rotation when every call was rejected", async () => {
+  const result = await fanOutSingleImageCalls({
+    body: { prompt: "a cat" },
+    count: 2,
+    label: "imagineart",
+    generateOne: async () => ({ success: false, status: 401, error: "invalid key" }),
+  });
+  assert.equal(result.success, false);
+  assert.equal(result.status, 401);
+  assert.equal(result.submissionState, undefined);
+});
+
+test("a definite envelope refusal on submit keeps account rotation", async () => {
+  const api = mockImagineArt(() => json({ status: "error", code: 1000, message: "no key" }, 200));
+  try {
+    const result = (await generateImage({ prompt: "a cat" })) as unknown as ImageResult;
+    assert.equal(result.success, false);
+    assert.equal(result.status, 502);
+    assert.match(result.error ?? "", /no key/);
+    assert.equal(result.submissionState, undefined);
+    assert.equal(api.calls.length, 1);
+  } finally {
+    api.restore();
+  }
 });
 
 test("a status-read failure after acceptance is marked ambiguous", async () => {

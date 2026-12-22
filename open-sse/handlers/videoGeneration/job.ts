@@ -632,6 +632,7 @@ async function runVideoJobGeneration({
     body: JSON.stringify(bodyForPreset),
     log,
     signal,
+    bodyDeadline: preset.id === "imagineart-video-job",
   });
   if (signal?.aborted) return abortedVideoResult();
   if (submitResult.ok === false) {
@@ -691,6 +692,7 @@ async function runVideoJobGeneration({
       headers: buildJobHeaders(preset, credentials),
       log,
       signal,
+      bodyDeadline: preset.id === "imagineart-video-job",
     });
     if (signal?.aborted) return abortedVideoResult();
     if (pollResult.ok === false) {
@@ -702,6 +704,12 @@ async function runVideoJobGeneration({
           consecutiveRetries,
           pollResult.retryAfterMs
         );
+        if (preset.id === "imagineart-video-job" && pollResult.retryAfterMs) {
+          // ImagineArt may ask for a wait past the shared 30s cap; honor it
+          // for this preset only. The deadline check below bounds the wait
+          // by the time left in the poll window.
+          nextDelay = Math.max(nextDelay, pollResult.retryAfterMs);
+        }
         if (Date.now() + nextDelay > pollDeadline) {
           return { success: false, status: pollResult.status, error: pollResult.error };
         }
@@ -970,6 +978,7 @@ async function fetchJson(
     log,
     raw,
     signal,
+    bodyDeadline,
   }: {
     method: string;
     headers: Record<string, string>;
@@ -978,20 +987,32 @@ async function fetchJson(
     /** Return the response body as a Buffer instead of parsing JSON. */
     raw?: boolean;
     signal?: AbortSignal | null;
+    /**
+     * Keep a deadline signal alive through the body read. Only the
+     * ImagineArt submit/status reads opt in: fetchWithTimeout clears its
+     * own timer once headers arrive, so a stalled body would otherwise
+     * wait forever while the caller stays connected. The other presets
+     * keep their previous behavior, so a large finished-video download
+     * or inline clip is not cut off by the configured timeout.
+     */
+    bodyDeadline?: boolean;
   }
 ): Promise<FetchJsonResult> {
   try {
-    // Keep a deadline signal alive through the body read: fetchWithTimeout
-    // clears its own timer once headers arrive, so a stalled body would
-    // otherwise wait forever while the caller stays connected.
-    const deadlineSignal = AbortSignal.timeout(getConfiguredTimeout());
+    const deadlineSignal = bodyDeadline ? AbortSignal.timeout(getConfiguredTimeout()) : null;
     const response = await fetchWithTimeout(url, {
       method,
       headers,
       ...(body !== undefined ? { body } : {}),
       timeoutMs: getConfiguredTimeout(),
       // A per-call derived signal: fetchWithTimeout never removes its abort listener.
-      signal: signal ? AbortSignal.any([signal, deadlineSignal]) : deadlineSignal,
+      ...(signal && deadlineSignal
+        ? { signal: AbortSignal.any([signal, deadlineSignal]) }
+        : signal
+          ? { signal }
+          : deadlineSignal
+            ? { signal: deadlineSignal }
+            : {}),
     });
     return await readFetchJsonResponse(response, url, log, raw);
   } catch (err: unknown) {
