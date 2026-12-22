@@ -1,4 +1,4 @@
-import { isContextOverflow400, isModelScoped400, isParamValidation400 } from "./comboPredicates.ts";
+import { isTargetScoped400 } from "./comboPredicates.ts";
 
 export type ComboTargetDecision = "advance" | "stop";
 
@@ -28,8 +28,6 @@ export function comboTargetDecision(
   if (status !== 400) return "advance";
   const text = String(errorText || "");
   if (!text) return "advance";
-  if (isContextOverflow400(text) || isParamValidation400(text) || isModelScoped400(text)) {
-    return "advance";
-  }
+  if (isTargetScoped400(text)) return "advance";
   return COMBO_400_STOP_ROWS.some((row) => row.pattern.test(text)) ? "stop" : "advance";
 }

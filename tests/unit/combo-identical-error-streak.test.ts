@@ -54,6 +54,22 @@ test("a selected transport's unsupported media response does not stop other cand
   assert.equal(hasIdenticalModelErrorStreak(errors), false);
 });
 
+// #23767: these 400s are about the target that answered (its model catalog, context window or
+// parameter limits), so another target can still serve the same request.
+for (const [label, error] of [
+  ["model availability", "[400]: model unavailable for your key"],
+  [
+    "context window",
+    "[400]: This model's maximum context length is 8192 tokens. However, your messages resulted in 9000 tokens.",
+  ],
+  ["parameter limit", "[400]: max_tokens must be in range [1, 8192]"],
+]) {
+  test(`false when the identical error is target-scoped (${label})`, () => {
+    const errors = Array.from({ length: IDENTICAL_MODEL_ERROR_STREAK }, () => entry({ error }));
+    assert.equal(hasIdenticalModelErrorStreak(errors), false);
+  });
+}
+
 test("false when the tail is not all the same kind (a transient provider failure mixed in)", () => {
   const errors = [
     entry(),

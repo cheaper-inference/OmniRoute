@@ -151,3 +151,44 @@ test("combo still STOPS on genuinely body-specific invalid message format", asyn
   );
   assert.equal(response.status, 400, "body-specific 400 must surface to the client");
 });
+
+// #23767: three identical 400s used to end the combo before a healthy target was tried.
+async function runAfterThreeIdentical400s(errorMessage: string) {
+  const modelsCalled: string[] = [];
+  const response = await handleComboChat({
+    body: { model: "test", messages: [{ role: "user", content: "hi" }] },
+    combo: makeCombo(["a/model-1", "b/model-2", "c/model-3", "d/healthy"]),
+    handleSingleModel: async (_body: unknown, modelStr: string) => {
+      modelsCalled.push(modelStr);
+      if (modelStr === "d/healthy") return okResponse(modelStr);
+      return Response.json({ error: { message: errorMessage } }, { status: 400 });
+    },
+    log,
+    settings: {},
+    allCombos: [],
+  });
+  return { status: response.status, modelsCalled };
+}
+
+for (const [label, errorMessage] of [
+  ["model availability", "model unavailable for your key"],
+  [
+    "context window",
+    "This model's maximum context length is 8192 tokens. However, your messages resulted in 9000 tokens.",
+  ],
+  ["parameter limit", "max_tokens must be in range [1, 8192]"],
+]) {
+  test(`combo reaches a healthy target after three identical ${label} 400s`, async () => {
+    const { status, modelsCalled } = await runAfterThreeIdentical400s(errorMessage);
+    assert.deepEqual(modelsCalled, ["a/model-1", "b/model-2", "c/model-3", "d/healthy"]);
+    assert.equal(status, 200);
+  });
+}
+
+test("combo still stops after three identical request-shape 400s", async () => {
+  const { status, modelsCalled } = await runAfterThreeIdentical400s(
+    "Please ensure that function call turn comes immediately after a user turn or after a function response turn."
+  );
+  assert.deepEqual(modelsCalled, ["a/model-1", "b/model-2", "c/model-3"]);
+  assert.equal(status, 400);
+});

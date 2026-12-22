@@ -50,8 +50,9 @@ import {
   type ComboOutcomeKind,
 } from "./comboErrorAggregation.ts";
 import type { ResponseQualityResult } from "./validateQuality.ts";
+import { isModelScoped400 } from "../modelAccessDenied.ts";
 
-export { isModelScoped400 } from "../modelAccessDenied.ts";
+export { isModelScoped400 };
 
 // Status codes that should mark round-robin target semaphores as cooling down.
 export const TRANSIENT_FOR_SEMAPHORE = [429, 502, 503, 504];
@@ -202,6 +203,9 @@ export function hasIdenticalModelErrorStreak(
   if (first.kind !== "model" || first.status !== 400) return false;
   // Media support varies by selected transport, even when several targets decline it.
   if (tail.some((error) => error.code === "unsupported_media_input")) return false;
+  // #23767: identical text from one gateway or model family can still be about the target, and
+  // the rest of the combo may serve the request.
+  if (isTargetScoped400(first.error)) return false;
   return rest.every(
     (e) => e.kind === first.kind && e.status === first.status && e.error === first.error
   );
@@ -1077,5 +1081,18 @@ export function isParamValidation400(errorText: string | null | undefined): bool
     /\bparameter is illegal\b/i.test(text) ||
     /\bis illegal.*range\b/i.test(text) ||
     PARAM_VALIDATION_PATTERNS.some((p) => p.test(text))
+  );
+}
+
+/**
+ * A 400 about the target that answered (its context window, parameter limits or model catalog)
+ * rather than about the request, so another combo target may still serve it. Shared by
+ * comboTargetDecision() and hasIdenticalModelErrorStreak() so both agree on when to advance.
+ */
+export function isTargetScoped400(errorText: string | null | undefined): boolean {
+  return (
+    isContextOverflow400(errorText) ||
+    isParamValidation400(errorText) ||
+    isModelScoped400(errorText)
   );
 }
