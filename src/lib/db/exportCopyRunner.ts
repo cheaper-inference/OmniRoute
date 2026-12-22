@@ -41,9 +41,16 @@ export async function scrubSystemApiKeySecretsInCopy(
   signal?.throwIfAborted();
   const stagedCopy = path.resolve(filePath);
   const { workerFile, execArgv } = resolveExportCopyWorker();
+  // The child changes cwd to load tsx, but relative WASM overrides belong to the server cwd.
+  const wasm = process.env.OMNIROUTE_SQLJS_WASM_PATH?.trim();
+  const env =
+    wasm && !path.isAbsolute(wasm)
+      ? { ...process.env, OMNIROUTE_SQLJS_WASM_PATH: path.resolve(wasm) }
+      : process.env;
   await new Promise<void>((resolve, reject) => {
     const child = fork(workerFile, [], {
       cwd: path.dirname(workerFile),
+      env,
       execArgv,
       stdio: ["ignore", "ignore", "ignore", "ipc"],
       timeout: 15 * 60_000,
