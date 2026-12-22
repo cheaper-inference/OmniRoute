@@ -10,6 +10,12 @@ import { buildOpenAiCompatibleRegistryEntry } from "../../shared.ts";
  * and capabilities, so `modelsUrl` drives dashboard discovery and `passthroughModels` keeps
  * every other id usable. Chat needs the API key (401 without one).
  *
+ * Key validation probes `GET /v1/chat/completions` instead of the keyless model list, which
+ * answers 200 for any key (as BharatCode does). Measured 2026-12-22: that GET answers 405 for
+ * any key, so the shared validator falls through to its chat probe (`max_tokens: 1` on the
+ * first seed model), and `POST /v1/chat/completions` answers 401 for a bad key and 200 for a
+ * good one.
+ *
  * Seed list taken from `GET https://api.sidehop.com/v1/models` on 2026-12-21: every model
  * served on `/v1/chat/completions`. `jev-1.14` is left out because it is served on
  * `/v1/decisions`, not chat.
@@ -23,6 +29,7 @@ export const sidehopProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry
   alias: "sidehop",
   baseUrl: "https://api.sidehop.com/v1/chat/completions",
   modelsUrl: "https://api.sidehop.com/v1/models",
+  testKeyModelsUrl: "https://api.sidehop.com/v1/chat/completions",
   models: [
     {
       id: "deepseek-v4.1-flash-1214",

@@ -9,6 +9,9 @@ const { isValidModel } = await import("../../src/shared/constants/models.ts");
 const { DefaultExecutor, getExecutor } = await import("../../open-sse/executors/index.ts");
 const { getModelInfoCore } = await import("../../open-sse/services/model.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { validateProviderApiKey } = await import("../../src/lib/providers/validation.ts");
+const { PROVIDER_MODELS_CONFIG } =
+  await import("../../src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts");
 
 test.after(() => resetDbInstance());
 
@@ -82,6 +85,8 @@ test("sidehop registry entry uses OpenAI format with bearer API-key auth", () =>
   assert.equal(entry.authHeader, "bearer");
   assert.equal(entry.baseUrl, SIDEHOP_CHAT_URL);
   assert.equal(entry.modelsUrl, SIDEHOP_MODELS_URL);
+  // The keyless model list answers 200 for any key, so key checks probe chat instead.
+  assert.equal(entry.testKeyModelsUrl, SIDEHOP_CHAT_URL);
   assert.equal(entry.passthroughModels, true);
 });
 
@@ -121,4 +126,68 @@ test("a bare seed id does not route to sidehop, a prefixed one does", async () =
     assert.equal(prefixed.provider, "sidehop", id);
     assert.equal(prefixed.model, id);
   }
+});
+
+test("sidehop discovery keeps only models served on /v1/chat/completions", () => {
+  const cfg = PROVIDER_MODELS_CONFIG.sidehop;
+  assert.ok(cfg, "expected a sidehop entry in PROVIDER_MODELS_CONFIG");
+  assert.equal(cfg.method, "GET");
+  assert.equal(cfg.url, SIDEHOP_MODELS_URL);
+
+  const models = cfg.parseResponse({
+    object: "list",
+    data: [
+      { id: "glm-5.3", object: "model", endpoint: "/v1/chat/completions" },
+      { id: "jev-1.14", object: "model", endpoint: "/v1/decisions" },
+      { id: "some-new-model", object: "model" },
+    ],
+  }) as Array<{ id: string; name: string }>;
+
+  assert.deepEqual(models, [
+    { id: "glm-5.3", name: "glm-5.3" },
+    { id: "some-new-model", name: "some-new-model" },
+  ]);
+  assert.deepEqual(cfg.parseResponse({ data: [] }), []);
+  assert.deepEqual(cfg.parseResponse(undefined), []);
+});
+
+test("sidehop key check reports a bad key as invalid although /v1/models answers 200", async (t) => {
+  // Live behavior (2026-12-22): GET /v1/models is public (200 for any key), GET
+  // /v1/chat/completions answers 405, and the chat POST answers 401 for a bad key.
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: unknown, init: RequestInit | undefined) => {
+    const method = init?.method ?? "GET";
+    calls.push(`${method} ${String(url)}`);
+    if (String(url) === SIDEHOP_MODELS_URL) {
+      return Response.json({ object: "list", data: [{ id: "glm-5.3" }] });
+    }
+    if (String(url) === SIDEHOP_CHAT_URL && method === "GET") {
+      return new Response("Method Not Allowed", { status: 405 });
+    }
+    if (String(url) === SIDEHOP_CHAT_URL && method === "POST") {
+      return Response.json(
+        { error: { message: "Invalid API key", type: "invalid_request_error" } },
+        { status: 401 }
+      );
+    }
+    return new Response("unexpected URL", { status: 500 });
+  });
+
+  const result = await validateProviderApiKey({ provider: "sidehop", apiKey: "sk-sidehop-bad" });
+  assert.equal(result.valid, false);
+  assert.equal(result.error, "Invalid API key");
+  assert.deepEqual(calls, [`GET ${SIDEHOP_CHAT_URL}`, `POST ${SIDEHOP_CHAT_URL}`]);
+});
+
+test("sidehop key check accepts a key the chat probe accepts", async (t) => {
+  t.mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit | undefined) => {
+    if ((init?.method ?? "GET") === "GET") {
+      return new Response("Method Not Allowed", { status: 405 });
+    }
+    return Response.json({ choices: [{ index: 0, message: { role: "assistant", content: "" } }] });
+  });
+
+  const result = await validateProviderApiKey({ provider: "sidehop", apiKey: "sk-sidehop-good" });
+  assert.equal(result.valid, true);
+  assert.equal(result.error, null);
 });
