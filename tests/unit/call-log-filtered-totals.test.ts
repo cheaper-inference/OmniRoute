@@ -149,3 +149,39 @@ test("excludeCategories accepts every category at once and rejects oversized inp
   assert.equal((await list(`excludeCategories=${all}`)).status, 200);
   assert.equal((await list(`excludeCategories=${"x".repeat(257)}`)).status, 400);
 });
+
+test("hiddenCount counts the rows the visibility filters remove, within the other filters", async () => {
+  const insertLog = getDbInstance().prepare(
+    `INSERT INTO call_logs (id, timestamp, provider, account, path, request_type, model, status)
+     VALUES (?, ?, 'hidden-count', 'Hidden account', ?, ?, ?, ?)`
+  );
+  const now = new Date().toISOString();
+  insertLog.run("hc-user", now, "/v1/chat/completions", null, "m", 200);
+  insertLog.run("hc-null-path", now, null, null, "m", 200);
+  insertLog.run("hc-embedding", now, "/v1/embeddings", "embeddings", "m", 200);
+  insertLog.run("hc-test", now, "/api/providers/test", "connection-test", "m", 500);
+  // Internal AND embeddings: hidden by both filters, counted once.
+  insertLog.run("hc-both", now, "/v1/embeddings", "combo-test", "m", 200);
+
+  const get = async (query: string) =>
+    (await list(`provider=hidden-count&includeTotals=1${query}`)).json();
+  const unfiltered = await get("");
+  assert.equal("hiddenCount" in unfiltered, false, "no count without a visibility filter");
+  assert.equal(unfiltered.rows.length, 5);
+
+  for (const [query, hidden] of [
+    ["&hideInternal=1", 2],
+    ["&excludeCategories=embeddings", 2],
+    ["&hideInternal=1&excludeCategories=embeddings", 3],
+    ["&hideInternal=1&excludeCategories=embeddings&limit=1", 3],
+    ["&hideInternal=1&status=error", 1],
+    ["&hideInternal=1&search=Hidden%20account", 2],
+    ["&hideInternal=1&model=absent", 0],
+  ] as const) {
+    const page = await get(query);
+    assert.equal(page.hiddenCount, hidden, query);
+    if (!query.includes("status") && !query.includes("absent")) {
+      assert.equal(page.totals.count + page.hiddenCount, 5, `${query}: hidden + visible = all`);
+    }
+  }
+});

@@ -66,6 +66,7 @@ import {
   DEFAULT_LOG_FILTER_PREFERENCES,
   DEFAULT_REFRESH_INTERVAL_SEC,
   clampRefreshIntervalSec,
+  hasActiveLogFilters,
   readSavedLogFilterPreferences,
   readSavedRefreshIntervalSec,
   writeSavedLogFilterPreferences,
@@ -194,6 +195,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       signature: string;
       totals: CallLogTotals;
     } | null>(null);
+    const [hiddenCount, setHiddenCount] = useState(0);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
     const [recording, setRecording] = useState(true);
@@ -370,6 +372,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
               ? previous
               : { query: filterQuery, signature, totals: data.totals };
           });
+          setHiddenCount(data.hiddenCount ?? 0);
           setHasMore(rows.length >= limit);
           const sig = computeLogsSignature(rows);
           if (sig !== logsSignatureRef.current) {
@@ -997,6 +1000,8 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       [logs, uniqueApiKeys]
     );
 
+    const visibilityFiltersActive = hasActiveLogFilters(filterPrefs);
+
     const sortDirection = (column: string): "asc" | "desc" | undefined => {
       const mapping = COLUMN_SORT_MAP[column as keyof typeof COLUMN_SORT_MAP];
       if (!mapping) return undefined;
@@ -1097,6 +1102,16 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
             {apiKeyCount > 0 && (
               <Badge size="sm" variant="primary">
                 {apiKeyCount} {t("keys")}
+              </Badge>
+            )}
+            {visibilityFiltersActive && hiddenCount > 0 && (
+              <Badge
+                size="sm"
+                variant="warning"
+                icon="visibility_off"
+                data-testid="log-hidden-count"
+              >
+                {t("hiddenRows", { count: hiddenCount })}
               </Badge>
             )}
           </div>
@@ -1384,7 +1399,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
               retryLabel={tCommon("retry")}
               onRetry={() => fetchLogs(true)}
             />
-          ) : logs.length === 0 ? (
+          ) : logs.length === 0 && (!visibilityFiltersActive || hiddenCount === 0) ? (
             <EmptyState icon="receipt_long" title={t("noLogs")} className="min-h-[460px]" />
           ) : sortedLogs.length === 0 ? (
             <EmptyState icon="search_off" title={t("noMatchingLogs")} className="min-h-[460px]" />

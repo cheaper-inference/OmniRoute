@@ -614,6 +614,9 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   // into a replacement database (#12780). Closed handles fail normally.
   const db = getDbInstance();
   const apiKeyContext = getCallLogApiKeyContext();
+  // An abort listener runs outside the tagged scope: fall back to the tag the request was
+  // registered with. Absent for user traffic.
+  const internalRequestType = getCallLogRequestTypeContext() || entry.internalRequestType || null;
   // `||` (not `??`): an empty-string apiKeyId/apiKeyName is "unattributed",
   // same as before this fallback existed — it must not be persisted verbatim
   // nor block the request-scoped context.
@@ -817,7 +820,7 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     requestType:
       entry.requestType === UPSTREAM_HTTP_ATTEMPT
         ? entry.requestType
-        : getCallLogRequestTypeContext() || entry.requestType || null,
+        : internalRequestType || entry.requestType || null,
     costUsd:
       typeof searchCostUsd === "number" && Number.isFinite(searchCostUsd) && searchCostUsd >= 0
         ? searchCostUsd
@@ -826,7 +829,7 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     // hide-internal predicate (which matches source_format='test') catches them as
     // orphans of the hidden logical row. request_type stays 'upstream_http_attempt'.
     sourceFormat:
-      entry.requestType === UPSTREAM_HTTP_ATTEMPT && getCallLogRequestTypeContext()
+      entry.requestType === UPSTREAM_HTTP_ATTEMPT && internalRequestType
         ? entry.sourceFormat || "test"
         : entry.sourceFormat || null,
     targetFormat: entry.targetFormat || null,
@@ -1093,6 +1096,7 @@ export function saveUpstreamHttpAttempt(entry: {
   apiKeyId?: string | null;
   apiKeyName?: string | null;
   comboName?: unknown;
+  internalRequestType?: string | null;
 }): Promise<void> {
   return saveCallLog({ ...entry, requestType: UPSTREAM_HTTP_ATTEMPT }, true);
 }

@@ -5,7 +5,11 @@ import { z } from "zod";
 export const dynamic = "force-dynamic";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getCallLogs } from "@/lib/usageDb";
-import { getCallLogTotals, type CallLogFilter } from "@/lib/usage/callLogQuery";
+import {
+  getCallLogTotals,
+  getHiddenCallLogCount,
+  type CallLogFilter,
+} from "@/lib/usage/callLogQuery";
 import { getCompletedDetails, getPendingById } from "@/lib/usage/usageHistory";
 import { getProviderConnections } from "@/lib/db/providers";
 import { createErrorResponse } from "@/lib/api/errorResponse";
@@ -316,6 +320,15 @@ function loadTotals(filter: CallLogFilter) {
   }
 }
 
+function loadHiddenCount(filter: CallLogFilter) {
+  try {
+    return getHiddenCallLogCount(filter);
+  } catch (error) {
+    console.error("[API ERROR] /api/usage/call-logs hidden count failed:", error);
+    return undefined;
+  }
+}
+
 export async function GET(request: Request) {
   try {
     const authError = await requireManagementAuth(request);
@@ -367,7 +380,10 @@ export async function GET(request: Request) {
       matchesLiveRow: includeTotals ? (row) => rowMatchesFilter(row, filter) : undefined,
     });
 
-    if (includeTotals) return NextResponse.json({ rows, totals });
+    if (includeTotals) {
+      // hiddenCount is left out of the JSON when no visibility filter is active.
+      return NextResponse.json({ rows, totals, hiddenCount: loadHiddenCount(filter) });
+    }
     const filtered = rows.filter((r: any) => rowMatchesFilter(r, filter));
     return NextResponse.json(filtered);
   } catch (error) {

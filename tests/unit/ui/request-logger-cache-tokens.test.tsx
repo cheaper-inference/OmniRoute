@@ -308,6 +308,8 @@ describe("truthful log reader states", () => {
       vi.fn(async () => Response.json([]))
     );
     await render(<RequestLoggerV2 />);
+    // No hiddenCount in the response means nothing was filtered out, so the
+    // first-run onboarding message shows even with "Hide internal" on by default.
     expect(container.textContent).toContain("noLogs");
     expect(container.querySelector("tbody tr")).toBeNull();
   });

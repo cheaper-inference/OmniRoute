@@ -67,6 +67,11 @@ export const DEFAULT_LOG_FILTER_PREFERENCES: LogFilterPreferences = {
   excludedCategories: [],
 };
 
+/** True when the saved visibility filters can hide rows from the list. */
+export function hasActiveLogFilters(prefs: LogFilterPreferences): boolean {
+  return prefs.hideInternal || prefs.excludedCategories.length > 0;
+}
+
 /** Coerces untrusted (possibly corrupt or stale-schema) data into valid preferences. */
 export function sanitizeLogFilterPreferences(raw: unknown): LogFilterPreferences {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
