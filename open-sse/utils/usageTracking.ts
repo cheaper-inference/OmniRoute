@@ -26,6 +26,12 @@ import {
 } from "./usageEvidence.ts";
 import { estimateInputTokens, estimateOutputTokens } from "./usageEstimation.ts";
 export { estimateInputTokens, estimateOutputTokens } from "./usageEstimation.ts";
+export {
+  getLoggedInputTokens,
+  getLoggedOutputTokens,
+  getPromptCacheCreationTokens,
+  getPromptCacheReadTokens,
+} from "@/lib/usage/tokenAccounting";
 export { pickCacheCreationTokens };
 
 /** Nested `*_tokens_details` containers ({ cached_tokens, reasoning_tokens, … }). */
