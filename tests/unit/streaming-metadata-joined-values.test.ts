@@ -215,6 +215,16 @@ for (const { shape, put, stop, answer, close } of SHAPES) {
   });
 }
 
+test("text with a boundary in an earlier value still leaves as the held text grows", async () => {
+  const { put, close } = SHAPES[1];
+  const values = ["one two", "x".repeat(600), "y".repeat(600)];
+  const seen = events(await transformed([...values.map(put), close])).map((event) =>
+    metadataText(event)
+  );
+  // The boundary is in the first value only. What follows it has none and stays whole.
+  assert.deepEqual(seen, ["", "one ", "", "two" + values[1] + values[2]]);
+});
+
 test("a credential with a known prefix is masked across many values", async () => {
   for (const name of ["groq", "stripe", "oma_live"]) {
     const { text, secret } = CREDENTIALS[name];

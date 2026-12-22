@@ -167,6 +167,15 @@ test("a value stays known while it can still become a fixed prefix", () => {
   assert.equal(maskSpans("x" + text, values.spans), "x[REDACTED:oma]");
 });
 
+test("a label that came in an earlier value stays with the value it names", () => {
+  const label = "Authorization: ";
+  const text = SAMPLES.openai_proj;
+  const { held, values } = heldAfter([label, text.slice(0, 20), text.slice(20)]);
+  assert.equal(maskSpans(held, values.spans), label + "[REDACTED:openai]");
+  // A cut inside the credential leaves before the label.
+  assert.equal(cutOutsideSpans(values.spans, label.length + 5), 0);
+});
+
 test("the values that are read again are bounded, and the spans stay apart", () => {
   // The latest four and the new one, plus eight that open with a prefix.
   const bounds = { x: 5, s: 5, "-": 5, "sk-": 13, [SAMPLES.groq]: 13 };
