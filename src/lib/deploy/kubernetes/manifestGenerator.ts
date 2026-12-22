@@ -64,6 +64,11 @@ export function buildConfigMap(spec: DeploySpec): ManifestObject {
       APP_LOG_LEVEL: spec.config.logLevel,
       REQUIRE_API_KEY: String(spec.config.requireApiKey),
       SHUTDOWN_TIMEOUT_MS: String(spec.config.shutdownTimeoutMs),
+      // Same writable paths as deploy/kubernetes/base/configmap.yaml (#21014).
+      npm_config_cache: "/tmp/npm-cache",
+      OMNIROUTE_SKILLS_OUTPUT_DIR: "/app/data/agent-skills",
+      OMNIROUTE_PLUGINS_DIR: "/app/data/plugins",
+      CLI_CONFIG_HOME: "/app/data/cli-home",
       NODE_OPTIONS: `--max-old-space-size=${spec.config.maxOldSpaceSizeMb}`,
     },
   };

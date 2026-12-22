@@ -189,56 +189,112 @@ test("Helm chart enforces readOnlyRootFilesystem: true and mounts emptyDir volum
 });
 
 test("k8s base Deployment and Helm chart point OMNIROUTE_PLUGINS_DIR under DATA_DIR (#21014)", () => {
-  const deploy = loadDoc("deploy/kubernetes/base/deployment.yaml");
-  const container = deploy.spec?.template?.spec?.containers?.[0];
-  assert.ok(container, "expected omniroute container");
-  const pluginsEnv = (container.env ?? []).find((e) => e.name === "OMNIROUTE_PLUGINS_DIR");
   assert.equal(
-    pluginsEnv?.value,
+    loadDoc("deploy/kubernetes/base/configmap.yaml").data?.OMNIROUTE_PLUGINS_DIR,
     "/app/data/plugins",
-    "k8s base Deployment must keep the plugin scanner and installer on the writable /app/data volume"
+    "k8s base ConfigMap must keep the plugin scanner and installer on the writable /app/data volume"
   );
 
-  const deployTpl = read("deploy/helm/omniroute/templates/deployment.yaml");
   assert.match(
-    deployTpl,
-    /- name: OMNIROUTE_PLUGINS_DIR/,
-    "Helm Deployment must set OMNIROUTE_PLUGINS_DIR"
-  );
-  assert.match(
-    deployTpl,
-    /printf "%s\/plugins" \(\.Values\.config\.dataDir \| trimSuffix "\/"\) \| quote/,
-    "Helm Deployment must derive OMNIROUTE_PLUGINS_DIR from config.dataDir"
+    read("deploy/helm/omniroute/templates/configmap.yaml"),
+    /^  OMNIROUTE_PLUGINS_DIR: \{\{ printf "%s\/plugins" \(\.Values\.config\.dataDir \| trimSuffix "\/"\) \| quote \}\}$/m,
+    "Helm ConfigMap must derive OMNIROUTE_PLUGINS_DIR from config.dataDir"
   );
 });
 
 test("k8s base Deployment and Helm chart point CLI_CONFIG_HOME under DATA_DIR (#21014)", () => {
-  const deploy = loadDoc("deploy/kubernetes/base/deployment.yaml");
-  const container = deploy.spec?.template?.spec?.containers?.[0];
-  assert.ok(container, "expected omniroute container");
-  const cliHomeEnv = (container.env ?? []).find((e) => e.name === "CLI_CONFIG_HOME");
   assert.equal(
-    cliHomeEnv?.value,
+    loadDoc("deploy/kubernetes/base/configmap.yaml").data?.CLI_CONFIG_HOME,
     "/app/data/cli-home",
-    "k8s base Deployment must keep the CLI tool config writes on the writable /app/data volume"
+    "k8s base ConfigMap must keep the CLI tool config writes on the writable /app/data volume"
   );
 
+  assert.match(
+    read("deploy/helm/omniroute/templates/configmap.yaml"),
+    /^  CLI_CONFIG_HOME: \{\{ printf "%s\/cli-home" \(\.Values\.config\.dataDir \| trimSuffix "\/"\) \| quote \}\}$/m,
+    "Helm ConfigMap must derive CLI_CONFIG_HOME from config.dataDir"
+  );
+});
+
+test("the writable-path defaults never override an operator's own value (#21014)", () => {
+  const keys = [
+    "npm_config_cache",
+    "OMNIROUTE_SKILLS_OUTPUT_DIR",
+    "OMNIROUTE_PLUGINS_DIR",
+    "CLI_CONFIG_HOME",
+  ];
+  const container = loadDoc("deploy/kubernetes/base/deployment.yaml").spec.template.spec
+    .containers[0];
+  const configMap = loadDoc("deploy/kubernetes/base/configmap.yaml").data;
   const deployTpl = read("deploy/helm/omniroute/templates/deployment.yaml");
-  assert.match(deployTpl, /- name: CLI_CONFIG_HOME/, "Helm Deployment must set CLI_CONFIG_HOME");
+  const configMapTpl = read("deploy/helm/omniroute/templates/configmap.yaml");
+  for (const key of keys) {
+    // `env` beats every envFrom source, so a default there would hide the operator's value.
+    assert.ok(!(container.env ?? []).some((e) => e.name === key), `${key} must not be in env`);
+    assert.ok(configMap[key], `k8s base ConfigMap must set ${key}`);
+    assert.doesNotMatch(deployTpl, new RegExp(`name: ${key}\\b`));
+    assert.match(configMapTpl, new RegExp(`^  ${key}: `, "m"));
+  }
+  // The last envFrom source wins: the ConfigMap must stay first.
+  assert.deepEqual(
+    container.envFrom.map((source) => Object.keys(source)[0]),
+    ["configMapRef", "secretRef"]
+  );
+  assert.match(deployTpl, /configMapRef:[\s\S]*secretRef:[\s\S]*\.Values\.extraEnvFrom[\s\S]*env:/);
+});
+
+test("omniroute deploy k8s sets the same writable-path defaults as the base ConfigMap (#21014)", async () => {
+  const { buildConfigMap, defaultSpec } =
+    await import("../../src/lib/deploy/kubernetes/manifestGenerator.ts");
+  const base = loadDoc("deploy/kubernetes/base/configmap.yaml").data;
+  const generated = buildConfigMap(defaultSpec("local")).data;
+  for (const key of [
+    "npm_config_cache",
+    "OMNIROUTE_SKILLS_OUTPUT_DIR",
+    "OMNIROUTE_PLUGINS_DIR",
+    "CLI_CONFIG_HOME",
+  ]) {
+    assert.ok(base[key], `k8s base ConfigMap must set ${key}`);
+    assert.equal(generated[key], base[key], key);
+  }
+});
+
+test("both manifests mount a writable emptyDir for the embedded CLIProxyAPI accounts (#21014)", () => {
+  const mountPath = "/home/node/.cli-proxy-api";
+  const podSpec = loadDoc("deploy/kubernetes/base/deployment.yaml").spec.template.spec;
+  const mount = podSpec.containers[0].volumeMounts.find((m) => m.mountPath === mountPath);
+  assert.ok(mount, `k8s base Deployment must mount ${mountPath}`);
+  assert.notEqual(mount.readOnly, true);
+  assert.deepEqual(podSpec.volumes.find((v) => v.name === mount.name)?.emptyDir, {});
+  // fsGroup makes the emptyDir writable for the container user.
+  assert.equal(podSpec.securityContext.runAsUser, 1000);
+  assert.equal(podSpec.securityContext.fsGroup, 1000);
+
+  const deployTpl = read("deploy/helm/omniroute/templates/deployment.yaml");
   assert.match(
     deployTpl,
-    /printf "%s\/cli-home" \(\.Values\.config\.dataDir \| trimSuffix "\/"\) \| quote/,
-    "Helm Deployment must derive CLI_CONFIG_HOME from config.dataDir"
+    /- name: cliproxy-auth\n\s+mountPath: \/home\/node\/\.cli-proxy-api\n(?!\s+readOnly)/,
+    "Helm Deployment must mount the same path, writable"
   );
+  assert.match(deployTpl, /- name: cliproxy-auth\n\s+emptyDir: \{\}/);
+  const { podSecurityContext } = loadDoc("deploy/helm/omniroute/values.yaml");
+  assert.equal(podSecurityContext.runAsUser, 1000);
+  assert.equal(podSecurityContext.fsGroup, 1000);
 });
 
 test("the deployment guide's Upgrades section covers the read-only root filesystem (#21014)", () => {
   const guide = read("docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md");
   const section = guide.slice(guide.indexOf("## 5. Upgrades"), guide.indexOf("## 6. Storage"));
   assert.match(section, /--set containerSecurityContext\.readOnlyRootFilesystem=true/);
+  assert.match(section, /kubectl apply -k/);
+  assert.match(section, /even if your root filesystem stays writable/);
   assert.match(section, /--build-arg OMNIROUTE_BASE_PATH/);
+  assert.match(section, /Values you already set/);
   assert.match(section, /Plugins installed before the upgrade/);
   assert.match(section, /Files that now outlive the pod/);
+  assert.match(section, /CLI tool screens that stop saving/);
+  assert.match(section, /Embedded CLIProxyAPI accounts/);
+  assert.match(section, /Embedded OpenWA/);
 });
 
 // ── 3. Live kubectl kustomize render verification (base + both overlays) ─────

@@ -57,18 +57,10 @@ spec:
             {{- with .Values.extraEnvFrom }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
+          {{- with .Values.extraEnv }}
           env:
-            - name: npm_config_cache
-              value: /tmp/npm-cache
-            - name: OMNIROUTE_SKILLS_OUTPUT_DIR
-              value: {{ printf "%s/agent-skills" (.Values.config.dataDir | trimSuffix "/") | quote }}
-            - name: OMNIROUTE_PLUGINS_DIR
-              value: {{ printf "%s/plugins" (.Values.config.dataDir | trimSuffix "/") | quote }}
-            - name: CLI_CONFIG_HOME
-              value: {{ printf "%s/cli-home" (.Values.config.dataDir | trimSuffix "/") | quote }}
-            {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
-            {{- end }}
+          {{- end }}
           volumeMounts:
             - name: data
               mountPath: {{ .Values.config.dataDir }}
@@ -76,6 +68,10 @@ spec:
               mountPath: /tmp
             - name: next-cache
               mountPath: /app/.build/next/cache
+            # Account directory of the embedded CLIProxyAPI service, which exits
+            # on start when it cannot create it. Lost with the pod, as before.
+            - name: cliproxy-auth
+              mountPath: /home/node/.cli-proxy-api
           lifecycle:
             preStop:
               exec:
@@ -132,6 +128,8 @@ spec:
         - name: tmp
           emptyDir: {}
         - name: next-cache
+          emptyDir: {}
+        - name: cliproxy-auth
           emptyDir: {}
       {{- with .Values.nodeSelector }}
       nodeSelector:

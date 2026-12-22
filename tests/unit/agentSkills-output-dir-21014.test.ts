@@ -20,28 +20,22 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 /** The manifest's output dir, relative to its data dir. */
 const MANIFEST_OUTPUT_DIRS: Record<string, () => string> = {
   "Kustomize base": () => {
-    const deployment = yaml.load(
-      fs.readFileSync(path.join(REPO_ROOT, "deploy/kubernetes/base/deployment.yaml"), "utf8")
-    ) as {
-      spec: {
-        template: { spec: { containers: Array<{ env: Array<{ name: string; value?: string }> }> } };
-      };
-    };
-    const value = deployment.spec.template.spec.containers[0].env.find(
-      (entry) => entry.name === "OMNIROUTE_SKILLS_OUTPUT_DIR"
-    )?.value;
+    const configMap = yaml.load(
+      fs.readFileSync(path.join(REPO_ROOT, "deploy/kubernetes/base/configmap.yaml"), "utf8")
+    ) as { data: Record<string, string> };
+    const value = configMap.data.OMNIROUTE_SKILLS_OUTPUT_DIR;
     assert.ok(value?.startsWith("/app/data/"), `unexpected output dir: ${value}`);
     return value.slice("/app/data/".length);
   },
   "Helm chart": () => {
     const template = fs.readFileSync(
-      path.join(REPO_ROOT, "deploy/helm/omniroute/templates/deployment.yaml"),
+      path.join(REPO_ROOT, "deploy/helm/omniroute/templates/configmap.yaml"),
       "utf8"
     );
     const match = template.match(
-      /- name: OMNIROUTE_SKILLS_OUTPUT_DIR\s+value: \{\{ printf "%s\/([^"]+)" \(\.Values\.config\.dataDir/
+      /^  OMNIROUTE_SKILLS_OUTPUT_DIR: \{\{ printf "%s\/([^"]+)" \(\.Values\.config\.dataDir/m
     );
-    assert.ok(match, "Helm Deployment must derive OMNIROUTE_SKILLS_OUTPUT_DIR from config.dataDir");
+    assert.ok(match, "Helm ConfigMap must derive OMNIROUTE_SKILLS_OUTPUT_DIR from config.dataDir");
     return match[1];
   },
 };
@@ -79,4 +73,47 @@ for (const [manifest, readOutputDir] of Object.entries(MANIFEST_OUTPUT_DIRS)) {
     assert.deepEqual(report.pruned, ["retired-skill"], "only the orphan skill folder is pruned");
     assert.ok(fs.existsSync(workspaceFile), "the skill workspaces must survive prune");
   });
+}
+
+for (const [label, relativeOutput] of [
+  ["<DATA_DIR>", "."],
+  ["<DATA_DIR>/skills", "skills"],
+  ["<DATA_DIR>/skills/workspaces", "skills/workspaces"],
+]) {
+  for (const dryRun of [true, false]) {
+    test(`prune refuses ${label} as the output dir (dryRun: ${dryRun})`, async (t) => {
+      const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-skills-refuse-21014-"));
+      const prevDataDir = process.env.DATA_DIR;
+      t.after(() => {
+        if (prevDataDir === undefined) delete process.env.DATA_DIR;
+        else process.env.DATA_DIR = prevDataDir;
+        fs.rmSync(dataDir, { recursive: true, force: true });
+      });
+      process.env.DATA_DIR = dataDir;
+      const kept = [
+        path.join(dataDir, "skills", "workspaces", "0123456789abcdef01234567", "notes.txt"),
+        path.join(dataDir, "db_backups", "backup.sqlite"),
+      ];
+      for (const file of kept) {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, "kept");
+      }
+      const outputDir = path.join(dataDir, relativeOutput);
+      refreshCatalog();
+
+      const report = await generateAgentSkills({
+        dryRun,
+        prune: true,
+        outputDir,
+        onlyIds: ["cli-health"],
+      });
+
+      assert.deepEqual(report.pruned, []);
+      assert.equal(report.errors.length, 1);
+      assert.equal(report.errors[0].id, "prune");
+      assert.match(report.errors[0].error, /^Refusing to prune /);
+      assert.match(report.errors[0].error, /OMNIROUTE_SKILLS_OUTPUT_DIR/);
+      for (const file of kept) assert.ok(fs.existsSync(file), `${file} must survive prune`);
+    });
+  }
 }

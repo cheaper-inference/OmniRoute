@@ -151,6 +151,9 @@ configured the way you want, `omniroute deploy k8s` prints the equivalent
 manifests with those settings filled in, so you do not transcribe ports, origins
 and flags by hand.
 
+One difference: these manifests set the same `DATA_DIR` paths for plugins, agent skills and
+CLI tool configs, but keep a writable root filesystem and mount only the data volume.
+
 It writes to stdout and touches nothing:
 
 ```bash
@@ -353,12 +356,12 @@ Helm:
 ## 5. Upgrades
 
 ```bash
-# Kustomize: pin a real tag rather than relying on :latest
-kubectl -n omniroute set image deploy/omniroute omniroute=cheaperinference/omniroute:3.8.54
+# Kustomize: pin a real tag rather than relying on :latest. This changes only the image
+kubectl -n omniroute set image deploy/omniroute omniroute=cheaperinference/omniroute:3.8.56
 
 # Helm (--reuse-values keeps your prior values and does NOT merge new chart defaults)
 helm upgrade omniroute deploy/helm/omniroute -n omniroute --reuse-values \
-  --set image.tag=3.8.51 \
+  --set image.tag=3.8.56 \
   --set config.requireApiKey=true \
   --set containerSecurityContext.readOnlyRootFilesystem=true
 ```
@@ -369,10 +372,17 @@ helm upgrade omniroute deploy/helm/omniroute -n omniroute --reuse-values \
 > `containerSecurityContext.readOnlyRootFilesystem=true` — and pass `--set` (or
 > `-f values.yaml`) explicitly when adopting them.
 
+> **Note on Kustomize:** `kubectl set image` does not bring the new manifests. Run
+> `kubectl apply -k deploy/kubernetes/overlays/<your-overlay>` for that. It also puts the image
+> from the manifests back, so pin the tag in your overlay first.
+
 ### Read-only root filesystem when upgrading
 
 The Kustomize base and the Helm chart now run the container with
-`readOnlyRootFilesystem: true`. Check these points before the upgrade:
+`readOnlyRootFilesystem: true`. Plugins, generated agent skills and CLI tool configs move to
+`DATA_DIR` with the new manifests even if your root filesystem stays writable, as in a Helm
+upgrade with `--reuse-values` or in manifests from `omniroute deploy k8s`. Check these points
+before the upgrade:
 
 - **`OMNIROUTE_BASE_PATH` set at runtime.** On start the container rewrites the bundle
   when the variable differs from the subpath the image was built with. That write fails on
@@ -380,6 +390,12 @@ The Kustomize base and the Helm chart now run the container with
   `--build-arg OMNIROUTE_BASE_PATH=/your-subpath`, or keep `readOnlyRootFilesystem: false`
   (Helm: `--set containerSecurityContext.readOnlyRootFilesystem=false`; Kustomize: a patch
   in your overlay).
+- **Values you already set.** The ConfigMap now sets `npm_config_cache`,
+  `OMNIROUTE_SKILLS_OUTPUT_DIR`, `OMNIROUTE_PLUGINS_DIR` and `CLI_CONFIG_HOME`. Your own
+  value wins when it comes from the Secret, from `extraEnvFrom` or `extraEnv` in Helm, or
+  from a Kustomize patch of `omniroute-config`; it must point to a mounted volume. A patch
+  keeps the other keys. If you replace the whole ConfigMap with your own, these four are gone:
+  add them to it.
 - **Plugins installed before the upgrade.** Plugins now live in `<DATA_DIR>/plugins`. The
   earlier location was inside the container, so its files do not survive the new pod while
   the plugin stays registered with the old path, and uninstalling or upgrading it then fails.
@@ -390,7 +406,18 @@ The Kustomize base and the Helm chart now run the container with
   `<DATA_DIR>/agent-skills`. Treat that folder as an export: the dashboard keeps reading the
   `SKILL.md` files bundled in the image, and the hand-written blocks of those files are not
   copied into the export. With `prune: true` the generator deletes every directory there that
-  is not in the catalog, so keep nothing else in it.
+  is not in the catalog, so keep nothing else in it. It refuses a folder that overlaps
+  `<DATA_DIR>/skills`.
+- **CLI tool screens that stop saving.** The Cline, Kilo, Letta and Omp screens write to the
+  home directory of the container user, which is now read-only, so saving there returns an
+  error. The Hermes Agent screen does too, unless `HERMES_HOME` points to a mounted volume.
+  Those files used to be lost with the pod. Configure these tools on your own machine.
+- **Embedded CLIProxyAPI accounts.** The service keeps its accounts in
+  `/home/node/.cli-proxy-api`, a temporary volume in these manifests. They are lost when the
+  pod is replaced, as before.
+- **Embedded OpenWA.** It downloads its browser to the home directory of the container user,
+  which is now read-only, so installing or starting it may fail. If you use it, keep
+  `readOnlyRootFilesystem: false`.
 - **Files that now outlive the pod.** `<DATA_DIR>/cli-home` holds the CLI tool configs
   written from the dashboard, such as `.codex/auth.json` and `.claude/settings.json`. They
   contain API keys and OAuth tokens in plain text: `STORAGE_ENCRYPTION_KEY` covers the
@@ -410,12 +437,12 @@ kubectl -n omniroute set env deploy/omniroute OMNIROUTE_PLUGINS_DIR=/home/node/.
 kubectl -n omniroute rollout status deploy/omniroute
 kubectl -n omniroute port-forward svc/omniroute 20128:20128
 # Uninstall each old plugin at http://localhost:20128/dashboard/plugins, then stop the port-forward
-kubectl -n omniroute set env deploy/omniroute OMNIROUTE_PLUGINS_DIR=/app/data/plugins
+kubectl -n omniroute set env deploy/omniroute OMNIROUTE_PLUGINS_DIR-
 ```
 
 These commands use the Kustomize names, which are also the Helm names when the release is
-called `omniroute`. The last value is `<config.dataDir>/plugins` if you changed
-`config.dataDir`. Then install the plugins again.
+called `omniroute`. The trailing `-` removes the override, so the value from the ConfigMap
+applies again. Then install the plugins again.
 
 **Every upgrade is a full outage.** Recreate terminates the only pod before
 starting its replacement:

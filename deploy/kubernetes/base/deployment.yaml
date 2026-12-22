@@ -73,29 +73,6 @@ spec:
                 name: omniroute-config
             - secretRef:
                 name: omniroute-secrets
-          env:
-            # Keep npm's cache on the writable /tmp emptyDir so embedded service
-            # installers (9router / bifrost) do not fail on read-only /home/node/.npm.
-            - name: npm_config_cache
-              value: /tmp/npm-cache
-            # Redirect runtime Agent Skills apply-mode writes (`POST /api/agent-skills/generate`
-            # with dryRun=false) onto the writable DATA_DIR volume so readOnlyRootFilesystem
-            # pods do not fail with EROFS on /app/skills, while bundled SKILL.md catalog
-            # reads remain intact at /app/skills (#21014). Not /app/data/skills: that directory
-            # holds the file_read/file_write skill workspaces.
-            - name: OMNIROUTE_SKILLS_OUTPUT_DIR
-              value: /app/data/agent-skills
-            # Keep the runtime plugin scanner and installer on the writable DATA_DIR volume:
-            # the home-derived default (~/.omniroute/plugins) sits on the read-only root
-            # filesystem.
-            - name: OMNIROUTE_PLUGINS_DIR
-              value: /app/data/plugins
-            # Keep the config files that the dashboard's CLI tool screens write (Codex,
-            # Claude Code and the other tools resolved through CLI_CONFIG_HOME) on the
-            # writable DATA_DIR volume: the default, the container user's home, sits on
-            # the read-only root filesystem.
-            - name: CLI_CONFIG_HOME
-              value: /app/data/cli-home
           volumeMounts:
             - name: data
               mountPath: /app/data
@@ -105,6 +82,11 @@ spec:
             # Next.js writes runtime cache entries under /app/.build/next/cache.
             - name: next-cache
               mountPath: /app/.build/next/cache
+            # The embedded CLIProxyAPI service creates its account directory here on
+            # start and exits when it cannot. An emptyDir keeps the lifetime those
+            # accounts already had: the pod's.
+            - name: cliproxy-auth
+              mountPath: /home/node/.cli-proxy-api
           lifecycle:
             preStop:
               exec:
@@ -172,8 +154,8 @@ spec:
               memory: 4Gi
           securityContext:
             allowPrivilegeEscalation: false
-            # Writable paths (/app/data PVC, /tmp and /app/.build/next/cache
-            # emptyDirs) are mounted explicitly above. Note: runtime
+            # Writable paths (/app/data PVC; /tmp, /app/.build/next/cache and
+            # /home/node/.cli-proxy-api emptyDirs) are mounted explicitly above. Note: runtime
             # OMNIROUTE_BASE_PATH bundle patching requires building the image
             # with --build-arg OMNIROUTE_BASE_PATH or overriding this in an overlay.
             readOnlyRootFilesystem: true
@@ -186,4 +168,6 @@ spec:
         - name: tmp
           emptyDir: {}
         - name: next-cache
+          emptyDir: {}
+        - name: cliproxy-auth
           emptyDir: {}
