@@ -22,6 +22,7 @@ const { isCodexQuotaFilteringDisabled } =
   await import("../../src/lib/providers/codexQuotaFiltering.ts");
 const { getQuotaCheckOptOutState } =
   await import("../../src/lib/providers/quotaPreflightOptOut.ts");
+const { resolveQuotaLimitPolicy } = await import("../../src/sse/services/quotaLimitPolicy.ts");
 const { evaluateCachedQuotaAvailability } = await import("../../src/lib/usage/availability.ts");
 
 await updateSettings({ requireLogin: true, password: "synthetic-admin-password-hash" });
@@ -104,19 +105,26 @@ test("getQuotaCheckOptOutState inspects opt-out flags generically across provide
     hasAnyOptOut: true,
     reenablePatch: { quotaPreflightEnabled: null },
   });
-  assert.deepEqual(getQuotaCheckOptOutState({ limitPolicy: { enabled: false } }), {
-    quotaPreflightDisabled: false,
-    limitPolicyDisabled: true,
-    hasAnyOptOut: true,
-    reenablePatch: { limitPolicy: null },
-  });
+  assert.deepEqual(
+    getQuotaCheckOptOutState({
+      limitPolicy: { enabled: false, thresholdPercent: 85, windows: ["weekly"] },
+    }),
+    {
+      quotaPreflightDisabled: false,
+      limitPolicyDisabled: true,
+      hasAnyOptOut: true,
+      reenablePatch: {
+        limitPolicy: { enabled: true, thresholdPercent: 85, windows: ["weekly"] },
+      },
+    }
+  );
   assert.deepEqual(
     getQuotaCheckOptOutState({ quotaPreflightEnabled: false, limitPolicy: { enabled: false } }),
     {
       quotaPreflightDisabled: true,
       limitPolicyDisabled: true,
       hasAnyOptOut: true,
-      reenablePatch: { quotaPreflightEnabled: null, limitPolicy: null },
+      reenablePatch: { quotaPreflightEnabled: null, limitPolicy: { enabled: true } },
     }
   );
 });
@@ -269,6 +277,55 @@ test("clearing cutoffs, empty threshold maps, or unrelated edits do not silently
       `opt-out must survive ${JSON.stringify(body)}`
     );
   }
+});
+
+test("reenablePatch preserves configured limitPolicy windows/thresholdPercent and re-enables enforcement for Codex and non-Codex", async () => {
+  const claude = await seedConnection("claude", {
+    quotaPreflightEnabled: false,
+    limitPolicy: { enabled: false, thresholdPercent: 85, windows: ["weekly"] },
+    workspaceId: "ws-claude-reenable",
+  });
+  const claudeOptOut = getQuotaCheckOptOutState(claude.providerSpecificData);
+  const claudeRes = await patchConnection(
+    claude.id,
+    { providerSpecificData: claudeOptOut.reenablePatch },
+    "PUT"
+  );
+  assert.equal(claudeRes.status, 200);
+  assert.equal(claudeRes.stored.providerSpecificData.quotaPreflightEnabled, undefined);
+  assert.deepEqual(claudeRes.stored.providerSpecificData.limitPolicy, {
+    enabled: true,
+    thresholdPercent: 85,
+    windows: ["weekly"],
+  });
+  assert.deepEqual(resolveQuotaLimitPolicy("claude", claudeRes.stored.providerSpecificData), {
+    enabled: true,
+    thresholdPercent: 85,
+    windows: ["weekly"],
+  });
+
+  const codex = await seedConnection("codex", {
+    quotaPreflightEnabled: false,
+    limitPolicy: { enabled: false, thresholdPercent: 90, windows: ["session", "weekly"] },
+    allowPaidCredits: true,
+    workspaceId: "ws-codex-reenable",
+  });
+  assert.equal(isCodexQuotaFilteringDisabled("codex", codex.providerSpecificData), true);
+  const codexOptOut = getQuotaCheckOptOutState(codex.providerSpecificData);
+  const codexRes = await patchConnection(
+    codex.id,
+    { providerSpecificData: codexOptOut.reenablePatch },
+    "PUT"
+  );
+  assert.equal(codexRes.status, 200);
+  assert.equal(codexRes.stored.providerSpecificData.quotaPreflightEnabled, undefined);
+  assert.deepEqual(codexRes.stored.providerSpecificData.limitPolicy, {
+    enabled: true,
+    thresholdPercent: 90,
+    windows: ["session", "weekly"],
+  });
+  assert.equal(codexRes.stored.providerSpecificData.allowPaidCredits, true);
+  assert.equal(isCodexQuotaFilteringDisabled("codex", codexRes.stored.providerSpecificData), false);
 });
 
 test("explicit null patch clears quotaPreflightEnabled and limitPolicy without restoring via carryMissingKeys", async () => {

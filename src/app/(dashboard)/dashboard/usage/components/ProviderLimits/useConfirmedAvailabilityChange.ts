@@ -19,7 +19,7 @@ export function useSaveQuotaWindowThresholds(refresh: () => Promise<void>) {
 
 export function useReenableQuotaChecks(refresh: () => Promise<void>) {
   return useCallback(
-    async (id: string, providerSpecificDataPatch: Record<string, null>) => {
+    async (id: string, providerSpecificDataPatch: Record<string, unknown>) => {
       if (Object.keys(providerSpecificDataPatch).length === 0) return;
       const response = await fetch(`/api/providers/${id}`, {
         method: "PUT",

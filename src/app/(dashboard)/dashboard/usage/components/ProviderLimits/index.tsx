@@ -1160,6 +1160,7 @@ export default function ProviderLimits({
 
       {cutoffModalConn &&
         (() => {
+          const cutoffConnectionId = cutoffModalConn.id;
           const cutoffOptOut = getQuotaCheckOptOutState(cutoffModalConn.providerSpecificData);
           return (
             <QuotaCutoffModal
@@ -1168,7 +1169,7 @@ export default function ProviderLimits({
                 setCutoffModalConn(null);
                 setCutoffModalWindows([]);
               }}
-              connectionId={cutoffModalConn.id}
+              connectionId={cutoffConnectionId}
               connectionName={
                 pickDisplayValue(
                   [cutoffModalConn.name, cutoffModalConn.displayName, cutoffModalConn.email],
@@ -1189,12 +1190,13 @@ export default function ProviderLimits({
               onReenableQuotaChecks={
                 cutoffOptOut.hasAnyOptOut
                   ? async () => {
-                      await reenableQuotaChecks(cutoffModalConn.id, cutoffOptOut.reenablePatch);
+                      await reenableQuotaChecks(cutoffConnectionId, cutoffOptOut.reenablePatch);
                       setCutoffModalConn((prev: any) => {
-                        if (!prev) return prev;
+                        if (!prev || prev.id !== cutoffConnectionId) return prev;
                         const nextPsd = { ...(prev.providerSpecificData || {}) };
-                        for (const key of Object.keys(cutoffOptOut.reenablePatch)) {
-                          delete nextPsd[key];
+                        for (const [key, value] of Object.entries(cutoffOptOut.reenablePatch)) {
+                          if (value === null) delete nextPsd[key];
+                          else nextPsd[key] = value;
                         }
                         return { ...prev, providerSpecificData: nextPsd };
                       });
@@ -1202,9 +1204,9 @@ export default function ProviderLimits({
                   : undefined
               }
               onSave={async (patch) => {
-                await saveQuotaWindowThresholds(cutoffModalConn.id, patch);
+                await saveQuotaWindowThresholds(cutoffConnectionId, patch);
                 setCutoffModalConn((prev: any) => {
-                  if (!prev) return prev;
+                  if (!prev || prev.id !== cutoffConnectionId) return prev;
                   if (patch === null) return { ...prev, quotaWindowThresholds: null };
                   const next = { ...(prev.quotaWindowThresholds || {}) };
                   let hasExplicitNumber = false;

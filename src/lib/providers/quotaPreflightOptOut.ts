@@ -5,8 +5,8 @@ export interface QuotaCheckOptOutState {
   limitPolicyDisabled: boolean;
   /** True when either hidden quota-check opt-out flag is set. */
   hasAnyOptOut: boolean;
-  /** Minimal `providerSpecificData` patch to clear active opt-out flags back to default behavior. */
-  reenablePatch: Record<string, null>;
+  /** Minimal `providerSpecificData` patch to re-enable active opt-out flags while preserving stored policy settings. */
+  reenablePatch: Record<string, unknown>;
 }
 
 const CLEARABLE_QUOTA_CONTROL_KEYS = ["quotaPreflightEnabled", "limitPolicy"] as const;
@@ -27,9 +27,11 @@ export function getQuotaCheckOptOutState(providerSpecificData: unknown): QuotaCh
   const quotaPreflightDisabled = psd?.quotaPreflightEnabled === false;
   const limitPolicy = asRecord(psd?.limitPolicy);
   const limitPolicyDisabled = limitPolicy?.enabled === false;
-  const reenablePatch: Record<string, null> = {};
+  const reenablePatch: Record<string, unknown> = {};
   if (quotaPreflightDisabled) reenablePatch.quotaPreflightEnabled = null;
-  if (limitPolicyDisabled) reenablePatch.limitPolicy = null;
+  if (limitPolicyDisabled && limitPolicy) {
+    reenablePatch.limitPolicy = { ...limitPolicy, enabled: true };
+  }
   return {
     quotaPreflightDisabled,
     limitPolicyDisabled,

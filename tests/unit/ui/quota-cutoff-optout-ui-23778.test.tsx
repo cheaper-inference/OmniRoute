@@ -302,14 +302,17 @@ describe("QuotaCard and HealthAccountCardContent opt-out observability (#23778)"
     }
   });
 
-  it("useReenableQuotaChecks sends PUT with null opt-out keys and triggers refresh", async () => {
+  it("useReenableQuotaChecks sends PUT with re-enable patch and triggers refresh", async () => {
     const fetchMock = vi.fn(async () => Response.json({ connection: { id: "conn-1" } }));
     vi.stubGlobal("fetch", fetchMock);
     const refresh = vi.fn(async () => {});
 
     const { result } = renderHook(() => useReenableQuotaChecks(refresh));
     await act(async () => {
-      await result.current("conn-1", { quotaPreflightEnabled: null, limitPolicy: null });
+      await result.current("conn-1", {
+        quotaPreflightEnabled: null,
+        limitPolicy: { enabled: true, thresholdPercent: 85, windows: ["weekly"] },
+      });
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
@@ -317,7 +320,10 @@ describe("QuotaCard and HealthAccountCardContent opt-out observability (#23778)"
       expect.objectContaining({
         method: "PUT",
         body: JSON.stringify({
-          providerSpecificData: { quotaPreflightEnabled: null, limitPolicy: null },
+          providerSpecificData: {
+            quotaPreflightEnabled: null,
+            limitPolicy: { enabled: true, thresholdPercent: 85, windows: ["weekly"] },
+          },
         }),
       })
     );
