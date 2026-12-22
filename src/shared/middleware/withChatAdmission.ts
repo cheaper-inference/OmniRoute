@@ -33,8 +33,7 @@ async function admitSmallBodyStructure(
     controller?: ChatAdmissionController;
     heapPressureCheck?: () => boolean;
     queueMs?: number;
-  },
-  sessionId: string
+  }
 ) {
   if (lease) return { admit: true as const, lease };
   let parsed: unknown;
@@ -46,7 +45,7 @@ async function admitSmallBodyStructure(
   return admitChatStructure(parsed, lease, {
     controller: options.controller,
     heapPressureCheck: options.heapPressureCheck,
-    sessionId,
+    sessionId: resolveSessionId(request),
     // The same wait the byte stage was given: queueMs 0 sheds a busy request at once.
     queueMs: options.queueMs ?? CHAT_ADMISSION_QUEUE_MAX_MS,
     signal: request.signal,
@@ -60,7 +59,7 @@ export function withChatAdmission(
     queueMs?: number;
     largeBodyBytes?: number;
     hardMaxBytes?: number;
-    /** Test seam: the heap-pressure probe consulted by admitChatRequest and admitChatStructure (defaults to live V8 stats). */
+    /** Test seam: the heap-pressure probe admitChatStructure consults (defaults to live V8 stats). */
     heapPressureCheck?: () => boolean;
   } = {}
 ): RouteHandler {
@@ -87,7 +86,7 @@ export function withChatAdmission(
     }
     let lease = admission.lease;
     try {
-      const structure = await admitSmallBodyStructure(admission.request, lease, options, sessionId);
+      const structure = await admitSmallBodyStructure(admission.request, lease, options);
       if (structure.admit === false) {
         void logAdmissionRejection(structure.response, {
           path: new URL(request.url).pathname,

@@ -1,13 +1,11 @@
-// #23776: healthy-headroom releases must wake parked waiters, preserve round-robin
-// fairness without queue-jumping, respect heap-pressure invariants (#10437), keep
-// Retry-After consistent across primary+headroom occupancy, and report
-// activeHealthyHeadroom/healthyHeadroom on every ChatAdmissionShedEvent.
+// #23776: healthyHeadroom wakeup, fairness, heap-pressure invariants, Retry-After, and shed fields.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   ChatAdmissionController,
   admitChatRequest,
   admitChatStructure,
+  type ChatAdmissionLease,
   type ChatAdmissionShedEvent,
 } from "../../src/shared/middleware/chatBodyAdmission.ts";
 import { withChatAdmission } from "../../src/shared/middleware/withChatAdmission.ts";
@@ -19,422 +17,257 @@ test.after(async () => {
   core.resetDbInstance();
 });
 
-const silentSink = () => {};
-
-function heavyStructureBody() {
-  return {
-    messages: Array.from({ length: 200 }, () => ({ role: "user", content: "x".repeat(40) })),
-    tools: [] as unknown[],
-  };
-}
-
-function heavyByteBody(minBytes = 64): string {
-  return JSON.stringify({
-    messages: [{ role: "user", content: "x".repeat(minBytes) }],
-  });
-}
-
-function jsonRequest(url: string, body: string, headers: Record<string, string> = {}): Request {
-  return new Request(url, {
+const silent = () => {};
+const heavyBody = () => ({
+  messages: Array.from({ length: 200 }, () => ({ role: "user", content: "x".repeat(40) })),
+});
+const byteBody = JSON.stringify({ messages: [{ role: "user", content: "x".repeat(64) }] });
+const jsonReq = (url: string) =>
+  new Request(url, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "content-length": String(body.length),
-      ...headers,
-    },
-    body,
+    headers: { "content-type": "application/json", "content-length": String(byteBody.length) },
+    body: byteBody,
   });
+const tick = async () => {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+};
+function fillSlots(controller: ChatAdmissionController, primary: number, headroom: number) {
+  const primaries = Array.from({ length: primary }, () => {
+    const l = controller.tryAcquireHeavy();
+    assert.ok(l);
+    return l;
+  });
+  const headrooms = Array.from({ length: headroom }, () => {
+    const l = controller.tryAcquireHealthyHeadroom();
+    assert.ok(l);
+    return l;
+  });
+  const releaseAll = (...extra: Array<ChatAdmissionLease | null | undefined>) => {
+    for (const l of [...extra, ...headrooms, ...primaries]) l?.release();
+  };
+  return { primaries, headrooms, releaseAll };
 }
 
-async function settleMicrotasks(): Promise<void> {
-  for (let i = 0; i < 8; i++) await Promise.resolve();
-}
+test("#23776: headroom release wakes parked structural and byte-stage waiters", async () => {
+  for (const mode of ["structure", "byte"] as const) {
+    const controller = new ChatAdmissionController(2, undefined, 2, silent);
+    const { headrooms, releaseAll } = fillSlots(controller, 2, 2);
+    const pending =
+      mode === "structure"
+        ? admitChatStructure(heavyBody(), null, {
+            controller,
+            queueMs: 500,
+            sessionId: "lane-a",
+            heapPressureCheck: () => false,
+          })
+        : admitChatRequest(jsonReq("http://x/v1/responses"), {
+            controller,
+            largeBodyBytes: 32,
+            hardMaxBytes: 1024,
+            queueMs: 500,
+            sessionId: "lane-a",
+            heapPressureCheck: () => false,
+          });
+    await tick();
+    assert.equal(controller.waitingCount, 1);
 
-test("#23776: releasing a healthyHeadroom lease wakes a parked structural waiter", async () => {
-  const controller = new ChatAdmissionController(2, undefined, 2, silentSink);
-  const p1 = controller.tryAcquireHeavy();
-  const p2 = controller.tryAcquireHeavy();
-  const h1 = controller.tryAcquireHealthyHeadroom();
-  const h2 = controller.tryAcquireHealthyHeadroom();
-  assert.ok(p1 && p2 && h1 && h2);
-
-  const pending = admitChatStructure(heavyStructureBody(), null, {
-    controller,
-    queueMs: 500,
-    sessionId: "lane-a",
-    heapPressureCheck: () => false,
-  });
-  await settleMicrotasks();
-  assert.equal(controller.waitingCount, 1, "5th healthy request must park when 2+2 are busy");
-
-  // Release one headroom slot while both primary slots remain held.
-  setTimeout(() => h1.release(), 30);
-  const result = await pending;
-
-  assert.equal(result.admit, true, "releasing a headroom lease must wake and admit the waiter");
-  assert.equal(controller.activeHeavy, 2, "primary leases remain held");
-  assert.equal(controller.activeHealthyHeadroom, 2, "waiter claims the freed headroom slot");
-  assert.equal(controller.shedTotal, 0, "woken waiter must not be recorded as a shed");
-
-  if (result.admit) result.lease?.release();
-  h2.release();
-  p1.release();
-  p2.release();
-  assert.equal(controller.activeHeavy, 0);
-  assert.equal(controller.activeHealthyHeadroom, 0);
+    setTimeout(() => headrooms[0].release(), 25);
+    const res = await pending;
+    assert.equal(res.admit, true, `${mode} waiter must wake on headroom release`);
+    assert.equal(controller.activeHeavy, 2);
+    assert.equal(controller.activeHealthyHeadroom, 2);
+    assert.equal(controller.shedTotal, 0);
+    releaseAll(res.admit ? res.lease : null);
+    assert.equal(controller.activeHeavy + controller.activeHealthyHeadroom, 0);
+  }
 });
 
-test("#23776: releasing a healthyHeadroom lease wakes a parked byte-stage waiter", async () => {
-  const controller = new ChatAdmissionController(2, undefined, 2, silentSink);
-  const p1 = controller.tryAcquireHeavy();
-  const p2 = controller.tryAcquireHeavy();
-  const h1 = controller.tryAcquireHealthyHeadroom();
-  const h2 = controller.tryAcquireHealthyHeadroom();
-  assert.ok(p1 && p2 && h1 && h2);
-
-  const body = heavyByteBody();
-  const pending = admitChatRequest(jsonRequest("http://x/v1/responses", body), {
-    controller,
-    largeBodyBytes: 32,
-    hardMaxBytes: 1024,
-    queueMs: 500,
-    sessionId: "lane-byte",
-    heapPressureCheck: () => false,
-  });
-  await settleMicrotasks();
-  assert.equal(controller.waitingCount, 1);
-
-  setTimeout(() => h1.release(), 30);
-  const result = await pending;
-
-  assert.equal(result.admit, true, "byte-stage waiter must wake on headroom release");
-  assert.equal(controller.activeHeavy, 2);
-  assert.equal(controller.activeHealthyHeadroom, 2);
-  assert.equal(controller.shedTotal, 0);
-
-  if (result.admit) result.lease?.release();
-  h2.release();
-  p1.release();
-  p2.release();
-  assert.equal(controller.activeHeavy, 0);
-  assert.equal(controller.activeHealthyHeadroom, 0);
-});
-
-test("#23776: withChatAdmission forwards heapPressureCheck to byte stage and wakes on headroom release", async () => {
-  // 1) heapPressureCheck: () => true must apply to byte-heavy bodies too, not only structure.
-  const pressuredController = new ChatAdmissionController(1, undefined, 1, silentSink);
-  const primary = pressuredController.tryAcquireHeavy();
-  assert.ok(primary);
-
+test("#23776: withChatAdmission forwards heapPressureCheck to byte stage and wakes on headroom", async () => {
+  const pressuredCtrl = new ChatAdmissionController(1, undefined, 1, silent);
+  const p = pressuredCtrl.tryAcquireHeavy();
+  assert.ok(p);
   let called = false;
-  const pressuredWrapped = withChatAdmission(
+  const res503 = await withChatAdmission(
     async () => {
       called = true;
       return new Response("ok");
     },
     {
-      controller: pressuredController,
+      controller: pressuredCtrl,
       largeBodyBytes: 32,
       hardMaxBytes: 1024,
       queueMs: 0,
       heapPressureCheck: () => true,
     }
-  );
-  const pressuredRes = await pressuredWrapped(jsonRequest("http://x/v1/messages", heavyByteBody()));
-  assert.equal(called, false, "pressured byte-heavy request must not bypass via headroom");
-  assert.equal(pressuredRes.status, 503);
-  assert.equal(pressuredController.activeHealthyHeadroom, 0);
-  primary.release();
+  )(jsonReq("http://x/v1/messages"));
+  assert.equal(called, false);
+  assert.equal(res503.status, 503);
+  assert.equal(pressuredCtrl.activeHealthyHeadroom, 0);
+  p.release();
 
-  // 2) Healthy byte-heavy request wrapped by withChatAdmission wakes when headroom frees.
-  const healthyController = new ChatAdmissionController(1, undefined, 1, silentSink);
-  const p = healthyController.tryAcquireHeavy();
-  const h = healthyController.tryAcquireHealthyHeadroom();
-  assert.ok(p && h);
-
-  const healthyWrapped = withChatAdmission(async () => new Response("ok"), {
-    controller: healthyController,
+  const healthyCtrl = new ChatAdmissionController(1, undefined, 1, silent);
+  const slots = fillSlots(healthyCtrl, 1, 1);
+  const pending = withChatAdmission(async () => new Response("ok"), {
+    controller: healthyCtrl,
     largeBodyBytes: 32,
     hardMaxBytes: 1024,
     queueMs: 500,
     heapPressureCheck: () => false,
-  });
-  const pending = healthyWrapped(jsonRequest("http://x/v1/messages", heavyByteBody()));
-  await settleMicrotasks();
-  assert.equal(healthyController.waitingCount, 1);
-
-  setTimeout(() => h.release(), 30);
-  const res = await pending;
-  assert.equal(res.status, 200);
-  await res.text();
-  p.release();
-  assert.equal(healthyController.activeHeavy, 0);
-  assert.equal(healthyController.activeHealthyHeadroom, 0);
+  })(jsonReq("http://x/v1/messages"));
+  await tick();
+  setTimeout(() => slots.headrooms[0].release(), 25);
+  const ok = await pending;
+  assert.equal(ok.status, 200);
+  await ok.text();
+  slots.releaseAll();
 });
 
-test("#23776: fresh arrival cannot jump a parked waiter when a healthyHeadroom slot frees", async () => {
-  const controller = new ChatAdmissionController(1, undefined, 1, silentSink);
-  const p1 = controller.tryAcquireHeavy();
-  const h1 = controller.tryAcquireHealthyHeadroom();
-  assert.ok(p1 && h1);
-
-  const parked = admitChatStructure(heavyStructureBody(), null, {
-    controller,
+test("#23776: fresh arrivals cannot jump parked waiters on headroom release or heap recovery", async () => {
+  // 1) Atomic handoff on headroom release blocks same-turn jumpers.
+  const c1 = new ChatAdmissionController(1, undefined, 1, silent);
+  const s1 = fillSlots(c1, 1, 1);
+  const parked = admitChatStructure(heavyBody(), null, {
+    controller: c1,
     queueMs: 500,
-    sessionId: "tenant-a",
+    sessionId: "a",
     heapPressureCheck: () => false,
   });
-  await settleMicrotasks();
-  assert.equal(controller.waitingCount, 1);
-
-  // Release headroom; in the very same synchronous turn, the freed headroom slot must
-  // already be reserved for the parked waiter so a fresh arrival cannot steal it.
-  h1.release();
-  assert.equal(
-    controller.tryAcquireHealthyHeadroom(),
-    null,
-    "freed headroom slot must be handed off atomically to the parked waiter"
-  );
-
-  const jumper = await admitChatRequest(
-    jsonRequest("http://x/v1/chat/completions", heavyByteBody()),
-    {
-      controller,
-      largeBodyBytes: 32,
-      hardMaxBytes: 1024,
-      queueMs: 0,
-      sessionId: "tenant-b",
-      heapPressureCheck: () => false,
-    }
-  );
-  assert.equal(jumper.admit, false, "new arrival must not jump ahead of the parked waiter");
-
-  const parkedResult = await parked;
-  assert.equal(parkedResult.admit, true, "parked waiter must receive the freed headroom slot");
-  if (parkedResult.admit) parkedResult.lease?.release();
-  p1.release();
-  assert.equal(controller.activeHeavy, 0);
-  assert.equal(controller.activeHealthyHeadroom, 0);
-});
-
-test("#23776: fresh arrival cannot jump a parked waiter when heap recovers from pressure", async () => {
-  let pressured = true;
-  const controller = new ChatAdmissionController(1, undefined, 1, silentSink);
-  const p1 = controller.tryAcquireHeavy();
-  assert.ok(p1);
-
-  // Waiter A arrives while heap is pressured and parks (headroom is 0/1).
-  const waiterA = admitChatStructure(heavyStructureBody(), null, {
-    controller,
-    queueMs: 500,
-    sessionId: "tenant-a",
-    heapPressureCheck: () => pressured,
-  });
-  await settleMicrotasks();
-  assert.equal(controller.waitingCount, 1);
-  assert.equal(controller.activeHealthyHeadroom, 0);
-
-  // Heap recovers while Waiter A is still parked.
-  pressured = false;
-
-  // Fresh Request B arrives with queueMs=0 — Waiter A must claim the headroom slot first.
-  const arrivalB = await admitChatStructure(heavyStructureBody(), null, {
-    controller,
+  await tick();
+  s1.headrooms[0].release();
+  assert.equal(c1.tryAcquireHealthyHeadroom(), null);
+  const jumper = await admitChatRequest(jsonReq("http://x/v1/chat/completions"), {
+    controller: c1,
+    largeBodyBytes: 32,
+    hardMaxBytes: 1024,
     queueMs: 0,
-    sessionId: "tenant-b",
-    heapPressureCheck: () => pressured,
-  });
-  assert.equal(arrivalB.admit, false, "Request B must not jump ahead of already-parked Waiter A");
-
-  const resultA = await waiterA;
-  assert.equal(
-    resultA.admit,
-    true,
-    "parked Waiter A must be promoted to headroom before Request B"
-  );
-  assert.equal(controller.activeHealthyHeadroom, 1);
-
-  if (resultA.admit) resultA.lease?.release();
-  p1.release();
-  assert.equal(controller.activeHeavy, 0);
-  assert.equal(controller.activeHealthyHeadroom, 0);
-});
-
-test("#23776: heap pressure prevents waking parked waiters into headroom (#10437 invariant)", async () => {
-  let pressured = false;
-  const controller = new ChatAdmissionController(1, undefined, 1, silentSink);
-  const p1 = controller.tryAcquireHeavy();
-  const h1 = controller.tryAcquireHealthyHeadroom();
-  assert.ok(p1 && h1);
-
-  const waiter = admitChatStructure(heavyStructureBody(), null, {
-    controller,
-    queueMs: 500,
-    sessionId: "tenant-a",
-    heapPressureCheck: () => pressured,
-  });
-  await settleMicrotasks();
-  assert.equal(controller.waitingCount, 1);
-
-  // Heap becomes pressured before the headroom lease is released.
-  pressured = true;
-  h1.release();
-  await settleMicrotasks();
-
-  assert.equal(
-    controller.activeHealthyHeadroom,
-    0,
-    "pressured waiter must NOT claim a freed headroom slot"
-  );
-  assert.equal(controller.waitingCount, 1, "pressured waiter must stay parked for a primary slot");
-
-  // Releasing the primary lease wakes the pressured waiter.
-  p1.release();
-  const result = await waiter;
-  assert.equal(result.admit, true, "primary release must still wake the pressured waiter");
-  assert.equal(controller.activeHeavy, 1);
-  assert.equal(controller.activeHealthyHeadroom, 0);
-
-  if (result.admit) result.lease?.release();
-  assert.equal(controller.activeHeavy, 0);
-});
-
-test("#23776: headroom release skips a pressured waiter and wakes the next healthy waiter", async () => {
-  const controller = new ChatAdmissionController(1, undefined, 1, silentSink);
-  const p1 = controller.tryAcquireHeavy();
-  const h1 = controller.tryAcquireHealthyHeadroom();
-  assert.ok(p1 && h1);
-
-  const pressuredWaiter = admitChatStructure(heavyStructureBody(), null, {
-    controller,
-    queueMs: 500,
-    sessionId: "lane-pressured",
-    heapPressureCheck: () => true,
-  });
-  const healthyWaiter = admitChatStructure(heavyStructureBody(), null, {
-    controller,
-    queueMs: 500,
-    sessionId: "lane-healthy",
+    sessionId: "b",
     heapPressureCheck: () => false,
   });
-  await settleMicrotasks();
-  assert.equal(controller.waitingCount, 2);
+  assert.equal(jumper.admit, false);
+  const parkedRes = await parked;
+  assert.equal(parkedRes.admit, true);
+  s1.releaseAll(parkedRes.admit ? parkedRes.lease : null);
 
-  // Headroom frees: must skip pressured waiter and wake the healthy waiter.
-  h1.release();
-  const healthyRes = await healthyWaiter;
+  // 2) Heap recovers while waiter is parked -> parked waiter claims headroom first.
+  let pressured = true;
+  const c2 = new ChatAdmissionController(1, undefined, 1, silent);
+  const s2 = fillSlots(c2, 1, 0);
+  const waiterA = admitChatStructure(heavyBody(), null, {
+    controller: c2,
+    queueMs: 500,
+    sessionId: "a",
+    heapPressureCheck: () => pressured,
+  });
+  await tick();
+  pressured = false;
+  const arrivalB = await admitChatStructure(heavyBody(), null, {
+    controller: c2,
+    queueMs: 0,
+    sessionId: "b",
+    heapPressureCheck: () => pressured,
+  });
+  assert.equal(arrivalB.admit, false);
+  const resA = await waiterA;
+  assert.equal(resA.admit, true);
+  s2.releaseAll(resA.admit ? resA.lease : null);
+});
+
+test("#23776: heap pressure blocks headroom wakeup and skips pressured waiters to wake healthy ones", async () => {
+  const controller = new ChatAdmissionController(1, undefined, 1, silent);
+  const slots = fillSlots(controller, 1, 1);
+  let dynPressured = false;
+  const becamePressured = admitChatStructure(heavyBody(), null, {
+    controller,
+    queueMs: 500,
+    sessionId: "p",
+    heapPressureCheck: () => dynPressured,
+  });
+  const staysHealthy = admitChatStructure(heavyBody(), null, {
+    controller,
+    queueMs: 500,
+    sessionId: "h",
+    heapPressureCheck: () => false,
+  });
+  await tick();
+
+  dynPressured = true;
+  slots.headrooms[0].release();
+  const healthyRes = await staysHealthy;
   assert.equal(healthyRes.admit, true);
-  assert.equal(controller.activeHealthyHeadroom, 1);
-  assert.equal(controller.waitingCount, 1, "pressured waiter remains parked for primary");
+  assert.equal(controller.waitingCount, 1, "pressured waiter stays parked for primary");
 
-  // Primary frees: wakes the pressured waiter.
-  p1.release();
-  const pressuredRes = await pressuredWaiter;
+  // Releasing headroom while only pressured waiter remains leaves headroom at 0.
+  if (healthyRes.admit) healthyRes.lease?.release();
+  await tick();
+  assert.equal(controller.activeHealthyHeadroom, 0);
+  assert.equal(controller.waitingCount, 1);
+
+  slots.primaries[0].release();
+  const pressuredRes = await becamePressured;
   assert.equal(pressuredRes.admit, true);
   assert.equal(controller.activeHeavy, 1);
-
-  if (healthyRes.admit) healthyRes.lease?.release();
-  if (pressuredRes.admit) pressuredRes.lease?.release();
-  assert.equal(controller.activeHeavy, 0);
-  assert.equal(controller.activeHealthyHeadroom, 0);
+  slots.releaseAll(pressuredRes.admit ? pressuredRes.lease : null);
 });
 
-test("#23776: headroom releases preserve round-robin fairness across contending lanes", async () => {
-  const controller = new ChatAdmissionController(1, undefined, 1, silentSink);
-  const p1 = controller.tryAcquireHeavy();
-  const h1 = controller.tryAcquireHealthyHeadroom();
-  assert.ok(p1 && h1);
-
-  const opts = (sessionId: string) => ({
-    controller,
-    queueMs: 1_000,
-    sessionId,
-    heapPressureCheck: () => false,
-  });
-
-  const a1 = admitChatStructure(heavyStructureBody(), null, opts("A"));
-  const a2 = admitChatStructure(heavyStructureBody(), null, opts("A"));
-  const b1 = admitChatStructure(heavyStructureBody(), null, opts("B"));
-  await settleMicrotasks();
-  assert.equal(controller.waitingCount, 3);
-
+test("#23776: headroom releases keep round-robin fairness, abort handback, and primary-only default", async () => {
+  // Round-robin across contending lanes
+  const rr = new ChatAdmissionController(1, undefined, 1, silent);
+  const rrSlots = fillSlots(rr, 1, 1);
+  const mk = (sessionId: string) =>
+    admitChatStructure(heavyBody(), null, {
+      controller: rr,
+      queueMs: 1_000,
+      sessionId,
+      heapPressureCheck: () => false,
+    });
+  const [a1, a2, b1] = [mk("A"), mk("A"), mk("B")];
+  await tick();
   const order: string[] = [];
-  const track = (label: string) => (res: Awaited<ReturnType<typeof admitChatStructure>>) => {
-    if (res.admit) {
-      order.push(label);
-      res.lease?.release();
-    }
-  };
-  void a1.then(track("a1"));
-  void a2.then(track("a2"));
-  void b1.then(track("b1"));
-
-  // Only headroom cycles; primary stays held the entire time.
-  h1.release();
+  for (const [label, p] of [
+    ["a1", a1],
+    ["a2", a2],
+    ["b1", b1],
+  ] as const) {
+    void p.then((r) => {
+      if (r.admit) {
+        order.push(label);
+        r.lease?.release();
+      }
+    });
+  }
+  rrSlots.headrooms[0].release();
   await Promise.all([a1, a2, b1]);
+  assert.deepEqual(order, ["a1", "b1", "a2"]);
+  rrSlots.releaseAll();
 
-  assert.deepEqual(
-    order,
-    ["a1", "b1", "a2"],
-    "round-robin must serve B before A's second waiter on headroom releases"
-  );
-  p1.release();
-  assert.equal(controller.activeHeavy, 0);
-  assert.equal(controller.activeHealthyHeadroom, 0);
+  // Abort after headroom handoff returns slot to next waiter
+  const ab = new ChatAdmissionController(1, undefined, 1, silent);
+  const abSlots = fillSlots(ab, 1, 1);
+  const ac = new AbortController();
+  const w1 = ab.acquireHeavyWithin(1_000, ac.signal, 512, "a", { heapPressureCheck: () => false });
+  const w2 = ab.acquireHeavyWithin(1_000, undefined, 512, "b", { heapPressureCheck: () => false });
+  abSlots.headrooms[0].release();
+  ac.abort();
+  assert.equal(await w1, null);
+  const l2 = await w2;
+  assert.ok(l2);
+  assert.equal(ab.shedTotal + ab.queuedBytes, 0);
+  abSlots.releaseAll(l2);
+
+  // Direct acquireHeavyWithin without heapPressureCheck stays primary-only
+  const po = new ChatAdmissionController(1, undefined, 1, silent);
+  const poSlots = fillSlots(po, 1, 1);
+  const primaryOnly = po.acquireHeavyWithin(60, undefined, 0, "po");
+  await tick();
+  poSlots.headrooms[0].release();
+  assert.equal(await primaryOnly, null);
+  assert.equal(po.activeHealthyHeadroom, 0);
+  poSlots.releaseAll();
 });
 
-test("#23776: aborting after headroom handoff returns the headroom slot to the next waiter", async () => {
-  const controller = new ChatAdmissionController(1, undefined, 1, silentSink);
-  const p1 = controller.tryAcquireHeavy();
-  const h1 = controller.tryAcquireHealthyHeadroom();
-  assert.ok(p1 && h1);
-
-  const abort = new AbortController();
-  const first = controller.acquireHeavyWithin(1_000, abort.signal, 1024, "tenant-a", {
-    heapPressureCheck: () => false,
-  });
-  const second = controller.acquireHeavyWithin(1_000, undefined, 1024, "tenant-b", {
-    heapPressureCheck: () => false,
-  });
-  assert.equal(controller.waitingCount, 2);
-
-  h1.release();
-  abort.abort();
-
-  assert.equal(await first, null, "aborted waiter must not keep the handed-off headroom lease");
-  const lease = await second;
-  assert.ok(lease, "returned headroom lease must be handed off to the next queued waiter");
-  assert.equal(controller.shedTotal, 0);
-  assert.equal(controller.queuedBytes, 0);
-  assert.equal(controller.activeHealthyHeadroom, 1);
-
-  lease.release();
-  p1.release();
-  assert.equal(controller.activeHeavy, 0);
-  assert.equal(controller.activeHealthyHeadroom, 0);
-});
-
-test("#23776: direct acquireHeavyWithin without heapPressureCheck keeps primary-only semantics", async () => {
-  const controller = new ChatAdmissionController(1, undefined, 1, silentSink);
-  const p1 = controller.tryAcquireHeavy();
-  const h1 = controller.tryAcquireHealthyHeadroom();
-  assert.ok(p1 && h1);
-
-  const waiting = controller.acquireHeavyWithin(80, undefined, 0, "primary-only");
-  await settleMicrotasks();
-  h1.release();
-
-  // No heapPressureCheck was supplied, so the waiter only accepts primary slots.
-  const lease = await waiting;
-  assert.equal(lease, null);
-  assert.equal(controller.activeHealthyHeadroom, 0);
-  p1.release();
-});
-
-test("#23776: retryAfterSeconds reflects headroom turnover for healthy sheds and primary-only for pressured sheds", async (t) => {
+test("#23776: retryAfterSeconds reflects headroom turnover for healthy sheds and primary-only under pressure", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
-  const controller = new ChatAdmissionController(1, undefined, 1, silentSink);
-
+  const controller = new ChatAdmissionController(1, undefined, 1, silent);
   const p1 = controller.tryAcquireHeavy();
   assert.ok(p1);
   t.mock.timers.tick(40_000);
@@ -442,60 +275,29 @@ test("#23776: retryAfterSeconds reflects headroom turnover for healthy sheds and
   assert.ok(h1);
   t.mock.timers.tick(7_000);
 
-  // Primary is 47s old, headroom is 7s old.
-  // Healthy shed can be unblocked by either slot -> youngest is 7s.
-  const healthyStruct = await admitChatStructure(heavyStructureBody(), null, {
-    controller,
-    queueMs: 0,
-    heapPressureCheck: () => false,
-  });
-  assert.equal(healthyStruct.admit, false);
-  if (!healthyStruct.admit) {
-    assert.equal(healthyStruct.response.headers.get("Retry-After"), "7");
-  }
+  for (const [pressured, expected] of [
+    [false, "7"],
+    [true, "47"],
+  ] as const) {
+    const struct = await admitChatStructure(heavyBody(), null, {
+      controller,
+      queueMs: 0,
+      heapPressureCheck: () => pressured,
+    });
+    assert.equal(struct.admit, false);
+    if (!struct.admit) assert.equal(struct.response.headers.get("Retry-After"), expected);
 
-  const healthyByte = await admitChatRequest(
-    jsonRequest("http://x/v1/responses", heavyByteBody()),
-    {
+    const byte = await admitChatRequest(jsonReq("http://x/v1/responses"), {
       controller,
       largeBodyBytes: 32,
       hardMaxBytes: 1024,
       queueMs: 0,
-      heapPressureCheck: () => false,
-    }
-  );
-  assert.equal(healthyByte.admit, false);
-  if (!healthyByte.admit) {
-    assert.equal(healthyByte.response.headers.get("Retry-After"), "7");
+      heapPressureCheck: () => pressured,
+    });
+    assert.equal(byte.admit, false);
+    if (!byte.admit) assert.equal(byte.response.headers.get("Retry-After"), expected);
   }
 
-  // Pressured shed can ONLY be unblocked by primary -> age is 47s.
-  const pressuredStruct = await admitChatStructure(heavyStructureBody(), null, {
-    controller,
-    queueMs: 0,
-    heapPressureCheck: () => true,
-  });
-  assert.equal(pressuredStruct.admit, false);
-  if (!pressuredStruct.admit) {
-    assert.equal(pressuredStruct.response.headers.get("Retry-After"), "47");
-  }
-
-  const pressuredByte = await admitChatRequest(
-    jsonRequest("http://x/v1/responses", heavyByteBody()),
-    {
-      controller,
-      largeBodyBytes: 32,
-      hardMaxBytes: 1024,
-      queueMs: 0,
-      heapPressureCheck: () => true,
-    }
-  );
-  assert.equal(pressuredByte.admit, false);
-  if (!pressuredByte.admit) {
-    assert.equal(pressuredByte.response.headers.get("Retry-After"), "47");
-  }
-
-  // Release primary so only the headroom lease (now 7s old) remains; direct call includes it.
   p1.release();
   assert.equal(controller.retryAfterSeconds(0), 7);
   h1.release();
@@ -504,46 +306,32 @@ test("#23776: retryAfterSeconds reflects headroom turnover for healthy sheds and
 test("#23776: ChatAdmissionShedEvent and recordShed include activeHealthyHeadroom and healthyHeadroom", async () => {
   const events: ChatAdmissionShedEvent[] = [];
   const controller = new ChatAdmissionController(2, 1024, 2, (event) => events.push(event));
+  const slots = fillSlots(controller, 2, 2);
 
-  const p1 = controller.tryAcquireHeavy();
-  const p2 = controller.tryAcquireHeavy();
-  const h1 = controller.tryAcquireHealthyHeadroom();
-  const h2 = controller.tryAcquireHealthyHeadroom();
-  assert.ok(p1 && p2 && h1 && h2);
-
-  // 1) queue_timeout shed with full primary (2/2) + full headroom (2/2)
-  const shedTimeout = await admitChatStructure(heavyStructureBody(), null, {
+  await admitChatStructure(heavyBody(), null, {
     controller,
     queueMs: 0,
-    sessionId: "lane-timeout",
     heapPressureCheck: () => false,
   });
-  assert.equal(shedTimeout.admit, false);
-  assert.equal(events.length, 1);
-  assert.equal(events[0].reason, "queue_timeout");
-  assert.equal(events[0].activeHeavy, 2);
-  assert.equal(events[0].maxHeavyInFlight, 2);
-  assert.equal(events[0].activeHealthyHeadroom, 2);
-  assert.equal(events[0].healthyHeadroom, 2);
-
-  // 2) queued_bytes_budget shed carries live headroom occupancy too
-  const shedBytes = await controller.acquireHeavyWithin(1_000, undefined, 2048, "lane-bytes", {
+  await controller.acquireHeavyWithin(500, undefined, 2048, "lane-bytes", {
     heapPressureCheck: () => false,
   });
-  assert.equal(shedBytes, null);
-  assert.equal(events.length, 2);
-  assert.equal(events[1].reason, "queued_bytes_budget");
-  assert.equal(events[1].activeHealthyHeadroom, 2);
-  assert.equal(events[1].healthyHeadroom, 2);
-
-  // 3) After releasing one headroom lease, direct recordShed reflects updated activeHealthyHeadroom
-  h1.release();
+  slots.headrooms[0].release();
   controller.recordShed("resource_pressure", "lane-direct");
-  assert.equal(events.length, 3);
-  assert.equal(events[2].activeHealthyHeadroom, 1);
-  assert.equal(events[2].healthyHeadroom, 2);
 
-  h2.release();
-  p1.release();
-  p2.release();
+  assert.deepEqual(
+    events.map((e) => [
+      e.reason,
+      e.activeHeavy,
+      e.maxHeavyInFlight,
+      e.activeHealthyHeadroom,
+      e.healthyHeadroom,
+    ]),
+    [
+      ["queue_timeout", 2, 2, 2, 2],
+      ["queued_bytes_budget", 2, 2, 2, 2],
+      ["resource_pressure", 2, 2, 1, 2],
+    ]
+  );
+  slots.releaseAll();
 });

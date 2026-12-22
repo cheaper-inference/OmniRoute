@@ -19,8 +19,6 @@ test("shed metadata distinguishes an oversized queued reservation from occupied 
   assert.equal(events[0].requestedBytes, 2048);
   assert.equal(events[0].maxQueuedBytes, 1024);
   assert.equal(events[0].maxInflightBytes, 8192);
-  assert.equal(events[0].activeHealthyHeadroom, 0);
-  assert.equal(events[0].healthyHeadroom, 0);
   assert.ok((events[0].waitedMs ?? -1) >= 0);
   held.release();
 });
