@@ -16,6 +16,7 @@ import {
 import {
   isNoReplayResponse,
   isNoSameConnectionReplayResponse,
+  markErrorAfterUpstreamResponse,
   markNoSameConnectionReplayResponse,
 } from "../../open-sse/utils/noReplayResponse.ts";
 import {
@@ -137,6 +138,32 @@ test("definite rejections, failover-only failures and withheld outcomes are clas
     assert.equal(isDefiniteCustomNodeRejection(result), false, JSON.stringify(result));
     assert.equal(isFailoverOnlyCustomNodeFailure(result), false, JSON.stringify(result));
   }
+});
+
+test("after-response tagging records frozen errors without mutating or replacing them", () => {
+  const frozenAfterResponse = Object.freeze(transportError("ECONNRESET"));
+  assert.doesNotThrow(() => markErrorAfterUpstreamResponse(frozenAfterResponse, 200));
+  assert.equal(Object.isFrozen(frozenAfterResponse), true);
+  assert.equal("afterUpstreamResponse" in frozenAfterResponse, false);
+  assert.equal(
+    isFailoverOnlyCustomNodeFailure({
+      status: 502,
+      rawUpstreamHeaders: new Headers(),
+      originalError: frozenAfterResponse,
+    }),
+    false,
+    "a frozen error tagged after a 2xx stays final"
+  );
+
+  const frozenBeforeResponse = Object.freeze(transportError("ECONNRESET"));
+  markErrorAfterUpstreamResponse(frozenBeforeResponse, 502);
+  assert.equal(
+    isFailoverOnlyCustomNodeFailure({ status: 502, originalError: frozenBeforeResponse }),
+    true,
+    "marking only applies when a 2xx arrived"
+  );
+
+  assert.doesNotThrow(() => markErrorAfterUpstreamResponse("abort", 200));
 });
 
 test("markAmbiguousCustomNodeFailure marks only ambiguous custom-node failures", () => {

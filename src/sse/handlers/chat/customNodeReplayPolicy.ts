@@ -34,6 +34,7 @@
  * loop surfaces it as-is.
  */
 import {
+  isAfterUpstreamResponseError,
   markNoReplayResponse,
   markNoSameConnectionReplayResponse,
 } from "@omniroute/open-sse/utils/noReplayResponse.ts";
@@ -145,6 +146,7 @@ function failedBeforeSending(result: CustomNodeFailureResult): boolean {
 function hasAfterResponseSignal(result: CustomNodeFailureResult): boolean {
   if (result.afterUpstreamResponse === true) return true;
   const original = result.originalError;
+  if (isAfterUpstreamResponseError(original)) return true;
   return (
     original != null &&
     typeof original === "object" &&

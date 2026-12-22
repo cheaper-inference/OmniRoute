@@ -20,6 +20,7 @@
  */
 const noReplayResponses = new WeakSet<Response>();
 const noSameConnectionReplayResponses = new WeakSet<Response>();
+const afterUpstreamResponseErrors = new WeakSet<object>();
 
 export function markNoReplayResponse<T extends Response | null | undefined>(response: T): T {
   if (response) noReplayResponses.add(response);
@@ -64,10 +65,16 @@ export function inheritNoSameConnectionReplayResponse(
  * Record that a thrown failure happened after an upstream response had already arrived
  * (a non-streaming body read cut, timed out or over the cap after a 2xx). The custom-node
  * replay policy reads this tag on the error (directly or via `originalError`) so the
- * failure stays absolutely non-replayable (#23766).
+ * failure stays absolutely non-replayable (#23766). Stored in a WeakSet, not as a property:
+ * the error object may be frozen or non-extensible, and tagging must never replace it.
  */
 export function markErrorAfterUpstreamResponse(error: unknown, upstreamStatus: number): void {
   if (upstreamStatus >= 200 && upstreamStatus < 300 && error && typeof error === "object") {
-    (error as { afterUpstreamResponse?: boolean }).afterUpstreamResponse = true;
+    afterUpstreamResponseErrors.add(error);
   }
+}
+
+/** True when {@link markErrorAfterUpstreamResponse} tagged this error after a 2xx arrived. */
+export function isAfterUpstreamResponseError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && afterUpstreamResponseErrors.has(error);
 }
