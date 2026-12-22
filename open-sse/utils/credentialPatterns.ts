@@ -21,7 +21,9 @@ export interface CredentialPattern {
 }
 
 /** Terminal credential key words, shared so the regex and text-scanner lanes cannot drift.
- * `private_key` sits in the same explicit-field enumeration as `password` and `api_key`. */
+ * `private_key` is not one of them: a PEM block has its own pattern, and a bare
+ * `private_key: <value>` is prose the catalog leaves alone. The assignment form still masks
+ * through the scanner's field suffix. */
 // Key word, then the separator and an optional opening quote. The lookbehind lets a match start
 // only at the start of a key word, so the scan stays linear on long runs of word characters.
 const SEPARATORS = ["", "_", "-"];

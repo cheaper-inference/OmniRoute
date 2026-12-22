@@ -84,9 +84,10 @@ const AUTHORIZATION_SCHEME =
   /^(?:Bearer|Basic|Token|Digest|Negotiate|NTLM|SSWS|OAuth|ApiKey|SharedKey)[ \t]+/i;
 /** A bare run this short, or one without a digit, is a header word a client may send. */
 const BARE_WORD_MAX = 5;
-/** A run is a credential rather than a word when it carries a digit or is long. */
+/** A run is a credential rather than a word when it carries a digit or upper case, or is long. */
 function isCredentialRun(run: string): boolean {
-  return run.length > BARE_WORD_MAX && (/\d/.test(run) || run.length >= 16);
+  const stem = run.endsWith(":") ? run.slice(0, -1) : run;
+  return stem.length > BARE_WORD_MAX && (/[A-Z0-9]/.test(stem) || stem.length >= 16);
 }
 
 /**
@@ -583,7 +584,9 @@ function* headerParameterEnd(
   }
   // A lowercase word before the colon names a thing (`authentication:`); a mixed-case or
   // base64-looking run (`MIIEowIBAAKCAQEA:`) is a credential a sentence happens to end with.
-  if (/^[a-z][a-z-]{2,23}:$/.test(run[0])) return "sentence";
+  // A sentence names a thing in lower-case words; anything the shared predicate would mask is a
+  // credential even when the sentence happens to end with it.
+  if (/^[a-z][a-z-]{2,23}:$/.test(run[0]) && !isCredentialRun(run[0])) return "sentence";
   return null;
 }
 
