@@ -22,15 +22,30 @@ export interface CredentialPattern {
 
 /** Terminal credential key words, shared so the regex and text-scanner lanes cannot drift.
  * `private_key` sits in the same explicit-field enumeration as `password` and `api_key`. */
-export const SECRET_LABEL_KEYWORDS =
-  String.raw`password|passwd|secret|secret[_-]?key|secret[_-]?access[_-]?key|api[_-]?key|` +
-  String.raw`access[_-]?token|refresh[_-]?token|auth[_-]?token|private[_-]?key`;
-
 // Key word, then the separator and an optional opening quote. The lookbehind lets a match start
 // only at the start of a key word, so the scan stays linear on long runs of word characters.
+const SEPARATORS = ["", "_", "-"];
+const SECRET_LABEL_WORDS = [
+  "password",
+  "passwd",
+  "secret",
+  ...SEPARATORS.map((separator) => `secret${separator}key`),
+  ...SEPARATORS.flatMap((first) => SEPARATORS.map((second) => `secret${first}access${second}key`)),
+  ...SEPARATORS.map((separator) => `api${separator}key`),
+  ...["access", "refresh", "auth"].flatMap((word) =>
+    SEPARATORS.map((separator) => `${word}${separator}token`)
+  ),
+];
+
+/** The same words the catalog regex uses, derived so the two lanes cannot drift apart. */
+export const SECRET_LABEL_KEYWORDS = SECRET_LABEL_WORDS.join("|");
+
+/** Label words whose trailing fragments must stay joined across streamed metadata values. */
+export const CREDENTIAL_LABEL_WORDS = [...SECRET_LABEL_WORDS, "authorization", "x-api-key"];
+
 const SECRET_LABEL =
   String.raw`(?<![A-Za-z0-9_-])[A-Za-z0-9_-]*` +
-  `(?:${SECRET_LABEL_KEYWORDS})` +
+  `(?:${SECRET_LABEL_WORDS.join("|")})` +
   String.raw`["']?\s*[:=]\s*["']?`;
 const SECRET_VALUE_CHAR = String.raw`[A-Za-z0-9._~+/=!@#$%^*:-]`;
 
@@ -263,7 +278,8 @@ export const CREDENTIAL_PATTERNS = [
     },
     // The authority ends at a path, a query or a fragment, so a colon and an at-sign in the query
     // of a URL with no userinfo are not read as credentials.
-    regex: /(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|redis|amqp):\/\/[^:/@?#\s"']+:[^:/@?#\s"']+@/g,
+    regex:
+      /(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|redis|amqp):\/\/[^:/@?#\s"']+:[^:/@?#\s"']+@/g,
     replacement: "[REDACTED:connection_string]",
   },
   {

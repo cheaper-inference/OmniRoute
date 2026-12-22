@@ -34,6 +34,10 @@ import {
 import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
 import {
+  lateRefreshTokenExpectedFor,
+  noteLateRefreshTokenWritten,
+} from "@omniroute/open-sse/services/tokenRefresh/lateWrite.ts";
+import {
   notifyCoolingOptOutEnabled,
   registerCoolingOptOutResolver,
 } from "@omniroute/open-sse/services/coolingOptOut.ts";
@@ -253,6 +257,25 @@ export async function getProviderConnections(
  */
 export async function getRawProviderConnections(
   filter: JsonRecord = {},
+  limit?: number,
+  offset?: number,
+  columns?: string[]
+) {
+  return readRawProviderConnections(filter, limit, offset, columns);
+}
+
+/** Synchronous capability snapshots only need the ordered admission metadata. */
+export function readActiveCatalogConnections() {
+  return readRawProviderConnections({ isActive: true }, undefined, undefined, [
+    "id",
+    "provider",
+    "synced_models_at",
+    "provider_specific_data",
+  ]);
+}
+
+function readRawProviderConnections(
+  filter: JsonRecord,
   limit?: number,
   offset?: number,
   columns?: string[]
@@ -1075,6 +1098,7 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   /** Stage/status of the auth failure behind a write that may park the account as expired. */
   authFailure?: ConnectionAuthFailureContext;
   expectedCodexFence?: CodexConnectionFence;
+  expectedRefreshToken?: string | null;
   /**
    * The write carries a fresh sign-in for the account this connection already holds
    * (OAuth re-login): operator settings its providerSpecificData omits are kept.
@@ -1209,6 +1233,47 @@ function applyApiKeyMerge(
   return { ...data, apiKey: mergeApiKey(currentApiKey, incomingApiKey) };
 }
 
+/**
+ * True when the stored refresh token is not one this write was computed from:
+ * the caller's `expectedRefreshToken`, or the token a late refresh presented.
+ * A mismatch means a newer write already landed, so this one must not apply.
+ */
+function storedRefreshTokenDiffers(
+  id: string,
+  existingCamel: JsonRecord,
+  opts?: ProviderConnectionUpdateOpts
+): boolean {
+  const wanted = [opts?.expectedRefreshToken, lateRefreshTokenExpectedFor(id)].filter(
+    (token) => token !== undefined
+  );
+  if (wanted.length === 0) return false;
+  const current =
+    decryptConnectionFields({
+      refreshToken: existingCamel.refreshToken as string | null | undefined,
+    }).refreshToken ?? null;
+  if (wanted.every((token) => token === current)) return false;
+  console.warn(
+    "[Providers] skipped a connection write: the stored refresh token changed since the write was computed",
+    { connectionId: id }
+  );
+  return true;
+}
+
+/** True when providerSpecificData no longer holds the exact value the write expects. */
+function storedProviderSpecificDataDiffers(
+  existingCamel: JsonRecord,
+  opts?: ProviderConnectionUpdateOpts
+): boolean {
+  if (!opts?.expectedProviderSpecificData) return false;
+  const currentProviderSpecificData = toRecord(
+    decryptConnectionFields({ ...existingCamel }).providerSpecificData
+  );
+  return (
+    JSON.stringify(currentProviderSpecificData) !==
+    JSON.stringify(opts.expectedProviderSpecificData)
+  );
+}
+
 export async function updateProviderConnection(
   id: string,
   data: JsonRecord,
@@ -1235,6 +1300,7 @@ export async function updateProviderConnection(
 
     const existingCamel = toRecord(rowToCamel(existing));
     opts?.validateProbeState?.(existingCamel);
+    if (storedRefreshTokenDiffers(id, existingCamel, opts)) return null;
     const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
     const existingRecord = toRecord(existing);
@@ -1242,17 +1308,7 @@ export async function updateProviderConnection(
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {
       return null;
     }
-    if (opts?.expectedProviderSpecificData) {
-      const currentProviderSpecificData = toRecord(
-        decryptConnectionFields({ ...existingCamel }).providerSpecificData
-      );
-      if (
-        JSON.stringify(currentProviderSpecificData) !==
-        JSON.stringify(opts.expectedProviderSpecificData)
-      ) {
-        return null;
-      }
-    }
+    if (storedProviderSpecificDataDiffers(existingCamel, opts)) return null;
     reconcileCodexUsageHistory(db, {
       connectionId: id,
       existing: existingRecord,
@@ -1265,6 +1321,7 @@ export async function updateProviderConnection(
     return { existing, existingCamel, merged, committedFence, wasOptedOut, isOptedOut };
   })();
   if (!applied) return null;
+  noteLateRefreshTokenWritten(id, data.refreshToken);
   const { existing, existingCamel, merged, committedFence } = applied;
   syncCoolingOptOutTransition(id, applied.wasOptedOut, applied.isOptedOut);
   if (committedFence) opts?.onCodexFenceCommitted?.(committedFence);

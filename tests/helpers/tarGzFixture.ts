@@ -10,8 +10,11 @@ export type TarFixtureEntry = {
   /** File body. Ignored for directories and links. */
   content?: string | Buffer;
   /** ustar type flag: "0" file (default), "5" directory, "2" symlink, "1" hard link. */
-  type?: "0" | "5" | "2" | "1" | "3" | "x" | "L";
+  type?: "0" | "5" | "2" | "1" | "3" | "x" | "L" | "K" | "g" | "S";
   linkName?: string;
+  /** Owner/group names written into the header (used to test verbose-listing spoofing). */
+  uname?: string;
+  gname?: string;
 };
 
 function octal(value: number, width: number): string {
@@ -31,6 +34,8 @@ function header(entry: TarFixtureEntry, size: number): Buffer {
   if (entry.linkName) block.write(entry.linkName, 157, 100, "utf8");
   block.write("ustar\0", 257, 6, "ascii");
   block.write("00", 263, 2, "ascii");
+  if (entry.uname) block.write(entry.uname, 265, 32, "utf8");
+  if (entry.gname) block.write(entry.gname, 297, 32, "utf8");
   let sum = 0;
   for (const byte of block) sum += byte;
   block.write(sum.toString(8).padStart(6, "0") + "\0 ", 148, 8, "ascii");

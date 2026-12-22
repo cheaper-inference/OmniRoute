@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Yalnız bildirilmiş keş oxumaları; onlar artıq ümumi daxiletməyə daxildir.",
     "title": "Analitika",
     "usageAnalyticsTitle": "İstifadə analitikası",
+    "reportTimedOut": "İstifadə hesabatının yüklənməsi çox uzun çəkdi. Avtomatik olaraq yenidən cəhd edəcək.",
     "tokenDisplayCompact": "Yığcam",
     "tokenDisplayExact": "Dəqiq",
     "tokenDisplayMode": "Token göstərmə rejimi",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API açarı yaradıldı",
     "keyCreatedSuccess": "Açar uğurla yaradıldı!",
     "keyCreatedNote": "Bu açarı indi kopyalayıb saxlayın — bir daha göstərilməyəcək.",
+    "keyCreatedNoteRevealable": "Bu açarı indi kopyalayın. Siz həmçinin onu daha sonra əsas siyahıdan görə və ya kopyalaya bilərsiniz.",
     "done": "Tamam",
     "savePermissions": "İcazələri yadda saxlayın",
     "endpointRestrictions": "İcazə verilən son nöqtələr",
@@ -6247,6 +6249,7 @@
     "securityDesc": "İdarəetmə panelinizi qorumaq üçün parol təyin edin və ya hələlik keçin.",
     "securityDescSkipWarning": "⚠️ Parol olmadan quraşdırma zamanı provayder əlavə edə bilməyəcəksiniz. Parol təyin etdikdən sonra onları idarəetmə panelindən əlavə edə bilərsiniz.",
     "passwordAlreadySet": "İdarə paneli üçün parol artıq təyin edilib. Onu sonra Parametrlərdə dəyişə bilərsiniz.",
+    "passwordIsDefaultNotice": "Siz hər kəsin təxmin edə biləcəyi tanınmış standart parol (CHANGEME) ilə daxil olmusunuz. İndi özünüz seçin.",
     "providerDesc": "İlk AI provayderinizə qoşulun. Daha sonra başqa provayderlər əlavə edə bilərsiniz.",
     "providerRequiresPassword": "Provayder əlavə etmək üçün əvvəlcə parol təyin etməlisiniz. Təhlükəsizlik mərhələsinə qayıdıb parol təyin edin və ya provayderləri daha sonra idarəetmə panelindən əlavə edin.",
     "apiKeyRequired": "API açarı (tələb olunur)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "{count} bağlantı deaktiv edildi",
     "batchUpdatePartial": "{count} yeniləndi, {skipped} ötürüldü (artıq mövcud deyil)",
     "batchUpdateNone": "Heç bir bağlantı yenilənmədi (onlar artıq mövcud olmaya bilər)",
+    "connectionActivationBlocked": "Aktivləşdirmə bloklandığı üçün əlaqə qeyri-aktiv olaraq qalır.",
+    "batchUpdateBlocked": "{count} yeniləndi, {blocked} bloklandı, {missing} artıq mövcud deyil.",
+    "batchUpdateInterrupted": "Dəstə dayandırıldı: {count} yeniləndi, {blocked} bloklandı, {missing} artıq təsdiqlənmiş partiyalarda mövcud deyil. {reason}",
+    "batchUpdateStatusUnconfirmed": "Bağlantı statusu təsdiqlənmədi, çünki yeniləmə uğursuz oldu.",
     "batchRetestLimit": "Eyni anda maksimum {max} bağlantını yenidən sınaqdan keçirin",
     "noConnectionsToTest": "Sınaqdan keçirmək üçün uyğun bağlantı yoxdur",
     "batchDeleteConfirmTitle": "Bağlantıları sil",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Snowflake baza URL-si üçün ipucu",
     "supportedEndpointAudio": "Audio",
     "supportedEndpointChat": "Çat",
+    "supportedEndpointDecisions": "Qərarlar",
     "supportedEndpointEmbeddings": "Vektor təqdimatları",
     "supportedEndpointImages": "Şəkillər",
     "supportedEndpointsLabel": "Dəstəklənən son nöqtələr",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Batch və Faylların Avtomatik Təmizlənməsi",
         "description": "Avtomatik təmizləmə prosesinin OMNIROUTE_BATCH_RETENTION_DAYS müddətindən köhnə olan son vəziyyətdəki (completed/failed/cancelled/expired) Batch API tapşırıqlarını hər sətir üzrə nəzarət nöqtələri ilə birlikdə silməsinə və öz expires_at vaxtı keçmiş yüklənmiş faylların BLOB məzmununu təmizləməsinə icazə verin. Defolt olaraq qeyri-aktivdir: operator bu funksiyanı aktivləşdirənə qədər bütün mövcud quraşdırmalar bu məlumatları əvvəlki kimi saxlayır. Operator tərəfindən başladılan DELETE /api/v1/batches/delete-completed marşrutu hər iki halda təsirlənmir — bu, ayrıca, qeyd-şərtsiz ictimai API müqaviləsidir."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Qravitasiya əleyhinə OAuth PKCE",
+        "description": "Antigravity və agy brauzerinə girişdə PKCE (S256) kodu çağırışı və nişan sorğusunda uyğun kod yoxlayıcısını göndərin. Defolt olaraq deaktivdir: giriş əvvəlki kimi heç bir problem və yoxlayıcı göndərmir, çünki PKCE -ni openid əhatə dairəsi ilə birləşdirən əvvəlki giriş masaüstü müştəri üçün Google razılıq ekranını dayandırdı. Cari əhatə dairəsi ilə PKCE sınamaq üçün onu yandırın; razılıq ekranı dayanarsa, onu yenidən söndürün."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Hesab İcarəsi",

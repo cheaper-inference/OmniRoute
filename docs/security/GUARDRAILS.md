@@ -174,11 +174,12 @@ the "unset" default.
 #### Describe cache (`modalityBridge/bridgeCache.ts`)
 
 In-memory LRU + TTL cache for describe outputs, shared process-wide.
-Key = `sha256(imageRef + composedPrompt + configuredBridgeModel)` with
-length-prefix framing (no field-boundary collisions). The model component is
-the **configured** bridge model, not the model that actually answered —
-`callVisionModel` may fall back internally, and keying per attempt would
-fragment the cache. Failed describes are never cached. Settings:
+The vision key hashes the serialized image reference, base prompt, and
+configured bridge model. It does not include the task-aware prompt or the
+model that actually answered, which can differ after a fallback, so an
+unchanged image that a client resends in a later turn reuses its description.
+A model name without a provider prefix that resolves to a concrete destination
+uses the same shared cache. Failed descriptions are never cached. Settings:
 
 | Key                             | Default | Range   |
 | ------------------------------- | ------- | ------- |
@@ -906,13 +907,11 @@ suspicious content detected" }`. In `warn`/`log` modes the guardrail logs but
 allows the call. The shared helper `evaluatePromptInjection()` is also exported
 for callers that need to evaluate prompts without going through the registry.
 
-**Scan bound (v3.8.20):** the detector only inspects the **first 16 KB** of
-joined prompt text — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 bytes) in
-`src/shared/utils/inputSanitizer.ts`. Both `detectInjection()` and
-`evaluatePromptInjection()` `slice(0, MAX_INJECTION_SCAN_BYTES)` before running
-the pattern loop. Injection directives sit near the top of an input, so this
-caps regex CPU/GC on multi-hundred-KB payloads without weakening detection (cf.
-#3932, #4041).
+**Scan bound (v3.8.20):** the detector inspects at most **16 KB** of joined
+prompt text — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 characters) in
+`src/shared/utils/inputSanitizer.ts`. A longer text is reduced to its first and
+last 8 KB before the pattern loop. This caps regex CPU/GC on multi-hundred-KB
+payloads (cf. #3932, #4041).
 
 ### Credential Masker (`credentialMasker.ts`)
 
@@ -1414,6 +1413,8 @@ that accept user prompts. It respects `INJECTION_GUARD_MODE` (default `warn` = l
 | Data            | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn         |
 
 Text extraction (`extractMessageContents`) covers `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Tool results are read in the three request formats: Chat `role: "tool"` messages, Claude `tool_result` blocks, and
+Responses items (the `output` field of `*_output` items, `mcp_call`, `file_search_call`, `code_interpreter_call`; see `src/shared/utils/responsesToolOutput.ts`).
 
 **Red-team (nightly, `nightly-llm-security.yml`):** promptfoo validates that each route blocks
 the OWASP-LLM corpus in `INJECTION_GUARD_MODE=block`; garak runs probes (skips without secret).

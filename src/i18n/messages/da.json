@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Kun rapporterede cachelæsninger, som allerede er inkluderet i det samlede input.",
     "title": "Analyse",
     "usageAnalyticsTitle": "Forbrugsanalyser",
+    "reportTimedOut": "Brugsrapporten tog for lang tid at indlæse. Det vil automatisk prøve igen.",
     "tokenDisplayCompact": "Kompakt",
     "tokenDisplayExact": "Præcis",
     "tokenDisplayMode": "Visningstilstand for tokens",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API-nøgle oprettet",
     "keyCreatedSuccess": "Nøglen blev oprettet!",
     "keyCreatedNote": "Kopiér og gem denne nøgle nu – den vises ikke igen.",
+    "keyCreatedNoteRevealable": "Kopier denne nøgle nu. Du kan også se eller kopiere det senere fra nøglelisten.",
     "done": "Færdig",
     "savePermissions": "Gem tilladelser",
     "endpointRestrictions": "Tilladte endpoints",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Indstil en adgangskode for at beskytte dit dashboard, eller spring over indtil videre.",
     "securityDescSkipWarning": "⚠️ Uden en adgangskode kan du ikke tilføje udbydere under opsætningen. Du kan tilføje dem senere fra kontrolpanelet, når du har angivet en adgangskode.",
     "passwordAlreadySet": "Der er allerede angivet en adgangskode til dashboardet. Du kan ændre den senere under Indstillinger.",
+    "passwordIsDefaultNotice": "Du loggede ind med den velkendte standardadgangskode (CHANGEME), som alle kan gætte. Vælg din egen nu.",
     "providerDesc": "Tilslut din første AI-udbyder. Du kan tilføje flere senere.",
     "providerRequiresPassword": "Du skal først angive en adgangskode for at tilføje udbydere. Gå tilbage til sikkerhedstrinnet, og angiv en adgangskode, eller tilføj udbydere senere fra kontrolpanelet.",
     "apiKeyRequired": "API-nøgle (påkrævet)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "Deaktiverede {count} forbindelse(r)",
     "batchUpdatePartial": "{count} opdateret, {skipped} sprunget over (eksisterer ikke længere)",
     "batchUpdateNone": "Ingen forbindelser blev opdateret (de eksisterer muligvis ikke længere)",
+    "connectionActivationBlocked": "Forbindelsen forbliver deaktiveret, fordi aktiveringen blev blokeret.",
+    "batchUpdateBlocked": "{count} opdateret, {blocked} blokeret, {missing} eksisterer ikke længere.",
+    "batchUpdateInterrupted": "Batch stoppet: {count} opdateret, {blocked} blokeret, {missing} eksisterer ikke længere i bekræftede batches. {reason}",
+    "batchUpdateStatusUnconfirmed": "Forbindelsesstatus er ikke bekræftet, fordi opdatering mislykkedes.",
     "batchRetestLimit": "Test op til {max} forbindelser igen ad gangen",
     "noConnectionsToTest": "Ingen matchende forbindelser at teste",
     "batchDeleteConfirmTitle": "Slet forbindelser",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Tip til Snowflake-basis-URL",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Beslutninger",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Automatisk batch- og filoprydning",
         "description": "Lad den automatiske oprydningskørsel slette terminale (fuldførte/fejlede/annullerede/udløbne) Batch API-job, der er ældre end OMNIROUTE_BATCH_RETENTION_DAYS, sammen med deres checkpoints pr. linje, og rydde BLOB-indholdet i uploadede filer, der har overskredet deres expires_at. Deaktiveret som standard: Alle eksisterende installationer beholder disse data nøjagtigt som før, indtil en operatør tilvælger det. Den operatørudløste DELETE /api/v1/batches/delete-completed-rute påvirkes ikke uanset hvad – det er en separat, betingelsesløs offentlig API-kontrakt."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antityngdekraft OAuth PKCE",
+        "description": "Send en PKCE (S256) kodeudfordring i Antigravity og agy browser-login og den matchende kodebekræftelse i tokenanmodningen. Deaktiveret som standard: login sender ingen udfordring og ingen verifikator, nøjagtig som før, fordi et tidligere login, der kombinerede PKCE med openid-omfanget, stoppede Google samtykkeskærmen for desktop-klienten. Tænd for den for at prøve PKCE med de nuværende scopes; Hvis samtykkeskærmen går i stå, skal du slukke for den igen."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity-kontoleasing",

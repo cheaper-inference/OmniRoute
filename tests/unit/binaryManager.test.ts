@@ -4,9 +4,27 @@ import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
 import crypto from "node:crypto";
+import { buildTarGz } from "../helpers/tarGzFixture.ts";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-binmgr-test-"));
 const originalDataDir = process.env.DATA_DIR;
+
+function fakePowerShellScript(logEnvVar: string): string {
+  return `#!/usr/bin/env node
+const fs = require("node:fs");
+const path = require("node:path");
+const args = process.argv.slice(2);
+if (process.env.${logEnvVar}) fs.writeFileSync(process.env.${logEnvVar}, args.join("\\n"));
+if (args.some((arg) => arg.includes("Expand-Archive"))) {
+  const match = /-DestinationPath '([^']*)'/.exec(args.join(" "));
+  if (match) {
+    fs.mkdirSync(match[1], { recursive: true });
+    fs.writeFileSync(path.join(match[1], "cli-proxy-api"), "installed-binary");
+  }
+}
+`;
+}
+
 process.env.DATA_DIR = tmpDir;
 
 afterEach(() => {
@@ -173,8 +191,7 @@ describe("binaryManager", () => {
       fs.mkdirSync(fakePowerShellDir, { recursive: true });
       fs.writeFileSync(
         path.join(fakePowerShellDir, "powershell"),
-        '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$OMNI_TEST_COMMAND_LOG"\n' +
-          'mkdir -p "$OMNI_TEST_EXTRACT_DIR"\nprintf \'installed-binary\' > "$OMNI_TEST_EXTRACT_DIR/cli-proxy-api"\n'
+        fakePowerShellScript("OMNI_TEST_COMMAND_LOG")
       );
       fs.chmodSync(path.join(fakePowerShellDir, "powershell"), 0o755);
       process.env.PATH = `${fakePowerShellDir}:${originalPath || ""}`;
@@ -279,8 +296,7 @@ describe("binaryManager", () => {
       fs.mkdirSync(fakePowerShellDir, { recursive: true });
       fs.writeFileSync(
         path.join(fakePowerShellDir, "powershell"),
-        '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$OMNI_TEST_COMMAND_LOG_PT"\n' +
-          'mkdir -p "$OMNI_TEST_EXTRACT_DIR_PT"\nprintf \'installed-binary\' > "$OMNI_TEST_EXTRACT_DIR_PT/cli-proxy-api"\n'
+        fakePowerShellScript("OMNI_TEST_COMMAND_LOG_PT")
       );
       fs.chmodSync(path.join(fakePowerShellDir, "powershell"), 0o755);
       process.env.PATH = `${fakePowerShellDir}:${originalPath || ""}`;
@@ -351,7 +367,10 @@ describe("binaryManager", () => {
       const tarLog = path.join(tmpDir, `tar-args-${version}.txt`);
       const originalPath = process.env.PATH;
       const originalFetch = globalThis.fetch;
-      const archiveBody = `archive-${version}`;
+      // A real gzipped tar: the safe extractor parses tar headers before it
+      // shells out, so this fixture must be a valid archive even though the
+      // fake `tar` below performs the extraction.
+      const archiveBody = buildTarGz([{ name: "cli-proxy-api", content: "arm-binary" }]);
       const sha = crypto
         .createHash("sha256")
         .update(checksumOf ?? archiveBody)
@@ -361,6 +380,7 @@ describe("binaryManager", () => {
       fs.writeFileSync(
         path.join(fakeTarDir, "tar"),
         '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$OMNI_TEST_TAR_LOG"\n' +
+          'case "$1" in -tzf|-tvzf) exit 0 ;; esac\n' +
           "printf 'arm-binary' > \"$4/cli-proxy-api\"\n"
       );
       fs.chmodSync(path.join(fakeTarDir, "tar"), 0o755);

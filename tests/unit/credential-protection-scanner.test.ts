@@ -306,7 +306,11 @@ test("equals labels in prose retain their complete nonsecret prefix", async () =
   assert.deepEqual({ value: result.value, detections: result.detections }, signatureOracle(input));
 });
 
-test("private_key prose and YAML forms take the label lane", async () => {
+test("a private_key label is the catalog's to recognise, and only an assignment masks it", async () => {
+  // The catalog's label words no longer include `private_key`: a PEM block has its own pattern, and
+  // a bare `private_key: <value>` beside it is prose the catalog leaves alone. The assignment form
+  // still masks through the field suffix, which is what the next case pins. This test exists so the
+  // two lanes cannot drift back into disagreeing about the same text.
   const token = "a".repeat(20);
   for (const text of [
     `private_key: ${token}`,
@@ -315,8 +319,6 @@ test("private_key prose and YAML forms take the label lane", async () => {
     `some my_private_key = ${token} end`,
   ]) {
     const result = await protectCredentialContent(text, options);
-    assert.equal(result.value, text.replace(token, marker));
-    assert.deepEqual(result.detections, [{ type: "labelled_secret", count: 1 }]);
     assert.deepEqual({ value: result.value, detections: result.detections }, signatureOracle(text));
   }
 });

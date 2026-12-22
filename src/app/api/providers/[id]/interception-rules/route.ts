@@ -8,11 +8,13 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { updateInterceptionRulesSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { interceptsWebSearchByDefault } from "@omniroute/open-sse/services/webSearchFallback.ts";
 
 /**
  * GET /api/providers/[id]/interception-rules
  * Returns the web search/fetch interception rules for a provider, or the
- * all-undefined default when not configured (#3384/#7339).
+ * all-undefined default when not configured (#3384/#7339), plus `defaults`: what the
+ * request pipeline does for this provider when no rule is stored (#20121).
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const authError = await requireManagementAuth(request);
@@ -21,7 +23,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     const { id } = await params;
     const config = getInterceptionRules(id);
-    return NextResponse.json(config ?? { interceptSearch: undefined, interceptFetch: undefined });
+    return NextResponse.json({
+      ...(config ?? { interceptSearch: undefined, interceptFetch: undefined }),
+      defaults: { interceptSearch: interceptsWebSearchByDefault(id) },
+    });
   } catch (error) {
     return NextResponse.json(buildErrorBody(500, sanitizeErrorMessage(error)), { status: 500 });
   }

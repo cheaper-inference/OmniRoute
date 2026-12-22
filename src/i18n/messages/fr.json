@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Uniquement les lectures du cache signalées, déjà incluses dans le total des entrées.",
     "title": "Analyse",
     "usageAnalyticsTitle": "Analyses d'utilisation",
+    "reportTimedOut": "Le chargement du rapport d'utilisation a pris trop de temps. Il réessayera automatiquement.",
     "tokenDisplayCompact": "Compact",
     "tokenDisplayExact": "Exact",
     "tokenDisplayMode": "Mode d'affichage des jetons",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Clé API créée",
     "keyCreatedSuccess": "Clé créée avec succès !",
     "keyCreatedNote": "Copiez et stockez cette clé maintenant – elle ne sera plus affichée.",
+    "keyCreatedNoteRevealable": "Copiez cette clé maintenant. Vous pouvez également l'afficher ou le copier ultérieurement à partir de la liste des clés.",
     "done": "Terminé",
     "savePermissions": "Enregistrer les autorisations",
     "endpointRestrictions": "Points de terminaison autorisés",
@@ -6247,6 +6249,7 @@
     "securityDesc": "Définissez un mot de passe pour protéger votre tableau de bord ou ignorez-le pour l'instant.",
     "securityDescSkipWarning": "⚠️ Sans mot de passe, vous ne pourrez pas ajouter de fournisseurs pendant la configuration. Vous pourrez les ajouter ultérieurement depuis le tableau de bord après avoir défini un mot de passe.",
     "passwordAlreadySet": "Un mot de passe du tableau de bord est déjà défini. Vous pourrez le modifier plus tard dans les Paramètres.",
+    "passwordIsDefaultNotice": "Vous vous êtes connecté avec le mot de passe par défaut bien connu (CHANGEME), que tout le monde peut deviner. Choisissez le vôtre maintenant.",
     "providerDesc": "Connectez votre premier fournisseur d'IA. Vous pourrez en ajouter d’autres plus tard.",
     "providerRequiresPassword": "Vous devez d’abord définir un mot de passe pour ajouter des fournisseurs. Revenez à l’étape de sécurité et définissez un mot de passe, ou ajoutez les fournisseurs ultérieurement depuis le tableau de bord.",
     "apiKeyRequired": "Clé API (obligatoire)",
@@ -6639,6 +6642,10 @@
     "batchDeactivateSuccess": "{count} connexion(s) désactivée(s)",
     "batchUpdatePartial": "{count} mis à jour, {skipped} ignorés (n'existent plus)",
     "batchUpdateNone": "Aucune connexion n'a été mise à jour (elles n'existent peut-être plus)",
+    "connectionActivationBlocked": "La connexion reste désactivée car l'activation a été bloquée.",
+    "batchUpdateBlocked": "{count} mis à jour, {blocked} bloqué, {missing} n'existe plus.",
+    "batchUpdateInterrupted": "Lot arrêté : {count} mis à jour, {blocked} bloqué, {missing} n'existe plus dans les lots confirmés. {reason}",
+    "batchUpdateStatusUnconfirmed": "L'état de la connexion n'est pas confirmé car l'actualisation a échoué.",
     "batchRetestLimit": "Tester à nouveau jusqu'à {max} connexions à la fois",
     "noConnectionsToTest": "Aucune connexion correspondante à tester",
     "batchDeleteConfirmTitle": "Supprimer les connexions",
@@ -7559,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Indication pour l’URL de base de Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Décisions",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16078,6 +16086,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Nettoyage automatique des batches et fichiers",
         "description": "Permet au cycle de nettoyage automatique de supprimer les tâches de l'API Batch terminées (completed/failed/cancelled/expired) plus anciennes que OMNIROUTE_BATCH_RETENTION_DAYS, ainsi que leurs points de contrôle par ligne, et d'effacer le contenu BLOB des fichiers téléversés ayant dépassé leur propre expires_at. Désactivé par défaut : chaque installation existante conserve ces données exactement comme avant jusqu'à ce qu'un opérateur active l'option. La route DELETE /api/v1/batches/delete-completed déclenchée par l'opérateur n'est en aucun cas affectée — il s'agit d'un contrat d'API publique distinct et inconditionnel."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravité OAuth PKCE",
+        "description": "Envoyez un défi de code PKCE (S256) dans la connexion au navigateur Antigravity et agy, ainsi que le vérificateur de code correspondant dans la demande de jeton. Désactivé par défaut : la connexion n'envoie aucun défi ni aucun vérificateur, exactement comme auparavant, car une connexion antérieure combinant PKCE avec la portée openid a bloqué l'écran de consentement Google pour le client de bureau. Activez-le pour essayer PKCE avec les étendues actuelles ; si l’écran de consentement se bloque, éteignez-le à nouveau."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Bail de compte Antigravity",

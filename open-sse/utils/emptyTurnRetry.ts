@@ -28,6 +28,66 @@ export const FLUSH_EMPTY_RETRY_MAX_BYTES = 256_000;
  * failure — never a retry trigger. */
 const LEGIT_EMPTY_TURN_FINISH = new Set(["length", "tool_calls", "content_filter"]);
 
+/**
+ * A standalone provider banner that replaces the assistant turn when the
+ * upstream could not run a tool. The model channel returns it as ordinary
+ * content with HTTP 200, so it must not count as an answer (#23643).
+ *
+ * The openings are the single source of truth for both the completed-text
+ * classifier and the incremental probe's prefix hold below: the probe has to
+ * keep draining a turn while its buffered text could still become one of them,
+ * otherwise the banner is early-passed before the retry classifier sees it.
+ */
+const TOOL_REJECTION_BANNER_OPENINGS = [
+  "could not execute tool:",
+  "could not execute tools:",
+  "could not execute tool(s):",
+  "could not execute tool call:",
+  "could not execute tool calls:",
+  "could not execute tool call(s):",
+] as const;
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const TOOL_REJECTION_BANNER_PATTERN = new RegExp(
+  `^(?:\\u26A0\\uFE0F?\\s*)?(?:${TOOL_REJECTION_BANNER_OPENINGS.map(escapeRegExp).join(
+    "|"
+  )})[^\\r\\n]*$`,
+  "i"
+);
+
+/** Text with the optional warning sign removed, for the banner prefix checks. */
+function bannerCandidate(text: string): string {
+  return text
+    .trim()
+    .replace(/^\u26A0\uFE0F?\s*/, "")
+    .toLowerCase();
+}
+
+/**
+ * True when the text is a standalone tool-rejection banner or still a prefix of
+ * one (e.g. the first streamed delta `⚠ Could not execute tool c`). A banner
+ * that is quoted or continued on another line is a normal answer and never
+ * matches: the prefix check only accepts the single-line banner shape.
+ */
+function isToolRejectionBannerOrPrefix(text: string): boolean {
+  const trimmed = text.trim();
+  if (TOOL_REJECTION_BANNER_PATTERN.test(trimmed)) return true;
+  const candidate = bannerCandidate(trimmed);
+  // A warning sign on its own is still a prefix: the next delta may carry the
+  // banner opening.
+  if (!candidate) return trimmed.startsWith("\u26A0");
+  if (/[\r\n]/.test(candidate)) return false;
+  // A run of spaces inside the opening is not a banner variant: the openings
+  // list above holds the single-space spellings the classifier accepts.
+  const collapsed = candidate.replace(/\s+/g, " ");
+  return TOOL_REJECTION_BANNER_OPENINGS.some(
+    (opening) => opening.startsWith(collapsed) || collapsed.startsWith(opening)
+  );
+}
+
 export type EmptyTurnSummary = {
   finishReason: string;
   contentText: string;
@@ -89,13 +149,17 @@ function hasUndecidedDraftPrefix(stripped: string): boolean {
  * Draft/system-echo markup alone does not count: the turn is then "empty" for
  * the flush-empty-retry classifier, so the recovery path can retry it on
  * another connection instead of shipping a degenerate turn. Whitespace-only
- * text does not count either (it used to, via `length > 0`).
+ * text does not count either (it used to, via `length > 0`), and neither does a
+ * standalone provider tool-rejection banner returned as a 200 assistant turn
+ * (#23643), including one left after the draft markup is stripped.
  */
 export function hasUsableContentText(contentText: string | null | undefined): boolean {
   const text = typeof contentText === "string" ? contentText : "";
   if (!text.trim()) return false;
   const { stripped, hasSubstantialBlock } = stripCompleteDraftBlocks(text);
-  return hasSubstantialBlock || stripped.trim().length > 0;
+  if (hasSubstantialBlock) return true;
+  const remaining = stripped.trim();
+  return remaining.length > 0 && !TOOL_REJECTION_BANNER_PATTERN.test(remaining);
 }
 
 /**
@@ -790,7 +854,11 @@ function replayParseLine(
   const parsedLine = parseSSELine(trimmed);
   if (!parsedLine || (parsedLine as Record<string, unknown>).done) return;
   const parsed = parsedLine as Record<string, unknown>;
-  accumulateRawChunk(parsed, probe);
+  // Same-format replay returns the chunk unchanged, and the hub accumulation
+  // below reads its delta; accumulating the raw delta too would double every
+  // content fragment (`Could not Could not execute...`) and hide a split
+  // banner from the classifier.
+  if (sourceFormat !== targetFormat) accumulateRawChunk(parsed, probe);
   let translated: unknown;
   try {
     translated = translateResponse(
@@ -848,7 +916,9 @@ function buildProbeSummary(probe: ProbeAccum): EmptyTurnSummary {
  *
  * #17461: draft-only content (`<summary>`/`<analysis>` markup) is not usable
  * content, so it must not end the read early and hide the turn from the
- * judge.
+ * judge. #23643: a standalone tool-rejection banner (or a buffered prefix that
+ * can still become one) is likewise not usable, so the completed-turn
+ * classifier has to see it to arm the empty-turn retry.
  */
 export function isUsefulSummary(summary: EmptyTurnSummary | null): boolean {
   if (!summary) return false;
@@ -857,7 +927,9 @@ export function isUsefulSummary(summary: EmptyTurnSummary | null): boolean {
   if (!text.trim()) return false;
   const { stripped, hasSubstantialBlock } = stripCompleteDraftBlocks(text);
   if (hasSubstantialBlock) return true;
-  return stripped.trim().length > 0 && !hasUndecidedDraftPrefix(stripped);
+  const remaining = stripped.trim();
+  if (!remaining || hasUndecidedDraftPrefix(stripped)) return false;
+  return !isToolRejectionBannerOrPrefix(remaining);
 }
 
 /**
@@ -894,7 +966,7 @@ function replayParseLineQuiet(
   const parsedLine = parseSSELineQuiet(trimmed);
   if (!parsedLine || (parsedLine as Record<string, unknown>).done) return;
   const parsed = parsedLine as Record<string, unknown>;
-  accumulateRawChunk(parsed, probe);
+  if (sourceFormat !== targetFormat) accumulateRawChunk(parsed, probe);
   let translated: unknown;
   try {
     translated = translateResponse(

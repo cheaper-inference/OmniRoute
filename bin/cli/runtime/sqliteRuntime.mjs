@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { homedir } from "node:os";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { validateBinaryMagic, platformBinaryLabel } from "./magicBytes.mjs";
+import { npmExecInvocation } from "../npm-exec.mjs";
 
 const RUNTIME_DIR = join(homedir(), ".omniroute", "runtime");
 // Exported so the packaging coherence guard (tests/unit/pack-boot-runtime-paths.test.ts)
@@ -138,13 +139,43 @@ function ensureRuntimeDir() {
   }
 }
 
-async function installRuntime() {
+export function buildRuntimeInstallInvocation(platform = process.platform) {
+  const npm = platform === "win32" ? "npm.cmd" : "npm";
+  // On Windows npm is a .cmd wrapper that Node 24 refuses to spawn without a
+  // shell, so the prefix travels via npm's documented `npm_config_prefix` env
+  // form instead of argv; every argv token stays a static literal. `cwd` also
+  // points at RUNTIME_DIR because npm's local install destination follows the
+  // working project, not npm_config_prefix. Off Windows there is no shell and
+  // the prefix is a normal argv element (#23705).
+  const args =
+    platform === "win32"
+      ? ["install", BETTER_SQLITE3_VERSION, "--no-audit", "--no-fund", "--silent"]
+      : [
+          "install",
+          "--prefix",
+          RUNTIME_DIR,
+          BETTER_SQLITE3_VERSION,
+          "--no-audit",
+          "--no-fund",
+          "--silent",
+        ];
+  const [command, commandArgs, execOptions] = npmExecInvocation(platform, npm, args, {
+    stdio: ["ignore", "ignore", "pipe"],
+    timeoutMs: 180_000,
+  });
+  const env =
+    platform === "win32" ? { ...process.env, npm_config_prefix: RUNTIME_DIR } : process.env;
+  return { command, args: commandArgs, options: { ...execOptions, cwd: RUNTIME_DIR, env } };
+}
+
+export async function installRuntime() {
   ensureRuntimeDir();
-  const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-  execSync(
-    `${npm} install --prefix "${RUNTIME_DIR}" ${BETTER_SQLITE3_VERSION} --no-audit --no-fund --silent`,
-    { stdio: ["ignore", "ignore", "pipe"], timeout: 180_000 }
-  );
+  const { command, args, options } = buildRuntimeInstallInvocation();
+  // execFileSync keeps every value an argv element (or an env value on
+  // Windows): a HOME (and therefore RUNTIME_DIR) containing shell
+  // metacharacters can never be interpreted by a shell during the cold-start
+  // install (#23705).
+  execFileSync(command, args, options);
 }
 
 /** Clears the cached resolved driver (for testing). */

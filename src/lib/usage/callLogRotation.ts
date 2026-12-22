@@ -21,7 +21,8 @@ import {
   resolveInsideBase,
   type CallLogDetailState,
 } from "./callLogArtifacts";
-import { getCallLogMaxEntries, getCallLogsTableMaxRows } from "../logEnv";
+import { cleanupCallLogArtifactsOverByteBudget } from "./callLogByteBudget";
+import { getCallLogMaxEntries, getCallLogMaxTotalBytes, getCallLogsTableMaxRows } from "../logEnv";
 import { resolveCallLogRetentionDays } from "./callLogRetention";
 import { isSqlitePagerCorruptError, notePagerCorruption } from "../db/healthCheck";
 
@@ -117,7 +118,13 @@ type OrphanScanBatch = {
 
 let orphanScanCursor: OrphanScanCursor | null = null;
 
-function closeOrphanScanCursor(): void {
+/**
+ * Close the resumable orphan scan. A bounded pass that stops inside the scan keeps the cursor,
+ * so up to two directory handles (the base directory and the current day directory) stay open
+ * until the next pass resumes or the scan is exhausted. Shutdown calls this so those handles do
+ * not outlive the process cleanup.
+ */
+export function closeOrphanScanCursor(): void {
   try {
     orphanScanCursor?.day?.closeSync();
   } catch {}
@@ -358,6 +365,11 @@ export function rotateCallLogs() {
     deleteCallLogsBefore(cutoff, CALL_LOG_ROTATE_BATCH_SIZE);
     trimCallLogsToMaxRows(getCallLogsTableMaxRows(), CALL_LOG_ROTATE_BATCH_SIZE);
     cleanupOverflowCallLogFiles(logsDir, getCallLogMaxEntries(), CALL_LOG_ROTATE_BATCH_SIZE);
+    cleanupCallLogArtifactsOverByteBudget(
+      logsDir,
+      getCallLogMaxTotalBytes(),
+      CALL_LOG_ROTATE_BATCH_SIZE
+    );
     cleanupOrphanCallLogFiles(logsDir, {
       maxCandidates: CALL_LOG_ROTATE_BATCH_SIZE,
       maxScanEntries: CALL_LOG_ROTATE_BATCH_SIZE,

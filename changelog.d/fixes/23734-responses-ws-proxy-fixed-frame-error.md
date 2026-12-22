@@ -1,0 +1,1 @@
+- **fix(ws):** On the Responses WebSocket, an unexpected failure while handling a client frame now answers `frame_decode_failed` with a fixed message and keeps the exception text in the server log. The messages the proxy words itself (unmasked frame, oversized frame) are unchanged.

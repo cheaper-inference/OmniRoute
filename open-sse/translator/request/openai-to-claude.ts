@@ -3,6 +3,7 @@ import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 // CLAUDE_SYSTEM_PROMPT import removed — no longer injected unconditionally (#1966/#2130)
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
+import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
 import { normalizeClaudeToolInputSchema, sanitizeToolId } from "../helpers/schemaCoercion.ts";
 import { safeParseJSON } from "../helpers/jsonUtil.ts";
 import {
@@ -18,7 +19,10 @@ import {
 import { fitThinkingToMaxTokens } from "./openai-to-claude/thinkingBudget.ts";
 import { claudeThinkingFromOpenAIRequest } from "./openai-to-claude/thinkingConfig.ts";
 import { enforceToolResultAdjacency } from "./openai-to-claude/toolResultAdjacency.ts";
-import { unwrapOpenAIToolDefinition } from "./openai-to-claude/unwrapToolDefinition.ts";
+import {
+  declaresNamedOpenAITool,
+  unwrapOpenAIToolDefinition,
+} from "./openai-to-claude/unwrapToolDefinition.ts";
 import { resolveToolResultId } from "./openai-to-claude/sanitizeToolResultId.ts";
 import {
   openAiImagePartToClaudeBlock,
@@ -180,6 +184,43 @@ export function normalizeContentToString(content: string | unknown[] | null | un
 }
 
 // Convert OpenAI request to Claude format
+// An explicit opt-out (`thinking: disabled`) is not extended thinking and stays with a forced
+// tool for the providers that accept it: dropping it would leave a thinks-by-default model on its
+// provider default. Every other provider loses it, as before (#19862). A request with no routed
+// provider keeps it, as the provider gate in handlers/chatCore/upstreamBody.ts does.
+function keepsOptOutWithForcedTool(
+  thinking: Record<string, unknown> | undefined,
+  provider: unknown
+): boolean {
+  if (thinking?.type !== "disabled") return false;
+  return !provider || acceptsThinkingDisabled(provider);
+}
+
+// The disabled that an effort opt-out (none or off) maps to, not one from a thinking object in
+// the body, goes only to the providers that accept it; any other routed provider gets no thinking
+// field, as before (#19862). With no routed provider it stays, as in the provider gate.
+function withoutUnverifiedEffortOptOut(
+  thinking: Record<string, unknown> | undefined,
+  body: Record<string, unknown> | null | undefined,
+  provider: unknown
+): Record<string, unknown> | undefined {
+  if (thinking?.type !== "disabled" || !provider || acceptsThinkingDisabled(provider)) {
+    return thinking;
+  }
+  return body?.thinking && typeof body.thinking === "object" ? thinking : undefined;
+}
+
+// Forced tools and extended thinking cannot be combined on Claude-compatible APIs. A request
+// that declares no tool sends no `tool_choice` (it is dropped below), so it forces nothing.
+export function forcesClaudeToolChoice(body): boolean {
+  const requestedToolChoice = extractAllowedTools(body.tool_choice);
+  const thinkingToolChoice = requestedToolChoice
+    ? convertAllowedToolsChoice(requestedToolChoice)
+    : convertOpenAIToolChoice(body.tool_choice);
+  const forcedType = declaresNamedOpenAITool(body.tools) ? thinkingToolChoice?.type : undefined;
+  return !!forcedType && !["auto", "none"].includes(forcedType);
+}
+
 export function openaiToClaudeRequest(
   model,
   body,
@@ -262,19 +303,20 @@ export function openaiToClaudeRequest(
     applyKimiCodingThinking(result, body);
   } else {
     const mapped = claudeThinkingFromOpenAIRequest(body, model);
-    if (mapped.thinking) result.thinking = mapped.thinking;
+    const thinking = withoutUnverifiedEffortOptOut(mapped.thinking, body, routedProvider);
+    if (thinking) result.thinking = thinking;
     if (mapped.effort) {
       result.output_config = { ...(result.output_config || {}), effort: mapped.effort };
     }
   }
 
-  // Forced tools and extended thinking cannot be combined on Claude-compatible APIs.
-  const requestedToolChoice = extractAllowedTools(body.tool_choice);
-  const thinkingToolChoice = requestedToolChoice
-    ? convertAllowedToolsChoice(requestedToolChoice)
-    : convertOpenAIToolChoice(body.tool_choice);
-  const forcedType = thinkingToolChoice?.type;
-  if (!isKimiCoding && forcedType && !["auto", "none"].includes(forcedType)) delete result.thinking;
+  if (
+    !isKimiCoding &&
+    forcesClaudeToolChoice(body) &&
+    !keepsOptOutWithForcedTool(result.thinking, routedProvider)
+  ) {
+    delete result.thinking;
+  }
 
   // Fit thinking budget within the model's output cap and ensure
   // max_tokens > budget_tokens for all thinking configurations (#627).
@@ -591,7 +633,9 @@ export function openaiToClaudeRequest(
       }
     }
     if (stubNames.size > 0) {
-      result.tools = [...stubNames].map((name) => ({
+      // Sorted, not first-appearance: the tools block is the first cached block, and a client that
+      // compacts old turns or sends a side call with a shorter history reorders first appearances.
+      result.tools = [...stubNames].sort().map((name) => ({
         name,
         description: "Called earlier in this conversation; not available now.",
         input_schema: { type: "object", properties: {} },
@@ -599,6 +643,8 @@ export function openaiToClaudeRequest(
       result.tool_choice = { type: "none" };
     }
   }
+  // Anthropic answers 400 to a `tool_choice` on a request that declares no tool.
+  if (!result.tools?.length) delete result.tool_choice;
 
   // response_format: inject JSON structured output instruction into system prompt.
   // Claude doesn't natively support response_format, so we insert a system-level instruction.

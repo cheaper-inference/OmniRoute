@@ -2,6 +2,7 @@
  * Pricing data — frontier-labs family (first-party frontier model labs).
  * Pure data; merged by default-pricing.ts via spread (god-file decomposition; semantic split).
  */
+import { GEMINI_DECISIONS_INPUT_PRICE_PER_MILLION } from "@omniroute/open-sse/config/systemOneRegistry.ts";
 import {
   GPT_6_2_ASTRA_PRICING,
   GPT_6_2_SOL_PRICING,
@@ -332,6 +333,21 @@ export const DEFAULT_PRICING_FRONTIER = {
       cached: 0.025,
       reasoning: 0.6,
       cache_creation: 0.1,
+    },
+    // Gemini Decisions API — input-only billing ($0.10 / 1M input tokens, $0 output)
+    "gemini-decision-1": {
+      input: GEMINI_DECISIONS_INPUT_PRICE_PER_MILLION,
+      output: 0,
+      cached: 0,
+      reasoning: 0,
+      cache_creation: 0,
+    },
+    "gemini-decision-2": {
+      input: GEMINI_DECISIONS_INPUT_PRICE_PER_MILLION,
+      output: 0,
+      cached: 0,
+      reasoning: 0,
+      cache_creation: 0,
     },
   },
   vertex: {
