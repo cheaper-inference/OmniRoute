@@ -86,6 +86,7 @@ test("GET /api/files/{id}/content — null-owner file, no session/key → anonym
   assert.equal(res.status, 404);
   const body = downloadError.parse(await res.json());
   assert.equal(body.error.message, "File not found");
+  assert.equal(body.error.type, "invalid_request_error");
 });
 
 test("GET /api/files/{id}/content — with management session → 200 and file content", async () => {
