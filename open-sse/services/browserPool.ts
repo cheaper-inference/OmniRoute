@@ -26,8 +26,8 @@
 
 import { Buffer } from "node:buffer";
 
-import { resolveChromiumOverride } from "../utils/playwrightChromium.ts";
-import { connectObscuraBrowser } from "./obscura.ts";
+import { hasPlaywrightChromium, resolveChromiumOverride } from "../utils/playwrightChromium.ts";
+import { connectObscuraBrowser, hasObscuraRuntime } from "./obscura.ts";
 import { ensureVirtualDisplay, stopVirtualDisplay } from "./virtualDisplay.ts";
 import { toPlaywrightProxy, isRelayProxyRecord } from "../utils/playwrightProxy.ts";
 
@@ -167,6 +167,17 @@ async function resolveCloakLaunch(): Promise<((opts: unknown) => Promise<Browser
     state.cloakLaunch = null;
   }
   return state.cloakLaunch;
+}
+
+/**
+ * Whether a default headless launch has an engine to run on, checked in the order
+ * launchBrowserInstance tries them: Obscura, cloakbrowser, then Playwright Chromium.
+ * Nothing is launched.
+ */
+export async function hasHeadlessBrowserEngine(): Promise<boolean> {
+  if (await hasObscuraRuntime()) return true;
+  if (await resolveCloakLaunch()) return true;
+  return hasPlaywrightChromium(resolveChromiumOverride());
 }
 
 function isPoolEnabled(): boolean {

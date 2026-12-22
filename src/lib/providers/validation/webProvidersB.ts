@@ -34,10 +34,7 @@ import {
   buildMetaAiValidationBody,
 } from "./metaAi";
 import { MUSE_SPARK_MISSING_CHROMIUM_ERROR } from "@omniroute/open-sse/executors/muse-spark-web/fresh-access-token.ts";
-import {
-  hasPlaywrightChromium,
-  resolveChromiumOverride,
-} from "@omniroute/open-sse/utils/playwrightChromium.ts";
+import { hasHeadlessBrowserEngine } from "@omniroute/open-sse/services/browserPool.ts";
 
 const LINE_TERMINATORS = ["\n", "\r", "\u2028", "\u2029"];
 
@@ -87,16 +84,15 @@ function collectMetaAiGraphqlErrors(responseText: string): string[] {
   return [...new Set(metaAiResponseFrames(responseText).flatMap(graphqlErrorMessages))];
 }
 
-// The executor refreshes the WebSocket access token through headless Chromium from the shared
-// browser pool (#10727). Probe the same executable the pool launches by default.
-const defaultMuseSparkChromiumProbe = () => hasPlaywrightChromium(resolveChromiumOverride());
-let museSparkChromiumProbe: () => Promise<boolean> = defaultMuseSparkChromiumProbe;
+// The executor refreshes the WebSocket access token through a headless browser from the shared
+// pool (#10727). Probe the engines that pool can launch.
+let museSparkChromiumProbe: () => Promise<boolean> = hasHeadlessBrowserEngine;
 
 export function __setMuseSparkChromiumProbeForTesting(probe?: () => Promise<boolean>): void {
-  museSparkChromiumProbe = probe ?? defaultMuseSparkChromiumProbe;
+  museSparkChromiumProbe = probe ?? hasHeadlessBrowserEngine;
 }
 
-// A working session is not enough: with no Chromium the executor cannot refresh the token and
+// A working session is not enough: with no headless browser the executor cannot refresh the token and
 // every request reuses the stale static one, so report the host problem here too (#22524). The
 // credential health sweep runs this same validator through testSingleConnection().
 async function museSparkChromiumResult() {
