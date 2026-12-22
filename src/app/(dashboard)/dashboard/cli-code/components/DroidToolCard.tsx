@@ -5,7 +5,6 @@ import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 import { Card, Button, ModelSelectModal, ManualConfigModal } from "@/shared/components";
 import Input from "@/shared/components/Input";
-import Select from "@/shared/components/Select";
 import CliStatusBadge from "./CliStatusBadge";
 import { useTranslations } from "next-intl";
 
@@ -14,6 +13,7 @@ import { cn } from "@/shared/utils/cn";
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 import Notice from "@/shared/components/Notice";
 import { CardSection } from "@/shared/components/Card";
+import CliApiKeyRow from "./CliApiKeyRow";
 
 const CLOUD_URL = process.env.NEXT_PUBLIC_CLOUD_URL;
 
@@ -416,31 +416,12 @@ export default function DroidToolCard({
                 </div>
 
                 {/* API Key */}
-                <div className="flex items-center gap-2">
-                  <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                    {t("apiKey")}
-                  </span>
-                  <Icon name="arrow_forward" size={14} className="text-text-muted" />
-                  {apiKeys.length > 0 ? (
-                    <Select
-                      value={effectiveApiKeyId}
-                      onChange={(e) => setSelectedApiKeyId(e.target.value)}
-                      aria-label={t("apiKey")}
-                      className="min-w-0 w-auto flex-1"
-                      nativeSize="xs"
-                    >
-                      {apiKeys.map((key) => (
-                        <option key={key.id} value={key.id}>
-                          {key.key}
-                        </option>
-                      ))}
-                    </Select>
-                  ) : (
-                    <span className="flex-1 text-xs text-text-muted px-2 py-1.5">
-                      {cloudEnabled ? t("noApiKeysCreateOne") : t("defaultOmnirouteKey")}
-                    </span>
-                  )}
-                </div>
+                <CliApiKeyRow
+                  apiKeys={apiKeys}
+                  value={effectiveApiKeyId}
+                  onChange={setSelectedApiKeyId}
+                  cloudEnabled={cloudEnabled}
+                />
 
                 {/* Models — multi-model support (#618) */}
                 <div className="flex items-start gap-2">
