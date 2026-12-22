@@ -537,14 +537,15 @@ const HEADER_LIMIT = 1_000;
 for (const [label, header] of [
   [
     "GNU long-name",
-    { name: "././@LongLink", type: "L", content: `tool\0${"x".repeat(METADATA_LIMIT)}` },
+    { name: "././@LongLink", type: "L", content: "tool".padEnd(METADATA_LIMIT + 1, "\0") },
   ],
   [
     "PAX",
     {
       name: "PaxHeaders.0/tool",
       type: "x",
-      content: paxRecord("comment", "c".repeat(METADATA_LIMIT)),
+      // The record adds 15 bytes around the value: one byte over the limit in total.
+      content: paxRecord("comment", "c".repeat(METADATA_LIMIT - 14)),
     },
   ],
 ] as const) {
@@ -626,6 +627,14 @@ for (const [label, entries] of [
     [longName("../escaped.txt"), paxPaths("tool"), { name: "tool", content: "x" }],
   ],
   [
+    "the first of two PAX paths",
+    [paxPaths("../escaped.txt"), paxPaths("tool"), { name: "tool", content: "x" }],
+  ],
+  [
+    "the ustar name without a prefix that old formats ignore",
+    [{ name: "/escaped.txt", prefix: "safe", magic: "ustar  \0", content: "x" }],
+  ],
+  [
     "the first of two GNU long names",
     [longName("../escaped.txt"), longName("tool"), { name: "tool", content: "x" }],
   ],
@@ -649,6 +658,47 @@ test("extractTarGzSafely rejects a PAX header that repeats a key", async () => {
       /Unsafe archive PAX header repeats key "path" in release\.tar\.gz/
     );
     assert.deepEqual(fs.readdirSync(dest), []);
+  });
+});
+
+for (const [label, header] of [
+  ["a directory", { name: "dir/", type: "5", size: 1024 }],
+  ["a file named like a directory", { name: "dir/", size: 1024 }],
+] as const) {
+  test(`extractTarGzSafely rejects ${label} that declares data`, async () => {
+    // The 1024 bytes are the header and the body of the entry that follows.
+    const entries = [header, { name: "hidden.txt", content: "x" }];
+    await withTarFixture("omni-tar-directory-data-", entries, async (archive, dest) => {
+      await assert.rejects(
+        () => extractTarGzSafely(archive, dest),
+        /Unsafe archive directory "dir\/" in release\.tar\.gz declares data/
+      );
+      assert.deepEqual(fs.readdirSync(dest), []);
+    });
+  });
+}
+
+for (const [label, header] of [
+  ["PAX", { name: "hidden.txt", type: "\u00f8", content: paxRecord("path", "tool") }],
+  ["GNU long-name", { name: "hidden.txt", type: "\u00cc", content: "tool\0" }],
+] as const) {
+  test(`extractTarGzSafely does not take a high-bit type for a ${label} header`, async () => {
+    const entries = [header, { name: "tool", content: "x" }];
+    await withTarFixture("omni-tar-high-bit-", entries, async (archive, dest) => {
+      await assert.rejects(
+        () => extractTarGzSafely(archive, dest),
+        /Unsafe archive entry type "[\u00f8\u00cc]" in release\.tar\.gz is not allowed/
+      );
+      assert.deepEqual(fs.readdirSync(dest), []);
+    });
+  });
+}
+
+test("extractTarGzSafely accepts a name split between the ustar prefix and name", async () => {
+  const entries = [{ name: "tool", prefix: "bin/linux", content: "binary" }];
+  await withTarFixture("omni-tar-prefix-", entries, async (archive, dest) => {
+    await extractTarGzSafely(archive, dest);
+    assert.equal(fs.readFileSync(path.join(dest, "bin", "linux", "tool"), "utf8"), "binary");
   });
 });
 

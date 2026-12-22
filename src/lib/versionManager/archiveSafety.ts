@@ -273,7 +273,8 @@ function parsePaxRecords(data: Buffer, archivePath: string): Record<string, stri
 interface TarHeaderFields {
   type: string;
   size: number;
-  name: string;
+  /** Every way tar can read the ustar name fields; blank readings are left out. */
+  names: string[];
 }
 
 function parseTarHeader(header: Buffer, archivePath: string): TarHeaderFields {
@@ -282,12 +283,47 @@ function parseTarHeader(header: Buffer, archivePath: string): TarHeaderFields {
       `Unable to validate archive ${path.basename(archivePath)}: invalid tar header checksum`
     );
   }
-  const rawType = header.toString("ascii", 156, 157);
+  // Not "ascii", which drops the high bit: an unknown type such as 0xf8 would read as "x".
+  const rawType = header.toString("latin1", 156, 157);
   const type = rawType === "" || rawType === "\0" ? "0" : rawType;
   const size = readTarNumber(header, 124, 12);
   const prefix = readTarString(header, 345, 155);
-  const rawName = readTarString(header, 0, 100);
-  return { type, size, name: prefix ? `${prefix}/${rawName}` : rawName };
+  const name = readTarString(header, 0, 100);
+  // Only POSIX headers have a prefix; tar ignores those bytes in the older formats.
+  const names = [name, prefix ? `${prefix}/${name}` : ""].filter(Boolean);
+  return { type, size, names };
+}
+
+function assertHeaderCount(count: number, label: string): void {
+  if (count > MAX_TAR_HEADERS) {
+    throw new Error(`Unsafe archive ${label}: more than ${MAX_TAR_HEADERS} tar headers`);
+  }
+}
+
+/**
+ * Checks a file or directory header and returns every name the member carries.
+ *
+ * Tar reads no data for a directory, and some versions take a regular file whose name ends in "/"
+ * as one. Data declared there would hide the next headers from this walk but not from tar.
+ */
+function readMemberNames(
+  { type, size, names }: TarHeaderFields,
+  declaredNames: string[],
+  label: string
+): string[] {
+  if (type !== "0" && type !== "5") {
+    throw new Error(
+      `Unsafe archive entry type ${formatMember(type)} in ${label} is not allowed in release archives`
+    );
+  }
+  const all = [...declaredNames, ...names];
+  // Some writers leave the ustar name blank when only the override can hold it. With no name at
+  // all, the blank one is returned so that validation refuses it.
+  if (all.length === 0) return [""];
+  if (size > 0 && (type === "5" || all.some((name) => name.endsWith("/")))) {
+    throw new Error(`Unsafe archive directory ${formatMember(all[0])} in ${label} declares data`);
+  }
+  return all;
 }
 
 /**
@@ -344,20 +380,11 @@ async function listTarMembers(archivePath: string): Promise<ArchiveMember[]> {
         break;
       }
 
-      if (++headerCount > MAX_TAR_HEADERS) {
-        throw new Error(`Unsafe archive ${label}: more than ${MAX_TAR_HEADERS} tar headers`);
-      }
-      const { type, size, name } = parseTarHeader(header, archivePath);
+      assertHeaderCount(++headerCount, label);
+      const fields = parseTarHeader(header, archivePath);
+      const { type, size } = fields;
       if (await readTarMetadataEntry(type, size, stream, archivePath, declaredNames)) continue;
-      if (type !== "0" && type !== "5") {
-        throw new Error(
-          `Unsafe archive entry type ${formatMember(type)} in ${label} is not allowed in release archives`
-        );
-      }
-
-      // Some writers leave the ustar name blank when only the override can hold it.
-      if (name || declaredNames.length === 0) declaredNames.push(name);
-      members.push(...declaredNames.map((declared) => ({ name: declared })));
+      members.push(...readMemberNames(fields, declaredNames, label).map((name) => ({ name })));
       declaredNames = [];
       await stream.skip(size + paddingFor(size));
     }
