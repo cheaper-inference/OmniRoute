@@ -1026,3 +1026,124 @@ test("Claude quota_preflight with windowName and observed reset also clears reco
   assert.equal(fallback.isModelLocked("claude", id, "claude-sonnet-4-6"), false);
   assert.equal(fallback.isModelLocked("claude", id, "claude-haiku-4-5"), true);
 });
+
+test("review hardening: partial sibling omission, unreadable policy, Antigravity unreported window, and Antigravity source-upgrade CAS", async () => {
+  const resetAt = futureIso(3 * DAY_MS);
+
+  // 1. Partial snapshot with ONLY the recorded blocking window (weekly=100) while sibling
+  //    configured cutoff window (session (5h)) is omitted must NOT clear.
+  const conn = await providersDb.createProviderConnection({
+    provider: "claude",
+    authType: "oauth",
+    accessToken: "tok-partial-sibling",
+    refreshToken: "ref-partial-sibling",
+    isActive: true,
+    testStatus: "active",
+    quotaWindowThresholds: { "session (5h)": 5, "weekly (7d)": 10 },
+  });
+  const id = String(conn.id);
+  await markQuotaPreflightAccountUnavailable(
+    "claude",
+    id,
+    { quotaPercent: 0.92, resetAt, reason: "quota_exhausted", windowName: "weekly (7d)" },
+    "claude-opus-4-6"
+  );
+  const partialOnlyBlocking = await providerLimits.maybeClearRecoveredQuotaState(
+    await providersDb.getProviderConnectionById(id),
+    { quotas: { "weekly (7d)": { remainingPercentage: 100, resetAt } } }
+  );
+  assert.equal(
+    partialOnlyBlocking.testStatus,
+    "unavailable",
+    "partial poll omitting configured sibling window must not lift preflight cooldown"
+  );
+
+  // 2. Unreadable / corrupted persisted resilienceSettings fails closed instead of falling back to factory 2%.
+  const db = core.getDbInstance();
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'resilienceSettings', ?)"
+  ).run("{not-valid-json");
+  const unreadablePolicyRes = await providerLimits.maybeClearRecoveredQuotaState(
+    await providersDb.getProviderConnectionById(id),
+    {
+      quotas: {
+        "session (5h)": { remainingPercentage: 100, resetAt: futureIso(3600_000) },
+        "weekly (7d)": { remainingPercentage: 100, resetAt },
+      },
+    }
+  );
+  assert.equal(
+    unreadablePolicyRes.testStatus,
+    "unavailable",
+    "corrupted saved policy must fail closed"
+  );
+  db.prepare(
+    "DELETE FROM key_value WHERE namespace = 'settings' AND key = 'resilienceSettings'"
+  ).run();
+
+  // 3. Antigravity preflight family lock with unreported sibling window in the same family must NOT clear.
+  const agy = await providersDb.createProviderConnection({
+    provider: "antigravity",
+    authType: "oauth",
+    accessToken: "ag-tok-hardening",
+    refreshToken: "ag-ref-hardening",
+    isActive: true,
+    testStatus: "active",
+  });
+  const agyId = String(agy.id);
+  await agyCooldown.persistAntigravityPreflightFamilyLock({
+    provider: "antigravity",
+    connectionId: agyId,
+    model: "claude-sonnet-4",
+    unavailableUntil: resetAt,
+  });
+  const agyBefore = await providersDb.getProviderConnectionById(agyId);
+  const agyWithUnreported = await providerLimits.clearRecoveredAntigravityFamilyLocks(
+    agyBefore as Parameters<typeof providerLimits.clearRecoveredAntigravityFamilyLocks>[0],
+    {
+      quotas: {
+        "claude-sonnet-4": { remainingPercentage: 90 },
+        claude_gpt_weekly: { remainingPercentage: 0, fractionReported: false },
+      },
+    }
+  );
+  assert.equal(
+    (agyWithUnreported.providerSpecificData as Record<string, Record<string, string>>)
+      .antigravityFamilyRateLimitedUntil?.claude,
+    resetAt,
+    "unreported window in the same family must hold preflight family lock"
+  );
+
+  // 4. Antigravity CAS must abort when a concurrent upstream 429 replaces the preflight source
+  //    while retaining the same deadline.
+  const { captureObservedAntigravityLocks } =
+    await import("../../src/lib/usage/providerLimits/antigravityFamilyLockRecovery.ts");
+  const observed = captureObservedAntigravityLocks(
+    agyBefore as Parameters<typeof captureObservedAntigravityLocks>[0]
+  );
+  // Concurrent upstream 429 with shorter deadline keeps `resetAt` but drops `quota_preflight` source
+  await agyCooldown.persistAntigravityFamilyCooldown({
+    connectionId: agyId,
+    model: "claude-sonnet-4",
+    rateLimitedUntil: futureIso(60_000),
+  });
+  const casProtected = await providerLimits.clearRecoveredAntigravityFamilyLocks(
+    agyBefore as Parameters<typeof providerLimits.clearRecoveredAntigravityFamilyLocks>[0],
+    { quotas: { "claude-sonnet-4": { remainingPercentage: 1 } } },
+    observed
+  );
+  assert.equal(
+    (
+      (await providersDb.getProviderConnectionById(agyId)) as {
+        providerSpecificData?: Record<string, Record<string, string>>;
+      }
+    ).providerSpecificData?.antigravityFamilyRateLimitedUntil?.claude,
+    resetAt,
+    "upgraded upstream family lock must survive stale preflight recovery CAS"
+  );
+  assert.equal(
+    (casProtected.providerSpecificData as Record<string, Record<string, string>>)
+      .antigravityFamilyRateLimitedUntil?.claude,
+    resetAt
+  );
+});

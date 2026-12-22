@@ -123,7 +123,7 @@ export { usageUnavailableMessage };
 import { prepareAntigravityLockRecovery } from "./providerLimits/antigravityFamilyLockRecovery";
 export { clearRecoveredAntigravityFamilyLocks } from "./providerLimits/antigravityFamilyLockRecovery";
 import {
-  canRecoverQuotaPreflightCooldown,
+  authorizeActiveCooldownRecovery,
   invalidatePreflightQuotaCacheOnRecovery,
 } from "./providerLimits/quotaPreflightRecovery";
 import { readQuotaPreflightPolicySync } from "@/lib/db/settings/quotaPreflightPolicyRead";
@@ -478,40 +478,6 @@ export function shouldClearErrorStateOnValidProbe(
 }
 
 /**
- * May an active cooldown be released because the REAL quota windows recovered?
- *
- * An ordinary quota poll may not overrule a real upstream 429 (#11277).
- * There are only two narrow recovery paths: a synthetic cooldown whose real
- * windows have elapsed (#10534), or a Claude weekly reset event positively
- * observed AFTER that exact 429 with every reported quota window replenished
- * (#17043). Unobserved/partial/stale windows preserve the original cooldown.
- */
-
-/**
- * Is an explicit cooldown still in the future?
- *
- * A rateLimitedUntil set by the upstream 429 handler is a hard statement and
- * must never be overruled by a quota poll.
- *
- * Gate on the timestamp alone; lastErrorType stays irrelevant here.
- */
-
-/**
- * Whether a connection test may wipe the persisted error/cooldown state.
- *
- * A successful probe proves the CREDENTIAL is valid; it does not prove an
- * exhausted quota window reopened — the probe is a cheap auth/models call that
- * never touches the chat quota a weekly cap applies to. The credential-health
- * scheduler runs that probe against every connection every 300s, so without this
- * gate a weekly-capped connection was reset to `active` / `rateLimitedUntil=null`
- * within 30s of every restart and dispatched straight back into the same 429.
- *
- * Same rule as `maybeClearRecoveredQuotaState`: a future `rateLimitedUntil` is
- * the 429 handler's hard statement and no poller may overrule it. Once the
- * window elapses, the next probe clears the state normally.
- */
-
-/**
  * A weekly reset event cannot release an unrelated Claude RPM or monthly-spend
  * cooldown. Require weekly provenance from the persisted upstream error: either
  * a named weekly window or Claude's native account-rate-limit quota wording.
@@ -641,44 +607,6 @@ function clearRecoveredClaudeQuotaModelLocks(connectionId: string, usage: JsonRe
   }
 }
 
-function authorizeActiveCooldownRecovery(
-  connection: ProviderConnectionLike,
-  usage: JsonRecord,
-  policyOverride?: QuotaPreflightPolicy
-): { allowed: boolean; verifiedResetRecovery: boolean } {
-  if (connection.lastErrorSource === "quota_preflight") {
-    // A local quota_preflight cooldown is governed by the operator's effective
-    // cutoff policy across all providers, not by a hard upstream 429 (#11277).
-    // Clear it once fresh non-stale telemetry proves every relevant window is
-    // back above the effective cutoff (including early resets or lowered/removed cutoffs).
-    const policy = policyOverride ?? readQuotaPreflightPolicySync();
-    if (!canRecoverQuotaPreflightCooldown(connection, usage, policy)) {
-      return { allowed: false, verifiedResetRecovery: false };
-    }
-    return {
-      allowed: true,
-      verifiedResetRecovery: canRecoverClaudeFromObservedReset(connection, usage),
-    };
-  }
-  // A future rateLimitedUntil written from a real upstream signal is a hard
-  // statement no poller may overrule (#11277) — executor-sourced rate limits
-  // and extra-usage policy blocks included. Two independently evidenced
-  // exceptions exist: an outlived synthetic cooldown and a recorded Claude
-  // weekly reset observed after the 429 with fresh, usable windows.
-  const syntheticRecoveryOverride =
-    connection.lastErrorType === "quota_exhausted" &&
-    connection.lastErrorSource !== "extra_usage" &&
-    syntheticCooldownOutlivedByRealWindows(usage);
-  // #17043: unlike an ordinary quota poll, a persisted weekly reset event
-  // observed after the last 429 is independent positive evidence. It can
-  // release only a Claude quota-exhaustion lock with every live window open.
-  const observedResetOverride = canRecoverClaudeFromObservedReset(connection, usage);
-  return {
-    allowed: syntheticRecoveryOverride || observedResetOverride,
-    verifiedResetRecovery: observedResetOverride,
-  };
-}
-
 export async function maybeClearRecoveredQuotaState(
   connection: ProviderConnectionLike,
   usage: JsonRecord,
@@ -693,7 +621,11 @@ export async function maybeClearRecoveredQuotaState(
   let verifiedResetRecovery = false;
   const isPreflightCooldown = connection.lastErrorSource === "quota_preflight";
   if (hasActiveCooldown(connection)) {
-    const auth = authorizeActiveCooldownRecovery(connection, usage, options?.quotaPreflightPolicy);
+    const auth = authorizeActiveCooldownRecovery(connection, usage, {
+      readPolicy: () => options?.quotaPreflightPolicy ?? readQuotaPreflightPolicySync(),
+      syntheticOutlived: syntheticCooldownOutlivedByRealWindows,
+      observedReset: canRecoverClaudeFromObservedReset,
+    });
     if (!auth.allowed) return connection;
     verifiedResetRecovery = auth.verifiedResetRecovery;
   }
@@ -1244,6 +1176,10 @@ async function fetchLiveProviderLimitsWithOptions(
   options = antigravityLocks.options;
 
   if (connection.authType !== "oauth") {
+    const nonOauthCodexFence =
+      connection.provider === "codex"
+        ? captureCodexConnectionFence(connection as unknown as JsonRecord, connectionId)
+        : null;
     // L3: route the API-key usage/quota fetch through the connection's proxy context,
     // mirroring the OAuth branch below (proxyInfo?.proxy ?? null). Without this, API-key
     // usage egresses on the host IP, ignoring the connection's assigned proxy.
@@ -1262,12 +1198,14 @@ async function fetchLiveProviderLimitsWithOptions(
     // A key edit during the fetch makes this reading the old key's: it must not refill the quota
     // cache or write a snapshot for the new key. The write follows the check with no I/O between.
     const keyUnchanged = await apiKeyUnchangedSinceRead(connection);
-    if (keyUnchanged && connection.provider === "codex" && !usage._stale && !usage.message) {
-      const data = await syncCodexQuotaObservation(
-        connection.id,
-        usage,
-        connection.providerSpecificData,
-        readStartedAt
+    if (keyUnchanged && nonOauthCodexFence && !usage._stale && !usage.message) {
+      const data = await runWithCodexConnectionFence(nonOauthCodexFence, () =>
+        syncCodexQuotaObservation(
+          connection.id,
+          usage,
+          connection.providerSpecificData,
+          readStartedAt
+        )
       );
       if (data) connection = { ...connection, providerSpecificData: data };
     }

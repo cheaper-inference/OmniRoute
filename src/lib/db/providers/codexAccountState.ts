@@ -268,6 +268,8 @@ function canLiftPreflightScopeReadings(
   scopeReadings: readonly CodexPreflightWindowReading[] | undefined
 ): boolean {
   if (!scopeReadings || scopeReadings.length === 0) return true;
+  const policy = readQuotaPreflightPolicySync();
+  if (!policy) return false;
   const quotaWindowThresholds =
     existingRecord.quotaWindowThresholds && typeof existingRecord.quotaWindowThresholds === "object"
       ? (existingRecord.quotaWindowThresholds as Record<string, number>)
@@ -277,7 +279,7 @@ function canLiftPreflightScopeReadings(
     scopeReadings,
     { providerSpecificData: currentPsd, quotaWindowThresholds },
     undefined,
-    readQuotaPreflightPolicySync(),
+    policy,
     { requireCompleteScope: true }
   );
 }

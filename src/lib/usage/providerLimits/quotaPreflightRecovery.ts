@@ -111,32 +111,38 @@ function buildWindowCoverageChecker(quotas: JsonRecord): (name: string) => boole
   };
 }
 
+function areConfiguredThresholdsCovered(
+  thresholds: unknown,
+  isCovered: (name: string) => boolean
+): boolean {
+  if (!isRecord(thresholds)) return true;
+  for (const [windowKey, threshold] of Object.entries(thresholds)) {
+    if (typeof threshold !== "number" || !Number.isFinite(threshold)) continue;
+    if (!isCovered(windowKey)) return false;
+  }
+  return true;
+}
+
 function hasRequiredWindowEvidence(
   connection: ProviderConnectionLike,
   usage: JsonRecord,
   quotas: JsonRecord,
   blockingWindowName: string | null,
+  policy: QuotaPreflightPolicy,
   quotaUnlimited: boolean
 ): boolean {
   if (quotaUnlimited) return true;
   if (isCompleteUsageReading(usage)) return true;
 
   const isCovered = buildWindowCoverageChecker(quotas);
-  if (blockingWindowName) {
-    return isCovered(blockingWindowName);
+  if (blockingWindowName && !isCovered(blockingWindowName)) {
+    return false;
   }
-
-  // Legacy preflight lock without `[windowName]` in `lastError`: if the connection
-  // explicitly configures per-window cutoffs, require each configured window to be
-  // present in the fresh snapshot so a partial reading cannot lift an unobserved block.
-  const thresholds = connection.quotaWindowThresholds;
-  if (isRecord(thresholds)) {
-    for (const [windowKey, threshold] of Object.entries(thresholds)) {
-      if (typeof threshold !== "number" || !Number.isFinite(threshold)) continue;
-      if (!isCovered(windowKey)) return false;
-    }
+  if (!areConfiguredThresholdsCovered(connection.quotaWindowThresholds, isCovered)) {
+    return false;
   }
-  return true;
+  const providerDefaults = policy.providerWindowDefaults?.[connection.provider];
+  return areConfiguredThresholdsCovered(providerDefaults, isCovered);
 }
 
 /**
@@ -260,6 +266,7 @@ export function canRecoverQuotaPreflightCooldown(
       usage,
       usage.quotas,
       windowName,
+      policy,
       quota.unlimited === true
     )
   ) {
@@ -267,6 +274,42 @@ export function canRecoverQuotaPreflightCooldown(
   }
 
   return evaluatePreflightRecoveryDecision(connection, quota, effectiveModel, policy, nowMs);
+}
+
+/**
+ * Decide whether an active (future `rateLimitedUntil`) cooldown may be cleared by a
+ * fresh quota poll. Local `quota_preflight` cooldowns are governed by the effective
+ * cutoff policy (failing closed when the saved policy cannot be read); upstream 429s
+ * keep the strict #11277 / #10534 / #17043 rules.
+ */
+export function authorizeActiveCooldownRecovery(
+  connection: ProviderConnectionLike,
+  usage: JsonRecord,
+  helpers: {
+    readPolicy: () => QuotaPreflightPolicy | null;
+    syntheticOutlived: (usage: JsonRecord) => boolean;
+    observedReset: (connection: ProviderConnectionLike, usage: JsonRecord) => boolean;
+  }
+): { allowed: boolean; verifiedResetRecovery: boolean } {
+  if (connection.lastErrorSource === "quota_preflight") {
+    const policy = helpers.readPolicy();
+    if (!policy || !canRecoverQuotaPreflightCooldown(connection, usage, policy)) {
+      return { allowed: false, verifiedResetRecovery: false };
+    }
+    return {
+      allowed: true,
+      verifiedResetRecovery: helpers.observedReset(connection, usage),
+    };
+  }
+  const syntheticRecoveryOverride =
+    connection.lastErrorType === "quota_exhausted" &&
+    connection.lastErrorSource !== "extra_usage" &&
+    helpers.syntheticOutlived(usage);
+  const observedResetOverride = helpers.observedReset(connection, usage);
+  return {
+    allowed: syntheticRecoveryOverride || observedResetOverride,
+    verifiedResetRecovery: observedResetOverride,
+  };
 }
 
 /**

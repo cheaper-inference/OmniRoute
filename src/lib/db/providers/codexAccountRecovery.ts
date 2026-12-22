@@ -154,8 +154,9 @@ function preflightScopeRecovered(
   connection: RecordValue,
   data: RecordValue,
   usage: RecordValue,
-  policy: QuotaPreflightPolicy
+  policy: QuotaPreflightPolicy | null
 ): boolean {
+  if (!policy) return false;
   const activePairs = Object.entries(
     filterCodexQuotaWindows(Object.fromEntries(windowPairs), data)
   );
@@ -240,7 +241,7 @@ export async function syncCodexQuotaObservation(
   const complete = isCompleteUsageReading(usage);
   let released = false;
   let releasedPreflight = false;
-  let cachedPolicy: QuotaPreflightPolicy | undefined = options?.quotaPreflightPolicy;
+  let cachedPolicy: QuotaPreflightPolicy | null | undefined = options?.quotaPreflightPolicy;
   const result = mutate(id, (data, connection) => {
     const before = toRecord(expected);
     for (const scope of ["codex", "spark"] as const) {
