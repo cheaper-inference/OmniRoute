@@ -7,7 +7,7 @@
  * selection existed.
  */
 
-import { getPiiSettings } from "@/lib/db/piiSettings";
+import { getPiiSettings, type PiiSettings } from "@/lib/db/piiSettings";
 import { compilePiiCustomRules, type CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
 
 export interface PiiRuleConfig {
@@ -17,8 +17,15 @@ export interface PiiRuleConfig {
 }
 
 const DEFAULT_CONFIG: PiiRuleConfig = { enabledTypes: null, customRules: [] };
+/** How long a list missing a timed out rule is kept; a slow rule is costly to retry. */
+const TIMED_OUT_RETRY_MS = 30_000;
 
-let compiled: { source: object; signature: string; value: PiiRuleConfig } | null = null;
+let compiled: {
+  source: object;
+  signature: string;
+  value: PiiRuleConfig;
+  expiresAt: number;
+} | null = null;
 
 export function getPiiRuleConfig(): PiiRuleConfig {
   let settings;
@@ -29,16 +36,30 @@ export function getPiiRuleConfig(): PiiRuleConfig {
   }
   // getPiiSettings hands back the same object until its short cache refreshes;
   // after a refresh the regexes are only recompiled when the content changed.
-  if (compiled && compiled.source === settings) return compiled.value;
+  const fresh = compiled && Date.now() < compiled.expiresAt ? compiled : null;
+  if (fresh && fresh.source === settings) return fresh.value;
   const signature = JSON.stringify(settings);
-  if (compiled && compiled.signature === signature) {
-    compiled.source = settings;
-    return compiled.value;
+  if (fresh && fresh.signature === signature) {
+    fresh.source = settings;
+    return fresh.value;
   }
+  return compileConfig(settings, signature);
+}
+
+function compileConfig(settings: PiiSettings, signature: string): PiiRuleConfig {
+  const timedOut: string[] = [];
   const value: PiiRuleConfig = {
     enabledTypes: settings.enabledTypes ? new Set(settings.enabledTypes) : null,
-    customRules: compilePiiCustomRules(settings.customPatterns),
+    customRules: compilePiiCustomRules(settings.customPatterns, (name) => timedOut.push(name)),
   };
-  compiled = { source: settings, signature, value };
+  // A retry of the same settings was already reported.
+  const report = timedOut.length > 0 && compiled?.signature !== signature;
+  const expiresAt = timedOut.length > 0 ? Date.now() + TIMED_OUT_RETRY_MS : Infinity;
+  compiled = { source: settings, signature, value, expiresAt };
+  if (report) {
+    console.warn(
+      `[PII] Custom rules timed out while compiling and will be retried: ${JSON.stringify(timedOut)}`
+    );
+  }
   return value;
 }
