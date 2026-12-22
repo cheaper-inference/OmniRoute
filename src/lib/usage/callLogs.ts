@@ -93,6 +93,7 @@ import {
   rotateCallLogs,
   scheduleCallLogRotation,
 } from "./callLogRotation";
+import { cleanupCallLogArtifactsOverByteBudget } from "./callLogByteBudget";
 
 function positiveInteger(value: number | undefined): number | undefined {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
@@ -102,6 +103,7 @@ function positiveInteger(value: number | undefined): number | undefined {
 // and the call-log rotation/cap test suite) — the implementation now lives in
 // ./callLogRotation.ts (extracted to satisfy the file-size gate, #10125).
 export {
+  cleanupCallLogArtifactsOverByteBudget,
   cleanupOrphanCallLogFiles,
   cleanupOverflowCallLogFiles,
   deleteCallLogsBefore,
