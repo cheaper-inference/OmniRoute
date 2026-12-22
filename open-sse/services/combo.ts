@@ -1173,6 +1173,7 @@ async function handleComboChatInner({
     buildAutoCandidates,
     hiddenModelsByProvider,
     traceInvocationId,
+    requestHeaders,
   });
   if ("earlyResponse" in targetResolution) return targetResolution.earlyResponse;
   const { stickyWeightedLimit, getWeightedStepKeyForTarget, preScreenMap, compatRejectedTargets } =

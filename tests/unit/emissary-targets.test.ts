@@ -64,7 +64,6 @@ function pool(args: Partial<Parameters<typeof resolveEmissaryPool>[0]>) {
     config: config(GPT),
     streaming: true,
     sourceFormat: "openai",
-    checkUsage: true,
     getConnections: connections(),
     ...args,
   });
@@ -75,7 +74,7 @@ test("pool: unmapped targets are dropped, mapped ones kept in order", async () =
   const result = await pool({
     targets,
     config: config(OPUS, GPT, "kiro/x"),
-    checkUsage: false,
+    host: null,
     getConnections: connections({ id: "c1", provider: "openai", providerSpecificData: off }),
   });
   assert.deepEqual(result.usable, [targets[0], targets[2], targets[3]]);
@@ -253,7 +252,6 @@ test("pool: no override lookup unless a serving connection turned usage off", as
     },
   };
   await pool({ host, getConnections: connections({ id: "c1", provider: "openai" }) });
-  await pool({ host, getConnections: offOpenai(), checkUsage: false });
   await pool({ host, getConnections: offOpenai(), apiKeyAllowedConnections: ["other"] });
   assert.deepEqual(calls, []);
   await pool({ host, getConnections: offOpenai() });
@@ -292,8 +290,6 @@ test("pool: a subscription account that was narrowed out doesn't count", async (
     { id: "c2", provider: "openai", authType: "apikey" }
   );
   assert.deepEqual([...(await pool({ getConnections })).subscriptionModels], []);
-  const unchecked = await pool({ getConnections, checkUsage: false });
-  assert.deepEqual([...unchecked.subscriptionModels], [GPT]);
 });
 
 test("save check: an alias spelling that is served clears the model", async () => {

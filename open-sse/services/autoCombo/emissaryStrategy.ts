@@ -24,6 +24,7 @@ import {
   type RouteAnswer,
   type RouteRequest,
 } from "../emissary/client.ts";
+import { recordComboRouterDecision } from "../combo/decisionTrace.ts";
 import { buildRouteBody, forwardedHeaders, hashSession } from "../emissary/routeBody.ts";
 import { buildRouterConfig } from "../emissary/routerConfig.ts";
 import type { EmissaryConfigResolution, EmissaryRoutingConfig } from "../emissary/schema.ts";
@@ -210,6 +211,25 @@ function labelsByModel(config: EmissaryRoutingConfig, groups: LabelGroups): Map<
   ]);
 }
 
+/** Keeps the outcome in the combo's decision trace. Never throws: the last-resort fallback calls it. */
+function traceOutcome(context: RoutingContext, outcome: EmissaryOutcome): void {
+  try {
+    const request = context.emissary;
+    if (!request?.invocationId) return;
+    const { resolution, invocationId } = request;
+    const decision = "fallback" in outcome ? null : outcome;
+    recordComboRouterDecision(invocationId, {
+      router: "emissary",
+      decisionId: decision?.decisionId ?? null,
+      routerModel: resolution.valid === true ? resolution.config.routerModel : null,
+      candidates: decision?.candidates ?? [],
+      fallback: "fallback" in outcome ? outcome.fallback : null,
+    });
+  } catch {
+    // A missing trace must not cost the request.
+  }
+}
+
 function describeFallback({ fallback, status }: EmissaryFallback): string {
   return `emissary: fallback (${fallback}${status === undefined ? "" : `, status ${status}`})`;
 }
@@ -287,6 +307,7 @@ export class EmissaryStrategyImpl implements RouterStrategy {
       const outcome: EmissaryFallback = { fallback: "no_mapped_candidate" };
       return this.defaultFirst(candidates, context, config, groups, outcome);
     }
+    traceOutcome(context, decision);
     const [first] = picks;
     const picked = first.effort ? `${first.label}@${first.effort}` : first.label;
     const labels = picks.map(({ label }) => label).join(", ");
@@ -324,6 +345,7 @@ export class EmissaryStrategyImpl implements RouterStrategy {
     context: RoutingContext,
     outcome: EmissaryFallback
   ): RoutingDecision {
+    traceOutcome(context, outcome);
     return { ...this.fallback.select(candidates, context), reason: describeFallback(outcome) };
   }
 

@@ -1,5 +1,6 @@
 /** Which of a combo's targets an `emissary` combo may use right now. */
 import { errorResponseWithComboDiagnostics } from "../../utils/error.ts";
+import type { EmissaryRoutingContext } from "../autoCombo/emissaryStrategy.ts";
 import { normalizeAutoConnectionScope } from "../combo/autoConnectionScope.ts";
 import { splitFingerprintPin } from "../combo/fingerprintExpansion.ts";
 import type { ResolvedComboTarget } from "../combo/types.ts";
@@ -11,6 +12,7 @@ import type { EmissaryRoutingConfig } from "./schema.ts";
 import {
   connectionUsageBlock,
   describeUsageBlock,
+  isStreamingRequest,
   type UsageBlockReason,
 } from "./usageCapability.ts";
 
@@ -132,13 +134,13 @@ function unservedModels(verdicts: { step: UsageStep; reason: UsageBlockReason | 
   return [...blocked.values()];
 }
 
+/** Without a host only the mapping is applied: usage isn't checked. */
 export async function resolveEmissaryPool(args: {
-  host: EmissaryHost;
+  host: EmissaryHost | null;
   targets: ResolvedComboTarget[];
   config: EmissaryRoutingConfig;
   streaming: boolean;
   sourceFormat: string | null;
-  checkUsage: boolean;
   apiKeyAllowedConnections?: string[] | null;
   getConnections?: typeof getCachedProviderPoolConnections;
 }): Promise<{
@@ -146,7 +148,7 @@ export async function resolveEmissaryPool(args: {
   blocked: BlockedModel[];
   subscriptionModels: ReadonlySet<string>;
 }> {
-  const { host, config, streaming, sourceFormat, checkUsage } = args;
+  const { host, config, streaming, sourceFormat } = args;
   const getConnections = args.getConnections ?? getCachedProviderPoolConnections;
   const keyScope = idScope(args.apiKeyAllowedConnections);
   const mapped = new Map<string, string[]>();
@@ -162,10 +164,10 @@ export async function resolveEmissaryPool(args: {
       if (!names) return [];
       return [
         (async () => {
+          if (!host) return { step: target, reason: null };
           const connections = await servingConnections(target, getConnections, keyScope);
-          const { able, reason } = checkUsage
-            ? await judgeStep(target, connections, host, { streaming, sourceFormat })
-            : { able: connections, reason: null };
+          const request = { streaming, sourceFormat };
+          const { able, reason } = await judgeStep(target, connections, host, request);
           if (able.some((connection) => host.isSubscriptionAuth(connection.authType))) {
             for (const name of names) subscriptionModels.add(name);
           }
@@ -185,6 +187,35 @@ export async function resolveEmissaryPool(args: {
     blocked: unservedModels(verdicts),
     subscriptionModels,
   };
+}
+
+/**
+ * What the auto resolver starts an `emissary` combo from: its targets and the strategy's context,
+ * or the 400 when no mapped model can report usage. Without a valid config every target stays.
+ */
+export async function prepareEmissaryRouting(
+  host: EmissaryHost | null,
+  targets: ResolvedComboTarget[],
+  request: Omit<EmissaryRoutingContext, "subscriptionModels">
+): Promise<
+  { earlyResponse: Response } | { targets: ResolvedComboTarget[]; context: EmissaryRoutingContext }
+> {
+  const { resolution, body, requestHeaders, sourceFormat, apiKeyAllowedConnections } = request;
+  if (resolution.valid !== true) {
+    return { targets, context: { ...request, subscriptionModels: new Set() } };
+  }
+  const { usable, blocked, subscriptionModels } = await resolveEmissaryPool({
+    host,
+    targets,
+    config: resolution.config,
+    streaming: isStreamingRequest(body, requestHeaders, sourceFormat),
+    sourceFormat,
+    apiKeyAllowedConnections,
+  });
+  if (usable.length === 0 && blocked.length > 0) {
+    return { earlyResponse: emissaryUsageRequiredResponse(blocked) };
+  }
+  return { targets: usable, context: { ...request, subscriptionModels } };
 }
 
 /** For saving a combo: assumes a streaming chat request and no key scope. */
