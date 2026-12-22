@@ -258,7 +258,12 @@ func TestDecryptFieldWithSecret(t *testing.T) {
 			wantErr: ErrCredentialDecryptFailed,
 		},
 		"corrupt ciphertext authentication failure": {
-			input:   primaryCipher[:len(primaryCipher)-2] + "ff",
+			input: func() string {
+				if strings.HasSuffix(primaryCipher, "ff") {
+					return primaryCipher[:len(primaryCipher)-2] + "00"
+				}
+				return primaryCipher[:len(primaryCipher)-2] + "ff"
+			}(),
 			secret:  secret,
 			wantErr: ErrCredentialDecryptFailed,
 		},

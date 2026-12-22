@@ -58,6 +58,29 @@ func TranslateResponseSSE(
 		return nil
 	}
 
+	flushTrailing := func() error {
+		trailing, err := response.TranslateResponseEvents(sourceFormat, targetFormat, nil, state)
+		if err != nil {
+			return fmt.Errorf("finalize response translation: %w", err)
+		}
+		for _, output := range trailing {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			encoded, err := json.Marshal(output)
+			if err != nil {
+				return fmt.Errorf("encode translated response event: %w", err)
+			}
+			if _, err := fmt.Fprintf(writer, "data: %s\n\n", encoded); err != nil {
+				return err
+			}
+			if err := flushWriter(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
 	flush := func() error {
 		payload := bytes.TrimSpace(eventData)
 		eventData = eventData[:0]
@@ -66,6 +89,9 @@ func TranslateResponseSSE(
 			return nil
 		}
 		if bytes.Equal(payload, []byte("[DONE]")) {
+			if err := flushTrailing(); err != nil {
+				return err
+			}
 			if _, err := io.WriteString(writer, "data: [DONE]\n\n"); err != nil {
 				return err
 			}
@@ -166,7 +192,7 @@ func TranslateResponseSSE(
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			return nil
+			return flushTrailing()
 		}
 	}
 }

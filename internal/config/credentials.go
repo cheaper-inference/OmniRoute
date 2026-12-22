@@ -49,6 +49,7 @@ type ProviderCredentialOverrides map[CredentialField]any
 type CredentialsLoader struct {
 	mu              sync.RWMutex
 	credentials     map[string]ProviderCredentialOverrides
+	loaded          bool
 	lastLoadTime    time.Time
 	cacheTTL        time.Duration
 	noFileLogged    bool
@@ -74,7 +75,7 @@ func NewCredentialsLoader(credentialsPath string) *CredentialsLoader {
 // cached result without re-reading disk.
 func (cl *CredentialsLoader) Load(defaults map[string]map[string]any) (map[string]map[string]any, error) {
 	cl.mu.RLock()
-	if !cl.lastLoadTime.IsZero() && time.Since(cl.lastLoadTime) < cl.cacheTTL && len(cl.credentials) > 0 {
+	if cl.loaded && !cl.lastLoadTime.IsZero() && time.Since(cl.lastLoadTime) < cl.cacheTTL {
 		merged := cl.merge(defaults)
 		cl.mu.RUnlock()
 		return merged, nil
@@ -91,6 +92,8 @@ func (cl *CredentialsLoader) Load(defaults map[string]map[string]any) (map[strin
 				// Log once: no external credentials file found, using defaults.
 			}
 			cl.credentials = make(map[string]ProviderCredentialOverrides)
+			cl.loaded = true
+			cl.lastLoadTime = time.Now()
 			merged := cl.merge(defaults)
 			cl.mu.Unlock()
 			return merged, nil
@@ -130,6 +133,7 @@ func (cl *CredentialsLoader) Load(defaults map[string]map[string]any) (map[strin
 
 	cl.mu.Lock()
 	cl.credentials = overrides
+	cl.loaded = true
 	cl.lastLoadTime = time.Now()
 	merged := cl.merge(defaults)
 	cl.mu.Unlock()

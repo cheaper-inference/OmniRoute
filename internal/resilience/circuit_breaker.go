@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 	"sync"
@@ -336,7 +337,6 @@ func (cb *CircuitBreaker) Execute(ctx context.Context, fn func() (any, error), o
 			halfOpenProbeGeneration = cb.halfOpenProbeGeneration
 			cb.halfOpenAllowed--
 			cb.halfOpenProbeStartedAt = time.Now().UnixMilli()
-			cb.halfOpenSuccesses = 0
 		}
 		cb.mu.Unlock()
 	}
@@ -347,16 +347,6 @@ func (cb *CircuitBreaker) Execute(ctx context.Context, fn func() (any, error), o
 
 	result, err := fn()
 
-	if isProbe {
-		cb.mu.RLock()
-		// Check if generation changed (another probe settled)
-		genChanged := halfOpenProbeGeneration != cb.halfOpenProbeGeneration
-		cb.mu.RUnlock()
-		if genChanged {
-			return result, err
-		}
-	}
-
 	if err != nil {
 		if isFailure != nil && isFailure(err) {
 			kind := FailureKind("")
@@ -364,7 +354,7 @@ func (cb *CircuitBreaker) Execute(ctx context.Context, fn func() (any, error), o
 			if classifyError != nil {
 				kind, hasKind = classifyError(err)
 			}
-			cb.onFailure(kind, hasKind)
+			cb.onFailureWithProbe(kind, hasKind, halfOpenProbeGeneration, isProbe)
 		}
 		return result, err
 	}
@@ -373,19 +363,19 @@ func (cb *CircuitBreaker) Execute(ctx context.Context, fn func() (any, error), o
 	if isProbe {
 		if options != nil && options.ClassifyProbeResult != nil {
 			outcome := options.ClassifyProbeResult(result)
-			cb.recordResolvedResult(outcome)
+			cb.recordResolvedResultWithProbe(outcome, halfOpenProbeGeneration, true)
 		} else if options != nil && options.ClassifyResult != nil {
 			outcome := options.ClassifyResult(result)
-			cb.recordResolvedResult(outcome)
+			cb.recordResolvedResultWithProbe(outcome, halfOpenProbeGeneration, true)
 		} else {
-			cb.onSuccess()
+			cb.onSuccessWithProbe(halfOpenProbeGeneration, true)
 		}
 	} else {
 		if options != nil && options.ClassifyResult != nil {
 			outcome := options.ClassifyResult(result)
-			cb.recordResolvedResult(outcome)
+			cb.recordResolvedResultWithProbe(outcome, 0, false)
 		} else {
-			cb.onSuccess()
+			cb.onSuccessWithProbe(0, false)
 		}
 	}
 
@@ -491,18 +481,33 @@ func (cb *CircuitBreaker) Reset() {
 	}
 }
 
+func escalatedBackoffTimeout(base int64, openCycles, escalationCount, maxMult int) int64 {
+	if base <= 0 || openCycles <= escalationCount || maxMult <= 1 {
+		return base
+	}
+	maxM := int64(maxMult)
+	shift := openCycles - escalationCount
+	// Cap exponent before shifting to prevent int64 overflow at high openCycleCount.
+	var factor int64 = 1
+	for range shift {
+		if factor >= maxM {
+			factor = maxM
+			break
+		}
+		factor *= 2
+	}
+	if factor > maxM {
+		factor = maxM
+	}
+	if base > math.MaxInt64/factor {
+		return math.MaxInt64
+	}
+	return base * factor
+}
+
 // effectiveResetTimeoutLocked returns the effective reset timeout with backoff escalation.
 func (cb *CircuitBreaker) effectiveResetTimeoutLocked() int64 {
-	if cb.openCycleCount <= cb.backoffEscalationCount {
-		return cb.resetTimeout
-	}
-	escalationFactor := 1 << (cb.openCycleCount - cb.backoffEscalationCount) // 2^n
-	maxTimeout := cb.resetTimeout * int64(cb.maxBackoffMultiplier)
-	escalated := cb.resetTimeout * int64(escalationFactor)
-	if escalated > maxTimeout {
-		return maxTimeout
-	}
-	return escalated
+	return escalatedBackoffTimeout(cb.resetTimeout, cb.openCycleCount, cb.backoffEscalationCount, cb.maxBackoffMultiplier)
 }
 
 // kindCooldownOverrideLocked returns the cooldown override for the last failure kind.
@@ -523,16 +528,7 @@ func (cb *CircuitBreaker) effectiveCooldownLocked() int64 {
 	baseTimeout := cb.effectiveResetTimeoutLocked()
 	override := cb.kindCooldownOverrideLocked()
 	if override != -1 {
-		if cb.openCycleCount <= cb.backoffEscalationCount {
-			return override
-		}
-		escalationFactor := 1 << (cb.openCycleCount - cb.backoffEscalationCount)
-		maxOverride := override * int64(cb.maxBackoffMultiplier)
-		escalated := override * int64(escalationFactor)
-		if escalated > maxOverride {
-			return maxOverride
-		}
-		return escalated
+		return escalatedBackoffTimeout(override, cb.openCycleCount, cb.backoffEscalationCount, cb.maxBackoffMultiplier)
 	}
 	return baseTimeout
 }
@@ -654,14 +650,24 @@ func (cb *CircuitBreaker) refreshOpenState() {
 
 // onSuccess handles a successful request.
 func (cb *CircuitBreaker) onSuccess() {
-	cb.mu.RLock()
-	isCleanClosed := cb.state == StateClosed && cb.failureCount == 0 && len(cb.kindFailureCounts) == 0
-	cb.mu.RUnlock()
-	if isCleanClosed {
-		return
+	cb.onSuccessWithProbe(0, false)
+}
+
+func (cb *CircuitBreaker) onSuccessWithProbe(probeGen int, isProbe bool) {
+	if !isProbe {
+		cb.mu.RLock()
+		isCleanClosed := cb.state == StateClosed && cb.failureCount == 0 && len(cb.kindFailureCounts) == 0
+		cb.mu.RUnlock()
+		if isCleanClosed {
+			return
+		}
 	}
 
 	cb.mu.Lock()
+	if isProbe && probeGen != cb.halfOpenProbeGeneration {
+		cb.mu.Unlock()
+		return
+	}
 	if cb.state == StateClosed && cb.failureCount == 0 && len(cb.kindFailureCounts) == 0 {
 		cb.mu.Unlock()
 		return
@@ -717,7 +723,15 @@ func (cb *CircuitBreaker) onSuccess() {
 
 // onFailure handles a failed request.
 func (cb *CircuitBreaker) onFailure(kind FailureKind, hasKind bool) {
+	cb.onFailureWithProbe(kind, hasKind, 0, false)
+}
+
+func (cb *CircuitBreaker) onFailureWithProbe(kind FailureKind, hasKind bool, probeGen int, isProbe bool) {
 	cb.mu.Lock()
+	if isProbe && probeGen != cb.halfOpenProbeGeneration {
+		cb.mu.Unlock()
+		return
+	}
 
 	var changes [2]cbStateChange
 	nChanges := 0
@@ -851,11 +865,15 @@ func (cb *CircuitBreaker) transitionLocked(newState CircuitState, reason string)
 
 // recordResolvedResult records the outcome of a resolved result.
 func (cb *CircuitBreaker) recordResolvedResult(outcome CircuitBreakerResultOutcome) {
+	cb.recordResolvedResultWithProbe(outcome, 0, false)
+}
+
+func (cb *CircuitBreaker) recordResolvedResultWithProbe(outcome CircuitBreakerResultOutcome, probeGen int, isProbe bool) {
 	switch outcome {
 	case OutcomeFailure:
-		cb.onFailure("", false)
+		cb.onFailureWithProbe("", false, probeGen, isProbe)
 	case OutcomeSuccess:
-		cb.onSuccess()
+		cb.onSuccessWithProbe(probeGen, isProbe)
 	case OutcomeIgnore:
 		// Do nothing
 	}

@@ -119,6 +119,7 @@ func (noopLogger) Error(category, message string, fields map[string]any) {}
 type singleflightEntry struct {
 	group    *singleflight.Group
 	inFlight int
+	busy     bool
 	lastUsed time.Time
 }
 
@@ -234,7 +235,7 @@ func acquireSingleflightEntry(mu *sync.Mutex, entries map[string]*singleflightEn
 			var oldestKey string
 			var oldestTime time.Time
 			for k, v := range entries {
-				if v.inFlight == 0 && (oldestKey == "" || v.lastUsed.Before(oldestTime)) {
+				if v.inFlight == 0 && !v.busy && (oldestKey == "" || v.lastUsed.Before(oldestTime)) {
 					oldestKey = k
 					oldestTime = v.lastUsed
 				}
@@ -259,7 +260,7 @@ func releaseSingleflightEntry(mu *sync.Mutex, entries map[string]*singleflightEn
 		entry.inFlight--
 	}
 	entry.lastUsed = time.Now()
-	if entry.inFlight == 0 && len(entries) > maxSingleflightEntries && entries[key] == entry {
+	if entry.inFlight == 0 && !entry.busy && len(entries) > maxSingleflightEntries && entries[key] == entry {
 		delete(entries, key)
 	}
 }
@@ -373,9 +374,19 @@ func (m *OAuthTokenManager) refreshWithConnectionMutex(
 	entry := acquireSingleflightEntry(&m.connGroupsMu, m.connectionGroups, credentials.ConnectionID)
 	defer releaseSingleflightEntry(&m.connGroupsMu, m.connectionGroups, credentials.ConnectionID, entry)
 
-	executed := false
 	resultCh := entry.group.DoChan(credentials.ConnectionID, func() (any, error) {
-		executed = true
+		m.connGroupsMu.Lock()
+		entry.busy = true
+		m.connGroupsMu.Unlock()
+		defer func() {
+			m.connGroupsMu.Lock()
+			entry.busy = false
+			entry.lastUsed = time.Now()
+			if entry.inFlight == 0 && len(m.connectionGroups) > maxSingleflightEntries && m.connectionGroups[credentials.ConnectionID] == entry {
+				delete(m.connectionGroups, credentials.ConnectionID)
+			}
+			m.connGroupsMu.Unlock()
+		}()
 		// Detach from caller cancellation so coalesced followers survive one caller's abort,
 		// while bounding the background refresh with RefreshMutexMaxMs.
 		refreshCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), m.refreshTimeout())
@@ -410,9 +421,6 @@ func (m *OAuthTokenManager) refreshWithConnectionMutex(
 		if refreshResult == nil {
 			return nil, nil
 		}
-		if executed {
-			return refreshResult, nil
-		}
 		return cloneTokenRefreshResult(refreshResult), nil
 	case <-ctx.Done():
 		// Caller's context was cancelled, but the refresh continues in background
@@ -437,9 +445,19 @@ func (m *OAuthTokenManager) refreshWithTokenCache(
 	entry := acquireSingleflightEntry(&m.tokenCacheMu, m.tokenCache, key)
 	defer releaseSingleflightEntry(&m.tokenCacheMu, m.tokenCache, key, entry)
 
-	executed := false
 	resultCh := entry.group.DoChan(key, func() (any, error) {
-		executed = true
+		m.tokenCacheMu.Lock()
+		entry.busy = true
+		m.tokenCacheMu.Unlock()
+		defer func() {
+			m.tokenCacheMu.Lock()
+			entry.busy = false
+			entry.lastUsed = time.Now()
+			if entry.inFlight == 0 && len(m.tokenCache) > maxSingleflightEntries && m.tokenCache[key] == entry {
+				delete(m.tokenCache, key)
+			}
+			m.tokenCacheMu.Unlock()
+		}()
 		refreshCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), m.refreshTimeout())
 		defer cancel()
 
@@ -476,9 +494,6 @@ func (m *OAuthTokenManager) refreshWithTokenCache(
 		}
 		if refreshResult == nil {
 			return nil, nil
-		}
-		if executed {
-			return refreshResult, nil
 		}
 		return cloneTokenRefreshResult(refreshResult), nil
 	case <-ctx.Done():

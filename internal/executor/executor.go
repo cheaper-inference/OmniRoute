@@ -837,8 +837,13 @@ func transformOllamaRequest(value map[string]any, model string, stream bool) ([]
 	}
 	outboundModel := modelFromBody(value, model)
 	options := map[string]any{}
+	// Deterministic precedence: max_completion_tokens wins over max_tokens.
+	if v, ok := value["max_completion_tokens"]; ok {
+		options["num_predict"] = v
+	} else if v, ok := value["max_tokens"]; ok {
+		options["num_predict"] = v
+	}
 	for source, target := range map[string]string{
-		"max_completion_tokens": "num_predict", "max_tokens": "num_predict",
 		"temperature": "temperature", "top_p": "top_p", "seed": "seed",
 		"frequency_penalty": "frequency_penalty", "presence_penalty": "presence_penalty",
 	} {

@@ -98,6 +98,8 @@ var terminalQuotaPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)insufficient balance`),
 }
 
+var entitlementExhaustionPattern = regexp.MustCompile(`(?i)token plan entitlement exhausted`)
+
 var (
 	insufficientQuotaCode = regexp.MustCompile(`(?i)insufficient.*quota`)
 	minuteWords           = regexp.MustCompile(`(?i)\bper[\s-]?min(?:ute)?s?\b|\/\s*min(?:ute)?\b|\b[RT]PM\b`)
@@ -311,6 +313,10 @@ func Classify429(status int, headers http.Header, body any) FailureKind {
 
 	if status != 429 {
 		return FailureKindTransient
+	}
+
+	if text != "" && entitlementExhaustionPattern.MatchString(text) {
+		return FailureKindQuotaExhausted
 	}
 
 	declaredDelay := upstreamRetryDelaySeconds(body)

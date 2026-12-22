@@ -134,12 +134,14 @@ func antigravityToOpenAIRequest(
 								continue
 							}
 
-							// Text with thoughtSignature = regular text after thinking
+							// Text with thoughtSignature = regular text after thinking; signed functionCall parts fall through.
 							if _, hasThoughtSig := partMap["thoughtSignature"]; hasThoughtSig {
-								if text, ok := partMap["text"].(string); ok && text != "" {
-									textParts = append(textParts, text)
+								if text, ok := partMap["text"].(string); ok {
+									if text != "" {
+										textParts = append(textParts, text)
+									}
+									continue
 								}
-								continue
 							}
 
 							// Regular text
@@ -357,9 +359,18 @@ func normalizeSchema(obj any) {
 	}
 }
 
-const (
-	draftMetaKeys = "$schema,$defs,definitions,$ref,$comment,const,additionalProperties,propertyNames,patternProperties,title"
-)
+var draftMetaKeySet = map[string]bool{
+	"$schema":              true,
+	"$defs":                true,
+	"definitions":          true,
+	"$ref":                 true,
+	"$comment":             true,
+	"const":                true,
+	"additionalProperties": true,
+	"propertyNames":        true,
+	"patternProperties":    true,
+	"title":                true,
+}
 
 func stripDraftMeta(obj any) {
 	if obj == nil {
@@ -380,7 +391,7 @@ func stripDraftMeta(obj any) {
 
 	// Remove draft meta keys and x-* keys
 	for key := range record {
-		if strings.HasPrefix(key, "x-") || strings.Contains(draftMetaKeys, key) {
+		if strings.HasPrefix(key, "x-") || draftMetaKeySet[key] {
 			delete(record, key)
 		}
 	}

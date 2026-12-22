@@ -2350,3 +2350,54 @@ func TestStreamUpstreamAttempt_ClaudeUsageMergedAcrossEvents(t *testing.T) {
 		t.Fatalf("persisted usage = (in=%d, out=%d, cr=%d, cc=%d), want (21, 7, 4, 2)", tokensIn, tokensOut, cacheRead, cacheCreate)
 	}
 }
+
+func TestNormalizeChatPromptField_KEA10842(t *testing.T) {
+	t.Run("string prompt converts to user message", func(t *testing.T) {
+		body := map[string]any{"model": "openai/gpt-4o-mini", "prompt": "Say OK."}
+		if msg := normalizeChatPromptField(body); msg != "" {
+			t.Fatalf("unexpected error: %s", msg)
+		}
+		if _, exists := body["prompt"]; exists {
+			t.Fatal("expected prompt field to be deleted after normalization")
+		}
+		if msg := validateChatRequestBody(body, translator.FormatOpenAI); msg != "" {
+			t.Fatalf("validateChatRequestBody failed: %s", msg)
+		}
+		msgs := body["messages"].([]any)
+		first := msgs[0].(map[string]any)
+		if first["role"] != "user" || first["content"] != "Say OK." {
+			t.Fatalf("normalized message = %#v", first)
+		}
+	})
+
+	t.Run("string array joins with newline", func(t *testing.T) {
+		body := map[string]any{"model": "openai/gpt-4o-mini", "prompt": []any{"Say OK.", "Then stop."}}
+		if msg := normalizeChatPromptField(body); msg != "" {
+			t.Fatalf("unexpected error: %s", msg)
+		}
+		first := body["messages"].([]any)[0].(map[string]any)
+		if first["content"] != "Say OK.\nThen stop." {
+			t.Fatalf("content = %#v", first["content"])
+		}
+	})
+
+	t.Run("invalid prompts rejected", func(t *testing.T) {
+		for _, bad := range []any{42, map[string]any{}, []any{"ok", 42}, "", []any{}} {
+			body := map[string]any{"model": "openai/gpt-4o-mini", "prompt": bad}
+			if msg := normalizeChatPromptField(body); msg != "prompt: Expected a non-empty string" {
+				t.Fatalf("prompt=%#v got %q, want %q", bad, msg, "prompt: Expected a non-empty string")
+			}
+		}
+	})
+
+	t.Run("existing messages win and keep prompt intact", func(t *testing.T) {
+		origMsgs := []any{map[string]any{"role": "user", "content": "keep"}}
+		body := map[string]any{"model": "openai/gpt-4o-mini", "messages": origMsgs, "prompt": "extra"}
+		if msg := normalizeChatPromptField(body); msg != "" {
+			t.Fatalf("unexpected error: %s", msg)
+		}
+		if body["prompt"] != "extra" {
+			t.Fatalf("expected prompt field to stay intact, got %#v", body["prompt"])
+		}
+	})
+}

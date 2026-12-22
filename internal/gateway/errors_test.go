@@ -467,6 +467,12 @@ func TestNormalizeRetryAfterSeconds(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := normalizeRetryAfterSeconds(tt.input)
+			if tt.name == "RFC3339 future" || tt.name == "time.Time future" {
+				if result < tt.expected-2 || result > tt.expected {
+					t.Errorf("normalizeRetryAfterSeconds(%v) = %d, want in [%d, %d]", tt.input, result, tt.expected-2, tt.expected)
+				}
+				return
+			}
 			if result != tt.expected {
 				t.Errorf("normalizeRetryAfterSeconds(%v) = %d, want %d", tt.input, result, tt.expected)
 			}

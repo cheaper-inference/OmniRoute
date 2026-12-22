@@ -393,10 +393,9 @@ func FilterToOpenAIFormat(body map[string]any, opts FilterToOpenAIFormatOptions)
 					shouldKeep = hasContent
 				}
 			}
-
-			if shouldKeep {
-				filteredMessages = append(filteredMessages, newMsg)
-			}
+		}
+		if shouldKeep {
+			filteredMessages = append(filteredMessages, newMsg)
 		}
 	}
 

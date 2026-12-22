@@ -449,6 +449,11 @@ func (e *UsageExtractor) readCacheWriteUsage(usage map[string]any) map[string]an
 		return map[string]any{"total": val}
 	}
 
+	// Check cache_created_input_tokens (DigitalOcean alias)
+	if val, ok := usage["cache_created_input_tokens"].(float64); ok && val >= 0 {
+		return map[string]any{"total": val}
+	}
+
 	// Check prompt_tokens_details.cache_creation_tokens (OpenAI style cache write)
 	if details, ok := usage["prompt_tokens_details"].(map[string]any); ok {
 		if created, ok := details["cache_creation_tokens"].(float64); ok && created >= 0 {

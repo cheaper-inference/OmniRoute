@@ -508,3 +508,23 @@ func TestClassify429_Concurrency(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestClassify429_EntitlementExhaustionBeatsShortRetryHint(t *testing.T) {
+	body := map[string]any{
+		"error": map[string]any{
+			"message": "token plan entitlement exhausted, please retry in 30s",
+		},
+	}
+	if got := Classify429(429, nil, body); got != FailureKindQuotaExhausted {
+		t.Fatalf("got %q, want %q", got, FailureKindQuotaExhausted)
+	}
+
+	perMin := map[string]any{
+		"error": map[string]any{
+			"message": "quota exceeded per minute, please retry in 30s",
+		},
+	}
+	if got := Classify429(429, nil, perMin); got != FailureKindRateLimit {
+		t.Fatalf("per-minute quota with short retry hint got %q, want %q", got, FailureKindRateLimit)
+	}
+}

@@ -885,8 +885,12 @@ func TestOpenAIToClaude_SanitizesToolResultIDs(t *testing.T) {
 		t.Fatalf("embedded tool_result tool_use_id = %q, want %q", embeddedID, assistantID)
 	}
 
-	if got := resolveToolResultId("", []string{assistantID}); got != assistantID {
+	pending := []string{assistantID}
+	if got := resolveToolResultId("", &pending); got != assistantID {
 		t.Fatalf("absent id fallback = %q, want %q", got, assistantID)
+	}
+	if len(pending) != 0 {
+		t.Fatalf("expected pending id to be consumed, got %v", pending)
 	}
 	if got := resolveToolResultId("", nil); got != "" {
 		t.Fatalf("absent id with no pending = %q, want empty", got)

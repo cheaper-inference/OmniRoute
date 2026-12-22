@@ -795,7 +795,8 @@ func compareJSON(a, b any) bool {
 			return false
 		}
 		for k, v := range aVal {
-			if !compareJSON(v, bVal[k]) {
+			bv, ok := bVal[k]
+			if !ok || !compareJSON(v, bv) {
 				return false
 			}
 		}

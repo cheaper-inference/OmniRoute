@@ -134,6 +134,13 @@ func TestCredentialsLoaderInvalidJSON(t *testing.T) {
 }
 
 func TestLoadProviderCredentialsPackageLevel(t *testing.T) {
+	saved := DefaultCredentialsLoader
+	tempLoader := NewCredentialsLoader(filepath.Join(t.TempDir(), "provider-credentials.json"))
+	DefaultCredentialsLoader = tempLoader
+	t.Cleanup(func() {
+		DefaultCredentialsLoader = saved
+	})
+
 	// Test the package-level convenience function.
 	defaults := map[string]map[string]any{
 		"claude": {"clientId": "default-id"},

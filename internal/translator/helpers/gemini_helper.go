@@ -199,7 +199,16 @@ func CoerceSchemaValueShapes(schema any) any {
 		}
 	}
 
-	for _, field := range []string{"properties", "patternProperties", "definitions", "$defs", "dependentSchemas", "items", "contains", "additionalProperties", "unevaluatedProperties", "not", "if", "then", "else", "prefixItems", "anyOf", "oneOf", "allOf"} {
+	for _, field := range []string{"properties", "patternProperties", "definitions", "$defs", "dependentSchemas"} {
+		if m, ok := result[field].(map[string]any); ok {
+			updated := make(map[string]any, len(m))
+			for k, v := range m {
+				updated[k] = CoerceSchemaValueShapes(v)
+			}
+			result[field] = updated
+		}
+	}
+	for _, field := range []string{"items", "contains", "additionalProperties", "unevaluatedProperties", "not", "if", "then", "else", "prefixItems", "anyOf", "oneOf", "allOf"} {
 		if v, ok := result[field]; ok {
 			result[field] = CoerceSchemaValueShapes(v)
 		}

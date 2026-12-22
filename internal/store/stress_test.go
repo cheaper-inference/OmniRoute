@@ -141,10 +141,11 @@ func TestDualProcessConcurrentWrite(t *testing.T) {
 
 	// Start the Node.js child process from project root using the testdata script directly.
 	// This ensures better-sqlite3 resolves from project's node_modules.
+	var nodeOut, nodeErr strings.Builder
 	nodeCmd := exec.Command("node", nodeScript, dbPath, "50")
 	nodeCmd.Dir = projectRoot
-	nodeCmd.Stdout = os.Stdout
-	nodeCmd.Stderr = os.Stderr
+	nodeCmd.Stdout = &nodeOut
+	nodeCmd.Stderr = &nodeErr
 
 	if err := nodeCmd.Start(); err != nil {
 		goDB.Close()
@@ -166,6 +167,7 @@ func TestDualProcessConcurrentWrite(t *testing.T) {
 	// Concurrently write from Go while Node.js is also writing.
 	var goWrites int
 	var goBusyErrors int
+	var goOtherErrors []string
 	insertStmt, err := goDB.Prepare(`INSERT INTO call_logs (timestamp, provider, model, tokens_in, tokens_out, cost_micro, status_code, latency_ms, connection_id)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 	if err != nil {
@@ -188,6 +190,8 @@ func TestDualProcessConcurrentWrite(t *testing.T) {
 		if err != nil {
 			if strings.Contains(err.Error(), "SQLITE_BUSY") {
 				goBusyErrors++
+			} else {
+				goOtherErrors = append(goOtherErrors, err.Error())
 			}
 		} else {
 			goWrites++
@@ -204,8 +208,7 @@ func TestDualProcessConcurrentWrite(t *testing.T) {
 	select {
 	case err := <-nodeDone:
 		if err != nil {
-			// Node.js exited with error, but we still check results.
-			t.Logf("Node.js process exited with error: %v", err)
+			t.Fatalf("Node.js process exited with error: %v\nstdout: %s\nstderr: %s", err, nodeOut.String(), nodeErr.String())
 		}
 	case <-time.After(30 * time.Second):
 		t.Fatal("Node.js process timed out")
@@ -228,13 +231,22 @@ func TestDualProcessConcurrentWrite(t *testing.T) {
 		t.Fatalf("COUNT: %v", err)
 	}
 
-	t.Logf("Go writes: %d, Go busy errors: %d, total rows: %d", goWrites, goBusyErrors, totalCount)
+	t.Logf("Go writes: %d, Go busy errors: %d, total rows: %d, node stdout: %s", goWrites, goBusyErrors, totalCount, strings.TrimSpace(nodeOut.String()))
 
 	if goBusyErrors > 0 {
 		t.Errorf("Go experienced %d SQLITE_BUSY errors, want 0", goBusyErrors)
 	}
-	if totalCount == 0 {
-		t.Error("no rows written by either process")
+	if len(goOtherErrors) > 0 {
+		t.Errorf("Go experienced %d non-busy insert errors: %v", len(goOtherErrors), goOtherErrors)
+	}
+	if strings.Contains(nodeOut.String(), "busyErrors") && !strings.Contains(nodeOut.String(), `"busyErrors":0`) && !strings.Contains(nodeOut.String(), "busyErrors: 0") {
+		t.Errorf("Node.js reported busy errors: %s", nodeOut.String())
+	}
+	if goWrites != 50 {
+		t.Errorf("Go writes = %d, want 50", goWrites)
+	}
+	if totalCount != 100 {
+		t.Errorf("total rows = %d, want 100 (50 Go + 50 Node)", totalCount)
 	}
 }
 

@@ -37,10 +37,11 @@ type UsageWriter struct {
 	wg     sync.WaitGroup
 	sendWG sync.WaitGroup
 
-	mu        sync.RWMutex
-	closed    bool
-	closeOnce sync.Once
-	closeErr  error
+	mu            sync.RWMutex
+	closed        bool
+	finalFlushErr error
+	closeOnce     sync.Once
+	closeErr      error
 
 	flushSize     int
 	flushInterval time.Duration
@@ -115,6 +116,9 @@ func (w *UsageWriter) run() {
 		case row, ok := <-w.ch:
 			if !ok {
 				if err := flush(); err != nil {
+					w.mu.Lock()
+					w.finalFlushErr = err
+					w.mu.Unlock()
 					fmt.Fprintf(os.Stderr, "usage_writer: final flush error: %v\n", err)
 				}
 				return
@@ -166,7 +170,11 @@ func (w *UsageWriter) Close() error {
 		w.sendWG.Wait()
 		close(w.ch)
 		w.wg.Wait()
-		w.closeErr = w.db.Close()
+		dbCloseErr := w.db.Close()
+		w.mu.RLock()
+		flushErr := w.finalFlushErr
+		w.mu.RUnlock()
+		w.closeErr = errors.Join(flushErr, dbCloseErr)
 		close(w.done)
 	})
 	<-w.done

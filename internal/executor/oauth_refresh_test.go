@@ -567,8 +567,14 @@ func TestOAuthTokenManager_OnPersistCalled(t *testing.T) {
 	if !persistCalled {
 		t.Fatal("onPersist was not called")
 	}
-	if persistResult != result {
-		t.Error("onPersist received different result")
+	if persistResult == nil || result == nil {
+		t.Fatalf("expected non-nil results: persist=%+v, result=%+v", persistResult, result)
+	}
+	if persistResult == result {
+		t.Error("leader result must be cloned instead of aliasing onPersist argument")
+	}
+	if persistResult.AccessToken != result.AccessToken || persistResult.RefreshToken != result.RefreshToken {
+		t.Errorf("onPersist received mismatched tokens: persist=%+v, result=%+v", persistResult, result)
 	}
 }
 

@@ -225,3 +225,29 @@ func TestClaudeStreamingUsageAccumulation(t *testing.T) {
 		t.Fatalf("cache_creation_input_tokens = %v, want 2", merged["cache_creation_input_tokens"])
 	}
 }
+
+func TestReadCacheWriteUsage_DigitalOceanAlias(t *testing.T) {
+	extractor := NewUsageExtractor()
+	resp := map[string]any{
+		"usage": map[string]any{
+			"prompt_tokens":               float64(10),
+			"completion_tokens":           float64(5),
+			"cache_created_input_tokens":  float64(7),
+		},
+	}
+	got := extractor.ExtractUsageFromResponse(resp, "openai")
+	if got == nil || got["cache_creation_input_tokens"] != float64(7) {
+		t.Fatalf("got %#v, want cache_creation_input_tokens=7", got)
+	}
+
+	absent := map[string]any{
+		"usage": map[string]any{
+			"prompt_tokens":     float64(10),
+			"completion_tokens": float64(5),
+		},
+	}
+	gotAbsent := extractor.ExtractUsageFromResponse(absent, "openai")
+	if _, exists := gotAbsent["cache_creation_input_tokens"]; exists {
+		t.Fatalf("absent cache-write counter must stay absent, got %#v", gotAbsent)
+	}
+}

@@ -57,8 +57,12 @@ func RecommendedAutoEnableIDs() []string {
 }
 
 // ProviderByID returns the zero-config provider entry for the given ID, or nil.
-func ProviderByID(id string) *ZeroConfigData {
-	// This is a placeholder — the actual lookup would iterate Providers.
-	_ = id
-	return GetZeroConfigData()
+func ProviderByID(id string) *ZeroConfigProvider {
+	data := GetZeroConfigData()
+	for i := range data.Providers {
+		if data.Providers[i].ID == id {
+			return &data.Providers[i]
+		}
+	}
+	return nil
 }

@@ -33,8 +33,10 @@ func openaiToResponsesRequest(
 		result["top_p"] = topP
 	}
 
-	// Max tokens -> max_output_tokens
-	if maxTokens, ok := body["max_tokens"]; ok {
+	// Max tokens -> max_output_tokens (max_completion_tokens takes precedence)
+	if maxComp, ok := body["max_completion_tokens"]; ok {
+		result["max_output_tokens"] = maxComp
+	} else if maxTokens, ok := body["max_tokens"]; ok {
 		result["max_output_tokens"] = maxTokens
 	}
 
@@ -234,9 +236,8 @@ func openaiToResponsesRequest(
 							})
 						}
 					} else if role == "assistant" {
-						// Assistant with tool calls - in Responses API, each tool call is a separate function_call entry
-						hasText := false
-						textContent := ""
+						// Assistant with tool calls - preserve all text blocks in order
+						var textParts []string
 
 						for _, part := range arr {
 							if partMap, ok := part.(map[string]any); ok {
@@ -246,25 +247,26 @@ func openaiToResponsesRequest(
 								}
 								if partType == "text" {
 									if text, ok := partMap["text"].(string); ok && text != "" {
-										textContent = text
-										hasText = true
+										textParts = append(textParts, text)
 									}
 								}
 							}
 						}
 
 						// First, add the assistant message with text content if present
-						if hasText {
+						if len(textParts) > 0 {
+							contentBlocks := make([]any, 0, len(textParts))
+							for _, t := range textParts {
+								contentBlocks = append(contentBlocks, map[string]any{
+									"type": "output_text",
+									"text": t,
+								})
+							}
 							assistantMsg := map[string]any{
-								"type": "message",
-								"role": "assistant",
-								"content": []any{
-									map[string]any{
-										"type": "output_text",
-										"text": textContent,
-									},
-								},
-								"status": "completed",
+								"type":    "message",
+								"role":    "assistant",
+								"content": contentBlocks,
+								"status":  "completed",
 							}
 							result["input"] = append(result["input"].([]any), assistantMsg)
 						}
@@ -376,6 +378,15 @@ func openaiToResponsesRequest(
 			}
 			textMap["format"] = format
 			result["text"] = textMap
+		}
+	}
+
+	if _, hasReasoning := result["reasoning"]; !hasReasoning {
+		if effort, ok := body["reasoning_effort"].(string); ok {
+			trimmed := strings.ToLower(strings.TrimSpace(effort))
+			if trimmed != "" && trimmed != "none" {
+				result["reasoning"] = map[string]any{"effort": trimmed}
+			}
 		}
 	}
 

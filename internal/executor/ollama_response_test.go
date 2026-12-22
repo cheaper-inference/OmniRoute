@@ -53,3 +53,38 @@ func TestOllamaNativeNDJSONResponseStreamsOpenAISSE(t *testing.T) {
 		t.Fatalf("unexpected SSE output: %s", text)
 	}
 }
+
+func TestOllamaResponse_ErrorEventContentAndCachedTokens(t *testing.T) {
+	t.Run("preserves nonempty content alongside tool calls", func(t *testing.T) {
+		raw := []byte(`{"model":"llama3","done":true,"done_reason":"stop","message":{"content":"thinking out loud","tool_calls":[{"function":{"name":"ping","arguments":{"a":1}}}]}}`)
+		out, err := ollamaJSONToOpenAI(raw, "llama3")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(out), `"content":"thinking out loud"`) {
+			t.Fatalf("expected content preserved with tool calls, got %s", string(out))
+		}
+	})
+
+	t.Run("emits error event on native error field", func(t *testing.T) {
+		input := strings.NewReader(`{"error":"model overloaded"}` + "\n")
+		var out bytes.Buffer
+		if err := ollamaNDJSONToSSE(input, &out, "llama3"); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out.String(), `"error":{"message":"model overloaded"`) {
+			t.Fatalf("expected error SSE event, got %s", out.String())
+		}
+	})
+
+	t.Run("includes prompt_tokens_details.cached_tokens in streaming usage frame", func(t *testing.T) {
+		input := strings.NewReader(`{"model":"llama3","done":true,"done_reason":"stop","prompt_eval_count":20,"prompt_eval_cached_count":8,"eval_count":5}` + "\n")
+		var out bytes.Buffer
+		if err := ollamaNDJSONToSSE(input, &out, "llama3"); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out.String(), `"prompt_tokens_details":{"cached_tokens":8}`) {
+			t.Fatalf("expected cached_tokens in streaming usage frame, got %s", out.String())
+		}
+	})
+}

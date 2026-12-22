@@ -91,3 +91,17 @@ func TestRecommendedAutoEnableIDs(t *testing.T) {
 		t.Errorf("mutating returned slice affected singleton data: got %q, want %q", GetZeroConfigData().RecommendedAutoEnableDefaultIds[0], origFirst)
 	}
 }
+
+func TestProviderByID(t *testing.T) {
+	ids := RecommendedAutoEnableIDs()
+	if len(ids) == 0 {
+		t.Fatal("expected at least one recommended zero-config provider")
+	}
+	got := ProviderByID(ids[0])
+	if got == nil || got.ID != ids[0] {
+		t.Fatalf("ProviderByID(%q) = %+v, want matching provider", ids[0], got)
+	}
+	if missing := ProviderByID("nonexistent-provider-id-xyz"); missing != nil {
+		t.Fatalf("ProviderByID(unknown) = %+v, want nil", missing)
+	}
+}

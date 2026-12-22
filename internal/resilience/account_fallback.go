@@ -495,7 +495,10 @@ func (af *AccountFallback) cleanupModelLockKeyLocked(key string, now int64) {
 func (af *AccountFallback) evictLockoutOverflow() {
 	af.mu.Lock()
 	defer af.mu.Unlock()
+	af.evictLockoutOverflowLocked()
+}
 
+func (af *AccountFallback) evictLockoutOverflowLocked() {
 	const maxLockouts = 10000
 	const maxFailures = 10000
 
@@ -528,6 +531,22 @@ func (af *AccountFallback) evictLockoutOverflow() {
 	}
 }
 
+func (af *AccountFallback) cleanupExpiredModelLockoutsLocked(now int64) {
+	for key, entry := range af.modelLockouts {
+		if now > entry.Until {
+			delete(af.modelLockouts, key)
+		}
+	}
+	for key, failure := range af.modelFailureState {
+		window := failure.ResetAfterMs + failure.LastCooldownMs
+		if now-failure.LastFailureAt > window {
+			if _, locked := af.modelLockouts[key]; !locked {
+				delete(af.modelFailureState, key)
+			}
+		}
+	}
+}
+
 // startCleanup starts the background cleanup goroutine.
 // DEPRECATED: Use lazy cleanup instead. Kept for backward compatibility.
 func (af *AccountFallback) startCleanup() {
@@ -552,6 +571,7 @@ func (af *AccountFallback) LockModel(provider, connectionId, model, reason strin
 	af.mu.Lock()
 	defer af.mu.Unlock()
 	af.lockModelLocked(key, reason, cooldownMs, metadata, authoritativeReset)
+	af.evictLockoutOverflowLocked()
 }
 
 func (af *AccountFallback) lockModelLocked(key, reason string, cooldownMs int64, metadata map[string]any, authoritativeReset bool) {
@@ -611,6 +631,7 @@ func (af *AccountFallback) LockExactModel(provider, connectionId, model, reason 
 	af.mu.Lock()
 	defer af.mu.Unlock()
 	af.lockExactModelLocked(key, reason, cooldownMs, metadata, authoritativeReset)
+	af.evictLockoutOverflowLocked()
 }
 
 func (af *AccountFallback) lockExactModelLocked(key, reason string, cooldownMs int64, metadata map[string]any, authoritativeReset bool) {
@@ -618,7 +639,13 @@ func (af *AccountFallback) lockExactModelLocked(key, reason string, cooldownMs i
 }
 
 func (af *AccountFallback) ensureCleanupTimer() {
-	// Already started in constructor
+	// Bounded lazy sweep without background timers.
+	af.mu.Lock()
+	if len(af.modelLockouts) > 512 || len(af.modelFailureState) > 512 {
+		af.cleanupExpiredModelLockoutsLocked(time.Now().UnixMilli())
+		af.evictLockoutOverflowLocked()
+	}
+	af.mu.Unlock()
 }
 
 // RecordModelLockoutFailure records a model lockout failure.
@@ -702,6 +729,7 @@ func (af *AccountFallback) RecordModelLockoutFailure(provider, connectionId, mod
 	} else {
 		af.lockModelLocked(key, reason, cooldownMs, metadata, authoritativeBodyReset)
 	}
+	af.evictLockoutOverflowLocked()
 
 	return cooldownMs, failureCount
 }
@@ -815,14 +843,15 @@ func (af *AccountFallback) GetModelLockoutInfo(provider, connectionId, model str
 		scope = LockoutScopeQuotaFamily
 	}
 
-	// Parse provider/connectionId/model from key
-	parts := strings.Split(latestKey, ":")
+	// Parse provider/connectionId/model from key without splitting colons inside model names (e.g., llama3:8b).
 	var p, c, m string
 	if strings.HasPrefix(latestKey, "exact:") {
+		parts := strings.SplitN(latestKey, ":", 4)
 		if len(parts) >= 4 {
 			p, c, m = parts[1], parts[2], parts[3]
 		}
 	} else {
+		parts := strings.SplitN(latestKey, ":", 3)
 		if len(parts) >= 3 {
 			p, c, m = parts[0], parts[1], parts[2]
 		}
@@ -854,15 +883,16 @@ func (af *AccountFallback) GetAllModelLockouts() []ModelLockoutInfo {
 			continue
 		}
 
-		parts := strings.Split(key, ":")
 		var p, c, m string
 		scope := LockoutScopeExact
 		if strings.HasPrefix(key, "exact:") {
+			parts := strings.SplitN(key, ":", 4)
 			if len(parts) >= 4 {
 				p, c, m = parts[1], parts[2], parts[3]
 			}
 		} else {
 			scope = LockoutScopeQuotaFamily
+			parts := strings.SplitN(key, ":", 3)
 			if len(parts) >= 3 {
 				p, c, m = parts[0], parts[1], parts[2]
 			}
@@ -954,6 +984,11 @@ func (af *AccountFallback) RestoreModelLockoutStateForPersistence(lockouts, fail
 		af.modelFailureState[key] = &state
 		af.mu.Unlock()
 	}
+
+	af.mu.Lock()
+	af.cleanupExpiredModelLockoutsLocked(now)
+	af.evictLockoutOverflowLocked()
+	af.mu.Unlock()
 
 	return restored
 }

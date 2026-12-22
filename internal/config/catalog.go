@@ -3,6 +3,9 @@ package config
 import (
 	_ "embed"
 	"encoding/json"
+	"os"
+	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -90,6 +93,39 @@ var pricingJSON []byte
 //go:embed embed/zero-config-providers.json
 var zeroConfigJSON []byte
 
+func envOverrideInt(name string, fallback int) int {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return fallback
+	}
+	v, err := strconv.Atoi(raw)
+	if err != nil || v < 0 {
+		return fallback
+	}
+	return v
+}
+
+func applyProviderProfileEnvOverrides(profiles ProviderProfileMap) {
+	apply := func(key, prefix string) {
+		p, ok := profiles[key]
+		if !ok {
+			return
+		}
+		p.CircuitBreakerThreshold = envOverrideInt("OMNIROUTE_CIRCUIT_BREAKER_"+prefix+"_THRESHOLD", p.CircuitBreakerThreshold)
+		p.CircuitBreakerReset = envOverrideInt("OMNIROUTE_CIRCUIT_BREAKER_"+prefix+"_RESET_MS", p.CircuitBreakerReset)
+		p.ProviderFailureThreshold = envOverrideInt("OMNIROUTE_PROVIDER_BREAKER_"+prefix+"_FAILURE_THRESHOLD", p.ProviderFailureThreshold)
+		p.ProviderFailureWindowMs = envOverrideInt("OMNIROUTE_PROVIDER_BREAKER_"+prefix+"_FAILURE_WINDOW_MS", p.ProviderFailureWindowMs)
+		p.ProviderCooldownMs = envOverrideInt("OMNIROUTE_PROVIDER_BREAKER_"+prefix+"_COOLDOWN_MS", p.ProviderCooldownMs)
+		p.DegradationThreshold = envOverrideInt("OMNIROUTE_PROVIDER_BREAKER_"+prefix+"_DEGRADATION_THRESHOLD", p.DegradationThreshold)
+		p.MaxBackoffMultiplier = envOverrideInt("OMNIROUTE_PROVIDER_BREAKER_"+prefix+"_MAX_BACKOFF_MULTIPLIER", p.MaxBackoffMultiplier)
+		p.BackoffEscalationCount = envOverrideInt("OMNIROUTE_PROVIDER_BREAKER_"+prefix+"_BACKOFF_ESCALATION_COUNT", p.BackoffEscalationCount)
+		profiles[key] = p
+	}
+	apply("oauth", "OAUTH")
+	apply("apikey", "API_KEY")
+	apply("local", "LOCAL")
+}
+
 // GetCatalog returns the singleton Catalog, lazily initialized from embedded JSON.
 func GetCatalog() *Catalog {
 	catalogOnce.Do(func() {
@@ -97,6 +133,7 @@ func GetCatalog() *Catalog {
 		if err := json.Unmarshal(providerProfilesJSON, &catalog.ProviderProfiles); err != nil {
 			panic("config: failed to parse provider-profiles.json: " + err.Error())
 		}
+		applyProviderProfileEnvOverrides(catalog.ProviderProfiles)
 		if err := json.Unmarshal(httpStatusJSON, &catalog.HTTPStatus); err != nil {
 			panic("config: failed to parse http-status.json: " + err.Error())
 		}

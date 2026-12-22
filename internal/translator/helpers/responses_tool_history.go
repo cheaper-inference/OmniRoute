@@ -189,10 +189,11 @@ func ValidateResponsesToolHistory(body map[string]any) error {
 
 // EnforceResponsesToolHistory applies the validator when strict mode is on.
 // Kept in sync with open-sse/translator/helpers/responsesToolHistory.ts enforceResponsesToolHistory.
-func EnforceResponsesToolHistory(body map[string]any) {
+func EnforceResponsesToolHistory(body map[string]any) error {
 	if IsStrictResponsesToolHistoryEnabled() {
-		_ = ValidateResponsesToolHistory(body)
+		return ValidateResponsesToolHistory(body)
 	}
+	return nil
 }
 
 // CoerceHistoricalToolCallArguments coerces historical tool call arguments.

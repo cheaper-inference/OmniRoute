@@ -157,7 +157,7 @@ func geminiToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 		}
 		outFinish := "stop"
 		switch finishReason {
-		case "SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII":
+		case "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII":
 			outFinish = "content_filter"
 		default:
 			if state.HasToolCalls {

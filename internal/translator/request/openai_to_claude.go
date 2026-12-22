@@ -540,6 +540,9 @@ func openaiToClaudeRequest(
 			result["tool_choice"] = map[string]any{"type": "none"}
 		}
 	}
+	if tools, _ := result["tools"].([]any); len(tools) == 0 {
+		delete(result, "tool_choice")
+	}
 
 	// response_format
 	if rf, ok := body["response_format"].(map[string]any); ok {
@@ -810,7 +813,7 @@ func getContentBlocksFromMessage(
 		if id, ok := msg["tool_call_id"].(string); ok {
 			toolCallID = id
 		}
-		sanitizedToolUseID := resolveToolResultId(toolCallID, pendingToolUseIds)
+		sanitizedToolUseID := resolveToolResultId(toolCallID, &pendingToolUseIds)
 		if sanitizedToolUseID == "" {
 			return blocks
 		}
@@ -872,7 +875,7 @@ func getContentBlocksFromMessage(
 						if id, ok := partMap["tool_use_id"].(string); ok {
 							toolUseID = id
 						}
-						sanitizedToolUseID := resolveToolResultId(toolUseID, pendingToolUseIds)
+						sanitizedToolUseID := resolveToolResultId(toolUseID, &pendingToolUseIds)
 						if sanitizedToolUseID == "" {
 							continue
 						}
@@ -1191,12 +1194,23 @@ func openAIImagePartToClaudeBlock(part map[string]any) map[string]any {
 	}
 }
 
-func resolveToolResultId(toolCallID string, pendingToolUseIds []string) string {
+func resolveToolResultId(toolCallID string, pendingToolUseIds *[]string) string {
 	if toolCallID != "" {
-		return helpers.SanitizeToolId(toolCallID)
+		sanitized := helpers.SanitizeToolId(toolCallID)
+		if pendingToolUseIds != nil && len(*pendingToolUseIds) > 0 {
+			for i, pending := range *pendingToolUseIds {
+				if pending == sanitized {
+					*pendingToolUseIds = slices.Delete(*pendingToolUseIds, i, i+1)
+					break
+				}
+			}
+		}
+		return sanitized
 	}
-	if len(pendingToolUseIds) > 0 {
-		return pendingToolUseIds[0]
+	if pendingToolUseIds != nil && len(*pendingToolUseIds) > 0 {
+		id := (*pendingToolUseIds)[0]
+		*pendingToolUseIds = (*pendingToolUseIds)[1:]
+		return id
 	}
 	return ""
 }

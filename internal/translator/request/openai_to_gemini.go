@@ -43,8 +43,38 @@ func openaiToGeminiRequest(
 		} else if mt, ok := maxTokens.(int); ok {
 			genConfig["maxOutputTokens"] = mt
 		}
+	} else if maxComp, ok := body["max_completion_tokens"]; ok {
+		if mt, ok := maxComp.(float64); ok {
+			genConfig["maxOutputTokens"] = int(mt)
+		} else if mt, ok := maxComp.(int); ok {
+			genConfig["maxOutputTokens"] = mt
+		}
 	}
-	if thinkingConfig := defaultGeminiThinkingConfig(model, genConfig["maxOutputTokens"]); thinkingConfig != nil {
+	if stop, ok := body["stop"]; ok && stop != nil {
+		var stops []string
+		switch sv := stop.(type) {
+		case string:
+			if sv != "" {
+				stops = append(stops, sv)
+			}
+		case []any:
+			for _, item := range sv {
+				if s, ok := item.(string); ok && s != "" {
+					stops = append(stops, s)
+				}
+			}
+		case []string:
+			for _, s := range sv {
+				if s != "" {
+					stops = append(stops, s)
+				}
+			}
+		}
+		if len(stops) > 0 {
+			genConfig["stopSequences"] = stops
+		}
+	}
+	if thinkingConfig := resolveGeminiThinkingConfig(model, body, genConfig["maxOutputTokens"]); thinkingConfig != nil {
 		genConfig["thinkingConfig"] = thinkingConfig
 	}
 	result["generationConfig"] = genConfig
@@ -477,6 +507,46 @@ func cleanGeminiResponseSchema(value any) any {
 	default:
 		return value
 	}
+}
+
+func resolveGeminiThinkingConfig(model string, body map[string]any, maxOutputTokens any) map[string]any {
+	modelLower := strings.ToLower(model)
+	if strings.HasPrefix(modelLower, "no-think/") {
+		return nil
+	}
+	if effort, ok := body["reasoning_effort"].(string); ok {
+		e := strings.ToLower(strings.TrimSpace(effort))
+		if e == "none" {
+			return map[string]any{"thinkingBudget": 0, "includeThoughts": false}
+		}
+		switch e {
+		case "low", "minimal":
+			return map[string]any{"thinkingBudget": 1024, "includeThoughts": true}
+		case "medium":
+			return map[string]any{"thinkingBudget": 8192, "includeThoughts": true}
+		case "high", "xhigh":
+			return map[string]any{"thinkingBudget": 24576, "includeThoughts": true}
+		}
+	}
+	if thinking, ok := body["thinking"].(map[string]any); ok {
+		if tType, _ := thinking["type"].(string); strings.EqualFold(tType, "disabled") {
+			return map[string]any{"thinkingBudget": 0, "includeThoughts": false}
+		}
+		if rawBudget, ok := thinking["budget_tokens"]; ok {
+			budget := 0
+			switch v := rawBudget.(type) {
+			case float64:
+				budget = int(v)
+			case int:
+				budget = v
+			}
+			return map[string]any{"thinkingBudget": max(budget, 0), "includeThoughts": budget > 0}
+		}
+		if level, ok := thinking["level"].(string); ok && strings.TrimSpace(level) != "" {
+			return map[string]any{"thinkingLevel": strings.TrimSpace(level), "includeThoughts": true}
+		}
+	}
+	return defaultGeminiThinkingConfig(model, maxOutputTokens)
 }
 
 func defaultGeminiThinkingConfig(model string, maxOutputTokens any) map[string]any {

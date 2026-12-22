@@ -134,6 +134,13 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		return
 	}
 
+	if clientFormat == translator.FormatOpenAI {
+		if msg := normalizeChatPromptField(body); msg != "" {
+			writeJSONError(w, http.StatusBadRequest, msg, nil)
+			return
+		}
+	}
+
 	if msg := validateChatRequestBody(body, clientFormat); msg != "" {
 		writeJSONError(w, http.StatusBadRequest, msg, nil)
 		return
@@ -334,6 +341,49 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(payload.statusCode)
 	_, _ = w.Write(payload.body)
+}
+
+// normalizeChatPromptField converts the documented top-level `prompt` field
+// into a single user message when `messages` is absent (KEA-10842).
+func normalizeChatPromptField(body map[string]any) string {
+	if _, hasMsgs := body["messages"]; hasMsgs {
+		return ""
+	}
+	rawPrompt, hasPrompt := body["prompt"]
+	if !hasPrompt {
+		return ""
+	}
+	var text string
+	switch p := rawPrompt.(type) {
+	case string:
+		if p == "" {
+			return "prompt: Expected a non-empty string"
+		}
+		text = p
+	case []any:
+		if len(p) == 0 {
+			return "prompt: Expected a non-empty string"
+		}
+		parts := make([]string, 0, len(p))
+		for _, item := range p {
+			s, ok := item.(string)
+			if !ok {
+				return "prompt: Expected a non-empty string"
+			}
+			parts = append(parts, s)
+		}
+		text = strings.Join(parts, "\n")
+		if text == "" {
+			return "prompt: Expected a non-empty string"
+		}
+	default:
+		return "prompt: Expected a non-empty string"
+	}
+	body["messages"] = []any{
+		map[string]any{"role": "user", "content": text},
+	}
+	delete(body, "prompt")
+	return ""
 }
 
 func validateChatRequestBody(body map[string]any, sourceFormat string) string {

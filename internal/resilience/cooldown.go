@@ -157,6 +157,8 @@ func (ct *CooldownTracker) RecordProviderCooldown(provider, connectionId string,
 	ct.mu.Lock()
 	defer ct.mu.Unlock()
 
+	ct.cleanupExpiredCooldownEntries(now)
+
 	if entry, ok := ct.cooldownMap[key]; ok {
 		entry.LastFailureAt = now
 		entry.FailureCount++

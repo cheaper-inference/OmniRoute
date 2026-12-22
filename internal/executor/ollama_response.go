@@ -30,6 +30,7 @@ type ollamaNativeMessage struct {
 
 type ollamaNativeResponse struct {
 	Model                 string               `json:"model"`
+	Error                 string               `json:"error"`
 	Message               *ollamaNativeMessage `json:"message"`
 	Done                  bool                 `json:"done"`
 	DoneReason            string               `json:"done_reason"`
@@ -61,7 +62,9 @@ func ollamaJSONToOpenAI(raw []byte, model string) ([]byte, error) {
 	}
 	if len(native.Message.ToolCalls) > 0 {
 		message["tool_calls"] = convertOllamaToolCalls(native.Message.ToolCalls)
-		message["content"] = nil
+		if native.Message.Content == "" {
+			message["content"] = nil
+		}
 		finish = "tool_calls"
 	}
 	response := map[string]any{
@@ -136,6 +139,19 @@ func (s *ollamaStreamState) format(raw []byte) ([]byte, error) {
 	if err := json.Unmarshal(raw, &native); err != nil {
 		return nil, fmt.Errorf("decode Ollama Cloud stream event: %w", err)
 	}
+	if strings.TrimSpace(native.Error) != "" {
+		errPayload, mErr := json.Marshal(map[string]any{
+			"error": map[string]any{
+				"message": native.Error,
+				"type":    "server_error",
+			},
+		})
+		if mErr != nil {
+			return nil, mErr
+		}
+		s.done = true
+		return fmt.Appendf(nil, "data: %s\n\ndata: [DONE]\n\n", errPayload), nil
+	}
 	model := s.model
 	if native.Model != "" {
 		model = native.Model
@@ -186,13 +202,19 @@ func (s *ollamaStreamState) format(raw []byte) ([]byte, error) {
 	fmt.Fprintf(&output, "data: %s\n\n", encoded)
 	if native.Done {
 		if native.PromptEvalCount > 0 || native.EvalCount > 0 {
+			usageObj := map[string]any{
+				"prompt_tokens":     native.PromptEvalCount,
+				"completion_tokens": native.EvalCount,
+				"total_tokens":      native.PromptEvalCount + native.EvalCount,
+			}
+			if native.PromptEvalCachedCount > 0 && native.PromptEvalCachedCount <= native.PromptEvalCount {
+				usageObj["prompt_tokens_details"] = map[string]int{
+					"cached_tokens": native.PromptEvalCachedCount,
+				}
+			}
 			usage := map[string]any{
 				"id": s.id, "created": s.created, "object": "chat.completion.chunk", "model": model,
-				"choices": []any{}, "usage": map[string]int{
-					"prompt_tokens":     native.PromptEvalCount,
-					"completion_tokens": native.EvalCount,
-					"total_tokens":      native.PromptEvalCount + native.EvalCount,
-				},
+				"choices": []any{}, "usage": usageObj,
 			}
 			usageJSON, marshalErr := json.Marshal(usage)
 			if marshalErr != nil {

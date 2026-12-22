@@ -45,7 +45,7 @@ test("v1 catchall cutover removes legacy TS catchall and ships thin Go adapter",
 
   for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"] as const) {
     const methodRe = new RegExp(
-      `func\\s+${method}\\s*\\(\\s*w\\s+http\\.ResponseWriter\\s*,\\s*r\\s+\\*http\\.Request\\s*\\)\\s*\\{[\\s\\S]*?gateway\\.ServeV1\\s*\\(\\s*w\\s*,\\s*r\\s*,\\s*ParamValues\\s*\\(\\s*r\\s*,\\s*"path"\\s*\\)\\s*\\)`
+      `func\\s+${method}\\s*\\(\\s*w\\s+http\\.ResponseWriter\\s*,\\s*r\\s+\\*http\\.Request\\s*\\)\\s*\\{[^{}]*?gateway\\.ServeV1\\s*\\(\\s*w\\s*,\\s*r\\s*,\\s*ParamValues\\s*\\(\\s*r\\s*,\\s*"path"\\s*\\)\\s*\\)`
     );
     assert.match(
       routeGo,
@@ -92,32 +92,43 @@ test("internal/gateway/router.go implements _go_health, JSON 404 fallback, HEAD 
 });
 
 test("next.config.mjs enables experimental.goRoutes and excludes Go build artifacts from tracing", async () => {
-  const { default: nextConfig } = (await import(
-    `${pathToFileURL(path.join(repoRoot, "next.config.mjs")).href}?t=${Date.now()}`
-  )) as {
-    default: {
-      experimental?: { goRoutes?: boolean };
-      outputFileTracingExcludes?: Record<string, string[]>;
+  const prevDisable = process.env.OMNIROUTE_DISABLE_GO_ROUTES;
+  const prevTurbopack = process.env.OMNIROUTE_USE_TURBOPACK;
+  delete process.env.OMNIROUTE_DISABLE_GO_ROUTES;
+  delete process.env.OMNIROUTE_USE_TURBOPACK;
+  try {
+    const { default: nextConfig } = (await import(
+      `${pathToFileURL(path.join(repoRoot, "next.config.mjs")).href}?t=${Date.now()}`
+    )) as {
+      default: {
+        experimental?: { goRoutes?: boolean };
+        outputFileTracingExcludes?: Record<string, string[]>;
+      };
     };
-  };
 
-  assert.equal(nextConfig.experimental?.goRoutes, true);
-  const excludes = nextConfig.outputFileTracingExcludes?.["**/*"] ?? [];
-  for (const pattern of [
-    "**/migration/**",
-    "**/internal/**",
-    "**/cmd/**",
-    "./go.mod",
-    "./go.sum",
-  ] as const) {
-    assert.ok(
-      excludes.includes(pattern),
-      `outputFileTracingExcludes["**/*"] must include ${pattern}`
-    );
+    assert.equal(nextConfig.experimental?.goRoutes, true);
+    const excludes = nextConfig.outputFileTracingExcludes?.["**/*"] ?? [];
+    for (const pattern of [
+      "**/migration/**",
+      "**/internal/**",
+      "**/cmd/**",
+      "./go.mod",
+      "./go.sum",
+    ] as const) {
+      assert.ok(
+        excludes.includes(pattern),
+        `outputFileTracingExcludes["**/*"] must include ${pattern}`
+      );
+    }
+  } finally {
+    if (prevDisable === undefined) delete process.env.OMNIROUTE_DISABLE_GO_ROUTES;
+    else process.env.OMNIROUTE_DISABLE_GO_ROUTES = prevDisable;
+    if (prevTurbopack === undefined) delete process.env.OMNIROUTE_USE_TURBOPACK;
+    else process.env.OMNIROUTE_USE_TURBOPACK = prevTurbopack;
   }
 });
 
-test("go test ./internal/gateway passes when Go toolchain is installed (ENOENT-safe in Node-only CI)", () => {
+test("go test ./internal/gateway passes when Go toolchain is installed (ENOENT-safe in Node-only CI)", (t) => {
   try {
     const out = execFileSync("go", ["test", "-count=1", "./internal/gateway"], {
       cwd: repoRoot,
@@ -127,6 +138,7 @@ test("go test ./internal/gateway passes when Go toolchain is installed (ENOENT-s
     assert.match(out, /^ok\s+omniroute\/internal\/gateway/m);
   } catch (err) {
     if (err && typeof err === "object" && "code" in err && err.code === "ENOENT") {
+      t.skip("go toolchain not found on PATH");
       return;
     }
     throw err;
