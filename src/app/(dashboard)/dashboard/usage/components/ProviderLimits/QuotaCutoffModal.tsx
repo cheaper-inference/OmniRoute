@@ -51,6 +51,102 @@ interface QuotaCutoffModalProps {
   onSave: (patch: Record<string, number | null> | null) => Promise<void>;
 }
 
+type TranslateFn = (key: string, fallback: string, values?: UsageTranslationValues) => string;
+
+function resolveEffectiveCutoffPatch(
+  patch: Record<string, number | null>,
+  quotaPreflightDisabled: boolean,
+  current: Record<string, number> | null
+): Record<string, number | null> | null {
+  if (Object.keys(patch).length > 0) return patch;
+  if (quotaPreflightDisabled && current && Object.keys(current).length > 0) return { ...current };
+  return null;
+}
+
+function resolveOptOutWarningCopy(
+  quotaPreflightDisabled: boolean,
+  limitPolicyDisabled: boolean,
+  tr: TranslateFn
+): { title: string; description: string } {
+  if (quotaPreflightDisabled && limitPolicyDisabled) {
+    return {
+      title: tr("quotaCutoffsDisabledBothTitle", "Quota checks are disabled for this account"),
+      description: tr(
+        "quotaCutoffsDisabledBothDesc",
+        "Preflight cutoffs (quotaPreflightEnabled: false) and local limit policy (limitPolicy.enabled: false) are disabled. Configured cutoffs are currently ignored until re-enabled or saved."
+      ),
+    };
+  }
+  if (quotaPreflightDisabled) {
+    return {
+      title: tr("quotaCutoffsDisabledTitle", "Quota cutoffs are disabled for this account"),
+      description: tr(
+        "quotaCutoffsDisabledDesc",
+        "Preflight cutoff evaluation is opted out (quotaPreflightEnabled: false). Configured cutoffs are currently ignored until re-enabled or saved."
+      ),
+    };
+  }
+  return {
+    title: tr("quotaLimitPolicyDisabledTitle", "Local quota limit policy is disabled"),
+    description: tr(
+      "quotaLimitPolicyDisabledDesc",
+      "Local limit policy enforcement is disabled (limitPolicy.enabled: false) on this account. Re-enable it to restore default quota filtering."
+    ),
+  };
+}
+
+function QuotaOptOutWarningBanner({
+  quotaPreflightDisabled,
+  limitPolicyDisabled,
+  reenabling,
+  saving,
+  onReenable,
+  tr,
+}: {
+  quotaPreflightDisabled: boolean;
+  limitPolicyDisabled: boolean;
+  reenabling: boolean;
+  saving: boolean;
+  onReenable?: () => void;
+  tr: TranslateFn;
+}) {
+  if (!quotaPreflightDisabled && !limitPolicyDisabled) return null;
+  const { title, description } = resolveOptOutWarningCopy(
+    quotaPreflightDisabled,
+    limitPolicyDisabled,
+    tr
+  );
+  return (
+    <div
+      role="alert"
+      data-quota-optout-warning
+      className="mb-4 rounded-lg border border-warning/40 bg-warning-bg p-3 text-xs text-text-main"
+    >
+      <div className="flex items-start gap-2">
+        <Icon name="warning" size={16} className="mt-0.5 shrink-0 text-warning" />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="font-medium text-text-main">{title}</div>
+          <p className="text-text-muted leading-relaxed">{description}</p>
+          {onReenable && (
+            <div className="pt-1">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onReenable}
+                loading={reenabling}
+                disabled={saving}
+                className="border-warning/50 text-warning"
+              >
+                {tr("quotaCutoffsReenableButton", "Re-enable quota checks")}
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function QuotaCutoffModal({
   isOpen,
   onClose,
@@ -122,12 +218,7 @@ export default function QuotaCutoffModal({
       setError(tr("quotaThresholdInvalid", "Enter a whole number from 0 to 100."));
       return;
     }
-    const effectivePatch =
-      Object.keys(patch).length > 0
-        ? patch
-        : quotaPreflightDisabled && current && Object.keys(current).length > 0
-          ? { ...current }
-          : null;
+    const effectivePatch = resolveEffectiveCutoffPatch(patch, quotaPreflightDisabled, current);
     if (!effectivePatch) {
       onClose();
       return;
@@ -173,28 +264,6 @@ export default function QuotaCutoffModal({
   const busy = saving || reenabling;
   const hasAnyOverride =
     current !== null && current !== undefined && Object.keys(current).length > 0;
-  const hasOptOutWarning = quotaPreflightDisabled || limitPolicyDisabled;
-  const warningTitle =
-    quotaPreflightDisabled && limitPolicyDisabled
-      ? tr("quotaCutoffsDisabledBothTitle", "Quota checks are disabled for this account")
-      : quotaPreflightDisabled
-        ? tr("quotaCutoffsDisabledTitle", "Quota cutoffs are disabled for this account")
-        : tr("quotaLimitPolicyDisabledTitle", "Local quota limit policy is disabled");
-  const warningDescription =
-    quotaPreflightDisabled && limitPolicyDisabled
-      ? tr(
-          "quotaCutoffsDisabledBothDesc",
-          "Preflight cutoffs (quotaPreflightEnabled: false) and local limit policy (limitPolicy.enabled: false) are disabled. Configured cutoffs are currently ignored until re-enabled or saved."
-        )
-      : quotaPreflightDisabled
-        ? tr(
-            "quotaCutoffsDisabledDesc",
-            "Preflight cutoff evaluation is opted out (quotaPreflightEnabled: false). Configured cutoffs are currently ignored until re-enabled or saved."
-          )
-        : tr(
-            "quotaLimitPolicyDisabledDesc",
-            "Local limit policy enforcement is disabled (limitPolicy.enabled: false) on this account. Re-enable it to restore default quota filtering."
-          );
 
   return (
     <Modal
@@ -221,35 +290,14 @@ export default function QuotaCutoffModal({
         </>
       }
     >
-      {hasOptOutWarning && (
-        <div
-          role="alert"
-          data-quota-optout-warning
-          className="mb-4 rounded-lg border border-warning/40 bg-warning-bg p-3 text-xs text-text-main"
-        >
-          <div className="flex items-start gap-2">
-            <Icon name="warning" size={16} className="mt-0.5 shrink-0 text-warning" />
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="font-medium text-text-main">{warningTitle}</div>
-              <p className="text-text-muted leading-relaxed">{warningDescription}</p>
-              {onReenableQuotaChecks && (
-                <div className="pt-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleReenable}
-                    loading={reenabling}
-                    disabled={saving}
-                    className="border-warning/50 text-warning"
-                  >
-                    {tr("quotaCutoffsReenableButton", "Re-enable quota checks")}
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <QuotaOptOutWarningBanner
+        quotaPreflightDisabled={quotaPreflightDisabled}
+        limitPolicyDisabled={limitPolicyDisabled}
+        reenabling={reenabling}
+        saving={saving}
+        onReenable={onReenableQuotaChecks ? handleReenable : undefined}
+        tr={tr}
+      />
       <p className="text-sm text-text-muted mb-4">
         {tr(
           "quotaCutoffsExplainer",
