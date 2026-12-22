@@ -1000,7 +1000,7 @@ export class BaseExecutor {
         undefined,
         body
       );
-      const selectedApiKeySlot = requestCredentials.providerSpecificData?.selectedKeyId;
+      const selectedApiKeySlot = requestCredentials?.providerSpecificData?.selectedKeyId;
       const sanitizeAnthropicApiKeyIdentity = isOfficialAnthropicApiKeyRequest(
         this.provider,
         url,

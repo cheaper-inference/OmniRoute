@@ -2,11 +2,12 @@ import {
   apiKeyFailureFenceFor,
   matchesApiKeyFailureFence,
 } from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
+import type { DispatchHealthMerge } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
 import { getDbInstance } from "../core";
 import { decryptConnectionFields, encryptConnectionFields } from "../encryption";
 import { invalidateDbCache } from "../readCache";
 import { parseProviderSpecificData } from "../webSessionDedup";
-import { selectedApiKeyMaterial } from "@/shared/utils/selectedApiKeyMaterial";
+import { selectedApiKeyMaterial } from "@omniroute/open-sse/utils/selectedApiKeyMaterial.ts";
 import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";
 
 interface StatementLike<TRow = unknown> {
@@ -45,7 +46,6 @@ export function mergeFencedAccountRoutingData(
 }
 
 type KeySlot = { keyId: string; material: string; provider: unknown };
-export type DispatchHealthMerge = "stale" | "unchanged" | "written";
 
 /**
  * Apply a request outcome only if the stored API-key slot still identifies the

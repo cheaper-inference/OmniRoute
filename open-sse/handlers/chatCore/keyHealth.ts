@@ -34,14 +34,13 @@ import {
 } from "../../services/apiKeyRotator.ts";
 import { isModelUnavailableError } from "../../services/modelFamilyFallback.ts";
 import { hasPerModelQuota } from "../../services/accountFallback.ts";
-import { mergeConnectionProviderSpecificData } from "@/lib/db/providers";
-import { mergeDispatchedApiKeyHealth } from "@/lib/db/providers/providerSpecificDataMerge";
+import { getRegisteredConnectionStore } from "../../utils/registeredConnectionStore.ts";
 import {
   apiKeyDispatchWatermark,
   bindApiKeyFailureFence,
   noteSettledApiKeyDispatch,
 } from "./apiKeyFailureFence.ts";
-import { selectedApiKeyMaterial } from "@/shared/utils/selectedApiKeyMaterial";
+import { selectedApiKeyMaterial } from "../../utils/selectedApiKeyMaterial.ts";
 
 type KeyHealthLog = {
   warn?: (tag: string, message: string) => void;
@@ -71,17 +70,21 @@ function persistKeyHealth(
   updated: KeyHealth,
   log?: KeyHealthLog
 ): void {
-  mergeConnectionProviderSpecificData(connId, (current) => ({
-    apiKeyHealth: {
-      ...((current.apiKeyHealth as Record<string, KeyHealth> | undefined) ?? {}),
-      [keyId]: updated,
-    },
-  })).catch((err: unknown) => {
-    log?.error?.(
-      "DB",
-      `Failed to persist apiKeyHealth: ${err instanceof Error ? err.message : String(err)}`
-    );
-  });
+  const store = getRegisteredConnectionStore();
+  if (!store) return;
+  store
+    .mergeConnectionProviderSpecificData(connId, (current) => ({
+      apiKeyHealth: {
+        ...((current.apiKeyHealth as Record<string, KeyHealth> | undefined) ?? {}),
+        [keyId]: updated,
+      },
+    }))
+    .catch((err: unknown) => {
+      log?.error?.(
+        "DB",
+        `Failed to persist apiKeyHealth: ${err instanceof Error ? err.message : String(err)}`
+      );
+    });
 }
 
 function isModelCapabilityFailure(status: number, failureDetail: string): boolean {
@@ -336,12 +339,33 @@ export function recordDispatchedKeyHealth(
   if (!material) return;
   if (dispatch.sequence <= apiKeyDispatchWatermark(connectionId, keyId)) return;
 
+  const staged = settleDispatchedKeyHealth(dispatch, keyId, material, creds.provider, verdict, log);
+  if (!staged) return;
+  trackConnectionExtraKeys(
+    connectionId,
+    dispatch.extras.filter((key): key is string => typeof key === "string")
+  );
+  syncHealthFromDB(connectionId, { [keyId]: staged });
+  logDispatchVerdict(log, verdict, status, connectionId, keyId, staged);
+}
+
+function settleDispatchedKeyHealth(
+  dispatch: ApiKeyDispatch,
+  keyId: string,
+  material: string,
+  provider: unknown,
+  verdict: Parameters<typeof applyKeyHealthVerdict>[1],
+  log?: KeyHealthLog
+): KeyHealth | undefined {
+  const { connectionId } = dispatch;
+  const mergeDispatchedApiKeyHealth = getRegisteredConnectionStore()?.mergeDispatchedApiKeyHealth;
+  if (!mergeDispatchedApiKeyHealth) return undefined;
   let staged: KeyHealth | undefined;
-  let mergeResult: ReturnType<typeof mergeDispatchedApiKeyHealth>;
+  let mergeResult;
   try {
     mergeResult = mergeDispatchedApiKeyHealth(
       connectionId,
-      { keyId, material, provider: creds.provider },
+      { keyId, material, provider },
       (current) => {
         const health = (current.apiKeyHealth as Record<string, KeyHealth> | undefined) ?? {};
         const stored = health[keyId];
@@ -367,12 +391,17 @@ export function recordDispatchedKeyHealth(
   // An unchanged verdict still supersedes older responses in this process.
   // Only the credential match and DB merge are shared across processes.
   noteSettledApiKeyDispatch(connectionId, keyId, dispatch.sequence);
-  if (mergeResult !== "written" || !staged) return;
-  trackConnectionExtraKeys(
-    connectionId,
-    dispatch.extras.filter((key): key is string => typeof key === "string")
-  );
-  syncHealthFromDB(connectionId, { [keyId]: staged });
+  return mergeResult === "written" ? staged : undefined;
+}
+
+function logDispatchVerdict(
+  log: KeyHealthLog | undefined,
+  verdict: Parameters<typeof applyKeyHealthVerdict>[1],
+  status: number,
+  connectionId: string,
+  keyId: string,
+  staged: KeyHealth
+): void {
   if (verdict === "failure" || verdict === "terminal") {
     log?.warn?.(
       "AUTH",

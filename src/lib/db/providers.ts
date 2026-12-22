@@ -35,7 +35,10 @@ import {
   normalizeConnectionProviderSpecificData,
   type MediaServiceChange,
 } from "./providers/providerSpecificData";
-import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
+import {
+  mergeConnectionProviderSpecificData,
+  mergeDispatchedApiKeyHealth,
+} from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
 import {
   lateRefreshTokenExpectedFor,
@@ -1404,6 +1407,7 @@ registerCoolingOptOutResolver(isConnectionCoolingDisabled);
 registerConnectionStore({
   getProviderConnectionById,
   mergeConnectionProviderSpecificData,
+  mergeDispatchedApiKeyHealth,
   codexFences,
 });
 
