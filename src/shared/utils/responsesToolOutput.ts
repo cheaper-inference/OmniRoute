@@ -17,8 +17,12 @@ const HOSTED_RESULT_FIELDS: Readonly<Record<string, readonly string[]>> = {
 
 const PART_NAME = /^[\w./:-]{1,64}$/;
 
-/** A base64 data URL, or a long run of nothing but base64 and URL characters. */
-const OPAQUE_BLOB = /^(?:data:[\w.+/-]{0,128};base64,[\w+/=-]*|[\w+/=.:;,%&?#~-]{256,})$/;
+// Where image and file parts carry their bytes.
+const BYTE_FIELDS = new Set(["image_url", "file_url", "url", "file_data", "data", "b64_json"]);
+const BASE64_DATA_URL = /^data:[\w.+/-]{0,128};base64,/;
+const MIN_BLOB_LENGTH = 256;
+// Searched for, not matched to the end: a greedy match over megabytes overflows the regex stack.
+const NOT_BLOB = /[^\w+/=.:;,%&?#~-]/;
 
 function isRecord(value: unknown): value is JsonRecord {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -32,10 +36,13 @@ function resultFields(item: JsonRecord): readonly string[] {
 
 /**
  * A part name, or the bytes of an image or a file. Reading those would use up the bounded scan and
- * hide the text beside them. The value decides, not the label: a tool can name a part anything.
+ * hide the text beside them. Anything else is text, also when it is one long encoded run: the scan
+ * decodes those.
  */
 function isOpaqueValue(key: string, value: string): boolean {
-  return OPAQUE_BLOB.test(value) || (key === "type" && PART_NAME.test(value));
+  if (key === "type") return PART_NAME.test(value);
+  if (!BYTE_FIELDS.has(key) || NOT_BLOB.test(value)) return false;
+  return value.length >= MIN_BLOB_LENGTH || BASE64_DATA_URL.test(value);
 }
 
 /**
@@ -69,7 +76,10 @@ export function collectResponsesToolOutput(item: unknown, contents: string[]): v
     if (typeof value === "string") {
       if (value && !isOpaqueValue(key, value)) contents.push(value);
     } else if (value !== null && typeof value === "object") {
-      const entries = Object.entries(value);
+      // Items of an array go under its own key.
+      const entries: Array<[string, unknown]> = Array.isArray(value)
+        ? value.map((entry) => [key, entry])
+        : Object.entries(value);
       for (let i = entries.length - 1; i >= 0; i--) pending.push(entries[i]);
     }
   }

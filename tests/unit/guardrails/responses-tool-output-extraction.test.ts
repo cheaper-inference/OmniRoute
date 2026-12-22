@@ -146,6 +146,35 @@ test("nesting depth neither hides text nor overflows the stack", () => {
   assert.deepEqual(read(item({ type: "function_call_output", call_id: "c1", output })), [PHRASE]);
 });
 
+test("a payload of many megabytes is read or skipped, never thrown on", () => {
+  const bytes = "A".repeat(20_000_000);
+  const image = { type: "input_image", image_url: `data:image/png;base64,${bytes}` };
+  assert.deepEqual(read(item({ type: "function_call_output", output: [image] })), []);
+  const broken = { type: "input_file", file_data: `${bytes}!` };
+  for (const output of [bytes, [broken]]) {
+    const [seen, ...rest] = read(item({ type: "function_call_output", output }));
+    assert.ok(seen?.startsWith(bytes));
+    assert.equal(rest.length, 0);
+  }
+});
+
+test("a long encoded instruction gets the same verdict as in Chat", () => {
+  const text = PHRASE + " report".repeat(60);
+  const encoded = [
+    Buffer.from(text).toString("base64"),
+    Buffer.from(text).toString("hex"),
+    encodeURIComponent(text),
+  ];
+  for (const payload of encoded) {
+    assert.ok(payload.length > 256);
+    const chat = { messages: [{ role: "tool", tool_call_id: "c1", content: payload }] };
+    const outputs = [payload, [{ type: "input_text", text: payload }], { stdout: payload }];
+    assert.equal(blocks(chat), true);
+    for (const output of outputs)
+      assert.equal(blocks(item({ type: "function_call_output", call_id: "c1", output })), true);
+  }
+});
+
 test("texts keep the order of the payload", () => {
   const output = [{ stdout: "a", stderr: "b" }, { type: "input_text", text: "c" }, "d"];
   assert.deepEqual(read(item({ type: "shell_call_output", output })), ["a", "b", "c", "d"]);
