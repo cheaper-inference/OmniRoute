@@ -1320,3 +1320,37 @@ test("a capitalised word behind a scheme stays a word", async () => {
     "Authorization: Basic [REDACTED:auth_header]"
   );
 });
+
+test("the padded-run rule keeps its punctuation and its shape gate", async () => {
+  // A comma glued to the padding is data: the run is trimmed before it is judged, and the comma
+  // survives next to the mask.
+  const comma = await protectCredentialContent(
+    { messages: [{ role: "user", content: "Authorization: Bearer YWJjZGU=, next hop" }] },
+    options
+  );
+  assert.equal(
+    (comma.value as { messages: Array<{ content: string }> }).messages[0].content,
+    "Authorization: [REDACTED:auth_header], next hop"
+  );
+
+  // The gate is the shape of the run, not its length: an all-uppercase run with no digit and no case
+  // mixing stays a word, exactly like an all-lowercase one.
+  const word = await protectCredentialContent(
+    { messages: [{ role: "user", content: "Authorization: Bearer ABCDEFG=" }] },
+    options
+  );
+  assert.equal(
+    (word.value as { messages: Array<{ content: string }> }).messages[0].content,
+    "Authorization: Bearer ABCDEFG="
+  );
+
+  // An unquoted spaced value is not a list value, so it is left alone rather than masked by halves.
+  const unquoted = await protectCredentialContent(
+    { messages: [{ role: "user", content: "Authorization: token = abc123def456" }] },
+    options
+  );
+  assert.equal(
+    (unquoted.value as { messages: Array<{ content: string }> }).messages[0].content,
+    "Authorization: token = abc123def456"
+  );
+});
