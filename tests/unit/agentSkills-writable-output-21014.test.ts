@@ -198,11 +198,13 @@ test("Kustomize and Helm Deployment manifests point OMNIROUTE_SKILLS_OUTPUT_DIR 
   };
   const container = k8sDeploy.spec?.template?.spec?.containers?.[0];
   assert.ok(container, "expected omniroute container in deploy/kubernetes/base/deployment.yaml");
-  const skillsEnv = (container.env ?? []).find((e) => e.name === "OMNIROUTE_SKILLS_OUTPUT_DIR");
+  const k8sConfigMap = yaml.load(
+    fs.readFileSync(path.join(REPO_ROOT, "deploy/kubernetes/base/configmap.yaml"), "utf8")
+  ) as { data?: Record<string, string> };
   assert.equal(
-    skillsEnv?.value,
+    k8sConfigMap.data?.OMNIROUTE_SKILLS_OUTPUT_DIR,
     "/app/data/agent-skills",
-    "k8s base Deployment must set OMNIROUTE_SKILLS_OUTPUT_DIR=/app/data/agent-skills"
+    "k8s base ConfigMap must set OMNIROUTE_SKILLS_OUTPUT_DIR=/app/data/agent-skills"
   );
   const mounts = (container.volumeMounts ?? []).map((m) => m.mountPath);
   assert.ok(mounts.includes("/app/data"), "k8s base Deployment must mount /app/data");
@@ -223,6 +225,7 @@ test("Kustomize and Helm Deployment manifests point OMNIROUTE_SKILLS_OUTPUT_DIR 
       });
       const docs = yaml.loadAll(rendered) as Array<{
         kind?: string;
+        data?: Record<string, string>;
         spec?: {
           template?: {
             spec?: {
@@ -236,10 +239,11 @@ test("Kustomize and Helm Deployment manifests point OMNIROUTE_SKILLS_OUTPUT_DIR 
       }>;
       const dep = docs.find((d) => d && d.kind === "Deployment");
       const c = dep?.spec?.template?.spec?.containers?.[0];
+      const configMap = docs.find((d) => d && d.kind === "ConfigMap");
       assert.equal(
-        c?.env?.find((e) => e.name === "OMNIROUTE_SKILLS_OUTPUT_DIR")?.value,
+        configMap?.data?.OMNIROUTE_SKILLS_OUTPUT_DIR,
         "/app/data/agent-skills",
-        `${target}: rendered Deployment must preserve OMNIROUTE_SKILLS_OUTPUT_DIR=/app/data/agent-skills`
+        `${target}: rendered ConfigMap must preserve OMNIROUTE_SKILLS_OUTPUT_DIR=/app/data/agent-skills`
       );
       assert.ok(
         !(c?.volumeMounts ?? []).some((m) => m.mountPath === "/app/skills"),
@@ -252,9 +256,13 @@ test("Kustomize and Helm Deployment manifests point OMNIROUTE_SKILLS_OUTPUT_DIR 
     path.join(REPO_ROOT, "deploy/helm/omniroute/templates/deployment.yaml"),
     "utf8"
   );
-  assert.match(helmDeploy, /- name: OMNIROUTE_SKILLS_OUTPUT_DIR/);
+  const helmConfigMap = fs.readFileSync(
+    path.join(REPO_ROOT, "deploy/helm/omniroute/templates/configmap.yaml"),
+    "utf8"
+  );
+  assert.match(helmConfigMap, /^  OMNIROUTE_SKILLS_OUTPUT_DIR:/m);
   assert.match(
-    helmDeploy,
+    helmConfigMap,
     /printf "%s\/agent-skills" \(\.Values\.config\.dataDir \| trimSuffix "\/"\) \| quote/
   );
   assert.doesNotMatch(

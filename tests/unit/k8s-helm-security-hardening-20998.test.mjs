@@ -137,11 +137,10 @@ test("k8s base Deployment enforces readOnlyRootFilesystem: true with emptyDir mo
   assert.equal(container.securityContext?.allowPrivilegeEscalation, false);
   assert.deepEqual(container.securityContext?.capabilities?.drop, ["ALL"]);
 
-  const npmCacheEnv = (container.env ?? []).find((e) => e.name === "npm_config_cache");
   assert.equal(
-    npmCacheEnv?.value,
+    loadDoc("deploy/kubernetes/base/configmap.yaml").data?.npm_config_cache,
     "/tmp/npm-cache",
-    "Deployment must point npm_config_cache at writable /tmp/npm-cache under readOnlyRootFilesystem"
+    "ConfigMap must point npm_config_cache at writable /tmp/npm-cache under readOnlyRootFilesystem"
   );
 
   // Verify next.config.mjs still uses .build/next so the cache mount path stays accurate.
@@ -177,8 +176,13 @@ test("Helm chart enforces readOnlyRootFilesystem: true and mounts emptyDir volum
   );
 
   const deployTpl = read("deploy/helm/omniroute/templates/deployment.yaml");
-  assert.match(deployTpl, /name:\s*npm_config_cache/, "Helm Deployment must set npm_config_cache");
-  assert.match(deployTpl, /value:\s*\/tmp\/npm-cache/, "Helm Deployment npm_config_cache path");
+  const configMapTpl = read("deploy/helm/omniroute/templates/configmap.yaml");
+  assert.match(configMapTpl, /^  npm_config_cache:/m, "Helm ConfigMap must set npm_config_cache");
+  assert.match(
+    configMapTpl,
+    /npm_config_cache:\s*"\/tmp\/npm-cache"/,
+    "Helm ConfigMap npm_config_cache path"
+  );
   assert.match(deployTpl, /mountPath:\s*\/tmp/, "Helm Deployment must mount /tmp");
   assert.match(
     deployTpl,
