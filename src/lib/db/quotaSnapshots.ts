@@ -103,7 +103,11 @@ function maybeLiftCodexCooldownOnHeadroom(
     // Every window in the scope must be healthy: one exhausted window still
     // justifies the cooldown even when a sibling reports full headroom.
     if (scopeWindows.length > 0 && scopeWindows.every(snapshotHasHeadroom)) {
-      liftCodexScopeCooldownOnHeadroom(snapshot.connection_id, scope);
+      const readings = scopeWindows.map((s: SnapshotShape) => ({
+        name: String(s.windowKey ?? s.window_key ?? ""),
+        remainingPercentage: Number(s.remainingPercentage ?? s.remaining_percentage ?? 0),
+      }));
+      liftCodexScopeCooldownOnHeadroom(snapshot.connection_id, scope, readings);
     }
   } catch (err) {
     console.debug("[QuotaSnapshots] Headroom evaluation skipped:", err);

@@ -5,10 +5,16 @@ import { invalidateDbCache } from "../readCache";
 import { toRecord } from "./columns";
 import { mayWriteCodexConnection } from "../codexConnectionFences";
 import { unblockAccount } from "@omniroute/open-sse/services/accountSemaphore.ts";
+import { getQuotaCacheInvalidator } from "@omniroute/open-sse/services/quotaPreflight.ts";
 import {
   hasActiveCodexScopeCooldown,
   QUOTA_RESET_CLOCK_SKEW_GRACE_MS,
 } from "./codexAccountRecovery";
+import {
+  isCodexPreflightScopeRecovered,
+  type CodexPreflightWindowReading,
+} from "./codexPreflightRecovery";
+import { readQuotaPreflightPolicySync } from "../settings/quotaPreflightPolicyRead";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -249,13 +255,76 @@ export function hasCodexScopeCooldown(id: string, scope: "codex" | "spark"): boo
   return Boolean(toRecord(psd.codexScopeRateLimitedUntil)[scope]);
 }
 
+function isQuotaResetCooldownStillAuthoritative(curSource: unknown, curUntil: unknown): boolean {
+  if (curSource !== "quota_reset") return false;
+  const curUntilMs = typeof curUntil === "string" ? new Date(curUntil).getTime() : NaN;
+  return Number.isFinite(curUntilMs) && curUntilMs > Date.now() - QUOTA_RESET_CLOCK_SKEW_GRACE_MS;
+}
+
+function canLiftPreflightScopeReadings(
+  scope: "codex" | "spark",
+  existingRecord: JsonRecord,
+  currentPsd: JsonRecord,
+  scopeReadings: readonly CodexPreflightWindowReading[] | undefined
+): boolean {
+  if (!scopeReadings || scopeReadings.length === 0) return true;
+  const quotaWindowThresholds =
+    existingRecord.quotaWindowThresholds && typeof existingRecord.quotaWindowThresholds === "object"
+      ? (existingRecord.quotaWindowThresholds as Record<string, number>)
+      : null;
+  return isCodexPreflightScopeRecovered(
+    scope,
+    scopeReadings,
+    { providerSpecificData: currentPsd, quotaWindowThresholds },
+    undefined,
+    readQuotaPreflightPolicySync(),
+    { requireCompleteScope: true }
+  );
+}
+
+function buildHeadroomLiftedPsd(
+  currentPsd: JsonRecord,
+  scope: "codex" | "spark"
+): { nextPsd: JsonRecord; gateReleasable: boolean } {
+  const currentCooldowns = { ...toRecord(currentPsd.codexScopeRateLimitedUntil) };
+  const currentSources = { ...toRecord(currentPsd.codexScopeRateLimitSource) };
+  delete currentCooldowns[scope];
+  delete currentSources[scope];
+
+  const nextPsd: JsonRecord = { ...currentPsd };
+  const nextCooldowns = omitEmptyRecord(currentCooldowns);
+  const nextSources = omitEmptyRecord(currentSources);
+  if (nextCooldowns) nextPsd.codexScopeRateLimitedUntil = nextCooldowns;
+  else delete nextPsd.codexScopeRateLimitedUntil;
+  if (nextSources) nextPsd.codexScopeRateLimitSource = nextSources;
+  else delete nextPsd.codexScopeRateLimitSource;
+
+  const exhaustedByScope = { ...toRecord(currentPsd.codexExhaustedWindowByScope) };
+  if (exhaustedByScope[scope]) {
+    delete exhaustedByScope[scope];
+    const nextExhausted = omitEmptyRecord(exhaustedByScope);
+    if (nextExhausted) nextPsd.codexExhaustedWindowByScope = nextExhausted;
+    else {
+      delete nextPsd.codexExhaustedWindowByScope;
+      delete nextPsd.codexExhaustedWindow;
+    }
+  }
+  const gateReleasable =
+    !nextCooldowns || !hasActiveCodexScopeCooldown(nextCooldowns, nextSources ?? {});
+  return { nextPsd, gateReleasable };
+}
+
 /**
  * #12860: When fresh quota snapshot data demonstrates headroom on a scope,
  * lift any fallback-sourced cooldown (e.g. parked by quota preflight).
  * Cooldowns sourced from upstream 429 quota_reset retain their authority
  * until their reset timestamp has elapsed.
  */
-export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "spark"): boolean {
+export function liftCodexScopeCooldownOnHeadroom(
+  id: string,
+  scope: "codex" | "spark",
+  scopeReadings?: readonly CodexPreflightWindowReading[]
+): boolean {
   if (typeof id !== "string" || id.length === 0) return false;
   const db = getDbInstance() as unknown as DbLike;
 
@@ -265,66 +334,37 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
 
   backupDbFile("pre-write");
   let gateReleasable = false;
+  let liftedPreflight = false;
   const wrote = db.transaction(() => {
     if (!mayWriteCodexConnection(id)) return false;
     const existing = db
-      .prepare("SELECT provider, provider_specific_data FROM provider_connections WHERE id = ?")
+      .prepare(
+        "SELECT provider, provider_specific_data, quota_window_thresholds_json FROM provider_connections WHERE id = ?"
+      )
       .get(id);
     if (!existing) return false;
     const existingRecord = toRecord(rowToCamel(existing));
     if (existingRecord.provider !== "codex") return false;
     const currentPsd = toRecord(existingRecord.providerSpecificData);
-    const currentCooldowns = { ...toRecord(currentPsd.codexScopeRateLimitedUntil) };
-    if (!currentCooldowns[scope]) return false;
+    const curUntil = toRecord(currentPsd.codexScopeRateLimitedUntil)[scope];
+    if (!curUntil) return false;
 
-    const currentSources = { ...toRecord(currentPsd.codexScopeRateLimitSource) };
-    const curSource = currentSources[scope];
-    const curUntilMs =
-      typeof currentCooldowns[scope] === "string"
-        ? new Date(currentCooldowns[scope] as string).getTime()
-        : NaN;
-    // An upstream-authoritative `quota_reset` deadline outranks a local snapshot:
-    // the grace window absorbs clock skew against the quota server, so a fast
-    // local clock cannot lift a cooldown upstream still considers active.
-    if (
-      curSource === "quota_reset" &&
-      Number.isFinite(curUntilMs) &&
-      curUntilMs > Date.now() - QUOTA_RESET_CLOCK_SKEW_GRACE_MS
-    ) {
-      return false;
-    }
-
-    delete currentCooldowns[scope];
-    delete currentSources[scope];
-
-    const nextPsd: JsonRecord = { ...currentPsd };
-    const nextCooldowns = omitEmptyRecord(currentCooldowns);
-    const nextSources = omitEmptyRecord(currentSources);
-    if (nextCooldowns) nextPsd.codexScopeRateLimitedUntil = nextCooldowns;
-    else delete nextPsd.codexScopeRateLimitedUntil;
-    gateReleasable =
-      !nextCooldowns || !hasActiveCodexScopeCooldown(nextCooldowns, nextSources ?? {});
-    if (nextSources) nextPsd.codexScopeRateLimitSource = nextSources;
-    else delete nextPsd.codexScopeRateLimitSource;
-
-    const exhaustedByScope = { ...toRecord(currentPsd.codexExhaustedWindowByScope) };
-    if (exhaustedByScope[scope]) {
-      delete exhaustedByScope[scope];
-      const nextExhausted = omitEmptyRecord(exhaustedByScope);
-      if (nextExhausted) {
-        nextPsd.codexExhaustedWindowByScope = nextExhausted;
-      } else {
-        delete nextPsd.codexExhaustedWindowByScope;
-        delete nextPsd.codexExhaustedWindow;
+    const curSource = toRecord(currentPsd.codexScopeRateLimitSource)[scope];
+    if (isQuotaResetCooldownStillAuthoritative(curSource, curUntil)) return false;
+    if (curSource === "quota_preflight") {
+      if (!canLiftPreflightScopeReadings(scope, existingRecord, currentPsd, scopeReadings)) {
+        return false;
       }
+      liftedPreflight = true;
     }
 
-    const now = new Date().toISOString();
+    const lifted = buildHeadroomLiftedPsd(currentPsd, scope);
+    gateReleasable = lifted.gateReleasable;
     db.prepare(
       `UPDATE provider_connections
        SET provider_specific_data = ?, updated_at = ?
        WHERE id = ?`
-    ).run(JSON.stringify(nextPsd), now, id);
+    ).run(JSON.stringify(lifted.nextPsd), new Date().toISOString(), id);
     return true;
   })();
 
@@ -334,6 +374,7 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
   // The quota 429 also blocked the in-memory account gate; release it with
   // the last scope cooldown.
   if (wrote && gateReleasable) unblockAccount({ provider: "codex", accountKey: id });
+  if (wrote && liftedPreflight) getQuotaCacheInvalidator("codex")?.(id);
   return wrote;
 }
 

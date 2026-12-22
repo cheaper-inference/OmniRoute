@@ -12,6 +12,7 @@ import {
 type JsonRecord = Record<string, unknown>;
 
 const FAMILY_PSD_KEY = "antigravityFamilyRateLimitedUntil";
+const FAMILY_SOURCE_PSD_KEY = "antigravityFamilyRateLimitSource";
 
 /**
  * Every provider spelling one Antigravity family lock is installed under. A connection
@@ -49,10 +50,46 @@ function lockAntigravityFamilyModel(
   }
 }
 
+function buildNextAntigravityFamilyCooldownPsd(
+  psd: JsonRecord,
+  family: Exclude<AntigravityQuotaFamily, "other">,
+  rateLimitedUntil: string,
+  source: "fallback" | "quota_preflight" | undefined
+): JsonRecord | null {
+  const untils = asRecord(psd[FAMILY_PSD_KEY]);
+  const sources = asRecord(psd[FAMILY_SOURCE_PSD_KEY]);
+  const existingMs = parseUntilMs(untils[family]);
+  const nextMs = parseUntilMs(rateLimitedUntil);
+  if (!Number.isFinite(nextMs)) return null;
+
+  const existingActive = Number.isFinite(existingMs) && existingMs > Date.now();
+  const incomingIsPreflight = source === "quota_preflight";
+  const existingIsPreflight = sources[family] === "quota_preflight";
+  // A local preflight cutoff must not downgrade an active upstream family lock.
+  if (existingActive && incomingIsPreflight && !existingIsPreflight) return null;
+  if (existingActive && existingMs >= nextMs && (incomingIsPreflight || !existingIsPreflight)) {
+    return null;
+  }
+
+  const nextSources: JsonRecord = { ...sources };
+  if (incomingIsPreflight) nextSources[family] = "quota_preflight";
+  else delete nextSources[family];
+
+  const nextUntil = existingActive && existingMs >= nextMs ? untils[family] : rateLimitedUntil;
+  const nextPsd: JsonRecord = {
+    ...psd,
+    [FAMILY_PSD_KEY]: { ...untils, [family]: nextUntil },
+  };
+  if (Object.keys(nextSources).length > 0) nextPsd[FAMILY_SOURCE_PSD_KEY] = nextSources;
+  else delete nextPsd[FAMILY_SOURCE_PSD_KEY];
+  return nextPsd;
+}
+
 export async function persistAntigravityFamilyCooldown(params: {
   connectionId: string;
   model: string;
   rateLimitedUntil: string;
+  source?: "fallback" | "quota_preflight";
 }): Promise<JsonRecord | null> {
   if (!params.model.trim()) return null;
   const family = getAntigravityQuotaFamily(params.model);
@@ -67,18 +104,14 @@ export async function persistAntigravityFamilyCooldown(params: {
   if (!conn || !isAntigravityQuotaProvider(conn.provider ?? null)) return null;
 
   const psd = asRecord(conn.providerSpecificData);
-  const untils = asRecord(psd[FAMILY_PSD_KEY]);
-  const existingMs = parseUntilMs(untils[family]);
-  const nextMs = parseUntilMs(params.rateLimitedUntil);
-  if (!Number.isFinite(nextMs)) return psd;
-  if (Number.isFinite(existingMs) && existingMs > Date.now() && existingMs >= nextMs) {
-    return psd;
-  }
+  const nextPsd = buildNextAntigravityFamilyCooldownPsd(
+    psd,
+    family,
+    params.rateLimitedUntil,
+    params.source
+  );
+  if (!nextPsd) return psd;
 
-  const nextPsd: JsonRecord = {
-    ...psd,
-    [FAMILY_PSD_KEY]: { ...untils, [family]: params.rateLimitedUntil },
-  };
   await updateProviderConnection(params.connectionId, { providerSpecificData: nextPsd });
   return nextPsd;
 }
@@ -113,6 +146,7 @@ export async function persistAntigravityPreflightFamilyLock(params: {
     connectionId: params.connectionId,
     model: params.model,
     rateLimitedUntil: params.unavailableUntil,
+    source: "quota_preflight",
   });
 }
 
@@ -144,10 +178,14 @@ export async function clearAntigravityFamilyCooldown(
 
   const nextUntils = { ...untils };
   delete nextUntils[family];
+  const nextSources = { ...asRecord(psd[FAMILY_SOURCE_PSD_KEY]) };
+  delete nextSources[family];
   const nextPsd: JsonRecord = { ...psd, [FAMILY_PSD_KEY]: nextUntils };
   // Never leave an empty record behind: an absent key and `{}` read the same, and the
   // absent one keeps the row clean.
   if (Object.keys(nextUntils).length === 0) delete nextPsd[FAMILY_PSD_KEY];
+  if (Object.keys(nextSources).length > 0) nextPsd[FAMILY_SOURCE_PSD_KEY] = nextSources;
+  else delete nextPsd[FAMILY_SOURCE_PSD_KEY];
   await updateProviderConnection(connectionId, { providerSpecificData: nextPsd });
   return true;
 }

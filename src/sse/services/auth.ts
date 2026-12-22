@@ -2956,6 +2956,8 @@ export async function getProviderCredentialsWithQuotaPreflight(
     log.info(
       "AUTH",
       `${provider} | preflight blocked ${connectionId.slice(0, 8)}${
+        preflight.windowName ? ` [${preflight.windowName}]` : ""
+      }${
         Number.isFinite(preflight.quotaPercent)
           ? ` at ${Math.round((preflight.quotaPercent as number) * 100)}%`
           : ""
