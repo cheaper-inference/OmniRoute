@@ -67,6 +67,19 @@ const emptyBody502: UpstreamReply = (_request, response) => {
   response.end();
 };
 
+// A bare 500 with no usable answer, like emptyBody502 but records no model cooldown.
+const emptyBody500: UpstreamReply = (_request, response) => {
+  response.writeHead(500, { "content-type": "application/json" });
+  response.end();
+};
+
+// The node answered 200 and started a JSON body, then the connection broke mid-body.
+const cutMidBody200: UpstreamReply = (_request, response) => {
+  response.writeHead(200, { "content-type": "application/json", "content-length": "512" });
+  response.write('{"id":"chatcmpl_cut","choices":[');
+  setTimeout(() => response.destroy(), 20);
+};
+
 // The node answered 200, then closed the SSE before a useful frame.
 const earlyEofSse: UpstreamReply = (_request, response) => {
   response.writeHead(200, { "content-type": "text/event-stream" });
@@ -482,6 +495,152 @@ test("round-robin: a failover-only custom target is not retried", async () => {
     `the failed round-robin target must not be dialed again: ${result.posts}`
   );
   assert.equal(result.status, 200, result.text);
+});
+
+test("combo: an empty 500 target is not retried with default retries", async () => {
+  const result = await runCombo(emptyBody500, true, { maxRetries: 1 });
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a", "sk-target-b"],
+    `the failed target must not be dialed again: ${result.posts}`
+  );
+  assert.equal(result.status, 200, result.text);
+});
+
+test("combo: an empty 500 pair does not replay the set", async () => {
+  const result = await runCombo(emptyBody500, true, {
+    maxRetries: 1,
+    maxSetRetries: 1,
+    targetB: emptyBody500,
+  });
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a", "sk-target-b"],
+    `a set retry must not re-dial the connections: ${result.posts}`
+  );
+  assert.equal(result.status, 500);
+});
+
+test("round-robin: an empty 500 target is not retried", async () => {
+  // Both targets fail so the cursor start cannot make the test pass by success alone.
+  const result = await runCombo(emptyBody500, true, {
+    maxRetries: 1,
+    strategy: "round-robin",
+    targetB: emptyBody500,
+  });
+  assert.equal(result.posts.length, 2, `each target must be dialed once: ${result.posts}`);
+  assert.equal(count(result.posts, "sk-target-a"), 1, `target A was re-dialed: ${result.posts}`);
+  assert.equal(count(result.posts, "sk-target-b"), 1, `target B was re-dialed: ${result.posts}`);
+  assert.equal(result.status, 500);
+});
+
+test("combo: empty 500 with stream=false keeps its normal same-target retry", async () => {
+  // Non-streaming answers attach `upstreamHeaders`, so an empty 5xx stays a definite
+  // rejection and keeps normal retries; only streaming empty 5xx are failover-only (#23766).
+  const result = await runCombo(emptyBody500, false, { maxRetries: 1 });
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a", "sk-target-a", "sk-target-b"],
+    `stream=false keeps its normal retry: ${result.posts}`
+  );
+  assert.equal(result.status, 200, result.text);
+});
+
+test("combo: a failover-only empty 500 does not wait for a sibling cooldown and restart", async () => {
+  const result = await runCombo(emptyBody500, true, {
+    maxRetries: 0,
+    maxSetRetries: 0,
+    targetB: json(429, { error: { message: "fixture rate limit" } }, { "retry-after": "1" }),
+  });
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a", "sk-target-b"],
+    `the cooldown wait must not restart the combo onto target A: ${result.posts}`
+  );
+  assert.ok(result.status >= 400, "the failed combo must not become success");
+});
+
+test("combo: a later key's ordinary failure does not re-dial an earlier failover-only key", async () => {
+  const upstream = await startUpstream({
+    "sk-key-one": emptyBody500,
+    "sk-key-two": json(500, { error: { message: "fixture key two refused" } }),
+    "sk-target-b": ok,
+  });
+  try {
+    const provider = "openai-compatible-chat-two-keys";
+    await seedNode(provider, "custom-two-keys", upstream.baseUrl);
+    await seedKeyConnection(provider, "sk-key-one", 1, upstream.baseUrl);
+    await seedKeyConnection(provider, "sk-key-two", 2, upstream.baseUrl);
+    await seedNode("openai-compatible-chat-target-b-two", "custom-b-two", upstream.baseUrl);
+    await seedKeyConnection(
+      "openai-compatible-chat-target-b-two",
+      "sk-target-b",
+      1,
+      upstream.baseUrl
+    );
+    await harness.combosDb.createCombo({
+      name: "custom-node-two-key-combo",
+      strategy: "priority",
+      config: { maxRetries: 1, maxSetRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+      models: [`custom-two-keys/${MODEL}`, `custom-b-two/${MODEL}`],
+    });
+    const result = await chat("custom-node-two-key-combo", true);
+    assert.equal(result.status, 200, result.text);
+    assert.equal(
+      count(upstream.posts, "sk-key-one"),
+      1,
+      `the failover-only key must not be replayed: ${upstream.posts}`
+    );
+    assert.equal(
+      count(upstream.posts, "sk-key-two"),
+      2,
+      `the definite 500 key keeps its normal retry: ${upstream.posts}`
+    );
+    assert.equal(
+      count(upstream.posts, "sk-target-b"),
+      1,
+      `next target must serve: ${upstream.posts}`
+    );
+  } finally {
+    await upstream.close();
+  }
+});
+
+test("single target: a handler cooldown restart does not re-dial a failover-only key", async () => {
+  const upstream = await startUpstream({
+    "sk-key-one": emptyBody500,
+    "sk-key-two": json(429, { error: { message: "fixture rate limit" } }, { "retry-after": "1" }),
+  });
+  try {
+    const provider = "openai-compatible-chat-restart";
+    await seedNode(provider, "custom-restart", upstream.baseUrl);
+    await seedKeyConnection(provider, "sk-key-one", 1, upstream.baseUrl);
+    await seedKeyConnection(provider, "sk-key-two", 2, upstream.baseUrl);
+    await harness.settingsDb.updateSettings({ requestRetry: 1, maxRetryIntervalSec: 3 });
+    const result = await chat(`custom-restart/${MODEL}`, true);
+    assert.ok(result.status >= 400, "the failed request must not become success");
+    assert.equal(
+      count(upstream.posts, "sk-key-one"),
+      1,
+      `the failover-only key must not be re-dialed by the cooldown restart: ${upstream.posts}`
+    );
+    assert.ok(
+      count(upstream.posts, "sk-key-two") > 1,
+      `the cooled key is retried after its cooldown: ${upstream.posts}`
+    );
+  } finally {
+    await upstream.close();
+  }
+});
+
+test("combo: a non-streaming reply cut after a 200 stays on one upstream request", async () => {
+  const result = await runCombo(cutMidBody200, false);
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a"],
+    `a reply cut after a 2xx must stay final: ${result.posts}`
+  );
+  assert.ok(result.status >= 400, "a cut reply must not become success");
 });
 
 test("combo: a malformed 2xx from a custom target is not resent to the next target", async () => {

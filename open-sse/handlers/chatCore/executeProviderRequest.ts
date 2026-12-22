@@ -1,5 +1,6 @@
 import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
 import type { ModelAvailabilityObserver } from "../../utils/modelAvailabilityTypes.ts";
+import { markErrorAfterUpstreamResponse } from "../../utils/noReplayResponse.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -930,6 +931,9 @@ export async function executeProviderRequest(
         );
       } catch (error) {
         if (rejection) rejection.selection = rawResult.upstreamHttpSelection ?? null;
+        // A 2xx already arrived: a body read failure (cut reply, body timeout, over-cap) is a
+        // mid-response failure, not a drop before any response (#23766).
+        markErrorAfterUpstreamResponse(error, status);
         throw error;
       }
       // Use the exact execution credential selected for this request. Model capability

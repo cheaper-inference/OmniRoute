@@ -6,6 +6,13 @@
  * so the account loop can return it once every other key has been exhausted. Each failure
  * replaces the stored response: a later non-failover failure clears it so the loop reports
  * that newer failure instead of an older one.
+ *
+ * The failed connections are tracked in a request-scoped list keyed by the request-scoped
+ * object every dispatch of the request already carries (`requestScope`, the
+ * revokedCredentialFailover guard in chat.ts). Combo targets, redirects, fallback hops and
+ * cooldown restarts therefore share one list: a connection that dispatched an ambiguous
+ * request is never dialed again for this request, even when a later target or key returns
+ * an ordinary failure that clears the stored response.
  */
 import { isNoSameConnectionReplayResponse } from "@omniroute/open-sse/utils/noReplayResponse.ts";
 
@@ -25,12 +32,23 @@ export type FailoverOnlyTracker = {
   matches(response: Response): boolean;
 };
 
-export function createFailoverOnlyTracker(): FailoverOnlyTracker {
+const requestConnectionIds = new WeakMap<object, Set<string>>();
+
+function connectionIdsFor(requestScope: object | null | undefined): Set<string> {
+  if (!requestScope || (typeof requestScope !== "object" && typeof requestScope !== "function")) {
+    return new Set<string>();
+  }
+  let connectionIds = requestConnectionIds.get(requestScope);
+  if (!connectionIds) {
+    connectionIds = new Set<string>();
+    requestConnectionIds.set(requestScope, connectionIds);
+  }
+  return connectionIds;
+}
+
+export function createFailoverOnlyTracker(requestScope?: object | null): FailoverOnlyTracker {
   let stored: Response | null = null;
-  // Every connection that dispatched an ambiguous request stays excluded for the rest of
-  // this request, including across a cooldown-aware restart that rebuilds the account loop's
-  // exclusion set (#23766). A later ordinary failure clears `stored` but not this set.
-  const connectionIds = new Set<string>();
+  const connectionIds = connectionIdsFor(requestScope);
   return {
     track(response, connectionId, withRoutingTelemetry) {
       if (!isNoSameConnectionReplayResponse(response)) {

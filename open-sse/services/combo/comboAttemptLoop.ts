@@ -1002,6 +1002,7 @@ export async function dispatchWithCooldownRetry(opts: {
       // so the real reason is always available.
       if (
         !state.cachedQuotaFallbackUsed &&
+        !state.failoverOnlyFailureSeen &&
         extra.comboCooldownWaitEnabled &&
         state.earliestRetryAfter
       ) {

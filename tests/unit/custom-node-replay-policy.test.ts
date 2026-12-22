@@ -45,8 +45,10 @@ test("definite rejections, failover-only failures and withheld outcomes are clas
     { status: 413, upstreamErrorBody: "payload too large" },
     { status: 500, upstreamErrorBody: upstreamBody },
     { status: 503, upstreamHeaders: new Headers() },
+    { status: 503, rawUpstreamHeaders: new Headers(), upstreamErrorBody: "bad gateway" },
     { status: 502, error: "[502]: fetch failed (cause: ECONNREFUSED: connect ECONNREFUSED x)" },
     { status: 502, originalError: transportError("ENOTFOUND") },
+    { status: 502, errorCode: "ECONNREFUSED" },
   ];
   for (const result of definite) {
     assert.equal(isDefiniteCustomNodeRejection(result), true, JSON.stringify(result));
@@ -54,22 +56,28 @@ test("definite rejections, failover-only failures and withheld outcomes are clas
   }
   // No usable answer was produced, but the upstream may have executed the POST: another
   // key or combo target may serve the request; the same connection is not replayed (#23766).
+  // Failover needs a positive signal: a 5xx the node answered (headers present, empty body)
+  // or a connection dropped before any response arrived.
   const failoverOnly = [
-    { status: 502 },
-    { status: 500, upstreamErrorBody: "   " },
-    { status: 503, errorCode: "upstream_503" },
+    { status: 502, rawUpstreamHeaders: new Headers() },
+    { status: 500, rawUpstreamHeaders: new Headers(), upstreamErrorBody: "   " },
+    { status: 503, rawUpstreamHeaders: new Headers(), errorCode: "upstream_503" },
+    { status: 502, errorCode: "ECONNRESET" },
+    { status: 502, errorCode: "UND_ERR_SOCKET" },
     { status: 502, error: "[502]: fetch failed (cause: UND_ERR_SOCKET: other side closed)" },
     { status: 502, error: "[502]: fetch failed (cause: ECONNRESET: read ECONNRESET)" },
     { status: 502, error: "[502]: fetch failed (cause: EPIPE: broken pipe)" },
     { status: 502, originalError: transportError("ECONNRESET") },
+    { status: 502, originalError: transportError("EPIPE") },
     { status: 502, originalError: transportError("UND_ERR_SOCKET") },
-    { status: 502, error: "[502]: fetch failed (cause: UND_ERR_BODY_TIMEOUT: body timeout)" },
   ];
   for (const result of failoverOnly) {
     assert.equal(isDefiniteCustomNodeRejection(result), false, JSON.stringify(result));
     assert.equal(isFailoverOnlyCustomNodeFailure(result), true, JSON.stringify(result));
   }
   const ambiguous = [
+    // No positive signal (no response headers and no pre-response drop): stays final.
+    { status: 502 },
     // The upstream answered 2xx but the reply was unusable: it did run the request.
     {
       status: 502,
@@ -81,6 +89,8 @@ test("definite rejections, failover-only failures and withheld outcomes are clas
     { status: 502, errorCode: "empty_content", error: "Provider returned empty content" },
     { status: 502, errorCode: "malformed_tool_call_arguments", error: "Malformed tool arguments" },
     { status: 502, errorCode: "upstream_empty_response", error: "Upstream returned nothing" },
+    { status: 502, errorCode: "upstream_response_too_large", error: "response too large" },
+    { status: 502, errorType: "upstream_response_too_large", error: "response too large" },
     // A 200 that closed before a useful frame, or a readiness timeout: the connection
     // answered, and chat.ts would otherwise re-attempt the same connection (#23766).
     { status: 502, errorCode: "STREAM_EARLY_EOF", error: "stream closed early" },
@@ -89,6 +99,32 @@ test("definite rejections, failover-only failures and withheld outcomes are clas
     { status: 502, errorCode: "STREAM_READINESS_TIMEOUT", error: "no readiness event" },
     { status: 502, errorType: "stream_timeout", error: "no readiness event" },
     { status: 599, errorCode: "hedge_cancelled" },
+    // Body timeouts and over-cap replies only happen after a response started: final.
+    { status: 502, errorCode: "UND_ERR_BODY_TIMEOUT" },
+    { status: 502, error: "[502]: fetch failed (cause: UND_ERR_BODY_TIMEOUT: body timeout)" },
+    { status: 502, error: "Response body read timeout" },
+    {
+      status: 502,
+      originalError: Object.assign(new Error("body timeout"), { name: "BodyTimeoutError" }),
+    },
+    {
+      status: 502,
+      originalError: Object.assign(new Error("too large"), {
+        name: "NonStreamingResponseTooLargeError",
+      }),
+    },
+    // A 2xx whose body read was cut or timed out is tagged after the response arrived.
+    {
+      status: 502,
+      afterUpstreamResponse: true,
+      error: "[502]: fetch failed (cause: ECONNRESET: read ECONNRESET)",
+    },
+    {
+      status: 502,
+      originalError: Object.assign(transportError("ECONNRESET"), {
+        afterUpstreamResponse: true,
+      }),
+    },
     // A timeout is withheld everywhere even when its transport cause is a body break.
     { status: 504, error: "[504]: fetch failed (cause: UND_ERR_BODY_TIMEOUT: body timeout)" },
     { status: 408, error: "[408]: fetch failed (cause: ECONNRESET: read ECONNRESET)" },
@@ -131,12 +167,25 @@ test("markAmbiguousCustomNodeFailure marks only ambiguous custom-node failures",
     "an answered request with an unusable reply is withheld everywhere"
   );
 
-  const noAnswer5xx = { success: false, status: 502, response: new Response("x") };
+  const noAnswer5xx = {
+    success: false,
+    status: 502,
+    rawUpstreamHeaders: new Headers(),
+    response: new Response("x"),
+  };
   markAmbiguousCustomNodeFailure("openai-compatible-chat-abc", noAnswer5xx);
   assertMarkers(
     noAnswer5xx,
     { noReplay: false, failoverOnly: true },
-    "an empty-body 5xx may fail over but must not replay on the same connection"
+    "an answered empty-body 5xx may fail over but must not replay on the same connection"
+  );
+
+  const bare5xx = { success: false, status: 502, response: new Response("x") };
+  markAmbiguousCustomNodeFailure("openai-compatible-chat-abc", bare5xx);
+  assertMarkers(
+    bare5xx,
+    { noReplay: true, failoverOnly: false },
+    "a 5xx with no answer or drop signal stays final"
   );
 
   const socketReset = {
@@ -149,8 +198,30 @@ test("markAmbiguousCustomNodeFailure marks only ambiguous custom-node failures",
   assertMarkers(
     socketReset,
     { noReplay: false, failoverOnly: true },
-    "a socket reset may fail over but must not replay on the same connection"
+    "a pre-response socket reset may fail over but must not replay on the same connection"
   );
+
+  const midReplyBreak = {
+    success: false,
+    status: 502,
+    originalError: Object.assign(transportError("ECONNRESET"), { afterUpstreamResponse: true }),
+    response: new Response("x"),
+  };
+  markAmbiguousCustomNodeFailure("openai-compatible-chat-abc", midReplyBreak);
+  assertMarkers(
+    midReplyBreak,
+    { noReplay: true, failoverOnly: false },
+    "a reply cut after a 2xx stays final"
+  );
+
+  const bodyTimeout = {
+    success: false,
+    status: 502,
+    errorCode: "UND_ERR_BODY_TIMEOUT",
+    response: new Response("x"),
+  };
+  markAmbiguousCustomNodeFailure("openai-compatible-chat-abc", bodyTimeout);
+  assertMarkers(bodyTimeout, { noReplay: true, failoverOnly: false }, "a body timeout stays final");
 
   const otherProvider = ambiguous();
   markAmbiguousCustomNodeFailure("openai", otherProvider);
@@ -288,15 +359,27 @@ test("the failover-only tracker keeps the marker on the wrapped response", async
   );
 });
 
-test("chat.ts keeps failover-only connections out of every request-loop restart", () => {
-  const source = fs.readFileSync(
-    new URL("../../src/sse/handlers/chat.ts", import.meta.url),
-    "utf8"
+test("trackers sharing a request scope share the connections excluded from replay", async () => {
+  const { createFailoverOnlyTracker } =
+    await import("../../src/sse/handlers/chat/failoverOnlyResponse.ts");
+  const withTelemetry = (response: Response) => response;
+  const scope = {};
+  const first = createFailoverOnlyTracker(scope);
+  first.track(
+    markNoSameConnectionReplayResponse(new Response("x", { status: 502 })),
+    "conn-1",
+    withTelemetry
   );
-  assert.match(
-    source,
-    /for \(const id of failoverOnly\.connectionIds\) excludedConnectionIds\.add\(id\)/
-  );
+  assert.deepEqual([...first.connectionIds], ["conn-1"]);
+
+  // A later combo target or cooldown restart builds a new tracker for the same request.
+  const second = createFailoverOnlyTracker(scope);
+  second.track(new Response("y", { status: 429 }), "conn-2", withTelemetry);
+  assert.deepEqual([...second.connectionIds], ["conn-1"]);
+  assert.equal(second.response, null, "the ordinary failure still clears the stored response");
+
+  const otherRequest = createFailoverOnlyTracker({});
+  assert.equal(otherRequest.connectionIds.size, 0, "another request keeps its own list");
 });
 
 test("a streamed 5xx with an error body from a custom node still keeps the normal replay", async () => {

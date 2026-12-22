@@ -44,10 +44,6 @@ export function inheritResponsePolicies(source: Response, target: Response): Res
 }
 
 /**
- * Custom JSON API nodes call business endpoints whose request may already have taken
- * effect: mark the response so neither account fallback nor a combo target replays it.
- */
-/**
  * Apply custom-node response policies right after dispatch: a custom JSON API node's reply
  * is never replayed; a custom OpenAI-compatible node's ambiguous failure carries the
  * no-same-connection or absolute no-replay marker (see customNodeReplayPolicy.ts).
@@ -61,6 +57,10 @@ export function markCustomNodeResponsePolicies(
   markAmbiguousCustomNodeFailure(provider, result);
 }
 
+/**
+ * Custom JSON API nodes call business endpoints whose request may already have taken
+ * effect: mark the response so neither account fallback nor a combo target replays it.
+ */
 export function markCustomJsonNoReplay(
   response: Response | null | undefined,
   providerSpecificData: unknown

@@ -2270,7 +2270,7 @@ async function handleSingleModelChat(
   let earlyEofOriginal: Response | null = null;
   // Preferred connection start timeout is a single-hop routing hint, never a cooldown.
   let preferredTimeoutOriginal: Response | null = null;
-  const failoverOnly = createFailoverOnlyTracker();
+  const failoverOnly = createFailoverOnlyTracker(runtimeOptions.revokedCredentialFailoverGuard);
   let preferredFailoverUsed = false;
   const sameAccountTransportRetries = new Map<string, number>();
   // An obsolete Codex selection/response is not a fault of the current account. Reselect once

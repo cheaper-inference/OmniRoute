@@ -8,6 +8,11 @@
  * request: the connection that may have run the inference is not hit again, but the
  * failover chain keeps working (#23766).
  *
+ * Failover to another key/target is allowed only on a positive signal that the node never
+ * produced a usable answer: a 5xx the node answered (empty body) or a connection dropped
+ * before any response arrived. A reply cut in the middle of its body, a body timeout, a
+ * reply over the size cap or any other failure after a 2xx stays final.
+ *
  * | Outcome                                                          | Replay / fallback |
  * | ---------------------------------------------------------------- | ----------------- |
  * | 4xx answered by the upstream or refused locally (429, 400, 401,  | yes (normal)      |
@@ -16,15 +21,17 @@
  * |   headers                                                        |                   |
  * | connect/DNS failure before any byte was sent (ECONNREFUSED,      | yes (normal)      |
  * |   ENOTFOUND, EAI_AGAIN, ENETUNREACH, UND_ERR_CONNECT_TIMEOUT)    |                   |
- * | non-timeout 5xx with no usable answer, socket reset or           | next key / target |
- * |   mid-response transport break (ECONNRESET, EPIPE,               | (same connection  |
- * |   UND_ERR_SOCKET, UND_ERR_BODY_TIMEOUT)                          |  never replayed)  |
+ * | 5xx answered by the node with no usable answer (empty body), or  | next key / target |
+ * |   a connection dropped before any response arrived               | (same connection  |
+ * |                                                                  |  never replayed)  |
  * | timeout after the request was sent (408/504, including a body    | no                |
- * |   timeout), malformed/unusable 2xx reply                         |                   |
+ * |   timeout), malformed/unusable 2xx reply, a reply cut or over    |                   |
+ * |   the size cap after a 2xx                                       |                   |
  *
- * The absolute no-replay marker (custom JSON API nodes, malformed replies, timeouts) makes
- * the response the combo's final answer instead of resending the request to the next target
- * (open-sse/services/combo/noReplayLatch.ts); the account loop surfaces it as-is.
+ * The absolute no-replay marker (custom JSON API nodes, malformed replies, timeouts,
+ * mid-response breaks) makes the response the combo's final answer instead of resending
+ * the request to the next target (open-sse/services/combo/noReplayLatch.ts); the account
+ * loop surfaces it as-is.
  */
 import {
   markNoReplayResponse,
@@ -38,17 +45,22 @@ const CUSTOM_OPENAI_COMPATIBLE_PREFIX = "openai-compatible-";
 // streaming leg keeps only that message, not the original error object.
 const PRE_SEND_CAUSE_PATTERN =
   /\(cause: (?:ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ENETUNREACH|UND_ERR_CONNECT_TIMEOUT)\b/;
-
-// A reset or body break after the request went out: no usable answer, but the upstream may
-// have executed it. These fail over to another key/target, never to the same connection.
-const MID_RESPONSE_CAUSE_PATTERN =
-  /\(cause: (?:ECONNRESET|EPIPE|UND_ERR_SOCKET|UND_ERR_BODY_TIMEOUT)\b/;
-const MID_RESPONSE_ERROR_CODES = new Set([
-  "ECONNRESET",
-  "EPIPE",
-  "UND_ERR_SOCKET",
-  "UND_ERR_BODY_TIMEOUT",
+const PRE_SEND_ERROR_CODES = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ENETUNREACH",
+  "UND_ERR_CONNECT_TIMEOUT",
 ]);
+
+// A connection dropped before the node answered: no usable answer, but the upstream may
+// have executed the request. These fail over to another key/target, never to the same
+// connection. Body timeouts are not here: they only happen while reading a response body.
+const DROPPED_BEFORE_RESPONSE_ERROR_CODES = new Set(["ECONNRESET", "EPIPE", "UND_ERR_SOCKET"]);
+const DROPPED_BEFORE_RESPONSE_PATTERN =
+  /\b(?:ECONNRESET|EPIPE|UND_ERR_SOCKET)\b|socket hang up|other side closed/i;
+const BODY_TIMEOUT_ERROR_CODES = new Set(["UND_ERR_BODY_TIMEOUT"]);
+const BODY_TIMEOUT_PATTERN = /\bUND_ERR_BODY_TIMEOUT\b|Response body read timeout/i;
 
 // 5xx synthesized locally from an answered request that produced no usable output. The
 // upstream already ran (and likely billed) it, so these stay absolutely no-replay. A
@@ -69,6 +81,7 @@ const NON_REPLAYABLE_LOCAL_ERROR_CODES = new Set([
   "upstream_empty_response",
   "upstream_fake_success",
   "upstream_response_failed",
+  "upstream_response_too_large",
 ]);
 
 export type CustomNodeFailureResult = {
@@ -77,10 +90,12 @@ export type CustomNodeFailureResult = {
   error?: unknown;
   rawMessage?: unknown;
   originalError?: unknown;
+  afterUpstreamResponse?: unknown;
   errorCode?: unknown;
   errorType?: unknown;
   upstreamErrorBody?: unknown;
   upstreamHeaders?: unknown;
+  rawUpstreamHeaders?: unknown;
   response?: Response | null;
 };
 
@@ -95,13 +110,6 @@ function hasUpstreamErrorAnswer(result: CustomNodeFailureResult): boolean {
   return typeof body === "string" ? body.trim().length > 0 : true;
 }
 
-function failedBeforeSending(result: CustomNodeFailureResult): boolean {
-  if (isPreSendConnectionError(result.originalError)) return true;
-  return [result.rawMessage, result.error].some(
-    (message) => typeof message === "string" && PRE_SEND_CAUSE_PATTERN.test(message)
-  );
-}
-
 function hasErrorCode(error: unknown, codes: ReadonlySet<string>): boolean {
   let current = error;
   for (let depth = 0; depth < 4 && current && typeof current === "object"; depth++) {
@@ -112,10 +120,71 @@ function hasErrorCode(error: unknown, codes: ReadonlySet<string>): boolean {
   return false;
 }
 
-function brokeMidResponse(result: CustomNodeFailureResult): boolean {
-  if (hasErrorCode(result.originalError, MID_RESPONSE_ERROR_CODES)) return true;
+function textMatches(
+  result: CustomNodeFailureResult,
+  codes: ReadonlySet<string>,
+  pattern: RegExp
+): boolean {
+  return [result.errorCode, result.rawMessage, result.error].some(
+    (value) => typeof value === "string" && (codes.has(value) || pattern.test(value))
+  );
+}
+
+function failedBeforeSending(result: CustomNodeFailureResult): boolean {
+  if (isPreSendConnectionError(result.originalError)) return true;
+  if (typeof result.errorCode === "string" && PRE_SEND_ERROR_CODES.has(result.errorCode)) {
+    return true;
+  }
   return [result.rawMessage, result.error].some(
-    (message) => typeof message === "string" && MID_RESPONSE_CAUSE_PATTERN.test(message)
+    (message) => typeof message === "string" && PRE_SEND_CAUSE_PATTERN.test(message)
+  );
+}
+
+// A failure thrown or returned after the upstream response already started: a non-stream
+// body read cut after a 2xx, or a streaming failure after headers. Those are final.
+function hasAfterResponseSignal(result: CustomNodeFailureResult): boolean {
+  if (result.afterUpstreamResponse === true) return true;
+  const original = result.originalError;
+  return (
+    original != null &&
+    typeof original === "object" &&
+    (original as { afterUpstreamResponse?: unknown }).afterUpstreamResponse === true
+  );
+}
+
+function brokeMidResponse(result: CustomNodeFailureResult): boolean {
+  if (hasAfterResponseSignal(result)) return true;
+  if (hasErrorCode(result.originalError, BODY_TIMEOUT_ERROR_CODES)) return true;
+  const originalName =
+    result.originalError != null && typeof result.originalError === "object"
+      ? (result.originalError as { name?: unknown }).name
+      : undefined;
+  if (
+    originalName === "BodyTimeoutError" ||
+    originalName === "NonStreamingResponseTooLargeError" ||
+    originalName === "TlsResponseTooLargeError"
+  ) {
+    return true;
+  }
+  return textMatches(result, BODY_TIMEOUT_ERROR_CODES, BODY_TIMEOUT_PATTERN);
+}
+
+function droppedBeforeResponse(result: CustomNodeFailureResult): boolean {
+  if (hasAfterResponseSignal(result)) return false;
+  if (hasErrorCode(result.originalError, DROPPED_BEFORE_RESPONSE_ERROR_CODES)) return true;
+  return textMatches(result, DROPPED_BEFORE_RESPONSE_ERROR_CODES, DROPPED_BEFORE_RESPONSE_PATTERN);
+}
+
+// A 5xx the node itself answered: streaming failures keep the response headers on
+// `rawUpstreamHeaders`; non-streaming answers carry `upstreamHeaders`. An answer with an
+// error body is a definite rejection handled above; an empty one proves the node answered
+// without producing a completion.
+function answeredWithServerError(result: CustomNodeFailureResult): boolean {
+  const status = Number(result.status);
+  return (
+    Number.isFinite(status) &&
+    status >= 500 &&
+    (result.rawUpstreamHeaders != null || result.upstreamHeaders != null)
   );
 }
 
@@ -147,9 +216,10 @@ export function isFailoverOnlyCustomNodeFailure(result: CustomNodeFailureResult)
   // A timeout means the request was in flight: it stays absolutely non-replayable even when
   // its transport cause is a reset or body break (e.g. 504 + UND_ERR_BODY_TIMEOUT, #23766).
   if (status === 408 || status === 504) return false;
-  if (brokeMidResponse(result)) return true;
-  // A non-timeout 5xx without an upstream answer produced no completion (#23766).
-  return Number.isFinite(status) && status >= 500;
+  if (brokeMidResponse(result)) return false;
+  // Fail over only on a positive signal: a 5xx the node answered, or a connection dropped
+  // before any response. Everything else stays final (#23766).
+  return answeredWithServerError(result) || droppedBeforeResponse(result);
 }
 
 /** Marks a custom-node failure so neither account nor combo fallback replays it unsafely. */
