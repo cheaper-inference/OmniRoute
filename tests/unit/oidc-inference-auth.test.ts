@@ -587,6 +587,56 @@ describe("OIDC inference — client API route boundaries", () => {
     );
     assert.equal(wrongSubject.status, 401);
   });
+
+  it("models catalog admits a verified OIDC stamp on a foreign Request-like object", async () => {
+    await enableSso();
+    const token = await mintToken({ sub: "route-catalog-foreign", realmRoles: ["omniroute"] });
+    const verdict = await evaluateOidcInferenceAuth(token);
+    assert.equal(verdict.ok, true);
+    if (!verdict.ok) return;
+    const identity = getSsoIdentity(verdict.oid);
+    assert.ok(identity);
+    addGroupPermission(baseKeyGroupId, "openai/*", "allow");
+    await updateApiKeyPermissions(identity.apiKeyId, {
+      modelAccessMode: "restricted",
+      allowedModels: ["openai/*"],
+    } as Parameters<typeof updateApiKeyPermissions>[1]);
+    const headers = new Headers({
+      Authorization: `Bearer ${token}`,
+      [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
+      [AUTHZ_HEADER_AUTH_ID]: verdict.oid,
+    });
+    // Packaged Next can hand routes a Request from another bundled realm (its
+    // Symbol.toStringTag is still "Request", but it is not the global class).
+    class ForeignRequest {
+      constructor(
+        readonly url: string,
+        readonly method: string,
+        readonly headers: Headers
+      ) {}
+      get [Symbol.toStringTag]() {
+        return "Request";
+      }
+    }
+    const foreign = new ForeignRequest("http://test.example.com/v1/models", "GET", headers);
+    const response = await getUnifiedModelsResponse(foreign as unknown as Request);
+    assert.equal(response.status, 200);
+    const listed = ((await response.json()) as { data: Array<{ id: string }> }).data;
+    const shadowSecret = getSsoShadowSecret(verdict.oid);
+    assert.ok(shadowSecret);
+    const shadowResponse = await getUnifiedModelsResponse(
+      new Request("http://test.example.com/v1/models", {
+        headers: { Authorization: `Bearer ${shadowSecret}` },
+      })
+    );
+    assert.equal(shadowResponse.status, 200);
+    const shadowRows = ((await shadowResponse.json()) as { data: Array<{ id: string }> }).data;
+    assert.deepEqual(
+      listed.map((model) => model.id),
+      shadowRows.map((model) => model.id),
+      "foreign OIDC catalog must inherit exactly the shadow key's catalog restrictions"
+    );
+  });
 });
 
 describe("evaluateOidcInferenceAuth — happy path", () => {

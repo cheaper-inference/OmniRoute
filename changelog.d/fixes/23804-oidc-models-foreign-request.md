@@ -1,0 +1,1 @@
+- **fix(api):** `GET /v1/models` returns 200 for OIDC inference (`sso_user`) tokens in packaged builds by rebuilding the request from public fields instead of passing a foreign-realm Request to the constructor; the playground image stream wrappers use the same rebuild ([#23804](https://github.com/cheaper-inference/OmniRoute/issues/23804))

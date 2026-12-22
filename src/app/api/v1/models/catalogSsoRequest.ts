@@ -1,6 +1,7 @@
 import { getSsoShadowSecret } from "@/lib/db/ssoIdentities";
 import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+import { rebuildRequestFromPublicFields } from "@/shared/utils/rebuildRequest";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 
 export async function resolveCatalogSsoRequest(request: Request): Promise<Request | Response> {
@@ -17,5 +18,5 @@ export async function resolveCatalogSsoRequest(request: Request): Promise<Reques
   headers.delete("x-api-key");
   headers.delete(AUTHZ_HEADER_AUTH_KIND);
   headers.delete(AUTHZ_HEADER_AUTH_ID);
-  return new Request(request, { headers });
+  return rebuildRequestFromPublicFields(request, { headers });
 }

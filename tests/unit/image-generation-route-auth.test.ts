@@ -20,7 +20,7 @@ const providersDb = await import("../../src/lib/db/providers.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const { getCallLogs } = await import("../../src/lib/usage/callLogs.ts");
 const imageRoute = await import("../../src/app/api/v1/images/generations/route.ts");
-const { createPlaygroundImageStreamResponse } =
+const { createAuthorizedImageStreamResponse, createPlaygroundImageStreamResponse } =
   await import("../../src/lib/playground/imageGenerationStream.ts");
 const providerImageRoute =
   await import("../../src/app/api/v1/providers/[provider]/images/generations/route.ts");
@@ -107,6 +107,43 @@ function readPlaygroundResultFrame(raw: string): {
     body: string;
     headers?: Record<string, string>;
   };
+}
+
+/**
+ * Request-like object from another bundled realm (packaged Next can hand
+ * routes one): branded as a Request, but not an instance of the global class.
+ */
+class ForeignRequest {
+  readonly url: string;
+  readonly method: string;
+  readonly headers: Headers;
+  readonly body: ReadableStream<Uint8Array> | null;
+  readonly signal: AbortSignal;
+
+  constructor(url: string, init: RequestInit = {}) {
+    this.url = url;
+    this.method = init.method ?? "GET";
+    this.headers = new Headers(init.headers);
+    this.signal = init.signal ?? new AbortController().signal;
+    const body = typeof init.body === "string" ? init.body : null;
+    this.body =
+      body === null
+        ? null
+        : new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(body));
+              controller.close();
+            },
+          });
+  }
+
+  get [Symbol.toStringTag]() {
+    return "Request";
+  }
+}
+
+function foreignRequest(url: string, init: RequestInit = {}): Request {
+  return new ForeignRequest(url, init) as unknown as Request;
 }
 
 async function waitFor(check: () => boolean, timeoutMs = 500): Promise<void> {
@@ -737,4 +774,62 @@ test("Playground stream emits periodic heartbeats while the guarded POST is pend
   assert.equal(new TextDecoder().decode(periodic.value), ": keepalive\n\n");
   await reader.cancel("done");
   assert.equal(calls, 1);
+});
+
+test("Playground stream rebuilds a foreign Request-like POST without losing method, headers, or body", async () => {
+  let forwarded: Request | undefined;
+  const response = createPlaygroundImageStreamResponse(
+    foreignRequest("http://localhost/api/v1/images/generations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Custom": "keep-me" },
+      body: '{"prompt":"foreign"}',
+    }),
+    undefined,
+    async (forwardedRequest: Request) => {
+      forwarded = forwardedRequest;
+      const body = await forwardedRequest.text();
+      return new Response(JSON.stringify({ echoed: body }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+  );
+  const result = readPlaygroundResultFrame(await response.text());
+
+  assert.equal(result.status, 200);
+  assert.ok(forwarded, "dispatch received a forwarded request");
+  assert.equal(forwarded instanceof Request, true);
+  assert.equal(forwarded.method, "POST");
+  assert.equal(forwarded.headers.get("Content-Type"), "application/json");
+  assert.equal(forwarded.headers.get("X-Custom"), "keep-me");
+  assert.equal(JSON.parse(result.body).echoed, '{"prompt":"foreign"}');
+});
+
+test("authorized image stream rebuilds a foreign Request-like POST before dispatch", async () => {
+  let forwarded: Request | undefined;
+  let body = "";
+  const response = await createAuthorizedImageStreamResponse(
+    foreignRequest("http://localhost/api/v1/images/generations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: '{"prompt":"foreign"}',
+    }),
+    undefined,
+    async (forwardedRequest: Request) => {
+      forwarded = forwardedRequest;
+      body = await forwardedRequest.text();
+      return new Response(JSON.stringify({ data: [] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+  );
+
+  assert.equal(response.status, 200);
+  assert.ok(forwarded, "dispatch received a forwarded request");
+  assert.equal(forwarded instanceof Request, true);
+  assert.equal(forwarded.method, "POST");
+  assert.equal(forwarded.url, "http://localhost/api/v1/images/generations");
+  assert.equal(forwarded.headers.get("Content-Type"), "application/json");
+  assert.equal(body, '{"prompt":"foreign"}');
 });

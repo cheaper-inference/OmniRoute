@@ -5,6 +5,7 @@ import { createStreamDeadlineSignal } from "@omniroute/open-sse/utils/streamDead
 import { waitForRequiredApiKeyAuthorization } from "@/shared/utils/requiredApiKeyTransport";
 import * as log from "@/sse/utils/logger";
 import { PLAYGROUND_IMAGE_RESULT_EVENT } from "@/shared/utils/playgroundImageStream";
+import { rebuildRequestFromPublicFields } from "@/shared/utils/rebuildRequest";
 
 const PLAYGROUND_STREAM_ENCODER = new TextEncoder();
 const PLAYGROUND_HEARTBEAT = PLAYGROUND_STREAM_ENCODER.encode(": keepalive\n\n");
@@ -28,7 +29,9 @@ export function createPlaygroundImageStreamResponse(
   heartbeatIntervalMs = DEFAULT_SSE_HEARTBEAT_INTERVAL_MS
 ): Response {
   const upstreamAbort = new AbortController();
-  const forwardedRequest = new Request(request, { signal: upstreamAbort.signal });
+  const forwardedRequest = rebuildRequestFromPublicFields(request, {
+    signal: upstreamAbort.signal,
+  });
   return streamImageResult(
     request,
     upstreamAbort,
@@ -43,7 +46,7 @@ export async function createAuthorizedImageStreamResponse(
   dispatch: PlaygroundImagePost
 ): Promise<Response> {
   const { signal, deadlineController } = createStreamDeadlineSignal(request.signal);
-  const forwardedRequest = new Request(request, { signal });
+  const forwardedRequest = rebuildRequestFromPublicFields(request, { signal });
   const { handler, earlyResponse } = await waitForRequiredApiKeyAuthorization(
     () => dispatch(forwardedRequest, context),
     signal,
