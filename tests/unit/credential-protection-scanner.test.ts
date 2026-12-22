@@ -1190,3 +1190,61 @@ test("an assignment inside a declaration is masked in both carriers", async () =
     "the decoded carrier kept an assignment inside a declaration"
   );
 });
+
+test("a token a sentence ends with is still masked", async () => {
+  // The sentence branch keys on a bare word before the colon: `authentication:` names a thing,
+  // `abc123def456:` is a token the sentence happens to end with.
+  const content = "sent Authorization: Bearer abc123def456: it failed";
+  const result = await protectCredentialContent({ messages: [{ role: "user", content }] }, options);
+  const out = (result.value as { messages: Array<{ content: string }> }).messages[0].content;
+  assert.equal(out.includes("abc123def456"), false, "a token before a colon was left unmasked");
+  assert.equal(out.includes("Authorization: Bearer"), true, "the scheme was rewritten");
+
+  // A base64-looking run is a token even though it is all letters, so the sentence branch must key
+  // on the shape of a word rather than on "no digits".
+  const base64 = "Authorization: Basic MIIEowIBAAKCAQEA:";
+  const token = await protectCredentialContent(
+    { messages: [{ role: "user", content: base64 }] },
+    options
+  );
+  assert.equal(
+    (token.value as { messages: Array<{ content: string }> }).messages[0].content,
+    "Authorization: Basic [REDACTED:auth_header]:",
+    "a mixed-case run was read as a sentence"
+  );
+});
+
+test("an array beside a declaration child is still data", async () => {
+  // The guard only bites when a real declaration child sits next to an array: without it the
+  // array is exempt and a value only the key rule would catch survives.
+  const pairs: Array<[string, unknown]> = [
+    [
+      '{"type":"object","properties":{},"definitions":{"a":{}},"labels":[{"api_key":"hunter2"}]}',
+      { type: "object", properties: {}, definitions: { a: {} }, labels: [{ api_key: "hunter2" }] },
+    ],
+    [
+      '{"type":"object","$defs":{"a":{}},"properties":[{"api_key":"hunter2"}]}',
+      { type: "object", $defs: { a: {} }, properties: [{ api_key: "hunter2" }] },
+    ],
+  ];
+  for (const [asString, asObject] of pairs) {
+    const fromString = await protectCredentialContent(
+      { messages: [{ role: "user", content: asString }] },
+      options
+    );
+    const fromObject = await protectCredentialContent(
+      { messages: [{ role: "user", content: asObject }] },
+      options
+    );
+    assert.equal(
+      JSON.stringify(fromString.value).includes("hunter2"),
+      false,
+      "string carrier kept it"
+    );
+    assert.equal(
+      JSON.stringify(fromObject.value).includes("hunter2"),
+      false,
+      "decoded carrier kept it"
+    );
+  }
+});

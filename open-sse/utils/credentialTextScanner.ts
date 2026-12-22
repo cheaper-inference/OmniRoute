@@ -525,6 +525,34 @@ function* labelValueOffset(
  * secret. `Digest username="…", nonce="…"` and `SharedKey account:key` are parameter forms: the
  * credential sits behind a name, so the whole value is masked rather than the first run of it.
  */
+/**
+ * End of a `name="value", name=value` list, or null when the value is not one. A single
+ * `name:secret` pair ends with its run.
+ */
+function* parameterListEnd(
+  text: string,
+  from: number,
+  bound: number
+): Generator<void, number | null, void> {
+  const pair = /\s*[A-Za-z_][\w.-]*\s*=\s*(?:"[^"]*"|'[^']*'|[^,\s]+)/y;
+  const single = /^[A-Za-z_][\w.-]*:\S+/;
+  let cursor = from;
+  let end: number | null = null;
+  for (let index = 0; index < 32 && cursor - bound < 512; index += 1) {
+    pair.lastIndex = cursor;
+    const match = pair.exec(text);
+    if (!match) break;
+    cursor = pair.lastIndex;
+    end = cursor;
+    const separator = /^\s*,\s*/.exec(text.slice(cursor, cursor + 8));
+    if (!separator) break;
+    cursor += separator[0].length;
+  }
+  if (end !== null) return end;
+  const run = single.exec(text.slice(from, from + 512));
+  return run ? from + run[0].length : null;
+}
+
 function* headerParameterEnd(
   text: string,
   start: number,
@@ -537,14 +565,20 @@ function* headerParameterEnd(
   const run = /^[^\s"']+/.exec(window);
   if (!run) return null;
   if (budget.step(run[0].length)) yield;
-  // A name followed by `=` or `:` and a value is a parameter form.
+  // A name followed by `=` or `:` and a value is a parameter form. The mask covers the parameter
+  // list only: pasting one into a sentence must not delete the sentence behind it.
   const parameter = /^[A-Za-z_][\w.-]*[=:]\S/.test(run[0]) || /^[A-Za-z_][\w.-]*=$/.test(run[0]);
   if (parameter) {
+    const end = yield* parameterListEnd(text, after, start);
+    // A list longer than the window cannot be masked safely by cutting it: the cut lands inside a
+    // quoted value and leaves the pairs behind it in the clear. Mask the line instead.
+    if (end !== null && end <= start + 512) return end;
     const stop = /[\n\r]/.exec(text.slice(after, after + 512));
     return after + (stop ? stop.index : Math.min(512, text.length - after));
   }
-  // `authentication:` names a thing; a credential run carries no trailing colon.
-  if (run[0].endsWith(":")) return "sentence";
+  // A lowercase word before the colon names a thing (`authentication:`); a mixed-case or
+  // base64-looking run (`MIIEowIBAAKCAQEA:`) is a credential a sentence happens to end with.
+  if (/^[a-z][a-z-]{2,23}:$/.test(run[0])) return "sentence";
   return null;
 }
 
