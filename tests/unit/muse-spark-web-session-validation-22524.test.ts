@@ -2,7 +2,7 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  __setMuseSparkChromiumProbeForTesting,
+  __setMuseSparkBrowserProbeForTesting,
   validateMuseSparkWebProvider,
 } from "../../src/lib/providers/validation/webProvidersB.ts";
 import {
@@ -16,7 +16,7 @@ const originalFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = originalFetch;
   __setMuseSparkBrowserPoolForTesting(undefined);
-  __setMuseSparkChromiumProbeForTesting(undefined);
+  __setMuseSparkBrowserProbeForTesting(undefined);
   __resetMuseSparkTokenCacheForTesting();
 });
 
@@ -59,7 +59,7 @@ test("#22524 an SSE-framed GraphQL error body with HTTP 200 does not validate th
 });
 
 test("#22524 a healthy GraphQL response still validates", async () => {
-  __setMuseSparkChromiumProbeForTesting(async () => true);
+  __setMuseSparkBrowserProbeForTesting(async () => "available");
   globalThis.fetch = async () =>
     new Response(HEALTHY_BODY, {
       status: 200,
@@ -71,10 +71,10 @@ test("#22524 a healthy GraphQL response still validates", async () => {
   assert.deepEqual(result, { valid: true, error: null });
 });
 
-test("#22524 a healthy session fails the connection test when Playwright Chromium is missing", async () => {
+test("#22524 a healthy session fails the connection test when no headless browser engine is installed", async () => {
   // The executor refreshes the WS token through headless Chromium; without it every request
   // falls back to the stale static token, so the test must not report the connection healthy.
-  __setMuseSparkChromiumProbeForTesting(async () => false);
+  __setMuseSparkBrowserProbeForTesting(async () => "no_engine");
   globalThis.fetch = async () =>
     new Response(HEALTHY_BODY, {
       status: 200,
@@ -88,11 +88,26 @@ test("#22524 a healthy session fails the connection test when Playwright Chromiu
   assert.match(result.error ?? "", /npx playwright install chromium/);
 });
 
+test("#22524 a healthy session fails the connection test when the browser pool is turned off", async () => {
+  __setMuseSparkBrowserProbeForTesting(async () => "pool_disabled");
+  globalThis.fetch = async () =>
+    new Response(HEALTHY_BODY, {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  const result = await validateMuseSparkWebProvider({ apiKey: COOKIE });
+
+  assert.equal(result.valid, false);
+  assert.match(result.error ?? "", /OMNIROUTE_BROWSER_POOL/);
+  assert.doesNotMatch(result.error ?? "", /playwright install/);
+});
+
 test("#22524 an expired session is still reported as a cookie problem when Chromium is missing", async () => {
   let probed = false;
-  __setMuseSparkChromiumProbeForTesting(async () => {
+  __setMuseSparkBrowserProbeForTesting(async () => {
     probed = true;
-    return false;
+    return "no_engine";
   });
   globalThis.fetch = async () =>
     new Response(JSON.stringify({ errors: [{ message: "You must be logged in." }] }), {

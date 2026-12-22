@@ -48,14 +48,12 @@ function findFreePort(): Promise<number> {
   });
 }
 
-async function obscuraBinaryPath(): Promise<string | null> {
-  const bin = process.env.OBSCURA_BIN;
-  if (bin) return bin;
+async function findOnPath(name: string): Promise<string | null> {
   const { resolve } = await import("node:path");
   const { existsSync, accessSync, constants } = await import("node:fs");
   const dirs = (process.env.PATH || "").split(":");
   for (const dir of dirs) {
-    const candidate = resolve(dir, "obscura");
+    const candidate = resolve(dir, name);
     try {
       accessSync(candidate, constants.X_OK);
       if (existsSync(candidate)) return candidate;
@@ -64,6 +62,24 @@ async function obscuraBinaryPath(): Promise<string | null> {
     }
   }
   return null;
+}
+
+async function obscuraBinaryPath(): Promise<string | null> {
+  const bin = process.env.OBSCURA_BIN;
+  if (bin) return bin;
+  return findOnPath("obscura");
+}
+
+/** Whether a configured OBSCURA_BIN can be spawned: an executable file, or a name found on PATH. */
+async function isSpawnableBinary(bin: string): Promise<boolean> {
+  if (!bin.includes("/")) return (await findOnPath(bin)) !== null;
+  const { accessSync, statSync, constants } = await import("node:fs");
+  try {
+    accessSync(bin, constants.X_OK);
+    return statSync(bin).isFile();
+  } catch {
+    return false;
+  }
 }
 
 async function waitForCdpEndpoint(endpoint: string, timeoutMs: number): Promise<boolean> {
@@ -91,7 +107,8 @@ async function waitForCdpEndpoint(endpoint: string, timeoutMs: number): Promise<
 export async function hasObscuraRuntime(): Promise<boolean> {
   if (!isObscuraUsable()) return false;
   if (process.env.OBSCURA_CDP_ENDPOINT) return true;
-  return (await obscuraBinaryPath()) !== null;
+  const bin = await obscuraBinaryPath();
+  return bin !== null && (await isSpawnableBinary(bin));
 }
 
 export async function ensureObscuraServer(): Promise<{

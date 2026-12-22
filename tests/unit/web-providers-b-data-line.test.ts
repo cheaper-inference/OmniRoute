@@ -5,7 +5,7 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  __setMuseSparkChromiumProbeForTesting,
+  __setMuseSparkBrowserProbeForTesting,
   validateMuseSparkWebProvider,
 } from "../../src/lib/providers/validation/webProvidersB.ts";
 
@@ -13,7 +13,7 @@ const originalFetch = globalThis.fetch;
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  __setMuseSparkChromiumProbeForTesting(undefined);
+  __setMuseSparkBrowserProbeForTesting(undefined);
 });
 
 const COOKIE = "ecto_1_sess=any-session-value";
@@ -21,7 +21,7 @@ const FRAME = '{"errors":[{"message":"rejected"}]}';
 
 async function validateWithBody(body: string) {
   // Only the body reading is under test here; the host's Chromium must not decide the result.
-  __setMuseSparkChromiumProbeForTesting(async () => true);
+  __setMuseSparkBrowserProbeForTesting(async () => "available");
   globalThis.fetch = async () =>
     new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
   return validateMuseSparkWebProvider({ apiKey: COOKIE });

@@ -34,7 +34,10 @@ import {
   buildMetaAiValidationBody,
 } from "./metaAi";
 import { MUSE_SPARK_MISSING_CHROMIUM_ERROR } from "@omniroute/open-sse/executors/muse-spark-web/fresh-access-token.ts";
-import { hasHeadlessBrowserEngine } from "@omniroute/open-sse/services/browserPool.ts";
+import {
+  headlessBrowserAvailability,
+  type HeadlessBrowserAvailability,
+} from "@omniroute/open-sse/services/browserPool.ts";
 
 const LINE_TERMINATORS = ["\n", "\r", "\u2028", "\u2029"];
 
@@ -85,19 +88,30 @@ function collectMetaAiGraphqlErrors(responseText: string): string[] {
 }
 
 // The executor refreshes the WebSocket access token through a headless browser from the shared
-// pool (#10727). Probe the engines that pool can launch.
-let museSparkChromiumProbe: () => Promise<boolean> = hasHeadlessBrowserEngine;
+// pool (#10727). Probe whether that pool can launch one.
+let museSparkBrowserProbe: () => Promise<HeadlessBrowserAvailability> = headlessBrowserAvailability;
 
-export function __setMuseSparkChromiumProbeForTesting(probe?: () => Promise<boolean>): void {
-  museSparkChromiumProbe = probe ?? hasHeadlessBrowserEngine;
+export function __setMuseSparkBrowserProbeForTesting(
+  probe?: () => Promise<HeadlessBrowserAvailability>
+): void {
+  museSparkBrowserProbe = probe ?? headlessBrowserAvailability;
 }
 
-// A working session is not enough: with no headless browser the executor cannot refresh the token and
-// every request reuses the stale static one, so report the host problem here too (#22524). The
-// credential health sweep runs this same validator through testSingleConnection().
-async function museSparkChromiumResult() {
-  if (await museSparkChromiumProbe()) return { valid: true, error: null };
-  return { valid: false, error: MUSE_SPARK_MISSING_CHROMIUM_ERROR };
+const MUSE_SPARK_POOL_DISABLED_ERROR =
+  "Muse Spark Web refreshes its access token through the browser pool, which is turned off. " +
+  "Unset OMNIROUTE_BROWSER_POOL (or set it to on) and restart OmniRoute.";
+
+// A working session is not enough: with no headless browser the executor cannot refresh the
+// token and every request reuses the stale static one, so report the host problem here too
+// (#22524). The credential health sweep runs this same validator through testSingleConnection().
+async function museSparkBrowserResult() {
+  const availability = await museSparkBrowserProbe();
+  if (availability === "available") return { valid: true, error: null };
+  const error =
+    availability === "pool_disabled"
+      ? MUSE_SPARK_POOL_DISABLED_ERROR
+      : MUSE_SPARK_MISSING_CHROMIUM_ERROR;
+  return { valid: false, error };
 }
 
 export async function validateMuseSparkWebProvider({ apiKey, providerSpecificData = {} }: any) {
@@ -162,7 +176,7 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
       };
     }
 
-    if (response.ok) return await museSparkChromiumResult();
+    if (response.ok) return await museSparkBrowserResult();
 
     if (response.status >= 500) {
       return { valid: false, error: `Meta AI unavailable (${response.status})` };
