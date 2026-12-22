@@ -380,6 +380,9 @@ export type MetadataBufferStore = {
   takeAll: () => Array<[string, string]>;
 };
 
+/** Metadata paths one stream may hold a value on at the same time. */
+const MAX_HELD_METADATA_PATHS = 256;
+
 export function createMetadataBufferStore(maxPaths: number): MetadataBufferStore {
   const buffers = new Map<string, string>();
   return {
@@ -859,7 +862,7 @@ export function createCredentialSseTransform(
     bufferedBytes += after.length - before.length;
   };
   const store = createChoiceBufferStore(maxBufferedChoices);
-  const metadataStore = createMetadataBufferStore(4096);
+  const metadataStore = createMetadataBufferStore(MAX_HELD_METADATA_PATHS);
   const state: DrainState = {
     overflow: new CredentialOverflow(),
     windowSize,

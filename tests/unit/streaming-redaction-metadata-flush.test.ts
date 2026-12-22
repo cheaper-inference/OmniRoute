@@ -1564,3 +1564,41 @@ test(
     }
   }
 );
+
+// One frame per protocol with strings under `usage`, on an event that neither stops the stream
+// nor brings a complete value, and the event that ends it.
+const USAGE_STREAMS = [
+  {
+    protocol: "OpenAI",
+    withUsage: (usage: object) => frame({ choices: [{ index: 0, delta: {} }], usage }),
+    close: DONE,
+  },
+  {
+    protocol: "Claude",
+    withUsage: (usage: object) => named({ type: "message_delta", delta: {}, usage }),
+    close: named({ type: "message_stop" }),
+  },
+  {
+    protocol: "Responses",
+    withUsage: (usage: object) => named({ type: "response.in_progress", response: {}, usage }),
+    close: named({ type: "response.completed", response: { output: [] } }),
+  },
+];
+
+for (const { protocol, withUsage, close } of USAGE_STREAMS) {
+  // "s" can start a listed prefix, so every one of these values is held on its own path.
+  test(`${protocol}: a stream holds values on up to 256 metadata paths`, async () => {
+    const usage = (count: number) =>
+      Object.fromEntries(Array.from({ length: count }, (_, index) => ["k" + index, "s"]));
+    const out = await redacted([withUsage(usage(256)), close]);
+    assert.deepEqual(at(sseEvents(out)[0].json, "usage"), usage(256));
+    await assert.rejects(redacted([withUsage(usage(257)), close]), /path limit exceeded/);
+  });
+
+  test(`${protocol}: a metadata path takes up to 1,024 characters`, async () => {
+    const usage = (length: number) => ({ ["k".repeat(length - "usage/".length)]: "s" });
+    const out = await redacted([withUsage(usage(1_024)), close]);
+    assert.deepEqual(at(sseEvents(out)[0].json, "usage"), usage(1_024));
+    await assert.rejects(redacted([withUsage(usage(1_025)), close]), /path limit exceeded/);
+  });
+}

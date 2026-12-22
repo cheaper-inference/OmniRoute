@@ -46,6 +46,14 @@ type FrameEntry = {
 type Entry = { kind: "text"; text: string; bytes: number } | FrameEntry;
 type Sink = (text: string) => void;
 
+/** The path is the identity of a buffer. The deepest usage field we know of takes 54. */
+const MAX_PATH_LENGTH = 1_024;
+
+function assertPath(path: string): void {
+  if (path.length > MAX_PATH_LENGTH)
+    throw new Error("[PII] Credential metadata path limit exceeded");
+}
+
 export interface MetadataHold {
   /** Redact `holder[key]` (a string of `frame`) in place through the window. */
   redact: (
@@ -227,6 +235,7 @@ export function createMetadataHold(window: MetadataWindow, maxDeferredBytes: num
   };
   return {
     redact(holder, key, path, frame, { stop, snapshot }) {
+      assertPath(path);
       // A snapshot is sanitized as a standalone value: an earlier tail on the same path goes
       // back to its own frame instead of being prepended to the snapshot (no duplication).
       const text = holder[key] as string;
@@ -245,6 +254,7 @@ export function createMetadataHold(window: MetadataWindow, maxDeferredBytes: num
       frames.assertBound();
     },
     carry(holder, key, path) {
+      assertPath(path);
       holder[key] = window.process(holder[key] as string, path, false, true);
       carried.set(path, key);
     },

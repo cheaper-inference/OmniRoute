@@ -361,6 +361,27 @@ test("returned tails are charged as they are written, to the byte", () => {
   }
 });
 
+test("a path over the length limit is refused before the window sees it", () => {
+  let calls = 0;
+  const inner = windowWithTail("t");
+  const window: MetadataWindow = {
+    ...inner,
+    process: (...args) => {
+      calls++;
+      return inner.process(...args);
+    },
+  };
+  const hold = createMetadataHold(window, 1_000_000);
+  const value = { note: "v" };
+  const mode = { stop: false, snapshot: false };
+  assert.doesNotThrow(() => hold.redact(value, "note", "p".repeat(1_024), value, mode));
+  assert.equal(calls, 1);
+  const long = "p".repeat(1_025);
+  assert.throws(() => hold.redact(value, "note", long, value, mode), /path limit exceeded/);
+  assert.throws(() => hold.carry(value, "note", long), /path limit exceeded/);
+  assert.equal(calls, 1);
+});
+
 test("a queued tail transfer releases its charge while another path blocks draining", () => {
   const first = { blocker: "", moving: "" };
   const second = { moving: "" };
