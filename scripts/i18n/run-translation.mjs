@@ -66,6 +66,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { normalizeLocaleText } from "./glossary-normalize.mjs";
 import { buildMirrorBar } from "./lib/language-bar.mjs";
+import { pinSourceAnchors, stripPinnedAnchors } from "./lib/mirror-anchors.mjs";
 import { rebaseMirrorPaths, rebasesMirrorOf } from "./lib/mirror-paths.mjs";
 import {
   isFallbackWorthy,
@@ -1118,7 +1119,8 @@ export function looksUntranslated(mirrorFragment, sourceFragment) {
 }
 
 export function mirrorNeedsRebuild(mirrorText, sourceText) {
-  const body = extractMirrorBody(mirrorText);
+  // Pinned heading anchors (#23743) are `<a>` tags the source lacks; compare without them.
+  const body = stripPinnedAnchors(extractMirrorBody(mirrorText), sourceText);
   if (/^---\s*\n[\s\S]{0,600}?\n---\s*\n/.test(body)) return true; // leaked frontmatter
   const sourceBody = stripTopHeading(sourceText.replace(/^---\n[\s\S]*?\n---\n+/, ""));
   const checked = validateTranslatedChunk(sourceBody, body);
@@ -1250,7 +1252,11 @@ async function resolveSectionPlan({ task, state, opts, sections }) {
   }
   if (!previousHashes) return null;
   const mirrorText = await fs.readFile(task.targetAbs, "utf8");
-  const mirrorSections = splitSections(extractMirrorBody(mirrorText));
+  // Reused sections are compared with the source tag for tag; the write path pins the anchors
+  // again after assembly (#23743).
+  const mirrorSections = splitSections(
+    stripPinnedAnchors(extractMirrorBody(mirrorText), sections.join("\n"))
+  );
   // A timestamp fallback is not proof of the previous source. Numeric edits
   // require both the exact source snapshot and the recorded mirror bytes.
   const previousSections =
@@ -1750,6 +1756,9 @@ async function main() {
             mirrorRel: path.relative(ROOT, task.targetAbs).split(path.sep).join("/"),
             exists: (rel) => existsSync(path.join(ROOT, ...rel.split("/"))),
           });
+          // Translated headings get new GitHub anchors; pin the source's where the mirror links
+          // to them (see lib/mirror-anchors.mjs, #23743).
+          translatedBody = pinSourceAnchors(translatedBody, body);
         }
 
         const heading = topHeading
