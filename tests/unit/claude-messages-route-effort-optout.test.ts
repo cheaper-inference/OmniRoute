@@ -67,9 +67,9 @@ const OPT_OUTS: Record<string, Body> = {
 
 // One per carrier, for the cases that do not need every spelling.
 const EFFORT_OPT_OUTS: Record<string, Body> = {
+  "output_config.effort none": { output_config: { effort: "none" } },
   "reasoning_effort none": { reasoning_effort: "none" },
   "effort off": { effort: "off" },
-  "output_config.effort none": { output_config: { effort: "none" } },
 };
 const CLEAR_THINKING = { edits: [{ type: "clear_thinking_20251015", keep: "all" }] };
 
@@ -197,8 +197,8 @@ for (const mode of MODES) {
   }
 }
 
-// The executor reads the four fields below and not `effort`, so they keep deciding when `effort`
-// names something else.
+// The executor reads the four fields below and not `effort`, so they keep deciding beside an
+// `effort` of off. An `effort` of none is different: see the next test.
 test("a top-level effort off does not override another effort field", async (t) => {
   const winners: Body[] = [
     { reasoning_effort: "high" },
@@ -222,6 +222,22 @@ test("a top-level effort off does not override another effort field", async (t) 
       effort: "high",
     });
     assert.deepEqual(reasoningFields(optOutWins), DISABLED, provider);
+  }
+});
+
+// The route copies the canonical none to `reasoning_effort` when the client set neither that field
+// nor `reasoning.effort`.
+test("a top-level effort none loses only to reasoning_effort and reasoning.effort", async (t) => {
+  const high = "high";
+  for (const provider of NATIVE_PROVIDERS) {
+    for (const winner of [{ reasoning_effort: high }, { reasoning: { effort: high } }]) {
+      const sent = await messagesRoute(t, provider, { ...winner, effort: "none" });
+      assert.equal("thinking" in sent, false, `${provider} ${JSON.stringify(winner)}`);
+    }
+    for (const loser of [{ reasoningEffort: high }, { output_config: { effort: high } }]) {
+      const sent = await messagesRoute(t, provider, { ...loser, effort: "none" });
+      assert.deepEqual(sent.thinking, DISABLED.thinking, `${provider} ${JSON.stringify(loser)}`);
+    }
   }
 });
 
@@ -416,6 +432,107 @@ test("the adaptive header still pairs active thinking with a clear_thinking edit
   const off = { ...DISABLED, context_management: own };
   const sent = await messagesRoute(t, "claude", off, ADAPTIVE_HEADER_OVER_OAUTH);
   assert.deepEqual(sent.context_management, own, "the client's own edits stay");
+});
+
+// The executor reads the two override headers for a Claude OAuth token and for a Claude Code client.
+const OVERRIDE_CLIENTS: Record<string, RouteOptions> = {
+  "OAuth token": { credentials: CLAUDE_OAUTH },
+  "Claude Code client": { headers: { "x-app": "cli" } },
+};
+
+function withHeaders(client: RouteOptions, headers: Record<string, string>): RouteOptions {
+  return { ...client, headers: { ...client.headers, ...headers } };
+}
+
+const THINKING_OFF_FORMS: Record<string, Body[]> = {
+  "an effort opt-out": Object.values(EFFORT_OPT_OUTS),
+  "the client's own disabled object": [DISABLED],
+};
+
+for (const [form, offs] of Object.entries(THINKING_OFF_FORMS)) {
+  test(`the thinking off header keeps thinking disabled: ${form}`, async (t) => {
+    for (const [name, client] of Object.entries(OVERRIDE_CLIENTS)) {
+      const route = withHeaders(client, { "x-omniroute-thinking": "off" });
+      for (const model of [MODEL, "claude-opus-5", "claude-haiku-5-5"]) {
+        for (const off of offs) {
+          const label = `${name} ${model} ${JSON.stringify(off)}`;
+          const sent = await messagesRoute(t, "claude", off, { ...route, model });
+          assert.deepEqual(reasoningFields(sent), DISABLED, label);
+          assert.equal("context_management" in sent, false, label);
+        }
+      }
+    }
+  });
+
+  test(`an xhigh or max effort header leaves as high while thinking is off: ${form}`, async (t) => {
+    const expected: Body = { ...DISABLED, output_config: { effort: "high" } };
+    for (const [name, client] of Object.entries(OVERRIDE_CLIENTS)) {
+      for (const model of ["claude-opus-5", "claude-haiku-5-5"]) {
+        for (const effort of ["xhigh", "max"]) {
+          const route = withHeaders(client, { "x-omniroute-effort": effort });
+          const both = withHeaders(route, { "x-omniroute-thinking": "off" });
+          for (const off of offs) {
+            const label = `${name} ${model} ${effort} ${JSON.stringify(off)}`;
+            const sent = await messagesRoute(t, "claude", off, { ...route, model });
+            assert.deepEqual(reasoningFields(sent), expected, label);
+            const sentBoth = await messagesRoute(t, "claude", off, { ...both, model });
+            assert.deepEqual(reasoningFields(sentBoth), expected, `${label}, both headers`);
+          }
+        }
+      }
+    }
+  });
+}
+
+test("the thinking off header keeps effort low where disabled thinking cannot be sent", async (t) => {
+  for (const [name, client] of Object.entries(OVERRIDE_CLIENTS)) {
+    const route = withHeaders(client, { "x-omniroute-thinking": "off" });
+    for (const [label, optOut] of Object.entries(EFFORT_OPT_OUTS)) {
+      const forced = await messagesRoute(t, "claude", { ...FORCED_TOOL, ...optOut }, route);
+      assert.deepEqual(reasoningFields(forced), LOWEST, `${name} ${label}, forced tool`);
+      const always = await messagesRoute(t, "claude", optOut, {
+        ...route,
+        model: "claude-opus-5-5",
+      });
+      assert.deepEqual(reasoningFields(always), LOWEST, `${name} ${label}, always reasons`);
+    }
+  }
+});
+
+// These providers take the same executor path without a Claude account.
+test("the thinking headers leave a disabled object alone on Claude Code compatible providers", async (t) => {
+  const model = "claude-opus-5";
+  for (const provider of ["agentrouter", "anthropic-compatible-cc-fixture"]) {
+    const plain = await messagesRoute(t, provider, DISABLED, { model });
+    assert.deepEqual(plain.thinking, DISABLED.thinking, provider);
+    for (const value of ["off", "adaptive"]) {
+      const headers = { "x-omniroute-thinking": value };
+      const sent = await messagesRoute(t, provider, DISABLED, { model, headers });
+      assert.deepEqual(reasoningFields(sent), reasoningFields(plain), `${provider} ${value}`);
+      assert.equal("context_management" in sent, false, `${provider} ${value}`);
+    }
+  }
+});
+
+test("the override headers act as before on a request that does not turn reasoning off", async (t) => {
+  const high: Body = { output_config: { effort: "high" } };
+  const xhigh: Body = { output_config: { effort: "xhigh" } };
+  const cases: Array<[Record<string, string>, Body, Body]> = [
+    [{ "x-omniroute-thinking": "off" }, {}, {}],
+    [{ "x-omniroute-thinking": "off" }, ADAPTIVE, {}],
+    [{ "x-omniroute-thinking": "off" }, { ...ADAPTIVE, ...high }, high],
+    [{ "x-omniroute-effort": "xhigh" }, {}, xhigh],
+    [{ "x-omniroute-effort": "xhigh" }, ADAPTIVE, { ...ADAPTIVE, ...xhigh }],
+    [{ "x-omniroute-effort": "xhigh" }, high, high],
+  ];
+  for (const [name, client] of Object.entries(OVERRIDE_CLIENTS)) {
+    for (const [headers, extra, expected] of cases) {
+      const route = { ...withHeaders(client, headers), model: "claude-opus-5" };
+      const sent = await messagesRoute(t, "claude", extra, route);
+      const label = `${name} ${JSON.stringify(headers)} ${JSON.stringify(extra)}`;
+      assert.deepEqual(reasoningFields(sent), expected, label);
+    }
+  }
 });
 
 // A combo hands every leg a shallow copy of one body, so a write into a nested object of that body

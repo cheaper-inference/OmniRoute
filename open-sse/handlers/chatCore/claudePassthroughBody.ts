@@ -89,9 +89,11 @@ function needsLowestEffort(
 /**
  * Messages has no "none"/"off" effort level: left in the body, the executor's effort clamp raises
  * it to the model's lowest level ("low"). Send the opt-out as disabled thinking instead, and keep
- * "low" only where the model can still reason. A top-level `effort` decides only when the body has
- * none of the fields the executor reads. The body is a shallow copy shared across combo legs, so
- * nested objects are replaced, never written into.
+ * "low" only where the model can still reason. A top-level `effort: "off"` decides only when the
+ * body has none of the fields the executor reads. `effort: "none"` does not arrive here as such:
+ * the route has copied it to `reasoning_effort`, where it wins over `reasoningEffort` and
+ * `output_config.effort`. The body is a shallow copy shared across combo legs, so nested objects
+ * are replaced, never written into.
  */
 function sendEffortOptOutAsDisabledThinking(
   body: Record<string, unknown>,
