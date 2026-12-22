@@ -1,1 +1,0 @@
-- **fix(providers):** importing Arena models again now loads the current built-in list. Before, a connection that had already imported its models kept getting the same old list back. Hidden, renamed and manually added models stay as they were.
