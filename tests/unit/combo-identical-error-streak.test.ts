@@ -111,6 +111,20 @@ for (const error of [
   });
 }
 
+// Common request-shape rejections must stay outside isModelScoped400(), or the
+// guard would stop protecting against a malformed request burning every target.
+for (const error of [
+  '[400]: messages: roles must alternate between "user" and "assistant"',
+  "[400]: prompt is too long: 210000 tokens > 200000 maximum",
+  "[400]: tools.0.custom.input_schema: JSON schema is invalid",
+  "[400]: * GenerateContentRequest.contents[1].role: Please use a valid role: user, model.",
+]) {
+  test(`#23767 a request-shape 400 streak still stops the combo: ${error}`, () => {
+    const errors = Array.from({ length: IDENTICAL_MODEL_ERROR_STREAK }, () => entry({ error }));
+    assert.equal(hasIdenticalModelErrorStreak(errors), true);
+  });
+}
+
 test("#23767 a request-shape 400 that names the model still stops the combo", () => {
   // isModelScoped400() treats the prefill rejection as request shape, not a missing model.
   const errors = Array.from({ length: IDENTICAL_MODEL_ERROR_STREAK }, () =>
