@@ -205,7 +205,7 @@ export function hasIdenticalModelErrorStreak(
   if (tail.some((error) => error.code === "unsupported_media_input")) return false;
   // #23767: identical text from one gateway or model family can still be about the target, and
   // the rest of the combo may serve the request.
-  if (isTargetScoped400(first.error)) return false;
+  if (isModelAvailability400(first.error) || isContextLimit400(first.error)) return false;
   return rest.every(
     (e) => e.kind === first.kind && e.status === first.status && e.error === first.error
   );
@@ -1072,46 +1072,41 @@ export function isContextOverflowFailure(
   return isInputBoundRequestFailure(error) || isContextOverflow400(errorText);
 }
 
-function isParamLimit400(text: string): boolean {
-  return (
-    /\bmax_tokens\b.*(?:illegal|must|range|invalid)/i.test(text) ||
-    /\bparameter is illegal\b/i.test(text) ||
-    /\bis illegal.*range\b/i.test(text)
-  );
-}
-
 /** @param {string} errorText */
 export function isParamValidation400(errorText: string | null | undefined): boolean {
   const text = String(errorText || "");
   if (!text) return false;
-  return isParamLimit400(text) || PARAM_VALIDATION_PATTERNS.some((p) => p.test(text));
+  return (
+    /\bmax_tokens\b.*(?:illegal|must|range|invalid)/i.test(text) ||
+    /\bparameter is illegal\b/i.test(text) ||
+    /\bis illegal.*range\b/i.test(text) ||
+    PARAM_VALIDATION_PATTERNS.some((p) => p.test(text))
+  );
 }
 
-/**
- * A schema error about the max_tokens field ("Unknown field: max_tokens", "max_tokens is required").
- * isContextOverflow400() reads any "max ... token" text as an overflow, so it matches these too.
- */
-function isMaxTokensSchema400(text: string): boolean {
-  if (!/\bmax_?(?:completion_?|output_?)?tokens\b/i.test(text) || /\bcontext\b/i.test(text)) {
-    return false;
-  }
+/** The target does not serve this model. A rejected parameter that names the model is not that. */
+function isModelAvailability400(errorText: string | null | undefined): boolean {
+  const text = String(errorText || "");
   return (
-    /\b(?:is required|missing|unsupported)\b/i.test(text) ||
-    // "must be an integer" is a type error; "an integer between 1 and 8192" is a limit.
-    /\binteger\b(?!.*\d)/i.test(text) ||
-    (!isParamLimit400(text) && PARAM_VALIDATION_PATTERNS.some((p) => p.test(text)))
+    isModelScoped400(text) &&
+    !/\b(?:parameters?|arguments?|fields?|propert(?:y|ies)|extra inputs?|invalid value)\b/i.test(
+      text
+    )
   );
 }
 
 /**
- * A 400 that names a limit of the target that answered (its context window, parameter limits or
- * model catalog), so another combo target may still serve the request. Generic schema text such as
- * "Invalid input: ..." is left out: it is also how providers report a broken request, so three
- * identical ones must still trip hasIdenticalModelErrorStreak().
+ * The request does not fit this target's context window. isContextOverflow400() also matches text
+ * that only names a token or context field ("Unknown field: max_tokens"), so that needs explicit
+ * context wording too.
  */
-function isTargetScoped400(errorText: string | null | undefined): boolean {
+function isContextLimit400(errorText: string | null | undefined): boolean {
   const text = String(errorText || "");
-  if (isModelScoped400(text)) return true;
-  if (isMaxTokensSchema400(text)) return false;
-  return isContextOverflow400(text) || isParamLimit400(text);
+  return (
+    isContextOverflow400(text) &&
+    (/\bcontext (?:length|window|limit)\b|\bcontext_length_exceeded\b|\bexceed\w*\b.{0,80}\bcontext/i.test(
+      text
+    ) ||
+      !/\bmax[_\s-]?(?:(?:completion|output)[_\s-]?)?tokens|\bcontext_/i.test(text))
+  );
 }

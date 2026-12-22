@@ -176,7 +176,6 @@ for (const [label, errorMessage] of [
     "context window",
     "This model's maximum context length is 8192 tokens. However, your messages resulted in 9000 tokens.",
   ],
-  ["parameter limit", "max_tokens must be in range [1, 8192]"],
 ]) {
   test(`combo reaches a healthy target after three identical ${label} 400s`, async () => {
     const { status, modelsCalled } = await runAfterThreeIdentical400s(errorMessage);
@@ -195,7 +194,7 @@ for (const [label, errorMessage] of [
     "Invalid parameter: messages with role 'tool' must be a response to a preceding message with 'tool_calls'.",
   ],
   ["generic schema", "Invalid field: foo is not a recognized field"],
-  ["max_tokens schema", "max_tokens: Extra inputs are not permitted"],
+  ["max_tokens", "max_tokens must be an integer, received 3.5"],
 ]) {
   test(`combo still stops after three identical ${label} 400s`, async () => {
     const { status, modelsCalled } = await runAfterThreeIdentical400s(errorMessage);

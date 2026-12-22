@@ -54,56 +54,46 @@ test("a selected transport's unsupported media response does not stop other cand
   assert.equal(hasIdenticalModelErrorStreak(errors), false);
 });
 
-// #23767: these 400s are about the target that answered (its model catalog, context window or
-// parameter limits), so another target can still serve the same request.
-for (const [label, error] of [
-  ["model availability", "[400]: model unavailable for your key"],
-  [
-    "context window",
-    "[400]: This model's maximum context length is 8192 tokens. However, your messages resulted in 9000 tokens.",
-  ],
-  ["parameter limit", "[400]: max_tokens must be in range [1, 8192]"],
-  ["wrapped parameter limit", "[400]: Invalid parameter: max_tokens must be in range [1, 8192]"],
-  ["wrapped context window", "[400]: Invalid input: maximum context length is 8192 tokens"],
-  [
-    "wrapped context window naming max_tokens",
-    "[400]: Invalid input: max_tokens 9000 exceeds the maximum context length of 8192",
-  ],
-  [
-    "output token ceiling",
-    "[400]: max_tokens is too large: 9000. This endpoint supports at most 4096 completion tokens.",
-  ],
-  ["integer range", "[400]: max_tokens must be an integer between 1 and 8192"],
-  [
-    "tokens required",
-    "[400]: The number of tokens required exceeds the maximum number of tokens allowed: 9000 > 8192",
-  ],
-  ["wrapped model availability", "[400]: Invalid parameter: model gpt-x is not supported"],
+// #23767: these 400s are about the target that answered (its model catalog or context window), so
+// another target can still serve the same request.
+for (const error of [
+  "[400]: model unavailable for your key",
+  "[400]: unknown model 'gpt-x'",
+  "[400]: The model `gpt-x` does not exist or you do not have access to it.",
+  "[400]: This model's maximum context length is 8192 tokens. However, your messages resulted in 9000 tokens.",
+  "[400]: This model's maximum context length is 8192 tokens. (parameter=input_tokens, value=9000)",
+  "[400]: input length and `max_tokens` exceed context limit: 188240 + 21333 > 200000",
+  "[400]: Invalid input: maximum context length is 8192 tokens",
+  "[400]: Input exceeds model context_length",
+  "[400]: Your request exceeded model token limit: 262144 (requested: 308458)",
+  "[400]: prompt is too long: 210000 tokens > 200000 maximum",
+  "[400]: The number of tokens required exceeds the maximum number of tokens allowed: 9000 > 8192",
 ]) {
-  test(`false when the identical error is target-scoped (${label})`, () => {
+  test(`false when the identical error is about the target (${error})`, () => {
     const errors = Array.from({ length: IDENTICAL_MODEL_ERROR_STREAK }, () => entry({ error }));
     assert.equal(hasIdenticalModelErrorStreak(errors), false);
   });
 }
 
-// Generic schema-validation text does not say the target is at fault, so three identical ones
-// still end the combo.
+// Everything else keeps ending the combo, including text that only names a model or a token field.
 for (const error of [
   "[400]: Invalid parameter: messages with role 'tool' must be a response to a preceding message with 'tool_calls'.",
   "[400]: Invalid input: tool_call_id does not match any tool call.",
   "[400]: Invalid field: foo is not a recognized field",
-  "[400]: Unknown field: foo",
   "[400]: foo: Extra inputs are not permitted",
-  // Naming max_tokens does not make a schema error a token limit.
+  "[400]: The parameter is illegal",
+  "[400]: Unsupported parameter: 'temperature' is not supported with this model.",
+  "[400]: Invalid value for 'reasoning_effort': this model does not support 'xhigh'.",
   "[400]: Unknown field: max_tokens",
-  "[400]: max_tokens: Extra inputs are not permitted",
-  "[400]: max_tokens is required",
-  "[400]: Missing required parameter: 'max_tokens'",
-  "[400]: Unsupported parameter: max_completion_tokens",
   "[400]: Unrecognized field: maxTokens",
-  "[400]: max_tokens must be an integer",
+  "[400]: max_tokens is required",
+  "[400]: max_tokens: Extra inputs are not permitted",
+  "[400]: max_tokens must be an integer, received 3.5",
+  "[400]: Max output tokens must be an integer",
+  "[400]: max_completion_tokens must be between 1 and 8192",
+  "[400]: Unknown field: context_window",
 ]) {
-  test(`true when the identical error is generic schema validation (${error})`, () => {
+  test(`true when the identical error is about the request (${error})`, () => {
     const errors = Array.from({ length: IDENTICAL_MODEL_ERROR_STREAK }, () => entry({ error }));
     assert.equal(hasIdenticalModelErrorStreak(errors), true);
   });
