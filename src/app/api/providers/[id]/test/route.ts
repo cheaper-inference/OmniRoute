@@ -1220,16 +1220,20 @@ async function runConnectionTest(
   kimiProbeState?.(connection);
   const validateTarget = kimiProbeState ?? probedKeyStateCheck(provider, connection);
   const initialHealth = structuredClone(probeHealthState(connection));
-  const initialMetadata = structuredClone(probeMetadata(connection));
+  const initialRosebudProfile = probeMetadata(connection).rosebudProfile;
   let rosebudMetadata: Record<string, unknown> | undefined;
-  const persist = (id: string, update: Record<string, unknown>) =>
+  const persist = (
+    id: string,
+    update: Record<string, unknown>,
+    metadataAtPreparation?: Record<string, unknown>
+  ) =>
     updateProviderConnection(id, update, {
       validateProbeState(row) {
         validateTarget(row);
         if (
           row &&
           provider === "rosebud" &&
-          probeMetadata(row).rosebudProfile !== initialMetadata.rosebudProfile
+          probeMetadata(row).rosebudProfile !== initialRosebudProfile
         ) {
           throw new DeferredKimiValidation("connection_changed");
         }
@@ -1244,7 +1248,7 @@ async function runConnectionTest(
         }
         if (row && update.providerSpecificData !== undefined) {
           const currentMetadata = probeMetadata(decryptConnectionFields({ ...row }));
-          if (!isDeepStrictEqual(currentMetadata, initialMetadata)) {
+          if (!isDeepStrictEqual(currentMetadata, metadataAtPreparation)) {
             throw new DeferredKimiValidation("connection_changed");
           }
         }
@@ -1340,6 +1344,9 @@ async function runConnectionTest(
   const latest = ((await getProviderConnectionById(connectionId)) ??
     connection) as typeof connection;
   const operatorDisabled = isOperatorDisabled(latest);
+  // The payload below is based on the post-probe read; compare that same version
+  // at commit time without rejecting unrelated settings saved during the probe.
+  const metadataAtPreparation = structuredClone(probeMetadata(latest));
 
   // An unsupported validation says nothing about the credential: keep its health as is, but switch
   // it on (new connections start isActive:false and would stay off /v1/models forever), unless an
@@ -1395,14 +1402,18 @@ async function runConnectionTest(
       operatorDisabled,
       clearErrorState,
       now,
-      persist: rosebudMetadata
-        ? (id, update) =>
-            persist(id, {
-              ...update,
-              ...(!result.valid ? { isActive: false, testStatus: "expired" } : {}),
-              providerSpecificData: { ...probeMetadata(latest), ...rosebudMetadata },
-            })
-        : persist,
+      persist: (id, update) =>
+        persist(
+          id,
+          rosebudMetadata
+            ? {
+                ...update,
+                ...(!result.valid ? { isActive: false, testStatus: "expired" } : {}),
+                providerSpecificData: { ...metadataAtPreparation, ...rosebudMetadata },
+              }
+            : update,
+          metadataAtPreparation
+        ),
     });
   } catch (error) {
     if (!(error instanceof OperatorDisabledProbeWrite)) throw error;

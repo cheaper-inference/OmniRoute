@@ -194,7 +194,7 @@ test("a passing probe commits recovery when only the connection name changes in 
   }
 });
 
-test("probe recovery does not overwrite an operator setting changed during validation", async (t) => {
+test("probe recovery preserves an operator setting changed during validation", async (t) => {
   const connection = await createConnection({
     name: "edited-during-probe",
     primary: WARNING_HEALTH,
@@ -211,6 +211,46 @@ test("probe recovery does not overwrite an operator setting changed during valid
   try {
     const result = await testSingleConnection(connection.id);
     assert.equal(fetch.mock.callCount(), 1);
+    assert.equal(result.valid, true);
+    const updated = await providersDb.getProviderConnectionById(connection.id);
+    assert.equal(updated.providerSpecificData.reasoningControl, "openai");
+    assert.equal(updated.providerSpecificData.apiKeyHealth.primary.status, "active");
+    assert.deepEqual(
+      getAllKeyHealth()[`${connection.id}:primary`],
+      updated.providerSpecificData.apiKeyHealth.primary
+    );
+    assert.ok(updated.lastTested);
+  } finally {
+    removeConnectionHealth(connection.id);
+  }
+});
+
+test("probe writeback refuses settings changed after the payload was prepared", async (t) => {
+  const connection = await createConnection({ name: "edited-at-commit", primary: WARNING_HEALTH });
+  syncHealthFromDB(connection.id, { primary: WARNING_HEALTH });
+  const db = core.getDbInstance();
+  const transaction = db.transaction.bind(db);
+  const successfulProbe = globalThis.fetch;
+  let changedAtWrite = false;
+  const fetch = t.mock.method(globalThis, "fetch", async (...args: Parameters<typeof fetch>) => {
+    t.mock.method(db, "transaction", (callback: (...params: unknown[]) => unknown) => {
+      if (!changedAtWrite) {
+        // Model a completed operator write just before the health-write transaction,
+        // after the route's latest-row read and payload preparation.
+        db.prepare(
+          "UPDATE provider_connections SET provider_specific_data = json_set(provider_specific_data, '$.reasoningControl', ?) WHERE id = ?"
+        ).run("openai", connection.id);
+        changedAtWrite = true;
+      }
+      return transaction(callback);
+    });
+    return successfulProbe(...args);
+  });
+
+  try {
+    const result = await testSingleConnection(connection.id);
+    assert.equal(fetch.mock.callCount(), 1);
+    assert.equal(changedAtWrite, true);
     assert.equal(result.diagnosis?.code, "connection_changed");
     const updated = await providersDb.getProviderConnectionById(connection.id);
     assert.equal(updated.providerSpecificData.reasoningControl, "openai");
