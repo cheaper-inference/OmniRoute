@@ -4550,7 +4550,7 @@
       "setRetryDelayMs": "Delay between set-level retry attempts, giving transient issues time to resolve.",
       "targetTimeoutMs": "Optional per-target timeout. Empty inherits the current request timeout; larger values are capped to that timeout.",
       "comboTimeoutMs": "Optional whole-combo wall-clock budget across all failover targets. Empty keeps the 10-minute hang-stop; a positive value replaces it. Keep this longer than Target timeout so failover still has time.",
-      "disableSessionStickiness": "Rotate to a different connection on every request instead of keeping a conversation on the account that served it. Overrides the global default. Leave on Inherit to preserve prompt-cache hits for multi-turn chats.",
+      "disableSessionStickiness": "Rotate to a different connection on every request instead of pinning a whole conversation to one connection by the first-message hash. Overrides the global default. Leave on Inherit to preserve prompt-cache hits for multi-turn chats.",
       "connectionAwareExpansion": "When on, this combo expands each provider-level step into per-account targets before rotating. Inherit uses the global default (off). Off keeps provider-level rotation.",
       "stickyLimit": "Round-robin sticky batch size: consecutive successful requests sent to one target before rotating to the next. Empty inherits the global Sticky Limit setting; 1 disables batching (pure one-request rotation)."
     },
@@ -10213,7 +10213,7 @@
     "modelLockoutMaxBackoffSteps": "Max Backoff Steps",
     "modelLockoutMaxBackoffStepsDescription": "Maximum number of backoff steps before the cooldown stops growing. The Max Cooldown cap is reached first in most configurations, making this a safety ceiling for when Max Cooldown is raised.",
     "disableSessionStickiness": "Disable session stickiness",
-    "disableSessionStickinessDesc": "Session stickiness keeps a conversation on the account that served it, keyed by the request's session identity (or its first message when the client sends none). Turn this off to let each request choose freely. Per-combo overrides take precedence.",
+    "disableSessionStickinessDesc": "Round-robin and random combos rotate to a different connection on every request instead of pinning a whole conversation to one connection by the first-message hash. Leave off to preserve prompt-cache hits for multi-turn chats. Per-combo overrides take precedence.",
     "promptCacheAffinity": "Prompt-cache locality routing",
     "promptCacheAffinityDesc": "Prefer the same provider account for matching prompt-cache keys while preserving health and quota failover.",
     "geminiPromptCacheMode": "Gemini implicit prompt-cache protection",
