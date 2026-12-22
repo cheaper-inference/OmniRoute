@@ -13,7 +13,6 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import {
   CredentialProtectionFailure,
   type CredentialPolicy,
-  type CredentialProjectionKind,
 } from "@omniroute/open-sse/utils/credentialProtectionTypes.ts";
 import { protectCredentialContent } from "@omniroute/open-sse/utils/credentialStructuredScanner.ts";
 import { getSettings } from "@/lib/db/settings";
@@ -98,11 +97,9 @@ export function runWithCredentialPolicy<T>(
 }
 
 export async function runWithCredentialProtection<T>(
-  request: Request,
   run: () => Promise<T>,
   resolve: () => Promise<CredentialPolicy> = resolveCredentialPolicy
 ): Promise<T> {
-  void request;
   if (storage.getStore()) return run();
   return runWithCredentialPolicy(await resolve(), run);
 }
@@ -175,7 +172,6 @@ export async function protectInitialCredentialBody(
   state.initialProtected = true;
   const result = await protectCredentialContent(body, {
     signal,
-    purpose: "initial",
     carrier: "request",
   });
   for (const detection of result.detections) {
@@ -239,7 +235,7 @@ export async function protectLoggedCredentialBody(
   const state = storage.getStore();
   if (state && !state.policy.enabled) return body;
   try {
-    const result = await scan(body, { signal: null, purpose: "derived", carrier: "text" });
+    const result = await scan(body, { signal: null, carrier: "text" });
     return result.value;
   } catch (error) {
     console.warn("[credential-protection] log body omitted: scan failed", error);
@@ -263,7 +259,6 @@ export async function protectDerivedCredentialBody(
   // have every message field skipped. "data" descends the content instead.
   const result = await protectCredentialContent(body, {
     signal,
-    purpose: "derived",
     carrier: "text",
   });
   for (const detection of result.detections) state.additionalCategories.add(detection.type);
@@ -278,23 +273,11 @@ export async function protectDerivedCredentialBody(
  * Protect one finite projection (a stored turn, a diagnostic string, a tool payload) before it
  * is truncated or persisted. Projections never inflate the initial counts.
  */
-export async function protectCredentialProjection(
-  value: unknown,
-  kind: CredentialProjectionKind,
-  policy: CredentialPolicy,
-  signal: AbortSignal | null
-): Promise<unknown> {
-  if (!policy.enabled) return value;
-  const result = await protectCredentialContent(value, {
-    signal,
-    purpose: "projection",
-    carrier: kind === "tool-data" ? "tool-data" : "text",
-  });
-  return result.value;
-}
 
 /** The fixed, content-free failure envelope. It carries no error text or request data. */
 export function buildCredentialProtectionError(): Response {
+  // Not `createErrorResponse`: the contract needs a `code` and a fixed `type` that the shared
+  // builder cannot express, and tests pin both. Only the content type matches the rest of the API.
   return new Response(
     JSON.stringify({
       error: {
@@ -303,9 +286,6 @@ export function buildCredentialProtectionError(): Response {
         code: "credential_redaction_failed",
       },
     }),
-    {
-      status: 503,
-      headers: { "content-type": "application/json; charset=utf-8" },
-    }
+    { status: 503, headers: { "content-type": "application/json" } }
   );
 }

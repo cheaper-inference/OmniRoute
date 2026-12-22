@@ -80,7 +80,6 @@ test("a nested dispatch reuses the outer policy instead of resolving again", asy
   await scope.runWithCredentialPolicy(outer, async () => {
     assert.deepEqual(scope.getCredentialPolicy(), outer);
     const seen = await scope.runWithCredentialProtection(
-      new Request("http://127.0.0.1/"),
       async () => scope.getCredentialPolicy()
     );
     assert.deepEqual(seen, outer);
@@ -312,7 +311,6 @@ test("a snapshot taken after the first scan carries the redaction, not the secre
   };
   const seen: unknown[] = [];
   await scope.runWithCredentialProtection(
-    new Request("http://127.0.0.1/api/chat", { method: "POST" }),
     async () => {
       const protectedBody = await scope.protectInitialCredentialBody(body, null);
       seen.push(JSON.stringify(protectedBody));
@@ -332,7 +330,6 @@ test("reconstructed history is scanned as derived content, leaving the initial c
   let initial: unknown = null;
   let derived: unknown = null;
   await scope.runWithCredentialProtection(
-    new Request("http://127.0.0.1/api/chat", { method: "POST" }),
     async () => {
       await scope.protectInitialCredentialBody(
         { messages: [{ role: "user", content: "hello" }] },
@@ -351,7 +348,6 @@ test("a redaction found only in restored history reports redacted, not unchanged
   const history = [{ role: "user", content: "key sk-abcdefghijklmnopqrstuvwxyz0123456789" }];
   let outcome = "";
   await scope.runWithCredentialProtection(
-    new Request("http://127.0.0.1/api/chat", { method: "POST" }),
     async () => {
       await scope.protectInitialCredentialBody(
         { messages: [{ role: "user", content: "hello" }] },
@@ -368,7 +364,6 @@ test("a redaction found only in restored history reports redacted, not unchanged
 test("content spliced in after the initial scan is still scanned as derived", async () => {
   const inserted = "note sk-abcdefghijklmnopqrstuvwxyz0123456789";
   const result = await scope.runWithCredentialProtection(
-    new Request("http://127.0.0.1/api/chat", { method: "POST" }),
     async () => {
       await scope.protectInitialCredentialBody(
         { messages: [{ role: "user", content: "hello" }] },

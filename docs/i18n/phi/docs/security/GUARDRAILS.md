@@ -290,7 +290,7 @@ Kapag `mode === "block"`** at** hindi bababa sa isang pagtuklas ang nakakatugon 
 
 ### Credential Masker (`credentialMasker.ts`)
 
-Tumatakbo sa** pareho** yugto, huling sa default na chain (priority `95`). Nag-redact ng mga kilalang API-key / secret-token pattern mula sa papalabas na payload (nilalaman ng mensahe, mga argumento ng tool-call, mga resulta ng tool)** at** ang tugon ng provider, kaya ang isang kredensyal na na-paste sa isang prompt (o na-echo pabalik ng isang resulta ng tool) ay hindi na-leak sa upstream provider o pabalik sa kliyente.
+Tumatakbo sa** pareho** yugto, huling sa default na chain (priority `9`). Nag-redact ng mga kilalang API-key / secret-token pattern mula sa papalabas na payload (nilalaman ng mensahe, mga argumento ng tool-call, mga resulta ng tool)** at** ang tugon ng provider, kaya ang isang kredensyal na na-paste sa isang prompt (o na-echo pabalik ng isang resulta ng tool) ay hindi na-leak sa upstream provider o pabalik sa kliyente.
 
 - **Mag-opt-in lang** , parehong convention bilang PII redaction (Hard Rule #20-adjacent): hindi pinagana maliban kung `settings.credentialRedactionEnabled === true`** o** `CREDENTIAL_REDACTION_ENABLED=true`. Kapag naka-off ito, ang guardrail ay isang no-op — na hinding-hindi nito naba-block at hindi na muling nagsusulat.
 - Nilalakad `redactCredentials()` ang buong puno payload/response (`walkValue()`, prototype-pollution-safe, cycle-safe sa pamamagitan ng `WeakSet`) at pinapalitan ang mga tugma ng isang `[REDACTED:<type>]` placeholder, na nag-clone lang ng mga sanga na aktwal na nagbago.

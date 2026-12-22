@@ -25,7 +25,7 @@ Guardrail 會在 OmniRoute 與上游提供者之間的邊界，強制執行安�
 | `7`      | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
 | `10`     | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
 | `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
-| `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
+| `9`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 優先順序數字較小者會**先**執行。
 

@@ -14,7 +14,7 @@ import {
 import { CredentialDetections } from "../../open-sse/utils/credentialTextScanner.ts";
 import { CREDENTIAL_PATTERNS } from "../../open-sse/utils/credentialPatterns.ts";
 
-const options = { signal: null, purpose: "initial", carrier: "tool-data" } as const;
+const options = { signal: null, carrier: "tool-data" } as const;
 const MiB = 1024 * 1024;
 const fixedFailure = {
   name: "CredentialProtectionFailure",

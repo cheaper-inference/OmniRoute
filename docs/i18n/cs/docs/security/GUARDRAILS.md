@@ -24,7 +24,7 @@ Registr při importu automaticky načte tyto zábradlí v pořadí priority (viz
 | `7`      | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
 | `10`     | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
 | `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
-| `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
+| `9`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Spustí se čísla s nižší prioritou** první** .
 

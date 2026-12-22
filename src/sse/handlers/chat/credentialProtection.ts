@@ -39,11 +39,9 @@ function logProtectionCause(audit: { log?: Pick<Console, "warn"> }, error: unkno
 /**
  * Run one chat request inside the credential-protection scope.
  *
- * The audit row is written exactly once, by one of two mutually exclusive writers: the `finally`
- * below while the scope is open, and a standalone writer for a request whose policy never
- * resolved. `scopeOpened` is what makes them disjoint, and the scope's single finalization slot
- * keeps the first idempotent. A nested self-hop re-enters the existing scope, so it neither
- * re-resolves the policy nor finalizes the outer request's history.
+ * The audit row is written exactly once, from the scope's `finally`, and the scope's single
+ * finalization slot keeps a second call idempotent. A nested self-hop re-enters the existing
+ * scope, so it neither re-resolves the policy nor finalizes the outer request's history.
  */
 export async function withChatCredentialProtection<T>(
   request: Request,
@@ -58,32 +56,22 @@ export async function withChatCredentialProtection<T>(
   // protected and counted by the request that produced it, so it neither protects again nor writes
   // a second audit row.
   const selfHop = isOwnListenerSelfHop(request.headers.get(SELF_HOP_HEADER));
-  try {
-    return await runWithCredentialProtection(
-      request,
-      async () => {
-        try {
-          return await run();
-        } catch (error) {
-          // A protection failure is recorded before the audit row is written, so history reports
-          // `failed` rather than the earlier `redacted`. The cause goes to the server log only: the
-          // response and the audit row stay fixed-shape, but an operator still learns what broke.
-          if (isCredentialProtectionFailure(error)) {
-            markCredentialProtectionFailure();
-            logProtectionCause(audit, error);
-          }
-          throw error;
-        } finally {
-          if (!selfHop) finalizeCredentialProtectionAudit(audit);
-        }
-      },
-      resolve
-    );
-  } catch (error) {
-    // Policy resolution no longer fails: an unreadable or malformed setting reads as off, so a
-    // rejection here already wrote whatever row it owed from the scope's `finally`.
-    throw error;
-  }
+  return runWithCredentialProtection(async () => {
+    try {
+      return await run();
+    } catch (error) {
+      // A protection failure is recorded before the audit row is written, so history reports
+      // `failed` rather than the earlier `redacted`. The cause goes to the server log only: the
+      // response and the audit row stay fixed-shape, but an operator still learns what broke.
+      if (isCredentialProtectionFailure(error)) {
+        markCredentialProtectionFailure();
+        logProtectionCause(audit, error);
+      }
+      throw error;
+    } finally {
+      if (!selfHop) finalizeCredentialProtectionAudit(audit);
+    }
+  }, resolve);
 }
 
 /** Record the server-generated request id once it exists inside the handler. */

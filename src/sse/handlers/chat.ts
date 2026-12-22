@@ -749,10 +749,6 @@ async function handleAdmittedChat(
     }
   }
 
-  // The body was scanned before the rejection checks above. This second call is the idempotent
-  // one: it records the audit counts without scanning again. The deferred capture below restores
-  // the client-visible fields, so it has to come after the scan.
-  body = (await protectInitialCredentialBody(body, signal)) as typeof body;
   const deferredClientRawBody = chatAdmission.captureDeferredClientRawBody(body);
 
   // T01 — Accept-header streaming opt-in (#302 / #5305). A bare `Accept:
@@ -1061,9 +1057,6 @@ async function handleAdmittedChat(
     ).input;
   }
 
-  // Credential protection runs before the guardrail chain: bridges and PII must never see
-  // unredacted secrets, and these counts are the ones the audit row reports.
-  body = (await protectInitialCredentialBody(body, signal)) as typeof body;
   // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
   telemetry.startPhase("validate");
   const preCallGuardrails = await guardrailRegistry.runPreCallHooks(body, {

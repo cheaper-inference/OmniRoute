@@ -43,7 +43,7 @@ function signatureOracle(text: string) {
   };
 }
 
-const options = { signal: null, purpose: "initial", carrier: "text" } as const;
+const options = { signal: null, carrier: "text" } as const;
 const marker = "[REDACTED:secret]";
 
 const assignments = [
