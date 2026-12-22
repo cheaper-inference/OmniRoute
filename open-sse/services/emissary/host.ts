@@ -6,4 +6,6 @@ export interface EmissaryHost {
   /** False for a provider whose token counts can't be relied on. */
   reportsUsage(provider: string): boolean;
   isSubscriptionAuth(authType: string | null | undefined): boolean;
+  /** The wire-format overrides saved for a model. */
+  modelFormats(modelStr: string): Promise<{ apiFormat?: string; targetFormat?: string }>;
 }

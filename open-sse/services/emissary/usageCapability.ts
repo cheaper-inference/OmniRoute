@@ -2,10 +2,15 @@
  * Whether a model can report token usage, judged only by what is known before the call.
  * Emissary's fee depends on the reported usage.
  */
-import { getModelTargetFormat } from "../../config/providerModels.ts";
 import { isForceStreamProvider } from "../../executors/default/forceStreamBody.ts";
+import {
+  shouldUseNativeOpenAICompatibleResponsesPassthrough,
+  shouldUseNativeXaiResponsesPassthrough,
+} from "../../handlers/chatCore/passthroughHelpers.ts";
+import { resolveChatCoreTargetFormat } from "../../handlers/chatCore/targetFormat.ts";
 import { resolveClientStreamFlag } from "../../utils/aiSdkCompat.ts";
 import { parseModel } from "../model.ts";
+import { resolveModelAlias } from "../modelDeprecation.ts";
 import { detectFormat, getTargetFormat } from "../provider.ts";
 import { resolveProviderAlias } from "../providerAlias.ts";
 import type { EmissaryHost } from "./host.ts";
@@ -23,27 +28,55 @@ export function describeUsageBlock(reason: UsageBlockReason): string {
   return DESCRIPTIONS[reason];
 }
 
+/** The format chatCore will translate this request to. */
+function upstreamFormat(args: {
+  provider: string;
+  modelStr: string;
+  settings: Record<string, unknown>;
+  sourceFormat: string | null;
+  formats?: { apiFormat?: string; targetFormat?: string };
+}): string {
+  const { provider, settings, formats } = args;
+  const sourceFormat = args.sourceFormat ?? undefined;
+  const isResponsesRequest = sourceFormat === "openai-responses";
+  // The pool has no request path, so a Responses request counts as one sent to /responses.
+  const endpointPath = isResponsesRequest ? "/v1/responses" : "";
+  const passthrough = { provider, sourceFormat, endpointPath, providerSpecificData: settings };
+  return resolveChatCoreTargetFormat({
+    provider,
+    resolvedModel: resolveModelAlias(parseModel(args.modelStr).model ?? args.modelStr, provider),
+    apiFormat: formats?.apiFormat,
+    sourceFormat,
+    isResponsesRequest,
+    customModelTargetFormat: formats?.targetFormat,
+    providerSpecificData: settings,
+    nativeXaiResponsesPassthrough: shouldUseNativeXaiResponsesPassthrough(passthrough),
+    nativeOpenAICompatibleResponsesPassthrough:
+      shouldUseNativeOpenAICompatibleResponsesPassthrough(passthrough),
+  }).targetFormat;
+}
+
 export function connectionUsageBlock(args: {
   host: Pick<EmissaryHost, "reportsUsage">;
   provider: string;
   modelStr: string;
   connection: { id: string; providerSpecificData?: unknown } | null;
   streaming: boolean;
+  sourceFormat: string | null;
+  formats?: { apiFormat?: string; targetFormat?: string };
 }): UsageBlockReason | null {
-  const { host, modelStr, connection, streaming } = args;
+  const { host, modelStr, connection, streaming, sourceFormat, formats } = args;
   if (!host.reportsUsage(args.provider)) return "provider_has_no_counts";
 
   const provider = resolveProviderAlias(args.provider) ?? args.provider;
   const settings = connection?.providerSpecificData as Record<string, unknown> | null | undefined;
   if (!settings?.disableStreamOptions) return null;
   if (!streaming && !isForceStreamProvider(provider)) return null;
-  // Mirrors the default executor: it adds stream_options to an OpenAI-format provider only,
-  // and never to a Responses-format body.
+  // The setting only matters where the executor would have added stream_options: an
+  // OpenAI-format provider, sending a Chat Completions body.
   if (getTargetFormat(provider, settings) !== "openai") return null;
-  const model = parseModel(modelStr).model ?? modelStr;
-  return getModelTargetFormat(provider, model) === "openai-responses"
-    ? null
-    : "stream_usage_disabled";
+  const wire = upstreamFormat({ provider, modelStr, settings, sourceFormat, formats });
+  return wire === "openai" ? "stream_usage_disabled" : null;
 }
 
 function readHeader(
@@ -58,7 +91,9 @@ function readHeader(
 /** The client-facing stream decision chatCore will make for this request. */
 export function isStreamingRequest(
   body: Record<string, unknown>,
-  headers: Headers | Record<string, unknown> | null | undefined
+  headers: Headers | Record<string, unknown> | null | undefined,
+  sourceFormat: string | null
 ): boolean {
-  return resolveClientStreamFlag(body, readHeader(headers, "accept"), detectFormat(body));
+  const format = sourceFormat ?? detectFormat(body);
+  return resolveClientStreamFlag(body, readHeader(headers, "accept"), format);
 }

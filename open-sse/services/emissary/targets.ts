@@ -33,8 +33,14 @@ interface Connection {
   providerSpecificData?: unknown;
 }
 
+/** The request facts that decide the upstream format. */
+interface UsageRequest {
+  streaming: boolean;
+  sourceFormat: string | null;
+}
+
 /** A model string with its provider alias resolved, so `cx/m` and `codex/m` compare equal. */
-function targetKey(modelStr: string): string {
+export function targetKey(modelStr: string): string {
   const { provider, model, extendedContext } = parseModel(modelStr);
   if (!provider || !model) return modelStr;
   return `${provider}/${model}${extendedContext ? "[1m]" : ""}`;
@@ -74,20 +80,39 @@ function formatProvider(step: UsageStep, connection: Connection | null): string 
   return own && /^(openai|anthropic)-compatible-/.test(own) ? own : step.provider;
 }
 
-/** Why none of the connections can report usage, or which of them can. */
-function judgeStep(
+/** Whether any of these connections turned stream usage off. */
+function usageTurnedOff(connections: Connection[]): boolean {
+  return connections.some(
+    (connection) =>
+      (connection.providerSpecificData as { disableStreamOptions?: unknown } | null | undefined)
+        ?.disableStreamOptions
+  );
+}
+
+/** Which of the connections can report usage, or why none of them can. */
+async function judgeStep(
   step: UsageStep,
   connections: Connection[],
-  host: Pick<EmissaryHost, "reportsUsage">,
-  streaming: boolean
-): { able: Connection[]; reason: UsageBlockReason | null } {
+  host: EmissaryHost,
+  request: UsageRequest
+): Promise<{ able: Connection[]; reason: UsageBlockReason | null }> {
+  let formats: Awaited<ReturnType<EmissaryHost["modelFormats"]>> | undefined;
+  if (usageTurnedOff(connections) && host.reportsUsage(step.provider)) {
+    try {
+      formats = await host.modelFormats(step.modelStr);
+    } catch {
+      // Without the overrides the format is unknown, and a wrong 400 is the worse mistake.
+      return { able: connections, reason: null };
+    }
+  }
   const check = (connection: Connection | null) =>
     connectionUsageBlock({
       host,
       provider: formatProvider(step, connection),
       modelStr: step.modelStr,
       connection,
-      streaming,
+      formats,
+      ...request,
     });
   if (connections.length === 0) return { able: [], reason: check(null) };
   const verdicts = connections.map((connection) => ({ connection, reason: check(connection) }));
@@ -97,11 +122,12 @@ function judgeStep(
 
 /** One entry per model, and only for models that no step can serve. */
 function unservedModels(verdicts: { step: UsageStep; reason: UsageBlockReason | null }[]) {
-  const served = new Set(verdicts.filter((v) => !v.reason).map((v) => v.step.modelStr));
+  const served = new Set(verdicts.filter((v) => !v.reason).map((v) => targetKey(v.step.modelStr)));
   const blocked = new Map<string, BlockedModel>();
   for (const { step, reason } of verdicts) {
-    if (!reason || served.has(step.modelStr)) continue;
-    blocked.set(step.modelStr, { modelStr: step.modelStr, provider: step.provider, reason });
+    const key = targetKey(step.modelStr);
+    if (!reason || served.has(key)) continue;
+    blocked.set(key, { modelStr: step.modelStr, provider: step.provider, reason });
   }
   return [...blocked.values()];
 }
@@ -111,6 +137,7 @@ export async function resolveEmissaryPool(args: {
   targets: ResolvedComboTarget[];
   config: EmissaryRoutingConfig;
   streaming: boolean;
+  sourceFormat: string | null;
   checkUsage: boolean;
   apiKeyAllowedConnections?: string[] | null;
   getConnections?: typeof getCachedProviderPoolConnections;
@@ -119,7 +146,7 @@ export async function resolveEmissaryPool(args: {
   blocked: BlockedModel[];
   subscriptionModels: ReadonlySet<string>;
 }> {
-  const { host, config, streaming, checkUsage } = args;
+  const { host, config, streaming, sourceFormat, checkUsage } = args;
   const getConnections = args.getConnections ?? getCachedProviderPoolConnections;
   const keyScope = idScope(args.apiKeyAllowedConnections);
   const mapped = new Map<string, string[]>();
@@ -136,11 +163,12 @@ export async function resolveEmissaryPool(args: {
       return [
         (async () => {
           const connections = await servingConnections(target, getConnections, keyScope);
-          if (connections.some((connection) => host.isSubscriptionAuth(connection.authType))) {
+          const { able, reason } = checkUsage
+            ? await judgeStep(target, connections, host, { streaming, sourceFormat })
+            : { able: connections, reason: null };
+          if (able.some((connection) => host.isSubscriptionAuth(connection.authType))) {
             for (const name of names) subscriptionModels.add(name);
           }
-          if (!checkUsage) return { step: target, reason: null };
-          const { able, reason } = judgeStep(target, connections, host, streaming);
           const narrow =
             !target.connectionId && able.length > 0 && able.length < connections.length;
           const step = narrow
@@ -159,7 +187,7 @@ export async function resolveEmissaryPool(args: {
   };
 }
 
-/** For saving a combo: assumes streaming and every connection the key scope could allow. */
+/** For saving a combo: assumes a streaming chat request and no key scope. */
 export async function findUsageBlocks(
   steps: UsageStep[],
   host: EmissaryHost,
@@ -168,7 +196,8 @@ export async function findUsageBlocks(
   const verdicts = await Promise.all(
     steps.map(async (step) => {
       const connections = await servingConnections(step, getConnections, null);
-      return { step, reason: judgeStep(step, connections, host, true).reason };
+      const request = { streaming: true, sourceFormat: "openai" };
+      return { step, reason: (await judgeStep(step, connections, host, request)).reason };
     })
   );
   return unservedModels(verdicts);

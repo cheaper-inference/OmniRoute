@@ -20,6 +20,7 @@ function check(over: Partial<Parameters<typeof connectionUsageBlock>[0]>) {
     modelStr: "openai/gpt-5.2",
     connection: off,
     streaming: true,
+    sourceFormat: "openai",
     ...over,
   });
 }
@@ -38,6 +39,7 @@ test("providers without reliable counts", () => {
     "devin-cli-agentic",
     "cloudflare-playground",
     "duckduckgo-web",
+    "devin",
     "grok-web",
     "claude-web",
     "notrack-web",
@@ -83,6 +85,42 @@ test("usage option never sent for a responses-format model or connection", () =>
   );
 });
 
+test("a /v1/responses request to public OpenAI stays in Responses format", () => {
+  const model = { modelStr: "openai/gpt-4.1" };
+  assert.equal(check({ ...model, sourceFormat: "openai-responses" }), null);
+  assert.equal(check({ ...model, sourceFormat: "openai" }), "stream_usage_disabled");
+});
+
+test("per-model overrides decide the wire format", () => {
+  assert.equal(check({ formats: { apiFormat: "responses" } }), null);
+  assert.equal(check({ formats: { targetFormat: "claude" } }), null);
+  assert.equal(check({ formats: {} }), "stream_usage_disabled");
+});
+
+test("a Claude-format model on an OpenAI-format provider", () => {
+  assert.equal(check({ provider: "github", modelStr: "github/claude-sonnet-5" }), null);
+});
+
+test("native Responses passthrough", () => {
+  const xai = { provider: "xai", modelStr: "xai/some-model" };
+  assert.equal(check(xai), "stream_usage_disabled");
+  assert.equal(check({ ...xai, sourceFormat: "openai-responses" }), null);
+  // a node forced to Responses upstream forwards a Responses request as it is
+  const node = {
+    provider: "openai-compatible-x",
+    modelStr: "openai-compatible-x/m",
+    connection: {
+      id: "c1",
+      providerSpecificData: {
+        disableStreamOptions: true,
+        _omnirouteForceResponsesUpstream: true,
+      },
+    },
+  };
+  assert.equal(check(node), "stream_usage_disabled");
+  assert.equal(check({ ...node, sourceFormat: "openai-responses" }), null);
+});
+
 test("a force-stream provider streams whatever the client asked", () => {
   // cline is declared forceStream and speaks the OpenAI format
   assert.equal(
@@ -105,14 +143,24 @@ test("each reason says what to do", () => {
 });
 
 test("streaming follows the client's body and headers", () => {
-  assert.equal(isStreamingRequest({ stream: true }, null), true);
-  assert.equal(isStreamingRequest({ stream: false }, { accept: "text/event-stream" }), false);
-  assert.equal(isStreamingRequest({ streaming: true }, null), true);
-  assert.equal(isStreamingRequest({ messages: [] }, { Accept: "text/event-stream" }), true);
-  assert.equal(
-    isStreamingRequest({ messages: [] }, new Headers({ accept: "text/event-stream" })),
-    true
-  );
-  assert.equal(isStreamingRequest({ messages: [] }, { accept: "application/json" }), false);
-  assert.equal(isStreamingRequest({ messages: [] }, undefined), false);
+  const streaming = (
+    body: Record<string, unknown>,
+    headers: Headers | Record<string, unknown> | null | undefined,
+    sourceFormat: string | null = "openai"
+  ) => isStreamingRequest(body, headers, sourceFormat);
+  assert.equal(streaming({ stream: true }, null), true);
+  assert.equal(streaming({ stream: false }, { accept: "text/event-stream" }), false);
+  assert.equal(streaming({ streaming: true }, null), true);
+  assert.equal(streaming({ messages: [] }, { Accept: "text/event-stream" }), true);
+  assert.equal(streaming({ messages: [] }, new Headers({ accept: "text/event-stream" })), true);
+  assert.equal(streaming({ messages: [] }, { accept: "application/json" }), false);
+  assert.equal(streaming({ messages: [] }, undefined), false);
+});
+
+test("the given source format wins over the body's shape", () => {
+  const body = { max_tokens: 10, messages: [{ role: "user", content: "hi" }] };
+  const headers = { accept: "application/json, text/event-stream" };
+  assert.equal(isStreamingRequest(body, headers, "openai"), false);
+  assert.equal(isStreamingRequest(body, headers, "claude"), true);
+  assert.equal(isStreamingRequest(body, headers, null), true); // detected as Claude
 });

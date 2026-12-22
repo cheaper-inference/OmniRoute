@@ -8,6 +8,7 @@ import {
   findUsageBlocks,
   resolveEmissaryPool,
 } from "../../open-sse/services/emissary/targets.ts";
+import { addCustomModel } from "../../src/lib/db/models.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { emissaryHost } from "../../src/lib/emissary/host.ts";
 
@@ -61,6 +62,7 @@ function pool(args: Partial<Parameters<typeof resolveEmissaryPool>[0]>) {
     targets: [target(GPT)],
     config: config(GPT),
     streaming: true,
+    sourceFormat: "openai",
     checkUsage: true,
     getConnections: connections(),
     ...args,
@@ -218,6 +220,92 @@ test("save check: reports only models that no connection can serve with usage", 
     await findUsageBlocks([step(OPUS), step("kiro/x")], emissaryHost, connections()),
     [{ modelStr: "kiro/x", provider: "kiro", reason: "provider_has_no_counts" }]
   );
+});
+
+const offOpenai = () => connections({ id: "c1", provider: "openai", providerSpecificData: off });
+
+test("pool: per-model overrides are looked up, and a failed lookup keeps the model", async () => {
+  for (const formats of [{ apiFormat: "responses" }, { targetFormat: "claude" }]) {
+    const host = { ...emissaryHost, modelFormats: async () => formats };
+    const result = await pool({ host, getConnections: offOpenai() });
+    assert.equal(result.usable.length, 1);
+    assert.deepEqual(result.blocked, []);
+  }
+  const failing = {
+    ...emissaryHost,
+    modelFormats: async (): Promise<never> => {
+      throw new Error("no lookup");
+    },
+  };
+  const result = await pool({ host: failing, getConnections: offOpenai() });
+  assert.equal(result.usable.length, 1);
+  assert.deepEqual(result.blocked, []);
+});
+
+test("pool: no override lookup unless a serving connection turned usage off", async () => {
+  const calls: string[] = [];
+  const host = {
+    ...emissaryHost,
+    modelFormats: async (modelStr: string) => {
+      calls.push(modelStr);
+      return {};
+    },
+  };
+  await pool({ host, getConnections: connections({ id: "c1", provider: "openai" }) });
+  await pool({ host, getConnections: offOpenai(), checkUsage: false });
+  await pool({ host, getConnections: offOpenai(), apiKeyAllowedConnections: ["other"] });
+  assert.deepEqual(calls, []);
+  await pool({ host, getConnections: offOpenai() });
+  assert.deepEqual(calls, [GPT]);
+});
+
+test("the app's override lookup reads the model's saved formats", async () => {
+  await addCustomModel("openai", "my-responses-model", "Mine", "manual", "responses");
+  assert.equal(
+    (await emissaryHost.modelFormats("openai/my-responses-model")).apiFormat,
+    "responses"
+  );
+  const result = await pool({
+    targets: [target("openai/my-responses-model")],
+    config: config("openai/my-responses-model"),
+    getConnections: offOpenai(),
+  });
+  assert.deepEqual(result.blocked, []);
+});
+
+test("pool: a prefix-named compatible node is judged by its connection's node", async () => {
+  const getConnections = async () => [
+    { id: "c1", provider: "openai-compatible-responses-abc", providerSpecificData: off },
+  ];
+  const result = await pool({
+    targets: [target("mynode/m")],
+    config: config("mynode/m"),
+    getConnections,
+  });
+  assert.equal(result.usable.length, 1);
+});
+
+test("pool: a subscription account that was narrowed out doesn't count", async () => {
+  const getConnections = connections(
+    { id: "c1", provider: "openai", authType: "oauth", providerSpecificData: off },
+    { id: "c2", provider: "openai", authType: "apikey" }
+  );
+  assert.deepEqual([...(await pool({ getConnections })).subscriptionModels], []);
+  const unchecked = await pool({ getConnections, checkUsage: false });
+  assert.deepEqual([...unchecked.subscriptionModels], [GPT]);
+});
+
+test("save check: an alias spelling that is served clears the model", async () => {
+  const getConnections = connections(
+    { id: "c1", provider: "github", providerSpecificData: off },
+    { id: "c2", provider: "github" }
+  );
+  const steps = [
+    target("github/gpt-4.1", { connectionId: "c1" }),
+    target("gh/gpt-4.1", { connectionId: "c2" }),
+  ];
+  assert.equal((await findUsageBlocks([steps[0]], emissaryHost, getConnections)).length, 1);
+  assert.deepEqual(await findUsageBlocks(steps, emissaryHost, getConnections), []);
 });
 
 test("400 names every model and what to do", async () => {

@@ -24,6 +24,7 @@ const NO_COUNT_PROVIDERS: ReadonlySet<string> = new Set([
   "replicate",
   "oneminai",
   "auggie",
+  "devin",
   "devin-cli",
   "devin-cli-agentic",
   "cloudflare-playground",
@@ -65,8 +66,19 @@ export const lookupModelFacts: EmissaryFactsLookup = async (modelStr) => {
   return facts;
 };
 
+/** What getModelInfo would hand chatCore. Lazy: only needed when usage is turned off. */
+async function lookupModelFormats(modelStr: string) {
+  const { getModelInfo } = await import("@/sse/services/model");
+  const info = (await getModelInfo(modelStr)) as { apiFormat?: unknown; targetFormat?: unknown };
+  return {
+    ...(typeof info.apiFormat === "string" ? { apiFormat: info.apiFormat } : {}),
+    ...(typeof info.targetFormat === "string" ? { targetFormat: info.targetFormat } : {}),
+  };
+}
+
 export const emissaryHost: EmissaryHost = {
   modelFacts: lookupModelFacts,
   reportsUsage: providerReportsUsage,
   isSubscriptionAuth: isSubscriptionAuthType,
+  modelFormats: lookupModelFormats,
 };
