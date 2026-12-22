@@ -125,3 +125,20 @@ test("unpinned audio is native once every active Codex account declares it", asy
   assert.deepEqual(unpinnedFailures(), []);
   assert.equal(bridgeSeesNativeAudio(), true);
 });
+
+// The app-server transport refuses inline audio (codex.ts), so a Codex account on it
+// never counts as native audio, even when its live catalog declares it (#23657 review).
+test("a Codex account on the app-server transport never counts as native audio", async () => {
+  const { c, d } = await onlyTheseCodexAccounts();
+  await updateProviderConnection(d.id, { providerSpecificData: { codexTransport: "app-server" } });
+  await syncCodex(d.id, modalities);
+  assert.notEqual(bridgeSeesNativeAudio(), true);
+  assert.deepEqual(unpinnedFailures(), ["audio"]);
+  const pinnedFailures = (connectionId: string) =>
+    nonImageMediaFailures(
+      { provider: "codex", providerId: "codex", modelStr: `cx/${slug}`, connectionId },
+      requestMediaRequirements({ input: [{ role: "user", content: [inlineAudio] }] })
+    );
+  assert.deepEqual(pinnedFailures(d.id), ["audio"]);
+  assert.deepEqual(pinnedFailures(c.id), []);
+});
