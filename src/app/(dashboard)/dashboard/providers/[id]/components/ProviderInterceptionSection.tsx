@@ -16,7 +16,8 @@ import { Card } from "@/shared/components";
  * web_search shows what the request pipeline does by default, which the GET reports in
  * `defaults`: on, off, or dependent on the client's API (#20121).
  * A change writes back the stored rule set with only the toggled key changed, so an
- * unset key stays unset and per-model rules survive.
+ * unset key stays unset and per-model rules survive. The PUT replaces the whole set, so
+ * the switches stay disabled while the stored rules are not known (failed load).
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -45,12 +46,11 @@ type SearchDefault = "on" | "off" | "client";
 
 interface InterceptionState {
   stored: StoredInterceptionRules;
-  defaultSearch: SearchDefault;
+  /** Undefined when the GET reports none this card knows. */
+  defaultSearch?: SearchDefault;
 }
 
 type Translate = (key: string, values?: Record<string, string>) => string;
-
-const EMPTY_STATE: InterceptionState = { stored: {}, defaultSearch: "off" };
 
 const SEARCH_DEFAULT_HINTS: Record<SearchDefault, string> = {
   on: "interceptSearchDefaultHint",
@@ -62,15 +62,26 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function toSearchDefault(value: unknown): SearchDefault {
-  return value === "on" || value === "client" ? value : "off";
+function toSearchDefault(value: unknown): SearchDefault | undefined {
+  return value === "on" || value === "off" || value === "client" ? value : undefined;
 }
 
-function effectiveToggles({ stored, defaultSearch }: InterceptionState): InterceptionToggles {
+/** What the switches show; `null` is a rule set that could not be loaded. */
+function describeState(state: InterceptionState | null): {
+  toggles: InterceptionToggles;
+  searchHint: string;
+} {
+  const { stored, defaultSearch }: InterceptionState = state ?? { stored: {} };
+  const interceptFetch = stored.interceptFetch === true;
+  if (typeof stored.interceptSearch === "boolean" || !defaultSearch) {
+    return {
+      toggles: { interceptSearch: stored.interceptSearch === true, interceptFetch },
+      searchHint: "interceptSearchHint",
+    };
+  }
   return {
-    interceptSearch:
-      typeof stored.interceptSearch === "boolean" ? stored.interceptSearch : defaultSearch === "on",
-    interceptFetch: stored.interceptFetch === true,
+    toggles: { interceptSearch: defaultSearch === "on", interceptFetch },
+    searchHint: SEARCH_DEFAULT_HINTS[defaultSearch],
   };
 }
 
@@ -83,7 +94,7 @@ async function fetchInterceptionState(providerId: string): Promise<InterceptionS
   const res = await fetch(`/api/providers/${providerId}/interception-rules`);
   await throwOnErrorResponse(res);
   const data: unknown = await res.json();
-  if (!isRecord(data)) return EMPTY_STATE;
+  if (!isRecord(data)) throw new Error("Unexpected response");
   const { defaults, ...stored } = data;
   return {
     stored,
@@ -111,17 +122,18 @@ function errorMessage(err: unknown): string {
 // sets state after the await (no synchronous setState reachable from the effect).
 async function fetchInterceptionStateSafe(
   providerId: string
-): Promise<{ ok: boolean; state?: InterceptionState; error?: string }> {
+): Promise<{ state: InterceptionState | null; error?: string }> {
   try {
-    return { ok: true, state: await fetchInterceptionState(providerId) };
+    return { state: await fetchInterceptionState(providerId) };
   } catch (err) {
-    return { ok: false, error: errorMessage(err) };
+    return { state: null, error: errorMessage(err) };
   }
 }
 
 function useProviderInterceptionToggles(providerId: string, t: Translate) {
   const notify = useNotificationStore();
-  const [state, setState] = useState<InterceptionState>(EMPTY_STATE);
+  // Null until a load succeeds: after a failed one there is nothing to show or write back.
+  const [state, setState] = useState<InterceptionState | null>(null);
   // Loading is derived: true until a load attempt for the CURRENT provider
   // settles — this also re-shows the skeleton when providerId changes.
   const [loadedProviderId, setLoadedProviderId] = useState<string | null>(null);
@@ -134,9 +146,8 @@ function useProviderInterceptionToggles(providerId: string, t: Translate) {
   useEffect(() => {
     const run = async () => {
       const outcome = await fetchInterceptionStateSafe(providerId);
-      if (outcome.ok) {
-        setState(outcome.state);
-      } else {
+      setState(outcome.state);
+      if (!outcome.state) {
         notify.error(t("interceptionLoadError", { error: outcome.error }));
       }
       setLoadedProviderId(providerId);
@@ -146,6 +157,7 @@ function useProviderInterceptionToggles(providerId: string, t: Translate) {
 
   const handleToggle = useCallback(
     async (key: keyof InterceptionToggles, value: boolean) => {
+      if (!state) return;
       const next = { ...state.stored, [key]: value };
       setSavingKey(key);
       try {
@@ -160,11 +172,9 @@ function useProviderInterceptionToggles(providerId: string, t: Translate) {
     [providerId, state, notify, t]
   );
 
-  const toggles = effectiveToggles(state);
-  const searchIsDefault = typeof state.stored.interceptSearch !== "boolean";
   return {
-    toggles,
-    searchHint: searchIsDefault ? SEARCH_DEFAULT_HINTS[state.defaultSearch] : "interceptSearchHint",
+    ...describeState(state),
+    loaded: state !== null,
     loading,
     savingKey,
     handleToggle,
@@ -184,10 +194,8 @@ export default function ProviderInterceptionSection({
   providerId,
 }: ProviderInterceptionSectionProps) {
   const t = useTranslations("providers");
-  const { toggles, searchHint, loading, savingKey, handleToggle } = useProviderInterceptionToggles(
-    providerId,
-    t
-  );
+  const { toggles, searchHint, loaded, loading, savingKey, handleToggle } =
+    useProviderInterceptionToggles(providerId, t);
 
   if (loading) {
     return <InterceptionSectionSkeleton />;
@@ -203,7 +211,7 @@ export default function ProviderInterceptionSection({
         <Toggle
           size="sm"
           checked={toggles.interceptSearch}
-          disabled={savingKey === "interceptSearch"}
+          disabled={!loaded || savingKey === "interceptSearch"}
           onChange={(value) => handleToggle("interceptSearch", value)}
           label={t("interceptSearchLabel")}
           description={t(searchHint)}
@@ -211,7 +219,7 @@ export default function ProviderInterceptionSection({
         <Toggle
           size="sm"
           checked={toggles.interceptFetch}
-          disabled={savingKey === "interceptFetch"}
+          disabled={!loaded || savingKey === "interceptFetch"}
           onChange={(value) => handleToggle("interceptFetch", value)}
           label={t("interceptFetchLabel")}
           description={t("interceptFetchHint")}

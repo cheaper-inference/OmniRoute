@@ -1570,7 +1570,8 @@ async function handleChatCoreInner({
     model,
     provider,
     comboStrategy,
-    stream: !!stream,
+    // The web_search replay above turns `stream` off; the client still expects SSE.
+    stream: !!stream || clientRequestedResponsesStream,
     reqLogger,
     effectiveServiceTier,
     pendingScope,

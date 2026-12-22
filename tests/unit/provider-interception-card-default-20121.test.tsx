@@ -142,8 +142,13 @@ describe("ProviderInterceptionSection default state (#20121)", () => {
     const providers = (en as unknown as { providers: Record<string, string> }).providers;
     expect(providers.interceptSearchDefaultHint).toMatch(/^On by default/);
     expect(providers.interceptSearchDefaultHint).not.toContain("does not run web_search itself");
+    // The search runs for a streaming client only on some routes (CLAUDE_SEARCH_REPLAY_PROVIDERS
+    // and Responses clients); the others receive the omniroute_web_search call.
+    expect(providers.interceptSearchDefaultHint).toMatch(/Some streaming clients receive the tool/);
     expect(providers.interceptSearchDefaultOffHint).toMatch(/^Off by default/);
     expect(providers.interceptSearchDefaultClientHint).toMatch(/^Depends on the client/);
+    expect(providers.interceptSearchDefaultClientHint).toMatch(/can lose web search/);
+    expect(providers.interceptSearchDefaultClientHint).not.toMatch(/for every client/);
   });
 
   it.each([
@@ -187,6 +192,99 @@ describe("ProviderInterceptionSection default state (#20121)", () => {
     expect(message).not.toContain("[object Object]");
     expect(switchFor(container, "interceptSearchLabel").checked).toBe(true);
   });
+
+  /** GETs fail for the listed providers; the rest answer with `rules`. Records every call. */
+  function stubFailingLoad(failing: string[], rules: Record<string, unknown> = {}): FetchCall[] {
+    const calls: FetchCall[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => {
+        calls.push({ url, init });
+        const fails = failing.some((id) => url === `/api/providers/${id}/interception-rules`);
+        return Promise.resolve(
+          fails
+            ? Response.json({ error: { message: "The database is locked" } }, { status: 500 })
+            : Response.json(rules)
+        );
+      })
+    );
+    return calls;
+  }
+
+  async function expectLocked(container: HTMLElement, calls: FetchCall[]) {
+    for (const label of ["interceptSearchLabel", "interceptFetchLabel"]) {
+      expect(switchFor(container, label).disabled).toBe(true);
+      expect(switchFor(container, label).checked).toBe(false);
+      await act(async () => {
+        switchFor(container, label).click();
+      });
+    }
+    await flush();
+    expect(calls.filter((call) => call.init?.method === "PUT")).toEqual([]);
+    expect(container.textContent).toContain("interceptSearchHint");
+    expect(container.textContent).not.toMatch(/interceptSearchDefault/);
+  }
+
+  it("claims no default and saves nothing when the rules cannot be loaded", async () => {
+    const calls = stubFailingLoad(["openai"]);
+    const container = renderComponent(<ProviderInterceptionSection providerId="openai" />);
+    await vi.waitFor(() => switchFor(container, "interceptSearchLabel"));
+
+    expect(notifyError).toHaveBeenCalledTimes(1);
+    expect(notifyError.mock.calls[0]?.[0]).toBe(
+      'interceptionLoadError:{"error":"The database is locked"}'
+    );
+    await expectLocked(container, calls);
+  });
+
+  it("does not keep the previous provider's rules when the next one cannot be loaded", async () => {
+    const calls = stubFailingLoad(["openai"], {
+      interceptSearch: true,
+      interceptFetch: true,
+      models: { "claude-sonnet-4.5": { interceptSearch: false } },
+      defaults: { interceptSearch: "on" },
+    });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    cleanups.push(() => {
+      act(() => root.unmount());
+      container.remove();
+    });
+    act(() => root.render(<ProviderInterceptionSection providerId="github" />));
+    await vi.waitFor(() => expect(switchFor(container, "interceptSearchLabel").checked).toBe(true));
+    expect(switchFor(container, "interceptSearchLabel").disabled).toBe(false);
+
+    act(() => root.render(<ProviderInterceptionSection providerId="openai" />));
+    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => switchFor(container, "interceptSearchLabel"));
+    await expectLocked(container, calls);
+  });
+
+  it("does not save over rules it could not read", async () => {
+    const calls = stubFailingLoad([], ["not", "a", "rule", "set"] as unknown as Record<
+      string,
+      unknown
+    >);
+    const container = renderComponent(<ProviderInterceptionSection providerId="openai" />);
+    await vi.waitFor(() => switchFor(container, "interceptSearchLabel"));
+
+    expect(notifyError).toHaveBeenCalledTimes(1);
+    await expectLocked(container, calls);
+  });
+
+  it.each([{}, { defaults: {} }, { defaults: { interceptSearch: true } }])(
+    "claims no default when the answer carries none it knows: %j",
+    async (body) => {
+      stubRules(body);
+      const container = renderComponent(<ProviderInterceptionSection providerId="openai" />);
+      await flush();
+
+      expect(switchFor(container, "interceptSearchLabel").disabled).toBe(false);
+      expect(container.textContent).toContain("interceptSearchHint");
+      expect(container.textContent).not.toMatch(/interceptSearchDefault/);
+    }
+  );
 
   it("shows the section hint from the new key, which no longer says off by default", async () => {
     stubRules({ defaults: { interceptSearch: "on" } });

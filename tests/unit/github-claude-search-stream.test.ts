@@ -186,9 +186,28 @@ const targets: Target[] = [
   },
 ];
 
+type ClientEndpoint = "/v1/messages" | "/v1/responses";
+type ClientRequest = { endpoint?: ClientEndpoint; stream?: boolean; extra?: Body };
+
+const prompt = "Search who created Python, then answer with a source.";
+const clientBodies: Record<ClientEndpoint, Body> = {
+  "/v1/messages": {
+    max_tokens: 1024,
+    messages: [{ role: "user", content: prompt }],
+    tools: [{ type: "web_search_20250305", name: "web_search" }],
+  },
+  "/v1/responses": { input: prompt, tools: [{ type: "web_search" }] },
+};
+
 // The option is read per request, so each case sets it and restores it only after the client
 // stream has been read in full.
-async function runSearch(t: TestContext, target: Target, query: string, toolLoop: boolean) {
+async function runSearch(
+  t: TestContext,
+  target: Target,
+  query: string,
+  toolLoop: boolean,
+  { endpoint = "/v1/messages", stream = true, extra = {} }: ClientRequest = {}
+) {
   const previous = process.env.SERVER_OWNED_TOOL_LOOP_ENABLED;
   process.env.SERVER_OWNED_TOOL_LOOP_ENABLED = String(toolLoop);
   try {
@@ -213,8 +232,8 @@ async function runSearch(t: TestContext, target: Target, query: string, toolLoop
     t.mock.method(
       GithubExecutor.prototype,
       "execute",
-      async ({ body, stream }: { body: Body; stream: boolean }) => {
-        streams.push(stream);
+      async ({ body, stream: upstreamStream }: { body: Body; stream: boolean }) => {
+        streams.push(upstreamStream);
         calls.push(structuredClone(body));
         const response = await target.reply(body, calls.length === 1, query);
         return {
@@ -227,12 +246,9 @@ async function runSearch(t: TestContext, target: Target, query: string, toolLoop
     );
     const body = {
       model: `${target.provider}/${target.model}`,
-      max_tokens: 1024,
-      stream: true,
-      messages: [
-        { role: "user", content: "Search who created Python, then answer with a source." },
-      ],
-      tools: [{ type: "web_search_20250305", name: "web_search" }],
+      stream,
+      ...clientBodies[endpoint],
+      ...extra,
     };
     const result = await handleChatCore({
       body: structuredClone(body),
@@ -240,9 +256,9 @@ async function runSearch(t: TestContext, target: Target, query: string, toolLoop
       credentials: { accessToken: "test-token", providerSpecificData: {} },
       log,
       clientRawRequest: {
-        endpoint: "/v1/messages",
+        endpoint,
         body: structuredClone(body),
-        headers: new Headers({ accept: "text/event-stream" }),
+        headers: new Headers({ accept: stream ? "text/event-stream" : "application/json" }),
       },
       userAgent: "unit-test",
     });
@@ -300,5 +316,38 @@ for (const [target, query] of [
     assert.match(sse, new RegExp(query));
     assert.match(sse, /"type":"web_search_tool_result"[^\n]*"url":"https:\/\/www\.python\.org\/"/);
     assert.match(sse, /event: message_stop/);
+  });
+}
+
+// The fallback runs non-streaming, so its answer is stored as JSON. A repeat that asks for a
+// stream must not be served that JSON; a repeat that asks for JSON still is. A Responses answer
+// that carries the search call is never stored, so that client is covered with a model that
+// answers without searching.
+const answersDirectly: Target = {
+  ...targets[1],
+  label: "OpenAI target answering without a search",
+  reply: (body, _first, query) => openAiReply(body, false, query),
+};
+for (const [target, endpoint, query, firstEvent] of [
+  [targets[0], "/v1/messages", "who released Python", "message_start"],
+  [targets[2], "/v1/messages", "who published Python", "message_start"],
+  [answersDirectly, "/v1/responses", "who maintained Python", "response.created"],
+] as const) {
+  test(`GitHub Copilot ${target.label}: a repeated ${endpoint} streaming search at temperature 0 still gets a stream`, async (t) => {
+    const extra = { temperature: 0, metadata: { user_id: query } };
+    const send = (stream: boolean) =>
+      runSearch(t, target, query, true, { endpoint, stream, extra });
+
+    for (const attempt of ["first", "repeated"]) {
+      const { result, sse } = await send(true);
+      assert.equal(result.response.headers.get("content-type"), "text/event-stream", attempt);
+      assert.match(sse, new RegExp(`event: ${firstEvent}`), attempt);
+      assert.match(sse, /Guido van Rossum/, attempt);
+    }
+
+    const json = await send(false);
+    assert.equal(json.result.response.headers.get("x-omniroute-cache"), "HIT");
+    assert.equal(json.result.response.headers.get("content-type"), "application/json");
+    assert.equal(json.calls.length, 0, "the stored answer is served without an upstream call");
   });
 }
