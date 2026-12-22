@@ -679,64 +679,74 @@ export class ChatAdmissionController {
         return null;
       }
       this.#queuedBytes += queuedBytes;
-      // Park into this key's FIFO (creating the key on first use).
-      let queue = this.#queues.get(sessionKey);
-      if (!queue) {
-        queue = [];
-        this.#queues.set(sessionKey, queue);
-        this.#fairKeys.push(sessionKey);
-        this.#queueTimestamps.set(sessionKey, Date.now());
-      }
-      const lane = queue;
-      let resolveParked: (() => void) | null = null;
-      const handoff: { lease: ChatAdmissionLease | null } = { lease: null };
-      const waiter: AdmissionWaiter = {
-        key: sessionKey,
-        heapPressureCheck,
-        resolve: (lease) => {
-          handoff.lease = lease;
-          resolveParked?.();
-        },
-      };
-      const parked = new Promise<void>((resolve) => {
-        resolveParked = () => resolve();
-        lane.push(waiter);
-      });
-      let deadlineTimer: ReturnType<typeof setTimeout> | null = null;
-      const races: Array<Promise<boolean>> = [
-        parked.then(() => false),
-        new Promise<boolean>((resolve) => {
-          deadlineTimer = setTimeout(() => resolve(true), remaining);
-        }),
-      ];
-      let onAbort: (() => void) | null = null;
-      if (signal) {
-        races.push(
-          new Promise<boolean>((resolve) => {
-            const listener = () => resolve(true);
-            onAbort = listener;
-            signal.addEventListener("abort", listener, { once: true });
-            // Already-aborted signals must settle without parking.
-            if (signal.aborted) resolve(true);
-          })
-        );
-      }
-      const timedOut = await Promise.race(races);
+      const outcome = await this.#parkWaiter(sessionKey, heapPressureCheck, remaining, signal);
       // The waiter has left its queue (wake, abort, or timeout) — release its charge.
       this.#queuedBytes = Math.max(0, this.#queuedBytes - queuedBytes);
-      this.#removeWaiter(waiter);
-      // Cancel the deadline timer when abort/release wins; a fired timer is a no-op.
-      if (deadlineTimer) clearTimeout(deadlineTimer);
-      if (onAbort) signal?.removeEventListener("abort", onAbort);
-      if (timedOut || signal?.aborted) {
+      if (outcome.timedOut || signal?.aborted) {
         // A release can grant the slot while a timeout/abort is settling.
         // Return that reservation before exiting so the next lane can progress.
-        handoff.lease?.release();
+        outcome.lease?.release();
         if (!signal?.aborted) this.recordShed("queue_timeout", sessionKey, shedDetails());
         return null;
       }
-      if (handoff.lease) return handoff.lease;
+      if (outcome.lease) return outcome.lease;
     }
+  }
+
+  /** Park a waiter in its per-key FIFO until handed a lease, aborted, or timed out. */
+  async #parkWaiter(
+    sessionKey: string,
+    heapPressureCheck: (() => boolean) | undefined,
+    remainingMs: number,
+    signal?: AbortSignal
+  ): Promise<{ timedOut: boolean; lease: ChatAdmissionLease | null }> {
+    let queue = this.#queues.get(sessionKey);
+    if (!queue) {
+      queue = [];
+      this.#queues.set(sessionKey, queue);
+      this.#fairKeys.push(sessionKey);
+      this.#queueTimestamps.set(sessionKey, Date.now());
+    }
+    const lane = queue;
+    let resolveParked: (() => void) | null = null;
+    const handoff: { lease: ChatAdmissionLease | null } = { lease: null };
+    const waiter: AdmissionWaiter = {
+      key: sessionKey,
+      heapPressureCheck,
+      resolve: (lease) => {
+        handoff.lease = lease;
+        resolveParked?.();
+      },
+    };
+    const parked = new Promise<void>((resolve) => {
+      resolveParked = () => resolve();
+      lane.push(waiter);
+    });
+    let deadlineTimer: ReturnType<typeof setTimeout> | null = null;
+    const races: Array<Promise<boolean>> = [
+      parked.then(() => false),
+      new Promise<boolean>((resolve) => {
+        deadlineTimer = setTimeout(() => resolve(true), remainingMs);
+      }),
+    ];
+    let onAbort: (() => void) | null = null;
+    if (signal) {
+      races.push(
+        new Promise<boolean>((resolve) => {
+          const listener = () => resolve(true);
+          onAbort = listener;
+          signal.addEventListener("abort", listener, { once: true });
+          // Already-aborted signals must settle without parking.
+          if (signal.aborted) resolve(true);
+        })
+      );
+    }
+    const timedOut = await Promise.race(races);
+    this.#removeWaiter(waiter);
+    // Cancel the deadline timer when abort/release wins; a fired timer is a no-op.
+    if (deadlineTimer) clearTimeout(deadlineTimer);
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
+    return { timedOut, lease: handoff.lease };
   }
 
   /** Remove a parked waiter from its key's queue, dropping empty keys. Idempotent. */
