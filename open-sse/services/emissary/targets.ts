@@ -1,5 +1,6 @@
 /** Which of a combo's targets an `emissary` combo may use right now. */
 import { errorResponseWithComboDiagnostics } from "../../utils/error.ts";
+import { logger } from "../../utils/logger.ts";
 import type { EmissaryRoutingContext } from "../autoCombo/emissaryStrategy.ts";
 import { normalizeAutoConnectionScope } from "../combo/autoConnectionScope.ts";
 import { splitFingerprintPin } from "../combo/fingerprintExpansion.ts";
@@ -8,6 +9,7 @@ import { parseModel } from "../model.ts";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
 import { resolveProviderAlias } from "../providerAlias.ts";
 import type { EmissaryHost } from "./host.ts";
+import { createLogLimiter } from "./logLimit.ts";
 import type { EmissaryRoutingConfig } from "./schema.ts";
 import {
   connectionUsageBlock,
@@ -15,6 +17,9 @@ import {
   isStreamingRequest,
   type UsageBlockReason,
 } from "./usageCapability.ts";
+
+const log = logger("EMISSARY");
+const shouldLog = createLogLimiter();
 
 export type UsageStep = Pick<
   ResolvedComboTarget,
@@ -189,6 +194,27 @@ export async function resolveEmissaryPool(args: {
   };
 }
 
+/** A bug in the usage check leaves only the mapping: the request is served all the same. */
+async function poolForRequest(
+  host: EmissaryHost | null,
+  targets: ResolvedComboTarget[],
+  config: EmissaryRoutingConfig,
+  request: Omit<EmissaryRoutingContext, "subscriptionModels">
+): ReturnType<typeof resolveEmissaryPool> {
+  const { body, requestHeaders, sourceFormat, apiKeyAllowedConnections, comboName } = request;
+  const args = { targets, config, sourceFormat, apiKeyAllowedConnections };
+  try {
+    const streaming = isStreamingRequest(body, requestHeaders, sourceFormat);
+    return await resolveEmissaryPool({ ...args, host, streaming });
+  } catch {
+    // The error itself stays out of the log: its message could hold request data.
+    if (shouldLog("error", comboName, "internal_error")) {
+      log.error("Emissary usage check failed", { combo: comboName, reason: "internal_error" });
+    }
+    return resolveEmissaryPool({ ...args, host: null, streaming: true });
+  }
+}
+
 /**
  * What the auto resolver starts an `emissary` combo from: its targets and the strategy's context,
  * or the 400 when no mapped model can report usage. Without a valid config every target stays.
@@ -200,18 +226,16 @@ export async function prepareEmissaryRouting(
 ): Promise<
   { earlyResponse: Response } | { targets: ResolvedComboTarget[]; context: EmissaryRoutingContext }
 > {
-  const { resolution, body, requestHeaders, sourceFormat, apiKeyAllowedConnections } = request;
+  const { resolution } = request;
   if (resolution.valid !== true) {
     return { targets, context: { ...request, subscriptionModels: new Set() } };
   }
-  const { usable, blocked, subscriptionModels } = await resolveEmissaryPool({
+  const { usable, blocked, subscriptionModels } = await poolForRequest(
     host,
     targets,
-    config: resolution.config,
-    streaming: isStreamingRequest(body, requestHeaders, sourceFormat),
-    sourceFormat,
-    apiKeyAllowedConnections,
-  });
+    resolution.config,
+    request
+  );
   if (usable.length === 0 && blocked.length > 0) {
     return { earlyResponse: emissaryUsageRequiredResponse(blocked) };
   }

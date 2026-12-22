@@ -731,6 +731,36 @@ test("a label is offered when one of its models takes the request, and that one 
   assertLast(orderedTargets, MINI);
 });
 
+// ── A bug before the strategy ────────────────────────────────────────────────
+
+test("a bug in the usage check doesn't fail the request", async (t) => {
+  await connectAll();
+  const lines: string[] = [];
+  for (const level of ["debug", "log", "warn", "error"] as const) {
+    t.mock.method(console, level, (...args: unknown[]) => lines.push(args.map(String).join(" ")));
+  }
+  const bug = () => {
+    throw new Error(PROMPT);
+  };
+  const hosts: EmissaryHost[] = [
+    { ...emissaryHost, reportsUsage: bug },
+    { ...emissaryHost, isSubscriptionAuth: bug },
+  ];
+  for (const host of hosts) {
+    emissaryAnswers(["gpt", "opus"]);
+    const combo = emissaryCombo({
+      models: [GEMINI, OPUS, GPT],
+      mapping: { opus: [OPUS], gpt: [GPT] },
+    });
+    const { orderedTargets } = await resolve({ combo }, host);
+    assert.deepEqual([...new Set(modelsOf(orderedTargets))], [GPT, OPUS]);
+  }
+  const failures = lines.filter((line) => line.includes("internal_error"));
+  assert.equal(failures.length, 1, "once a minute per combo");
+  assert.ok(failures[0].includes(COMBO));
+  assert.ok(!lines.join("\n").includes(PROMPT));
+});
+
 // ── The trace ────────────────────────────────────────────────────────────────
 
 const routerDecisionOf = (response: Response) =>

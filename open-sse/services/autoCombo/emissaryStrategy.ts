@@ -25,6 +25,7 @@ import {
   type RouteRequest,
 } from "../emissary/client.ts";
 import { recordComboRouterDecision } from "../combo/decisionTrace.ts";
+import { createLogLimiter } from "../emissary/logLimit.ts";
 import { buildRouteBody, forwardedHeaders, hashSession } from "../emissary/routeBody.ts";
 import { buildRouterConfig } from "../emissary/routerConfig.ts";
 import type { EmissaryConfigResolution, EmissaryRoutingConfig } from "../emissary/schema.ts";
@@ -43,7 +44,6 @@ import type { ProviderCandidate } from "./scoring.ts";
 
 const log = logger("EMISSARY");
 
-const LOG_INTERVAL_MS = 60_000;
 const ROUTED_FORMATS: ReadonlySet<string | null> = new Set([
   FORMATS.OPENAI,
   FORMATS.CLAUDE,
@@ -243,7 +243,7 @@ export class EmissaryStrategyImpl implements RouterStrategy {
   private readonly transport: EmissaryTransport | undefined;
   private readonly breaker: EmissaryBreaker;
   private readonly resolveEndpoint: typeof resolveEmissaryEndpoint;
-  private readonly loggedAt = new Map<string, number>();
+  private readonly shouldLog = createLogLimiter();
 
   constructor(options: EmissaryStrategyOptions) {
     this.fallback = options.fallback;
@@ -419,17 +419,5 @@ export class EmissaryStrategyImpl implements RouterStrategy {
     if (this.shouldLog("error", combo, "internal_error")) {
       log.error("Emissary routing failed", { combo, reason: "internal_error" });
     }
-  }
-
-  /** At most once a minute per combo and code. */
-  private shouldLog(level: "warn" | "error", comboName: string, code: string): boolean {
-    const now = Date.now();
-    for (const [key, at] of this.loggedAt) {
-      if (now - at >= LOG_INTERVAL_MS) this.loggedAt.delete(key);
-    }
-    const key = JSON.stringify([level, comboName, code]);
-    if (this.loggedAt.has(key)) return false;
-    this.loggedAt.set(key, now);
-    return true;
   }
 }
