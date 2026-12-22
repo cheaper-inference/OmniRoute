@@ -5,7 +5,7 @@ import {
 } from "@omniroute/open-sse/utils/credentialPatterns.ts";
 
 const TOKEN_BOUNDARY = /[\s"'\\{}\[\],]/;
-const IMAGE_DATA = /data:image\/[a-zA-Z0-9.+-]+;base64,[a-zA-Z0-9+/=]*/g;
+export const IMAGE_DATA = /data:image\/[a-zA-Z0-9.+-]+;base64,[a-zA-Z0-9+/=]*/g;
 const AUTH_TAIL =
   /(?:authorization|x-api-key|api-key|apikey)["']?\s*[:=]\s*["']?(?:(?:Bearer|Basic|Token)\s+)?[A-Za-z0-9._~+/=-]*$/i;
 

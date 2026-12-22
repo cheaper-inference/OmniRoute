@@ -23,6 +23,14 @@ import {
   credentialSafeCut,
   credentialSensitiveTailStart,
 } from "./credentialStreamBoundary";
+import {
+  credentialSpans,
+  cutOutsideSpans,
+  joinedSpans,
+  maskSpans,
+  shiftSpans,
+  type CredentialSpan,
+} from "./credentialSpans";
 import { redactCredentials } from "./guardrails/credentialMasker";
 
 export interface CredentialTransformOptions {
@@ -787,7 +795,8 @@ function metadataEmitLength(raw: string, windowSize: number, holdShort: boolean)
  * Same window as the answer path, but the tail stays with the metadata field instead of
  * joining the reply: the frame that owns it waits (see sseMetadataHold) until a later value
  * on the same path takes the tail over or the stream terminates and `release` hands it back.
- * The path is the buffer identity, so two fields never share a window. The byte charge is
+ * The path is the buffer identity, so two fields never share a window. The values joined under
+ * it are masked as one text and, each, as it would be on its own. The byte charge is
  * shared with the answer buffers through `limits`, which also bounds a value that is carried
  * (`holdShort`): no frame waits for it, so the window is all that holds it.
  */
@@ -797,30 +806,48 @@ function createMetadataWindow(
 ): MetadataWindow {
   const { windowSize, maxBufferedBytes, bufferedBytes, track } = limits;
   const encoder = new TextEncoder();
+  // What the catalog masks in each value on its own, for the values still held under a path.
+  // Joining them can hide a credential from the catalog, so these spans stay masked with it.
+  const ownSpans = new Map<string, CredentialSpan[]>();
+  const keep = (path: string, rest: string, own: CredentialSpan[]): void => {
+    store.set(path, rest);
+    if (rest && own.length) ownSpans.set(path, own);
+    else ownSpans.delete(path);
+  };
+  const mask = (text: string, own: CredentialSpan[]): string =>
+    own.length ? maskSpans(text, joinedSpans(text, own)) : redactOutsideDataUrls(text);
   const release = (path: string): string => {
     const raw = store.get(path);
+    const own = ownSpans.get(path) ?? [];
     track(raw, "");
-    store.set(path, "");
-    return markUnclosedBeginHead(redactOutsideDataUrls(raw));
+    keep(path, "", []);
+    return markUnclosedBeginHead(mask(raw, own));
   };
   const process = (text: string, path: string, final: boolean, holdShort = false): string => {
-    const raw = store.get(path) + text;
+    const held = store.get(path);
+    const raw = held + text;
+    const own = [...(ownSpans.get(path) ?? []), ...shiftSpans(credentialSpans(text), held.length)];
     if (final) {
       // Emitted whole and retained nowhere: release the path first, then check what is still
       // held, as the answer path does after its drain.
-      track(store.get(path), "");
-      store.set(path, "");
+      track(held, "");
+      keep(path, "", []);
       if (bufferedBytes() > maxBufferedBytes)
         throw new Error("[PII] Credential stream buffer limit exceeded");
-      return markUnclosedBeginHead(redactOutsideDataUrls(raw));
+      return markUnclosedBeginHead(mask(raw, own));
     }
-    const emitLength = metadataEmitLength(raw, windowSize, holdShort);
+    const spans = own.length ? joinedSpans(raw, own) : [];
+    const emitLength = cutOutsideSpans(spans, metadataEmitLength(raw, windowSize, holdShort));
     const rest = raw.slice(emitLength);
-    track(store.get(path), rest);
+    track(held, rest);
     if (bufferedBytes() > maxBufferedBytes)
       throw new Error("[PII] Credential stream buffer limit exceeded");
-    store.set(path, rest);
-    return redactOutsideDataUrls(raw.slice(0, emitLength));
+    const kept = own.filter(({ end }) => end > emitLength);
+    keep(path, rest, shiftSpans(kept, -emitLength));
+    return mask(
+      raw.slice(0, emitLength),
+      spans.filter(({ end }) => end <= emitLength)
+    );
   };
   // Only separate a disproved word fragment. Structured or ambiguous tails keep the
   // existing joined path, so a split secret is masked even with intervening frames.
