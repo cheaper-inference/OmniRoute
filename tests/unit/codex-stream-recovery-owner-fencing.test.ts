@@ -315,7 +315,8 @@ for (const status of [401, 403]) {
   test(
     `a stalled Codex retry ${status} body times out without writing a credential verdict`,
     {
-      timeout: 5_000,
+      // Hang guard only: it also covers creating the database. The body cap is asserted below.
+      timeout: 30_000,
     },
     async () => {
       const connection = await seed();
