@@ -19,6 +19,10 @@ import { createGunzip, type Gunzip } from "node:zlib";
 const execFileAsync = promisify(execFile);
 const MAX_LISTING_BUFFER = 32 * 1024 * 1024;
 const TAR_BLOCK_SIZE = 512;
+/** GNU long-name and PAX headers are read whole; a path fits in 4 KiB, so this is generous. */
+const MAX_TAR_METADATA_SIZE = 64 * 1024;
+/** Release archives hold a handful of files. Metadata headers count towards the limit too. */
+const MAX_TAR_HEADERS = 1_000;
 
 /**
  * PAX keys that cannot change how the archive is framed or where names point.
@@ -257,6 +261,9 @@ function parsePaxRecords(data: Buffer, archivePath: string): Record<string, stri
         `Unsafe archive PAX header key ${formatMember(key)} in ${label} is not allowed`
       );
     }
+    if (Object.hasOwn(records, key)) {
+      throw new Error(`Unsafe archive PAX header repeats key ${formatMember(key)} in ${label}`);
+    }
     records[key] = record.slice(eq + 1);
     offset += length;
   }
@@ -283,28 +290,30 @@ function parseTarHeader(header: Buffer, archivePath: string): TarHeaderFields {
   return { type, size, name: prefix ? `${prefix}/${rawName}` : rawName };
 }
 
-interface PendingTarMetadata {
-  longName: string | null;
-  pax: Record<string, string>;
-}
-
+/**
+ * Reads a GNU long-name or PAX header and adds the name it declares for the next
+ * member, if any. Returns false for every other entry type.
+ */
 async function readTarMetadataEntry(
   type: string,
   size: number,
   stream: TarStream,
   archivePath: string,
-  pending: PendingTarMetadata
+  declaredNames: string[]
 ): Promise<boolean> {
-  if (type === "L") {
-    const data = await stream.read(size);
-    pending.longName = data.toString("utf8").replace(/\0.*$/s, "");
-  } else if (type === "x") {
-    const data = await stream.read(size);
-    pending.pax = { ...pending.pax, ...parsePaxRecords(data, archivePath) };
-  } else {
-    return false;
+  if (type !== "L" && type !== "x") return false;
+  if (size > MAX_TAR_METADATA_SIZE) {
+    throw new Error(
+      `Unsafe archive metadata header in ${path.basename(archivePath)}: ${size} bytes exceeds the ${MAX_TAR_METADATA_SIZE} byte limit`
+    );
   }
+  const data = await stream.read(size);
   await stream.skip(paddingFor(size));
+  const declared =
+    type === "L"
+      ? data.toString("utf8").replace(/\0.*$/s, "")
+      : parsePaxRecords(data, archivePath).path;
+  if (declared !== undefined) declaredNames.push(declared);
   return true;
 }
 
@@ -312,12 +321,16 @@ async function readTarMetadataEntry(
  * Parses tar headers directly. Only regular files, directories, GNU long names
  * and local PAX metadata headers are accepted; symlinks, hardlinks, devices,
  * sparse files, global PAX headers and every unknown type fail closed.
+ *
+ * One member can carry several names (ustar, GNU long name, PAX path) and tar
+ * implementations differ on which one wins, so every declared name is returned.
  */
 async function listTarMembers(archivePath: string): Promise<ArchiveMember[]> {
   const label = path.basename(archivePath);
   const stream = new TarStream(archivePath);
   const members: ArchiveMember[] = [];
-  const pending: PendingTarMetadata = { longName: null, pax: {} };
+  let declaredNames: string[] = [];
+  let headerCount = 0;
 
   try {
     while (true) {
@@ -331,17 +344,21 @@ async function listTarMembers(archivePath: string): Promise<ArchiveMember[]> {
         break;
       }
 
+      if (++headerCount > MAX_TAR_HEADERS) {
+        throw new Error(`Unsafe archive ${label}: more than ${MAX_TAR_HEADERS} tar headers`);
+      }
       const { type, size, name } = parseTarHeader(header, archivePath);
-      if (await readTarMetadataEntry(type, size, stream, archivePath, pending)) continue;
+      if (await readTarMetadataEntry(type, size, stream, archivePath, declaredNames)) continue;
       if (type !== "0" && type !== "5") {
         throw new Error(
           `Unsafe archive entry type ${formatMember(type)} in ${label} is not allowed in release archives`
         );
       }
 
-      members.push({ name: pending.pax.path ?? pending.longName ?? name });
-      pending.longName = null;
-      pending.pax = {};
+      // Some writers leave the ustar name blank when only the override can hold it.
+      if (name || declaredNames.length === 0) declaredNames.push(name);
+      members.push(...declaredNames.map((declared) => ({ name: declared })));
+      declaredNames = [];
       await stream.skip(size + paddingFor(size));
     }
   } finally {

@@ -513,3 +513,149 @@ test(
     }
   }
 );
+
+async function withTarFixture(
+  prefix: string,
+  entries: Parameters<typeof buildTarGz>[0],
+  run: (archive: string, dest: string) => Promise<void>
+): Promise<void> {
+  const root = makeTempDir(prefix);
+  const dest = path.join(root, "extract");
+  const archive = path.join(root, "release.tar.gz");
+  fs.mkdirSync(dest);
+  try {
+    fs.writeFileSync(archive, buildTarGz(entries));
+    await run(archive, dest);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const METADATA_LIMIT = 64 * 1024;
+const HEADER_LIMIT = 1_000;
+
+for (const [label, header] of [
+  [
+    "GNU long-name",
+    { name: "././@LongLink", type: "L", content: `tool\0${"x".repeat(METADATA_LIMIT)}` },
+  ],
+  [
+    "PAX",
+    {
+      name: "PaxHeaders.0/tool",
+      type: "x",
+      content: paxRecord("comment", "c".repeat(METADATA_LIMIT)),
+    },
+  ],
+] as const) {
+  test(`extractTarGzSafely rejects a ${label} header above 64 KiB`, async () => {
+    const entries = [header, { name: "tool", content: "binary" }];
+    await withTarFixture("omni-tar-metadata-limit-", entries, async (archive, dest) => {
+      await assert.rejects(
+        () => extractTarGzSafely(archive, dest),
+        /Unsafe archive metadata header in release\.tar\.gz: \d+ bytes exceeds the 65536 byte limit/
+      );
+      assert.deepEqual(fs.readdirSync(dest), []);
+    });
+  });
+}
+
+test("extractTarGzSafely accepts a metadata header of exactly 64 KiB", async () => {
+  const entries = [
+    { name: "././@LongLink", type: "L" as const, content: "tool".padEnd(METADATA_LIMIT, "\0") },
+    { name: "short", content: "binary" },
+  ];
+  await withTarFixture("omni-tar-metadata-edge-", entries, async (archive, dest) => {
+    await extractTarGzSafely(archive, dest);
+    assert.equal(fs.readFileSync(path.join(dest, "tool"), "utf8"), "binary");
+  });
+});
+
+for (const [label, header] of [
+  ["members", { name: "bin", type: "5" }],
+  [
+    "metadata headers",
+    { name: "PaxHeaders.0/tool", type: "x", content: paxRecord("comment", "c") },
+  ],
+] as const) {
+  test(`extractTarGzSafely rejects an archive with too many ${label}`, async () => {
+    const entries = [...Array(HEADER_LIMIT).fill(header), { name: "tool", content: "binary" }];
+    await withTarFixture("omni-tar-header-limit-", entries, async (archive, dest) => {
+      await assert.rejects(
+        () => extractTarGzSafely(archive, dest),
+        /Unsafe archive release\.tar\.gz: more than 1000 tar headers/
+      );
+      assert.deepEqual(fs.readdirSync(dest), []);
+    });
+  });
+}
+
+test("extractTarGzSafely accepts an archive at the header limit", async () => {
+  const entries = [
+    ...Array(HEADER_LIMIT - 1).fill({ name: "bin", type: "5" }),
+    { name: "bin/tool", content: "binary" },
+  ];
+  await withTarFixture("omni-tar-header-edge-", entries, async (archive, dest) => {
+    await extractTarGzSafely(archive, dest);
+    assert.equal(fs.readFileSync(path.join(dest, "bin", "tool"), "utf8"), "binary");
+  });
+});
+
+const longName = (name: string) => ({
+  name: "././@LongLink",
+  type: "L" as const,
+  content: `${name}\0`,
+});
+const paxPaths = (...names: string[]) => ({
+  name: "PaxHeaders.0/tool",
+  type: "x" as const,
+  content: names.map((name) => paxRecord("path", name)).join(""),
+});
+
+for (const [label, entries] of [
+  [
+    "the ustar name behind a PAX path",
+    [paxPaths("tool"), { name: "../escaped.txt", content: "x" }],
+  ],
+  [
+    "the ustar name behind a GNU long name",
+    [longName("tool"), { name: "/escaped.txt", content: "x" }],
+  ],
+  [
+    "a GNU long name behind a PAX path",
+    [longName("../escaped.txt"), paxPaths("tool"), { name: "tool", content: "x" }],
+  ],
+  [
+    "the first of two GNU long names",
+    [longName("../escaped.txt"), longName("tool"), { name: "tool", content: "x" }],
+  ],
+] as const) {
+  test(`extractTarGzSafely validates ${label}`, async () => {
+    await withTarFixture("omni-tar-every-name-", entries, async (archive, dest) => {
+      await assert.rejects(
+        () => extractTarGzSafely(archive, dest),
+        /Unsafe archive member "(\.\.)?\/escaped\.txt" .* escapes the extraction directory/
+      );
+      assert.deepEqual(fs.readdirSync(dest), []);
+    });
+  });
+}
+
+test("extractTarGzSafely rejects a PAX header that repeats a key", async () => {
+  const entries = [paxPaths("../escaped.txt", "tool"), { name: "tool", content: "x" }];
+  await withTarFixture("omni-tar-pax-repeat-", entries, async (archive, dest) => {
+    await assert.rejects(
+      () => extractTarGzSafely(archive, dest),
+      /Unsafe archive PAX header repeats key "path" in release\.tar\.gz/
+    );
+    assert.deepEqual(fs.readdirSync(dest), []);
+  });
+});
+
+test("extractTarGzSafely accepts a blank ustar name when a PAX path names the member", async () => {
+  const entries = [paxPaths("tool-é"), { name: "", content: "binary" }];
+  await withTarFixture("omni-tar-blank-name-", entries, async (archive, dest) => {
+    await extractTarGzSafely(archive, dest);
+    assert.equal(fs.readFileSync(path.join(dest, "tool-é"), "utf8"), "binary");
+  });
+});
