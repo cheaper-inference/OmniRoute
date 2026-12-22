@@ -13,6 +13,8 @@ const { resetDbInstance, getDbInstance } = await import("../../src/lib/db/core.t
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
 const { GET } = await import("../../src/app/api/usage/call-logs/route.ts");
+const { CALL_LOG_HIDEABLE_CATEGORIES } =
+  await import("../../src/shared/utils/callLogCategories.ts");
 const { GET: getOptions } = await import("../../src/app/api/usage/call-logs/filters/route.ts");
 
 before(async () => {
@@ -126,4 +128,24 @@ test("the filters endpoint exposes separate metadata-only options for homonyms",
     { id: "conn-a-longer", provider: "codex", name: "Same account" },
     { id: "conn-unused", provider: "codex", name: "Unused account" },
   ]);
+});
+
+test("hideInternal keeps user requests whose model is named like an internal job", async () => {
+  const insertLog = getDbInstance().prepare(
+    `INSERT INTO call_logs (id, timestamp, provider, path, model, status)
+     VALUES (?, ?, 'naming', ?, ?, 200)`
+  );
+  const now = new Date().toISOString();
+  insertLog.run("user-test", now, "/v1/chat/completions", "connection-test");
+  insertLog.run("user-sync", now, "/v1/chat/completions", "model-sync");
+  insertLog.run("real-test", now, "/api/providers/test", "connection-test");
+  insertLog.run("real-sync", now, "/api/providers/conn-a/models", "model-sync");
+  const rows = await (await list("provider=naming&hideInternal=1")).json();
+  assert.deepEqual(rows.map((row: { id: string }) => row.id).sort(), ["user-sync", "user-test"]);
+});
+
+test("excludeCategories accepts every category at once and rejects oversized input", async () => {
+  const all = CALL_LOG_HIDEABLE_CATEGORIES.join(",");
+  assert.equal((await list(`excludeCategories=${all}`)).status, 200);
+  assert.equal((await list(`excludeCategories=${"x".repeat(257)}`)).status, 400);
 });

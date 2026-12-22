@@ -40,10 +40,24 @@ test("hide-internal: matches internal paths", () => {
   assert.ok(isInternalCallLogRow({ path: "/api/providers/abc/sync-models" }));
 });
 
-test("hide-internal: matches internal model/source_format", () => {
-  assert.ok(isInternalCallLogRow({ model: "connection-test" }));
-  assert.ok(isInternalCallLogRow({ model: "model-sync" }));
+test("hide-internal: matches internal source_format", () => {
   assert.ok(isInternalCallLogRow({ sourceFormat: "test" }));
+});
+
+test("hide-internal: a caller's model name never makes a row internal", () => {
+  for (const model of ["connection-test", "model-sync"]) {
+    const userRow = { model, path: "/v1/chat/completions", sourceFormat: "openai" };
+    assert.ok(!isInternalCallLogRow(userRow), `should not match model=${model}`);
+  }
+});
+
+test("hide-internal: real test/sync rows match by path alone, without a request type", () => {
+  const connectionTest = { model: "connection-test", path: "/api/providers/test" };
+  const modelsFetch = { model: "model-sync", path: "/api/providers/abc/models" };
+  const syncModels = { model: "model-sync", path: "/api/providers/abc/sync-models" };
+  for (const row of [connectionTest, modelsFetch, syncModels]) {
+    assert.ok(isInternalCallLogRow(row), `should match path=${row.path}`);
+  }
 });
 
 test("hide-internal: does NOT match legitimate user traffic", () => {
@@ -59,9 +73,7 @@ test("hide-internal: does NOT match legitimate user traffic", () => {
 });
 
 test("hide-internal: NULL-safe — null fields do not match", () => {
-  assert.ok(
-    !isInternalCallLogRow({ requestType: null, path: null, model: null, sourceFormat: null })
-  );
+  assert.ok(!isInternalCallLogRow({ requestType: null, path: null, sourceFormat: null }));
   assert.ok(!isInternalCallLogRow({}));
 });
 
@@ -70,7 +82,7 @@ test("hide-internal SQL: produces NOT (...) with COALESCE", () => {
   assert.ok(sql.startsWith("NOT ("));
   assert.ok(sql.includes("COALESCE(cl.request_type, '')"));
   assert.ok(sql.includes("COALESCE(cl.path, '')"));
-  assert.ok(sql.includes("COALESCE(cl.model, '')"));
+  assert.ok(!sql.includes("cl.model"), "model is caller-controlled");
   assert.ok(sql.includes("COALESCE(cl.source_format, '')"));
 });
 

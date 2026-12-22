@@ -116,6 +116,22 @@ async function close() {
   });
 }
 
+describe("blocked localStorage", () => {
+  it("still loads the log table when the localStorage getter throws", async () => {
+    const blocked = vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("Access is denied for this document.", "SecurityError");
+    });
+    try {
+      await act(async () => root.render(<RequestLoggerV2 ref={ref} />));
+      expect(
+        fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/usage/call-logs?"))
+      ).toBe(true);
+    } finally {
+      blocked.mockRestore();
+    }
+  });
+});
+
 describe("related-request polling", () => {
   it("expires absent previews while retaining paged saved history, real retries and unrelated rows", async () => {
     const stillActive = row("still-active", { active: true });

@@ -303,7 +303,7 @@ const callLogQuerySchema = z.object({
     .string()
     .optional()
     .transform((value) => value === "1" || value === "true"),
-  excludeCategories: z.string().optional(),
+  excludeCategories: z.string().max(256).optional(),
   includeTotals: z.enum(["1"]).optional(),
 });
 

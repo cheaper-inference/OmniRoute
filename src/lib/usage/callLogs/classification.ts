@@ -20,7 +20,7 @@ import {
   type CallLogCategory,
 } from "@/shared/utils/callLogCategories";
 
-type ClassifiedColumn = "request_type" | "path" | "model" | "source_format";
+type ClassifiedColumn = "request_type" | "path" | "source_format";
 type ClauseOp = "eq" | "like" | "notLike";
 type Clause = { column: ClassifiedColumn; op: ClauseOp; value: string };
 /** OR of terms; each term is an AND of clauses. */
@@ -29,14 +29,12 @@ type Predicate = Clause[][];
 export type ClassifiableCallLogRow = {
   requestType?: string | null;
   path?: string | null;
-  model?: string | null;
   sourceFormat?: string | null;
 };
 
 const ROW_FIELD: Record<ClassifiedColumn, keyof ClassifiableCallLogRow> = {
   request_type: "requestType",
   path: "path",
-  model: "model",
   source_format: "sourceFormat",
 };
 
@@ -52,13 +50,13 @@ export const INTERNAL_CALL_LOG_REQUEST_TYPES = [
 
 // Explicit negative predicate — never a `/v1/%` allowlist, so legitimate traffic on
 // /v1beta/*, /responses, /chat/completions, /codex/*, /api/cursor-cli/* stays visible.
+// Never match on `model`: it carries the caller's model name. Connection-test and
+// model-sync rows are always written with one of the paths below.
 const INTERNAL_PREDICATE: Predicate = [
   ...INTERNAL_CALL_LOG_REQUEST_TYPES.map((type) => eq("request_type", type)),
   eq("path", "/api/providers/test"),
   like("path", "/api/providers/%/models"),
   like("path", "/api/providers/%/sync-models"),
-  eq("model", "connection-test"),
-  eq("model", "model-sync"),
   eq("source_format", "test"),
 ];
 

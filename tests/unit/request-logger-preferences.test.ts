@@ -155,6 +155,25 @@ test("log filter read/write: null storage degrades gracefully", () => {
   assert.equal(written, false);
 });
 
+test("default storage: a throwing window.localStorage getter falls back to defaults", () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const blockedWindow = Object.defineProperty({}, "localStorage", {
+    get() {
+      throw new DOMException("Access is denied for this document.", "SecurityError");
+    },
+  });
+  Object.defineProperty(globalThis, "window", { configurable: true, value: blockedWindow });
+  try {
+    assert.deepEqual(readSavedLogFilterPreferences(), DEFAULT_LOG_FILTER_PREFERENCES);
+    assert.equal(writeSavedLogFilterPreferences(DEFAULT_LOG_FILTER_PREFERENCES), false);
+    assert.equal(readSavedRefreshIntervalSec(), DEFAULT_REFRESH_INTERVAL_SEC);
+    assert.equal(writeSavedRefreshIntervalSec(17), false);
+  } finally {
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});
+
 test("log filter storage key is versioned", () => {
   assert.equal(LOG_FILTER_PREFERENCES_STORAGE_KEY, "omniroute:logs:persistentFilters:v1");
 });

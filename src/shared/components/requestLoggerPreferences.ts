@@ -12,7 +12,12 @@ type RefreshIntervalStorage = Pick<Storage, "getItem" | "setItem">;
 
 function getBrowserStorage(): RefreshIntervalStorage | null {
   if (globalThis.window === undefined) return null;
-  return window.localStorage;
+  try {
+    // Blocked storage throws on property access, before any getItem/setItem call.
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 export function clampRefreshIntervalSec(value: number): number {
