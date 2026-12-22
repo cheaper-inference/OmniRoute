@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // #20121 follow-up: with no interception rule stored, the "Intercept web_search" switch
-// shows the pipeline's default (on for GitHub Copilot and MiniMax, reported by the GET in
+// shows the pipeline's default (on, off, or dependent on the client, reported by the GET in
 // `defaults`), and a change writes back the stored rule set with only the toggled key
 // changed: an unset key stays unset, and per-model rules, the fetch backend and the
 // fetch proxy URL survive.
@@ -85,7 +85,7 @@ describe("ProviderInterceptionSection default state (#20121)", () => {
   });
 
   it("shows web_search interception on for github when no rule is stored", async () => {
-    stubRules({ defaults: { interceptSearch: true } });
+    stubRules({ defaults: { interceptSearch: "on" } });
     const container = renderComponent(<ProviderInterceptionSection providerId="github" />);
     await flush();
 
@@ -96,7 +96,7 @@ describe("ProviderInterceptionSection default state (#20121)", () => {
   });
 
   it("keeps a stored rule over the default", async () => {
-    stubRules({ interceptSearch: false, defaults: { interceptSearch: true } });
+    stubRules({ interceptSearch: false, defaults: { interceptSearch: "on" } });
     const container = renderComponent(<ProviderInterceptionSection providerId="github" />);
     await flush();
 
@@ -105,16 +105,91 @@ describe("ProviderInterceptionSection default state (#20121)", () => {
   });
 
   it("shows it off for a provider whose default is off", async () => {
-    stubRules({ defaults: { interceptSearch: false } });
-    const container = renderComponent(<ProviderInterceptionSection providerId="anthropic" />);
+    stubRules({ defaults: { interceptSearch: "off" } });
+    const container = renderComponent(<ProviderInterceptionSection providerId="gemini" />);
     await flush();
 
     expect(switchFor(container, "interceptSearchLabel").checked).toBe(false);
     expect(container.textContent).not.toContain("interceptSearchDefaultHint");
+    expect(container.textContent).toContain("interceptSearchDefaultOffHint");
+  });
+
+  it("says so when the default depends on the client", async () => {
+    stubRules({ defaults: { interceptSearch: "client" } });
+    const container = renderComponent(<ProviderInterceptionSection providerId="anthropic" />);
+    await flush();
+
+    expect(switchFor(container, "interceptSearchLabel").checked).toBe(false);
+    expect(container.textContent).toContain("interceptSearchDefaultClientHint");
+  });
+
+  it("drops the default's text once a setting is saved", async () => {
+    stubRules({ defaults: { interceptSearch: "client" } });
+    const container = renderComponent(<ProviderInterceptionSection providerId="anthropic" />);
+    await flush();
+
+    await act(async () => {
+      switchFor(container, "interceptSearchLabel").click();
+    });
+    await flush();
+
+    expect(switchFor(container, "interceptSearchLabel").checked).toBe(true);
+    expect(container.textContent).not.toContain("interceptSearchDefaultClientHint");
+    expect(container.textContent).toContain("interceptSearchHint");
+  });
+
+  it("has an English text for every default, none of them claiming more than the pipeline does", () => {
+    const providers = (en as unknown as { providers: Record<string, string> }).providers;
+    expect(providers.interceptSearchDefaultHint).toMatch(/^On by default/);
+    expect(providers.interceptSearchDefaultHint).not.toContain("does not run web_search itself");
+    expect(providers.interceptSearchDefaultOffHint).toMatch(/^Off by default/);
+    expect(providers.interceptSearchDefaultClientHint).toMatch(/^Depends on the client/);
+  });
+
+  it.each([
+    [
+      "a structured error body",
+      { error: { message: "The database is locked", type: "server_error", code: "internal" } },
+      "The database is locked",
+    ],
+    [
+      "a validation failure",
+      {
+        error: {
+          message: "Invalid request",
+          details: [{ field: "fetchProxyUrl", message: "Invalid URL" }],
+        },
+      },
+      "fetchProxyUrl: Invalid URL",
+    ],
+  ])("shows the reason when saving fails with %s", async (_label, errorBody, reason) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init?: RequestInit) =>
+        Promise.resolve(
+          init?.method === "PUT"
+            ? Response.json(errorBody, { status: 500 })
+            : Response.json({ defaults: { interceptSearch: "on" } })
+        )
+      )
+    );
+    const container = renderComponent(<ProviderInterceptionSection providerId="github" />);
+    await vi.waitFor(() => switchFor(container, "interceptSearchLabel"));
+
+    await act(async () => {
+      switchFor(container, "interceptSearchLabel").click();
+    });
+    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledTimes(1));
+
+    const [message] = notifyError.mock.calls[0] as [string];
+    expect(message).toContain("interceptionSaveError");
+    expect(message).toContain(reason);
+    expect(message).not.toContain("[object Object]");
+    expect(switchFor(container, "interceptSearchLabel").checked).toBe(true);
   });
 
   it("shows the section hint from the new key, which no longer says off by default", async () => {
-    stubRules({ defaults: { interceptSearch: true } });
+    stubRules({ defaults: { interceptSearch: "on" } });
     const container = renderComponent(<ProviderInterceptionSection providerId="github" />);
     await flush();
 
@@ -134,7 +209,7 @@ describe("ProviderInterceptionSection default state (#20121)", () => {
       fetchBackend: "jina",
       fetchProxyUrl: "https://fetch-proxy.example/v1",
     };
-    const calls = stubRules({ ...stored, defaults: { interceptSearch: true } });
+    const calls = stubRules({ ...stored, defaults: { interceptSearch: "on" } });
     const container = renderComponent(<ProviderInterceptionSection providerId="github" />);
     await flush();
 

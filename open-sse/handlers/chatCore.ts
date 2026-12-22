@@ -636,8 +636,13 @@ function adoptRefreshedCodexCredentials({
 }
 
 // Claude clients of these providers get the web-search fallback run non-streaming and replayed
-// as SSE (see the fallback block in handleChatCoreInner): Cursor, and GitHub Copilot (#20121).
-const CLAUDE_SEARCH_REPLAY_PROVIDERS: ReadonlySet<string> = new Set(["cursor", "github"]);
+// as SSE (see the fallback block in handleChatCoreInner): Cursor, and GitHub Copilot with its
+// Enterprise variant (#20121).
+const CLAUDE_SEARCH_REPLAY_PROVIDERS: ReadonlySet<string> = new Set([
+  "cursor",
+  "github",
+  "ghe-copilot",
+]);
 
 /** Process a chat request through admission, translation, dispatch, and response handling. */
 

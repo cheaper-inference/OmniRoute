@@ -12,9 +12,9 @@ import { Card } from "@/shared/components";
  * Renders a card on the provider detail page where operators opt a provider
  * into routing its provider-native web_search / web_fetch tool calls through
  * OmniRoute's own /v1/search and /v1/web/fetch endpoints instead of letting
- * the upstream provider run them natively. With no rule stored, a toggle shows what
- * the request pipeline does by default: off, except web_search on providers that never
- * run it natively (GitHub Copilot, MiniMax), which the GET reports in `defaults` (#20121).
+ * the upstream provider run them natively. With no rule stored, web_fetch is off and
+ * web_search shows what the request pipeline does by default, which the GET reports in
+ * `defaults`: on, off, or dependent on the client's API (#20121).
  * A change writes back the stored rule set with only the toggled key changed, so an
  * unset key stays unset and per-model rules survive.
  */
@@ -22,6 +22,7 @@ import { Card } from "@/shared/components";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useNotificationStore } from "@/store/notificationStore";
+import { readFetchErrorMessage } from "@/shared/utils/fetchError";
 import Toggle from "@/shared/components/Toggle";
 
 interface ProviderInterceptionSectionProps {
@@ -39,32 +40,43 @@ type StoredInterceptionRules = Record<string, unknown> & {
   interceptFetch?: unknown;
 };
 
+/** web_search interception the pipeline applies when no rule is stored. */
+type SearchDefault = "on" | "off" | "client";
+
 interface InterceptionState {
   stored: StoredInterceptionRules;
-  /** web_search interception the pipeline applies when no rule is stored. */
-  defaultSearch: boolean;
+  defaultSearch: SearchDefault;
 }
 
 type Translate = (key: string, values?: Record<string, string>) => string;
 
-const EMPTY_STATE: InterceptionState = { stored: {}, defaultSearch: false };
+const EMPTY_STATE: InterceptionState = { stored: {}, defaultSearch: "off" };
+
+const SEARCH_DEFAULT_HINTS: Record<SearchDefault, string> = {
+  on: "interceptSearchDefaultHint",
+  off: "interceptSearchDefaultOffHint",
+  client: "interceptSearchDefaultClientHint",
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function toSearchDefault(value: unknown): SearchDefault {
+  return value === "on" || value === "client" ? value : "off";
+}
+
 function effectiveToggles({ stored, defaultSearch }: InterceptionState): InterceptionToggles {
   return {
     interceptSearch:
-      typeof stored.interceptSearch === "boolean" ? stored.interceptSearch : defaultSearch,
+      typeof stored.interceptSearch === "boolean" ? stored.interceptSearch : defaultSearch === "on",
     interceptFetch: stored.interceptFetch === true,
   };
 }
 
 async function throwOnErrorResponse(res: Response): Promise<void> {
   if (res.ok) return;
-  const errData = await res.json().catch(() => ({}));
-  throw new Error(errData.error || `HTTP ${res.status}`);
+  throw new Error(await readFetchErrorMessage(res, `HTTP ${res.status}`));
 }
 
 async function fetchInterceptionState(providerId: string): Promise<InterceptionState> {
@@ -75,7 +87,7 @@ async function fetchInterceptionState(providerId: string): Promise<InterceptionS
   const { defaults, ...stored } = data;
   return {
     stored,
-    defaultSearch: isRecord(defaults) && defaults.interceptSearch === true,
+    defaultSearch: toSearchDefault(isRecord(defaults) ? defaults.interceptSearch : undefined),
   };
 }
 
@@ -152,7 +164,7 @@ function useProviderInterceptionToggles(providerId: string, t: Translate) {
   const searchIsDefault = typeof state.stored.interceptSearch !== "boolean";
   return {
     toggles,
-    searchOnByDefault: searchIsDefault && state.defaultSearch,
+    searchHint: searchIsDefault ? SEARCH_DEFAULT_HINTS[state.defaultSearch] : "interceptSearchHint",
     loading,
     savingKey,
     handleToggle,
@@ -172,8 +184,10 @@ export default function ProviderInterceptionSection({
   providerId,
 }: ProviderInterceptionSectionProps) {
   const t = useTranslations("providers");
-  const { toggles, searchOnByDefault, loading, savingKey, handleToggle } =
-    useProviderInterceptionToggles(providerId, t);
+  const { toggles, searchHint, loading, savingKey, handleToggle } = useProviderInterceptionToggles(
+    providerId,
+    t
+  );
 
   if (loading) {
     return <InterceptionSectionSkeleton />;
@@ -192,7 +206,7 @@ export default function ProviderInterceptionSection({
           disabled={savingKey === "interceptSearch"}
           onChange={(value) => handleToggle("interceptSearch", value)}
           label={t("interceptSearchLabel")}
-          description={t(searchOnByDefault ? "interceptSearchDefaultHint" : "interceptSearchHint")}
+          description={t(searchHint)}
         />
         <Toggle
           size="sm"
