@@ -8,14 +8,17 @@
  */
 import { z } from "zod";
 
-import { APP_CONFIG } from "@/shared/constants/appConfig";
-
 import { isSelfGatewayUrl, normalizeDecisionBaseUrl } from "../decision/config.ts";
 import {
   resolveDecisionConnectionCredentials,
   type DecisionCredentialDeps,
 } from "../decision/credentials.ts";
-import { readBoundedJson } from "../decision/transport.ts";
+import {
+  defaultDecisionTransport,
+  readBoundedJson,
+  type DecisionTransport,
+  type DecisionTransportInit,
+} from "../decision/transport.ts";
 import { EMISSARY_PROVIDER_ID } from "./schema.ts";
 
 const DEFAULT_BASE_URL = "https://api.withemissary.com";
@@ -61,37 +64,15 @@ type EmissaryFailure = {
 
 export type EmissaryResult<T> = { ok: true; value: T } | EmissaryFailure;
 
-export interface EmissaryTransportInit {
-  method: "GET" | "POST";
-  headers: Record<string, string>;
-  body?: string;
-  timeoutMs: number;
-  signal: AbortSignal;
-  redirect: "error";
-}
-
-/** The HTTP seam: production uses safeOutboundFetch, tests inject a fake. */
-export type EmissaryTransport = (url: string, init: EmissaryTransportInit) => Promise<Response>;
+/** The decision router's HTTP seam and transport: guarded, no redirects, no retries. */
+export type EmissaryTransportInit = DecisionTransportInit;
+export type EmissaryTransport = DecisionTransport;
 
 export interface EmissaryCallOptions {
   timeoutMs: number;
   signal?: AbortSignal | null;
   transport?: EmissaryTransport;
 }
-
-const defaultTransport: EmissaryTransport = async (url, init) => {
-  // Lazy so this module stays free of the proxy/TLS fetch stack until the first call.
-  const [{ safeOutboundFetch }, { getProviderOutboundGuard }] = await Promise.all([
-    import("@/shared/network/safeOutboundFetch"),
-    import("@/shared/network/outboundUrlGuardPolicy"),
-  ]);
-  return safeOutboundFetch(url, {
-    ...init,
-    allowRedirect: false,
-    retry: false,
-    guard: getProviderOutboundGuard(),
-  });
-};
 
 /**
  * The key comes from the named connection (inside the caller's allowlist), else, only when no
@@ -212,13 +193,13 @@ async function send<T>(
 
   const operation = async (): Promise<EmissaryResult<T>> => {
     const body = request.payload === undefined ? undefined : JSON.stringify(request.payload);
-    const response = await (options.transport ?? defaultTransport)(
+    const response = await (options.transport ?? defaultDecisionTransport)(
       `${endpoint.baseUrl}${request.path}`,
       {
         method: request.method,
         headers: {
           Authorization: `Bearer ${endpoint.apiKey}`,
-          "User-Agent": `${APP_CONFIG.name}/${APP_CONFIG.version}`,
+          "User-Agent": "OmniRoute/1.0",
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         },
         ...(body === undefined ? {} : { body }),

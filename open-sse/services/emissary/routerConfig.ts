@@ -1,9 +1,4 @@
 /** The `router_config` sent with each route request, built from the combo and its live pool. */
-import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
-import { isFlatRateProvider } from "@/lib/usage/flatRateProviders";
-import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
-
-import { parseModel } from "../model.ts";
 import type { EmissaryRoutingConfig } from "./schema.ts";
 
 const MAX_NAME_LENGTH = 100;
@@ -15,35 +10,6 @@ export interface EmissaryModelFacts {
 }
 
 export type EmissaryFactsLookup = (modelStr: string) => Promise<EmissaryModelFacts>;
-
-async function lookupPrice(modelStr: string): Promise<EmissaryModelFacts["price"]> {
-  const parsed = parseModel(modelStr);
-  const provider = parsed.provider || parsed.providerAlias;
-  if (!provider || !parsed.model) return null;
-  if (isFlatRateProvider(provider) || Object.hasOwn(NOAUTH_PROVIDERS, provider)) return null;
-  const { getPricingForModel } = await import("@/lib/db/settings/pricing");
-  const row = await getPricingForModel(provider, parsed.model);
-  const price = {
-    input: Number(row?.input),
-    output: Number(row?.output),
-    cacheRead: Number(row?.cached),
-    cacheWrite: Number(row?.cache_creation),
-  };
-  return Object.values(price).every(Number.isFinite) ? price : null;
-}
-
-export const lookupModelFacts: EmissaryFactsLookup = async (modelStr) => {
-  const facts: EmissaryModelFacts = { price: null, contextWindow: null, supportsVision: null };
-  try {
-    facts.price = await lookupPrice(modelStr);
-    const capabilities = getResolvedModelCapabilities(modelStr);
-    facts.contextWindow = capabilities.contextWindow;
-    facts.supportsVision = capabilities.supportsVision;
-  } catch {
-    // Unknown facts are omitted.
-  }
-  return facts;
-};
 
 /** The value every target shares, or null when they differ or one is unknown. */
 function agreed<T>(values: T[]): T | null {

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { getEventListeners } from "node:events";
-import { afterEach, test } from "node:test";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { after, afterEach, test } from "node:test";
 
 import {
   fetchRouterModels,
@@ -12,6 +14,8 @@ import {
   type EmissaryTransport,
   type EmissaryTransportInit,
 } from "../../open-sse/services/emissary/client.ts";
+import { defaultDecisionTransport } from "../../open-sse/services/decision/transport.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 
 const endpoint = { baseUrl: "https://api.withemissary.com", apiKey: "test-key" };
 const payload = { router_config: { name: "c" }, body: { model: "m" }, headers: {} };
@@ -65,6 +69,8 @@ const call = async (transport: EmissaryTransport, timeoutMs = 3000, signal?: Abo
   seen(await requestRoute(endpoint, payload, { timeoutMs, transport, signal }));
 
 const ENV_NAMES = ["OMNIROUTE_EMISSARY_API_KEY", "OMNIROUTE_EMISSARY_BASE_URL"] as const;
+// The default transport's outbound guard reads feature flags from the database.
+after(() => resetDbInstance());
 afterEach(() => {
   for (const name of ENV_NAMES) delete process.env[name];
 });
@@ -99,7 +105,7 @@ test("route call", async () => {
   assert.equal(calls[0].init.redirect, "error");
   assert.equal(calls[0].init.headers.Authorization, "Bearer test-key");
   assert.equal(calls[0].init.headers["Content-Type"], "application/json");
-  assert.match(calls[0].init.headers["User-Agent"], /^OmniRoute\//);
+  assert.equal(calls[0].init.headers["User-Agent"], "OmniRoute/1.0");
   assert.deepEqual(JSON.parse(calls[0].init.body ?? ""), payload);
 });
 
@@ -485,6 +491,46 @@ test("router models parse leniently", async () => {
     });
     assert.deepEqual(seen(bad), { ok: false, reason: "invalid_response", status: 200 });
   }
+});
+
+test("the default transport refuses redirects and never retries", async (t) => {
+  const hits: string[] = [];
+  const server = createServer((request, response) => {
+    hits.push(request.url ?? "");
+    if (request.url === "/v1/route") response.writeHead(307, { location: "/target" });
+    else response.writeHead(503);
+    response.end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const { port } = server.address() as AddressInfo;
+  const local = { baseUrl: `http://127.0.0.1:${port}`, apiKey: "test-key" };
+
+  const redirected = await requestRoute(local, payload, { timeoutMs: 3000 });
+  assert.deepEqual(seen(redirected), { ok: false, reason: "invalid_response" });
+  assert.deepEqual(hits, ["/v1/route"]);
+
+  // A GET is what safeOutboundFetch would retry by default.
+  hits.length = 0;
+  const unavailable = await fetchRouterModels(local, { timeoutMs: 3000 });
+  assert.deepEqual(seen(unavailable), { ok: false, reason: "http_5xx", status: 503 });
+  assert.deepEqual(hits, ["/v1/router-models"]);
+});
+
+test("the default transport refuses a metadata address before any request", async () => {
+  await assert.rejects(
+    defaultDecisionTransport("http://169.254.169.254/v1/route", {
+      method: "GET",
+      headers: {},
+      timeoutMs: 3000,
+      signal: new AbortController().signal,
+      redirect: "error",
+    }),
+    { code: "URL_GUARD_BLOCKED" }
+  );
 });
 
 test("no failure result carries the key, a URL or upstream text", () => {

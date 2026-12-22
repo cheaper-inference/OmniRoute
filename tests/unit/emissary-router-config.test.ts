@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 
 import {
   buildRouterConfig,
-  lookupModelFacts,
   type EmissaryModelFacts,
 } from "../../open-sse/services/emissary/routerConfig.ts";
 import { emissaryRoutingConfigSchema } from "../../open-sse/services/emissary/schema.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { updatePricing } from "../../src/lib/db/settings/pricing.ts";
+import { lookupModelFacts } from "../../src/lib/emissary/host.ts";
 
 test.after(() => resetDbInstance());
 
