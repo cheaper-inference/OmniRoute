@@ -1415,6 +1415,8 @@ that accept user prompts. It respects `INJECTION_GUARD_MODE` (default `warn` = l
 | Data            | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn         |
 
 Text extraction (`extractMessageContents`) covers `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Tool results are read in the three request formats: Chat `role: "tool"` messages, Claude `tool_result` blocks, and
+Responses items (`*_output`, `mcp_call`, `file_search_call`, `code_interpreter_call`; see `src/shared/utils/responsesToolOutput.ts`).
 
 **Red-team (nightly, `nightly-llm-security.yml`):** promptfoo validates that each route blocks
 the OWASP-LLM corpus in `INJECTION_GUARD_MODE=block`; garak runs probes (skips without secret).

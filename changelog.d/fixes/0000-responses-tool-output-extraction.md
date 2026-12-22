@@ -1,0 +1,1 @@
+- **fix(guardrails):** The input sanitizer now reads tool results sent in the Responses format, as it already does for Chat Completions and Claude requests.
