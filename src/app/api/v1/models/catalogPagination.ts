@@ -5,8 +5,15 @@
  * Desktop and other buffered clients.
  */
 
+import { z } from "zod";
+
 export const CATALOG_PAGE_LIMIT_MAX = 10_000;
 export const CATALOG_BODY_CHUNK_BYTES = 64 * 1024;
+
+const catalogLimitSchema = z
+  .string()
+  .trim()
+  .regex(/^\+?[0-9]+$/);
 
 export type CatalogPage = {
   after: string | null;
@@ -28,14 +35,10 @@ export function parseCatalogPage(request: Request): CatalogPage {
   const url = new URL(request.url);
   const afterRaw = url.searchParams.get("after");
   const after = afterRaw && afterRaw.trim().length > 0 ? afterRaw.trim() : null;
-  const limitRaw = url.searchParams.get("limit");
-  let limit: number | null = null;
-  if (limitRaw != null && limitRaw.trim() !== "") {
-    const parsed = Number.parseInt(limitRaw, 10);
-    if (Number.isFinite(parsed) && parsed > 0) {
-      limit = Math.min(parsed, CATALOG_PAGE_LIMIT_MAX);
-    }
-  }
+  const limitMatch = catalogLimitSchema.safeParse(url.searchParams.get("limit"));
+  const parsed = limitMatch.success ? Number(limitMatch.data) : 0;
+  const limit =
+    Number.isFinite(parsed) && parsed > 0 ? Math.min(parsed, CATALOG_PAGE_LIMIT_MAX) : null;
   return { after, limit };
 }
 

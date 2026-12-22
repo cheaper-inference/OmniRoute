@@ -32,7 +32,7 @@ import {
   readNonStreamingResponseBody,
   readResponseTextWithinCap,
 } from "./nonStreamingResponseBody.ts";
-import { wrapReadableStreamWithFinalize } from "./streamFinalize.ts";
+import { guardAbandonedBody } from "./abandonedBodyGuard.ts";
 import {
   normalizeExecutorResult,
   executeWithUpstreamStartTimeout,
@@ -93,6 +93,7 @@ import { resolveProviderId } from "@/shared/constants/providers";
 import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
+import { moveResponsesInstructionsToDeveloper } from "../../utils/responsesInstructionsAsDeveloper.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
 import {
   joinSharedFirstOutput,
@@ -139,12 +140,14 @@ type ChatLog =
   | undefined;
 
 export type ExecuteProviderRequestDeps = {
+  isOpenAIResponsesStoreEnabled: (providerSpecificData: unknown) => boolean;
   trustedComboLiveTest?: boolean;
   cachePrincipalId?: string | null;
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
   clientRawRequest: {
+    endpoint?: unknown;
     headers?: Headers | Record<string, unknown> | null;
     signal?: AbortSignal | null;
   };
@@ -192,6 +195,7 @@ export type ExecuteProviderRequestDeps = {
   stream: boolean;
   streamController: { signal: AbortSignal };
   targetFormat: string;
+  automaticOpenAIResponses?: boolean;
   trace: (label: string, extra?: Record<string, unknown>) => void;
   traceId: string;
   translatedBody: Record<string, unknown>;
@@ -246,7 +250,10 @@ export async function prepareDispatchBody(deps: ExecuteProviderRequestDeps, mode
     toolDisclosure: deps.toolDisclosure,
   });
   // Inject once, after translation and payload rules, including on a cache miss.
-  return injectSystemPromptPostTranslation(prepared, { targetFormat, provider });
+  return moveResponsesInstructionsToDeveloper(
+    injectSystemPromptPostTranslation(prepared, { targetFormat, provider }),
+    { provider, model: modelToCall, targetFormat, endpoint: deps.clientRawRequest?.endpoint }
+  );
 }
 
 export async function executeProviderRequest(
@@ -349,6 +356,12 @@ export async function executeProviderRequest(
             stage: "sending_to_provider",
           });
           const execCreds = getExecutionCredentials();
+          if (
+            deps.automaticOpenAIResponses &&
+            !deps.isOpenAIResponsesStoreEnabled(execCreds.providerSpecificData)
+          ) {
+            bodyToSend.store = false;
+          }
           const executionConnectionId = getExecutionConnectionId(execCreds);
           const attemptConnectionId = executionConnectionId || connectionId;
           const ownerFence =
@@ -820,10 +833,7 @@ export async function executeProviderRequest(
                   }
                 );
               } else {
-                clientBody = wrapReadableStreamWithFinalize(
-                  guardLength(originalBody),
-                  releaseAccountSemaphore
-                );
+                clientBody = guardAbandonedBody(guardLength(originalBody), releaseAccountSemaphore);
               }
 
               return {

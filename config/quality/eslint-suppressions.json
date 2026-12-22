@@ -69,11 +69,6 @@
       "count": 12
     }
   },
-  "open-sse/executors/default.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "open-sse/executors/devin-cli.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -147,16 +142,6 @@
   "open-sse/executors/t3-chat-web.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 11
-    }
-  },
-  "open-sse/executors/tinycms.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    }
-  },
-  "open-sse/executors/tinycmsSigner.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     }
   },
   "open-sse/handlers/chatCore/executorHelpers.ts": {
@@ -505,7 +490,7 @@
   },
   "open-sse/services/usage.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "open-sse/services/usage/glm.ts": {
@@ -525,7 +510,7 @@
   },
   "open-sse/transformer/responsesTransformer.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "open-sse/translator/helpers/schemaCoercion.ts": {
@@ -808,11 +793,6 @@
       "count": 1
     }
   },
-  "src/app/api/cli-tools/kilo-settings/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/app/api/combos/duplicate/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -864,11 +844,6 @@
     }
   },
   "src/app/api/oauth/kiro/auto-import/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -929,11 +904,6 @@
     }
   },
   "src/app/api/v1/audio/speech/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/app/api/v1/embeddings/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -2510,7 +2480,7 @@
   },
   "tests/unit/cli-openapi-commands.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 6
+      "count": 2
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1

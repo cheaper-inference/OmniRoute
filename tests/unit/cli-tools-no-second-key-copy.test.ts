@@ -2,8 +2,9 @@
  * The Kilo and Oh My Pi settings routes must not copy the API key into a second
  * store that the client never reads:
  *
- * - Kilo reads its provider from its own `auth.json`. The VS Code user
- *   `settings.json` is shared and often synced, and the Kilo extension has no
+ * - Kilo reads its provider from `kilo.jsonc` and the key from its own
+ *   `auth.json`, under the `omniroute` entry. The VS Code user `settings.json`
+ *   is shared and often synced, and the Kilo extension has no
  *   `kilocode.customProvider` / `kilocode.defaultModel` setting.
  * - Oh My Pi takes the key from the `apiKey` of the provider in `models.yml`.
  *   Its credential store only accepts an `api_key` row whose data has a `key`
@@ -124,7 +125,7 @@ test("kilo POST: the key goes to auth.json and not into the VS Code settings.jso
 
   assert.equal(res.status, 200);
   const auth = JSON.parse(fs.readFileSync(kiloAuthPath(), "utf8"));
-  assert.equal(auth["openai-compatible"].apiKey, "key-for-copy-test");
+  assert.equal(auth.omniroute.key, "key-for-copy-test");
   assert.equal(fs.readFileSync(vscodeSettingsPath(), "utf8"), vscodeBytes);
 });
 

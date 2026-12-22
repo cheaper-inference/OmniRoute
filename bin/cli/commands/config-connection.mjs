@@ -94,14 +94,20 @@ async function loadCliConfigPaths(toolId) {
 async function claudeProfile() {
   const { CLAUDE_GATEWAY_ENV_KEYS } =
     await import("../../../src/shared/constants/claudeGatewayEnv.ts");
+  const { isClaudeSettingsConnectedToOmniRoute, loadClaudeGatewayContext } =
+    await import("../../../src/shared/services/claudeGatewayUrls.ts");
   const paths = CLAUDE_GATEWAY_ENV_KEYS.map((key) => ["env", key]);
   const { settings } = await loadCliConfigPaths("claude");
+  // Read once: the same answer for the current file and for every backup.
+  const gateway = loadClaudeGatewayContext();
   return {
     id: "claude",
     label: "Claude Code",
     files: [{ name: "settings", path: settings, format: "json" }],
-    // Same test as the dashboard card (claude-settings route, `hasOmniRoute`).
-    isConnected: (docs) => nonEmptyString(docs.settings?.env?.ANTHROPIC_BASE_URL),
+    // Same test as the dashboard card (claude-settings route, `hasOmniRoute`): a base URL that
+    // points at OmniRoute, not any base URL. A backup holding the user's own provider URL is
+    // then the baseline disconnect restores, not a connected state (#22815).
+    isConnected: (docs) => isClaudeSettingsConnectedToOmniRoute(docs.settings, gateway),
     disconnectPaths: () => ({ settings: paths }),
     reconnectPaths: () => ({ settings: paths }),
   };

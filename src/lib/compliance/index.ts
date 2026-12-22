@@ -629,8 +629,7 @@ export async function cleanupExpiredLogs() {
   let trimmedCallLogs = 0;
   let trimmedProxyLogs = 0;
 
-  const { deleteFromTableBeforeInBatches, deleteWholeDaysBefore, tableExists } =
-    await import("../db/cleanup/usagePurge");
+  const { deleteFromTableBeforeInBatches, tableExists } = await import("../db/cleanup/usagePurge");
 
   const deleteTableBeforeWithPartialCount = async (
     target: Parameters<typeof deleteFromTableBeforeInBatches>[0],
@@ -669,33 +668,29 @@ export async function cleanupExpiredLogs() {
     if (tableExists("usage_history")) {
       // This pass runs at boot, before the periodic retention job, and the rows it
       // removes are the only source daily_usage_summary and daily_team_usage_summary
-      // are built from. Roll them up first, or that usage leaves the summaries with
-      // the rows. A rollup that fails or reports errors leaves the rows alone instead
-      // of dropping them uncounted; the next pass collects them once it can roll up.
-      // Rollup and delete share cleanupUsageHistory()'s whole-day boundary: a rollup
-      // replaces a day's totals, so deleting part of a day would let the next rollup
-      // rebuild that day from the remaining rows only.
+      // are built from. Each UTC day is rolled up into them and deleted before the next
+      // day starts, so a backlog is never held whole and a pass that stops keeps the days
+      // it finished. A rollup that fails or reports errors leaves that day's rows and
+      // every later day's alone instead of dropping them uncounted; the next pass
+      // collects them once it can roll up. Rollup and delete share
+      // cleanupUsageHistory()'s whole-day boundary: a rollup replaces a day's totals, so
+      // deleting part of a day would let the next rollup rebuild that day from the
+      // remaining rows only.
       const usageCutoffDate = usageCutoff.split("T")[0];
-      let rolledUp = false;
+      const progress = { deleted: 0 };
       try {
-        const { rollupUsageHistoryBeforeDate } = await import("../usage/aggregateHistory");
-        const rollup = await rollupUsageHistoryBeforeDate(usageCutoffDate);
-        rolledUp = rollup.errors === 0;
-        if (!rolledUp) {
-          console.error("[compliance] usage rollup reported errors; usage_history rows are kept");
-        }
+        const { archiveAndDeleteUsageHistoryBefore } = await import("../db/cleanup/usageArchive");
+        const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(
+          usageCutoffDate,
+          progress
+        );
+        // A skipped deletion is audited as partial, not success.
+        usageRollupFailed = rollupErrors > 0;
       } catch (error) {
-        console.error("[compliance] usage rollup failed; usage_history rows are kept", error);
+        usageRollupFailed = true;
+        console.error("[compliance] could not archive and delete old usage_history rows", error);
       }
-      // A skipped deletion is audited as partial, not success.
-      usageRollupFailed = !rolledUp;
-      if (rolledUp) {
-        try {
-          deletedUsage = await deleteWholeDaysBefore("usage_history", "timestamp", usageCutoffDate);
-        } catch (error) {
-          console.error("[compliance] could not delete old usage_history rows", error);
-        }
-      }
+      deletedUsage = progress.deleted;
     }
   } catch (error) {
     console.error("[compliance] could not reach usage_history", error);

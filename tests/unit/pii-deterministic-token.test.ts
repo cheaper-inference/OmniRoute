@@ -134,3 +134,15 @@ test("the same value inside one vault is only minted once", () => {
     vault.dispose();
   });
 });
+
+
+test("vault enforces cumulative UTF-8 byte budget after multiple inserts", () => {
+  const vault = new RequestTokenVault({ limits: { maxTotalBytes: 6 } });
+  try {
+    assert.ok(vault.tokenize("PERSON", "王"));
+    assert.ok(vault.tokenize("PERSON", "李"));
+    assert.equal(vault.tokenize("PERSON", "A"), null);
+  } finally {
+    vault.dispose();
+  }
+});

@@ -13,6 +13,7 @@
 
 import { normalizePayloadForLog } from "@/lib/logPayloads";
 import { extractSSEErrorFrame } from "../sseParser.ts";
+import { FORMATS } from "../../translator/formats.ts";
 import { readNonStreamingResponseBody } from "./nonStreamingResponseBody.ts";
 import { parseJsonDocumentBehindEventStream } from "./nonStreamingJsonDocument.ts";
 import { isTruncatedStreamBody } from "../sseParser/truncation.ts";
@@ -106,6 +107,21 @@ function parseBufferedEventStream(
   const streamKind = contentType.includes("application/x-ndjson") ? "NDJSON" : "SSE";
   logBufferedEventStream(opts, streamKind);
   const parsedFromSSE = parseNonStreamingSSEPayload(streamPayload, targetFormat, model);
+
+  // A choice-less error frame after streamed text fails the call too: the text that came before
+  // it must not turn the failure into a partial success. Only an OpenAI Chat body is checked: the
+  // Claude, Responses and Gemini parsers carry their own failure frames into their bodies.
+  const midStreamError =
+    parsedFromSSE?.format === FORMATS.OPENAI ? extractSSEErrorFrame(streamPayload) : null;
+  if (midStreamError) {
+    return {
+      kind: "invalid_sse",
+      message: midStreamError.message,
+      status: midStreamError.status,
+      looksLikeSSE: true,
+      normalizedProviderPayload,
+    };
+  }
 
   if (!parsedFromSSE) {
     // A forced-streaming upstream may answer with one complete JSON response document under

@@ -92,7 +92,9 @@ function extractEffortTiers(model: CatalogModelEntry): string[] {
   const values = tiers.filter(
     (tier): tier is string => typeof tier === "string" && tier.length > 0
   );
-  return model.owned_by === "codex" ? getCodexWireEfforts(values) : values;
+  return model.owned_by === "codex"
+    ? getCodexWireEfforts(values, typeof model.id === "string" ? model.id : undefined)
+    : values;
 }
 
 /**

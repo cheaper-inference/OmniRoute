@@ -26,6 +26,10 @@ import {
 } from "./apiKeyUsageLimitFields";
 import { setNoLog } from "../compliance/noLog";
 import { resolveModelAlias } from "@omniroute/open-sse/services/modelDeprecation.ts";
+import {
+  getProviderModelAliasesForCanonicalId,
+  resolveProviderModelAlias,
+} from "@omniroute/open-sse/services/modelCanonicalization.ts";
 import { stripNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
 import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
@@ -395,6 +399,30 @@ function evictIfNeeded<TKey, TValue>(cache: Map<TKey, TValue>) {
   }
 }
 
+function addProviderModelAliasCandidates(
+  candidates: Set<string>,
+  providerOrAlias: string,
+  providerScopedModel: string
+): void {
+  const canonicalModel =
+    resolveProviderModelAlias(providerOrAlias, providerScopedModel) || providerScopedModel;
+  const modelForms = new Set<string>([providerScopedModel]);
+  if (canonicalModel !== providerScopedModel) modelForms.add(canonicalModel);
+  for (const alias of getProviderModelAliasesForCanonicalId(providerOrAlias, canonicalModel)) {
+    modelForms.add(alias);
+  }
+  for (const form of modelForms) {
+    addModelCandidate(candidates, `${providerOrAlias}/${form}`);
+    addProviderAliasScopedCandidates(
+      candidates,
+      providerOrAlias,
+      form,
+      resolveProviderId,
+      getProviderAlias
+    );
+  }
+}
+
 async function getModelPermissionCandidates(modelId: string): Promise<string[]> {
   const candidates = new Set<string>();
   addModelCandidate(candidates, modelId);
@@ -412,13 +440,7 @@ async function getModelPermissionCandidates(modelId: string): Promise<string[]> 
       addModelCandidate(candidates, `claude/${providerScopedModel}`);
     }
     if (providerScopedModel) {
-      addProviderAliasScopedCandidates(
-        candidates,
-        providerOrAlias,
-        providerScopedModel,
-        resolveProviderId,
-        getProviderAlias
-      );
+      addProviderModelAliasCandidates(candidates, providerOrAlias, providerScopedModel);
     }
     return Array.from(candidates);
   }

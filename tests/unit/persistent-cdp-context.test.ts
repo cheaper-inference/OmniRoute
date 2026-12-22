@@ -31,6 +31,74 @@ test("rejects absent or different account sessions without exposing values", () 
     );
   }
 });
+const puid = (user: string) => ({
+  name: "_puid",
+  value: `${user}:1795616119-sig%3D`,
+  domain: "chatgpt.com",
+});
+test("accepts a rotated session token when the _puid user matches", () => {
+  assertMatchingChatGptSession(
+    [cookie("old-token"), puid("user-AbC123")],
+    [cookie("rotated-token"), puid("user-AbC123")]
+  );
+});
+test("rejects a different _puid user, or a matching user with no browser session", () => {
+  for (const actual of [[cookie("rotated-token"), puid("user-Other9")], [puid("user-AbC123")]]) {
+    assert.throws(() =>
+      assertMatchingChatGptSession([cookie("old-token"), puid("user-AbC123")], actual)
+    );
+  }
+});
+// A stray `%` makes the cookie value invalid percent-encoding.
+const malformedPuid = () => ({
+  name: "_puid",
+  value: "user-AbC123:17956%-sig",
+  domain: "chatgpt.com",
+});
+test("accepts an identical session token even when _puid is malformed", () => {
+  assertMatchingChatGptSession(
+    [cookie("same-token"), malformedPuid()],
+    [cookie("same-token"), malformedPuid()]
+  );
+});
+test("rejects a different session token with a malformed _puid as a different account", () => {
+  assert.throws(
+    () =>
+      assertMatchingChatGptSession(
+        [cookie("old-token"), malformedPuid()],
+        [cookie("rotated-token"), malformedPuid()]
+      ),
+    (e) => {
+      assert.ok(e instanceof Error);
+      assert.ok(!(e instanceof URIError));
+      assert.match(e.message, /^ChatGPT dedicated browser account does not match this connection/);
+      return true;
+    }
+  );
+});
+const account = (value: string) => ({ name: "_account", value, domain: ".chatgpt.com" });
+test("rejects a matching _puid user when _account names another workspace", () => {
+  assert.throws(
+    () =>
+      assertMatchingChatGptSession(
+        [cookie("old-token"), puid("user-AbC123"), account("personal")],
+        [cookie("rotated-token"), puid("user-AbC123"), account("team")]
+      ),
+    /does not match this connection/
+  );
+});
+test("accepts a matching _puid user when _account matches or only one side carries it", () => {
+  for (const [expectedAccount, actualAccount] of [
+    [[account("team")], [account("team")]],
+    [[account("team")], []],
+    [[], [account("team")]],
+  ]) {
+    assertMatchingChatGptSession(
+      [cookie("old-token"), puid("user-AbC123"), ...expectedAccount],
+      [cookie("rotated-token"), puid("user-AbC123"), ...actualAccount]
+    );
+  }
+});
 test("persistent connection reuses the authenticated context without injecting cookies", async () => {
   const context = { cookies: async () => [cookie("same")] } as unknown as BrowserContext;
   const browser = {

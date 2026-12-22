@@ -156,6 +156,17 @@ export async function transformToOllama(response: Response, model: string): Prom
     emit(controller, message, true);
   };
 
+  // A Chat finish_reason ends the choice, but text can still follow it before [DONE] (a PII
+  // vault tail held across the finish frame, #23281). Keep the terminal message from the
+  // first finish_reason and send it at [DONE] or end of stream, after that text.
+  let pendingDone: OllamaMessage | null = null;
+  const finishWith = (message: OllamaMessage) => {
+    pendingDone ??= message;
+  };
+  const sendPendingDone = (controller) => {
+    emitDone(controller, pendingDone ?? { role: "assistant", content: "" });
+  };
+
   const handleLine = (line: string, controller) => {
     // Nothing follows the terminal message in an Ollama stream (this also keeps the old
     // "stop at [DONE]" behavior for lines that share a chunk with it).
@@ -163,7 +174,7 @@ export async function transformToOllama(response: Response, model: string): Prom
     const data = line.slice(5).trim();
 
     if (data === "[DONE]") {
-      emitDone(controller, { role: "assistant", content: "" });
+      sendPendingDone(controller);
       return;
     }
 
@@ -203,11 +214,11 @@ export async function transformToOllama(response: Response, model: string): Prom
             arguments: parseToolArguments(tc.function.arguments),
           },
         }));
-        emitDone(controller, { role: "assistant", content: "", tool_calls: formattedCalls });
+        finishWith({ role: "assistant", content: "", tool_calls: formattedCalls });
         pendingToolCalls = {};
         completedToolCalls.length = 0;
       } else if (finishReason === "stop") {
-        emitDone(controller, { role: "assistant", content: "" });
+        finishWith({ role: "assistant", content: "" });
       }
     }
   };
@@ -227,7 +238,7 @@ export async function transformToOllama(response: Response, model: string): Prom
         const tail = buffer.trim();
         buffer = "";
         if (tail) handleLine(tail, controller);
-        emitDone(controller, { role: "assistant", content: "" });
+        sendPendingDone(controller);
       },
     },
     { highWaterMark: 16384 },

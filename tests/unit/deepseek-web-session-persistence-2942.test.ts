@@ -72,10 +72,13 @@ function installMock(completionOutcomes = []) {
       });
     }
     if (u.includes("/create_pow_challenge")) {
-      return new Response(JSON.stringify({ code: 0, data: { biz_data: { challenge: POW_CHALLENGE } } }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ code: 0, data: { biz_data: { challenge: POW_CHALLENGE } } }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
     }
     if (u.includes("/chat/completion")) {
       calls.completion += 1;
@@ -90,6 +93,22 @@ function installMock(completionOutcomes = []) {
           status: 500,
           headers: { "Content-Type": "application/json" },
         });
+      }
+      if (outcome === "error-after-ready") {
+        const encoder = new TextEncoder();
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                encoder.encode(
+                  'event: ready\ndata: {"request_message_id":1,"response_message_id":2}\n\n'
+                )
+              );
+              controller.error(new Error("upstream failure"));
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "text/event-stream" } }
+        );
       }
       return new Response(new TextEncoder().encode(OK_SSE), {
         status: 200,
@@ -109,14 +128,17 @@ function installMock(completionOutcomes = []) {
   };
 }
 
-async function run(executor, { persistSession, historyWindow, messages, token } = {}) {
+async function run(
+  executor,
+  { persistSession, historyWindow, messages, token, stream = false } = {}
+) {
   const providerSpecificData = {};
   if (persistSession !== undefined) providerSpecificData.persistSession = persistSession;
   if (historyWindow !== undefined) providerSpecificData.historyWindow = historyWindow;
   const result = await executor.execute({
     model: "default",
     body: { messages: messages ?? [{ role: "user", content: "hi" }] },
-    stream: false,
+    stream,
     credentials: { apiKey: token ?? "user-token-1", providerSpecificData },
     signal: AbortSignal.timeout(10000),
   });
@@ -146,6 +168,49 @@ test("persistSession=true: reuses cached session across requests, does not delet
     await run(executor, { persistSession: true, token: "tkn-persist" });
     assert.equal(mock.calls.create, 1, "session created once and reused");
     assert.equal(mock.calls.delete, 0, "persistent session is not deleted");
+    const [first, second] = mock.calls.completionBodies;
+    assert.equal(first.parent_message_id, null, "first request starts a new conversation");
+    assert.equal(first.model_type, "default", "first request selects the model mode");
+    assert.equal(second.chat_session_id, first.chat_session_id, "reuses the same session");
+    assert.equal(second.parent_message_id, 2, "follow-up continues from the ready message id");
+    assert.equal(second.model_type, null, "follow-up omits model_type like the web client");
+  } finally {
+    mock.restore();
+  }
+});
+
+test("persistSession=true: streaming follow-ups also carry the ready message id", async () => {
+  const mock = installMock();
+  try {
+    const executor = new DeepSeekWebExecutor();
+    await run(executor, { persistSession: true, token: "tkn-stream", stream: true });
+    await run(executor, { persistSession: true, token: "tkn-stream", stream: true });
+    const [first, second] = mock.calls.completionBodies;
+    assert.equal(first.parent_message_id, null);
+    assert.equal(second.parent_message_id, 2);
+    assert.equal(second.model_type, null);
+  } finally {
+    mock.restore();
+  }
+});
+
+test("persistSession=true: an upstream error after ready does not advance the cached parent", async () => {
+  const mock = installMock(["error-after-ready", "ok"]);
+  try {
+    const executor = new DeepSeekWebExecutor();
+    const failed = await executor.execute({
+      model: "default",
+      body: { messages: [{ role: "user", content: "first" }] },
+      stream: true,
+      credentials: { apiKey: "tkn-stream-error", providerSpecificData: { persistSession: true } },
+      signal: AbortSignal.timeout(10000),
+    });
+    await assert.rejects(() => failed.response.text());
+
+    await run(executor, { persistSession: true, token: "tkn-stream-error", stream: true });
+    const [first, second] = mock.calls.completionBodies;
+    assert.equal(first.parent_message_id, null);
+    assert.equal(second.parent_message_id, null, "a failed turn must not become the next parent");
   } finally {
     mock.restore();
   }

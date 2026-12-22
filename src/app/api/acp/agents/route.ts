@@ -11,8 +11,25 @@ import {
   type CustomAgentDef,
 } from "@/lib/acp/registry";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { isAuthenticated, isLoopbackRequest } from "@/shared/utils/apiAuth";
+
+async function ensureAcpManagementAuth(request: Request): Promise<NextResponse | null> {
+  // #21010: ACP discovery/registration executes local binaries. Loopback callers keep
+  // open-mode (requireLogin=false) access matching SPAWN_CAPABLE_PREFIXES, while
+  // off-loopback callers must authenticate even in open mode.
+  const authError = await requireManagementAuth(request, {
+    alwaysRequireAuth: !isLoopbackRequest(request),
+  });
+  if (authError) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: authError.status });
+  }
+  if (!(await isAuthenticated(request))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  return null;
+}
 
 const customAgentBodySchema = z.object({
   action: z.string().optional(),
@@ -26,9 +43,8 @@ const customAgentBodySchema = z.object({
 });
 
 export async function GET(request: Request) {
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authError = await ensureAcpManagementAuth(request);
+  if (authError) return authError;
 
   try {
     // Load custom agents from settings on each GET to stay in sync
@@ -58,9 +74,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authError = await ensureAcpManagementAuth(request);
+  if (authError) return authError;
 
   let rawBody: unknown;
   try {
@@ -134,9 +149,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authError = await ensureAcpManagementAuth(request);
+  if (authError) return authError;
 
   try {
     const { searchParams } = new URL(request.url);
