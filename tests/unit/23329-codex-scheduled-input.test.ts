@@ -275,3 +275,151 @@ test("#23329: a scheduled input between a pending call and its output keeps the 
   assert.equal(messages[2].tool_call_id, "c1");
   assert.equal(String(messages[3].content).startsWith("[Scheduled input (automation_run)]"), true);
 });
+
+/** The messages translateRequest sends for `input`, and the drop warnings it logged. */
+async function sendThroughPipeline(input: Msg[]): Promise<{ messages: Msg[]; dropped: string[] }> {
+  await import("../../open-sse/translator/bootstrap.ts");
+  const { translateRequest } = await import("../../open-sse/translator/index.ts");
+  const { result, warnings } = captureWarnings(
+    () =>
+      translateRequest(
+        "openai-responses",
+        "openai",
+        "gpt-4o",
+        { model: "gpt-4o", input },
+        true,
+        null,
+        "openai",
+        null
+      ) as { messages: Msg[] }
+  );
+  return {
+    messages: result.messages,
+    dropped: warnings.filter((w) => w.startsWith("TOOL_OUTPUT_DROPPED")),
+  };
+}
+
+const USER_TURN: Msg = {
+  type: "message",
+  role: "user",
+  content: [{ type: "input_text", text: "Reply BLUE" }],
+};
+
+test('#23329: a dropped role:"tool" message with an empty tool_call_id is reported as tool_message', async () => {
+  const { messages, dropped } = await sendThroughPipeline([
+    structuredClone(USER_TURN),
+    { type: "message", role: "tool", tool_call_id: "", content: "role tool text" },
+  ]);
+
+  assert.deepEqual(
+    messages.map((m) => m.role),
+    ["user"]
+  );
+  assert.equal(JSON.stringify(messages).includes("role tool text"), false);
+  assert.deepEqual(dropped, [
+    "TOOL_OUTPUT_DROPPED reason=empty_call_id count=1 items=tool_message/unknown/none",
+  ]);
+});
+
+for (const [label, output] of [
+  ["an empty output", { output: "" }],
+  ["a whitespace-only output", { output: " \n " }],
+  ["an empty list of parts", { output: [] }],
+  ["no output", {}],
+] as [string, Msg][]) {
+  test(`#23329: an automation_run input with ${label} is dropped with a warning`, async () => {
+    const { messages, dropped } = await sendThroughPipeline([
+      structuredClone(USER_TURN),
+      {
+        type: "function_call_output",
+        namespace: "agent",
+        name: "automation_run",
+        call_id: "",
+        ...output,
+      },
+    ]);
+
+    assert.deepEqual(
+      messages.map((m) => m.role),
+      ["user"]
+    );
+    assert.equal(JSON.stringify(messages).includes("Scheduled input"), false);
+    assert.deepEqual(dropped, [
+      "TOOL_OUTPUT_DROPPED reason=empty_call_id count=1 items=function_call_output/automation_run/agent",
+    ]);
+  });
+}
+
+test("#23329: a whitespace-only call_id counts as empty when an output is dropped", async () => {
+  const { messages, dropped } = await sendThroughPipeline([
+    structuredClone(USER_TURN),
+    { type: "function_call_output", name: "some_other_tool", call_id: "   ", output: "blank id" },
+  ]);
+
+  assert.deepEqual(
+    messages.map((m) => m.role),
+    ["user"]
+  );
+  assert.equal(JSON.stringify(messages).includes("blank id"), false);
+  assert.deepEqual(dropped, [
+    "TOOL_OUTPUT_DROPPED reason=empty_call_id count=1 items=function_call_output/some_other_tool/none",
+  ]);
+});
+
+test("#23329: a scheduled input with a whitespace-only call_id keeps the text and image parts", async () => {
+  const imageUrl = "data:image/png;base64,iVBORw0KGgo=";
+  const { messages, dropped } = await sendThroughPipeline([
+    structuredClone(USER_TURN),
+    {
+      type: "function_call_output",
+      namespace: "agent",
+      name: "automation_run",
+      call_id: "   ",
+      output: [
+        { type: "input_text", text: "Describe this image." },
+        { type: "input_image", image_url: imageUrl },
+      ],
+    },
+  ]);
+
+  assert.equal(
+    messages.some((m) => m.role === "tool"),
+    false
+  );
+  const scheduledIndex = messages.findIndex(
+    (m) =>
+      m.role === "user" &&
+      typeof m.content === "string" &&
+      m.content.startsWith("[Scheduled input (automation_run)]\nDescribe this image.")
+  );
+  assert.notEqual(scheduledIndex, -1, "the text parts are kept as labelled user context");
+  assert.equal(
+    String(messages[scheduledIndex].content).includes(imageUrl),
+    false,
+    "the image is not inlined as text"
+  );
+  const imageMessage = messages[scheduledIndex + 1];
+  assert.equal(imageMessage?.role, "user");
+  assert.deepEqual(
+    (imageMessage.content as { image_url?: { url?: string } }[]).map((part) => part.image_url?.url),
+    [imageUrl]
+  );
+  assert.deepEqual(dropped, []);
+});
+
+test("#23329: control characters in name or namespace never reach the log", async () => {
+  const { dropped } = await sendThroughPipeline([
+    structuredClone(USER_TURN),
+    {
+      type: "function_call_output",
+      name: "tool\r\n\u001b[31mred",
+      namespace: "ns\u0000\u2028x",
+      call_id: "",
+      output: "x",
+    },
+  ]);
+
+  assert.deepEqual(dropped, [
+    "TOOL_OUTPUT_DROPPED reason=empty_call_id count=1 items=function_call_output/tool____31mred/ns__x",
+  ]);
+});
