@@ -32,12 +32,15 @@ import {
   restoreTranslatedSystemPrompt,
 } from "../../utils/responsesInstructionsAsDeveloper.ts";
 import { isGpt62Model } from "../../config/gpt62Models.ts";
+import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
+import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
 import { sanitizeRequestForResolvedTarget } from "../../services/targetRequestSanitizer.ts";
 import { getForcedReasoningEffort } from "../../utils/reasoningRuleContext.ts";
 import { resolveReasoningControl } from "../../utils/reasoningControl.ts";
 import { getModelSpec, normalizeThinkingForModel } from "@/shared/constants/modelSpecs.ts";
+import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization.ts";
 import {
   normalizeClaudeAdaptiveThinking,
   normalizeClaudeDisabledThinkingEffort,
@@ -509,6 +512,97 @@ function canApplyCheaperInferenceVariantThinking(
   );
 }
 
+// #19862: an effort opt-out (none or off) reaches Claude-format targets as
+// `thinking: {type: "disabled"}`, in every form the translator reads: `reasoning_effort`, the
+// Responses `reasoning.effort`, the canonical `effort` and `reasoning.enabled: false` (both
+// folded by normalizeReasoningRequest). Only the providers in config/thinkingDisabledProviders.ts
+// have a verified contract that accepts that field. Every other provider receives no thinking field for that opt-out,
+// as before, whether the opt-out came from the client body, from the body the route derived from it
+// (the no-think/ alias, the /v1beta Gemini thinkingLevel) or from a reasoning rule whose target is
+// none. A disabled thinking object in the routed body (the client's, the /v1/messages alias, the
+// classifier shim) is not touched, unless a forced none rule cleared it, and neither is a disabled
+// that a saved model default adds after the translation (with or without an effort opt-out) or
+// that comes from the operator's custom budget.
+// The Chat no-think/ alias replaces the client's object there, so that object no longer counts,
+// and an enabled object does not count either: when the disabled comes with one, operator AUTO
+// mode stripped it and kept only the opt-out.
+const THINKING_OPT_OUT_EFFORTS = new Set(["none", "off"]);
+
+function expressesEffortOptOut(source: Body, provider: string): boolean {
+  const normalized = normalizeReasoningRequest(source, provider) as Body;
+  const reasoning = normalized.reasoning;
+  const nestedEffort =
+    reasoning && typeof reasoning === "object" && !Array.isArray(reasoning)
+      ? (reasoning as Body).effort
+      : undefined;
+  // The translator reads reasoning_effort first and the Responses reasoning.effort after it.
+  const effort = normalized.reasoning_effort ?? nestedEffort;
+  return typeof effort === "string" && THINKING_OPT_OUT_EFFORTS.has(effort.trim().toLowerCase());
+}
+
+function hasDisabledThinkingObject(body: Body | undefined): boolean {
+  const thinking = body?.thinking;
+  return !!thinking && typeof thinking === "object" && (thinking as Body).type === "disabled";
+}
+
+// A thinking level of none becomes that same disabled object (normalizeThinkingLevel in
+// services/thinkingBudget.ts, which reads thinkingLevel first and thinking_level after it).
+function requestsDisabledThinking(body: Body | undefined): boolean {
+  const level = body?.thinkingLevel || body?.thinking_level;
+  return (
+    hasDisabledThinkingObject(body) || (typeof level === "string" && level.toLowerCase() === "none")
+  );
+}
+
+// The reasoning-routing directive (src/lib/reasoningRouting/policy.ts) that translateRequest
+// applies: its target none becomes reasoning_effort "none" before the Claude mapping.
+function reasoningRuleOptOutMode(rawBody: Body | undefined): unknown {
+  const rule = rawBody?._omnirouteReasoningRule as Body | undefined;
+  if (!rule?.id || typeof rule.targetEffort !== "string") return null;
+  return rule.targetEffort.trim().toLowerCase() === "none" ? rule.effortMode : null;
+}
+
+function clientRequestedEffortOptOut(
+  source: Body,
+  rawBody: Body | undefined,
+  provider: string
+): boolean {
+  const ruleMode = reasoningRuleOptOutMode(rawBody);
+  // A forced none rule clears every reasoning control first, a thinking object included.
+  if (ruleMode === "force") return true;
+  // A disabled thinking object in the routed body (the client's, the /v1/messages no-think/
+  // alias, the classifier shim) is what reaches the provider, as before. The Chat no-think/ alias
+  // replaces the client's object with reasoning_effort "none" there, so the client body alone
+  // does not keep the field, and neither does an enabled object that operator AUTO mode stripped.
+  // A thinking level of none counts as the disabled object it becomes.
+  if (requestsDisabledThinking(rawBody ?? source)) return false;
+  if (ruleMode === "default") return true;
+  // The routed body carries what the route derived from the client body: the Chat no-think/
+  // alias and the /v1beta Gemini thinkingLevel both become reasoning_effort "none" there.
+  return (
+    expressesEffortOptOut(source, provider) ||
+    (!!rawBody && typeof rawBody === "object" && expressesEffortOptOut(rawBody, provider))
+  );
+}
+
+function dropUnverifiedEffortOptOut(
+  body: Body,
+  opts: PrepareUpstreamBodyOptions,
+  translatedDisabled: boolean
+): Body {
+  const { provider, rawBody } = opts;
+  if (!provider || acceptsThinkingDisabled(provider)) return body;
+  // A custom operator budget sets the thinking field itself, so its disabled is the operator's.
+  if (getThinkingBudgetConfig().mode === ThinkingMode.CUSTOM) return body;
+  // Only a disabled the translation produced is the opt-out's: a saved model default's stays.
+  if (!translatedDisabled || !hasDisabledThinkingObject(body)) return body;
+  const source = (opts.clientRawRequest?.body as Body | undefined) ?? rawBody;
+  if (!source || typeof source !== "object") return body;
+  if (!clientRequestedEffortOptOut(source, rawBody, provider)) return body;
+  const { thinking: _optOut, ...rest } = body;
+  return rest as Body;
+}
+
 function maybeApplyCheaperInferenceVariantThinking(
   body: Body,
   opts: PrepareUpstreamBodyOptions,
@@ -521,6 +615,9 @@ function maybeApplyCheaperInferenceVariantThinking(
   // as for every other provider that receives Claude-format requests.
   const { modelToCall, resolvedThinkingEffort } = opts;
   if (modelToCall !== opts.originModel || !resolvedThinkingEffort) return;
+  // An opt-out variant (`<model>-none`, `<model>-off`) asks for no thinking: it adds no field
+  // and leaves temperature and max_tokens as they are.
+  if (THINKING_OPT_OUT_EFFORTS.has(resolvedThinkingEffort.trim().toLowerCase())) return;
   applyClaudeEffortThinking(body, { reasoning_effort: resolvedThinkingEffort }, modelToCall);
 }
 
@@ -543,7 +640,9 @@ function buildAdaptiveEffortContext(
 
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   const { modelToCall, provider, targetFormat, log } = opts;
-  const translatedBody = applySavedModelRequestDefaults(opts, applyAttemptModelModifiers(opts));
+  const modifiedBody = applyAttemptModelModifiers(opts);
+  const translatedDisabled = hasDisabledThinkingObject(modifiedBody);
+  const translatedBody = applySavedModelRequestDefaults(opts, modifiedBody);
   // Capture intent before constraints remove unsupported fields. Removed explicit
   // choices must not turn into permission to inject automatic defaults.
   const templateKwargs =
@@ -576,6 +675,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       : structuredClone(translatedBody);
   let bodyToSend: Body = { ...attemptSource, model: modelToCall };
   bodyToSend = normalizeThinkingForModel(bodyToSend, modelToCall);
+  bodyToSend = dropUnverifiedEffortOptOut(bodyToSend, opts, translatedDisabled);
   maybeApplyCheaperInferenceVariantThinking(bodyToSend, opts, canApplyVariantThinking);
   bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall);
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
