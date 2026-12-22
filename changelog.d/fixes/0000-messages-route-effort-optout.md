@@ -1,1 +1,2 @@
 - **fix(sse):** `/v1/messages` requests to the `anthropic` and `claude` providers that turn reasoning off by effort (`none` or `off` in `reasoning_effort`, `reasoning.effort`, `effort` or `output_config.effort`) now leave with `thinking: {"type": "disabled"}` instead of effort `low`; a model that rejects disabled thinking gets no reasoning field
+- **fix(providers):** Claude Haiku 5.5 requests to the `anthropic` and `claude` providers with disabled thinking and effort `xhigh` or `max` now leave with effort `high`, as for Opus 5: Anthropic answers 400 to that combination

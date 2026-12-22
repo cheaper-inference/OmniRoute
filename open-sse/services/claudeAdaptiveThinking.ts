@@ -61,7 +61,7 @@ export function normalizeClaudeAdaptiveThinking<T extends Record<string, unknown
 /**
  * Enforce the direct Anthropic Messages API restriction for disabled thinking.
  *
- * Claude Opus 5 accepts `thinking.type:"disabled"` only through `high` effort.
+ * Claude Opus 5 and Haiku 5.5 accept `thinking.type:"disabled"` only through `high` effort.
  * This contract is verified for OmniRoute's two direct Anthropic API providers:
  * `anthropic` (API key) and `claude` (OAuth). GitHub Copilot and Claude Web use
  * separate upstream contracts and must not inherit this normalization.

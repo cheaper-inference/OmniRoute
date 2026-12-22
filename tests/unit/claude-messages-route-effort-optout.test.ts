@@ -215,6 +215,23 @@ test("an effort opt-out keeps the other output_config fields and a real output_c
   }
 });
 
+// Opus 5 and Haiku 5.5 accept disabled thinking only up to high effort: xhigh and max answer 400.
+test("an effort opt-out beside an xhigh or max output_config.effort leaves with effort high", async (t) => {
+  const expected: Body = { ...DISABLED, output_config: { effort: "high" } };
+  for (const provider of NATIVE_PROVIDERS) {
+    for (const model of ["claude-opus-5", "claude-haiku-5-5"]) {
+      for (const effort of ["xhigh", "max"]) {
+        for (const off of [{ reasoning_effort: "none" }, DISABLED]) {
+          const extra = { ...off, output_config: { effort } };
+          const sent = await messagesRoute(t, provider, extra, { model });
+          const label = `${provider} ${model} ${JSON.stringify(extra)}`;
+          assert.deepEqual(reasoningFields(sent), expected, label);
+        }
+      }
+    }
+  }
+});
+
 // Anthropic answers 400 to a clear_thinking context edit while thinking is off.
 test("an effort opt-out drops the clear_thinking context edit and keeps the others", async (t) => {
   const clearThinking = { type: "clear_thinking_20251015", keep: "all" };
