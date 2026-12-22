@@ -33,6 +33,7 @@ import {
   readResponseTextWithinCap,
 } from "./nonStreamingResponseBody.ts";
 import { guardAbandonedBody } from "./abandonedBodyGuard.ts";
+import { isModelCapabilityFailure } from "./keyHealth.ts";
 import {
   normalizeExecutorResult,
   executeWithUpstreamStartTimeout,
@@ -242,8 +243,8 @@ const RETRY_HEALTH_ERROR_TIMEOUT_MS = 1_000;
  * Read the provider's error detail within the retry classification limits.
  * @param response - Failed retry response whose body can be consumed.
  * @param signal - Abort signal for the upstream request.
- * @returns Plain-text detail or the message from a JSON error, or null on read or
- * parse failure or when the JSON has no string detail.
+ * @returns The whole body for a model refusal, plain-text detail or the message from a
+ * JSON error, or null on read or parse failure or when the JSON has no string detail.
  */
 async function readStreamRetryFailureDetail(
   response: Response,
@@ -255,6 +256,8 @@ async function readStreamRetryFailureDetail(
       RETRY_HEALTH_ERROR_MAX_BYTES,
       AbortSignal.any([signal, AbortSignal.timeout(RETRY_HEALTH_ERROR_TIMEOUT_MS)])
     );
+    // Like the first attempt, look for a model refusal in every field (code, type, param).
+    if (isModelCapabilityFailure(response.status, raw)) return raw;
     // Classify provider wording, not unrelated hints or codes elsewhere in an error envelope.
     const trimmed = raw.trimStart();
     if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return raw;

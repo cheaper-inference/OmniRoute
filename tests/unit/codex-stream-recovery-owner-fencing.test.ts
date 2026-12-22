@@ -387,3 +387,51 @@ for (const status of [401, 403]) {
     }
   );
 }
+
+test("a Codex stream retry attributes an error body like the first attempt does", async () => {
+  const connection = await seed();
+  const { getAllKeyHealth, removeConnectionHealth } =
+    await import("../../open-sse/services/apiKeyRotator.ts");
+  const { recordKeyHealthStatus } = await import("../../open-sse/handlers/chatCore/keyHealth.ts");
+  const recordedFailures = async (status: number, body: string, onRetry: boolean) => {
+    let sends = 0;
+    const deps = dependencies(connection, async () => {
+      if (++sends > 1 || !onRetry) return new Response(body, { status });
+      const cut = new ReadableStream({
+        start(controller) {
+          controller.error(new Error("terminated"));
+        },
+      });
+      return new Response(cut, { headers: { "content-type": "text/event-stream" } });
+    });
+    deps.recordKeyHealthStatus = (code, creds, transport, detail, retryAfterMs) =>
+      recordKeyHealthStatus(code, creds, null, transport, detail, retryAfterMs);
+    try {
+      await (await executeProviderRequest(deps, "gpt-5.5")).response.text();
+      assert.equal(sends, onRetry ? 2 : 1);
+      return getAllKeyHealth()[`${connection.id}:primary`]?.failures ?? 0;
+    } finally {
+      removeConnectionHealth(connection.id);
+    }
+  };
+
+  const cases = [
+    // The model refusal sits outside the message, so the whole body has to decide it.
+    { status: 403, error: { message: "Access denied", code: "model_not_supported" }, failures: 0 },
+    { status: 401, error: { message: "No access", code: "model_not_found" }, failures: 0 },
+    { status: 403, error: { message: "Forbidden", type: "unsupported_model" }, failures: 0 },
+    { status: 401, error: { message: "Invalid token", code: "invalid_token" }, failures: 1 },
+    { status: 403, error: { message: "Access denied", code: "access_denied" }, failures: 1 },
+  ];
+  const attributed = [];
+  for (const { status, error } of cases) {
+    const body = JSON.stringify({ error });
+    const firstAttempt = await recordedFailures(status, body, false);
+    const retry = await recordedFailures(status, body, true);
+    attributed.push({ status, error, firstAttempt, retry });
+  }
+  assert.deepEqual(
+    attributed,
+    cases.map(({ failures, ...sent }) => ({ ...sent, firstAttempt: failures, retry: failures }))
+  );
+});
