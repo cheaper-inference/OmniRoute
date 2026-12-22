@@ -1,0 +1,1 @@
+- **fix(api):** every client API response carries `X-OmniRoute-Version`, including a 401 without a key, the token-count and model-list routes, and a stream that opens before the upstream answers; the API reference now says when `X-OmniRoute-Decision` is absent

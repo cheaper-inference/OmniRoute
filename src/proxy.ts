@@ -2,6 +2,9 @@ import type { NextRequest } from "next/server";
 import { runAuthzPipeline } from "./server/authz/pipeline";
 import { headlessGateResponse } from "./lib/system/headless";
 import { quotaPanelGateResponse } from "./server/selfService/panelRoute";
+import { AUTHZ_HEADER_ROUTE_CLASS } from "./server/authz/headers";
+import { APP_CONFIG } from "./shared/constants/appConfig";
+import { OMNIROUTE_RESPONSE_HEADERS } from "./shared/constants/headers";
 
 // #10627: the proxy runs in its own Next.js runtime and never executes
 // instrumentation-node.ts's startup warm-ups, so its FIRST request used to
@@ -33,7 +36,13 @@ export async function proxy(request: NextRequest) {
   // a real 404 (the root loading.tsx would otherwise stream a 200 first).
   const panelGate = quotaPanelGateResponse(request);
   if (panelGate) return panelGate;
-  return runAuthzPipeline(request, { enforce: true });
+  const response = await runAuthzPipeline(request, { enforce: true });
+  // Every client API answer names the build, also when the route never gets to set its own
+  // headers: a refusal, or a stream whose 200 opens before the handler settles.
+  if (response.headers.get(AUTHZ_HEADER_ROUTE_CLASS) === "CLIENT_API") {
+    response.headers.set(OMNIROUTE_RESPONSE_HEADERS.version, APP_CONFIG.version);
+  }
+  return response;
 }
 
 // Next compiles the middleware/proxy matcher from `regexp.source` only, dropping
