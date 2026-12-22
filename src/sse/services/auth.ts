@@ -63,13 +63,13 @@ import {
 import {
   getProviderConnections,
   updateProviderConnection,
-  mergeConnectionProviderSpecificData,
   getProviderConnectionById,
   isCurrentApiKeyFailure,
   resetConnectionBackoff,
   touchConnectionLastUsed,
   clearConnectionErrorIfUnchanged,
 } from "@/lib/db/providers";
+import { mergeFencedAccountRoutingData } from "@/lib/db/providers/providerSpecificDataMerge";
 import { getDbInstance } from "@/lib/db/core";
 import { getRecentEgressIpForConnection, EGRESS_IP_LOOKUP_WINDOW_MS } from "@/lib/db/proxyLogs";
 import { validateApiKey, type ApiKeyLookupOptions } from "@/lib/db/apiKeys";
@@ -226,7 +226,7 @@ import {
   isAlibabaFreeQuotaExhaustedError,
   isAlibabaModelFreeDrained,
   isAlibabaModelStudioProvider,
-  mergeAlibabaFreeDrainedModels,
+  getAlibabaFreeDrainedModels,
   rehydrateAlibabaFreeDrainedModelLocks,
 } from "@omniroute/open-sse/services/alibabaFreeTier.ts";
 import { isTransientCodexCapacity429 } from "@omniroute/open-sse/services/codexAccount/capacity429.ts";
@@ -3210,8 +3210,7 @@ export async function markAccountUnavailable(
 
   try {
     await currentMutex;
-    if (!(await isCurrentApiKeyFailure(connectionId)))
-      return { shouldFallback: true, cooldownMs: 0 };
+    if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
     if (provider === "codex" && !mayWriteCodexConnection(connectionId))
       return { shouldFallback: true, cooldownMs: 0 };
 
@@ -3629,13 +3628,15 @@ export async function markAccountUnavailable(
     // qualifying transient server failure per (provider, model). Distinct
     // connection ids within the window cool the model across every key until
     // the short cooldown expires; sibling models stay routable.
-    recordCrossKeyModelFailure({ provider, connectionId, model, status });
+    if (isCurrentApiKeyFailure(connectionId))
+      recordCrossKeyModelFailure({ provider, connectionId, model, status });
 
     // Native M365 mixes model licences/budgets and per-account throttling. Honor
     // the classified scope before generic auth/ban and passthrough quota handling.
     if (provider === "copilot-m365-web" && fallbackResult.ruleScope) {
       const cooldownMs = fallbackResult.cooldownMs;
       if (fallbackResult.ruleScope === "model" && model) {
+        if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
         for (const locked of [
           model,
           ...getM365ReasoningCapSiblings(
@@ -3690,6 +3691,7 @@ export async function markAccountUnavailable(
         options.upstreamErrorBody
       )
     ) {
+      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       lockModel(provider, connectionId, model, "model_not_found", COOLDOWN_MS.notFound);
       return { shouldFallback: true, cooldownMs: 0 };
     }
@@ -3707,7 +3709,7 @@ export async function markAccountUnavailable(
 
     // Read passthroughModels from connection config (user-configured per-model quota)
     const connProviderSpecificData = (conn?.providerSpecificData as Record<string, unknown>) || {};
-    if (provider && conn) {
+    if (provider && conn && isCurrentApiKeyFailure(connectionId)) {
       rehydrateAlibabaFreeDrainedModelLocks(provider, connectionId, connProviderSpecificData);
     }
     const connectionPassthroughModels = connProviderSpecificData.passthroughModels as
@@ -3887,18 +3889,24 @@ export async function markAccountUnavailable(
       isAlibabaFreeQuotaExhaustedError(errorText) &&
       getAlibabaBillingMode(connProviderSpecificData) === "free"
     ) {
-      const persistedProviderSpecificData = mergeAlibabaFreeDrainedModels(
-        connProviderSpecificData,
-        model
-      );
-      await mergeConnectionProviderSpecificData(connectionId, persistedProviderSpecificData);
+      const drain = mergeFencedAccountRoutingData(connectionId, (current) => {
+        if (getAlibabaBillingMode(current) !== "free") return null;
+        return {
+          alibabaFreeDrainedModels: [...new Set([...getAlibabaFreeDrainedModels(current), model])],
+        };
+      });
+      if (drain !== "written") return { shouldFallback: true, cooldownMs: 0 };
       await updateProviderConnection(connectionId, {
         lastErrorType: "free_quota_exhausted",
         lastError: `Model ${model} free quota exhausted`,
         lastErrorAt: new Date().toISOString(),
         errorCode: status,
       });
-      rehydrateAlibabaFreeDrainedModelLocks(provider!, connectionId, persistedProviderSpecificData);
+      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
+      rehydrateAlibabaFreeDrainedModelLocks(provider!, connectionId, {
+        alibabaBillingMode: "free",
+        alibabaFreeDrainedModels: [model],
+      });
       recordModelLockoutFailure(
         provider!,
         connectionId,
@@ -3935,6 +3943,7 @@ export async function markAccountUnavailable(
         typeof fallbackResult.cooldownMs === "number" && fallbackResult.cooldownMs > 0
           ? fallbackResult.cooldownMs
           : 3_600_000;
+      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
@@ -4022,6 +4031,7 @@ export async function markAccountUnavailable(
       const exactCooldownMs = options.isAvalancheRisk
         ? resolveAvalancheCooldownMs(options.avalancheCooldownMs, upstreamCooldownMs)
         : upstreamCooldownMs;
+      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
@@ -4088,6 +4098,7 @@ export async function markAccountUnavailable(
         rawCooldownMs;
       // This path skips the connection cooldown below, so the lock is what keeps the key out.
       if (provider && suppressedCooldownMs > 0 && !disableCooling) {
+        if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
         lockModel(provider, connectionId, model, reason || "unknown", suppressedCooldownMs);
       }
       return { shouldFallback: false, cooldownMs: suppressedCooldownMs };
@@ -4098,6 +4109,7 @@ export async function markAccountUnavailable(
     });
 
     if (provider && resolveProviderId(provider) === "grok-web" && status === 403 && model) {
+      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
@@ -4128,6 +4140,7 @@ export async function markAccountUnavailable(
         ? getProviderErrorRuleMatch(provider, status, {}, options.upstreamErrorBody ?? errorText)
         : null;
     if (cloudflarePaidModelMatch?.scope === "model") {
+      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider!,
         connectionId,
@@ -4242,6 +4255,7 @@ export async function markAccountUnavailable(
       !isAliyunAccountStatePermissionDenied(provider, errorText)
     ) {
       const lockoutReason = status === 402 ? "credits" : "forbidden";
+      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
@@ -4293,6 +4307,7 @@ export async function markAccountUnavailable(
       string | undefined;
 
     if (isLocalProvider(connBaseUrl) && status === 404 && provider && model) {
+      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
@@ -4375,6 +4390,7 @@ export async function markAccountUnavailable(
       });
 
       if (scopeCooldownMs > 0) {
+        if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
         lockModel(provider, connectionId, model, reason || "unknown", scopeCooldownMs);
       }
 
@@ -4412,6 +4428,7 @@ export async function markAccountUnavailable(
         cooldownMs > 0 &&
         !isSharedWalletCredits402(provider, status, errorText)
       ) {
+        if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
         lockModel(provider, connectionId, model, reason || "unknown", cooldownMs);
       }
       await updateProviderConnection(connectionId, {
@@ -4436,6 +4453,7 @@ export async function markAccountUnavailable(
         { authFailure: { stage: "request", status, code: providerErrorType } }
       );
     }
+    if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
     notifyRequestAuthFailure({
       connection: conn,
       connectionId,

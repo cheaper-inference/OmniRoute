@@ -16,7 +16,8 @@ const {
   isCurrentApiKeyFailure,
 } = await import("../../src/lib/db/providers.ts");
 const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
-const { getAllKeyHealth } = await import("../../open-sse/services/apiKeyRotator.ts");
+const { getAllKeyHealth, recordKeyTerminal } =
+  await import("../../open-sse/services/apiKeyRotator.ts");
 
 const { bindApiKeyFailureFence, runWithApiKeyFailureFence } =
   await import("../../open-sse/handlers/chatCore/apiKeyFailureFence.ts");
@@ -329,4 +330,162 @@ test("the account transaction rejects a rejection superseded after its prelimina
   } finally {
     await updateProviderConnection(id, { isActive: false });
   }
+});
+
+test("forced Responses reports the spare slot that built the upstream headers", async () => {
+  const provider = "openai-compatible-fixture";
+  const primary = "sk-forced-primary";
+  const spare = "sk-forced-spare";
+  const initial = await createProviderConnection({
+    provider,
+    authType: "apikey",
+    apiKey: primary,
+    testStatus: "active",
+    isActive: true,
+    providerSpecificData: {
+      baseUrl: "https://proxy.example/v1/",
+      extraApiKeys: [spare],
+      apiKeyHealth: {
+        primary: { status: "invalid", failures: 2, totalRequests: 2, totalFailures: 2 },
+      },
+    },
+  });
+  const id = String(initial.id);
+  const creds = { ...initial, provider, connectionId: id };
+  recordKeyTerminal(id, "primary");
+  const older = captureApiKeyDispatch(creds);
+  const newer = captureApiKeyDispatch(creds);
+  assert.ok(older && newer);
+  markApiKeyDispatch(older);
+  markApiKeyDispatch(newer);
+  const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
+  const { normalizeExecutorResult } =
+    await import("../../open-sse/handlers/chatCore/upstreamTimeouts.ts");
+  const { bindDispatchedApiKeyFailure, recordDispatchedKeyHealth } =
+    await import("../../open-sse/handlers/chatCore/keyHealth.ts");
+  const sent: Array<[string, string | null]> = [];
+  globalThis.fetch = async (url, init) => {
+    sent.push([String(url), new Headers(init?.headers).get("Authorization")]);
+    return completed();
+  };
+  try {
+    const result = normalizeExecutorResult(
+      await new DefaultExecutor(provider).execute({
+        model: "gpt-4.1",
+        body: { model: "gpt-4.1", input: "offline fixture", tools: [{ type: "tool_search" }] },
+        stream: false,
+        credentials: creds,
+      })
+    );
+    assert.deepEqual(sent, [["https://proxy.example/v1/responses", `Bearer ${spare}`]]);
+    assert.equal(
+      creds.providerSpecificData?.selectedKeyId,
+      undefined,
+      "header selection used a clone"
+    );
+    assert.equal(result.selectedApiKeySlot, "extra_0");
+    recordDispatchedKeyHealth(
+      newer,
+      200,
+      creds,
+      null,
+      undefined,
+      "",
+      null,
+      result.selectedApiKeySlot
+    );
+    recordDispatchedKeyHealth(older, 401, creds, null, undefined, "Invalid API key");
+    assert.equal(
+      (await readKey(id)).stored?.failures,
+      3,
+      "a spare success must not supersede a primary rejection"
+    );
+
+    const rejection = refused();
+    bindDispatchedApiKeyFailure(rejection, newer, creds, undefined, result.selectedApiKeySlot);
+    await updateProviderConnection(id, { apiKey: "sk-new-primary" });
+    assert.equal(
+      runWithApiKeyFailureFence(rejection, () => isCurrentApiKeyFailure(id)),
+      true
+    );
+    await updateProviderConnection(id, {
+      providerSpecificData: { extraApiKeys: ["sk-new-spare"] },
+    });
+    assert.equal(
+      runWithApiKeyFailureFence(rejection, () => isCurrentApiKeyFailure(id)),
+      false
+    );
+  } finally {
+    await updateProviderConnection(id, { isActive: false });
+  }
+});
+
+for (const [provider, errorText, model] of [
+  [
+    "cloudflare-ai",
+    JSON.stringify({ errors: [{ code: 5035, message: "paid plan required" }] }),
+    "@cf/fixture/paid",
+  ],
+  ["openai", "SENTINEL_BLOCKED", "gpt-4o-mini"],
+] as const) {
+  test(`a superseded ${provider} 403 leaves no model lock or auth notification`, async () => {
+    const { markAccountUnavailable } = await import("../../src/sse/services/auth.ts");
+    const { setConnectionAuthFailedSinkForTesting } =
+      await import("../../src/lib/webhooks/connectionAuthFailed.ts");
+    const { getModelLockoutInfo } = await import("../../open-sse/services/accountFallback.ts");
+    const { noteSettledApiKeyDispatch } =
+      await import("../../open-sse/handlers/chatCore/apiKeyFailureFence.ts");
+    const material = "sk-fenced-fixture";
+    const row = await createProviderConnection({
+      provider,
+      authType: "apikey",
+      apiKey: material,
+      isActive: true,
+      testStatus: "active",
+    });
+    const connectionId = String(row.id);
+    const response = new Response(null, { status: 403 });
+    bindApiKeyFailureFence(response, {
+      connectionId,
+      provider,
+      keyId: "primary",
+      material,
+      sequence: 1,
+    });
+    const notes: string[] = [];
+    setConnectionAuthFailedSinkForTesting((event) => notes.push(event));
+    try {
+      await runWithApiKeyFailureFence(response, async () => {
+        assert.equal(isCurrentApiKeyFailure(connectionId), true);
+        const pending = markAccountUnavailable(connectionId, 403, errorText, provider, model);
+        // The first continuation runs the current-key check, then awaits provider data.
+        await Promise.resolve();
+        noteSettledApiKeyDispatch(connectionId, "primary", 2);
+        await pending;
+      });
+      assert.equal(getModelLockoutInfo(provider, connectionId, model), null);
+      assert.equal((await getProviderConnectionById(connectionId))?.testStatus, "active");
+      assert.deepEqual(notes, []);
+      if (provider === "openai") {
+        await markAccountUnavailable(connectionId, 403, errorText, provider, model);
+        assert.deepEqual(notes, ["connection.auth_failed"], "a current verdict still notifies");
+      }
+    } finally {
+      setConnectionAuthFailedSinkForTesting(null);
+      await updateProviderConnection(connectionId, { isActive: false });
+    }
+  });
+}
+
+test("the eviction floor does not supersede a retained slot's own watermark", async () => {
+  const { apiKeyDispatchWatermark, noteSettledApiKeyDispatch } =
+    await import("../../open-sse/handlers/chatCore/apiKeyFailureFence.ts");
+  // The retained slot is touched more recently than an unrelated, higher sequence result.
+  noteSettledApiKeyDispatch("evicted", "primary", 20_000);
+  noteSettledApiKeyDispatch("retained", "primary", 2_000);
+  for (let i = 0; i < 9_999; i++) {
+    noteSettledApiKeyDispatch(`other-${i}`, "primary", 20_001 + i);
+  }
+  assert.ok(apiKeyDispatchWatermark("evicted", "primary") >= 20_000);
+  assert.equal(apiKeyDispatchWatermark("retained", "primary"), 2_000);
 });

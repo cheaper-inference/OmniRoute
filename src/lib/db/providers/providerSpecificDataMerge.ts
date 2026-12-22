@@ -1,3 +1,7 @@
+import {
+  apiKeyFailureFenceFor,
+  matchesApiKeyFailureFence,
+} from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
 import { getDbInstance } from "../core";
 import { decryptConnectionFields, encryptConnectionFields } from "../encryption";
 import { invalidateDbCache } from "../readCache";
@@ -32,6 +36,14 @@ export async function mergeConnectionProviderSpecificData(
   mergeInTransaction(id, patch, null);
 }
 
+/** Commit routing metadata only if the account's response fence still matches at write time. */
+export function mergeFencedAccountRoutingData(
+  id: string,
+  patch: (current: Record<string, unknown>) => Record<string, unknown> | null
+): DispatchHealthMerge {
+  return mergeInTransaction(id, patch, null, undefined, true);
+}
+
 type KeySlot = { keyId: string; material: string; provider: unknown };
 export type DispatchHealthMerge = "stale" | "unchanged" | "written";
 
@@ -63,8 +75,10 @@ function mergeInTransaction(
     | Record<string, unknown>
     | ((current: Record<string, unknown>) => Record<string, unknown> | null),
   projectIdColumn: string | null,
-  slot?: KeySlot
+  slot?: KeySlot,
+  fenceAccountResponse = false
 ): DispatchHealthMerge {
+  const fence = fenceAccountResponse ? apiKeyFailureFenceFor(id) : undefined;
   const db = getDbInstance() as unknown as DbLike;
   // Transaction so a concurrent merge cannot lose a key: the SELECT and
   // UPDATE must observe the same row version (codex account-state precedent).
@@ -76,7 +90,7 @@ function mergeInTransaction(
         auth_type?: string;
         provider?: string;
       }>(
-        slot
+        slot || fence
           ? "SELECT provider_specific_data, api_key, auth_type, provider FROM provider_connections WHERE id = ?"
           : "SELECT provider_specific_data FROM provider_connections WHERE id = ?"
       )
@@ -84,6 +98,15 @@ function mergeInTransaction(
     if (!row) return "stale";
 
     const existing = parseProviderSpecificData(row.provider_specific_data) ?? {};
+    if (
+      fence &&
+      !matchesApiKeyFailureFence(fence, {
+        ...decryptConnectionFields({ apiKey: row.api_key, providerSpecificData: existing }),
+        authType: row.auth_type,
+        provider: row.provider,
+      })
+    )
+      return "stale";
     if (slot) {
       if (
         row.auth_type !== "apikey" ||

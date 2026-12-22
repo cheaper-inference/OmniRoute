@@ -1278,10 +1278,17 @@ function storedProviderSpecificDataDiffers(
   );
 }
 
-/** Fast stale-result check; the write transaction repeats it against the row it updates. */
-export async function isCurrentApiKeyFailure(id: string): Promise<boolean> {
+/** Recheck synchronously before a local side effect; durable writers repeat it in their transaction. */
+export function isCurrentApiKeyFailure(id: string): boolean {
   const key = apiKeyFailureFenceFor(id);
-  return !key || matchesApiKeyFailureFence(key, await getProviderConnectionById(id));
+  if (!key) return true;
+  const db = getDbInstance() as unknown as DbLike;
+  const row = db
+    .prepare(
+      "SELECT api_key, provider_specific_data, auth_type, provider FROM provider_connections WHERE id = ?"
+    )
+    .get(id);
+  return matchesApiKeyFailureFence(key, decryptConnectionFields(rowToCamel(row)));
 }
 
 export async function updateProviderConnection(

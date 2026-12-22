@@ -27,10 +27,7 @@ const MAX_TRACKED_DISPATCH_SLOTS = 10_000;
 let evictedThroughSequence = 0;
 
 export function apiKeyDispatchWatermark(connectionId: string, keyId: string): number {
-  return Math.max(
-    evictedThroughSequence,
-    latestSettledDispatch.get(`${connectionId}:${keyId}`) ?? 0
-  );
+  return latestSettledDispatch.get(`${connectionId}:${keyId}`) ?? evictedThroughSequence;
 }
 
 export function noteSettledApiKeyDispatch(

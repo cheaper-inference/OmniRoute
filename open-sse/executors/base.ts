@@ -367,6 +367,8 @@ export type ExecutorExecuteResult =
       headers?: Record<string, string>;
       transformedBody?: unknown;
       transport?: string;
+      /** Internal slot selected on the credentials used to build the sending headers. */
+      selectedApiKeySlot?: string;
       /** Wire model id actually sent upstream (from the serialized body). */
       model?: unknown;
       /**
@@ -998,6 +1000,7 @@ export class BaseExecutor {
         undefined,
         body
       );
+      const selectedApiKeySlot = requestCredentials.providerSpecificData?.selectedKeyId;
       const sanitizeAnthropicApiKeyIdentity = isOfficialAnthropicApiKeyRequest(
         this.provider,
         url,
@@ -2137,6 +2140,7 @@ export class BaseExecutor {
           url,
           headers: finalHeaders,
           transformedBody: serializedBody,
+          ...(typeof selectedApiKeySlot === "string" ? { selectedApiKeySlot } : {}),
           model: (serializedBody as Record<string, unknown> | null)?.model,
         };
       } catch (error) {

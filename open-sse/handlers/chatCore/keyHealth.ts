@@ -282,7 +282,8 @@ export function bindDispatchedApiKeyFailure(
   response: Response,
   dispatch: ApiKeyDispatch,
   creds: Record<string, unknown>,
-  transport?: string
+  transport?: string,
+  selectedApiKeySlot?: string
 ): void {
   if (
     dispatch.sequence === 0 ||
@@ -292,7 +293,8 @@ export function bindDispatchedApiKeyFailure(
   )
     return;
   const psd = creds.providerSpecificData as Record<string, unknown> | undefined;
-  const keyId = typeof psd?.selectedKeyId === "string" ? psd.selectedKeyId : "primary";
+  const keyId =
+    selectedApiKeySlot ?? (typeof psd?.selectedKeyId === "string" ? psd.selectedKeyId : "primary");
   const material = selectedApiKeyMaterial(
     dispatch.apiKey,
     { extraApiKeys: dispatch.extras },
@@ -315,7 +317,8 @@ export function recordDispatchedKeyHealth(
   log?: KeyHealthLog,
   transport?: string,
   failureDetail = "",
-  retryAfterMs?: number | null
+  retryAfterMs?: number | null,
+  selectedApiKeySlot?: string
 ): void {
   if (transport === "cliproxyapi" || transport === "dario") return;
   const { connectionId } = dispatch;
@@ -323,7 +326,8 @@ export function recordDispatchedKeyHealth(
   const verdict = dispatchedVerdict(status, failureDetail, provider, retryAfterMs);
   if (!verdict) return;
   const psd = creds.providerSpecificData as Record<string, unknown> | undefined;
-  const keyId = typeof psd?.selectedKeyId === "string" ? psd.selectedKeyId : "primary";
+  const keyId =
+    selectedApiKeySlot ?? (typeof psd?.selectedKeyId === "string" ? psd.selectedKeyId : "primary");
   const material = selectedApiKeyMaterial(
     dispatch.apiKey,
     { extraApiKeys: dispatch.extras },

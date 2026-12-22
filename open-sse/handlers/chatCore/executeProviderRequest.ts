@@ -120,6 +120,7 @@ export type ChatCoreExecutorResult = {
   body?: unknown;
   _accountSemaphoreRelease?: () => void;
   _executionCredentials?: Record<string, unknown>;
+  selectedApiKeySlot?: string;
   _dedupSnapshot?: {
     status: number;
     statusText: string;
@@ -302,9 +303,11 @@ export async function executeProviderRequest(
     creds: Record<string, unknown>,
     transport?: string,
     failureDetail = "",
-    dispatch?: ApiKeyDispatch
+    dispatch?: ApiKeyDispatch,
+    selectedApiKeySlot?: string
   ) => {
-    if (dispatch) bindDispatchedApiKeyFailure(response, dispatch, creds, transport);
+    if (dispatch)
+      bindDispatchedApiKeyFailure(response, dispatch, creds, transport, selectedApiKeySlot);
     if (!isCodexResponseCurrent(response, response.ok)) return;
     runWithCodexResponseFence(
       response,
@@ -323,7 +326,8 @@ export async function executeProviderRequest(
             log,
             transport,
             failureDetail,
-            retryAfterMs
+            retryAfterMs,
+            selectedApiKeySlot
           );
         } else {
           recordKeyHealthStatus(response.status, creds, transport, failureDetail, retryAfterMs);
@@ -687,7 +691,8 @@ export async function executeProviderRequest(
                 execCreds,
                 res.transport,
                 failureDetail,
-                keyHealthDispatch
+                keyHealthDispatch,
+                res.selectedApiKeySlot
               );
             }
 
@@ -971,7 +976,8 @@ export async function executeProviderRequest(
           rawResult._executionCredentials,
           rawResult.transport,
           status >= 400 ? payload : "",
-          resultKeyHealthDispatch
+          resultKeyHealthDispatch,
+          rawResult.selectedApiKeySlot
         );
       }
       releaseRawResultAccountSemaphore();
