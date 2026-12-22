@@ -951,21 +951,16 @@ export async function registerNodejs(): Promise<void> {
   }
 
   try {
-    const { initAuditLog, cleanupExpiredLogs } = await import("@/lib/compliance/index");
+    const { initAuditLog, scheduleBootLogCleanup } = await import("@/lib/compliance/index");
     initAuditLog();
     console.log("[COMPLIANCE] Audit log table initialized");
 
-    const cleanup = await cleanupExpiredLogs();
-    if (
-      cleanup.deletedUsage ||
-      cleanup.deletedCallLogs ||
-      cleanup.deletedProxyLogs ||
-      cleanup.deletedRequestDetailLogs ||
-      cleanup.deletedAuditLogs ||
-      cleanup.deletedMcpAuditLogs
-    ) {
-      console.log("[COMPLIANCE] Expired log cleanup:", cleanup);
-    }
+    // The retention pass can spend minutes clearing a large expired
+    // usage_history backlog, and it yields one UTC day at a time. Do not await
+    // it here (#23792): registerNodejs() must finish so the server starts
+    // answering requests; the pass runs after startup and the scheduled
+    // cleanup waits for it to finish instead of overlapping.
+    scheduleBootLogCleanup();
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[COMPLIANCE] Could not initialize audit log:", msg);
