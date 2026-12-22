@@ -38,10 +38,12 @@ const originalFetch = globalThis.fetch;
 // When set, every validation probe waits on this promise before answering, so a
 // test can hold a connection test mid-probe while the operator acts.
 let probeGate: Promise<void> | null = null;
+let probesStarted = 0;
 const probeFetch = (async (input: string | URL | Request) => {
   const url =
     typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
   if (url === `${VALIDATION_BASE_URL}/models`) {
+    probesStarted++;
     if (probeGate) await probeGate;
     return new Response(JSON.stringify({ data: [] }), { status: 200 });
   }
@@ -269,6 +271,79 @@ test("an explicit test waits for the auto-test of the same connection", async ()
   } finally {
     releaseProbe();
     probeGate = null;
+  }
+});
+
+test("two explicit tests behind the auto-test run one after the other", async () => {
+  let releaseProbe: () => void = () => {};
+  probeGate = new Promise<void>((resolve) => {
+    releaseProbe = resolve;
+  });
+  try {
+    const nodeId = await createCompatibleNode("probe-queue");
+    const connectionId = await createConnection(nodeId, "Probe Queue");
+
+    const explicit = [testSingleConnection(connectionId), testSingleConnection(connectionId)];
+    // Let both reach their wait while the auto-test probe is still held.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    releaseProbe();
+    const results = await Promise.all(explicit);
+    assert.equal(await waitForConnectionFollowUps(10_000), true, "the auto-test settles");
+
+    for (const result of results) {
+      assert.notEqual(result.skipped, true, `expected a real probe, got ${JSON.stringify(result)}`);
+      assert.equal(result.valid, true, `expected the key to pass, got ${JSON.stringify(result)}`);
+    }
+    assert.equal(readRow(connectionId).lastTested, results[1].testedAt, "the last in line wins");
+  } finally {
+    releaseProbe();
+    probeGate = null;
+  }
+});
+
+// Takes about 10 s: it goes through the real wait limit. The 60 s below only ends a broken run.
+test("a stuck probe holds back later tests only up to the wait limit", async () => {
+  let releaseProbe: () => void = () => {};
+  let limit: ReturnType<typeof setTimeout> | undefined;
+  let explicit: ReturnType<typeof testSingleConnection>[] = [];
+  probeGate = new Promise<void>((resolve) => {
+    releaseProbe = resolve;
+  });
+  try {
+    const nodeId = await createCompatibleNode("probe-stuck");
+    const startedBefore = probesStarted;
+    const connectionId = await createConnection(nodeId, "Probe Stuck");
+    for (let i = 0; i < 1200 && probesStarted === startedBefore; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    assert.equal(probesStarted, startedBefore + 1, "the auto-test probe is held");
+    probeGate = null; // only the auto-test stays held
+
+    explicit = [testSingleConnection(connectionId), testSingleConnection(connectionId)];
+    const results = await Promise.race([
+      Promise.all(explicit),
+      new Promise<null>((resolve) => {
+        limit = setTimeout(() => resolve(null), 60_000);
+      }),
+    ]);
+    assert.ok(results, "later tests must not wait for the stuck probe forever");
+    for (const result of results) {
+      assert.notEqual(result.skipped, true, `expected a real probe, got ${JSON.stringify(result)}`);
+      assert.equal(result.valid, true, `expected the key to pass, got ${JSON.stringify(result)}`);
+    }
+
+    releaseProbe();
+    assert.equal(await waitForConnectionFollowUps(10_000), true, "the auto-test settles");
+    assert.equal(
+      readRow(connectionId).lastTested,
+      results[1].testedAt,
+      "the stuck probe must not overwrite the newer verdict"
+    );
+  } finally {
+    clearTimeout(limit);
+    releaseProbe();
+    probeGate = null;
+    await Promise.allSettled(explicit);
   }
 });
 

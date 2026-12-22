@@ -44,6 +44,7 @@ import { providerAllowsOptionalApiKey } from "@/shared/constants/providers";
 import { shouldUseApiKeyConnectionTest } from "./webSessionTestDispatch";
 import { testCodexAppServerConnection, makeDiagnosis } from "./codexAppServerHealth";
 import { persistConnectionTestHealth } from "./connectionTestHealth";
+import { runQueuedConnectionTest } from "./connectionTestQueue";
 import { lockModelIfPerModelQuota } from "@omniroute/open-sse/services/accountFallback.ts";
 import { clearTestedBreakers } from "@/lib/resilience/clearTestedBreakers";
 import { isCredentialProbeInconclusive } from "@/lib/credentialHealth/probePolicy";
@@ -76,7 +77,6 @@ import { isBanDisabled, isOperatorDisabled } from "@/lib/providers/operatorDisab
 import { isExclusiveConnectionActivelyLeased } from "@/lib/db/exclusiveConnectionLeases";
 import { decrypt, decryptConnectionFields } from "@/lib/db/encryption";
 import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
-import { getProcessStore } from "@/shared/utils/processSingleton";
 
 /** POST body is optional; when present, only known fields are validated. */
 const providerConnectionTestBodySchema = z.object({
@@ -1007,75 +1007,31 @@ async function testApiKeyConnection(connection: any, allowLocalSpawn = true) {
  */
 type ConnectionTestResult = Awaited<ReturnType<typeof runConnectionTest>>;
 
-/**
- * POST /api/providers starts the auto-test of a newly added connection as a follow-up, and the
- * onboarding wizard asks for the explicit test as soon as that request answers. Probing twice at
- * once makes the second probe snapshot health that the first has not persisted yet, so its
- * guarded write is deferred as `connection_changed` and a working key is reported as failed.
- *
- * A probe of the same connection therefore waits for the one in flight, then reads the current
- * row: the key may have been replaced while the first probe ran, so the earlier verdict cannot be
- * reused.
- */
-const inFlightConnectionTests = getProcessStore(
-  "providerInFlightConnectionTests",
-  () => new Map<string, Set<Promise<ConnectionTestResult>>>()
-);
-
-function trackConnectionTest(
-  connectionId: string,
-  promise: Promise<ConnectionTestResult>
-): Promise<ConnectionTestResult> {
-  const tracked = promise.finally(() => {
-    const pending = inFlightConnectionTests.get(connectionId);
-    if (!pending) return;
-    pending.delete(tracked);
-    if (pending.size === 0) inFlightConnectionTests.delete(connectionId);
-  });
-  const pending = inFlightConnectionTests.get(connectionId);
-  if (pending) pending.add(tracked);
-  else inFlightConnectionTests.set(connectionId, new Set([tracked]));
-  return tracked;
-}
-
-async function settleInFlightConnectionTests(connectionId: string): Promise<void> {
-  // Every probe carries its own upstream timeout, so waiting is bounded by that probe.
-  for (;;) {
-    const pending = inFlightConnectionTests.get(connectionId);
-    if (!pending || pending.size === 0) return;
-    await Promise.allSettled([...pending]);
-  }
-}
-
 export async function testSingleConnection(
   connectionId: string,
   validationModelId?: string,
   options: ConnectionTestOptions = {}
 ): Promise<ConnectionTestResult> {
-  await settleInFlightConnectionTests(connectionId);
-  return trackConnectionTest(
-    connectionId,
-    (async () => {
-      try {
-        return await runConnectionTest(connectionId, validationModelId, options);
-      } catch (error) {
-        if (!(error instanceof DeferredKimiValidation)) throw error;
-        const deferredMessage = sanitizeErrorMessage(error.message);
-        return {
-          valid: false,
-          skipped: true,
-          error: deferredMessage,
-          latencyMs: 0,
-          diagnosis: makeDiagnosis(
-            "inconclusive",
-            error.code === "provider_busy" ? "upstream" : "local",
-            deferredMessage,
-            error.code
-          ),
-        };
-      }
-    })()
-  );
+  return runQueuedConnectionTest(connectionId, async () => {
+    try {
+      return await runConnectionTest(connectionId, validationModelId, options);
+    } catch (error) {
+      if (!(error instanceof DeferredKimiValidation)) throw error;
+      const deferredMessage = sanitizeErrorMessage(error.message);
+      return {
+        valid: false,
+        skipped: true,
+        error: deferredMessage,
+        latencyMs: 0,
+        diagnosis: makeDiagnosis(
+          "inconclusive",
+          error.code === "provider_busy" ? "upstream" : "local",
+          deferredMessage,
+          error.code
+        ),
+      };
+    }
+  });
 }
 
 // Health writes read the raw row, where the key is encrypted; the other checks read it decrypted.
