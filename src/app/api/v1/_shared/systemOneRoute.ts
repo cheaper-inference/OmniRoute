@@ -152,6 +152,7 @@ async function resolveEnabledTarget(
           `a bare jev-* alias, "openrouter/<vendor>/<model>" for OpenRouter-hosted decisions models, ` +
           `"subq/subq-snap-preview" for SubQ Decisions, ` +
           `"liquid/<model>" for Liquid AI (d1, d1.2, ...), ` +
+          `"lunaroute/<model>" for LunaRoute, ` +
           `"gemini/gemini-decision-1" or "gemini/gemini-decision-2" for Google Gemini Decisions ` +
           `(needs the SYSTEMONE_GEMINI_BACKEND_ENABLED feature flag), ` +
           `"cloudflare-ai/<jev|clef|clef-flash>" for Cloudflare Workers AI ` +

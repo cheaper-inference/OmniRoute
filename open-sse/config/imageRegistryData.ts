@@ -1111,6 +1111,31 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
   // Append new catalogs so bare ids keep resolving to existing providers first.
   renderhour: RENDERHOUR_IMAGE_PROVIDER,
   martllm: MARTLLM_IMAGE_PROVIDER,
+  // Keep LunaRoute after every provider that already served an id it also lists
+  // (qwen-image-2.1 is on nan): parseImageModel() resolves a bare id by first match, so
+  // the order keeps bare ids on their existing provider; `lunaroute/` and `lr/` still work.
+  lunaroute: {
+    id: "lunaroute",
+    alias: "lr",
+    baseUrl: "https://gw.lunaroute.com/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [
+      { id: "flux2-klein", name: "FLUX.2 Klein" },
+      { id: "qwen-image-2.1", name: "Qwen Image 2.1" },
+      { id: "qwen-image-2512", name: "Qwen Image 2512" },
+      {
+        id: "qwen-image-edit-2511",
+        name: "Qwen Image Edit 2511",
+        inputModalities: ["text", "image"],
+        imageRequired: true,
+      },
+    ],
+    // LunaRoute owns size validation and defaults; the dashboard does not
+    // publish a closed size allowlist for these live targets.
+    supportedSizes: [],
+  },
 };
 
 /**
