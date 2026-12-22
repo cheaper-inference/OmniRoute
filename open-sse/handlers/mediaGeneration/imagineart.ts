@@ -134,6 +134,34 @@ export type ImagineArtFailure = {
   transient: boolean;
 };
 
+function firstText(...values: unknown[]): string {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "";
+}
+
+function envelopeFailure(envelope: Record<string, unknown>): ImagineArtFailure {
+  const code = typeof envelope.code === "number" ? envelope.code : 0;
+  return {
+    status: code >= 400 && code <= 599 ? code : 502,
+    code,
+    message:
+      firstText(envelope.message, envelope.error) ||
+      `ImagineArt request failed (code ${code || "unknown"})`,
+    transient: isRetryableImagineArtPollStatus(code),
+  };
+}
+
+function failedGenerationFailure(data: Record<string, unknown> | null): ImagineArtFailure | null {
+  if (typeof data?.status !== "string" || data.status.toLowerCase() !== "failed") return null;
+  return {
+    status: 502,
+    message: firstText(data.message, data.error) || "ImagineArt generation failed",
+    transient: false,
+  };
+}
+
 /**
  * The failure an ImagineArt response reports, or null when it reports none. Covers the
  * error envelope ({ status: "error", code, message }) and a generation whose
@@ -142,32 +170,8 @@ export type ImagineArtFailure = {
 export function readImagineArtFailure(payload: unknown): ImagineArtFailure | null {
   const envelope = asRecord(payload);
   if (!envelope) return null;
-
-  if (envelope.status === "error") {
-    const code = typeof envelope.code === "number" ? envelope.code : 0;
-    const status = code >= 400 && code <= 599 ? code : 502;
-    const message =
-      (typeof envelope.message === "string" && envelope.message.trim()) ||
-      (typeof envelope.error === "string" && envelope.error.trim()) ||
-      "";
-    return {
-      status,
-      code,
-      message: message || `ImagineArt request failed (code ${code || "unknown"})`,
-      transient: isRetryableImagineArtPollStatus(code),
-    };
-  }
-
-  const data = asRecord(envelope.data);
-  if (typeof data?.status === "string" && data.status.toLowerCase() === "failed") {
-    const reason =
-      (typeof data.message === "string" && data.message.trim()) ||
-      (typeof data.error === "string" && data.error.trim()) ||
-      "";
-    return { status: 502, message: reason || "ImagineArt generation failed", transient: false };
-  }
-
-  return null;
+  if (envelope.status === "error") return envelopeFailure(envelope);
+  return failedGenerationFailure(asRecord(envelope.data));
 }
 
 /** Output URLs from a completed generation: data.images / data.videos, strings or { url }. */

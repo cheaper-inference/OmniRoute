@@ -29,6 +29,7 @@ import {
   isRetryableImagineArtPollStatus,
   pickImagineArtInput,
   readImagineArtFailure,
+  type ImagineArtFailure,
 } from "../../mediaGeneration/imagineart.ts";
 
 const DEFAULT_TIMEOUT_MS = 300_000;
@@ -72,6 +73,57 @@ function upstreamErrorText(payload: unknown, fallback: string): string {
 
 type SubmitResult = { id: string; payload: unknown };
 
+function isAmbiguousSubmitStatus(status: number): boolean {
+  return status === 408 || status === 409 || status >= 500;
+}
+
+function isAmbiguousEnvelopeFailure(failure: ImagineArtFailure): boolean {
+  // An error envelope is a definite refusal unless its own code says the
+  // submit may have been accepted (408/409/5xx); a code outside 400-599
+  // (e.g. 1000) still maps to a 502 status but keeps account rotation.
+  const code = failure.code;
+  if (code === undefined) return isAmbiguousSubmitStatus(failure.status);
+  return code === 408 || code === 409 || (code >= 500 && code <= 599);
+}
+
+function throwSubmitTransportError(err, signal, deadlineSignal, timeoutMs): never {
+  if (!signal?.aborted && deadlineSignal.aborted) {
+    throw new ImagineArtImageError(504, `ImagineArt request timed out after ${timeoutMs}ms`, true);
+  }
+  // A dropped connection may still have delivered the submit.
+  if (!signal?.aborted && !(err instanceof ImagineArtImageError)) {
+    throw new ImagineArtImageError(
+      502,
+      `ImagineArt request failed: ${sanitizeErrorMessage((err as Error)?.message || err)}`,
+      true
+    );
+  }
+  throw err;
+}
+
+function validateSubmitResponse(response: Response, payload: unknown): SubmitResult {
+  if (!response.ok) {
+    throw new ImagineArtImageError(
+      response.status,
+      upstreamErrorText(payload, `ImagineArt request failed (${response.status})`),
+      isAmbiguousSubmitStatus(response.status)
+    );
+  }
+  const failure = readImagineArtFailure(payload);
+  if (failure) {
+    throw new ImagineArtImageError(
+      failure.status,
+      failure.message,
+      isAmbiguousEnvelopeFailure(failure)
+    );
+  }
+  const id = (payload as { data?: { id?: unknown } } | null)?.data?.id;
+  if (typeof id !== "string" || !id) {
+    throw new ImagineArtImageError(502, "ImagineArt did not return a generation id", true);
+  }
+  return { id, payload };
+}
+
 async function submitImagineArtGeneration({
   url,
   token,
@@ -97,50 +149,9 @@ async function submitImagineArtGeneration({
     });
     payload = await readJson(response);
   } catch (err) {
-    if (!signal?.aborted && deadlineSignal.aborted) {
-      throw new ImagineArtImageError(
-        504,
-        `ImagineArt request timed out after ${timeoutMs}ms`,
-        true
-      );
-    }
-    // A dropped connection may still have delivered the submit.
-    if (!signal?.aborted && !(err instanceof ImagineArtImageError)) {
-      throw new ImagineArtImageError(
-        502,
-        `ImagineArt request failed: ${sanitizeErrorMessage((err as Error)?.message || err)}`,
-        true
-      );
-    }
-    throw err;
+    return throwSubmitTransportError(err, signal, deadlineSignal, timeoutMs);
   }
-
-  if (!response.ok) {
-    const ambiguous = response.status === 408 || response.status === 409 || response.status >= 500;
-    throw new ImagineArtImageError(
-      response.status,
-      upstreamErrorText(payload, `ImagineArt request failed (${response.status})`),
-      ambiguous
-    );
-  }
-  const failure = readImagineArtFailure(payload);
-  if (failure) {
-    // An error envelope is a definite refusal unless its own code says the
-    // submit may have been accepted (408/409/5xx); a code outside 400-599
-    // (e.g. 1000) still maps to a 502 status but keeps account rotation.
-    const code = failure.code;
-    const ambiguous =
-      code !== undefined
-        ? code === 408 || code === 409 || (code >= 500 && code <= 599)
-        : failure.status === 408 || failure.status === 409 || failure.status >= 500;
-    throw new ImagineArtImageError(failure.status, failure.message, ambiguous);
-  }
-
-  const id = (payload as { data?: { id?: unknown } } | null)?.data?.id;
-  if (typeof id !== "string" || !id) {
-    throw new ImagineArtImageError(502, "ImagineArt did not return a generation id", true);
-  }
-  return { id, payload };
+  return validateSubmitResponse(response, payload);
 }
 
 function generationStatus(payload: unknown): string {
@@ -148,68 +159,91 @@ function generationStatus(payload: unknown): string {
   return typeof status === "string" ? status.toLowerCase() : "";
 }
 
+type PollState = {
+  deadline: number;
+  pollIntervalMs: number;
+  transientFailures: number;
+  delayMs: number;
+};
+
+function registerTransientFailure(state: PollState, error: ImagineArtImageError, retryAfterMs = 0) {
+  if (state.transientFailures >= MAX_CONSECUTIVE_POLL_RETRIES) throw error;
+  state.transientFailures += 1;
+  // ImagineArt may ask for a wait past the shared 30s cap; honor it here
+  // only, bounded by the time left before the poll deadline.
+  state.delayMs = Math.max(
+    computePollRetryDelayMs(state.pollIntervalMs, state.transientFailures, retryAfterMs),
+    Math.min(retryAfterMs, Math.max(0, state.deadline - Date.now()))
+  );
+}
+
+function throwStatusTransportError(err, signal, deadlineSignal, state: PollState): null {
+  if (err instanceof ImagineArtImageError) throw err;
+  if (signal?.aborted) throw new ImagineArtImageError(499, "Request aborted");
+  if (deadlineSignal.aborted) return null;
+  const message = sanitizeErrorMessage((err as Error)?.message || err);
+  registerTransientFailure(
+    state,
+    new ImagineArtImageError(502, `ImagineArt status request failed: ${message}`)
+  );
+  return null;
+}
+
+/** One status read: { payload }, or null to keep polling (retry registered, or deadline hit). */
+async function readStatusOnce({ url, token, signal, state }): Promise<{ payload: unknown } | null> {
+  const deadlineSignal = AbortSignal.timeout(Math.max(0, state.deadline - Date.now()));
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+      signal: signal ? AbortSignal.any([signal, deadlineSignal]) : deadlineSignal,
+    });
+    const payload = await readJson(response);
+    if (response.ok) return { payload };
+    const error = new ImagineArtImageError(
+      response.status,
+      upstreamErrorText(payload, `ImagineArt status request failed (${response.status})`)
+    );
+    if (!isRetryableImagineArtPollStatus(response.status)) throw error;
+    registerTransientFailure(state, error, parseRetryAfterMs(response.headers.get("retry-after")));
+    return null;
+  } catch (err) {
+    return throwStatusTransportError(err, signal, deadlineSignal, state);
+  }
+}
+
+function handleEnvelopeFailure(state: PollState, failure: ImagineArtFailure) {
+  const error = new ImagineArtImageError(failure.status, failure.message);
+  if (!failure.transient) throw error;
+  registerTransientFailure(state, error);
+}
+
 async function pollImagineArtGeneration({ url, token, body, log, signal }): Promise<string[]> {
   const timeoutMs = clampPollTimeoutMs(body.timeout_ms, DEFAULT_TIMEOUT_MS);
   const pollIntervalMs = clampPollIntervalMs(body.poll_interval_ms, DEFAULT_POLL_INTERVAL_MS);
-  const deadline = Date.now() + timeoutMs;
-  let transientFailures = 0;
-  let delayMs = pollIntervalMs;
+  const state: PollState = {
+    deadline: Date.now() + timeoutMs,
+    pollIntervalMs,
+    transientFailures: 0,
+    delayMs: pollIntervalMs,
+  };
 
-  while (Date.now() < deadline) {
-    await sleep(Math.min(delayMs, Math.max(0, deadline - Date.now())), signal);
+  while (Date.now() < state.deadline) {
+    await sleep(Math.min(state.delayMs, Math.max(0, state.deadline - Date.now())), signal);
     if (signal?.aborted) throw new ImagineArtImageError(499, "Request aborted");
-    const remainingMs = deadline - Date.now();
-    if (remainingMs <= 0) break;
+    if (state.deadline - Date.now() <= 0) break;
 
-    const deadlineSignal = AbortSignal.timeout(remainingMs);
-    let payload: unknown;
-    let retryAfterMs = 0;
-    try {
-      const response = await fetch(url, {
-        method: "GET",
-        headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-        signal: signal ? AbortSignal.any([signal, deadlineSignal]) : deadlineSignal,
-      });
-      payload = await readJson(response);
-      if (!response.ok) {
-        const error = new ImagineArtImageError(
-          response.status,
-          upstreamErrorText(payload, `ImagineArt status request failed (${response.status})`)
-        );
-        if (!isRetryableImagineArtPollStatus(response.status)) throw error;
-        retryAfterMs = parseRetryAfterMs(response.headers.get("retry-after"));
-        if (transientFailures >= MAX_CONSECUTIVE_POLL_RETRIES) throw error;
-        transientFailures += 1;
-        // ImagineArt may ask for a wait past the shared 30s cap; honor it
-        // here only, bounded by the time left before the poll deadline.
-        delayMs = Math.max(
-          computePollRetryDelayMs(pollIntervalMs, transientFailures, retryAfterMs),
-          Math.min(retryAfterMs, Math.max(0, deadline - Date.now()))
-        );
-        continue;
-      }
-    } catch (err) {
-      if (err instanceof ImagineArtImageError) throw err;
-      if (signal?.aborted) throw new ImagineArtImageError(499, "Request aborted");
-      if (deadlineSignal.aborted) break;
-      const message = sanitizeErrorMessage((err as Error)?.message || err);
-      const error = new ImagineArtImageError(502, `ImagineArt status request failed: ${message}`);
-      if (transientFailures >= MAX_CONSECUTIVE_POLL_RETRIES) throw error;
-      transientFailures += 1;
-      delayMs = computePollRetryDelayMs(pollIntervalMs, transientFailures, 0);
-      continue;
-    }
+    const read = await readStatusOnce({ url, token, signal, state });
+    if (read === null) continue;
+    const payload = read.payload;
 
     const failure = readImagineArtFailure(payload);
     if (failure) {
-      const error = new ImagineArtImageError(failure.status, failure.message);
-      if (!failure.transient || transientFailures >= MAX_CONSECUTIVE_POLL_RETRIES) throw error;
-      transientFailures += 1;
-      delayMs = computePollRetryDelayMs(pollIntervalMs, transientFailures, 0);
+      handleEnvelopeFailure(state, failure);
       continue;
     }
-    transientFailures = 0;
-    delayMs = pollIntervalMs;
+    state.transientFailures = 0;
+    state.delayMs = pollIntervalMs;
 
     if (generationStatus(payload) === "completed") {
       return extractImagineArtUrls(payload, "images");
@@ -234,6 +268,35 @@ function imagineArtFailure(
   const message = sanitizeErrorMessage((err as Error)?.message || err);
   if (ownError) return { status: (err as ImagineArtImageError).status, message, error: message };
   return { status: 502, message, error: `Image provider error: ${message}` };
+}
+
+async function imageOutputs({ submit, baseUrl, token, body, log, signal }): Promise<string[]> {
+  // A generation that finished inside the submit response needs no polling.
+  if (generationStatus(submit.payload) === "completed") {
+    return extractImagineArtUrls(submit.payload, "images");
+  }
+  return pollImagineArtGeneration({
+    url: `${baseUrl}${IMAGINEART_STATUS_PATH.replace("{taskId}", encodeURIComponent(submit.id))}`,
+    token,
+    body,
+    log,
+    signal,
+  });
+}
+
+function saveImagineArtError({ err, signal, log, provider, model, startTime, input, submitted }) {
+  const { status, message, error } = imagineArtFailure(err, signal);
+  if (log) log.error("IMAGE", `${provider} error ${status}: ${String(message).slice(0, 200)}`);
+  const ambiguous = submitted || (err instanceof ImagineArtImageError && err.submissionAmbiguous);
+  return saveImageErrorResult({
+    provider,
+    model,
+    status,
+    startTime,
+    error,
+    requestBody: { model, input },
+    ...(ambiguous ? { submissionState: "ambiguous" as const } : {}),
+  });
 }
 
 export async function handleImagineArtImageGeneration({
@@ -273,20 +336,7 @@ export async function handleImagineArtImageGeneration({
       signal,
     });
     submitted = true;
-    // A generation that finished inside the submit response needs no polling.
-    const outputs =
-      generationStatus(submit.payload) === "completed"
-        ? extractImagineArtUrls(submit.payload, "images")
-        : await pollImagineArtGeneration({
-            url: `${baseUrl}${IMAGINEART_STATUS_PATH.replace(
-              "{taskId}",
-              encodeURIComponent(submit.id)
-            )}`,
-            token,
-            body,
-            log,
-            signal,
-          });
+    const outputs = await imageOutputs({ submit, baseUrl, token, body, log, signal });
 
     const images = await normalizeProviderImagePayload({ data: outputs }, body, log, "url", signal);
     if (signal?.aborted) throw new ImagineArtImageError(499, "Request aborted", true);
@@ -302,17 +352,6 @@ export async function handleImagineArtImageGeneration({
       images,
     });
   } catch (err) {
-    const { status, message, error } = imagineArtFailure(err, signal);
-    if (log) log.error("IMAGE", `${provider} error ${status}: ${String(message).slice(0, 200)}`);
-    const ambiguous = submitted || (err instanceof ImagineArtImageError && err.submissionAmbiguous);
-    return saveImageErrorResult({
-      provider,
-      model,
-      status,
-      startTime,
-      error,
-      requestBody: { model, input },
-      ...(ambiguous ? { submissionState: "ambiguous" as const } : {}),
-    });
+    return saveImagineArtError({ err, signal, log, provider, model, startTime, input, submitted });
   }
 }
