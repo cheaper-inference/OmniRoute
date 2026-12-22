@@ -2398,6 +2398,18 @@ export async function getProviderCredentials(
       : undefined;
     let selectedByApiKeyPreference = false;
     let preferredFallbackAvailable = false;
+    // A conversation's own account outranks the API key's preference list: the combo's session
+    // stickiness already served this session on it. Eligibility gates have run above, so an
+    // unavailable pin simply falls through to the preference list and the normal strategy.
+    const stickyPreferredConnectionId = options.stickyPreferredConnectionId;
+    let selectedBySessionPin = false;
+    if (!connection && stickyPreferredConnectionId) {
+      connection = pickPreferredConnection(allOrderedConnections, [stickyPreferredConnectionId]);
+      if (connection) {
+        selectedBySessionPin = true;
+        log.debug("AUTH", `${provider} session pin selected ${connection.id.slice(0, 8)}...`);
+      }
+    }
     if (!connection && options.preferredConnectionIds?.length) {
       const preferred = pickPreferredConnection(
         allOrderedConnections,
@@ -2639,6 +2651,7 @@ export async function getProviderCredentials(
       options.reserveOAuthSession === true &&
       connection?.authType === "oauth" &&
       !selectedByApiKeyPreference &&
+      !selectedBySessionPin &&
       !keepDeadlinePick
     ) {
       const selectedPriority = connection.priority || 999;

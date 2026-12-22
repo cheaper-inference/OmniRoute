@@ -3,7 +3,8 @@
 import { getModelLockoutInfo } from "../accountFallback.ts";
 import { getRemainingCooldownMs } from "../providerCooldownTracker.ts";
 import { errorResponseWithComboDiagnostics } from "../../utils/error.ts";
-import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
+import { canApplySessionStickiness } from "./sessionStickiness.ts";
+import { expandStickyConnectionTargets } from "./sessionStickyExpansion.ts";
 import { parseModel } from "../model.ts";
 import { findOpenCircuitBreaker } from "./executeTargetGates.ts";
 import {
@@ -355,7 +356,8 @@ async function previewJevSessionStickiness(
   const messages = normalizeStickinessMessages(
     deps.body as { messages?: unknown; input?: unknown }
   );
-  const binding = peekSessionStickinessBinding(messages, deps.combo.name);
+  const sessionKey = deps.relayOptions?.occupancySessionKey ?? null;
+  const binding = peekSessionStickinessBinding(messages, deps.combo.name, sessionKey);
   const noPin: ApplyStickinessResult = {
     targets,
     messageHash: binding.messageHash,
@@ -364,8 +366,7 @@ async function previewJevSessionStickiness(
   if (disableSessionStickiness) {
     return { targets, sticky: { targets, messageHash: null, stuck: false } };
   }
-  if (targets.length <= 1 && targets[0]?.pinnedSessionAdmission !== true)
-    return { targets, sticky: noPin };
+  if (!canApplySessionStickiness(targets)) return { targets, sticky: noPin };
 
   let previewTargets = targets;
   if (
@@ -378,87 +379,24 @@ async function previewJevSessionStickiness(
     ) {
       return { targets, sticky: noPin };
     }
-    const expanded = await expandJevStickyConnectionTarget(
-      targets,
-      binding.connectionId,
-      binding.modelStr,
-      deps.apiKeyAllowedConnections,
-      deps.log
-    );
+    const expanded = await expandStickyConnectionTargets(targets, {
+      connectionId: binding.connectionId,
+      modelStr: binding.modelStr,
+      allowedConnectionIds: deps.apiKeyAllowedConnections,
+      log: deps.log,
+    });
     if (!expanded) return { targets, sticky: noPin };
     previewTargets = expanded;
   }
 
-  const stickyPreview = await applySessionStickiness(previewTargets, messages, deps.combo.name);
+  const stickyPreview = await applySessionStickiness(previewTargets, messages, deps.combo.name, {
+    sessionKey,
+  });
   const sticky = {
     ...stickyPreview,
     messageHash: stickyPreview.messageHash ?? binding.messageHash,
   };
   return { targets: sticky.stuck ? stickyPreview.targets : targets, sticky };
-}
-
-/** Provider of a provider-level target the pinned connection can be bound to, else null. */
-function jevStickyExpansionProvider(
-  target: ResolvedComboTarget,
-  connectionId: string,
-  modelStr: string | null
-): string | null {
-  if (modelStr && target.modelStr !== modelStr) return null;
-  if (target.connectionId) return null;
-  if (target.allowedConnectionIds && !target.allowedConnectionIds.includes(connectionId)) {
-    return null;
-  }
-  const parsed = parseModel(target.modelStr);
-  return target.provider || parsed.provider || parsed.providerAlias || null;
-}
-
-async function getJevProviderPool(
-  providerPools: Map<string, Array<Record<string, unknown>>>,
-  provider: string,
-  log: ComboLogger
-): Promise<Array<Record<string, unknown>>> {
-  let pool = providerPools.get(provider);
-  if (pool) return pool;
-  try {
-    pool = (await getCachedProviderPoolConnections({ provider, isActive: true })) as Array<
-      Record<string, unknown>
-    >;
-  } catch {
-    log.warn("COMBO", "[jev] Couldn't resolve the pinned account for the session preview");
-    pool = [];
-  }
-  providerPools.set(provider, pool);
-  return pool;
-}
-
-async function expandJevStickyConnectionTarget(
-  targets: ResolvedComboTarget[],
-  connectionId: string,
-  modelStr: string | null,
-  apiKeyAllowedConnections: string[] | null,
-  log: ComboLogger
-): Promise<ResolvedComboTarget[] | null> {
-  const providerPools = new Map<string, Array<Record<string, unknown>>>();
-  let found = false;
-  const expanded: ResolvedComboTarget[] = [];
-  for (const target of targets) {
-    const provider = jevStickyExpansionProvider(target, connectionId, modelStr);
-    const pool = provider ? await getJevProviderPool(providerPools, provider, log) : [];
-    const connection = pool.find((candidate) => String(candidate.id) === connectionId);
-    if (!connection) {
-      expanded.push(target);
-      continue;
-    }
-    found = true;
-    expanded.push({
-      ...target,
-      connectionId,
-      authType: typeof connection.authType === "string" ? connection.authType : null,
-      executionKey: `${target.executionKey}@${connectionId}`,
-      allowedConnectionIds: apiKeyAllowedConnections ?? target.allowedConnectionIds,
-    });
-  }
-  return found ? expanded : null;
 }
 
 function isNativeJevTargetPinned(

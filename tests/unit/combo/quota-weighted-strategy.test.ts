@@ -37,7 +37,6 @@ const {
   applySessionStickiness,
   recordStickyBinding,
   clearAllStickyBindings,
-  __setStickinessHeadroomFetcherForTests,
   __setStickinessConnectionFetcherForTests,
   __setStickinessQuotaCheckerForTests,
 } = await import("../../../open-sse/services/combo/sessionStickiness.ts");
@@ -60,7 +59,6 @@ afterEach(() => {
   resetAllCircuitBreakers();
   _clearInflightForTest();
   clearAllStickyBindings();
-  __setStickinessHeadroomFetcherForTests(null);
   __setStickinessConnectionFetcherForTests(null);
   __setStickinessQuotaCheckerForTests(null);
 });
@@ -712,7 +710,6 @@ function pinComboModels(provider, model, connectionIds) {
 }
 
 function healthyStickiness() {
-  __setStickinessHeadroomFetcherForTests(async () => ({ util5h: 0.1, util7d: 0.1 }));
   __setStickinessConnectionFetcherForTests(async () => undefined);
   __setStickinessQuotaCheckerForTests(() => false);
 }
@@ -861,7 +858,6 @@ for (const transfer of [false, true]) {
     _setSecureRandomFloatSource(() => 0);
     healthyStickiness();
 
-    const drawnLoads: number[] = [];
     if (transfer) {
       const probe = await applySessionStickiness(
         [makeTarget(provider, drawn), makeTarget(provider, pinned)],
@@ -870,10 +866,6 @@ for (const transfer of [false, true]) {
       );
       assert.ok(probe.messageHash);
       recordStickyBinding(probe.messageHash, pinned, comboName);
-      __setStickinessHeadroomFetcherForTests(async () => {
-        drawnLoads.push(getInflight(drawn));
-        return { util5h: 0.1, util7d: 0.1 };
-      });
     }
 
     const combo = {
@@ -913,7 +905,7 @@ for (const transfer of [false, true]) {
     assert.equal(second.orderedTargets[0]?.connectionId, dispatched);
     assert.ok(second.quotaShareRelease);
     assert.equal(getInflight(dispatched), 2);
-    assert.deepEqual(drawnLoads, transfer ? [1, 1] : []);
+    // The draw's in-flight reservation must not leak onto the account the pin moved away from.
     assert.equal(getInflight(transfer ? drawn : pinned), 0);
 
     now += DEFAULT_LEASE_MS / 2;

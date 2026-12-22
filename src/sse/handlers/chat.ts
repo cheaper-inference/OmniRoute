@@ -463,6 +463,7 @@ type ComboAvailabilityTarget = {
   expandedConnection?: boolean;
   pinnedSessionAdmission?: boolean;
   stickyConnection?: boolean;
+  stickyPreferredConnectionId?: string | null;
   allowedConnectionIds?: string[] | null;
   executionKey?: string | null;
   providerId?: string | null;
@@ -1416,7 +1417,11 @@ async function handleAdmittedChat(
           ...cachedQuotaRecoveryOption(target),
           ...comboTargetConnectionOptions(
             await museAdmissionTarget(
-              pinnedAdmissionPreflightTarget(target, modelString, executingCombo, settings, body),
+              pinnedAdmissionPreflightTarget(target, modelString, executingCombo, {
+                settings,
+                body,
+                sessionKey: sessionAffinityKey,
+              }),
               provider
             )
           ),
@@ -1879,8 +1884,9 @@ async function handleSingleModelChat(
     comboPinnedSessionAdmission?: boolean;
     notePinnedSessionAdmissionBlocked?: () => void;
     trackComboDispatch?: (sink: { upstreamDispatchedAt?: number | null }) => void;
-    /** The combo's session stickiness bound this conversation to forcedConnectionId. */
+    /** The combo's session stickiness bound this conversation to an account (forced or preferred). */
     comboStickyConnection?: boolean;
+    stickyPreferredConnectionId?: string | null;
     allowedConnectionIds?: string[] | null;
     emptyTurnConnectionId?: string | null;
     comboStepId?: string | null;
@@ -2346,6 +2352,7 @@ async function handleSingleModelChat(
     expandedConnection: runtimeOptions.comboExpandedConnection,
     pinnedSessionAdmission: runtimeOptions.comboPinnedSessionAdmission,
     stickyConnection: runtimeOptions.comboStickyConnection,
+    stickyPreferredConnectionId: runtimeOptions.stickyPreferredConnectionId,
   });
 
   requestAttemptLoop: while (true) {

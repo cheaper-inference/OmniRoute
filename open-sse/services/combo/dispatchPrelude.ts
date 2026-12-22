@@ -55,7 +55,7 @@ import {
   recordStickyRoundRobinSuccess,
   recordStickyWeightedSuccess,
   resolveComboStickyRoundRobinLimit,
-  rrCounters,
+  advanceRrCounter,
 } from "./rrState.ts";
 import { executeRuntimeUnitCombo } from "./runtimeUnits.ts";
 import { resolveOccupancySessionKey } from "./promptCacheAffinity.ts";
@@ -1099,7 +1099,7 @@ async function orderRuntimeUnits(args: {
       runtimeUnits,
       runtimeStickyLimit
     );
-    if (runtimeStickyLimit <= 1) rrCounters.set(combo.name, counter + 1);
+    if (runtimeStickyLimit <= 1) advanceRrCounter(combo.name, counter + 1);
     runtimeUnits = runtimeUnits.map(
       (_, offset) => runtimeUnits[(startIndex + offset) % runtimeUnits.length]
     );
@@ -1165,6 +1165,7 @@ async function orderRuntimeUnitsForStrategy(
   const jevOrdering = await orderJevRuntimeUnits({
     units: executeModeUnits,
     occupancySessionKey: resolveOccupancySessionKey(args.relayOptions),
+    stickySessionKey: args.relayOptions?.occupancySessionKey ?? null,
     body,
     comboName: combo.name,
     config,

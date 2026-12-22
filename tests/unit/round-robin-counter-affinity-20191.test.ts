@@ -9,7 +9,8 @@ const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
-const { rrCounters, rrStickyTargets } = await import("../../open-sse/services/combo/rrState.ts");
+const { advanceRrCounter, recordStickyRoundRobinSuccess, rrCounters, rrStickyTargets } =
+  await import("../../open-sse/services/combo/rrState.ts");
 const stick = await import("../../open-sse/services/combo/sessionStickiness.ts");
 const dbCore = await import("../../src/lib/db/core.ts");
 const { getSettings } = await import("../../src/lib/db/settings.ts");
@@ -246,4 +247,42 @@ test("getSettings falls back to databaseSettings namespace for promptCacheAffini
 
   // Clean up key_value rows
   db.prepare("DELETE FROM key_value WHERE key = 'promptCacheAffinityEnabled'").run();
+});
+
+test("a late fallback success never rewinds the shared counter past a sibling's work", () => {
+  // Two requests start at the same snapshot; the fallback finishes last. Its absolute index is
+  // behind the sibling's, so the pointer must keep the larger value (#20191).
+  rrCounters.set("combo-concurrent", 3);
+  advanceRrCounter("combo-concurrent", 1);
+  assert.equal(rrCounters.get("combo-concurrent"), 3, "a stale index cannot move the pointer back");
+
+  advanceRrCounter("combo-concurrent", 5);
+  assert.equal(rrCounters.get("combo-concurrent"), 5, "forward progress still applies");
+
+  rrCounters.delete("combo-concurrent");
+  advanceRrCounter("combo-concurrent", 2);
+  assert.equal(rrCounters.get("combo-concurrent"), 2, "the first writer seeds the pointer");
+});
+
+test("a sticky round-robin success advances the pointer and never rewinds it", () => {
+  const targets = [{ executionKey: "step-a" }, { executionKey: "step-b" }] as never[];
+  rrCounters.set("combo-sticky-counter", 4);
+
+  // The serving step maps back to index 1; the pointer is already at 4, so it must stay there.
+  recordStickyRoundRobinSuccess(
+    "combo-sticky-counter",
+    { executionKey: "step-b" } as never,
+    1,
+    targets
+  );
+  assert.ok((rrCounters.get("combo-sticky-counter") ?? 0) >= 4);
+
+  recordStickyRoundRobinSuccess(
+    "combo-sticky-counter",
+    { executionKey: "step-a" } as never,
+    1,
+    targets
+  );
+  assert.ok((rrCounters.get("combo-sticky-counter") ?? 0) >= 4, "still monotonic");
+  rrCounters.delete("combo-sticky-counter");
 });

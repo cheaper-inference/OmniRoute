@@ -55,7 +55,7 @@ import { projectAccountTier, type ProviderCandidate } from "./autoCombo/scoring.
 
 import { getSessionConnection } from "./sessionManager.ts";
 import { getOAuthSessionAvailability } from "./oauthSessionOccupancy.ts";
-import { clearStickyBinding, peekStickyConnectionId } from "./combo/sessionStickiness.ts";
+import { clearStickyBinding, peekStickyBinding } from "./combo/sessionStickiness.ts";
 
 import { lookupPositiveCap } from "./combo/concurrencyCaps.ts";
 import { acquireQuotaShareConcurrencySlot } from "./combo/quotaShareConcurrency.ts";
@@ -233,15 +233,23 @@ const PINNED_LOCK_WAIT_SLACK_MS = 50;
  * daily-cap 200-body rejection never trips the lazy recheck's DB-backed
  * testStatus gate at all (the connection row itself isn't marked unhealthy).
  * Exported for the two failure branches in handleComboChat + handleRoundRobinCombo.
- * peekStickyConnectionId guards against clearing an unrelated pin when the
+ * peekStickyBinding guards against clearing an unrelated pin when the
  * failing target isn't actually the currently sticky-bound connection.
  */
 export function releaseStickyPinOnFailure(
   messageHash: string | null | undefined,
-  failedConnectionId: string | null | undefined
+  failedConnectionId: string | null | undefined,
+  failedModelStr?: string | null,
+  failedStepKey?: string | null
 ): void {
   if (!messageHash || !failedConnectionId) return;
-  if (peekStickyConnectionId(messageHash) !== failedConnectionId) return;
+  const bound = peekStickyBinding(messageHash);
+  if (!bound || bound.connectionId !== failedConnectionId) return;
+  // One account can serve several steps of the same combo, sometimes with the same model. A
+  // failure on another step says nothing about the step this conversation is pinned to.
+  if (bound.stepKey && failedStepKey && bound.stepKey !== failedStepKey) return;
+  if (!bound.stepKey && bound.modelStr && failedModelStr && bound.modelStr !== failedModelStr)
+    return;
   clearStickyBinding(messageHash);
 }
 
@@ -1352,9 +1360,10 @@ async function handleComboChatInner({
       log
     );
 
-  // G2: Collect execution keys registered by _registerExecutionCandidates above (auto strategy).
-  // We snapshot them now so cleanup can happen after the attempt loop finishes.
-  const _registeredExecutionKeys = orderedTargets.map((t) => t.executionKey).filter(Boolean);
+  // G2: The auto strategy registered this execution's candidates under a token; release exactly
+  // that bucket once the attempt loop finishes.
+  const _candidateToken =
+    "candidateToken" in targetResolution ? targetResolution.candidateToken : undefined;
 
   const comboCooldownWaitEnabled = isComboCooldownWaitEligible(
     strategy,
@@ -1493,6 +1502,6 @@ async function handleComboChatInner({
     // winner — the counter must not leak monotonically upward across requests.
     targetResolution.quotaShareRelease?.();
     // G2: Clean up candidate registry to prevent unbounded memory growth.
-    _unregisterExecutionCandidates(_registeredExecutionKeys);
+    _unregisterExecutionCandidates([_candidateToken]);
   }
 }

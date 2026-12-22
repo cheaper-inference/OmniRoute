@@ -140,6 +140,8 @@ export interface ResolveComboTargetPipelineDeps {
 
 export interface ResolvedComboTargetPipeline {
   familyRecoveryBudget?: ComboFamilyBudget;
+  /** Token owning this execution's candidate bucket (auto strategy); the caller releases it. */
+  candidateToken?: number;
   orderedTargets: ResolvedComboTarget[];
   /** Sticky-weighted target limit — the attempt loop records sticky success with it. */
   stickyWeightedLimit: number;
@@ -500,6 +502,7 @@ async function orderByStrategy(
       familyRecoveryBudget?: ComboFamilyBudget;
       quotaShareRelease: (() => void) | null;
       stickyOverride?: ApplyStickinessResult;
+      candidateToken?: number;
     }
 > {
   const { strategy, body, combo, settings, config, log } = deps;
@@ -658,7 +661,13 @@ async function resolveContinuitySticky(
     // success must not silently become runtime try-slot #1 while the stored
     // hop list still names another head. Other strategies keep their existing
     // session-stickiness behavior.
-    { respectDeclaredOrder: getStrategyTraits(deps.strategy).stickinessRespectsDeclaredOrder }
+    {
+      respectDeclaredOrder: getStrategyTraits(deps.strategy).stickinessRespectsDeclaredOrder,
+      // Scope the pin to one conversation: independent sessions that open with the
+      // same message must not share a binding (content-derived keys fall back to
+      // the message fingerprint inside deriveStickyBaseKey).
+      sessionKey: deps.relayOptions?.occupancySessionKey ?? null,
+    }
   );
 }
 
@@ -828,18 +837,48 @@ function isPromptCacheAffinityEnabled(
  * Keep the stronger continuity decision (session pin / explicit auto-router pin) at
  * the head of the cache-affinity ordering rather than letting affinity override it.
  */
-function protectFirstTarget(
+export function protectFirstTarget(
   affinityTargets: ResolvedComboTarget[],
   protectedOriginal: ResolvedComboTarget | false | undefined
 ): ResolvedComboTarget[] {
-  const protectedFirst = protectedOriginal
-    ? (affinityTargets.find(
-        (target) =>
-          target === protectedOriginal ||
-          target.executionKey === protectedOriginal.executionKey ||
-          target.executionKey.startsWith(`${protectedOriginal.executionKey}@`)
-      ) ?? protectedOriginal)
+  // A provider-level step is expanded into one target per account. When the session is pinned
+  // to one of them, that account leads and the other expanded accounts stay behind as failover;
+  // fronting the affinity winner instead would move a continuing conversation off its account.
+  const pinnedConnectionId = protectedOriginal
+    ? (protectedOriginal.stickyPreferredConnectionId ?? null)
     : null;
+  // Match inside the pinned step only: several provider-level steps can share one provider, and
+  // fronting another step's target would swap the model the conversation is on.
+  // Exact expanded key, not a prefix: a declared step id may itself contain `@`, so
+  // `startsWith(key + "@")` can match another step's sibling.
+  const pinnedSibling =
+    pinnedConnectionId && protectedOriginal
+      ? affinityTargets.find(
+          (target) =>
+            target.connectionId === pinnedConnectionId &&
+            target.executionKey === `${protectedOriginal.executionKey}@${pinnedConnectionId}`
+        )
+      : undefined;
+  // Exact identities come first, in separate passes. Mixing them into one OR chain lets an
+  // earlier array entry win on the prefix test, and a declared step id may itself contain "@".
+  const pinnedKey =
+    protectedOriginal && protectedOriginal.connectionId
+      ? `${protectedOriginal.executionKey}@${protectedOriginal.connectionId}`
+      : null;
+  const exactSibling = protectedOriginal
+    ? (affinityTargets.find((target) => target === protectedOriginal) ??
+      (pinnedKey !== null
+        ? affinityTargets.find((target) => target.executionKey === pinnedKey)
+        : undefined) ??
+      affinityTargets.find((target) => target.executionKey === protectedOriginal.executionKey))
+    : undefined;
+  const prefixSibling = protectedOriginal
+    ? affinityTargets.find((target) =>
+        target.executionKey.startsWith(`${protectedOriginal.executionKey}@`)
+      )
+    : undefined;
+  const protectedFirst =
+    pinnedSibling ?? exactSibling ?? prefixSibling ?? protectedOriginal ?? null;
   return protectedFirst
     ? [protectedFirst, ...affinityTargets.filter((target) => target !== protectedFirst)]
     : affinityTargets;
@@ -892,9 +931,15 @@ async function applyPromptCacheStage(
   // Account expansion is meaningful even when affinity did not reorder targets
   // (e.g. one eligible account). Returning the unbound originals here lets the
   // later credential selector discard that resolved account identity.
-  if (!promptCacheAffinity.applied) return promptCacheAffinityTargets;
   const protectedOriginal =
     shouldProtectOriginalFirst(stickyStuck, autoUsedExplicitRouter, strategy) && orderedTargets[0];
+  if (!promptCacheAffinity.applied) {
+    // Affinity kept the order, but the expansion can still lead with another account of the
+    // same step; a continuing session keeps the account it was served by.
+    return protectedOriginal
+      ? protectFirstTarget(promptCacheAffinityTargets, protectedOriginal)
+      : promptCacheAffinityTargets;
+  }
   const nextTargets = protectFirstTarget(promptCacheAffinity.targets, protectedOriginal);
   log.debug?.("COMBO", "Prompt-cache affinity applied", {
     source: promptCacheAffinity.source,
@@ -1094,6 +1139,7 @@ export async function resolveComboTargetPipeline(
     quotaShareRelease,
     compatRejectedTargets: continuity.compatRejectedTargets,
     familyRecoveryBudget: ordering.familyRecoveryBudget,
+    candidateToken: ordering.candidateToken,
     emptyPoolQuotaExhausted: quotaOnlyExclusionVerdict(expansionExclusions),
   };
 }

@@ -31,13 +31,11 @@ const {
   clearAllStickyBindings,
   peekSessionStickinessBinding,
   recordStickyBinding,
-  __setStickinessHeadroomFetcherForTests,
   __setStickinessConnectionFetcherForTests,
   __setStickinessQuotaCheckerForTests,
 } = await import("../../open-sse/services/combo/sessionStickiness.ts");
 
 test.after(() => {
-  __setStickinessHeadroomFetcherForTests(null);
   __setStickinessConnectionFetcherForTests(null);
   __setStickinessQuotaCheckerForTests(null);
   core.resetDbInstance();
@@ -55,7 +53,6 @@ test.beforeEach(() => {
 });
 
 test.afterEach(() => {
-  __setStickinessHeadroomFetcherForTests(null);
   __setStickinessConnectionFetcherForTests(null);
   __setStickinessQuotaCheckerForTests(null);
 });
@@ -357,7 +354,6 @@ test("Jev selection order survives preferLargeContext in the final target pipeli
 
 test("Jev continuation resolves a sticky account before judging with expansion disabled", async () => {
   clearAllStickyBindings();
-  __setStickinessHeadroomFetcherForTests(async () => ({ util5h: 0.2, util7d: 0.2 }));
   __setStickinessConnectionFetcherForTests(async () => undefined);
   __setStickinessQuotaCheckerForTests(() => false);
   const connection = await providersDb.createProviderConnection({

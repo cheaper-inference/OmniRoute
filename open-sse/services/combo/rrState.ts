@@ -21,6 +21,20 @@ import type { ResolvedComboUnit } from "./types.ts";
 export const MAX_RR_COUNTERS = 500;
 
 export const rrCounters = new Map<string, number>();
+
+/**
+ * Advance the shared rotation pointer without ever moving it backwards. Several requests run at
+ * once against one combo; a fallback that finished later must not rewind the pointer past work a
+ * sibling already accounted for (#20191). Callers pass the index they want the next request to
+ * start at, and the pointer only moves forward.
+ */
+export function advanceRrCounter(comboName: string, nextIndex: number): number {
+  const current = rrCounters.get(comboName);
+  const next = Number.isFinite(nextIndex) ? nextIndex : 0;
+  const advanced = current === undefined ? next : Math.max(current, next);
+  rrCounters.set(comboName, advanced);
+  return advanced;
+}
 export const rrStickyTargets = new Map<string, { executionKey: string; successCount: number }>();
 export const weightedStickyTargets = new Map<
   string,
@@ -83,7 +97,9 @@ export function recordStickyRoundRobinSuccess(
   const successCount = sticky?.executionKey === target.executionKey ? sticky.successCount + 1 : 1;
   if (successCount >= stickyLimit) {
     const servedIndex = targets.findIndex((entry) => entry.executionKey === target.executionKey);
-    rrCounters.set(
+    // Advance only forwards, like every other writer: a burst that started earlier may already
+    // have moved the pointer past this request's snapshot.
+    advanceRrCounter(
       comboName,
       servedIndex >= 0 ? servedIndex + 1 : (rrCounters.get(comboName) || 0) + 1
     );
