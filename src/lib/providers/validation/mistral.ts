@@ -11,8 +11,8 @@ import { resolveVibePlanType } from "@omniroute/open-sse/executors/mistral-vibe/
 export const MISTRAL_VIBE_PLAN_WARNING =
   "This key is a Mistral Vibe plan key. Added as Mistral (Studio), it bills the plan's " +
   "api_budget for direct API calls; add it under the mistral-vibe provider (Mistral Vibe CLI) " +
-  "with the Direct HTTP transport and the MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED opt-in to spend " +
-  "vibe_budget.";
+  'with the Direct HTTP transport, the "Stamp metadata.call_source = vibe_code" connection ' +
+  "opt-in, and MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED to spend vibe_budget.";
 
 type MistralValidationResult = {
   valid?: boolean;

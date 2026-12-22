@@ -70,8 +70,27 @@ test("mistral validation keeps a Vibe plan key valid and warns that it belongs t
   assert.match(result.warning, /mistral-vibe/);
   assert.match(result.warning, /api_budget/);
   assert.match(result.warning, /vibe_budget/);
+  assert.match(result.warning, /metadata\.call_source/);
   assert.match(result.warning, /MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED/);
   assert.deepEqual(calls.filter((url) => url.startsWith(MISTRAL_VIBE_WHOAMI_URL)).length, 1);
+});
+
+test("mistral validation with a custom base URL does not forward the key to the Vibe console (#23769)", async () => {
+  const calls = stubMistralFetch({ whoami: "chat" });
+
+  const result = await validateProviderApiKey({
+    provider: "mistral",
+    apiKey: "gateway-key-23769",
+    providerSpecificData: { baseUrl: "https://gateway.example/v1" },
+  });
+
+  assert.equal(result.valid, true);
+  assert.equal(result.warning ?? null, null);
+  assert.equal(
+    calls.filter((url) => url.startsWith(MISTRAL_VIBE_WHOAMI_URL)).length,
+    0,
+    "a key scoped to a custom endpoint must not be sent to Mistral Console"
+  );
 });
 
 test("mistral validation leaves a Studio plan key valid without the Vibe warning (#23769)", async () => {

@@ -675,7 +675,11 @@ async function dispatchProviderValidation({
       });
       // A Vibe plan key validates under `mistral` too, but the Studio connection
       // bills its api_budget. Keep the verdict and surface where the key belongs (#23769).
-      return provider === "mistral" ? await attachMistralVibePlanWarning(result, apiKey) : result;
+      // A caller-supplied base URL can point at a gateway that issued its own
+      // credential, so never forward that key to Mistral's Console for a plan lookup.
+      return provider === "mistral" && !providerSpecificData?.baseUrl
+        ? await attachMistralVibePlanWarning(result, apiKey)
+        : result;
     }
 
     if (entry.format === "claude") {
