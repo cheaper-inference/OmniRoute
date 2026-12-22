@@ -240,6 +240,89 @@ test("only mapped models, no catalog expansion", async () => {
   assert.deepEqual(scoped, []);
 });
 
+const accountsOf = (targets: ResolvedComboTarget[]) =>
+  targets.map(({ modelStr, connectionId }) => [modelStr, connectionId]);
+
+test("restricted key: a mapped model it has no account for is nowhere in the order", async () => {
+  const [, openai] = await connectAll();
+  const sent = emissaryAnswers(["opus", "gpt"]);
+  const over = {
+    // The default label is always sent as enabled, so opus isn't it.
+    combo: emissaryCombo({ models: [OPUS, GPT], mapping: { gpt: [GPT], opus: [OPUS] } }),
+    apiKeyAllowedConnections: [openai],
+  };
+  assert.deepEqual(accountsOf((await resolve(over)).orderedTargets), [[GPT, openai]]);
+  assert.deepEqual(enabledLabels(sent), { opus: false, gpt: true });
+
+  const noTokens = await resolve({ ...over, body: { messages: "" } });
+  assert.deepEqual(accountsOf(noTokens.orderedTargets), [[GPT, openai]]);
+});
+
+test("restricted key: a step pinned to another account is nowhere in the order", async () => {
+  const [anthropic, openai] = await connectAll();
+  const denied = await connect("openai");
+  emissaryAnswers(["gpt", "opus"]);
+  const models = [
+    { kind: "model", id: "one", model: GPT, providerId: "openai", connectionId: denied },
+    { kind: "model", id: "two", model: GPT, providerId: "openai", connectionId: openai },
+    OPUS,
+  ];
+  const { orderedTargets } = await resolve({
+    combo: emissaryCombo({ models }),
+    apiKeyAllowedConnections: [openai, anthropic],
+  });
+  assert.deepEqual(accountsOf(orderedTargets), [
+    [GPT, openai],
+    [OPUS, anthropic],
+  ]);
+});
+
+test("restricted key without an account for any mapped model: answers like a rules combo", async () => {
+  await connectAll();
+  const groq = await connect("groq");
+  const sent = emissaryAnswers(["gpt", "opus"]);
+  const answers = [];
+  for (const routerStrategy of ["rules", "emissary"]) {
+    const { response, served } = await chat({
+      combo: emissaryCombo({ models: [OPUS, GPT], auto: { routerStrategy } }),
+      apiKeyAllowedConnections: [groq],
+      // The app's check looks for an account the key may use.
+      isModelAvailable: (_modelStr, target) => target?.provider === "groq",
+    });
+    assert.deepEqual(served, [], routerStrategy);
+    answers.push([response.status, (await response.json()).error.code]);
+  }
+  assert.ok(Number(answers[0][0]) >= 400);
+  assert.deepEqual(answers[1], answers[0]);
+  assert.equal(sent.length, 0);
+});
+
+test("restricted key: every permitted account of a model, and no other", async () => {
+  const [anthropic, first] = await connectAll();
+  const [second, denied] = [await connect("openai"), await connect("openai")];
+  emissaryAnswers(["gpt", "opus"]);
+  const { orderedTargets } = await resolve({
+    combo: emissaryCombo({ models: [OPUS, GPT] }),
+    apiKeyAllowedConnections: [first, second, anthropic],
+  });
+  assert.deepEqual(modelsOf(orderedTargets), [GPT, GPT, OPUS]);
+  const accounts = orderedTargets.map(({ connectionId }) => connectionId);
+  assert.deepEqual(accounts.slice(0, 2).sort(), [first, second].sort());
+  assert.equal(accounts[2], anthropic);
+  assert.ok(!accounts.includes(denied));
+});
+
+test("an empty pool after mapping stays empty", async () => {
+  const [, openai] = await connectAll();
+  emissaryAnswers(["opus"]);
+  for (const models of [[], ["openai/gpt-4.1"]]) {
+    for (const apiKeyAllowedConnections of [null, [openai]]) {
+      const combo = emissaryCombo({ models });
+      assert.deepEqual(await modelOrder({ combo, apiKeyAllowedConnections }), []);
+    }
+  }
+});
+
 test("a mapping to a model no longer in the combo is ignored", async () => {
   await connectAll();
   const sent = emissaryAnswers(["gemini", "gpt", "opus"]);

@@ -309,6 +309,8 @@ export async function resolveAutoStrategyOrder(
   if ("earlyResponse" in prepared) return prepared;
   const emissary = prepared.context;
   let orderedTargets = prepared.targets;
+  // The mapping defines an emissary pool: bound to the key's accounts, never widened.
+  const poolOwner = emissary ? { autoConfig: { failClosedWhenEmpty: true } } : combo;
   let autoUsedExplicitRouter = false;
   let primaryTierKeys: ReadonlySet<string> | undefined;
   let ownedRank: OwnedRank | undefined;
@@ -388,17 +390,15 @@ export async function resolveAutoStrategyOrder(
       );
     }
 
-    if (!emissary) {
-      eligibleTargets = await expandAutoComboCandidatePool(
-        eligibleTargets,
-        combo,
-        deps.apiKeyAllowedConnections ?? null
-      );
-    }
-  } else if (!emissary && normalizeAutoConnectionScope(deps.apiKeyAllowedConnections)) {
     eligibleTargets = await expandAutoComboCandidatePool(
       eligibleTargets,
-      combo,
+      poolOwner,
+      deps.apiKeyAllowedConnections ?? null
+    );
+  } else if (normalizeAutoConnectionScope(deps.apiKeyAllowedConnections)) {
+    eligibleTargets = await expandAutoComboCandidatePool(
+      eligibleTargets,
+      poolOwner,
       deps.apiKeyAllowedConnections ?? null
     );
   }
