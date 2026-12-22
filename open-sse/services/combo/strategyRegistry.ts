@@ -60,6 +60,11 @@ export interface StrategyTraits {
   honorsFallbackOnlyTargets: boolean;
   /** Session stickiness must not reorder the operator-declared failover order (#15241). */
   stickinessRespectsDeclaredOrder: boolean;
+  /**
+   * The strategy promises that consecutive requests use different models (a deck). A session pin
+   * must not undo that promise, so it may only reorder accounts inside the model the deck chose.
+   */
+  stickinessRespectsModelDeck: boolean;
   /** Parallel provider-profile / availability pre-screen before the attempt loop. */
   preScreensTargets: boolean;
   /** Prompt-cache affinity scope: `model` preserves operator model order (#8370). */
@@ -97,6 +102,7 @@ export const DEFAULT_STRATEGY_TRAITS: Readonly<StrategyTraits> = Object.freeze({
   unitExecutionOrder: "declared",
   honorsFallbackOnlyTargets: false,
   stickinessRespectsDeclaredOrder: false,
+  stickinessRespectsModelDeck: false,
   preScreensTargets: false,
   promptCacheAffinityScope: "global",
   protectsFirstTargetFromAffinity: false,
@@ -169,7 +175,11 @@ const STRATEGY_TRAIT_OVERRIDES: Record<AnyRoutingStrategyValue, StrategyTraitOve
     protectsFirstTargetFromAffinity: true,
     inflightReservation: "quota-weighted",
   },
-  "strict-random": { ordering: "strict-random", runtimeUnitOrder: "deck" },
+  "strict-random": {
+    ordering: "strict-random",
+    runtimeUnitOrder: "deck",
+    stickinessRespectsModelDeck: true,
+  },
   auto: {
     ordering: "auto",
     protectsFirstTargetFromAffinity: true,

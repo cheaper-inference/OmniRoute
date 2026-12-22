@@ -537,6 +537,11 @@ export interface ApplyStickinessOptions {
    * separate bindings. Content-derived keys are ignored (see deriveStickyBaseKey).
    */
   sessionKey?: string | null;
+  /**
+   * The strategy promised a different model for this turn (a deck). Honour that promise: the pin
+   * may reorder accounts of the chosen model but must not drag the previous model back.
+   */
+  respectModelDeck?: boolean;
 }
 
 /**
@@ -593,7 +598,26 @@ export async function applySessionStickiness(
   try {
     if (!canApplySessionStickiness(orderedTargets)) return noOp;
 
-    const rawMessageHash = deriveStickyBaseKey(messages, options?.sessionKey);
+    const requestedSessionKey = options?.sessionKey ?? null;
+    // `extractSessionAffinityKey` hands back an `input:sha256:` fingerprint for clients that send
+    // no session id; that is content, not identity, so it does not count as one here.
+    const sessionKey =
+      requestedSessionKey && !isContentDerivedSessionKey(requestedSessionKey)
+        ? requestedSessionKey
+        : null;
+    // A provider-level combo names no account, so its pin is the only thing that could tie an
+    // otherwise stateless request to one account. Fingerprinting the first message is too coarse
+    // for that: two independent requests that happen to start alike would stop being distributed.
+    // Require a real session identity there; an explicitly pinned account keeps the fingerprint
+    // fallback it always had.
+    const namesItsOwnAccount = orderedTargets.some((target) => target.connectionId);
+    if (!sessionKey && !namesItsOwnAccount) {
+      // No client identity and no account of its own: the request is stateless as far as routing
+      // can tell, so leave it to the strategy's distribution instead of inventing a session.
+      return { targets: orderedTargets, messageHash: null, stuck: false };
+    }
+
+    const rawMessageHash = deriveStickyBaseKey(messages, sessionKey);
     if (!rawMessageHash) return noOp;
     const messageHash = scopeMessageHash(rawMessageHash, namespace);
 
@@ -611,6 +635,13 @@ export async function applySessionStickiness(
     }
 
     const { connectionId } = existing;
+
+    if (options?.respectModelDeck) {
+      const chosenModelStr = orderedTargets[0]?.modelStr ?? null;
+      if (existing.modelStr && chosenModelStr && existing.modelStr !== chosenModelStr) {
+        return { targets: orderedTargets, messageHash, stuck: false };
+      }
+    }
 
     // Find the target that matches the sticky connection
     const matchesPin = (target: ResolvedComboTarget): boolean =>

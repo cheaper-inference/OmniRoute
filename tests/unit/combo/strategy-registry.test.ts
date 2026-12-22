@@ -114,6 +114,8 @@ const LEGACY_DECISIONS: { [K in keyof StrategyTraits]: (s: string) => StrategyTr
   honorsFallbackOnlyTargets: (s) => s === "priority",
   // targetResolution.ts applySessionStickiness respectDeclaredOrder (#15241)
   stickinessRespectsDeclaredOrder: (s) => s === "priority",
+  // sessionStickiness.ts passes respectModelDeck; a deck must not repeat a model for a session
+  stickinessRespectsModelDeck: (s) => s === "strict-random",
   // targetResolution.ts preScreenTargets
   preScreensTargets: (s) => s === "priority",
   // targetResolution.ts modelOrderPreservingStrategies (#8370); round-robin joined it in #20191

@@ -151,7 +151,7 @@ test("returns the derived values the attempt loop consumes", async () => {
   assert.equal(typeof result.stickyWeightedLimit, "number");
   assert.equal(typeof result.getWeightedStepKeyForTarget, "function");
   assert.ok(result.preScreenMap instanceof Map);
-  assert.equal(result.sticky.messageHash === null || typeof result.sticky.messageHash, "string");
+  assert.ok(result.sticky.messageHash === null || typeof result.sticky.messageHash === "string");
   // Non-weighted strategies have no weighted step resolution, so the mapper is a
   // constant null — the sticky-weighted write-back in combo.ts is then skipped.
   assert.equal(result.getWeightedStepKeyForTarget(result.orderedTargets[0]), null);

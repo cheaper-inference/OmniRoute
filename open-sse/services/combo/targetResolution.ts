@@ -663,6 +663,7 @@ async function resolveContinuitySticky(
     // session-stickiness behavior.
     {
       respectDeclaredOrder: getStrategyTraits(deps.strategy).stickinessRespectsDeclaredOrder,
+      respectModelDeck: getStrategyTraits(deps.strategy).stickinessRespectsModelDeck,
       // Scope the pin to one conversation: independent sessions that open with the
       // same message must not share a binding (content-derived keys fall back to
       // the message fingerprint inside deriveStickyBaseKey).
