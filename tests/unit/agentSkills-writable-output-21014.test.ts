@@ -201,8 +201,8 @@ test("Kustomize and Helm Deployment manifests point OMNIROUTE_SKILLS_OUTPUT_DIR 
   const skillsEnv = (container.env ?? []).find((e) => e.name === "OMNIROUTE_SKILLS_OUTPUT_DIR");
   assert.equal(
     skillsEnv?.value,
-    "/app/data/skills",
-    "k8s base Deployment must set OMNIROUTE_SKILLS_OUTPUT_DIR=/app/data/skills"
+    "/app/data/agent-skills",
+    "k8s base Deployment must set OMNIROUTE_SKILLS_OUTPUT_DIR=/app/data/agent-skills"
   );
   const mounts = (container.volumeMounts ?? []).map((m) => m.mountPath);
   assert.ok(mounts.includes("/app/data"), "k8s base Deployment must mount /app/data");
@@ -238,8 +238,8 @@ test("Kustomize and Helm Deployment manifests point OMNIROUTE_SKILLS_OUTPUT_DIR 
       const c = dep?.spec?.template?.spec?.containers?.[0];
       assert.equal(
         c?.env?.find((e) => e.name === "OMNIROUTE_SKILLS_OUTPUT_DIR")?.value,
-        "/app/data/skills",
-        `${target}: rendered Deployment must preserve OMNIROUTE_SKILLS_OUTPUT_DIR=/app/data/skills`
+        "/app/data/agent-skills",
+        `${target}: rendered Deployment must preserve OMNIROUTE_SKILLS_OUTPUT_DIR=/app/data/agent-skills`
       );
       assert.ok(
         !(c?.volumeMounts ?? []).some((m) => m.mountPath === "/app/skills"),
@@ -255,7 +255,7 @@ test("Kustomize and Helm Deployment manifests point OMNIROUTE_SKILLS_OUTPUT_DIR 
   assert.match(helmDeploy, /- name: OMNIROUTE_SKILLS_OUTPUT_DIR/);
   assert.match(
     helmDeploy,
-    /printf "%s\/skills" \(\.Values\.config\.dataDir \| trimSuffix "\/"\) \| quote/
+    /printf "%s\/agent-skills" \(\.Values\.config\.dataDir \| trimSuffix "\/"\) \| quote/
   );
   assert.doesNotMatch(
     helmDeploy,
