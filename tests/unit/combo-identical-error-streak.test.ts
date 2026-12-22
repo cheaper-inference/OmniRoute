@@ -63,8 +63,9 @@ for (const [label, error] of [
     "[400]: This model's maximum context length is 8192 tokens. However, your messages resulted in 9000 tokens.",
   ],
   ["parameter limit", "[400]: max_tokens must be in range [1, 8192]"],
-  ["unsupported parameter", "[400]: Invalid parameter: tools, thinking"],
-  ["unsupported message field", "[400]: messages.1.tool_call_id: Extra inputs are not permitted"],
+  ["wrapped parameter limit", "[400]: Invalid parameter: max_tokens must be in range [1, 8192]"],
+  ["wrapped context window", "[400]: Invalid input: maximum context length is 8192 tokens"],
+  ["wrapped model availability", "[400]: Invalid parameter: model gpt-x is not supported"],
 ]) {
   test(`false when the identical error is target-scoped (${label})`, () => {
     const errors = Array.from({ length: IDENTICAL_MODEL_ERROR_STREAK }, () => entry({ error }));
@@ -72,15 +73,16 @@ for (const [label, error] of [
   });
 }
 
-// Broken tool history is a property of the request, even when the provider words it like a
-// parameter limit ("Invalid parameter", "Invalid input").
+// Generic schema-validation text does not say the target is at fault, so three identical ones
+// still end the combo.
 for (const error of [
   "[400]: Invalid parameter: messages with role 'tool' must be a response to a preceding message with 'tool_calls'.",
-  "[400]: Invalid parameter: An assistant message with 'tool_calls' must be followed by tool messages responding to each 'tool_call_id'.",
   "[400]: Invalid input: tool_call_id does not match any tool call.",
-  "[400]: Invalid parameter: 'tool_call_id' of 'call_1' not found in 'tool_calls' of previous message.",
+  "[400]: Invalid field: foo is not a recognized field",
+  "[400]: Unknown field: foo",
+  "[400]: foo: Extra inputs are not permitted",
 ]) {
-  test(`true when the identical error is broken tool history (${error})`, () => {
+  test(`true when the identical error is generic schema validation (${error})`, () => {
     const errors = Array.from({ length: IDENTICAL_MODEL_ERROR_STREAK }, () => entry({ error }));
     assert.equal(hasIdenticalModelErrorStreak(errors), true);
   });

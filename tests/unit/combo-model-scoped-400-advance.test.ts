@@ -194,6 +194,7 @@ for (const [label, errorMessage] of [
     "broken tool history",
     "Invalid parameter: messages with role 'tool' must be a response to a preceding message with 'tool_calls'.",
   ],
+  ["generic schema", "Invalid field: foo is not a recognized field"],
 ]) {
   test(`combo still stops after three identical ${label} 400s`, async () => {
     const { status, modelsCalled } = await runAfterThreeIdentical400s(errorMessage);

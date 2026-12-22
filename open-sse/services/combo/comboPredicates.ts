@@ -205,7 +205,7 @@ export function hasIdenticalModelErrorStreak(
   if (tail.some((error) => error.code === "unsupported_media_input")) return false;
   // #23767: identical text from one gateway or model family can still be about the target, and
   // the rest of the combo may serve the request.
-  if (isTargetScoped400(first.error) && !isBrokenToolHistory400(first.error)) return false;
+  if (isTargetScoped400(first.error)) return false;
   return rest.every(
     (e) => e.kind === first.kind && e.status === first.status && e.error === first.error
   );
@@ -1072,42 +1072,28 @@ export function isContextOverflowFailure(
   return isInputBoundRequestFailure(error) || isContextOverflow400(errorText);
 }
 
+function isParamLimit400(text: string): boolean {
+  return (
+    /\bmax_tokens\b.*(?:illegal|must|range|invalid)/i.test(text) ||
+    /\bparameter is illegal\b/i.test(text) ||
+    /\bis illegal.*range\b/i.test(text)
+  );
+}
+
 /** @param {string} errorText */
 export function isParamValidation400(errorText: string | null | undefined): boolean {
   const text = String(errorText || "");
   if (!text) return false;
-  return (
-    /\bmax_tokens\b.*(?:illegal|must|range|invalid)/i.test(text) ||
-    /\bparameter is illegal\b/i.test(text) ||
-    /\bis illegal.*range\b/i.test(text) ||
-    PARAM_VALIDATION_PATTERNS.some((p) => p.test(text))
-  );
+  return isParamLimit400(text) || PARAM_VALIDATION_PATTERNS.some((p) => p.test(text));
 }
 
 /**
- * A 400 about the target that answered (its context window, parameter limits or model catalog)
- * rather than about the request, so another combo target may still serve it. Shared by
- * comboTargetDecision() and hasIdenticalModelErrorStreak() so both agree on when to advance.
+ * A 400 that names a limit of the target that answered (its context window, parameter limits or
+ * model catalog), so another combo target may still serve the request. Generic schema text such as
+ * "Invalid input: ..." is left out: it is also how providers report a broken request, so three
+ * identical ones must still trip hasIdenticalModelErrorStreak().
  */
-export function isTargetScoped400(errorText: string | null | undefined): boolean {
-  return (
-    isContextOverflow400(errorText) ||
-    isParamValidation400(errorText) ||
-    isModelScoped400(errorText)
-  );
-}
-
-const BROKEN_TOOL_HISTORY_PATTERNS = [
-  /\brole\W{1,4}tool\W{1,4}must (?:be a response to|follow)\b/i,
-  /\btool_(?:calls?|call_ids?)\b.{0,80}?\b(?:must be followed by|do(?:es)? not match|not found in)\b/i,
-];
-
-/**
- * A tool result with no matching tool call, or the reverse. OpenAI-style APIs word it as
- * "Invalid parameter: ...", which isParamValidation400() also matches, but the history is broken
- * for every target.
- */
-function isBrokenToolHistory400(errorText: string | null | undefined): boolean {
+function isTargetScoped400(errorText: string | null | undefined): boolean {
   const text = String(errorText || "");
-  return BROKEN_TOOL_HISTORY_PATTERNS.some((pattern) => pattern.test(text));
+  return isContextOverflow400(text) || isParamLimit400(text) || isModelScoped400(text);
 }
