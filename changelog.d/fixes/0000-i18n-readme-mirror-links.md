@@ -1,1 +1,0 @@
-- **fix(i18n):** The translated READMEs under `docs/i18n/<locale>/` get working links again: table-of-contents links reach their translated headings, and the scheduled mirror refresh repairs the relative links and images in mirrors already on disk (#23743)
