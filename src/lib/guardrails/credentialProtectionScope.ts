@@ -77,9 +77,10 @@ export function currentState(): ScopeState {
 /**
  * Establish the protection scope for one original request.
  *
- * A nested dispatch (a combo calling this process's own listener, or a retry inside the same
- * request) reuses the outer carrier: it must not re-resolve the policy and must not finalize
- * the outer request's audit.
+ * A retry inside the same request reuses the outer carrier: it must not re-resolve the policy and
+ * must not finalize the outer request's audit. A nested call in the same async context gets the same
+ * carrier for the same reason. An HTTP self-hop does not: it crosses a socket, so the handler on the
+ * far side starts a scope of its own and decides its own ownership from the self-hop header.
  */
 export function runWithCredentialPolicy<T>(
   policy: CredentialPolicy,
