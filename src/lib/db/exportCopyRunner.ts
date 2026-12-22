@@ -5,6 +5,39 @@ import { fork } from "node:child_process";
 
 export const SCRUBBED_SYSTEM_API_KEY_MARKER = "scrubbed-system-key:";
 
+const EXPORT_COPY_TIMEOUT_MS = 15 * 60_000;
+
+/**
+ * One export copy worker per server process. The worker can hold a full staged
+ * copy for up to 15 minutes and runs VACUUM, so overlapping exports would double
+ * the disk and CPU cost. Routes acquire a slot before staging the copy and
+ * release it once the scrub finishes; the slot covers staging + scrub, not the
+ * client download, so a second export can start while the first response
+ * streams but only one worker/VACUUM runs at a time. Stored on `globalThis`
+ * because Next can evaluate a module once per route chunk in the same process.
+ */
+type ExportCopyGate = { active: boolean };
+
+function exportCopyGate(): ExportCopyGate {
+  const globals = globalThis as typeof globalThis & {
+    __omnirouteExportCopyGate?: ExportCopyGate;
+  };
+  return (globals.__omnirouteExportCopyGate ??= { active: false });
+}
+
+/** Returns a release function, or null when another export copy is active. */
+export function tryAcquireExportCopySlot(): (() => void) | null {
+  const gate = exportCopyGate();
+  if (gate.active) return null;
+  gate.active = true;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    gate.active = false;
+  };
+}
+
 function safeModuleDir(moduleUrl: string): string | null {
   try {
     return path.dirname(fileURLToPath(moduleUrl));
@@ -53,31 +86,56 @@ export async function scrubSystemApiKeySecretsInCopy(
       env,
       execArgv,
       stdio: ["ignore", "ignore", "ignore", "ipc"],
-      timeout: 15 * 60_000,
-      killSignal: "SIGKILL",
     });
     let scrubbed = false;
     let failed = false;
-    const stop = () => {
+    let failureReason: string | null = null;
+    const stop = (reason: string) => {
       failed = true;
+      failureReason = failureReason ?? reason;
       child.kill("SIGKILL");
     };
+    const timer = setTimeout(() => stop("timed out"), EXPORT_COPY_TIMEOUT_MS);
+    timer.unref?.();
+    const clearTimer = () => clearTimeout(timer);
+    const onAbort = () => stop("aborted");
     child.on("message", (msg) => {
       scrubbed = msg === "scrubbed";
     });
     child.once("error", () => {
-      failed = true;
+      // Never settle early: close is the point at which the route may drop the
+      // staged file and admit the next export, even after a child/IPC error.
+      stop("worker error");
     });
-    child.once("close", (code) => {
-      signal?.removeEventListener("abort", stop);
-      if (code === 0 && scrubbed && !failed) resolve();
-      else reject(new Error("Database export copy preparation failed"));
+    child.once("close", (code, exitSignal) => {
+      clearTimer();
+      signal?.removeEventListener("abort", onAbort);
+      if (code === 0 && scrubbed && !failed) {
+        resolve();
+        return;
+      }
+      const reason =
+        failureReason ??
+        (exitSignal === "SIGKILL"
+          ? "killed by signal"
+          : scrubbed
+            ? "worker exited after confirming scrub"
+            : "worker exited without confirming scrub");
+      // Sanitized parent-side diagnostic: the worker's stdio is ignored, so without
+      // this an operator only sees a generic 500 and has no cause in the server log.
+      const log = reason === "aborted" ? console.warn : console.error;
+      log("[db-export] export copy worker failed", {
+        reason,
+        code,
+        signal: exitSignal,
+      });
+      reject(new Error("Database export copy preparation failed"));
     });
-    signal?.addEventListener("abort", stop, { once: true });
-    if (signal?.aborted) stop();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    if (signal?.aborted) onAbort();
     else
       child.send({ filePath: stagedCopy, marker: SCRUBBED_SYSTEM_API_KEY_MARKER }, (error) => {
-        if (error) stop();
+        if (error) stop("worker channel closed");
       });
   });
 }

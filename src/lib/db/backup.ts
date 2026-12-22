@@ -798,8 +798,6 @@ async function restoreDbBackupFromDisk(backupId: string, options: RestoreDbBacku
 
 // ──────────────── Export-All helpers (for /api/db-backups/exportAll) ────────────────
 
-export { scrubSystemApiKeySecretsInCopy, SCRUBBED_SYSTEM_API_KEY_MARKER } from "./exportCopyRunner";
-
 export interface ExportAllRows {
   settings: Record<string, string>;
   combos: unknown[];

@@ -1,1 +1,1 @@
-- Prepare the sanitized database export in a child process so compacting the snapshot no longer blocks the dashboard and inference requests.
+- Prepare the sanitized database export in a child process so compacting the snapshot no longer blocks the dashboard and inference requests. Only one export copy is prepared at a time; a concurrent export request now gets 429.

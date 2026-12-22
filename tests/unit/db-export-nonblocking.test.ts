@@ -5,7 +5,23 @@ import os from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { scrubSystemApiKeySecretsInCopy } from "../../src/lib/db/backup.ts";
+import {
+  scrubSystemApiKeySecretsInCopy,
+  tryAcquireExportCopySlot,
+} from "../../src/lib/db/exportCopyRunner.ts";
+
+test("the export copy worker slot is single-flight", () => {
+  const first = tryAcquireExportCopySlot();
+  assert.ok(first, "the first export acquires the slot");
+  try {
+    assert.equal(tryAcquireExportCopySlot(), null, "a second export is refused");
+  } finally {
+    first();
+  }
+  const second = tryAcquireExportCopySlot();
+  assert.ok(second, "the slot is reusable after release");
+  second();
+});
 
 test("the dashboard event loop can run while an export copy is sanitized", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "export-responsive-"));
@@ -65,20 +81,28 @@ test("aborting copy preparation never reports a scrubbed file", async () => {
   }
 });
 
+function seedApiKeys(file: string): void {
+  const db = new DatabaseSync(file);
+  try {
+    db.exec(
+      "CREATE TABLE api_keys(id TEXT, source TEXT, key TEXT, key_prefix TEXT);" +
+        "INSERT INTO api_keys VALUES('1','system','synthetic-secret','prefix');" +
+        "INSERT INTO api_keys VALUES('2','user','ordinary-secret','ordinary-prefix')"
+    );
+  } finally {
+    db.close();
+  }
+}
+
 test("sql.js export resolves a relative WASM override from the server directory", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "export-wasm-"));
   const file = path.join(dir, "copy.sqlite");
+  const missingFile = path.join(dir, "copy-missing-wasm.sqlite");
   const originalOptions = process.env.NODE_OPTIONS;
   const originalWasm = process.env.OMNIROUTE_SQLJS_WASM_PATH;
   try {
-    const db = new DatabaseSync(file);
-    try {
-      db.exec(
-        "CREATE TABLE api_keys(id TEXT, source TEXT, key TEXT, key_prefix TEXT); INSERT INTO api_keys VALUES('1','system','synthetic-secret','prefix')"
-      );
-    } finally {
-      db.close();
-    }
+    seedApiKeys(file);
+    seedApiKeys(missingFile);
     // Simulate a runtime without native SQLite; leave the real sql.js adapter and worker intact.
     const preload = `import { registerHooks } from 'node:module';
       registerHooks({ resolve(id, ctx, next) {
@@ -94,10 +118,23 @@ test("sql.js export resolves a relative WASM override from the server directory"
     await scrubSystemApiKeySecretsInCopy(file);
     const checked = new DatabaseSync(file, { readOnly: true });
     try {
-      assert.equal(checked.prepare("SELECT key FROM api_keys").get()?.key, "scrubbed-system-key:1");
+      const system = checked.prepare("SELECT key, key_prefix FROM api_keys WHERE id = '1'").get();
+      assert.equal(system?.key, "scrubbed-system-key:1");
+      assert.equal(system?.key_prefix, "");
+      const ordinary = checked.prepare("SELECT key, key_prefix FROM api_keys WHERE id = '2'").get();
+      assert.equal(ordinary?.key, "ordinary-secret");
+      assert.equal(ordinary?.key_prefix, "ordinary-prefix");
     } finally {
       checked.close();
     }
+
+    // Negative control: if the preload hook did not force sql.js in the child, a
+    // native driver would ignore the missing WASM path and this would succeed.
+    process.env.OMNIROUTE_SQLJS_WASM_PATH = path.relative(
+      process.cwd(),
+      path.join(dir, "missing-sql-wasm.wasm")
+    );
+    await assert.rejects(scrubSystemApiKeySecretsInCopy(missingFile));
   } finally {
     if (originalOptions === undefined) delete process.env.NODE_OPTIONS;
     else process.env.NODE_OPTIONS = originalOptions;
