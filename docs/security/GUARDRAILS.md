@@ -884,7 +884,7 @@ options:
 | Mode            | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`  | Injection policy: `block`, `warn`, or `log`. (`redact` is accepted for back-compat but does **not** strip injection text; request PII rewrite is controlled by `PII_REDACTION_ENABLED`.) |
 | Block threshold | `blockThreshold` option / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | Minimum severity required to block. Medium is observe-only at default.                                                                                                                   |
 
-**Mode precedence** (`getMode`): caller `options.mode` →
+**Mode precedence** (`resolveInjectionMode`): caller `options.mode` →
 `INJECTION_GUARD_MODE` **DB feature-flag override** (Dashboard → Settings →
 Feature Flags) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env →
 `warn`. A dashboard override therefore wins over the env vars, so the Feature
@@ -1191,7 +1191,7 @@ de-duplicated list of guardrail names that should be skipped for the current
 request. There are five channels, read in this order and merged into one list
 (first occurrence wins when de-duplicating):
 
-1. `apiKeyInfo.disabledGuardrails`
+1. `apiKeyInfo.disabledGuardrails` (read, but no setting stores it today)
 2. Request body `disabledGuardrails` (top-level)
 3. Request body `metadata.disabledGuardrails` (only when `metadata` is an object)
 4. Header `x-omniroute-disabled-guardrails`
@@ -1209,9 +1209,9 @@ entries are dropped. The result is passed through `context.disabledGuardrails`
 to the registry, which skips matching guardrails (`skipped: true` in `results`).
 
 In `block` mode the operator's choice wins: `prompt-injection` is dropped from
-channels 2 to 5, so only the list stored with the API key (channel 1) can skip it in
-the registry. In `warn` and `log` modes, and for every other guardrail, all five
-channels work as described above.
+channels 2 to 5, the ones a request can fill. As nothing stores channel 1 today, there
+is no exception per API key: a server that needs one uses `warn` or `log` mode. In those
+modes, and for every other guardrail, the channels work as described above.
 
 The disable list only affects the **registry**. Prompt-injection `block` mode is
 a mandatory boundary: the injection-guard middleware

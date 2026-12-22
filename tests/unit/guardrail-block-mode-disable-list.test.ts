@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { guardrailRegistry, resolveDisabledGuardrails } from "../../src/lib/guardrails/index.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
+import {
+  removeFeatureFlagOverride,
+  setFeatureFlagOverride,
+} from "../../src/lib/db/featureFlags.ts";
 
 type DisableInput = Parameters<typeof resolveDisabledGuardrails>[0];
 
@@ -39,7 +43,23 @@ for (const [place, input] of REQUEST_LISTS) {
   });
 }
 
-test("block mode follows the list stored with the API key", async () => {
+test("block mode does not follow a header and a body field sent together", async () => {
+  const headers = { "x-omniroute-disabled-guardrails": NAME };
+  assert.equal(await blocked("block", { headers, body: { disabledGuardrails: [NAME] } }), true);
+});
+
+test("block mode set in the dashboard wins over the environment", async () => {
+  const input = { headers: { "x-omniroute-disabled-guardrails": NAME } };
+  assert.equal(await blocked("warn", input), false);
+  setFeatureFlagOverride("INJECTION_GUARD_MODE", "block");
+  try {
+    assert.equal(await blocked("warn", input), true);
+  } finally {
+    removeFeatureFlagOverride("INJECTION_GUARD_MODE");
+  }
+});
+
+test("block mode still reads the list in apiKeyInfo", async () => {
   assert.equal(await blocked("block", {}), true);
   assert.equal(await blocked("block", { apiKeyInfo: { disabledGuardrails: [NAME] } }), false);
 });
