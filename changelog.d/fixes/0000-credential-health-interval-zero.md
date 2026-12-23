@@ -1,0 +1,1 @@
+- **fix(credential-health):** setting the global Credential Health Check interval to 0 now disables background sweeps for connections without their own override, keeps per-connection overrides working, and re-arms the timer at the env/default cadence so later settings changes still apply (#23943)
