@@ -4,7 +4,7 @@
  * healthy service because it used a message that needs a count.
  */
 import assert from "node:assert/strict";
-import test, { mock } from "node:test";
+import test, { type TestContext } from "node:test";
 import { JSDOM } from "jsdom";
 import { NextIntlClientProvider } from "next-intl";
 import { createElement } from "react";
@@ -35,7 +35,7 @@ globalThis.ResizeObserver = class {
 const { cleanup, fireEvent, render, screen } = await import("@testing-library/react");
 test.afterEach(cleanup);
 
-mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
+const answer = async (url: string, init?: RequestInit) => {
   if (init?.method === "POST") return Response.json({ imported: 3, scanned: 7, skipped: 4 });
   if (String(url) === "/api/settings") {
     return Response.json({ cliproxyapi_fallback_enabled: true });
@@ -43,12 +43,15 @@ mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
   return Response.json([
     { tool: "cliproxyapi", status: "running", healthStatus: "healthy", installedVersion: "6.1.0" },
   ]);
-});
+};
 const { default: CliproxyapiSettingsTab } =
   await import("@/app/(dashboard)/dashboard/settings/components/CliproxyapiSettingsTab");
+const { default: HeadroomProxyCard } =
+  await import("@/app/(dashboard)/dashboard/settings/components/HeadroomProxyCard");
 const text = () => document.body.textContent ?? "";
 
-async function show(locale: string, messages: Record<string, unknown>) {
+async function show(t: TestContext, locale: string, messages: Record<string, unknown>) {
+  t.mock.method(globalThis, "fetch", answer);
   render(
     createElement(
       NextIntlClientProvider,
@@ -59,8 +62,8 @@ async function show(locale: string, messages: Record<string, unknown>) {
   await screen.findByText("v6.1.0");
 }
 
-test("the CLIProxyAPI settings show sentences, not key names", async () => {
-  await show("en", en);
+test("the CLIProxyAPI settings show sentences, not key names", async (t) => {
+  await show(t, "en", en);
   assert.doesNotMatch(text(), /Cliproxyapi [A-Z]/);
   assert.ok(
     text().includes("Install, start and stop CLIProxyAPI from the Embedded Services page.")
@@ -69,8 +72,8 @@ test("the CLIProxyAPI settings show sentences, not key names", async () => {
   assert.equal(link.getAttribute("href"), "/dashboard/providers/services");
 });
 
-test("the CLIProxyAPI import reports its counts", async () => {
-  await show("en", en);
+test("the CLIProxyAPI import reports its counts", async (t) => {
+  await show(t, "en", en);
   fireEvent.click(screen.getByRole("button", { name: en.settings.cliproxyapiImportAuthButton }));
   const result = await screen.findByText(/^Imported: /);
   assert.equal(result.textContent, "Imported: 3. Skipped: 4. Files scanned: 7.");
@@ -80,9 +83,9 @@ for (const [locale, catalog] of [
   ["en", en],
   ["de", deepMergeFallback(structuredClone(de), en)],
 ] as const) {
-  test(`the status and the fallback settings are labelled in ${locale}`, async () => {
+  test(`the status and the fallback settings are labelled in ${locale}`, async (t) => {
     const { common, embeddedServices, settings } = catalog as typeof en;
-    await show(locale, catalog);
+    await show(t, locale, catalog);
     assert.ok(!text().includes("{count}"), "a raw placeholder is on screen");
     assert.ok(screen.getByText(common.healthy));
     assert.ok(screen.getByText(settings.status));
@@ -94,3 +97,18 @@ for (const [locale, catalog] of [
     assert.ok(screen.getByText(embeddedServices.invalidUrl));
   });
 }
+
+test("the Headroom card names an invalid URL", async (t) => {
+  t.mock.method(globalThis, "fetch", answer);
+  render(
+    createElement(
+      NextIntlClientProvider,
+      { locale: "en", messages: en, timeZone: "UTC" },
+      createElement(HeadroomProxyCard)
+    )
+  );
+  const save = await screen.findByRole("button", { name: en.settings.headroomProxySave });
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "not a url" } });
+  fireEvent.click(save);
+  assert.ok(screen.getByText(en.embeddedServices.invalidUrl));
+});
