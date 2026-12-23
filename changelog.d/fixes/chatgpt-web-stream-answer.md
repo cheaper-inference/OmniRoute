@@ -1,0 +1,1 @@
+- Return complete `chatgpt-web` answers with their Markdown. The adapter now reads the answer stream the page receives instead of the rendered text, which dropped headings and tables and could end at a pause.
