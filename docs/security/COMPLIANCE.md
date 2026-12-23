@@ -128,8 +128,10 @@ between days (each day's rollup and delete still execute synchronously on
 SQLite), and the scheduled retention pass serializes behind it instead of
 overlapping. Each run logs a `compliance.cleanup` audit event with the
 per-table delete counts, and the usage-history pass logs one progress line per
-deleted day. Proxy/call log trimming is batched (`BATCH_SIZE = 5000`) to avoid
-long write locks.
+deleted day. Proxy log trimming is batched (`BATCH_SIZE = 5000`) to avoid long
+write locks. Expired `call_logs` rows and rows over the `call_logs` cap are deleted
+500 at a time. The pass yields to the event loop after each of these batches, so
+requests are served in between.
 
 Manual request-history cleanup is separate from retention. The Request Logs
 page calls `POST /api/settings/purge-request-history`, which deletes `call_logs`,
