@@ -1,1 +1,0 @@
-- **fix(oauth):** Exporting a Claude account that was added by browser sign-in, or applying it to the local Claude Code, now writes the scopes the sign-in was granted. Before, the file held an empty scope list, and Claude Code reported "Not logged in".
