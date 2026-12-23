@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { openaiProvider } from "../../open-sse/config/providers/registry/openai/index.ts";
+import {
+  stripGpt5ReasoningWhenTools,
+  stripGpt5SamplingWhenReasoning,
+} from "../../open-sse/services/gpt5SamplingGuard.ts";
+import { getExampleTemplates } from "../../src/app/(dashboard)/dashboard/translator/exampleTemplates.tsx";
 
 /**
  * #23852: a default or an example must not hand out a model OpenAI is about to shut down
@@ -59,6 +64,28 @@ test("the suggested text model is in the OpenAI registry and covers the examples
   assert.equal(model.toolCalling, true, "the tool-calling examples need it");
   assert.equal(model.supportsVision, true, "the vision example needs it");
 });
+
+// The Translator's Send posts the body as is to /v1/chat/completions, without the chat guards.
+// A body the guards would change is one OpenAI rejects there (#16440).
+const guardedExamples = getExampleTemplates((key) => key).flatMap(({ id, formats }) => {
+  const body: Record<string, unknown> = formats.openai;
+  return "tools" in body || "temperature" in body ? [{ id, body }] : [];
+});
+
+test("the translator has the three OpenAI examples with tools or temperature", () => {
+  assert.deepEqual(
+    guardedExamples.map(({ id }) => id),
+    ["tool-calling", "system-prompt", "schema-coercion"]
+  );
+});
+
+for (const { id, body } of guardedExamples) {
+  test(`the ${id} example needs no change to go to Chat Completions`, () => {
+    const model = String(body.model);
+    const afterTools = stripGpt5ReasoningWhenTools(body, "openai", model, "openai");
+    assert.deepEqual(stripGpt5SamplingWhenReasoning(afterTools, "openai", model), body);
+  });
+}
 
 // gpt-4-turbo (2026-10-23) and o3 (2026-12-11) are already shut down.
 for (const file of [

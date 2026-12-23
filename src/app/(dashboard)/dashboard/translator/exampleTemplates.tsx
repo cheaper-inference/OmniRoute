@@ -77,6 +77,8 @@ export function getExampleTemplates(t: TranslatorMessage) {
         openai: {
           model: "gpt-6-luna",
           messages: [{ role: "user", content: toolUserWeather }],
+          // GPT-6 Luna on Chat Completions takes function tools only with reasoning off.
+          reasoning_effort: "none",
           tools: [
             {
               type: "function",
@@ -245,6 +247,8 @@ export function getExampleTemplates(t: TranslatorMessage) {
             },
             { role: "user", content: systemPromptQuestion },
           ],
+          // GPT-6 Luna takes `temperature` only with reasoning off.
+          reasoning_effort: "none",
           temperature: 0.7,
           stream: true,
         },
@@ -359,6 +363,8 @@ export function getExampleTemplates(t: TranslatorMessage) {
         openai: {
           model: "gpt-6-luna",
           messages: [{ role: "user", content: schemaCoercionPrompt }],
+          // GPT-6 Luna on Chat Completions takes function tools only with reasoning off.
+          reasoning_effort: "none",
           tools: [
             {
               type: "function",
