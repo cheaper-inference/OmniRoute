@@ -13,6 +13,7 @@ const { createProviderConnection } = await import("../../src/lib/db/providers.ts
 const { replaceSyncedAvailableModelsForConnection } = await import("../../src/lib/db/models.ts");
 const { CHATGPT_ISSUER, CHATGPT_PLAN_SCOPE } = await import("../../open-sse/config/chatgpt.ts");
 const { clearAllModelLockouts } = await import("../../open-sse/services/accountFallback.ts");
+const semaphore = await import("../../open-sse/services/rateLimitSemaphore.ts");
 
 const MODELS = ["gpt-6.2-sol", "gpt-6.2-luna"];
 const QUOTA = {
@@ -68,6 +69,8 @@ async function seedAccount(index: number) {
 async function sendsByAccount(strategy: string, stream: boolean) {
   await harness.resetStorage();
   clearAllModelLockouts();
+  // The round-robin step stays closed for a few seconds after the 429 of the previous case.
+  semaphore.resetAll();
   harness.BaseExecutor.RETRY_CONFIG.delayMs = 0;
   // Two waits are enough for a second pass over the models, where the account came back.
   await harness.settingsDb.updateSettings({
