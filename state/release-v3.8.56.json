@@ -2,7 +2,55 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b631",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b631-ca9967093894",
+    "candidateSha": "ca99670938941efeaa2432447c601f848e40d6a5",
+    "baseSha": "b59202de5bb847f0e6345ff781cc1470efd21eae",
+    "treeSha": "f0806108357f8ed9deb5504167d547543f59c8a5",
+    "prs": [
+      {
+        "n": 23849,
+        "head": "05aba967e8cb1454d09760a4efc1f53540a4eedc",
+        "title": "test(sse): keep the clock and background quota calls out of two tests",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T12:36:02Z"
+      },
+      {
+        "n": 23844,
+        "head": "2e424b32ff932bf80b03b73542409866ec301cab",
+        "title": "fix(dashboard): fill the empty Activity filters",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T12:36:24Z"
+      },
+      {
+        "n": 23813,
+        "head": "70979a9742b483b4d86d66e1b9791ce6a1383014",
+        "title": "fix(dashboard): read the heavy home page queries off the event loop",
+        "author": "insoln",
+        "labeledAt": "2026-12-23T12:36:44Z"
+      },
+      {
+        "n": 23728,
+        "head": "fb04e767256155f9292a7baca91dbc137fba3943",
+        "title": "fix(chat): bind key-health updates to the dispatched API key",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-23T12:37:25Z"
+      },
+      {
+        "n": 23839,
+        "head": "5774db5f2247992a28b6d433e5bb43d1adc0684d",
+        "title": "fix(sse): try another account after an embeddings 404",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T12:37:45Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-23T12:39:26.419Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "b59202de5bb847f0e6345ff781cc1470efd21eae",
@@ -79,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 630,
-    "ciRuns": 510,
+    "batchSeq": 631,
+    "ciRuns": 511,
     "landedPrs": 1229,
     "landedBatches": 463,
     "redBatches": 50,
@@ -88,17 +136,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T02:57:07.222Z",
-      "type": "land-blessed",
-      "batchId": "b581",
-      "prs": [
-        23692
-      ],
-      "sha": "a56981c66c22e953bf6439272e43db7b6e11cab3",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50717666889"
-    },
     {
       "at": "2026-12-21T02:57:10.508Z",
       "type": "landed",
@@ -2850,9 +2887,33 @@
       ],
       "sha": "b59202de5bb847f0e6345ff781cc1470efd21eae",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51332988504"
+    },
+    {
+      "at": "2026-12-23T12:39:32.024Z",
+      "type": "batch-started",
+      "batchId": "b631",
+      "prs": [
+        23849,
+        23844,
+        23813,
+        23728,
+        23839
+      ],
+      "sha": "ca99670938941efeaa2432447c601f848e40d6a5",
+      "detail": "5 PR(s) on b59202de5bb8; window 11",
+      "labeledAt": {
+        "23728": "2026-12-23T12:37:25Z",
+        "23813": "2026-12-23T12:36:44Z",
+        "23839": "2026-12-23T12:37:45Z",
+        "23844": "2026-12-23T12:36:24Z",
+        "23849": "2026-12-23T12:36:02Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51334065650"
     }
   ],
-  "updatedAt": "2026-12-23T12:33:09.528Z",
+  "updatedAt": "2026-12-23T12:39:33.988Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
