@@ -5,7 +5,8 @@ import {
   setModelContextOverride,
   removeModelContextOverride,
 } from "./db/modelContextOverrides";
-import { invalidateDbCache } from "./db/readCache";
+import { invalidateDbCache } from "./db/cacheInvalidation";
+import { registerContextWindowReconcile } from "./contextWindowBridge";
 
 /**
  * Feature 5004 — self-correcting context-window reconciler.
@@ -260,3 +261,5 @@ export function stopContextWindowReconcile(): void {
     reconcileTimer = null;
   }
 }
+
+registerContextWindowReconcile((opts) => runContextWindowReconcile(opts));

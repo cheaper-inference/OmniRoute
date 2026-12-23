@@ -116,6 +116,7 @@ import {
   isSystemApiKeySecret,
 } from "./apiKeys/systemKey";
 import { getRequiredApiKeyId } from "@/shared/utils/requiredApiKeyContext";
+import { registerRequiredApiKeyMetadataFn } from "@/shared/utils/requiredApiKeyBridge";
 
 // ──────────────── Performance Optimizations ────────────────
 
@@ -2070,3 +2071,5 @@ export function resetApiKeyState() {
 }
 
 registerDbStateResetter(resetApiKeyState);
+
+registerRequiredApiKeyMetadataFn((apiKey, apiKeyId) => getRequiredApiKeyMetadata(apiKey, apiKeyId));

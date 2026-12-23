@@ -14,6 +14,7 @@ import {
 } from "@omniroute/open-sse/utils/proxyRefusalMemory.ts";
 import { isProxySkipRecentlyFailedEnabled } from "@/shared/utils/featureFlags";
 import { invalidateDbCache, registerDbReadCacheLoaders } from "./cacheInvalidation";
+import { applyRegisteredSettingsReload } from "./settingsReload";
 import { encrypt, decrypt } from "./encryption";
 import { decryptSecretColumn } from "./secretColumns";
 import {
@@ -496,8 +497,7 @@ export async function updateSettings(
   const nextSettings = await getSettings();
 
   try {
-    const { applyRuntimeSettings } = await import("@/lib/config/runtimeSettings");
-    await applyRuntimeSettings(nextSettings, { source: "settings:update" });
+    await applyRegisteredSettingsReload(nextSettings, { source: "settings:update" });
   } catch (error) {
     console.warn(
       "[HOT_RELOAD] Failed to apply runtime settings after update:",
@@ -507,13 +507,19 @@ export async function updateSettings(
 
   // Onboarding / setup finished → one-shot Codex catalog revalidation (init case).
   if (setupJustCompleted) {
-    void import("@/shared/services/codexCatalogRevalidation")
-      .then(({ scheduleCodexCatalogRevalidationAfterInit }) => {
-        scheduleCodexCatalogRevalidationAfterInit();
-      })
-      .catch(() => {
-        // non-fatal
-      });
+    void (async () => {
+      const { notifyCodexCatalogRevalidationAfterInit } =
+        await import("@/shared/services/modelSyncBridge");
+      notifyCodexCatalogRevalidationAfterInit();
+      // Fallback: if codex module not yet loaded/registered, load it (registers on init).
+      const { getCodexSchedule } = await import("@/shared/services/modelSyncBridge");
+      if (!getCodexSchedule()) {
+        const loaded = await import("@/shared/services/codexCatalogRevalidation");
+        loaded.scheduleCodexCatalogRevalidationAfterInit();
+      }
+    })().catch(() => {
+      // non-fatal
+    });
   }
 
   return nextSettings;

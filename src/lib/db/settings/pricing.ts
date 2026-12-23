@@ -12,6 +12,10 @@ import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.
 import { invalidateUserPricingMemo } from "@/lib/catalogUserPricing";
 import { remapHistoricalLitellmRows } from "@/lib/litellmProviderMap";
 import { type JsonRecord, toRecord } from "./shared";
+import {
+  notifyTierCacheClear,
+  registerTierDbPricingFn,
+} from "@omniroute/open-sse/services/tierPricingBridge.ts";
 
 type PricingModels = Record<string, JsonRecord>;
 type PricingByProvider = Record<string, PricingModels>;
@@ -22,8 +26,7 @@ async function touchPricing(): Promise<void> {
   invalidateDbCache("pricing");
   invalidateUserPricingMemo();
   try {
-    const { clearTierCache } = await import("@omniroute/open-sse/services/tierResolver");
-    clearTierCache();
+    notifyTierCacheClear();
   } catch {
     // fail-open: a missed tier invalidation must never break a price write
   }
@@ -121,6 +124,7 @@ async function getPricingLayers() {
   };
 }
 
+registerTierDbPricingFn((provider, model) => getPricingForModel(provider, model));
 registerDbReadCacheLoaders({
   getPricing: () => getPricing(),
 });

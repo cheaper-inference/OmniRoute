@@ -273,7 +273,7 @@ export function ensureDbReadCacheLoaders(): Promise<void> {
 export function getDbReadCacheLoader<K extends keyof DbReadCacheLoaders>(
   key: K
 ): DbReadCacheLoaders[K] | undefined {
-  return readCacheLoaders[key];
+  return readCacheLoaders[key] as DbReadCacheLoaders[K] | undefined;
 }
 
 /**

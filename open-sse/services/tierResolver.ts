@@ -7,6 +7,7 @@ import { mergeTierConfig, DEFAULT_TIER_CONFIG } from "./tierConfig";
 import { createRequire } from "node:module";
 import { PROVIDER_ID_TO_ALIAS } from "../config/providerModels.ts";
 import { getDefaultPricing } from "@/shared/constants/pricing";
+import { getTierDbPricingFn, registerTierCacheClearer } from "./tierPricingBridge.ts";
 
 const lazyRequire = createRequire(import.meta.url);
 
@@ -367,7 +368,8 @@ export async function classifyTierAsync(
     return classifyTier(provider, model, kind);
   }
   try {
-    const { getPricingForModel } = await import("@/lib/db/settings");
+    const getPricingForModel = getTierDbPricingFn();
+    if (!getPricingForModel) throw new Error("tier DB pricing bridge not registered");
     const db = await getPricingForModel(provider, model);
     const input = Number((db as { input?: unknown } | null)?.input);
     const output = Number((db as { output?: unknown } | null)?.output);
@@ -399,3 +401,5 @@ export async function classifyTierAsync(
   tierAsyncFallbackTotal++;
   return classifyTier(provider, model, kind);
 }
+
+registerTierCacheClearer(clearTierCache);
