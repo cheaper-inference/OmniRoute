@@ -578,6 +578,30 @@ function dropRejectedAssistantPrefill(model, messages) {
   if (messages.at(-1)?.role === "assistant") messages.pop();
 }
 
+// Bedrock lists DeepSeek R1 without tool use and answers any toolConfig with "This model doesn't
+// support tool use." Without a toolConfig the history cannot hold tool blocks either, so they go
+// as text. A forced tool choice stays: it cannot be honoured, so Bedrock's error is the answer.
+function dropUnsupportedToolUse(
+  model: string,
+  payload: { messages: Message[]; toolConfig?: ToolConfiguration }
+) {
+  if (!/(?:^|[./])deepseek\.r1-/i.test(model)) return;
+  const choice = payload.toolConfig?.toolChoice;
+  if (choice?.any || choice?.tool) return;
+  delete payload.toolConfig;
+  for (const message of payload.messages) {
+    message.content = message.content?.map((block) => {
+      if (block.toolUse) {
+        const { name, input } = block.toolUse;
+        return { text: `[Tool call ${name}: ${JSON.stringify(input)}]` };
+      }
+      if (!block.toolResult) return block;
+      const parts = block.toolResult.content?.map((p) => p.text ?? JSON.stringify(p.json));
+      return { text: `[Tool result: ${parts?.join("\n")}]` };
+    });
+  }
+}
+
 // Converse model ids that reject a `system` block ("This model doesn't support system
 // messages"). Data, not logic: add an entry when Bedrock rejects another family. The name may
 // follow a region prefix (`us.`) or an ARN path (`...:foundation-model/`).
@@ -658,6 +682,7 @@ export function openAIToBedrockConverse(model, body) {
     }
   }
 
+  dropUnsupportedToolUse(model, payload);
   if (Object.keys(inferenceConfig).length > 0) payload.inferenceConfig = inferenceConfig;
 
   return payload;

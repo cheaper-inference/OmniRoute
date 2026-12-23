@@ -1,0 +1,1 @@
+- **fix(bedrock):** DeepSeek R1 on Bedrock no longer gets tool definitions, which it rejects; you now get an answer without tool calls, and earlier tool calls are sent as text. A forced `tool_choice` still returns Bedrock's error.
