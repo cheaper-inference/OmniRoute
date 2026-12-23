@@ -3,23 +3,37 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b640",
+    "batchId": "b641",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b640-af95c21fae20",
-    "candidateSha": "af95c21fae208068a498a274b58ba1f89e61ee49",
-    "baseSha": "ce58f0fc51aaf04154654637a5c141ea171d0594",
-    "treeSha": "80d1439672123b8c81ed5bee7a87d801c7f4221b",
+    "candidateRef": "omni-queue/release-v3.8.56/b641-d54161670866",
+    "candidateSha": "d54161670866a063217627e742d1c7afba89985a",
+    "baseSha": "af95c21fae208068a498a274b58ba1f89e61ee49",
+    "treeSha": "53f5823c4eaf4c212ee5594d5b04354cf863e3c3",
     "prs": [
       {
-        "n": 23902,
-        "head": "db421702bf9648a4b932fe8a7c7fbe02f78269ff",
-        "title": "chore(ci): leave the tests out of the Sonar analysis",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T15:46:29Z"
+        "n": 23847,
+        "head": "ea77e00f5016101d786317569f83e2a9a212b0a9",
+        "title": "fix(resilience): tell the cached-quota recheck time apart from the window reset",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-23T16:11:26Z"
+      },
+      {
+        "n": 23855,
+        "head": "0368d38b8160e940a7bffa3862979b2d506c7114",
+        "title": "feat(providers): track OpenAdapter plan quota",
+        "author": "marcodiniz",
+        "labeledAt": "2026-12-23T16:11:45Z"
+      },
+      {
+        "n": 23772,
+        "head": "cbee922d4904bf05ecbe4a64a423b25a61c7e216",
+        "title": "fix(sse): fail the stream on bare upstream error JSON mid-stream (#23768)",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-23T16:13:09Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T15:59:21.486Z",
+    "stage": "testing",
+    "startedAt": "2026-12-23T16:24:08.882Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
@@ -65,11 +79,24 @@
         "title": "fix(providers): send the ChatGPT system prompt in input",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T15:39:03Z"
+      },
+      {
+        "n": 23902,
+        "head": "db421702bf9648a4b932fe8a7c7fbe02f78269ff",
+        "title": "chore(ci): leave the tests out of the Sonar analysis",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T15:46:29Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "af95c21fae208068a498a274b58ba1f89e61ee49",
+      "ref": "omni-queue/release-v3.8.56/b640-af95c21fae20",
+      "status": "green",
+      "startedAt": "2026-12-23T15:59:21.486Z",
+      "signatures": []
+    },
     {
       "baseSha": "ce58f0fc51aaf04154654637a5c141ea171d0594",
       "ref": "omni-queue/release-v3.8.56/b639-ce58f0fc51aa",
@@ -132,13 +159,6 @@
       "status": "green",
       "startedAt": "2026-12-23T12:39:26.419Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b59202de5bb847f0e6345ff781cc1470efd21eae",
-      "ref": "omni-queue/release-v3.8.56/b630-b59202de5bb8",
-      "status": "green",
-      "startedAt": "2026-12-23T12:06:38.357Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -147,40 +167,13 @@
   "counters": {
     "batchSeq": 641,
     "ciRuns": 521,
-    "landedPrs": 1243,
-    "landedBatches": 472,
+    "landedPrs": 1244,
+    "landedBatches": 473,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T15:42:53.903Z",
-      "type": "land-blessed",
-      "batchId": "b590",
-      "prs": [
-        23164,
-        23703,
-        23700,
-        23706
-      ],
-      "sha": "2f069694eebbe5ea59ed079d6cdff021ff8e8866",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50836978577"
-    },
-    {
-      "at": "2026-12-21T15:42:57.322Z",
-      "type": "landed",
-      "batchId": "b590",
-      "prs": [
-        23164,
-        23703,
-        23700,
-        23706
-      ],
-      "sha": "2f069694eebbe5ea59ed079d6cdff021ff8e8866",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50836978577"
-    },
     {
       "at": "2026-12-21T15:46:19.099Z",
       "type": "checks-green",
@@ -2858,9 +2851,30 @@
       ],
       "sha": "af95c21fae208068a498a274b58ba1f89e61ee49",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51381279929"
+    },
+    {
+      "at": "2026-12-23T16:26:12.953Z",
+      "type": "land-blessed",
+      "batchId": "b640",
+      "prs": [
+        23902
+      ],
+      "sha": "af95c21fae208068a498a274b58ba1f89e61ee49",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51381279929"
+    },
+    {
+      "at": "2026-12-23T16:26:16.572Z",
+      "type": "landed",
+      "batchId": "b640",
+      "prs": [
+        23902
+      ],
+      "sha": "af95c21fae208068a498a274b58ba1f89e61ee49",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51381279929"
     }
   ],
-  "updatedAt": "2026-12-23T16:26:10.419Z",
+  "updatedAt": "2026-12-23T16:26:28.675Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2871,95 +2885,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T16:23:35.362Z",
-  "stack": [
-    {
-      "batchId": "b641",
-      "candidateRef": "omni-queue/release-v3.8.56/b641-d54161670866",
-      "candidateSha": "d54161670866a063217627e742d1c7afba89985a",
-      "baseSha": "af95c21fae208068a498a274b58ba1f89e61ee49",
-      "compareSha": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
-      "treeSha": "53f5823c4eaf4c212ee5594d5b04354cf863e3c3",
-      "prs": [
-        {
-          "n": 23847,
-          "head": "ea77e00f5016101d786317569f83e2a9a212b0a9",
-          "title": "fix(resilience): tell the cached-quota recheck time apart from the window reset",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-23T16:11:26Z"
-        },
-        {
-          "n": 23855,
-          "head": "0368d38b8160e940a7bffa3862979b2d506c7114",
-          "title": "feat(providers): track OpenAdapter plan quota",
-          "author": "marcodiniz",
-          "labeledAt": "2026-12-23T16:11:45Z"
-        },
-        {
-          "n": 23772,
-          "head": "cbee922d4904bf05ecbe4a64a423b25a61c7e216",
-          "title": "fix(sse): fail the stream on bare upstream error JSON mid-stream (#23768)",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-23T16:13:09Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23886,
-          "head": "b2cd1912a6a789d181a302d62f3e0e82cf38e751",
-          "title": "fix(sse): omit unsupported web search actions from ChatGPT requests",
-          "author": "abdelrahmanwesamgad",
-          "labeledAt": "2026-12-23T14:43:26Z"
-        },
-        {
-          "n": 23822,
-          "head": "175a4eec623124ed8a2e68058f76f51c3828aaa9",
-          "title": "fix(cli): survive os.userInfo ENOMEM when registering tsx on Windows",
-          "author": "tadatrolai",
-          "labeledAt": "2026-12-23T14:44:09Z"
-        },
-        {
-          "n": 23891,
-          "head": "812b14481f943c880ccb09afa0620ff96784cd12",
-          "title": "test(sse): keep the caption tests off a model that shuts down on 2026-12-31",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T14:52:57Z"
-        },
-        {
-          "n": 23761,
-          "head": "ffc8726d2e381fc50c0de69b66818b3ce4bec90c",
-          "title": "fix(api): keep /v1beta thought parts out of assistant content",
-          "author": "SanderYaz",
-          "labeledAt": "2026-12-23T15:03:12Z"
-        },
-        {
-          "n": 23887,
-          "head": "d8a2c34149d6eaff9b4b215e20cc9907402520da",
-          "title": "fix(sse): reach keyless self-hosted servers for synced embeddings",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T15:28:07Z"
-        },
-        {
-          "n": 23899,
-          "head": "c453ff1207358c02d451f83fb804bfd5dbcedf0a",
-          "title": "fix(providers): send the ChatGPT system prompt in input",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T15:39:03Z"
-        },
-        {
-          "n": 23902,
-          "head": "db421702bf9648a4b932fe8a7c7fbe02f78269ff",
-          "title": "chore(ci): leave the tests out of the Sonar analysis",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T15:46:29Z"
-        }
-      ],
-      "startedAt": "2026-12-23T16:24:08.882Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T16:26:10.419Z"
-  }
+  "lastFullReadAt": "2026-12-23T16:26:23.553Z"
 }
