@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 649,
-    "ciRuns": 529,
+    "batchSeq": 650,
+    "ciRuns": 530,
     "landedPrs": 1259,
     "landedBatches": 481,
     "redBatches": 50,
@@ -115,18 +115,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T21:56:50.032Z",
-      "type": "checks-green",
-      "batchId": "b599",
-      "prs": [
-        23734,
-        23731,
-        23712
-      ],
-      "sha": "c66d788e359edb44237917ebf01c898ce4c34f44",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50908631529"
-    },
     {
       "at": "2026-12-21T21:57:11.466Z",
       "type": "land-blessed",
@@ -2772,9 +2760,27 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51439493678"
+    },
+    {
+      "at": "2026-12-23T21:38:41.064Z",
+      "type": "batch-started",
+      "batchId": "b650",
+      "prs": [
+        23914,
+        22592
+      ],
+      "sha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
+      "detail": "2 PR(s) on e7f99d7974b4; window 11; stacked on b649, compared with 51119fc137cc",
+      "labeledAt": {
+        "22592": "2026-12-23T21:37:32Z",
+        "23914": "2026-12-23T21:37:10Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51443935857"
     }
   ],
-  "updatedAt": "2026-12-23T21:32:51.842Z",
+  "updatedAt": "2026-12-23T21:38:42.721Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2785,5 +2791,49 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T21:32:47.277Z"
+  "lastFullReadAt": "2026-12-23T21:37:57.441Z",
+  "stack": [
+    {
+      "batchId": "b650",
+      "candidateRef": "omni-queue/release-v3.8.56/b650-f2dc22d9d9e8",
+      "candidateSha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
+      "baseSha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
+      "compareSha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
+      "treeSha": "565bb97abc9e677096774da43db2ffc7e3d96c58",
+      "prs": [
+        {
+          "n": 23914,
+          "head": "06c1b149706e82712dafc2d4221f9da222a05992",
+          "title": "fix(pii): retry timed-out custom rule checks before leaving a rule out",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T21:37:10Z"
+        },
+        {
+          "n": 22592,
+          "head": "545eefe75873463c662f383d06a62afb85e0f110",
+          "title": "fix(api): support EU OpenRouter on Decisions and System One",
+          "author": "tiangao88",
+          "labeledAt": "2026-12-23T21:37:32Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23944,
+          "head": "89719099e1b6995c8bde2de87c14db24702310a7",
+          "title": "docs(skills): stop naming a retiring OpenAI voice model in the speech example",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T21:06:31Z"
+        },
+        {
+          "n": 23945,
+          "head": "60cd4b323d9fba4575f69c03a971fbb0d56e6ae5",
+          "title": "test: use fixed bytes in the encoded-injection scan test",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T21:06:57Z"
+        }
+      ],
+      "startedAt": "2026-12-23T21:38:35.922Z",
+      "status": "testing"
+    }
+  ]
 }
