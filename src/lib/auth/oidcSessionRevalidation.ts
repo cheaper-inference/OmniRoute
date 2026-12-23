@@ -134,12 +134,35 @@ async function askProvider(
   if (!grant.refreshToken) return { outcome: "unavailable", reason: "refresh_token_unreadable" };
 
   const endpoints = await discoverOidcEndpoints(config);
+  const answer = await requestRefresh(grant.refreshToken, config, endpoints);
+  if (answer.outcome !== "granted") return answer;
+  const { body } = answer;
+
+  // The provider may already have retired the old token: save the new one before anything else.
+  // False means the session ended while we waited, and that decision stands.
+  const rotated = body.refresh_token;
+  if (typeof rotated === "string" && rotated && rotated !== grant.refreshToken) {
+    if (!updateOidcSessionGrant(jti, { refreshToken: rotated })) return { outcome: "valid" };
+  }
+
+  // A provider may omit the ID token here (OpenID Connect Core 12.2). The grant is known to be
+  // good, but roles cannot be checked again.
+  if (body.id_token === undefined || body.id_token === null) return { outcome: "valid" };
+  return checkRefreshedIdToken(String(body.id_token), grant, config, endpoints);
+}
+
+/** Send the refresh token grant. Only a usable success answer is `granted`. */
+async function requestRefresh(
+  refreshToken: string,
+  config: OidcDashboardConfig,
+  endpoints: OidcEndpoints
+): Promise<CheckResult | { outcome: "granted"; body: Record<string, unknown> }> {
   let response: Response;
   let body: Record<string, unknown>;
   try {
     response = await postOidcTokenRequest(endpoints, config, {
       grant_type: "refresh_token",
-      refresh_token: grant.refreshToken,
+      refresh_token: refreshToken,
     });
     const parsed: unknown = await response.json();
     body = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
@@ -156,18 +179,7 @@ async function askProvider(
   if (typeof body.access_token !== "string" || !body.access_token) {
     return { outcome: "unavailable", reason: "token_response_invalid" };
   }
-
-  // The provider may already have retired the old token: save the new one before anything else.
-  // False means the session ended while we waited, and that decision stands.
-  const rotated = body.refresh_token;
-  if (typeof rotated === "string" && rotated && rotated !== grant.refreshToken) {
-    if (!updateOidcSessionGrant(jti, { refreshToken: rotated })) return { outcome: "valid" };
-  }
-
-  // A provider may omit the ID token here (OpenID Connect Core 12.2). The grant is known to be
-  // good, but roles cannot be checked again.
-  if (body.id_token === undefined || body.id_token === null) return { outcome: "valid" };
-  return checkRefreshedIdToken(String(body.id_token), grant, config, endpoints);
+  return { outcome: "granted", body };
 }
 
 async function checkRefreshedIdToken(
