@@ -37,7 +37,8 @@ import {
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
 import { filterAllowedTools, resolveAllowedToolsChoice } from "../helpers/geminiAllowedTools.ts";
-import { createSchemaBudget } from "../helpers/schemaBudget.ts";
+import { buildClaudeJsonInstruction } from "../helpers/claudeOutputFormat.ts";
+import { assertSchemaNestingDepth, createSchemaBudget } from "../helpers/schemaBudget.ts";
 import {
   isAntigravityEffortTierSelectionEnabled,
   resolveAntigravityModelId,
@@ -976,6 +977,22 @@ export function openaiToGeminiRequest(
   });
 }
 
+type OpenAIResponseFormat = {
+  type?: string;
+  json_schema?: { schema?: unknown; [key: string]: unknown };
+};
+
+/** Ask for the JSON in the system prompt, with the instruction the direct Claude path sends. */
+function appendJsonInstruction(request: GeminiRequest, format: OpenAIResponseFormat) {
+  const schema = format.json_schema?.schema || format.json_schema;
+  // The depth limit the `responseSchema` conversion applies to every other model.
+  assertSchemaNestingDepth(schema, "response_format");
+  const instruction = buildClaudeJsonInstruction(format.type, schema);
+  if (!instruction) return;
+  request.systemInstruction ??= { role: "system", parts: [] };
+  request.systemInstruction.parts.push({ text: instruction });
+}
+
 // OpenAI -> Cloud Code Gemini payload used by Antigravity.
 export function openaiToCloudCodeGeminiRequest(
   model: string,
@@ -987,9 +1004,15 @@ export function openaiToCloudCodeGeminiRequest(
     supportsSignatureBypass?: boolean;
   } = {}
 ) {
+  // Another Antigravity client measured that Cloud Code turns `responseSchema` into a forced tool on
+  // Claude, even with no tool declared. These models answer 400 to a forced tool (#23896), so the
+  // format stays out of generationConfig and goes in the prompt.
+  const promptedFormat = modelRejectsForcedToolChoice(model)
+    ? (body.response_format as OpenAIResponseFormat | undefined)
+    : undefined;
   const request = openaiToGeminiBase(
     model,
-    body,
+    promptedFormat ? { ...body, response_format: undefined } : body,
     stream,
     {
       stripNamespace: true,
@@ -1000,6 +1023,7 @@ export function openaiToCloudCodeGeminiRequest(
     },
     { keepMixedGoogleSearchCallable: true }
   );
+  if (promptedFormat) appendJsonInstruction(request, promptedFormat);
 
   // Standard Gemini requests retain the historical all-OFF defaults, but Cloud Code
   // must receive safety policy only when the caller explicitly supplied it.

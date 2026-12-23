@@ -11,6 +11,7 @@ import {
   createClaudeTailCacheControl,
   createDefaultClaudeCacheControl,
 } from "../helpers/claudeHelper.ts";
+import { buildClaudeJsonInstruction } from "../helpers/claudeOutputFormat.ts";
 import { getThinkingReplayOverride } from "../helpers/thinkingReplayMode.ts";
 import {
   dropTrailingHistoricalThinking,
@@ -649,19 +650,11 @@ export function openaiToClaudeRequest(
   // response_format: inject JSON structured output instruction into system prompt.
   // Claude doesn't natively support response_format, so we insert a system-level instruction.
   // NOTE: systemParts are consumed later (after this block) — they're accumulated here.
-  if (body.response_format) {
-    const fmt = body.response_format;
-    if (fmt.type === "json_schema" && fmt.json_schema?.schema) {
-      const schemaJson = JSON.stringify(fmt.json_schema.schema, null, 2);
-      systemParts.push({
-        text: `You must respond with valid JSON that strictly follows this JSON schema:\n\`\`\`json\n${schemaJson}\n\`\`\`\nRespond ONLY with the JSON object, no other text and no markdown code fences.`,
-      });
-    } else if (fmt.type === "json_object") {
-      systemParts.push({
-        text: "You must respond with valid JSON. Respond ONLY with a JSON object, no other text and no markdown code fences.",
-      });
-    }
-  }
+  const jsonInstruction = buildClaudeJsonInstruction(
+    body.response_format?.type,
+    body.response_format?.json_schema?.schema
+  );
+  if (jsonInstruction) systemParts.push({ text: jsonInstruction });
 
   // System messages and cache_control
   // Fix #2130: Preserve body.system when present (Claude Code sends system as native

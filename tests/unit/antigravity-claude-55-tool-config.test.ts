@@ -2,7 +2,8 @@
 // `response_format` and no `tool_choice` must not send the gateway-synthesized
 // VALIDATED toolConfig to Claude 5.5-family models on Antigravity — Cloud Code
 // answers 400 (`tool_choice: type "tool" and "any" are not supported`). The
-// declared tools, response schema and explicit NONE tool choice stay intact.
+// declared tools and an explicit NONE tool choice stay intact; the schema goes in the
+// prompt (see antigravity-claude-json-schema-instruction.test.ts).
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -73,9 +74,12 @@ const REJECTING_MODELS = [
 const ACCEPTING_MODELS = ["gemini-3.1-pro", "claude-sonnet-4-6", "claude-haiku-5-5"];
 
 type ToolConfig = { functionCallingConfig?: { mode?: string } };
+type Content = { parts: Array<{ text?: string }> };
 type Translated = {
   toolConfig?: ToolConfig;
   request: {
+    contents?: Content[];
+    systemInstruction?: Content;
     tools?: Array<{ functionDeclarations?: Array<{ name: string }> }>;
     toolConfig?: ToolConfig;
     generationConfig?: { responseMimeType?: string; responseSchema?: unknown };
@@ -93,10 +97,15 @@ for (const model of REJECTING_MODELS) {
       translated.request.tools?.flatMap((tool) => tool.functionDeclarations?.map((fn) => fn.name)),
       ["memory_save"]
     );
-    assert.equal(translated.request.generationConfig?.responseMimeType, "application/json");
-    assert.ok(
+    assert.equal(translated.request.generationConfig?.responseMimeType, undefined);
+    assert.equal(
       translated.request.generationConfig?.responseSchema,
-      "strict JSON schema must stay in generationConfig"
+      undefined,
+      "responseSchema must stay out of generationConfig"
+    );
+    assert.match(
+      translated.request.contents?.[0].parts[0].text ?? "",
+      /strictly follows this JSON schema/
     );
   });
 }
@@ -119,7 +128,8 @@ test("Cloud Code inner request omits VALIDATED for a rejecting model", () => {
     false
   ) as unknown as Translated["request"];
   assert.equal(inner.toolConfig, undefined);
-  assert.ok(inner.generationConfig?.responseSchema);
+  assert.equal(inner.generationConfig?.responseSchema, undefined);
+  assert.match(inner.systemInstruction?.parts[0].text ?? "", /strictly follows this JSON schema/);
 });
 
 test("rejecting model keeps an explicit NONE tool_choice and drops forced ANY", () => {
@@ -248,9 +258,14 @@ test("OpenAI chat request through translateRequest, upstream prep and executor c
   if (result instanceof Response) throw new Error("Unexpected Response from transformRequest");
   const finalRequest = (result as Record<string, unknown>).request as Record<string, unknown>;
   assert.equal(finalRequest.toolConfig, undefined);
-  assert.ok(
+  assert.equal(
     (finalRequest.generationConfig as Record<string, unknown> | undefined)?.responseSchema,
-    "response schema must reach the executor output"
+    undefined
+  );
+  assert.match(
+    (finalRequest.contents as Content[])[0].parts[0].text ?? "",
+    /strictly follows this JSON schema/,
+    "the schema must reach the executor output as an instruction"
   );
   assert.ok(Array.isArray(finalRequest.tools) && finalRequest.tools.length > 0);
 });
