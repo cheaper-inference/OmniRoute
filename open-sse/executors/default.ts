@@ -196,6 +196,10 @@ const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string
   meldport: ["reasoning_details"],
 };
 
+/** Anthropic cache-warm ping: the zero is the request, not an undersized budget to repair. */
+const isCacheWarmRequest = (body: Record<string, unknown>) =>
+  body.max_tokens === 0 && body.stream === false;
+
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
     super(
@@ -1134,6 +1138,7 @@ export class DefaultExecutor extends BaseExecutor {
     const entry = getRegistryEntry(this.provider);
     const modelEntry = entry?.models?.find((m) => m.id === outboundModel);
     if (!modelEntry?.supportsReasoning) return body;
+    if (entry?.format === "claude" && isCacheWarmRequest(body)) return body;
 
     const extraBody = body.extra_body as Record<string, unknown> | undefined;
     const thinking = extraBody?.thinking as Record<string, unknown> | undefined;

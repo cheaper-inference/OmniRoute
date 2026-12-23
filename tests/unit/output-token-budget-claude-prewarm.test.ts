@@ -87,7 +87,11 @@ test.after(async () => {
   resetDbInstance();
 });
 
-async function sendMessages(context: TestContext, extra: Record<string, unknown>) {
+async function sendMessages(
+  context: TestContext,
+  extra: Record<string, unknown>,
+  rawRequest: Record<string, unknown> = {}
+) {
   const sent: Array<Record<string, unknown>> = [];
   context.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit = {}) => {
     sent.push(JSON.parse(String(init.body)));
@@ -115,6 +119,7 @@ async function sendMessages(context: TestContext, extra: Record<string, unknown>
       endpoint: "/v1/messages",
       headers: new Headers({ "content-type": "application/json" }),
       body: structuredClone(body),
+      ...rawRequest,
     },
     log: { debug() {}, info() {}, warn() {}, error() {} },
   });
@@ -130,4 +135,23 @@ test("POST /v1/messages with max_tokens: 0 and stream:false reaches Anthropic wi
 test("POST /v1/messages with max_tokens: 0 and stream:true does not send a 0", async (context) => {
   const upstream = await sendMessages(context, { max_tokens: 0, stream: true });
   assert.notEqual(upstream.max_tokens, 0);
+});
+
+test("a cache-warm request inside a timed combo is not switched to upstream streaming", async (context) => {
+  const upstream = await sendMessages(
+    context,
+    { max_tokens: 0, stream: false },
+    { comboFirstOutput: { onFirstOutput() {} } }
+  );
+  assert.equal(upstream.max_tokens, 0);
+  assert.notEqual(upstream.stream, true);
+});
+
+test("a client reasoning_effort does not give a cache-warm request an output budget", async (context) => {
+  const upstream = await sendMessages(context, {
+    max_tokens: 0,
+    stream: false,
+    reasoning_effort: "high",
+  });
+  assert.equal(upstream.max_tokens, 0);
 });

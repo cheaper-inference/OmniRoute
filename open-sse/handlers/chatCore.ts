@@ -2824,6 +2824,7 @@ async function handleChatCoreInner({
   // account already produced output is held to the target budget again.
   comboFirstOutput?.onAttemptStart?.();
   const streamForFirstOutput = shouldStreamUpstreamForFirstOutput({
+    maxTokens: body.max_tokens,
     stream,
     upstreamStream: stream || isClaudeCodeCompatible || providerRequiresStreaming,
     targetFormat,
