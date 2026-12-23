@@ -245,6 +245,8 @@ export async function createConnectionFromAuthFile(
         accessToken: enriched.accessToken,
         refreshToken: enriched.refreshToken,
         expiresAt: enriched.expiresAt,
+        // The granted scope string of a browser login belongs to the tokens replaced here.
+        scope: null,
         email:
           options.email || enriched.email || (existing.email as string | undefined) || undefined,
         name:

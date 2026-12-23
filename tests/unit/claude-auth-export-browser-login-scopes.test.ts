@@ -2,11 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { claude } from "../../src/lib/oauth/providers/claude.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { createProviderConnection } from "../../src/lib/db/providers.ts";
 import {
   buildClaudeAuthFile,
   buildClaudeAuthPayload,
 } from "../../src/lib/oauth/utils/claudeAuthFile.ts";
+import { createConnectionFromAuthFile } from "../../src/lib/oauth/utils/claudeAuthImport.ts";
+
+test.after(() => resetDbInstance());
 
 // Claude Code treats a credentials file with an empty `scopes` list as "not logged in".
 const inOneHour = () => new Date(Date.now() + 60 * 60 * 1000).toISOString();
@@ -72,4 +76,43 @@ test("an empty imported list falls back to the granted scope string", () => {
 test("a connection with no recorded scope still exports a list", () => {
   assert.deepEqual(scopesOf({ providerSpecificData: null }), []);
   assert.deepEqual(scopesOf({ scope: null }), []);
+});
+
+test("an import over a browser login does not export the old login's scopes", async () => {
+  const accountUUID = "00000000-0000-4000-8000-0000000000c1";
+  const row = (await createProviderConnection({
+    provider: "claude",
+    authType: "oauth",
+    name: "overwritten-login",
+    email: "overwritten-login@example.invalid",
+    accessToken: "old-access",
+    refreshToken: "old-refresh",
+    expiresAt: inOneHour(),
+    scope: "user:inference user:profile",
+    providerSpecificData: { accountUUID },
+  })) as { id: string };
+
+  const { connection: updated, created } = await createConnectionFromAuthFile(
+    {
+      accessToken: "new-access",
+      refreshToken: "new-refresh",
+      expiresAt: inOneHour(),
+      scopes: [],
+      subscriptionType: null,
+      rateLimitTier: null,
+      email: "overwritten-login@example.invalid",
+      accountUUID,
+      organizationUUID: null,
+      organizationName: null,
+      organizationType: null,
+      seatTier: null,
+    },
+    { overwriteExisting: true }
+  );
+  assert.equal(created, false);
+  assert.equal(updated.id, row.id);
+
+  const { claudeAiOauth } = (await buildClaudeAuthFile(row.id)).payload;
+  assert.equal(claudeAiOauth.accessToken, "new-access");
+  assert.deepEqual(claudeAiOauth.scopes, []);
 });
