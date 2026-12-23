@@ -16,7 +16,10 @@ import {
   capThinkingBudget,
   getDefaultThinkingBudget,
 } from "../../../src/lib/modelCapabilities.ts";
-import { getModelSpec } from "../../../src/shared/constants/modelSpecs.ts";
+import {
+  getModelSpec,
+  modelRejectsForcedToolChoice,
+} from "../../../src/shared/constants/modelSpecs.ts";
 import {
   gemini38ThinkingConfig,
   isGeminiThinkingLevelModel,
@@ -886,7 +889,17 @@ function openaiToGeminiBase(
           }
         );
       }
-      result.toolConfig = { functionCallingConfig };
+      // Rejecting models (Claude 5.5/5.6, Fable 5.x, Mythos 5.1) answer 400 to a forced
+      // function-calling mode; VALIDATED next to a strict JSON response schema is rejected
+      // the same way ("tool_choice: type \"tool\" and \"any\" are not supported"). Omit
+      // toolConfig for an unset/auto or forced choice there (native agy sends none and the
+      // upstream auto default still exposes the declared tools); keep an explicit NONE.
+      const rejectsForcedMode =
+        modelRejectsForcedToolChoice(model) &&
+        (functionCallingConfig.mode === "VALIDATED" || functionCallingConfig.mode === "ANY");
+      if (!rejectsForcedMode) {
+        result.toolConfig = { functionCallingConfig };
+      }
     }
   } else if (hasGoogleSearch) {
     result.tools = [{ googleSearch: {} }];
@@ -1115,9 +1128,13 @@ function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
     // Reuse the toolConfig openaiToGeminiBase already computed from the caller's
     // tool_choice (cloudCodeRequest is that function's return value) instead of
     // re-deriving a hardcoded default here — see convertOpenAIToolChoiceToGemini.
-    envelope.request.toolConfig = cloudCodeRequest.toolConfig ?? {
-      functionCallingConfig: { mode: "VALIDATED" },
-    };
+    // A rejecting model keeps its omitted toolConfig; the historical VALIDATED
+    // fallback applies only to models that accept it.
+    if (cloudCodeRequest.toolConfig) {
+      envelope.request.toolConfig = cloudCodeRequest.toolConfig;
+    } else if (!modelRejectsForcedToolChoice(model)) {
+      envelope.request.toolConfig = { functionCallingConfig: { mode: "VALIDATED" } };
+    }
   }
 
   return envelope;
