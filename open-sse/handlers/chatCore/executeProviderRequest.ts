@@ -397,7 +397,14 @@ export async function executeProviderRequest(
     selectedApiKeySlot?: string
   ) => {
     if (dispatch)
-      bindDispatchedApiKeyFailure(response, dispatch, creds, transport, selectedApiKeySlot);
+      bindDispatchedApiKeyFailure(
+        response,
+        dispatch,
+        creds,
+        transport,
+        selectedApiKeySlot,
+        failureDetail
+      );
     if (!isCodexResponseCurrent(response, response.ok)) return;
     runWithCodexResponseFence(
       response,

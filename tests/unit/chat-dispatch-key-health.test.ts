@@ -428,7 +428,8 @@ for (const [provider, errorText, model] of [
   ],
   ["openai", "SENTINEL_BLOCKED", "gpt-4o-mini"],
 ] as const) {
-  test(`a superseded ${provider} 403 leaves no model lock or auth notification`, async () => {
+  const locksModel = provider === "cloudflare-ai";
+  test(`a superseded ${provider} 403 ${locksModel ? "locks only its model" : "leaves no model lock"} and sends no auth notification`, async () => {
     const { markAccountUnavailable } = await import("../../src/sse/services/auth.ts");
     const { setConnectionAuthFailedSinkForTesting } =
       await import("../../src/lib/webhooks/connectionAuthFailed.ts");
@@ -463,8 +464,11 @@ for (const [provider, errorText, model] of [
         noteSettledApiKeyDispatch(connectionId, "primary", 2);
         await pending;
       });
-      assert.equal(getModelLockoutInfo(provider, connectionId, model), null);
-      assert.equal((await getProviderConnectionById(connectionId))?.testStatus, "active");
+      // A paid-plan refusal is about the model: a newer success on the same key does not undo it.
+      assert.equal(getModelLockoutInfo(provider, connectionId, model) !== null, locksModel);
+      const current = await getProviderConnectionById(connectionId);
+      assert.equal(current?.testStatus, "active");
+      assert.equal(current?.lastErrorType ?? null, null);
       assert.deepEqual(notes, []);
       if (provider === "openai") {
         await markAccountUnavailable(connectionId, 403, errorText, provider, model);
@@ -473,6 +477,76 @@ for (const [provider, errorText, model] of [
     } finally {
       setConnectionAuthFailedSinkForTesting(null);
       await updateProviderConnection(connectionId, { isActive: false });
+    }
+  });
+}
+
+for (const replaced of [false, true]) {
+  test(`a late paid-plan 403 ${replaced ? "on a replaced key locks nothing" : "locks only its model after a newer success on another model"}`, async () => {
+    const { getModelLockoutInfo } = await import("../../open-sse/services/accountFallback.ts");
+    const paid = "@cf/zai-org/glm-5.3";
+    const free = "@cf/openai/gpt-oss-120b";
+    const row = await createProviderConnection({
+      provider: "cloudflare-ai",
+      authType: "apikey",
+      // One key per case: the same key would return the connection the other case locked.
+      apiKey: `sk-fixture-cloudflare-${replaced}`,
+      name: `paid-plan-${replaced}`,
+      isActive: true,
+      testStatus: "active",
+      providerSpecificData: { accountId: "acc" },
+    });
+    const id = String(row.id);
+    const ask = (model: string) =>
+      POST(
+        new Request("http://localhost/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-OmniRoute-No-Cache": "true" },
+          body: JSON.stringify({
+            model: `cloudflare-ai/${model}`,
+            messages: [{ role: "user", content: `late refusal ${replaced} ${model}` }],
+            stream: false,
+          }),
+        })
+      );
+    const entered = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    globalThis.fetch = async (_url, init) => {
+      if (!String(init?.body).includes(paid)) return completed();
+      entered.resolve();
+      await release.promise;
+      return Response.json(
+        {
+          errors: [
+            {
+              code: 5035,
+              message: `AiError: Model ${paid} is not available on the Workers Free plan`,
+            },
+          ],
+          success: false,
+        },
+        { status: 403 }
+      );
+    };
+
+    const older = ask(paid);
+    const answeredEarly = older.then(({ status }) =>
+      assert.fail(`the request was answered with ${status} before it was dispatched`)
+    );
+    try {
+      await Promise.race([entered.promise, answeredEarly]);
+      assert.equal((await ask(free)).status, 200);
+      if (replaced) await updateProviderConnection(id, { apiKey: "sk-fixture-cloudflare-swapped" });
+      release.resolve();
+      assert.equal((await older).status, 403);
+      assert.equal(getModelLockoutInfo("cloudflare-ai", id, paid) !== null, !replaced);
+      assert.equal(getModelLockoutInfo("cloudflare-ai", id, free), null);
+      const current = await getProviderConnectionById(id);
+      assert.equal(current?.testStatus, "active");
+      assert.equal(current?.rateLimitedUntil ?? null, null);
+    } finally {
+      release.resolve();
+      await updateProviderConnection(id, { isActive: false });
     }
   });
 }

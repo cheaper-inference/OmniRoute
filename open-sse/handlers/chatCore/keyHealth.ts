@@ -289,7 +289,8 @@ export function bindDispatchedApiKeyFailure(
   dispatch: ApiKeyDispatch,
   creds: Record<string, unknown>,
   transport?: string,
-  selectedApiKeySlot?: string
+  selectedApiKeySlot?: string,
+  failureDetail = ""
 ): void {
   if (
     dispatch.sequence === 0 ||
@@ -306,13 +307,15 @@ export function bindDispatchedApiKeyFailure(
     { extraApiKeys: dispatch.extras },
     keyId
   );
+  const provider = typeof creds.provider === "string" ? creds.provider : undefined;
   if (material)
     bindApiKeyFailureFence(response, {
       connectionId: dispatch.connectionId,
-      provider: typeof creds.provider === "string" ? creds.provider : undefined,
+      provider,
       keyId,
       sequence: dispatch.sequence,
       material,
+      rejectsKey: dispatchedVerdict(response.status, failureDetail, provider ?? "") === "failure",
     });
 }
 

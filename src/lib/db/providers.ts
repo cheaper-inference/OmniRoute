@@ -1282,7 +1282,10 @@ function storedProviderSpecificDataDiffers(
 }
 
 /** Recheck synchronously before a local side effect; durable writers repeat it in their transaction. */
-export function isCurrentApiKeyFailure(id: string): boolean {
+export function isCurrentApiKeyFailure(
+  id: string,
+  scope: "account" | "model" = "account"
+): boolean {
   const key = apiKeyFailureFenceFor(id);
   if (!key) return true;
   const db = getDbInstance() as unknown as DbLike;
@@ -1291,7 +1294,12 @@ export function isCurrentApiKeyFailure(id: string): boolean {
       "SELECT api_key, provider_specific_data, auth_type, provider FROM provider_connections WHERE id = ?"
     )
     .get(id);
-  return matchesApiKeyFailureFence(key, decryptConnectionFields(rowToCamel(row)));
+  return matchesApiKeyFailureFence(key, decryptConnectionFields(rowToCamel(row)), scope);
+}
+
+/** The same recheck for a lock that touches only the refused model, never the account. */
+export function isCurrentModelRefusal(id: string): boolean {
+  return isCurrentApiKeyFailure(id, "model");
 }
 
 export async function updateProviderConnection(

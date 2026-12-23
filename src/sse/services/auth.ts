@@ -65,6 +65,7 @@ import {
   updateProviderConnection,
   getProviderConnectionById,
   isCurrentApiKeyFailure,
+  isCurrentModelRefusal,
   resetConnectionBackoff,
   touchConnectionLastUsed,
   clearConnectionErrorIfUnchanged,
@@ -3210,7 +3211,7 @@ export async function markAccountUnavailable(
 
   try {
     await currentMutex;
-    if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
+    if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
     if (provider === "codex" && !mayWriteCodexConnection(connectionId))
       return { shouldFallback: true, cooldownMs: 0 };
 
@@ -3636,7 +3637,7 @@ export async function markAccountUnavailable(
     if (provider === "copilot-m365-web" && fallbackResult.ruleScope) {
       const cooldownMs = fallbackResult.cooldownMs;
       if (fallbackResult.ruleScope === "model" && model) {
-        if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
+        if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
         for (const locked of [
           model,
           ...getM365ReasoningCapSiblings(
@@ -3691,7 +3692,7 @@ export async function markAccountUnavailable(
         options.upstreamErrorBody
       )
     ) {
-      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
+      if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       lockModel(provider, connectionId, model, "model_not_found", COOLDOWN_MS.notFound);
       return { shouldFallback: true, cooldownMs: 0 };
     }
@@ -4031,7 +4032,7 @@ export async function markAccountUnavailable(
       const exactCooldownMs = options.isAvalancheRisk
         ? resolveAvalancheCooldownMs(options.avalancheCooldownMs, upstreamCooldownMs)
         : upstreamCooldownMs;
-      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
+      if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
@@ -4109,7 +4110,7 @@ export async function markAccountUnavailable(
     });
 
     if (provider && resolveProviderId(provider) === "grok-web" && status === 403 && model) {
-      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
+      if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
@@ -4140,7 +4141,7 @@ export async function markAccountUnavailable(
         ? getProviderErrorRuleMatch(provider, status, {}, options.upstreamErrorBody ?? errorText)
         : null;
     if (cloudflarePaidModelMatch?.scope === "model") {
-      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
+      if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider!,
         connectionId,
@@ -4255,7 +4256,7 @@ export async function markAccountUnavailable(
       !isAliyunAccountStatePermissionDenied(provider, errorText)
     ) {
       const lockoutReason = status === 402 ? "credits" : "forbidden";
-      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
+      if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,

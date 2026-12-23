@@ -8,6 +8,8 @@ interface DispatchedKey {
   readonly keyId: string;
   readonly sequence: number;
   readonly material: string;
+  /** This response itself rejected the key, not a model, plan or endpoint. */
+  readonly rejectsKey?: boolean;
 }
 
 type CredentialRow = {
@@ -75,10 +77,20 @@ export function apiKeyFailureFenceFor(id: string): DispatchedKey | undefined {
   return key?.connectionId === id ? key : undefined;
 }
 
-export function matchesApiKeyFailureFence(key: DispatchedKey, row: CredentialRow | null): boolean {
+/**
+ * A replaced key always discards the response. A later settlement of the same key discards
+ * its account writes, but a model-only lock only when this response rejected the key itself:
+ * a success on another model says nothing about the model that was refused here.
+ */
+export function matchesApiKeyFailureFence(
+  key: DispatchedKey,
+  row: CredentialRow | null,
+  scope: "account" | "model" = "account"
+): boolean {
   // This response can itself have advanced the per-key watermark; only a
-  // strictly later settlement invalidates its subsequent account write.
-  if (key.sequence < apiKeyDispatchWatermark(key.connectionId, key.keyId)) return false;
+  // strictly later settlement supersedes it.
+  const superseded = key.sequence < apiKeyDispatchWatermark(key.connectionId, key.keyId);
+  if (superseded && (scope === "account" || key.rejectsKey)) return false;
   if (!row || row.authType !== "apikey" || (key.provider && row.provider !== key.provider))
     return false;
   const data = row.providerSpecificData as Record<string, unknown> | undefined;
