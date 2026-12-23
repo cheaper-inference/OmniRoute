@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b617",
+    "batchId": "b618",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b617-9816da58550d",
-    "candidateSha": "9816da58550dff045f523e0c0c9bcc4ae025a3dd",
-    "baseSha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
-    "treeSha": "d5f60649eaced8e0ecd47a911d21ce542d57687b",
+    "candidateRef": "omni-queue/release-v3.8.56/b618-de5dd8f4d37c",
+    "candidateSha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
+    "baseSha": "9816da58550dff045f523e0c0c9bcc4ae025a3dd",
+    "treeSha": "6434d0f09d2e99a1ef3cd135af5231ee3f13084f",
     "prs": [
+      {
+        "n": 23815,
+        "head": "97d4a8acc4c92a26e3e3c33a7781d2b20f51dcf1",
+        "title": "fix(mcp): report a combo that is switched off as disabled in the MCP tools and the CLI",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-23T00:58:38Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-23T00:59:28.012Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
+    "chainPrs": [
       {
         "n": 23723,
         "head": "cea2d41b7955096c6df49722e4b523311507378f",
@@ -73,14 +87,16 @@
         "author": "pacocartones",
         "labeledAt": "2026-12-23T00:58:26Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T00:59:23.201Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "9816da58550dff045f523e0c0c9bcc4ae025a3dd",
+      "ref": "omni-queue/release-v3.8.56/b617-9816da58550d",
+      "status": "green",
+      "startedAt": "2026-12-23T00:59:23.201Z",
+      "signatures": []
+    },
     {
       "baseSha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
       "ref": "omni-queue/release-v3.8.56/b616-82213a7a0602",
@@ -143,83 +159,21 @@
       "status": "green",
       "startedAt": "2026-12-22T13:30:29.478Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ea96ddeb6da8ec12e59f4b16c6666ae207f5c192",
-      "ref": "omni-queue/release-v3.8.56/b607-ea96ddeb6da8",
-      "status": "green",
-      "startedAt": "2026-12-22T12:50:40.086Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 618,
-    "ciRuns": 498,
-    "landedPrs": 1186,
-    "landedBatches": 449,
+    "batchSeq": 619,
+    "ciRuns": 499,
+    "landedPrs": 1195,
+    "landedBatches": 450,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T13:16:32.525Z",
-      "type": "batch-started",
-      "batchId": "b569",
-      "prs": [
-        23213,
-        23655,
-        23649
-      ],
-      "sha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
-      "detail": "3 PR(s) on f5d154fcbebb; window 9; stacked on b568, compared with b583fc0af8fc",
-      "labeledAt": {
-        "23213": "2026-12-20T12:49:40Z",
-        "23649": "2026-12-20T12:49:59Z",
-        "23655": "2026-12-20T12:49:50Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50629814275"
-    },
-    {
-      "at": "2026-12-20T13:24:35.525Z",
-      "type": "checks-green",
-      "batchId": "b568",
-      "prs": [
-        20431,
-        23336,
-        22735,
-        23204,
-        22968,
-        19287,
-        21393,
-        23632
-      ],
-      "sha": "f5d154fcbebb98d63c2399a40db25004cae64390",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50630844208"
-    },
-    {
-      "at": "2026-12-20T13:25:16.817Z",
-      "type": "land-blessed",
-      "batchId": "b568",
-      "prs": [
-        20431,
-        23336,
-        22735,
-        23204,
-        22968,
-        19287,
-        21393,
-        23632
-      ],
-      "sha": "f5d154fcbebb98d63c2399a40db25004cae64390",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50630844208"
-    },
     {
       "at": "2026-12-20T13:25:20.244Z",
       "type": "landed",
@@ -3007,10 +2961,69 @@
       ],
       "sha": "9816da58550dff045f523e0c0c9bcc4ae025a3dd",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51218205778"
+    },
+    {
+      "at": "2026-12-23T01:26:32.225Z",
+      "type": "land-blessed",
+      "batchId": "b617",
+      "prs": [
+        23723,
+        23789,
+        23798,
+        23807,
+        23809,
+        23752,
+        22691,
+        23806,
+        23803
+      ],
+      "sha": "9816da58550dff045f523e0c0c9bcc4ae025a3dd",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51218205778"
+    },
+    {
+      "at": "2026-12-23T01:26:35.485Z",
+      "type": "landed",
+      "batchId": "b617",
+      "prs": [
+        23723,
+        23789,
+        23798,
+        23807,
+        23809,
+        23752,
+        22691,
+        23806,
+        23803
+      ],
+      "sha": "9816da58550dff045f523e0c0c9bcc4ae025a3dd",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51218205778"
+    },
+    {
+      "at": "2026-12-23T01:27:51.425Z",
+      "type": "batch-started",
+      "batchId": "b619",
+      "prs": [
+        23800,
+        23802,
+        23810,
+        23816
+      ],
+      "sha": "25c9df9db7355a91ca5c25c8cc1e232ec103d72a",
+      "detail": "4 PR(s) on de5dd8f4d37c; window 10; stacked on b618, compared with 82213a7a0602",
+      "labeledAt": {
+        "23800": "2026-12-23T00:58:48Z",
+        "23802": "2026-12-23T00:59:01Z",
+        "23810": "2026-12-23T00:59:11Z",
+        "23816": "2026-12-23T00:59:22Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51218205778"
     }
   ],
-  "updatedAt": "2026-12-23T01:26:30.032Z",
-  "batchWindow": 9,
+  "updatedAt": "2026-12-23T01:27:52.852Z",
+  "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
     "mode": "shadow",
@@ -3020,21 +3033,43 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
+  "lastFullReadAt": "2026-12-23T01:27:01.987Z",
   "stack": [
     {
-      "batchId": "b618",
-      "candidateRef": "omni-queue/release-v3.8.56/b618-de5dd8f4d37c",
-      "candidateSha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
-      "baseSha": "9816da58550dff045f523e0c0c9bcc4ae025a3dd",
+      "batchId": "b619",
+      "candidateRef": "omni-queue/release-v3.8.56/b619-25c9df9db735",
+      "candidateSha": "25c9df9db7355a91ca5c25c8cc1e232ec103d72a",
+      "baseSha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
       "compareSha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
-      "treeSha": "6434d0f09d2e99a1ef3cd135af5231ee3f13084f",
+      "treeSha": "df1cb1b70e083a83fcb59458fa9e93de6e4ef3a8",
       "prs": [
         {
-          "n": 23815,
-          "head": "97d4a8acc4c92a26e3e3c33a7781d2b20f51dcf1",
-          "title": "fix(mcp): report a combo that is switched off as disabled in the MCP tools and the CLI",
+          "n": 23800,
+          "head": "47615b6213034eee6cb63a5da3883c65e2f8d041",
+          "title": "fix(copilot): show a combo saved without isActive as active in listCombos",
           "author": "pacocartones",
-          "labeledAt": "2026-12-23T00:58:38Z"
+          "labeledAt": "2026-12-23T00:58:48Z"
+        },
+        {
+          "n": 23802,
+          "head": "d66531a31344872a410b6cefcfe604cc6425a130",
+          "title": "fix(context-window): stop a reconcile interval past the timer range from looping every millisecond",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-23T00:59:01Z"
+        },
+        {
+          "n": 23810,
+          "head": "ff5f709eb9c2fff0702f6f1416f0fd5f6da6e6f4",
+          "title": "fix(cli): ask for an API key when a launch is refused without one",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-23T00:59:11Z"
+        },
+        {
+          "n": 23816,
+          "head": "384a812764708c555db6ff29fc5c0712a1478f8c",
+          "title": "fix(dashboard): point the OpenAPI YAML button at the file public/ serves",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T00:59:22Z"
         }
       ],
       "chainPrs": [
@@ -3100,14 +3135,17 @@
           "title": "fix(quota): count Responses API bodies in the quota token estimator",
           "author": "pacocartones",
           "labeledAt": "2026-12-23T00:58:26Z"
+        },
+        {
+          "n": 23815,
+          "head": "97d4a8acc4c92a26e3e3c33a7781d2b20f51dcf1",
+          "title": "fix(mcp): report a combo that is switched off as disabled in the MCP tools and the CLI",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-23T00:58:38Z"
         }
       ],
-      "startedAt": "2026-12-23T00:59:28.012Z",
+      "startedAt": "2026-12-23T01:27:46.185Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T01:26:30.032Z"
-  }
+  ]
 }
