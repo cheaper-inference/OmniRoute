@@ -1,5 +1,5 @@
 /**
- * OpenAdapter plan quota: GET /v1/usage → session / weekly / monthly windows,
+ * OpenAdapter plan quota: GET /v1/usage → session / daily / weekly / monthly windows,
  * registration for Provider Limits, and the ranking `expiry-first` derives from it.
  */
 import { afterEach, describe, it } from "node:test";
@@ -31,7 +31,7 @@ const PAYLOAD = {
   remaining_percent: 75,
 };
 
-type Call = { url: string; authorization: string | null };
+type Call = { url: string; authorization: string | null; redirect?: RequestRedirect };
 
 function mockUpstream(body: unknown, status = 200): Call[] {
   const calls: Call[] = [];
@@ -39,6 +39,7 @@ function mockUpstream(body: unknown, status = 200): Call[] {
     calls.push({
       url: String(input),
       authorization: new Headers(init?.headers).get("authorization"),
+      redirect: init?.redirect,
     });
     return new Response(typeof body === "string" ? body : JSON.stringify(body), {
       status,
@@ -62,11 +63,13 @@ describe("OpenAdapter usage", () => {
     );
   });
 
-  it("maps the documented windows through getUsageForProvider and leaves `day` out", async () => {
+  it("maps every window through getUsageForProvider and marks `day` display-only", async () => {
     const calls = mockUpstream(PAYLOAD);
     const usage = await getUsageForProvider({ provider: "openadapter", apiKey: "test-key" });
 
-    assert.deepEqual(calls, [{ url: USAGE_URL, authorization: "Bearer test-key" }]);
+    assert.deepEqual(calls, [
+      { url: USAGE_URL, authorization: "Bearer test-key", redirect: "error" },
+    ]);
     const base = { total: 100, unlimited: false, isPercentageOnly: true };
     assert.deepEqual(usage, {
       plan: "OpenAdapter Pro",
@@ -78,6 +81,15 @@ describe("OpenAdapter usage", () => {
           remainingPercentage: 90,
           resetAt: "2026-12-01T03:00:00.000Z",
           displayName: "5-hour window",
+        },
+        daily: {
+          ...base,
+          used: 100,
+          remaining: 0,
+          remainingPercentage: 0,
+          resetAt: "2026-12-01T12:00:00.000Z",
+          displayName: "Daily window",
+          displayOnly: true,
         },
         weekly: {
           ...base,
@@ -99,7 +111,7 @@ describe("OpenAdapter usage", () => {
     });
   });
 
-  it("gives expiry-first a deadline: tightest window over the nearest long reset", async () => {
+  it("ignores the spent `day` window and gives expiry-first the nearest long reset", async () => {
     mockUpstream(PAYLOAD);
     const quota = convertUsageToQuotaInfo(await getOpenadapterUsage("test-key"), {
       provider: "openadapter",
@@ -111,7 +123,7 @@ describe("OpenAdapter usage", () => {
     assert.ok(Math.abs(score - 0.4 / 48) < 1e-9, `score was ${score}`);
   });
 
-  it("reports the limit as reached once a documented window is spent", async () => {
+  it("reports the limit as reached once a routing window is spent", async () => {
     mockUpstream({
       ...PAYLOAD,
       limits: {
@@ -166,6 +178,33 @@ describe("OpenAdapter usage", () => {
       message: "OpenAdapter API key not available.",
     });
     assert.equal(calls.length, 0);
+  });
+
+  it("does not send the key to OpenAdapter when the connection uses another host", async () => {
+    const calls = mockUpstream(PAYLOAD);
+    const usage = await getUsageForProvider({
+      provider: "openadapter",
+      apiKey: "test-key",
+      providerSpecificData: { baseUrl: "https://gateway.example.com/v1" },
+    });
+    assert.deepEqual(usage, {
+      plan: "OpenAdapter",
+      message: "OpenAdapter usage is not available for a custom base URL.",
+    });
+    assert.equal(calls.length, 0);
+  });
+
+  it("still reads usage when the base URL is OpenAdapter's own host", async () => {
+    const calls = mockUpstream(PAYLOAD);
+    await getUsageForProvider({
+      provider: "openadapter",
+      apiKey: "test-key",
+      providerSpecificData: { baseUrl: "https://api.openadapter.in/v1/chat/completions" },
+    });
+    assert.deepEqual(
+      calls.map((call) => call.url),
+      [USAGE_URL]
+    );
   });
 
   for (const [name, status, body, message] of [

@@ -345,7 +345,7 @@ export async function getUsageForProvider(
     case "synthetic":
       return await getSyntheticUsage(apiKey, id);
     case "openadapter":
-      return await getOpenadapterUsage(apiKey, id);
+      return await getOpenadapterUsage(apiKey, id, providerSpecificData);
     case "syntx":
     case "stx":
       return await getSyntxUsage(apiKey, accessToken, providerSpecificData, id || "");
