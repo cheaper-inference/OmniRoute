@@ -56,6 +56,7 @@ rollback_npm() (
   from="$(node "$breaker_tool" verify "$source" "$target" "$VERSION")"
   pm2 stop omniroute
   pm2 jlist | node -e "$pm2_check" "$package_root" "$data" stopped
+  node "$breaker_tool" snapshot "$data/storage.sqlite" "$from" "$VERSION"
   node "$breaker_tool" reverse "$data/storage.sqlite" "$from" "$VERSION"
   npm install -g "$target_file"
   installed="$(node -e "$artifact_probe" "$package_root" "$package_root/src/lib/db/migrations" "$marker")"
@@ -109,6 +110,8 @@ rollback_docker() (
     ops_die "production service is still running"
   [ -z "$(docker ps -q --filter "volume=$volume")" ] ||
     ops_die "another running container has the production data volume mounted"
+  docker run --rm --network none --read-only --mount "type=volume,source=$volume,target=/app/data" --entrypoint node "$source_id" \
+    /app/bin/cli/connectionBreakerRollback.mjs snapshot /app/data/storage.sqlite "$from" "$VERSION"
   docker run --rm --network none --read-only --mount "type=volume,source=$volume,target=/app/data" --entrypoint node "$source_id" \
     /app/bin/cli/connectionBreakerRollback.mjs reverse /app/data/storage.sqlite "$from" "$VERSION"
   docker tag "$target_id" omniroute:prod

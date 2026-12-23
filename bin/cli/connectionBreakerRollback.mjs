@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, backup } from "node:sqlite";
 import {
   CONNECTION_BREAKER_MIGRATION_VERSION,
   CONNECTION_BREAKER_MIGRATION_NAME,
@@ -17,7 +17,39 @@ function verifyVersionPair(from, to) {
   }
 }
 
-function main([command, ...args]) {
+function verifyDatabaseFile(file) {
+  if (
+    !path.isAbsolute(file) ||
+    path.basename(file) !== "storage.sqlite" ||
+    !fs.lstatSync(file).isFile() ||
+    fs.realpathSync(file) !== file
+  ) {
+    throw new Error("Expected the exact, existing, non-symlinked storage.sqlite file");
+  }
+}
+
+async function snapshotDatabase(file) {
+  verifyDatabaseFile(file);
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    // mkdtemp reserves a private directory in the selected data store.
+    const directory = fs.mkdtempSync(path.join(path.dirname(file), "breaker-rollback-snapshot-"));
+    const snapshot = path.join(directory, "storage.sqlite");
+    try {
+      // SQLite backup includes committed WAL state, unlike copying the main file.
+      await backup(db, snapshot);
+      fs.chmodSync(snapshot, 0o600);
+      return snapshot;
+    } catch (error) {
+      fs.rmSync(directory, { recursive: true, force: true });
+      throw error;
+    }
+  } finally {
+    db.close();
+  }
+}
+
+async function main([command, ...args]) {
   switch (command) {
     case "marker":
       if (args.length !== 0) throw new Error("Unexpected marker arguments");
@@ -44,18 +76,18 @@ function main([command, ...args]) {
       console.log(source.version);
       return;
     }
+    case "snapshot": {
+      if (args.length !== 3) throw new Error("Expected existing SQLite path and verified versions");
+      const [file, from, to] = args;
+      verifyVersionPair(from, to);
+      console.log(`[breaker rollback] Snapshot: ${await snapshotDatabase(file)}`);
+      return;
+    }
     case "reverse": {
       if (args.length !== 3) throw new Error("Expected existing SQLite path and verified versions");
       const [file, from, to] = args;
       verifyVersionPair(from, to);
-      if (
-        !path.isAbsolute(file) ||
-        path.basename(file) !== "storage.sqlite" ||
-        !fs.lstatSync(file).isFile() ||
-        fs.realpathSync(file) !== file
-      ) {
-        throw new Error("Expected the exact, existing, non-symlinked storage.sqlite file");
-      }
+      verifyDatabaseFile(file);
       fs.accessSync(path.dirname(file), fs.constants.R_OK | fs.constants.W_OK | fs.constants.X_OK);
       fs.accessSync(file, fs.constants.R_OK | fs.constants.W_OK);
       const db = new DatabaseSync(file);
@@ -73,7 +105,7 @@ function main([command, ...args]) {
 }
 
 try {
-  main(process.argv.slice(2));
+  await main(process.argv.slice(2));
 } catch (error) {
   console.error(`[breaker rollback] ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;

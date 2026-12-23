@@ -88,11 +88,13 @@ if (p.basename(command) === "pm2") {
   }
   else if (a[0] === "run") {
     if (a.includes("-e")) out(a.includes(source) ? artifact("3.8.56",true) : artifact(process.env.WRONG_TARGET ? "3.8.54" : "3.8.55",false));
-    else if (a.includes("reverse")) {
+    else if (a.includes("snapshot") || a.includes("reverse")) {
       if (!stopped() || !a.includes("type=volume,source=prod-data,target=/app/data") ||
          !a.includes(source) || !a.includes("/app/bin/cli/connectionBreakerRollback.mjs")) process.exit(24);
-      log("reverse");
-      const child = cp.spawnSync(process.execPath,[process.env.TOOL,"reverse",file("data/storage.sqlite"),...a.slice(-2)],{ stdio:"inherit" });
+      const operation = a.includes("snapshot") ? "snapshot" : "reverse";
+      log(operation);
+      if (operation === "snapshot" && process.env.FAIL_SNAPSHOT) process.exit(31);
+      const child = cp.spawnSync(process.execPath,[process.env.TOOL,operation,file("data/storage.sqlite"),...a.slice(-2)],{ stdio:"inherit" });
       process.exit(child.status ?? 25);
     } else process.exit(94);
   } else process.exit(95);
@@ -114,6 +116,13 @@ function fixture(t, collision) {
     make(dir);
   const write = (name, body, opts) => fs.writeFileSync(path.join(root, name), body, opts);
   write("mocks/control", mock, { mode: 0o700 });
+  // Fail only the mock npm orchestration's snapshot command when requested.
+  // The normal path still executes the actual Node CLI.
+  write(
+    "mocks/node",
+    '#!/usr/bin/env bash\nif [[ "${1:-}" = "$TOOL" && "${2:-}" = "snapshot" ]]; then\n  echo snapshot >> "$FIXTURE/steps"\n  if [[ -n "${FAIL_SNAPSHOT:-}" ]]; then exit 31; fi\nfi\nexec "$REAL_NODE" "$@"\n',
+    { mode: 0o700 }
+  );
   for (const cmd of ["npm", "pm2", "docker"])
     fs.symlinkSync("control", path.join(root, "mocks", cmd));
   write("global/omniroute/package.json", JSON.stringify({ name: "omniroute", version: "3.8.56" }));
@@ -162,8 +171,7 @@ function run(f, method, overrides = {}) {
     {
       encoding: "utf8",
       env: {
-        // The script under test runs node for its own tooling. Only npm/docker/omniroute are
-        // shadowed by the mocks, so the running interpreter's directory has to stay reachable.
+        // Keep the running interpreter reachable alongside the fixture command wrappers.
         PATH: [path.join(f.root, "mocks"), path.dirname(process.execPath), "/usr/bin", "/bin"].join(
           ":"
         ),
@@ -171,6 +179,7 @@ function run(f, method, overrides = {}) {
         DATA_DIR: path.dirname(f.decoy),
         FIXTURE: f.root,
         TOOL: tool,
+        REAL_NODE: process.execPath,
         ...overrides,
       },
     }
@@ -192,6 +201,19 @@ function readBack(f) {
   }
 }
 
+function snapshotBack(f) {
+  const data = path.dirname(f.filename);
+  const directories = fs
+    .readdirSync(data)
+    .filter((entry) => entry.startsWith("breaker-rollback-snapshot-"));
+  assert.equal(directories.length, 1, "exactly one retained snapshot");
+  const directory = path.join(data, directories[0]);
+  const snapshot = path.join(directory, "storage.sqlite");
+  assert.equal(fs.statSync(directory).mode & 0o777, 0o700);
+  assert.equal(fs.statSync(snapshot).mode & 0o777, 0o600);
+  return readBack({ filename: snapshot });
+}
+
 function steps(f) {
   const file = path.join(f.root, "steps");
   return fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split("\n") : [];
@@ -205,9 +227,12 @@ for (const method of ["npm", "docker"]) {
     assert.match(result.stdout, /"status":"reversed"/);
     assert.deepEqual(readBack(f), [[[oldKey, "OPEN"]], 0]);
     assert.deepEqual(readBack({ filename: f.decoy }), [[[newKey, "OPEN"]], 1]);
+    assert.deepEqual(snapshotBack(f), [[[newKey, "OPEN"]], 1]);
     assert.deepEqual(
       steps(f),
-      method === "npm" ? ["stop", "install", "start"] : ["stop", "reverse", "tag", "start"]
+      method === "npm"
+        ? ["stop", "snapshot", "install", "start"]
+        : ["stop", "snapshot", "reverse", "tag", "start"]
     );
   });
   test(`${method} entrypoint never installs, retags or starts after a rejected conversion`, (t) => {
@@ -217,7 +242,20 @@ for (const method of ["npm", "docker"]) {
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /overwrite/);
     assert.deepEqual(readBack(f), before);
-    assert.deepEqual(steps(f), method === "npm" ? ["stop"] : ["stop", "reverse"]);
+    assert.deepEqual(snapshotBack(f), before);
+    assert.deepEqual(
+      steps(f),
+      method === "npm" ? ["stop", "snapshot"] : ["stop", "snapshot", "reverse"]
+    );
+  });
+  test(`${method} aborts without conversion when snapshot creation fails`, (t) => {
+    const f = fixture(t, false);
+    const before = readBack(f);
+    const result = run(f, method, { FAIL_SNAPSHOT: "1" });
+    assert.notEqual(result.status, 0);
+    assert.deepEqual(readBack(f), before);
+    assert.deepEqual(readBack({ filename: f.decoy }), before);
+    assert.deepEqual(steps(f), ["stop", "snapshot"]);
   });
   test(`${method} entrypoint refuses to touch SQLite if the service stays running`, (t) => {
     const f = fixture(t, false);
@@ -248,7 +286,8 @@ test("npm never restarts if install does not materialize the verified target", (
   const f = fixture(t, false);
   const result = run(f, "npm", { WRONG_INSTALLED: "1" });
   assert.notEqual(result.status, 0);
-  assert.deepEqual(steps(f), ["stop", "install"]);
+  assert.deepEqual(steps(f), ["stop", "snapshot", "install"]);
+  assert.deepEqual(snapshotBack(f), [[[newKey, "OPEN"]], 1]);
   assert.deepEqual(readBack(f), [[[oldKey, "OPEN"]], 0]);
 });
 
@@ -263,3 +302,34 @@ for (const method of ["npm", "docker"]) {
     assert.deepEqual(readBack({ filename: f.decoy }), before);
   });
 }
+
+test("snapshot contains committed SQLite WAL state without modifying the source", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "omni-rollback-snapshot-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const filename = path.join(root, "storage.sqlite");
+  const db = new DatabaseSync(filename);
+  try {
+    db.exec("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;");
+    db.exec("CREATE TABLE example (value TEXT); INSERT INTO example VALUES ('committed');");
+    assert.ok(fs.statSync(filename + "-wal").size > 0);
+    const result = spawnSync(process.execPath, [tool, "snapshot", filename, "3.8.56", "3.8.55"], {
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const directory = fs
+      .readdirSync(root)
+      .find((entry) => entry.startsWith("breaker-rollback-snapshot-"));
+    assert.ok(directory);
+    const snapshot = new DatabaseSync(path.join(root, directory, "storage.sqlite"), {
+      readOnly: true,
+    });
+    try {
+      assert.equal(snapshot.prepare("SELECT value FROM example").get().value, "committed");
+      assert.equal(db.prepare("SELECT value FROM example").get().value, "committed");
+    } finally {
+      snapshot.close();
+    }
+  } finally {
+    db.close();
+  }
+});

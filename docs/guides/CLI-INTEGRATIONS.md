@@ -363,10 +363,17 @@ Do not run `npm install -g` and restart against an already migrated database.
 Run `bin/rollback.sh <previous-version> --method npm --data-dir /absolute/data/path`
 from the matching checkout. The path must match the single PM2-managed
 `omniroute` instance's explicit `DATA_DIR`. Stop any other writers first.
-The command verifies the installed and staged package versions, stops the service
-and installs the verified target archive only after the offline SQLite conversion
-commits. For unsupported version pairs or unmanaged deployments, use the
-previous package with its matching pre-upgrade data snapshot.
+The command verifies the installed and staged package versions, stops the service,
+and takes a consistent SQLite snapshot in the verified data directory. It prints
+the retained `breaker-rollback-snapshot-*/storage.sqlite` path. Treat the snapshot
+as private application data. It installs the verified target archive only after
+the offline SQLite conversion commits. If snapshot creation or conversion fails,
+the service remains stopped. If installing the target or restarting fails after
+conversion, preserve the current database separately, restore the printed snapshot
+with all writers stopped (without reusing later SQLite WAL/SHM sidecars), and
+reinstall and restart the exact original source package. For unsupported version
+pairs or unmanaged deployments, use the previous package with its matching
+pre-upgrade data snapshot.
 
 ### Recovering from a failed update: `--rollback-on-failure`
 
