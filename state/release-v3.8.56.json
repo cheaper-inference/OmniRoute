@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 633,
-    "ciRuns": 513,
+    "batchSeq": 634,
+    "ciRuns": 514,
     "landedPrs": 1235,
     "landedBatches": 465,
     "redBatches": 50,
@@ -108,22 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T05:15:26.017Z",
-      "type": "checks-green",
-      "batchId": "b583",
-      "prs": [
-        21644
-      ],
-      "sha": "ffae566d15dc58c467e8d09c19634fe6c4086b3e",
-      "detail": "green after re-running Gate / CI, E2E Tests (2/9) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "E2E Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50733746612"
-    },
     {
       "at": "2026-12-21T05:15:46.037Z",
       "type": "land-blessed",
@@ -2848,9 +2832,25 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51347648797"
+    },
+    {
+      "at": "2026-12-23T14:04:13.481Z",
+      "type": "batch-started",
+      "batchId": "b634",
+      "prs": [
+        23882
+      ],
+      "sha": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
+      "detail": "1 PR(s) on e2e869e6d563; window 11; stacked on b633, compared with ad992c8e283e",
+      "labeledAt": {
+        "23882": "2026-12-23T14:02:56Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51350859055"
     }
   ],
-  "updatedAt": "2026-12-23T13:54:10.152Z",
+  "updatedAt": "2026-12-23T14:04:15.033Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2861,5 +2861,35 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T13:54:04.613Z"
+  "lastFullReadAt": "2026-12-23T14:03:42.975Z",
+  "stack": [
+    {
+      "batchId": "b634",
+      "candidateRef": "omni-queue/release-v3.8.56/b634-175a5a45765c",
+      "candidateSha": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
+      "baseSha": "e2e869e6d563cc3acc80be9cb362a11ee4f14a19",
+      "compareSha": "ad992c8e283e54f036d0b8475abe6d5eaf38b0bf",
+      "treeSha": "d36b4247d5a5f668dffcadf4959f1f1fada9deb0",
+      "prs": [
+        {
+          "n": 23882,
+          "head": "21c64e3a0aaa1afe919300f764d6db63442b791e",
+          "title": "fix(quality): check every tracked lockfile in the lockfile policy gate",
+          "author": "drdixit",
+          "labeledAt": "2026-12-23T14:02:56Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23829,
+          "head": "2e5d6f24f2bef8a1e361a33d7c3673b1fcc9673b",
+          "title": "fix(guardrails): answer 400 when the PII block mode refuses a response",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T13:46:55Z"
+        }
+      ],
+      "startedAt": "2026-12-23T14:04:09.577Z",
+      "status": "testing"
+    }
+  ]
 }
