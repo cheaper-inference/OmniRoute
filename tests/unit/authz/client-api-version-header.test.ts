@@ -25,6 +25,7 @@ const core = await import("../../../src/lib/db/core.ts");
 seedDataDirFromTemplate(core, TEST_DATA_DIR);
 const { runAuthzPipeline } = await import("../../../src/server/authz/pipeline.ts");
 const { proxy } = await import("../../../src/proxy.ts");
+const apiKeysDb = await import("../../../src/lib/db/apiKeys.ts");
 
 test.after(() => {
   core.resetDbInstance();
@@ -91,6 +92,54 @@ for (const [method, pathname] of CLIENT_API_ROUTES) {
     assert.deepEqual(proxied, pipeline);
   });
 }
+
+/** The one client API read the policy admits without a credential while a key is required. */
+const HANDSHAKES: Array<[method: string, pathname: string]> = [
+  ["GET", "/v1/ws?handshake=1"],
+  ["HEAD", "/v1/ws?handshake=1"],
+  ["GET", "/api/v1/ws?handshake=1"],
+];
+
+for (const [method, pathname] of HANDSHAKES) {
+  test(`${method} ${pathname} without a key, key required: the pipeline's answer, unchanged`, async () => {
+    process.env.REQUIRE_API_KEY = "true";
+    // The caller cannot claim an identity: the pipeline drops these headers and stamps its own.
+    const claimed = {
+      "x-omniroute-auth-kind": "client_api_key",
+      "x-omniroute-auth-id": "key_1234",
+    };
+    for (const headers of [undefined, claimed]) {
+      const { pipeline, proxied } = await bothAnswers(method, pathname, headers);
+
+      assert.equal(proxied.headers["x-middleware-next"], "1", "the handshake still goes on");
+      assert.equal(proxied.headers[VERSION_HEADER], undefined);
+      assert.deepEqual(proxied, pipeline);
+    }
+  });
+}
+
+test("with a valid key, key required: the version goes out", async () => {
+  process.env.REQUIRE_API_KEY = "true";
+  const { key } = await apiKeysDb.createApiKey("version-header", "machine-version");
+  for (const [method, pathname] of [...HANDSHAKES, ...CLIENT_API_ROUTES]) {
+    const { pipeline, proxied } = await bothAnswers(method, pathname, {
+      authorization: `Bearer ${key}`,
+    });
+
+    assert.equal(proxied.headers["x-middleware-next"], "1", pathname);
+    assert.deepEqual(proxied, {
+      ...pipeline,
+      headers: { ...pipeline.headers, [VERSION_HEADER]: APP_CONFIG.version },
+    });
+  }
+});
+
+test("the handshake without a key, key not required: the version goes out", async () => {
+  process.env.REQUIRE_API_KEY = "false";
+  const { proxied } = await bothAnswers("GET", "/v1/ws?handshake=1");
+
+  assert.equal(proxied.headers[VERSION_HEADER], APP_CONFIG.version);
+});
 
 test("a CORS preflight is the pipeline's, unchanged", async () => {
   process.env.REQUIRE_API_KEY = "false";
