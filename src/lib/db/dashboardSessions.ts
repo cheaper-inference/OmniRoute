@@ -1,6 +1,7 @@
 import type { JWTPayload } from "jose";
 import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { getDbInstance } from "./core";
+import { OIDC_REVALIDATION_SETTING, oidcRevalidationIntervalMs } from "@/shared/utils/oidcSession";
 import { decrypt, encrypt, looksEncrypted } from "./encryption";
 import type { SqliteAdapter } from "./adapters/types";
 
@@ -57,6 +58,13 @@ function pruneExpired(db: SqliteAdapter): void {
   ).run(NAMESPACE, Date.now() / 1000);
 }
 
+/** For the scheduled cleanup: a stored refresh token must go even if nobody signs in or out. */
+export function pruneExpiredDashboardSessions(): void {
+  const db = getDbInstance();
+  pruneExpired(db);
+  db.flush?.();
+}
+
 /** Read the authority directly: a settings-cache TTL must never delay sign-out. */
 export function isDashboardSessionRevoked(payload: JWTPayload, token: string): boolean {
   return read(getDbInstance(), sessionKey(payload, token))?.revoked === true;
@@ -104,9 +112,26 @@ export function readOidcSessionGrant(jti: string): OidcSessionGrant | null {
   return { ...record.oidc, refreshToken: decrypt(record.oidc.refreshToken) ?? null };
 }
 
-/** Bind a grant to a freshly minted session. Throws instead of storing a plaintext token. */
+/**
+ * Bind a grant to a freshly minted session. Throws instead of storing a plaintext token. Stores
+ * nothing when the mode was turned off during the sign-in: the setting is read in the write
+ * transaction, so the clean-up that comes with turning it off cannot miss this grant.
+ */
 export function storeOidcSessionGrant(jti: string, grant: OidcSessionGrant): void {
-  if (!writeGrant(jti, () => grant)) throw new Error("Dashboard session has ended");
+  let modeOn = true;
+  const stored = writeGrant(jti, () => {
+    modeOn = isRevalidationOn(getDbInstance());
+    return modeOn ? grant : null;
+  });
+  if (!stored && modeOn) throw new Error("Dashboard session has ended");
+}
+
+function isRevalidationOn(db: SqliteAdapter): boolean {
+  const row = db
+    .prepare("SELECT value FROM key_value WHERE namespace = 'settings' AND key = ?")
+    .get(OIDC_REVALIDATION_SETTING) as { value: string } | undefined;
+  if (!row) return false;
+  return oidcRevalidationIntervalMs({ [OIDC_REVALIDATION_SETTING]: JSON.parse(row.value) }) > 0;
 }
 
 /**

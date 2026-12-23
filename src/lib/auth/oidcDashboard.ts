@@ -124,15 +124,20 @@ export function postOidcTokenRequest(
   });
 }
 
-/** Verify signature, issuer, audience and expiry. Throws the jose error on failure. */
+/**
+ * Verify signature, issuer, audience and expiry. Throws the jose error on failure. jose checks a
+ * time claim only when it is present; name it in `requiredClaims` to refuse a token without it.
+ */
 export async function verifyOidcIdToken(
   idToken: string,
   config: OidcDashboardConfig,
-  endpoints: OidcEndpoints
+  endpoints: OidcEndpoints,
+  requiredClaims: string[] = []
 ): Promise<JWTPayload> {
   const { payload } = await jwtVerify(idToken, getJwksClient(endpoints.jwksUri), {
     issuer: endpoints.expectedIssuers,
     audience: config.clientId,
+    requiredClaims,
   });
   return payload;
 }

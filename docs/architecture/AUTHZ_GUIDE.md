@@ -165,13 +165,15 @@ can only end a session earlier.
 - **Idle tabs.** A refresh can count as activity at the provider. Only opening a page, or a request
   within a minute of pointer or keyboard input, triggers one. The dashboard signals input with the
   short-lived `omniroute_active` cookie, which grants nothing. A tab left open keeps polling, but
-  is refused after the interval plus 10 minutes.
+  is refused after the interval plus 10 minutes. When the person returns, the check is made then and
+  the session continues if it passes. After a failed check that deadline is final.
 - **Switching the mode on** ends existing OIDC sessions, because they have no stored refresh token.
   Sessions opened by a release without this feature have no `oidc` mark and cannot be told apart
   from password sessions: they last until sign-out, a password change or expiry. Change the
   management password to end them at once.
 - **Switching the mode off** deletes all stored refresh tokens. Sign-out, a password change and
-  the end of a session delete them too; an expired record is removed at the next session write.
+  the end of a session delete them too. An expired record is removed at the next session write or
+  scheduled cleanup (every 6 hours), whichever comes first.
 - **Changing `oidcIssuer` or `oidcClientId`** ends the affected sessions at their next check. The
   token is never sent to the new provider.
 - **Changing the management password** from an OIDC session signs that browser out as well. It has

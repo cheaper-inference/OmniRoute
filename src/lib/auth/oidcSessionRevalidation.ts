@@ -94,7 +94,12 @@ async function checkSession(
   const graceEndsAt = dueAt + OIDC_REVALIDATION_GRACE_MS;
   const startedAt = Date.now();
   if (startedAt < dueAt) return;
-  if (startedAt < graceEndsAt && startedAt < (grant.retryAt ?? 0)) return;
+  // retryAt means the last attempt failed. After the grace period such a session is over, even if
+  // the provider answers again. An idle session has no failed attempt and is checked as usual.
+  if (grant.retryAt !== undefined) {
+    if (startedAt >= graceEndsAt) return endSession(session, token, "provider_unavailable");
+    if (startedAt < grant.retryAt) return;
+  }
 
   const result = await askProvider(jti, grant, readOidcDashboardConfig(settings));
   const now = Date.now();
@@ -190,7 +195,7 @@ async function checkRefreshedIdToken(
 ): Promise<CheckResult> {
   let payload: JWTPayload;
   try {
-    payload = await verifyOidcIdToken(idToken, config, endpoints);
+    payload = await verifyOidcIdToken(idToken, config, endpoints, ["exp", "iat"]);
   } catch (error) {
     return error instanceof errors.JOSEError && !JWKS_ERROR_CODES.has(error.code)
       ? { outcome: "ended", reason: "id_token_invalid" }
