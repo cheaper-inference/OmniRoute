@@ -14,9 +14,7 @@ import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
-  bindComboTargetGate,
-  createComboTargetKeyGate,
-  createOidcComboTargetGate,
+  createComboChatKeyGates,
   keylessProviderRejection,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
@@ -268,7 +266,6 @@ export async function POST(request) {
           settings = getUserDatabaseSettings();
         } catch {}
 
-        const executed = { combo, endpoint: "audio-translations" as const };
         return handleComboChat({
           endpointCapability: "audio-translations",
           body: { model: modelStr } as any,
@@ -282,14 +279,10 @@ export async function POST(request) {
               apiKeyName,
               allowedConnections
             ),
-          isModelAvailable: bindComboTargetGate(
-            createComboTargetKeyGate(policy, modelStr),
-            executed
-          ),
-          isTargetPermitted: bindComboTargetGate(
-            createOidcComboTargetGate(policy, modelStr),
-            executed
-          ),
+          ...createComboChatKeyGates(policy, modelStr, {
+            combo,
+            endpoint: "audio-translations",
+          }),
           log,
           settings,
           allCombos: allCombos as any,

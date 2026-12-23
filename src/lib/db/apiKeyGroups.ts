@@ -368,11 +368,7 @@ export function checkKeyModelAccess(
   return { allowed: false, matchedRules: permissions, deniedBy: null };
 }
 
-/**
- * Whether an active group of the key names this stored combo: an `allow` rule that is
- * exactly `combo/<name>`. Wildcards, a bare name and a provider-scoped rule do not name a
- * combo, and a deny on `combo/<name>` from any member group wins, as for models.
- */
+/** True when an active group grants exact `combo/<name>` (no wildcards/provider) and no deny matches. */
 export function isComboNamedByKeyGroup(keyId: string, comboName: string): boolean {
   const rule = `combo/${comboName}`;
   if (!comboName || rule.includes("*")) return false;

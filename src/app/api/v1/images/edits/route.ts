@@ -751,18 +751,6 @@ function rejectComboEditRequest(
   return null;
 }
 
-/** Every target failed: answer with the last target's error and status. */
-function editComboFailedResponse(lastError: { status: number; error: string } | null): Response {
-  const errorPayload = toJsonErrorPayload(
-    lastError?.error || "All combo targets failed",
-    "Image edit combo targets all failed"
-  );
-  return new Response(JSON.stringify(errorPayload), {
-    status: lastError?.status || HTTP_STATUS.BAD_GATEWAY,
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
 async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): Promise<Response> {
   const combo = await getComboByName(comboName);
   if (!combo) {
@@ -782,10 +770,8 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
       `No image-edit-capable targets in combo "${comboName}"`
     );
   }
-  const scoped = await scopeComboTargetsForKey(editTargets, ctx.keyScope, comboName, {
-    combo,
-    endpoint: "image-edits",
-  });
+  const executed = { combo, endpoint: "image-edits" as const };
+  const scoped = await scopeComboTargetsForKey(editTargets, ctx.keyScope, comboName, executed);
   if (scoped.rejection) return scoped.rejection;
 
   const maskFilteredTargets = maskHonoringEditTargets(scoped.targets, ctx.hasMask);
@@ -841,7 +827,14 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
     // Match the single-model edit path: the provider payload, priced to the target used.
     return editSuccessResponse(ctx.accounting, run.provider, run.model, run.data);
   }
-  return editComboFailedResponse(run.lastError);
+  const errorPayload = toJsonErrorPayload(
+    run.lastError?.error || "All combo targets failed",
+    "Image edit combo targets all failed"
+  );
+  return new Response(JSON.stringify(errorPayload), {
+    status: run.lastError?.status || HTTP_STATUS.BAD_GATEWAY,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
 async function postHandler(request: Request, _context?: unknown) {

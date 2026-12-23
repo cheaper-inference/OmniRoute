@@ -1968,12 +1968,17 @@ const MODEL_ACCESS_LOOKUPS = {
   isDeniedUnderCanonicalProvider,
 };
 
+const DENY_ONLY_GROUP_LOOKUPS = {
+  ...MODEL_ACCESS_LOOKUPS,
+  checkGroupAccess: (...args: Parameters<typeof checkKeyModelAccess>) => {
+    const access = checkKeyModelAccess(...args);
+    return { ...access, allowed: access.deniedBy === null };
+  },
+};
+
 /**
- * Whether anything other than a missing group allow refuses the model: a group deny, or the
- * key's own allowedModels, blockedModels and disableNonPublicModels. A combo the key's group
- * names stands in for the group allow only, so its targets are checked with this.
- * `otherForms` are further ids of the same target (a provider node has two); only denies
- * apply to them. Not cached: the answer must never serve a direct request.
+ * Uncached check for group denies and per-key model limits (allowedModels, blockedModels,
+ * disableNonPublicModels), skipping group allow rules; `otherForms` checks denies on alternate node ids.
  */
 export async function isModelDeniedForKey(
   key: string,
@@ -1984,17 +1989,9 @@ export async function isModelDeniedForKey(
   if (!key || !id) return true;
   const metadata = await getModelPolicyMetadata(key, options.scopedKeyId ?? getRequiredApiKeyId());
   if (!metadata) return true;
-  const lookups = {
-    ...MODEL_ACCESS_LOOKUPS,
-    checkGroupAccess: (...args: Parameters<typeof checkKeyModelAccess>) => {
-      const access = checkKeyModelAccess(...args);
-      return { ...access, allowed: access.deniedBy === null };
-    },
-  };
   const resolvedModelId = options.resolvedModelId ?? MODEL_ACCESS_LOOKUPS.resolveAlias(id);
-  if (!(await evaluateModelAccess(metadata, { modelId: id, resolvedModelId }, lookups)).allowed) {
-    return true;
-  }
+  const target = { modelId: id, resolvedModelId };
+  if (!(await evaluateModelAccess(metadata, target, DENY_ONLY_GROUP_LOOKUPS)).allowed) return true;
   const deniesOnly = {
     ...metadata,
     allowedModels: [],
@@ -2002,7 +1999,11 @@ export async function isModelDeniedForKey(
     disableNonPublicModels: false,
   };
   for (const form of options.otherForms ?? []) {
-    if (!(await evaluateModelAccess(deniesOnly, { modelId: form }, lookups)).allowed) return true;
+    if (form === id) continue;
+    if (
+      !(await evaluateModelAccess(deniesOnly, { modelId: form }, DENY_ONLY_GROUP_LOOKUPS)).allowed
+    )
+      return true;
   }
   return false;
 }

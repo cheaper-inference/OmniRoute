@@ -7,11 +7,7 @@ import {
 } from "@omniroute/open-sse/services/mediaComboFallback.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { getComboByName, getCombos } from "@/lib/db/combos";
-import {
-  bindComboTargetGate,
-  createComboTargetKeyGate,
-  createOidcComboTargetGate,
-} from "@/sse/services/keyConnectionScope";
+import { createComboChatKeyGates } from "@/sse/services/keyConnectionScope";
 import * as log from "@/sse/utils/logger";
 import type { ApiKeyPolicyResult } from "@/shared/utils/apiKeyPolicy";
 import { targetProvider } from "@omniroute/open-sse/services/combo/endpointCapabilities.ts";
@@ -46,7 +42,6 @@ export async function runWebEndpointCombo(options: WebComboOptions): Promise<Res
     const record = await getComboByName(options.name);
     if (!record) return errorResponse(404, "Unknown routing combo");
     if (record.isActive === false) return errorResponse(400, "Routing combo is inactive");
-    const executed = { combo: record, endpoint: options.endpoint };
     const combo = asCombo(record);
     return await handleComboChat({
       body: { ...options.body, model: options.name, stream: false },
@@ -57,14 +52,10 @@ export async function runWebEndpointCombo(options: WebComboOptions): Promise<Res
       log,
       signal: options.request.signal,
       apiKeyAllowedConnections: options.allowedConnections,
-      isModelAvailable: bindComboTargetGate(
-        createComboTargetKeyGate(options.policy, options.name),
-        executed
-      ),
-      isTargetPermitted: bindComboTargetGate(
-        createOidcComboTargetGate(options.policy, options.name),
-        executed
-      ),
+      ...createComboChatKeyGates(options.policy, options.name, {
+        combo: record,
+        endpoint: options.endpoint,
+      }),
       handleSingleModel: async (_body, model, target) => {
         if (options.request.signal.aborted) return errorResponse(499, "Request aborted");
         if (!target || !("modelStr" in target))

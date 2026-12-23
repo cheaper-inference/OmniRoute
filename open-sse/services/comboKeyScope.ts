@@ -49,7 +49,6 @@ export function withoutKeyScopeBlocked<T>(credentials: T): T | null {
 /** The combo record a request runs, and the route that decides which target list applies. */
 export interface ExecutedCombo {
   combo: unknown;
-  /** Undefined = chat. */
   endpoint?: ComboEndpoint;
 }
 
@@ -58,14 +57,6 @@ export type ComboTargetGate = (
   targetModelStr: string,
   executed?: ExecutedCombo
 ) => Promise<boolean>;
-
-/** Tie a gate made before the combo was loaded to the record that is about to run. */
-export function bindComboTargetGate(
-  gate: ComboTargetGate | undefined,
-  executed: ExecutedCombo
-): ((targetModelStr: string) => Promise<boolean>) | undefined {
-  return gate && ((targetModelStr) => gate(targetModelStr, executed));
-}
 
 /** What a combo executor needs to keep its fan-out inside the caller key's scope. */
 export interface ComboKeyScope {

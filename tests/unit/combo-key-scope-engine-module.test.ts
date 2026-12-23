@@ -15,7 +15,6 @@ import { allowlistPermitsSyntheticNoAuth as engineNoAuth } from "../../open-sse/
 import { allowlistPermitsSyntheticNoAuth as appNoAuth } from "../../src/sse/services/noAuthAllowlist.ts";
 
 const SHARED = [
-  "bindComboTargetGate",
   "comboTargetsNotAllowedResponse",
   "filterComboTargetsForKey",
   "isKeyScopeBlockedCredentials",

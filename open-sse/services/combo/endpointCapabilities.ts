@@ -138,22 +138,6 @@ function stepSupportsEndpoint(step: ComboStep, endpoint: ComboEndpoint | null): 
   return Boolean(model && targetSupportsEndpoint(model, endpoint, step.providerId));
 }
 
-/** Every saved combo with a usable name and step list, on its plan for the endpoint. */
-function storedCombosForEndpoint(
-  allCombos: ComboCollectionLike,
-  endpoint: ComboEndpoint | null
-): ComboLike[] {
-  const collection = Array.isArray(allCombos) ? allCombos : allCombos?.combos || [];
-  return collection.map((item) => {
-    const normalized = {
-      ...item,
-      name: String(item.name || ""),
-      models: Array.isArray(item.models) ? item.models : [],
-    } as ComboLike;
-    return endpoint ? comboForEndpoint(normalized, endpoint) : normalized;
-  });
-}
-
 /** Project eligible steps and prune empty nested branches. Null checks schedules only. */
 export function projectComboForEndpoint(
   combo: ComboLike,
@@ -166,28 +150,30 @@ export function projectComboForEndpoint(
   hasScheduleExclusions: boolean;
   hasEndpointExclusions: boolean;
 } {
-  const stored = storedCombosForEndpoint(allCombos, endpoint);
+  const collection = Array.isArray(allCombos) ? allCombos : allCombos?.combos || [];
+  const stored = collection.map((item) => {
+    const normalized = {
+      ...item,
+      name: String(item.name || ""),
+      models: Array.isArray(item.models) ? item.models : [],
+    } as ComboLike;
+    return endpoint ? comboForEndpoint(normalized, endpoint) : normalized;
+  });
   const storedByName = new Map(stored.map((item) => [item.name, item]));
   const comboNames = new Set(storedByName.keys());
   const matchesSchedule = createComboScheduleMatcher(now);
   let hasScheduleExclusions = false;
   let hasEndpointExclusions = false;
-  const project = (item: ComboLike) => ({
-    ...item,
-    models: item.models
+  const project = (item: ComboLike) => {
+    const steps = item.models
       .map((entry, index) => normalizeComboStep(entry, { comboName: item.name, index, comboNames }))
-      .filter((step): step is ComboStep => Boolean(step))
-      .filter((step) => {
-        if (stepSupportsEndpoint(step, endpoint)) return true;
-        hasEndpointExclusions = true;
-        return false;
-      })
-      .filter((step) => {
-        if (matchesSchedule(step.schedule)) return true;
-        hasScheduleExclusions = true;
-        return false;
-      }),
-  });
+      .filter((step): step is ComboStep => Boolean(step));
+    const compatible = steps.filter((step) => stepSupportsEndpoint(step, endpoint));
+    if (compatible.length < steps.length) hasEndpointExclusions = true;
+    const active = compatible.filter((step) => matchesSchedule(step.schedule));
+    if (active.length < compatible.length) hasScheduleExclusions = true;
+    return { ...item, models: active };
+  };
   const projected = project(endpoint ? comboForEndpoint(combo, endpoint) : combo);
   // This runs on every chat request, so only the requested combo's own DAG is walked. Any other
   // saved combo keeps its route-selected steps for the engine to normalize if it is referenced.

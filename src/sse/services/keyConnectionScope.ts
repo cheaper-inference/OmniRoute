@@ -40,7 +40,6 @@ import * as log from "@/sse/utils/logger";
 // The pure pieces live in the engine so the media combo executors can use them
 // without importing the app (open-sse → src boundary); re-exported for the app.
 export {
-  bindComboTargetGate,
   comboTargetsNotAllowedResponse,
   filterComboTargetsForKey,
   isKeyScopeBlockedCredentials,
@@ -135,20 +134,21 @@ export interface ComboTargetKeyPolicy {
   apiKeyInfo?: ComboTargetKeyPolicyInfo | null;
 }
 
-/**
- * A combo request: the name the key's rules are checked against and the record that runs.
- * A caller that has not loaded the record yet leaves it out and binds it later
- * (`bindComboTargetGate`); without a record a group's combo grant never applies.
- */
-export interface ComboTargetRequest extends Partial<ExecutedCombo> {
+type ComboTargetRequest = Partial<ExecutedCombo> & {
   comboPolicyName: string;
   isVirtualAutoCombo?: boolean;
-}
+};
 
-function buildComboTargetGate(
+/**
+ * Per-target model check for combo fan-out, the one chat runs before
+ * dispatching each target (`comboTargetPassesKeyModelPolicy`). Returns
+ * `undefined` when the key has no model restriction, so unrestricted callers
+ * keep today's behavior. Any evaluation failure denies the target.
+ */
+export function createComboTargetKeyGate(
   policy: ComboTargetKeyPolicy | null | undefined,
   requested: string | ComboTargetRequest,
-  answerOnError: boolean
+  answerOnError = false
 ): ComboTargetGate | undefined {
   const apiKey = policy?.apiKey;
   const apiKeyInfo = policy?.apiKeyInfo;
@@ -181,29 +181,44 @@ function buildComboTargetGate(
   };
 }
 
-/**
- * Per-target model check for combo fan-out, the one chat runs before
- * dispatching each target (`comboTargetPassesKeyModelPolicy`). Returns
- * `undefined` when the key has no model restriction, so unrestricted callers
- * keep today's behavior. Any evaluation failure denies the target.
- */
-export function createComboTargetKeyGate(
-  policy: ComboTargetKeyPolicy | null | undefined,
-  requested: string | ComboTargetRequest
-): ComboTargetGate | undefined {
-  return buildComboTargetGate(policy, requested, false);
-}
-
-/**
- * The same check, but only for an OIDC-owned key: `handleComboChat` uses it to answer 403
- * when the key's group refuses every target. Other keys keep their current response.
- * It never opens a target, so a check that failed is not reported as a refusal.
- */
+/** Same check for OIDC keys only (`handleComboChat` 403 shortcut); errors do not count as refusal. */
 export function createOidcComboTargetGate(
   policy: ComboTargetKeyPolicy | null | undefined,
   requested: string | ComboTargetRequest
 ): ComboTargetGate | undefined {
   const keyId = policy?.apiKeyInfo?.id;
-  if (!keyId || !oidcIdentityForApiKeyId(keyId)) return undefined;
-  return buildComboTargetGate(policy, requested, true);
+  return keyId && oidcIdentityForApiKeyId(keyId)
+    ? createComboTargetKeyGate(policy, requested, true)
+    : undefined;
+}
+
+/** Bind combo key gates to the loaded combo record as 1-arg callbacks for `handleComboChat`. */
+export function bindComboChatKeyGates(
+  gates: { isComboTargetAllowed?: ComboTargetGate; isTargetPermitted?: ComboTargetGate },
+  executed: ExecutedCombo
+): {
+  isModelAvailable?: (targetModelStr: string) => Promise<boolean>;
+  isTargetPermitted?: (targetModelStr: string) => Promise<boolean>;
+} {
+  const bind = (gate: ComboTargetGate | undefined) =>
+    gate && ((targetModelStr: string) => gate(targetModelStr, executed));
+  return {
+    isModelAvailable: bind(gates.isComboTargetAllowed),
+    isTargetPermitted: bind(gates.isTargetPermitted),
+  };
+}
+
+/** Both `handleComboChat` key gates for a loaded combo. */
+export function createComboChatKeyGates(
+  policy: ComboTargetKeyPolicy | null | undefined,
+  comboPolicyName: string,
+  executed: ExecutedCombo
+) {
+  return bindComboChatKeyGates(
+    {
+      isComboTargetAllowed: createComboTargetKeyGate(policy, comboPolicyName),
+      isTargetPermitted: createOidcComboTargetGate(policy, comboPolicyName),
+    },
+    executed
+  );
 }

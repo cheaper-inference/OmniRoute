@@ -18,7 +18,7 @@ import {
   markAccountUnavailable,
 } from "@/sse/services/auth";
 import {
-  bindComboTargetGate,
+  bindComboChatKeyGates,
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
   keylessProviderRejection,
@@ -177,7 +177,6 @@ export async function createEmbeddingResponse(
             ? { ...body, dimensions: comboDimensions }
             : body;
 
-        const executed = { combo, endpoint: "embeddings" as const };
         return handleComboChat({
           endpointCapability: "embeddings",
           body: bodyWithDimensions,
@@ -191,8 +190,7 @@ export async function createEmbeddingResponse(
               comboName: options.comboName || resolvedComboName,
             });
           },
-          isModelAvailable: bindComboTargetGate(options.isComboTargetAllowed, executed),
-          isTargetPermitted: bindComboTargetGate(options.isTargetPermitted, executed),
+          ...bindComboChatKeyGates(options, { combo, endpoint: "embeddings" }),
           log,
           settings,
           allCombos: allCombos as any,

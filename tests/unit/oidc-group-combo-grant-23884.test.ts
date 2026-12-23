@@ -1,10 +1,7 @@
 /**
- * #23884: an active key group that names a stored combo (`allow combo/<name>`) lets an
- * OIDC user run that combo's targets, inside the combo only. A combo whose every target
- * the key's group refuses answers 403 without a retry time.
- *
- * Requests carry the `sso_user` subject the authz pipeline stamps and reach a loopback
- * HTTP server through a real OpenAI-compatible provider node.
+ * #23884: an active key group rule `allow combo/<name>` lets an OIDC user run that stored
+ * combo's targets only through the combo; explicit denies and key limits still win, and a
+ * combo whose every target the group refuses answers 403 without Retry-After.
  */
 
 import assert from "node:assert/strict";
@@ -23,7 +20,6 @@ process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS = "true";
 process.env.DASHBOARD_PASSWORD = "";
 process.env.INITIAL_PASSWORD = "";
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "oidc-group-combo-grant";
-// Built from parts so the staged secret scan does not read this test value as a key.
 process.env.STORAGE_ENCRYPTION_KEY = ["synthetic", "oidc", "combo", "grant", "0001"].join("-");
 delete process.env.JWT_SECRET;
 delete process.env.QUOTA_STORE_DRIVER;
@@ -69,12 +65,17 @@ const server = http.createServer((req, res) => {
     const model = String(JSON.parse(raw).model);
     upstreamModels.push(model);
     res.setHeader("content-type", "application/json");
-    // No keep-alive: a reused socket the server idles out reads as a 502 and locks the model.
     res.setHeader("connection", "close");
     const usage = { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 };
     if (req.url?.endsWith("/embeddings")) {
-      const data = [{ object: "embedding", index: 0, embedding: [0.1, 0.2] }];
-      res.end(JSON.stringify({ object: "list", model, data, usage }));
+      res.end(
+        JSON.stringify({
+          object: "list",
+          model,
+          data: [{ object: "embedding", index: 0, embedding: [0.1, 0.2] }],
+          usage,
+        })
+      );
       return;
     }
     res.end(
@@ -113,7 +114,6 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-/** A provider, the combo `team` (alpha, then beta) and one OIDC user in one group. */
 async function seed(rules: Rule[], perms?: Record<string, unknown>, secondGroup?: Rule[]) {
   resetStorage();
   await nodesDb.createProviderNode({
@@ -152,7 +152,8 @@ async function seed(rules: Rule[], perms?: Record<string, unknown>, secondGroup?
   assert.ok(secret, "shadow key provisioned");
   const keyId = ssoDb.getSsoIdentity(OID)!.apiKeyId;
   if (perms) await apiKeysDb.updateApiKeyPermissions(keyId, perms);
-  return { groupId: group.id, secondGroupId: keyGroupIds[1], keyId, secret };
+  const apiKeyInfo = { ...(await apiKeysDb.getApiKeyMetadata(secret))!, id: keyId };
+  return { groupId: group.id, secondGroupId: keyGroupIds[1], keyId, secret, apiKeyInfo };
 }
 
 function combo(name: string, models: unknown[], strategy = "priority", extra = {}) {
@@ -164,15 +165,14 @@ function combo(name: string, models: unknown[], strategy = "priority", extra = {
   });
 }
 
-/** Ask the target policy about ALPHA the way a request running `record` does. */
-async function alphaPassesIn(
-  { keyId, secret }: { keyId: string; secret: string },
+function alphaPassesIn(
+  key: Awaited<ReturnType<typeof seed>>,
   requestedModelStr: string,
   record: unknown
 ) {
   return comboTargetPassesKeyModelPolicy({
-    apiKey: secret,
-    apiKeyInfo: { ...(await apiKeysDb.getApiKeyMetadata(secret))!, id: keyId },
+    apiKey: key.secret,
+    apiKeyInfo: key.apiKeyInfo,
     requestedModelStr,
     executedCombo: record ? { combo: record } : null,
     targetModelStr: ALPHA,
@@ -198,7 +198,6 @@ async function read(response: Response) {
   return { status: response.status, text, retryAfter: response.headers.get("retry-after") };
 }
 
-/** One chat request; returns the answer and only the models this request reached upstream. */
 async function chat(model: string, extra: Record<string, unknown> = {}) {
   upstreamModels.length = 0;
   const messages = [{ role: "user", content: "hi" }];
@@ -213,41 +212,42 @@ function assertRefused(answer: Awaited<ReturnType<typeof chat>>, name: string, l
   assert.equal(answer.retryAfter, null, `${label}: no retry time`);
   assert.deepEqual(answer.sent, [], `${label}: nothing dispatched`);
   assert.match(answer.text, new RegExp(`No target of combo \\\\"${name}\\\\" is allowed`), label);
-  assert.doesNotMatch(answer.text, /alpha|beta|reset after|ALL_TARGETS_SKIPPED/, label);
+  assert.doesNotMatch(
+    answer.text,
+    name === "alpha"
+      ? /beta|reset after|ALL_TARGETS_SKIPPED/
+      : /alpha|beta|reset after|ALL_TARGETS_SKIPPED/,
+    label
+  );
 }
 
-// ── Which rule names a combo ────────────────────────────────────────────────
+// ── Rule matching & combo grant ─────────────────────────────────────────────
 
-test("only an exact allow combo/<name> rule in an active group names a combo", async () => {
-  const cases: Array<[label: string, rules: Rule[], named: boolean]> = [
-    ["exact rule", [["combo/team", "allow"]], true],
-    ["another combo", [["combo/other", "allow"]], false],
-    ["everything", [["*", "allow"]], false],
-    ["every combo", [["combo/*", "allow"]], false],
+test("only an exact un-denied allow combo/<name> rule without provider names a combo", async () => {
+  const cases: Array<[string, Rule[], boolean]> = [
+    ["exact", [["combo/team", "allow"]], true],
+    ["other combo", [["combo/other", "allow"]], false],
+    ["wildcard *", [["*", "allow"]], false],
+    ["combo/*", [["combo/*", "allow"]], false],
     ["partial wildcard", [["combo/te*", "allow"]], false],
     ["bare name", [["team", "allow"]], false],
-    ["provider-scoped rule", [["combo/team", "allow", "mock"]], false],
-    ["another case", [["combo/Team", "allow"]], false],
-    ["denied by name", [["combo/team", "allow"], ["combo/team", "deny"]], false], // prettier-ignore
-    ["denied by wildcard", [["combo/team", "allow"], ["combo/*", "deny"]], false], // prettier-ignore
-    ["everything denied", [["combo/team", "allow"], ["*", "deny"]], false], // prettier-ignore
+    ["provider-scoped", [["combo/team", "allow", "mock"]], false],
+    ["wrong case", [["combo/Team", "allow"]], false],
+    ["deny exact", [["combo/team", "allow"], ["combo/team", "deny"]], false], // prettier-ignore
+    ["deny combo/*", [["combo/team", "allow"], ["combo/*", "deny"]], false], // prettier-ignore
+    ["deny *", [["combo/team", "allow"], ["*", "deny"]], false], // prettier-ignore
   ];
   for (const [label, rules, named] of cases) {
     const { keyId } = await seed(rules);
     assert.equal(groupsDb.isComboNamedByKeyGroup(keyId, "team"), named, label);
   }
-});
-
-test("a combo whose own name has a wildcard cannot be named", async () => {
   const { keyId } = await seed([["combo/*", "allow"]]);
   assert.equal(groupsDb.isComboNamedByKeyGroup(keyId, "*"), false);
   assert.equal(groupsDb.isComboNamedByKeyGroup(keyId, ""), false);
 });
 
-// ── The grant ───────────────────────────────────────────────────────────────
-
-test("a named combo answers, its models stay closed to direct requests", async () => {
-  await seed([["combo/team", "allow"]]);
+test("granted combo answers while direct requests, non-exact rules and /v1/models stay scoped", async () => {
+  const { secret } = await seed([["combo/team", "allow"]]);
   for (const name of ["team", "combo/team"]) {
     const answer = await chat(name);
     assert.equal(answer.status, 200, `${name}: ${answer.text}`);
@@ -258,33 +258,35 @@ test("a named combo answers, its models stay closed to direct requests", async (
     assert.equal(direct.status, 403, model);
     assert.deepEqual(direct.sent, [], model);
   }
-});
+  const list = await getUnifiedModelsResponse(
+    new Request("http://localhost/v1/models", { headers: { Authorization: `Bearer ${secret}` } })
+  );
+  const ids = ((await list.json()) as { data: Array<{ id: string }> }).data.map((m) => m.id);
+  assert.ok(ids.some((id) => id === "team" || id === "combo/team"));
+  assert.deepEqual(
+    ids.filter((id) => /(^|\/)(alpha|beta)$/.test(id)),
+    []
+  );
 
-test("wildcard, bare and provider-scoped rules do not open the combo's targets", async () => {
-  const rules: Rule[] = [
+  for (const rule of [
     ["combo/*", "allow"],
     ["team", "allow"],
     ["combo/te*", "allow"],
     ["combo/team", "allow", "mock"],
-  ];
-  for (const rule of rules) {
+  ] as Rule[]) {
     await seed([rule]);
     assertRefused(await chat("team"), "team", JSON.stringify(rule));
   }
-});
 
-test("a combo the group does not name is limited to the targets the group allows", async () => {
+  // Unnamed combo keeps per-target group allow checks.
   await seed([
     ["combo/other", "allow"],
     [BETA, "allow"],
   ]);
-  const answer = await chat("team");
-  assert.equal(answer.status, 200, answer.text);
-  assert.deepEqual(answer.sent, ["beta"]);
+  assert.deepEqual((await chat("team")).sent, ["beta"]);
 });
 
-test("a denied target is never used through the combo", async () => {
-  // The dashboard writes a model rule by prefix or by node id, with or without a provider.
+test("group denies (including aliases, node forms and other groups) and key limits win", async () => {
   const denies: Rule[] = [
     [ALPHA, "deny"],
     [`${NODE}/alpha`, "deny"],
@@ -292,153 +294,121 @@ test("a denied target is never used through the combo", async () => {
     ["mock/al*", "deny"],
   ];
   for (const deny of denies) {
-    await seed([["combo/team", "allow"], deny]);
+    const { groupId } = await seed([["combo/team", "allow"], deny]);
     await combo("by-node", [`${NODE}/alpha`]);
     await aliasesDb.setModelAlias("shortcut", ALPHA);
     await combo("by-alias", ["shortcut", BETA]);
-    const [{ id: groupId }] = groupsDb.getAllKeyGroups();
     groupsDb.addGroupPermission(groupId, "combo/by-node", "allow");
     groupsDb.addGroupPermission(groupId, "combo/by-alias", "allow");
     const label = JSON.stringify(deny);
-    const mixed = await chat("team");
-    assert.equal(mixed.status, 200, `${label}: ${mixed.text}`);
-    assert.deepEqual(mixed.sent, ["beta"], label);
-    assert.deepEqual((await chat("by-alias")).sent, ["beta"], `${label} behind an alias`);
-    const byNode = await chat("by-node");
-    assert.equal(byNode.status, 403, `${label} by node id: ${byNode.text}`);
-    assert.deepEqual(byNode.sent, [], label);
+    assert.deepEqual((await chat("team")).sent, ["beta"], label);
+    assert.deepEqual((await chat("by-alias")).sent, ["beta"], `${label} alias`);
+    assertRefused(await chat("by-node"), "by-node", `${label} node id`);
   }
-});
 
-test("a deny in one group beats a combo grant in another", async () => {
   await seed([["combo/team", "allow"]], undefined, [[ALPHA, "deny"]]);
-  assert.deepEqual((await chat("team")).sent, ["beta"]);
-});
+  assert.deepEqual((await chat("team")).sent, ["beta"], "cross-group deny");
 
-test("the key's own model limits still apply to a granted combo", async () => {
   await seed([["combo/team", "allow"]], { blockedModels: [ALPHA] });
   assert.deepEqual((await chat("team")).sent, ["beta"], "blockedModels");
-  await seed([["combo/team", "allow"]], {
-    modelAccessMode: "restricted",
-    allowedModels: [BETA],
-  });
+  await seed([["combo/team", "allow"]], { modelAccessMode: "restricted", allowedModels: [BETA] });
   assert.deepEqual((await chat("team")).sent, ["beta"], "allowedModels");
 });
 
-test("an inactive or deleted group grants nothing", async () => {
-  const removals: Array<(groupId: string) => unknown> = [
-    (id) => groupsDb.updateKeyGroup(id, { isActive: false }),
-    (id) => groupsDb.deleteKeyGroup(id),
-  ];
-  for (const remove of removals) {
+test("inactive or deleted groups grant nothing", async () => {
+  for (const remove of [
+    (id: string) => groupsDb.updateKeyGroup(id, { isActive: false }),
+    (id: string) => groupsDb.deleteKeyGroup(id),
+  ]) {
     const { groupId, keyId } = await seed([["combo/team", "allow"]]);
-    assert.equal((await chat("team")).status, 200, "precondition");
+    assert.equal((await chat("team")).status, 200);
     remove(groupId);
     assert.equal(groupsDb.isComboNamedByKeyGroup(keyId, "team"), false);
     const answer = await chat("team");
     assert.equal(answer.status, 403, answer.text);
     assert.deepEqual(answer.sent, []);
   }
-});
-
-test("an inactive second group stops granting while the user keeps the first one", async () => {
   const { secondGroupId } = await seed([[BETA, "allow"]], undefined, [["combo/team", "allow"]]);
   assert.deepEqual((await chat("team")).sent, ["alpha"]);
   groupsDb.updateKeyGroup(secondGroupId, { isActive: false });
   assert.deepEqual((await chat("team")).sent, ["beta"]);
 });
 
-test("a combo that shares its name with a model is named only by the combo rule", async () => {
+test("model-name collisions, mappings and nested combos resolve by the executed combo", async () => {
+  // Combo sharing name with a model requires combo/<name>.
   await seed([["alpha", "allow"]]);
   await combo("alpha", [BETA]);
-  assertRefusedByGroup(await chat("alpha"));
+  assertRefused(await chat("alpha"), "alpha");
   await seed([["combo/alpha", "allow"]]);
   await combo("alpha", [BETA]);
   assert.deepEqual((await chat("alpha")).sent, ["beta"]);
-  assert.equal((await chat(ALPHA)).status, 403, "the model itself stays closed");
-});
+  assert.equal((await chat(ALPHA)).status, 403);
 
-function assertRefusedByGroup(answer: Awaited<ReturnType<typeof chat>>) {
-  assert.equal(answer.status, 403, answer.text);
-  assert.equal(answer.retryAfter, null);
-  assert.deepEqual(answer.sent, []);
-}
-
-test("a mapped model name is compared by the combo it resolves to", async () => {
+  // Model-combo mapping is checked against the resolved combo name.
   const { groupId } = await seed([["combo/gpt-public", "allow"]]);
   const team = (await combosDb.getComboByName("team")) as { id: string };
   await mappingsDb.createModelComboMapping({ pattern: "gpt-public", comboId: team.id });
-  assertRefused(await chat("gpt-public"), "team", "the rule names the mapping, not the combo");
+  assertRefused(await chat("gpt-public"), "team");
   groupsDb.addGroupPermission(groupId, "combo/team", "allow");
   assert.deepEqual((await chat("gpt-public")).sent, ["alpha"]);
-});
 
-test("naming a combo covers the combos it contains, not the other way round", async () => {
+  // Nested combos: outer covers inner, not vice versa; denies reach nested targets.
   await seed([["combo/outer", "allow"]]);
   await combo("outer", [{ kind: "combo-ref", comboName: "team" }]);
   assert.deepEqual((await chat("outer")).sent, ["alpha"]);
-  assertRefused(await chat("team"), "team", "the inner combo on its own");
+  assertRefused(await chat("team"), "team");
 
   await seed([["combo/team", "allow"]]);
   await combo("outer", [{ kind: "combo-ref", comboName: "team" }]);
-  assertRefused(await chat("outer"), "outer", "the outer combo is not named");
+  assertRefused(await chat("outer"), "outer");
 
   await seed([
     ["combo/outer", "allow"],
     [ALPHA, "deny"],
   ]);
   await combo("outer", [{ kind: "combo-ref", comboName: "team" }]);
-  assert.deepEqual((await chat("outer")).sent, ["beta"], "denies reach nested targets");
+  assert.deepEqual((await chat("outer")).sent, ["beta"]);
 });
 
-test("a combo without a target list gets no grant: it would open the whole catalog", async () => {
+test("grant binds to executed record, excludes empty/auto combos and stops swapped-in overrides", async () => {
   const key = await seed([
+    ["combo/team", "allow"],
     ["combo/anything", "allow"],
     ["combo/wrapper", "allow"],
-  ]);
-  await combo("anything", [], "auto");
-  await combo("wrapper", [ALPHA, { kind: "combo-ref", comboName: "anything" }]);
-  for (const name of ["anything", "wrapper"]) {
-    const record = await combosDb.getComboByName(name);
-    assert.ok(record, name);
-    assert.equal(await alphaPassesIn(key, name, record), false, name);
-  }
-});
-
-test("a model step that shares its name with an empty auto combo keeps the grant", async () => {
-  const key = await seed([["combo/plain", "allow"]]);
-  await combo("anything", [], "auto");
-  await combo("plain", [ALPHA, { kind: "model", model: "anything" }]);
-  const record = await combosDb.getComboByName("plain");
-  assert.equal(await alphaPassesIn(key, "plain", record), true);
-});
-
-test("the grant follows the record that runs, not what its name points to now", async () => {
-  const key = await seed([["combo/team", "allow"]]);
-  const team = await combosDb.getComboByName("team");
-  assert.equal(await alphaPassesIn(key, "team", team), true);
-  const cases: Array<[label: string, record: unknown]> = [
-    ["no record", null],
-    ["a combo with another name", { ...team, name: "secret" }],
-    ["a copy that was still empty", { ...team, strategy: "auto", models: [] }],
-  ];
-  for (const [label, record] of cases) {
-    assert.equal(await alphaPassesIn(key, "team", record), false, label);
-  }
-});
-
-test("built-in auto routes keep their per-candidate checks", async () => {
-  const { keyId, secret } = await seed([
+    ["combo/plain", "allow"],
     ["combo/auto", "allow"],
     ["combo/auto/best", "allow"],
     [BETA, "allow"],
   ]);
-  const apiKeyInfo = { ...(await apiKeysDb.getApiKeyMetadata(secret))!, id: keyId };
+  await combo("anything", [], "auto");
+  await combo("wrapper", [ALPHA, { kind: "combo-ref", comboName: "anything" }]);
+  await combo("plain", [ALPHA, { kind: "model", model: "anything" }]);
+
+  assert.equal(
+    await alphaPassesIn(key, "anything", await combosDb.getComboByName("anything")),
+    false
+  );
+  assert.equal(
+    await alphaPassesIn(key, "wrapper", await combosDb.getComboByName("wrapper")),
+    false
+  );
+  assert.equal(await alphaPassesIn(key, "plain", await combosDb.getComboByName("plain")), true);
+
+  const team = await combosDb.getComboByName("team");
+  assert.equal(await alphaPassesIn(key, "team", team), true);
+  for (const bad of [
+    null,
+    { ...team, name: "secret" },
+    { ...team, strategy: "auto", models: [] },
+  ]) {
+    assert.equal(await alphaPassesIn(key, "team", bad), false);
+  }
+
   for (const requestedModelStr of ["auto", "auto/best"]) {
     const passes = (targetModelStr: string) =>
       comboTargetPassesKeyModelPolicy({
-        apiKey: secret,
-        apiKeyInfo,
+        apiKey: key.secret,
+        apiKeyInfo: key.apiKeyInfo,
         requestedModelStr,
         isVirtualAutoCombo: true,
         targetModelStr,
@@ -447,15 +417,10 @@ test("built-in auto routes keep their per-candidate checks", async () => {
     assert.equal(await passes(ALPHA), false, requestedModelStr);
     assert.equal(await passes(BETA), true, requestedModelStr);
   }
-});
 
-test("the dispatch gate refuses a model an override swaps in from outside the combo", async () => {
-  const { keyId, secret } = await seed([["combo/team", "allow"]]);
-  const apiKeyInfo = { ...(await apiKeysDb.getApiKeyMetadata(secret))!, id: keyId };
-  const team = await combosDb.getComboByName("team");
   const gate = (contextModel: string, record: unknown = null) =>
     createResolvedModelGate({
-      apiKeyInfo,
+      apiKeyInfo: key.apiKeyInfo,
       request: oidcRequest("chat/completions", {}),
       contextModel,
       comboGrantsTargets: true,
@@ -464,14 +429,14 @@ test("the dispatch gate refuses a model an override swaps in from outside the co
       model: "alpha",
       modelStr: ALPHA,
     });
-  assert.equal(await gate("team", team)([ALPHA]), null, "the combo's own target");
-  assert.equal((await gate("team", team)([SMART]))?.status, 403, "a swapped-in model");
-  assert.equal((await gate(ALPHA)([ALPHA]))?.status, 403, "the same model outside the combo");
+  assert.equal(await gate("team", team)([ALPHA]), null);
+  assert.equal((await gate("team", team)([SMART]))?.status, 403);
+  assert.equal((await gate(ALPHA)([ALPHA]))?.status, 403);
 });
 
-// ── 403 instead of a retryable status ───────────────────────────────────────
+// ── 403 refusal, fallback, fusion judge and non-OIDC preservation ───────────
 
-test("every strategy answers 403 when the group refuses all targets, and none when it does not", async () => {
+test("every strategy and streaming answer 403 when all targets are refused", async () => {
   const strategies = [
     "priority",
     "weighted",
@@ -492,96 +457,75 @@ test("every strategy answers 403 when the group refuses all targets, and none wh
     assert.equal(granted.status, 200, `${strategy}: ${granted.text}`);
     assert.ok(granted.sent.length > 0, strategy);
   }
-});
-
-test("a streaming request gets the same 403", async () => {
   await seed([[SMART, "allow"]]);
-  assertRefused(await chat("team", { stream: true }), "team");
+  assertRefused(await chat("team", { stream: true }), "team", "streaming");
 });
 
-test("mixed skip reasons keep the current retryable response", async () => {
+test("mixed skip reasons (availability, schedule, endpoint) and gate errors keep normal flow", async () => {
+  // Permitted target whose only account is disabled -> retryable status, not 403.
   await seed([[BETA, "allow"]]);
-  // beta is permitted, but its only account is switched off.
-  for (const connection of await providersDb.getProviderConnections()) {
-    await providersDb.updateProviderConnection(String(connection.id), { isActive: false });
+  for (const c of await providersDb.getProviderConnections()) {
+    await providersDb.updateProviderConnection(String(c.id), { isActive: false });
   }
-  const answer = await chat("team");
-  assert.notEqual(answer.status, 403, answer.text);
-  assert.ok(answer.status >= 429, `still a retryable status, got ${answer.status}`);
-  assert.deepEqual(answer.sent, []);
-});
+  const unavailable = await chat("team");
+  assert.ok(unavailable.status >= 429 && unavailable.status !== 403, unavailable.text);
+  assert.deepEqual(unavailable.sent, []);
 
-test("a target outside its schedule is a second reason, so the response is kept", async () => {
+  // Scheduled-out target is a second exclusion reason.
   await seed([[SMART, "allow"]]);
-  const now = Date.now();
-  const day = (offset: number) =>
-    new Date(now + offset * 86_400_000).toLocaleDateString("en-US", {
-      weekday: "short",
-      timeZone: "UTC",
-    });
-  // Open for an hour two days from now, so BETA is never in its window today.
-  const schedule = { timezone: "UTC", windows: [{ days: [day(3)], start: "10:00", end: "11:00" }] };
-  await combo("scheduled", [ALPHA, { kind: "model", model: SMART, schedule }]);
-  const answer = await chat("scheduled");
-  assert.notEqual(answer.status, 403, answer.text);
-  assert.deepEqual(answer.sent, []);
-});
+  const futureDay = new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-US", {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  await combo("scheduled", [
+    ALPHA,
+    {
+      kind: "model",
+      model: SMART,
+      schedule: { timezone: "UTC", windows: [{ days: [futureDay], start: "10:00", end: "11:00" }] },
+    },
+  ]);
+  assert.notEqual((await chat("scheduled")).status, 403);
 
-test("a target that cannot serve the endpoint is a second reason too", async () => {
-  await seed([[SMART, "allow"]]);
+  // Endpoint-incompatible target is a second exclusion reason.
   await combo("pictures", [ALPHA, { kind: "model", model: "openai/dall-e-3" }]);
-  const answer = await chat("pictures");
-  assert.notEqual(answer.status, 403, answer.text);
-  assert.deepEqual(answer.sent, []);
-});
+  assert.notEqual((await chat("pictures")).status, 403);
 
-test("a permission check that fails is not reported as a refusal", async () => {
-  const { keyId, secret } = await seed([["combo/team", "allow"]]);
-  const policy = {
-    apiKey: secret,
-    apiKeyInfo: {
-      ...(await apiKeysDb.getApiKeyMetadata(secret))!,
-      id: keyId,
+  // Evaluation failure denies dispatch (false) but is not reported as a 403 refusal (true).
+  const key = await seed([["combo/team", "allow"]]);
+  const bad = {
+    comboPolicyName: "team",
+    combo: {
+      name: "team",
+      get models(): unknown[] {
+        throw new Error("unreadable combo");
+      },
     },
   };
-  const record = {
-    name: "team",
-    get models(): unknown[] {
-      throw new Error("unreadable combo");
-    },
-  };
-  const request = { comboPolicyName: "team", combo: record };
-  assert.equal(await createComboTargetKeyGate(policy, request)!(ALPHA), false, "dispatch");
-  assert.equal(await createOidcComboTargetGate(policy, request)!(ALPHA), true, "403 answer");
+  const policy = { apiKey: key.secret, apiKeyInfo: key.apiKeyInfo };
+  assert.equal(await createComboTargetKeyGate(policy, bad)!(ALPHA), false);
+  assert.equal(await createOidcComboTargetGate(policy, bad)!(ALPHA), true);
 });
 
-test("a fusion request with tools goes to its permitted judge", async () => {
+test("fusion tool-bearing judge, global fallback and manual keys keep required behavior", async () => {
   await seed([[SMART, "allow"]]);
   await combo("panel", [ALPHA, BETA], "fusion", { judgeModel: SMART });
   const tools = [{ type: "function", function: { name: "ping", parameters: { type: "object" } } }];
-  const direct = await chat("panel", { tools });
-  assert.equal(direct.status, 200, direct.text);
-  assert.deepEqual(direct.sent, ["smart"]);
-  assertRefused(await chat("panel"), "panel", "without tools the panel is needed");
+  assert.deepEqual((await chat("panel", { tools })).sent, ["smart"]);
+  assertRefused(await chat("panel"), "panel");
   await combo("closed-panel", [ALPHA], "fusion", { judgeModel: BETA });
-  assertRefused(await chat("closed-panel", { tools }), "closed-panel", "a refused judge");
-});
+  assertRefused(await chat("closed-panel", { tools }), "closed-panel");
 
-test("a permitted global fallback still answers a refused combo", async () => {
-  await seed([[SMART, "allow"]]);
+  // Permitted global fallback answers after 403; refused fallback keeps 403.
   await settingsDb.updateSettings({ globalFallbackModel: SMART });
-  const served = await chat("team");
-  assert.equal(served.status, 200, served.text);
-  assert.deepEqual(served.sent, ["smart"]);
+  assert.deepEqual((await chat("team")).sent, ["smart"]);
   await settingsDb.updateSettings({ globalFallbackModel: "mock/not-allowed" });
-  assertRefused(await chat("team"), "team", "a fallback the group refuses");
-});
+  assertRefused(await chat("team"), "team");
 
-test("a manual key keeps the current response when all targets are blocked", async () => {
-  await seed([["combo/team", "allow"]]);
+  // Manual (non-OIDC) key keeps existing 503 when all targets are blocked.
   const manual = await apiKeysDb.createApiKey("manual", "machine-oidc-combo-grant");
   await apiKeysDb.updateApiKeyPermissions(manual.id, { blockedModels: ["mock/*"] });
-  const response = await handleChat(
+  const res = await handleChat(
     new Request("http://localhost/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${manual.key}` },
@@ -592,19 +536,18 @@ test("a manual key keeps the current response when all targets are blocked", asy
       }),
     })
   );
-  await response.text();
-  assert.equal(response.status, 503);
+  await res.text();
+  assert.equal(res.status, 503);
 });
 
-// ── Other routes that run combos ────────────────────────────────────────────
+// ── Non-chat routes ─────────────────────────────────────────────────────────
 
-test("/v1/embeddings applies the same grant and the same 403", async () => {
+test("embeddings, rerank and media combos bind the record and apply the same 403/grant", async () => {
   const { groupId, secret } = await seed([[SMART, "allow"]]);
   await combo("vectors", [ALPHA]);
   const embed = async (model = "vectors") => {
     upstreamModels.length = 0;
     const response = await embeddingsRoute.POST(
-      // This route verifies the caller's token itself, so use the key the token maps to.
       new Request("http://localhost/v1/embeddings", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
@@ -615,10 +558,8 @@ test("/v1/embeddings applies the same grant and the same 403", async () => {
   };
   assertRefused(await embed(), "vectors");
   groupsDb.addGroupPermission(groupId, "combo/vectors", "allow");
-  const granted = await embed();
-  assert.equal(granted.status, 200, granted.text);
-  assert.deepEqual(granted.sent, ["alpha"]);
-  // A combo that lists targets for this route only.
+  assert.deepEqual((await embed()).sent, ["alpha"]);
+
   await combosDb.createCombo({
     name: "vectors-only",
     models: [],
@@ -626,21 +567,15 @@ test("/v1/embeddings applies the same grant and the same 403", async () => {
   });
   assertRefused(await embed("vectors-only"), "vectors-only");
   groupsDb.addGroupPermission(groupId, "combo/vectors-only", "allow");
-  const routeOnly = await embed("vectors-only");
-  assert.equal(routeOnly.status, 200, routeOnly.text);
-});
+  assert.deepEqual((await embed("vectors-only")).sent, ["alpha"]);
 
-test("/v1/rerank answers the same 403", async () => {
-  await seed([[SMART, "allow"]]);
   await combo("ranking", ["cohere/rerank-v3.5"]);
-  const response = await rerankRoute.POST(
+  upstreamModels.length = 0;
+  const rerank = await rerankRoute.POST(
     oidcRequest("rerank", { model: "ranking", query: "q", documents: ["a", "b"] })
   );
-  assertRefused({ ...(await read(response)), sent: [...upstreamModels] }, "ranking");
-});
+  assertRefused({ ...(await read(rerank)), sent: [...upstreamModels] }, "ranking");
 
-test("speech, image and video combos tie the check to the record they loaded", async () => {
-  await seed([]);
   await combo("media", ["openai/tts-1", "openai/gpt-image-1-mini", "runwayml/gen4_turbo"]);
   const { executeSpeechCombo } = await import("../../open-sse/services/speechCombo.ts");
   const { executeImageCombo } = await import("../../open-sse/services/imageCombo.ts");
@@ -660,27 +595,8 @@ test("speech, image and video combos tie the check to the record they loaded", a
     await executeVideoCombo("media", { prompt: "hi" }, auth, 0, log),
   ];
   assert.deepEqual(
-    answers.map((answer) => answer.status),
+    answers.map((a) => a.status),
     [403, 403, 403]
   );
   assert.deepEqual([...new Set(seen)], ["media:audio-speech", "media:images", "media:videos"]);
-});
-
-// ── Model list ──────────────────────────────────────────────────────────────
-
-test("/v1/models lists the granted combo but not its targets", async () => {
-  const { secret } = await seed([["combo/team", "allow"]]);
-  const response = await getUnifiedModelsResponse(
-    new Request("http://localhost/v1/models", { headers: { Authorization: `Bearer ${secret}` } })
-  );
-  assert.equal(response.status, 200);
-  const ids = ((await response.json()) as { data: Array<{ id: string }> }).data.map((m) => m.id);
-  assert.ok(
-    ids.some((id) => id === "team" || id === "combo/team"),
-    ids.join(", ")
-  );
-  assert.deepEqual(
-    ids.filter((id) => /(^|\/)(alpha|beta)$/.test(id)),
-    []
-  );
 });

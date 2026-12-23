@@ -344,36 +344,24 @@ receive `403` if that binding is unavailable, including individual batch items.
 
 ### Let a group use a combo
 
-By default an OIDC user can use a combo only through the models their key group
-allows. To open one stored combo without opening its models, add an `allow` rule
-`combo/<name>` to the group:
+By default an OIDC user can reach only combo targets their key group allows. To
+open one stored combo without opening its models directly, add an `allow` rule
+`{"modelPattern": "combo/<name>", "accessType": "allow"}` via
+`POST /api/keys/groups/<group-id>/permissions`:
 
-```bash
-curl -X POST "http://localhost:20128/api/keys/groups/<group-id>/permissions" \
-  -H "Cookie: auth_token=..." \
-  -H "Content-Type: application/json" \
-  -d '{"modelPattern": "combo/team", "accessType": "allow"}'
-```
+- Call the combo as `<name>` (chat routes and `/v1/embeddings` also accept
+  `combo/<name>`). Direct requests to its targets stay refused unless allowed
+  elsewhere.
+- Exact stored name only, with no `provider`. `*`, `combo/*`, wildcards, a bare
+  name, and provider-scoped rules do not grant combo targets.
+- `deny` rules (on a target or `combo/<name>`) and the key's own model limits
+  still win.
+- The grant covers targets listed in the combo, including nested stored combos
+  and provider wildcards (naming a nested combo does not open an outer one).
+  Built-in `auto` routes, combos with an empty target list, and inactive or
+  deleted groups grant nothing.
 
-- The user calls the combo as `team`. Chat routes and `/v1/embeddings` also
-  accept `combo/team`. A direct request to a model inside it is still refused,
-  unless another rule allows that model.
-- Write the combo's exact stored name and leave `provider` out. `*`, `combo/*`,
-  other wildcards, a bare `team` and a rule with a `provider` do not open a
-  combo's models.
-- A `deny` rule always wins. A denied model is skipped inside the combo too, and
-  a `deny` rule for `combo/team` cancels the grant. The key's own model limits
-  still apply.
-- The rule covers everything the combo lists, including other stored combos
-  nested in it and provider wildcards. Anyone who can edit the combo can
-  therefore change which models the group reaches. Naming a nested combo does
-  not open the outer one.
-- Built-in `auto` routes, and combos with an empty target list, are not covered.
-  They keep using only the models the group allows.
-- An inactive or deleted group grants nothing.
-
-If the group refuses every target of a combo, the request receives `403` with no
-retry time. If at least one target is allowed but cannot answer, or a target was
-skipped for another reason, the response is the usual combo error. On chat
-routes, a configured global fallback model that the group allows can still answer
-instead.
+If the group refuses every target of a combo, the response is `403` without a
+retry time (chat can still fall back to an allowed global fallback model). If
+any target is allowed or was dropped for another reason, the usual combo error
+is returned.

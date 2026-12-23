@@ -12,7 +12,7 @@ import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
-  bindComboTargetGate,
+  bindComboChatKeyGates,
   createComboTargetKeyGate,
   createOidcComboTargetGate,
   isKeyScopeBlockedCredentials,
@@ -165,7 +165,6 @@ export async function handleValidatedRerankRequestBody(
           settings = getUserDatabaseSettings();
         } catch {}
 
-        const executed = { combo, endpoint: "rerank" as const };
         return handleComboChat({
           endpointCapability: "rerank",
           body: body as any,
@@ -179,8 +178,7 @@ export async function handleValidatedRerankRequestBody(
                 comboName: meta.comboName || (typeof combo.name === "string" ? combo.name : null),
               }
             ),
-          isModelAvailable: bindComboTargetGate(meta.isComboTargetAllowed, executed),
-          isTargetPermitted: bindComboTargetGate(meta.isTargetPermitted, executed),
+          ...bindComboChatKeyGates(meta, { combo, endpoint: "rerank" }),
           log,
           settings,
           allCombos: allCombos as any,

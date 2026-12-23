@@ -17,16 +17,17 @@ import type { ComboEndpoint } from "@omniroute/open-sse/config/comboEndpoints.ts
 import { comboForEndpoint } from "@omniroute/open-sse/services/combo/endpointCapabilities.ts";
 import type { ComboLike } from "@omniroute/open-sse/services/combo/types.ts";
 import type { ExecutedCombo } from "@omniroute/open-sse/services/comboKeyScope.ts";
+import { getProviderSearchPool } from "@omniroute/open-sse/services/providerConnectionPool.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { normalizeComboStep } from "@/lib/combos/steps";
 import { isComboNamedByKeyGroup } from "@/lib/db/apiKeyGroups";
 import { isModelBlockedByPatterns, isModelDeniedForKey } from "@/lib/db/apiKeys";
-import { getCachedComboByName } from "@/lib/db/readCache";
+import { getCachedComboByName, getCachedProviderNodes } from "@/lib/db/readCache";
 import { hasOidcGroupBinding, oidcIdentityForApiKeyId } from "@/lib/db/ssoIdentities";
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
+import { getProviderById, resolveProviderId } from "@/shared/constants/providers";
 import { isComboNameAllowedForKey } from "@/shared/utils/apiKeyPolicy";
 import { hasApiKeyModelRestrictions } from "@/shared/utils/resolvedModelAccess";
-import { nodeModelForms } from "./nodeModelForms.ts";
 
 export type ComboTargetKeyPolicyInfo = {
   allowedModels?: string[] | null;
@@ -99,7 +100,26 @@ export function isComboNamedForKey(
   return isComboNameAllowedForKey(namedRules, requestedModelStr);
 }
 
-/** The stored combo a step points at, read the way the combo engine reads the step. */
+/** Both forms of a provider-node model: node prefix (`mock/x`) and node id (`<node-id>/x`). */
+export async function nodeModelForms(resolvedModel: string): Promise<string[]> {
+  const forms = new Set([resolvedModel]);
+  const slash = resolvedModel.indexOf("/");
+  if (slash <= 0 || slash === resolvedModel.length - 1) return [...forms];
+  const provider = resolvedModel.slice(0, slash);
+  const model = resolvedModel.slice(slash + 1);
+  for (const id of await getProviderSearchPool(provider)) {
+    if (id) forms.add(`${id}/${model}`);
+  }
+  for (const node of await getCachedProviderNodes()) {
+    const prefix = typeof node?.prefix === "string" ? node.prefix.trim() : "";
+    if (node?.id === provider && prefix && !getProviderById(resolveProviderId(prefix))) {
+      forms.add(`${prefix}/${model}`);
+    }
+  }
+  return [...forms];
+}
+
+/** The stored combo a step references (ignoring model steps that merely share a combo name). */
 async function nestedCombo(step: unknown): Promise<Record<string, unknown> | null> {
   const { comboName, model } = (typeof step === "string" ? { model: step } : (step ?? {})) as {
     comboName?: unknown;
@@ -109,15 +129,11 @@ async function nestedCombo(step: unknown): Promise<Record<string, unknown> | nul
   if (typeof reference !== "string" || !reference.trim()) return null;
   const stored = await getCachedComboByName(reference.trim());
   if (!stored) return null;
-  // A model step can share its name with a combo; only a combo reference leads into it.
   const comboNames = new Set([String(stored.name)]);
   return normalizeComboStep(step, { comboNames })?.kind === "combo-ref" ? stored : null;
 }
 
-/**
- * Whether the combo and every combo nested in it list their targets. An empty list makes
- * an auto combo pick from the whole catalog, which naming the combo must not hand out.
- */
+/** True when this combo and all nested combos list explicit targets (empty auto opens the catalog). */
 async function listsItsTargets(
   combo: ComboLike,
   endpoint: ComboEndpoint,
@@ -134,10 +150,7 @@ async function listsItsTargets(
   return true;
 }
 
-/**
- * Whether the key's group grants the combo record this request runs. The record comes from
- * the caller: a second lookup by name could find another combo after a rename or an edit.
- */
+/** True when an active key group grants the exact combo record being executed. */
 async function isComboGrantedByKeyGroup(
   keyId: string | undefined,
   executed: ExecutedCombo | null | undefined

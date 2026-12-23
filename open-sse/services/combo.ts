@@ -170,8 +170,7 @@ import {
   permittedActiveConnections,
 } from "./combo/autoConnectionScope.ts";
 import { withComboFamilyBudget } from "./combo/familyRecoveryBudget.ts";
-import { resolveComboTargetPipeline } from "./combo/targetResolution.ts";
-import { rejectComboRefusedByKey } from "./combo/permittedTargets.ts";
+import { rejectComboRefusedByKey, resolveComboTargetPipeline } from "./combo/targetResolution.ts";
 import { dispatchWithCooldownRetry } from "./combo/comboAttemptLoop.ts";
 import {
   resolveHeldTruncatedResponse,

@@ -743,42 +743,28 @@ export async function tryPinnedModelDispatch(args: {
   return null;
 }
 
-/** The configured fusion judge, unless this request or the operator rules it out. */
+/** The configured fusion judge, unless hidden (#8878) or lacking required media support (#3378/#8332). */
 function usableFusionJudge(
   cfg: Record<string, unknown>,
   body: Record<string, unknown>,
   hiddenModelsByProvider?: HiddenModelsByProvider
 ): string | undefined {
-  const configuredJudge = typeof cfg.judgeModel === "string" ? cfg.judgeModel : undefined;
-  const judgeFusionRequirements = deriveRequestCompatibilityRequirements(body);
-  // #3378: the judge stays in the original conversation (full history, including
-  // any image_url blocks) — a judge whose vision support cannot be confirmed is
-  // exactly as unsafe as an unconfirmed panel member (#8332). Drop it the same
-  // way an operator-hidden judge is dropped below, so fusion falls back to a
-  // (vision-confirmed) panel member instead of silently losing the image for
-  // the synthesis step.
-  const judgeCapabilities = configuredJudge ? getResolvedModelCapabilities(configuredJudge) : null;
-  const judgeLacksConfirmedVision =
-    !!configuredJudge &&
-    ((judgeFusionRequirements.requiresVision && judgeCapabilities?.supportsVision !== true) ||
-      nonImageMediaFailures(
-        {
-          provider: judgeCapabilities?.provider ?? "unknown",
-          providerId: judgeCapabilities?.provider ?? null,
-          modelStr: configuredJudge,
-          connectionId: null,
-        },
-        judgeFusionRequirements
-      ).length > 0);
-  // The panel is filtered for hidden models by resolveComboTargets, but the
-  // explicit judge is a bare string that never passes through it (#8878). Drop a
-  // hidden judge so fusion falls back to a surviving panel member instead of
-  // dispatching a model the operator hid.
-  return configuredJudge &&
-    !judgeLacksConfirmedVision &&
-    isComboModelVisible(configuredJudge, null, hiddenModelsByProvider)
-    ? configuredJudge
-    : undefined;
+  const judge = typeof cfg.judgeModel === "string" ? cfg.judgeModel : undefined;
+  if (!judge || !isComboModelVisible(judge, null, hiddenModelsByProvider)) return undefined;
+  const requirements = deriveRequestCompatibilityRequirements(body);
+  const caps = getResolvedModelCapabilities(judge);
+  const lacksMedia =
+    (requirements.requiresVision && caps?.supportsVision !== true) ||
+    nonImageMediaFailures(
+      {
+        provider: caps?.provider ?? "unknown",
+        providerId: caps?.provider ?? null,
+        modelStr: judge,
+        connectionId: null,
+      },
+      requirements
+    ).length > 0;
+  return lacksMedia ? undefined : judge;
 }
 
 /** The judge a fusion combo sends a tool-bearing request to, skipping the panel. */
