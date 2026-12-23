@@ -477,12 +477,26 @@ function LabelRow({
 
 /** One row per label of the router model (or of the saved mapping), then the unusable models. */
 function MappingRows(props: MappingProps) {
-  const { t, draft, release, usageProblems } = props;
+  const { t, draft, release, comboModels, usageProblems } = props;
+  const mapped = (draft.models ?? []).flatMap(({ targets }) => targets);
+  const unmapped = comboModels
+    .filter((model) => !mapped.includes(model) && !usageProblems[model])
+    .join(", ");
   const entries = [...(release?.routerModel.models ?? []), ...(draft.models ?? [])];
   const labels = [...new Set(entries.map(({ label }) => label))];
   const problems = Object.entries(usageProblems);
   return (
     <div className="mt-3">
+      {mapped.length > 0 && unmapped && (
+        <p className="mb-3 break-words text-xs text-warning">
+          {getI18nOrFallback(
+            t,
+            "emissaryUnmapped",
+            `Not mapped yet, so Emissary never picks: ${unmapped}`,
+            { models: unmapped }
+          )}
+        </p>
+      )}
       <div className={cn("hidden pb-1 text-xs text-text-muted md:grid", MAPPING_COLUMNS)}>
         <span>{getI18nOrFallback(t, "emissaryModelColumn", "Emissary model")}</span>
         <span>{getI18nOrFallback(t, "emissaryTargetsColumn", "Combo models")}</span>

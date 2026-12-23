@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTranslator } from "use-intl/core";
 
 import BuilderIntelligentStep from "../../src/app/(dashboard)/dashboard/combos/BuilderIntelligentStep";
+import { emissaryProblemText } from "../../src/app/(dashboard)/dashboard/combos/comboPageHelpers";
 import enMessages from "../../src/i18n/messages/en.json";
 import { comboRuntimeConfigSchema } from "../../src/shared/validation/schemas/combo";
 
@@ -164,6 +165,12 @@ describe("emissary copy", () => {
     const keys = sources.flatMap((source) => source.match(/(?<=")emissary[A-Z]\w+(?=")/g) ?? []);
     expect(keys.length).toBeGreaterThan(40);
     expect(keys.filter((key) => !t.has(key as never))).toEqual([]);
+  });
+
+  it("says which mapped model left the combo", () => {
+    expect(emissaryProblemText(t, { field: "targets", message: "acme/gone" })).toBe(
+      "acme/gone is mapped to Emissary but isn't in this combo. Unmap it or add it back."
+    );
   });
 });
 
@@ -431,6 +438,15 @@ describe("BuilderIntelligentStep emissary settings", () => {
     fireEvent.click(row("small").getByRole("button", { name: "Remove acme/gone" }));
     expect(block().models[1].targets).toEqual(["acme/small"]);
     expect(screen.queryByText("Not in this combo")).toBeNull();
+  });
+
+  it("names the combo models that aren't mapped, except those that can't be", async () => {
+    renderForm({ connectionId: "em-1" });
+    await load();
+    const note = "Not mapped yet, so Emissary never picks:";
+    expect(screen.getByText(note, { exact: false }).textContent).toBe(`${note} acme/spare`);
+    add("extra", "acme/spare");
+    expect(screen.queryByText(note, { exact: false })).toBeNull();
   });
 
   it("flags a saved label the router model no longer lists", async () => {
