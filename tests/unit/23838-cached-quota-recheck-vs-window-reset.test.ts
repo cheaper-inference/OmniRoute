@@ -97,6 +97,65 @@ test("getExhaustedQuotaWindowResetAt ignores windows that still have quota", asy
     credit: { used: 100, total: 100, remaining: 0, resetAt: later, unlimited: false },
   });
 
-  assert.equal(quotaCache.getExhaustedQuotaWindowResetAt(conn.id), later);
-  assert.equal(quotaCache.getExhaustedQuotaWindowResetAt("missing-connection"), null);
+  assert.equal(quotaCache.getExhaustedQuotaWindowResetAt(conn.id, "kiro", MODEL), later);
+  assert.equal(quotaCache.getExhaustedQuotaWindowResetAt("missing-connection", "kiro"), null);
+});
+
+test("Codex: a Spark window does not stand in for the reset of an ordinary model", async () => {
+  const conn = await providersDb.createProviderConnection({
+    provider: "codex",
+    authType: "oauth",
+    name: "codex-23838-scope",
+    accessToken: "codex-23838-access",
+    refreshToken: "codex-23838-refresh",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  const sparkReset = new Date(Date.now() + 60 * 60_000).toISOString();
+  const sessionReset = new Date(Date.now() + 6 * 60 * 60_000).toISOString();
+  const weeklyReset = new Date(Date.now() + 3 * 24 * 60 * 60_000).toISOString();
+  quotaCache.setQuotaCache(conn.id, "codex", {
+    session: { remainingPercentage: 0, resetAt: sessionReset },
+    weekly: { remainingPercentage: 0, resetAt: weeklyReset },
+    gpt_5_3_codex_spark_session: { remainingPercentage: 0, resetAt: sparkReset },
+  });
+
+  assert.equal(
+    quotaCache.getExhaustedQuotaWindowResetAt(conn.id, "codex", "gpt-5.5", {}),
+    sessionReset
+  );
+  assert.equal(
+    quotaCache.getExhaustedQuotaWindowResetAt(conn.id, "codex", "gpt-5.3-codex-spark", {}),
+    sparkReset
+  );
+});
+
+test("Antigravity: every blocking window must reset, so the latest reset is reported", async () => {
+  const conn = await providersDb.createProviderConnection({
+    provider: "antigravity",
+    authType: "oauth",
+    name: "agy-23838-windows",
+    accessToken: "agy-23838-access",
+    refreshToken: "agy-23838-refresh",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  const modelReset = new Date(Date.now() + 60 * 60_000).toISOString();
+  const weeklyReset = new Date(Date.now() + 8 * 24 * 60 * 60_000).toISOString();
+  quotaCache.setQuotaCache(conn.id, "antigravity", {
+    "gemini-3-pro": { remainingPercentage: 0, resetAt: modelReset },
+    gemini_weekly: { remainingPercentage: 0, resetAt: weeklyReset },
+    gemini_session: { remainingPercentage: 50, resetAt: modelReset },
+  });
+
+  assert.equal(
+    quotaCache.getExhaustedQuotaWindowResetAt(conn.id, "antigravity", "gemini-3-pro"),
+    weeklyReset
+  );
+});
+
+test("Claude gets no window note: its preflight reset already names the blocking window", async () => {
+  assert.equal(quotaCache.getExhaustedQuotaWindowResetAt("any", "claude", "claude-opus-5-5"), null);
 });

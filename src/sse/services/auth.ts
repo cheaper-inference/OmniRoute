@@ -443,12 +443,10 @@ function getEarliestFutureDate(candidates: Array<string | null>): string | null 
 function describeCachedQuotaExhaustion(
   provider: string,
   retryAfter: string,
-  connectionIds: string[]
+  windowResets: Array<string | null>
 ): string {
   const prefix = `All ${provider} accounts have exhausted their quota (cached quota state, no upstream attempt;`;
-  const windowResetMs = parseFutureDateMs(
-    getEarliestFutureDate(connectionIds.map((id) => getExhaustedQuotaWindowResetAt(id)))
-  );
+  const windowResetMs = parseFutureDateMs(getEarliestFutureDate(windowResets));
   if (windowResetMs === null || windowResetMs <= new Date(retryAfter).getTime()) {
     return `${prefix} earliest ${formatRetryAfter(retryAfter)})`;
   }
@@ -2330,7 +2328,14 @@ export async function getProviderCredentials(
           lastError: describeCachedQuotaExhaustion(
             provider,
             retryAfter,
-            exhaustedQuota.map((connection) => connection.id)
+            exhaustedQuota.map((connection) =>
+              getExhaustedQuotaWindowResetAt(
+                connection.id,
+                provider,
+                requestedModel,
+                connection.providerSpecificData
+              )
+            )
           ),
           lastErrorCode: 429,
           cachedQuotaExhausted: true,
