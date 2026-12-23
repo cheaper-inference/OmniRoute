@@ -117,6 +117,8 @@ export function remapToolNamesInRequest(body: Record<string, unknown>): boolean 
 
   // Remap tool definitions
   const tools = body.tools as Array<Record<string, unknown>> | undefined;
+  // Names as the client declared them: the loop below renames tools in place.
+  const declaredNames = new Set(Array.isArray(tools) ? tools.map((tool) => tool?.name) : []);
   if (Array.isArray(tools)) {
     for (const tool of tools) {
       if (!tool) continue;
@@ -146,9 +148,9 @@ export function remapToolNamesInRequest(body: Record<string, unknown>): boolean 
           if (serverToolNames.has(block.name)) continue;
           const mapped = TOOL_RENAME_MAP[block.name];
           if (mapped) {
-            // History-only names are not tracked: the response ledger and the cloak's
-            // `used` set must come from tools[] alone, or an undeclared `bash` call in
-            // history takes `Bash` from the declared tool (cache miss, wrong name back).
+            // History-only names are not tracked here: the cloak gives declared tools their
+            // aliases first, and a tracked `bash` from history would take `Bash` from the
+            // declared tool (cache miss, wrong name back).
             block.name = mapped;
             hasLowercase = true;
           } else if (REVERSE_MAP[block.name]) {
@@ -168,7 +170,11 @@ export function remapToolNamesInRequest(body: Record<string, unknown>): boolean 
   ) {
     const mapped = TOOL_RENAME_MAP[toolChoice.name];
     if (mapped) {
-      toolChoice.name = mapped;
+      // An undeclared `bash` stays as it is: as `Bash` it would select whichever declared
+      // tool the cloak gives that alias to.
+      if (declaredNames.has(toolChoice.name) || declaredNames.has(mapped)) {
+        toolChoice.name = mapped;
+      }
       hasLowercase = true;
     } else if (REVERSE_MAP[toolChoice.name]) {
       hasTitleCase = true;

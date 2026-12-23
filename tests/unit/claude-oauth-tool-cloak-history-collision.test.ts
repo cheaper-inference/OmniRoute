@@ -87,6 +87,34 @@ describe("claude OAuth tool cloak: history-only names", () => {
     assert.equal(JSON.stringify(body.tools), before);
   });
 
+  it('a tool_choice for undeclared "bash" does not select the declared "terminal"', () => {
+    const body = claudeBody(declared, ["terminal"]);
+    body.tool_choice = { type: "tool", name: "bash" };
+    remapToolNamesInRequest(body);
+    cloakThirdPartyToolNames(body);
+    const names = (body.tools as AnyRecord[]).map((t) => t.name);
+    const choice = (body.tool_choice as AnyRecord).name;
+    assert.ok(!names.includes(choice), `${choice} selects a declared tool`);
+  });
+
+  it("a tool_choice for a declared tool follows its alias", () => {
+    for (const name of ["terminal", "bash"]) {
+      const body = claudeBody([name, "read_file"], []);
+      body.tool_choice = { type: "tool", name };
+      remapToolNamesInRequest(body);
+      cloakThirdPartyToolNames(body);
+      assert.equal((body.tool_choice as AnyRecord).name, (body.tools as AnyRecord[])[0].name);
+    }
+  });
+
+  it('a tool_choice for "bash" still selects a tool declared as "Bash"', () => {
+    const body = claudeBody(["Bash", "read_file"], []);
+    body.tool_choice = { type: "tool", name: "bash" };
+    remapToolNamesInRequest(body);
+    cloakThirdPartyToolNames(body);
+    assert.equal((body.tool_choice as AnyRecord).name, "Bash");
+  });
+
   it('upstream "Bash" comes back as the declared "terminal" when history has "bash"', () => {
     const body = wire(declared, ["terminal", "bash"]);
     assert.equal(clientToolName("Bash", body._toolNameMap as Map<string, string>), "terminal");
