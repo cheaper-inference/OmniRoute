@@ -234,15 +234,26 @@ async function attemptRetry(
   const retryConnectionId = String(nextCreds.connectionId);
   deps.log?.info?.("FLUSH_EMPTY_RETRY", `retrying on ${retryConnectionId}`);
 
-  // The refusal is complete and small: keep it, it is the answer if the other account fails.
-  const keepCurrent = isSpentAccount(verdict);
-  if (!keepCurrent) await discardResponse(currentResponse);
-  const prepared = await runRetryRequest(deps);
+  const prepared = await sendRetry(deps, currentResponse, isSpentAccount(verdict));
   if (!prepared) {
     restoreCredentials(deps.credentials, snapshot);
     return null;
   }
-  if (keepCurrent) await discardResponse(currentResponse);
+  return prepared;
+}
+
+/**
+ * Sends the retry and discards the response it replaces. A plan refusal is complete and small, so
+ * it is kept until the other account answers: it is what the client gets if that account fails.
+ */
+async function sendRetry(
+  deps: EmptyTurnRetryDeps,
+  currentResponse: Response,
+  keepUntilAnswered: boolean
+): Promise<AdoptedRetry | null> {
+  if (!keepUntilAnswered) await discardResponse(currentResponse);
+  const prepared = await runRetryRequest(deps);
+  if (keepUntilAnswered && prepared) await discardResponse(currentResponse);
   return prepared;
 }
 
