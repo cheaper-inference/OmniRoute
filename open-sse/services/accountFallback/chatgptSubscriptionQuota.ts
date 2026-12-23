@@ -128,6 +128,11 @@ function isChatGPTProvider(provider: unknown): boolean {
   return typeof provider === "string" && provider.trim().toLowerCase() === "chatgpt";
 }
 
+/** A chatgpt account paused by this quota. A combo that reopens paused accounts skips it. */
+export function isChatGPTQuotaPause(row: { provider?: unknown; lastErrorType?: unknown }): boolean {
+  return isChatGPTProvider(row.provider) && row.lastErrorType === "quota_exhausted";
+}
+
 /**
  * Provider-scoped form. The structured code is unambiguous on any status; the
  * prose form only counts on a 429 so a 400 echoing caller text cannot match.

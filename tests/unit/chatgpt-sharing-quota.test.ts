@@ -14,7 +14,9 @@ process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "chatgpt-sharing-quot
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
-const { markAccountUnavailable } = await import("../../src/sse/services/auth.ts");
+const { getProviderCredentials, markAccountUnavailable } =
+  await import("../../src/sse/services/auth.ts");
+const { applySessionAffinityPin } = await import("../../src/sse/services/sessionAffinityPin.ts");
 const { checkFallbackError, isModelLocked, clearAllModelLockouts } =
   await import("../../open-sse/services/accountFallback.ts");
 const { RateLimitReason } = await import("../../open-sse/config/constants.ts");
@@ -676,4 +678,83 @@ test("#23854 the code means a spent plan only on the chatgpt provider", () => {
     code: CODE,
   });
   assert.notEqual(verdict.reason, RateLimitReason.QUOTA_EXHAUSTED);
+});
+
+test("#23854 a combo that reopens paused accounts leaves out the one with a spent plan", async () => {
+  const connect = (name: string, priority: number) =>
+    providersDb.createProviderConnection({
+      provider: "chatgpt",
+      authType: "oauth",
+      name,
+      accessToken: `access-${name}`,
+      refreshToken: `refresh-${name}`,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      providerSpecificData: {
+        issuer: "https://auth.openai.com",
+        subject: name,
+        clientId: "reopen-client",
+      },
+      priority,
+      isActive: true,
+    }) as Promise<{ id: string }>;
+  const select = async (options: Record<string, unknown>) =>
+    (await getProviderCredentials("chatgpt", null, null, null, options))?.connectionId;
+
+  const spent = await connect("reopen-spent", 1);
+  const limited = await connect("reopen-limited", 2);
+  await markAccountUnavailable(spent.id, 429, MESSAGE, "chatgpt", MODEL, null);
+  await providersDb.updateProviderConnection(limited.id, {
+    rateLimitedUntil: new Date(Date.now() + 60_000).toISOString(),
+    lastErrorType: "rate_limited",
+  });
+
+  const reopen = { allowRateLimitedConnections: true };
+  assert.equal(await select(reopen), limited.id, "a common 429 pause is still reopened");
+  assert.equal(
+    await select({ ...reopen, forcedConnectionId: spent.id }),
+    limited.id,
+    "a request aimed at the spent account moves to the other one"
+  );
+  assert.equal(
+    await select({
+      allowSuppressedConnections: true,
+      bypassQuotaPolicy: true,
+      forcedConnectionId: spent.id,
+    }),
+    spent.id,
+    "an explicit test of the account still reaches it"
+  );
+  await providersDb.updateProviderConnection(spent.id, { rateLimitedUntil: null });
+  assert.equal(await select(reopen), spent.id, "the account returns once the pause ends");
+});
+
+test("#23854 a session does not stay on an account with a spent plan", () => {
+  const pinnedTo = (provider: string, lastErrorType: string) =>
+    applySessionAffinityPin({
+      forcedConnectionId: "fresh",
+      options: { sessionKey: "session", allowRateLimitedConnections: true },
+      sessionAffinityTtlMs: 60_000,
+      connections: [
+        {
+          id: "pinned",
+          provider,
+          lastErrorType,
+          rateLimitedUntil: new Date(Date.now() + 60_000).toISOString(),
+        },
+        { id: "fresh", provider },
+      ],
+      provider,
+      requestedModel: null,
+      excludedConnectionIds: new Set(),
+      isTerminalConnectionStatus: () => false,
+      isCodexScopeUnavailable: () => false,
+      isQuotaPolicyBlocked: () => false,
+      affinityRecord: {
+        connectionId: "pinned",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      } as never,
+    });
+  assert.equal(pinnedTo("chatgpt", "quota_exhausted"), null);
+  assert.equal(pinnedTo("chatgpt", "rate_limited"), "pinned");
+  assert.equal(pinnedTo("codex", "quota_exhausted"), "pinned");
 });

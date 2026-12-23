@@ -266,6 +266,7 @@ import {
   applySessionAffinityPin,
   formatSessionKeyForLog,
   isForcedConnectionMissingFromPool,
+  isPauseBlocking,
   resolveForcedConnectionForCredentialPool,
   resolveSessionAffinityTtlMs,
   selectSessionAffinityConnection,
@@ -1532,6 +1533,7 @@ export async function getProviderCredentials(
         excludedConnectionIds,
         connections,
         allowRateLimitedConnections,
+        allowSuppressedConnections,
         bypassQuotaPolicy,
         isQuotaExhausted: (connectionId) => {
           if (bypassQuotaPolicy || ignoreCachedQuotaExhaustion) return false;
@@ -1791,7 +1793,7 @@ export async function getProviderCredentials(
           connectionFilterStatus.set(c.id, "verificationRequired");
           return false;
         }
-        if (!allowRateLimitedConnections && isAccountUnavailable(c.rateLimitedUntil)) {
+        if (isPauseBlocking(c, allowRateLimitedConnections)) {
           connectionFilterStatus.set(c.id, "rateLimited");
           return false;
         }
