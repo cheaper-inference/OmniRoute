@@ -1,0 +1,1 @@
+- **fix(sse):** a request for a model that the upstream retired, or that a local server does not have, now answers 404 `model_not_found` while that model is locked on the account, instead of 401 "No active credentials for provider"

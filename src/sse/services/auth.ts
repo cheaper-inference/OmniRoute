@@ -446,6 +446,23 @@ function isRetryableModelLockoutReason(reason: unknown): boolean {
     ? !NON_RETRYABLE_MODEL_LOCKOUT_REASONS.has(reason)
     : false;
 }
+/**
+ * #21889: null reads as "No active credentials", which is wrong when the accounts are fine and
+ * the upstream does not have the model. Once this request tried an account, null stays: the
+ * caller answers with the error that account got.
+ */
+function unavailableModelSelection(
+  options: CredentialSelectionOptions,
+  excludedConnectionIds: ReadonlySet<string>,
+  lockReasons: Array<string | undefined>
+) {
+  const modelIsGone = lockReasons.some(
+    (reason) => reason !== undefined && NON_RETRYABLE_MODEL_LOCKOUT_REASONS.has(reason)
+  );
+  return options.reportUnavailableModel && excludedConnectionIds.size === 0 && modelIsGone
+    ? MODEL_UNAVAILABLE_SELECTION
+    : null;
+}
 function pushClampedPercentage(percentages: number[], value: number): void {
   if (Number.isFinite(value)) {
     percentages.push(Math.max(0, Math.min(100, value)));
@@ -1331,7 +1348,7 @@ export async function getProviderCredentials(
           ? getModelLockoutInfo(resolvedId, SYNTHETIC_NOAUTH_CONNECTION_ID, requestedModel)
           : null;
         if (modelLockout && modelLockout.remainingMs > 0) {
-          // Not-found style locks stay a plain "no credentials"; any other lock is a
+          // A not-found style lock means the model is gone; any other lock is a
           // temporary cooldown that the chat handler can wait out or answer with a 429.
           return isRetryableModelLockoutReason(modelLockout.reason)
             ? buildSyntheticModelCooldown(
@@ -1340,7 +1357,7 @@ export async function getProviderCredentials(
                 modelLockout,
                 SYNTHETIC_NOAUTH_CONNECTION_ID
               )
-            : null;
+            : unavailableModelSelection(options, excludedForNoAuth, [modelLockout.reason]);
         }
         return await maybeSyntheticNoAuthFallback(
           resolvedId,
@@ -1693,7 +1710,7 @@ export async function getProviderCredentials(
                 modelLockout,
                 envCredentials.connectionId
               )
-            : null;
+            : unavailableModelSelection(options, excludedConnectionIds, [modelLockout.reason]);
         }
         log.info("AUTH", `${provider} | using ${envCredentials.connectionId} env fallback`);
         return envCredentials;
@@ -2073,7 +2090,11 @@ export async function getProviderCredentials(
         "AUTH",
         `${provider} | all ${connections.length} accounts unavailable | rejected: ${rejectSummary}`
       );
-      return null;
+      return unavailableModelSelection(
+        options,
+        excludedConnectionIds,
+        connections.map((c) => getModelLockoutInfo(provider, c.id, requestedModel)?.reason)
+      );
     }
 
     let peakHourEligibleConnections = availableConnections;
