@@ -3913,9 +3913,26 @@ paths:
                 config:
                   type: object
                   additionalProperties: true
+                historyBudget:
+                  type: object
+                  description: Optional counterfactual group-budget evaluation. Returns a read-only plan preview under `historyCompaction`; never changes the compressed preview body or outbound traffic.
+                  additionalProperties: false
+                  required: [protocol, config]
+                  properties:
+                    protocol:
+                      type: string
+                      enum: [chat_completions, responses_inline, claude_messages, gemini_generate]
+                    config:
+                      type: object
+                      description: Combo historyCompaction parameter object (`mode` off|shadow|enforce, integer `maxGroups` >= 3, optional `targetGroups`, optional `protocols`).
+                      additionalProperties: true
+                    body:
+                      type: object
+                      additionalProperties: true
+                      description: Optional full protocol request body (`input` for Responses, `messages` for Claude, `contents` for Gemini). Defaults to the top-level `messages` for Chat.
       responses:
         "200":
-          description: Compression preview with diff, validation, and stats
+          description: Compression preview with diff, validation, stats, and optional historyCompaction counterfactual plan
 
   /api/compression/language-packs:
     get:

@@ -22,6 +22,12 @@ import {
 } from "@omniroute/open-sse/services/compression/engineBreakdown";
 import { summarizeEncoderCandidates } from "@omniroute/open-sse/services/compression/engines/headroom/encoderComparison";
 import { DEFAULT_MIN_ROWS } from "@omniroute/open-sse/services/compression/engines/headroom/smartcrusher";
+import { HistoryConfigError } from "@omniroute/open-sse/services/historyCompaction/config.ts";
+import { planHistoryCompaction } from "@omniroute/open-sse/services/historyCompaction/planner.ts";
+import type {
+  HistoryPlanPreview,
+  HistoryProtocol,
+} from "@omniroute/open-sse/services/historyCompaction/types.ts";
 
 export const PreviewCompressionConfigSchema = compressionPreviewConfigSchema;
 
@@ -61,6 +67,23 @@ export const PreviewRequestSchema = z.object({
   // "ultra" uses scoreToken (0–1); "universal" uses kept/removed from the diff.
   // Omit to skip heatmap computation (normal preview path — no extra cost).
   heatmap: z.enum(["ultra", "universal"]).optional(),
+  // Optional counterfactual group-budget evaluation. Evaluated purely on the input
+  // copy and reported under `historyCompaction`; never changes the compressed body
+  // or touches live traffic, storage, or PII state. `body` lets non-Chat protocols
+  // supply their native history field (`input` for Responses, `contents` for Gemini).
+  historyBudget: z
+    .object({
+      protocol: z.enum([
+        "chat_completions",
+        "responses_inline",
+        "claude_messages",
+        "gemini_generate",
+      ]),
+      config: z.unknown(),
+      body: z.record(z.string(), z.unknown()).optional(),
+    })
+    .strict()
+    .optional(),
 });
 
 function countTokens(text: string): number {
@@ -216,6 +239,32 @@ async function dispatchCompression(
   });
 }
 
+interface HistoryBudgetPreviewInput {
+  protocol: HistoryProtocol;
+  config: unknown;
+  body?: Record<string, unknown>;
+}
+
+function runHistoryBudgetPreview(
+  input: HistoryBudgetPreviewInput | undefined,
+  rawRequest: unknown
+): Record<string, unknown> {
+  if (!input) return {};
+  // Zod strips non-schema keys (tool_calls, tool_call_id) from parsed messages for
+  // the legacy compressor, so read the caller's raw messages from disk-body here.
+  const rawMessages =
+    rawRequest && typeof rawRequest === "object" && "messages" in rawRequest
+      ? (rawRequest as Record<string, unknown>).messages
+      : undefined;
+  const body = input.body ?? { messages: rawMessages };
+  const historyCompaction: HistoryPlanPreview = planHistoryCompaction({
+    protocol: input.protocol,
+    body,
+    config: input.config,
+  });
+  return { historyCompaction };
+}
+
 export async function POST(req: Request) {
   const authError = await requireManagementAuth(req);
   if (authError) return authError;
@@ -246,6 +295,7 @@ export async function POST(req: Request) {
     riskGate,
     quantumLock,
     heatmap: heatmapMode,
+    historyBudget,
   } = parsed.data;
   // Alias: `mode: "caveman"` is a synonym for `engineId: "caveman"` (single-engine stacked run).
   // The caveman engine is not a top-level CompressionMode, but it IS a registered engine.
@@ -256,6 +306,7 @@ export async function POST(req: Request) {
   const originalTokens = countTokens(originalText);
 
   try {
+    const historyBudgetFields = runHistoryBudgetPreview(historyBudget, body);
     const start = Date.now();
     // #14983 made fuzzy dedup run only for callers that advertise omniroute_ccr_retrieve
     // (its marker is otherwise unresolvable). The studio is a dry run with no real caller, so
@@ -335,6 +386,7 @@ export async function POST(req: Request) {
     const fallbackReason = fallbackReasons[0] ?? null;
 
     return NextResponse.json({
+      ...historyBudgetFields,
       encoderComparison,
       original: originalText,
       compressed: compressedText,
@@ -372,6 +424,16 @@ export async function POST(req: Request) {
       ...(diff.heatmap ? { heatmap: diff.heatmap } : {}),
     });
   } catch (err: unknown) {
+    if (err instanceof HistoryConfigError) {
+      return NextResponse.json(
+        {
+          error: "Invalid historyCompaction config",
+          code: err.code,
+          details: sanitizeErrorMessage(err.message),
+        },
+        { status: err.status }
+      );
+    }
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[/api/compression/preview]", msg);
     return NextResponse.json(
