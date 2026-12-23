@@ -73,6 +73,8 @@ const TEXT_KEYS = new Set([
   "stderr",
   "error",
   "title",
+  "lines",
+  "reason",
 ]);
 
 /** Keys whose strings only describe a message or block. */
@@ -88,6 +90,7 @@ const DESCRIPTIVE_KEYS = new Set([
   "phase",
   "status",
   "server_label",
+  "server_name",
   "media_type",
   "mime_type",
   "mimeType",
@@ -97,11 +100,22 @@ const DESCRIPTIVE_KEYS = new Set([
   "ttl",
 ]);
 
-/** Block types whose `input` is the model's tool-call arguments. */
-const TOOL_CALL_TYPES = new Set(["tool_use", "server_tool_use", "mcp_tool_use"]);
+/** Block type -> the key that holds the model's tool-call arguments. */
+const ARGUMENTS_KEY = new Map([
+  ["tool_use", "input"],
+  ["server_tool_use", "input"],
+  ["mcp_tool_use", "input"],
+  ["apply_patch_call", "operation"],
+  ["computer_call", "action"],
+]);
 
 const MEDIA = /image|audio|video|screenshot/;
-const FILE = /file|document|resource|media/;
+const FILE = /file|document|resource|media|attachment/;
+/**
+ * How a data URL or base64 starts. Text has a space, a break or punctuation within its first 64
+ * characters, or starts with a ruler line such as `//////////`.
+ */
+const BYTES = /^(?:data:\w+\/|(?=[+/_-]{0,8}[A-Za-z0-9])[A-Za-z0-9+/_-]{64})/;
 
 const OMITTED = "[omitted]";
 
@@ -109,7 +123,7 @@ const OMITTED = "[omitted]";
 interface Inside {
   /** An image, audio or video: its text keys can hold the bytes. */
   media: boolean;
-  /** Any block with a payload: its name and title are the file's. */
+  /** Any block with a payload: its name, title and id are the file's. */
   file: boolean;
 }
 
@@ -121,14 +135,14 @@ function lower(value: unknown): string {
   return typeof value === "string" ? value.toLowerCase() : "";
 }
 
-function keepsString(key: string, inside: Inside): boolean {
-  if (inside.file && (key === "name" || key === "title")) return false;
+function keepsString(value: string, key: string, inside: Inside): boolean {
+  if (inside.file && (["name", "title", "id"].includes(key) || BYTES.test(value))) return false;
   return DESCRIPTIVE_KEYS.has(key) || (TEXT_KEYS.has(key) && !inside.media);
 }
 
 /** Every string is replaced unless its key says it is text or a description, at any depth. */
 function routed(value: unknown, key: string, outer: Inside): unknown {
-  if (typeof value === "string") return keepsString(key, outer) ? value : OMITTED;
+  if (typeof value === "string") return keepsString(value, key, outer) ? value : OMITTED;
   if (Array.isArray(value)) {
     return key === "tools" ? trimTools(value) : value.map((item) => routed(item, key, outer));
   }
@@ -141,13 +155,13 @@ function routed(value: unknown, key: string, outer: Inside): unknown {
   const isTextSource =
     key === "source" && ["text", "content"].includes(type) && /^(text\/|$)/.test(mime);
   return Object.fromEntries(
-    Object.entries(value).map(([name, child]) => {
+    Object.entries(value).flatMap(([name, child]) => {
+      // The client's own notes: nothing in them is for the model.
+      if (name === "metadata") return [];
       // The model's own arguments stay as it wrote them.
-      if (name === "arguments" || (name === "input" && TOOL_CALL_TYPES.has(type))) {
-        return [name, child];
-      }
+      if (name === "arguments" || name === ARGUMENTS_KEY.get(type)) return [[name, child]];
       const childKey = name === "data" && isTextSource ? "text" : name;
-      return [name, routed(child, childKey, { media, file })];
+      return [[name, routed(child, childKey, { media, file })]];
     })
   );
 }
