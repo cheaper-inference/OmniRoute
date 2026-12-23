@@ -396,16 +396,18 @@ function dumpAntigravityRequestDebug(
 async function resolveRefreshedEffortTier(
   reResolvedModel: string,
   requestedEffort: unknown,
-  connectionId: string
+  connectionId: string,
+  failedModel: unknown
 ): Promise<string> {
   if (!isAntigravityEffortTierSelectionEnabled() || !isAntigravityEffortTier(requestedEffort)) {
     return reResolvedModel;
   }
-  return selectAntigravityEffortTier(
+  const candidate = selectAntigravityEffortTier(
     reResolvedModel,
     requestedEffort,
     await getFreshAccountModelIds(connectionId)
   );
+  return candidate === failedModel ? reResolvedModel : candidate;
 }
 
 /**
@@ -505,7 +507,8 @@ export async function sendAntigravityRequest(
           const refreshedModel = await resolveRefreshedEffortTier(
             reResolvedModel,
             requestedEffort,
-            credentials.connectionId
+            credentials.connectionId,
+            transformedBody.model
           );
           const retryBody: Record<string, unknown> = {
             ...transformedBody,

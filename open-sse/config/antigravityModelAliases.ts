@@ -226,9 +226,10 @@ export function selectAntigravityEffortTier(
   const match = ANTIGRAVITY_EFFORT_TIER_PATTERN.exec(upstreamId);
   if (!match) return upstreamId;
   const sibling = `${match[1]}-${reasoningEffort}`;
+  const target = sibling === "gemini-3.1-pro-high" ? resolveAntigravityModelId(sibling) : sibling;
   const catalog =
     availableModelIds && availableModelIds.size > 0 ? availableModelIds : SHARED_MODEL_IDS;
-  return catalog.has(sibling) ? sibling : upstreamId;
+  return catalog.has(target) ? target : upstreamId;
 }
 
 export function toClientAntigravityModelId(modelId: string): string {

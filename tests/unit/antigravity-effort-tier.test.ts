@@ -96,6 +96,27 @@ test("flag on: fresh account catalog overrides the static catalog (covers discov
   );
 });
 
+test("flag on: gemini-3.1-pro-high maps to gemini-pro-agent only when the account lists it, leaving 3.7 Flash literal", () => {
+  process.env[ENV] = "true";
+  const withProAgent = new Set(["gemini-3.1-pro-low", "gemini-3.1-pro-high", "gemini-pro-agent"]);
+  assert.equal(
+    selectAntigravityEffortTier("gemini-3.1-pro-low", "high", withProAgent),
+    "gemini-pro-agent"
+  );
+
+  const withoutProAgent = new Set(["gemini-3.1-pro-low", "gemini-3.1-pro-high"]);
+  assert.equal(
+    selectAntigravityEffortTier("gemini-3.1-pro-low", "high", withoutProAgent),
+    "gemini-3.1-pro-low"
+  );
+
+  const flashAccount = new Set(["gemini-3.7-flash-high", "gemini-3.7-flash-low"]);
+  assert.equal(
+    selectAntigravityEffortTier("gemini-3.7-flash-high", "low", flashAccount),
+    "gemini-3.7-flash-low"
+  );
+});
+
 test("flag on: missing sibling, non-tier model or odd effort keeps the resolved id", () => {
   process.env[ENV] = "1";
   // gpt-oss-120b has no -high sibling in the shared catalog.

@@ -125,7 +125,7 @@ test("flag on: a 404 discovery-sync retry uses a tier first persisted by the syn
   assert.deepEqual(sentModels, ["gemini-helium-medium", "gemini-helium-high"]);
 });
 
-test("flag on: stripped Claude models use the raw effort on the initial send and the sync retry", async () => {
+test("flag on: stripped Claude models use the raw effort on the initial send and fall back to the resolved model if the retry picks the failed id", async () => {
   process.env[ENV] = "true";
   seedAntigravityCliVersionCache("1.5.31");
   __resetReactiveModelSyncForTests();
@@ -147,5 +147,5 @@ test("flag on: stripped Claude models use the raw effort on the initial send and
   });
 
   assert.equal(result.response.status, 200);
-  assert.deepEqual(sentModels, ["claude-opus-5-5-high", "claude-opus-5-5-high"]);
+  assert.deepEqual(sentModels, ["claude-opus-5-5-high", "claude-opus-5-5-medium"]);
 });
