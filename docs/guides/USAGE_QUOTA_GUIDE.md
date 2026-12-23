@@ -276,6 +276,12 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ---
 
+## OpenAdapter plan quota
+
+OpenAdapter connections show their plan quota in **Usage → Provider Limits**, read from `https://api.openadapter.in/v1/usage` with the same API key as chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter reports percentages, not request counts, for four windows: 5-hour, daily, weekly and monthly. The daily window is display only and never takes an account out of routing. A connection with a custom base URL shows no quota, because its key is never sent to OpenAdapter.
+
+---
+
 ## REST API
 
 ### List Usage Records
@@ -377,6 +383,10 @@ Usage data grows ~1-10KB per request. At scale, this can be significant.
 Usage history retention is configured via the Database Settings in the UI or via `/api/settings/database`.
 
 By default, usage history is retained for **90 days**.
+
+Provider quota snapshots are swept separately, with a built-in cutoff of 90 days. Saving **Quota
+Snapshots (days)** in the Database Settings (`retention.quotaSnapshots` in the API, from 1 to 3650)
+replaces that cutoff. Saving other settings does not change it.
 
 ### Cleanup
 

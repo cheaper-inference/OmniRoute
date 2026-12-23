@@ -1,0 +1,1 @@
+- **docs:** the guides now cover the new OCR, speech, decision, LunaRoute and ScaleDown providers, Persistent mode and its Responses routes, OpenAdapter quota, quota snapshot retention, cache control passthrough, Kimi Code's Responses protocol, the Claude Code auto-compact field and the Microsoft Store edition notices

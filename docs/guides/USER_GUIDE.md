@@ -822,6 +822,10 @@ These keys go in a connection's `providerSpecificData` (for example via
 - `quotaEndpoint` — the gateway's quota/credits endpoint, read for the dashboard quota strip and
   quota-aware routing. Works on both OpenAI- and Anthropic-compatible connections; the full shape
   is documented in `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: set it to `"openai-format"` to keep client `cache_control`
+  markers in OpenAI-format requests, for upstreams that accept them such as LiteLLM or
+  Anthropic-compatible proxies. It is off by default. OpenAI-compatible connections also have it in
+  the dashboard, as **Cache control passthrough** in the Add and Edit connection dialogs.
 
 ```json
 {
