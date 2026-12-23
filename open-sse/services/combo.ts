@@ -170,6 +170,7 @@ import {
 } from "./combo/autoConnectionScope.ts";
 import { withComboFamilyBudget } from "./combo/familyRecoveryBudget.ts";
 import { resolveComboTargetPipeline } from "./combo/targetResolution.ts";
+import { rejectComboRefusedByKey } from "./combo/permittedTargets.ts";
 import { dispatchWithCooldownRetry } from "./combo/comboAttemptLoop.ts";
 import {
   resolveHeldTruncatedResponse,
@@ -885,6 +886,7 @@ async function handleComboChatInner({
   combo,
   handleSingleModel: dispatchSingleModel,
   isModelAvailable,
+  isTargetPermitted,
   log,
   settings,
   allCombos,
@@ -934,6 +936,12 @@ async function handleComboChatInner({
   // #10681: opaque per-invocation decision trace (safe routing metadata only).
   const traceInvocationId = invocationId ?? createInvocationId();
   startComboTrace(traceInvocationId, { strategy, comboName: combo.name });
+
+  const keyRefusal = await rejectComboRefusedByKey(
+    { combo, allCombos, isTargetPermitted, hasScheduleExclusions },
+    clampComboDepth(config.maxComboDepth)
+  );
+  if (keyRefusal) return keyRefusal;
 
   const preContentTransportRecovery =
     clientRequestedStream && resilienceSettings.streamRecovery.enabled === true;

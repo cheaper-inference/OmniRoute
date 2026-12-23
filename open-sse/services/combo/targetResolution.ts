@@ -247,7 +247,7 @@ async function describeWeightedExclusion(
  * steps are treated identically to hand-authored entries by all downstream logic
  * (including the sticky-weighted eligibility pass below).
  */
-async function expandComboWildcards(
+export async function expandComboWildcards(
   combo: ComboLike,
   allCombos: ComboCollectionLike
 ): Promise<{ expandedCombo: ComboLike; expandedAllCombos: ComboCollectionLike }> {

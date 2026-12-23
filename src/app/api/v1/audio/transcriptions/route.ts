@@ -26,6 +26,7 @@ import { isModelAllowedForKey } from "@/lib/db/apiKeys";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
   createComboTargetKeyGate,
+  createOidcComboTargetGate,
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
   keylessProviderRejection,
@@ -432,6 +433,7 @@ export async function POST(request) {
               request.signal ?? null
             ),
           isModelAvailable: createComboTargetKeyGate(policy, modelStr),
+          isTargetPermitted: createOidcComboTargetGate(policy, modelStr),
           log,
           settings,
           allCombos: allCombos as any,

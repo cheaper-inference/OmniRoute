@@ -13,6 +13,7 @@ import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
   createComboTargetKeyGate,
+  createOidcComboTargetGate,
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
   resolveKeyConnectionScope,
@@ -108,6 +109,7 @@ async function postHandler(request, _context) {
       apiKeyName: policy.apiKeyInfo?.name || null,
       allowedConnections: scope.allowedConnections,
       isComboTargetAllowed: createComboTargetKeyGate(policy, body.model),
+      isTargetPermitted: createOidcComboTargetGate(policy, body.model),
     }
   );
 }
@@ -127,6 +129,8 @@ type RerankRequestMeta = {
   allowedConnections?: string[] | null;
   /** GHSA-3w2r: combo per-target model gate for the caller key (undefined = none). */
   isComboTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
+  /** Same gate for an OIDC-owned key: all targets refused answers 403 (undefined = none). */
+  isTargetPermitted?: (targetModelStr: string) => Promise<boolean>;
   requestedModel?: string | null;
   comboName?: string | null;
 };
@@ -173,6 +177,7 @@ export async function handleValidatedRerankRequestBody(
               }
             ),
           isModelAvailable: meta.isComboTargetAllowed,
+          isTargetPermitted: meta.isTargetPermitted,
           log,
           settings,
           allCombos: allCombos as any,

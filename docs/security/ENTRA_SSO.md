@@ -30,6 +30,9 @@ SSO user's shadow key starts with the defaults for all of those.
 | Access schedule, endpoint allowlist, combo allowlist                | No — per-key                            |
 | Call-log attribution (`usage_history.api_key_id`)                   | Yes — the shadow key is a real key row  |
 
+For OIDC inference tokens a group can also open a single combo, see
+[Let a group use a combo](#let-a-group-use-a-combo).
+
 To give SSO users any per-key control, set it on the provisioned `sso:<upn>` key
 directly. Applying a group-level default to those columns at provisioning time
 is a sensible follow-up, but this change does not do it.
@@ -338,3 +341,36 @@ mapped realm role or a configured default key group receive `403` in that setup.
 
 An OIDC user's shadow key must retain an active key-group binding. Requests
 receive `403` if that binding is unavailable, including individual batch items.
+
+### Let a group use a combo
+
+By default an OIDC user can use a combo only through the models their key group
+allows. To open one stored combo without opening its models, add an `allow` rule
+`combo/<name>` to the group:
+
+```bash
+curl -X POST "http://localhost:20128/api/keys/groups/<group-id>/permissions" \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{"modelPattern": "combo/team", "accessType": "allow"}'
+```
+
+- The user can call the combo as `team` or `combo/team`. A direct request to a
+  model inside it is still refused, unless another rule allows that model.
+- Write the combo's exact stored name and leave `provider` out. `*`, `combo/*`,
+  other wildcards, a bare `team` and a rule with a `provider` do not open a
+  combo's models.
+- A `deny` rule always wins. A denied model is skipped inside the combo too, and
+  a `deny` rule for `combo/team` cancels the grant. The key's own model limits
+  still apply.
+- The rule covers everything the combo lists, including other stored combos
+  nested in it and provider wildcards. Anyone who can edit the combo can
+  therefore change which models the group reaches. Naming a nested combo does
+  not open the outer one.
+- Built-in `auto` routes, and combos with an empty target list, are not covered.
+  They keep using only the models the group allows.
+- An inactive or deleted group grants nothing.
+
+If the group refuses every target of a combo, the request receives `403` with no
+retry time. If at least one target is allowed but cannot answer, the response is
+the usual combo error.

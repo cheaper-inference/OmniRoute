@@ -1969,6 +1969,45 @@ const MODEL_ACCESS_LOOKUPS = {
 };
 
 /**
+ * Whether anything other than a missing group allow refuses the model: a group deny, or the
+ * key's own allowedModels, blockedModels and disableNonPublicModels. A combo the key's group
+ * names stands in for the group allow only, so its targets are checked with this.
+ * `otherForms` are further ids of the same target (a provider node has two); only denies
+ * apply to them. Not cached: the answer must never serve a direct request.
+ */
+export async function isModelDeniedForKey(
+  key: string,
+  modelId: string,
+  options: { resolvedModelId?: string; otherForms?: string[]; scopedKeyId?: string } = {}
+): Promise<boolean> {
+  const id = stripNoThinkingAlias(modelId);
+  if (!key || !id) return true;
+  const metadata = await getModelPolicyMetadata(key, options.scopedKeyId ?? getRequiredApiKeyId());
+  if (!metadata) return true;
+  const lookups = {
+    ...MODEL_ACCESS_LOOKUPS,
+    checkGroupAccess: (...args: Parameters<typeof checkKeyModelAccess>) => {
+      const access = checkKeyModelAccess(...args);
+      return { ...access, allowed: access.deniedBy === null };
+    },
+  };
+  const resolvedModelId = options.resolvedModelId ?? MODEL_ACCESS_LOOKUPS.resolveAlias(id);
+  if (!(await evaluateModelAccess(metadata, { modelId: id, resolvedModelId }, lookups)).allowed) {
+    return true;
+  }
+  const deniesOnly = {
+    ...metadata,
+    allowedModels: [],
+    modelAccessMode: "all" as const,
+    disableNonPublicModels: false,
+  };
+  for (const form of options.otherForms ?? []) {
+    if (!(await evaluateModelAccess(deniesOnly, { modelId: form }, lookups)).allowed) return true;
+  }
+  return false;
+}
+
+/**
  * The isModelAllowedForKey decision from key metadata already loaded for the request
  * (no raw key, no cache): for callers that hold the admitted key's apiKeyInfo.
  */

@@ -99,6 +99,8 @@ export interface EmbeddingHandlerOptions {
   allowedConnections?: string[] | null;
   /** GHSA-3w2r: combo per-target model gate for the caller key (undefined = none). */
   isComboTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
+  /** Same gate for an OIDC-owned key: all targets refused answers 403 (undefined = none). */
+  isTargetPermitted?: (targetModelStr: string) => Promise<boolean>;
   requestedModel?: string | null;
   comboName?: string | null;
 }
@@ -187,6 +189,7 @@ export async function createEmbeddingResponse(
             });
           },
           isModelAvailable: options.isComboTargetAllowed,
+          isTargetPermitted: options.isTargetPermitted,
           log,
           settings,
           allCombos: allCombos as any,

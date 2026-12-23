@@ -86,6 +86,7 @@ import { resolveCcDiscoveryAliasStrip } from "@/lib/ccDiscoveryAliasResolve";
 import { handleComboChat, shouldSkipConnDisable } from "@omniroute/open-sse/services/combo.ts";
 import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
+import { isComboRefusedByKey } from "@omniroute/open-sse/services/combo/permittedTargets.ts";
 import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
 import { resolveRequestAutoControls } from "@omniroute/open-sse/services/autoCombo/requestControls.ts";
 import { isVisionCategoryAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
@@ -131,7 +132,7 @@ import { rejectPeerRequest } from "@/shared/resilience/peerRouting";
 import { isChatGptWebCodexModel } from "@/shared/constants/chatgptWebCodex";
 import { deleteHandoff, getHandoff } from "@/lib/db/contextHandoffs";
 import { scopeHandoffSessionId } from "@omniroute/open-sse/services/combo/handoffSessionScope.ts";
-import { updateCombo } from "@/lib/db/combos";
+import { getCombos, updateCombo } from "@/lib/db/combos";
 import { isModelAllowedForKey } from "@/lib/db/apiKeys";
 import { promoteSuccessfulComboModel } from "@/lib/combos/autoPromote";
 import {
@@ -152,6 +153,7 @@ import { resolveInternalUpstreamStartTimeoutMs } from "../services/internalUpstr
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { resolvePreferredConnectionUpstreamStartTimeoutMs } from "../services/preferredConnectionFailover";
 import { evaluateComboTargetPreflight } from "./chat/comboTargetKeyPolicy.ts";
+import { createOidcComboTargetGate } from "../services/keyConnectionScope.ts";
 import {
   agentGuardFusionJudgeRefusal,
   agentGuardRefusal,
@@ -159,7 +161,6 @@ import {
 } from "./chat/agentGuardGate.ts";
 import * as resolvedPolicy from "./chat/resolvedModelPolicy.ts";
 import { recordGateRejection, recordQuotaParkedSkip } from "./quotaParkedSkipUsage";
-import { getCombos } from "@/lib/db/combos";
 import { resolveModelLockoutSettings } from "@/lib/resilience/modelLockoutSettings";
 import {
   ensureOpenAIStoreSessionFallback,
@@ -1559,6 +1560,7 @@ async function handleAdmittedChat(
           return res;
         }),
       isModelAvailable: checkModelAvailable,
+      isTargetPermitted: createOidcComboTargetGate({ apiKey, apiKeyInfo }, comboRouting),
       log,
       settings,
       allCombos,
@@ -1584,7 +1586,7 @@ async function handleAdmittedChat(
     // A capacity refusal without an actual foreground dispatch must not escape the pool.
     if (
       !response.ok &&
-      [502, 503].includes(response.status) &&
+      ([502, 503].includes(response.status) || isComboRefusedByKey(response)) &&
       (!pinnedSessionAdmissionBlocked ||
         foregroundDispatches.some((sink) => sink.upstreamDispatchedAt != null)) &&
       !isMarkedLocalProcessPressureResponse(response) &&

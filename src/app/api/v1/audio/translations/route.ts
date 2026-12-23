@@ -15,6 +15,7 @@ import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
   createComboTargetKeyGate,
+  createOidcComboTargetGate,
   keylessProviderRejection,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
@@ -280,6 +281,7 @@ export async function POST(request) {
               allowedConnections
             ),
           isModelAvailable: createComboTargetKeyGate(policy, modelStr),
+          isTargetPermitted: createOidcComboTargetGate(policy, modelStr),
           log,
           settings,
           allCombos: allCombos as any,

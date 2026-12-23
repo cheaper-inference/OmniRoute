@@ -139,7 +139,8 @@ export interface ComboTargetKeyPolicy {
  */
 export function createComboTargetKeyGate(
   policy: ComboTargetKeyPolicy | null | undefined,
-  requestedModelStr: string
+  requestedModelStr: string,
+  isVirtualAutoCombo?: boolean
 ): ((targetModelStr: string) => Promise<boolean>) | undefined {
   const apiKey = policy?.apiKey;
   const apiKeyInfo = policy?.apiKeyInfo;
@@ -157,6 +158,7 @@ export function createComboTargetKeyGate(
         apiKey,
         apiKeyInfo,
         requestedModelStr,
+        isVirtualAutoCombo,
         targetModelStr,
         isModelAllowedForKey,
       });
@@ -164,4 +166,19 @@ export function createComboTargetKeyGate(
       return false;
     }
   };
+}
+
+/**
+ * The same check, but only for an OIDC-owned key: `handleComboChat` uses it to answer 403
+ * when the key's group refuses every target. Other keys keep their current response.
+ */
+export function createOidcComboTargetGate(
+  policy: ComboTargetKeyPolicy | null | undefined,
+  requested: string | { comboPolicyName: string; isVirtualAutoCombo?: boolean }
+): ReturnType<typeof createComboTargetKeyGate> {
+  const keyId = policy?.apiKeyInfo?.id;
+  if (!keyId || !oidcIdentityForApiKeyId(keyId)) return undefined;
+  return typeof requested === "string"
+    ? createComboTargetKeyGate(policy, requested)
+    : createComboTargetKeyGate(policy, requested.comboPolicyName, requested.isVirtualAutoCombo);
 }

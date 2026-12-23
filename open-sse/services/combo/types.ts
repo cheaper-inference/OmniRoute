@@ -169,6 +169,8 @@ export type HandleComboChatOptions = {
   combo: ComboLike;
   handleSingleModel: HandleSingleModel;
   isModelAvailable?: IsModelAvailable;
+  /** The caller key's model policy alone; when it refuses every target the combo answers 403. */
+  isTargetPermitted?: import("../comboKeyScope.ts").ComboKeyScope["isTargetAllowed"];
   log: ComboLogger;
   settings?: Record<string, unknown> | null;
   allCombos?: ComboCollectionLike;

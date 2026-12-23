@@ -182,6 +182,6 @@ test("hot-path callers read settings and combo lookups through the read cache", 
   assert.doesNotMatch(apiKeyPolicy, /from "@\/lib\/db\/combos"/);
   assert.doesNotMatch(apiKeyPolicy, /from "@\/lib\/db\/modelComboMappings"/);
 
-  const modelService = read("src/sse/services/model.ts");
-  assert.match(modelService, /getCachedComboByName\(/);
+  const comboLookup = read("src/sse/services/comboLookup.ts");
+  assert.match(comboLookup, /getCachedComboByName\(/);
 });

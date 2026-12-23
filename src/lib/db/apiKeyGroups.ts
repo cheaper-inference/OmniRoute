@@ -369,6 +369,22 @@ export function checkKeyModelAccess(
 }
 
 /**
+ * Whether an active group of the key names this stored combo: an `allow` rule that is
+ * exactly `combo/<name>`. Wildcards, a bare name and a provider-scoped rule do not name a
+ * combo, and a deny on `combo/<name>` from any member group wins, as for models.
+ */
+export function isComboNamedByKeyGroup(keyId: string, comboName: string): boolean {
+  const rule = `combo/${comboName}`;
+  if (!comboName || rule.includes("*")) return false;
+  if (checkKeyModelAccess(keyId, rule).deniedBy !== null) return false;
+  return getKeyGroupsForApiKey(keyId).some((group) =>
+    getGroupPermissions(group.id).some(
+      (p) => p.accessType === "allow" && !p.provider && p.modelPattern === rule
+    )
+  );
+}
+
+/**
  * Compile a group model pattern.
  *
  * `*` is the only wildcard this syntax has, so every other regex
