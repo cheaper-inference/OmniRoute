@@ -1,64 +1,36 @@
 // AUTO-GENERATED from docs/openapi.yaml. Do not edit.
-import { apiFetch } from "../api.mjs";
+import { apiFetch, parseJsonBodyArg, runApiCommand } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { readFileSync } from "node:fs";
 
 export function register_combos(parent) {
   const tag = parent.command("combos").description("Combos endpoints");
-  tag
-    .command("get-api-combos")
+  tag.command("get-api-combos")
     .description("List routing combos")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/combos";
-      const res = await apiFetch(url, {
-        method: "GET",
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag
-    .command("post-api-combos")
+  tag.command("post-api-combos")
     .description("Create routing combo")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/combos";
-      let body;
-      if (opts.body) {
-        body = opts.body.startsWith("@")
-          ? JSON.parse(readFileSync(opts.body.slice(1), "utf8"))
-          : JSON.parse(opts.body);
-      }
-      const res = await apiFetch(url, {
-        method: "POST",
-        body,
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag
-    .command("get-api-combos-id-")
+  tag.command("get-api-combos-id-")
     .description("Get combo by ID")
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/combos/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
-      const res = await apiFetch(url, {
-        method: "GET",
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag
-    .command("put-api-combos-id-")
+  tag.command("put-api-combos-id-")
     .description("Update combo")
     .requiredOption("--id <id>", "")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
@@ -66,23 +38,10 @@ export function register_combos(parent) {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/combos/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
-      let body;
-      if (opts.body) {
-        body = opts.body.startsWith("@")
-          ? JSON.parse(readFileSync(opts.body.slice(1), "utf8"))
-          : JSON.parse(opts.body);
-      }
-      const res = await apiFetch(url, {
-        method: "PUT",
-        body,
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag
-    .command("patch-api-combos-id-")
+  tag.command("patch-api-combos-id-")
     .description("Update combo")
     .requiredOption("--id <id>", "")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
@@ -90,71 +49,76 @@ export function register_combos(parent) {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/combos/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
-      let body;
-      if (opts.body) {
-        body = opts.body.startsWith("@")
-          ? JSON.parse(readFileSync(opts.body.slice(1), "utf8"))
-          : JSON.parse(opts.body);
-      }
-      const res = await apiFetch(url, {
-        method: "PATCH",
-        body,
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PATCH", body }, gOpts, emit);
     });
-  tag
-    .command("delete-api-combos-id-")
+  tag.command("delete-api-combos-id-")
     .description("Delete combo")
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/combos/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
-      const res = await apiFetch(url, {
-        method: "DELETE",
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag
-    .command("get-api-combos-metrics")
+  tag.command("get-api-combos-metrics")
     .description("Get combo metrics")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/combos/metrics";
-      const res = await apiFetch(url, {
-        method: "GET",
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag
-    .command("post-api-combos-test")
+  tag.command("post-api-combos-test")
     .description("Test a combo configuration")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/combos/test";
-      let body;
-      if (opts.body) {
-        body = opts.body.startsWith("@")
-          ? JSON.parse(readFileSync(opts.body.slice(1), "utf8"))
-          : JSON.parse(opts.body);
-      }
-      const res = await apiFetch(url, {
-        method: "POST",
-        body,
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+    });
+  tag.command("post-api-combos-decision-preview")
+    .description("Preview the decision router menu and optionally test one decision")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/combos/decision-preview";
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+    });
+  tag.command("get-api-combos-auto")
+    .description("GET combos › auto")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/combos/auto";
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
+    });
+  tag.command("get-api-combos-builder-options")
+    .description("GET combos › builder › options")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/combos/builder/options";
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
+    });
+  tag.command("post-api-combos-duplicate")
+    .description("POST combos › duplicate")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/combos/duplicate";
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+    });
+  tag.command("get-api-combos-reorder")
+    .description("GET combos › reorder")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/combos/reorder";
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
+    });
+  tag.command("post-api-combos-reorder")
+    .description("POST combos › reorder")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/combos/reorder";
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
 }

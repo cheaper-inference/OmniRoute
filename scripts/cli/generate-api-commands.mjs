@@ -130,7 +130,7 @@ for (const [tag, ops] of Object.entries(byTag)) {
   const fnName = `register_${tag.replace(/-/g, "_")}`;
   const lines = [
     `// AUTO-GENERATED from ${SPEC_PATH.replace(ROOT + "/", "")}. Do not edit.`,
-    `import { apiFetch } from "../api.mjs";`,
+    `import { apiFetch, parseJsonBodyArg, runApiCommand } from "../api.mjs";`,
     `import { emit } from "../output.mjs";`,
     `import { readFileSync } from "node:fs";`,
     ``,
@@ -180,21 +180,17 @@ for (const [tag, ops] of Object.entries(byTag)) {
       }
       lines.push(`      if (qs.toString()) url += "?" + qs.toString();`);
     }
-    // Body handling
+    // Body handling + dispatch via shared runner (see bin/cli/api.mjs).
     if (hasBody) {
-      lines.push(`      let body;`);
-      lines.push(`      if (opts.body) {`);
-      lines.push(`        body = opts.body.startsWith("@")`);
-      lines.push(`          ? JSON.parse(readFileSync(opts.body.slice(1), "utf8"))`);
-      lines.push(`          : JSON.parse(opts.body);`);
-      lines.push(`      }`);
+      lines.push(`      const body = parseJsonBodyArg(opts.body, readFileSync);`);
+      lines.push(
+        `      await runApiCommand(url, { method: "${method.toUpperCase()}", body }, gOpts, emit);`
+      );
+    } else {
+      lines.push(
+        `      await runApiCommand(url, { method: "${method.toUpperCase()}" }, gOpts, emit);`
+      );
     }
-    const bodyArg = hasBody ? ", body" : "";
-    lines.push(
-      `      const res = await apiFetch(url, { method: "${method.toUpperCase()}"${hasBody ? ", body" : ""}, baseUrl: gOpts.baseUrl, apiKey: gOpts.apiKey });`
-    );
-    lines.push(`      const data = res.ok ? await res.json() : await res.text();`);
-    lines.push(`      emit(data, gOpts);`);
     lines.push(`    });`);
   }
 

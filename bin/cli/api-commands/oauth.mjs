@@ -1,12 +1,11 @@
 // AUTO-GENERATED from docs/openapi.yaml. Do not edit.
-import { apiFetch } from "../api.mjs";
+import { apiFetch, parseJsonBodyArg, runApiCommand } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { readFileSync } from "node:fs";
 
 export function register_oauth(parent) {
   const tag = parent.command("oauth").description("OAuth endpoints");
-  tag
-    .command("get-api-oauth-provider-action-")
+  tag.command("get-api-oauth-provider-action-")
     .description("OAuth flow handler")
     .requiredOption("--provider <provider>", "")
     .requiredOption("--action <action>", "")
@@ -15,148 +14,165 @@ export function register_oauth(parent) {
       let url = "/api/oauth/{provider}/{action}";
       url = url.replaceAll("{provider}", encodeURIComponent(opts.provider ?? ""));
       url = url.replaceAll("{action}", encodeURIComponent(opts.action ?? ""));
-      const res = await apiFetch(url, {
-        method: "GET",
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag
-    .command("get-api-oauth-cursor-auto-import")
+  tag.command("get-api-oauth-cursor-auto-import")
     .description("Auto-import Cursor OAuth credentials")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/oauth/cursor/auto-import";
-      const res = await apiFetch(url, {
-        method: "GET",
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag
-    .command("get-api-oauth-cursor-import")
+  tag.command("get-api-oauth-cursor-import")
     .description("Get Cursor import status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/oauth/cursor/import";
-      const res = await apiFetch(url, {
-        method: "GET",
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag
-    .command("post-api-oauth-cursor-import")
+  tag.command("post-api-oauth-cursor-import")
     .description("Import Cursor OAuth credentials")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/oauth/cursor/import";
-      let body;
-      if (opts.body) {
-        body = opts.body.startsWith("@")
-          ? JSON.parse(readFileSync(opts.body.slice(1), "utf8"))
-          : JSON.parse(opts.body);
-      }
-      const res = await apiFetch(url, {
-        method: "POST",
-        body,
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag
-    .command("get-api-oauth-kiro-auto-import")
+  tag.command("get-api-oauth-kiro-auto-import")
     .description("Auto-import Kiro OAuth credentials")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/oauth/kiro/auto-import";
-      const res = await apiFetch(url, {
-        method: "GET",
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag
-    .command("get-api-oauth-kiro-import")
+  tag.command("get-api-oauth-kiro-import")
     .description("Get Kiro import status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/oauth/kiro/import";
-      const res = await apiFetch(url, {
-        method: "GET",
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag
-    .command("post-api-oauth-kiro-import")
+  tag.command("post-api-oauth-kiro-import")
     .description("Import Kiro OAuth credentials")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/oauth/kiro/import";
-      let body;
-      if (opts.body) {
-        body = opts.body.startsWith("@")
-          ? JSON.parse(readFileSync(opts.body.slice(1), "utf8"))
-          : JSON.parse(opts.body);
-      }
-      const res = await apiFetch(url, {
-        method: "POST",
-        body,
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag
-    .command("get-api-oauth-kiro-social-authorize")
+  tag.command("get-api-oauth-kiro-social-authorize")
     .description("Initiate Kiro social OAuth authorization")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/oauth/kiro/social-authorize";
-      const res = await apiFetch(url, {
-        method: "GET",
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag
-    .command("post-api-oauth-kiro-social-exchange")
+  tag.command("post-api-oauth-kiro-social-exchange")
     .description("Exchange Kiro social OAuth token")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/oauth/kiro/social-exchange";
-      let body;
-      if (opts.body) {
-        body = opts.body.startsWith("@")
-          ? JSON.parse(readFileSync(opts.body.slice(1), "utf8"))
-          : JSON.parse(opts.body);
-      }
-      const res = await apiFetch(url, {
-        method: "POST",
-        body,
-        baseUrl: gOpts.baseUrl,
-        apiKey: gOpts.apiKey,
-      });
-      const data = res.ok ? await res.json() : await res.text();
-      emit(data, gOpts);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+    });
+  tag.command("post-api-oauth-codex-import-token")
+    .description("Import a Codex connection from a bare access token")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/codex/import-token";
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+    });
+  tag.command("post-api-oauth-provider-paste-credentials")
+    .description("POST oauth › <provider> › paste credentials")
+    .requiredOption("--provider <provider>", "")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/{provider}/paste-credentials";
+      url = url.replaceAll("{provider}", encodeURIComponent(opts.provider ?? ""));
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+    });
+  tag.command("post-api-oauth-provider-import-export")
+    .description("Import OAuth accounts from a third-party account-manager export")
+    .requiredOption("--provider <provider>", "")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/{provider}/import-export";
+      url = url.replaceAll("{provider}", encodeURIComponent(opts.provider ?? ""));
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+    });
+  tag.command("get-api-oauth-cliproxy-import")
+    .description("GET oauth › cliproxy import")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/cliproxy-import";
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
+    });
+  tag.command("post-api-oauth-cliproxy-import")
+    .description("POST oauth › cliproxy import")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/cliproxy-import";
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+    });
+  tag.command("post-api-oauth-codex-import")
+    .description("POST oauth › codex › import")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/codex/import";
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+    });
+  tag.command("post-api-oauth-cursor-login-cancel")
+    .description("POST oauth › cursor › login › cancel")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/cursor/login/cancel";
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+    });
+  tag.command("post-api-oauth-cursor-login-poll")
+    .description("POST oauth › cursor › login › poll")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/cursor/login/poll";
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+    });
+  tag.command("post-api-oauth-cursor-login-start")
+    .description("POST oauth › cursor › login › start")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/cursor/login/start";
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+    });
+  tag.command("post-api-oauth-kiro-api-key")
+    .description("POST oauth › kiro › api key")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/kiro/api-key";
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+    });
+  tag.command("post-api-oauth-trae-authorize-state")
+    .description("POST oauth › trae › authorize state")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/trae/authorize-state";
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+    });
+  tag.command("get-api-oauth-trae-import")
+    .description("GET oauth › trae › import")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/trae/import";
+      await runApiCommand(url, { method: "GET" }, gOpts, emit);
+    });
+  tag.command("post-api-oauth-trae-import")
+    .description("POST oauth › trae › import")
+    .action(async (opts, cmd) => {
+      const gOpts = cmd.optsWithGlobals();
+      let url = "/api/oauth/trae/import";
+      await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
 }

@@ -307,6 +307,30 @@ function normalizeNetworkError(err) {
   return new ApiError(err?.message || "network error", { code, exitCode });
 }
 
+/** Parse a `--body` CLI arg: `@path` reads JSON from disk, else literal JSON. */
+export function parseJsonBodyArg(value, readFileSyncFn) {
+  if (!value) return undefined;
+  const raw = value.startsWith("@") ? readFileSyncFn(value.slice(1), "utf8") : value;
+  return JSON.parse(raw);
+}
+
+/**
+ * Generated-command runner shared by bin/cli/api-commands/*: fetch, decode
+ * JSON-or-text exactly as the generated actions did, and emit via the
+ * caller's emitter (injected to avoid an api<->output import layering issue;
+ * the generator passes `emit` from output.mjs).
+ */
+export async function runApiCommand(url, opts, gOpts, emitFn) {
+  const res = await apiFetch(url, {
+    method: opts.method,
+    ...(opts.body !== undefined ? { body: opts.body } : {}),
+    baseUrl: gOpts.baseUrl,
+    apiKey: gOpts.apiKey,
+  });
+  const data = res.ok ? await res.json() : await res.text();
+  emitFn(data, gOpts);
+}
+
 export async function isServerUp(opts = {}) {
   try {
     const res = await apiFetch("/api/health", {
