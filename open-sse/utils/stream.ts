@@ -2055,12 +2055,19 @@ export function createSSEStream(options: StreamOptions = {}) {
    * is never shared): the raw lines never reach the translator either way.
    */
   let translateSawTerminalEvent = false;
+  /** Translate: inside an `event: keepalive` block, whose body is never inspected (as in passthrough). */
+  let translateInKeepalive = false;
   /**
    * Feed one trimmed translate-mode line (blank lines included) into the bare-error detector.
    *
    * @param trimmed - the SSE line, already trimmed
    */
   const observeTranslateBareLine = (trimmed: string): void => {
+    if (/^event:\s*keepalive\b/i.test(trimmed)) translateInKeepalive = true;
+    if (translateInKeepalive) {
+      if (!trimmed) translateInKeepalive = false;
+      return;
+    }
     if (!trimmed) passthroughBareLines.closeFrame();
     const failure = passthroughBareError.push(trimmed);
     // A group after the upstream's own terminal event is trailing noise, as in passthrough.

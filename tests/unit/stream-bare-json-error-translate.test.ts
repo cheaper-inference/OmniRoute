@@ -251,3 +251,17 @@ test("#23797: normal translated streams are unaffected", async () => {
   assert.equal(r.failures.length, 0);
   assert.equal(r.completes[0].status, 200);
 });
+
+test("#23797: a keepalive block whose body looks like an error is never inspected", async () => {
+  const r = await run([
+    chunk("full answer"),
+    'event: keepalive\n{"error":{"code":503,"message":"previous probe failed"}}\n\n',
+    chunk("", "stop"),
+    "data: [DONE]\n\n",
+  ]);
+
+  assert.equal(r.claudeError, 0, `skipped keepalive bodies stay skipped:\n${r.text}`);
+  assert.equal(r.claudeStop, true);
+  assert.equal(r.failures.length, 0);
+  assert.equal(r.completes[0].status, 200);
+});
