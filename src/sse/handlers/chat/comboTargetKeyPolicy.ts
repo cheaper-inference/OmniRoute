@@ -85,6 +85,23 @@ export function isComboNamedForKey(
   return isComboNameAllowedForKey(namedRules, requestedModelStr);
 }
 
+/**
+ * The key group's answer for a combo target of an OIDC user, or null for any other key.
+ * A combo grant never widens an OIDC group's per-model permission. Check the binding on
+ * every target so group deletion cannot unlock the key.
+ */
+export async function oidcGroupAllowsComboTarget(
+  opts: Pick<
+    ComboTargetKeyPolicyOptions,
+    "apiKey" | "apiKeyInfo" | "targetModelStr" | "isModelAllowedForKey"
+  >
+): Promise<boolean | null> {
+  const oidcIdentity = opts.apiKeyInfo?.id ? oidcIdentityForApiKeyId(opts.apiKeyInfo.id) : null;
+  if (!oidcIdentity) return null;
+  if (!opts.apiKey || !hasOidcGroupBinding(oidcIdentity)) return false;
+  return opts.isModelAllowedForKey(opts.apiKey, opts.targetModelStr);
+}
+
 export async function comboTargetPassesKeyModelPolicy(
   opts: ComboTargetKeyPolicyOptions
 ): Promise<boolean> {
@@ -98,12 +115,8 @@ export async function comboTargetPassesKeyModelPolicy(
   } = opts;
   if (!apiKey || !apiKeyInfo) return true;
 
-  const oidcIdentity = apiKeyInfo.id ? oidcIdentityForApiKeyId(apiKeyInfo.id) : null;
-  if (oidcIdentity) {
-    // A combo grant never widens an OIDC group's per-model permission. Check
-    // the binding on every target so group deletion cannot unlock the key.
-    return hasOidcGroupBinding(oidcIdentity) && isModelAllowedForKey(apiKey, targetModelStr);
-  }
+  const groupAnswer = await oidcGroupAllowsComboTarget(opts);
+  if (groupAnswer !== null) return groupAnswer;
 
   if (!hasApiKeyModelRestrictions(apiKeyInfo)) return true;
 

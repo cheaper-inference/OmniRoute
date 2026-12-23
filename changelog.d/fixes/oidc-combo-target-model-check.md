@@ -1,0 +1,1 @@
+- **fix(auth):** the combo preflight and the dispatch gate now use the same key group check for the combo targets of OIDC users

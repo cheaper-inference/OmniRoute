@@ -25,6 +25,7 @@ import {
 import {
   isComboNamedForKey,
   isExplicitlyAllowedComboForKey,
+  oidcGroupAllowsComboTarget,
   type ComboTargetKeyPolicyInfo,
 } from "./comboTargetKeyPolicy.ts";
 
@@ -107,15 +108,42 @@ async function blockedModelForms(resolvedModel: string): Promise<string[]> {
   return [...forms];
 }
 
+type ResolvedModelCheck = {
+  hasApiKeyMetadata: boolean;
+  apiKey: string | null | undefined;
+  scopedKeyId?: string;
+  requestedModel: string;
+  resolvedModels: Iterable<string>;
+  grantedTargets?: Set<string> | null;
+  blockedModels?: string[] | null;
+  /** The target as the combo wrote it, with the key it runs for. */
+  comboTarget?: { apiKeyInfo: ComboTargetKeyPolicyInfo | null | undefined; modelStr: string };
+};
+
+/** What the combo preflight answers for an OIDC user's target; null for any other key. */
+async function oidcTargetPermission({ apiKey, scopedKeyId, comboTarget }: ResolvedModelCheck) {
+  if (!comboTarget) return null;
+  const allowed = await oidcGroupAllowsComboTarget({
+    apiKey,
+    apiKeyInfo: comboTarget.apiKeyInfo,
+    targetModelStr: comboTarget.modelStr,
+    isModelAllowedForKey: (key, model) => isModelAllowedForKey(key, model, undefined, scopedKeyId),
+  });
+  if (allowed !== false) return null;
+  return apiKey ? "denied" : "unavailable";
+}
+
 /** A combo-granted target skips the allow-list; the gate passes the blockedModels that apply. */
 async function grantedTargetPermission(
-  blockedModels: string[] | null | undefined,
+  opts: ResolvedModelCheck,
   resolvedModel: string
 ): Promise<"allowed" | "denied" | "unavailable"> {
   try {
-    if (!blockedModels?.length) return "allowed";
+    const refusal = await oidcTargetPermission(opts);
+    if (refusal) return refusal;
+    if (!opts.blockedModels?.length) return "allowed";
     for (const form of await blockedModelForms(resolvedModel)) {
-      if (await isModelBlockedByPatterns(blockedModels, form)) return "denied";
+      if (await isModelBlockedByPatterns(opts.blockedModels, form)) return "denied";
     }
     return "allowed";
   } catch {
@@ -124,18 +152,12 @@ async function grantedTargetPermission(
 }
 
 /** Returns a marked local policy rejection for the first target the key does not admit. */
-export async function rejectUnauthorizedResolvedModels(opts: {
-  hasApiKeyMetadata: boolean;
-  apiKey: string | null | undefined;
-  scopedKeyId?: string;
-  requestedModel: string;
-  resolvedModels: Iterable<string>;
-  grantedTargets?: Set<string> | null;
-  blockedModels?: string[] | null;
-}): Promise<Response | null> {
+export async function rejectUnauthorizedResolvedModels(
+  opts: ResolvedModelCheck
+): Promise<Response | null> {
   for (const resolvedModel of opts.resolvedModels) {
     const permission = opts.grantedTargets?.has(resolvedModel)
-      ? await grantedTargetPermission(opts.blockedModels, resolvedModel)
+      ? await grantedTargetPermission(opts, resolvedModel)
       : await checkResolvedModelPermission(
           {
             hasApiKeyMetadata: opts.hasApiKeyMetadata,
@@ -226,6 +248,10 @@ export function createResolvedModelGate(opts: {
       opts.modelStr
     ),
     blockedModels: grantedBlockedModels(opts.apiKeyInfo, requestedModel),
+    comboTarget: {
+      apiKeyInfo: opts.apiKeyInfo as ComboTargetKeyPolicyInfo | null | undefined,
+      modelStr: opts.modelStr,
+    },
   };
   return async (resolvedModels) => {
     if (hasApiKeyMetadata) identity ??= resolveGateApiKey(opts.request);
