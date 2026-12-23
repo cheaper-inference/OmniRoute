@@ -91,7 +91,7 @@ const EXAMPLE_BODIES: Record<string, string> = {
   ),
   "/api/v1/audio/transcriptions": "",
   "/api/v1/audio/speech": JSON.stringify(
-    { model: "openai/tts-1", input: "Hello world", voice: "alloy" },
+    { model: "<provider>/<tts-model>", input: "Hello world", voice: "alloy" },
     null,
     2
   ),

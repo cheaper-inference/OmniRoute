@@ -224,7 +224,7 @@ function buildBody(state: PlaygroundState): Record<string, unknown> {
 
     case "audio.speech": {
       return {
-        model: model ?? "tts-1",
+        model: model ?? "<provider>/<tts-model>",
         input: state.prompt ?? "Hello, world!",
         voice: "alloy",
       };

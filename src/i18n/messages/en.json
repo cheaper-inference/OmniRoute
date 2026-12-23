@@ -17593,6 +17593,7 @@
     "voiceSpeaking": "speaking…",
     "sttFailed": "Transcription failed (check the STT model/provider)",
     "ttsFailed": "Speech synthesis failed (check the TTS model/provider)",
+    "ttsModelRequired": "To hear answers, enter a TTS model under \"Voice models\" below. Until then, answers stay in text.",
     "micDenied": "Microphone unavailable or permission denied"
   },
   "orchestration": {
