@@ -19,6 +19,8 @@ import {
   type ChatGptWebBrowserTurnResult,
   type ChatGptWebUiSelection,
 } from "./chatgptWebBrowserSession.ts";
+import { sanitizeErrorMessage } from "./error.ts";
+import { chatGptWebChunk, ChatGptWebLiveResponse } from "./chatgptWebLiveResponse.ts";
 import { parseToolCallsFromText, serializeToolsToPrompt } from "../translator/webTools.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -824,6 +826,12 @@ export const TOOL_REMINDER_PROMPT =
   "next required action, using only the client tools listed above. Only if no tool is genuinely " +
   "required, answer normally without claiming that any tool ran.";
 
+function splitToolCalls(result: ChatGptWebBrowserTurnResult, id: string, tools?: unknown[]) {
+  if (result.toolCalls?.length) return { toolCalls: result.toolCalls, content: result.text };
+  const parsed = parseToolCallsFromText(result.text, id, tools);
+  return { toolCalls: parsed.toolCalls ?? [], content: parsed.content };
+}
+
 export function buildChatGptWebOpenAiResponse(
   model: string,
   result: ChatGptWebBrowserTurnResult,
@@ -832,9 +840,7 @@ export function buildChatGptWebOpenAiResponse(
 ): Response {
   const id = metadata.id ?? `chatcmpl-${randomUUID()}`;
   const created = metadata.created ?? Math.floor(Date.now() / 1000);
-  const parsed = parseToolCallsFromText(result.text, id, metadata.tools);
-  const toolCalls = result.toolCalls?.length ? result.toolCalls : (parsed.toolCalls ?? []);
-  const content = result.toolCalls?.length ? result.text : parsed.content;
+  const { toolCalls, content } = splitToolCalls(result, id, metadata.tools);
   if (!stream) {
     return Response.json({
       id,
@@ -855,41 +861,20 @@ export function buildChatGptWebOpenAiResponse(
     });
   }
 
+  const identity = { id, created, model };
   const chunks = [
-    {
-      id,
-      object: "chat.completion.chunk",
-      created,
-      model,
-      choices: [{ index: 0, delta: { role: "assistant" }, finish_reason: null }],
-    },
-    {
-      id,
-      object: "chat.completion.chunk",
-      created,
-      model,
-      choices: [
-        {
-          index: 0,
-          delta: toolCalls.length
-            ? { tool_calls: toolCalls.map((call, index) => ({ ...call, index })) }
-            : { content },
-          finish_reason: null,
-        },
-      ],
-    },
-    {
-      id,
-      object: "chat.completion.chunk",
-      created,
-      model,
-      choices: [{ index: 0, delta: {}, finish_reason: toolCalls.length ? "tool_calls" : "stop" }],
-    },
+    chatGptWebChunk(identity, { role: "assistant" }),
+    chatGptWebChunk(
+      identity,
+      toolCalls.length
+        ? { tool_calls: toolCalls.map((call, index) => ({ ...call, index })) }
+        : { content }
+    ),
+    chatGptWebChunk(identity, {}, toolCalls.length ? "tool_calls" : "stop"),
   ];
-  return new Response(
-    chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("") + "data: [DONE]\n\n",
-    { headers: { "Content-Type": "text/event-stream; charset=utf-8" } }
-  );
+  return new Response(chunks.join("") + "data: [DONE]\n\n", {
+    headers: { "Content-Type": "text/event-stream; charset=utf-8" },
+  });
 }
 
 /**
@@ -937,11 +922,57 @@ function buildSuccessfulTurnResponse(
   return response;
 }
 
+/** Prose this long, in a turn with client tools, is an answer and not a missed tool call. */
+const TOOL_TURN_LIVE_MIN_CHARS = 1_000;
+
+interface LiveTurn {
+  reply: ChatGptWebLiveResponse;
+  id: string;
+}
+
+type CleanRoomInput = Pick<ExecuteInput, "model" | "body" | "stream" | "credentials" | "signal">;
+
+/**
+ * Run one turn. A streaming client gets its response as soon as text is safe to show; an error or
+ * a retry before that point behaves as it does for a client that does not stream.
+ */
 export async function executeChatGptWebCleanRoom(
-  input: Pick<ExecuteInput, "model" | "body" | "stream" | "credentials" | "signal">,
+  input: CleanRoomInput,
   deps: ChatGptWebExecutorAdapterDeps = {}
 ): Promise<Response> {
   const prepared = prepareChatGptWebBrowserRequest(input.model, input.body);
+  if (!input.stream) return runCleanRoomTurn(input, prepared, deps);
+
+  const messages = isRecord(input.body) ? input.body.messages : undefined;
+  const cancelled = new AbortController();
+  const signal = input.signal
+    ? AbortSignal.any([input.signal, cancelled.signal])
+    : cancelled.signal;
+  const id = deps.id?.() ?? `chatcmpl-${randomUUID()}`;
+  const reply = new ChatGptWebLiveResponse({
+    identity: { id, created: Math.floor((deps.now?.() ?? Date.now()) / 1000), model: input.model },
+    headers: (): Record<string, string> =>
+      prepared.compacted ? { [PROMPT_COMPACTED_HEADER]: "true" } : {},
+    mayStart: (text) =>
+      prepared.tools.length === 0 ||
+      (text.length >= TOOL_TURN_LIVE_MIN_CHARS &&
+        !shouldRetryWithToolReminder({ text }, prepared.tools, messages)),
+    onCancel: () => cancelled.abort(),
+  });
+  const turn = runCleanRoomTurn({ ...input, signal }, prepared, deps, { reply, id });
+  // Once the reply is open its own events report a failure.
+  void turn.catch((error: unknown) => {
+    if (reply.started) reply.fail(sanitizeErrorMessage(error) || "ChatGPT Web turn failed");
+  });
+  return Promise.race([reply.opened, turn]);
+}
+
+async function runCleanRoomTurn(
+  input: CleanRoomInput,
+  prepared: PreparedChatGptWebBrowserRequest,
+  deps: ChatGptWebExecutorAdapterDeps,
+  live?: LiveTurn
+): Promise<Response> {
   const originalMessages = isRecord(input.body) ? input.body.messages : undefined;
   const attachments = await resolveChatGptWebAttachments(prepared.attachments);
   const storageState = readStorageState(input.credentials);
@@ -982,7 +1013,13 @@ export async function executeChatGptWebCleanRoom(
           tools: prepared.tools,
           timeoutMs: prepared.timeoutMs,
           signal: input.signal,
+          onPartial: live && ((partial) => live.reply.push(partial)),
         });
+        if (live?.reply.started) {
+          const { toolCalls, content } = splitToolCalls(result, live.id, prepared.tools);
+          live.reply.finish(content, toolCalls);
+          return live.reply.opened;
+        }
         if (
           correctedPrompt === null &&
           attempt < maxAttempts &&
@@ -999,7 +1036,10 @@ export async function executeChatGptWebCleanRoom(
       } catch (error) {
         lastError = error;
         const retryable = isRetryableChatGptWebHandshake(error);
-        if (attempt >= maxAttempts || !retryable || input.signal?.aborted) throw error;
+        // Text that is already with the client cannot be taken back by a retry.
+        if (attempt >= maxAttempts || !retryable || live?.reply.started || input.signal?.aborted) {
+          throw error;
+        }
         // Drop the pooled context so the retry gets a brand-new page and handshake. Safe while
         // this request holds the turn lock: no sibling turn is using the context.
         await releaseBrowserContext(poolKey).catch(() => {});

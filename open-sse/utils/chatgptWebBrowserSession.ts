@@ -6,7 +6,7 @@ import {
   type ChatGptWebFirstPartyRequest,
   type ChatGptWebUiSelection,
 } from "./chatgptWebFirstParty.ts";
-import { ChatGptWebAnswerStream } from "./chatgptWebAnswerStream.ts";
+import { ChatGptWebAnswerStream, type ChatGptWebPartialAnswer } from "./chatgptWebAnswerStream.ts";
 import { ChatGptWebDeltaV1Decoder, parseChatGptWebEncodedItem } from "./chatgptWebDeltaV1.ts";
 import {
   ChatGptWebTopicStream,
@@ -40,6 +40,7 @@ const COMPOSER_SUBMIT_MS = 1_200;
 const COMPOSER_TYPED_TIMEOUT_MS = 15_000;
 const RENDERED_POLL_MS = 1_500;
 const RENDERED_STABLE_TICKS = 2;
+const STREAM_POLL_MS = 250;
 /**
  * How long an assistant bubble may stay mounted-empty with generation already finished before the
  * turn is declared dead. Short on purpose: the adapter retries and that retry is what actually
@@ -79,8 +80,14 @@ export interface ChatGptWebBrowserSession {
   /** Signing-free submission through ChatGPT's own composer (preferred when available). */
   submitPromptViaComposer?(request: ChatGptWebBrowserSubmission): Promise<void>;
   /** Resolve the rendered text of the assistant reply for the composer path. */
-  awaitRenderedAssistantText?(timeoutMs: number): Promise<string | null>;
+  awaitRenderedAssistantText?(
+    timeoutMs: number,
+    onProgress?: ChatGptWebProgressHandler
+  ): Promise<string | null>;
 }
+
+/** Called whenever the answer stream moved, with the answer so far when it can be shown. */
+export type ChatGptWebProgressHandler = (partial: ChatGptWebPartialAnswer | null) => void;
 
 export interface ChatGptWebBrowserSubmission {
   prompt: string;
@@ -95,6 +102,8 @@ export interface ChatGptWebBrowserTurnRequest {
   timeoutMs?: number;
   signal?: AbortSignal | null;
   tools?: unknown[];
+  /** Receives the answer while it is written. The final result is still returned in full. */
+  onPartial?: (partial: ChatGptWebPartialAnswer) => void;
 }
 
 /**
@@ -408,6 +417,7 @@ class ChatGptWebBrowserTurnRunner {
   private outcomeDelivered = false;
   /** Composer path budget, set from the turn timeout in run(). */
   private composerTimeoutMs = 150_000;
+  private turnTimer: NodeJS.Timeout | null = null;
   private readonly turnController = new AbortController();
   private readonly resultPromise: Promise<ChatGptWebBrowserTurnResult>;
   private resolveResult: (result: ChatGptWebBrowserTurnResult) => void = () => {};
@@ -417,7 +427,8 @@ class ChatGptWebBrowserTurnRunner {
     private readonly session: ChatGptWebBrowserSession,
     private readonly prompt: string,
     private readonly attachments: ChatGptWebResolvedAttachment[],
-    private readonly tools: unknown[]
+    private readonly tools: unknown[],
+    private readonly onPartial?: (partial: ChatGptWebPartialAnswer) => void
   ) {
     this.resultPromise = new Promise((resolve, reject) => {
       this.resolveResult = resolve;
@@ -586,7 +597,11 @@ class ChatGptWebBrowserTurnRunner {
           signal: this.turnController.signal,
         })
         .then(() =>
-          this.session.awaitRenderedAssistantText!(this.composerTimeoutMs).then((text) => {
+          this.session.awaitRenderedAssistantText!(this.composerTimeoutMs, (partial) => {
+            // The budget limits silence: a long answer that is still arriving is not stuck.
+            this.turnTimer?.refresh();
+            if (partial && !this.settled) this.onPartial?.(partial);
+          }).then((text) => {
             this.acceptRenderedAssistant(text);
           })
         )
@@ -649,6 +664,7 @@ class ChatGptWebBrowserTurnRunner {
       timeoutMs
     );
     timeout.unref?.();
+    this.turnTimer = timeout;
     const abort = (): void => this.fail(new Error("ChatGPT Web browser turn aborted"));
     signal?.addEventListener("abort", abort, { once: true });
     try {
@@ -679,7 +695,8 @@ export async function runChatGptWebBrowserTurn(
     session,
     prompt,
     request.attachments ?? [],
-    request.tools ?? []
+    request.tools ?? [],
+    request.onPartial
   );
   return runner.run(timeoutMs, request.signal);
 }
@@ -989,8 +1006,46 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     }, args);
   }
 
-  async awaitRenderedAssistantText(timeoutMs: number): Promise<string | null> {
-    const deadline = Date.now() + timeoutMs;
+  /** Wait one page poll, or less when the answer stream opens or is already open. */
+  private async waitForPoll(): Promise<void> {
+    if (!this.answerStream) return this.page.waitForTimeout(RENDERED_POLL_MS);
+    for (let waited = 0; waited < RENDERED_POLL_MS; waited += STREAM_POLL_MS) {
+      await this.page.waitForTimeout(STREAM_POLL_MS);
+      if (this.answerStream.isOpen()) return;
+    }
+  }
+
+  /**
+   * Follow an open answer stream to its end. Each arrival restarts the budget, so only silence
+   * ends the turn. Returns null when the stream ended without a usable answer.
+   */
+  private async followAnswerStream(
+    stream: ChatGptWebAnswerStream,
+    timeoutMs: number,
+    onProgress?: ChatGptWebProgressHandler
+  ): Promise<string | null> {
+    let received = -1;
+    let deadline = Date.now() + timeoutMs;
+    while (stream.isOpen()) {
+      if (stream.received() !== received) {
+        received = stream.received();
+        deadline = Date.now() + timeoutMs;
+        onProgress?.(stream.partial());
+      } else if (Date.now() >= deadline) {
+        console.warn(`[chatgpt-web] answer stream was silent for ${timeoutMs}ms`);
+        return stream.partial()?.text || null;
+      }
+      await this.page.waitForTimeout(STREAM_POLL_MS);
+    }
+    onProgress?.(stream.partial());
+    return stream.answer();
+  }
+
+  async awaitRenderedAssistantText(
+    timeoutMs: number,
+    onProgress?: ChatGptWebProgressHandler
+  ): Promise<string | null> {
+    let deadline = Date.now() + timeoutMs;
     // Baseline must be captured atomically with the text it corresponds to. Counting alone raced
     // the SPA: when the assistant bubble mounted before the count was taken, `initial` already
     // included the NEW message, so the `count > initial` guard rejected the real answer forever and
@@ -1007,16 +1062,17 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     let startedAt = Date.now();
     let nextDiagAt = startedAt + 10_000;
     while (Date.now() < deadline) {
-      await this.page.waitForTimeout(RENDERED_POLL_MS);
+      await this.waitForPoll();
+      if (this.answerStream?.isOpen()) {
+        const streamed = await this.followAnswerStream(this.answerStream, timeoutMs, onProgress);
+        if (streamed) return streamed;
+        // The page still shows what the stream could not give us.
+        startedAt = Date.now();
+        deadline = startedAt + timeoutMs;
+      }
       const streamed = this.answerStream?.answer();
       if (streamed) return streamed;
       const state = await this.readAssistantState();
-      // While the answer is still arriving, a pause in the rendered text is not its end.
-      if (this.answerStream?.isOpen()) {
-        if (state.text !== initialText) last = state.text;
-        startedAt = Date.now();
-        continue;
-      }
       // A newly mounted node may still be empty; keep polling rather than treating the
       // blank as the final answer.
       lastState = {
