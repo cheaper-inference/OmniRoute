@@ -2119,7 +2119,9 @@ export async function getProviderCredentials(
       return unavailableModelSelection(
         options,
         excludedConnectionIds,
-        connections.map((c) => getModelLockoutInfo(provider, c.id, requestedModel)?.reason)
+        connections
+          .filter((c) => connectionFilterStatus.get(c.id) === "modelLocked")
+          .map((c) => getModelLockoutInfo(provider, c.id, requestedModel)?.reason)
       );
     }
 

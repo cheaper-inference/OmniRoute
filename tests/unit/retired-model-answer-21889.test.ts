@@ -119,14 +119,32 @@ test("a local server without the model gets the same answer during its short loc
   assert.equal(dispatched.length, 1);
 });
 
-test("an expired account next to it does not turn the answer into missing credentials", async () => {
-  const gone = await seedConnection("openai", { name: "A", apiKey: "sk-openai-A1" });
-  await seedConnection("openai", { name: "B", apiKey: "sk-openai-B2", testStatus: "expired" });
-  fallback.lockModel("openai", gone.id, RETIRED, "not_found", DAY_MS);
+for (const testStatus of ["expired", "credits_exhausted"]) {
+  test(`a locked account next to one that is ${testStatus} says the model is gone`, async () => {
+    const gone = await seedConnection("openai", { name: "A", apiKey: "sk-openai-A1" });
+    await seedConnection("openai", { name: "B", apiKey: "sk-openai-B2", testStatus });
+    fallback.lockModel("openai", gone.id, RETIRED, "not_found", DAY_MS);
 
-  assertModelIsGone(await ask(`openai/${RETIRED}`));
-  assert.deepEqual(dispatched, []);
-});
+    assertModelIsGone(await ask(`openai/${RETIRED}`));
+    assert.deepEqual(dispatched, []);
+  });
+
+  test(`a lock on an account that excludes the model does not hide one that is ${testStatus}`, async () => {
+    const excluded = await seedConnection("openai", {
+      name: "A",
+      apiKey: "sk-openai-A1",
+      providerSpecificData: { excludedModels: [RETIRED] },
+    });
+    await seedConnection("openai", { name: "B", apiKey: "sk-openai-B2", testStatus });
+    fallback.lockModel("openai", excluded.id, RETIRED, "not_found", DAY_MS);
+
+    const answer = await ask(`openai/${RETIRED}`);
+
+    assert.equal(answer.status, 401, answer.message);
+    assert.match(answer.message, /No active credentials/);
+    assert.deepEqual(dispatched, []);
+  });
+}
 
 test("an account cooling down keeps the wait answer", async () => {
   const gone = await seedConnection("openai", { name: "A", apiKey: "sk-openai-A1" });
