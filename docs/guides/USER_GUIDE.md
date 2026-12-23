@@ -1226,7 +1226,7 @@ If only OpenRouter is configured, use `openrouter/deepgram/nova-3`.
 
 **Text-to-Speech (`POST /v1/audio/speech`)** providers:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI shuts down its speech models on 2027-01-06)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` (Magpie TTS)

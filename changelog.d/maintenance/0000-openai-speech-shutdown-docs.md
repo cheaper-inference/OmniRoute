@@ -1,0 +1,1 @@
+- **docs(audio):** The API reference speech example no longer names `openai/tts-1`, and the user guide says that OpenAI shuts down its speech models on 2027-01-06. (#23852)
