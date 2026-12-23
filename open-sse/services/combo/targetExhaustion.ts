@@ -326,14 +326,16 @@ export function applyComboTargetExhaustion(
   // connection exhausted for the remaining same-request legs (and never as a
   // transient provider throttle that would force-allow reusing it).
   if (
-    isChatGPTSubscriptionSharingQuota(
-      provider,
-      result.status,
-      [errorText, structuredError?.message].filter(Boolean).join(" "),
-      structuredError
-    )
+    markChatGPTSubscriptionSharingQuotaExhaustion(effectiveTarget, {
+      status: result.status,
+      errorText,
+      structuredError,
+      sets,
+      log,
+      tag,
+      upstreamErrorBody: opts.upstreamErrorBody,
+    })
   ) {
-    markConnectionScopedQuotaExhaustion(effectiveTarget, { sets, log, tag });
     return { ...derived, providerExhausted: true, durableExhaustion: durableMark };
   }
 
@@ -641,7 +643,7 @@ function markSharedWalletCreditsExhaustion(
  * connectionId is available.
  */
 function markConnectionScopedQuotaExhaustion(
-  target: ResolvedComboTarget,
+  target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
   opts: Pick<ApplyComboTargetExhaustionOptions, "sets" | "log" | "tag">
 ): void {
   const { sets, log, tag } = opts;
@@ -660,6 +662,40 @@ function markConnectionScopedQuotaExhaustion(
       `Provider ${provider} account quota exhausted (rule scope=connection, no connectionId) — marking for skip on remaining targets (#10334)`
     );
   }
+}
+
+/**
+ * #23854: mark the ChatGPT connection exhausted for the current request when
+ * the upstream failure is a Subscription Sharing quota refusal. Shared by the
+ * non-OK result path and the HTTP-200 stream-quality rejection path.
+ */
+export function markChatGPTSubscriptionSharingQuotaExhaustion(
+  target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
+  opts: Pick<ApplyComboTargetExhaustionOptions, "sets" | "log" | "tag"> & {
+    status: number;
+    errorText: unknown;
+    structuredError?: { code?: string | null; type?: string | null; message?: string | null };
+    upstreamErrorBody?: unknown;
+  }
+): boolean {
+  const structured = {
+    code: opts.structuredError?.code,
+    type: opts.structuredError?.type,
+    upstreamBody: opts.upstreamErrorBody,
+  };
+  const errorText = [
+    opts.errorText,
+    opts.structuredError?.message,
+    opts.structuredError?.code,
+    opts.structuredError?.type,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  if (!isChatGPTSubscriptionSharingQuota(target.provider, opts.status, errorText, structured)) {
+    return false;
+  }
+  markConnectionScopedQuotaExhaustion(target, opts);
+  return true;
 }
 
 /**

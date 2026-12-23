@@ -290,20 +290,19 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
     type,
     message,
   });
-  const status =
-    explicitStatus ??
-    safety?.status ??
-    (requestScopedInputFailure
-      ? 400
-      : type === "authentication_error" || code === "invalid_api_key"
-        ? 401
-        : type === "permission_error" || code === "permission_denied"
-          ? 403
-          : subscriptionSharingQuota
-            ? 429
+  const status = subscriptionSharingQuota
+    ? 429
+    : (explicitStatus ??
+      safety?.status ??
+      (requestScopedInputFailure
+        ? 400
+        : type === "authentication_error" || code === "invalid_api_key"
+          ? 401
+          : type === "permission_error" || code === "permission_denied"
+            ? 403
             : looksLikeStreamRateLimit(code, type || "", message)
               ? 429
-              : 502);
+              : 502));
 
   return {
     status,

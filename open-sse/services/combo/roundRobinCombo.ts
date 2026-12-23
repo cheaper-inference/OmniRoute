@@ -138,7 +138,10 @@ import {
 import { isEmptyStreamSiblingRecoveryEnabled } from "../streamRecovery.ts";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
 import { getCachedProviderConnectionById } from "../../../src/lib/db/readCache.ts";
-import { applyComboTargetExhaustion } from "./targetExhaustion.ts";
+import {
+  applyComboTargetExhaustion,
+  markChatGPTSubscriptionSharingQuotaExhaustion,
+} from "./targetExhaustion.ts";
 import { isRetryAfterEligibleStatus } from "./unavailableRetryGate.ts";
 import { isRecord } from "./comboData.ts";
 import { createRRDashboardEvents, selectedConnectionIdOf } from "./rrDashboardEvents.ts";
@@ -1029,6 +1032,26 @@ export async function handleRoundRobinCombo({
               // Fix #1707: Set terminal state so the fallback doesn't emit
               // misleading ALL_ACCOUNTS_INACTIVE when the real issue is quality.
               const qualityFailure = classifyQualityFailure(quality);
+              // #23854: a ChatGPT Subscription Sharing quota error frame in a
+              // 200 stream exhausts the connection for the remaining legs.
+              markChatGPTSubscriptionSharingQuotaExhaustion(
+                {
+                  provider,
+                  connectionId: selectedConnectionIdOf(result) || target.connectionId,
+                },
+                {
+                  status: quality.upstreamFailure?.status ?? qualityFailure.status,
+                  errorText: quality.upstreamFailure?.message ?? quality.reason ?? "",
+                  structuredError: quality.upstreamFailure,
+                  sets: {
+                    exhaustedProviders,
+                    exhaustedConnections,
+                    transientRateLimitedProviders,
+                  },
+                  log,
+                  tag: "COMBO-RR",
+                }
+              );
               if (qualityFailure.requestScoped)
                 rejectedModelKeys.add(requestScopedReplayKey(modelStr));
               lastError = `Upstream response failed quality validation: ${quality.reason}`;

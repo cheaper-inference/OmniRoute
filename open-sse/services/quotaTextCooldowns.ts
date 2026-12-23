@@ -16,7 +16,6 @@ import { quotaTextSignalCountsForStatus } from "./accountFallback/creditsExhaust
 import {
   CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE,
   isChatGPTSubscriptionSharingQuota,
-  isChatGPTSubscriptionSharingQuotaText,
 } from "./accountFallback/chatgptSubscriptionQuota.ts";
 
 type RateLimitReasonValue = (typeof RateLimitReason)[keyof typeof RateLimitReason];
@@ -65,8 +64,6 @@ export function isSubscriptionQuotaText(lower: string, provider?: string | null)
     lower.includes("plan's set usage limit") ||
     lower.includes("plan limit exceeded") ||
     lower.includes("usage limit exceeded") ||
-    // #23854: ChatGPT plan "Subscription Sharing usage limit" (structured code or prose).
-    isChatGPTSubscriptionSharingQuotaText(lower) ||
     // Z.ai / Zhipu: an expired package, a plan without the model, and the Chinese wording of the
     // 5-hour usage cap (code 1308, "已达到 5 小时的使用上限").
     lower.includes("package has expired") ||
@@ -117,6 +114,8 @@ export function isSubscriptionQuotaForStatus(
   structured?: unknown
 ): boolean {
   const text = String(errorText || "");
+  // #23854: provider-scoped and 429-gated for the ChatGPT sharing-limit prose;
+  // structured code matches any status.
   if (isChatGPTSubscriptionSharingQuota(provider, status, text, structured)) return true;
   return (
     isSubscriptionQuotaText(text.toLowerCase(), provider) &&
@@ -149,9 +148,13 @@ export function buildSubscriptionQuotaFallback(
   getUpstreamRetryHint: () => { retryAfterMs: number; provenance: QuotaTextHintProvenance } | null,
   parseRetryFromErrorText: (text: string, provider?: string | null) => number | null,
   provider?: string | null,
-  detectRetryHint?: () => { retryAfterMs: number; provenance: QuotaTextHintProvenance } | null
+  detectRetryHint?: () => { retryAfterMs: number; provenance: QuotaTextHintProvenance } | null,
+  status?: number
 ): QuotaTextFallback | null {
-  if (!isSubscriptionQuotaText(errorStr.toLowerCase(), provider)) return null;
+  const matchedSubscriptionText =
+    isSubscriptionQuotaText(errorStr.toLowerCase(), provider) ||
+    isChatGPTSubscriptionSharingQuota(provider, status ?? 429, errorStr);
+  if (!matchedSubscriptionText) return null;
   const hint = getUpstreamRetryHint();
   const detected = detectRetryHint ? detectRetryHint() : null;
   const bodyHint = detected?.retryAfterMs ?? parseRetryFromErrorText(errorStr, provider);

@@ -33,13 +33,37 @@ export function isChatGPTSubscriptionSharingQuotaText(text: unknown): boolean {
   );
 }
 
-function structuredCodeMatches(structured: unknown): boolean {
-  if (!structured || typeof structured !== "object") return false;
-  const record = structured as { code?: unknown; type?: unknown };
-  return (
+function structuredCodeMatches(structured: unknown, depth = 0): boolean {
+  if (typeof structured === "string") {
+    const trimmed = structured.trim();
+    if (!trimmed.startsWith("{")) return isChatGPTSubscriptionSharingQuotaCode(trimmed);
+    try {
+      return structuredCodeMatches(JSON.parse(trimmed), depth);
+    } catch {
+      return false;
+    }
+  }
+  if (!structured || typeof structured !== "object" || depth > 2) return false;
+  const record = structured as {
+    code?: unknown;
+    type?: unknown;
+    error?: unknown;
+    upstreamBody?: unknown;
+  };
+  if (
     isChatGPTSubscriptionSharingQuotaCode(record.code) ||
     isChatGPTSubscriptionSharingQuotaCode(record.type)
-  );
+  ) {
+    return true;
+  }
+  if (
+    record.error &&
+    typeof record.error === "object" &&
+    structuredCodeMatches(record.error, depth + 1)
+  ) {
+    return true;
+  }
+  return record.upstreamBody !== undefined && structuredCodeMatches(record.upstreamBody, depth + 1);
 }
 
 function isChatGPTProvider(provider: unknown): boolean {

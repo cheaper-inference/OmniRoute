@@ -27,8 +27,12 @@ const { judgeBufferedTurn, readBoundedResponseOutcome } =
   await import("../../open-sse/utils/emptyTurnRetry.ts");
 const { runEmptyTurnRetryLoop } =
   await import("../../open-sse/handlers/chatCore/emptyTurnRetryLoop.ts");
-const { applyComboTargetExhaustion } =
+const { applyComboTargetExhaustion, markChatGPTSubscriptionSharingQuotaExhaustion } =
   await import("../../open-sse/services/combo/targetExhaustion.ts");
+const { classifyProviderError, PROVIDER_ERROR_TYPES } =
+  await import("../../open-sse/services/errorClassifier.ts");
+const { isSubscriptionQuotaForStatus } =
+  await import("../../open-sse/services/quotaTextCooldowns.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 const MESSAGE =
@@ -122,6 +126,15 @@ test("#23854 a Subscription Sharing error stream normalizes to quota 429, not re
     "an explicit 400 prose phrase echo stays request-scoped"
   );
 
+  const coded400 = normalizeStreamFailurePayload({
+    status_code: 400,
+    error: { type: "invalid_request_error", code: CODE, message: "request refused" },
+  });
+  assert.ok(coded400, "normalizes explicit 400 structured quota code");
+  assert.equal(coded400.status, 429, "structured quota code overrides explicit 400 status");
+  assert.equal(coded400.code, CODE);
+  assert.equal(isRequestScopedUpstreamFailure(coded400), false);
+
   assert.equal(
     isRequestScopedUpstreamFailure({
       status: 429,
@@ -150,6 +163,24 @@ test("#23854 checkFallbackError classifies the ChatGPT subscription sharing limi
     "the subscription cap is account-scoped, not a per-model lock"
   );
   assert.equal(hasPerModelFailureScope("chatgpt", MODEL, true, 429, "", { code: CODE }), false);
+  assert.equal(
+    hasPerModelFailureScope("chatgpt", MODEL, true, 429, "", { error: { code: CODE } }),
+    false,
+    "nested error envelope structured code is recognized"
+  );
+  assert.equal(
+    classifyProviderError(400, "Please try again later", "chatgpt", { error: { code: CODE } }),
+    PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED,
+    "classifyProviderError reads the nested upstream error code"
+  );
+  assert.equal(
+    isSubscriptionQuotaForStatus(403, "chatgpt", MESSAGE),
+    false,
+    "prose-only sharing limit stays gated to 429 in status-aware consumers"
+  );
+  assert.equal(isSubscriptionQuotaForStatus(429, "chatgpt", MESSAGE), true);
+  assert.equal(isSubscriptionQuotaForStatus(429, "claude", MESSAGE), false);
+  assert.equal(isSubscriptionQuotaForStatus(404, null, MESSAGE), false);
 });
 
 test("#23854 markAccountUnavailable cools the ChatGPT connection instead of locking one model", async () => {
@@ -207,6 +238,24 @@ test("#23854 markAccountUnavailable cools the ChatGPT connection instead of lock
     );
     assert.equal(codeResult.shouldFallback, true);
     await assertConnectionCooldown(fromCode);
+
+    // Combo caller defers transient 429s, but this account quota must still cool.
+    const fromCombo = await makeConnection("combo-code-only");
+    const comboResult = await markAccountUnavailable(
+      fromCombo.id,
+      429,
+      "request refused",
+      "chatgpt",
+      MODEL,
+      null,
+      {
+        isCombo: true,
+        persistUnavailableState: false,
+        structuredError: { code: CODE, type: "invalid_request_error" },
+      }
+    );
+    assert.equal(comboResult.shouldFallback, true);
+    await assertConnectionCooldown(fromCombo);
   } finally {
     core.resetDbInstance();
   }
@@ -345,4 +394,36 @@ test("#23854 combo treats the ChatGPT subscription sharing failure as connection
   assert.equal(exhaustion.providerExhausted, true);
   assert.ok(sets.exhaustedConnections.has("chatgpt:conn-chatgpt"));
   assert.equal(sets.transientRateLimitedProviders.has("chatgpt"), false);
+
+  const qualitySets = {
+    exhaustedProviders: new Set<string>(),
+    exhaustedConnections: new Set<string>(),
+    transientRateLimitedProviders: new Set<string>(),
+  };
+  const qualityLog = { info() {}, warn() {}, debug() {} };
+  assert.equal(
+    markChatGPTSubscriptionSharingQuotaExhaustion(target, {
+      status: 429,
+      errorText: "",
+      structuredError: { type: "rate_limit_error", message: MESSAGE },
+      sets: qualitySets,
+      log: qualityLog,
+      tag: "COMBO",
+    }),
+    true,
+    "quality-rejection path marks the ChatGPT connection exhausted"
+  );
+  assert.ok(qualitySets.exhaustedConnections.has("chatgpt:conn-chatgpt"));
+  assert.equal(qualitySets.transientRateLimitedProviders.has("chatgpt"), false);
+  assert.equal(
+    markChatGPTSubscriptionSharingQuotaExhaustion(target, {
+      status: 403,
+      errorText: MESSAGE,
+      sets: qualitySets,
+      log: qualityLog,
+      tag: "COMBO",
+    }),
+    false,
+    "prose-only sharing limit on a non-429 stays out of quota exhaustion"
+  );
 });

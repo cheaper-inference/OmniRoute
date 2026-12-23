@@ -835,14 +835,9 @@ export async function executeChatWithBreaker({
             callerHeaders: clientRawRequest?.headers ?? null,
             // #23854: preserve the typed ChatGPT quota code for account fallback;
             // the message alone carries the wording on prose-only relays.
-            ...(isChatGPTSubscriptionSharingQuotaCode(failure?.code)
-              ? {
-                  structuredError: {
-                    code: failure?.code ?? null,
-                    type: failure?.type ?? null,
-                  },
-                }
-              : {}),
+            structuredError: isChatGPTSubscriptionSharingQuotaCode(failure?.code)
+              ? { code: failure?.code ?? null, type: failure?.type ?? null }
+              : undefined,
           })
         );
       },
