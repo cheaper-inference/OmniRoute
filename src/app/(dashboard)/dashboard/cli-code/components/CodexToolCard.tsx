@@ -469,7 +469,7 @@ model_provider = "omniroute"
 name = "OmniRoute"
 base_url = "${getEffectiveBaseUrl()}"
 wire_api = "responses"
-env_key = "OPENAI_API_KEY"
+experimental_bearer_token = "${keyToUse}"
 `;
 
     if (Object.keys(modelMappings).length > 0) {
@@ -587,8 +587,9 @@ env_key = "OPENAI_API_KEY"
                     </p>
                     <div className="pt-2 border-t border-border">
                       <p className="text-text-muted text-xs">
-                        {t("codexAuthNotePrefix")} <InlineCode>~/.codex/auth.json</InlineCode>{" "}
-                        {t("codexAuthNoteMiddle")} <InlineCode>OPENAI_API_KEY</InlineCode>.{" "}
+                        {t("codexAuthNotePrefix")} <InlineCode>~/.codex/config.toml</InlineCode>{" "}
+                        {t("codexAuthNoteMiddle")}{" "}
+                        <InlineCode>experimental_bearer_token</InlineCode>.{" "}
                         {t("codexAuthNoteSuffix")}
                       </p>
                     </div>
