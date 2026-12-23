@@ -6,14 +6,18 @@ const { createChatPipelineHarness } = await import("../integration/_chatPipeline
 const harness = await createChatPipelineHarness("combo-target-group-policy");
 const { addGroupPermission, createKeyGroup, updateKeyGroup } =
   await import("../../src/lib/db/apiKeyGroups.ts");
-const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
+const { createApiKey, isModelAllowedForKey } = await import("../../src/lib/db/apiKeys.ts");
+const { createProviderNode } = await import("../../src/lib/db/providers/nodes.ts");
 const { getSsoIdentity, provisionSsoIdentity } = await import("../../src/lib/db/ssoIdentities.ts");
+const { comboTargetPassesKeyModelPolicy } =
+  await import("../../src/sse/handlers/chat/comboTargetKeyPolicy.ts");
 const { createResolvedModelGate } =
   await import("../../src/sse/handlers/chat/resolvedModelPolicy.ts");
 
 const IN_GROUP = "openai/gpt-4o-mini";
 const ALSO_IN_GROUP = "openai/gpt-4o";
 const OUTSIDE_GROUP = "openai/gpt-4.1";
+const CUSTOM_NODE = "openai-compatible-chat-11111111-2222-4333-8444-555555555555";
 const upstreamName = (model: string) => model.slice(model.indexOf("/") + 1);
 
 let called: string[] = [];
@@ -83,22 +87,57 @@ for (const strategy of ["priority", "fusion", "pipeline"]) {
   });
 }
 
-test("the dispatch gate asks the user's group about a combo target", async () => {
+async function comboChecks() {
   const { key, id } = await oidcUserKey();
-  const gate = (target: string) =>
-    createResolvedModelGate({
-      apiKeyInfo: { id, allowedCombos: ["combo/*"] },
-      request: harness.buildRequest({ authKey: key, body: { model: "team-combo" } }),
-      contextModel: "team-combo",
-      comboGrantsTargets: true,
-      provider: "openai",
-      model: upstreamName(target),
-      modelStr: target,
-    })([target]);
+  const apiKeyInfo = { id, allowedCombos: ["combo/*"] };
+  return {
+    preflight: (targetModelStr: string) =>
+      comboTargetPassesKeyModelPolicy({
+        apiKey: key,
+        apiKeyInfo,
+        requestedModelStr: "team-combo",
+        targetModelStr,
+        isModelAllowedForKey,
+      }),
+    gate: (target: string, comboGrantsTargets = true) =>
+      createResolvedModelGate({
+        apiKeyInfo,
+        request: harness.buildRequest({ authKey: key, body: { model: "team-combo" } }),
+        contextModel: "team-combo",
+        comboGrantsTargets,
+        provider: target.slice(0, target.indexOf("/")),
+        model: upstreamName(target),
+        modelStr: target,
+      })([target]),
+  };
+}
+
+test("the dispatch gate asks the user's group about a combo target", async () => {
+  const { gate } = await comboChecks();
 
   assert.equal(await gate(IN_GROUP), null);
   assert.equal((await gate(OUTSIDE_GROUP))?.status, 403);
+  assert.equal((await gate(OUTSIDE_GROUP, false))?.status, 403);
 
   updateKeyGroup(groupId, { isActive: false });
   assert.equal((await gate(IN_GROUP))?.status, 403);
+});
+
+test("a model allowed under a custom provider's prefix is allowed as a combo target", async () => {
+  await createProviderNode({
+    id: CUSTOM_NODE,
+    type: "openai-compatible",
+    name: "Mock",
+    prefix: "mock",
+    apiType: "chat",
+    baseUrl: "https://mock.example/v1",
+  });
+  addGroupPermission(groupId, "mock/in-group", "allow");
+  const { preflight, gate } = await comboChecks();
+
+  // The combo builder saves a custom provider's target under its node id.
+  assert.equal(await preflight(`${CUSTOM_NODE}/in-group`), true);
+  assert.equal(await gate(`${CUSTOM_NODE}/in-group`), null);
+  assert.equal(await preflight(`${CUSTOM_NODE}/outside`), false);
+  assert.equal((await gate(`${CUSTOM_NODE}/outside`))?.status, 403);
 });

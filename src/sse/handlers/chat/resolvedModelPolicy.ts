@@ -127,7 +127,8 @@ async function oidcTargetPermission({ apiKey, scopedKeyId, comboTarget }: Resolv
     apiKey,
     apiKeyInfo: comboTarget.apiKeyInfo,
     targetModelStr: comboTarget.modelStr,
-    isModelAllowedForKey: (key, model) => isModelAllowedForKey(key, model, undefined, scopedKeyId),
+    isModelAllowedForKey: (key, model, resolved) =>
+      isModelAllowedForKey(key, model, resolved, scopedKeyId),
   });
   if (allowed !== false) return null;
   return apiKey ? "denied" : "unavailable";
