@@ -3,30 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b637",
+    "batchId": "b638",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b637-b677395d16d8",
-    "candidateSha": "b677395d16d8e93ab812734310797e1ade4a62e4",
-    "baseSha": "e1ecd4976e123b24df81ed4d222fb4f9fb86842c",
-    "treeSha": "4abb6e75642818cd51a2fefa1327a8d26904b88b",
+    "candidateRef": "omni-queue/release-v3.8.56/b638-a55d2016da55",
+    "candidateSha": "a55d2016da55a7078b736d1790ff0a7b82bf3235",
+    "baseSha": "b677395d16d8e93ab812734310797e1ade4a62e4",
+    "treeSha": "47169f94023329b88355d0142d37ae2f682afcac",
     "prs": [
       {
-        "n": 23891,
-        "head": "812b14481f943c880ccb09afa0620ff96784cd12",
-        "title": "test(sse): keep the caption tests off a model that shuts down on 2026-12-31",
+        "n": 23887,
+        "head": "d8a2c34149d6eaff9b4b215e20cc9907402520da",
+        "title": "fix(sse): reach keyless self-hosted servers for synced embeddings",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T14:52:57Z"
-      },
-      {
-        "n": 23761,
-        "head": "ffc8726d2e381fc50c0de69b66818b3ce4bec90c",
-        "title": "fix(api): keep /v1beta thought parts out of assistant content",
-        "author": "SanderYaz",
-        "labeledAt": "2026-12-23T15:03:12Z"
+        "labeledAt": "2026-12-23T15:28:07Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T15:11:21.927Z",
+    "stage": "testing",
+    "startedAt": "2026-12-23T15:29:26.883Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
@@ -44,11 +37,31 @@
         "title": "fix(cli): survive os.userInfo ENOMEM when registering tsx on Windows",
         "author": "tadatrolai",
         "labeledAt": "2026-12-23T14:44:09Z"
+      },
+      {
+        "n": 23891,
+        "head": "812b14481f943c880ccb09afa0620ff96784cd12",
+        "title": "test(sse): keep the caption tests off a model that shuts down on 2026-12-31",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T14:52:57Z"
+      },
+      {
+        "n": 23761,
+        "head": "ffc8726d2e381fc50c0de69b66818b3ce4bec90c",
+        "title": "fix(api): keep /v1beta thought parts out of assistant content",
+        "author": "SanderYaz",
+        "labeledAt": "2026-12-23T15:03:12Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "b677395d16d8e93ab812734310797e1ade4a62e4",
+      "ref": "omni-queue/release-v3.8.56/b637-b677395d16d8",
+      "status": "green",
+      "startedAt": "2026-12-23T15:11:21.927Z",
+      "signatures": []
+    },
     {
       "baseSha": "e1ecd4976e123b24df81ed4d222fb4f9fb86842c",
       "ref": "omni-queue/release-v3.8.56/b636-e1ecd4976e12",
@@ -111,67 +124,21 @@
       "status": "green",
       "startedAt": "2026-12-23T06:48:51.681Z",
       "signatures": []
-    },
-    {
-      "baseSha": "60431eeaef9b9a210579985e5bec9271956b8917",
-      "ref": "omni-queue/release-v3.8.56/b627-60431eeaef9b",
-      "status": "green",
-      "startedAt": "2026-12-23T06:19:43.918Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 638,
-    "ciRuns": 518,
-    "landedPrs": 1239,
-    "landedBatches": 469,
+    "batchSeq": 639,
+    "ciRuns": 519,
+    "landedPrs": 1241,
+    "landedBatches": 470,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T12:15:25.392Z",
-      "type": "landed",
-      "batchId": "b587",
-      "prs": [
-        23691
-      ],
-      "sha": "088c0567cf33e2973c8d4a248783b8ce84ce3eaf",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50798297545"
-    },
-    {
-      "at": "2026-12-21T13:40:00.515Z",
-      "type": "batch-started",
-      "batchId": "b588",
-      "prs": [
-        23699,
-        23654
-      ],
-      "sha": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
-      "detail": "2 PR(s) on 088c0567cf33; window 9",
-      "labeledAt": {
-        "23654": "2026-12-21T13:36:14Z",
-        "23699": "2026-12-21T13:35:47Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50813168116"
-    },
-    {
-      "at": "2026-12-21T14:07:23.628Z",
-      "type": "checks-green",
-      "batchId": "b588",
-      "prs": [
-        23699,
-        23654
-      ],
-      "sha": "c2f5beb9e9d6e6701f7bdbe73e5c474b31086f89",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50818212348"
-    },
     {
       "at": "2026-12-21T14:07:42.920Z",
       "type": "land-blessed",
@@ -2875,9 +2842,48 @@
       ],
       "sha": "b677395d16d8e93ab812734310797e1ade4a62e4",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51371781908"
+    },
+    {
+      "at": "2026-12-23T15:42:06.202Z",
+      "type": "land-blessed",
+      "batchId": "b637",
+      "prs": [
+        23891,
+        23761
+      ],
+      "sha": "b677395d16d8e93ab812734310797e1ade4a62e4",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51371781908"
+    },
+    {
+      "at": "2026-12-23T15:42:09.855Z",
+      "type": "landed",
+      "batchId": "b637",
+      "prs": [
+        23891,
+        23761
+      ],
+      "sha": "b677395d16d8e93ab812734310797e1ade4a62e4",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51371781908"
+    },
+    {
+      "at": "2026-12-23T15:43:07.060Z",
+      "type": "batch-started",
+      "batchId": "b639",
+      "prs": [
+        23899
+      ],
+      "sha": "ce58f0fc51aaf04154654637a5c141ea171d0594",
+      "detail": "1 PR(s) on a55d2016da55; window 11; stacked on b638, compared with 175a5a45765c",
+      "labeledAt": {
+        "23899": "2026-12-23T15:39:03Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51371781908"
     }
   ],
-  "updatedAt": "2026-12-23T15:42:03.275Z",
+  "updatedAt": "2026-12-23T15:43:08.394Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2888,22 +2894,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T15:28:54.502Z",
+  "lastFullReadAt": "2026-12-23T15:42:18.725Z",
   "stack": [
     {
-      "batchId": "b638",
-      "candidateRef": "omni-queue/release-v3.8.56/b638-a55d2016da55",
-      "candidateSha": "a55d2016da55a7078b736d1790ff0a7b82bf3235",
-      "baseSha": "b677395d16d8e93ab812734310797e1ade4a62e4",
+      "batchId": "b639",
+      "candidateRef": "omni-queue/release-v3.8.56/b639-ce58f0fc51aa",
+      "candidateSha": "ce58f0fc51aaf04154654637a5c141ea171d0594",
+      "baseSha": "a55d2016da55a7078b736d1790ff0a7b82bf3235",
       "compareSha": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
-      "treeSha": "47169f94023329b88355d0142d37ae2f682afcac",
+      "treeSha": "1fdff1c5b7f3a74bdadb6df6edcbecc87ff5034c",
       "prs": [
         {
-          "n": 23887,
-          "head": "d8a2c34149d6eaff9b4b215e20cc9907402520da",
-          "title": "fix(sse): reach keyless self-hosted servers for synced embeddings",
+          "n": 23899,
+          "head": "c453ff1207358c02d451f83fb804bfd5dbcedf0a",
+          "title": "fix(providers): send the ChatGPT system prompt in input",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T15:28:07Z"
+          "labeledAt": "2026-12-23T15:39:03Z"
         }
       ],
       "chainPrs": [
@@ -2934,14 +2940,17 @@
           "title": "fix(api): keep /v1beta thought parts out of assistant content",
           "author": "SanderYaz",
           "labeledAt": "2026-12-23T15:03:12Z"
+        },
+        {
+          "n": 23887,
+          "head": "d8a2c34149d6eaff9b4b215e20cc9907402520da",
+          "title": "fix(sse): reach keyless self-hosted servers for synced embeddings",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T15:28:07Z"
         }
       ],
-      "startedAt": "2026-12-23T15:29:26.883Z",
+      "startedAt": "2026-12-23T15:43:01.890Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T15:42:03.275Z"
-  }
+  ]
 }
