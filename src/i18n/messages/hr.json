@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Samo prijavljena čitanja iz predmemorije, već uključena u ukupan ulaz.",
     "title": "Analitika",
     "usageAnalyticsTitle": "Analitika korištenja",
+    "reportTimedOut": "Učitavanje izvješća o korištenju trajalo je predugo. Automatski će ponovno pokušati.",
     "tokenDisplayCompact": "Sažeto",
     "tokenDisplayExact": "Točno",
     "tokenDisplayMode": "Način prikaza tokena",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API ključ je stvoren",
     "keyCreatedSuccess": "Ključ je uspješno stvoren!",
     "keyCreatedNote": "Odmah kopirajte i pohranite ovaj ključ — neće biti ponovno prikazan.",
+    "keyCreatedNoteRevealable": "Sada kopirajte ovaj ključ. Također ga možete pogledati ili kopirati kasnije s popisa ključeva.",
     "done": "Gotovo",
     "savePermissions": "Spremi dozvole",
     "endpointRestrictions": "Dopuštene krajnje točke",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Ručna konfiguracija Grok Build",
     "mistralVibeInstallHint": "Direct Apply treba Mistral Vibe CLI (`vibe` / `vibe-acp`) na ovom računalu. Ručna konfiguracija ostaje dostupna.",
     "mistralVibeManualConfigTitle": "Mistral Vibe ručna konfiguracija",
+    "mistralVibeApiKeyMissing": "config.toml pokazuje na OmniRoute, ali {envPath} nema OMNIROUTE_API_KEY, tako da se CLI ne može autentificirati. Sigurnosna kopija sadrži samo config.toml, nikad ključ. Kliknite Primijeni za ponovno upisivanje ključa.",
     "removeMapping": "Ukloni mapiranje"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "Postavite lozinku za zaštitu vaše nadzorne ploče ili to preskočite za sada.",
     "securityDescSkipWarning": "⚠️ Bez lozinke nećete moći dodavati pružatelje tijekom postavljanja. Možete ih dodati kasnije s nadzorne ploče nakon što postavite lozinku.",
     "passwordAlreadySet": "Lozinka za nadzornu ploču već je postavljena. Kasnije je možete promijeniti u Postavkama.",
+    "passwordIsDefaultNotice": "Prijavili ste se s dobro poznatom zadanom lozinkom (CHANGEME), koju svatko može pogoditi. Odaberite svoju sada.",
     "providerDesc": "Povežite svog prvog AI pružatelja. Možete dodati više kasnije.",
     "providerRequiresPassword": "Prvo morate postaviti lozinku kako biste dodali pružatelje. Molimo vratite se na korak sigurnosti i postavite lozinku ili dodajte pružatelje kasnije s nadzorne ploče.",
     "apiKeyRequired": "API ključ (obavezno)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "Deaktivirane veze: {count}",
     "batchUpdatePartial": "Ažurirano: {count}, preskočeno: {skipped} (više ne postoje)",
     "batchUpdateNone": "Nijedna veza nije ažurirana (možda više ne postoji)",
+    "connectionActivationBlocked": "Veza ostaje onemogućena jer je aktivacija blokirana.",
+    "batchUpdateBlocked": "{count} ažuriran, {blocked} blokiran, {missing} više ne postoji.",
+    "batchUpdateInterrupted": "Skupina zaustavljena: {count} ažuriran, {blocked} blokiran, {missing} više ne postoji u potvrđenim serijama. {reason}",
+    "batchUpdateStatusUnconfirmed": "Status veze nije potvrđen jer osvježavanje nije uspjelo.",
     "batchRetestLimit": "Ponovno testirajte najviše {max} veza odjednom",
     "noConnectionsToTest": "Nema odgovarajućih veza za testiranje",
     "batchDeleteConfirmTitle": "Izbriši veze",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "Konfiguracija filtra parametara vraćena je na zadane vrijednosti",
     "paramFiltersResetError": "Konfiguraciju filtra parametara nije moguće vratiti na zadane vrijednosti: {error}",
     "interceptionSectionTitle": "Presretanje web alata",
-    "interceptionSectionHint": "Usmjerite pozive nativnih alata web_search / web_fetch ovog pružatelja kroz vlastite krajnje točke OmniRoutea za pretraživanje i dohvaćanje umjesto da ih pružatelj izvršava nativno. Prema zadanim je postavkama isključeno — postojeće ponašanje ostaje nepromijenjeno.",
+    "interceptionSectionDefaultsHint": "Usmjerite izvorne pozive alata web_search / web_fetch ovog davatelja putem OmniRoute-ovih vlastitih krajnjih točaka za pretraživanje i dohvaćanje umjesto da dopustite davatelju da ih pokreće nativno. Svaki prekidač pokazuje što se sada primjenjuje: spremljenu postavku ili zadanu postavku ovog pružatelja usluga kada ništa nije spremljeno.",
     "interceptSearchLabel": "Presretanje web_search",
     "interceptSearchHint": "Preusmjerite nativne pozive alata web_search na /v1/search sustava OmniRoute.",
+    "interceptSearchDefaultHint": "Uključeno prema zadanim postavkama: ovaj pružatelj ne pokreće sam web_search, tako da pozivi njegovog alata web_search idu na OmniRoute/v1/search osim ako pravilo ne kaže drugačije.",
     "interceptFetchLabel": "Presretanje web_fetch",
     "interceptFetchHint": "Preusmjerite nativne pozive alata web_fetch na /v1/web/fetch sustava OmniRoute.",
     "interceptionLoadError": "Neuspješno učitavanje postavki presretanja: {error}",
@@ -7037,6 +7046,7 @@
     "check": "Provjeri",
     "valid": "Valjan",
     "invalid": "Nevaljan",
+    "localOnly": "Samo lokalno",
     "creating": "Stvaranje...",
     "validationChecksAnthropicCompatible": "Provjera valjanosti provjerava {provider} provjerom API ključa.",
     "validationChecksOpenAiCompatible": "Provjera valjanosti provjerava {provider} putem /models na vašem osnovnom URL-u.",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "Izravni HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Pokreće Mistral službeni vibe-acp stdio pojas tako da se zahtjevi ubrajaju u vaš proračun Vibe pretplate.",
     "mistralVibeTransportHintHttp": "Šalje izravne /v1/chat/completions zahtjeve na api.mistral.ai (naplaćuje prema api_budget osim ako je Vibe atribucija omogućena).",
+    "mistralVibeAcpTextOnlyNotice": "Unos slike i pozivanje alata rade samo preko Direct HTTP. ACP svežanj prima jedan tekstualni upit, tako da OmniRoute izostavlja slike i alate iz zahtjeva, bilježi da je to učinio i ne navodi nijednu mogućnost za ovog pružatelja dok veza koristi ACP.",
     "mistralVibeRuntimeReady": "spreman za vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binary nije otkriven na PATH ili zadanim instalacijskim stazama. Instalirajte mistral-vibe ili postavite VIBE_ACP_BIN na poslužitelju za drugu lokaciju.",
     "mistralVibeAcpBinaryLabel": "ACP binarno nadjačavanje",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Napomena o osnovnom URL-u za Snowflake",
     "supportedEndpointAudio": "Zvuk",
     "supportedEndpointChat": "Razgovor",
+    "supportedEndpointDecisions": "Odluke",
     "supportedEndpointEmbeddings": "Ugradnje",
     "supportedEndpointImages": "Slike",
     "supportedEndpointsLabel": "Podržane krajnje točke",
@@ -16076,6 +16088,10 @@
         "label": "Automatsko čišćenje paketa i datoteka",
         "description": "Omogućuje automatskom postupku čišćenja brisanje terminalnih (completed/failed/cancelled/expired) poslova Batch API-ja starijih od OMNIROUTE_BATCH_RETENTION_DAYS, zajedno s njihovim kontrolnim točkama po retku, te brisanje BLOB sadržaja prenesenih datoteka nakon isteka njihovog expires_at. Prema zadanim postavkama isključeno: svaka postojeća instalacija zadržava ove podatke točno kao i prije dok operater ne uključi ovu opciju. Ruta DELETE /api/v1/batches/delete-completed koju pokreće operater ostaje nepromijenjena u oba slučaja – to je zaseban, bezuvjetni ugovor javnog API-ja."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitacija OAuth PKCE",
+        "description": "Pošaljite izazov PKCE (S256) koda u Antigravity i agy pregledniku za prijavu i verifikator odgovarajućeg koda u zahtjevu za token. Isključeno prema zadanim postavkama: prijava ne šalje nikakav izazov niti verifikator, točno kao prije, jer je ranija prijava koja je kombinirala PKCE s opsegom openid zaustavila zaslon pristanka Google za desktop klijenta. Uključite ga da isprobate PKCE s trenutnim opsegom; ako zaslon pristanka zastane, ponovno ga isključite."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Zakup Antigravity računa",
         "description": "Rezervira odabrani Antigravity račun za vrijeme trajanja životnog ciklusa strujanja zahtjeva koji ga je odabrao, kako istovremeni ponovni pokušaj ili prijenos vjerodajnica ne bi mogli ponovno odabrati račun koji je već zauzet aktivnim strujanjem. Opseg rezervacije ograničen je na (connection, callable upstream model), pa jedan račun i dalje može istovremeno posluživati dva različita modela. Kada su svi kvalificirani računi već zakupljeni za taj model, zahtjev vraća strukturirani 503 POOL_BUSY s ograničenim Retry-After umjesto gomilanja na zauzeti račun. Prema zadanim postavkama isključeno: odabir računa ostaje točno onakav kakav je bio prije i rezervacija se ne vrši."
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Obavijest o antigravitacijskoj obiteljskoj kvoti",
         "description": "Ograničite automatsko isključivanje Antigravitacijskog računa na traženu kvotu modela. Obiteljska sesija i tjedni ukupni iznosi postaju savjetodavni, a uzvodni 429 odgovor i dalje pokreće hlađenje. Isključeno prema zadanim postavkama. Kada je onemogućeno, iscrpljeni obiteljski prozor može isključiti račun."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Preusmjeravanje računa Antigravitacijskog kapaciteta",
+        "description": "Kada Google odgovori na zahtjev za Antigravitaciju s 503 MODEL_CAPACITY_EXHAUSTED i drugi odgovarajući račun za Antigravitaciju to može prihvatiti, premjestite zahtjev na taj račun odjednom umjesto da čekate Google-ovu odgodu ponovnog pokušaja na istom računu. Isključeno prema zadanim postavkama: zahtjev čeka i ponovno pokušava na istom računu, kao i prije."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatsko uklanjanje zastarjelih koraka kombinacije",

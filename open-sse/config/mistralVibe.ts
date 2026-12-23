@@ -71,6 +71,20 @@ export function isMistralVibeTransportMode(value: unknown): value is MistralVibe
   );
 }
 
+/**
+ * The transport a connection runs. ACP is the default: only an explicit `http`
+ * switches the connection to direct API calls.
+ */
+export function readMistralVibeTransportMode(
+  providerSpecificData: unknown
+): MistralVibeTransportMode {
+  const mode =
+    providerSpecificData && typeof providerSpecificData === "object"
+      ? (providerSpecificData as Record<string, unknown>).transportMode
+      : undefined;
+  return isMistralVibeTransportMode(mode) ? mode : "acp";
+}
+
 export function mistralVibeUserAgent(): string {
   return `Mistral-Vibe/${MISTRAL_VIBE_CLIENT_VERSION}`;
 }

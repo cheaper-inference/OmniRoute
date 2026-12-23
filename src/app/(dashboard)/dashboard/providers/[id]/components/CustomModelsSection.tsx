@@ -71,6 +71,7 @@ const MODEL_ENDPOINT_OPTIONS: ModelSupportedEndpoint[] = [
   "audio-speech",
   "audio-transcriptions",
   "music",
+  "decisions",
 ];
 
 // Layout shared by the add form and the inline edit form: two columns on phones (fields
@@ -90,6 +91,7 @@ function endpointLabel(endpoint: ModelSupportedEndpoint, t: (key: string) => str
     "audio-speech": t("audioSpeech"),
     "audio-transcriptions": t("audioTranscriptions"),
     music: "Music",
+    decisions: t("supportedEndpointDecisions"),
   };
   return labels[endpoint] || endpoint;
 }
@@ -388,10 +390,10 @@ export default function CustomModelsSection({
           source: model?.source || "manual",
           apiFormat: editingApiFormat,
           supportedEndpoints: editingEndpoints,
-          // #2905: send targetFormat only when set; the API treats the field
-          // as optional. Sending an empty string would fail Zod's enum check,
-          // so we omit it entirely when the user picks "Default (auto)".
-          ...(editingTargetFormat ? { targetFormat: editingTargetFormat } : {}),
+          // #2905: always send targetFormat so picking "Default (auto)" clears an
+          // existing override (null); omitting the field would leave the old value
+          // in place because PUT treats absent fields as unchanged.
+          targetFormat: editingTargetFormat || null,
           // #4125: manual context-window override — number to set, null to clear.
           contextWindowOverride,
           // Same contract as contextWindowOverride above: number to set, null to

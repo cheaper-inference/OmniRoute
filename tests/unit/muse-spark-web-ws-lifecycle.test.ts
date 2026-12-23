@@ -33,7 +33,7 @@ function makeInput(connectionId: string) {
 type ScriptedWsInstance = {
   readyState: number;
   onopen: () => void;
-  onmessage: (event: { data: string }) => void;
+  onmessage: (event: { data: unknown }) => void;
   onclose: (event: { code: number }) => void;
 };
 
@@ -44,7 +44,7 @@ function scriptedSocket() {
   class ScriptedWs {
     readyState = 0;
     onopen = () => {};
-    onmessage = (_event: { data: string }) => {};
+    onmessage = (_event: { data: unknown }) => {};
     onclose = (_event: { code: number }) => {};
     onerror = () => {};
     constructor() {
@@ -107,7 +107,7 @@ test("muse-spark-web: a turn that keeps streaming past 30 s in total is not time
   }
 });
 
-test("muse-spark-web: a silent socket still times out 30 s after the last frame", async () => {
+test("muse-spark-web: a full snapshot without the final response still times out 30 s after the last frame", async () => {
   __resetMuseSparkConversationCacheForTesting();
   const { state, ScriptedWs } = scriptedSocket();
   const restore = __setMuseSparkWebSocketForTesting(ScriptedWs as unknown as typeof WebSocket);
@@ -118,10 +118,72 @@ test("muse-spark-web: a silent socket still times out 30 s after the last frame"
       await state.ready;
       state.ws.readyState = 1;
       state.ws.onopen();
+      // A typed `full` event can still be followed by more answer text; only the
+      // untyped final response snapshot means the turn is complete.
       state.ws.onmessage({ data: fullFrame("A") });
       mock.timers.tick(30_000);
       const result = await pending;
+      const body = await result.response.json();
       assert.equal(result.response.status, 502);
+      assert.match(body.error.message, /Meta AI WS timed out \(readyState=1\)/);
+    });
+  } finally {
+    mock.timers.reset();
+    restore();
+  }
+});
+
+test("muse-spark-web: a complete answer returned on an open socket succeeds after the idle timeout (#22989)", async () => {
+  __resetMuseSparkConversationCacheForTesting();
+  const { state, ScriptedWs } = scriptedSocket();
+  const restore = __setMuseSparkWebSocketForTesting(ScriptedWs as unknown as typeof WebSocket);
+  try {
+    await withStubbedFetch(async () => {
+      mock.timers.enable({ apis: ["setTimeout"] });
+      const pending = new MuseSparkWebExecutor().execute(makeInput("conn-ws-stays-open"));
+      await state.ready;
+      state.ws.readyState = 1;
+      state.ws.onopen();
+      // Replays the reported capture (#22989): five status/answer frames, then the
+      // final snapshot while Meta keeps the socket open. The parser only matches
+      // frame 5 (`type: "full"`); frame 6 has the same text without an event type.
+      const responseId = "11111111-2222-3333-4444-555555555555";
+      const sections = [
+        {
+          view_model: {
+            __typename: "GenAISingleLayoutViewModel",
+            primitive: { __typename: "GenAIMarkdownTextUXPrimitive", text: "OK" },
+          },
+        },
+      ];
+      const withHeader = (type: number, prefixBytes: number, json?: unknown, trailerBytes = 0) => {
+        const prefix = Buffer.alloc(prefixBytes);
+        prefix[0] = type;
+        const parts = [prefix];
+        if (json !== undefined) parts.push(Buffer.from(JSON.stringify(json), "utf-8"));
+        if (trailerBytes > 0) parts.push(Buffer.alloc(trailerBytes));
+        return Buffer.concat(parts);
+      };
+      state.ws.onmessage({ data: withHeader(0x0a, 1) });
+      state.ws.onmessage({ data: withHeader(0x0f, 6, { code: 200 }) });
+      state.ws.onmessage({ data: withHeader(0x0c, 8) });
+      state.ws.onmessage({ data: withHeader(0x0d, 129) });
+      state.ws.onmessage({
+        data: withHeader(
+          0x0d,
+          25,
+          { seq: 0, type: "full", response: { response_id: responseId, sections } },
+          99
+        ),
+      });
+      state.ws.onmessage({
+        data: withHeader(0x0d, 29, { response_id: responseId, sections }, 174),
+      });
+      mock.timers.tick(30_000);
+      const result = await pending;
+      const body = await result.response.json();
+      assert.equal(result.response.status, 200, JSON.stringify(body).slice(0, 200));
+      assert.equal(body.choices[0].message.content, "OK");
     });
   } finally {
     mock.timers.reset();

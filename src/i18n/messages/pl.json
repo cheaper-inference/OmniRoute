@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Tylko zgłoszone odczyty z pamięci podręcznej, już uwzględnione w łącznej liczbie danych wejściowych.",
     "title": "Analityka",
     "usageAnalyticsTitle": "Analityka użycia",
+    "reportTimedOut": "Wczytanie raportu użytkowania trwało zbyt długo. Spróbuje automatycznie.",
     "tokenDisplayCompact": "Kompaktowy",
     "tokenDisplayExact": "Dokładny",
     "tokenDisplayMode": "Tryb wyświetlania tokenów",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Utworzono klucz API",
     "keyCreatedSuccess": "Klucz został pomyślnie utworzony!",
     "keyCreatedNote": "Skopiuj i zapisz ten klucz teraz — nie zostanie on ponownie pokazany.",
+    "keyCreatedNoteRevealable": "Skopiuj teraz ten klucz. Możesz także wyświetlić lub skopiować go później z listy kluczy.",
     "done": "Gotowe",
     "savePermissions": "Zapisz uprawnienia",
     "endpointRestrictions": "Dozwolone endpoints",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Grok Build, ręczna konfiguracja",
     "mistralVibeInstallHint": "Funkcja Direct Apply wymaga Mistral Vibe CLI (`vibe` / `vibe-acp`) na tym komputerze. Konfiguracja ręczna pozostaje dostępna.",
     "mistralVibeManualConfigTitle": "Mistral Vibe ręczna konfiguracja",
+    "mistralVibeApiKeyMissing": "config.toml wskazuje na OmniRoute, ale {envPath} nie ma OMNIROUTE_API_KEY, więc CLI nie może uwierzytelnić. Kopia zapasowa zawiera tylko config.toml, nigdy klucz. Kliknij Zastosuj, aby ponownie zapisać klucz.",
     "removeMapping": "Usuń mapowanie"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "Ustaw hasło, aby zabezpieczyć dashboard, lub pomiń na razie.",
     "securityDescSkipWarning": "⚠️ Bez hasła nie będzie można dodać dostawców podczas konfiguracji. Można ich dodać później z poziomu panelu po ustawieniu hasła.",
     "passwordAlreadySet": "Hasło do panelu jest już ustawione. Możesz je później zmienić w Ustawieniach.",
+    "passwordIsDefaultNotice": "Zalogowałeś się przy użyciu dobrze znanego domyślnego hasła (CHANGEME), które każdy może odgadnąć. Wybierz teraz swój własny.",
     "providerDesc": "Połącz pierwszego AI provider. Więcej można dodać później.",
     "providerRequiresPassword": "Aby dodać dostawców, należy najpierw ustawić hasło. Wróć do kroku zabezpieczeń i ustaw hasło albo dodaj dostawców później z poziomu panelu.",
     "apiKeyRequired": "Klucz API (wymagany)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "Dezaktywowano {count} połączeń",
     "batchUpdatePartial": "{count} zaktualizowano, {skipped} pominięto (już nie istnieją)",
     "batchUpdateNone": "Nie zaktualizowano żadnych połączeń (mogą już nie istnieć)",
+    "connectionActivationBlocked": "Połączenie pozostaje wyłączone, ponieważ aktywacja została zablokowana.",
+    "batchUpdateBlocked": "{count} zaktualizowany, {blocked} zablokowany, {missing} już nie istnieje.",
+    "batchUpdateInterrupted": "Partia zatrzymana: {count} zaktualizowana, {blocked} zablokowana, {missing} nie istnieje już w potwierdzonych partiach. {reason}",
+    "batchUpdateStatusUnconfirmed": "Stan połączenia nie został potwierdzony, ponieważ odświeżanie nie powiodło się.",
     "batchRetestLimit": "Ponów test maksymalnie {max} połączeń jednocześnie",
     "noConnectionsToTest": "Brak pasujących połączeń do przetestowania",
     "batchDeleteConfirmTitle": "Usuń połączenia",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "Zresetowano konfigurację filtrów parametrów do domyślnych",
     "paramFiltersResetError": "Nie udało się zresetować konfiguracji filtrów parametrów: {error}",
     "interceptionSectionTitle": "Przechwytywanie narzędzi webowych",
-    "interceptionSectionHint": "Przekierowanie natywnych wywołań narzędzi web_search / web_fetch tego Providera przez własne endpointy wyszukiwania i pobierania OmniRoute, zamiast zezwalania Providerowi na ich natywne uruchamianie. Domyślnie wyłączone — dotychczasowe zachowanie pozostaje bez zmian.",
+    "interceptionSectionDefaultsHint": "Kieruj natywne wywołania narzędzia web_search / web_fetch tego dostawcy przez własne punkty końcowe wyszukiwania i pobierania OmniRoute, zamiast pozwalać dostawcy na uruchamianie ich natywnie. Każdy przełącznik pokazuje, co ma teraz zastosowanie: zapisane ustawienie lub ustawienie domyślne tego dostawcy, gdy nic nie jest zapisane.",
     "interceptSearchLabel": "Przechwytywanie web_search",
     "interceptSearchHint": "Przepisywanie natywnych wywołań narzędzi web_search do /v1/search w OmniRoute.",
+    "interceptSearchDefaultHint": "Domyślnie włączone: ten dostawca sam nie uruchamia web_search, więc jego wywołania narzędzia web_search przechodzą do /v1/search OmniRoute, chyba że reguła mówi inaczej.",
     "interceptFetchLabel": "Przechwytywanie web_fetch",
     "interceptFetchHint": "Przepisywanie natywnych wywołań narzędzi web_fetch do /v1/web/fetch w OmniRoute.",
     "interceptionLoadError": "Nie udało się załadować ustawień przechwytywania: {error}",
@@ -7037,6 +7046,7 @@
     "check": "Sprawdź",
     "valid": "Poprawny",
     "invalid": "Niepoprawny",
+    "localOnly": "Tylko lokalnie",
     "creating": "Tworzenie...",
     "validationChecksAnthropicCompatible": "Weryfikacja sprawdza {provider} poprzez sprawdzenie klucza API.",
     "validationChecksOpenAiCompatible": "Weryfikacja sprawdza {provider} przez /models pod bazowym URL.",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "Bezpośrednie HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Obsługuje oficjalną wiązkę stdio vibe-acp firmy Mistral, dzięki czemu żądania wliczają się do budżetu subskrypcji Vibe.",
     "mistralVibeTransportHintHttp": "Wysyła bezpośrednie żądania /v1/chat/completions do api.mistral.ai (rachunki na podstawie api_budget, chyba że włączono atrybucję Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Wprowadzanie obrazu i wywoływanie narzędzi działają tylko poprzez Direct HTTP. Wiązka ACP otrzymuje jeden monit tekstowy, więc OmniRoute pomija obrazy i narzędzia w żądaniu, rejestruje, że tak się stało, i nie wyświetla żadnej listy możliwości tego dostawcy, gdy połączenie korzysta ACP.",
     "mistralVibeRuntimeReady": "gotowy na vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "Nie wykryto pliku binarnego vibe-acp w PATH lub domyślnych ścieżkach instalacji. Zainstaluj mistral-vibe lub ustaw VIBE_ACP_BIN na serwerze na inną lokalizację.",
     "mistralVibeAcpBinaryLabel": "ACP Zastąpienie binarne",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Wskazówka bazowego URL Snowflake",
     "supportedEndpointAudio": "Dźwięk",
     "supportedEndpointChat": "Czat",
+    "supportedEndpointDecisions": "Decyzje",
     "supportedEndpointEmbeddings": "Osadzenia",
     "supportedEndpointImages": "Obrazy",
     "supportedEndpointsLabel": "Obsługiwane endpoints",
@@ -16076,6 +16088,10 @@
         "label": "Automatyczne czyszczenie zadań wsadowych i plików",
         "description": "Zezwala procesowi automatycznego czyszczenia na usuwanie zadań Batch API w stanie terminalnym (completed/failed/cancelled/expired) starszych niż OMNIROUTE_BATCH_RETENTION_DAYS wraz z ich punktami kontrolnymi dla poszczególnych wierszy oraz czyszczenie zawartości BLOB przesłanych plików, których expires_at minęło. Domyślnie wyłączone: każda istniejąca instalacja zachowuje te dane dokładnie tak jak dotychczas, dopóki operator nie włączy tej opcji. Trasa DELETE /api/v1/batches/delete-completed wywoływana przez operatora pozostaje nienaruszona w obu przypadkach — jest to odrębny, bezwarunkowy kontrakt publicznego API."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antygrawitacja OAuth PKCE",
+        "description": "Wyślij wyzwanie dotyczące kodu PKCE (S256) podczas logowania do przeglądarki Antigravity i Agy oraz weryfikator pasującego kodu w żądaniu tokenu. Domyślnie wyłączone: logowanie nie wysyła żadnego wezwania ani weryfikatora, dokładnie tak jak poprzednio, ponieważ wcześniejsze logowanie, które łączyło PKCE z zakresem openid, blokowało ekran zgody Google dla klienta stacjonarnego. Włącz go, aby wypróbować PKCE z bieżącymi zakresami; jeśli ekran zgody zgaśnie, wyłącz go ponownie."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Dzierżawa konta Antigravity",
         "description": "Rezerwuje wybrane konto Antigravity na czas cyklu życia strumieniowania żądania, które je wybrało, aby współbieżne ponowienie próby lub przekazanie danych uwierzytelniających nie mogło ponownie wybrać konta przypisanego już do aktywnego strumienia. Rezerwacja ma zakres (connection, callable upstream model), dzięki czemu jedno konto może nadal obsługiwać dwa różne modele jednocześnie. Gdy każde uprawnione konto jest już wydzierżawione dla danego modelu, żądanie zwraca ustrukturyzowany błąd 503 POOL_BUSY z ograniczonym nagłówkiem Retry-After, zamiast obciążać zajęte konto. Domyślnie wyłączone: wybór konta działa dokładnie tak jak dotychczas i rezerwacja nie jest pobierana."
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Zalecenie dotyczące kwot rodzinnych w zakresie antygrawitacji",
         "description": "Ogranicz automatyczne wykluczenie konta Antigravity do limitu żądanego modelu. Sesja rodzinna i sumy tygodniowe stają się doradcze, a wcześniejsze odpowiedzi 429 nadal powodują czas odnowienia. Domyślnie wyłączone. Po wyłączeniu wyczerpane okno rodziny może wykluczyć konto."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Przełączanie awaryjne konta pojemności antygrawitacyjnej",
+        "description": "Kiedy Google odpowie na żądanie Antigravity za pomocą 503 MODEL_CAPACITY_EXHAUSTED i inne kwalifikujące się konto Antigravity może je przyjąć, przenieś żądanie na to konto natychmiast, zamiast czekać na opóźnienie ponownej próby Google na tym samym koncie. Domyślnie wyłączone: żądanie czeka i ponawia próbę na tym samym koncie, jak poprzednio."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatyczne usuwanie nieaktualnych kroków combo",

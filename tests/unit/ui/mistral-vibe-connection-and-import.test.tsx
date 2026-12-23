@@ -293,6 +293,29 @@ describe("Mistral Vibe ConnectionSection and ImportAuthModal", () => {
     expect(onChange).toHaveBeenCalledWith({ vibeHttpCallSourceAttribution: false });
   });
 
+  it("MistralVibeConnectionSection says on ACP that images and tools need the HTTP transport", async () => {
+    const section = (transportMode: "acp" | "http") => (
+      <MistralVibeConnectionSection
+        provider="mistral-vibe"
+        providerSpecificData={{}}
+        transportMode={transportMode}
+        httpCallSourceAttribution={false}
+        acpBinary=""
+        vibeHome=""
+        onChange={vi.fn()}
+      />
+    );
+    const textOnlyNotice = /Image input and tool calling work only over Direct HTTP/;
+
+    const acp = mount(section("acp"));
+    await flushEffects();
+    expect(acp.textContent).toMatch(textOnlyNotice);
+
+    const http = mount(section("http"));
+    await flushEffects();
+    expect(http.textContent).not.toMatch(textOnlyNotice);
+  });
+
   it("ImportMistralVibeAuthModal handles 1-click auto-import and .env paste import", async () => {
     const onSuccess = vi.fn();
     mount(<ImportMistralVibeAuthModal onClose={vi.fn()} onSuccess={onSuccess} />);

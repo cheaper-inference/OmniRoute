@@ -453,6 +453,39 @@ test("an account check keeps an operator's switch-off but still activates new co
     }
   }));
 
+test("a pending Rosebud connection test publishes one guarded account outcome", async (context) =>
+  isolated(async () => {
+    const { createProviderConnection, getProviderConnectionById } =
+      await import("../../src/lib/db/providers.ts");
+    const { testSingleConnection } = await import("../../src/app/api/providers/[id]/test/route.ts");
+    const { rosebudRuntime } = await import("../../open-sse/services/rosebud/runtime.ts");
+    const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+    try {
+      const fresh = await createProviderConnection({
+        provider: "rosebud",
+        isActive: false,
+        testStatus: "pending",
+        authType: "none",
+        providerSpecificData: { rosebudProfile: "pending" },
+      });
+      assert.ok(fresh);
+      const account = context.mock.method(rosebudRuntime, "account", async () => ({
+        status: "active",
+      }));
+      const result = await testSingleConnection(fresh.id);
+      assert.equal(result.valid, true);
+      assert.equal(account.mock.callCount(), 1);
+      const current = await getProviderConnectionById(fresh.id);
+      assert.equal(current?.testStatus, "active");
+      assert.equal(current?.isActive, true);
+      assert.equal(current?.lastTested, result.testedAt);
+      assert.ok(current?.lastTested);
+      assert.deepEqual(current?.providerSpecificData.rosebudAccount, { status: "active" });
+    } finally {
+      resetDbInstance();
+    }
+  }));
+
 test("Rosebud model lists honor the chat and hidden-model projections", async () => {
   const { projectRosebudCatalog } = await import("../../src/lib/rosebud/provider.ts");
   const catalog = { provider: "rosebud", models: [{ id: "a" }, { id: "b" }] };

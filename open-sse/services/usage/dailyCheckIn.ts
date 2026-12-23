@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CODEBUDDY_CN_USER_AGENT } from "../../config/providerHeaderProfiles.ts";
+import { getCodeBuddyCnUserAgent } from "../../config/providerHeaderProfiles.ts";
 
 export type DailyCheckInOutcome =
   "claimed" | "already-claimed" | "ineligible" | "auth-required" | "failed" | "skipped";
@@ -66,7 +66,7 @@ export async function claimCodeBuddyCnDailyCredit(
   const headers = new Headers({
     Authorization: `Bearer ${credential.accessToken}`,
     Accept: "application/json",
-    "User-Agent": CODEBUDDY_CN_USER_AGENT,
+    "User-Agent": getCodeBuddyCnUserAgent(),
     "X-Domain": "copilot.tencent.com",
     "X-Product": "SaaS",
     "X-Product-Code": "codebuddy",

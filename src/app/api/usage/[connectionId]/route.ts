@@ -28,6 +28,8 @@ export async function GET(
       {
         allowRotatingRefresh: true,
         includeResetCredits: true,
+        // A dashboard view: the one place the Antigravity weekly widget is read.
+        includeWeeklySummary: true,
       }
     );
     const responseUsage =

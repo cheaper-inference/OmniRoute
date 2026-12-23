@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Léamha tuairiscithe ón taisce amháin, atá san áireamh cheana féin san ionchur iomlán.",
     "title": "Anailísíocht",
     "usageAnalyticsTitle": "Anailísíocht Úsáide",
+    "reportTimedOut": "Ghlac an tuarascáil úsáide ró-fhada le luchtú. Bainfidh sé triail eile as go huathoibríoch.",
     "tokenDisplayCompact": "Dlúth",
     "tokenDisplayExact": "Beacht",
     "tokenDisplayMode": "Mód taispeána comharthaí",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Eochair API Cruthaithe",
     "keyCreatedSuccess": "Cruthaíodh an eochair go rathúil!",
     "keyCreatedNote": "Cóipeáil agus stóráil an eochair seo anois — ní thaispeánfar arís í.",
+    "keyCreatedNoteRevealable": "Cóipeáil an eochair seo anois. Is féidir leat é a fheiceáil nó a chóipeáil níos déanaí ón liosta eochair freisin.",
     "done": "Déanta",
     "savePermissions": "Sábháil Ceadanna",
     "endpointRestrictions": "Críochphointí Ceadaithe",
@@ -4072,6 +4074,7 @@
     "manualConfigTitle": "Socraíocht láimhe Grok Build",
     "mistralVibeInstallHint": "Tá an Mistral Vibe CLI (`vibe` / `vibe-acp`) de dhíth ar Direct Apply ar an ríomhaire seo. Fanann Cumraíocht Lámhleabhar ar fáil.",
     "mistralVibeManualConfigTitle": "Mistral vibe lámhleabhar config",
+    "mistralVibeApiKeyMissing": "pointí config.toml ag OmniRoute, ach níl aon OMNIROUTE_API_KEY{envPath}, mar sin ní féidir leis an CLI a fhíordheimhniú. Coinníonn cúltaca config.toml amháin, ní an eochair. Cliceáil Iarratas chun an eochair a scríobh arís.",
     "removeMapping": "Bain an mhapáil"
   },
   "modelCatalog": {
@@ -6245,6 +6248,7 @@
     "securityDesc": "Socraigh pasfhocal chun do dheais a chosaint, nó fág ar lár é anois.",
     "securityDescSkipWarning": "⚠️ Gan pasfhocal, ní bheidh tú in ann soláthraithe a chur leis le linn an tsocraithe. Is féidir leat iad a chur leis níos déanaí ón ndeais tar éis pasfhocal a shocrú.",
     "passwordAlreadySet": "Tá pasfhocal an phainéil socraithe cheana féin. Is féidir leat é a athrú níos déanaí sna Socruithe.",
+    "passwordIsDefaultNotice": "Shínigh tú isteach leis an bpasfhocal réamhshocraithe aitheanta (CHANGEME), ar féidir le duine ar bith a mheas. Roghnaigh do chuid féin anois.",
     "providerDesc": "Ceangail do chéad sholáthraí AI. Is féidir leat níos mó a chur leis níos déanaí.",
     "providerRequiresPassword": "Caithfidh tú pasfhocal a shocrú ar dtús chun soláthraithe a chur leis. Téigh ar ais go dtí an chéim slándála agus socraigh pasfhocal, nó cuir soláthraithe leis níos déanaí ón ndeais.",
     "apiKeyRequired": "Eochair API (riachtanach)",
@@ -6637,6 +6641,10 @@
     "batchDeactivateSuccess": "Díghníomhachtaíodh {count} nasc",
     "batchUpdatePartial": "{count} nuashonraithe, {skipped} fágtha ar lár (níl siad ann a thuilleadh)",
     "batchUpdateNone": "Níor nuashonraíodh aon nasc (b'fhéidir nach bhfuil siad ann a thuilleadh)",
+    "connectionActivationBlocked": "Tá an ceangal fós díchumasaithe toisc gur cuireadh bac ar ghníomhachtú.",
+    "batchUpdateBlocked": "{count} nuashonraithe, bac ar {blocked}, níl {missing} ann a thuilleadh.",
+    "batchUpdateInterrupted": "Stopadh an bhaisc: nuashonraíodh {count}, cuireadh bac ar {blocked}, níl {missing} ann a thuilleadh i mbaisceanna deimhnithe. {reason}",
+    "batchUpdateStatusUnconfirmed": "Níl stádas an naisc deimhnithe toisc gur theip ar an athnuachan.",
     "batchRetestLimit": "Atástáil suas le {max} nasc ag an am",
     "noConnectionsToTest": "Níl aon nasc meaitseála le tástáil",
     "batchDeleteConfirmTitle": "Scrios naisc",
@@ -6962,9 +6970,10 @@
     "paramFiltersResetSuccess": "Athshocraíodh cumraíocht an scagaire paraiméadair go réamhshocruithe.",
     "paramFiltersResetError": "Theip ar chumraíocht an scagaire paraiméadair a athshocrú: {error}",
     "interceptionSectionTitle": "Idircheapadh Uirlisí Gréasáin",
-    "interceptionSectionHint": "Ródaigh glaonna ar uirlisí dúchasacha web_search / web_fetch an tsoláthraí seo trí chríochphointí cuardaigh agus gabhála OmniRoute féin seachas ligean don soláthraí iad a rith go dúchasach. Tá sé múchta de réir réamhshocraithe — níl aon athrú ar an iompar reatha.",
+    "interceptionSectionDefaultsHint": "Cuir glao ar uirlis dhúchasach web_search / web_fetch an tsoláthraí seo trí chuardaigh OmniRoute féin agus faigh críochphointí in ionad ligean don soláthraí iad a rith go dúchais. Taispeánann gach lasc a bhfuil i bhfeidhm anois: an socrú sábháilte, nó réamhshocrú an tsoláthraí seo nuair nach bhfuil aon rud sábháilte.",
     "interceptSearchLabel": "Idircheap web_search",
     "interceptSearchHint": "Athscríobh glaonna ar an uirlis dhúchasach web_search chun /v1/search OmniRoute a úsáid.",
+    "interceptSearchDefaultHint": "Ar aghaidh de réir réamhshocraithe: ní reáchtálann an soláthraí seo web_search é féin, mar sin téann glaonna a uirlis web_search chuig OmniRoute's /v1/search ach amháin má deir riail a mhalairt.",
     "interceptFetchLabel": "Idircheap web_fetch",
     "interceptFetchHint": "Athscríobh glaonna ar an uirlis dhúchasach web_fetch chun /v1/web/fetch OmniRoute a úsáid.",
     "interceptionLoadError": "Theip ar na socruithe idircheaptha a lódáil: {error}",
@@ -7036,6 +7045,7 @@
     "check": "Seiceáil",
     "valid": "Bailí",
     "invalid": "Neamhbhailí",
+    "localOnly": "Áitiúil amháin",
     "creating": "Ag cruthú...",
     "validationChecksAnthropicCompatible": "Déanann an bailíochtú seiceáil ar {provider} tríd an eochair API a fhíorú.",
     "validationChecksOpenAiCompatible": "Déanann an bailíochtú seiceáil ar {provider} trí /models ar do bhun-URL.",
@@ -7079,6 +7089,7 @@
     "mistralVibeTransportHttp": "HTTP díreach (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Ritheann sé úim oifigiúil vibe-acp stdio Mistral ionas go n-áireofar iarratais i gcoinne do bhuiséad síntiús Vibe.",
     "mistralVibeTransportHintHttp": "Seoltar iarratais dhíreacha /v1/chat/completions chuig api.mistral.ai (billí in aghaidh api_budget mura bhfuil sannadh Vibe cumasaithe).",
+    "mistralVibeAcpTextOnlyNotice": "Ní oibríonn ionchur íomhá agus glaonna uirlisí ach amháin thar Direct HTTP. Faigheann an úim ACP leid téacs amháin, mar sin fágann OmniRoute íomhánna agus uirlisí as an iarratas, logálann sé go ndearna sé, agus ní liostaíonn sé ceachtar cumas don soláthraí seo fad a úsáideann nasc ACP.",
     "mistralVibeRuntimeReady": "vibe-acp réidh ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp dénártha gan braitheadh ar PATH nó cosáin suiteála réamhshocraithe. Suiteáil mistral-vibe, nó socraigh VIBE_ACP_BIN ar an bhfreastalaí le haghaidh suíomh eile.",
     "mistralVibeAcpBinaryLabel": "ACP Sárú Dénártha",
@@ -7555,6 +7566,7 @@
     "snowflakeBaseUrlHint": "Leid maidir le bun-URL Snowflake",
     "supportedEndpointAudio": "Fuaim",
     "supportedEndpointChat": "Comhrá",
+    "supportedEndpointDecisions": "Cinntí",
     "supportedEndpointEmbeddings": "Leabuithe",
     "supportedEndpointImages": "Íomhánna",
     "supportedEndpointsLabel": "Críochphointí tacaithe",
@@ -16075,6 +16087,10 @@
         "label": "Uathghlanadh Baisceanna & Comhad",
         "description": "Lig don scanadh glanta uathoibríoch poist theirminéil (críochnaithe/teipthe/cealaithe/imithe in éag) de chuid Batch API atá níos sine ná OMNIROUTE_BATCH_RETENTION_DAYS a scriosadh, mar aon lena seicphointí in aghaidh na líne, agus ábhar BLOB na gcomhad uaslódáilte atá thar a expires_at féin a ghlanadh. Díchumasaithe de réir réamhshocraithe: coinníonn gach suiteáil atá ann cheana na sonraí seo díreach mar a bhí roimhe seo go dtí go roghnaíonn oibreoir é. Ní dhéantar difear don bhealach DELETE /api/v1/batches/delete-completed a thionscnaíonn an t-oibreoir ar cheachtar bealach -- is conradh API poiblí ar leith, neamhchoinníollach é."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Seol dúshlán cód PKCE (S256) i síniú isteach an bhrabhsálaí Antigravity agus agy, agus an fíoraitheoir cód meaitseála san iarratas ar chomharthaí. As de réir réamhshocraithe: ní chuireann an síniú isteach aon dúshlán agus ní fíoraitheoir ar bith, díreach mar a bhí roimhe seo, toisc gur chuir síniú isteach níos luaithe a chomhcheangail PKCE le scóip openid stop leis an scáileán toilithe Google don chliant deisce. Cas air chun PKCE a thriail leis na scóip reatha; má stopann an scáileán toilithe, cas as arís é."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Léas Cuntais Antigravity",
         "description": "Cuir an cuntas Antigravity roghnaithe in áirithe le haghaidh shaolré sruthaithe an iarratais a roghnaigh é, ionas nach mbeidh athiarracht chomhreatha ná aistriú dintiúr in ann cuntas atá ceangailte cheana féin le sruth gníomhach a athroghnú. Tá scóip na háirithinte teoranta do (connection, callable upstream model), ionas gur féidir le cuntas amháin freastal fós ar dhá mhúnla dhifriúla ag an am céanna. Nuair a bhíonn gach cuntas incháilithe ar léas cheana féin don mhúnla sin, seolann an t-iarratas 503 POOL_BUSY struchtúrtha ar ais le Retry-After teorantach in ionad carnadh ar chuntas gnóthach. Díchumasaithe de réir réamhshocraithe: fanann roghnú na gcuntas díreach mar a bhí roimhe seo, agus ní chuirtear aon cheann in áirithe."
@@ -16082,6 +16098,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Comhairle Cuóta Teaghlaigh Antigravity",
         "description": "Teorainn a chur le heisiamh uathoibríoch cuntas Antigravity chuig cuóta na samhla iarrtha. Éiríonn comhairleach as seisiúin teaghlaigh agus iomláin sheachtainiúla, agus spreagann 429 freagra in aghaidh an tsrutha fós fuarú. Off de réir réamhshocraithe. Nuair a bheidh sé díchumasaithe, féadfaidh fuinneog teaghlaigh ídithe an cuntas a eisiamh."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Teip Cuntas Acmhainne Antigravity",
+        "description": "Nuair a fhreagraíonn Google iarratas Antigravity le 503 MODEL_CAPACITY_EXHAUSTED agus d’fhéadfadh cuntas Antigravity incháilithe eile é a thógáil, bog an t-iarratas chuig an gcuntas sin láithreach seachas fanacht amach le moill atriail Google ar an gcuntas céanna. As de réir réamhshocraithe: fanann an t-iarratas agus déanann sé iarracht ar an gcuntas céanna, mar a bhí roimhe seo."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Uathbhearradh Céimeanna Combo As Dáta",

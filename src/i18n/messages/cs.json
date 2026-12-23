@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Pouze nahlášená čtení z mezipaměti, která jsou již zahrnuta v celkovém vstupu.",
     "title": "Analytika",
     "usageAnalyticsTitle": "Analytika využití",
+    "reportTimedOut": "Načítání zprávy o využití trvalo příliš dlouho. Automaticky se pokusí znovu.",
     "tokenDisplayCompact": "Kompaktní",
     "tokenDisplayExact": "Přesné",
     "tokenDisplayMode": "Režim zobrazení tokenů",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API Klíč vytvořen",
     "keyCreatedSuccess": "Klíč úspěšně vytvořen!",
     "keyCreatedNote": "Teď di zkopírujte a uložte tento klíč – už se vám nezobrazí.",
+    "keyCreatedNoteRevealable": "Zkopírujte tento klíč nyní. Můžete jej také zobrazit nebo zkopírovat později ze seznamu klíčů.",
     "done": "Hotovo",
     "savePermissions": "Uložit oprávnění",
     "endpointRestrictions": "Povolené koncové body",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Ruční konfigurace buildu pro Grok",
     "mistralVibeInstallHint": "Přímé použití vyžaduje Mistral Vibe CLI (`vibe` / `vibe-acp`) na tomto počítači. Ruční konfigurace zůstává k dispozici.",
     "mistralVibeManualConfigTitle": "Ruční konfigurace Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml ukazuje na OmniRoute, ale {envPath} nemá žádné OMNIROUTE_API_KEY, takže CLI se nemůže ověřit. Záloha obsahuje pouze config.toml, nikdy klíč. Klepnutím na tlačítko Použít zapište klíč znovu.",
     "removeMapping": "Odebrat mapování"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "Nastavte heslo pro ochranu nástěnky nebo to teď přeskočte.",
     "securityDescSkipWarning": "⚠️ Bez hesla nebudete moci během nastavení přidat poskytovatele. Můžete je přidat později z řídicího panelu po nastavení hesla.",
     "passwordAlreadySet": "Heslo k řídicímu panelu je již nastaveno. Později ho můžete změnit v Nastavení.",
+    "passwordIsDefaultNotice": "Přihlásili jste se známým výchozím heslem (CHANGEME), které může každý uhodnout. Vyberte si ten svůj.",
     "providerDesc": "Připojte svého prvního AI poskytovatele. Další můžete přidat později.",
     "providerRequiresPassword": "Chcete-li přidat poskytovatele, musíte nejprve nastavit heslo. Vraťte se prosím ke kroku zabezpečení a nastavte heslo, nebo přidejte poskytovatele později z řídicího panelu.",
     "apiKeyRequired": "API klíč (povinný)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "Deaktivováno {count} připojení",
     "batchUpdatePartial": "{count} aktualizováno, {skipped} přeskočeno (již neexistují)",
     "batchUpdateNone": "Nebyla aktualizována žádná připojení (možná již neexistují)",
+    "connectionActivationBlocked": "Připojení zůstává zakázáno, protože aktivace byla zablokována.",
+    "batchUpdateBlocked": "{count} aktualizováno, {blocked} blokováno, {missing} již neexistuje.",
+    "batchUpdateInterrupted": "Dávka zastavena: {count} aktualizováno, {blocked} blokováno, {missing} již v potvrzených dávkách neexistuje. {reason}",
+    "batchUpdateStatusUnconfirmed": "Stav připojení není potvrzen, protože obnovení se nezdařilo.",
     "batchRetestLimit": "Znovu otestovat až {max} připojení současně",
     "noConnectionsToTest": "Žádná odpovídající připojení k otestování",
     "batchDeleteConfirmTitle": "Smazat připojení",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "Konfigurace filtru parametrů byla obnovena na výchozí hodnoty",
     "paramFiltersResetError": "Nepodařilo se obnovit konfiguraci filtru parametrů: {error}",
     "interceptionSectionTitle": "Zachytávání webových nástrojů",
-    "interceptionSectionHint": "Směrovat nativní volání nástrojů web_search / web_fetch tohoto poskytovatele přes vlastní koncové body vyhledávání a načítání OmniRoute namísto toho, aby je poskytovatel spouštěl nativně. Ve výchozím nastavení vypnuto – stávající chování se nemění.",
+    "interceptionSectionDefaultsHint": "Směrujte nativní volání nástroje web_search / web_fetch tohoto poskytovatele prostřednictvím vlastních koncových bodů vyhledávání a načítání OmniRoute, místo aby je poskytovatel spouštěl nativně. Každý přepínač ukazuje, co platí nyní: uložené nastavení nebo výchozí nastavení tohoto poskytovatele, když se nic neukládá.",
     "interceptSearchLabel": "Zachytávat web_search",
     "interceptSearchHint": "Přepisovat nativní volání nástroje web_search na /v1/search v OmniRoute.",
+    "interceptSearchDefaultHint": "Ve výchozím nastavení zapnuto: tento poskytovatel sám web_search nespouští, takže volání jeho nástroje web_search jdou do /v1/search OmniRoute, pokud pravidlo neříká jinak.",
     "interceptFetchLabel": "Zachytávat web_fetch",
     "interceptFetchHint": "Přepisovat nativní volání nástroje web_fetch na /v1/web/fetch v OmniRoute.",
     "interceptionLoadError": "Nepodařilo se načíst nastavení zachytávání: {error}",
@@ -7037,6 +7046,7 @@
     "check": "Kontrola",
     "valid": "Platný",
     "invalid": "Neplatný",
+    "localOnly": "Pouze místní",
     "creating": "Vytvářím...",
     "validationChecksAnthropicCompatible": "Ověření provádí {provider} ověřením klíče API.",
     "validationChecksOpenAiCompatible": "Ověření {provider} probíhá přes /models na vaší základní URL adrese.",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Provozuje oficiální svazek Mistral vibe-acp stdio, takže požadavky se započítávají do vašeho rozpočtu na předplatné Vibe.",
     "mistralVibeTransportHintHttp": "Odesílá přímé požadavky /v1/chat/completions na api.mistral.ai (účtuje proti api_budget, pokud není povolena atribuce Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Zadávání obrázků a volání nástrojů fungují pouze přes Direct HTTP. Kabelový svazek ACP obdrží jednu textovou výzvu, takže OmniRoute vynechá obrázky a nástroje z požadavku, zaznamenává, že to udělal, a neuvádí ani jednu z funkcí pro tohoto poskytovatele, když připojení používá ACP.",
     "mistralVibeRuntimeReady": "připraveno na vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "Binární soubor vibe-acp nebyl detekován na PATH nebo výchozí instalační cestě. Nainstalujte mistral-vibe nebo nastavte VIBE_ACP_BIN na serveru pro jiné umístění.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Tip pro základní URL Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Rozhodnutí",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16076,6 +16088,10 @@
         "label": "Automatické čištění dávek a souborů",
         "description": "Umožní procesu automatického čištění mazat terminální úlohy Batch API (completed/failed/cancelled/expired) starší než OMNIROUTE_BATCH_RETENTION_DAYS, včetně jejich kontrolních bodů po jednotlivých řádcích, a vymazat obsah BLOB nahraných souborů, jejichž platnost překročila hodnotu expires_at. Ve výchozím stavu vypnuto: každá stávající instalace uchovává tato data přesně jako dříve, dokud se operátor nerozhodne tuto funkci aktivovat. Trasa DELETE /api/v1/batches/delete-completed spouštěná operátorem zůstává v obou případech nedotčena – jedná se o samostatný, nepodmíněný kontrakt veřejného API."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitační OAuth PKCE",
+        "description": "Odešlete výzvu s kódem PKCE (S256) při přihlášení do prohlížeče Antigravity a agy a ověřovatel odpovídajícího kódu v žádosti o token. Ve výchozím nastavení vypnuto: přihlášení neodesílá žádnou výzvu ani ověřovatel, přesně jako dříve, protože dřívější přihlášení, které kombinovalo PKCE s rozsahem openid, zastavilo obrazovku souhlasu Google pro desktopového klienta. Zapněte jej a zkuste PKCE s aktuálními rozsahy; pokud se obrazovka souhlasu zastaví, znovu ji vypněte."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Zapůjčení účtu Antigravity",
         "description": "Rezervuje vybraný účet Antigravity po dobu životního cyklu streamování požadavku, který jej vybral, takže souběžný opakovaný pokus nebo předání přihlašovacích údajů nemůže znovu vybrat účet, který je již přiřazen k probíhajícímu streamu. Rozsah rezervace je vymezen na (connection, callable upstream model), takže jeden účet může stále obsluhovat dva různé modely současně. Pokud jsou pro daný model již zapůjčeny všechny způsobilé účty, požadavek vrátí strukturovanou chybu 503 POOL_BUSY s ohraničenou hlavičkou Retry-After namísto dalšího zatěžování vytíženého účtu. Ve výchozím stavu vypnuto: výběr účtu zůstává přesně jako dříve a žádná rezervace se neprovádí."
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravitační doporučení pro rodinné kvóty",
         "description": "Omezte automatické vyloučení účtu Antigravity na kvótu požadovaného modelu. Rodinné relace a týdenní celkové hodnoty se stávají poradními a 429 odpovědí před tím stále spouští cooldowny. Ve výchozím nastavení vypnuto. Když je zakázáno, může vyčerpané rodinné okno vyloučit účet."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravity Capacity Account Failover",
+        "description": "Když Google odpoví na požadavek Antigravity 503 MODEL_CAPACITY_EXHAUSTED a jiný způsobilý účet Antigravity by to mohl přijmout, přesuňte požadavek na tento účet okamžitě, místo abyste čekali na zpoždění opakování Google na stejném účtu. Ve výchozím nastavení vypnuto: požadavek čeká a zopakuje se na stejném účtu jako dříve."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatické prořezávání zastaralých kroků komba",

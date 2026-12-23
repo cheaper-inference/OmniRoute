@@ -1,0 +1,1 @@
+- **fix(dashboard):** The model search in the dashboard selectors now treats space, dot and hyphen as the same separator, so "opus 5.5" finds a model whose id is `claude-opus-5-5` or `claude-opus-5.5`. Searches that matched before still match.

@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Tik pateikti talpyklos skaitymai, jau įtraukti į bendrą įvesties kiekį.",
     "title": "Analitika",
     "usageAnalyticsTitle": "Naudojimo analitika",
+    "reportTimedOut": "Naudojimo ataskaita buvo įkelta per ilgai. Bus automatiškai bandoma iš naujo.",
     "tokenDisplayCompact": "Glaustas",
     "tokenDisplayExact": "Tikslus",
     "tokenDisplayMode": "Žetonų rodymo režimas",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API raktas sukurtas",
     "keyCreatedSuccess": "Raktas sėkmingai sukurtas!",
     "keyCreatedNote": "Nukopijuokite ir išsaugokite šį raktą dabar — daugiau jis nebus rodomas.",
+    "keyCreatedNoteRevealable": "Nukopijuokite šį raktą dabar. Taip pat galite peržiūrėti arba nukopijuoti jį vėliau iš raktų sąrašo.",
     "done": "Atlikta",
     "savePermissions": "Išsaugoti leidimus",
     "endpointRestrictions": "Leidžiami galiniai taškai",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Grok rankinis sukūrimo konfigūracija",
     "mistralVibeInstallHint": "Tiesioginei taikymui šiame kompiuteryje reikia Mistral Vibe CLI (`vibe` / `vibe-acp`). Rankinis konfigūravimas išlieka prieinamas.",
     "mistralVibeManualConfigTitle": "Mistral Vibe rankinis konfigūravimas",
+    "mistralVibeApiKeyMissing": "config.toml nurodo OmniRoute, bet {envPath} neturi OMNIROUTE_API_KEY, todėl CLI negali autentifikuoti. Atsarginėje kopijoje yra tik config.toml, rakto niekada. Norėdami dar kartą parašyti raktą, spustelėkite Taikyti.",
     "removeMapping": "Pašalinti susiejimą"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "Nustatykite slaptažodį, kad apsaugotumėte savo skydelį, arba praleiskite šį žingsnį.",
     "securityDescSkipWarning": "⚠️ Neturint slaptažodžio, sąrankos metu negalėsite pridėti teikėjų. Galėsite juos pridėti vėliau iš skydelio, nustatę slaptažodį.",
     "passwordAlreadySet": "Valdymo skydelio slaptažodis jau nustatytas. Vėliau jį galite pakeisti nustatymuose.",
+    "passwordIsDefaultNotice": "Prisijungėte naudodami gerai žinomą numatytąjį slaptažodį (CHANGEME), kurį kiekvienas gali atspėti. Pasirinkite savo dabar.",
     "providerDesc": "Prijunkite savo pirmą AI teikėją. Daugiau galėsite pridėti vėliau.",
     "providerRequiresPassword": "Norėdami pridėti teikėjų, pirmiausia turite nustatyti slaptažodį. Grįžkite į saugumo žingsnį ir nustatykite slaptažodį, arba pridėkite teikėjus vėliau iš skydelio.",
     "apiKeyRequired": "API raktas (būtinas)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "Išjungta ryšių: {count}",
     "batchUpdatePartial": "Atnaujinta: {count}, praleista: {skipped} (nebeegzistuoja)",
     "batchUpdateNone": "Nė vienas ryšys nebuvo atnaujintas (galbūt šių ryšių nebėra)",
+    "connectionActivationBlocked": "Ryšys lieka išjungtas, nes aktyvinimas buvo užblokuotas.",
+    "batchUpdateBlocked": "{count} atnaujintas, {blocked} užblokuotas, {missing} nebėra.",
+    "batchUpdateInterrupted": "Serija sustabdyta: {count} atnaujintas, {blocked} užblokuotas, {missing} nebėra patvirtintose partijose. {reason}",
+    "batchUpdateStatusUnconfirmed": "Ryšio būsena nepatvirtinta, nes atnaujinti nepavyko.",
     "batchRetestLimit": "Vienu metu iš naujo tikrinti iki {max} ryšių",
     "noConnectionsToTest": "Nėra kriterijus atitinkančių ryšių, kuriuos būtų galima patikrinti",
     "batchDeleteConfirmTitle": "Ištrinti ryšius",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "Atkurtos numatytosios parametrų filtro nuostatos",
     "paramFiltersResetError": "Nepavyko atkurti numatytųjų parametrų filtro nuostatų: {error}",
     "interceptionSectionTitle": "Žiniatinklio įrankių perėmimas",
-    "interceptionSectionHint": "Nukreipkite šio teikėjo vietinius web_search / web_fetch įrankių iškvietimus per OmniRoute paieškos ir gavimo galinius taškus, užuot leidę teikėjui juos vykdyti tiesiogiai. Pagal numatytąsias nuostatas išjungta — esama elgsena nesikeičia.",
+    "interceptionSectionDefaultsHint": "Nukreipkite šio teikėjo įrankio web_search / web_fetch skambučius per paties OmniRoute paiešką ir gaukite galinius taškus, o ne leiskite teikėjui juos paleisti savaime. Kiekvienas jungiklis rodo, kas dabar taikoma: išsaugotas nustatymas arba šio teikėjo numatytasis nustatymas, kai nieko neišsaugoma.",
     "interceptSearchLabel": "Perimti web_search",
     "interceptSearchHint": "Perrašyti vietinius web_search įrankio iškvietimus taip, kad jie būtų siunčiami į OmniRoute /v1/search.",
+    "interceptSearchDefaultHint": "Įjungta pagal numatytuosius nustatymus: šis teikėjas pats nevykdo web_search, todėl jo web_search įrankio iškvietimai patenka į OmniRoute/v1/search, nebent taisyklė nurodo kitaip.",
     "interceptFetchLabel": "Perimti web_fetch",
     "interceptFetchHint": "Perrašyti vietinius web_fetch įrankio iškvietimus taip, kad jie būtų siunčiami į OmniRoute /v1/web/fetch.",
     "interceptionLoadError": "Nepavyko įkelti perėmimo nuostatų: {error}",
@@ -7037,6 +7046,7 @@
     "check": "Tikrinti",
     "valid": "Galioja",
     "invalid": "Negalioja",
+    "localOnly": "Tik vietinis",
     "creating": "Kuriama...",
     "validationChecksAnthropicCompatible": "{provider} tikrinamas patvirtinant API raktą.",
     "validationChecksOpenAiCompatible": "{provider} tikrinamas per jūsų pagrindinio URL adreso /models galinį tašką.",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "Tiesioginis HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Paleidžia oficialų Mistral vibe-acp stdio laidą, todėl užklausos įskaičiuojamos į jūsų Vibe prenumeratos biudžetą.",
     "mistralVibeTransportHintHttp": "Siunčia tiesiogines /v1/chat/completions užklausas adresu api.mistral.ai (sąskaitos iš api_budget, nebent įjungtas Vibe priskyrimas).",
+    "mistralVibeAcpTextOnlyNotice": "Vaizdo įvestis ir įrankių iškvietimas veikia tik naudojant „Direct HTTP. ACP laidai gauna vieną teksto raginimą, todėl OmniRoute nepalieka vaizdų ir įrankių užklausoje, registruoja tai, ką padarė, ir nenurodo jokių šio teikėjo galimybių, kai ryšys naudoja ACP.",
     "mistralVibeRuntimeReady": "Vibe-acp paruoštas ({command})",
     "mistralVibeRuntimeMissing": "Vibe-acp dvejetainis failas neaptiktas PATH arba numatytuosiuose diegimo keliuose. Įdiekite mistral-vibe arba nustatykite VIBE_ACP_BIN serveryje kitoje vietoje.",
     "mistralVibeAcpBinaryLabel": "ACP dvejetainis nepaisymas",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Snowflake bazinio URL užuomina",
     "supportedEndpointAudio": "Garsas",
     "supportedEndpointChat": "Pokalbiai",
+    "supportedEndpointDecisions": "Sprendimai",
     "supportedEndpointEmbeddings": "Vektorinės reprezentacijos",
     "supportedEndpointImages": "Vaizdai",
     "supportedEndpointsLabel": "Palaikomi galiniai taškai",
@@ -16076,6 +16088,10 @@
         "label": "Paketų & Failų Automatinis Valymas",
         "description": "Leisti automatiniam valymo procesui ištrinti galutines (completed/failed/cancelled/expired) Batch API užduotis, senesnes nei OMNIROUTE_BATCH_RETENTION_DAYS, kartu su jų kiekvienos eilutės kontroliniais taškais, ir išvalyti įkeltų failų, kurių pačių expires_at jau praėjo, BLOB turinį. Pagal numatytuosius nustatymus išjungta: kiekvienas esamas diegimas saugo šiuos duomenis tiksliai taip, kaip ir anksčiau, kol operatorius to nepasirenka. Operatoriaus inicijuojamas DELETE /api/v1/batches/delete-completed maršrutas bet kuriuo atveju lieka nepaveiktas -- tai yra atskira, besąlyginė viešosios API sutartis."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitacija OAuth PKCE",
+        "description": "Išsiųskite PKCE (S256) kodo iššūkį „Antigravity“ ir „Agy“ naršyklės prisijungime ir atitinkamo kodo tikrintuvą prieigos rakto užklausoje. Išjungta pagal numatytuosius nustatymus: prisijungimas nesiunčia jokių iššūkių ir nesiunčia patvirtinimo, kaip ir anksčiau, nes ankstesnis prisijungimas, kuris sujungė PKCE su atvira apimtimi, sustabdė stalinio kompiuterio kliento Google sutikimo ekraną. Įjunkite jį, kad išbandytumėte PKCE su dabartinėmis apimtimis; jei sutikimo ekranas užstringa, vėl jį išjunkite."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Paskyros Nuoma",
         "description": "Rezervuoti pasirinktą Antigravity paskyrą ją pasirinkusios užklausos srautinio perdavimo gyvavimo ciklui, kad lygiagretus pakartotinis bandymas arba kredencialų perdavimas negalėtų iš naujo pasirinkti paskyros, kuri jau priskirta vykdomam srautui. Rezervacijos taikymo sritis yra (connection, callable upstream model), todėl viena paskyra vis tiek gali vienu metu aptarnauti du skirtingus modelius. Kai visos tinkamos paskyros tam modeliui jau yra išnuomotos, užklausa grąžina struktūrizuotą 503 POOL_BUSY su apribotu Retry-After, užuot apkrovusi užimtą paskyrą. Pagal numatytuosius nustatymus išjungta: paskyros pasirinkimas lieka toks pat kaip anksčiau ir jokia rezervacija neatliekama."
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravitacijos šeimos kvotos patarimas",
         "description": "Apribokite automatinį „Antigravity“ paskyros išskyrimą iki prašomos modelio kvotos. Šeimos sesija ir savaitės sumos yra patariamieji, o 429 atsakymai vis tiek sukelia atšalimą. Išjungta pagal numatytuosius nustatymus. Kai išjungta, išnaudojus šeimos langą paskyra gali būti neįtraukta."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravitacinės talpos paskyros klaida",
+        "description": "Kai Google atsako į „Antigravity“ užklausą 503 MODEL_CAPACITY_EXHAUSTED ir kita tinkama „Antigravity“ paskyra gali jį priimti, perkelkite užklausą į tą paskyrą iš karto, užuot laukę Google pakartotinio bandymo delsos toje pačioje paskyroje. Išjungta pagal numatytuosius nustatymus: užklausa laukia ir bando dar kartą toje pačioje paskyroje, kaip ir anksčiau."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatiškai Apkarpyti Pasenusius Kombinacijų Žingsnius",

@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Naanị ọgụgụ cache ndị a kọrọ, nke etinyelarị na mkpokọta ntinye.",
     "title": "Nnyocha Data",
     "usageAnalyticsTitle": "Nnyocha Ojiji",
+    "reportTimedOut": "Akụkọ ojiji ahụ were ogologo oge ibu. Ọ ga-anwale ọzọ na-akpaghị aka.",
     "tokenDisplayCompact": "Nkenke",
     "tokenDisplayExact": "Kpọmkwem",
     "tokenDisplayMode": "Ụdị ngosi Tọkịn",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Emepụtala Igodo API",
     "keyCreatedSuccess": "Emepụtara igodo nke ọma!",
     "keyCreatedNote": "Detuo ma chekwaa igodo a ugbu a — agaghị egosi ya ọzọ.",
+    "keyCreatedNoteRevealable": "Detuo igodo a ugbu a. Ị nwekwara ike ịlele ma ọ bụ detuo ya ma emechaa site na ndetu igodo.",
     "done": "Emechaala",
     "savePermissions": "Chekwaa Ikikere",
     "endpointRestrictions": "Endpoint Ndị E Kwere Ka E Jiri",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Moodulu mgbakọ na mwepu nke Grok Build nke ọma",
     "mistralVibeInstallHint": "Direct Apply chọrọ Mistral Vibe CLI (`vibe` / `vibe-acp`) na kọmputa a. Akwụkwọ ntuziaka Config dị.",
     "mistralVibeManualConfigTitle": "Mistral Vibe ntuziaka nhazi",
+    "mistralVibeApiKeyMissing": "config.toml na-atụ aka na OmniRoute, mana {envPath} enweghị OMNIROUTE_API_KEY, yabụ CLI enweghị ike ịchọpụta. Ndabere na-ejide naanị config.toml, ọ bụghị igodo. Pịa Tinye ka ị dee igodo ọzọ.",
     "removeMapping": "Wepụ njikọ"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "Tọọ okwuntughe iji chekwaa ogwe njikwa gị, ma ọ bụ mafere ya ugbu a.",
     "securityDescSkipWarning": "⚠️ Enweghị okwuntughe, ị gaghị enwe ike itinye ndị na-enye ọrụ n'oge ntọala. Ị nwere ike itinye ha ma emechaa site na ogwe njikwa mgbe ịtọsịrị okwuntughe.",
     "passwordAlreadySet": "Edoziela okwuntughe dashboard. Ị nwere ike ịgbanwe ya ma emechaa na Ntọala.",
+    "passwordIsDefaultNotice": "Ị jiri paswọọdụ ndabara ama ama (CHANGEME) wee banye, nke onye ọ bụla nwere ike ịkọ. Họrọ nke gị ugbu a.",
     "providerDesc": "Jikọọ onye na-enye ọrụ AI mbụ gị. Ị nwere ike itinyekwu ndị ọzọ ma emechaa.",
     "providerRequiresPassword": "Ị ga-ebu ụzọ tọọ okwuntughe tupu ị tinye ndị na-enye ọrụ. Biko laghachi na nzọụkwụ nchekwa wee tọọ okwuntughe, ma ọ bụ tinye ndị na-enye ọrụ ma emechaa site na ogwe njikwa.",
     "apiKeyRequired": "API Key (achọrọ)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "Akwụsịla njikọ {count} ịrụ ọrụ",
     "batchUpdatePartial": "Emelitere {count}, a gafere {skipped} (ha adịghịzi)",
     "batchUpdateNone": "Ọ dịghị njikọ emelitere (ha nwere ike ghara ịdịzi)",
+    "connectionActivationBlocked": "Njikọ ka na-enwe nkwarụ n'ihi na akpọchiela mmalite.",
+    "batchUpdateBlocked": "emelitere {count}, akpọchie {blocked}, {missing} adịkwaghị.",
+    "batchUpdateInterrupted": "Batch kwụsịrị: emelitere {count}, akpọchie {blocked}, {missing} adịkwaghị na batches ekwenyela. {reason}",
+    "batchUpdateStatusUnconfirmed": "Ekwenyeghị ọkwa njikọ n'ihi na ume ọhụrụ adaghị.",
     "batchRetestLimit": "Nwalee ọzọ ruo njikọ {max} n'otu oge",
     "noConnectionsToTest": "Ọ dịghị njikọ dabara adaba a ga-anwale",
     "batchDeleteConfirmTitle": "Hichapụ njikọ",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "Atọgharịrị nhazi nzacha paramita na ndabara",
     "paramFiltersResetError": "Ịtọgharia nhazi nzacha paramita dara: {error}",
     "interceptionSectionTitle": "Njide Ngwaọrụ Weebụ",
-    "interceptionSectionHint": "Duga oku ngwa ọrụ web_search / web_fetch nke onye na-eweta a site na ebe njedebe ọchụchọ na nnweta nke OmniRoute kama ikwe ka onye na-eweta ya mee ha n'onwe ya. Agbanyụrụ ya na ndabara — omume dị ugbu a agbanwebeghị.",
+    "interceptionSectionDefaultsHint": "Mee oku ngwa web_search / web_fetch ngwa nke onye na-eweta a site na nchọ nke OmniRoute wee weta njedebe njedebe kama ikwe ka onye na-eweta ya na-agba ha na ala. Mgbanwe ọ bụla na-egosi ihe na-emetụta ugbu a: ntọala echekwara, ma ọ bụ ndabara nke onye na-eweta a mgbe ọ nweghị ihe echekwara.",
     "interceptSearchLabel": "Jide web_search",
     "interceptSearchHint": "Degharịa oku ngwa ọrụ web_search nke onye na-eweta ahụ ka ọ gaa na /v1/search nke OmniRoute.",
+    "interceptSearchDefaultHint": "Na ndabara: onye na-eweta a anaghị agba ọsọ web_search n'onwe ya, yabụ oku ngwa ọrụ web_search ya na-aga OmniRoute's /v1/search ma ọ bụrụ na iwu kwuru na ọ bụghị.",
     "interceptFetchLabel": "Jide web_fetch",
     "interceptFetchHint": "Degharịa oku ngwa ọrụ web_fetch nke onye na-eweta ahụ ka ọ gaa na /v1/web/fetch nke OmniRoute.",
     "interceptionLoadError": "Enweghị ike ibunye ntọala njide: {error}",
@@ -7037,6 +7046,7 @@
     "check": "Nyochaa",
     "valid": "Ziri ezi",
     "invalid": "Ezighi ezi",
+    "localOnly": "Naanị mpaghara",
     "creating": "Na-emepụta...",
     "validationChecksAnthropicCompatible": "Nnyocha nkwado na-enyocha {provider} site n'ịkwado igodo API.",
     "validationChecksOpenAiCompatible": "Nnyocha nkwado na-enyocha {provider} site na /models dị na URL ntọala gị.",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Na-agba ọsọ Mistral's ukara vibe-acp stdio harness ka arịrịọ gụta megide mmefu ego ndenye aha Vibe gị.",
     "mistralVibeTransportHintHttp": "Na-eziga arịrịọ ozugbo /v1/chat/ mmecha na api.mistral.ai (ụgwọ megide api_budget belụsọ na agbanyere njirimara Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Ntinye onyonyo na ọkpụkpọ oku na-arụ ọrụ naanị Direct HTTP. Akụrụngwa ACP na-enweta otu ngwa ngwa ederede, yabụ OmniRoute hapụrụ onyonyo na ngwaọrụ site na arịrịọ ahụ, dekọọ ndekọ nke ọ mere, ma edepụtaghị ikike nke onye na-eweta a mgbe njikọ na-eji ACP.",
     "mistralVibeRuntimeReady": "vibe-acp dị njikere ({command})",
     "mistralVibeRuntimeMissing": "Achọpụtaghị ọnụọgụ ọnụọgụ vibe-acp na PATH ma ọ bụ ụzọ wụnye ndabara. Wụnye mistral-vibe, ma ọ bụ tọọ VIBE_ACP_BIN na sava maka ebe ọzọ.",
     "mistralVibeAcpBinaryLabel": "ACP ọnụọgụ ọnụọgụ abụọ",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Ntuziaka Base URL Snowflake",
     "supportedEndpointAudio": "Ọdịyo",
     "supportedEndpointChat": "Mkparịta ụka",
+    "supportedEndpointDecisions": "Mkpebi",
     "supportedEndpointEmbeddings": "Nnọchiteanya",
     "supportedEndpointImages": "Foto",
     "supportedEndpointsLabel": "Ebe njedebe ndị akwadoro",
@@ -16076,6 +16088,10 @@
         "label": "Nchicha Akpaaka maka Batch & Faịlụ",
         "description": "Kwe ka usoro nchicha akpaaka hichapụ ọrụ Batch API ndị nọ n'ọkwa ikpeazụ (mechara/dara ada/kagburu/oge kubiri) nke kachasị OMNIROUTE_BATCH_RETENTION_DAYS ochie, tinyere ebe nlele nke ahịrị n'ahịrị ha, ma kpochapụ ọdịnaya BLOB nke faịlụ ndị e bulitere gafere expires_at nke ha. Agbanyụrụ ya na ndabara: nrụnye ọ bụla dị adị na-echekwa data a kpọmkwem dịka ọ dị na mbụ ruo mgbe onye na-ahụ maka ya họọrọ ime otú ahụ. Ụzọ DELETE /api/v1/batches/delete-completed nke onye na-ahụ maka ya na-amalite adịghị emetụta n'ụzọ ọ bụla -- ọ bụ nkwekọrịta API ọha pụrụ iche, nke na-enweghị ọnọdụ."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Zipu ihe ịma aka koodu PKCE (S256) na ntinye ihe nchọgharị Antigravity na agy, yana nkwenye koodu dakọtara na arịrịọ akara. Gbanyụọ na ndabara: nbanye anaghị eziga enweghị ihe ịma aka yana enweghị nkwenye, dịka ọ dị na mbụ, n'ihi na nbanye mbụ jikọtara PKCE na oghere mepere emepe kwụsịrị ihuenyo nkwenye Google maka onye ahịa desktọpụ. Gbanwee ya ka ị nwaa PKCE jiri oghere dị ugbu a; Ọ bụrụ na ihuenyo nkwenye kwụsịrị, gbanyụọ ya ọzọ."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Mgbazinye Akaụntụ Antigravity",
         "description": "Debere akaụntụ Antigravity ahọpụtara maka oge ndụ mgbasa (streaming lifecycle) nke arịrịọ họọrọ ya, ka nwara ọzọ n'otu oge ma ọ bụ nnyefe nzere ghara ịhọrọgharị akaụntụ etinyewororị na mgbasa ozi na-aga n'ihu. Ndebere ahụ dị n'okpuru (connection, callable upstream model), yabụ otu akaụntụ ka nwere ike ijere ụdịdị abụọ dị iche iche ozi n'otu oge. Mgbe agbazinyere akaụntụ ọ bụla ruru eru maka ụdịdị ahụ, arịrịọ ahụ na-eweghachi 503 POOL_BUSY ahaziri ahazi nwere Retry-After nwere oke kama ịkpakọba n'akaụntụ na-arụ ọrụ. Agbanyụrụ ya na ndabara: nhọrọ akaụntụ na-adịgide kpọmkwem dịka ọ dị na mbụ, ọ dịghịkwa ndokwa a na-eme."
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Ndụmọdụ oke ezinụlọ Antigravity",
         "description": "Machie mwepu akaụntụ Antigravity akpaaka na oke nke ụdị achọrọ. Oge nnọkọ ezinụlọ na mkpokọta izu na-aghọ ndụmọdụ, na nzaghachi 429 na-aga n'ihu ka na-akpalite oyi. Gbanyụọ na ndabara. Mgbe enwere nkwarụ, windo ezinụlọ ike gwụrụ nwere ike wepu akaụntụ ahụ."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Agaghị enweta Akaụntụ Ike Antigravity",
+        "description": "Mgbe Google zara arịrịọ Antigravity na 503 MODEL_CAPACITY_EXHAUSTED yana akaụntụ Antigravity ọzọ tozuru oke nwere ike iburu ya, bugharịa arịrịọ ahụ na akaụntụ ahụ ozugbo kama ichere nwaa nwaa Google n'otu akaụntụ ahụ. Gbanyụọ na ndabara: arịrịọ a na-eche ma na-emegharị n'otu akaụntụ ahụ, dị ka ọ dị na mbụ."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Mkpụcha Akpaaka nke Nzọụkwụ Combo Ochie",

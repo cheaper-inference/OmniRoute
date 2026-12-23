@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "เฉพาะการอ่านแคชที่รายงาน ซึ่งรวมอยู่ในอินพุตทั้งหมดแล้ว",
     "title": "การวิเคราะห์",
     "usageAnalyticsTitle": "การวิเคราะห์การใช้งาน",
+    "reportTimedOut": "รายงานการใช้งานใช้เวลาโหลดนานเกินไป มันจะลองอีกครั้งโดยอัตโนมัติ",
     "tokenDisplayCompact": "แบบย่อ",
     "tokenDisplayExact": "แบบละเอียด",
     "tokenDisplayMode": "โหมดแสดงโทเค็น",
@@ -2815,6 +2816,7 @@
     "keyCreated": "สร้างคีย์ API แล้ว",
     "keyCreatedSuccess": "สร้างคีย์สำเร็จแล้ว!",
     "keyCreatedNote": "คัดลอกและจัดเก็บคีย์นี้ทันที ซึ่งจะไม่แสดงอีก",
+    "keyCreatedNoteRevealable": "คัดลอกคีย์นี้ทันที คุณยังสามารถดูหรือคัดลอกในภายหลังจากรายการคีย์ได้",
     "done": "เสร็จแล้ว",
     "savePermissions": "บันทึกสิทธิ์",
     "endpointRestrictions": "เอ็นด์พอยต์ที่อนุญาต",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "การกำหนดค่าเริ่มต้นใช้งาน Grok Build",
     "mistralVibeInstallHint": "Direct Apply ต้องการ Mistral Vibe CLI (`vibe` / `vibe-acp`) บนคอมพิวเตอร์เครื่องนี้ การกำหนดค่าด้วยตนเองยังคงใช้งานได้",
     "mistralVibeManualConfigTitle": "การกำหนดค่าด้วยตนเองของ Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml ชี้ไปที่ OmniRoute แต่ {envPath} ไม่มี OMNIROUTE_API_KEY ดังนั้น CLI จึงไม่สามารถตรวจสอบสิทธิ์ได้ ข้อมูลสำรองจะเก็บ config.toml เท่านั้น ไม่มีคีย์ คลิกนำไปใช้เพื่อเขียนคีย์อีกครั้ง",
     "removeMapping": "นำการแมปออก"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "ตั้งรหัสผ่านเพื่อปกป้องแดชบอร์ดของคุณ หรือข้ามไปก่อน",
     "securityDescSkipWarning": "⚠️ หากไม่มีรหัสผ่าน คุณจะไม่สามารถเพิ่มผู้ให้บริการระหว่างการตั้งค่าได้ คุณสามารถเพิ่มได้ภายหลังจากแดชบอร์ดหลังจากตั้งรหัสผ่านแล้ว",
     "passwordAlreadySet": "มีการตั้งรหัสผ่านแดชบอร์ดไว้แล้ว คุณสามารถเปลี่ยนได้ภายหลังในการตั้งค่า",
+    "passwordIsDefaultNotice": "คุณลงชื่อเข้าใช้ด้วยรหัสผ่านเริ่มต้นที่รู้จักกันดี (CHANGEME) ซึ่งใครๆ ก็เดาได้ เลือกของคุณเองตอนนี้",
     "providerDesc": "เชื่อมต่อผู้ให้บริการ AI รายแรกของคุณ คุณสามารถเพิ่มมากขึ้นในภายหลัง",
     "providerRequiresPassword": "คุณต้องตั้งรหัสผ่านก่อนจึงจะเพิ่มผู้ให้บริการได้ โปรดย้อนกลับไปยังขั้นตอนความปลอดภัยและตั้งรหัสผ่าน หรือเพิ่มผู้ให้บริการภายหลังจากแดชบอร์ด",
     "apiKeyRequired": "คีย์ API (จำเป็น)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "ปิดใช้งานการเชื่อมต่อ {count} รายการแล้ว",
     "batchUpdatePartial": "อัปเดตแล้ว {count} รายการ, ข้าม {skipped} รายการ (ไม่มีอยู่อีกต่อไป)",
     "batchUpdateNone": "ไม่มีการเชื่อมต่อใดได้รับการอัปเดต (อาจไม่มีอยู่อีกต่อไป)",
+    "connectionActivationBlocked": "การเชื่อมต่อยังคงปิดใช้งานอยู่เนื่องจากการเปิดใช้งานถูกบล็อก",
+    "batchUpdateBlocked": "อัปเดต {count}, {blocked} ถูกบล็อก, {missing} ไม่มีอยู่แล้ว",
+    "batchUpdateInterrupted": "แบทช์หยุด: อัปเดต {count}, {blocked} ถูกบล็อก, {missing} ไม่มีอยู่ในแบทช์ที่ยืนยันแล้ว {reason}",
+    "batchUpdateStatusUnconfirmed": "สถานะการเชื่อมต่อไม่ได้รับการยืนยันเนื่องจากการรีเฟรชล้มเหลว",
     "batchRetestLimit": "ทดสอบการเชื่อมต่อซ้ำได้สูงสุดครั้งละ {max} รายการ",
     "noConnectionsToTest": "ไม่มีการเชื่อมต่อที่ตรงกันเพื่อทดสอบ",
     "batchDeleteConfirmTitle": "ลบการเชื่อมต่อ",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "รีเซ็ตการตั้งค่าตัวกรองพารามิเตอร์เป็นค่าเริ่มต้นแล้ว",
     "paramFiltersResetError": "รีเซ็ตการตั้งค่าตัวกรองพารามิเตอร์เป็นค่าเริ่มต้นล้มเหลว: {error}",
     "interceptionSectionTitle": "การสกัดกั้นเครื่องมือเว็บ",
-    "interceptionSectionHint": "กำหนดเส้นทางการเรียกใช้เครื่องมือ web_search / web_fetch ดั้งเดิมของผู้ให้บริการรายนี้ผ่านปลายทาง search และ fetch ของ OmniRoute เอง แทนที่จะปล่อยให้ผู้ให้บริการเรียกใช้งานโดยตรง ปิดใช้งานเป็นค่าเริ่มต้น — พฤติกรรมเดิมจะไม่เปลี่ยนแปลง",
+    "interceptionSectionDefaultsHint": "กำหนดเส้นทางการเรียกใช้เครื่องมือ web_search / web_fetch ดั้งเดิมของผู้ให้บริการนี้ผ่านการค้นหาของ OmniRoute และดึงข้อมูลจุดสิ้นสุด แทนที่จะปล่อยให้ผู้ให้บริการเรียกใช้งานโดยกำเนิด สวิตช์แต่ละตัวจะแสดงสิ่งที่ใช้อยู่ในขณะนี้: การตั้งค่าที่บันทึกไว้ หรือค่าเริ่มต้นของผู้ให้บริการรายนี้เมื่อไม่มีการบันทึกสิ่งใดเลย",
     "interceptSearchLabel": "สกัดกั้น web_search",
     "interceptSearchHint": "เขียนทับการเรียกใช้เครื่องมือ web_search ดั้งเดิมไปยัง /v1/search ของ OmniRoute",
+    "interceptSearchDefaultHint": "เปิดตามค่าเริ่มต้น: ผู้ให้บริการรายนี้ไม่ได้รัน web_search เอง ดังนั้นการเรียกเครื่องมือค้นหา web_search จึงไปที่ OmniRoute's /v1/search เว้นแต่กฎจะระบุไว้เป็นอย่างอื่น",
     "interceptFetchLabel": "สกัดกั้น web_fetch",
     "interceptFetchHint": "เขียนทับการเรียกใช้เครื่องมือ web_fetch ดั้งเดิมไปยัง /v1/web/fetch ของ OmniRoute",
     "interceptionLoadError": "โหลดการตั้งค่าการสกัดกั้นล้มเหลว: {error}",
@@ -7037,6 +7046,7 @@
     "check": "ตรวจสอบ",
     "valid": "ถูกต้อง",
     "invalid": "ไม่ถูกต้อง",
+    "localOnly": "เฉพาะท้องถิ่นเท่านั้น",
     "creating": "กำลังสร้าง...",
     "validationChecksAnthropicCompatible": "การตรวจสอบความถูกต้องจะตรวจสอบ {provider} โดยการตรวจสอบคีย์ API",
     "validationChecksOpenAiCompatible": "การตรวจสอบความถูกต้องจะตรวจสอบ {provider} ผ่าน /models บน URL ฐานของคุณ",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "HTTP โดยตรง (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "ใช้งานชุดควบคุม vibe-acp stdio อย่างเป็นทางการของ Mistral ดังนั้นคำขอจะนับรวมกับงบประมาณการสมัคร Vibe ของคุณ",
     "mistralVibeTransportHintHttp": "ส่งคำขอ /v1/chat/completions โดยตรงไปยัง api.mistral.ai (เรียกเก็บเงินกับ api_budget เว้นแต่จะเปิดใช้งานการระบุแหล่งที่มาของ Vibe)",
+    "mistralVibeAcpTextOnlyNotice": "อินพุตรูปภาพและการเรียกใช้เครื่องมือใช้งานได้กับ Direct HTTP เท่านั้น ชุดควบคุม ACP ได้รับข้อความแจ้งเดียว ดังนั้น OmniRoute จะปล่อยรูปภาพและเครื่องมือออกจากคำขอ บันทึกการทำงาน และไม่แสดงรายการความสามารถอย่างใดอย่างหนึ่งสำหรับผู้ให้บริการรายนี้ในขณะที่การเชื่อมต่อใช้ ACP",
     "mistralVibeRuntimeReady": "กลิ่นอาย-acp พร้อม ({command})",
     "mistralVibeRuntimeMissing": "ตรวจไม่พบไบนารีของ vibe-acp บน PATH หรือเส้นทางการติดตั้งเริ่มต้น ติดตั้ง Mistral-vibe หรือตั้งค่า VIBE_ACP_BIN บนเซิร์ฟเวอร์สำหรับตำแหน่งอื่น",
     "mistralVibeAcpBinaryLabel": "ACP แทนที่ไบนารี",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "คำแนะนำสำหรับ URL ฐานของ Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "การตัดสินใจ",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16076,6 +16088,10 @@
         "label": "การล้างข้อมูลอัตโนมัติแบบ Batch & File",
         "description": "อนุญาตให้กระบวนการล้างข้อมูลอัตโนมัติลบงาน Batch API ที่สำเร็จ/ล้มเหลว/ถูกยกเลิก/หมดอายุซึ่งมีอายุมากกว่า OMNIROUTE_BATCH_RETENTION_DAYS พร้อมจุดตรวจสอบต่อแถว และล้างเนื้อหา BLOB ของไฟล์ที่อัปโหลดที่ผ่านกำหนดเวลา expires_at ของไฟล์นั้นไปเรียบร้อยแล้ว ปิดไว้โดยค่าเริ่มต้น: การติดตั้งที่มีอยู่ทุกตัวจะรักษาข้อมูลเหล่านี้ไว้ตามเดิมจนกว่าผู้ดูแลระบบจะเลือกใช้งาน เส้นทาง DELETE /api/v1/batches/delete-completed ที่ผู้ใช้กำหนดไม่ได้รับผลกระทบไม่ว่าจะเปิดหรือปิด -- เนื่องจากเป็นสัญญา API สาธารณะที่แยกต่างหากและไม่ขึ้นกับเงื่อนไข"
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "ต้านแรงโน้มถ่วง OAuth PKCE",
+        "description": "ส่งการท้าทายโค้ด PKCE (S256) ในการลงชื่อเข้าใช้เบราว์เซอร์ Antigravity และ Agy และส่งตัวตรวจสอบโค้ดที่ตรงกันในคำขอโทเค็น ปิดโดยค่าเริ่มต้น: การลงชื่อเข้าใช้จะไม่ส่งคำถามและไม่มีผู้ยืนยันเหมือนเมื่อก่อน เนื่องจากการลงชื่อเข้าใช้ก่อนหน้านี้ที่รวม PKCE เข้ากับขอบเขต openid จะทำให้หน้าจอยินยอม Google สำหรับไคลเอ็นต์เดสก์ท็อปหยุดชะงัก เปิดใช้งานเพื่อลองใช้ PKCE กับขอบเขตปัจจุบัน หากหน้าจอยินยอมหยุดทำงาน ให้ปิดอีกครั้ง"
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "การจำแนกบัญชี Antigravity",
         "description": "สงวนบัญชี Antigravity ที่เลือกไว้สำหรับการสตรีมมิ่งของคำขอนั้น เพื่อให้การลองใหม่พร้อมกันหรือการส่งต่อข้อมูลประจำตัวไม่สามารถเลือกบัญชีที่ผูกกับสตรีมที่ดำเนินการอยู่แล้วได้ การสงวนนี้มีขอบเขตเป็น (การเชื่อมต่อ, โมเดลต้นทางที่เรียกได้) ทำให้บัญชีเดียวสามารถรองรับโมเดลที่แตกต่างกันสองตัวพร้อมกันได้ เมื่อทุกบัญชีที่มีคุณสมบัติถูกสงวนไว้สำหรับโมเดลนั้น คำขอจะคืนค่า 503 POOL_BUSY เป็นโครงสร้างพร้อม Retry-After ที่จำกัด แทนที่จะแย่งใช้บัญชีที่ไม่ว่างปิดไว้โดยค่าเริ่มต้น: การเลือกบัญชีจะเหมือนเดิม และไม่มีการสงวนสิทธิใด ๆ"
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "คำแนะนำโควต้าครอบครัวต้านแรงโน้มถ่วง",
         "description": "จำกัดการยกเว้นบัญชี Antigravity อัตโนมัติตามโควต้าของโมเดลที่ร้องขอ เซสชั่นครอบครัวและยอดรวมรายสัปดาห์กลายเป็นคำแนะนำ และการตอบกลับขั้นต้น 429 รายการยังคงกระตุ้นให้คูลดาวน์เกิดขึ้น ปิดโดยค่าเริ่มต้น เมื่อปิดใช้งาน หน้าต่างครอบครัวที่หมดลงสามารถยกเว้นบัญชีได้"
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "ความล้มเหลวของบัญชีความจุต้านแรงโน้มถ่วง",
+        "description": "เมื่อ Google ตอบคำขอ Antigravity ด้วย 503 MODEL_CAPACITY_EXHAUSTED และบัญชี Antigravity อื่นที่เข้าเกณฑ์สามารถรับคำขอนั้นได้ ให้ย้ายคำขอไปยังบัญชีนั้นทันที แทนที่จะรอให้เกิดความล่าช้าในการลองใหม่ของ Google ในบัญชีเดียวกัน ปิดตามค่าเริ่มต้น: คำขอจะรอและลองอีกครั้งในบัญชีเดียวกันเหมือนเมื่อก่อน"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "ตัดตอน Combo เก่าอัตโนมัติ",

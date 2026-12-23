@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Karantawar ma’ajiya da aka bayar da rahoto kawai, waɗanda tuni aka haɗa cikin jimillar shigarwa.",
     "title": "Nazari",
     "usageAnalyticsTitle": "Nazarin Amfani",
+    "reportTimedOut": "Rahoton amfani ya ɗauki tsayi da yawa don ɗauka. Zai sake gwadawa ta atomatik.",
     "tokenDisplayCompact": "Takaitacce",
     "tokenDisplayExact": "Daidai",
     "tokenDisplayMode": "Yanayin nuna tokens",
@@ -2815,6 +2816,7 @@
     "keyCreated": "An Ƙirƙiri Maɓallin API",
     "keyCreatedSuccess": "An ƙirƙiri maɓalli cikin nasara!",
     "keyCreatedNote": "Kwafi kuma adana wannan maɓalli yanzu — ba za a sake nuna shi ba.",
+    "keyCreatedNoteRevealable": "Kwafi wannan maɓallin yanzu. Hakanan zaka iya duba ko kwafi shi daga baya daga jerin maɓalli.",
     "done": "An gama",
     "savePermissions": "Ajiye Izini",
     "endpointRestrictions": "Endpoints da Aka Yarda da Su",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Shaidin saitin gine-ginen Grok",
     "mistralVibeInstallHint": "Direct Apply yana buƙatar Mistral Vibe CLI (`vibe` / `vibe-acp`) akan wannan kwamfutar. Manual Config yana nan.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manual config",
+    "mistralVibeApiKeyMissing": "config.toml yana nuni a OmniRoute, amma {envPath} bashi da OMNIROUTE_API_KEY, don haka CLI ba zai iya tantancewa ba. Ajiyayyen yana riƙe da config.toml kawai, ba maɓalli ba. Danna Aiwatar don sake rubuta maɓallin.",
     "removeMapping": "Cire taswira"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "Saita kalmar sirri don kare dashboard ɗinka, ko ka tsallake a yanzu.",
     "securityDescSkipWarning": "⚠️ Ba tare da kalmar sirri ba, ba za ka iya ƙara masu samarwa yayin saitawa ba. Za ka iya ƙara su daga baya daga dashboard bayan ka saita kalmar sirri.",
     "passwordAlreadySet": "An riga an saita kalmar sirri ta dashboard. Kuna iya canza ta daga baya a Saituna.",
+    "passwordIsDefaultNotice": "Kun shiga tare da sanannen tsoho kalmar sirri (CHANGEME), wanda kowa zai iya tsammani. Zabi naka yanzu.",
     "providerDesc": "Haɗa mai samar da AI naka na farko. Za ka iya ƙara wasu daga baya.",
     "providerRequiresPassword": "Kana buƙatar fara saita kalmar sirri kafin ka ƙara masu samarwa. Da fatan za ka koma matakin tsaro ka saita kalmar sirri, ko ka ƙara masu samarwa daga baya daga dashboard.",
     "apiKeyRequired": "Maɓallin API (dole)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "An kashe haɗi {count}",
     "batchUpdatePartial": "An sabunta {count}, an tsallake {skipped} (ba sa nan kuma)",
     "batchUpdateNone": "Ba a sabunta wani haɗi ba (wataƙila ba sa nan kuma)",
+    "connectionActivationBlocked": "Haɗin ya kasance a kashe saboda an katange kunnawa.",
+    "batchUpdateBlocked": "{count} updated, {blocked} an katange, {missing} ba ya wanzu.",
+    "batchUpdateInterrupted": "An dakatar da tsari: an sabunta {count}, an katange {blocked}, {missing} ba ya wanzu a cikin batches da aka tabbatar. {reason}",
+    "batchUpdateStatusUnconfirmed": "Ba a tabbatar da matsayin haɗin kai ba saboda an kasa wartsakewa.",
     "batchRetestLimit": "Sake gwada haɗi har guda {max} a lokaci guda",
     "noConnectionsToTest": "Babu haɗin da suka dace da za a gwada",
     "batchDeleteConfirmTitle": "Goge haɗi",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "An mayar da saitin matatar sigogi zuwa saitunan asali",
     "paramFiltersResetError": "An kasa mayar da saitin matatar sigogi: {error}",
     "interceptionSectionTitle": "Kama Kiran Kayan Aikin Yanar Gizo",
-    "interceptionSectionHint": "Tura kiran kayan aikin web_search / web_fetch na asali na wannan mai samarwa ta endpoints na bincike da ɗebo bayanai na OmniRoute maimakon barin mai samarwar ya gudanar da su kai tsaye. A kashe yake ta tsohuwa — halin da ake ciki yanzu ba zai canza ba.",
+    "interceptionSectionDefaultsHint": "Gudanar da kiran kayan aikin gidan yanar gizo na wannan na asali web_search / web_fetch kayan aiki ta hanyar binciken OmniRoute na kansa da kuma samo wuraren ƙarewa maimakon barin mai bayarwa ya gudanar da su ta asali. Kowane sauyawa yana nuna abin da ke aiki yanzu: saitin da aka ajiye, ko tsohowar wannan mai bada lokacin da ba a ajiye komai ba.",
     "interceptSearchLabel": "Kama kiran web_search",
     "interceptSearchHint": "Sake fasalta kiran kayan aikin web_search na asali zuwa /v1/search na OmniRoute.",
+    "interceptSearchDefaultHint": "Kunna ta tsohuwa: wannan mai bada baya gudanar da web_search da kansa, don haka kiran kayan aikin sa na yanar gizo yana zuwa OmniRoute's /v1/search sai dai in doka ta ce akasin haka.",
     "interceptFetchLabel": "Kama kiran web_fetch",
     "interceptFetchHint": "Sake fasalta kiran kayan aikin web_fetch na asali zuwa /v1/web/fetch na OmniRoute.",
     "interceptionLoadError": "An kasa loda saitunan tsoma baki: {error}",
@@ -7037,6 +7046,7 @@
     "check": "Duba",
     "valid": "Ingantacce",
     "invalid": "Mara inganci",
+    "localOnly": "Na gida kawai",
     "creating": "Ana ƙirƙira...",
     "validationChecksAnthropicCompatible": "Tabbatarwa tana duba {provider} ta hanyar tantance maɓallin API.",
     "validationChecksOpenAiCompatible": "Tabbatarwa tana duba {provider} ta /models a kan URL ɗin tushe naka.",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Yana gudanar da kayan aikin Mistral na vibe-acp stdio don haka buƙatun ƙidaya akan kasafin kuɗin ku na Vibe.",
     "mistralVibeTransportHintHttp": "Yana aika buƙatun buƙatun kai tsaye /v1/chat/kammalawa zuwa api.mistral.ai (kudi akan api_budget sai dai idan an kunna sifa ta Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Shigar da hoto da kiran kayan aiki suna aiki akan Direct HTTP kawai. Harness ɗin ACP yana karɓar saƙon rubutu guda ɗaya, don haka OmniRoute ya bar hotuna da kayan aikin daga buƙatun, rajistan ayyukan da ya yi, kuma baya lissafin ko dai damar wannan mai bada yayin da haɗin ke amfani da ACP.",
     "mistralVibeRuntimeReady": "vibe-acp shirye ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binary ba a gano akan PATH ko tsoffin hanyoyin shigar ba. Shigar da mistral-vibe, ko saita VIBE_ACP_BIN akan uwar garken don wani wuri.",
     "mistralVibeAcpBinaryLabel": "ACP override",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Alamar Taimako ta Snowflake Base Url",
     "supportedEndpointAudio": "Sauti",
     "supportedEndpointChat": "Tattaunawa",
+    "supportedEndpointDecisions": "Yanke shawara",
     "supportedEndpointEmbeddings": "Wakilcin bayanai",
     "supportedEndpointImages": "Hotuna",
     "supportedEndpointsLabel": "Wuraren ƙarshen da ake tallafawa",
@@ -16076,6 +16088,10 @@
         "label": "Tsaftace Batch & Fayil Ta Atomatik",
         "description": "Bada damar sharan tsaftacewa ta atomatik ta goge ayyukan Batch API na ƙarshe (completed/failed/cancelled/expired) waɗanda suka wuce OMNIROUTE_BATCH_RETENTION_DAYS, tare da shingayen binciken layinsu, da kuma share abin da ke cikin BLOB na fayilolin da aka ɗora waɗanda suka wuce expires_at nasu. A kashe ta asali: kowane shigarwa da ke akwai yana ajiye wannan bayani daidai kamar dā har sai mai sarrafawa ya zaɓa. Hanyar DELETE /api/v1/batches/delete-completed da mai sarrafawa ke tayarwa ba ta shafu ta kowace hanya ba -- yarjejeniya ce ta API ta jama'a ta daban kuma marar sharaɗi."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Aika ƙalubalen lambar PKCE (S256) a cikin Antigravity da sa hannun mai bincike agy, da madaidaicin lambar tabbatarwa a cikin buƙatun alamar. Kashe ta tsohuwa: shiga ba ta aika wani ƙalubale kuma babu mai tabbatarwa, kamar yadda yake a da, saboda shigar da ta gabata wacce ta haɗa PKCE tare da buɗewa ta dakatar da allon amincewar Google na abokin ciniki na tebur. Kunna shi don gwada PKCE tare da iyakoki na yanzu; idan allon yarda ya tsaya, sake kashe shi."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Hayar Asusun Antigravity",
         "description": "Keɓe asusun Antigravity da aka zaɓa don tsawon lokacin yawo (streaming lifecycle) na buƙatar da ta zaɓe shi, domin sake gwadawa a lokaci guda ko miƙa takardar shaida ba za su iya sake ɗaukar asusun da aka riga aka keɓe wa rafin da ke aiki ba. An keɓance ajiyar ga (connection, callable upstream model), don haka asusu ɗaya zai iya ci gaba da amfani da samfura biyu daban-daban a lokaci ɗaya. Lokacin da aka riga aka yi hayar kowane asusu da ya cancanta ga wannan samfurin, buƙatar tana mayar da 503 POOL_BUSY mai tsari tare da iyakantaccen Retry-After maimakon taruwa a kan asusu mai aiki. A kashe ta asali: zaɓin asusu yana kasancewa daidai kamar dā, kuma ba a yin wani keɓancewa."
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Shawarar Ƙimar Iyali na Antigravity",
         "description": "Ƙayyade keɓancewar asusun Antigravity ta atomatik zuwa kewayon samfurin da ake nema. Zaman iyali da jimlar mako-mako sun zama nasiha, kuma martani 429 na sama har yanzu suna haifar da sanyi. Kashe ta tsohuwa. Lokacin da aka kashe, taga dangin da suka gaji na iya ware asusun."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Rashin Ƙarfin Ƙarfin Ƙarfin Asusun",
+        "description": "Lokacin da Google ta amsa buƙatar Antigravity tare da 503 MODEL_CAPACITY_EXHAUSTED da wani asusun Antigravity wanda ya cancanta zai iya ɗauka, matsar da buƙatun zuwa wannan asusun a lokaci ɗaya maimakon jiran jinkirin sake gwada Google akan asusu ɗaya. Kashe ta tsohuwa: buƙatun yana jira kuma yana sake gwadawa akan asusu ɗaya, kamar yadda ya gabata."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Goge Matakan Combo da Suka Tsufa Ta Atomatik",

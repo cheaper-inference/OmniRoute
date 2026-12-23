@@ -53,8 +53,8 @@ test("Wolfi installs Node and npm, preserves UID and GID 1000, and checks the No
   assert.match(instructions, /\badduser -u 1000 -G node(?=\s)[^&|;\n]*\snode(?=\s|$)/);
   assert.match(
     instructions,
-    /\bnode -e "[^"\n]*process\.versions\.node[^"\n]*26\.12\.1[^"\n]*process\.exit\(1\)/,
-    "runtime-os must check the running Node binary against the 26.12.1 floor"
+    /\bnode -e "[^"\n]*process\.versions\.node[^"\n]*26\.15\.1[^"\n]*process\.exit\(1\)/,
+    "runtime-os must check the running Node binary against the 26.15.1 floor"
   );
 });
 

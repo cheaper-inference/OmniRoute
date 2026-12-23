@@ -3,7 +3,14 @@ import { unwrapClinepassEnvelope } from "./clinepassEnvelope.ts";
 import { extractJsonErrorFields } from "./tencentEnvelope.ts";
 import { readDigitalOceanError } from "./digitaloceanError.ts";
 import { readDigitalOceanResetAt } from "../services/rateLimitManager/headers.ts";
-import { classifyProviderSafetyError } from "./providerSafety.ts";
+import {
+  classifyProviderSafetyError,
+  isOpenRouterGuardrailCode,
+  isOpenRouterGuardrailRefusalBody,
+  isProviderSafetyStopsEnabled,
+  OPENROUTER_GUARDRAIL_CODE,
+} from "./providerSafety.ts";
+import { markNoReplayResponse } from "./noReplayResponse.ts";
 import { classifyCopilotContextError } from "../executors/github/contextError.ts";
 import {
   redactSensitiveErrorText,
@@ -659,8 +666,14 @@ export async function parseUpstreamError(
       const json = (Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : parsed) || {};
       const fields = readJsonUpstreamErrorFields(json, response, provider);
       message = fields.message;
-      errorCode = normalizeCodeBuddyErrorCode(provider, fields.errorCode);
+      errorCode = normalizeCodeBuddyErrorCode(provider, fields.errorCode, json);
       errorType = fields.errorType;
+      if (isOpenRouterGuardrailRefusalBody(response.status, json)) {
+        errorCode = OPENROUTER_GUARDRAIL_CODE;
+        errorType = "invalid_request_error";
+        // Keep only the public refusal envelope, not the detected patterns.
+        responseBody = { error: { code: errorCode, type: errorType, message } };
+      }
     } catch {
       message = text;
     }
@@ -746,7 +759,8 @@ export function createErrorResult(
   upstreamDetails?: unknown,
   opts?: { passthrough?: boolean }
 ) {
-  const body = buildErrorBody(statusCode, message, upstreamDetails, {
+  const requestBlocked = isOpenRouterGuardrailCode(statusCode, errorCode);
+  const body = buildErrorBody(statusCode, message, requestBlocked ? undefined : upstreamDetails, {
     code: errorCode,
     type: errorType,
   });
@@ -804,7 +818,11 @@ export function createErrorResult(
   // `result.error`/`rawMessage`/`errorType`/`errorCode` stay untouched so
   // server-side classification (checkFallbackError, combo retry logic, etc.)
   // never sees a different value depending on this flag.
-  if (opts?.passthrough) {
+  if (requestBlocked) {
+    // Account fallback never rotates on this refusal; the combo stops only when
+    // PROVIDER_SAFETY_STOPS_TERMINAL is on, like the other provider safety codes.
+    if (isProviderSafetyStopsEnabled()) markNoReplayResponse(result.response);
+  } else if (opts?.passthrough) {
     const passthroughResponse = buildPassthroughErrorResponse(
       statusCode,
       upstreamDetails,

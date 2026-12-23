@@ -119,13 +119,13 @@ async function seedKeyConnection(
   });
 }
 
-async function chat(model: string) {
+async function chat(model: string, stream = false) {
   const response = await harness.handleChat(
     harness.buildRequest({
       body: {
         model,
         messages: [{ role: "user", content: "one controlled request" }],
-        stream: false,
+        stream,
       },
     })
   );
@@ -186,6 +186,119 @@ test("custom node definite 4xx (403) falls back to a sibling connection", async 
   assert.equal(count(result.posts, SIBLING_KEY), 1, `sibling must serve the 403: ${result.posts}`);
   assert.equal(result.status, 200, result.text);
 });
+
+const GUARDRAIL_REFUSAL = json(403, {
+  error: {
+    code: 403,
+    message: "Request blocked: prompt injection patterns detected",
+    metadata: { patterns: ["synthetic-provider-only-detail"] },
+  },
+});
+const ALTERNATE_KEY = "sk-alternate-fixture";
+const GUARDRAIL_COMBO = "guardrail-fixture";
+
+// Primary target refuses with the OpenRouter guardrail while isRejecting() is true; a sibling key
+// on the same node and a second combo target both answer 200.
+async function seedGuardrailCombo(isRejecting: () => boolean) {
+  const upstream = await startUpstream({
+    [PRIMARY_KEY]: (request, response) =>
+      (isRejecting() ? GUARDRAIL_REFUSAL : ok)(request, response),
+    [SIBLING_KEY]: ok,
+    [ALTERNATE_KEY]: ok,
+  });
+  const primary = "openai-compatible-chat-guardrail";
+  const alternate = "openai-compatible-chat-other";
+  await seedNode(primary, "fixture-router", upstream.baseUrl);
+  await seedNode(alternate, "fixture-other", upstream.baseUrl);
+  const connection = await seedKeyConnection(primary, PRIMARY_KEY, 1, upstream.baseUrl);
+  await seedKeyConnection(primary, SIBLING_KEY, 2, upstream.baseUrl);
+  await seedKeyConnection(alternate, ALTERNATE_KEY, 1, upstream.baseUrl);
+  await harness.combosDb.createCombo({
+    name: GUARDRAIL_COMBO,
+    strategy: "priority",
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+    models: [`fixture-router/${MODEL}`, `fixture-other/${MODEL}`],
+  });
+  return { upstream, connection };
+}
+
+async function withSafetyStopsFlag(value: string | undefined, run: () => Promise<void>) {
+  const previous = process.env.PROVIDER_SAFETY_STOPS_TERMINAL;
+  if (value === undefined) delete process.env.PROVIDER_SAFETY_STOPS_TERMINAL;
+  else process.env.PROVIDER_SAFETY_STOPS_TERMINAL = value;
+  try {
+    await run();
+  } finally {
+    if (previous === undefined) delete process.env.PROVIDER_SAFETY_STOPS_TERMINAL;
+    else process.env.PROVIDER_SAFETY_STOPS_TERMINAL = previous;
+  }
+}
+
+for (const stream of [false, true]) {
+  test(`OpenRouter guardrail HTTP 403 stops only that request (stream=${stream})`, () =>
+    withSafetyStopsFlag("true", async () => {
+      let reject = true;
+      const { upstream, connection } = await seedGuardrailCombo(() => reject);
+      const combo = GUARDRAIL_COMBO;
+      try {
+        const before = await providersDb.getProviderConnectionById(connection.id);
+        const blocked = await chat(combo, stream);
+        assert.equal(blocked.status, 403, blocked.text);
+        assert.match(blocked.text, /openrouter_prompt_injection_block/);
+        assert.doesNotMatch(blocked.text, /synthetic-provider-only-detail/);
+        assert.deepEqual(
+          upstream.posts,
+          [PRIMARY_KEY],
+          "do not retry or use another key or target"
+        );
+        const after = await providersDb.getProviderConnectionById(connection.id);
+        assert.equal(after?.testStatus, before?.testStatus);
+        assert.equal(after?.rateLimitedUntil, before?.rateLimitedUntil);
+        assert.equal(after?.backoffLevel, before?.backoffLevel);
+
+        reject = false;
+        const next = await chat(combo);
+        assert.equal(next.status, 200, next.text);
+        assert.deepEqual(
+          upstream.posts,
+          [PRIMARY_KEY, PRIMARY_KEY],
+          "the same model and key remain available"
+        );
+      } finally {
+        await upstream.close();
+      }
+    }));
+
+  test(`with PROVIDER_SAFETY_STOPS_TERMINAL off, an OpenRouter guardrail 403 moves to the next combo target (stream=${stream})`, () =>
+    withSafetyStopsFlag(undefined, async () => {
+      const { upstream, connection } = await seedGuardrailCombo(() => true);
+      try {
+        const before = await providersDb.getProviderConnectionById(connection.id);
+        const result = await chat(GUARDRAIL_COMBO, stream);
+        assert.equal(result.status, 200, result.text);
+        assert.deepEqual(
+          upstream.posts,
+          [PRIMARY_KEY, ALTERNATE_KEY],
+          "the combo moves on; the refused key's sibling is not tried"
+        );
+        assert.doesNotMatch(result.text, /openrouter_prompt_injection_block/);
+        assert.doesNotMatch(result.text, /synthetic-provider-only-detail/);
+        const after = await providersDb.getProviderConnectionById(connection.id);
+        assert.equal(after?.testStatus, before?.testStatus);
+        assert.equal(after?.rateLimitedUntil, before?.rateLimitedUntil);
+        assert.equal(after?.backoffLevel, before?.backoffLevel);
+
+        // Alone, the refusal reaches the client without the flag-gated public code.
+        const direct = await chat(`fixture-router/${MODEL}`, stream);
+        assert.equal(direct.status, 403, direct.text);
+        assert.doesNotMatch(direct.text, /openrouter_prompt_injection_block/);
+        assert.doesNotMatch(direct.text, /synthetic-provider-only-detail/);
+        assert.deepEqual(upstream.posts, [PRIMARY_KEY, ALTERNATE_KEY, PRIMARY_KEY]);
+      } finally {
+        await upstream.close();
+      }
+    }));
+}
 
 test("custom node connect error before sending falls back to a sibling connection", async () => {
   const result = await runWithSibling(ok, { primaryBaseUrl: await closedPortBaseUrl() });

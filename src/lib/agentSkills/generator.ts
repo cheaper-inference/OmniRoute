@@ -16,6 +16,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { resolveDataDir } from "../dataPaths";
 import { getCatalog, refreshCatalog } from "./catalog";
 import { parseOpenapi } from "./openapiParser";
 import { parseCliRegistry } from "./cliRegistryParser";
@@ -309,6 +310,38 @@ function readReferenceFile(skillDir: string, referencePath: string): string | un
   }
 }
 
+/**
+ * Lists the directories prune looks at. Refuses an output dir that is, contains or sits inside
+ * `<DATA_DIR>/skills`: the file_read/file_write workspaces live there (src/lib/skills/builtins.ts)
+ * and prune would delete them (#21014).
+ */
+function listPrunableDirs(outputBase: string, report: GeneratorReport): string[] {
+  const protectedDir = path.join(resolveDataDir(), "skills");
+  const isWithin = (parent: string, child: string): boolean => {
+    const relative = path.relative(parent, child);
+    return relative.split(path.sep)[0] !== ".." && !path.isAbsolute(relative);
+  };
+  if (isWithin(outputBase, protectedDir) || isWithin(protectedDir, outputBase)) {
+    report.errors.push({
+      id: "prune",
+      error:
+        `Refusing to prune "${outputBase}": it overlaps "${protectedDir}", which holds the ` +
+        "file_read/file_write skill workspaces. Set OMNIROUTE_SKILLS_OUTPUT_DIR to a directory of " +
+        "its own, such as <DATA_DIR>/agent-skills.",
+    });
+    return [];
+  }
+  try {
+    return fs
+      .readdirSync(outputBase, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+  } catch {
+    // outputDir doesn't exist yet — no orphans
+    return [];
+  }
+}
+
 // ── Main generator ─────────────────────────────────────────────────────────────
 
 /**
@@ -321,14 +354,20 @@ function readReferenceFile(skillDir: string, referencePath: string): string | un
  *   - dryRun=false + prune=true: deletes orphan directories.
  */
 export async function generateAgentSkills(opts: GeneratorOptions): Promise<GeneratorReport> {
-  const { dryRun = true, prune = false, outputDir = "skills", onlyIds } = opts;
+  const { dryRun = true, prune = false, outputDir, onlyIds } = opts;
+
+  const envOutputDir = process.env.OMNIROUTE_SKILLS_OUTPUT_DIR?.trim();
+  const resolvedOutputDir = outputDir || envOutputDir || "skills";
 
   // Anchor the base path with a literal so Turbopack's static analyzer can resolve
   // it without falling back to tracing the entire project root. (#6329)
-  // Honor an absolute outputDir (e.g. a tmp dir in tests) — path.join(cwd, "/abs")
+  // Honor an absolute outputDir (e.g. a tmp dir in tests or OMNIROUTE_SKILLS_OUTPUT_DIR
+  // under DATA_DIR in readOnlyRootFilesystem containers) — path.join(cwd, "/abs")
   // would mangle it into cwd/abs, so guard with isAbsolute while keeping the
-  // Turbopack-friendly join form for the common relative case ("skills"). (#6366 regression)
-  const outputBase = path.isAbsolute(outputDir) ? outputDir : path.join(process.cwd(), outputDir);
+  // Turbopack-friendly join form for the common relative case ("skills"). (#6366, #21014)
+  const outputBase = path.isAbsolute(resolvedOutputDir)
+    ? resolvedOutputDir
+    : path.join(process.cwd(), resolvedOutputDir);
 
   const catalog = getCatalog();
   const catalogIds = new Set(catalog.map((s) => s.id));
@@ -368,17 +407,7 @@ export async function generateAgentSkills(opts: GeneratorOptions): Promise<Gener
 
   // ── Detect orphans ──────────────────────────────────────────────────────────
   if (prune) {
-    let dirs: string[] = [];
-    try {
-      dirs = fs
-        .readdirSync(outputBase, { withFileTypes: true })
-        .filter((e) => e.isDirectory())
-        .map((e) => e.name);
-    } catch {
-      // outputDir doesn't exist yet — no orphans
-    }
-
-    for (const dir of dirs) {
+    for (const dir of listPrunableDirs(outputBase, report)) {
       if (!catalogIds.has(dir)) {
         report.orphansDetected.push(dir);
         if (!dryRun) {

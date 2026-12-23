@@ -329,7 +329,11 @@ for (const scope of ["provider", "model"]) {
           applicable.map((limit) => counter.getCurrentWindowUsage(limit, NOW, true)),
           expected
         );
-        assert.equal(read("api_key_token_counters").length, 3);
+        // The migration kept the old-window row (the `before` check above). Writing the current
+        // window counter of the same limit drops it: the cold read above seeds that row, so
+        // the old row is gone. A warm `moonshot` limit already has its current row, nothing
+        // is written, and the old row stays.
+        assert.equal(read("api_key_token_counters").length, warm === "moonshot" ? 3 : 2);
         assert.equal(read("api_key_token_limit_reset_logs")[0].limit_id, "moonshot");
         for (const prefix of ["moonshot", "kimi"]) {
           assert.equal(limits.getTokenLimitsForRequest("key", "", prefix + "/kimi-k3").length, 2);

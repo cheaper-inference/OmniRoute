@@ -181,12 +181,17 @@ export default function MistralVibeConnectionSection({
       />
 
       {transportMode === "acp" ? (
-        <MistralVibeAcpSettings
-          runtimeStatus={runtimeStatus}
-          acpBinary={acpBinary}
-          vibeHome={vibeHome}
-          onChange={onChange}
-        />
+        <>
+          <Notice variant="info" icon="info">
+            {t("mistralVibeAcpTextOnlyNotice")}
+          </Notice>
+          <MistralVibeAcpSettings
+            runtimeStatus={runtimeStatus}
+            acpBinary={acpBinary}
+            vibeHome={vibeHome}
+            onChange={onChange}
+          />
+        </>
       ) : (
         <MistralVibeHttpSettings
           httpCallSourceAttribution={httpCallSourceAttribution}

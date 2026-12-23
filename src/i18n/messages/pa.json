@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "ਸਿਰਫ਼ ਰਿਪੋਰਟ ਕੀਤੇ ਕੈਸ਼ ਰੀਡ, ਜੋ ਪਹਿਲਾਂ ਹੀ ਕੁੱਲ ਇਨਪੁੱਟ ਵਿੱਚ ਸ਼ਾਮਲ ਹਨ।",
     "title": "ਵਿਸ਼ਲੇਸ਼ਣ",
     "usageAnalyticsTitle": "ਵਰਤੋਂ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ",
+    "reportTimedOut": "ਵਰਤੋਂ ਰਿਪੋਰਟ ਨੂੰ ਲੋਡ ਹੋਣ ਵਿੱਚ ਬਹੁਤ ਸਮਾਂ ਲੱਗਾ। ਇਹ ਆਪਣੇ ਆਪ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੇਗਾ।",
     "tokenDisplayCompact": "ਸੰਖੇਪ",
     "tokenDisplayExact": "ਸਹੀ",
     "tokenDisplayMode": "ਟੋਕਨ ਡਿਸਪਲੇ ਮੋਡ",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API ਕੁੰਜੀ ਬਣਾਈ ਗਈ",
     "keyCreatedSuccess": "ਕੁੰਜੀ ਸਫਲਤਾਪੂਰਵਕ ਬਣਾਈ ਗਈ!",
     "keyCreatedNote": "ਇਸ ਕੁੰਜੀ ਨੂੰ ਹੁਣੇ ਕਾਪੀ ਕਰਕੇ ਸੰਭਾਲੋ — ਇਹ ਦੁਬਾਰਾ ਨਹੀਂ ਦਿਖਾਈ ਜਾਵੇਗੀ।",
+    "keyCreatedNoteRevealable": "ਹੁਣ ਇਸ ਕੁੰਜੀ ਨੂੰ ਕਾਪੀ ਕਰੋ। ਤੁਸੀਂ ਇਸਨੂੰ ਬਾਅਦ ਵਿੱਚ ਕੁੰਜੀ ਸੂਚੀ ਵਿੱਚੋਂ ਦੇਖ ਜਾਂ ਕਾਪੀ ਵੀ ਕਰ ਸਕਦੇ ਹੋ।",
     "done": "ਮੁਕੰਮਲ",
     "savePermissions": "ਇਜਾਜ਼ਤਾਂ ਸੰਭਾਲੋ",
     "endpointRestrictions": "ਮਨਜ਼ੂਰਸ਼ੁਦਾ ਐਂਡਪੌਇੰਟ",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Grok Build ਮੈਨੁਅਲ ਕਨਫਿਗ",
     "mistralVibeInstallHint": "ਡਾਇਰੈਕਟ ਅਪਲਾਈ ਕਰਨ ਲਈ ਇਸ ਕੰਪਿਊਟਰ 'ਤੇ Mistral Vibe CLI (`vibe` / `vibe-acp`) ਦੀ ਲੋੜ ਹੈ। ਮੈਨੁਅਲ ਕੌਂਫਿਗ ਉਪਲਬਧ ਰਹਿੰਦਾ ਹੈ।",
     "mistralVibeManualConfigTitle": "Mistral Vibe ਮੈਨੂਅਲ ਸੰਰਚਨਾ",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute'ਤੇ ਪੁਆਇੰਟ ਕਰਦਾ ਹੈ, ਪਰ {envPath} ਦਾ ਕੋਈ OMNIROUTE_API_KEY ਨਹੀਂ ਹੈ, ਇਸਲਈ CLI ਪ੍ਰਮਾਣਿਤ ਨਹੀਂ ਕਰ ਸਕਦਾ। ਇੱਕ ਬੈਕਅੱਪ ਸਿਰਫ config.toml ਰੱਖਦਾ ਹੈ, ਕਦੇ ਵੀ ਕੁੰਜੀ ਨਹੀਂ। ਕੁੰਜੀ ਨੂੰ ਦੁਬਾਰਾ ਲਿਖਣ ਲਈ ਲਾਗੂ ਕਰੋ 'ਤੇ ਕਲਿੱਕ ਕਰੋ।",
     "removeMapping": "ਮੈਪਿੰਗ ਹਟਾਓ"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "ਆਪਣੇ ਡੈਸ਼ਬੋਰਡ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ, ਜਾਂ ਫਿਲਹਾਲ ਇਸਨੂੰ ਛੱਡ ਦਿਓ।",
     "securityDescSkipWarning": "⚠️ ਪਾਸਵਰਡ ਤੋਂ ਬਿਨਾਂ, ਤੁਸੀਂ ਸੈਟਅੱਪ ਦੌਰਾਨ ਪ੍ਰਦਾਤਾ ਸ਼ਾਮਲ ਨਹੀਂ ਕਰ ਸਕੋਗੇ। ਪਾਸਵਰਡ ਸੈੱਟ ਕਰਨ ਤੋਂ ਬਾਅਦ ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਨੂੰ ਡੈਸ਼ਬੋਰਡ ਤੋਂ ਸ਼ਾਮਲ ਕਰ ਸਕਦੇ ਹੋ।",
     "passwordAlreadySet": "ਡੈਸ਼ਬੋਰਡ ਪਾਸਵਰਡ ਪਹਿਲਾਂ ਹੀ ਸੈੱਟ ਹੈ। ਤੁਸੀਂ ਇਸਨੂੰ ਬਾਅਦ ਵਿੱਚ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲ ਸਕਦੇ ਹੋ।",
+    "passwordIsDefaultNotice": "ਤੁਸੀਂ ਜਾਣੇ-ਪਛਾਣੇ ਡਿਫੌਲਟ ਪਾਸਵਰਡ (CHANGEME) ਨਾਲ ਸਾਈਨ ਇਨ ਕੀਤਾ ਹੈ, ਜਿਸਦਾ ਕੋਈ ਵੀ ਅੰਦਾਜ਼ਾ ਲਗਾ ਸਕਦਾ ਹੈ। ਹੁਣੇ ਆਪਣਾ ਚੁਣੋ।",
     "providerDesc": "ਆਪਣੇ ਪਹਿਲੇ AI ਪ੍ਰਦਾਤਾ ਨੂੰ ਕਨੈਕਟ ਕਰੋ। ਤੁਸੀਂ ਬਾਅਦ ਵਿੱਚ ਹੋਰ ਵੀ ਸ਼ਾਮਲ ਕਰ ਸਕਦੇ ਹੋ।",
     "providerRequiresPassword": "ਪ੍ਰਦਾਤਾ ਸ਼ਾਮਲ ਕਰਨ ਲਈ ਤੁਹਾਨੂੰ ਪਹਿਲਾਂ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰਨ ਦੀ ਲੋੜ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਸੁਰੱਖਿਆ ਪੜਾਅ 'ਤੇ ਵਾਪਸ ਜਾਓ ਅਤੇ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ, ਜਾਂ ਬਾਅਦ ਵਿੱਚ ਡੈਸ਼ਬੋਰਡ ਤੋਂ ਪ੍ਰਦਾਤਾ ਸ਼ਾਮਲ ਕਰੋ।",
     "apiKeyRequired": "API ਕੁੰਜੀ (ਲੋੜੀਂਦੀ)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "{count} ਕਨੈਕਸ਼ਨ ਅਸਰਗਰਮ ਕੀਤੇ ਗਏ",
     "batchUpdatePartial": "{count} ਅੱਪਡੇਟ ਕੀਤੇ ਗਏ, {skipped} ਛੱਡੇ ਗਏ (ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹਨ)",
     "batchUpdateNone": "ਕੋਈ ਕਨੈਕਸ਼ਨ ਅੱਪਡੇਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ (ਸ਼ਾਇਦ ਉਹ ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹਨ)",
+    "connectionActivationBlocked": "ਕਨੈਕਸ਼ਨ ਅਯੋਗ ਬਣਿਆ ਹੋਇਆ ਹੈ ਕਿਉਂਕਿ ਕਿਰਿਆਸ਼ੀਲਤਾ ਬਲੌਕ ਕੀਤੀ ਗਈ ਸੀ।",
+    "batchUpdateBlocked": "{count} ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ, {blocked} ਬਲੌਕ ਕੀਤਾ ਗਿਆ, {missing} ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ।",
+    "batchUpdateInterrupted": "ਬੈਚ ਰੋਕਿਆ ਗਿਆ: {count} ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ, {blocked} ਬਲੌਕ ਕੀਤਾ ਗਿਆ, {missing} ਹੁਣ ਪੁਸ਼ਟੀ ਕੀਤੇ ਬੈਚਾਂ ਵਿੱਚ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। {reason}",
+    "batchUpdateStatusUnconfirmed": "ਕਨੈਕਸ਼ਨ ਸਥਿਤੀ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋਈ ਕਿਉਂਕਿ ਰਿਫ੍ਰੈਸ਼ ਅਸਫਲ ਰਿਹਾ।",
     "batchRetestLimit": "ਇੱਕ ਵਾਰ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ {max} ਕਨੈਕਸ਼ਨਾਂ ਦੀ ਮੁੜ ਜਾਂਚ ਕਰੋ",
     "noConnectionsToTest": "ਜਾਂਚ ਲਈ ਕੋਈ ਮੇਲ ਖਾਂਦਾ ਕਨੈਕਸ਼ਨ ਨਹੀਂ ਹੈ",
     "batchDeleteConfirmTitle": "ਕਨੈਕਸ਼ਨ ਮਿਟਾਓ",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "ਪੈਰਾਮੀਟਰ ਫਿਲਟਰ ਸੰਰਚਨਾ ਡਿਫੌਲਟਾਂ 'ਤੇ ਰੀਸੈੱਟ ਕੀਤੀ ਗਈ",
     "paramFiltersResetError": "ਪੈਰਾਮੀਟਰ ਫਿਲਟਰ ਸੰਰਚਨਾ ਰੀਸੈੱਟ ਕਰਨ ਵਿੱਚ ਅਸਫਲ: {error}",
     "interceptionSectionTitle": "ਵੈੱਬ ਟੂਲ ਇੰਟਰਸੈਪਸ਼ਨ",
-    "interceptionSectionHint": "ਪ੍ਰਦਾਤਾ ਨੂੰ ਉਹਨਾਂ ਨੂੰ ਮੂਲ ਰੂਪ ਵਿੱਚ ਚਲਾਉਣ ਦੇਣ ਦੀ ਬਜਾਏ, ਇਸ ਪ੍ਰਦਾਤਾ ਦੀਆਂ ਮੂਲ web_search / web_fetch ਟੂਲ ਕਾਲਾਂ ਨੂੰ OmniRoute ਦੇ ਆਪਣੇ ਖੋਜ ਅਤੇ ਫੈਚ ਐਂਡਪੌਇੰਟਾਂ ਰਾਹੀਂ ਰੂਟ ਕਰੋ। ਡਿਫੌਲਟ ਤੌਰ 'ਤੇ ਬੰਦ — ਮੌਜੂਦਾ ਵਿਹਾਰ ਵਿੱਚ ਕੋਈ ਤਬਦੀਲੀ ਨਹੀਂ ਹੁੰਦੀ।",
+    "interceptionSectionDefaultsHint": "ਇਸ ਪ੍ਰਦਾਤਾ ਦੇ ਮੂਲ web_search / web_fetch ਟੂਲ ਕਾਲਾਂ ਨੂੰ OmniRoute ਦੀ ਆਪਣੀ ਖੋਜ ਰਾਹੀਂ ਰੂਟ ਕਰੋ ਅਤੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਉਹਨਾਂ ਨੂੰ ਨੇਟਿਵ ਤੌਰ 'ਤੇ ਚਲਾਉਣ ਦੇਣ ਦੀ ਬਜਾਏ ਅੰਤਮ ਬਿੰਦੂ ਪ੍ਰਾਪਤ ਕਰੋ। ਹਰ ਇੱਕ ਸਵਿੱਚ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਹੁਣ ਕੀ ਲਾਗੂ ਹੁੰਦਾ ਹੈ: ਸੁਰੱਖਿਅਤ ਕੀਤੀ ਸੈਟਿੰਗ, ਜਾਂ ਇਸ ਪ੍ਰਦਾਤਾ ਦਾ ਡਿਫੌਲਟ ਜਦੋਂ ਕੁਝ ਵੀ ਸੁਰੱਖਿਅਤ ਨਹੀਂ ਹੁੰਦਾ ਹੈ।",
     "interceptSearchLabel": "web_search ਨੂੰ ਇੰਟਰਸੈਪਟ ਕਰੋ",
     "interceptSearchHint": "ਮੂਲ web_search ਟੂਲ ਕਾਲਾਂ ਨੂੰ OmniRoute ਦੇ /v1/search ਵੱਲ ਮੁੜ ਲਿਖੋ।",
+    "interceptSearchDefaultHint": "ਮੂਲ ਰੂਪ ਵਿੱਚ ਚਾਲੂ: ਇਹ ਪ੍ਰਦਾਤਾ ਖੁਦ web_search ਨਹੀਂ ਚਲਾਉਂਦਾ ਹੈ, ਇਸਲਈ ਇਸਦੇ web_search ਟੂਲ ਕਾਲਾਂ OmniRoute's /v1/search 'ਤੇ ਜਾਂਦੇ ਹਨ ਜਦੋਂ ਤੱਕ ਕੋਈ ਨਿਯਮ ਹੋਰ ਨਹੀਂ ਕਹਿੰਦਾ ਹੈ।",
     "interceptFetchLabel": "web_fetch ਨੂੰ ਇੰਟਰਸੈਪਟ ਕਰੋ",
     "interceptFetchHint": "ਮੂਲ web_fetch ਟੂਲ ਕਾਲਾਂ ਨੂੰ OmniRoute ਦੇ /v1/web/fetch ਵੱਲ ਮੁੜ ਲਿਖੋ।",
     "interceptionLoadError": "ਇੰਟਰਸੈਪਸ਼ਨ ਸੈਟਿੰਗਾਂ ਲੋਡ ਕਰਨ ਵਿੱਚ ਅਸਫਲ: {error}",
@@ -7037,6 +7046,7 @@
     "check": "ਜਾਂਚੋ",
     "valid": "ਵੈਧ",
     "invalid": "ਅਵੈਧ",
+    "localOnly": "ਸਿਰਫ਼ ਸਥਾਨਕ",
     "creating": "ਬਣਾਇਆ ਜਾ ਰਿਹਾ ਹੈ...",
     "validationChecksAnthropicCompatible": "API ਕੁੰਜੀ ਦੀ ਪੁਸ਼ਟੀ ਕਰਕੇ {provider} ਦੀ ਪ੍ਰਮਾਣਿਕਤਾ ਜਾਂਚੀ ਜਾਂਦੀ ਹੈ।",
     "validationChecksOpenAiCompatible": "ਤੁਹਾਡੇ ਬੇਸ URL ਉੱਤੇ /models ਰਾਹੀਂ {provider} ਦੀ ਪ੍ਰਮਾਣਿਕਤਾ ਜਾਂਚੀ ਜਾਂਦੀ ਹੈ।",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "ਡਾਇਰੈਕਟ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral ਦਾ ਅਧਿਕਾਰਤ Vibe-acp stdio ਹਾਰਨੈਸ ਚਲਾਉਂਦਾ ਹੈ ਤਾਂ ਜੋ ਬੇਨਤੀਆਂ ਨੂੰ ਤੁਹਾਡੇ Vibe ਗਾਹਕੀ ਦੇ ਬਜਟ ਵਿੱਚ ਗਿਣਿਆ ਜਾ ਸਕੇ।",
     "mistralVibeTransportHintHttp": "api.mistral.ai ਨੂੰ ਸਿੱਧੇ /v1/chat/completions ਬੇਨਤੀਆਂ ਭੇਜਦਾ ਹੈ (api_budget ਦੇ ਵਿਰੁੱਧ ਬਿੱਲ ਜਦੋਂ ਤੱਕ Vibe ਵਿਸ਼ੇਸ਼ਤਾ ਯੋਗ ਨਹੀਂ ਹੁੰਦੀ ਹੈ)।",
+    "mistralVibeAcpTextOnlyNotice": "ਚਿੱਤਰ ਇੰਪੁੱਟ ਅਤੇ ਟੂਲ ਕਾਲਿੰਗ ਸਿਰਫ ਡਾਇਰੈਕਟ HTTP'ਤੇ ਕੰਮ ਕਰਦੀ ਹੈ। ACP ਹਾਰਨੇਸ ਇੱਕ ਟੈਕਸਟ ਪ੍ਰੋਂਪਟ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ, ਇਸਲਈ OmniRoute ਚਿੱਤਰਾਂ ਅਤੇ ਟੂਲਾਂ ਨੂੰ ਬੇਨਤੀ ਤੋਂ ਬਾਹਰ ਛੱਡ ਦਿੰਦਾ ਹੈ, ਲੌਗ ਕਰਦਾ ਹੈ ਜੋ ਇਸ ਨੇ ਕੀਤਾ ਸੀ, ਅਤੇ ਇਸ ਪ੍ਰਦਾਤਾ ਲਈ ਕਿਸੇ ਵੀ ਸਮਰੱਥਾ ਨੂੰ ਸੂਚੀਬੱਧ ਨਹੀਂ ਕਰਦਾ ਹੈ ਜਦੋਂ ਕਿ ਇੱਕ ਕੁਨੈਕਸ਼ਨ ACP ਵਰਤੋਂ ਕਰਦਾ ਹੈ।",
     "mistralVibeRuntimeReady": "Vibe-acp ਤਿਆਰ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ਬਾਈਨਰੀ PATH ਜਾਂ ਡਿਫੌਲਟ ਇੰਸਟਾਲ ਮਾਰਗਾਂ 'ਤੇ ਖੋਜੀ ਨਹੀਂ ਗਈ ਹੈ। ਮਿਸਟਰਲ-ਵਾਈਬ ਨੂੰ ਸਥਾਪਿਤ ਕਰੋ, ਜਾਂ ਕਿਸੇ ਹੋਰ ਸਥਾਨ ਲਈ ਸਰਵਰ 'ਤੇ VIBE_ACP_BIN ਸੈਟ ਕਰੋ।",
     "mistralVibeAcpBinaryLabel": "ACP ਬਾਈਨਰੀ ਓਵਰਰਾਈਡ",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Snowflake ਬੇਸ URL ਲਈ ਸੰਕੇਤ",
     "supportedEndpointAudio": "ਆਡੀਓ",
     "supportedEndpointChat": "ਚੈਟ",
+    "supportedEndpointDecisions": "ਫੈਸਲੇ",
     "supportedEndpointEmbeddings": "ਐਂਬੈਡਿੰਗਜ਼",
     "supportedEndpointImages": "ਚਿੱਤਰ",
     "supportedEndpointsLabel": "ਸਮਰਥਿਤ ਐਂਡਪੌਇੰਟਸ",
@@ -16076,6 +16088,10 @@
         "label": "ਬੈਚ ਅਤੇ ਫ਼ਾਈਲ ਆਟੋ-ਕਲੀਨਅੱਪ",
         "description": "ਸਵੈਚਲਿਤ ਕਲੀਨਅੱਪ ਸਵੀਪ ਨੂੰ OMNIROUTE_BATCH_RETENTION_DAYS ਤੋਂ ਪੁਰਾਣੀਆਂ ਟਰਮੀਨਲ (completed/failed/cancelled/expired) Batch API ਜੌਬਾਂ ਨੂੰ ਉਹਨਾਂ ਦੇ ਪ੍ਰਤੀ-ਲਾਈਨ ਚੈੱਕਪੁਆਇੰਟਾਂ ਸਮੇਤ ਮਿਟਾਉਣ ਦਿਓ, ਅਤੇ ਅੱਪਲੋਡ ਕੀਤੀਆਂ ਫ਼ਾਈਲਾਂ ਦੀ ਆਪਣੀ expires_at ਲੰਘਣ ਤੋਂ ਬਾਅਦ ਉਹਨਾਂ ਦੀ BLOB ਸਮੱਗਰੀ ਨੂੰ ਸਾਫ਼ ਕਰਨ ਦਿਓ। ਪੂਰਵ-ਨਿਰਧਾਰਿਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਹਰ ਮੌਜੂਦਾ ਇੰਸਟਾਲ ਇਸ ਡੇਟਾ ਨੂੰ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਰੱਖਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਕੋਈ ਆਪਰੇਟਰ ਇਸਨੂੰ ਚੁਣ ਨਹੀਂ ਲੈਂਦਾ। ਆਪਰੇਟਰ ਦੁਆਰਾ ਸ਼ੁਰੂ ਕੀਤਾ ਗਿਆ DELETE /api/v1/batches/delete-completed ਰੂਟ ਕਿਸੇ ਵੀ ਤਰ੍ਹਾਂ ਪ੍ਰਭਾਵਿਤ ਨਹੀਂ ਹੁੰਦਾ -- ਇਹ ਇੱਕ ਵੱਖਰਾ, ਬਿਨਾਂ ਸ਼ਰਤ ਜਨਤਕ API ਇਕਰਾਰਨਾਮਾ ਹੈ।"
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "ਐਂਟੀਗ੍ਰੈਵਿਟੀ OAuth PKCE",
+        "description": "ਐਂਟੀਗਰੈਵਿਟੀ ਅਤੇ ਐਜੀ ਬ੍ਰਾਊਜ਼ਰ ਸਾਈਨ-ਇਨ ਵਿੱਚ ਇੱਕ PKCE (S256) ਕੋਡ ਚੈਲੇਂਜ ਭੇਜੋ, ਅਤੇ ਟੋਕਨ ਬੇਨਤੀ ਵਿੱਚ ਮੇਲ ਖਾਂਦੇ ਕੋਡ ਵੈਰੀਫਾਇਰ ਨੂੰ ਭੇਜੋ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਸਾਈਨ-ਇਨ ਬਿਲਕੁਲ ਪਹਿਲਾਂ ਵਾਂਗ ਕੋਈ ਚੁਣੌਤੀ ਨਹੀਂ ਭੇਜਦਾ ਅਤੇ ਕੋਈ ਤਸਦੀਕਕਰਤਾ ਨਹੀਂ ਭੇਜਦਾ, ਕਿਉਂਕਿ ਇੱਕ ਪਹਿਲਾਂ ਸਾਈਨ-ਇਨ ਜਿਸ ਨੇ PKCE ਓਪਨਿਡ ਸਕੋਪ ਨਾਲ ਜੋੜਿਆ, ਡੈਸਕਟੌਪ ਕਲਾਇੰਟ ਲਈ Google ਸਹਿਮਤੀ ਸਕ੍ਰੀਨ ਨੂੰ ਰੋਕ ਦਿੱਤਾ। ਮੌਜੂਦਾ ਸਕੋਪਾਂ ਨਾਲ PKCE ਕੋਸ਼ਿਸ਼ ਕਰਨ ਲਈ ਇਸਨੂੰ ਚਾਲੂ ਕਰੋ; ਜੇਕਰ ਸਹਿਮਤੀ ਸਕ੍ਰੀਨ ਰੁਕ ਜਾਂਦੀ ਹੈ, ਤਾਂ ਇਸਨੂੰ ਦੁਬਾਰਾ ਬੰਦ ਕਰੋ।"
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity ਖਾਤਾ ਲੀਜ਼",
         "description": "ਚੁਣੇ ਗਏ Antigravity ਖਾਤੇ ਨੂੰ ਉਸ ਬੇਨਤੀ ਦੇ ਸਟ੍ਰੀਮਿੰਗ ਜੀਵਨ-ਚੱਕਰ ਲਈ ਰਾਖਵਾਂ ਕਰੋ ਜਿਸਨੇ ਇਸਨੂੰ ਚੁਣਿਆ ਹੈ, ਤਾਂ ਜੋ ਕੋਈ ਸਮਕਾਲੀ ਰੀਟ੍ਰਾਈ ਜਾਂ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਹੈਂਡਆਫ ਪਹਿਲਾਂ ਤੋਂ ਹੀ ਜਾਰੀ ਸਟ੍ਰੀਮ ਲਈ ਵਚਨਬੱਧ ਖਾਤੇ ਨੂੰ ਦੁਬਾਰਾ ਨਾ ਚੁਣ ਸਕੇ। ਰਿਜ਼ਰਵੇਸ਼ਨ ਦਾ ਦਾਇਰਾ (connection, callable upstream model) ਤੱਕ ਸੀਮਿਤ ਹੈ, ਇਸ ਲਈ ਇੱਕ ਖਾਤਾ ਅਜੇ ਵੀ ਇੱਕੋ ਸਮੇਂ ਦੋ ਵੱਖ-ਵੱਖ ਮਾਡਲਾਂ ਨੂੰ ਸੇਵਾ ਦੇ ਸਕਦਾ ਹੈ। ਜਦੋਂ ਉਸ ਮਾਡਲ ਲਈ ਹਰੇਕ ਯੋਗ ਖਾਤਾ ਪਹਿਲਾਂ ਹੀ ਲੀਜ਼ 'ਤੇ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਬੇਨਤੀ ਕਿਸੇ ਵਿਅਸਤ ਖਾਤੇ 'ਤੇ ਭਾਰ ਪਾਉਣ ਦੀ ਬਜਾਏ ਇੱਕ ਸੀਮਤ Retry-After ਦੇ ਨਾਲ ਇੱਕ ਢਾਂਚਾਗਤ 503 POOL_BUSY ਵਾਪਸ ਕਰਦੀ ਹੈ। ਪੂਰਵ-ਨਿਰਧਾਰਿਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਖਾਤੇ ਦੀ ਚੋਣ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਰਹਿੰਦੀ ਹੈ, ਅਤੇ ਕੋਈ ਰਿਜ਼ਰਵੇਸ਼ਨ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ।"
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "ਐਂਟੀਗਰੈਵਿਟੀ ਪਰਿਵਾਰਕ ਕੋਟਾ ਸਲਾਹਕਾਰ",
         "description": "ਬੇਨਤੀ ਕੀਤੇ ਮਾਡਲ ਦੇ ਕੋਟੇ ਤੱਕ ਆਟੋਮੈਟਿਕ ਐਂਟੀਗਰੇਵਿਟੀ ਖਾਤਾ ਬੇਦਖਲੀ ਨੂੰ ਸੀਮਤ ਕਰੋ। ਪਰਿਵਾਰਕ ਸੈਸ਼ਨ ਅਤੇ ਹਫ਼ਤਾਵਾਰੀ ਕੁੱਲ ਸਲਾਹਕਾਰ ਬਣ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਅੱਪਸਟ੍ਰੀਮ 429 ਜਵਾਬ ਅਜੇ ਵੀ ਠੰਢੇ ਹੋਣ ਨੂੰ ਟਰਿੱਗਰ ਕਰਦੇ ਹਨ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ। ਅਯੋਗ ਹੋਣ 'ਤੇ, ਇੱਕ ਥੱਕੀ ਹੋਈ ਪਰਿਵਾਰਕ ਵਿੰਡੋ ਖਾਤੇ ਨੂੰ ਬਾਹਰ ਕੱਢ ਸਕਦੀ ਹੈ।"
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "ਐਂਟੀਗਰੈਵਿਟੀ ਸਮਰੱਥਾ ਖਾਤਾ ਫੇਲਓਵਰ",
+        "description": "ਜਦੋਂ Google 503 MODEL_CAPACITY_EXHAUSTED ਦੇ ਨਾਲ ਇੱਕ ਐਂਟੀਗਰੇਵਿਟੀ ਬੇਨਤੀ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ ਅਤੇ ਇੱਕ ਹੋਰ ਯੋਗ ਐਂਟੀਗਰੇਵਿਟੀ ਖਾਤਾ ਇਸਨੂੰ ਲੈ ਸਕਦਾ ਹੈ, ਉਸੇ ਖਾਤੇ 'ਤੇ Google ਦੀ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਵਿੱਚ ਦੇਰੀ ਦੀ ਉਡੀਕ ਕਰਨ ਦੀ ਬਜਾਏ ਬੇਨਤੀ ਨੂੰ ਉਸੇ ਖਾਤੇ ਵਿੱਚ ਭੇਜੋ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਬੇਨਤੀ ਉਸੇ ਖਾਤੇ 'ਤੇ ਉਡੀਕ ਕਰਦੀ ਹੈ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰਦੀ ਹੈ, ਪਹਿਲਾਂ ਵਾਂਗ।"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "ਪੁਰਾਣੇ ਕੰਬੋ ਸਟੈੱਪਾਂ ਦੀ ਸਵੈ-ਛਾਂਟੀ",

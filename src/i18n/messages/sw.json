@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Usomaji kutoka kwenye akiba ulioripotiwa pekee, ambao tayari umejumuishwa katika jumla ya ingizo.",
     "title": "Uchanganuzi",
     "usageAnalyticsTitle": "Uchambuzi wa Matumizi",
+    "reportTimedOut": "Ripoti ya matumizi ilichukua muda mrefu sana kupakiwa. Itajaribu tena kiotomatiki.",
     "tokenDisplayCompact": "Fupi",
     "tokenDisplayExact": "Kamili",
     "tokenDisplayMode": "Hali ya Kuonyesha Tokeni",
@@ -2815,6 +2816,7 @@
     "keyCreated": "Ufunguo wa API Umeundwa",
     "keyCreatedSuccess": "Ufunguo umeundwa kwa mafanikio!",
     "keyCreatedNote": "Nakili na uhifadhi ufunguo huu sasa — hautaonyeshwa tena.",
+    "keyCreatedNoteRevealable": "Nakili ufunguo huu sasa. Unaweza pia kuitazama au kuinakili baadaye kutoka kwa orodha ya vitufe.",
     "done": "Imekamilika",
     "savePermissions": "Hifadhi Ruhusa",
     "endpointRestrictions": "Endpoint Zinazoruhusiwa",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Mwongozo wa muundo wa Grok manual config",
     "mistralVibeInstallHint": "Direct Application inahitaji Mistral Vibe CLI (`vibe` / `vibe-acp`) kwenye kompyuta hii. Usanidi wa Mwongozo unaendelea kupatikana.",
     "mistralVibeManualConfigTitle": "usanidi wa mwongozo wa Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml inaelekeza OmniRoute, lakini {envPath} haina OMNIROUTE_API_KEY, kwa hivyo CLI haiwezi kuthibitisha. Hifadhi rudufu ina config.toml pekee, kamwe ufunguo. Bonyeza Tuma ili kuandika ufunguo tena.",
     "removeMapping": "Ondoa uunganishaji"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "Weka nenosiri ili kulinda dashibodi yako, au ruka kwa sasa.",
     "securityDescSkipWarning": "⚠️ Bila nenosiri, hutaweza kuongeza watoa huduma wakati wa usanidi. Unaweza kuwaongeza baadaye kupitia dashibodi baada ya kuweka nenosiri.",
     "passwordAlreadySet": "Nenosiri la dashibodi tayari limewekwa. Unaweza kulibadilisha baadaye katika Mipangilio.",
+    "passwordIsDefaultNotice": "Umeingia kwa kutumia nenosiri chaguo-msingi linalojulikana sana (CHANGEME), ambalo mtu yeyote anaweza kukisia. Chagua yako sasa.",
     "providerDesc": "Unganisha mtoa huduma wako wa kwanza wa AI. Unaweza kuongeza wengine baadaye.",
     "providerRequiresPassword": "Unahitaji kuweka nenosiri kwanza ili kuongeza watoa huduma. Tafadhali rudi kwenye hatua ya usalama na uweke nenosiri, au ongeza watoa huduma baadaye kupitia dashibodi.",
     "apiKeyRequired": "Ufunguo wa API (unahitajika)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "Imelemaza miunganisho {count}",
     "batchUpdatePartial": "{count} zimesasishwa, {skipped} zimerukwa (hazipo tena)",
     "batchUpdateNone": "Hakuna miunganisho iliyosasishwa (huenda haipo tena)",
+    "connectionActivationBlocked": "Muunganisho unasalia kuzimwa kwa sababu uwezeshaji ulizuiwa.",
+    "batchUpdateBlocked": "{count} imesasishwa, {blocked} imezuiwa, {missing} haipo tena.",
+    "batchUpdateInterrupted": "Kundi limesimamishwa: {count} imesasishwa, {blocked} imezuiwa, {missing} haipo tena katika makundi yaliyothibitishwa. {reason}",
+    "batchUpdateStatusUnconfirmed": "Hali ya muunganisho haijathibitishwa kwa sababu imeshindwa kuonyesha upya.",
     "batchRetestLimit": "Jaribu tena hadi miunganisho {max} kwa wakati mmoja",
     "noConnectionsToTest": "Hakuna miunganisho inayolingana ya kujaribu",
     "batchDeleteConfirmTitle": "Futa miunganisho",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "Usanidi wa chujio la kigezo umerejeshwa kwenye chaguomsingi",
     "paramFiltersResetError": "Imeshindwa kurejesha usanidi wa chujio la kigezo kwenye chaguomsingi: {error}",
     "interceptionSectionTitle": "Uzuiaji wa Zana ya Mtandao",
-    "interceptionSectionHint": "Njia za simu za zana asili za mtoa huduma huyu za web_search / web_fetch kupitia vituo vya utafutaji na upatikanaji vya OmniRoute badala ya kuruhusu mtoa huduma kuziendesha kiasili. Imezimwa kwa chaguomsingi — tabia iliyopo haijabadilika.",
+    "interceptionSectionDefaultsHint": "Elekeza simu asili za web_search / web_fetch za mtoa huduma huyu kupitia utafutaji wa OmniRoute mwenyewe na kuleta ncha za mwisho badala ya kumruhusu mtoa huduma kuziendesha kienyeji. Kila swichi inaonyesha kinachotumika sasa: mipangilio iliyohifadhiwa, au chaguomsingi ya mtoa huduma huyu wakati hakuna kitu kinachohifadhiwa.",
     "interceptSearchLabel": "Zuia web_search",
     "interceptSearchHint": "Andika upya simu za zana asili za web_search kwenda kwenye /v1/search ya OmniRoute.",
+    "interceptSearchDefaultHint": "Imewashwa kwa chaguomsingi: mtoa huduma huyu haendeshi web_search yenyewe, kwa hivyo simu zake za web_search zinaenda kwa OmniRoute's /v1/search isipokuwa sheria iseme vinginevyo.",
     "interceptFetchLabel": "Zuia web_fetch",
     "interceptFetchHint": "Andika upya simu za zana asili za web_fetch kwenda kwenye /v1/web/fetch ya OmniRoute.",
     "interceptionLoadError": "Imeshindwa kupakia mipangilio ya uzuiaji: {error}",
@@ -7037,6 +7046,7 @@
     "check": "Kagua",
     "valid": "Halali",
     "invalid": "Si halali",
+    "localOnly": "Ndani pekee",
     "creating": "Inaunda...",
     "validationChecksAnthropicCompatible": "Uthibitishaji hukagua {provider} kwa kuthibitisha ufunguo wa API.",
     "validationChecksOpenAiCompatible": "Uthibitishaji hukagua {provider} kupitia /models kwenye URL yako ya msingi.",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "HTTP ya moja kwa moja (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Huendesha uunganisho rasmi wa vibe-acp stdio wa Mistral ili maombi yahesabiwe dhidi ya bajeti yako ya usajili wa Vibe.",
     "mistralVibeTransportHintHttp": "Hutuma maombi ya moja kwa moja /v1/chat/completions kwa api.mistral.ai (bili dhidi ya api_budget isipokuwa maelezo ya Vibe yamewezeshwa).",
+    "mistralVibeAcpTextOnlyNotice": "Ingizo la picha na kupiga simu hufanya kazi kupitia Direct HTTP pekee. Kiunga cha ACP hupokea kidokezo kimoja cha maandishi, kwa hivyo OmniRoute huacha picha na zana nje ya ombi, kumbukumbu ambazo ilifanya, na haorodheshi uwezo wowote wa mtoa huduma huyu huku muunganisho ukitumia ACP.",
     "mistralVibeRuntimeReady": "vibe-acp tayari ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binary haijatambuliwa kwenye PATH au njia chaguo-msingi za kusakinisha. Sakinisha mistral-vibe, au weka VIBE_ACP_BIN kwenye seva kwa eneo lingine.",
     "mistralVibeAcpBinaryLabel": "ACP Ubatilishaji wa binary",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Kidokezo cha URL ya msingi ya Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Maamuzi",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16076,6 +16088,10 @@
         "label": "Usafishaji Otomatiki wa Batch na Faili",
         "description": "Ruhusu safu ya usafishaji otomatiki kufuta kazi za Batch API zilizomalizika (zilizomalizika/zilishindwa/zilijivunja/imeisha) zilizozidi umri wa OMNIROUTE_BATCH_RETENTION_DAYS, pamoja na makabla ya mstari kila mmoja, na kufuta maudishi ya BLOB ya faili zilizoponyezwa zilizopita siku ya mashindano yao. Imezimwa kwa chaguo-msingi: usakinishaji wa kila mchakato unaokaribia hujaza data hii kwa usahihi kama ilivyokuwa hadi mkuu wa mfumo anayechaguliwa. Njia ya DELETE /api/v1/batches/delete-completed inayotangazwa na mkuu wa mfumo haiathiriwa kwa njia yoyote — ni contract ya API ya ummma tofauti, isiyo na masharti."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Tuma changamoto ya msimbo wa PKCE (S256) katika kuingia katika akaunti ya Antigravity na agy browser, na kithibitishaji cha msimbo kinacholingana katika ombi la tokeni. Imezimwa kwa chaguo-msingi: kuingia hakutumi changamoto na hakuna kithibitishaji, haswa kama hapo awali, kwa sababu kuingia mapema ambako kulichanganya PKCE na upeo wa kufungua kulisimamisha skrini ya idhini Google kwa kiteja cha eneo-kazi. Iwashe ili kujaribu PKCE na mawanda ya sasa; ikiwa skrini ya idhini itakwama, izima tena."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Kira cha Hesabu ya Antigravity",
         "description": "Kamata hesabu iliachwa ya Antigravity kwa mzunguko wa mtiririko wa ombi lililolijua, ili mjaribio wa shirikishi au uhamishaji wa ushuhuda usilazimike kuchagua tena hesabu iliyojitangaza tayari kwa mtiririko unaondoka. Ukamata huo unakabiliwa na (mwingiliano, modeli ya juu ya kutelewa), hivyo hesabu moja bado inaweza kuteleza modeli mbili tofauti kwa wakati mmoja. Ikumbuka kwamba hesabu zote zinazosababisha zimesababishwa kwa modeli hiyo, ombi linarudi 503 ya POOL_BUSY yenye muundo na Retry-After yenye mipaka badala ya kujikuta kwenye hesabu mbaya. Imezimwa kwa chaguo-msingi: uchaguzi wa hesabu hufikiri kama ilivyotoka, na hakuna uchangi."
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Ushauri wa Sehemu ya Familia ya Antigravity",
         "description": "Weka kikomo kutengwa kwa akaunti ya Antigravity kiotomatiki kwa mgawo wa mfano ulioombwa. Kipindi cha familia na jumla ya kila wiki huwa ushauri, na majibu ya 429 ya juu bado yanasababisha hali tulivu. Imezimwa kwa chaguo-msingi. Inapozimwa, dirisha la familia lililochoka linaweza kutenga akaunti."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Akaunti ya Uwezo wa Antigravity Imeshindwa",
+        "description": "Wakati Google inajibu ombi la Antigravity lenye MODEL_CAPACITY_EXHAUSTED 503 na akaunti nyingine inayostahiki ya Antigravity inaweza kulipokea, sogeza ombi hilo kwa akaunti hiyo mara moja badala ya kusubiri kuchelewa kwa Google kwa kujaribu tena kwenye akaunti hiyo hiyo. Imezimwa kwa chaguo-msingi: ombi linasubiri na kujaribu tena kwenye akaunti sawa, kama hapo awali."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Kughairi Otomatiki Hatua za Mchanganyiko za Kale",

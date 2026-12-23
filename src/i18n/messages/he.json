@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "קריאות מדווחות מהמטמון בלבד, שכבר נכללות בסך הקלט.",
     "title": "אנליטיקס",
     "usageAnalyticsTitle": "ניתוח נתוני שימוש",
+    "reportTimedOut": "דוח השימוש ארך זמן רב מדי לטעון. זה ינסה שוב אוטומטית.",
     "tokenDisplayCompact": "מקוצר",
     "tokenDisplayExact": "מדויק",
     "tokenDisplayMode": "מצב תצוגת טוקנים",
@@ -2815,6 +2816,7 @@
     "keyCreated": "מפתח API נוצר",
     "keyCreatedSuccess": "מפתח נוצר בהצלחה!",
     "keyCreatedNote": "העתק ואחסן את המפתח הזה עכשיו - הוא לא יוצג שוב.",
+    "keyCreatedNoteRevealable": "העתק את המפתח הזה עכשיו. תוכל גם להציג או להעתיק אותו מאוחר יותר מרשימת המפתחות.",
     "done": "בוצע",
     "savePermissions": "שמור הרשאות",
     "endpointRestrictions": "נקודות קצה מורשות",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "הגדרה ידנית של Grok Build",
     "mistralVibeInstallHint": "Direct Apply צריך את Mistral Vibe CLI (`vibe` / `vibe-acp`) במחשב זה. תצורה ידנית נשארת זמינה.",
     "mistralVibeManualConfigTitle": "תצורה ידנית Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml מצביע על OmniRoute, אבל {envPath} אין OMNIROUTE_API_KEY, כך שה- CLI לא יכול לאמת. גיבוי מחזיק רק config.toml, אף פעם לא את המפתח. לחץ על החל כדי לכתוב את המפתח שוב.",
     "removeMapping": "הסרת מיפוי"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "הגדר סיסמה כדי להגן על לוח המחוונים שלך, או דלג לעת עתה.",
     "securityDescSkipWarning": "⚠️ ללא סיסמה, לא תהיה לך אפשרות להוסיף ספקים במהלך ההגדרה. ניתן להוסיף אותם מאוחר יותר מלוח הבקרה לאחר הגדרת סיסמה.",
     "passwordAlreadySet": "כבר הוגדרה סיסמה ללוח הבקרה. אפשר לשנות אותה מאוחר יותר בהגדרות.",
+    "passwordIsDefaultNotice": "נכנסת עם סיסמת ברירת המחדל הידועה (CHANGEME), שכל אחד יכול לנחש. בחר בעצמך עכשיו.",
     "providerDesc": "חבר את ספק הבינה המלאכותית הראשון שלך. תוכל להוסיף עוד מאוחר יותר.",
     "providerRequiresPassword": "כדי להוסיף ספקים, תחילה יש להגדיר סיסמה. נא לחזור לשלב האבטחה ולהגדיר סיסמה, או להוסיף ספקים מאוחר יותר מלוח הבקרה.",
     "apiKeyRequired": "מפתח API (נדרש)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "הושבתו {count} חיבורים",
     "batchUpdatePartial": "{count} עודכנו, {skipped} דולגו (כבר לא קיימים)",
     "batchUpdateNone": "לא עודכנו חיבורים (ייתכן שהם כבר לא קיימים)",
+    "connectionActivationBlocked": "החיבור נשאר מושבת מכיוון שההפעלה נחסמה.",
+    "batchUpdateBlocked": "{count} עודכן, {blocked} חסום, {missing} כבר לא קיים.",
+    "batchUpdateInterrupted": "אצווה עצרה: {count} עודכנה, {blocked} חסומה, {missing} כבר לא קיימת באצוות מאושרות. {reason}",
+    "batchUpdateStatusUnconfirmed": "סטטוס החיבור לא אושר מכיוון שהרענון נכשל.",
     "batchRetestLimit": "בדוק שוב עד {max} חיבורים בו-זמנית",
     "noConnectionsToTest": "אין חיבורים תואמים לבדיקה",
     "batchDeleteConfirmTitle": "מחק חיבורים",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "תצורת מסנן הפרמטרים אופסה לברירות המחדל",
     "paramFiltersResetError": "איפוס תצורת מסנן הפרמטרים נכשל: {error}",
     "interceptionSectionTitle": "יירוט כלי רשת",
-    "interceptionSectionHint": "ניתוב קריאות הכלים המובנות web_search / web_fetch של ספק זה דרך נקודות הקצה של החיפוש והאחזור של OmniRoute עצמה, במקום לאפשר לספק להריץ אותן באופן מובנה. כבוי כברירת מחדל — ההתנהגות הקיימת אינה משתנה.",
+    "interceptionSectionDefaultsHint": "נתב את קריאות הכלי web_search / web_fetch המקוריות של ספק זה דרך נקודות החיפוש והאחזור של OmniRoute עצמו במקום לאפשר לספק להפעיל אותן באופן מקורי. כל מתג מראה מה חל כעת: ההגדרה השמורה, או ברירת המחדל של ספק זה כאשר דבר לא נשמר.",
     "interceptSearchLabel": "יירוט web_search",
     "interceptSearchHint": "שכתוב קריאות כלי web_search מובנות ל-/v1/search של OmniRoute.",
+    "interceptSearchDefaultHint": "פועל כברירת מחדל: ספק זה לא מריץ את web_search בעצמו, אז קריאות הכלי web_search שלו עוברות אל /v1/search של OmniRoute אלא אם כלל אומר אחרת.",
     "interceptFetchLabel": "יירוט web_fetch",
     "interceptFetchHint": "שכתוב קריאות כלי web_fetch מובנות ל-/v1/web/fetch של OmniRoute.",
     "interceptionLoadError": "טעינת הגדרות היירוט נכשלה: {error}",
@@ -7037,6 +7046,7 @@
     "check": "בדוק",
     "valid": "תקף",
     "invalid": "לא חוקי",
+    "localOnly": "מקומי בלבד",
     "creating": "יוצר...",
     "validationChecksAnthropicCompatible": "אימות בודק {provider} על ידי אימות מפתח ה-API.",
     "validationChecksOpenAiCompatible": "בדיקת אימות {provider} באמצעות /models בכתובת האתר הבסיסית שלך.",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "ישיר HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "מפעיל את הרתמה הרשמית של vibe-acp stdio של Mistral, כך שבקשות נחשבות כנגד תקציב המנוי שלך ל-Vibe.",
     "mistralVibeTransportHintHttp": "שולח בקשות /v1/chat/completions ישירות אל api.mistral.ai (חשבונות כנגד api_budget אלא אם ייחוס Vibe מופעל).",
+    "mistralVibeAcpTextOnlyNotice": "קלט תמונה וקריאה לכלי פועלים רק על Direct HTTP. רתמת ה- ACP מקבלת הנחית טקסט אחת, כך ש- OmniRoute משאיר תמונות וכלים מחוץ לבקשה, מתעד את זה, ואינו מפרט אף אחת מהיכולות עבור ספק זה בזמן שחיבור משתמש ACP.",
     "mistralVibeRuntimeReady": "vibe-acp מוכן ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp בינארי לא זוהה ב- PATH או בנתיבי התקנת ברירת מחדל. התקן mistral-vibe, או הגדר VIBE_ACP_BIN בשרת עבור מיקום אחר.",
     "mistralVibeAcpBinaryLabel": "ACP ביטול בינארי",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "רמז לכתובת ה-URL הבסיסית של Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "החלטות",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16076,6 +16088,10 @@
         "label": "ניקוי אוטומטי של מקבצים וקבצים",
         "description": "מאפשר לסריקת הניקוי האוטומטית למחוק משימות Batch API במצב סופי (completed/failed/cancelled/expired) שישנות יותר מ-OMNIROUTE_BATCH_RETENTION_DAYS, יחד עם נקודות הביקורת (checkpoints) לכל שורה שלהן, ולרוקן את תוכן ה-BLOB של קבצים שהועלו שעברו את ה-expires_at שלהם. מושבת כברירת מחדל: כל התקנה קיימת שומרת נתונים אלה בדיוק כפי שהיה קודם עד שמפעיל יבחר להפעיל זאת. נתיב ה-DELETE /api/v1/batches/delete-completed שמופעל על ידי מפעיל אינו מושפע בכל מקרה -- מדובר בחוזה API ציבורי נפרד וללא תנאים."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "אנטי כבידה OAuth PKCE",
+        "description": "שלח אתגר קוד PKCE (S256) בכניסה לדפדפן Antigravity ו-agy, ואת מאמת הקוד התואם בבקשת האסימון. כבוי כברירת מחדל: הכניסה לא שולחת אתגר ולא מאמת, בדיוק כמו קודם, מכיוון שכניסה מוקדמת יותר ששילבה PKCE עם היקף ה-openid עיכבה את מסך ההסכמה של Google עבור לקוח שולחן העבודה. הפעל אותו כדי לנסות PKCE עם ההיקפים הנוכחיים; אם מסך ההסכמה נתקע, כבה אותו שוב."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "חכירת חשבון Antigravity",
         "description": "שומר את חשבון ה-Antigravity שנבחר למשך מחזור חיי ההזרמה של הבקשה שבחרה בו, כך שניסיון חוזר מקבילי או העברת אישורים לא יוכלו לבחור שוב חשבון שכבר מחויב להזרמה פעילה (in-flight stream). השמירה מוגבלת ל-(connection, callable upstream model), כך שחשבון יחיד עדיין יכול לשרת שני מודלים שונים בו-זמנית. כאשר כל חשבון מתאים כבר חכור עבור אותו מודל, הבקשה מחזירה שגיאת 503 POOL_BUSY מובנית עם Retry-After תָּחום במקום להעמיס על חשבון עמוס. מושבת כברירת מחדל: בחירת החשבונות נשארת בדיוק כפי שהייתה קודם, ולא מתבצעת שמירה."
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "ייעוץ מכסות משפחתיות נגד כבידה",
         "description": "הגבל החרגה אוטומטית של חשבון Antigravity למכסה של הדגם המבוקש. הפגישה המשפחתית והסיכומים השבועיים הופכים לייעוץ, ו-429 תגובות במעלה הזרם עדיין מעוררות צינון. כבוי כברירת מחדל. כשהוא מושבת, חלון משפחתי מוצה יכול לא לכלול את החשבון."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "כשל בחשבון קיבולת אנטי כבידה",
+        "description": "כאשר Google עונה לבקשת Antigravity עם 503 MODEL_CAPACITY_EXHAUSTED וחשבון Antigravity זכאי אחר יכול לקחת זאת, העבר את הבקשה לחשבון זה בבת אחת במקום להמתין לעיכוב הניסיון החוזר של Google באותו חשבון. כבוי כברירת מחדל: הבקשה ממתינה ומנסה שוב באותו חשבון, כמו קודם."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "גיזום אוטומטי של שלבי קומבו לא עדכניים",

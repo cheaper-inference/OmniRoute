@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Kun rapporterede cachelæsninger, som allerede er inkluderet i det samlede input.",
     "title": "Analyse",
     "usageAnalyticsTitle": "Forbrugsanalyser",
+    "reportTimedOut": "Brugsrapporten tog for lang tid at indlæse. Det vil automatisk prøve igen.",
     "tokenDisplayCompact": "Kompakt",
     "tokenDisplayExact": "Præcis",
     "tokenDisplayMode": "Visningstilstand for tokens",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API-nøgle oprettet",
     "keyCreatedSuccess": "Nøglen blev oprettet!",
     "keyCreatedNote": "Kopiér og gem denne nøgle nu – den vises ikke igen.",
+    "keyCreatedNoteRevealable": "Kopier denne nøgle nu. Du kan også se eller kopiere det senere fra nøglelisten.",
     "done": "Færdig",
     "savePermissions": "Gem tilladelser",
     "endpointRestrictions": "Tilladte endpoints",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Grok Build manuel konfiguration",
     "mistralVibeInstallHint": "Direct Apply skal bruge Mistral Vibe CLI (`vibe` / `vibe-acp`) på denne computer. Manuel konfiguration forbliver tilgængelig.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manuel konfiguration",
+    "mistralVibeApiKeyMissing": "config.toml peger på OmniRoute, men {envPath} har ingen OMNIROUTE_API_KEY, så CLI kan ikke godkendes. En backup indeholder kun config.toml, aldrig nøglen. Klik på Anvend for at skrive nøglen igen.",
     "removeMapping": "Fjern tilknytning"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "Indstil en adgangskode for at beskytte dit dashboard, eller spring over indtil videre.",
     "securityDescSkipWarning": "⚠️ Uden en adgangskode kan du ikke tilføje udbydere under opsætningen. Du kan tilføje dem senere fra kontrolpanelet, når du har angivet en adgangskode.",
     "passwordAlreadySet": "Der er allerede angivet en adgangskode til dashboardet. Du kan ændre den senere under Indstillinger.",
+    "passwordIsDefaultNotice": "Du loggede ind med den velkendte standardadgangskode (CHANGEME), som alle kan gætte. Vælg din egen nu.",
     "providerDesc": "Tilslut din første AI-udbyder. Du kan tilføje flere senere.",
     "providerRequiresPassword": "Du skal først angive en adgangskode for at tilføje udbydere. Gå tilbage til sikkerhedstrinnet, og angiv en adgangskode, eller tilføj udbydere senere fra kontrolpanelet.",
     "apiKeyRequired": "API-nøgle (påkrævet)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "Deaktiverede {count} forbindelse(r)",
     "batchUpdatePartial": "{count} opdateret, {skipped} sprunget over (eksisterer ikke længere)",
     "batchUpdateNone": "Ingen forbindelser blev opdateret (de eksisterer muligvis ikke længere)",
+    "connectionActivationBlocked": "Forbindelsen forbliver deaktiveret, fordi aktiveringen blev blokeret.",
+    "batchUpdateBlocked": "{count} opdateret, {blocked} blokeret, {missing} eksisterer ikke længere.",
+    "batchUpdateInterrupted": "Batch stoppet: {count} opdateret, {blocked} blokeret, {missing} eksisterer ikke længere i bekræftede batches. {reason}",
+    "batchUpdateStatusUnconfirmed": "Forbindelsesstatus er ikke bekræftet, fordi opdatering mislykkedes.",
     "batchRetestLimit": "Test op til {max} forbindelser igen ad gangen",
     "noConnectionsToTest": "Ingen matchende forbindelser at teste",
     "batchDeleteConfirmTitle": "Slet forbindelser",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "Konfiguration for parameterfilter nulstillet til standardværdier",
     "paramFiltersResetError": "Kunne ikke nulstille konfiguration for parameterfilter: {error}",
     "interceptionSectionTitle": "Interception af webværktøj",
-    "interceptionSectionHint": "Route denne udbyders oprindelige web_search / web_fetch-værktøjskald gennem OmniRoutes egne søge- og hentnings-endpoints i stedet for at lade udbyderen køre dem oprindeligt. Deaktiveret som standard — eksisterende adfærd er uændret.",
+    "interceptionSectionDefaultsHint": "Rut denne udbyders native web_search / web_fetch-værktøjsopkald gennem OmniRoute egne søge- og hente-slutpunkter i stedet for at lade udbyderen køre dem native. Hver kontakt viser, hvad der gælder nu: den gemte indstilling eller denne udbyders standard, når der ikke er gemt noget.",
     "interceptSearchLabel": "Opsnap web_search",
     "interceptSearchHint": "Omskriv oprindelige web_search-værktøjskald til OmniRoutes /v1/search.",
+    "interceptSearchDefaultHint": "Til som standard: denne udbyder kører ikke selv web_search, så dens web_search-værktøjskald går til OmniRoute's /v1/search, medmindre en regel siger andet.",
     "interceptFetchLabel": "Opsnap web_fetch",
     "interceptFetchHint": "Omskriv oprindelige web_fetch-værktøjskald til OmniRoutes /v1/web/fetch.",
     "interceptionLoadError": "Kunne ikke indlæse indstillinger for opsnapning: {error}",
@@ -7037,6 +7046,7 @@
     "check": "Tjek",
     "valid": "Gyldig",
     "invalid": "Ugyldig",
+    "localOnly": "Kun lokalt",
     "creating": "Opretter...",
     "validationChecksAnthropicCompatible": "Validering kontrollerer {provider} ved at bekræfte API-nøglen.",
     "validationChecksOpenAiCompatible": "Valideringstjek {provider} via /models på din basis-URL.",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "Direkte HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Kører Mistral officielle vibe-acp stdio-sele, så anmodninger tæller med i dit Vibe-abonnementsbudget.",
     "mistralVibeTransportHintHttp": "Sender direkte /v1/chat/completions-anmodninger til api.mistral.ai (regninger mod api_budget, medmindre Vibe-tilskrivning er aktiveret).",
+    "mistralVibeAcpTextOnlyNotice": "Billedinput og værktøjsopkald fungerer kun over Direct HTTP. ACP selen modtager én tekstprompt, så OmniRoute udelader billeder og værktøjer fra anmodningen, logger, hvad den gjorde, og viser ikke nogen af mulighederne for denne udbyder, mens en forbindelse bruger ACP.",
     "mistralVibeRuntimeReady": "vibe-acp klar ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binær ikke fundet på PATH eller standardinstallationsstier. Installer mistral-vibe, eller indstil VIBE_ACP_BIN på serveren til en anden placering.",
     "mistralVibeAcpBinaryLabel": "ACP Binær tilsidesættelse",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Tip til Snowflake-basis-URL",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Beslutninger",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16076,6 +16088,10 @@
         "label": "Automatisk batch- og filoprydning",
         "description": "Lad den automatiske oprydningskørsel slette terminale (fuldførte/fejlede/annullerede/udløbne) Batch API-job, der er ældre end OMNIROUTE_BATCH_RETENTION_DAYS, sammen med deres checkpoints pr. linje, og rydde BLOB-indholdet i uploadede filer, der har overskredet deres expires_at. Deaktiveret som standard: Alle eksisterende installationer beholder disse data nøjagtigt som før, indtil en operatør tilvælger det. Den operatørudløste DELETE /api/v1/batches/delete-completed-rute påvirkes ikke uanset hvad – det er en separat, betingelsesløs offentlig API-kontrakt."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antityngdekraft OAuth PKCE",
+        "description": "Send en PKCE (S256) kodeudfordring i Antigravity og agy browser-login og den matchende kodebekræftelse i tokenanmodningen. Deaktiveret som standard: login sender ingen udfordring og ingen verifikator, nøjagtig som før, fordi et tidligere login, der kombinerede PKCE med openid-omfanget, stoppede Google samtykkeskærmen for desktop-klienten. Tænd for den for at prøve PKCE med de nuværende scopes; Hvis samtykkeskærmen går i stå, skal du slukke for den igen."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity-kontoleasing",
         "description": "Reserver den valgte Antigravity-konto i streaming-livscyklussen for den anmodning, der valgte den, så et samtidigt genforsøg eller overdragelsen af legitimationsoplysninger ikke kan genvælge en konto, der allerede er bundet til en igangværende stream. Reservationen er afgrænset til (forbindelse, kaldbar upstream-model), så én konto stadig kan betjene to forskellige modeller på én gang. Når alle kvalificerede konti allerede er leaset til den model, returnerer anmodningen en struktureret 503 POOL_BUSY med en afgrænset Retry-After i stedet for at hobes op på en optaget konto. Deaktiveret som standard: Kontovalg forbliver nøjagtigt som før, og der foretages ingen reservation."
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravity familiekvoterådgivning",
         "description": "Begræns automatisk ekskludering af Antigravity-konto til den anmodede models kvote. Familiesession og ugentlige totaler bliver vejledende, og opstrøms 429 svar udløser stadig nedkøling. Fra som standard. Når den er deaktiveret, kan et opbrugt familievindue ekskludere kontoen."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravity Capacity Account Failover",
+        "description": "Når Google besvarer en Antigravity-anmodning med 503 MODEL_CAPACITY_EXHAUSTED, og en anden berettiget Antigravity-konto kunne tage det, skal du flytte anmodningen til den konto med det samme i stedet for at afvente Google genforsøgsforsinkelse på den samme konto. Fra som standard: anmodningen venter og forsøger igen på den samme konto som før."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatisk beskæring af forældede combo-trin",

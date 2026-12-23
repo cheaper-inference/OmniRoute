@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "শুধু রিপোর্ট করা ক্যাশ রিড, যা ইতিমধ্যেই মোট ইনপুটে অন্তর্ভুক্ত।",
     "title": "বিশ্লেষণ",
     "usageAnalyticsTitle": "ব্যবহারের বিশ্লেষণ",
+    "reportTimedOut": "ব্যবহারের প্রতিবেদনটি লোড হতে অনেক বেশি সময় নিয়েছে৷ এটি স্বয়ংক্রিয়ভাবে পুনরায় চেষ্টা করবে।",
     "tokenDisplayCompact": "সংক্ষিপ্ত",
     "tokenDisplayExact": "সঠিক",
     "tokenDisplayMode": "টোকেন প্রদর্শন মোড",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API কী তৈরি হয়েছে",
     "keyCreatedSuccess": "কী সফলভাবে তৈরি হয়েছে!",
     "keyCreatedNote": "কীটি এখনই কপি করে সংরক্ষণ করুন — এটি আর দেখানো হবে না।",
+    "keyCreatedNoteRevealable": "এখন এই কী কপি করুন. আপনি কী তালিকা থেকে পরে এটি দেখতে বা অনুলিপি করতে পারেন।",
     "done": "সম্পন্ন",
     "savePermissions": "অনুমতি সংরক্ষণ করুন",
     "endpointRestrictions": "অনুমোদিত এন্ডপয়েন্ট",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Grok Build ম্যানুয়াল কনফিগ",
     "mistralVibeInstallHint": "সরাসরি প্রয়োগের জন্য এই কম্পিউটারে Mistral Vibe CLI (`vibe` / `vibe-acp`) প্রয়োজন। ম্যানুয়াল কনফিগ উপলব্ধ থাকে।",
     "mistralVibeManualConfigTitle": "Mistral Vibe ম্যানুয়াল কনফিগারেশন",
+    "mistralVibeApiKeyMissing": "config.toml পয়েন্ট OmniRoute এ, কিন্তু {envPath} কোন OMNIROUTE_API_KEY নেই, তাই CLI প্রমাণীকরণ করতে পারে না। একটি ব্যাকআপ শুধুমাত্র config.toml ধারণ করে, কখনই কী নয়। আবার কী লিখতে প্রয়োগ করুন ক্লিক করুন।",
     "removeMapping": "ম্যাপিং সরান"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "আপনার ড্যাশবোর্ড সুরক্ষিত রাখতে একটি পাসওয়ার্ড সেট করুন, অথবা আপাতত এড়িয়ে যান।",
     "securityDescSkipWarning": "⚠️ পাসওয়ার্ড ছাড়া, সেটআপের সময় আপনি প্রোভাইডার যোগ করতে পারবেন না। পাসওয়ার্ড সেট করার পর ড্যাশবোর্ড থেকে সেগুলো যোগ করতে পারবেন।",
     "passwordAlreadySet": "ড্যাশবোর্ডের পাসওয়ার্ড ইতিমধ্যে সেট করা আছে। আপনি পরে সেটিংসে এটি পরিবর্তন করতে পারেন।",
+    "passwordIsDefaultNotice": "আপনি সুপরিচিত ডিফল্ট পাসওয়ার্ড (CHANGEME) দিয়ে সাইন ইন করেছেন, যা যে কেউ অনুমান করতে পারে৷ এখন আপনার নিজের চয়ন করুন.",
     "providerDesc": "আপনার প্রথম AI প্রোভাইডার সংযুক্ত করুন। পরে আরও যোগ করতে পারবেন।",
     "providerRequiresPassword": "প্রোভাইডার যোগ করতে প্রথমে আপনাকে একটি পাসওয়ার্ড সেট করতে হবে। অনুগ্রহ করে নিরাপত্তা ধাপে ফিরে গিয়ে একটি পাসওয়ার্ড সেট করুন, অথবা পরে ড্যাশবোর্ড থেকে প্রোভাইডার যোগ করুন।",
     "apiKeyRequired": "API কী (আবশ্যক)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "{count} টি সংযোগ নিষ্ক্রিয় করা হয়েছে",
     "batchUpdatePartial": "{count} টি আপডেট করা হয়েছে, {skipped} টি এড়িয়ে যাওয়া হয়েছে (আর বিদ্যমান নেই)",
     "batchUpdateNone": "কোনো সংযোগ আপডেট করা হয়নি (সেগুলো হয়তো আর বিদ্যমান নেই)",
+    "connectionActivationBlocked": "সক্রিয়করণ অবরুদ্ধ থাকার কারণে সংযোগ নিষ্ক্রিয় থাকে৷",
+    "batchUpdateBlocked": "{count} আপডেট করা হয়েছে, {blocked} ব্লক করা হয়েছে, {missing} আর বিদ্যমান নেই।",
+    "batchUpdateInterrupted": "ব্যাচ বন্ধ হয়েছে: {count} আপডেট করা হয়েছে, {blocked} ব্লক করা হয়েছে, {missing} নিশ্চিত হওয়া ব্যাচে আর নেই। {reason}",
+    "batchUpdateStatusUnconfirmed": "সংযোগের স্থিতি নিশ্চিত করা হয়নি কারণ রিফ্রেশ ব্যর্থ হয়েছে৷",
     "batchRetestLimit": "একবারে সর্বোচ্চ {max} টি সংযোগ পুনরায় পরীক্ষা করুন",
     "noConnectionsToTest": "পরীক্ষা করার জন্য কোনো মিল থাকা সংযোগ নেই",
     "batchDeleteConfirmTitle": "সংযোগগুলো মুছুন",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "প্যারাম ফিল্টার কনফিগ ডিফল্ট অবস্থায় রিসেট করা হয়েছে",
     "paramFiltersResetError": "প্যারাম ফিল্টার কনফিগ রিসেট করতে ব্যর্থ হয়েছে: {error}",
     "interceptionSectionTitle": "ওয়েব টুল ইন্টারসেপশন",
-    "interceptionSectionHint": "এই প্রোভাইডারের নেটিভ web_search / web_fetch টুল কলগুলিকে প্রোভাইডারকে নেটিভভাবে চালাতে দেওয়ার পরিবর্তে OmniRoute-এর নিজস্ব সার্চ এবং ফেচ এন্ডপয়েন্টের মাধ্যমে রুট করুন। ডিফল্টরূপে বন্ধ থাকে — বিদ্যমান আচরণ অপরিবর্তিত থাকবে।",
+    "interceptionSectionDefaultsHint": "এই প্রদানকারীর নেটিভ web_search/web_fetch টুল কলগুলিকে OmniRoute এর নিজস্ব অনুসন্ধানের মাধ্যমে রুট করুন এবং প্রদানকারীকে স্থানীয়ভাবে চালাতে দেওয়ার পরিবর্তে এন্ডপয়েন্ট আনুন৷ প্রতিটি স্যুইচ দেখায় এখন কী প্রযোজ্য: সংরক্ষিত সেটিং, অথবা এই প্রদানকারীর ডিফল্ট যখন কিছুই সংরক্ষিত না থাকে।",
     "interceptSearchLabel": "web_search ইন্টারসেপ্ট করুন",
     "interceptSearchHint": "নেটিভ web_search টুল কলগুলিকে OmniRoute-এর /v1/search-এ রিরাইট করুন।",
+    "interceptSearchDefaultHint": "ডিফল্টরূপে চালু: এই প্রদানকারী নিজেই web_search চালায় না, তাই এর web_search টুল কলগুলি OmniRoute's /v1/search-এ যায় যদি না কোনো নিয়ম অন্যথা বলে।",
     "interceptFetchLabel": "web_fetch ইন্টারসেপ্ট করুন",
     "interceptFetchHint": "নেটিভ web_fetch টুল কলগুলিকে OmniRoute-এর /v1/web/fetch-এ রিরাইট করুন।",
     "interceptionLoadError": "ইন্টারসেপশন সেটিংস লোড করতে ব্যর্থ হয়েছে: {error}",
@@ -7037,6 +7046,7 @@
     "check": "পরীক্ষা করুন",
     "valid": "বৈধ",
     "invalid": "অবৈধ",
+    "localOnly": "শুধুমাত্র স্থানীয়",
     "creating": "তৈরি করা হচ্ছে...",
     "validationChecksAnthropicCompatible": "API কী যাচাইয়ের মাধ্যমে {provider}-কে যাচাই করা হয়।",
     "validationChecksOpenAiCompatible": "আপনার বেস URL-এর /models-এর মাধ্যমে {provider}-কে যাচাই করা হয়।",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "সরাসরি HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral এর অফিসিয়াল Vibe-acp stdio harness চালায় যাতে অনুরোধগুলি আপনার Vibe সাবস্ক্রিপশন বাজেটের বিপরীতে গণনা করা হয়।",
     "mistralVibeTransportHintHttp": "api.mistral.ai-তে সরাসরি /v1/chat/completions অনুরোধ পাঠায় (Vibe অ্যাট্রিবিউশন সক্রিয় না থাকলে api_budget এর বিপরীতে বিল)।",
+    "mistralVibeAcpTextOnlyNotice": "ইমেজ ইনপুট এবং টুল কলিং কাজ শুধুমাত্র সরাসরি HTTP মাধ্যমে। ACP জোতা একটি টেক্সট প্রম্পট গ্রহণ করে, তাই OmniRoute অনুরোধের বাইরে ছবি এবং সরঞ্জামগুলিকে ছেড়ে দেয়, লগগুলি যা করেছে, এবং একটি সংযোগ ACP ব্যবহার করার সময় এই প্রদানকারীর জন্য উভয় ক্ষমতা তালিকাভুক্ত করে না।",
     "mistralVibeRuntimeReady": "Vibe-acp প্রস্তুত ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp বাইনারি PATH বা ডিফল্ট ইনস্টল পাথগুলিতে সনাক্ত করা যায়নি। Mistral-vibe ইনস্টল করুন, অথবা অন্য অবস্থানের জন্য সার্ভারে VIBE_ACP_BIN সেট করুন।",
     "mistralVibeAcpBinaryLabel": "ACP বাইনারি ওভাররাইড",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Snowflake বেস URL-এর ইঙ্গিত",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "সিদ্ধান্ত",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16076,6 +16088,10 @@
         "label": "ব্যাচ এবং ফাইল অটো-ক্লিনআপ",
         "description": "স্বয়ংক্রিয় ক্লিনআপ সুইপকে OMNIROUTE_BATCH_RETENTION_DAYS-এর চেয়ে পুরোনো টার্মিনাল (completed/failed/cancelled/expired) Batch API কাজগুলো তাদের প্রতি লাইনের চেকপয়েন্টসহ মুছে ফেলতে এবং নিজস্ব expires_at উত্তীর্ণ হওয়া আপলোড করা ফাইলগুলির BLOB কন্টেন্ট পরিষ্কার করার অনুমতি দিন। ডিফল্টভাবে বন্ধ: কোনো অপারেটর অপ্ট ইন না করা পর্যন্ত প্রতিটি বিদ্যমান ইনস্টল এই ডেটা হুবহু আগের মতোই সংরক্ষণ করে। অপারেটর-ট্রিগার করা DELETE /api/v1/batches/delete-completed রুট যেকোনো অবস্থাতেই অপ্রভাবিত থাকে -- এটি একটি পৃথক, শর্তহীন পাবলিক API চুক্তি।"
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "অ্যান্টিগ্র্যাভিটি OAuth PKCE",
+        "description": "Antigravity এবং agy ব্রাউজার সাইন-ইন-এ একটি PKCE (S256) কোড চ্যালেঞ্জ এবং টোকেন অনুরোধে ম্যাচিং কোড যাচাইকারী পাঠান। ডিফল্টরূপে বন্ধ: সাইন-ইন কোনো চ্যালেঞ্জ এবং কোনো যাচাইকারী পাঠায় না, ঠিক আগের মতোই, কারণ একটি পূর্ববর্তী সাইন-ইন যা PKCE এর সাথে openid স্কোপের সাথে মিলিত হয়েছে, তা ডেস্কটপ ক্লায়েন্টের জন্য Google সম্মতি স্ক্রীনকে আটকে দিয়েছে। বর্তমান স্কোপের সাথে PKCE চেষ্টা করতে এটি চালু করুন; সম্মতি স্ক্রিন স্টল হলে, এটি আবার বন্ধ করুন।"
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity অ্যাকাউন্ট লিজ",
         "description": "নির্বাচিত Antigravity অ্যাকাউন্টটিকে যে রিকোয়েস্টটি বেছে নিয়েছে তার স্ট্রিমিং লাইফসাইকেলের জন্য রিজার্ভ করুন, যাতে সমসাময়িক কোনো রিট্রাই বা ক্রেডেনশিয়াল হ্যান্ডঅফ ইতোমধ্যে চলমান কোনো স্ট্রিমে যুক্ত থাকা অ্যাকাউন্টকে পুনরায় বেছে নিতে না পারে। রিজার্ভেশনটির পরিধি (connection, callable upstream model)-এ সীমাবদ্ধ, তাই একটি অ্যাকাউন্ট এখনও একসাথে দুটি ভিন্ন মডেলে কাজ করতে পারে। উক্ত মডেলটির জন্য যখন প্রতিটি যোগ্য অ্যাকাউন্ট ইতোমধ্যে লিজ নেওয়া থাকে, তখন রিকোয়েস্টটি কোনো ব্যস্ত অ্যাকাউন্টে চাপ দেওয়ার পরিবর্তে একটি বাউন্ডেড Retry-After সহ একটি স্ট্রাকচার্ড 503 POOL_BUSY রিটার্ন করে। ডিফল্টভাবে বন্ধ: অ্যাকাউন্ট নির্বাচন আগের মতোই থাকে এবং কোনো রিজার্ভেশন নেওয়া হয় না।"
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "অ্যান্টিগ্র্যাভিটি পারিবারিক কোটা পরামর্শ",
         "description": "অনুরোধকৃত মডেলের কোটায় স্বয়ংক্রিয় অ্যান্টিগ্র্যাভিটি অ্যাকাউন্ট বর্জন সীমাবদ্ধ করুন। পারিবারিক অধিবেশন এবং সাপ্তাহিক মোট উপদেষ্টা হয়ে ওঠে, এবং আপস্ট্রিম 429 প্রতিক্রিয়া এখনও কুলডাউন ট্রিগার করে। ডিফল্টরূপে বন্ধ। অক্ষম করা হলে, একটি ক্লান্ত পারিবারিক উইন্ডো অ্যাকাউন্টটি বাদ দিতে পারে।"
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "অ্যান্টিগ্র্যাভিটি ক্যাপাসিটি অ্যাকাউন্ট ফেইলওভার",
+        "description": "যখন Google 503 MODEL_CAPACITY_EXHAUSTED সহ একটি অ্যান্টিগ্র্যাভিটি অনুরোধের উত্তর দেয় এবং অন্য একটি যোগ্য অ্যান্টিগ্র্যাভিটি অ্যাকাউন্ট এটি গ্রহণ করতে পারে, একই অ্যাকাউন্টে Google এর পুনরায় চেষ্টা বিলম্বের অপেক্ষা না করে একবারে সেই অ্যাকাউন্টে অনুরোধটি সরান। ডিফল্টরূপে বন্ধ: অনুরোধ অপেক্ষা করে এবং আগের মতো একই অ্যাকাউন্টে পুনরায় চেষ্টা করে।"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "অচল কম্বো স্টেপ স্বয়ংক্রিয় ছাঁটাই",

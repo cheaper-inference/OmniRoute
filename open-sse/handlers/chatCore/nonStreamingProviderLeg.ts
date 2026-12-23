@@ -44,6 +44,12 @@ import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfte
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import { getSafeErrorMetadata } from "./streamErrorResult.ts";
 import {
+  MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+  MalformedToolCallArgumentsError,
+} from "./malformedToolCallArguments.ts";
+import {
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
   REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE,
 } from "../../config/constants.ts";
@@ -205,14 +211,18 @@ function summarizeUsage(raw: unknown): ProviderLegUsage | null {
   };
 }
 
-// Errors chatCore maps itself (lease fence 409, semaphore 429, queued account unavailable 409). Every send must surface them as is.
+// Errors chatCore maps itself (the four lease fence codes of managedLeaseFence.ts, semaphore 429, queued account unavailable 409). Every send must surface them as is.
 function rethrowIfOwnedByCaller(error: unknown): void {
   const code = (error as { code?: unknown } | null)?.code;
   if (
     code === "SEMAPHORE_TIMEOUT" ||
     code === "SEMAPHORE_QUEUE_FULL" ||
     code === "QUEUED_ACCOUNT_UNAVAILABLE" ||
-    code === "MUSE_OWNERSHIP_REJECTED"
+    code === "MUSE_OWNERSHIP_REJECTED" ||
+    code === "LEASE_REQUIRED" ||
+    code === "LEASE_FENCE_STALE" ||
+    code === "LEASE_AUTHORIZATION_MISMATCH" ||
+    code === "LEASE_CONNECTION_MISMATCH"
   ) {
     throw error;
   }
@@ -616,6 +626,37 @@ export async function runNonStreamingProviderLeg(
     }
   } catch (error) {
     rethrowIfOwnedByCaller(error);
+    // The Command Code CLI fallback reads the whole reply inside execute() and throws the typed
+    // error for a tool call it cannot turn into an object. End it as the translator path does
+    // (nonStreamingResponse.ts): a content-free 502 the router treats as request-scoped, so the
+    // connection is not retried, cooled down or counted on the breaker.
+    if (error instanceof MalformedToolCallArgumentsError) {
+      upstreamHttpSelection = rejection.selection;
+      return {
+        kind: "error",
+        upstreamHttpSelection,
+        result: legError(
+          502,
+          MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+          error,
+          null,
+          MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+          MALFORMED_TOOL_CALL_ARGUMENTS_TYPE
+        ),
+        receipt: buildReceipt(input, {
+          httpStatus: 502,
+          errorType: MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+          usage: null,
+          termination: "provider_error",
+          latencyMs: Date.now() - startMs,
+          startedAt,
+          endedAt: new Date().toISOString(),
+          connectionId,
+          model: currentModel,
+        }),
+        usage: null,
+      };
+    }
     // `abort(reason)` can reject with a raw string that has no `name`/`status`, so
     // `error.name === "AbortError"` is too narrow — that shape fell through to the 502
     // provider-failure default (#7907). chatCore classified this through

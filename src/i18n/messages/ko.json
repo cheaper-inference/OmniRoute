@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "보고된 캐시 읽기만 표시되며, 이미 총 입력에 포함되어 있습니다.",
     "title": "분석",
     "usageAnalyticsTitle": "사용량 분석",
+    "reportTimedOut": "사용 보고서를 로드하는 데 너무 오랜 시간이 걸렸습니다. 자동으로 다시 시도됩니다.",
     "tokenDisplayCompact": "간략",
     "tokenDisplayExact": "정확",
     "tokenDisplayMode": "토큰 표시 모드",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API 키가 생성되었습니다.",
     "keyCreatedSuccess": "키가 생성되었습니다!",
     "keyCreatedNote": "지금 이 키를 복사하여 저장하세요. 다시 표시되지 않습니다.",
+    "keyCreatedNoteRevealable": "지금 이 키를 복사하세요. 나중에 키 목록에서 보거나 복사할 수도 있습니다.",
     "done": "완료",
     "savePermissions": "권한 저장",
     "endpointRestrictions": "허용된 엔드포인트",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Grok Build 수동 구성",
     "mistralVibeInstallHint": "직접 적용에는 이 컴퓨터에 Mistral Vibe CLI (`vibe` / `vibe-acp`)가 필요합니다. 수동 구성은 계속 사용할 수 있습니다.",
     "mistralVibeManualConfigTitle": "Mistral Vibe 수동 구성",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute 가리키지만 {envPath} 에는 OMNIROUTE_API_KEY 가 없으므로 CLI 는 인증할 수 없습니다. 백업에는 config.toml 만 보관되며 키는 보관되지 않습니다. 키를 다시 쓰려면 적용을 클릭하세요.",
     "removeMapping": "매핑 제거"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "대시보드를 보호하기 위해 비밀번호를 설정하거나 지금은 건너뛰세요.",
     "securityDescSkipWarning": "⚠️ 비밀번호가 없으면 설정 중에 제공자를 추가할 수 없습니다. 비밀번호를 설정한 후 대시보드에서 나중에 추가할 수 있습니다.",
     "passwordAlreadySet": "대시보드 비밀번호가 이미 설정되어 있습니다. 나중에 설정에서 변경할 수 있습니다.",
+    "passwordIsDefaultNotice": "누구나 추측할 수 있는 잘 알려진 기본 비밀번호(CHANGEME)로 로그인했습니다. 지금 직접 선택하세요.",
     "providerDesc": "첫 번째 AI 공급자를 연결하세요. 나중에 더 추가할 수 있습니다.",
     "providerRequiresPassword": "제공자를 추가하려면 먼저 비밀번호를 설정해야 합니다. 보안 단계로 돌아가 비밀번호를 설정하거나 나중에 대시보드에서 제공자를 추가하세요.",
     "apiKeyRequired": "API 키(필수)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "{count}개의 연결 비활성화됨",
     "batchUpdatePartial": "{count}개 업데이트됨, {skipped}개 건너뜀 (더 이상 존재하지 않음)",
     "batchUpdateNone": "업데이트된 연결이 없습니다 (더 이상 존재하지 않을 수 있습니다)",
+    "connectionActivationBlocked": "활성화가 차단되었기 때문에 연결이 비활성화된 상태로 유지됩니다.",
+    "batchUpdateBlocked": "{count} 업데이트되고, {blocked} 차단되고, {missing} 더 이상 존재하지 않습니다.",
+    "batchUpdateInterrupted": "배치 중지됨: {count} 업데이트되고, {blocked} 차단되고, {missing} 확인된 배치에 더 이상 존재하지 않습니다. {reason}",
+    "batchUpdateStatusUnconfirmed": "새로 고침에 실패하여 연결 상태가 확인되지 않습니다.",
     "batchRetestLimit": "한 번에 최대 {max}개의 연결 재테스트",
     "noConnectionsToTest": "테스트할 일치하는 연결이 없습니다",
     "batchDeleteConfirmTitle": "연결 삭제",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "매개변수 필터 구성이 기본값으로 재설정되었습니다",
     "paramFiltersResetError": "매개변수 필터 구성 재설정 실패: {error}",
     "interceptionSectionTitle": "웹 도구 가로채기",
-    "interceptionSectionHint": "이 제공자의 네이티브 web_search / web_fetch 도구 호출을 제공자가 네이티브로 실행하도록 두는 대신 OmniRoute 자체의 search 및 fetch 엔드포인트를 통해 라우팅합니다. 기본적으로 비활성화되어 있으며, 기존 동작은 변경되지 않습니다.",
+    "interceptionSectionDefaultsHint": "이 공급자의 기본 web_search / web_fetch 도구 호출을 공급자가 기본적으로 실행하도록 하는 대신 OmniRoute 의 자체 검색 및 페치 엔드포인트를 통해 라우팅합니다. 각 스위치에는 현재 적용되는 설정, 즉 저장된 설정 또는 아무것도 저장되지 않은 경우 이 공급자의 기본값이 표시됩니다.",
     "interceptSearchLabel": "web_search 가로채기",
     "interceptSearchHint": "네이티브 web_search 도구 호출을 OmniRoute의 /v1/search로 재작성합니다.",
+    "interceptSearchDefaultHint": "기본적으로 켜짐: 이 공급자는 web_search 자체를 실행하지 않으므로 규칙에 달리 명시되지 않는 한 web_search 도구 호출은 OmniRoute 의 /v1/search로 이동합니다.",
     "interceptFetchLabel": "web_fetch 가로채기",
     "interceptFetchHint": "네이티브 web_fetch 도구 호출을 OmniRoute의 /v1/web/fetch로 재작성합니다.",
     "interceptionLoadError": "가로채기 설정을 불러오지 못했습니다: {error}",
@@ -7037,6 +7046,7 @@
     "check": "확인",
     "valid": "유효",
     "invalid": "유효하지 않음",
+    "localOnly": "로컬 전용",
     "creating": "만드는 중...",
     "validationChecksAnthropicCompatible": "검증은 API 키를 확인하여 {provider}을 확인합니다.",
     "validationChecksOpenAiCompatible": "유효성 검사는 기본 URL의 /models를 통해 {provider}을 확인합니다.",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "직접 HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral 의 공식 vibe-acp stdio 하네스를 실행하므로 요청이 Vibe 구독 예산에 포함됩니다.",
     "mistralVibeTransportHintHttp": "api.mistral.ai에 직접 /v1/chat/completions 요청을 보냅니다(Vibe 어트리뷰션이 활성화되지 않은 경우 api_budget에 대한 청구서).",
+    "mistralVibeAcpTextOnlyNotice": "이미지 입력 및 도구 호출은 Direct HTTP 에서만 작동합니다. ACP 하네스는 하나의 텍스트 프롬프트를 수신하므로 OmniRoute 요청에서 이미지와 도구를 제외하고 이를 기록하며 연결이 ACP 사용하는 동안 이 공급자에 대한 기능을 나열하지 않습니다.",
     "mistralVibeRuntimeReady": "vibe-acp 준비({command})",
     "mistralVibeRuntimeMissing": "PATH 또는 기본 설치 경로에서 vibe-acp 바이너리가 감지되지 않습니다. mistral-vibe를 설치하거나 다른 위치의 서버에 VIBE_ACP_BIN 설정하세요.",
     "mistralVibeAcpBinaryLabel": "ACP 바이너리 재정의",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Snowflake 기본 URL 힌트",
     "supportedEndpointAudio": "오디오",
     "supportedEndpointChat": "채팅",
+    "supportedEndpointDecisions": "결정",
     "supportedEndpointEmbeddings": "임베딩",
     "supportedEndpointImages": "이미지",
     "supportedEndpointsLabel": "지원되는 엔드포인트",
@@ -16076,6 +16088,10 @@
         "label": "배치 및 파일 자동 정리",
         "description": "자동 정리 작업 시 OMNIROUTE_BATCH_RETENTION_DAYS보다 오래된 종료 상태(completed/failed/cancelled/expired)의 Batch API 작업과 해당 라인별 체크포인트를 삭제하고, expires_at이 지난 업로드 파일의 BLOB 콘텐츠를 비우도록 허용합니다. 기본값은 비활성화이며, 운영자가 직접 활성화하기 전까지 기존의 모든 설치 환경에서는 이전과 동일하게 데이터를 유지합니다. 운영자가 직접 호출하는 DELETE /api/v1/batches/delete-completed 경로는 별개의 무조건적인 퍼블릭 API 규약이므로 어느 쪽이든 영향을 받지 않습니다."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Antigravity 및 agy 브라우저 로그인에서 PKCE (S256) 코드 챌린지를 보내고 토큰 요청에서 일치하는 코드 확인기를 보냅니다. 기본적으로 꺼짐: PKCE 와 openid 범위를 결합한 이전 로그인이 데스크탑 클라이언트에 대한 Google 동의 화면을 지연시켰기 때문에 로그인은 이전과 마찬가지로 챌린지나 검증자를 보내지 않습니다. 현재 범위로 PKCE 시도하려면 이 기능을 켜십시오. 동의 화면이 멈추면 다시 끄세요."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity 계정 임대",
         "description": "선택된 Antigravity 계정을 해당 계정을 선택한 요청의 스트리밍 라이프사이클 동안 예약하여, 동시 재시도나 자격 증명 핸드오프가 진행 중인 스트림에 이미 할당된 계정을 다시 선택하지 못하도록 합니다. 이 예약은 (connection, callable upstream model) 범위로 한정되므로, 하나의 계정이 두 개의 서로 다른 모델을 동시에 처리할 수 있습니다. 해당 모델에 적격한 모든 계정이 이미 임대된 경우, 사용 중인 계정에 요청이 몰리는 대신 상한이 지정된 Retry-After와 함께 정형화된 503 POOL_BUSY를 반환합니다. 기본값은 비활성화이며, 계정 선택은 이전과 동일하게 유지되고 예약은 수행되지 않습니다."
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravity 가족 할당량 자문",
         "description": "자동 Antigravity 계정 제외를 요청된 모델의 할당량으로 제한합니다. 가족 세션 및 주간 총계는 주의 사항이 되며, 업스트림 429 응답은 여전히 휴지 기간을 유발합니다. 기본적으로 꺼져 있습니다. 비활성화되면 소진된 가족 창이 계정을 제외할 수 있습니다."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravity 용량 계정 장애 조치",
+        "description": "Google 503 MODEL_CAPACITY_EXHAUSTED 로 Antigravity 요청에 응답하고 다른 적격 Antigravity 계정이 이를 받을 수 있는 경우 동일한 계정에서 Google 의 재시도 지연을 기다리는 대신 즉시 해당 계정으로 요청을 이동하세요. 기본적으로 꺼짐: 요청은 이전과 마찬가지로 동일한 계정에서 대기하고 재시도합니다."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "오래된 콤보 단계 자동 정리",

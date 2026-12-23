@@ -547,7 +547,7 @@ describe("LMArena Executor", () => {
 
     try {
       const result = await executor.execute({
-        model: "gemini-3.1-pro-preview",
+        model: "gemini-3.8-flash-high",
         body: { messages: [{ role: "user", content: "Hello" }] },
         credentials: { cookie: "session=test" },
         signal: new AbortController().signal,
@@ -645,6 +645,111 @@ describe("LMArena Executor", () => {
       assert.equal(result.response.status, 429, "Should return 429 for rate limit");
       const errorBody = await result.response.json();
       assert.ok(errorBody.error, "Should have error object");
+    } finally {
+      __setTlsFetchOverrideForTesting(null);
+    }
+  });
+
+  // gemini-3.1-pro-preview was a July 2026 catalog row that Arena no longer serves.
+  for (const model of ["gemini-3.1-pro-preview", "lmarena/not-an-arena-model"]) {
+    it(`rejects ${model} locally when it is missing from the Arena catalog (#23269)`, async () => {
+      const executor = new LMArenaExecutor();
+      let upstreamCalls = 0;
+      __setTlsFetchOverrideForTesting(async () => {
+        upstreamCalls++;
+        return {
+          status: 500,
+          headers: new Headers({ "Content-Type": "application/json" }),
+          text: JSON.stringify({ error: "modelAId must be a UUID" }),
+          body: null,
+        };
+      });
+
+      try {
+        const result = await executor.execute({
+          model,
+          body: { messages: [{ role: "user", content: "Hello" }] },
+          credentials: { cookie: "session=test" },
+          signal: new AbortController().signal,
+          log: console,
+        });
+
+        assert.equal(result.response.status, 404);
+        const errorBody = await result.response.json();
+        assert.equal(errorBody.error.code, "model_not_found");
+        assert.equal(errorBody.error.type, "invalid_request_error");
+        assert.match(errorBody.error.message, /Arena catalog/);
+        assert.doesNotMatch(errorBody.error.message, /gemini-3\.1-pro-preview|not-an-arena-model/);
+        assert.equal(upstreamCalls, 0, "an unknown model name must not reach create-evaluation");
+      } finally {
+        __setTlsFetchOverrideForTesting(null);
+      }
+    });
+  }
+
+  // Names from the refreshed catalog that the reporter could not use (#23269).
+  for (const [model, arenaId] of [
+    ["hy4-flash", "01a1efe9-cc5c-7814-9a3d-ac4a3ee43b65"],
+    ["lmarena/claude-sonnet-5-5-high", "01a0e982-1984-7919-9dec-0fef46824d29"],
+  ]) {
+    it(`sends ${model} upstream as its Arena UUID (#23269)`, async () => {
+      const executor = new LMArenaExecutor();
+      let upstreamCalls = 0;
+      __setTlsFetchOverrideForTesting(async () => {
+        upstreamCalls++;
+        return {
+          status: 200,
+          headers: new Headers({ "Content-Type": "text/event-stream" }),
+          text: '0:"ok"\nd:{"finishReason":"stop"}\n',
+          body: null,
+        };
+      });
+
+      try {
+        const result = await executor.execute({
+          model,
+          body: { messages: [{ role: "user", content: "Hello" }] },
+          credentials: { cookie: "session=test" },
+          signal: new AbortController().signal,
+          log: console,
+        });
+
+        assert.equal(result.response.status, 200);
+        assert.equal(upstreamCalls, 1);
+        const body = result.transformedBody as { modelAId?: string };
+        assert.equal(body.modelAId, arenaId);
+      } finally {
+        __setTlsFetchOverrideForTesting(null);
+      }
+    });
+  }
+
+  it("still sends a raw Arena UUID upstream as modelAId (#23269)", async () => {
+    const executor = new LMArenaExecutor();
+    let upstreamCalls = 0;
+    __setTlsFetchOverrideForTesting(async () => {
+      upstreamCalls++;
+      return {
+        status: 200,
+        headers: new Headers({ "Content-Type": "text/event-stream" }),
+        text: '0:"ok"\nd:{"finishReason":"stop"}\n',
+        body: null,
+      };
+    });
+
+    try {
+      const result = await executor.execute({
+        model: TEST_ARENA_MODEL_ID,
+        body: { messages: [{ role: "user", content: "Hello" }] },
+        credentials: { cookie: "session=test" },
+        signal: new AbortController().signal,
+        log: console,
+      });
+
+      assert.equal(result.response.status, 200);
+      assert.equal(upstreamCalls, 1);
+      const body = result.transformedBody as { modelAId?: string };
+      assert.equal(body.modelAId, TEST_ARENA_MODEL_ID);
     } finally {
       __setTlsFetchOverrideForTesting(null);
     }

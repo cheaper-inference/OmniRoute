@@ -7,6 +7,7 @@
  * they need new credentials or an explicit operator reset, not a cooldown lift.
  */
 
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STATUSES } from "@/shared/utils/parkedStatus";
 import { getRawProviderConnections } from "@/lib/db/providers";
 import { clearAccountError } from "@/sse/services/auth";
 import {
@@ -36,7 +37,6 @@ const COLUMNS = [
 ];
 
 const CONNECTION_LIMIT = 1000;
-const TERMINAL_STATUSES = new Set(["banned", "expired", "credits_exhausted"]);
 
 export type CooldownStatus =
   "terminal" | "cooling_down" | "model_locked" | "unavailable" | "healthy";

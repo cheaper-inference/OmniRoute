@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Vain ilmoitetut välimuistista luvut, jotka sisältyvät jo syötteen kokonaismäärään.",
     "title": "Analytiikka",
     "usageAnalyticsTitle": "Käyttöanalytiikka",
+    "reportTimedOut": "Käyttöraportin lataaminen kesti liian kauan. Se yrittää automaattisesti uudelleen.",
     "tokenDisplayCompact": "Tiivis",
     "tokenDisplayExact": "Tarkka",
     "tokenDisplayMode": "Tokenien näyttötila",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API-avain luotu",
     "keyCreatedSuccess": "Avain luotu onnistuneesti!",
     "keyCreatedNote": "Kopioi ja tallenna tämä avain nyt – sitä ei näytetä uudelleen.",
+    "keyCreatedNoteRevealable": "Kopioi tämä avain nyt. Voit myös tarkastella tai kopioida sen myöhemmin avainluettelosta.",
     "done": "Valmis",
     "savePermissions": "Tallenna käyttöoikeudet",
     "endpointRestrictions": "Sallitut päätepisteet",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Grok Build -manuaalinen konfiguraatio",
     "mistralVibeInstallHint": "Direct Apply tarvitsee Mistral Vibe CLI (`vibe` / `vibe-acp`) tässä tietokoneessa. Manuaalinen konfigurointi pysyy käytettävissä.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manuaalinen konfigurointi",
+    "mistralVibeApiKeyMissing": "config.toml osoittaa kohtaan OmniRoute, mutta {envPath} ei ole OMNIROUTE_API_KEY, joten CLI ei voi todentaa. Varmuuskopiossa on vain config.toml, ei koskaan avainta. Kirjoita avain uudelleen napsauttamalla Käytä.",
     "removeMapping": "Poista määritys"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "Aseta salasana kojelautasi suojaamiseksi tai ohita toistaiseksi.",
     "securityDescSkipWarning": "⚠️ Ilman salasanaa et voi lisätä palveluntarjoajia määrityksen aikana. Voit lisätä niitä myöhemmin hallintapaneelista salasanan asettamisen jälkeen.",
     "passwordAlreadySet": "Hallintapaneelin salasana on jo asetettu. Voit vaihtaa sen myöhemmin asetuksissa.",
+    "passwordIsDefaultNotice": "Kirjauduit sisään tunnetulla oletussalasanalla (CHANGEME), jonka kuka tahansa voi arvata. Valitse nyt omasi.",
     "providerDesc": "Yhdistä ensimmäinen AI-palveluntarjoajasi. Voit lisätä myöhemmin lisää.",
     "providerRequiresPassword": "Sinun on ensin asetettava salasana, jotta voit lisätä palveluntarjoajia. Palaa suojausvaiheeseen ja aseta salasana tai lisää palveluntarjoajat myöhemmin hallintapaneelista.",
     "apiKeyRequired": "API-avain (pakollinen)",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "Poistettu käytöstä {count} yhteys(tä)",
     "batchUpdatePartial": "{count} päivitetty, {skipped} ohitettu (ei enää olemassa)",
     "batchUpdateNone": "Yhteyksiä ei päivitetty (ne eivät ehkä enää ole olemassa)",
+    "connectionActivationBlocked": "Yhteys pysyy poissa käytöstä, koska aktivointi estettiin.",
+    "batchUpdateBlocked": "{count} päivitetty, {blocked} estetty, {missing} ei ole enää olemassa.",
+    "batchUpdateInterrupted": "Erä pysäytetty: {count} päivitetty, {blocked} estetty, {missing} ei enää ole vahvistetuissa erissä. {reason}",
+    "batchUpdateStatusUnconfirmed": "Yhteyden tilaa ei ole vahvistettu, koska päivitys epäonnistui.",
     "batchRetestLimit": "Testaa uudelleen enintään {max} yhteyttä kerrallaan",
     "noConnectionsToTest": "Ei testattavia yhteyksiä, jotka vastaavat suodatusta",
     "batchDeleteConfirmTitle": "Poista yhteydet",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "Parametrisuodattimen määritykset palautettu oletuksiin",
     "paramFiltersResetError": "Parametrisuodattimen määritysten palauttaminen oletuksiin epäonnistui: {error}",
     "interceptionSectionTitle": "Verkkotyökalujen sieppaus",
-    "interceptionSectionHint": "Reititä tämän tarjoajan natiivit web_search- / web_fetch-työkalukutsut OmniRouten omien haku- ja noutopäätepisteiden kautta sen sijaan, että tarjoaja suorittaisi ne natiivisti. Oletuksena pois päältä — nykyinen toiminta säilyy muuttumattomana.",
+    "interceptionSectionDefaultsHint": "Ohjaa tämän palveluntarjoajan web_search / web_fetch -työkalukutsut OmniRoute oman haun kautta ja nouta päätepisteet sen sijaan, että annat palveluntarjoajan suorittaa ne natiivisti. Jokainen kytkin näyttää, mikä on nyt voimassa: tallennettu asetus tai tämän palveluntarjoajan oletusasetus, kun mitään ei tallenneta.",
     "interceptSearchLabel": "Sieppaa web_search",
     "interceptSearchHint": "Uudelleenkirjoita natiivit web_search-työkalukutsut OmniRouten osoitteeseen /v1/search.",
+    "interceptSearchDefaultHint": "Käytössä oletuksena: tämä palveluntarjoaja ei suorita web_searchia itse, joten sen web_search-työkalukutsut menevät OmniRoute/v1/search-tiedostoon, ellei sääntö toisin sano.",
     "interceptFetchLabel": "Sieppaa web_fetch",
     "interceptFetchHint": "Uudelleenkirjoita natiivit web_fetch-työkalukutsut OmniRouten osoitteeseen /v1/web/fetch.",
     "interceptionLoadError": "Sieppausasetusten lataaminen epäonnistui: {error}",
@@ -7037,6 +7046,7 @@
     "check": "Tarkista",
     "valid": "Voimassa",
     "invalid": "Virheellinen",
+    "localOnly": "Vain paikallinen",
     "creating": "Luodaan...",
     "validationChecksAnthropicCompatible": "Vahvistus tarkistaa {provider} vahvistamalla API-avaimen.",
     "validationChecksOpenAiCompatible": "Vahvistus tarkistaa {provider} /models-osoitteen kautta perus-URL-osoitteessasi.",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "Suora HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Käyttää Mistral virallisia vibe-acp stdio -valjaita, joten pyynnöt lasketaan mukaan Vibe-tilausbudjettiisi.",
     "mistralVibeTransportHintHttp": "Lähettää suoria /v1/chat/completions-pyyntöjä osoitteeseen api.mistral.ai (laskutetaan api_budget-maksua vastaan, ellei Vibe-attribuutio ole käytössä).",
+    "mistralVibeAcpTextOnlyNotice": "Kuvansyöttö ja työkalukutsu toimivat vain Direct HTTP kautta . ACP valjaat vastaanottavat yhden tekstikehotteen, joten OmniRoute jättää kuvat ja työkalut pois pyynnöstä, kirjaa tekemänsä lokiin eikä luettele kumpaakaan tämän palveluntarjoajan ominaisuutta, kun yhteys käyttää ACP.",
     "mistralVibeRuntimeReady": "vibe-acp valmis ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp-binaaria ei havaita PATH tai oletusasennuspoluilla. Asenna mistral-vibe tai aseta VIBE_ACP_BIN palvelimeen toiseen paikkaan.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Snowflake-perus-URL:n vihje",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Päätökset",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -16076,6 +16088,10 @@
         "label": "Eräajojen ja tiedostojen automaattisiivous",
         "description": "Anna automaattisen siivousajon poistaa OMNIROUTE_BATCH_RETENTION_DAYS-arvoa vanhemmat päättyneet (completed/failed/cancelled/expired) Batch API -työt riveittäisine tarkistuspisteineen ja tyhjentää ladattujen tiedostojen BLOB-sisältö niiden oman expires_at-ajan umpeuduttua. Oletuksena pois käytöstä: jokainen nykyinen asennus säilyttää nämä tiedot täsmälleen kuten ennenkin, kunnes ylläpitäjä ottaa toiminnon käyttöön. Ylläpitäjän käynnistämään reittiin DELETE /api/v1/batches/delete-completed tämä ei vaikuta kummassakaan tapauksessa – se on erillinen, ehdoton julkinen API-sopimus."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitaatio OAuth PKCE",
+        "description": "Lähetä PKCE (S256) -koodihaaste Antigravity- ja agy-selaimen kirjautumisessa ja vastaavan koodin vahvistus tunnuspyynnössä. Ei käytössä oletuksena: sisäänkirjautuminen ei lähetä haastetta eikä varmentajaa, täsmälleen kuten ennenkin, koska aikaisempi sisäänkirjautuminen, jossa PKCE yhdistettiin avoimeen laajuuteen, pysäytti Google suostumusnäytön työpöytäasiakkaalle. Ota se käyttöön kokeillaksesi PKCE nykyisillä laajuuksilla; jos suostumusnäyttö pysähtyy, sammuta se uudelleen."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity-tilin varaus",
         "description": "Varaa valittu Antigravity-tili sen poimineen pyynnön suoratoiston elinkaaren ajaksi, jotta samanaikainen uudelleenyritys tai tunnistetietojen siirto ei voi valita uudelleen tiliä, joka on jo varattu käynnissä olevaan suoratoistoon. Varaus rajataan kohteeseen (connection, callable upstream model), joten yksi tili voi yhä palvella kahta eri mallia samanaikaisesti. Kun kaikki kyseiselle mallille soveltuvat tilit on jo varattu, pyyntö palauttaa rakenteellisen vastauksen 503 POOL_BUSY ja rajatun Retry-After-arvon sen sijaan, että se kuormittaisi varattua tiliä. Oletuksena pois käytöstä: tilin valinta säilyy täsmälleen ennallaan, eikä varausta tehdä."
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravitaatioperheen kiintiötiedote",
         "description": "Rajoita automaattinen Antigravity-tilin poissulkeminen pyydetyn mallin kiintiöön. Perheistunnosta ja viikoittaisista kokonaistuloksista tulee neuvoa-antavia, ja alkuvirran 429 vastausta laukaisevat edelleen jäähtymisen. Oletuksena pois päältä. Kun se on poistettu käytöstä, loppuun käytetty perheikkuna voi sulkea tilin pois."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravitaatiokapasiteettitilin vika",
+        "description": "Kun Google vastaa Antigravity-pyyntöön 503 MODEL_CAPACITY_EXHAUSTED llä ja toinen kelvollinen Antigravity-tili voi ottaa sen vastaan, siirrä pyyntö kyseiselle tilille kerralla sen sijaan, että odotat Google:n uudelleenyritysviivettä samalla tilillä. Oletuksena pois päältä: pyyntö odottaa ja yrittää uudelleen samalla tilillä kuin ennenkin."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Vanhentuneiden Combo-vaiheiden automaattikarsinta",

@@ -34,6 +34,7 @@ type Db = ReturnType<typeof core.getDbInstance>;
 const DAY_MS = 86_400_000;
 const RETENTION_DAYS = 5;
 const GROUP_QUERY = "GROUP BY LOWER(provider), LOWER(model), DATE(timestamp)";
+const GROUP_PAGE = "FROM temp.usage_rollup_groups_";
 const DELETE_USAGE = "DELETE FROM usage_history WHERE timestamp < ?";
 
 /** UTC date (YYYY-MM-DD) `n` days before now. */
@@ -116,7 +117,7 @@ type PurgeSpy = {
   restore: () => void;
 };
 
-function spyOnUsagePurge(db: Db): PurgeSpy {
+function spyOnUsagePurge(db: Db, onGroupRead?: (read: number) => void): PurgeSpy {
   const original = db.prepare.bind(db);
   const spy: PurgeSpy = {
     groupReads: [],
@@ -127,12 +128,13 @@ function spyOnUsagePurge(db: Db): PurgeSpy {
   };
   db.prepare = ((sql: string) => {
     const stmt = original(sql);
-    if (sql.includes(GROUP_QUERY)) {
+    if (sql.includes(GROUP_QUERY) || sql.includes(GROUP_PAGE)) {
       return {
         ...stmt,
         all: (...params: unknown[]) => {
           const rows = stmt.all(...params);
           spy.groupReads.push(rows.length);
+          onGroupRead?.(spy.groupReads.length);
           return rows;
         },
       };
@@ -601,9 +603,9 @@ test("an empty backlog does no rollup, writes no purge mark and audits success",
   assert.equal(cleanupAudit().details.usageRollupFailed, false);
 });
 
-test("known limit: one day with many groups is still read in a single pass", async () => {
+test("boot transfers one UTC day of high-cardinality shapes in bounded pages", async () => {
   const db = core.getDbInstance();
-  const SHAPES = 60;
+  const SHAPES = 1201;
   const day = daysAgo(8);
   const seeded = seedDay(db, day, SHAPES);
 
@@ -615,8 +617,115 @@ test("known limit: one day with many groups is still read in a single pass", asy
     spy.restore();
   }
 
-  // Splitting by day does not bound a single huge day: this documents that gap.
-  assert.deepEqual(spy.groupReads, [SHAPES]);
+  assert.deepEqual(spy.groupReads, [500, 500, 201], "each read transfers at most 500 groups");
   assert.equal(result.deletedUsage, seeded);
   assert.deepEqual(summaryByDay(db), expectedSummary([day], SHAPES));
+});
+
+function usageGroupSnapshots(db: Db) {
+  return db
+    .prepare("SELECT name FROM sqlite_temp_master WHERE name GLOB 'usage_rollup_groups_*'")
+    .all();
+}
+
+test("usage rollup prices a fixed group snapshot even when a writer runs between pages", async () => {
+  const db = core.getDbInstance();
+  const day = daysAgo(8);
+  const shapes = 601;
+  db.transaction(() => seedDay(db, day, shapes, 1))();
+  const before = nextDay(day);
+  const mark = getUsagePurgeMark();
+  let inserted = false;
+  const spy = spyOnUsagePurge(db, (read) => {
+    if (read !== 1) return;
+    setImmediate(() => {
+      db.prepare(
+        `INSERT INTO usage_history (provider, model, tokens_input, tokens_output, timestamp)
+         VALUES ('openai', 'm', 9000, 1, ?)`
+      ).run(`${day}T12:00:00.000Z`);
+      inserted = true;
+    });
+  });
+
+  let result;
+  try {
+    result = await rollupUsageHistoryBeforeDate(before);
+  } finally {
+    spy.restore();
+  }
+  assert.equal(inserted, true, "the writer ran before the paged rollup finished");
+  assert.equal(result.errors, 0);
+  assert.equal(result.processed, shapes);
+  assert.deepEqual(spy.groupReads, [500, 101]);
+  assert.deepEqual(summaryByDay(db), expectedSummary([day], shapes, 1));
+  assert.equal(rawCount(db, day), shapes + 1, "the rollup itself never deletes raw rows");
+  assert.deepEqual(getUsagePurgeMark(), mark);
+  assert.deepEqual(usageGroupSnapshots(db), []);
+
+  const retry = await rollupUsageHistoryBeforeDate(before);
+  assert.equal(retry.errors, 0);
+  assert.deepEqual(summaryByDay(db), [[day, shapes + 1, seededInput(shapes, 1) + 9000]]);
+});
+
+test("a failed page publishes nothing and drops its snapshot before the next boot", async () => {
+  const db = core.getDbInstance();
+  const day = daysAgo(8);
+  const shapes = 601;
+  const seeded = db.transaction(() => seedDay(db, day, shapes, 1))();
+  const mark = getUsagePurgeMark();
+  const spy = spyOnUsagePurge(db, (read) => {
+    if (read === 2) throw new Error("injected group read failure");
+  });
+
+  let result;
+  try {
+    result = await compliance.cleanupExpiredLogs();
+  } finally {
+    spy.restore();
+  }
+  assert.deepEqual(spy.groupReads, [500, 101]);
+  assert.equal(result.deletedUsage, 0);
+  assert.deepEqual(summaryByDay(db), []);
+  assert.deepEqual(getUsagePurgeMark(), mark);
+  assert.equal(rawCount(db, day), seeded);
+  assert.deepEqual(usageGroupSnapshots(db), []);
+
+  const retry = await compliance.cleanupExpiredLogs();
+  assert.equal(retry.deletedUsage, seeded);
+  assert.equal(rawCount(db, day), 0);
+  assert.deepEqual(summaryByDay(db), expectedSummary([day], shapes, 1));
+  assert.deepEqual(usageGroupSnapshots(db), []);
+});
+
+test("sql.js retains the existing rollup without staging groups in TEMP", async () => {
+  const smoke = process.env.OMNIROUTE_PACK_BOOT_SMOKE;
+  const force = process.env.OMNIROUTE_PACK_BOOT_FORCE_SQLJS;
+  process.env.OMNIROUTE_PACK_BOOT_SMOKE = "1";
+  process.env.OMNIROUTE_PACK_BOOT_FORCE_SQLJS = "1";
+  core.resetDbInstance();
+  try {
+    await core.ensureDbInitialized();
+    const db = core.getDbInstance();
+    assert.equal(db.driver, "sql.js");
+    const day = daysAgo(8);
+    const shapes = 601;
+    const seeded = db.transaction(() => seedDay(db, day, shapes, 1))();
+    const spy = spyOnUsagePurge(db);
+    let result;
+    try {
+      result = await compliance.cleanupExpiredLogs();
+    } finally {
+      spy.restore();
+    }
+    assert.deepEqual(spy.groupReads, [shapes], "the fallback does not stage a native snapshot");
+    assert.equal(result.deletedUsage, seeded);
+    assert.deepEqual(summaryByDay(db), expectedSummary([day], shapes, 1));
+    assert.deepEqual(usageGroupSnapshots(db), []);
+  } finally {
+    core.resetDbInstance();
+    if (smoke === undefined) delete process.env.OMNIROUTE_PACK_BOOT_SMOKE;
+    else process.env.OMNIROUTE_PACK_BOOT_SMOKE = smoke;
+    if (force === undefined) delete process.env.OMNIROUTE_PACK_BOOT_FORCE_SQLJS;
+    else process.env.OMNIROUTE_PACK_BOOT_FORCE_SQLJS = force;
+  }
 });

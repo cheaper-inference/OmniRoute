@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "僅包含回報的快取讀取量，且已計入輸入總量。",
     "title": "分析",
     "usageAnalyticsTitle": "用量分析",
+    "reportTimedOut": "使用情況報告載入時間過長。它會自動重試。",
     "tokenDisplayCompact": "精簡",
     "tokenDisplayExact": "精確",
     "tokenDisplayMode": "Token 顯示模式",
@@ -2815,6 +2816,7 @@
     "keyCreated": "API 金鑰已建立",
     "keyCreatedSuccess": "金鑰建立成功！",
     "keyCreatedNote": "請立即複製並儲存此金鑰，它不會再次顯示。",
+    "keyCreatedNoteRevealable": "立即複製此密鑰。您也可以稍後從密鑰清單中查看或複製它。",
     "done": "完成",
     "savePermissions": "儲存許可權",
     "endpointRestrictions": "允許的端點",
@@ -4073,6 +4075,7 @@
     "manualConfigTitle": "Grok Build 手動設定",
     "mistralVibeInstallHint": "直接應用需要此計算機上的Mistral Vibe CLI (`vibe` / `vibe-acp`)。手動配置保持可用。",
     "mistralVibeManualConfigTitle": "Mistral Vibe 手動配置",
+    "mistralVibeApiKeyMissing": "config.toml指向OmniRoute，但{envPath}沒有OMNIROUTE_API_KEY，因此CLI無法進行身份驗證。備份僅保存config.toml ，而不保存金鑰。點擊“應用”再次寫入密鑰。",
     "removeMapping": "移除對應"
   },
   "modelCatalog": {
@@ -6246,6 +6249,7 @@
     "securityDesc": "設定密碼以保護您的儀表板，或暫時跳過。",
     "securityDescSkipWarning": "⚠️ 若未設定密碼，您將無法在設定期間新增提供者。您可以稍後在設定密碼後，從儀表板新增提供者。",
     "passwordAlreadySet": "已設定儀表板密碼。你可以稍後在設定中變更。",
+    "passwordIsDefaultNotice": "您使用眾所周知的預設密碼 (CHANGEME) 登錄，任何人都可以猜到該密碼。現在就選擇你自己的吧。",
     "providerDesc": "連線你的第一個 AI 提供者。你之後還可以繼續新增。",
     "providerRequiresPassword": "您必須先設定密碼才能新增提供者。請返回安全性步驟並設定密碼，或稍後從儀表板新增提供者。",
     "apiKeyRequired": "API 金鑰（必填）",
@@ -6638,6 +6642,10 @@
     "batchDeactivateSuccess": "已停用 {count} 個連線",
     "batchUpdatePartial": "{count} 個已更新，{skipped} 個已跳過（不再存在）",
     "batchUpdateNone": "沒有連線被更新（可能已不再存在）",
+    "connectionActivationBlocked": "由於啟動被阻止，連線保持停用狀態。",
+    "batchUpdateBlocked": "{count}更新了， {blocked}被屏蔽了， {missing}不再存在了。",
+    "batchUpdateInterrupted": "批次停止： {count}更新， {blocked}封鎖， {missing}在已確認的批次中不再存在。 {reason}",
+    "batchUpdateStatusUnconfirmed": "由於刷新失敗，未確認連線狀態。",
     "batchRetestLimit": "一次最多重新測試 {max} 條連線",
     "noConnectionsToTest": "沒有符合條件的連線可測試",
     "batchDeleteConfirmTitle": "刪除連線",
@@ -6963,9 +6971,10 @@
     "paramFiltersResetSuccess": "參數過濾器設定已重設為預設值",
     "paramFiltersResetError": "重設參數過濾器設定失敗：{error}",
     "interceptionSectionTitle": "Web 工具攔截",
-    "interceptionSectionHint": "將此提供者的原生 web_search / web_fetch 工具呼叫透過 OmniRoute 自己的搜尋和擷取端點路由，而非讓提供者原生執行。預設為關閉 — 現有行為保持不變。",
+    "interceptionSectionDefaultsHint": "透過OmniRoute自己的搜尋和取得端點路由此提供者的本機 web_search / web_fetch 工具呼叫，而不是讓提供者本地運行它們。每個開關都顯示現在適用的內容：已儲存的設置，或未儲存任何內容時該提供者的預設設定。",
     "interceptSearchLabel": "攔截 web_search",
     "interceptSearchHint": "將原生的 web_search 工具呼叫重新導向至 OmniRoute 的 /v1/search。",
+    "interceptSearchDefaultHint": "預設開啟：此提供者本身不會執行 web_search，因此其 web_search 工具呼叫轉到OmniRoute的 /v1/search ，除非規則另有說明。",
     "interceptFetchLabel": "攔截 web_fetch",
     "interceptFetchHint": "將原生的 web_fetch 工具呼叫重新導向至 OmniRoute 的 /v1/web/fetch。",
     "interceptionLoadError": "載入攔截設定失敗：{error}",
@@ -7037,6 +7046,7 @@
     "check": "檢查",
     "valid": "有效",
     "invalid": "無效",
+    "localOnly": "限本地",
     "creating": "創造...",
     "validationChecksAnthropicCompatible": "驗證會通過檢查 API 金鑰來確認 {provider} 是否可用。",
     "validationChecksOpenAiCompatible": "驗證會通過你填寫的 Base URL 上的 `/models` 介面來檢查 {provider}。",
@@ -7080,6 +7090,7 @@
     "mistralVibeTransportHttp": "直接HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "運行Mistral的官方 vibe-acp stdio 工具，因此請求將計入您的 Vibe 訂閱預算。",
     "mistralVibeTransportHintHttp": "向 api.mistral.ai 發送直接 /v1/chat/completions 請求（除非啟用 Vibe 歸因，否則根據 api_budget 計費）。",
+    "mistralVibeAcpTextOnlyNotice": "影像輸入和工具呼叫只能透過 Direct HTTP進行。 ACP線束接收一個文字提示，因此OmniRoute將圖像和工具排除在請求之外，記錄它所做的事情，並且在連接使用ACP時不會列出該提供者的任一功能。",
     "mistralVibeRuntimeReady": "vivi-acp 就緒 ({command})",
     "mistralVibeRuntimeMissing": "在PATH或預設安裝路徑上未偵測到 vivi-acp 二進位。安裝 Mistra-vibe，或在伺服器上將VIBE_ACP_BIN設定為其他位置。",
     "mistralVibeAcpBinaryLabel": "ACP二進位覆蓋",
@@ -7556,6 +7567,7 @@
     "snowflakeBaseUrlHint": "Snowflake Cortex 服務的 Base URL。",
     "supportedEndpointAudio": "音訊",
     "supportedEndpointChat": "聊天",
+    "supportedEndpointDecisions": "決定",
     "supportedEndpointEmbeddings": "嵌入",
     "supportedEndpointImages": "影像",
     "supportedEndpointsLabel": "支援的端點",
@@ -16076,6 +16088,10 @@
         "label": "Batch 與檔案自動清理",
         "description": "讓自動清理掃描刪除早於 OMNIROUTE_BATCH_RETENTION_DAYS 的終態（已完成/失敗/取消/過期）Batch API 作業及其逐行檢查點，並清除超過各自 expires_at 的上傳檔案 BLOB 內容。預設關閉：在運維開啟前，每個現有部署完全保持這些資料不變。運維觸發的 DELETE /api/v1/batches/delete-completed 路由兩種情況下都不受影響——它是獨立、無條件的公開 API 契約。"
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "反重力OAuth PKCE",
+        "description": "在 Antigravity 和 agy 瀏覽器登入中傳送PKCE (S256) 代碼質詢，並在令牌請求中傳送匹配代碼驗證程序。預設關閉：登入不發送質詢，也不發送驗證程序，與以前一樣，因為將PKCE與 openid 範圍相結合的早期登入會停止桌面用戶端的Google同意畫面。打開它以在當前範圍內嘗試PKCE ；如果同意畫面停止，請再次將其關閉。"
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity 帳戶租用",
         "description": "把選中的 Antigravity 帳戶為挑選它的請求的流式生命週期保留，使併發重試或憑據交接不能重選已承諾給在飛流的帳戶。租用按（連線、可呼叫上游模型）限定範圍，一個帳戶仍可同時服務兩個不同模型。當該模型的所有合格帳戶都已租出時，請求返回帶有限 Retry-After 的結構化 503 POOL_BUSY，而不是堆到繁忙帳戶上。預設關閉：帳戶選擇與之前完全一致，不做任何保留。"
@@ -16083,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "反重力家庭配額諮詢",
         "description": "將自動反重力帳戶排除限制為所請求模型的配額。家庭會議和每週總數變為建議性的，上游 429 回應仍然會觸發冷卻。預設關閉。停用後，耗盡的家庭視窗可以排除該帳戶。"
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "反重力容量帳號故障轉移",
+        "description": "當Google使用 503 MODEL_CAPACITY_EXHAUSTED回應反重力請求並且另一個符合條件的反重力帳戶可以接受該請求時，請立即將請求移至該帳戶，而不是等待Google在同一帳戶上的重試延遲。預設為關閉：請求像以前一樣在同一帳戶上等待並重試。"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "自動清理過期組合步驟",
