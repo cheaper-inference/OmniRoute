@@ -8,6 +8,7 @@ import { DefaultExecutor } from "../../open-sse/executors/default.ts";
 import { normalizeMoonshotRequest } from "../../open-sse/executors/moonshot.ts";
 import { normalizeCodexTools } from "../../open-sse/executors/codex/tools.ts";
 import {
+  flattenOpenAIToolRootAnyOf,
   normalizeKimiToolSchemas,
   sanitizeOpenAITool,
 } from "../../open-sse/services/toolSchemaSanitizer.ts";
@@ -935,6 +936,47 @@ for (const [label, type] of [
     assert.ok(walked < 100_000, `${walked} array elements walked for 5,000 values`);
   });
 }
+
+test("long required lists of anyOf branches are intersected without a scan per name", () => {
+  const properties = Object.fromEntries(manyNames.map((name) => [name, {}]));
+  const anyOf = [manyNames, [...manyNames].reverse()].map((required) => ({
+    type: "object",
+    properties,
+    required,
+  }));
+  let out: unknown[] = [];
+  const walked = arrayWork(() => {
+    out = flattenOpenAIToolRootAnyOf([chatTool("t", { anyOf })]) as unknown[];
+  });
+  assert.ok(walked < 100_000, `${walked} array elements walked for 5,000 names`);
+  assert.deepEqual(paramsOf(out[0]).required, manyNames);
+});
+
+test("many anyOf branches are merged into one properties object, the first definition wins", () => {
+  const anyOf = manyNames.map((name, i) => ({
+    type: "object",
+    properties: { [name]: { type: "string" }, shared: { description: `branch ${i}` } },
+  }));
+  const root = { type: "object", properties: { own: { type: "number" } }, anyOf };
+  // The merge asks its target whether it has each name. A copy per branch asks 5,000 objects.
+  const { hasOwnProperty } = Object.prototype;
+  const asked = new Set<unknown>();
+  Object.prototype.hasOwnProperty = function (this: unknown, name: PropertyKey) {
+    if (name === "shared") asked.add(this);
+    return hasOwnProperty.call(this, name);
+  };
+  let out: unknown[] = [];
+  try {
+    out = flattenOpenAIToolRootAnyOf([chatTool("t", root)]) as unknown[];
+  } finally {
+    Object.prototype.hasOwnProperty = hasOwnProperty;
+  }
+  assert.equal(asked.size, 1, "one properties object for all the branches");
+  const props = paramsOf(out[0]).properties as Record<string, Rec>;
+  assert.deepEqual(Object.keys(props), ["own", "k0", "shared", ...manyNames.slice(1)]);
+  assert.deepEqual(props.shared, { description: "branch 0" });
+  assert.deepEqual(Object.keys(root.properties), ["own"], "the input is not changed");
+});
 
 test("Kimi Coding: a cut reference does not copy a long `type` of its target", () => {
   const schema = { ...refStorm(1_000, "#"), type: "x".repeat(10_000) };

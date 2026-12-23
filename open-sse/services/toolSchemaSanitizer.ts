@@ -183,14 +183,12 @@ function objectCompatibleBranch(branch: unknown): boolean {
 function applyAnyOfBranch(merged: Record<string, unknown>, branch: unknown): void {
   if (!isPlainObject(branch)) return;
   if (isPlainObject(branch.properties)) {
-    const base = isPlainObject(merged.properties) ? merged.properties : {};
-    // First definition wins: a property already declared by the root or an earlier branch
-    // is never overwritten by a later branch that declares the same key.
-    const next: Record<string, unknown> = { ...base };
+    // `merged.properties` is the merge's own copy. First definition wins: a property already
+    // declared by the root or an earlier branch is never overwritten by a later branch.
+    const properties = merged.properties as Record<string, unknown>;
     for (const [key, value] of Object.entries(branch.properties)) {
-      if (!hasOwn(next, key)) next[key] = value;
+      if (!hasOwn(properties, key)) properties[key] = value;
     }
-    merged.properties = next;
   }
   if (branch.additionalProperties !== undefined && merged.additionalProperties === undefined) {
     merged.additionalProperties = branch.additionalProperties;
@@ -208,11 +206,12 @@ function applyAnyOfBranch(merged: Record<string, unknown>, branch: unknown): voi
 function intersectBranchRequired(branches: unknown[]): string[] {
   let common: string[] | null = null;
   for (const branch of branches) {
-    const required =
+    const required = new Set(
       isPlainObject(branch) && Array.isArray(branch.required)
         ? (branch.required as unknown[]).filter((r): r is string => typeof r === "string")
-        : [];
-    common = common === null ? [...new Set(required)] : common.filter((r) => required.includes(r));
+        : []
+    );
+    common = common === null ? [...required] : common.filter((r) => required.has(r));
   }
   return common ?? [];
 }
@@ -223,6 +222,10 @@ function mergeRootAnyOfBranches(
 ): Record<string, unknown> {
   const merged = { ...parameters };
   delete merged.anyOf;
+  if (branches.some((branch) => isPlainObject(branch) && isPlainObject(branch.properties))) {
+    // Copied once for all the branches: a copy per branch is quadratic.
+    merged.properties = { ...(isPlainObject(merged.properties) ? merged.properties : {}) };
+  }
   for (const branch of branches) applyAnyOfBranch(merged, branch);
   const rootRequired = Array.isArray(parameters.required) ? (parameters.required as string[]) : [];
   const required = [...new Set([...rootRequired, ...intersectBranchRequired(branches)])];
