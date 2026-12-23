@@ -3740,6 +3740,14 @@ paths:
                         minLength: 1
                         maxLength: 200
                         description: The connection the step is pinned to.
+                      allowedConnectionIds:
+                        type: array
+                        maxItems: 200
+                        items:
+                          type: string
+                          minLength: 1
+                          maxLength: 200
+                        description: The connections the step is limited to.
       responses:
         "200":
           description: >-

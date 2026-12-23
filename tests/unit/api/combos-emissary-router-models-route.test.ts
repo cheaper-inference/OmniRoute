@@ -60,6 +60,8 @@ async function connect(name: string, provider: string, apiKey: string, off = fal
 before(async () => {
   await connect("emissary", "emissary", KEY);
   await connect("openai", "openai", OPENAI_KEY, true);
+  await connect("mistral-off", "mistral", "mistral-key-1", true);
+  await connect("mistral-on", "mistral", "mistral-key-2");
   await updateSettings({ requireLogin: false });
 });
 
@@ -146,6 +148,8 @@ test("400 for bad JSON, unknown fields and out-of-range steps", async () => {
     { ...valid, baseUrl: "https://elsewhere.example.test" },
     { ...valid, steps: [{ model: HAIKU, weight: 1 }] },
     { ...valid, steps: [{ model: "" }] },
+    { ...valid, steps: [{ model: HAIKU, allowedConnectionIds: [""] }] },
+    { ...valid, steps: [{ model: HAIKU, allowedConnectionIds: Array(201).fill("c1") }] },
     { ...valid, steps: steps(...Array(501).fill(HAIKU)) },
     { connectionId: ids.emissary },
   ]) {
@@ -217,6 +221,22 @@ test("usage problems are listed under every spelling of a model", async () => {
   });
   const { usageProblems } = await response.json();
   assert.deepEqual(Object.keys(usageProblems), ["kr/claude-opus-5.5", KIRO]);
+});
+
+test("a step limited to some accounts is judged by those, as the save does", async () => {
+  const model = "mistral/mistral-large-latest";
+  const problems = async (allowedConnectionIds?: string[]) => {
+    const response = await post({
+      connectionId: ids.emissary,
+      steps: [{ model, allowedConnectionIds }],
+    });
+    return (await response.json()).usageProblems;
+  };
+  assert.deepEqual(await problems([ids["mistral-off"]]), {
+    [model]: "usage is turned off on this connection; set disableStreamOptions to false.",
+  });
+  assert.deepEqual(await problems([ids["mistral-off"], ids["mistral-on"]]), {});
+  assert.deepEqual(await problems(), {});
 });
 
 test("the key comes from the environment when no connection is named", async () => {

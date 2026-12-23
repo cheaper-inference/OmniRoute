@@ -9,7 +9,9 @@ import {
   type UsageStep,
 } from "@omniroute/open-sse/services/emissary/targets.ts";
 import { describeUsageBlock } from "@omniroute/open-sse/services/emissary/usageCapability.ts";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 
+import { comboErrorResponse } from "@/lib/api/comboErrorResponse";
 import {
   getComboModelProvider,
   getComboModelString,
@@ -52,7 +54,11 @@ export async function checkEmissaryCombo(
 ): Promise<{ field: string; message: string } | null> {
   if (combo.strategy !== "auto") return null;
   const resolution = readEmissaryConfig(combo);
-  if (resolution?.valid !== true) return null;
+  if (!resolution) return null;
+  if (resolution.valid !== true) {
+    const field = "config.emissary";
+    return { field, message: "is required for the emissary router strategy" };
+  }
   const { connectionId, models } = resolution.config;
 
   const steps = combo.models.flatMap((step) => toUsageStep(step) ?? []);
@@ -85,4 +91,18 @@ export async function checkEmissaryCombo(
     return { field, message: "must be a saved Emissary connection" };
   }
   return null;
+}
+
+/** The 400 of a combo route for a combo that fails `checkEmissaryCombo`. */
+export async function emissarySaveError(
+  combo: ComboLike,
+  request: Request
+): Promise<Response | null> {
+  const problem = await checkEmissaryCombo(combo);
+  if (!problem) return null;
+  const details = {
+    firstField: problem.field,
+    firstMessage: sanitizeErrorMessage(problem.message),
+  };
+  return comboErrorResponse("COMBO_002", 400, details, request);
 }

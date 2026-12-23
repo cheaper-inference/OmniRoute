@@ -245,6 +245,49 @@ test("an update is checked as the combo it would leave behind", async () => {
   assert.equal(both.status, 200, await both.text());
 });
 
+test("an invalid combo can still be switched off or renamed, but not saved with its plan", async () => {
+  const body = emissary([OPUS], ["openai/gpt-6"]) as { models: unknown[]; config: Json };
+  const id = await stored(body);
+  for (const update of [
+    { isActive: false },
+    { name: nextName() },
+    { description: "d", isHidden: true },
+    { compressionOverride: "lite" },
+  ]) {
+    const response = await put(id, update);
+    assert.equal(response.status, 200, await response.text());
+  }
+  assert.equal((await combosDb.getComboById(id))?.isActive, false);
+
+  const { models, config } = body;
+  const chat = { models, strategy: "auto", config };
+  for (const update of [{ models }, { config }, { strategy: "auto" }, { routes: { chat } }]) {
+    await assertRefused(
+      await put(id, update),
+      MODELS,
+      "openai/gpt-6 is not one of this combo's models"
+    );
+  }
+});
+
+test("the emissary router strategy without its block is refused", async () => {
+  const field = "config.emissary";
+  const message = "is required for the emissary router strategy";
+  const plan = { strategy: "auto", models: [OPUS] };
+  const config = { routerStrategy: "emissary" };
+  await assertBothRefuse({ ...plan, config }, field, message);
+  await assertBothRefuse({ ...plan, config: { auto: config } }, field, message);
+
+  const id = await stored({ ...plan, config: { routerStrategy: "rules" } });
+  await assertRefused(await put(id, { config }), field, message);
+
+  // A block stored before that can't be read, and an update that doesn't send it.
+  const unreadable = emissary([OPUS], [OPUS], { default: "not-a-label" });
+  await assertRefused(await put(await stored(unreadable), { models: [OPUS] }), field, message);
+
+  await assertBothAccept({ ...plan, strategy: "priority", config });
+});
+
 test("a block that fails the schema is refused before the save check", async () => {
   const bad = emissary([OPUS], [OPUS], { default: "not-a-label" });
   const { config, ...rest } = bad;
