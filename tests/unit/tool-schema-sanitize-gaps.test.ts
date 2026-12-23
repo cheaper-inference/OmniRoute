@@ -826,7 +826,7 @@ test("Claude target: two different tools with one translated name are refused, n
 // A wide object under a key that `$ref` inlining does not enter is still enumerated while a target is
 // sized. Every key enumerated is charged, so the counter tells it from a narrow one.
 for (const key of ["default", "examples", "const"]) {
-  test(`Kimi Coding: a wide object under \`${key}\` is charged in full and enumerated once`, () => {
+  test(`Kimi Coding: a wide object under \`${key}\` is charged to the counter in full, not by the room`, () => {
     const measure = (width: number) => {
       const data = Object.fromEntries(Array.from({ length: width }, (_, i) => [`k${i}`, 0]));
       let big: Rec = { type: "object", [key]: key === "examples" ? [data] : data };
@@ -841,7 +841,8 @@ for (const key of ["default", "examples", "const"]) {
       return work.measured;
     };
     assert.ok(measure(2) < 10_000, "the narrow control");
-    // 20 targets hold the object: charged in full, it is enumerated by the first one only.
+    // 20 targets hold the object. Charged in full, the first listing uses up the per-schema total and the
+    // others are refused unmeasured; charged by the room only, each of them lists it again.
     const wide = measure(300_000);
     assert.ok(wide >= 300_000, `${wide} charged for 300,000 keys`);
     assert.ok(wide <= 400_001, `${wide} charged: the keys were enumerated more than once`);
