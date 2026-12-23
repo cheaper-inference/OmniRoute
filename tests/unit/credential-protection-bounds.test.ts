@@ -567,7 +567,7 @@ test("a scan is billed CPU time, not wall time it was preempted for", async (t) 
 
 test("each pump slice is charged what it ran, not zero", async (t) => {
   // A pump that forgets to charge would run every slice without ever tripping the CPU ceiling.
-  // Charge ~20 ms per slice on clocks that advance together and require refusal past 5.5 s.
+  // Advance CPU and wall together per slice and require refusal once the 5.5 s budget is passed.
   let micros = 0;
   t.mock.method(process, "cpuUsage", (previous?: { user: number; system: number }) => {
     micros += 20_000;
@@ -593,7 +593,7 @@ test("each pump slice is charged what it ran, not zero", async (t) => {
 
 test("CPU used by other threads in the same process is not billed to the scan", async (t) => {
   // process.cpuUsage() is process-wide: a spinning worker thread adds far more CPU than the slice
-  // took wall time. Charging CPU alone would fail this scan; charging the wall span keeps it clean.
+  // took wall time. Charging CPU alone fails this scan; charging min(CPU, wall) keeps it clean.
   t.mock.method(process, "cpuUsage", (previous?: { user: number; system: number }) =>
     previous ? { user: 500_000, system: 0 } : { user: 1_000_000, system: 0 }
   );
@@ -601,4 +601,40 @@ test("CPU used by other threads in the same process is not billed to the scan", 
   const result = await protectCredentialContent(input, { ...options, carrier: "text" });
   assert.equal(result.value, input);
   assert.equal(result.modified, false);
+});
+
+test("a long whitespace run after a label keeps the event loop responsive", async (t) => {
+  // A label followed by megabytes of whitespace drives scanWhile over one very long run; billing
+  // it once at the end used to hold the thread for hundreds of milliseconds.
+  const input = "password:" + " ".repeat(8 * MiB) + "x";
+  const { metrics } = await measureScan(input, true);
+  t.diagnostic(JSON.stringify({ name: "label-space-run", ...metrics }));
+  assert.ok(metrics.timerTailMs <= 50, `tail ${metrics.timerTailMs} ms`);
+  assert.ok(metrics.timerMaxMs <= 100, `max timer delay ${metrics.timerMaxMs} ms`);
+});
+
+test("each slice is billed its full charge, not a fraction", async (t) => {
+  // 7,000 slices billed 1 ms each is 7 s against a 5.5 s ceiling: a pump billing only 60% (4.2 s)
+  // would run to completion.
+  let micros = 0;
+  t.mock.method(process, "cpuUsage", (previous?: { user: number; system: number }) => {
+    micros += 1_000;
+    return previous ? { user: micros - previous.user, system: 0 } : { user: micros, system: 0 };
+  });
+  const realNow = performance.now.bind(performance);
+  let extraMs = 0;
+  t.mock.method(performance, "now", () => {
+    extraMs += 1;
+    return realNow() + extraMs;
+  });
+  function* cursor(): Generator<void, string, void> {
+    for (let i = 0; i < 7_000; i++) yield;
+    return "finished";
+  }
+  const budget = new CredentialScanBudget();
+  budget.text(1000);
+  await assert.rejects(
+    () => scheduleCredentialScan(cursor(), null, budget),
+    (error: unknown) => isCredentialProtectionFailure(error)
+  );
 });

@@ -207,8 +207,16 @@ function* scanWhile(
   budget: CredentialScanBudget
 ): Generator<void, number, void> {
   let p = start;
-  while (p < end && matches(text[p])) p++;
-  if (p !== start && budget.step(p - start)) yield;
+  let billed = start;
+  while (p < end && matches(text[p])) {
+    p++;
+    if (p - billed >= 4096) {
+      const units = p - billed;
+      billed = p;
+      if (budget.step(units)) yield;
+    }
+  }
+  if (p !== billed && budget.step(p - billed)) yield;
   return p;
 }
 
@@ -358,14 +366,17 @@ for (const pattern of CREDENTIAL_PATTERNS) {
 const initialLanes: (CatalogEntry[] | undefined)[] = Array.from({ length: 128 }, (_, code) =>
   code >= 32 ? byInitial.get(String.fromCharCode(code)) : undefined
 );
+// The label boundary class: unlike `word()` above, a label boundary character includes `-`.
+const LABEL_BOUNDARY_CLASS = "A-Za-z0-9_-";
+const labelChar = new RegExp(`[${LABEL_BOUNDARY_CLASS}]`);
 const WORD_CHAR_CODES = new Uint8Array(128);
-for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") {
-  WORD_CHAR_CODES[ch.charCodeAt(0)] = 1;
+for (let code = 0; code < 128; code++) {
+  WORD_CHAR_CODES[code] = labelChar.test(String.fromCharCode(code)) ? 1 : 0;
 }
 function isWordCode(code: number): boolean {
   return code < 128 && WORD_CHAR_CODES[code] === 1;
 }
-const WORD_RUN = /[A-Za-z0-9_-]*/y;
+const WORD_RUN = new RegExp(`[${LABEL_BOUNDARY_CLASS}]*`, "y");
 function rank(type: CredentialCategory): number {
   return ranks.get(type) ?? CREDENTIAL_PATTERNS.length;
 }
@@ -644,8 +655,7 @@ function* candidate(
   budget: CredentialScanBudget
 ): Generator<void, CredentialSpan | null, void> {
   const descriptor: CredentialScannerDescriptor = pattern.scan;
-  if (descriptor.kind === "label" || descriptor.kind === "header")
-    return yield* labelSpan(text, start, pattern, budget);
+  if (usesLabelLane(descriptor)) return yield* labelSpan(text, start, pattern, budget);
   const prefix = descriptor.prefixes.find((value) => text.startsWith(value, start));
   if (!prefix) return null;
   let end = start;
@@ -685,9 +695,13 @@ function* runEnd(
 type SignatureLane = { spans: CredentialSpan[]; index: number };
 
 /** `candidate` returns null without a prefix match; test that natively before opening a generator. */
+function usesLabelLane(descriptor: CredentialScannerDescriptor): boolean {
+  return descriptor.kind === "label" || descriptor.kind === "header";
+}
+
+/** Non-label patterns only match where one of their prefixes sits; labels match at word starts. */
 function prefixedCandidate(pattern: CatalogEntry, text: string, start: number): boolean {
-  const kind = pattern.scan.kind;
-  if (kind === "label" || kind === "header") return true;
+  if (usesLabelLane(pattern.scan)) return true;
   return pattern.scan.prefixes.some((value) => text.startsWith(value, start));
 }
 
