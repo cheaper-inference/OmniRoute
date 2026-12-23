@@ -6,6 +6,7 @@ import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
 import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
 import { normalizeClaudeToolInputSchema, sanitizeToolId } from "../helpers/schemaCoercion.ts";
 import { safeParseJSON } from "../helpers/jsonUtil.ts";
+import { createToolHistoryError } from "../helpers/toolArguments.ts";
 import {
   applyKimiCodingThinking,
   createClaudeTailCacheControl,
@@ -537,8 +538,16 @@ export function openaiToClaudeRequest(
         // When prefix is disabled (non-Claude backends), use original name
         const toolName = claudeToolName(originalName, disableToolPrefix);
 
-        // Store mapping for response translation (prefixed → original)
+        // Store mapping for response translation (prefixed → original). Two different names that
+        // translate to one wire name would share a declaration and a response label: refuse them.
         if (!disableToolPrefix) {
+          const bound = toolNameMap.get(toolName);
+          if (bound !== undefined && bound !== originalName) {
+            throw createToolHistoryError(
+              `Tools "${bound}" and "${originalName}" translate to the same name for this provider; rename one of them`,
+              "invalid_request_error"
+            );
+          }
           toolNameMap.set(toolName, originalName);
         }
 
@@ -569,8 +578,14 @@ export function openaiToClaudeRequest(
       })
       .filter((tool): tool is ClaudeTool => Boolean(tool));
 
-    // Filter out tools with empty names (would cause Claude 400 error)
-    result.tools = translatedTools.filter((tool) => tool.name && tool.name?.trim());
+    // Filter out tools with empty names (would cause Claude 400 error). Anthropic also answers
+    // 400 to two tools with one name, so only the first of each name is sent.
+    const seenToolNames = new Set<string>();
+    result.tools = translatedTools.filter((tool) => {
+      if (!tool.name || !tool.name.trim() || seenToolNames.has(tool.name)) return false;
+      seenToolNames.add(tool.name);
+      return true;
+    });
 
     // OpenAI `allowed_tools` restricts the callable subset; Claude has no equivalent
     // tool_choice, so narrow the declared tools instead (9router#4171).
