@@ -1,8 +1,7 @@
-// Regression for #23896: a tool-bearing request with a strict JSON-schema
-// `response_format` and no `tool_choice` must not send the gateway-synthesized
-// VALIDATED toolConfig to Claude 5.5-family models on Antigravity — Cloud Code
-// answers 400 (`tool_choice: type "tool" and "any" are not supported`). The
-// declared tools and an explicit NONE tool choice stay intact; the schema goes in the
+// Regression for #23896: Cloud Code answers 400 (`tool_choice: type "tool" and "any" are
+// not supported`) to a Claude 5.5 request with tools and a strict JSON-schema
+// `response_format`. For that family the gateway adds no VALIDATED toolConfig, the
+// declared tools and an explicit NONE tool choice stay intact, and the schema goes in the
 // prompt (see antigravity-claude-json-schema-instruction.test.ts).
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -179,6 +178,7 @@ async function transform(model: string, innerRequest: Record<string, unknown>) {
 }
 
 test("executor transformRequest omits VALIDATED for a rejecting model with tools and schema", async () => {
+  // A /v1/antigravity request skips the translator, so its own responseSchema goes through.
   for (const model of REJECTING_MODELS) {
     const request = await transform(model, {
       contents: [{ role: "user", parts: [{ text: "Name this chat" }] }],
@@ -224,6 +224,53 @@ test("executor transformRequest keeps VALIDATED for an accepting model", async (
   });
   assert.deepEqual(request.toolConfig, { functionCallingConfig: { mode: "VALIDATED" } });
 });
+
+const NAMED_TOOL = { type: "function", function: { name: "memory_save" } };
+const ANY = { mode: "ANY" };
+const ANY_NAMED = { mode: "ANY", allowedFunctionNames: ["memory_save"] };
+const NONE = { mode: "NONE" };
+const VALIDATED = { mode: "VALIDATED" };
+
+for (const [model, toolChoice, expected] of [
+  ["gemini-3.1-pro", "required", ANY],
+  ["gemini-3.1-pro", NAMED_TOOL, ANY_NAMED],
+  ["gemini-3.1-pro", "none", NONE],
+  // Antigravity lists these as thinking models, and Anthropic refuses a forced tool with thinking on.
+  ["claude-sonnet-4-6", "required", VALIDATED],
+  ["claude-sonnet-4-6", NAMED_TOOL, VALIDATED],
+  ["claude-sonnet-4-6", "none", NONE],
+  ["claude-opus-4-6-thinking", "required", VALIDATED],
+  ["claude-opus-4-6-thinking", NAMED_TOOL, VALIDATED],
+  ["claude-opus-4-6-thinking", "none", NONE],
+] as const) {
+  const choice = typeof toolChoice === "string" ? toolChoice : "a named function";
+  test(`${model}: tool_choice ${choice} leaves the executor as ${expected.mode}`, async () => {
+    const translated = openaiToAntigravityRequest(
+      model,
+      { messages: BODY.messages, tools: TOOLS, tool_choice: toolChoice },
+      false,
+      { projectId: "project-1" }
+    ) as unknown as { request: Record<string, unknown> };
+    const request = await transform(model, translated.request);
+    assert.deepEqual(request.toolConfig, { functionCallingConfig: expected });
+  });
+}
+
+for (const mode of ["ANY", "VALIDATED", "AUTO"]) {
+  test(`claude-sonnet-4-6: ${mode} from a /v1/antigravity client leaves as plain VALIDATED`, async () => {
+    const request = await transform("claude-sonnet-4-6", {
+      contents: [{ role: "user", parts: [{ text: "hi" }] }],
+      tools: [{ functionDeclarations: [{ name: "get-weather" }] }],
+      toolConfig: { functionCallingConfig: { mode, allowedFunctionNames: ["get-weather"] } },
+    });
+    // The executor cleans the declared name, so the client's own name would match no tool.
+    const [{ functionDeclarations }] = request.tools as Array<{
+      functionDeclarations: Array<{ name: string }>;
+    }>;
+    assert.equal(functionDeclarations[0].name, "get_weather");
+    assert.deepEqual(request.toolConfig, { functionCallingConfig: VALIDATED });
+  });
+}
 
 test("OpenAI chat request through translateRequest, upstream prep and executor carries no VALIDATED toolConfig", async () => {
   const model = "claude-opus-5-5-high";

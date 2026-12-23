@@ -349,24 +349,26 @@ function asRecord(value: unknown): Record<string, unknown> | null {
  * Decide the `toolConfig` this Antigravity request should carry.
  *
  * The Claude 5.5/5.6, Fable 5.x and Mythos 5.1 families reject forced function-calling
- * modes (`ANY`/tool), and Cloud Code turns a synthesized `VALIDATED` into an unsupported
- * forced `tool_choice` when a strict JSON response schema is also sent (#23896). For those
- * models keep only an explicit `NONE` (the caller asked to disable tools); otherwise omit
- * toolConfig so the upstream default `AUTO` still exposes the declared tools — the shape
- * the native `agy` client sends. Other models keep the historical `VALIDATED` default
- * while honoring any config the translator already derived from the caller's tool_choice.
+ * modes (`ANY`/tool). For those models keep only an explicit `NONE` (the caller asked to
+ * disable tools); otherwise omit toolConfig so the upstream default `AUTO` still exposes
+ * the declared tools — the shape the native `agy` client sends (#23896). Other models keep
+ * the historical `VALIDATED` default while honoring any config the translator already
+ * derived from the caller's tool_choice. Claude honors only `NONE` there: Antigravity lists
+ * these as thinking models, and Anthropic refuses a forced tool while thinking is on.
  */
 function resolveAntigravityToolConfig(model: string, tools: unknown, incoming: unknown): unknown {
   const hasTools = Array.isArray(tools) && tools.length > 0;
   if (!hasTools) return incoming;
   const incomingConfig = asRecord(incoming);
-  if (!modelIdRejectsForcedToolChoice(model)) {
-    return incomingConfig ?? { functionCallingConfig: { mode: "VALIDATED" } };
-  }
   const functionCallingConfig = asRecord(incomingConfig?.functionCallingConfig);
   const mode =
     typeof functionCallingConfig?.mode === "string" ? functionCallingConfig.mode.toUpperCase() : "";
-  return mode === "NONE" ? incomingConfig : undefined;
+  if (modelIdRejectsForcedToolChoice(model)) {
+    return mode === "NONE" ? incomingConfig : undefined;
+  }
+  const isClaude = model.toLowerCase().includes("claude");
+  if (incomingConfig && (!isClaude || mode === "NONE")) return incomingConfig;
+  return { functionCallingConfig: { mode: "VALIDATED" } };
 }
 
 /**

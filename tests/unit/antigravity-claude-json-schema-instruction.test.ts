@@ -1,6 +1,6 @@
-// Refs #23896: Cloud Code runs `generationConfig.responseSchema` on a Claude model as a forced tool
-// call, with or without declared tools. Claude Opus/Sonnet 5.5 and the newer families answer 400 to a
-// forced tool, so for them the JSON format has to travel as an instruction in the prompt.
+// Refs #23896: on Claude 5.5, Cloud Code answers the forced-tool 400 to
+// `generationConfig.responseSchema`, with or without declared tools. So for the models that reject a
+// forced tool, the JSON format has to travel as an instruction in the prompt.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

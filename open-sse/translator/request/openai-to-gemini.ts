@@ -891,10 +891,9 @@ function openaiToGeminiBase(
         );
       }
       // Rejecting models (Claude 5.5/5.6, Fable 5.x, Mythos 5.1) answer 400 to a forced
-      // function-calling mode; VALIDATED next to a strict JSON response schema is rejected
-      // the same way ("tool_choice: type \"tool\" and \"any\" are not supported"). Omit
-      // toolConfig for an unset/auto or forced choice there (native agy sends none and the
-      // upstream auto default still exposes the declared tools); keep an explicit NONE.
+      // function-calling mode. Omit toolConfig for an unset/auto or forced choice there
+      // (native agy sends none and the upstream auto default still exposes the declared
+      // tools); keep an explicit NONE.
       const rejectsForcedMode =
         modelRejectsForcedToolChoice(model) &&
         (functionCallingConfig.mode === "VALIDATED" || functionCallingConfig.mode === "ANY");
@@ -1004,9 +1003,9 @@ export function openaiToCloudCodeGeminiRequest(
     supportsSignatureBypass?: boolean;
   } = {}
 ) {
-  // Another Antigravity client measured that Cloud Code turns `responseSchema` into a forced tool on
-  // Claude, even with no tool declared. These models answer 400 to a forced tool (#23896), so the
-  // format stays out of generationConfig and goes in the prompt.
+  // On Claude 5.5, Cloud Code answers the 400 of #23896 to `responseSchema` alone, with no tool
+  // declared (measured by another Antigravity client). So for the models that reject a forced tool,
+  // the format stays out of generationConfig and goes in the prompt.
   const promptedFormat = modelRejectsForcedToolChoice(model)
     ? (body.response_format as OpenAIResponseFormat | undefined)
     : undefined;
