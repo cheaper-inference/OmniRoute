@@ -429,7 +429,7 @@ Codex GPT Image models (`codex/gpt-image-*`) return PNG only: the upstream answe
 PNG bytes even when `jpeg` or `webp` is requested. A request with any other `output_format`
 (`webp`, `jpeg`, ...) is rejected with HTTP 400 instead of being silently ignored; omit it or
 send `png`. `output_compression` is not forwarded. When the upstream reports token usage for the
-image tool (`tool_usage.image_gen`), the input, output and total tokens are recorded in the call
+image tool (`tool_usage.image_gen`), the input and output tokens are recorded in the call
 log. They are not added to the image response or to usage accounting.
 
 ZenMux reuses the existing API-key connection and accepts `zenmux/` or `zm/` prefixes:
@@ -859,7 +859,8 @@ POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voic
 # API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
 POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
 
-# Local Ollama TTS (Ollama 0.40.9 or newer on localhost:11434, no key): returns wav by default;
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container does not reach an Ollama running on the host. Returns wav by default;
 # response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
 # ("mp3" is accepted, but the audio comes back as wav)
 POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
@@ -940,9 +941,8 @@ only, never its body, the URL, the key or the prompt.
 ### Background and Persistent responses
 
 Persistent mode lets a supported model keep reasoning on one Responses request for up to 24 hours.
-It is off unless the request asks for it, and it can raise usage. It works on `openai` and
-`openai-responses` connections and on the
-[Codex app-server provider](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode).
+It is off unless the request asks for it, and it can raise usage. It works on `openai` connections
+and on the [Codex app-server provider](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode).
 
 ```bash
 POST /v1/responses {
@@ -962,7 +962,9 @@ provider that does not support the mode.
 
 To follow a response by its id, create it with `background: true` and without streaming. On the Codex
 app-server this also requires Persistent mode. Streamed responses are not tracked, so these routes
-return 404 for them.
+return 404 for them. On OpenAI, use a connection with the default base URL and a catalog model that
+supports the Responses API: a request that OmniRoute has to send through Chat Completions loses
+`background` and completes in the original call.
 
 - `GET /v1/responses/{id}` returns its current status. The output of a Codex app-server turn is
   available only while the OmniRoute process that started it still holds the turn, for up to 24 hours

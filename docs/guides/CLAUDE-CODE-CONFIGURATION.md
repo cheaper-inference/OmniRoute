@@ -198,8 +198,8 @@ Add `CLAUDE_CODE_AUTO_COMPACT_WINDOW` under the same `env` block for any model w
 context window is not 200K — Claude Code assumes 200K for every id it does not recognize, so
 auto-compaction otherwise fires at the wrong point (see the warning in the previous section).
 To have the block write it for you, fill in **Auto-compact window (tokens, optional)** with a whole
-number above 0; the copied snippet then includes the variable. The field starts empty, and an
-invalid value is flagged and left out of the snippet.
+number above 0; the copied snippet then includes the variable. The field starts empty and only
+takes digits; 0 is flagged and left out of the snippet.
 
 Source: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (pure
 builder, unit-tested) rendered by `ClaudeGatewayOnboardingBlock`.

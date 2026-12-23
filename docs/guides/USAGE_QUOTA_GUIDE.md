@@ -384,9 +384,10 @@ Usage history retention is configured via the Database Settings in the UI or via
 
 By default, usage history is retained for **90 days**.
 
-Provider quota snapshots are swept separately, with a built-in cutoff of 90 days. Saving **Quota
-Snapshots (days)** in the Database Settings (`retention.quotaSnapshots` in the API, from 1 to 3650)
-replaces that cutoff. Saving other settings does not change it.
+Provider quota snapshots are swept separately, with a built-in cutoff of 90 days. A saved value
+replaces it: **Quota Snapshots (days)** in the Database Settings accepts 1 to 365, and
+`retention.quotaSnapshots` in the API accepts 1 to 3650. Any save on that dashboard page also stores
+the value shown in the field.
 
 ### Cleanup
 
