@@ -614,6 +614,75 @@ test("video combos charge the caller key's budget for the successful target", as
   near(costRules.checkBudget(key.id).periodUsed, 0.05);
 });
 
+test("Cheaper Inference video calls bill the effective duration for prompt-only and aliased requests", async () => {
+  const { key } = await seed("cheaperinference", "seedance-2.5", {
+    input: 0,
+    output: 0,
+    output_cost_per_video_per_second: 0.1,
+  });
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls += 1;
+    return Response.json({
+      id: `vid_bill_${calls}`,
+      status: "completed",
+      videos: [{ url: "https://cdn.ci.test/clip.mp4" }],
+    });
+  }) as typeof fetch;
+
+  const promptOnly = await videos.POST(
+    jsonRequest("videos/generations", key.key, {
+      model: "cheaperinference/seedance-2.5",
+      prompt: "a red cube",
+    }),
+    {}
+  );
+  assert.equal(promptOnly.status, 200, await promptOnly.clone().text());
+  near(costRules.checkBudget(key.id).periodUsed, 0.5);
+
+  const aliased = await videos.POST(
+    jsonRequest("videos/generations", key.key, {
+      model: "cheaperinference/seedance-2.5",
+      prompt: "a red cube",
+      duration_seconds: 4,
+    }),
+    {}
+  );
+  assert.equal(aliased.status, 200, await aliased.clone().text());
+  near(costRules.checkBudget(key.id).periodUsed, 0.9);
+  assert.equal((await ledger(key.id)).length, 2);
+});
+
+test("Cheaper Inference video combos bill the effective duration of the successful target", async () => {
+  const { key } = await seed("cheaperinference", "seedance-2.5", {
+    input: 0,
+    output: 0,
+    output_cost_per_video_per_second: 0.1,
+  });
+  await createCombo({
+    name: "synthetic-ci-video-billing",
+    strategy: "priority",
+    models: ["cheaperinference/seedance-2.5"],
+  });
+  globalThis.fetch = (async () =>
+    Response.json({
+      id: "vid_combo_bill",
+      status: "completed",
+      videos: [{ url: "https://cdn.ci.test/clip.mp4" }],
+    })) as typeof fetch;
+
+  const response = await videos.POST(
+    jsonRequest("videos/generations", key.key, {
+      model: "synthetic-ci-video-billing",
+      prompt: "a red cube",
+    }),
+    {}
+  );
+  assert.equal(response.status, 200, await response.clone().text());
+  near(costRules.checkBudget(key.id).periodUsed, 0.5);
+  assert.equal((await ledger(key.id)).length, 1);
+});
+
 test("Gemini image edits charge the caller key's budget", async () => {
   const connection = await providers.createProviderConnection({
     provider: "antigravity",

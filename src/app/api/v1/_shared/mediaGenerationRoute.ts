@@ -30,7 +30,19 @@ export type MediaGenerationResultLike = {
   data?: unknown;
   error?: unknown;
   status?: number;
+  /** Handler-reported duration actually requested from the upstream provider. */
+  billingDurationSeconds?: number;
 };
+
+export function resolveMediaBillingDuration(
+  result: MediaGenerationResultLike,
+  requestedDuration: unknown
+): unknown {
+  const effective = result.billingDurationSeconds;
+  return typeof effective === "number" && Number.isFinite(effective) && effective > 0
+    ? effective
+    : requestedDuration;
+}
 
 export function isMediaGenerationFailure(
   result: MediaGenerationResultLike

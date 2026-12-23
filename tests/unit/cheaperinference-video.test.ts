@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -231,6 +231,7 @@ test("handleVideoGeneration dispatches cheaperinference-video and normalizes the
       const data = result.data as { created: number; data: unknown[] };
       assert.equal(typeof data.created, "number");
       assert.deepEqual(data.data, [{ url: "https://cdn.ci.test/clip.mp4", format: "mp4" }]);
+      assert.equal((result as { billingDurationSeconds?: number }).billingDurationSeconds, 6);
     }
   } finally {
     globalThis.fetch = originalFetch;
@@ -268,6 +269,10 @@ test("handleVideoGeneration accepts the cinf alias and maps a base64 response", 
     if (result.success) {
       const data = result.data as { data: unknown[] };
       assert.deepEqual(data.data, [{ b64_json: "AAAA", format: "mp4" }]);
+      assert.equal(
+        (result as { billingDurationSeconds?: number }).billingDurationSeconds,
+        CHEAPERINFERENCE_VIDEO_DEFAULT_DURATION_SECONDS
+      );
     }
   } finally {
     globalThis.fetch = originalFetch;
@@ -363,6 +368,35 @@ test("handleVideoGeneration maps Cheaper Inference timeouts to 504", async () =>
   }
 });
 
+test("handleVideoGeneration maps transport timeout expirations to 504", async () => {
+  const originalFetch = globalThis.fetch;
+  for (const error of [
+    Object.assign(new Error("Headers Timeout Error"), { name: "HeadersTimeoutError" }),
+    Object.assign(new Error("fetch failed"), {
+      cause: Object.assign(new Error("body timeout"), { code: "UND_ERR_BODY_TIMEOUT" }),
+    }),
+    Object.assign(new Error("Relay timed out after 800000ms"), { code: "RELAY_TIMEOUT" }),
+  ]) {
+    globalThis.fetch = (async () => {
+      throw error;
+    }) as typeof fetch;
+    try {
+      const result = await handleVideoGeneration({
+        body: { model: "cheaperinference/seedance-2.5", prompt: "a boat" },
+        credentials: { apiKey: "test-ci-key" },
+        log: null,
+      });
+      assert.equal(result.success, false);
+      if (!result.success) {
+        assert.equal(result.status, 504);
+        assert.match(result.error, /timed out/i);
+      }
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }
+});
+
 test("handleVideoGeneration returns 502 for a network failure without echoing raw internals", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async () => {
@@ -411,6 +445,13 @@ test("handleVideoGeneration returns 499 when the client aborts the upstream requ
       assert.equal(result.status, 499);
       assert.match(result.error, /aborted/i);
     }
+    const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
+    const { getDbInstance } = await import("../../src/lib/db/core.ts");
+    await waitForCallLogSaves(5_000);
+    const row = getDbInstance()
+      .prepare("SELECT status FROM call_logs WHERE model = ? ORDER BY timestamp DESC LIMIT 1")
+      .get("cheaperinference/seedance-2.5") as { status?: number } | undefined;
+    assert.equal(row?.status, 499, "post-dispatch abort must leave a call log row");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -473,6 +514,86 @@ test("handleVideoGeneration keeps a non-JSON upstream error behind a generic sta
       assert.equal(result.error, "Cheaper Inference video generation failed (HTTP 503)");
     }
   } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("handleVideoGeneration reports the effective duration used for billing", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response(
+      JSON.stringify({
+        id: "vid_bill",
+        status: "completed",
+        videos: [{ url: "https://cdn.ci.test/clip.mp4" }],
+      }),
+      { status: 200, headers: { "content-type": "application/json" } }
+    )) as typeof fetch;
+
+  try {
+    const promptOnly = await handleVideoGeneration({
+      body: { model: "cheaperinference/seedance-2.5", prompt: "a boat" },
+      credentials: { apiKey: "test-ci-key" },
+      log: null,
+    });
+    assert.equal(
+      (promptOnly as { billingDurationSeconds?: number }).billingDurationSeconds,
+      CHEAPERINFERENCE_VIDEO_DEFAULT_DURATION_SECONDS
+    );
+
+    const aliased = await handleVideoGeneration({
+      body: {
+        model: "cheaperinference/seedance-2.5",
+        prompt: "a boat",
+        duration_seconds: 8,
+      },
+      credentials: { apiKey: "test-ci-key" },
+      log: null,
+    });
+    assert.equal((aliased as { billingDurationSeconds?: number }).billingDurationSeconds, 8);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("handleVideoGeneration keeps its deadline active while reading the response body", async () => {
+  const originalFetch = globalThis.fetch;
+  const encoder = new TextEncoder();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    globalThis.fetch = (async (_input: RequestInfo | URL, init: RequestInit = {}) => {
+      const signal = init.signal;
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(encoder.encode('{"id":"vid_slow","videos":['));
+          signal?.addEventListener(
+            "abort",
+            () => controller.error(new DOMException("Aborted", "AbortError")),
+            { once: true }
+          );
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    const pending = handleVideoGeneration({
+      body: { model: "cheaperinference/seedance-2.5", prompt: "a boat" },
+      credentials: { apiKey: "test-ci-key" },
+      log: null,
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    mock.timers.tick(800_000);
+    const result = await pending;
+    assert.equal(result.success, false);
+    if (!result.success) {
+      assert.equal(result.status, 504);
+      assert.match(result.error, /timed out/i);
+    }
+  } finally {
+    mock.timers.reset();
     globalThis.fetch = originalFetch;
   }
 });

@@ -545,6 +545,8 @@ async function handleVideoGeneration({
       credentials,
       log,
       signal,
+      saveCallLog,
+      saveRequestUsage,
     });
   }
   if (resolvedProvider) {

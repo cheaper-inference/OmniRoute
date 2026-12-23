@@ -25,11 +25,16 @@ import {
   readResponseTextWithinCap,
 } from "../../utils/responseBodyCap.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
-import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
+import {
+  PROXY_FETCH_RESPONSE_TIMEOUT_MS,
+  type FetchWithDispatcherOptions,
+} from "../../utils/proxyFetchTransportSupport.ts";
 import { abortedVideoResult } from "./abort.ts";
 
 /** Gateway docs: use a client timeout of at least 800 seconds for the server deadline. */
 export const CHEAPERINFERENCE_VIDEO_TIMEOUT_MS = 800_000;
+/** Keep transport-level watchdogs beyond the handler deadline so the handler reports 504. */
+const CHEAPERINFERENCE_VIDEO_TRANSPORT_MARGIN_MS = 60_000;
 /** Dashboard Playground videos send only model + prompt; the gateway requires a duration. */
 export const CHEAPERINFERENCE_VIDEO_DEFAULT_DURATION_SECONDS = 5;
 
@@ -43,6 +48,8 @@ interface CredentialsLike {
   accessToken?: unknown;
 }
 
+type VideoUsageRecorderFn = (entry: Record<string, unknown>) => Promise<unknown> | unknown;
+
 interface CheaperInferenceVideoArgs {
   model: string;
   provider: string;
@@ -51,6 +58,9 @@ interface CheaperInferenceVideoArgs {
   credentials?: CredentialsLike | null;
   log?: LogLike | null;
   signal?: AbortSignal | null;
+  /** Injected by the parent handler to keep open-sse free of new src/ usage imports. */
+  saveCallLog?: VideoUsageRecorderFn;
+  saveRequestUsage?: VideoUsageRecorderFn;
 }
 
 type VideoItem = { url: string; format: string } | { b64_json: string; format: string };
@@ -59,6 +69,7 @@ type CheaperInferenceVideoResult =
   | {
       success: true;
       data: { created: number; data: VideoItem[] };
+      billingDurationSeconds?: number;
       status?: undefined;
       error?: undefined;
     }
@@ -67,7 +78,71 @@ type CheaperInferenceVideoResult =
       status: number;
       error: string;
       data?: undefined;
+      billingDurationSeconds?: undefined;
     };
+
+interface VideoDeadline {
+  signal: AbortSignal;
+  timedOut: () => boolean;
+  callerAborted: () => boolean;
+  clear: () => void;
+}
+
+/** One deadline covering the upstream POST and the full response-body read. */
+function createVideoDeadline(
+  callerSignal: AbortSignal | null | undefined,
+  timeoutMs: number
+): VideoDeadline {
+  const controller = new AbortController();
+  let timedOut = false;
+  const onCallerAbort = () => controller.abort(callerSignal?.reason);
+  if (callerSignal) {
+    if (callerSignal.aborted) controller.abort(callerSignal.reason);
+    else callerSignal.addEventListener("abort", onCallerAbort, { once: true });
+  }
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort(new Error("Cheaper Inference video generation deadline exceeded"));
+  }, timeoutMs);
+  timer.unref?.();
+  return {
+    signal: controller.signal,
+    timedOut: () => timedOut,
+    callerAborted: () => callerSignal?.aborted === true,
+    clear: () => {
+      clearTimeout(timer);
+      callerSignal?.removeEventListener("abort", onCallerAbort);
+    },
+  };
+}
+
+const VIDEO_TRANSPORT_TIMEOUT_CODES = new Set([
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "RELAY_TIMEOUT",
+  "ETIMEDOUT",
+]);
+
+function isVideoTimeoutName(name: unknown): boolean {
+  return name === "TimeoutError" || name === "HeadersTimeoutError" || name === "BodyTimeoutError";
+}
+
+function isVideoTransportTimeout(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  if (err instanceof FetchTimeoutError) return true;
+  const record = err as { name?: unknown; code?: unknown; cause?: unknown };
+  if (isVideoTimeoutName(record.name)) return true;
+  if (typeof record.code === "string" && VIDEO_TRANSPORT_TIMEOUT_CODES.has(record.code)) {
+    return true;
+  }
+  const cause = record.cause as { name?: unknown; code?: unknown } | undefined;
+  return (
+    !!cause &&
+    (isVideoTimeoutName(cause.name) ||
+      (typeof cause.code === "string" && VIDEO_TRANSPORT_TIMEOUT_CODES.has(cause.code)))
+  );
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -114,6 +189,32 @@ function stringArray(value: unknown): string[] | undefined {
   return items.length > 0 ? items : undefined;
 }
 
+export interface CheaperInferenceVideoDuration {
+  field: "duration" | "duration_seconds";
+  seconds: number;
+}
+
+/**
+ * Resolve the duration sent upstream from every accepted request alias. The
+ * same value is returned as `billingDurationSeconds` on success so the route
+ * bills the clip length the gateway actually generates (including the 5s
+ * prompt-only default).
+ * @testonly exported for unit tests.
+ */
+export function resolveCheaperInferenceVideoDuration(
+  body: Record<string, unknown>
+): CheaperInferenceVideoDuration {
+  const durationSeconds = positiveSeconds(body.duration_seconds);
+  if (durationSeconds !== undefined) return { field: "duration_seconds", seconds: durationSeconds };
+  const duration = positiveSeconds(body.duration);
+  if (duration !== undefined) return { field: "duration", seconds: duration };
+  const durationCamel = positiveSeconds(body.durationSeconds);
+  if (durationCamel !== undefined) return { field: "duration_seconds", seconds: durationCamel };
+  const seconds = positiveSeconds(body.seconds);
+  if (seconds !== undefined) return { field: "duration", seconds };
+  return { field: "duration", seconds: CHEAPERINFERENCE_VIDEO_DEFAULT_DURATION_SECONDS };
+}
+
 /**
  * Map the OmniRoute video request body onto the gateway's documented
  * VideoGenerationRequest fields. Duration aliases are normalized; when no
@@ -130,15 +231,8 @@ export function buildCheaperInferenceVideoRequestBody(
     prompt: typeof body.prompt === "string" ? body.prompt : String(body.prompt ?? ""),
   };
 
-  const durationSeconds = positiveSeconds(body.duration_seconds);
-  const duration = positiveSeconds(body.duration);
-  const durationCamel = positiveSeconds(body.durationSeconds);
-  const seconds = positiveSeconds(body.seconds);
-  if (durationSeconds !== undefined) payload.duration_seconds = durationSeconds;
-  else if (duration !== undefined) payload.duration = duration;
-  else if (durationCamel !== undefined) payload.duration_seconds = durationCamel;
-  else if (seconds !== undefined) payload.duration = seconds;
-  else payload.duration = CHEAPERINFERENCE_VIDEO_DEFAULT_DURATION_SECONDS;
+  const duration = resolveCheaperInferenceVideoDuration(body);
+  payload[duration.field] = duration.seconds;
 
   const resolution = trimmedString(body.resolution);
   if (resolution) payload.resolution = resolution;
@@ -228,20 +322,39 @@ export function normalizeCheaperInferenceVideoResponse(
   };
 }
 
-export async function handleCheaperInferenceVideoGeneration({
+type PreparedCheaperInferenceRequest =
+  | {
+      ok: true;
+      endpoint: string;
+      headers: Record<string, string>;
+      upstreamBody: Record<string, unknown>;
+      effectiveDurationSeconds: number;
+      result?: undefined;
+    }
+  | {
+      ok: false;
+      result: CheaperInferenceVideoResult;
+      endpoint?: undefined;
+      headers?: undefined;
+      upstreamBody?: undefined;
+      effectiveDurationSeconds?: undefined;
+    };
+
+function prepareCheaperInferenceRequest({
   model,
-  provider,
   providerConfig,
   body,
   credentials,
-  log,
-  signal = null,
-}: CheaperInferenceVideoArgs): Promise<CheaperInferenceVideoResult> {
-  if (signal?.aborted) return abortedVideoResult();
+  signal,
+}: CheaperInferenceVideoArgs): PreparedCheaperInferenceRequest {
+  if (signal?.aborted) return { ok: false, result: abortedVideoResult() };
 
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
   if (!prompt) {
-    return { success: false, status: 400, error: "Prompt is required for video generation" };
+    return {
+      ok: false,
+      result: { success: false, status: 400, error: "Prompt is required for video generation" },
+    };
   }
 
   const rawApiKey = credentials?.apiKey;
@@ -253,7 +366,10 @@ export async function handleCheaperInferenceVideoGeneration({
         ? rawAccessToken.trim()
         : "";
   if (!apiToken) {
-    return { success: false, status: 401, error: "Cheaper Inference API key is required" };
+    return {
+      ok: false,
+      result: { success: false, status: 401, error: "Cheaper Inference API key is required" },
+    };
   }
 
   const endpoint = providerConfig.baseUrl.replace(/\/+$/, "");
@@ -264,108 +380,216 @@ export async function handleCheaperInferenceVideoGeneration({
       : { Authorization: `Bearer ${apiToken}` }),
   };
   const upstreamBody = buildCheaperInferenceVideoRequestBody(model, body);
+  return {
+    ok: true,
+    endpoint,
+    headers,
+    upstreamBody,
+    effectiveDurationSeconds: resolveCheaperInferenceVideoDuration(body).seconds,
+  };
+}
+
+async function recordCheaperInferenceOutcome(
+  record: { saveCallLog?: VideoUsageRecorderFn; saveRequestUsage?: VideoUsageRecorderFn },
+  provider: string,
+  model: string,
+  startTime: number,
+  result: CheaperInferenceVideoResult
+): Promise<CheaperInferenceVideoResult> {
+  const status = result.success ? 200 : (result.status ?? 502);
+  const error = result.success ? undefined : (result.error ?? "Video generation failed");
+  const callLogEntry = {
+    method: "POST",
+    path: "/v1/videos/generations",
+    status,
+    provider,
+    model: `${provider}/${model}`,
+    duration: Date.now() - startTime,
+    ...(error ? { error: error.slice(0, 500) } : {}),
+  };
+  const usageEntry = {
+    provider,
+    model: String(model),
+    endpoint: "video",
+    status: String(status),
+    success: result.success,
+    latencyMs: Date.now() - startTime,
+    ...(error ? { errorCode: error.slice(0, 200) } : {}),
+  };
+  await Promise.allSettled([
+    record.saveCallLog?.(callLogEntry),
+    record.saveRequestUsage?.(usageEntry),
+  ]);
+  return result;
+}
+
+type FetchUpstreamResult =
+  | { ok: true; response: Response; result?: undefined }
+  | { ok: false; result: CheaperInferenceVideoResult; response?: undefined };
+
+async function fetchCheaperInferenceUpstream(
+  endpoint: string,
+  headers: Record<string, string>,
+  upstreamBody: Record<string, unknown>,
+  deadline: VideoDeadline,
+  transportTimeoutMs: number,
+  timeoutResult: CheaperInferenceVideoResult,
+  log?: LogLike | null
+): Promise<FetchUpstreamResult> {
+  try {
+    const fetchOptions: FetchWithDispatcherOptions & { timeoutMs?: number } = {
+      method: "POST",
+      headers,
+      body: JSON.stringify(upstreamBody),
+      // Keep the transport guard beyond the handler deadline; the handler
+      // owns the 504 so the client gets one deterministic timeout contract.
+      timeoutMs: transportTimeoutMs,
+      signal: deadline.signal,
+      [PROXY_FETCH_RESPONSE_TIMEOUT_MS]: transportTimeoutMs,
+    };
+    const response = await fetchWithTimeout(endpoint, fetchOptions);
+    return { ok: true, response };
+  } catch (err: unknown) {
+    if (deadline.callerAborted()) return { ok: false, result: abortedVideoResult() };
+    const message = err instanceof Error ? err.message : String(err);
+    const isTimeout = deadline.timedOut() || isVideoTransportTimeout(err);
+    log?.error?.(
+      "VIDEO",
+      `${isTimeout ? "Timeout" : "Request error"} for ${endpoint}: ${sanitizeErrorMessage(message)}`
+    );
+    if (isTimeout) return { ok: false, result: timeoutResult };
+    return {
+      ok: false,
+      result: {
+        success: false,
+        status: 502,
+        error: `Cheaper Inference video generation failed: ${sanitizeErrorMessage(message)}`,
+      },
+    };
+  }
+}
+
+async function handleCheaperInferenceErrorResponse(
+  response: Response,
+  endpoint: string,
+  deadline: VideoDeadline,
+  timeoutResult: CheaperInferenceVideoResult,
+  log?: LogLike | null
+): Promise<CheaperInferenceVideoResult> {
+  const errorText = await readResponseTextWithinCap(response, undefined, deadline.signal).catch(
+    () => ""
+  );
+  if (deadline.callerAborted()) return abortedVideoResult();
+  if (deadline.timedOut()) return timeoutResult;
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(errorText);
+  } catch {
+    // non-JSON upstream error body; fall back to a generic status message
+  }
+  const upstreamMessage = extractErrorMessage(parsed);
+  const fallback = `Cheaper Inference video generation failed (HTTP ${response.status})`;
+  const error = sanitizeErrorMessage(upstreamMessage ?? fallback) || fallback;
+  log?.error?.("VIDEO", `Upstream ${response.status} for ${endpoint}: ${error}`);
+  return { success: false, status: response.status, error };
+}
+
+type SuccessPayloadResult =
+  | { ok: true; payload: unknown; result?: undefined }
+  | { ok: false; result: CheaperInferenceVideoResult; payload?: undefined };
+
+async function readCheaperInferenceSuccessPayload(
+  response: Response,
+  deadline: VideoDeadline,
+  timeoutResult: CheaperInferenceVideoResult,
+  log?: LogLike | null
+): Promise<SuccessPayloadResult> {
+  try {
+    const text = await readResponseTextWithinCap(response, undefined, deadline.signal);
+    return { ok: true, payload: JSON.parse(text) };
+  } catch (err: unknown) {
+    if (deadline.callerAborted()) return { ok: false, result: abortedVideoResult() };
+    if (deadline.timedOut()) return { ok: false, result: timeoutResult };
+    const overCap = err instanceof NonStreamingResponseTooLargeError;
+    const message = overCap
+      ? "Cheaper Inference video response exceeded the response size limit"
+      : "Cheaper Inference video generation returned an invalid response";
+    log?.error?.("VIDEO", message);
+    return { ok: false, result: { success: false, status: 502, error: message } };
+  }
+}
+
+export async function handleCheaperInferenceVideoGeneration(
+  args: CheaperInferenceVideoArgs
+): Promise<CheaperInferenceVideoResult> {
+  const { model, provider, log, signal } = args;
+  const prepared = prepareCheaperInferenceRequest(args);
+  if (!prepared.ok) return prepared.result;
+
+  const { endpoint, headers, upstreamBody, effectiveDurationSeconds } = prepared;
   const startTime = Date.now();
+  const recordOutcome = (result: CheaperInferenceVideoResult) =>
+    recordCheaperInferenceOutcome(
+      { saveCallLog: args.saveCallLog, saveRequestUsage: args.saveRequestUsage },
+      provider,
+      model,
+      startTime,
+      result
+    );
 
   log?.info?.("VIDEO", `Cheaper Inference video generation: ${provider}/${model} -> ${endpoint}`, {
     body: {
       model: upstreamBody.model,
-      prompt: prompt.slice(0, 200),
+      prompt: String(upstreamBody.prompt ?? "").slice(0, 200),
       duration: upstreamBody.duration ?? upstreamBody.duration_seconds,
       resolution: upstreamBody.resolution,
       aspect_ratio: upstreamBody.aspect_ratio,
     },
   });
 
-  const recordOutcome = async (result: CheaperInferenceVideoResult) => {
-    const status = result.success ? 200 : (result.status ?? 502);
-    const error = result.success ? undefined : (result.error ?? "Video generation failed");
-    await Promise.allSettled([
-      saveCallLog({
-        method: "POST",
-        path: "/v1/videos/generations",
-        status,
-        provider,
-        model: `${provider}/${model}`,
-        duration: Date.now() - startTime,
-        ...(error ? { error: error.slice(0, 500) } : {}),
-      }),
-      saveRequestUsage({
-        provider,
-        model: String(model),
-        endpoint: "video",
-        status: String(status),
-        success: result.success,
-        latencyMs: Date.now() - startTime,
-        ...(error ? { errorCode: error.slice(0, 200) } : {}),
-      }),
-    ]);
-    return result;
+  const timeoutMs = Math.max(getConfiguredTimeout(), CHEAPERINFERENCE_VIDEO_TIMEOUT_MS);
+  const transportTimeoutMs = timeoutMs + CHEAPERINFERENCE_VIDEO_TRANSPORT_MARGIN_MS;
+  const deadline = createVideoDeadline(signal, timeoutMs);
+  const timeoutResult: CheaperInferenceVideoResult = {
+    success: false,
+    status: 504,
+    error: "Cheaper Inference video generation timed out",
   };
 
-  let response: Response;
   try {
-    response = await fetchWithTimeout(endpoint, {
-      method: "POST",
+    const upstream = await fetchCheaperInferenceUpstream(
+      endpoint,
       headers,
-      body: JSON.stringify(upstreamBody),
-      timeoutMs: Math.max(getConfiguredTimeout(), CHEAPERINFERENCE_VIDEO_TIMEOUT_MS),
-      ...(signal ? { signal } : {}),
-    });
-  } catch (err: unknown) {
-    if (signal?.aborted) return abortedVideoResult();
-    const message = err instanceof Error ? err.message : String(err);
-    const isTimeout =
-      err instanceof FetchTimeoutError || (err instanceof Error && err.name === "TimeoutError");
-    log?.error?.(
-      "VIDEO",
-      `${isTimeout ? "Timeout" : "Request error"} for ${endpoint}: ${sanitizeErrorMessage(message)}`
+      upstreamBody,
+      deadline,
+      transportTimeoutMs,
+      timeoutResult,
+      log
     );
-    return recordOutcome({
-      success: false,
-      status: isTimeout ? 504 : 502,
-      error: isTimeout
-        ? "Cheaper Inference video generation timed out"
-        : `Cheaper Inference video generation failed: ${sanitizeErrorMessage(message)}`,
-    });
-  }
+    if (!upstream.ok) return recordOutcome(upstream.result);
 
-  if (!response.ok) {
-    const errorText = await readResponseTextWithinCap(
-      response,
-      undefined,
-      signal ?? undefined
-    ).catch(() => "");
-    if (signal?.aborted) return abortedVideoResult();
-    let parsed: unknown = null;
-    try {
-      parsed = JSON.parse(errorText);
-    } catch {
-      // non-JSON upstream error body; fall back to a generic status message
+    const response = upstream.response;
+    if (!response.ok) {
+      return recordOutcome(
+        await handleCheaperInferenceErrorResponse(response, endpoint, deadline, timeoutResult, log)
+      );
     }
-    const upstreamMessage = extractErrorMessage(parsed);
-    const fallback = `Cheaper Inference video generation failed (HTTP ${response.status})`;
-    const error = sanitizeErrorMessage(upstreamMessage ?? fallback) || fallback;
-    log?.error?.("VIDEO", `Upstream ${response.status} for ${endpoint}: ${error}`);
-    return recordOutcome({ success: false, status: response.status, error });
-  }
 
-  let payload: unknown;
-  try {
-    const text = await readResponseTextWithinCap(response, undefined, signal ?? undefined);
-    payload = JSON.parse(text);
-  } catch (err: unknown) {
-    if (signal?.aborted) return abortedVideoResult();
-    const overCap = err instanceof NonStreamingResponseTooLargeError;
-    const message = overCap
-      ? "Cheaper Inference video response exceeded the response size limit"
-      : "Cheaper Inference video generation returned an invalid response";
-    log?.error?.("VIDEO", message);
-    return recordOutcome({ success: false, status: 502, error: message });
-  }
+    const bodyResult = await readCheaperInferenceSuccessPayload(
+      response,
+      deadline,
+      timeoutResult,
+      log
+    );
+    if (!bodyResult.ok) return recordOutcome(bodyResult.result);
 
-  const normalized = normalizeCheaperInferenceVideoResponse(payload);
-  if (!normalized.success) {
-    log?.error?.("VIDEO", `Cheaper Inference video generation failed: ${normalized.error}`);
+    const normalized = normalizeCheaperInferenceVideoResponse(bodyResult.payload);
+    if (!normalized.success) {
+      log?.error?.("VIDEO", `Cheaper Inference video generation failed: ${normalized.error}`);
+      return recordOutcome(normalized);
+    }
+    return recordOutcome({ ...normalized, billingDurationSeconds: effectiveDurationSeconds });
+  } finally {
+    deadline.clear();
   }
-  return recordOutcome(normalized);
 }

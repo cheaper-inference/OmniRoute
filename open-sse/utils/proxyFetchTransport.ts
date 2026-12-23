@@ -3,6 +3,7 @@ import { withPayloadTraffic, type TrafficRecorderOverride } from "./proxyTraffic
 import {
   createProxyDispatcher,
   getDedicatedCodexImageProxyDispatcher,
+  getResponseTimeoutProxyDispatcher,
   getProxyRetryDispatcher,
   buildVercelRelayHeaders,
   isRelayType,
@@ -22,6 +23,7 @@ import { tryTlsSend, isTlsSendEligible } from "./proxyFetchTlsTransport.ts";
 import { waitForRetry } from "./sleep.ts";
 import {
   getEffectiveSignal,
+  getResponseTimeoutOverrideMs,
   getUndiciFetch,
   isDedicatedCodexImageRequest,
   codexImageResponseStartTimeoutMs,
@@ -173,7 +175,14 @@ async function sendRelay(
   target: string
 ): Promise<Response> {
   const request = relayRequest(config, target, options);
-  const transport = relayTransport(config.type, options.method, request.headers);
+  const responseTimeoutOverride = getResponseTimeoutOverrideMs(options);
+  const transport = relayTransport(
+    config.type,
+    options.method,
+    request.headers,
+    undefined,
+    responseTimeoutOverride > 0 ? responseTimeoutOverride : undefined
+  );
   const signal = getEffectiveSignal(input, options);
   const send = withPayloadTraffic(
     getUndiciFetch(deps.undiciFetch),
@@ -261,6 +270,7 @@ async function sendProxyAttempt(
     deps.recordTraffic
   );
   const imageTimeout = dedicatedCodexImageRequest ? codexImageResponseStartTimeoutMs() : 0;
+  const responseTimeoutOverride = getResponseTimeoutOverrideMs(options);
   return dedicatedCodexImageRequest
     ? await directFetchWithBoundedResponseStart(
         input,
@@ -274,7 +284,11 @@ async function sendProxyAttempt(
     : await meteredFetch(input, {
         ...options,
         dispatcher:
-          attempt === 0 ? createProxyDispatcher(proxyUrl) : getProxyRetryDispatcher(proxyUrl),
+          responseTimeoutOverride > 0
+            ? getResponseTimeoutProxyDispatcher(proxyUrl, responseTimeoutOverride)
+            : attempt === 0
+              ? createProxyDispatcher(proxyUrl)
+              : getProxyRetryDispatcher(proxyUrl),
       });
 }
 
