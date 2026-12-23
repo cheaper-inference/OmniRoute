@@ -96,6 +96,19 @@ describe("isolated routing editor", () => {
     expect(classes.some((name) => name.startsWith("max-w-") || name === "mx-auto")).toBe(false);
   });
 
+  it("previews unsaved pattern changes with the current target and effort", async () => {
+    const writes = setup();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    const summary = within(screen.getByText("Rule summary").parentElement!);
+    expect(summary.getByText("gpt-5.6-luna → Keep model")).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "Exact request ID or pattern" }), {
+      target: { value: "draft-*" },
+    });
+    expect(summary.getByText("draft-* → Keep model")).toBeTruthy();
+    expect(summary.getByText("Force effort: low")).toBeTruthy();
+    expect(writes).toHaveLength(0);
+  });
+
   it("round-trips existing patterns and advanced values without changing routing semantics", async () => {
     const writes = setup();
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));

@@ -96,6 +96,47 @@ function emptyRule(apiKeyId?: string): FormState {
   };
 }
 
+function DraftSummary({
+  form,
+  sourceKind,
+  comboName,
+  currentTargetEffort,
+}: {
+  form: FormState;
+  sourceKind: string;
+  comboName: (id: string | null) => string;
+  currentTargetEffort: string;
+}) {
+  const e = useTranslations("reasoningRouting.editor");
+  const t = useTranslations("reasoningRouting");
+
+  function sourceLabel() {
+    if (form.scope === "combo") return comboName(form.comboId);
+    if (form.modelPattern) return form.modelPattern;
+    return sourceKind === "all" ? e("sourceAll") : "—";
+  }
+
+  function targetLabel() {
+    if (form.targetKind === "keep") return t("keepModel");
+    if (form.targetKind === "combo") return comboName(form.targetComboId);
+    return form.targetModel || "—";
+  }
+
+  return (
+    <div className="rounded-xl bg-primary/5 p-4 text-sm">
+      <p className="font-medium text-text-main">{e("draftSummary")}</p>
+      <p className="mt-2 break-all text-text-muted">
+        {sourceLabel()} → {targetLabel()}
+      </p>
+      <p className="mt-1 text-text-muted">
+        {e("effort." + form.effortMode)}
+        {form.effortMode !== "inherit" ? ": " + currentTargetEffort : ""}
+      </p>
+      <p className="mt-2 text-xs text-text-muted">{e("draftNotice")}</p>
+    </div>
+  );
+}
+
 export default function ReasoningRoutingRules({
   initialApiKeyId = "",
 }: {
@@ -917,25 +958,12 @@ export default function ReasoningRoutingRules({
                     )}
                   </div>
                 </details>
-                <div className="rounded-xl bg-primary/5 p-4 text-sm">
-                  <p className="font-medium text-text-main">{e("draftSummary")}</p>
-                  <p className="mt-2 break-all text-text-muted">
-                    {form.scope === "combo"
-                      ? comboName(form.comboId)
-                      : form.modelPattern || (sourceKind === "all" ? e("sourceAll") : "—")}{" "}
-                    →{" "}
-                    {form.targetKind === "keep"
-                      ? t("keepModel")
-                      : form.targetKind === "combo"
-                        ? comboName(form.targetComboId)
-                        : form.targetModel || "—"}
-                  </p>
-                  <p className="mt-1 text-text-muted">
-                    {e("effort." + form.effortMode)}
-                    {form.effortMode !== "inherit" ? ": " + currentTargetEffort : ""}
-                  </p>
-                  <p className="mt-2 text-xs text-text-muted">{e("draftNotice")}</p>
-                </div>
+                <DraftSummary
+                  form={form}
+                  sourceKind={sourceKind}
+                  comboName={comboName}
+                  currentTargetEffort={currentTargetEffort}
+                />
                 <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
                   <Button type="submit" loading={saving}>
                     {editingId ? t("saveChanges") : t("add")}

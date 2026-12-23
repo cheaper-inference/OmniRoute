@@ -14,7 +14,6 @@ import {
   type ReasoningRuleDecision,
 } from "@/lib/reasoningRouting/policy";
 
-
 type RoutingPolicy = {
   apiKey?: string | null;
   apiKeyInfo?: ApiKeyMetadata | null;
@@ -57,7 +56,7 @@ type AppliedDecision = {
 
 function applyDecision(
   request: Request,
-  body: any,
+  body: unknown,
   policy: RoutingPolicy,
   apiKeyInfo: ApiKeyMetadata | null,
   decision: ReasoningRuleDecision
@@ -72,7 +71,7 @@ function applyDecision(
   }
 
   return validateApiKeyRoutingTarget(request, policy.apiKey, apiKeyInfo, decision.targetModel).then(
-    (rejection) => {
+    (rejection): AppliedDecision => {
       if (rejection) {
         log.warn("REASONING_ROUTE", `Rule ${decision.rule.id} target rejected by API key policy`);
         return { response: rejection };
@@ -103,7 +102,7 @@ export async function applyReasoningRouting({
   reasoningIntent,
 }: {
   request: Request;
-  body: any;
+  body: Parameters<typeof resolveRequestRoutingTags>[0];
   modelStr: string;
   policy: RoutingPolicy;
   apiKeyInfo: ApiKeyMetadata | null;
@@ -177,7 +176,7 @@ export async function applyReasoningRouting({
   };
 }
 
-export function filterReasoningCombo(combo: any, decision: ReasoningRuleDecision) {
+export function filterReasoningCombo(combo: unknown, decision: ReasoningRuleDecision) {
   const filtered = filterComboForReasoningDecision(combo, decision);
   if (!filtered.combo) {
     return errorResponse(
@@ -204,7 +203,7 @@ export async function applyConnectionReasoningRule({
   reasoningDecision,
   requestRoutingTags,
 }: {
-  requestBody: any;
+  requestBody: unknown;
   provider: string;
   effectiveModel: string;
   credentials: any;
