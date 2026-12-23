@@ -10,6 +10,37 @@ import assert from "node:assert/strict";
 const { convertGeminiToInternal } =
   await import("../../src/app/api/v1beta/models/[...path]/convertGeminiToInternal.ts");
 const { translateRequest } = await import("../../open-sse/translator/index.ts");
+const { NON_ANTHROPIC_THINKING_PLACEHOLDER } =
+  await import("../../open-sse/utils/reasoningPlaceholder.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+
+test.after(() => {
+  resetDbInstance();
+});
+
+function translateTurn(
+  assistant: Record<string, unknown>,
+  model = "deepseek-v4-pro",
+  provider = "deepseek"
+) {
+  const { messages } = translateRequest(
+    "openai",
+    "openai",
+    model,
+    {
+      model,
+      messages: [
+        { role: "user", content: "question" },
+        { role: "assistant", ...assistant },
+        { role: "user", content: "go on" },
+      ],
+    },
+    false,
+    null,
+    provider
+  );
+  return messages.filter((m: { role: string }) => m.role === "assistant");
+}
 
 function convert(modelParts: Array<Record<string, unknown>>) {
   const { messages } = convertGeminiToInternal(
@@ -83,4 +114,35 @@ test("v1beta thought-only model turn survives translation for a reasoning-replay
   );
   assert.equal(messages[1].content, "");
   assert.equal(messages[1].reasoning_content, "Only thinking.");
+});
+
+test("thinking-only turn is kept with a blank string for a reasoning-replay target", () => {
+  const [message] = translateTurn({ content: [{ type: "thinking", thinking: "Only thinking." }] });
+
+  assert.equal(message.content, "");
+  assert.equal(message.reasoning_content, "Only thinking.");
+});
+
+test("empty-text-only turn with reasoning is kept with a blank string", () => {
+  const [message] = translateTurn({
+    content: [{ type: "text", text: "" }],
+    reasoning_content: "Only thinking.",
+  });
+
+  assert.equal(message.content, "");
+  assert.equal(message.reasoning_content, "Only thinking.");
+});
+
+test("turn whose only reasoning is the internal placeholder is dropped", () => {
+  assert.deepEqual(
+    translateTurn({ content: "", reasoning_content: NON_ANTHROPIC_THINKING_PLACEHOLDER }),
+    []
+  );
+});
+
+test("thought-only turn is dropped for an OpenAI target that does not replay reasoning", () => {
+  assert.deepEqual(
+    translateTurn({ content: "", reasoning_content: "Only thinking." }, "gpt-5.1", "openai"),
+    []
+  );
 });

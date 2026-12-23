@@ -1,5 +1,6 @@
 // OpenAI helper functions for translator
 
+import { isInternalReasoningPlaceholder } from "../../utils/reasoningPlaceholder.ts";
 import { geminiFunctionParameters } from "./geminiFunctionParameters.ts";
 import { foldMaxOutputTokensIntoMaxTokens } from "./outputLimitFields.ts";
 import { normalizeToolSchemaTypes } from "./toolSchemaTypeNormalizer.ts";
@@ -73,6 +74,29 @@ export interface FilterToOpenAIFormatOptions {
 
 function hasToolCalls(msg: { tool_calls?: unknown }): boolean {
   return Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0;
+}
+
+/** False for blank strings, missing content and arrays of blank text parts. */
+function hasVisibleContent(content: unknown): boolean {
+  if (typeof content === "string") return content.trim() !== "";
+  if (!Array.isArray(content)) return content !== null && content !== undefined;
+  return content.some((b) => (b.type === "text" && b.text?.trim()) || b.type !== "text");
+}
+
+/** An assistant turn without tool calls that carries real (non-placeholder) reasoning. */
+function hasReplayableReasoning(msg: {
+  role?: unknown;
+  tool_calls?: unknown;
+  reasoning_content?: unknown;
+}): boolean {
+  const reasoning = msg.reasoning_content;
+  return (
+    msg.role === "assistant" &&
+    !hasToolCalls(msg) &&
+    typeof reasoning === "string" &&
+    reasoning.trim() !== "" &&
+    !isInternalReasoningPlaceholder(reasoning)
+  );
 }
 
 /** Normalize cross-provider history while preserving supported OpenAI media parts. */
@@ -307,9 +331,7 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
     // prefix is valid when `name` supplies the constrained value.
     if (msg.role === "assistant" && msg.partial === true) return true;
     // A reasoning-only turn is still a turn for a target that replays reasoning.
-    if (preserveReasoningContent && msg.role === "assistant" && msg.reasoning_content?.trim?.()) {
-      return true;
-    }
+    if (preserveReasoningContent && hasReplayableReasoning(msg)) return true;
 
     if (typeof msg.content === "string") return msg.content.trim() !== "";
     if (Array.isArray(msg.content)) {
@@ -317,6 +339,14 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
     }
     return true;
   });
+
+  // Strict upstreams (Moonshot) reject an empty text part, but accept a blank string
+  // next to real reasoning_content.
+  if (preserveReasoningContent) {
+    body.messages = body.messages.map((msg) =>
+      hasReplayableReasoning(msg) && !hasVisibleContent(msg.content) ? { ...msg, content: "" } : msg
+    );
+  }
 
   // Remove empty tools array (some providers like QWEN reject it)
   if (body.tools && Array.isArray(body.tools) && body.tools.length === 0) {
