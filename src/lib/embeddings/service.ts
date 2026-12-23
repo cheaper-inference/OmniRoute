@@ -18,11 +18,13 @@ import {
   markAccountUnavailable,
 } from "@/sse/services/auth";
 import {
+  bindComboTargetGate,
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
   keylessProviderRejection,
   narrowConnectionScope,
   withoutKeyScopeBlocked,
+  type ComboTargetGate,
 } from "@/sse/services/keyConnectionScope";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import { getComboByName, getCombos } from "@/lib/db/combos";
@@ -98,9 +100,9 @@ export interface EmbeddingHandlerOptions {
    */
   allowedConnections?: string[] | null;
   /** GHSA-3w2r: combo per-target model gate for the caller key (undefined = none). */
-  isComboTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
+  isComboTargetAllowed?: ComboTargetGate;
   /** Same gate for an OIDC-owned key: all targets refused answers 403 (undefined = none). */
-  isTargetPermitted?: (targetModelStr: string) => Promise<boolean>;
+  isTargetPermitted?: ComboTargetGate;
   requestedModel?: string | null;
   comboName?: string | null;
 }
@@ -175,6 +177,7 @@ export async function createEmbeddingResponse(
             ? { ...body, dimensions: comboDimensions }
             : body;
 
+        const executed = { combo, endpoint: "embeddings" as const };
         return handleComboChat({
           endpointCapability: "embeddings",
           body: bodyWithDimensions,
@@ -188,8 +191,8 @@ export async function createEmbeddingResponse(
               comboName: options.comboName || resolvedComboName,
             });
           },
-          isModelAvailable: options.isComboTargetAllowed,
-          isTargetPermitted: options.isTargetPermitted,
+          isModelAvailable: bindComboTargetGate(options.isComboTargetAllowed, executed),
+          isTargetPermitted: bindComboTargetGate(options.isTargetPermitted, executed),
           log,
           settings,
           allCombos: allCombos as any,

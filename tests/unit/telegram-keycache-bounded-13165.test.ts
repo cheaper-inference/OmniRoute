@@ -35,6 +35,7 @@ before(async () => {
     "getExclusiveLeaseConnectionIds",
     "isModelAllowedForKey",
     "isModelBlockedByPatterns",
+    "isModelDeniedForKey",
     "pickApiKeyForInternalUse",
     "regenerateApiKey",
     "resetApiKeyState",

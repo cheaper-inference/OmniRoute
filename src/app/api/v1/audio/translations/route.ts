@@ -267,6 +267,11 @@ export async function POST(request) {
           settings = getUserDatabaseSettings();
         } catch {}
 
+        const requested = {
+          comboPolicyName: modelStr,
+          combo,
+          endpoint: "audio-translations" as const,
+        };
         return handleComboChat({
           endpointCapability: "audio-translations",
           body: { model: modelStr } as any,
@@ -280,8 +285,8 @@ export async function POST(request) {
               apiKeyName,
               allowedConnections
             ),
-          isModelAvailable: createComboTargetKeyGate(policy, modelStr),
-          isTargetPermitted: createOidcComboTargetGate(policy, modelStr),
+          isModelAvailable: createComboTargetKeyGate(policy, requested),
+          isTargetPermitted: createOidcComboTargetGate(policy, requested),
           log,
           settings,
           allCombos: allCombos as any,

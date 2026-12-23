@@ -12,11 +12,13 @@ import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
+  bindComboTargetGate,
   createComboTargetKeyGate,
   createOidcComboTargetGate,
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
   resolveKeyConnectionScope,
+  type ComboTargetGate,
 } from "@/sse/services/keyConnectionScope";
 import { v1RerankSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -128,9 +130,9 @@ type RerankRequestMeta = {
   /** GHSA-3w2r: the caller key's connection scope (null/undefined = unscoped). */
   allowedConnections?: string[] | null;
   /** GHSA-3w2r: combo per-target model gate for the caller key (undefined = none). */
-  isComboTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
+  isComboTargetAllowed?: ComboTargetGate;
   /** Same gate for an OIDC-owned key: all targets refused answers 403 (undefined = none). */
-  isTargetPermitted?: (targetModelStr: string) => Promise<boolean>;
+  isTargetPermitted?: ComboTargetGate;
   requestedModel?: string | null;
   comboName?: string | null;
 };
@@ -163,6 +165,7 @@ export async function handleValidatedRerankRequestBody(
           settings = getUserDatabaseSettings();
         } catch {}
 
+        const executed = { combo, endpoint: "rerank" as const };
         return handleComboChat({
           endpointCapability: "rerank",
           body: body as any,
@@ -176,8 +179,8 @@ export async function handleValidatedRerankRequestBody(
                 comboName: meta.comboName || (typeof combo.name === "string" ? combo.name : null),
               }
             ),
-          isModelAvailable: meta.isComboTargetAllowed,
-          isTargetPermitted: meta.isTargetPermitted,
+          isModelAvailable: bindComboTargetGate(meta.isComboTargetAllowed, executed),
+          isTargetPermitted: bindComboTargetGate(meta.isTargetPermitted, executed),
           log,
           settings,
           allCombos: allCombos as any,

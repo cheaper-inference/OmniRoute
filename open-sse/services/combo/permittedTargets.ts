@@ -17,20 +17,28 @@ export function isComboRefusedByKey(response: Response): boolean {
  * One permitted target is enough to keep the normal flow, whatever then happens to it.
  */
 export async function rejectComboRefusedByKey(
-  options: Pick<
-    HandleComboChatOptions,
-    "combo" | "allCombos" | "isTargetPermitted" | "hasScheduleExclusions"
-  >,
-  maxDepth: number
+  options: Pick<HandleComboChatOptions, "combo" | "allCombos" | "isTargetPermitted"> & {
+    /** Some targets were already dropped for a reason other than the key. */
+    hasOtherExclusions: boolean;
+    maxDepth: number;
+    /** A model outside the target list that this request goes to directly. */
+    directModel?: string;
+  }
 ): Promise<Response | null> {
-  const { combo, allCombos, isTargetPermitted, hasScheduleExclusions } = options;
-  // A target outside its schedule is a second reason the combo has nothing to run.
-  if (!isTargetPermitted || hasScheduleExclusions) return null;
+  const { combo, allCombos, isTargetPermitted, directModel } = options;
+  if (!isTargetPermitted || options.hasOtherExclusions) return null;
   const { expandedCombo, expandedAllCombos } = await expandComboWildcards(combo, allCombos);
   // Hidden targets stay in the list: being hidden is not a permission refusal.
-  const targets = resolveComboTargets(expandedCombo, expandedAllCombos, maxDepth, new Map());
+  const targets = resolveComboTargets(
+    expandedCombo,
+    expandedAllCombos,
+    options.maxDepth,
+    new Map()
+  );
   if (targets.length === 0) return null;
-  for (const modelStr of new Set(targets.map((target) => target.modelStr))) {
+  const models = new Set(targets.map((target) => target.modelStr));
+  if (directModel) models.add(directModel);
+  for (const modelStr of models) {
     if (await isTargetPermitted(modelStr)) return null;
   }
   const response = comboTargetsNotAllowedResponse(combo.name);

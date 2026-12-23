@@ -8,6 +8,7 @@
  */
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import type { ExecutedCombo } from "@omniroute/open-sse/services/comboKeyScope.ts";
 import { supportsNativeVision } from "@/lib/providerModels/nativeVision";
 import { isConnectionDefaultPlaceholder } from "@omniroute/open-sse/services/model.ts";
 import {
@@ -112,6 +113,7 @@ async function oidcGrantedTargetPermission(
     apiKeyInfo: ComboTargetKeyPolicyInfo;
     requestedModel: string;
     modelStr: string;
+    executedCombo?: ExecutedCombo | null;
     scopedKeyId?: string;
   },
   resolvedModel: string
@@ -126,6 +128,7 @@ async function oidcGrantedTargetPermission(
         requestedModelStr: opts.requestedModel,
         // Only stored combos can grant targets.
         isVirtualAutoCombo: false,
+        executedCombo: opts.executedCombo,
         targetModelStr: opts.modelStr,
         isModelAllowedForKey: (key, model) =>
           isModelAllowedForKey(key, model, undefined, scopedKeyId),
@@ -151,7 +154,11 @@ export async function rejectUnauthorizedResolvedModels(opts: {
   grantedTargets?: Set<string> | null;
   blockedModels?: string[] | null;
   /** Set for an OIDC-owned key: the target string its group policy is checked against. */
-  oidcGrant?: { apiKeyInfo: ComboTargetKeyPolicyInfo; modelStr: string } | null;
+  oidcGrant?: {
+    apiKeyInfo: ComboTargetKeyPolicyInfo;
+    modelStr: string;
+    executedCombo?: ExecutedCombo | null;
+  } | null;
 }): Promise<Response | null> {
   const permissionForGranted = async (resolvedModel: string) => {
     const permission = await grantedTargetPermission(opts.blockedModels, resolvedModel);
@@ -205,6 +212,28 @@ export function comboAuthorizationOptions(
   };
 }
 
+/** The same options for a combo at hand; its record goes along, so a group grant covers only it. */
+export function comboDispatchOptions(
+  apiKeyInfo: ComboTargetKeyPolicyInfo | null | undefined,
+  routing: ExecutedCombo & { comboPolicyName: string; isVirtualAutoCombo: boolean }
+) {
+  const { comboPolicyName, isVirtualAutoCombo } = routing;
+  return {
+    ...comboAuthorizationOptions(apiKeyInfo, comboPolicyName, isVirtualAutoCombo),
+    isVirtualAutoCombo,
+    executedCombo: isVirtualAutoCombo ? null : { combo: routing.combo },
+  };
+}
+
+/** The same for a stored combo a target redirects to. */
+export function storedComboDispatchOptions(
+  apiKeyInfo: ComboTargetKeyPolicyInfo | null | undefined,
+  combo: { name: string }
+) {
+  const comboPolicyName = combo.name;
+  return comboDispatchOptions(apiKeyInfo, { combo, comboPolicyName, isVirtualAutoCombo: false });
+}
+
 /**
  * #18471: the key apiKeyInfo was loaded from, resolved the way enforceApiKeyPolicy
  * resolves it (validated credential, bearer, bare header, dashboard playground
@@ -235,6 +264,8 @@ export function createResolvedModelGate(opts: {
   request: Request | null | undefined;
   contextModel: string | null | undefined;
   comboGrantsTargets: boolean | undefined;
+  /** The combo record this target was picked from. */
+  executedCombo?: ExecutedCombo | null;
   provider: string;
   model: string;
   modelStr: string;
@@ -254,7 +285,10 @@ export function createResolvedModelGate(opts: {
       opts.modelStr
     ),
     blockedModels: grantedBlockedModels(opts.apiKeyInfo, requestedModel),
-    oidcGrant: apiKeyInfo && isOidcKey ? { apiKeyInfo, modelStr: opts.modelStr } : null,
+    oidcGrant:
+      apiKeyInfo && isOidcKey
+        ? { apiKeyInfo, modelStr: opts.modelStr, executedCombo: opts.executedCombo }
+        : null,
   };
   return async (resolvedModels) => {
     if (hasApiKeyMetadata) identity ??= resolveGateApiKey(opts.request);

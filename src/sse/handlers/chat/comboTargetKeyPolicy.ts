@@ -13,7 +13,12 @@
  * `combo/<name>`. That grant holds only inside the combo and never lifts a deny.
  */
 
+import type { ComboEndpoint } from "@omniroute/open-sse/config/comboEndpoints.ts";
+import { comboForEndpoint } from "@omniroute/open-sse/services/combo/endpointCapabilities.ts";
+import type { ComboLike } from "@omniroute/open-sse/services/combo/types.ts";
+import type { ExecutedCombo } from "@omniroute/open-sse/services/comboKeyScope.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
+import { normalizeComboStep } from "@/lib/combos/steps";
 import { isComboNamedByKeyGroup } from "@/lib/db/apiKeyGroups";
 import { isModelBlockedByPatterns, isModelDeniedForKey } from "@/lib/db/apiKeys";
 import { getCachedComboByName } from "@/lib/db/readCache";
@@ -37,6 +42,8 @@ export type ComboTargetKeyPolicyOptions = {
   apiKeyInfo: ComboTargetKeyPolicyInfo | null | undefined;
   requestedModelStr: string;
   isVirtualAutoCombo?: boolean;
+  /** The combo record that runs; a group's combo grant needs it (absent = no grant). */
+  executedCombo?: ExecutedCombo | null;
   targetModelStr: string;
   isModelAllowedForKey: (key: string, model: string) => Promise<boolean>;
 };
@@ -92,45 +99,53 @@ export function isComboNamedForKey(
   return isComboNameAllowedForKey(namedRules, requestedModelStr);
 }
 
-type StoredCombo = { name?: unknown; models?: unknown };
-
-/** The combo a step may point at; a plain model step simply finds no combo by that name. */
-function stepReference(step: unknown): string | null {
-  if (typeof step === "string") return step.trim();
-  const { comboName, model } = (step ?? {}) as { comboName?: unknown; model?: unknown };
+/** The stored combo a step points at, read the way the combo engine reads the step. */
+async function nestedCombo(step: unknown): Promise<Record<string, unknown> | null> {
+  const { comboName, model } = (typeof step === "string" ? { model: step } : (step ?? {})) as {
+    comboName?: unknown;
+    model?: unknown;
+  };
   const reference = comboName ?? model;
-  return typeof reference === "string" ? reference.trim() : null;
+  if (typeof reference !== "string" || !reference.trim()) return null;
+  const stored = await getCachedComboByName(reference.trim());
+  if (!stored) return null;
+  // A model step can share its name with a combo; only a combo reference leads into it.
+  const comboNames = new Set([String(stored.name)]);
+  return normalizeComboStep(step, { comboNames })?.kind === "combo-ref" ? stored : null;
 }
 
 /**
  * Whether the combo and every combo nested in it list their targets. An empty list makes
  * an auto combo pick from the whole catalog, which naming the combo must not hand out.
  */
-async function listsItsTargets(combo: StoredCombo, visited: Set<string>): Promise<boolean> {
-  if (!Array.isArray(combo.models) || combo.models.length === 0) return false;
-  for (const step of combo.models) {
-    const reference = stepReference(step);
-    if (!reference || visited.has(reference)) continue;
-    visited.add(reference);
-    const nested = await getCachedComboByName(reference);
-    if (nested && !(await listsItsTargets(nested, visited))) return false;
+async function listsItsTargets(
+  combo: ComboLike,
+  endpoint: ComboEndpoint,
+  visited: Set<unknown>
+): Promise<boolean> {
+  visited.add(combo.name);
+  const { models } = comboForEndpoint(combo, endpoint);
+  if (!Array.isArray(models) || models.length === 0) return false;
+  for (const step of models) {
+    const nested = await nestedCombo(step);
+    if (!nested || visited.has(nested.name)) continue;
+    if (!(await listsItsTargets(nested as ComboLike, endpoint, visited))) return false;
   }
   return true;
 }
 
-/** Whether the key's group grants the stored combo this request resolves to. */
+/**
+ * Whether the key's group grants the combo record this request runs. The record comes from
+ * the caller: a second lookup by name could find another combo after a rename or an edit.
+ */
 async function isComboGrantedByKeyGroup(
   keyId: string | undefined,
-  requestedModelStr: string,
-  isVirtualAutoCombo?: boolean
+  executed: ExecutedCombo | null | undefined
 ): Promise<boolean> {
-  if (!keyId || isVirtualAutoCombo) return false;
-  // The router's own lookup, so ids, case variants and mappings compare by stored name.
-  // Lazy: this module is on the embeddings path that the MCP server bundle includes.
-  const { getComboForModel } = await import("@/sse/services/comboLookup");
-  const combo = (await getComboForModel(requestedModelStr)) as StoredCombo | null;
-  if (typeof combo?.name !== "string" || !isComboNamedByKeyGroup(keyId, combo.name)) return false;
-  return listsItsTargets(combo, new Set([combo.name]));
+  const combo = executed?.combo as ComboLike | null | undefined;
+  if (!keyId || typeof combo?.name !== "string") return false;
+  if (!isComboNamedByKeyGroup(keyId, combo.name)) return false;
+  return listsItsTargets(combo, executed?.endpoint ?? "chat", new Set());
 }
 
 export async function comboTargetPassesKeyModelPolicy(
@@ -155,7 +170,8 @@ export async function comboTargetPassesKeyModelPolicy(
     const otherForms = await nodeModelForms(targetModelStr);
     if (await isModelDeniedForKey(apiKey, targetModelStr, { otherForms })) return false;
     return (
-      (await isComboGrantedByKeyGroup(apiKeyInfo.id, requestedModelStr, isVirtualAutoCombo)) ||
+      (!isVirtualAutoCombo &&
+        (await isComboGrantedByKeyGroup(apiKeyInfo.id, opts.executedCombo))) ||
       isModelAllowedForKey(apiKey, targetModelStr)
     );
   }

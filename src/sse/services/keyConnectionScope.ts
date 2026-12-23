@@ -28,6 +28,7 @@
  */
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import type { ComboTargetGate, ExecutedCombo } from "@omniroute/open-sse/services/comboKeyScope.ts";
 import { isModelAllowedForKey } from "@/lib/db/apiKeys";
 import { oidcIdentityForApiKeyId } from "@/lib/db/ssoIdentities";
 import { constrainConnectionsToQuota, resolveQuotaKeyScope } from "@/lib/quota/quotaKey";
@@ -39,6 +40,7 @@ import * as log from "@/sse/utils/logger";
 // The pure pieces live in the engine so the media combo executors can use them
 // without importing the app (open-sse → src boundary); re-exported for the app.
 export {
+  bindComboTargetGate,
   comboTargetsNotAllowedResponse,
   filterComboTargetsForKey,
   isKeyScopeBlockedCredentials,
@@ -49,6 +51,8 @@ export {
   scopeComboTargetsForKey,
   withoutKeyScopeBlocked,
   type ComboKeyScope,
+  type ComboTargetGate,
+  type ExecutedCombo,
 } from "@omniroute/open-sse/services/comboKeyScope.ts";
 
 /**
@@ -132,22 +136,29 @@ export interface ComboTargetKeyPolicy {
 }
 
 /**
- * Per-target model check for combo fan-out, the one chat runs before
- * dispatching each target (`comboTargetPassesKeyModelPolicy`). Returns
- * `undefined` when the key has no model restriction, so unrestricted callers
- * keep today's behavior. Any evaluation failure denies the target.
+ * A combo request: the name the key's rules are checked against and the record that runs.
+ * A caller that has not loaded the record yet leaves it out and binds it later
+ * (`bindComboTargetGate`); without a record a group's combo grant never applies.
  */
-export function createComboTargetKeyGate(
+export interface ComboTargetRequest extends Partial<ExecutedCombo> {
+  comboPolicyName: string;
+  isVirtualAutoCombo?: boolean;
+}
+
+function buildComboTargetGate(
   policy: ComboTargetKeyPolicy | null | undefined,
-  requestedModelStr: string,
-  isVirtualAutoCombo?: boolean
-): ((targetModelStr: string) => Promise<boolean>) | undefined {
+  requested: string | ComboTargetRequest,
+  answerOnError: boolean
+): ComboTargetGate | undefined {
   const apiKey = policy?.apiKey;
   const apiKeyInfo = policy?.apiKeyInfo;
   if (!apiKey || !apiKeyInfo) return undefined;
   const oidcIdentity = apiKeyInfo.id ? oidcIdentityForApiKeyId(apiKeyInfo.id) : null;
   if (!oidcIdentity && !hasApiKeyModelRestrictions(apiKeyInfo)) return undefined;
-  return async (targetModelStr: string) => {
+  const request: ComboTargetRequest =
+    typeof requested === "string" ? { comboPolicyName: requested } : requested;
+  const { combo, endpoint } = request;
+  return async (targetModelStr, executed) => {
     try {
       // Lazy for the same reason as modelFallbackAuthorization: comboTargetKeyPolicy imports
       // apiKeyPolicy, and since #16499 this module is on the embeddings path that the MCP
@@ -157,28 +168,42 @@ export function createComboTargetKeyGate(
       return await comboTargetPassesKeyModelPolicy({
         apiKey,
         apiKeyInfo,
-        requestedModelStr,
-        isVirtualAutoCombo,
+        requestedModelStr: request.comboPolicyName,
+        isVirtualAutoCombo: request.isVirtualAutoCombo,
+        // The combo engine passes its own second argument, so a record given up front wins.
+        executedCombo: combo ? { combo, endpoint } : executed,
         targetModelStr,
         isModelAllowedForKey,
       });
     } catch {
-      return false;
+      return answerOnError;
     }
   };
 }
 
 /**
+ * Per-target model check for combo fan-out, the one chat runs before
+ * dispatching each target (`comboTargetPassesKeyModelPolicy`). Returns
+ * `undefined` when the key has no model restriction, so unrestricted callers
+ * keep today's behavior. Any evaluation failure denies the target.
+ */
+export function createComboTargetKeyGate(
+  policy: ComboTargetKeyPolicy | null | undefined,
+  requested: string | ComboTargetRequest
+): ComboTargetGate | undefined {
+  return buildComboTargetGate(policy, requested, false);
+}
+
+/**
  * The same check, but only for an OIDC-owned key: `handleComboChat` uses it to answer 403
  * when the key's group refuses every target. Other keys keep their current response.
+ * It never opens a target, so a check that failed is not reported as a refusal.
  */
 export function createOidcComboTargetGate(
   policy: ComboTargetKeyPolicy | null | undefined,
-  requested: string | { comboPolicyName: string; isVirtualAutoCombo?: boolean }
-): ReturnType<typeof createComboTargetKeyGate> {
+  requested: string | ComboTargetRequest
+): ComboTargetGate | undefined {
   const keyId = policy?.apiKeyInfo?.id;
   if (!keyId || !oidcIdentityForApiKeyId(keyId)) return undefined;
-  return typeof requested === "string"
-    ? createComboTargetKeyGate(policy, requested)
-    : createComboTargetKeyGate(policy, requested.comboPolicyName, requested.isVirtualAutoCombo);
+  return buildComboTargetGate(policy, requested, true);
 }

@@ -355,8 +355,9 @@ curl -X POST "http://localhost:20128/api/keys/groups/<group-id>/permissions" \
   -d '{"modelPattern": "combo/team", "accessType": "allow"}'
 ```
 
-- The user can call the combo as `team` or `combo/team`. A direct request to a
-  model inside it is still refused, unless another rule allows that model.
+- The user calls the combo as `team`. Chat routes and `/v1/embeddings` also
+  accept `combo/team`. A direct request to a model inside it is still refused,
+  unless another rule allows that model.
 - Write the combo's exact stored name and leave `provider` out. `*`, `combo/*`,
   other wildcards, a bare `team` and a rule with a `provider` do not open a
   combo's models.
@@ -372,5 +373,7 @@ curl -X POST "http://localhost:20128/api/keys/groups/<group-id>/permissions" \
 - An inactive or deleted group grants nothing.
 
 If the group refuses every target of a combo, the request receives `403` with no
-retry time. If at least one target is allowed but cannot answer, the response is
-the usual combo error.
+retry time. If at least one target is allowed but cannot answer, or a target was
+skipped for another reason, the response is the usual combo error. On chat
+routes, a configured global fallback model that the group allows can still answer
+instead.

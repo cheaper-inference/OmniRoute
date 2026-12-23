@@ -263,7 +263,10 @@ async function resolveImageComboTargets(comboName: string, keyScope: ComboKeySco
     const entry = getImageModelEntry(t.modelStr);
     return entry !== null;
   });
-  const scoped = await scopeComboTargetsForKey(capableTargets, keyScope, comboName);
+  const scoped = await scopeComboTargetsForKey(capableTargets, keyScope, comboName, {
+    combo,
+    endpoint: "images",
+  });
   if (scoped.rejection) return { response: scoped.rejection };
 
   if (scoped.targets.length === 0) {
