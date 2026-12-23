@@ -48,9 +48,9 @@ test("every copy string stays in the file as text", async () => {
 
 test("the SVG has accessible metadata, outlined labels and a single embedded mono font", async () => {
   const svg = await renderAutoRouterStrategies();
-  assert.match(svg, /^<svg viewBox="0 0 1200 536" [^>]*role="img" aria-labelledby="t d"/);
+  assert.match(svg, /^<svg viewBox="0 0 1200 744" [^>]*role="img" aria-labelledby="t d"/);
   assert.match(svg, /<title id="t">Auto router strategies<\/title>/);
-  assert.match(svg, /<desc id="d">Eight animated tiles/);
+  assert.match(svg, /<desc id="d">Nine animated tiles/);
   assert.match(svg, /<use href="#g[0-9a-z]+"/);
   assert.equal((svg.match(/@font-face/g) || []).length, 1);
   assert.ok(svg.includes('font-family:"CI Mono"'));
