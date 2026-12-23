@@ -191,6 +191,27 @@ test("changing the global interval from 0 to 30 minutes resumes sweeps at the ne
   );
 });
 
+test("an env fallback above the Node timer maximum is clamped instead of overflowing", async () => {
+  const previousEnv = process.env.CREDENTIAL_HEALTH_CHECK_INTERVAL;
+  process.env.CREDENTIAL_HEALTH_CHECK_INTERVAL = String(2_147_483_647 + 100_000);
+  try {
+    await setGlobalIntervalMinutes(0);
+    insertActiveConnection("clamped-env", null);
+
+    const delays = await forcedSweepTimerDelays();
+
+    assert.equal(timingFor("clamped-env"), undefined);
+    assert.equal(
+      delays.at(-1),
+      2_147_483_647,
+      "delays above Node's max overflow to 1ms; the scheduler must clamp them"
+    );
+  } finally {
+    if (previousEnv === undefined) delete process.env.CREDENTIAL_HEALTH_CHECK_INTERVAL;
+    else process.env.CREDENTIAL_HEALTH_CHECK_INTERVAL = previousEnv;
+  }
+});
+
 test("turning the global interval off after a positive cadence still re-arms at the env fallback", async () => {
   await setGlobalIntervalMinutes(45);
   insertActiveConnection("positive-then-zero-1", null);

@@ -41,6 +41,7 @@ import { SEARCH_VALIDATOR_CONFIGS } from "@/lib/providers/validation/searchProvi
 const BACKOFF_SCHEDULE = [300_000, 600_000, 1_800_000, 7_200_000]; // 5min, 10min, 30min, 2h
 const INITIAL_DELAY_MS = 30_000; // Wait for server boot
 const CONCURRENCY_LIMIT = 5; // Max simultaneous connection tests
+const MAX_TIMER_DELAY_MS = 2_147_483_647; // Node setTimeout max; larger delays overflow to 1ms
 const LOG_PREFIX = "[CredentialHealth]";
 const TRUE_ENV_VALUES = new Set(["1", "true", "yes", "on"]);
 
@@ -491,10 +492,11 @@ function scheduleSweep(): void {
   // is disabled (0) so per-connection overrides and later settings changes
   // keep waking up instead of arming a 0ms tight loop.
   const configured = lastGlobalIntervalMs;
-  const interval =
+  const requestedInterval =
     typeof configured === "number" && Number.isFinite(configured) && configured > 0
       ? configured
       : getSweepInterval();
+  const interval = Math.min(requestedInterval, MAX_TIMER_DELAY_MS);
 
   state.sweepTimer = setTimeout(sweep, interval);
 }
