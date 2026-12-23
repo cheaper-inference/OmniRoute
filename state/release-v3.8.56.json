@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b645",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b645-c6d087a76bc6",
+    "candidateSha": "c6d087a76bc645525dddb82aa74e75a0229497c0",
+    "baseSha": "297a5710dd4f946cbaddfc94727265b325f2f4e4",
+    "treeSha": "6ed9f2a5ccf8c0bf09088ed0d42dc75ba9609594",
+    "prs": [
+      {
+        "n": 23907,
+        "head": "a031ec6376f185b448bdf4711ae6149bd71d6640",
+        "title": "fix(cli): count a combo's models as its targets in the TUI Combos tab",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-23T18:54:48Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-23T18:55:41.822Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "297a5710dd4f946cbaddfc94727265b325f2f4e4",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 644,
-    "ciRuns": 524,
+    "batchSeq": 645,
+    "ciRuns": 525,
     "landedPrs": 1251,
     "landedBatches": 477,
     "redBatches": 50,
@@ -88,19 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T18:39:56.293Z",
-      "type": "landed",
-      "batchId": "b594",
-      "prs": [
-        23710,
-        23711,
-        23714,
-        23715
-      ],
-      "sha": "8eab2dd60e705f2dd35d2191b5cc05d64fc4f2ce",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50871546095"
-    },
     {
       "at": "2026-12-21T18:43:11.946Z",
       "type": "checks-green",
@@ -2764,9 +2771,25 @@
       ],
       "sha": "297a5710dd4f946cbaddfc94727265b325f2f4e4",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51409917493"
+    },
+    {
+      "at": "2026-12-23T18:55:45.756Z",
+      "type": "batch-started",
+      "batchId": "b645",
+      "prs": [
+        23907
+      ],
+      "sha": "c6d087a76bc645525dddb82aa74e75a0229497c0",
+      "detail": "1 PR(s) on 297a5710dd4f; window 11",
+      "labeledAt": {
+        "23907": "2026-12-23T18:54:48Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51412264623"
     }
   ],
-  "updatedAt": "2026-12-23T18:44:03.966Z",
+  "updatedAt": "2026-12-23T18:55:47.506Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
