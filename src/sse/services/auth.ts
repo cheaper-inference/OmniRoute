@@ -113,6 +113,7 @@ import {
   isQuotaExhaustedForRequest,
   isCodexSubscriptionExhaustedForRequest,
   getClaudeQuotaPreflightResetAt,
+  getExhaustedQuotaWindowResetAt,
   resolveClaudeQuotaCooldownMs as resolveClaudeCooldown,
 } from "@/domain/quotaCache";
 import {
@@ -435,6 +436,24 @@ function getEarliestFutureDate(candidates: Array<string | null>): string | null 
       .filter((entry) => entry.ms !== null)
       .sort((a, b) => (a.ms as number) - (b.ms as number))[0]?.raw || null
   );
+}
+// #23838 — `retryAfter` is the park deadline (capped by #14359), i.e. when the account is
+// rechecked. When the exhausted window resets later, name both instead of calling the
+// recheck time a reset.
+function describeCachedQuotaExhaustion(
+  provider: string,
+  retryAfter: string,
+  connectionIds: string[]
+): string {
+  const prefix = `All ${provider} accounts have exhausted their quota (cached quota state, no upstream attempt;`;
+  const windowResetMs = parseFutureDateMs(
+    getEarliestFutureDate(connectionIds.map((id) => getExhaustedQuotaWindowResetAt(id)))
+  );
+  if (windowResetMs === null || windowResetMs <= new Date(retryAfter).getTime()) {
+    return `${prefix} earliest ${formatRetryAfter(retryAfter)})`;
+  }
+  const recheck = formatRetryAfter(retryAfter).replace(/^reset /, "");
+  return `${prefix} next recheck ${recheck}; quota window resets at ${new Date(windowResetMs).toISOString()})`;
 }
 function getCachedQuotaResetAt(connectionId: string): string | null {
   const entry = getQuotaCache(connectionId);
@@ -2308,7 +2327,11 @@ export async function getProviderCredentials(
           allRateLimited: true,
           retryAfter,
           retryAfterHuman: formatRetryAfter(retryAfter),
-          lastError: `All ${provider} accounts have exhausted their quota (cached quota state, no upstream attempt; earliest ${formatRetryAfter(retryAfter)})`,
+          lastError: describeCachedQuotaExhaustion(
+            provider,
+            retryAfter,
+            exhaustedQuota.map((connection) => connection.id)
+          ),
           lastErrorCode: 429,
           cachedQuotaExhausted: true,
         },

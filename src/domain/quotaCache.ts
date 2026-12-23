@@ -259,6 +259,19 @@ function earliestResetAt(quotas: Record<string, QuotaInfo>): string | null {
   return earliest;
 }
 
+/**
+ * #23838 — the real reset of the account's exhausted windows. Unlike `nextResetAt`, this is
+ * not capped by the #14359 park window, so it tells when the quota itself comes back.
+ */
+export function getExhaustedQuotaWindowResetAt(connectionId: string): string | null {
+  const entry = getState().cache.get(connectionId);
+  if (!entry) return null;
+  const exhaustedWindows = Object.entries(entry.quotas).filter(
+    ([, q]) => q.fractionReported !== false && q.remainingPercentage <= 0
+  );
+  return earliestResetAt(Object.fromEntries(exhaustedWindows));
+}
+
 function normalizeQuotas(rawQuotas: Record<string, unknown>): Record<string, QuotaInfo> {
   const result: Record<string, QuotaInfo> = {};
   for (const [key, q] of Object.entries(rawQuotas)) {
