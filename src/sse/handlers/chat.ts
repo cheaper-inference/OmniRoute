@@ -3598,8 +3598,10 @@ async function handleSingleModelChat(
         ((credentials.providerSpecificData?.extraApiKeys as string[] | undefined) ?? []).length >
           0 || connectionHasExtraKeys(credentials.connectionId);
       const is401 = result.status === 401;
+      const passthroughModels = credentials.providerSpecificData?.passthroughModels;
       const skipConnectionDisable =
-        isRefusalReplay || shouldSkipConnDisable(result, is401, hasExtraKeys, provider);
+        isRefusalReplay ||
+        shouldSkipConnDisable(result, is401, hasExtraKeys, provider, model, passthroughModels);
 
       // Anti-Avalanche Guard (opt-in): detect TPM / context-overflow rejections to suppress domino failover
       const avalancheRisk =

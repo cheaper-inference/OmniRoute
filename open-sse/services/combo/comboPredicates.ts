@@ -32,6 +32,7 @@ import {
   isProviderModelUnsupported400,
   capErrorText,
   cooldownUntilMs,
+  hasPerModelFailureScope,
 } from "../accountFallback.ts";
 import { isModelNotFound404 } from "../accountFallback/perModelFailureScope.ts";
 import { isRequestScoped400 } from "../accountFallback/requestScoped400.ts";
@@ -648,6 +649,30 @@ function isProviderWideUnsupported400(
 }
 
 /**
+ * A self-inflicted upstream timeout normally skips the blanket connection disable.
+ * When the provider has per-model failure scope, markAccountUnavailable records the
+ * same failure as an exact-model lockout instead, so let the timeout reach it; the
+ * connection stays healthy for sibling models (#23895).
+ */
+function shouldSkipSelfInflictedUpstreamTimeout(
+  result: { status: number; errorType?: string | null },
+  provider: string,
+  model: string | null | undefined,
+  connectionPassthroughModels: boolean | undefined,
+  errorText: string
+): boolean {
+  if (!isSelfInflictedUpstreamTimeout(result.status, result.errorType, provider)) return false;
+  if (!model || provider === "codex") return true;
+  return !hasPerModelFailureScope(
+    provider,
+    model,
+    connectionPassthroughModels,
+    result.status,
+    errorText
+  );
+}
+
+/**
  * #7177: whether handleSingleModelChat should skip the connection-level cooldown
  * (markAccountUnavailable) for a failed attempt — client disconnects, a 401 when the
  * connection has extra keys to rotate through, a known request-scoped upstream failure
@@ -661,6 +686,13 @@ function isProviderWideUnsupported400(
  * the connection it protects — one block would ban the provider for every later
  * request, valid ones included — and would trigger a pointless retry loop across other
  * accounts the plugin would refuse identically.
+ *
+ * A self-inflicted upstream timeout skips the blanket connection disable, but a
+ * provider/model that has per-model failure scope (passthrough providers such as
+ * NVIDIA, and Claude) records the timeout as an exact-model lockout instead. The
+ * connection stays healthy and keeps serving sibling models; only the timed-out
+ * model is benched. Without this, a model that misses the configured header deadline
+ * on every request never locks and a priority combo keeps picking it first (#23895).
  */
 export function shouldSkipConnDisable(
   result: {
@@ -673,7 +705,9 @@ export function shouldSkipConnDisable(
   },
   is401: boolean,
   hasExtraKeys: boolean,
-  provider: string
+  provider: string,
+  model?: string | null,
+  connectionPassthroughModels?: boolean
 ): boolean {
   let errorText = "";
   if (typeof result.rawMessage === "string") {
@@ -736,7 +770,13 @@ export function shouldSkipConnDisable(
       // The codex ChatGPT-account refusal often arrives typed `invalid_request_error`; it is
       // still ACCOUNT-scoped, so it must not skip the rotation the text check above allows.
       !isCodexChatgptUnsupportedModelText(errorText, provider)) ||
-    isSelfInflictedUpstreamTimeout(result.status, result.errorType, provider) ||
+    shouldSkipSelfInflictedUpstreamTimeout(
+      result,
+      provider,
+      model,
+      connectionPassthroughModels,
+      errorText
+    ) ||
     // #14948: a ChatGPT Web browser-bridge failure is local, not an account failure.
     isChatGptWebBridgeFailure(provider, result.error) ||
     isReqScoped400
