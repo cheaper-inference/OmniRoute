@@ -191,6 +191,17 @@ test("changing the global interval from 0 to 30 minutes resumes sweeps at the ne
   );
 });
 
+test("an explicit per-connection 0 override stays opted out under an enabled global cadence", async () => {
+  await setGlobalIntervalMinutes(30);
+  insertActiveConnection("explicit-zero-override", 0);
+
+  const delays = await forcedSweepTimerDelays();
+
+  assert.equal(timingFor("explicit-zero-override"), undefined);
+  assert.equal(fetchCalls, 0, "an explicit per-connection opt-out must never be probed");
+  assert.equal(delays.at(-1), 30 * 60_000);
+});
+
 test("an env fallback above the Node timer maximum is clamped instead of overflowing", async () => {
   const previousEnv = process.env.CREDENTIAL_HEALTH_CHECK_INTERVAL;
   process.env.CREDENTIAL_HEALTH_CHECK_INTERVAL = String(2_147_483_647 + 100_000);
