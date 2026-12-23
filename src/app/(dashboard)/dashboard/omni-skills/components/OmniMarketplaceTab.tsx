@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
 import { Card } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import type { SkillsProvider } from "@/lib/skills/providerSettings";
 import type { JSX } from "react";
 import Notice from "@/shared/components/Notice";
@@ -54,7 +55,7 @@ export function OmniMarketplaceTab({
       const res = await fetch(`/api/skills/marketplace?q=${encodeURIComponent(mpQuery)}`);
       const data = await res.json();
       if (!res.ok) {
-        setMpError((data as { error?: string }).error || t("marketplaceError"));
+        setMpError(extractApiErrorMessage(data, t("marketplaceError")));
       } else {
         setMpResults(
           Array.isArray(data) ? data : (data as { skills?: MarketplaceSkill[] }).skills || []
@@ -86,7 +87,7 @@ export function OmniMarketplaceTab({
         await onRefreshSkills();
         setMpInstallingId(null);
       } else {
-        setMpError((data as { error?: string }).error || t("installError"));
+        setMpError(extractApiErrorMessage(data, t("installError")));
         setMpInstallingId(null);
       }
     } catch (err) {
@@ -103,7 +104,7 @@ export function OmniMarketplaceTab({
       const res = await fetch(`/api/skills/skillssh?q=${encodeURIComponent(shQuery)}`);
       const data = await res.json();
       if (!res.ok) {
-        setShError((data as { error?: string }).error || t("marketplaceError"));
+        setShError(extractApiErrorMessage(data, t("marketplaceError")));
       } else {
         setShResults((data as { skills?: SkillsShSkill[] }).skills || []);
       }
@@ -132,7 +133,7 @@ export function OmniMarketplaceTab({
         await onRefreshSkills();
         setShInstallingId(null);
       } else {
-        setShError((data as { error?: string }).error || t("installError"));
+        setShError(extractApiErrorMessage(data, t("installError")));
         setShInstallingId(null);
       }
     } catch (err) {

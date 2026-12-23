@@ -1,0 +1,1 @@
+- **fix(dashboard):** the Skills page shows the server's message when an install or a marketplace call is refused; it used to crash when the refusal came from the route guard, for example on a remote dashboard or after the session expired
