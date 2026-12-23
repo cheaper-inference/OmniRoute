@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { runWithCodexResponseFence } from "../../services/codexAccount/fences.ts";
 import { selectedApiKeyMaterial } from "../../utils/selectedApiKeyMaterial.ts";
 
 interface DispatchedKey {
@@ -62,6 +63,11 @@ export function inheritApiKeyFailureFence(from: Response, to: Response): Respons
 
 export function runWithApiKeyFailureFence<T>(response: Response, work: () => T): T {
   return writes.run(responses.get(response) ?? null, work);
+}
+
+/** Run an account write under both the Codex and the API-key fence of its response. */
+export function runWithResponseFences<T>(response: Response, work: () => T): T {
+  return runWithCodexResponseFence(response, () => runWithApiKeyFailureFence(response, work));
 }
 
 export function apiKeyFailureFenceFor(id: string): DispatchedKey | undefined {
