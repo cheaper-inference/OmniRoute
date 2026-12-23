@@ -26,6 +26,7 @@ import {
 } from "../../utils/responseBodyCap.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 import {
+  PROXY_FETCH_NO_REPLAY,
   PROXY_FETCH_RESPONSE_TIMEOUT_MS,
   type FetchWithDispatcherOptions,
 } from "../../utils/proxyFetchTransportSupport.ts";
@@ -196,9 +197,9 @@ export interface CheaperInferenceVideoDuration {
 
 /**
  * Resolve the duration sent upstream from every accepted request alias. The
- * same value is returned as `billingDurationSeconds` on success so the route
- * bills the clip length the gateway actually generates (including the 5s
- * prompt-only default).
+ * handler returns this clip length multiplied by the number of delivered
+ * videos as `billingDurationSeconds`, so the route bills every generated clip
+ * (including the 5s prompt-only default).
  * @testonly exported for unit tests.
  */
 export function resolveCheaperInferenceVideoDuration(
@@ -445,6 +446,9 @@ async function fetchCheaperInferenceUpstream(
       // owns the 504 so the client gets one deterministic timeout contract.
       timeoutMs: transportTimeoutMs,
       signal: deadline.signal,
+      // This synchronous POST starts paid video generation. Once the gateway
+      // may have accepted it, never resend it after an ambiguous failure.
+      [PROXY_FETCH_NO_REPLAY]: true,
       [PROXY_FETCH_RESPONSE_TIMEOUT_MS]: transportTimeoutMs,
     };
     const response = await fetchWithTimeout(endpoint, fetchOptions);
@@ -588,7 +592,11 @@ export async function handleCheaperInferenceVideoGeneration(
       log?.error?.("VIDEO", `Cheaper Inference video generation failed: ${normalized.error}`);
       return recordOutcome(normalized);
     }
-    return recordOutcome({ ...normalized, billingDurationSeconds: effectiveDurationSeconds });
+    const deliveredVideos = normalized.data.data.length;
+    return recordOutcome({
+      ...normalized,
+      billingDurationSeconds: effectiveDurationSeconds * deliveredVideos,
+    });
   } finally {
     deadline.clear();
   }

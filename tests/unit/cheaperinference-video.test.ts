@@ -556,6 +556,65 @@ test("handleVideoGeneration reports the effective duration used for billing", as
   }
 });
 
+test("handleVideoGeneration bills every delivered video when n > 1", async () => {
+  const originalFetch = globalThis.fetch;
+  let sentBody: Record<string, unknown> | null = null;
+  let deliveredCount = 4;
+  globalThis.fetch = (async (_input: RequestInfo | URL, init: RequestInit = {}) => {
+    sentBody = JSON.parse(String(init.body ?? "{}"));
+    return new Response(
+      JSON.stringify({
+        id: "vid_multi",
+        status: "completed",
+        videos: Array.from({ length: deliveredCount }, (_, index) => ({
+          url: `https://cdn.ci.test/clip-${index}.mp4`,
+        })),
+      }),
+      { status: 200, headers: { "content-type": "application/json" } }
+    );
+  }) as typeof fetch;
+
+  try {
+    const four = await handleVideoGeneration({
+      body: {
+        model: "cheaperinference/seedance-2.5",
+        prompt: "four paper boats",
+        duration: 6,
+        n: 4,
+      },
+      credentials: { apiKey: "test-ci-key" },
+      log: null,
+    });
+    assert.deepEqual(sentBody, {
+      model: "seedance-2.5",
+      prompt: "four paper boats",
+      duration: 6,
+      n: 4,
+    });
+    assert.equal(four.success, true);
+    if (four.success) {
+      assert.equal((four.data as { data: unknown[] }).data.length, 4);
+      assert.equal((four as { billingDurationSeconds?: number }).billingDurationSeconds, 24);
+    }
+
+    deliveredCount = 2;
+    const partial = await handleVideoGeneration({
+      body: {
+        model: "cheaperinference/seedance-2.5",
+        prompt: "two of four",
+        duration: 6,
+        n: 4,
+      },
+      credentials: { apiKey: "test-ci-key" },
+      log: null,
+    });
+    assert.equal(partial.success, true);
+    assert.equal((partial as { billingDurationSeconds?: number }).billingDurationSeconds, 12);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("handleVideoGeneration keeps its deadline active while reading the response body", async () => {
   const originalFetch = globalThis.fetch;
   const encoder = new TextEncoder();

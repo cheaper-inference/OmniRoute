@@ -30,7 +30,7 @@ export type MediaGenerationResultLike = {
   data?: unknown;
   error?: unknown;
   status?: number;
-  /** Handler-reported duration actually requested from the upstream provider. */
+  /** Handler-reported billable seconds for every delivered output (duration x delivered count). */
   billingDurationSeconds?: number;
 };
 

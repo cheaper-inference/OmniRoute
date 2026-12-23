@@ -8,7 +8,9 @@ import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 /**
  * Per-request opt-in to the strict POST replay policy: a transport error may be resent
  * only when it provably happened before any request byte was sent (see
- * canResendAfterTransportError). Set by the executor for custom OpenAI-compatible nodes.
+ * canResendAfterTransportError). Set by the executor for custom OpenAI-compatible nodes
+ * and by handlers whose POST starts a paid or otherwise non-replayable operation (for
+ * example synchronous video generation).
  */
 export const PROXY_FETCH_NO_REPLAY = Symbol.for("omniroute.proxyFetch.noReplay");
 /**
