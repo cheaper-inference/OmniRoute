@@ -70,6 +70,7 @@ for (const [refused, message, locked, details] of [
     "[400]: Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.",
     false,
   ],
+  ["image", "[400]: This model does not support image input.", false],
   [
     "model name",
     "[400]: The model 'gpt-4o' is not available. Choose one of 'gpt-4.1', 'o3'.",

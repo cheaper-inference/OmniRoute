@@ -72,6 +72,9 @@ for (const [label, message] of [
   ["parameter", "Unsupported parameter: 'temperature' is not supported with this model."],
   ["value", "Invalid value: 'invalid model'. Supported values are: 'auto' and 'default'."],
   ["tool field", "tools.0.model: claude-nope was not found"],
+  ["image input", "This model does not support image input."],
+  ["function calling", "This model does not support function calling."],
+  ["structured output", "Structured outputs are not supported by this model."],
 ]) {
   test(`five targets that refuse the same ${label} still serve the next request`, async () => {
     for (let request = 0; request < 2; request++) {

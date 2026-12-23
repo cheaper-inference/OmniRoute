@@ -49,19 +49,19 @@ const SENTENCE_END = /[\n;]|\.(?!\w)/;
 const CLAUSE_END = /[,(]|:\s/;
 const NOT_SUPPORTED_BY =
   /\b(?:not\s{1,4}supported|unsupported)\s{1,4}(?:with|by|for|on|in|when)\b/i;
-const DOES_NOT_SUPPORT = /\b(?:does\s{1,4}not|doesn't)\s{1,4}support\b/i;
+const DOES_NOT_SUPPORT =
+  /\b(?:does\s{1,4}not|doesn't)\s{1,4}support\b|(?:^|:)\s{0,4}(?:unsupported|unknown)\b/i;
 const FOR = /\b(?:with|for|on|in|when)\s/i;
 const MODEL = /\bmodel\b/i;
 
-// How an upstream names a parameter: the word itself, a snake_case, dotted or camelCase name, or a
-// field whose name is a plain word. A model id carries a digit, a hyphen or a slash.
-const PARAMETER_NAME =
-  /(?<![\w./-])(?:parameters?|arguments?|fields?|property|properties|options?|values?|[a-z]{1,30}(?:[._][a-z]{1,30}){1,6}|temperature|thinking|reasoning|effort|tools|stream(?:ing)?|stop|seed|logprobs|verbosity|response\s{1,4}format)(?![\w/-])/i;
-const CAMEL_CASE_NAME = /(?<![\w./-])[a-z]{1,30}(?:[A-Z][a-z0-9]{1,30}){1,6}(?![\w/-])/;
+// The model, the way it is served, or who asks for it.
+const NOT_A_PART =
+  /(?<![\w=.-])(?:models?|api|endpoint|\/v\d|protocol|method|chat\s{1,4}completions?|providers?|accounts?|plans?|subscriptions?|regions?)\b/i;
 
 /**
  * What the sentence refuses: "<part> is not supported with this model", "this model does not support
- * <part>" or "this endpoint does not support <part> for this model".
+ * <part>", "this endpoint does not support <part> for this model" or "unsupported <part> for this
+ * model".
  */
 function refusedPart(sentence: string): string {
   const [before, by = ""] = sentence.split(NOT_SUPPORTED_BY);
@@ -71,13 +71,14 @@ function refusedPart(sentence: string): string {
   return MODEL.test(subject) || MODEL.test(target) ? part.split(CLAUSE_END)[0] : "";
 }
 
+/** Anything but the model: a parameter, or a feature that other requests do without. */
 function namesRequestPart(part: string): boolean {
-  return part.includes(QUOTED) || PARAMETER_NAME.test(part) || CAMEL_CASE_NAME.test(part);
+  return (part.includes(QUOTED) || /[a-z]/i.test(part)) && !NOT_A_PART.test(part);
 }
 
-function refusesParameter(text: string): boolean {
+function refusesRequestPart(text: string): boolean {
   if (PARAMETER_LABEL.test(text)) return true;
-  const refusals = text.split(SENTENCE_END).filter((sentence) => /support/i.test(sentence));
+  const refusals = text.split(SENTENCE_END).filter((part) => /support|unknown/i.test(part));
   return refusals.some((sentence) => namesRequestPart(refusedPart(sentence)));
 }
 
@@ -135,7 +136,7 @@ function upstreamMessages(said: string, depth = 0): string[] {
 function refusesModel(message: string, model: string): boolean {
   const own = ownWords(message, model);
   if (INDEXED_PATH.test(message) || REQUEST_SENTENCE.test(message)) return false;
-  return isModelScoped400(own) && !refusesParameter(own);
+  return isModelScoped400(own) && !refusesRequestPart(own);
 }
 
 /**

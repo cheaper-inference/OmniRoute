@@ -143,6 +143,55 @@ test("a MIME type that starts with the word model is not the model", () => {
   assert.equal(isModelRefused400("Unsupported MIME type: model/gltf-binary", "a/m1"), false);
 });
 
+// The model lacks a feature that this request uses. A request without it is served.
+const REFUSED_FEATURE = [
+  "This model does not support image input.",
+  "This model does not support images. Please use a model that does.",
+  'Example model "a/m1" does not support image input',
+  'This account does not support image input for model "a/m1"',
+  "Image inputs are not supported by this model.",
+  "This model does not support image, audio, file, or tool content",
+  "Model a/m1 does not support vision",
+  "This model does not support audio.",
+  "This model doesn't support video input.",
+  "Selected model does not support required input: image",
+  "This model does not support function calling.",
+  "This model does not support tool calling.",
+  "Tool use with function calling is unsupported by the model.",
+  "`tool calling` is not supported with this model",
+  'Model "a/m1" does not support tool calling. Remove "tools" from the request or use a tool-capable model.',
+  "Structured outputs are not supported by this model.",
+  "This model does not support structured output",
+  "JSON mode is not supported with this model",
+  "This model doesn't support system messages. Try again without a system message.",
+  "This model does not support web search.",
+  "This model does not support documents.",
+  "PDF input is not supported with this model.",
+  "Prompt caching is not supported with this model.",
+  "This model does not support citations.",
+  "This model does not support application/pdf files.",
+  "This model does not support image/svg+xml.",
+  "This model does not support the context-1m-2025-08-07 beta.",
+  "Logit bias is not supported by this model.",
+  "This model does not support the developer role.",
+  "Service tier flex is not supported for this model.",
+  "Aspect ratio 21:9 is not supported by this model.",
+  "This model does not support image size 512x512.",
+  "This model does not support n > 1.",
+  "Unsupported image format for this model.",
+  "Unknown response format for this model.",
+  "This model does not support images (see the API reference).",
+  "Model a/m1.5 does not support image input",
+  "[400]: Unsupported content type 'image/svg+xml' for model a/m1",
+];
+
+for (const message of REFUSED_FEATURE) {
+  test(`refuses a feature, not the model: ${message}`, () => {
+    assert.equal(isModelScoped400(message), true, "the combo still moves on to the next target");
+    assert.equal(isModelRefused400(message, "a/m1"), false);
+  });
+}
+
 const REFUSED_MODEL = [
   "The requested model is not supported.",
   'The requested model is not available for integrator "vscode-chat". Available models: [gpt-4.1].',
@@ -166,6 +215,19 @@ const REFUSED_MODEL = [
   "model a/m1 does not support Responses API.",
   "Model does not support this protocol.",
   "Model a/m1 does not support /v1/chat/completions, please use /v1/responses instead.",
+  "This model does not support chat completions.",
+  "This model does not support your account.",
+  "Unsupported API for this model.",
+  "This model does not support the generateContent method.",
+  "The free plan is not supported for this model.",
+  "Your subscription is not supported for this model.",
+  "Your region is not supported for this model.",
+  "The model a/m1 is unsupported due to its deprecation.",
+  "Model a/m1 is not supported for format oa-compat",
+  "This model is not supported for image generation",
+  "This provider does not support image model a/m1",
+  "The vision model a/m1 is not supported by this model provider",
+  "This model does not support the image generation endpoint",
 ];
 
 for (const message of REFUSED_MODEL) {
@@ -283,7 +345,7 @@ const FORWARDED: Array<[string, (message: string) => string]> = [
 
 for (const [label, forward] of FORWARDED) {
   test(`reads the message in ${label}`, () => {
-    for (const message of [...REFUSED_PARAMETER, ...QUOTED_REQUEST_VALUE]) {
+    for (const message of [...REFUSED_PARAMETER, ...REFUSED_FEATURE, ...QUOTED_REQUEST_VALUE]) {
       assert.equal(isModelRefused400(forward(message), "a/m1"), false, message);
     }
     for (const message of REFUSED_MODEL) {
