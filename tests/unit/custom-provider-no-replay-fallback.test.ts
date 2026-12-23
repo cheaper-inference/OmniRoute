@@ -91,6 +91,27 @@ const cutMidBody200: UpstreamReply = (_request, response) => {
   setTimeout(() => response.destroy(), 20);
 };
 
+// The node answered an error and started its body, then the connection dropped. Written to the
+// socket because a "Connection: close" header would surface as a length mismatch instead.
+const cutErrorBody =
+  (status: number): UpstreamReply =>
+  (request) => {
+    request.socket.write(
+      `HTTP/1.1 ${status} Fixture\r\ncontent-type: application/json\r\n` +
+        'content-length: 512\r\n\r\n{"error":{"message":"'
+    );
+    setTimeout(() => request.socket.destroy(), 20);
+  };
+
+// A gateway timeout: with the gateway's HTML error page, or with no body at all.
+const GATEWAY_ERROR_PAGE = "<html><body>Origin is unreachable</body></html>";
+const gatewayTimeout =
+  (status: number, body?: string): UpstreamReply =>
+  (_request, response) => {
+    response.writeHead(status, { "content-type": "text/html" });
+    response.end(body);
+  };
+
 // The node answered 200, then closed the SSE before a useful frame.
 const earlyEofSse: UpstreamReply = (_request, response) => {
   response.writeHead(200, { "content-type": "text/event-stream" });
@@ -708,6 +729,38 @@ test("combo: a non-streaming reply cut after a 200 stays on one upstream request
     `a reply cut after a 2xx must stay final: ${result.posts}`
   );
   assert.ok(result.status >= 400, "a cut reply must not become success");
+});
+
+for (const status of [408, 504]) {
+  test(`combo: a non-streaming ${status} cut mid-body stays on one upstream request`, async () => {
+    const result = await runCombo(cutErrorBody(status), false);
+    assert.deepEqual(result.posts, ["sk-target-a"], `must not be resent: ${result.posts}`);
+    assert.ok(result.status >= 400, "a cut timeout must not become success");
+  });
+}
+
+test("combo: a non-streaming 524 cut mid-body moves on like a whole one", async () => {
+  const result = await runCombo(cutErrorBody(524), false);
+  assert.deepEqual(result.posts, ["sk-target-a", "sk-target-b"]);
+  assert.equal(result.status, 200, result.text);
+});
+
+test("combo: a streamed 524 with an error page moves to the next target", async () => {
+  const result = await runCombo(gatewayTimeout(524, GATEWAY_ERROR_PAGE), true);
+  assert.deepEqual(result.posts, ["sk-target-a", "sk-target-b"]);
+  assert.equal(result.status, 200, result.text);
+});
+
+test("combo: an empty streamed 524 stays final", async () => {
+  const result = await runCombo(gatewayTimeout(524), true);
+  assert.deepEqual(result.posts, ["sk-target-a"], `must not be resent: ${result.posts}`);
+  assert.equal(result.status, 524, result.text);
+});
+
+test("combo: a streamed 504 with an error page stays final", async () => {
+  const result = await runCombo(gatewayTimeout(504, GATEWAY_ERROR_PAGE), true);
+  assert.deepEqual(result.posts, ["sk-target-a"], `must not be resent: ${result.posts}`);
+  assert.equal(result.status, 504, result.text);
 });
 
 test("combo: a malformed 2xx from a custom target is not resent to the next target", async () => {

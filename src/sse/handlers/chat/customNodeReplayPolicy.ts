@@ -10,8 +10,10 @@
  *
  * Failover to another key/target is allowed only on a positive signal that the node never
  * produced a usable answer: a 5xx the node answered (empty body) or a connection dropped
- * before any response arrived. A reply cut in the middle of its body, a body timeout, a
- * reply over the size cap or any other failure after a 2xx stays final.
+ * before any response arrived. After a 2xx, 408 or 504, a reply cut in the middle of its
+ * body stays final, like a body timeout, a reply over the size cap or any other failure
+ * after a 2xx. Any other error reply cut by a dropped connection counts as a drop, because
+ * the same error received whole already fails over.
  *
  * | Outcome                                                          | Replay / fallback |
  * | ---------------------------------------------------------------- | ----------------- |
@@ -26,7 +28,8 @@
  * |                                                                  |  never replayed)  |
  * | timeout after the request was sent: 408/504 (including a body    | no                |
  * |   timeout), or an empty streamed 522/524; malformed/unusable 2xx |                   |
- * |   reply, a reply cut or over the size cap after a 2xx            |                   |
+ * |   reply, a reply over the size cap, or a reply cut after a 2xx,  |                   |
+ * |   408 or 504                                                     |                   |
  *
  * The absolute no-replay marker (custom JSON API nodes, malformed replies, timeouts,
  * mid-response breaks) makes the response the combo's final answer instead of resending
@@ -63,7 +66,7 @@ const DROPPED_BEFORE_RESPONSE_PATTERN =
 const BODY_TIMEOUT_ERROR_CODES = new Set(["UND_ERR_BODY_TIMEOUT"]);
 const BODY_TIMEOUT_PATTERN = /\bUND_ERR_BODY_TIMEOUT\b|Response body read timeout/i;
 // 408/504 mean the request was in flight; they stay ambiguous even when an error body
-// arrived, so they never become a definite rejection.
+// arrived. Only a failure that provably happened before sending makes them definite.
 const DEFINITE_REJECTION_TIMEOUT_STATUSES = new Set([408, 504]);
 // 522/524 are CDN gateway timeouts: an empty streamed 522/524 stays final like 408/504
 // because the origin may still be generating. An error body or a non-streaming answer
@@ -149,7 +152,8 @@ function failedBeforeSending(result: CustomNodeFailureResult): boolean {
 }
 
 // A failure thrown or returned after the upstream response already started: a non-stream
-// body read cut after a 2xx, or a streaming failure after headers. Those are final.
+// body read cut after a 2xx, 408 or 504, or a streaming failure after headers. Those are
+// final.
 function hasAfterResponseSignal(result: CustomNodeFailureResult): boolean {
   if (result.afterUpstreamResponse === true) return true;
   const original = result.originalError;

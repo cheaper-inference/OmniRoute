@@ -213,6 +213,22 @@ test("after-response tagging records frozen errors without mutating or replacing
   assert.doesNotThrow(() => markErrorAfterUpstreamResponse("abort", 200));
 });
 
+test("a body cut after a 408 or 504 stays final, after another error status it fails over", () => {
+  for (const [status, failsOver] of [
+    [408, false],
+    [504, false],
+    [500, true],
+    [522, true],
+    [524, true],
+  ] as const) {
+    const cut = transportError("UND_ERR_SOCKET");
+    markErrorAfterUpstreamResponse(cut, status);
+    const result = { status: 502, originalError: cut };
+    assert.equal(isFailoverOnlyCustomNodeFailure(result), failsOver, `cut ${status}`);
+    assert.equal(isDefiniteCustomNodeRejection(result), false, `cut ${status}`);
+  }
+});
+
 test("markAmbiguousCustomNodeFailure marks only ambiguous custom-node failures", () => {
   const assertMarkers = (
     result: { response: Response },

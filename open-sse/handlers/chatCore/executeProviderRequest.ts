@@ -931,8 +931,8 @@ export async function executeProviderRequest(
         );
       } catch (error) {
         if (rejection) rejection.selection = rawResult.upstreamHttpSelection ?? null;
-        // A 2xx already arrived: a body read failure (cut reply, body timeout, over-cap) is a
-        // mid-response failure, not a drop before any response (#23766).
+        // A response already arrived: after a 2xx, 408 or 504 a body read failure (cut reply,
+        // body timeout, over-cap) is final, not a drop before any response (#23766).
         markErrorAfterUpstreamResponse(error, status);
         throw error;
       }

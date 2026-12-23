@@ -12,7 +12,8 @@
  * OpenAI-compatible chat node that produced no usable answer (a 5xx the node answered with
  * an empty body, or a connection dropped before any response) leaves the failover chain
  * intact while the connection that may have run the inference is not hit again. A reply cut
- * after a 2xx, a body timeout or a reply over the size cap stays absolutely non-replayable.
+ * after a 2xx, 408 or 504, a body timeout or a reply over the size cap stays absolutely
+ * non-replayable.
  *
  * Identity lives in a WeakSet keyed by the Response object, like the provider-probe and
  * empty-turn markers; a wrapped/cloned Response must inherit it explicitly. It is never
@@ -61,20 +62,27 @@ export function inheritNoSameConnectionReplayResponse(
   return destination;
 }
 
+// A whole non-streaming 408/504 is final for a custom node, so a cut one must be too. Every
+// other error status fails over when whole, and a cut body does not make it stricter.
+const FINAL_TIMEOUT_STATUSES = new Set([408, 504]);
+
 /**
  * Record that a thrown failure happened after an upstream response had already arrived
- * (a non-streaming body read cut, timed out or over the cap after a 2xx). The custom-node
- * replay policy reads this tag on the error (directly or via `originalError`) so the
- * failure stays absolutely non-replayable (#23766). Stored in a WeakSet, not as a property:
+ * (a non-streaming body read cut, timed out or over the cap after a 2xx, 408 or 504). The
+ * custom-node replay policy reads this tag on the error (directly or via `originalError`)
+ * so the failure stays absolutely non-replayable (#23766). Without it the broken read looks
+ * like a connection that dropped before answering. Stored in a WeakSet, not as a property:
  * the error object may be frozen or non-extensible, and tagging must never replace it.
  */
 export function markErrorAfterUpstreamResponse(error: unknown, upstreamStatus: number): void {
-  if (upstreamStatus >= 200 && upstreamStatus < 300 && error && typeof error === "object") {
+  const staysFinal =
+    (upstreamStatus >= 200 && upstreamStatus < 300) || FINAL_TIMEOUT_STATUSES.has(upstreamStatus);
+  if (staysFinal && error && typeof error === "object") {
     afterUpstreamResponseErrors.add(error);
   }
 }
 
-/** True when {@link markErrorAfterUpstreamResponse} tagged this error after a 2xx arrived. */
+/** True when {@link markErrorAfterUpstreamResponse} tagged this error as a final failure. */
 export function isAfterUpstreamResponseError(error: unknown): boolean {
   return typeof error === "object" && error !== null && afterUpstreamResponseErrors.has(error);
 }
