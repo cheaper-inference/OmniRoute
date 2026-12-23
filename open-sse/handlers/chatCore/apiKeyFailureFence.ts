@@ -91,6 +91,8 @@ export function matchesApiKeyFailureFence(
   // strictly later settlement supersedes it.
   const superseded = key.sequence < apiKeyDispatchWatermark(key.connectionId, key.keyId);
   if (superseded && (scope === "account" || key.rejectsKey)) return false;
+  // An environment key has no stored row, so there is nothing that could have replaced it.
+  if (!row && key.connectionId.startsWith("env:")) return true;
   if (!row || row.authType !== "apikey" || (key.provider && row.provider !== key.provider))
     return false;
   const data = row.providerSpecificData as Record<string, unknown> | undefined;
