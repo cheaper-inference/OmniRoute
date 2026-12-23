@@ -136,6 +136,11 @@ export const PII_STORED: SanitizePiiOptions = { stored: true };
 
 const BLOCKED_RESPONSE = "[PII] Blocked response";
 
+/** Whether a match in a response refuses it (the filter is on, in `block` mode). */
+export function refusesPiiResponses(): boolean {
+  return isEnabled() && getMode() === "block";
+}
+
 /** Whether the sanitizer refused the response, as opposed to failing on it. */
 export function isPiiBlockedResponse(error: unknown): boolean {
   return error instanceof Error && error.message.startsWith(BLOCKED_RESPONSE);
@@ -510,6 +515,58 @@ export function sanitizePIIChunk(chunk: string, isStopSignal = false): string {
   return text;
 }
 
+// Where a response puts the input of a tool call, as an object or as JSON text. The model names
+// every field in it.
+const TOOL_INPUT_KEYS = new Set(["input", "args", "arguments"]);
+const JSON_STRING_OR_NUMBER = /"[^"\\]*(?:\\.[^"\\]*)*"|-?\d[\d.eE+-]*/g;
+const JSON_ESCAPE = /\\(?:u([0-9a-fA-F]{4})|([^u]))/g;
+const CONTROL_ESCAPES: Record<string, string> = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
+const MAX_JSON_TEXT_LEVELS = 3;
+
+function isJsonContainer(text: string): boolean {
+  if (!/^\s*[[{]/.test(text)) return false;
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function decodeJsonEscapes(text: string): string {
+  return text.replace(JSON_ESCAPE, (_, hex?: string, char = "") =>
+    hex ? String.fromCharCode(parseInt(hex, 16)) : (CONTROL_ESCAPES[char] ?? char)
+  );
+}
+
+/**
+ * Check a text in the input of a tool call, for `block` mode. It is read as it is written, so a
+ * repeated field counts, and again with its escapes decoded, once for each level of JSON text in JSON
+ * text. Text that is cut or is not JSON is read the same way. In the input itself (level 0) a bare
+ * number in a JSON document passes, as it does in an input sent as an object.
+ */
+function checkToolText(text: string, level: number): void {
+  const written =
+    level === 0 && isJsonContainer(text)
+      ? text.replace(JSON_STRING_OR_NUMBER, (token) => (token.startsWith('"') ? token : "0"))
+      : text;
+  sanitizePII(written, false, { recordStats: true });
+  if (level <= MAX_JSON_TEXT_LEVELS && written.includes("\\")) {
+    checkToolText(decodeJsonEscapes(written), level + 1);
+  }
+}
+
+/** Check every field name and text in the input of a tool call, for `block` mode. */
+function checkToolInput(input: unknown, depth: number, level = 0): void {
+  if (depth > 100) throw new Error("Maximum sanitization depth exceeded");
+  if (typeof input === "string") checkToolText(input, level);
+  if (!input || typeof input !== "object") return;
+  for (const [key, value] of Object.entries(input)) {
+    if (!Array.isArray(input)) checkToolText(key, 1);
+    checkToolInput(value, depth + 1, 1);
+  }
+}
+
 /**
  * Sanitize PII in a full response object (OpenAI-compatible format).
  */
@@ -518,6 +575,7 @@ export function sanitizePIIResponse(response: any): any {
 
   try {
     const visited = new WeakSet();
+    const refuses = refusesPiiResponses();
     // Deep sanitize the entire response object recursively
     const deepSanitize = (obj: any, depth = 0): any => {
       if (depth > 100) {
@@ -556,7 +614,8 @@ export function sanitizePIIResponse(response: any): any {
             ) {
               continue;
             }
-            obj[key] = deepSanitize(obj[key], depth + 1);
+            if (refuses && TOOL_INPUT_KEYS.has(key)) checkToolInput(obj[key], depth + 1);
+            else obj[key] = deepSanitize(obj[key], depth + 1);
           }
         }
       }
