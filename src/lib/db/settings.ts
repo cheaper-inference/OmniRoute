@@ -1107,3 +1107,13 @@ registerDbReadCacheLoaders({
   getSavedRequestBodyLimitMb: () => getSavedRequestBodyLimitMb(),
   getProxyForLevel: (level, id) => getProxyForLevel(level, id),
 });
+
+/**
+ * Cached settings via readCache's registered reader (compat re-export:
+ * routes/tests import getCachedSettings from this barrel). Delegates through
+ * the loader registry so this module never imports readCache.
+ */
+export async function getCachedSettings(): Promise<Record<string, unknown>> {
+  const { getCachedSettings: readCached } = await import("./readCache");
+  return readCached();
+}
