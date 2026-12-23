@@ -140,6 +140,30 @@ test("definite rejections, failover-only failures and withheld outcomes are clas
   }
 });
 
+test("empty 522 and 524 gateway timeouts stay final instead of failing over", () => {
+  for (const status of [522, 524]) {
+    const failure = { status, rawUpstreamHeaders: new Headers() };
+    assert.equal(
+      isDefiniteCustomNodeRejection(failure),
+      false,
+      `${status} is a timeout, not a definite rejection`
+    );
+    assert.equal(
+      isFailoverOnlyCustomNodeFailure(failure),
+      false,
+      `${status} may still be generating upstream`
+    );
+    const response = new Response("x");
+    markAmbiguousCustomNodeFailure("openai-compatible-chat-abc", {
+      success: false,
+      ...failure,
+      response,
+    });
+    assert.equal(isNoReplayResponse(response), true, `${status} must stay final`);
+    assert.equal(isNoSameConnectionReplayResponse(response), false, `${status} must not fail over`);
+  }
+});
+
 test("after-response tagging records frozen errors without mutating or replacing them", () => {
   const frozenAfterResponse = Object.freeze(transportError("ECONNRESET"));
   assert.doesNotThrow(() => markErrorAfterUpstreamResponse(frozenAfterResponse, 200));

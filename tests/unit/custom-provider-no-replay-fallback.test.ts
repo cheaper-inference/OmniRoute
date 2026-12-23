@@ -73,6 +73,17 @@ const emptyBody500: UpstreamReply = (_request, response) => {
   response.end();
 };
 
+// A 200 stream with only the finish frame: the empty-turn retry sees a mute turn.
+const muteSse200: UpstreamReply = (_request, response) => {
+  response.writeHead(200, { "content-type": "text/event-stream" });
+  response.end(
+    `data: ${JSON.stringify({
+      id: "chatcmpl_mute",
+      choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+    })}\n\ndata: [DONE]\n\n`
+  );
+};
+
 // The node answered 200 and started a JSON body, then the connection broke mid-body.
 const cutMidBody200: UpstreamReply = (_request, response) => {
   response.writeHead(200, { "content-type": "application/json", "content-length": "512" });
@@ -601,6 +612,55 @@ test("combo: a later key's ordinary failure does not re-dial an earlier failover
       1,
       `next target must serve: ${upstream.posts}`
     );
+  } finally {
+    await upstream.close();
+  }
+});
+
+test("post-tool empty-turn retry does not return to a key that already failed failover-only", async () => {
+  const upstream = await startUpstream({
+    "sk-empty-retry-a": emptyBody500,
+    "sk-empty-retry-b": muteSse200,
+  });
+  try {
+    const provider = "openai-compatible-chat-empty-retry";
+    await seedNode(provider, "custom-empty-retry", upstream.baseUrl);
+    await seedKeyConnection(provider, "sk-empty-retry-a", 1, upstream.baseUrl);
+    await seedKeyConnection(provider, "sk-empty-retry-b", 2, upstream.baseUrl);
+    const response = await harness.handleChat(
+      harness.buildRequest({
+        body: {
+          model: `${provider}/${MODEL}`,
+          messages: [
+            { role: "user", content: "check the weather" },
+            {
+              role: "assistant",
+              content: null,
+              tool_calls: [
+                {
+                  id: "call_1",
+                  type: "function",
+                  function: { name: "get_weather", arguments: "{}" },
+                },
+              ],
+            },
+            { role: "tool", tool_call_id: "call_1", content: "sunny" },
+          ],
+          stream: true,
+        },
+      })
+    );
+    const text = await response.text();
+    assert.equal(
+      count(upstream.posts, "sk-empty-retry-a"),
+      1,
+      `the failover-only key must not be replayed by the empty-turn retry: ${upstream.posts}`
+    );
+    assert.ok(
+      count(upstream.posts, "sk-empty-retry-b") >= 2,
+      `the empty turn must retry on the remaining key: ${upstream.posts}`
+    );
+    assert.equal(response.status, 200, text);
   } finally {
     await upstream.close();
   }

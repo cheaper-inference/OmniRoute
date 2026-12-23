@@ -24,9 +24,9 @@
  * | 5xx answered by the node with no usable answer (empty body), or  | next key / target |
  * |   a connection dropped before any response arrived               | (same connection  |
  * |                                                                  |  never replayed)  |
- * | timeout after the request was sent (408/504, including a body    | no                |
- * |   timeout), malformed/unusable 2xx reply, a reply cut or over    |                   |
- * |   the size cap after a 2xx                                       |                   |
+ * | timeout after the request was sent (408/504/522/524,             | no                |
+ * |   including a body timeout), malformed/unusable 2xx reply, a     |                   |
+ * |   reply cut or over the size cap after a 2xx                     |                   |
  *
  * The absolute no-replay marker (custom JSON API nodes, malformed replies, timeouts,
  * mid-response breaks) makes the response the combo's final answer instead of resending
@@ -62,6 +62,9 @@ const DROPPED_BEFORE_RESPONSE_PATTERN =
   /\b(?:ECONNRESET|EPIPE|UND_ERR_SOCKET)\b|socket hang up|other side closed/i;
 const BODY_TIMEOUT_ERROR_CODES = new Set(["UND_ERR_BODY_TIMEOUT"]);
 const BODY_TIMEOUT_PATTERN = /\bUND_ERR_BODY_TIMEOUT\b|Response body read timeout/i;
+// 522/524 are gateway timeouts (Cloudflare-style empty 522/524): the origin may still
+// be generating, so they are as ambiguous as 408/504 and never trigger failover.
+const TIMEOUT_STATUSES = new Set([408, 504, 522, 524]);
 
 // 5xx synthesized locally from an answered request that produced no usable output. The
 // upstream already ran (and likely billed) it, so these stay absolutely no-replay. A
@@ -203,7 +206,7 @@ export function isDefiniteCustomNodeRejection(result: CustomNodeFailureResult): 
   if (!Number.isFinite(status) || status < 400) return false;
   if (failedBeforeSending(result)) return true;
   // A timeout means the request was in flight (or forwarded by a gateway): ambiguous.
-  if (status === 408 || status === 504) return false;
+  if (TIMEOUT_STATUSES.has(status)) return false;
   return status < 500 || hasUpstreamErrorAnswer(result);
 }
 
@@ -217,7 +220,7 @@ export function isFailoverOnlyCustomNodeFailure(result: CustomNodeFailureResult)
   const status = Number(result.status);
   // A timeout means the request was in flight: it stays absolutely non-replayable even when
   // its transport cause is a reset or body break (e.g. 504 + UND_ERR_BODY_TIMEOUT, #23766).
-  if (status === 408 || status === 504) return false;
+  if (TIMEOUT_STATUSES.has(status)) return false;
   if (brokeMidResponse(result)) return false;
   // Fail over only on a positive signal: a 5xx the node answered, or a connection dropped
   // before any response. Everything else stays final (#23766).

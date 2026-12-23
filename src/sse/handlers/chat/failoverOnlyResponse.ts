@@ -10,9 +10,10 @@
  * The failed connections are tracked in a request-scoped list keyed by the request-scoped
  * object every dispatch of the request already carries (`requestScope`, the
  * revokedCredentialFailover guard in chat.ts). Combo targets, redirects, fallback hops and
- * cooldown restarts therefore share one list: a connection that dispatched an ambiguous
- * request is never dialed again for this request, even when a later target or key returns
- * an ordinary failure that clears the stored response.
+ * cooldown restarts therefore share one list: the request's sequential retry/failover paths
+ * skip a connection that dispatched an ambiguous request, even when a later target or key
+ * returns an ordinary failure that clears the stored response. Targets that run in parallel
+ * can still reach the same connection.
  */
 import { isNoSameConnectionReplayResponse } from "@omniroute/open-sse/utils/noReplayResponse.ts";
 
@@ -44,6 +45,13 @@ function connectionIdsFor(requestScope: object | null | undefined): Set<string> 
     requestConnectionIds.set(requestScope, connectionIds);
   }
   return connectionIds;
+}
+
+/** Connections already marked failover-only for this request (it may be dispatched across combo targets). */
+export function failoverOnlyConnectionIdsForRequest(
+  requestScope?: object | null
+): ReadonlySet<string> {
+  return connectionIdsFor(requestScope);
 }
 
 export function createFailoverOnlyTracker(requestScope?: object | null): FailoverOnlyTracker {
