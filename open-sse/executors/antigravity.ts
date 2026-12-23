@@ -30,7 +30,7 @@ import {
 import { persistCreditBalance, getAllPersistedCreditBalances } from "@/lib/db/creditBalance";
 import { setConnectionRateLimitUntil } from "@/lib/db/providers";
 import { markAntigravityModelQuotaExhausted } from "../services/antigravityFamilyCooldown.ts";
-import { cleanModelName } from "./antigravity/modelResolution.ts";
+import { cleanModelName, getFreshAccountModelIds } from "./antigravity/modelResolution.ts";
 export { cleanModelName } from "./antigravity/modelResolution.ts";
 import { resolveAntigravityOutputCap } from "./antigravityOutputCap.ts";
 export { MAX_ANTIGRAVITY_OUTPUT_TOKENS } from "./antigravityOutputCap.ts";
@@ -44,6 +44,8 @@ import {
 } from "../services/antigravityProjectPersist.ts";
 import {
   getAntigravityModelFallbacks,
+  isAntigravityEffortTier,
+  isAntigravityEffortTierSelectionEnabled,
   selectAntigravityEffortTier,
 } from "../config/antigravityModelAliases.ts";
 import {
@@ -1149,13 +1151,19 @@ export class AntigravityExecutor extends BaseExecutor {
     } = normalizedBody;
 
     const requestType = _requestType === "image_gen" ? "image_gen" : "agent";
+    const accountModelIds =
+      isAntigravityEffortTierSelectionEnabled() &&
+      isAntigravityEffortTier(_reasoningEffort) &&
+      credentials?.connectionId
+        ? await getFreshAccountModelIds(credentials.connectionId)
+        : undefined;
     const envelope: AntigravityRequestEnvelope = {
       project: projectId,
       requestId: identity.requestId,
       request: transformedRequest,
       // Opt-in tier steering: with ANTIGRAVITY_EFFORT_TIER_SELECTION the client's
       // reasoning_effort (destructured above) picks the tier sibling when one exists.
-      model: selectAntigravityEffortTier(upstreamModel, _reasoningEffort),
+      model: selectAntigravityEffortTier(upstreamModel, _reasoningEffort, accountModelIds),
       userAgent: getAntigravityEnvelopeUserAgent(credentials),
       requestType,
       ...stripAntigravityHarnessTelemetry(passthroughFields),

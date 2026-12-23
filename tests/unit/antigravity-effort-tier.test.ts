@@ -51,7 +51,49 @@ test("flag on: reasoning_effort picks the tier sibling when the catalog has it",
     selectAntigravityEffortTier("gemini-4-hydrogen-high", "low"),
     "gemini-4-hydrogen-low"
   );
+  assert.equal(
+    selectAntigravityEffortTier("gemini-4-hydrogen-high", "xhigh"),
+    "gemini-4-hydrogen-xhigh"
+  );
   assert.equal(selectAntigravityEffortTier("gemini-4-neon-high", "low"), "gemini-4-neon-low");
+  assert.equal(
+    selectAntigravityEffortTier("gemini-4-neon-xhigh", "medium"),
+    "gemini-4-neon-medium"
+  );
+});
+
+test("flag on: fresh account catalog overrides the static catalog (covers discovered families like gemini-helium)", () => {
+  process.env[ENV] = "true";
+  const accountModels = new Set([
+    "gemini-helium-low",
+    "gemini-helium-medium",
+    "gemini-helium-high",
+    "gemini-4-hydrogen-low",
+    "gemini-4-hydrogen-medium",
+    "gemini-4-hydrogen-high",
+  ]);
+  assert.equal(
+    selectAntigravityEffortTier("gemini-helium-medium", "high", accountModels),
+    "gemini-helium-high"
+  );
+  assert.equal(
+    selectAntigravityEffortTier("gemini-helium-medium", "low", accountModels),
+    "gemini-helium-low"
+  );
+  assert.equal(
+    selectAntigravityEffortTier("gemini-helium-medium", "xhigh", accountModels),
+    "gemini-helium-medium"
+  );
+  // Account catalog wins over the shared catalog when an account lacks a tier.
+  assert.equal(
+    selectAntigravityEffortTier("gemini-4-hydrogen-high", "xhigh", accountModels),
+    "gemini-4-hydrogen-high"
+  );
+  // Empty account catalog keeps the shared-catalog fallback.
+  assert.equal(
+    selectAntigravityEffortTier("gemini-4-hydrogen-high", "xhigh", new Set()),
+    "gemini-4-hydrogen-xhigh"
+  );
 });
 
 test("flag on: missing sibling, non-tier model or odd effort keeps the resolved id", () => {
