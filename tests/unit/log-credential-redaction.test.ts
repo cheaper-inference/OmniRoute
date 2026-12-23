@@ -32,3 +32,31 @@ test("a payload deeper than the walk is dropped rather than persisted unread", (
   // the catalogue's placeholder never appears. An uncapped walk would produce it.
   assert.equal(out.includes("[REDACTED:openai]"), false);
 });
+
+test("log copies retain own enumerable data properties without importing inherited fields", () => {
+  const input: Record<string, unknown> = Object.assign(
+    Object.create({ inherited: "not part of the payload" }),
+    {
+      model: "example-model",
+      constructor: "ordinary field",
+      nested: { toString: "ordinary value" },
+    }
+  );
+  const output = redactCredentialsForLog(input);
+  assert.deepEqual(Object.keys(output), ["model", "constructor", "nested"]);
+  assert.equal(Object.getPrototypeOf(output), Object.prototype);
+  assert.deepEqual(Object.getOwnPropertyDescriptor(output, "constructor"), {
+    value: "ordinary field",
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
+  assert.deepEqual(Object.getOwnPropertyDescriptor(output.nested, "toString"), {
+    value: "ordinary value",
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
+  assert.equal(Object.hasOwn(output, "inherited"), false);
+  assert.equal(input.inherited, "not part of the payload");
+});

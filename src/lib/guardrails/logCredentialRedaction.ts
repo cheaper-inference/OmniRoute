@@ -28,7 +28,13 @@ function walk(value: unknown, depth: number, budget: { nodes: number }): unknown
   if (Array.isArray(value)) return value.map((entry) => walk(entry, depth + 1, budget));
   const out: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-    out[redactString(key)] = walk(entry, depth + 1, budget);
+    // Preserve each own JSON entry as a data property, independent of inherited setters.
+    Object.defineProperty(out, redactString(key), {
+      value: walk(entry, depth + 1, budget),
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
   }
   return out;
 }
