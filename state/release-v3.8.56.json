@@ -3,59 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b651",
+    "batchId": "b652",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b651-babfaf8b4131",
-    "candidateSha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
-    "baseSha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
-    "treeSha": "45624af57b99274a107daa9df5cc87d644a6b6df",
+    "candidateRef": "omni-queue/release-v3.8.56/b652-6619ce05bc44",
+    "candidateSha": "6619ce05bc44cc43f4efa58f224e95c004e03d89",
+    "baseSha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
+    "treeSha": "d843b89dac9875c26e145af575d1fa7697fa6719",
     "prs": [
       {
-        "n": 23906,
-        "head": "c98655cbab3af34fb8de7b6e3715da02f8cc9752",
-        "title": "fix(claude): keep declared tool aliases stable when history names an undeclared tool",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-23T21:38:10Z"
+        "n": 23933,
+        "head": "f53841794d1cf81e964a32951ff54e2f484db760",
+        "title": "fix(sse): say a retired model is gone instead of \"No active credentials\"",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T22:06:53Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T21:41:50.883Z",
+    "stage": "testing",
+    "startedAt": "2026-12-23T22:14:01.446Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "51119fc137cc4427e5d8ba760ae192749551f2f9",
-    "chainPrs": [
-      {
-        "n": 23944,
-        "head": "89719099e1b6995c8bde2de87c14db24702310a7",
-        "title": "docs(skills): stop naming a retiring OpenAI voice model in the speech example",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T21:06:31Z"
-      },
-      {
-        "n": 23945,
-        "head": "60cd4b323d9fba4575f69c03a971fbb0d56e6ae5",
-        "title": "test: use fixed bytes in the encoded-injection scan test",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T21:06:57Z"
-      },
-      {
-        "n": 23914,
-        "head": "06c1b149706e82712dafc2d4221f9da222a05992",
-        "title": "fix(pii): retry timed-out custom rule checks before leaving a rule out",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T21:37:10Z"
-      },
-      {
-        "n": 22592,
-        "head": "545eefe75873463c662f383d06a62afb85e0f110",
-        "title": "fix(api): support EU OpenRouter on Decisions and System One",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-23T21:37:32Z"
-      }
-    ],
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
+      "ref": "omni-queue/release-v3.8.56/b651-babfaf8b4131",
+      "status": "green",
+      "startedAt": "2026-12-23T21:41:50.883Z",
+      "signatures": []
+    },
     {
       "baseSha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
       "ref": "omni-queue/release-v3.8.56/b650-f2dc22d9d9e8",
@@ -118,73 +93,21 @@
       "status": "green",
       "startedAt": "2026-12-23T16:39:31.432Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d54161670866a063217627e742d1c7afba89985a",
-      "ref": "omni-queue/release-v3.8.56/b641-d54161670866",
-      "status": "green",
-      "startedAt": "2026-12-23T16:24:08.882Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 651,
-    "ciRuns": 531,
-    "landedPrs": 1263,
-    "landedBatches": 483,
+    "batchSeq": 652,
+    "ciRuns": 532,
+    "landedPrs": 1264,
+    "landedBatches": 484,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T02:48:06.834Z",
-      "type": "land-blessed",
-      "batchId": "b601",
-      "prs": [
-        23748
-      ],
-      "sha": "8a5aa00aaabe59de86933633b5fa9c86eac592fd",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50957150311"
-    },
-    {
-      "at": "2026-12-22T02:48:10.535Z",
-      "type": "landed",
-      "batchId": "b601",
-      "prs": [
-        23748
-      ],
-      "sha": "8a5aa00aaabe59de86933633b5fa9c86eac592fd",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50957150311"
-    },
-    {
-      "at": "2026-12-22T06:05:25.147Z",
-      "type": "batch-started",
-      "batchId": "b602",
-      "prs": [
-        23742,
-        23745,
-        19800,
-        22655,
-        23737
-      ],
-      "sha": "b25990fde106b8b0817d99efcab850ea84e5664e",
-      "detail": "5 PR(s) on 8a5aa00aaabe; window 9",
-      "labeledAt": {
-        "19800": "2026-12-22T05:53:54Z",
-        "22655": "2026-12-22T05:54:03Z",
-        "23737": "2026-12-22T05:54:11Z",
-        "23742": "2026-12-22T05:53:37Z",
-        "23745": "2026-12-22T05:53:46Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50986736717"
-    },
     {
       "at": "2026-12-22T06:31:17.091Z",
       "type": "checks-green",
@@ -2789,9 +2712,46 @@
       ],
       "sha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51450496713"
+    },
+    {
+      "at": "2026-12-23T22:13:30.180Z",
+      "type": "land-blessed",
+      "batchId": "b651",
+      "prs": [
+        23906
+      ],
+      "sha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51450496713"
+    },
+    {
+      "at": "2026-12-23T22:13:32.519Z",
+      "type": "landed",
+      "batchId": "b651",
+      "prs": [
+        23906
+      ],
+      "sha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51450496713"
+    },
+    {
+      "at": "2026-12-23T22:14:04.382Z",
+      "type": "batch-started",
+      "batchId": "b652",
+      "prs": [
+        23933
+      ],
+      "sha": "6619ce05bc44cc43f4efa58f224e95c004e03d89",
+      "detail": "1 PR(s) on babfaf8b4131; window 11",
+      "labeledAt": {
+        "23933": "2026-12-23T22:06:53Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51450496713"
     }
   ],
-  "updatedAt": "2026-12-23T22:13:27.601Z",
+  "updatedAt": "2026-12-23T22:14:05.970Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2801,10 +2761,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-23T22:06:32.438Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T22:13:27.600Z"
   }
 }
