@@ -1,1 +1,0 @@
-- **fix(guardrails):** With `PII_RESPONSE_SANITIZATION_MODE=block`, a non-streaming response with personal data now gets a 400. The mode no longer stops requests, and call logs keep the text redacted.
