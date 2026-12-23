@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b633",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b633-e2e869e6d563",
+    "candidateSha": "e2e869e6d563cc3acc80be9cb362a11ee4f14a19",
+    "baseSha": "ad992c8e283e54f036d0b8475abe6d5eaf38b0bf",
+    "treeSha": "35175d4941c8b40a633d9d4f825d550739666e90",
+    "prs": [
+      {
+        "n": 23829,
+        "head": "2e5d6f24f2bef8a1e361a33d7c3673b1fcc9673b",
+        "title": "fix(guardrails): answer 400 when the PII block mode refuses a response",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T13:46:55Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-23T13:47:59.868Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "ad992c8e283e54f036d0b8475abe6d5eaf38b0bf",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 632,
-    "ciRuns": 512,
+    "batchSeq": 633,
+    "ciRuns": 513,
     "landedPrs": 1235,
     "landedBatches": 465,
     "redBatches": 50,
@@ -88,17 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T05:11:47.733Z",
-      "type": "flaky-rerun",
-      "batchId": "b583",
-      "prs": [
-        21644
-      ],
-      "sha": "ffae566d15dc58c467e8d09c19634fe6c4086b3e",
-      "detail": "re-running the failed jobs of b583 once (Gate / CI, E2E Tests (2/9)) before dequeuing #21644",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50733298643"
-    },
     {
       "at": "2026-12-21T05:15:26.017Z",
       "type": "checks-green",
@@ -2823,9 +2832,25 @@
       ],
       "sha": "ad992c8e283e54f036d0b8475abe6d5eaf38b0bf",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51346477335"
+    },
+    {
+      "at": "2026-12-23T13:48:04.345Z",
+      "type": "batch-started",
+      "batchId": "b633",
+      "prs": [
+        23829
+      ],
+      "sha": "e2e869e6d563cc3acc80be9cb362a11ee4f14a19",
+      "detail": "1 PR(s) on ad992c8e283e; window 11",
+      "labeledAt": {
+        "23829": "2026-12-23T13:46:55Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51347648797"
     }
   ],
-  "updatedAt": "2026-12-23T13:42:05.944Z",
+  "updatedAt": "2026-12-23T13:48:05.997Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
