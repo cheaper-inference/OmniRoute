@@ -1085,6 +1085,7 @@ async function handleComboChatInner({
     deferContextOverflowWhenCompressible,
     compressionExclusions,
     sourceFormat,
+    endpointCapability,
     endpointPath,
     requestHeaders,
     runCombo: (nestedOptions) =>
@@ -1136,6 +1137,7 @@ async function handleComboChatInner({
       deferContextOverflowWhenCompressible,
       compressionExclusions,
       sourceFormat,
+      endpointCapability,
       endpointPath,
       requestHeaders,
       relayOptions,
@@ -1440,6 +1442,7 @@ async function handleComboChatInner({
     getWeightedStepKeyForTarget,
     universalHandoffConfig,
     sourceFormat,
+    endpointCapability,
     relayOptions,
     relayConfig,
   };

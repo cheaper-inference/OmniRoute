@@ -201,6 +201,7 @@ export async function handleRoundRobinCombo({
   deferContextOverflowWhenCompressible: _deferContextOverflowWhenCompressible = false,
   compressionExclusions: _compressionExclusions,
   sourceFormat = null,
+  endpointCapability = "chat",
   endpointPath: _endpointPath = null,
   requestHeaders: _requestHeaders = null,
   relayOptions,
@@ -728,6 +729,7 @@ export async function handleRoundRobinCombo({
         candidates: filteredTargets,
         isCandidateDispatchable,
         deferContextOverflowWhenCompressible: _deferContextOverflowWhenCompressible === true,
+        endpointCapability,
       });
       if (inputLimitSkip) {
         recordInputLimitSkip({
@@ -1629,6 +1631,7 @@ export async function handleRoundRobinCombo({
       traceInvocationId: invocationId,
       targets: filteredTargets,
       estimatedInputTokens: estimateRequestInputTokens(body),
+      sourceFormat,
     });
     if (inputLimitResponse) return inputLimitResponse;
     // Every branch of the builder applies once nothing was dispatched and no status arrived.

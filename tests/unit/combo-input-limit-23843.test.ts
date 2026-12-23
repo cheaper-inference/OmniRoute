@@ -18,6 +18,8 @@ const { saveModelsDevCapabilities, clearModelsDevCapabilities } =
   await import("../../src/lib/modelsDevSync.ts");
 const { setModelCapabilityOverride, removeModelCapabilityOverride } =
   await import("../../src/lib/db/modelCapabilityOverrides.ts");
+const { setModelContextOverride, removeModelContextOverride } =
+  await import("../../src/lib/db/modelContextOverrides.ts");
 const { estimateRequestInputTokens, resolveModelInputTokenLimit, resolveTargetInputTokenLimit } =
   await import("../../open-sse/services/combo/inputLimitGate.ts");
 const { createInputLimitCandidateDispatchability } =
@@ -48,6 +50,9 @@ test.after(() => {
 test.beforeEach(() => {
   clearModelsDevCapabilities();
   removeModelCapabilityOverride("unit-23843-large/big", "max_input_tokens");
+  removeModelCapabilityOverride("unit-23843-small/tiny", "max_input_tokens");
+  removeModelCapabilityOverride("unit-23843-small/tiny2", "max_input_tokens");
+  removeModelContextOverride("unit-23843-manual", "model");
   clearCooldownState();
   resetAccountSemaphore();
   comboSemaphore.resetAll();
@@ -89,7 +94,21 @@ function seedCatalog() {
       // #6191: a catalog input hint without a context window is not trusted.
       hint: capabilityEntry(null, 8_000),
     },
+    "unit-23843-catalog": {
+      // Catalog context windows stay advisory: these targets remain fallback attempts.
+      tiny: capabilityEntry(8_000, 8_000),
+      tiny2: capabilityEntry(8_000, 8_000),
+    },
+    "unit-23843-manual": {
+      // A manual context window override keeps its #13870 place unless a max_input or tpm limit skips.
+      model: capabilityEntry(null, 0),
+    },
+    "unit-23843-wide": {
+      wide: capabilityEntry(1_000_000, 1_000_000),
+    },
   });
+  setModelCapabilityOverride("unit-23843-small/tiny", "max_input_tokens", 8_000);
+  setModelCapabilityOverride("unit-23843-small/tiny2", "max_input_tokens", 8_000);
 }
 
 const log = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} };
@@ -99,7 +118,7 @@ function oversizedBody() {
   return { messages: [{ role: "user", content: "x".repeat(60_000) }] };
 }
 
-test("#23843 trusted limits: operator max_input_tokens wins, a smaller client hint does not shadow a larger context window", () => {
+test("#23843 trusted limits: only operator max_input_tokens is used; catalog windows and hints are never trusted", () => {
   seedCatalog();
   assert.equal(estimateRequestInputTokens(oversizedBody()) > 8_000, true);
   assert.deepEqual(
@@ -107,15 +126,23 @@ test("#23843 trusted limits: operator max_input_tokens wins, a smaller client hi
       provider: "unit-23843-small",
       modelStr: "unit-23843-small/tiny",
     }),
-    { limit: 8_000, source: "context_window" }
+    { limit: 8_000, source: "max_input_tokens_override" }
   );
-  assert.deepEqual(
+  assert.equal(
     resolveModelInputTokenLimit({
       provider: "unit-23843-large",
       modelStr: "unit-23843-large/big",
     }),
-    { limit: 128_000, source: "context_window" },
-    "the smaller maxInputTokens hint must not shadow the larger context window"
+    null,
+    "catalog context window and maxInputTokens hint alone must not skip a target (#6191)"
+  );
+  assert.equal(
+    resolveModelInputTokenLimit({
+      provider: "unit-23843-catalog",
+      modelStr: "unit-23843-catalog/tiny",
+    }),
+    null,
+    "a catalog context window used only for ordering must not become a skip limit"
   );
   setModelCapabilityOverride("unit-23843-large/big", "max_input_tokens", 4_000);
   assert.deepEqual(
@@ -353,6 +380,292 @@ test("#23843 an operator max_input_tokens override skips the target before dispa
   assert.equal(result.status, 400);
   const payload = (await result.json()) as { error: { message: string } };
   assert.match(payload.error.message, /highest known limit 4000/);
+});
+
+test("#23843 a connection tpm limit below the estimate skips the target before dispatch", async () => {
+  seedCatalog();
+  const limitedConnection = await providersDb.createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "input-limit-tpm-skip-23843",
+    apiKey: "sk-input-limit-tpm-skip-23843",
+    rateLimitOverrides: { tpm: 5_000 },
+  });
+  assert.ok(limitedConnection?.id);
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-tpm-skip",
+    strategy: "priority",
+    models: [
+      {
+        kind: "model" as const,
+        model: "openai/gpt-4o",
+        providerId: "openai",
+        connectionId: limitedConnection.id,
+      },
+    ],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: oversizedBody(),
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    isModelAvailable: async () => true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ choices: [{ message: { content: "should not run" } }] });
+    },
+  });
+  assert.equal(calls.length, 0);
+  assert.equal(result.status, 400);
+  const payload = (await result.json()) as { error: { code?: string; message: string } };
+  assert.equal(payload.error.code, "context_length_exceeded");
+  assert.match(payload.error.message, /highest known limit 5000/);
+  assert.equal(
+    result.headers.get("x-omniroute-combo-terminal-reason"),
+    "input_token_limit_exceeded"
+  );
+  const traceId = result.headers.get("X-OmniRoute-Combo-Trace");
+  assert.ok(traceId);
+  const trace = getComboTrace(traceId);
+  const skip = trace?.decisions.find(
+    (entry) =>
+      entry.target === "openai/gpt-4o" &&
+      entry.decision === "skipped_before_dispatch" &&
+      entry.reason === "input_token_limit_exceeded"
+  );
+  assert.match(skip?.detail ?? "", /connection_tpm/);
+});
+
+test("#23843 catalog limits keep the target last and it is still tried after the fitting target fails", async () => {
+  seedCatalog();
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-catalog-fallback",
+    strategy: "priority",
+    models: ["unit-23843-catalog/tiny", "unit-23843-wide/wide"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: oversizedBody(),
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    isModelAvailable: async () => true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      if (modelStr === "unit-23843-wide/wide") {
+        return new Response(JSON.stringify({ error: { message: "upstream unavailable" } }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return Response.json({ model: modelStr });
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["unit-23843-wide/wide", "unit-23843-catalog/tiny"]);
+  assert.deepEqual(await result.json(), { model: "unit-23843-catalog/tiny" });
+});
+
+test("#23843 every target above its catalog context window still dispatches with compression off", async () => {
+  seedCatalog();
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-catalog-all-small",
+    strategy: "priority",
+    models: ["unit-23843-catalog/tiny", "unit-23843-catalog/tiny2"],
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackCompressionMode: "off" },
+  };
+  const result = await handleComboChat({
+    body: oversizedBody(),
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    isModelAvailable: async () => true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ model: modelStr });
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["unit-23843-catalog/tiny"]);
+  assert.deepEqual(await result.json(), { model: "unit-23843-catalog/tiny" });
+});
+
+test("#23843 a manual context window override under 5x the estimate keeps its place and is tried", async () => {
+  seedCatalog();
+  setModelContextOverride("unit-23843-manual", "model", 250_000, "manual");
+  const body = { messages: [{ role: "user", content: "m".repeat(270_000 * 4) }] };
+  const estimate = estimateRequestInputTokens(body);
+  assert.ok(estimate > 250_000 && estimate < 1_250_000, `estimate within 5x window: ${estimate}`);
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-manual-override",
+    strategy: "priority",
+    models: ["unit-23843-manual/model", "unit-23843-wide/wide"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body,
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    isModelAvailable: async () => true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      if (modelStr === "unit-23843-manual/model") {
+        return new Response(JSON.stringify({ error: { message: "try fallback" } }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return Response.json({ model: modelStr });
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["unit-23843-manual/model", "unit-23843-wide/wide"]);
+});
+
+test("#23843 non-chat endpoint capability bypasses the input-limit gate for embedding batches", async () => {
+  seedCatalog();
+  const input = Array.from({ length: 4 }, () => "x".repeat(15_000));
+  const body = { input };
+  const itemEstimate = estimateRequestInputTokens({ input: [input[0]] });
+  assert.ok(itemEstimate <= 8_000, `each embedding input fits the model cap: ${itemEstimate}`);
+  assert.ok(estimateRequestInputTokens(body) > 8_000, "the batch total exceeds the model cap");
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-embeddings",
+    strategy: "priority",
+    models: ["unit-23843-small/tiny"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body,
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    isModelAvailable: async () => true,
+    endpointCapability: "embeddings",
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ data: [{ embedding: [0.1, 0.2] }] });
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["unit-23843-small/tiny"]);
+});
+
+test("#23843 Claude clients receive compactable prompt-too-long wording when every target is skipped", async () => {
+  seedCatalog();
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-claude-all-skipped",
+    strategy: "priority",
+    models: ["unit-23843-small/tiny", "unit-23843-small/tiny2"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const body = oversizedBody();
+  const result = await handleComboChat({
+    body,
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    sourceFormat: "claude",
+    isModelAvailable: async () => true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ choices: [{ message: { content: "should not run" } }] });
+    },
+  });
+  assert.equal(calls.length, 0);
+  assert.equal(result.status, 400);
+  const payload = (await result.json()) as { error: { message: string } };
+  assert.equal(
+    payload.error.message,
+    `prompt is too long: ${estimateRequestInputTokens(body)} tokens > 8000 maximum`
+  );
+});
+
+test("#23843 round-robin Claude clients receive compactable prompt-too-long wording when every target is skipped", async () => {
+  seedCatalog();
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-rr-claude-all-skipped",
+    strategy: "round-robin",
+    models: ["unit-23843-small/tiny", "unit-23843-small/tiny2"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const body = oversizedBody();
+  const result = await handleComboChat({
+    body,
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    sourceFormat: "claude",
+    isModelAvailable: async () => true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ choices: [{ message: { content: "should not run" } }] });
+    },
+  });
+  assert.equal(calls.length, 0);
+  assert.equal(result.status, 400);
+  const payload = (await result.json()) as { error: { message: string } };
+  assert.equal(
+    payload.error.message,
+    `prompt is too long: ${estimateRequestInputTokens(body)} tokens > 8000 maximum`
+  );
+});
+
+test("#23843 execute-mode nested combo advances past a protected combo-ref whose child skipped every target", async () => {
+  seedCatalog();
+  const calls: string[] = [];
+  const child = {
+    name: "child-23843-input-skip",
+    strategy: "priority",
+    models: [
+      { kind: "model" as const, model: "unit-23843-small/tiny", providerId: "unit-23843-small" },
+    ],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const outer = {
+    name: "outer-23843-input-skip",
+    strategy: "priority",
+    models: [
+      {
+        kind: "combo-ref" as const,
+        comboName: child.name,
+        fallbackOnlyOnQuotaExhaustion: true,
+      },
+      { kind: "model" as const, model: "unit-23843-unknown/none", providerId: null },
+    ],
+    config: { nestedComboMode: "execute", maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: oversizedBody(),
+    combo: outer,
+    allCombos: [outer, child],
+    settings: null,
+    log,
+    isModelAvailable: async () => true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ model: modelStr });
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["unit-23843-unknown/none"]);
+  assert.deepEqual(await result.json(), { model: "unit-23843-unknown/none" });
 });
 
 test("#23843 execute-mode nested combo advances past a protected target's upstream 413", async () => {

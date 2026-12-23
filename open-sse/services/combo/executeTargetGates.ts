@@ -439,6 +439,7 @@ export async function evaluateExecuteTargetGates(opts: {
     candidates: state.orderedTargets,
     isCandidateDispatchable,
     deferContextOverflowWhenCompressible: deps.deferContextOverflowWhenCompressible === true,
+    endpointCapability: deps.endpointCapability,
   });
   if (targetInputLimitSkip) {
     recordInputLimitSkip({

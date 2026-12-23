@@ -14,6 +14,7 @@ import {
   buildAllTargetsInputLimitResponse,
   evaluateTargetInputLimitSkip,
   estimateRequestInputTokens,
+  isAllTargetsInputLimitResponse,
   recordInputLimitSkip,
 } from "./inputLimitGate.ts";
 import { createInputLimitCandidateDispatchability } from "./inputLimitCandidateAvailability.ts";
@@ -246,6 +247,7 @@ export async function executeRuntimeUnitCombo(args: {
   baseOptions: HandleComboChatOptions;
   runCombo: RuntimeUnitRunner;
   hiddenModelsByProvider?: HiddenModelsByProvider;
+  endpointCapability?: string | null;
 }): Promise<RuntimeUnitExecutionResult> {
   const maxRetries = Number(args.config.maxRetries ?? 1);
   const retryDelayMs = resolveDelayMs(args.config.retryDelayMs, 2000);
@@ -342,6 +344,7 @@ export async function executeRuntimeUnitCombo(args: {
         isCandidateDispatchable,
         deferContextOverflowWhenCompressible:
           args.baseOptions.deferContextOverflowWhenCompressible === true,
+        endpointCapability: args.endpointCapability,
       });
       if (inputLimitSkip) {
         recordInputLimitSkip({
@@ -570,9 +573,11 @@ export async function executeRuntimeUnitCombo(args: {
       protectedTargetTrust?.observedFailure &&
       !protectedTargetTrust.allObservedFailuresQuota &&
       lastResponse &&
-      // #23843 / #21507: a 413 is request-scoped, so a quota-protected target
-      // must not stop the nested execute-mode loop from trying the next unit.
-      lastResponse.status !== 413
+      // #23843 / #21507: a 413 or a child combo whose every target was
+      // input-limit skipped is request-scoped, so a quota-protected target must
+      // not stop the nested execute-mode loop from trying the next unit.
+      lastResponse.status !== 413 &&
+      !isAllTargetsInputLimitResponse(lastResponse)
     ) {
       return { response: finalFailure(lastResponse), unit };
     }
@@ -590,6 +595,7 @@ export async function executeRuntimeUnitCombo(args: {
       traceInvocationId: args.baseOptions.invocationId,
       targets: orderedUnits,
       estimatedInputTokens: estimateRequestInputTokens(args.body),
+      sourceFormat: args.baseOptions.sourceFormat,
     });
     if (inputLimitResponse) return { response: finalFailure(inputLimitResponse), unit: null };
   }

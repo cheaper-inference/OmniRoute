@@ -403,7 +403,11 @@ limit and multiple candidates remain, the compatibility filter can promote targe
 appear to fit. The estimate can include both the input and the requested output budget.
 The promoted targets keep their saved order, and the targets with an undersized or unknown
 context window follow them, also in saved order. An undersized or unknown context window is
-not, by itself, a hard exclusion. One case still reorders the fitting targets: when the
+not, by itself, a hard exclusion, and a catalog context window never causes a pre-dispatch
+skip: the target remains available as the last attempt. A pre-dispatch size skip happens
+only when an operator-set `max_input_tokens` model override or connection `tpm` limit is
+below the estimated request (connection `tpm` now also bounds a single request's input
+size, not only quota accounting). One case still reorders the fitting targets: when the
 estimate is above a manual context override but no more than five times it, the fitting
 targets with a stored override go first, then that manual-override target, then the
 fitting targets whose limit comes only from the catalog. A stored override may come from

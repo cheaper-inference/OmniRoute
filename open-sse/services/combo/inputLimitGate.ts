@@ -1,23 +1,24 @@
 import { getResolvedModelCapabilitiesWithLimitSources } from "../modelCapabilities.ts";
 import { estimateTokens } from "../contextManager.ts";
 import { errorResponseWithComboDiagnostics } from "../../utils/error.ts";
+import { FORMATS } from "../../translator/formats.ts";
 import { getComboTrace, recordComboDecision } from "./decisionTrace.ts";
 import { resolveTargetTokenLimit } from "./targetTokenLimit.ts";
 
 /**
  * Pre-dispatch input-limit gate for combo targets (#23843).
  *
- * The provider catalog's `maxInputTokens` can be a client-facing hint smaller
- * than the model's real context window (#6191), so catalog-only input hints are
- * never used to reject a target. Operator-provided limits
- * (`model_capability_overrides.max_input_tokens`, persisted context overrides)
- * and connection `rateLimitOverrides.tpm` remain authoritative.
+ * Provider catalog context windows and `maxInputTokens` hints are advisory or
+ * can be deliberately smaller client-facing values (#6191), so catalog metadata
+ * never causes a pre-dispatch skip. Only an operator-set model
+ * `max_input_tokens` override or an operator-set connection `rateLimitOverrides.tpm`
+ * can skip a target.
  */
 
 export const INPUT_TOKEN_LIMIT_EXCEEDED_REASON = "input_token_limit_exceeded" as const;
 export type InputTokenLimitSkipReason = typeof INPUT_TOKEN_LIMIT_EXCEEDED_REASON;
 
-export type InputLimitSource = "max_input_tokens_override" | "context_window" | "connection_tpm";
+export type InputLimitSource = "max_input_tokens_override" | "connection_tpm";
 
 export interface TargetInputTokenLimit {
   limit: number;
@@ -91,8 +92,9 @@ export function estimateRequestInputTokens(
 }
 
 /**
- * The known, trusted input limit for a target's model. Returns null when no
- * limit is known (the target is still tried, preserving existing behavior).
+ * The operator-set input limit for a target's model. Catalog context windows
+ * and `maxInputTokens` hints are never used here. Returns null when no operator
+ * limit is set (the target stays tried as before).
  */
 export function resolveModelInputTokenLimit(
   target: Pick<InputLimitCheckTarget, "modelStr" | "provider" | "providerId">
@@ -103,15 +105,11 @@ export function resolveModelInputTokenLimit(
     provider,
     model: target.modelStr,
   });
-  const contextWindow = positiveNumber(capabilities?.contextWindow);
   const maxInputTokens = positiveNumber(capabilities?.maxInputTokens);
   const inputSource = limitSources?.maxInputTokens;
 
   if (inputSource === "override:max_input" && maxInputTokens !== null) {
     return { limit: maxInputTokens, source: "max_input_tokens_override" };
-  }
-  if (contextWindow !== null) {
-    return { limit: contextWindow, source: "context_window" };
   }
   return null;
 }
@@ -190,7 +188,12 @@ export async function evaluateTargetInputLimitSkip(args: {
   candidates?: ReadonlyArray<InputLimitCandidate> | null;
   isCandidateDispatchable?: (candidate: InputLimitCandidate) => boolean | Promise<boolean>;
   deferContextOverflowWhenCompressible?: boolean;
+  endpointCapability?: string | null;
 }): Promise<InputLimitSkip | null> {
+  // Only chat requests carry input tokens billed against the target's input
+  // limit; embeddings batches sum every text while the model cap applies to
+  // each item, so non-chat combos stay out of this gate.
+  if ((args.endpointCapability ?? "chat") !== "chat") return null;
   const estimatedInputTokens = estimateRequestInputTokens(args.body);
   if (estimatedInputTokens <= 0) return null;
   const resolved = await resolveTargetInputTokenLimit(args.target);
@@ -261,6 +264,78 @@ export function allTargetsSkippedForInputLimit(args: {
   });
 }
 
+interface InputLimitTarget {
+  executionKey?: string;
+  modelStr?: string;
+  provider?: string | null;
+  providerId?: string | null;
+  kind?: string;
+}
+
+function parseKnownInputLimits(
+  skipped: ReadonlyArray<{ detail?: string }>,
+  fallbackEstimate?: number | null
+): { highestLimit: number | null; estimated: number | null } {
+  const limits: number[] = [];
+  for (const entry of skipped) {
+    const match = /limit\s+(\d+)/i.exec(entry.detail || "");
+    if (match) limits.push(Number(match[1]));
+  }
+  const fallbackMatch = /estimated\s+(\d+)/i.exec(skipped[0]?.detail || "");
+  const fallback =
+    fallbackEstimate && fallbackEstimate > 0
+      ? fallbackEstimate
+      : fallbackMatch
+        ? Number(fallbackMatch[1])
+        : null;
+  return {
+    highestLimit: limits.length > 0 ? Math.max(...limits) : null,
+    estimated: fallback,
+  };
+}
+
+function buildInputLimitExcluded(
+  trace: ReturnType<typeof getComboTrace> | null | undefined,
+  targets: ReadonlyArray<InputLimitTarget>
+) {
+  return (trace?.decisions ?? [])
+    .filter((entry) => entry.reason === INPUT_TOKEN_LIMIT_EXCEEDED_REASON)
+    .map((entry) => {
+      const target = targets.find((candidate) =>
+        candidate.executionKey
+          ? candidate.executionKey === entry.step
+          : candidate.modelStr === entry.target
+      );
+      return {
+        provider: target?.providerId || target?.provider || entry.target.split("/")[0] || "unknown",
+        model: target?.modelStr || entry.target,
+        reason: INPUT_TOKEN_LIMIT_EXCEEDED_REASON,
+      };
+    });
+}
+
+function buildInputLimitMessage(args: {
+  sourceFormat?: string | null;
+  comboName: string;
+  estimated: number | null;
+  highestLimit: number | null;
+  detail: string;
+}): string {
+  if (
+    args.sourceFormat === FORMATS.CLAUDE &&
+    args.estimated !== null &&
+    args.highestLimit !== null
+  ) {
+    return `prompt is too long: ${args.estimated} tokens > ${args.highestLimit} maximum`;
+  }
+  const { detail } = args;
+  return (
+    `Request exceeds the input limit of every target in combo "${args.comboName}"` +
+    (detail ? ` (${detail})` : "") +
+    ". Reduce the prompt or route to a model with a larger input or context limit."
+  );
+}
+
 /**
  * Terminal response when the request is too large for every combo candidate.
  * Distinct from the generic ALL_TARGETS_SKIPPED 503: retrying cannot help.
@@ -268,14 +343,9 @@ export function allTargetsSkippedForInputLimit(args: {
 export function buildAllTargetsInputLimitResponse(args: {
   comboName: string;
   traceInvocationId?: string | null;
-  targets: ReadonlyArray<{
-    executionKey?: string;
-    modelStr?: string;
-    provider?: string | null;
-    providerId?: string | null;
-    kind?: string;
-  }>;
+  targets: ReadonlyArray<InputLimitTarget>;
   estimatedInputTokens?: number | null;
+  sourceFormat?: string | null;
 }): Response | null {
   if (!allTargetsSkippedForInputLimit(args)) return null;
   const trace = args.traceInvocationId ? getComboTrace(args.traceInvocationId) : null;
@@ -284,46 +354,21 @@ export function buildAllTargetsInputLimitResponse(args: {
       entry.decision === "skipped_before_dispatch" &&
       entry.reason === INPUT_TOKEN_LIMIT_EXCEEDED_REASON
   );
-  const limits = skipped
-    .map((entry) => {
-      const match = /limit\s+(\d+)/i.exec(entry.detail || "");
-      return match ? Number(match[1]) : null;
-    })
-    .filter((value): value is number => value !== null && Number.isFinite(value));
-  const highestLimit = limits.length > 0 ? Math.max(...limits) : null;
-  const estimated =
-    args.estimatedInputTokens && args.estimatedInputTokens > 0
-      ? args.estimatedInputTokens
-      : (() => {
-          const match = /estimated\s+(\d+)/i.exec(skipped[0]?.detail || "");
-          return match ? Number(match[1]) : null;
-        })();
-  const excluded = (trace?.decisions ?? [])
-    .filter((entry) => entry.reason === INPUT_TOKEN_LIMIT_EXCEEDED_REASON)
-    .map((entry) => {
-      const target = args.targets.find((candidate) =>
-        candidate.executionKey
-          ? candidate.executionKey === entry.step
-          : candidate.modelStr === entry.target
-      );
-      const provider =
-        target?.providerId || target?.provider || entry.target.split("/")[0] || "unknown";
-      return {
-        provider,
-        model: target?.modelStr || entry.target,
-        reason: INPUT_TOKEN_LIMIT_EXCEEDED_REASON,
-      };
-    });
+  const { highestLimit, estimated } = parseKnownInputLimits(skipped, args.estimatedInputTokens);
+  const excluded = buildInputLimitExcluded(trace, args.targets);
   const detail = [
     estimated !== null ? `estimated ${estimated} input tokens` : null,
     highestLimit !== null ? `highest known limit ${highestLimit}` : null,
   ]
     .filter(Boolean)
     .join(", ");
-  const message =
-    `Request exceeds the input limit of every target in combo "${args.comboName}"` +
-    (detail ? ` (${detail})` : "") +
-    ". Reduce the prompt or route to a model with a larger input or context limit.";
+  const message = buildInputLimitMessage({
+    sourceFormat: args.sourceFormat,
+    comboName: args.comboName,
+    estimated,
+    highestLimit,
+    detail,
+  });
   return errorResponseWithComboDiagnostics(
     400,
     message,
@@ -340,5 +385,13 @@ export function buildAllTargetsInputLimitResponse(args: {
       },
     },
     { code: "context_length_exceeded", type: "invalid_request_error" }
+  );
+}
+
+/** True for the terminal 400 emitted when every target was input-limit skipped. */
+export function isAllTargetsInputLimitResponse(response: Response): boolean {
+  return (
+    response.status === 400 &&
+    response.headers.get("x-omniroute-combo-terminal-reason") === INPUT_TOKEN_LIMIT_EXCEEDED_REASON
   );
 }

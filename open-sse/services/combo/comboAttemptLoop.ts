@@ -888,6 +888,7 @@ export async function dispatchWithCooldownRetry(opts: {
             traceInvocationId: deps.traceInvocationId,
             targets: state.orderedTargets,
             estimatedInputTokens: estimateRequestInputTokens(deps.body),
+            sourceFormat: deps.sourceFormat,
           });
           if (inputLimitResponse) {
             deps.log.warn(
