@@ -80,6 +80,20 @@ export function rowToMemory(row: MemoryRow): Memory {
   };
 }
 
+function scoreToken(haystack: string, token: string, memory: Memory): number {
+  if (!token) return 0;
+  if (haystack === memory.key.toLowerCase() && haystack.includes(token)) return 6;
+
+  // Count non-overlapping literal occurrences, including tokens with regex metacharacters.
+  let pos = 0;
+  let matchCount = 0;
+  while ((pos = haystack.indexOf(token, pos)) !== -1) {
+    matchCount++;
+    pos += token.length;
+  }
+  return matchCount * 3;
+}
+
 /**
  * Score a memory against a query using simple string matching (no dynamic RegExp).
  * Uses indexOf() for full-phrase matches and split-token substring checks only,
@@ -104,20 +118,7 @@ export function getRelevanceScore(memory: Memory, query: string): number {
     }
 
     for (const token of tokens) {
-      if (!token) continue;
-      // Token-level substring count using indexOf loop (no RegExp on user input)
-      if (haystack === memory.key.toLowerCase() && haystack.includes(token)) {
-        score += 6;
-        continue;
-      }
-      // Count occurrences via indexOf loop — avoids new RegExp(token)
-      let pos = 0;
-      let matchCount = 0;
-      while ((pos = haystack.indexOf(token, pos)) !== -1) {
-        matchCount++;
-        pos += token.length;
-      }
-      score += matchCount * 3;
+      score += scoreToken(haystack, token, memory);
     }
   }
 
