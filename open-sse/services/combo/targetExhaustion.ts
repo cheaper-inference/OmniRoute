@@ -633,11 +633,11 @@ function markSharedWalletCreditsExhaustion(
 }
 
 /**
- * #10334: connection-scope account quota exhaustion (agentrouter-exclusive in
- * practice — see above). Mirrors
+ * #10334 / #23854: connection-scope account quota exhaustion (agentrouter's
+ * "额度不足" rule and ChatGPT's Subscription Sharing quota). Mirrors
  * markAuthLevelExhaustion's connectionId-present/absent split — when the target carries a
- * connectionId, only that connection's account is exhausted (sibling agentrouter connections
- * for the same user may still have quota); fall back to whole-provider exhaustion only when no
+ * connectionId, only that connection's account is exhausted (sibling connections for the
+ * same provider may still have quota); fall back to whole-provider exhaustion only when no
  * connectionId is available.
  */
 function markConnectionScopedQuotaExhaustion(
