@@ -1645,7 +1645,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP and cloud agents. Subject: **APIs and agent pro
 | [Relay backend strategy](docs/reference/RELAY_BACKEND_STRATEGY.md) | The three relay modes for `/api/v1/relay/chat/completions`  | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay troubleshooting](docs/reference/RELAY_TROUBLESHOOTING.md)   | Vercel, Deno and Cloudflare relay issues                    | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
 | [MCP Server Guide](docs/frameworks/MCP-SERVER.md)                  | Installation, transports and the 129-tool reference         | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Server README](open-sse/mcp-server/README.md)                 | 110 MCP tools, IDE configs, Python/TS/Go clients            | `open-sse/mcp-server/README.md`            |
+| [MCP Server README](open-sse/mcp-server/README.md)                 | MCP tools, IDE configs, Python/TS/Go clients                | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)              | Document-to-Markdown MCP server integration                 | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Integrations index](docs/integrations/README.md)                  | External services and tools that integrate with OmniRoute   | `docs/integrations/README.md`              |
 | [A2A Server Guide](docs/frameworks/A2A-SERVER.md)                  | Agent card, tasks, skills and streaming                     | `docs/frameworks/A2A-SERVER.md`            |
