@@ -23,6 +23,12 @@ export function emissaryProblemText(t, { field, message }) {
       "Map at least one Emissary model to a model of this combo."
     ),
     default: getI18nOrFallback(t, "emissaryDefaultUnmapped", "Pick a default that is mapped."),
+    targets: getI18nOrFallback(
+      t,
+      "emissaryMappedModelGone",
+      `${message} is mapped to Emissary but isn't in this combo. Unmap it or add it back.`,
+      { model: message }
+    ),
   };
   return texts[field] ?? `${field}: ${message}`;
 }

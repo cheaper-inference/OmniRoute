@@ -5025,6 +5025,8 @@
     "emissaryNeedsRouterModel": "Load the router models, then pick one.",
     "emissaryNeedsMapping": "Map at least one Emissary model to a model of this combo.",
     "emissaryDefaultUnmapped": "Pick a default that is mapped.",
+    "emissaryMappedModelGone": "{model} is mapped to Emissary but isn't in this combo. Unmap it or add it back.",
+    "emissaryUnmapped": "Not mapped yet, so Emissary never picks: {models}",
     "jevAdmitted": "Admitted: not yet judged (live Jev needs a user message). Eligible: {models}.",
     "jevAdmittedNone": "Admitted: none — every target is blocked before Jev.",
     "jevHeld": "Held: none until Jev runs on a live request (probability floor and dominated).",

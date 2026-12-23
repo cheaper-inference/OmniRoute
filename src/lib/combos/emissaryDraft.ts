@@ -226,14 +226,29 @@ export function emissaryDraftProblem(
   return issue ? { field: issue.path.join("."), message: issue.message } : null;
 }
 
-/** What keeps a plan from being saved: an unfinished block while the `emissary` router is in use. */
+/**
+ * The first mapped model that left the combo. Models that differ only in the provider prefix can be
+ * the same one under an alias, which only the save can tell.
+ */
+function removedTarget({ models = [] }: EmissaryDraft, steps: unknown[]): string | undefined {
+  const modelId = (model: string) => model.slice(model.indexOf("/") + 1);
+  const inCombo = new Set(toEmissarySteps(steps).map(({ model }) => modelId(model)));
+  return models.flatMap(({ targets }) => targets).find((target) => !inCombo.has(modelId(target)));
+}
+
+/**
+ * What keeps a plan from being saved while the `emissary` router is in use: an unfinished block, or
+ * a mapped model that left the combo (field `targets`, with the model as the message).
+ */
 export function emissarySaveProblem(
   plan: { models: unknown[]; strategy: string; config: Record<string, unknown> } | undefined
 ): { field: string; message: string } | null {
   if (!plan || plan.models.length === 0 || plan.strategy !== "auto") return null;
   const { routerStrategy, emissary } = plan.config;
   if (routerStrategy !== EMISSARY_ROUTER_STRATEGY) return null;
-  return emissaryDraftProblem(readEmissaryDraft(emissary));
+  const draft = readEmissaryDraft(emissary);
+  const removed = removedTarget(draft, plan.models);
+  return emissaryDraftProblem(draft) ?? (removed ? { field: "targets", message: removed } : null);
 }
 
 /** The config patch for picking a router strategy: a first-time `emissary` gets the first key. */

@@ -327,7 +327,7 @@ test("picking the strategy the first time starts on the first saved key", () => 
 test("an unfinished block blocks the save only while the emissary router is in use", () => {
   const partial: EmissaryDraft = { connectionId: "c1", routerModel: "router-a", models: [] };
   const plan = (over: Record<string, unknown> = {}) => ({
-    models: ["acme/large"],
+    models: ["acme/large", "acme/small", "other/small"],
     strategy: "auto",
     config: { routerStrategy: "emissary", emissary: partial },
     ...over,
@@ -351,6 +351,26 @@ test("an unfinished block blocks the save only while the emissary router is in u
   }
 });
 
+test("a mapped model that left the combo blocks the save", () => {
+  const full = applyRouterModel({}, routerModel(), suggested);
+  const [gone, ...left] = [...new Set((full.models ?? []).flatMap(({ targets }) => targets))];
+  const plan = (models: unknown[]) => ({
+    models,
+    strategy: "auto",
+    config: { routerStrategy: "emissary", emissary: full },
+  });
+  assert.equal(emissarySaveProblem(plan([gone, ...left])), null);
+  assert.deepEqual(emissarySaveProblem(plan([...left, "acme/other"])), {
+    field: "targets",
+    message: gone,
+  });
+  const nested = { kind: "combo-ref", comboName: gone };
+  assert.equal(emissarySaveProblem(plan([...left, nested]))?.message, gone);
+  // The save compares resolved provider aliases, which the browser can't: it decides about these.
+  const aliased = `alias/${gone.slice(gone.indexOf("/") + 1)}`;
+  assert.equal(emissarySaveProblem(plan([...left, aliased])), null);
+});
+
 test("a finished stored block is never dropped", () => {
   const emissary = emissaryRoutingConfigSchema.parse(
     applyRouterModel({}, routerModel(), suggested)
@@ -369,7 +389,7 @@ test("fields the form doesn't know neither block the save nor reach it", () => {
   const stored = { ...full, extra: 1, models: [{ ...first, note: "x" }, ...rest] };
   for (const routerStrategy of ["emissary", "rules"]) {
     const plan = (emissary: unknown) => ({
-      models: ["acme/large"],
+      models: ["acme/large", "acme/small", "other/small"],
       strategy: "auto",
       config: { routerStrategy, emissary },
     });

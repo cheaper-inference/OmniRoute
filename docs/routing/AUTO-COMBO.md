@@ -981,9 +981,9 @@ and a frontier model), where always-frontier is the cost you want to cut.
 the request, then tries them in the order it returns. The connection serving a model is still
 picked by `rules`. It needs an Emissary key.
 
-In the dashboard, save the key under **Providers**, pick the Emissary router strategy in an auto
-combo, click **Load router models**, map Emissary's models to the combo's and choose the default.
-As JSON:
+In the dashboard, save the key under **Providers** and set the combo's strategy to
+**Intelligent Auto**. Under **Smart Routing**, pick Emissary as the **Router Strategy**, click
+**Load router models**, map Emissary's models to the combo's and choose the default. As JSON:
 
 ```json
 {
@@ -994,7 +994,7 @@ As JSON:
     "routerStrategy": "emissary",
     "emissary": {
       "connectionId": "<emissary connection id>",
-      "routerModel": "emissary-model-router-shared-v4",
+      "routerModel": "emissary-model-router-shared-v5",
       "default": "claude-opus-5.5",
       "models": [
         {
@@ -1017,6 +1017,15 @@ With `effortRouting`, Emissary's reasoning effort replaces the client's. Optiona
 **Which models are used.** Only the mapped ones. One that can't take the request, for example
 because its context window is too small, is tried last. If none of the mapped models is in the
 combo any more, the combo's other models serve the request, as with an invalid config.
+
+**Which model was picked.** The server log says so for each request:
+`emissary: decision <id> <reason> picked <label> of [<labels>]`. The list holds the models Emissary
+found suitable, best first, so it can be shorter than the mapping.
+
+**When the model changes during a conversation**, OmniRoute's context handoff adds a summary to the
+request, and an extra model call writes that summary. It is on by default for every combo. Clients
+that send the whole conversation each time don't need it. To turn it off, set this on the combo:
+`"universal_handoff": { "enabled": false }`.
 
 **When Emissary can't decide** (no key, timeout, error), the default's models are tried first,
 then the other mapped ones. The log says `emissary: fallback (<reason>)`. After three timeouts,
