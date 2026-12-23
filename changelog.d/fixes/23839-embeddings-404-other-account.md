@@ -1,0 +1,1 @@
+- **fix(sse):** when one account answers an embeddings request with a 404, the next requests for that model use another account of the same provider for two minutes, and chat on the first account is not affected ([#23839](https://github.com/cheaper-inference/OmniRoute/pull/23839))
