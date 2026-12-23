@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b627",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b627-60431eeaef9b",
+    "candidateSha": "60431eeaef9b9a210579985e5bec9271956b8917",
+    "baseSha": "f78a86e25be2d2baf8cf19462f71a7fd7720fd7a",
+    "treeSha": "7bc832bf68745ec2f9c2d41308ae4e7963009f61",
+    "prs": [
+      {
+        "n": 23840,
+        "head": "e7991be7f783ff2e7aec80ed3a7382321f86897c",
+        "title": "fix(db): handle repeated export worker errors and log the SQLite code",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T05:57:54Z"
+      },
+      {
+        "n": 23841,
+        "head": "c508281cb4018b7941ff45f68b25a29599d3c951",
+        "title": "fix(dashboard): say how long requests are kept on the Requests page",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T05:58:20Z"
+      },
+      {
+        "n": 23842,
+        "head": "0814274e0c14dbe7a50138baa39bd4fbb00f2cb9",
+        "title": "fix(compliance): pause between call_logs batches in the boot retention pass",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T05:58:45Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-23T06:19:43.918Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "f78a86e25be2d2baf8cf19462f71a7fd7720fd7a",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 626,
-    "ciRuns": 506,
+    "batchSeq": 627,
+    "ciRuns": 507,
     "landedPrs": 1223,
     "landedBatches": 459,
     "redBatches": 50,
@@ -88,17 +122,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T23:11:29.203Z",
-      "type": "land-blessed",
-      "batchId": "b577",
-      "prs": [
-        23331
-      ],
-      "sha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50692980688"
-    },
     {
       "at": "2026-12-20T23:11:32.952Z",
       "type": "landed",
@@ -2870,9 +2893,29 @@
       ],
       "sha": "f78a86e25be2d2baf8cf19462f71a7fd7720fd7a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51253747914"
+    },
+    {
+      "at": "2026-12-23T06:19:47.556Z",
+      "type": "batch-started",
+      "batchId": "b627",
+      "prs": [
+        23840,
+        23841,
+        23842
+      ],
+      "sha": "60431eeaef9b9a210579985e5bec9271956b8917",
+      "detail": "3 PR(s) on f78a86e25be2; window 11",
+      "labeledAt": {
+        "23840": "2026-12-23T05:57:54Z",
+        "23841": "2026-12-23T05:58:20Z",
+        "23842": "2026-12-23T05:58:45Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51264565289"
     }
   ],
-  "updatedAt": "2026-12-23T05:12:32.920Z",
+  "updatedAt": "2026-12-23T06:19:49.183Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
