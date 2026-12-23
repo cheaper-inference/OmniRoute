@@ -2,7 +2,83 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b617",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b617-9816da58550d",
+    "candidateSha": "9816da58550dff045f523e0c0c9bcc4ae025a3dd",
+    "baseSha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
+    "treeSha": "d5f60649eaced8e0ecd47a911d21ce542d57687b",
+    "prs": [
+      {
+        "n": 23723,
+        "head": "cea2d41b7955096c6df49722e4b523311507378f",
+        "title": "fix(api): preserve newer health during connection probes",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-23T00:56:37Z"
+      },
+      {
+        "n": 23789,
+        "head": "e235e4f755d156192073ad8c8503e837fa09566d",
+        "title": "fix(services): bound the tar metadata and validate every declared name",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T00:56:49Z"
+      },
+      {
+        "n": 23798,
+        "head": "5a3789e806ad9b3fcf5c31e29f605b8ba4f49a57",
+        "title": "fix(guardrails): keep the prompt-injection guard on in block mode",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T00:57:01Z"
+      },
+      {
+        "n": 23807,
+        "head": "db2078cf1a2b8b4efd4226148a8602be2fed0430",
+        "title": "chore(quality): retire the glob dependency-audit exception",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T00:57:15Z"
+      },
+      {
+        "n": 23809,
+        "head": "3bd62a5e70bae53b09fe8a084d7552ee62a85ff5",
+        "title": "test(cli): accept a helper that exits while its state is read",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T00:57:28Z"
+      },
+      {
+        "n": 23752,
+        "head": "08d0cda3eda0a923f9f61be43dc1170a6d83155e",
+        "title": "perf(db): scrub exported SQLite copies off the server event loop",
+        "author": "bufftop25",
+        "labeledAt": "2026-12-23T00:57:38Z"
+      },
+      {
+        "n": 22691,
+        "head": "4747dd3f6cfcf63480f59f2774fae8d79fb133a1",
+        "title": "fix(sse): keep chat routable when a compatible provider 404s on embeddings",
+        "author": "Shri2007",
+        "labeledAt": "2026-12-23T00:57:48Z"
+      },
+      {
+        "n": 23806,
+        "head": "f3cf2619ef3cec4428f69f9bfae79dbfe6683451",
+        "title": "fix(api): stop GET /v1/models returning 500 for OIDC users",
+        "author": "insoln",
+        "labeledAt": "2026-12-23T00:58:13Z"
+      },
+      {
+        "n": 23803,
+        "head": "5dad578942c537be17b48d9e45a1642fca3917d6",
+        "title": "fix(quota): count Responses API bodies in the quota token estimator",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-23T00:58:26Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-23T00:59:23.201Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
@@ -79,8 +155,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 616,
-    "ciRuns": 496,
+    "batchSeq": 618,
+    "ciRuns": 498,
     "landedPrs": 1186,
     "landedBatches": 449,
     "redBatches": 50,
@@ -88,41 +164,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T13:14:31.255Z",
-      "type": "checks-green",
-      "batchId": "b567",
-      "prs": [
-        23646,
-        22690,
-        23353,
-        23357,
-        23313,
-        23253,
-        23337,
-        23644
-      ],
-      "sha": "0ebd8ac198a160c65139044198523484bb731101",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50629814275"
-    },
-    {
-      "at": "2026-12-20T13:15:10.124Z",
-      "type": "land-blessed",
-      "batchId": "b567",
-      "prs": [
-        23646,
-        22690,
-        23353,
-        23357,
-        23313,
-        23253,
-        23337,
-        23644
-      ],
-      "sha": "0ebd8ac198a160c65139044198523484bb731101",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50629814275"
-    },
     {
       "at": "2026-12-20T13:15:12.543Z",
       "type": "landed",
@@ -2916,9 +2957,57 @@
       ],
       "sha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51167312232"
+    },
+    {
+      "at": "2026-12-23T00:59:27.174Z",
+      "type": "batch-started",
+      "batchId": "b617",
+      "prs": [
+        23723,
+        23789,
+        23798,
+        23807,
+        23809,
+        23752,
+        22691,
+        23806,
+        23803
+      ],
+      "sha": "9816da58550dff045f523e0c0c9bcc4ae025a3dd",
+      "detail": "9 PR(s) on 82213a7a0602; window 9",
+      "labeledAt": {
+        "22691": "2026-12-23T00:57:48Z",
+        "23723": "2026-12-23T00:56:37Z",
+        "23752": "2026-12-23T00:57:38Z",
+        "23789": "2026-12-23T00:56:49Z",
+        "23798": "2026-12-23T00:57:01Z",
+        "23803": "2026-12-23T00:58:26Z",
+        "23806": "2026-12-23T00:58:13Z",
+        "23807": "2026-12-23T00:57:15Z",
+        "23809": "2026-12-23T00:57:28Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51213613455"
+    },
+    {
+      "at": "2026-12-23T00:59:31.201Z",
+      "type": "batch-started",
+      "batchId": "b618",
+      "prs": [
+        23815
+      ],
+      "sha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
+      "detail": "1 PR(s) on 9816da58550d; window 9; stacked on b617, compared with 82213a7a0602",
+      "labeledAt": {
+        "23815": "2026-12-23T00:58:38Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51213613455"
     }
   ],
-  "updatedAt": "2026-12-23T00:57:24.471Z",
+  "updatedAt": "2026-12-23T00:59:33.320Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2928,5 +3017,91 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "stack": [
+    {
+      "batchId": "b618",
+      "candidateRef": "omni-queue/release-v3.8.56/b618-de5dd8f4d37c",
+      "candidateSha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
+      "baseSha": "9816da58550dff045f523e0c0c9bcc4ae025a3dd",
+      "compareSha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
+      "treeSha": "6434d0f09d2e99a1ef3cd135af5231ee3f13084f",
+      "prs": [
+        {
+          "n": 23815,
+          "head": "97d4a8acc4c92a26e3e3c33a7781d2b20f51dcf1",
+          "title": "fix(mcp): report a combo that is switched off as disabled in the MCP tools and the CLI",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-23T00:58:38Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23723,
+          "head": "cea2d41b7955096c6df49722e4b523311507378f",
+          "title": "fix(api): preserve newer health during connection probes",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-23T00:56:37Z"
+        },
+        {
+          "n": 23789,
+          "head": "e235e4f755d156192073ad8c8503e837fa09566d",
+          "title": "fix(services): bound the tar metadata and validate every declared name",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T00:56:49Z"
+        },
+        {
+          "n": 23798,
+          "head": "5a3789e806ad9b3fcf5c31e29f605b8ba4f49a57",
+          "title": "fix(guardrails): keep the prompt-injection guard on in block mode",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T00:57:01Z"
+        },
+        {
+          "n": 23807,
+          "head": "db2078cf1a2b8b4efd4226148a8602be2fed0430",
+          "title": "chore(quality): retire the glob dependency-audit exception",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T00:57:15Z"
+        },
+        {
+          "n": 23809,
+          "head": "3bd62a5e70bae53b09fe8a084d7552ee62a85ff5",
+          "title": "test(cli): accept a helper that exits while its state is read",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T00:57:28Z"
+        },
+        {
+          "n": 23752,
+          "head": "08d0cda3eda0a923f9f61be43dc1170a6d83155e",
+          "title": "perf(db): scrub exported SQLite copies off the server event loop",
+          "author": "bufftop25",
+          "labeledAt": "2026-12-23T00:57:38Z"
+        },
+        {
+          "n": 22691,
+          "head": "4747dd3f6cfcf63480f59f2774fae8d79fb133a1",
+          "title": "fix(sse): keep chat routable when a compatible provider 404s on embeddings",
+          "author": "Shri2007",
+          "labeledAt": "2026-12-23T00:57:48Z"
+        },
+        {
+          "n": 23806,
+          "head": "f3cf2619ef3cec4428f69f9bfae79dbfe6683451",
+          "title": "fix(api): stop GET /v1/models returning 500 for OIDC users",
+          "author": "insoln",
+          "labeledAt": "2026-12-23T00:58:13Z"
+        },
+        {
+          "n": 23803,
+          "head": "5dad578942c537be17b48d9e45a1642fca3917d6",
+          "title": "fix(quota): count Responses API bodies in the quota token estimator",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-23T00:58:26Z"
+        }
+      ],
+      "startedAt": "2026-12-23T00:59:28.012Z",
+      "status": "testing"
+    }
+  ]
 }
