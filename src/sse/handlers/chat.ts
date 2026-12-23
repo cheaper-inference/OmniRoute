@@ -85,6 +85,11 @@ import {
 import { applyNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { resolveCcDiscoveryAliasStrip } from "@/lib/ccDiscoveryAliasResolve";
 import { handleComboChat, shouldSkipConnDisable } from "@omniroute/open-sse/services/combo.ts";
+import {
+  currentAttemptConfirmedOverload,
+  runConfirmedOverloadFallback,
+  usesConfirmedOverloadFallback,
+} from "@omniroute/open-sse/utils/confirmedOverloadFallback.ts";
 import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
 import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
@@ -1273,6 +1278,7 @@ async function handleAdmittedChat(
   let { combo } = comboRouting;
   if (combo) {
     const { comboPolicyName, isVirtualAutoCombo } = comboRouting;
+    const confirmedOverloadOnly = usesConfirmedOverloadFallback(combo);
     if (reasoningDecision) {
       const filtered = filterReasoningCombo(combo, reasoningDecision);
       if (filtered instanceof Response) return filtered;
@@ -1457,9 +1463,8 @@ async function handleAdmittedChat(
     const comboStalledConnections: ComboStalledConnections = new Map();
     // Accounts the opt-in revokedCredentialFailover setting closed for this combo request.
     const revokedCredentialFailoverGuard = createRevokedCredentialFailoverGuard();
-    let response = await (handleComboChat as any)({
+    const comboOptions = {
       body,
-      combo,
       ...comboCompression,
       // #10503: same request-shape facts chatCore.ts resolves for itself
       // (resolveChatCoreRequestFormat), so getKnownContextOverflow's target-aware
@@ -1549,7 +1554,7 @@ async function handleAdmittedChat(
           true
         ).then(async (res: Response) => {
           // Auto-promote the winning combo model to position #1 (opt-in flag).
-          if (res?.ok)
+          if (res?.ok && !confirmedOverloadOnly)
             await promoteSuccessfulComboModel(
               combo,
               m,
@@ -1571,7 +1576,12 @@ async function handleAdmittedChat(
         signal,
         internalSelfHop,
       }),
-    });
+    };
+    let response = await runConfirmedOverloadFallback(
+      combo,
+      (leg) => (handleComboChat as any)({ ...comboOptions, combo: leg }),
+      signal
+    );
 
     for (const credentials of comboPreselectedCredentials.values()) {
       credentials.releaseOAuthSession?.();
@@ -1584,6 +1594,7 @@ async function handleAdmittedChat(
     // A capacity refusal without an actual foreground dispatch must not escape the pool.
     if (
       !response.ok &&
+      !confirmedOverloadOnly &&
       [502, 503].includes(response.status) &&
       (!pinnedSessionAdmissionBlocked ||
         foregroundDispatches.some((sink) => sink.upstreamDispatchedAt != null)) &&
@@ -3038,6 +3049,10 @@ async function handleSingleModelChat(
       if (isNoReplayResponse(result.response)) {
         return withSelectedConnectionHeader(result.response, credentials.connectionId);
       }
+      // An upstream overload is not evidence that the credential is unusable.
+      // Preserve existing health gates without creating a shared cooldown.
+      if (result.status === 503 && currentAttemptConfirmedOverload())
+        return withRoutingTelemetry(result.response, credentials.connectionId);
 
       // A trusted caller's deadline must not cool a shared connection.
       // A shorter *preferred* deadline may perform one in-request sibling hop,

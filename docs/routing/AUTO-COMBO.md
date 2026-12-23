@@ -235,6 +235,20 @@ Two common pitfalls:
 
 See [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) and [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) for the original confusion this documents.
 
+### Confirmed-overload fallback for priority chat combos
+
+Set `config.fallbackOnlyOnConfirmedOverload` to `true` on a priority combo with exactly two
+explicit `kind: "model"` steps. The setting is off by default and changes nothing on other
+combos. It applies when calling that top-level chat combo directly, not to expanded nested
+combo references, other endpoint routes, or global combo defaults.
+
+The second step is eligible only after a structured `provider_overloaded` rejection from
+OpenAI-compatible JSON or an SSE error before output. HTTP status alone, missing credentials,
+policy and budget errors, and errors after content, reasoning or a tool call do not qualify.
+A short bounded probe treats unknown formats as ineligible. There is at most one dispatch per
+leg, with no global fallback or speculative dispatch for this combo. Both legs still run the
+normal authorization, connection selection and request policy checks.
+
 ## How It Works (Persisted Auto-Combos)
 
 The Auto-Combo Engine dynamically scores provider/model candidates using **16 declared

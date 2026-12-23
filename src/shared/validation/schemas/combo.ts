@@ -241,6 +241,7 @@ export const comboRuntimeConfigSchema = z
     compressionMode: compressionModeSchema.optional(),
     comboCooldownWaitEnabled: z.boolean().optional(),
     failoverBeforeRetry: z.boolean().optional(),
+    fallbackOnlyOnConfirmedOverload: z.boolean().optional(),
     maxSetRetries: z.coerce.number().int().min(0).max(10).optional(),
     setRetryDelayMs: z.coerce.number().int().min(0).max(60000).optional(),
     zeroLatencyOptimizationsEnabled: z.boolean().optional(),
@@ -446,8 +447,9 @@ export const comboCapabilityRoutesSchema = z
   .superRefine((routes, ctx) => {
     const supported = new Set<string>(COMBO_NON_CHAT_STRATEGIES);
     for (const endpoint of COMBO_ENDPOINTS) {
-      if (endpoint === "chat") continue;
       const route = routes[endpoint];
+      rejectConfirmedOverloadDefault(route?.config, [endpoint, "config"], ctx);
+      if (endpoint === "chat") continue;
       if (route && !supported.has(route.strategy)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -485,6 +487,40 @@ export function requiresQuotaOnlyComboRefExecute(value: QuotaOnlyComboRefState):
     hasProtectedComboRef === true &&
     value.config?.nestedComboMode !== "execute"
   );
+}
+
+function validateConfirmedOverloadPlan(
+  value: QuotaOnlyComboRefState & { routes?: { chat?: unknown } | null },
+  ctx: z.RefinementCtx
+) {
+  if (value.config?.fallbackOnlyOnConfirmedOverload !== true) return;
+  if (
+    (value.strategy !== undefined && value.strategy !== "priority") ||
+    (value.models !== undefined &&
+      (value.models.length !== 2 ||
+        !value.models.every((step) => typeof step === "object" && step.kind === "model"))) ||
+    value.routes?.chat != null
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message:
+        "Confirmed-overload fallback requires two explicit model targets in a top-level priority chat plan.",
+      path: ["config", "fallbackOnlyOnConfirmedOverload"],
+    });
+  }
+}
+
+function rejectConfirmedOverloadDefault(
+  config: { fallbackOnlyOnConfirmedOverload?: boolean } | undefined,
+  path: string[],
+  ctx: z.RefinementCtx
+) {
+  if (config?.fallbackOnlyOnConfirmedOverload === undefined) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: "fallbackOnlyOnConfirmedOverload is only supported in a combo's own config.",
+    path: [...path, "fallbackOnlyOnConfirmedOverload"],
+  });
 }
 
 function validateQuotaOnlyComboRefs(value: QuotaOnlyComboRefState, ctx: z.RefinementCtx): void {
@@ -560,6 +596,7 @@ export const createComboSchema = z
       });
     }
     validateQuotaOnlyComboRefs(value, ctx);
+    validateConfirmedOverloadPlan(value, ctx);
   });
 
 /** Refuse a per-combo option where it would be stored without any effect. */
@@ -598,6 +635,7 @@ export const updateComboDefaultsSchema = z
       });
     }
     rejectZeroOutputHeadroomDefault(value.comboDefaults, ["comboDefaults"], ctx);
+    rejectConfirmedOverloadDefault(value.comboDefaults, ["comboDefaults"], ctx);
 
     for (const [providerId, config] of Object.entries(value.providerOverrides || {})) {
       if (config?.compositeTiers) {
@@ -608,6 +646,7 @@ export const updateComboDefaultsSchema = z
         });
       }
       rejectZeroOutputHeadroomDefault(config, ["providerOverrides", providerId], ctx);
+      rejectConfirmedOverloadDefault(config, ["providerOverrides", providerId], ctx);
     }
   });
 
@@ -654,6 +693,7 @@ export const updateComboSchema = z
       .nullable(),
   })
   .superRefine((value, ctx) => {
+    validateConfirmedOverloadPlan(value, ctx);
     if (
       value.models !== undefined &&
       value.models.length === 0 &&

@@ -49,6 +49,7 @@ import {
 } from "../services/openrouterFreeWindow.ts";
 import { gateOutboundRequest } from "../services/wafRateLimit.ts";
 import { readErrorBodyText } from "../utils/error.ts";
+import { observeConfirmedOverload } from "../utils/confirmedOverloadFallback.ts";
 import { redactUrlQuerySecrets } from "../utils/errorSanitization.ts";
 import {
   createClientAbortError,
@@ -401,7 +402,7 @@ export class BaseExecutor {
     init: RequestInit,
     credentials: ProviderCredentials
   ): Promise<Response> {
-    return dispatchGuarded(this.provider, url, init, credentials);
+    return observeConfirmedOverload(() => dispatchGuarded(this.provider, url, init, credentials));
   }
 
   getProvider() {
