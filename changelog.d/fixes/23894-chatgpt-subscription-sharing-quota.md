@@ -1,0 +1,1 @@
+- **fix(sse):** ChatGPT OAuth streams reporting the Subscription Sharing usage limit now count as connection-scoped quota exhaustion, so the connection cools down and the request is not replayed as an empty turn (#23894).
