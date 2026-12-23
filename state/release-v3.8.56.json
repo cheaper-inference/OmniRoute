@@ -3,37 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b641",
+    "batchId": "b642",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b641-d54161670866",
-    "candidateSha": "d54161670866a063217627e742d1c7afba89985a",
-    "baseSha": "af95c21fae208068a498a274b58ba1f89e61ee49",
-    "treeSha": "53f5823c4eaf4c212ee5594d5b04354cf863e3c3",
+    "candidateRef": "omni-queue/release-v3.8.56/b642-8707b3f5b93a",
+    "candidateSha": "8707b3f5b93a70a47e7d24e9617fafa25c9dd3aa",
+    "baseSha": "d54161670866a063217627e742d1c7afba89985a",
+    "treeSha": "bbeb8c7aaaa1a5a29506e852d0fe25c83f684b2d",
     "prs": [
       {
-        "n": 23847,
-        "head": "ea77e00f5016101d786317569f83e2a9a212b0a9",
-        "title": "fix(resilience): tell the cached-quota recheck time apart from the window reset",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-23T16:11:26Z"
-      },
-      {
-        "n": 23855,
-        "head": "0368d38b8160e940a7bffa3862979b2d506c7114",
-        "title": "feat(providers): track OpenAdapter plan quota",
-        "author": "marcodiniz",
-        "labeledAt": "2026-12-23T16:11:45Z"
-      },
-      {
-        "n": 23772,
-        "head": "cbee922d4904bf05ecbe4a64a423b25a61c7e216",
-        "title": "fix(sse): fail the stream on bare upstream error JSON mid-stream (#23768)",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-23T16:13:09Z"
+        "n": 23901,
+        "head": "bcdd3dc2c01f64f3fa504e8c28c97422715b1357",
+        "title": "fix(dashboard): explain a rejected OIDC sign-in on the login page",
+        "author": "insoln",
+        "labeledAt": "2026-12-23T16:38:03Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T16:24:08.882Z",
+    "stage": "testing",
+    "startedAt": "2026-12-23T16:39:31.432Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
@@ -86,11 +72,38 @@
         "title": "chore(ci): leave the tests out of the Sonar analysis",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T15:46:29Z"
+      },
+      {
+        "n": 23847,
+        "head": "ea77e00f5016101d786317569f83e2a9a212b0a9",
+        "title": "fix(resilience): tell the cached-quota recheck time apart from the window reset",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-23T16:11:26Z"
+      },
+      {
+        "n": 23855,
+        "head": "0368d38b8160e940a7bffa3862979b2d506c7114",
+        "title": "feat(providers): track OpenAdapter plan quota",
+        "author": "marcodiniz",
+        "labeledAt": "2026-12-23T16:11:45Z"
+      },
+      {
+        "n": 23772,
+        "head": "cbee922d4904bf05ecbe4a64a423b25a61c7e216",
+        "title": "fix(sse): fail the stream on bare upstream error JSON mid-stream (#23768)",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-23T16:13:09Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "d54161670866a063217627e742d1c7afba89985a",
+      "ref": "omni-queue/release-v3.8.56/b641-d54161670866",
+      "status": "green",
+      "startedAt": "2026-12-23T16:24:08.882Z",
+      "signatures": []
+    },
     {
       "baseSha": "af95c21fae208068a498a274b58ba1f89e61ee49",
       "ref": "omni-queue/release-v3.8.56/b640-af95c21fae20",
@@ -153,67 +166,21 @@
       "status": "green",
       "startedAt": "2026-12-23T13:16:01.984Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ca99670938941efeaa2432447c601f848e40d6a5",
-      "ref": "omni-queue/release-v3.8.56/b631-ca9967093894",
-      "status": "green",
-      "startedAt": "2026-12-23T12:39:26.419Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 642,
-    "ciRuns": 522,
-    "landedPrs": 1244,
-    "landedBatches": 473,
+    "batchSeq": 643,
+    "ciRuns": 523,
+    "landedPrs": 1247,
+    "landedBatches": 474,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T15:46:40.302Z",
-      "type": "landed",
-      "batchId": "b591",
-      "prs": [
-        23708
-      ],
-      "sha": "6a45a7aaa2a03fa9a1b00d132a919755271bc13f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50837762209"
-    },
-    {
-      "at": "2026-12-21T16:56:07.501Z",
-      "type": "batch-started",
-      "batchId": "b592",
-      "prs": [
-        23603,
-        23717
-      ],
-      "sha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
-      "detail": "2 PR(s) on 6a45a7aaa2a0; window 9",
-      "labeledAt": {
-        "23603": "2026-12-21T16:47:05Z",
-        "23717": "2026-12-21T16:47:15Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50851626544"
-    },
-    {
-      "at": "2026-12-21T17:22:04.630Z",
-      "type": "checks-green",
-      "batchId": "b592",
-      "prs": [
-        23603,
-        23717
-      ],
-      "sha": "bb14f63ea1ba5949dc657a6afda8fcf46a705a1f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50856848884"
-    },
     {
       "at": "2026-12-21T17:22:25.598Z",
       "type": "land-blessed",
@@ -2880,9 +2847,52 @@
       ],
       "sha": "d54161670866a063217627e742d1c7afba89985a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51386584389"
+    },
+    {
+      "at": "2026-12-23T16:51:05.578Z",
+      "type": "land-blessed",
+      "batchId": "b641",
+      "prs": [
+        23847,
+        23855,
+        23772
+      ],
+      "sha": "d54161670866a063217627e742d1c7afba89985a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51386584389"
+    },
+    {
+      "at": "2026-12-23T16:51:08.815Z",
+      "type": "landed",
+      "batchId": "b641",
+      "prs": [
+        23847,
+        23855,
+        23772
+      ],
+      "sha": "d54161670866a063217627e742d1c7afba89985a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51386584389"
+    },
+    {
+      "at": "2026-12-23T16:51:52.247Z",
+      "type": "batch-started",
+      "batchId": "b643",
+      "prs": [
+        23905,
+        23893
+      ],
+      "sha": "695f9a18a902b39676b5d78d331bf07d3dc5c592",
+      "detail": "2 PR(s) on 8707b3f5b93a; window 11; stacked on b642, compared with 175a5a45765c",
+      "labeledAt": {
+        "23893": "2026-12-23T16:42:51Z",
+        "23905": "2026-12-23T16:40:46Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51386584389"
     }
   ],
-  "updatedAt": "2026-12-23T16:51:03.130Z",
+  "updatedAt": "2026-12-23T16:51:53.692Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2893,22 +2903,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T16:38:52.817Z",
+  "lastFullReadAt": "2026-12-23T16:51:19.370Z",
   "stack": [
     {
-      "batchId": "b642",
-      "candidateRef": "omni-queue/release-v3.8.56/b642-8707b3f5b93a",
-      "candidateSha": "8707b3f5b93a70a47e7d24e9617fafa25c9dd3aa",
-      "baseSha": "d54161670866a063217627e742d1c7afba89985a",
+      "batchId": "b643",
+      "candidateRef": "omni-queue/release-v3.8.56/b643-695f9a18a902",
+      "candidateSha": "695f9a18a902b39676b5d78d331bf07d3dc5c592",
+      "baseSha": "8707b3f5b93a70a47e7d24e9617fafa25c9dd3aa",
       "compareSha": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
-      "treeSha": "bbeb8c7aaaa1a5a29506e852d0fe25c83f684b2d",
+      "treeSha": "a8a18564f9de908db5e14505612d954fb4410a2d",
       "prs": [
         {
-          "n": 23901,
-          "head": "bcdd3dc2c01f64f3fa504e8c28c97422715b1357",
-          "title": "fix(dashboard): explain a rejected OIDC sign-in on the login page",
-          "author": "insoln",
-          "labeledAt": "2026-12-23T16:38:03Z"
+          "n": 23905,
+          "head": "d8ad228cae820ea666e683efdc080b8494d4050f",
+          "title": "test(api): keep the Codex models route test off the network",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T16:40:46Z"
+        },
+        {
+          "n": 23893,
+          "head": "696ce2447199a34431a897ad7faed443e205b4c3",
+          "title": "fix(dashboard): stop suggesting OpenAI models that are shutting down",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T16:42:51Z"
         }
       ],
       "chainPrs": [
@@ -2981,14 +2998,17 @@
           "title": "fix(sse): fail the stream on bare upstream error JSON mid-stream (#23768)",
           "author": "CavoruBot",
           "labeledAt": "2026-12-23T16:13:09Z"
+        },
+        {
+          "n": 23901,
+          "head": "bcdd3dc2c01f64f3fa504e8c28c97422715b1357",
+          "title": "fix(dashboard): explain a rejected OIDC sign-in on the login page",
+          "author": "insoln",
+          "labeledAt": "2026-12-23T16:38:03Z"
         }
       ],
-      "startedAt": "2026-12-23T16:39:31.432Z",
+      "startedAt": "2026-12-23T16:51:47.262Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T16:51:03.130Z"
-  }
+  ]
 }
