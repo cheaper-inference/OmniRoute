@@ -2,7 +2,7 @@
 
 import type { SyncedAvailableModelRepository } from "@/domain/persistence/syncedAvailableModelRepository";
 import { backupDbFile } from "../backup";
-import { invalidateModelCatalogCache } from "../readCache";
+import { invalidateModelCatalogCache } from "../cacheInvalidation";
 import { syncedAvailableModelRepositories } from "../repositories/syncedAvailableModelRepositories";
 
 // Connection catalogs persist behind SyncedAvailableModelRepository. These helpers keep

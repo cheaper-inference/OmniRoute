@@ -101,7 +101,7 @@ import {
   normalizeApiKeyPermissionsUpdate,
   type ApiKeyPermissionsUpdate,
 } from "./apiKeys/permissionsUpdate";
-import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./readCache";
+import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./cacheInvalidation";
 import { KeyTemplateError } from "./keyTemplates/errors.ts";
 import type { KeyTemplatePolicy } from "@/shared/types/keyTemplates";
 import type { AccessSchedule, RateLimitRule } from "./apiKeys/types";

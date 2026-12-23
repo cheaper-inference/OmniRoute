@@ -1,6 +1,6 @@
 import { getDbInstance } from "../core";
 import { encryptConnectionFields } from "../encryption";
-import { invalidateDbCache } from "../readCache";
+import { invalidateDbCache } from "../cacheInvalidation";
 import { parseProviderSpecificData } from "../webSessionDedup";
 import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";
 

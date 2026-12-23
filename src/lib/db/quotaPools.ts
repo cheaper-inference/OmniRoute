@@ -10,7 +10,8 @@
 
 import { getDbInstance } from "./core";
 import { clearApiKeyCaches } from "./apiKeys";
-import { getCachedProviderConnectionById, invalidateModelCatalogCache } from "./readCache";
+import { getCachedProviderConnectionById } from "./readCache";
+import { invalidateModelCatalogCache } from "./cacheInvalidation";
 import { deleteSchedulesForPool } from "./quotaSchedules";
 import {
   normalizeBorrowMode,

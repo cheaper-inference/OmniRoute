@@ -18,9 +18,10 @@ import {
   removeConnectionHealth,
   removeConnectionIndex,
 } from "@omniroute/open-sse/services/apiKeyRotator.ts";
-import { invalidateDbCache, invalidateConnectionSpeedCache } from "../readCache";
+import { invalidateConnectionSpeedCache } from "../cacheInvalidation";
+import { invalidateDbCache } from "../cacheInvalidation";
 import { invalidateReasoningRoutingRuleCache } from "../reasoningRoutingRules";
-import { bumpProxyConfigGeneration } from "../settings";
+import { bumpProxyConfigGeneration } from "../settings/proxyResolutionState";
 import { deleteSyncedAvailableModelsForProvider } from "../models/syncedAvailableModelPersistence";
 import {
   deleteDiscoveryStatesForConnections,

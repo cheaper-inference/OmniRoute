@@ -13,7 +13,7 @@ import {
 
 import { getDbInstance } from "@/lib/db/core";
 import { randomUUID } from "crypto";
-import { invalidateModelCatalogCache } from "./readCache";
+import { invalidateModelCatalogCache } from "./cacheInvalidation";
 import { invalidateBudgetPlans } from "@/lib/budget/planCache";
 import { seedBudgetCounters, seedBudgetCountersChunked } from "@/lib/budget/backfill";
 import { deleteRulesForGroup } from "./budgetRules";
