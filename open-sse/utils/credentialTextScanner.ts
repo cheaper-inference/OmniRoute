@@ -207,10 +207,8 @@ function* scanWhile(
   budget: CredentialScanBudget
 ): Generator<void, number, void> {
   let p = start;
-  while (p < end && matches(text[p])) {
-    p++;
-    if (budget.step()) yield;
-  }
+  while (p < end && matches(text[p])) p++;
+  if (p !== start && budget.step(p - start)) yield;
   return p;
 }
 
@@ -349,21 +347,25 @@ const ranks = new Map<CredentialCategory, number>(CREDENTIAL_PATTERNS.map((p, i)
 const byInitial = new Map<string, CatalogEntry[]>();
 for (const pattern of CREDENTIAL_PATTERNS) {
   for (const prefix of pattern.scan.prefixes) {
-    const first = prefix[0].toLowerCase();
-    const list = byInitial.get(first) ?? [];
-    if (!list.includes(pattern)) list.push(pattern);
-    byInitial.set(first, list);
+    for (const key of new Set([prefix[0], prefix[0].toLowerCase(), prefix[0].toUpperCase()])) {
+      const list = byInitial.get(key) ?? [];
+      if (!list.includes(pattern)) list.push(pattern);
+      byInitial.set(key, list);
+    }
   }
 }
-const alphabets = new Map<string, RegExp>();
-function inAlphabet(c: string, alphabet: string): boolean {
-  let regex = alphabets.get(alphabet);
-  if (!regex) {
-    regex = new RegExp(`^[${alphabet}]$`);
-    alphabets.set(alphabet, regex);
-  }
-  return regex.test(c ?? "");
+// Pre-bucket by ASCII code so the per-character scan loop allocates no strings for case folding.
+const initialLanes: (CatalogEntry[] | undefined)[] = Array.from({ length: 128 }, (_, code) =>
+  code >= 32 ? byInitial.get(String.fromCharCode(code)) : undefined
+);
+const WORD_CHAR_CODES = new Uint8Array(128);
+for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") {
+  WORD_CHAR_CODES[ch.charCodeAt(0)] = 1;
 }
+function isWordCode(code: number): boolean {
+  return code < 128 && WORD_CHAR_CODES[code] === 1;
+}
+const WORD_RUN = /[A-Za-z0-9_-]*/y;
 function rank(type: CredentialCategory): number {
   return ranks.get(type) ?? CREDENTIAL_PATTERNS.length;
 }
@@ -388,17 +390,22 @@ function regexAt(text: string, start: number, pattern: CredentialPattern, width:
   return match ? start + match[0].length : start;
 }
 
+const runRegexes = new Map<string, RegExp>();
 function* consume(
   text: string,
   start: number,
   alphabet: string,
   budget: CredentialScanBudget
 ): Generator<void, number, void> {
-  let end = start;
-  while (end < text.length && inAlphabet(text[end], alphabet)) {
-    end++;
-    if (budget.step()) yield;
+  let re = runRegexes.get(alphabet);
+  if (!re) {
+    re = new RegExp(`[${alphabet}]*`, "y");
+    runRegexes.set(alphabet, re);
   }
+  re.lastIndex = start;
+  const match = re.exec(text);
+  const end = match ? start + match[0].length : start;
+  if (end !== start && budget.step(end - start)) yield;
   return end;
 }
 
@@ -505,11 +512,12 @@ function* labelEndOffset(
     p += prefix.length;
     if (budget.step(prefix.length)) yield;
   } else {
-    if (/[A-Za-z0-9_-]/.test(text[p - 1] ?? "")) return null;
-    while (p < text.length && /[A-Za-z0-9_-]/.test(text[p])) {
-      p++;
-      if (budget.step()) yield;
-    }
+    if (isWordCode(text.charCodeAt(p - 1))) return null;
+    WORD_RUN.lastIndex = p;
+    const run = WORD_RUN.exec(text);
+    const end = p + (run ? run[0].length : 0);
+    if (end !== p && budget.step(end - p)) yield;
+    p = end;
   }
   return p;
 }
@@ -676,6 +684,32 @@ function* runEnd(
 
 type SignatureLane = { spans: CredentialSpan[]; index: number };
 
+/** `candidate` returns null without a prefix match; test that natively before opening a generator. */
+function prefixedCandidate(pattern: CatalogEntry, text: string, start: number): boolean {
+  const kind = pattern.scan.kind;
+  if (kind === "label" || kind === "header") return true;
+  return pattern.scan.prefixes.some((value) => text.startsWith(value, start));
+}
+
+function initialAt(code: number): CatalogEntry[] | undefined {
+  return code < 128 ? initialLanes[code] : undefined;
+}
+
+function* scanPatternsAt(
+  text: string,
+  p: number,
+  patterns: CatalogEntry[],
+  lanes: Map<CredentialCategory, SignatureLane>,
+  covered: Map<CredentialCategory, number>,
+  budget: CredentialScanBudget
+): Generator<void, void, void> {
+  for (const pattern of patterns) {
+    if (p < (covered.get(pattern.name) ?? 0)) continue;
+    if (!prefixedCandidate(pattern, text, p)) continue;
+    yield* collectSignature(text, p, pattern, lanes, covered, budget);
+  }
+}
+
 function* collectSignatureLanes(
   text: string,
   budget: CredentialScanBudget
@@ -690,17 +724,17 @@ function* collectSignatureLanes(
   }
   for (let p = 0; p < text.length; p++) {
     if (budget.step()) yield;
-    const patterns = byInitial.get(text[p].toLowerCase()) ?? [];
-    const possibleLabel =
-      label && /[A-Za-z0-9_-]/.test(text[p]) && !/[A-Za-z0-9_-]/.test(text[p - 1] ?? "");
-    for (const pattern of patterns) {
-      yield* collectSignature(text, p, pattern, lanes, covered, budget);
-    }
-    if (possibleLabel && label) {
+    const patterns = initialAt(text.charCodeAt(p));
+    if (patterns) yield* scanPatternsAt(text, p, patterns, lanes, covered, budget);
+    if (label && isLabelStart(text, p)) {
       yield* collectSignature(text, p, label, lanes, covered, budget);
     }
   }
   return lanes;
+}
+
+function isLabelStart(text: string, p: number): boolean {
+  return isWordCode(text.charCodeAt(p)) && !isWordCode(text.charCodeAt(p - 1));
 }
 
 function* collectSignature(

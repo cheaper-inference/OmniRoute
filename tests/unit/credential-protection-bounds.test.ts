@@ -564,3 +564,41 @@ test("a scan is billed CPU time, not wall time it was preempted for", async (t) 
   assert.ok(result.value.includes("[REDACTED:"), "scan still redacted");
   assert.ok(!result.value.includes("sk-live-1234567890abcdef"), "no key left in clear");
 });
+
+test("each pump slice is charged what it ran, not zero", async (t) => {
+  // A pump that forgets to charge would run every slice without ever tripping the CPU ceiling.
+  // Charge ~20 ms per slice on clocks that advance together and require refusal past 5.5 s.
+  let micros = 0;
+  t.mock.method(process, "cpuUsage", (previous?: { user: number; system: number }) => {
+    micros += 20_000;
+    return previous ? { user: micros - previous.user, system: 0 } : { user: micros, system: 0 };
+  });
+  const realNow = performance.now.bind(performance);
+  let extraMs = 0;
+  t.mock.method(performance, "now", () => {
+    extraMs += 5;
+    return realNow() + extraMs;
+  });
+  function* cursor(): Generator<void, string, void> {
+    for (let i = 0; i < 2_000; i++) yield;
+    return "finished";
+  }
+  const budget = new CredentialScanBudget();
+  budget.text(1000);
+  await assert.rejects(
+    () => scheduleCredentialScan(cursor(), null, budget),
+    (error: unknown) => isCredentialProtectionFailure(error)
+  );
+});
+
+test("CPU used by other threads in the same process is not billed to the scan", async (t) => {
+  // process.cpuUsage() is process-wide: a spinning worker thread adds far more CPU than the slice
+  // took wall time. Charging CPU alone would fail this scan; charging the wall span keeps it clean.
+  t.mock.method(process, "cpuUsage", (previous?: { user: number; system: number }) =>
+    previous ? { user: 500_000, system: 0 } : { user: 1_000_000, system: 0 }
+  );
+  const input = "ordinary prose without credentials ".repeat(3000);
+  const result = await protectCredentialContent(input, { ...options, carrier: "text" });
+  assert.equal(result.value, input);
+  assert.equal(result.modified, false);
+});
