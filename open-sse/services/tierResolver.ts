@@ -368,8 +368,13 @@ export async function classifyTierAsync(
     return classifyTier(provider, model, kind);
   }
   try {
-    const getPricingForModel = getTierDbPricingFn();
-    if (!getPricingForModel) throw new Error("tier DB pricing bridge not registered");
+    let getPricingForModel = getTierDbPricingFn();
+    if (!getPricingForModel) {
+      // Fallback for module graphs where db/settings/pricing.ts has not loaded
+      // and registered its bridge half yet (base behavior: read directly).
+      const loaded = await import("@/lib/db/settings");
+      getPricingForModel = loaded.getPricingForModel;
+    }
     const db = await getPricingForModel(provider, model);
     const input = Number((db as { input?: unknown } | null)?.input);
     const output = Number((db as { output?: unknown } | null)?.output);

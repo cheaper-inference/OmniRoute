@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -73,6 +73,105 @@ test("runApiCommand treats 204 No Content as a successful empty response", async
   await runApiCommand("/api/settings/auto-start", { method: "POST" }, GLOBAL_OPTS, emitFn);
 
   assert.deepEqual(emitted[0]?.data, { ok: true, status: 204 });
+});
+
+test("runApiCommand creates empty --out-file for 204 responses", async (t) => {
+  const workDir = mkdtempSync(join(tmpdir(), "omniroute-cli-runner-"));
+  t.after(() => rmSync(workDir, { recursive: true, force: true }));
+  const outFile = join(workDir, "empty.bin");
+  globalThis.fetch = (async () => new Response(null, { status: 204 })) as typeof fetch;
+  const { emitted, emitFn } = captureEmitted();
+
+  await runApiCommand("/api/settings/auto-start", { method: "POST", outFile }, GLOBAL_OPTS, emitFn);
+
+  assert.equal(readFileSync(outFile).length, 0);
+  assert.equal(statSync(outFile).mode & 0o777, 0o600);
+  assert.deepEqual(emitted[0]?.data, {
+    ok: true,
+    saved: outFile,
+    bytes: 0,
+    status: 204,
+    contentType: "",
+  });
+});
+
+test("runApiCommand preserves whitespace-only bodies and uses owner-only output files", async (t) => {
+  const workDir = mkdtempSync(join(tmpdir(), "omniroute-cli-runner-"));
+  t.after(() => rmSync(workDir, { recursive: true, force: true }));
+  const outFile = join(workDir, "whitespace.txt");
+  const body = "  \n\t";
+  globalThis.fetch = (async () =>
+    new Response(body, {
+      status: 200,
+      headers: { "content-type": "text/plain" },
+    })) as typeof fetch;
+  const { emitted, emitFn } = captureEmitted();
+
+  await runApiCommand("/api/items", { method: "GET", outFile }, GLOBAL_OPTS, emitFn);
+
+  assert.equal(readFileSync(outFile, "utf8"), body);
+  assert.equal(statSync(outFile).mode & 0o777, 0o600);
+  assert.deepEqual(emitted[0]?.data, {
+    ok: true,
+    saved: outFile,
+    bytes: Buffer.byteLength(body),
+    contentType: "text/plain",
+  });
+});
+
+test("runApiCommand prints attachment responses raw instead of parsing them", async (t) => {
+  const raw = '{"version":1,"exported":true}';
+  globalThis.fetch = (async () =>
+    new Response(raw, {
+      status: 200,
+      headers: {
+        "content-type": "application/json",
+        "content-disposition": 'attachment; filename="settings.json"',
+      },
+    })) as typeof fetch;
+  const { emitted, emitFn } = captureEmitted();
+  const written: Buffer[] = [];
+  const stdoutMock = t.mock.method(process.stdout, "write", (chunk: unknown) => {
+    written.push(Buffer.from(chunk as Buffer));
+    return true;
+  });
+
+  await runApiCommand("/api/settings/export", { method: "GET" }, GLOBAL_OPTS, emitFn);
+  stdoutMock.mock.restore();
+
+  assert.equal(written[0]?.toString("utf8"), raw);
+  assert.equal(emitted.length, 0);
+  assert.equal(process.exitCode, undefined);
+});
+
+test("runApiCommand streams binary responses and waits for stdout backpressure", async (t) => {
+  const chunks = [Buffer.from([1, 2, 3]), Buffer.from([4, 5])];
+  globalThis.fetch = (async () =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          for (const chunk of chunks) controller.enqueue(new Uint8Array(chunk));
+          controller.close();
+        },
+      }),
+      {
+        status: 200,
+        headers: { "content-type": "application/octet-stream" },
+      }
+    )) as typeof fetch;
+  const { emitted, emitFn } = captureEmitted();
+  const written: Buffer[] = [];
+  t.mock.method(process.stdout, "write", (chunk: unknown) => {
+    written.push(Buffer.from(chunk as Buffer));
+    queueMicrotask(() => process.stdout.emit("drain"));
+    return false;
+  });
+
+  await runApiCommand("/api/artifact", { method: "GET" }, GLOBAL_OPTS, emitFn);
+
+  const expected = Buffer.concat(chunks);
+  assert.deepEqual(Buffer.concat(written).subarray(0, expected.length), expected);
+  assert.equal(emitted.length, 0);
 });
 
 test("runApiCommand keeps JSON success decoding unchanged", async () => {

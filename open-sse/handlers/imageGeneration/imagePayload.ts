@@ -19,49 +19,51 @@ const FAL_PRESET_SIZES = {
   "1024x576": "landscape_16_9",
 };
 
-export function extractImageInputs(body) {
-  const imageUrls = [];
-  const seen = new Set();
+function pushUniqueImageUrl(candidate: unknown, imageUrls: string[], seen: Set<string>): void {
+  if (typeof candidate !== "string") return;
+  const trimmed = candidate.trim();
+  if (!trimmed || seen.has(trimmed)) return;
+  seen.add(trimmed);
+  imageUrls.push(trimmed);
+}
 
-  const pushCandidate = (candidate) => {
-    if (typeof candidate !== "string") return;
-    const trimmed = candidate.trim();
-    if (!trimmed || seen.has(trimmed)) return;
-    seen.add(trimmed);
-    imageUrls.push(trimmed);
-  };
+function collectImageUrlList(list: unknown, imageUrls: string[], seen: Set<string>): void {
+  if (!Array.isArray(list)) return;
+  for (const candidate of list) pushUniqueImageUrl(candidate, imageUrls, seen);
+}
 
-  pushCandidate(body?.image_url);
-  pushCandidate(body?.image);
-
-  if (Array.isArray(body?.imageUrls)) {
-    for (const candidate of body.imageUrls) pushCandidate(candidate);
-  }
-
-  if (Array.isArray(body?.image_urls)) {
-    for (const candidate of body.image_urls) pushCandidate(candidate);
-  }
-
-  if (Array.isArray(body?.messages)) {
-    for (const msg of body.messages) {
-      if (!Array.isArray(msg?.content)) continue;
-      for (const part of msg.content) {
-        if (part?.type === "image_url") {
-          pushCandidate(part?.image_url?.url);
-        }
+function collectMessageImageUrls(messages: unknown, imageUrls: string[], seen: Set<string>): void {
+  if (!Array.isArray(messages)) return;
+  for (const message of messages) {
+    if (!Array.isArray(message?.content)) continue;
+    for (const part of message.content) {
+      if (part?.type === "image_url") {
+        pushUniqueImageUrl(part?.image_url?.url, imageUrls, seen);
       }
     }
   }
+}
+
+function readMaskUrl(body): string | null {
+  if (typeof body?.mask_url === "string") return body.mask_url;
+  if (typeof body?.mask === "string") return body.mask;
+  return null;
+}
+
+export function extractImageInputs(body) {
+  const imageUrls: string[] = [];
+  const seen = new Set<string>();
+
+  pushUniqueImageUrl(body?.image_url, imageUrls, seen);
+  pushUniqueImageUrl(body?.image, imageUrls, seen);
+  collectImageUrlList(body?.imageUrls, imageUrls, seen);
+  collectImageUrlList(body?.image_urls, imageUrls, seen);
+  collectMessageImageUrls(body?.messages, imageUrls, seen);
 
   return {
     imageUrl: imageUrls[0] || null,
     imageUrls,
-    maskUrl:
-      typeof body?.mask_url === "string"
-        ? body.mask_url
-        : typeof body?.mask === "string"
-          ? body.mask
-          : null,
+    maskUrl: readMaskUrl(body),
   };
 }
 
@@ -142,30 +144,29 @@ export function mapFalImageSize(size, fallback = "square_hd") {
   return fallback;
 }
 
-export async function normalizeProviderImagePayload(payload, body, log, defaultFormat) {
+function appendProviderCandidates(candidates: unknown[], list: unknown): void {
+  if (!Array.isArray(list)) return;
+  for (const item of list) {
+    if (item !== undefined && item !== null) candidates.push(item);
+  }
+}
+
+function collectProviderImageCandidates(payload) {
   const candidates = [];
+  if (!payload) return candidates;
+  appendProviderCandidates(candidates, payload.data);
+  appendProviderCandidates(candidates, payload.images);
+  if (payload.image) candidates.push({ b64_json: payload.image });
+  if (payload.url) candidates.push({ url: payload.url });
+  if (payload.sample) candidates.push({ url: payload.sample });
+  const result = payload.result;
+  if (result?.sample) candidates.push({ url: result.sample });
+  appendProviderCandidates(candidates, result?.images);
+  return candidates;
+}
 
-  const pushCandidate = (value) => {
-    if (value === undefined || value === null) return;
-    candidates.push(value);
-  };
-
-  if (Array.isArray(payload?.data)) {
-    for (const item of payload.data) pushCandidate(item);
-  }
-
-  if (Array.isArray(payload?.images)) {
-    for (const item of payload.images) pushCandidate(item);
-  }
-
-  if (payload?.image) pushCandidate({ b64_json: payload.image });
-  if (payload?.url) pushCandidate({ url: payload.url });
-  if (payload?.sample) pushCandidate({ url: payload.sample });
-  if (payload?.result?.sample) pushCandidate({ url: payload.result.sample });
-  if (Array.isArray(payload?.result?.images)) {
-    for (const item of payload.result.images) pushCandidate(item);
-  }
-
+export async function normalizeProviderImagePayload(payload, body, log, defaultFormat) {
+  const candidates = collectProviderImageCandidates(payload);
   const normalized = [];
   for (const candidate of candidates) {
     const item = await normalizeProviderImageCandidate(candidate, body, defaultFormat);
@@ -182,8 +183,7 @@ export async function normalizeProviderImagePayload(payload, body, log, defaultF
   return normalized;
 }
 
-async function normalizeProviderImageCandidate(candidate, body, defaultFormat) {
-  const wantsBase64 = body?.response_format === "b64_json" || defaultFormat === "b64_json";
+function readProviderImageCandidate(candidate) {
   let url = null;
   let b64 = null;
 
@@ -202,6 +202,12 @@ async function normalizeProviderImageCandidate(candidate, body, defaultFormat) {
     b64 =
       firstString(candidate.b64_json, candidate.image, candidate.base64, candidate.data) || null;
   }
+  return { url, b64 };
+}
+
+async function normalizeProviderImageCandidate(candidate, body, defaultFormat) {
+  const wantsBase64 = body?.response_format === "b64_json" || defaultFormat === "b64_json";
+  let { url, b64 } = readProviderImageCandidate(candidate);
 
   if (wantsBase64 && !b64 && url) {
     b64 = (await resolveImageSource(url)).base64;

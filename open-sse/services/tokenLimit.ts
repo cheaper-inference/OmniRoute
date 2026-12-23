@@ -8,7 +8,7 @@ import { REGISTRY } from "../config/providerRegistry.ts";
 import {
   getModelContextLimit,
   type ModelCapabilityResolutionSnapshot,
-} from "../../src/lib/modelCapabilities.ts";
+} from "./modelCapabilities.ts";
 import { isRegistryPassthroughProvider } from "./passthroughRegistry.ts";
 
 // Default token limits per provider (fallbacks when not in registry)
@@ -93,6 +93,18 @@ function resolveRegistryDefaultLimit(
     : { limit, specific: true };
 }
 
+const NAME_HINT_FAMILIES: ReadonlyArray<string> = ["gpt", "o1", "o3", "o4", "codex"];
+
+/** Step 4: model-name hints for known provider families. */
+function resolveModelNameHintLimit(lowerModel: string): TokenLimitResolution | null {
+  if (lowerModel.includes("claude")) return { limit: DEFAULT_LIMITS.claude, specific: true };
+  if (lowerModel.includes("gemini")) return { limit: DEFAULT_LIMITS.gemini, specific: true };
+  if (NAME_HINT_FAMILIES.some((hint) => lowerModel.includes(hint))) {
+    return { limit: DEFAULT_LIMITS.codex, specific: true };
+  }
+  return null;
+}
+
 /**
  * Same chain as getTokenLimit, but also reports whether the limit came from
  * a provider/model-specific source (env override, synced DB, registry,
@@ -108,8 +120,6 @@ export function resolveTokenLimit(
   const envOverride = getEnvOverride(provider);
   if (envOverride) return { limit: envOverride, specific: true };
 
-  const lowerModel = (model || "").toLowerCase();
-
   // 2. Check models.dev synced DB for per-model context limit
   if (model) {
     const dbLimit = getModelContextLimit(provider, model, snapshot);
@@ -122,16 +132,8 @@ export function resolveTokenLimit(
 
   // 4. Check if model name hints at a known limit
   if (model) {
-    if (lowerModel.includes("claude")) return { limit: DEFAULT_LIMITS.claude, specific: true };
-    if (lowerModel.includes("gemini")) return { limit: DEFAULT_LIMITS.gemini, specific: true };
-    if (
-      lowerModel.includes("gpt") ||
-      lowerModel.includes("o1") ||
-      lowerModel.includes("o3") ||
-      lowerModel.includes("o4") ||
-      lowerModel.includes("codex")
-    )
-      return { limit: DEFAULT_LIMITS.codex, specific: true };
+    const hint = resolveModelNameHintLimit(model.toLowerCase());
+    if (hint) return hint;
   }
 
   // 5. Fallback to DEFAULT_LIMITS or default

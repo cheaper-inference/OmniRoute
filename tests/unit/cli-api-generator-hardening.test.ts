@@ -49,6 +49,19 @@ const SPEC = {
         responses: { "200": { description: "ok" } },
       },
     },
+    "/api/raw-optional": {
+      post: {
+        tags: ["Widgets"],
+        summary: "Optional raw upload",
+        requestBody: {
+          required: false,
+          content: {
+            "application/zip": { schema: { type: "string", format: "binary" } },
+          },
+        },
+        responses: { "200": { description: "ok" } },
+      },
+    },
     "/api/items": {
       get: {
         tags: ["Widgets"],
@@ -109,6 +122,37 @@ const SPEC = {
       post: {
         tags: ["Widgets"],
         summary: "Maintenance action",
+        responses: { "200": { description: "ok" } },
+      },
+    },
+    "/api/oauth/codex/import-token": {
+      post: {
+        tags: ["Widgets"],
+        summary: "Import Codex token",
+        responses: { "200": { description: "ok" } },
+      },
+    },
+    "/api/settings/reasoning-routing-rules": {
+      post: {
+        tags: ["Widgets"],
+        summary: "Create reasoning routing rule",
+        responses: { "200": { description: "ok" } },
+      },
+    },
+    "/api/settings/proxies/pool": {
+      put: {
+        tags: ["Widgets"],
+        summary: "Add proxy pool member",
+        responses: { "200": { description: "ok" } },
+      },
+      delete: {
+        tags: ["Widgets"],
+        summary: "Remove proxy pool member",
+        responses: { "200": { description: "ok" } },
+      },
+      patch: {
+        tags: ["Widgets"],
+        summary: "Set proxy pool strategy",
         responses: { "200": { description: "ok" } },
       },
     },
@@ -234,6 +278,16 @@ test("generator emits multipart, raw, repeatable, header, override and skip sema
   assert.match(raw, /const rawBody = readFileSync\(opts\.file\);/);
   assert.doesNotMatch(raw, /--body/);
 
+  const optionalRaw = commandBlock(source, "post-api-raw-optional");
+  assert.match(optionalRaw, /\.option\("--file <path>", "Path to raw request body file"\)/);
+  assert.match(optionalRaw, /let rawBody;/);
+  assert.match(optionalRaw, /if \(opts\.file != null\) rawBody = readFileSync\(opts\.file\);/);
+  assert.match(
+    optionalRaw,
+    /if \(opts\.file != null\) headers\["content-type"\] = "application\/zip";/
+  );
+  assert.doesNotMatch(optionalRaw, /requiredOption\("--file/);
+
   const items = commandBlock(source, "get-api-items");
   assert.match(items, /\.option\("--capability <capability>", .*?\(value, previous\) =>/);
   assert.match(items, /qs\.append\("capability", String\(value\)\);/);
@@ -257,6 +311,17 @@ test("generator emits multipart, raw, repeatable, header, override and skip sema
 
   const bodyless = commandBlock(source, "post-api-bodyless");
   assert.doesNotMatch(bodyless, /--body|parseJsonBodyArg/);
+  for (const name of [
+    "post-api-oauth-codex-import-token",
+    "post-api-settings-reasoning-routing-rules",
+    "put-api-settings-proxies-pool",
+    "delete-api-settings-proxies-pool",
+    "patch-api-settings-proxies-pool",
+  ]) {
+    const block = commandBlock(source, name);
+    assert.match(block, /\.option\("--body <jsonOrPath>"/, `${name} must expose an optional body`);
+    assert.match(block, /parseJsonBodyArg\(opts\.body, readFileSync\)/);
+  }
   const pricingSync = commandBlock(source, "post-api-pricing-sync");
   assert.match(pricingSync, /\.option\("--body <jsonOrPath>"/);
   assert.match(pricingSync, /parseJsonBodyArg\(opts\.body \?\? "\{\}", readFileSync\)/);
@@ -316,6 +381,10 @@ test("generated commands dispatch multipart, raw, repeatable/header/query, optio
   assert.deepEqual(rawCall.opts.body, zipBytes);
   assert.equal(rawCall.opts.headers["content-type"], "application/zip");
 
+  const optionalRawCall = await parseArgs(["widgets", "post-api-raw-optional"]);
+  assert.equal(optionalRawCall.opts.body, undefined);
+  assert.equal(optionalRawCall.opts.headers["content-type"], undefined);
+
   const itemsCall = await parseArgs([
     "widgets",
     "get-api-items",
@@ -372,7 +441,7 @@ test("shipped generated commands match the hardened CodeRabbit fixes", () => {
   );
   assert.match(
     commandBlock(read("settings"), "post-api-settings-import-json"),
-    /\.requiredOption\(\s*"--body <jsonOrPath>"/
+    /\.option\(\s*"--body <jsonOrPath>"/
   );
   assert.match(
     commandBlock(read("pricing"), "post-api-pricing-sync"),
@@ -395,8 +464,9 @@ test("shipped generated commands match the hardened CodeRabbit fixes", () => {
   assert.match(transcriptions, /fileUpload\.contentType/);
 
   const speechToText = commandBlock(read("audio"), "post-api-v1-speech-to-text");
-  assert.match(speechToText, /\.requiredOption\(\s*"--file <path>"/);
-  assert.match(speechToText, /\.requiredOption\(\s*"--model-id <model_id>"/);
+  assert.match(speechToText, /\.option\(\s*"--file <path>"/);
+  assert.match(speechToText, /\.option\(\s*"--model-id <model_id>"/);
+  assert.doesNotMatch(speechToText, /requiredOption\(\s*"--(?:file|model-id)/);
   assert.match(speechToText, /form\.append\("model_id", String\(opts\.modelId\)\)/);
 
   for (const [tag, name] of [
@@ -414,17 +484,74 @@ test("shipped generated commands match the hardened CodeRabbit fixes", () => {
   assert.match(pool, /\.option\(\s*"--scope-id <scopeId>"/);
 
   const zipExtract = commandBlock(read("providers"), "post-api-providers-claude-auth-zip-extract");
-  assert.match(zipExtract, /\.requiredOption\(\s*"--file <path>"/);
+  assert.match(zipExtract, /\.option\(\s*"--file <path>"/);
+  assert.match(zipExtract, /if \(opts\.file != null\) rawBody = readFileSync\(opts\.file\);/);
   assert.match(zipExtract, /headers\["content-type"\] = "application\/zip"/);
+
+  const zedImport = commandBlock(read("providers"), "post-api-providers-zed-import");
+  assert.match(zedImport, /\.option\(\s*"--body <jsonOrPath>"/);
+
+  const commandCodeStatus = commandBlock(
+    read("providers"),
+    "get-api-providers-command-code-auth-status"
+  );
+  assert.match(commandCodeStatus, /\.option\(\s*"--state <state>"/);
+  assert.match(
+    commandBlock(read("providers"), "post-api-providers-command-code-auth-status"),
+    /\.option\(\s*"--body <jsonOrPath>"/
+  );
+  assert.match(
+    commandBlock(read("providers"), "post-api-providers-command-code-auth-status"),
+    /\.option\(\s*"--state <state>"/
+  );
+
+  const agentBridgeCert = commandBlock(read("agentbridge"), "post-api-tools-agent-bridge-cert");
+  assert.match(agentBridgeCert, /\.option\(\s*"--body <jsonOrPath>"/);
+
+  const proxiesDelete = commandBlock(read("settings"), "delete-api-settings-proxies");
+  assert.match(proxiesDelete, /\.requiredOption\(\s*"--id <id>"/);
+  assert.match(proxiesDelete, /\.option\(\s*"--force <force>"/);
+  assert.match(proxiesDelete, /qs\.set\("id", String\(opts\.id\)\)/);
+
+  for (const name of [
+    "post-api-settings-proxies",
+    "patch-api-settings-proxies",
+    "put-api-settings-proxies-assignments",
+    "put-api-settings-proxies-bulk-assign",
+  ]) {
+    assert.match(commandBlock(read("settings"), name), /\.option\(\s*"--body <jsonOrPath>"/);
+  }
+  assert.match(
+    commandBlock(read("settings"), "patch-api-settings-database"),
+    /\.option\(\s*"--body <jsonOrPath>"/
+  );
+  assert.match(
+    commandBlock(read("settings"), "put-api-settings-database"),
+    /\.option\(\s*"--body <jsonOrPath>"/
+  );
+
+  const comboHealth = commandBlock(read("usage"), "get-api-usage-combo-health");
+  assert.match(comboHealth, /\.requiredOption\(\s*"--range <range>"/);
+  assert.match(comboHealth, /\.option\(\s*"--combo-id <comboId>"/);
+  const utilization = commandBlock(read("usage"), "get-api-usage-utilization");
+  assert.match(utilization, /\.requiredOption\(\s*"--range <range>"/);
+  assert.match(utilization, /\.option\(\s*"--provider <provider>"/);
+  assert.match(utilization, /\.option\(\s*"--aggregate-by <aggregateBy>"/);
+
+  const mfaVerify = commandBlock(read("system"), "post-api-auth-mfa-verify");
+  assert.match(mfaVerify, /\.option\(\s*"--cookie <value>"/);
+  assert.match(mfaVerify, /headers\["Cookie"\] = String\(opts\.cookie\)/);
+  const telegramUpdate = commandBlock(read("system"), "post-api-telegram-update");
+  assert.match(telegramUpdate, /\.option\(\s*"--x-telegram-bot-api-secret-token <value>"/);
+  assert.match(
+    telegramUpdate,
+    /headers\["x-telegram-bot-api-secret-token"\] = String\(opts\.xTelegramBotApiSecretToken\)/
+  );
 
   const config = commandBlock(read("cli-tools"), "get-api-cli-tools-config");
   assert.match(config, /\.option\(\s*"--target-base-url <baseUrl>"/);
   assert.match(config, /\.requiredOption\(\s*"--x-omniroute-config-api-key <value>"/);
 
-  assert.match(
-    commandBlock(read("providers"), "get-api-providers-command-code-auth-status"),
-    /\.requiredOption\(\s*"--state <state>"/
-  );
   assert.match(
     commandBlock(read("usage"), "get-api-usage-token-limits"),
     /\.requiredOption\(\s*"--api-key-id <apiKeyId>"/

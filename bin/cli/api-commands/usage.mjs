@@ -257,10 +257,16 @@ export function register_usage(parent) {
   tag
     .command("get-api-usage-combo-health")
     .description("GET usage › combo health")
+    .requiredOption("--range <range>", "Time range for combo health")
+    .option("--combo-id <comboId>", "Optional combo id to filter to one combo")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/combo-health";
+      const qs = new URLSearchParams();
+      if (opts.range != null) qs.set("range", String(opts.range));
+      if (opts.comboId != null) qs.set("comboId", String(opts.comboId));
+      if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
   tag
@@ -412,10 +418,18 @@ export function register_usage(parent) {
   tag
     .command("get-api-usage-utilization")
     .description("GET usage › utilization")
+    .requiredOption("--range <range>", "Time range for utilization buckets")
+    .option("--provider <provider>", "Optional provider id filter")
+    .option("--aggregate-by <aggregateBy>", "Bucket aggregation dimension (defaults to provider)")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/utilization";
+      const qs = new URLSearchParams();
+      if (opts.range != null) qs.set("range", String(opts.range));
+      if (opts.provider != null) qs.set("provider", String(opts.provider));
+      if (opts.aggregateBy != null) qs.set("aggregateBy", String(opts.aggregateBy));
+      if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
 }

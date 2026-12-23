@@ -21,7 +21,6 @@ export {
   maybeQueueQuotaSessionRecovery,
   quotaRecoveryMaxTicketsPerKey,
 } from "./quotaRecoveryEnqueue";
-export { dispatchQuotaRecoveryTicket } from "./quotaRecoveryDispatch";
 
 const POLL_INTERVAL_MS = 60_000;
 const TICKET_TTL_MS = 24 * 60 * 60_000;

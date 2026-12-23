@@ -1240,11 +1240,3 @@ export function logUsage(
     status: "200 OK",
   }).catch(() => {});
 }
-
-import { registerRuntimeSectionAppliers } from "../../src/lib/config/runtimeSectionBridge.ts";
-registerRuntimeSectionAppliers({
-  applyUsageBuffer: (n) => {
-    if (typeof n === "number" && n >= 0) setBufferTokensCache(n);
-    else invalidateBufferTokensCache();
-  },
-});

@@ -160,6 +160,13 @@ function buildRouteFileMap() {
 const ROUTE_FILE_MAP = buildRouteFileMap();
 const HANDLER_RE = /\bexport\s+(?:async\s+)?(?:function|const)\s+(GET|POST|PUT|PATCH|DELETE)\b/g;
 
+const JSON_BODY_READ_RE = /\b(?:request|req)\s*\.\s*json\s*\(/;
+// Routes often parse JSON through a shared helper instead of reading the request
+// inline. Match the common helper names used across src/app/api so mutations
+// delegating to them still get an optional --body option.
+const JSON_BODY_HELPER_RE =
+  /\b(?:parseRequestBody|parseJsonBody|readJsonBody|readJsonBodyWithLimit|readState|validatedJsonBody)\s*\(/;
+
 function operationReadsJsonBody(path, method) {
   const routeFile = ROUTE_FILE_MAP.get(normalizePathPattern(path));
   if (!routeFile) return false;
@@ -173,7 +180,8 @@ function operationReadsJsonBody(path, method) {
   const index = handlers.findIndex((entry) => entry.method === method.toUpperCase());
   if (index < 0) return false;
   const end = handlers[index + 1]?.start ?? source.length;
-  return /\b(?:request|req)\s*\.\s*json\s*\(/.test(source.slice(handlers[index].start, end));
+  const handlerSource = source.slice(handlers[index].start, end);
+  return JSON_BODY_READ_RE.test(handlerSource) || JSON_BODY_HELPER_RE.test(handlerSource);
 }
 
 /** @type {Record<string, Array<{path: string, method: string, opId: string, op: object}>>} */
@@ -362,7 +370,12 @@ for (const [tag, ops] of Object.entries(byTag)) {
         lines.push(`      if (opts.${prop} != null) headers["${p.name}"] = String(opts.${prop});`);
       }
       if (bodyKind === "raw") {
-        lines.push(`      headers["content-type"] = "${escapeStr(rawContentType)}";`);
+        const contentTypeLine = `headers["content-type"] = "${escapeStr(rawContentType)}";`;
+        lines.push(
+          bodyRequired
+            ? `      ${contentTypeLine}`
+            : `      if (opts.file != null) ${contentTypeLine}`
+        );
       }
     }
 
@@ -395,7 +408,14 @@ for (const [tag, ops] of Object.entries(byTag)) {
       }
       dispatchOpts.push("body: form");
     } else if (bodyKind === "raw") {
-      lines.push(`      const rawBody = readFileSync(opts.file);`);
+      if (bodyRequired) {
+        lines.push(`      const rawBody = readFileSync(opts.file);`);
+      } else {
+        lines.push(
+          `      let rawBody;`,
+          `      if (opts.file != null) rawBody = readFileSync(opts.file);`
+        );
+      }
       dispatchOpts.push("body: rawBody");
     }
     if (needsHeaders) dispatchOpts.push("headers");

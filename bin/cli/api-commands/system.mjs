@@ -37,13 +37,19 @@ export function register_system(parent) {
   tag
     .command("post-api-auth-mfa-verify")
     .description("Complete a two-factor sign-in")
+    .option(
+      "--cookie <value>",
+      "Session cookies. Forward the pending-login cookie set by /api/auth/login (for example omniroute_mfa_pending=...)."
+    )
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/auth/mfa/verify";
+      const headers = {};
+      if (opts.cookie != null) headers["Cookie"] = String(opts.cookie);
       const body = parseJsonBodyArg(opts.body, readFileSync);
-      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+      await runApiCommand(url, { method: "POST", body, headers }, gOpts, emit);
     });
   tag
     .command("get-api-auth-mfa-status")
@@ -369,13 +375,20 @@ export function register_system(parent) {
   tag
     .command("post-api-telegram-update")
     .description("Receive Telegram updates or Mini App messages")
+    .option(
+      "--x-telegram-bot-api-secret-token <value>",
+      "Telegram webhook secret header. Required when the server has a Telegram webhook secret configured."
+    )
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/telegram/update";
+      const headers = {};
+      if (opts.xTelegramBotApiSecretToken != null)
+        headers["x-telegram-bot-api-secret-token"] = String(opts.xTelegramBotApiSecretToken);
       const body = parseJsonBodyArg(opts.body, readFileSync);
-      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+      await runApiCommand(url, { method: "POST", body, headers }, gOpts, emit);
     });
   tag
     .command("post-api-resilience-reset")

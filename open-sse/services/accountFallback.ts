@@ -77,7 +77,7 @@ import {
   isRpmExhausted,
   isTpmExhausted,
 } from "./geminiRateLimitTracker.ts";
-import { setConnectionRateLimitUntil } from "@/lib/db/providers/rateLimit";
+import { setConnectionRateLimitUntil } from "@/lib/db/providers";
 import { isConnectionCoolingDisabled } from "./coolingOptOut.ts";
 import {
   parseDetailedRetryHintFromJsonBody,
@@ -175,14 +175,15 @@ import {
 import { isTransientComboCooldownReason } from "./combo/comboCooldownRetry.ts";
 import { evictLockoutOverflow } from "./accountFallback/lockoutEviction.ts";
 export { MODEL_LOCKOUT_EVICTION_CAP } from "./accountFallback/lockoutEviction.ts";
-export { hasPerModelFailureScope } from "./accountFallback/perModelFailureScope.ts";
-import { hasPerModelQuota } from "./accountFallback/perModelQuota.ts";
-import { isCompatibleProvider } from "./accountFallback/perModelQuota.ts";
+export {
+  hasPerModelFailureScope,
+  hasPerModelQuota,
+} from "./accountFallback/perModelFailureScope.ts";
+import { hasPerModelQuota, isCompatibleProvider } from "./accountFallback/perModelFailureScope.ts";
 
-// hasPerModelQuota lives in ./accountFallback/perModelQuota.ts (shared with
-// perModelFailureScope.ts without an import cycle). Re-exported here so
-// existing importers of this barrel keep working.
-export { hasPerModelQuota };
+// hasPerModelQuota is defined in ./accountFallback/perModelFailureScope.ts
+// (shared with perModelQuota callers without an import cycle). Re-exported
+// here so existing importers of this barrel keep working.
 import {
   hasKimiAuthDenial,
   isKimiCoding,

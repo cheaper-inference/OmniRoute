@@ -99,11 +99,13 @@ export function register_oauth(parent) {
   tag
     .command("post-api-oauth-codex-import-token")
     .description("Import a Codex connection from a bare access token")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/codex/import-token";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
   tag
     .command("post-api-oauth-provider-paste-credentials")

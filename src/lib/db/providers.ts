@@ -1425,6 +1425,7 @@ registerCoolingOptOutResolver(isConnectionCoolingDisabled);
 
 registerConnectionStore({
   getProviderConnectionById,
+  updateProviderConnection,
   mergeConnectionProviderSpecificData,
   mergeDispatchedApiKeyHealth,
   codexFences,

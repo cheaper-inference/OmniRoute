@@ -54,9 +54,9 @@ function isExemptKimiK3BaseModel(sm: SyncedCapabilityFlags, ownedBy: string): bo
 }
 
 function narrowExplicitEfforts(
-  explicit: string[],
-  learned: string[] | null,
-  synced: string[] | null
+  explicit: readonly string[],
+  learned: ReadonlySet<string> | null,
+  synced: readonly string[] | null
 ): string[] | undefined {
   const observed = learned ? [...learned] : synced;
   const narrowed = observed

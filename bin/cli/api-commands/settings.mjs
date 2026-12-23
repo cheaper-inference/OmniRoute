@@ -415,11 +415,13 @@ export function register_settings(parent) {
   tag
     .command("put-api-settings-database")
     .description("PUT settings › database")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/database";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
   tag
     .command("post-api-settings-database-integrity-check")
@@ -573,7 +575,7 @@ export function register_settings(parent) {
   tag
     .command("post-api-settings-import-json")
     .description("POST settings › import json")
-    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
@@ -844,10 +846,16 @@ export function register_settings(parent) {
   tag
     .command("delete-api-settings-proxies")
     .description("DELETE settings › proxies")
+    .requiredOption("--id <id>", "Proxy id to delete")
+    .option("--force <force>", "Set to 1 to delete even when the proxy is in use")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/proxies";
+      const qs = new URLSearchParams();
+      if (opts.id != null) qs.set("id", String(opts.id));
+      if (opts.force != null) qs.set("force", String(opts.force));
+      if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
   tag
@@ -862,20 +870,24 @@ export function register_settings(parent) {
   tag
     .command("patch-api-settings-proxies")
     .description("PATCH settings › proxies")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/proxies";
-      await runApiCommand(url, { method: "PATCH" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PATCH", body }, gOpts, emit);
     });
   tag
     .command("post-api-settings-proxies")
     .description("POST settings › proxies")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/proxies";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
   tag
     .command("post-api-settings-proxies-id-repair-relay")
@@ -900,11 +912,13 @@ export function register_settings(parent) {
   tag
     .command("put-api-settings-proxies-assignments")
     .description("PUT settings › proxies › assignments")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/proxies/assignments";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
   tag
     .command("post-api-settings-proxies-auto-test")
@@ -942,11 +956,13 @@ export function register_settings(parent) {
   tag
     .command("put-api-settings-proxies-bulk-assign")
     .description("PUT settings › proxies › bulk assign")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/proxies/bulk-assign";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
   tag
     .command("post-api-settings-proxies-bulk-import")
@@ -1000,11 +1016,13 @@ export function register_settings(parent) {
   tag
     .command("delete-api-settings-proxies-pool")
     .description("DELETE settings › proxies › pool")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/proxies/pool";
-      await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "DELETE", body }, gOpts, emit);
     });
   tag
     .command("get-api-settings-proxies-pool")
@@ -1024,20 +1042,24 @@ export function register_settings(parent) {
   tag
     .command("patch-api-settings-proxies-pool")
     .description("PATCH settings › proxies › pool")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/proxies/pool";
-      await runApiCommand(url, { method: "PATCH" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PATCH", body }, gOpts, emit);
     });
   tag
     .command("put-api-settings-proxies-pool")
     .description("PUT settings › proxies › pool")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/proxies/pool";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
   tag
     .command("get-api-settings-proxies-pool-egress-observation")
@@ -1155,11 +1177,13 @@ export function register_settings(parent) {
   tag
     .command("post-api-settings-reasoning-routing-rules")
     .description("POST settings › reasoning routing rules")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/reasoning-routing-rules";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
   tag
     .command("delete-api-settings-reasoning-routing-rules-id-")
@@ -1187,21 +1211,25 @@ export function register_settings(parent) {
     .command("patch-api-settings-reasoning-routing-rules-id-")
     .description("PATCH settings › reasoning routing rules › <id>")
     .requiredOption("--id <id>", "")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/reasoning-routing-rules/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
-      await runApiCommand(url, { method: "PATCH" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PATCH", body }, gOpts, emit);
     });
   tag
     .command("post-api-settings-reasoning-routing-rules-simulate")
     .description("POST settings › reasoning routing rules › simulate")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/reasoning-routing-rules/simulate";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
   tag
     .command("get-api-settings-task-routing")

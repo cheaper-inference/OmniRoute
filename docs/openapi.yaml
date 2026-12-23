@@ -2733,7 +2733,7 @@ paths:
       tags: [Providers]
       summary: Extract `.json` token files from an uploaded ZIP for agy bulk import
       requestBody:
-        required: true
+        required: false
         content:
           application/zip:
             schema:
@@ -7929,6 +7929,13 @@ paths:
         Login step 2 (public). Trades the MFA-pending cookie set by `/api/auth/login`
         plus a TOTP or recovery code for the dashboard session cookie. Shares the
         login brute-force lockout; a TOTP step and a recovery code are each accepted once.
+      parameters:
+        - name: Cookie
+          in: header
+          required: false
+          description: Session cookies. Forward the pending-login cookie set by /api/auth/login (for example omniroute_mfa_pending=...).
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -8559,6 +8566,13 @@ paths:
         reply dispatch is queued. Mini App requests must include Telegram-signed
         initData, which is verified with TELEGRAM_BOT_TOKEN before chat proxying.
       security: []
+      parameters:
+        - name: x-telegram-bot-api-secret-token
+          in: header
+          required: false
+          description: Telegram webhook secret header. Required when the server has a Telegram webhook secret configured.
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -9665,6 +9679,12 @@ paths:
               properties:
                 sudoPassword:
                   type: string
+                action:
+                  type: string
+                  deprecated: true
+                  description: >-
+                    Ignored legacy field kept for contract compatibility. POST trusts the
+                    active AgentBridge CA certificate; no action selection is accepted.
       responses:
         "200":
           description: CA certificate PEM (download) or regeneration confirmation
@@ -10619,9 +10639,6 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required:
-                - file
-                - model_id
               properties:
                 file:
                   type: string
@@ -13996,7 +14013,7 @@ paths:
         - Providers
       summary: "POST providers › claude auth › zip extract"
       requestBody:
-        required: true
+        required: false
         content:
           application/zip:
             schema:
@@ -14027,7 +14044,7 @@ paths:
         - Providers
       summary: "POST providers › codex auth › zip extract"
       requestBody:
-        required: true
+        required: false
         content:
           application/zip:
             schema:
@@ -14049,6 +14066,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › command code › auth › callback"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14068,7 +14092,7 @@ paths:
       parameters:
         - name: state
           in: query
-          required: true
+          required: false
           description: Auth flow state token
           schema:
             type: string
@@ -14079,6 +14103,24 @@ paths:
       tags:
         - Providers
       summary: "POST providers › command code › auth › status"
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: Auth flow state token (or supply it in the JSON body)
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                state:
+                  type: string
+                  description: Auth flow state token
       responses:
         "200":
           description: OK
@@ -14261,7 +14303,7 @@ paths:
         - Providers
       summary: "POST providers › zed › import"
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -14930,6 +14972,13 @@ paths:
         - Settings
       summary: "PATCH settings › database"
       x-always-protected: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14938,6 +14987,13 @@ paths:
         - Settings
       summary: "PUT settings › database"
       x-always-protected: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15111,7 +15167,7 @@ paths:
       summary: "POST settings › import json"
       x-always-protected: true
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -15348,6 +15404,19 @@ paths:
       tags:
         - Settings
       summary: "DELETE settings › proxies"
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Proxy id to delete
+          schema:
+            type: string
+        - name: force
+          in: query
+          required: false
+          description: Set to 1 to delete even when the proxy is in use
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15362,6 +15431,13 @@ paths:
       tags:
         - Settings
       summary: "PATCH settings › proxies"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15369,6 +15445,13 @@ paths:
       tags:
         - Settings
       summary: "POST settings › proxies"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15405,6 +15488,13 @@ paths:
       tags:
         - Settings
       summary: "PUT settings › proxies › assignments"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15437,6 +15527,13 @@ paths:
       tags:
         - Settings
       summary: "PUT settings › proxies › bulk assign"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -16517,6 +16614,20 @@ paths:
       tags:
         - Usage
       summary: "GET usage › combo health"
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Time range for combo health
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d]
+        - name: comboId
+          in: query
+          required: false
+          description: Optional combo id to filter to one combo
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16681,6 +16792,27 @@ paths:
       tags:
         - Usage
       summary: "GET usage › utilization"
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Time range for utilization buckets
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d]
+        - name: provider
+          in: query
+          required: false
+          description: Optional provider id filter
+          schema:
+            type: string
+        - name: aggregateBy
+          in: query
+          required: false
+          description: Bucket aggregation dimension (defaults to provider)
+          schema:
+            type: string
+            enum: [provider, connection]
       responses:
         "200":
           description: OK

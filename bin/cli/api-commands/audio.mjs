@@ -70,8 +70,8 @@ export function register_audio(parent) {
   tag
     .command("post-api-v1-speech-to-text")
     .description("ElevenLabs speech-to-text")
-    .requiredOption("--file <path>", "Path to file to upload")
-    .requiredOption("--model-id <model_id>", "Transcription model ID")
+    .option("--file <path>", "Path to file to upload")
+    .option("--model-id <model_id>", "Transcription model ID")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
