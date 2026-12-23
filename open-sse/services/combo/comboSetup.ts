@@ -15,7 +15,7 @@ import {
   resolveUniversalHandoffConfig,
   SKIP_UNIVERSAL_HANDOFF_FLAG,
 } from "../contextHandoff.ts";
-import { getLastSessionModelUsage } from "../../../src/lib/db/contextHandoffs.ts";
+import { readSessionModelPin } from "./sessionModelPin.ts";
 import { scopeHandoffSessionId } from "./handoffSessionScope.ts";
 import { applyComboAgentMiddleware } from "../comboAgentMiddleware.ts";
 import { resolveComboSetupConfig, resolveComboTargetTimeoutMsForCombo } from "../comboConfig.ts";
@@ -80,14 +80,11 @@ function resolveContextCachePin(ctx: ComboContext): {
   ) {
     return emptyPin;
   }
-  const usage = getLastSessionModelUsage(effectiveSessionId, combo.name);
-  if (!usage?.modelStr) return emptyPin;
-
-  const pinnedModel = usage.modelStr;
-  ctx.body = { ...ctx.body, model: pinnedModel };
-  const { usedAtMs: pinnedModelUsedAtMs = null, sinceMs: pinnedModelSinceMs = null } = usage;
-  log.info("COMBO", `[#401] Context cache: pinned model=${pinnedModel} (server-side)`);
-  return { effectiveSessionId, pinnedModel, pinnedModelUsedAtMs, pinnedModelSinceMs };
+  const pin = readSessionModelPin(effectiveSessionId, combo.name);
+  if (!pin) return emptyPin;
+  ctx.body = { ...ctx.body, model: pin.pinnedModel };
+  log.info("COMBO", `[#401] Context cache: pinned model=${pin.pinnedModel} (server-side)`);
+  return { effectiveSessionId, ...pin };
 }
 
 export function phaseComboSetup(ctx: ComboContext): ComboSetup {

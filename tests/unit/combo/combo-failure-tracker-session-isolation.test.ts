@@ -88,3 +88,39 @@ test("recordComboFailure does not disturb an unrelated combo's pin for the SAME 
     "the same session's pin on a DIFFERENT combo must not be cleared"
   );
 });
+
+test("combo setup sees the last model until the failure threshold clears its scoped history", async () => {
+  const { createComboContext } = await import("../../../open-sse/services/combo/context.ts");
+  const { phaseComboSetup } = await import("../../../open-sse/services/combo/comboSetup.ts");
+  const combo = {
+    name: "history-lifecycle",
+    models: ["openai/gpt-4o"],
+    context_cache_protection: true,
+  };
+  const setup = () => {
+    const ctx = createComboContext({
+      combo,
+      body: { model: combo.name, messages: [] },
+      relayOptions: { sessionId: "history-session", apiKeyId: "history-owner" },
+      log: { info() {}, warn() {}, error() {}, debug() {} },
+    });
+    return { setup: phaseComboSetup(ctx), model: ctx.body.model };
+  };
+  const sessionId = setup().setup.effectiveSessionId;
+  assert.ok(sessionId);
+  handoffDb.recordSessionModelUsage(sessionId, combo.name, combo.models[0], "openai");
+  for (let i = 1; i < failureTracker.COMBO_FAILURE_THRESHOLD; i++) {
+    failureTracker.recordComboFailure(sessionId, combo.name);
+  }
+  const pinned = setup();
+  assert.equal(pinned.model, combo.models[0]);
+  assert.equal(pinned.setup.pinnedModel, combo.models[0]);
+  assert.equal(typeof pinned.setup.pinnedModelUsedAtMs, "number");
+  assert.equal(typeof pinned.setup.pinnedModelSinceMs, "number");
+  failureTracker.recordComboFailure(sessionId, combo.name);
+  const released = setup();
+  assert.equal(released.model, combo.name);
+  assert.equal(released.setup.pinnedModel, null);
+  assert.equal(released.setup.pinnedModelUsedAtMs, null);
+  assert.equal(released.setup.pinnedModelSinceMs, null);
+});
