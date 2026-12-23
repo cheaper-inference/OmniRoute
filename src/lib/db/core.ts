@@ -27,6 +27,7 @@ import { runDbHealthCheck, getPagerCorruption } from "./healthCheck";
 import { createManagedDbBackup as writeManagedDbBackup } from "./managedBackup";
 import { DB_SECRET_DIR_MODE, hardenDbFilePermissions } from "./filePermissions";
 import { createDbHealthCoordinator, runDbHealthInChild } from "./healthCheckRunner";
+import { trackDbFileUser, waitForDbFileUsers } from "./dbFileUsers";
 import { resetAllDbModuleState } from "./stateReset";
 import { parseStoredPayload } from "../usage/parseStoredPayload";
 import { DEFAULT_DATABASE_SETTINGS, type DatabaseSettings } from "@/types/databaseSettings";
@@ -989,6 +990,10 @@ export class DbRestoreInProgressError extends Error {
 }
 
 export async function swapDbFileForRestore(swapFile: () => Promise<void>): Promise<SqliteDatabase> {
+  // Wait before the guard goes up: until then the main connection keeps serving requests.
+  if (!(await waitForDbFileUsers())) {
+    console.warn("[DB] Replacing the database file while another connection still has it open");
+  }
   if (globalThis.__omnirouteDbSwapInProgress) throw new DbRestoreInProgressError();
   globalThis.__omnirouteDbSwapInProgress = true;
   try {
@@ -1018,15 +1023,17 @@ const managedHealth = createDbHealthCoordinator(async (autoRepair, skipIntegrity
           createBackupBeforeRepair: () =>
             writeManagedDbBackup(db, "health-check-repair", backupDir),
         })
-      : await runDbHealthInChild(
-          {
-            filePath: db.name,
-            autoRepair,
-            skipIntegrityCheck,
-            backupDir,
-            pagerCorruption: getPagerCorruption(),
-          },
-          { signal: healthShutdown.signal }
+      : await trackDbFileUser(
+          runDbHealthInChild(
+            {
+              filePath: db.name,
+              autoRepair,
+              skipIntegrityCheck,
+              backupDir,
+              pagerCorruption: getPagerCorruption(),
+            },
+            { signal: healthShutdown.signal }
+          )
         );
   if (result.repairedCount > 0) invalidateDbCache();
   return result;
