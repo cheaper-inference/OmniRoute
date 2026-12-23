@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Configurația filtrului de parametri a fost resetată la valorile implicite",
     "paramFiltersResetError": "Nu s-a putut reseta configurația filtrului de parametri: {error}",
     "interceptionSectionTitle": "Interceptare instrumente web",
-    "interceptionSectionHint": "Redirecționează apelurile native de instrumente web_search / web_fetch ale acestui furnizor prin propriile endpoint-uri de căutare și preluare ale OmniRoute, în loc să permiți furnizorului să le ruleze nativ. Dezactivat în mod implicit — comportamentul existent rămâne neschimbat.",
+    "interceptionSectionDefaultsHint": "Direcționați apelurile native ale instrumentului web_search / web_fetch ale acestui furnizor prin propriile puncte de căutare și preluare ale OmniRoute, în loc să lase furnizorul să le execute nativ. Fiecare comutator arată ce se aplică acum: setarea salvată sau implicită a acestui furnizor atunci când nu se salvează nimic.",
     "interceptSearchLabel": "Interceptează web_search",
     "interceptSearchHint": "Rescrie apelurile native de instrument web_search către /v1/search al OmniRoute.",
+    "interceptSearchDefaultHint": "Activat în mod implicit: acest furnizor nu rulează web_search în sine, așa că apelurile instrumentului său web_search merg la /v1/search al lui OmniRoute, cu excepția cazului în care o regulă spune altfel.",
     "interceptFetchLabel": "Interceptează web_fetch",
     "interceptFetchHint": "Rescrie apelurile native de instrument web_fetch către /v1/web/fetch al OmniRoute.",
     "interceptionLoadError": "Nu s-au putut încărca setările de interceptare: {error}",
@@ -16097,6 +16098,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Aviz de cotă pentru familie antigravitațională",
         "description": "Limitați excluderea automată a contului Antigravity la cota modelului solicitat. Sesiunile de familie și totalurile săptămânale devin consultative, iar cele 429 de răspunsuri din amonte declanșează încă perioade de răcire. Oprit implicit. Când este dezactivată, o fereastră de familie epuizată poate exclude contul."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Transferarea contului de capacitate antigravitațională",
+        "description": "Când Google răspunde la o solicitare Antigravity cu 503 MODEL_CAPACITY_EXHAUSTED și un alt cont Antigravity eligibil ar putea să o accepte, mutați imediat solicitarea în acel cont în loc să așteptați întârzierea reîncercării Google pe același cont. Oprit implicit: cererea așteaptă și reîncearcă pe același cont, ca înainte."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Curățare automată pași de combo perimați",

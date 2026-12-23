@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "A ti tún ìṣètò àlẹ̀ párámítà padà sí àwọn iye àiyipada",
     "paramFiltersResetError": "Kò ṣeé ṣe láti tún ìṣètò àlẹ̀ párámítà padà: {error}",
     "interceptionSectionTitle": "Ìdásí sí Àwọn Ohun Èlò Wẹ́ẹ̀bù",
-    "interceptionSectionHint": "Darí àwọn ìpè ohun èlò web_search / web_fetch abinibi ti olupèsè yìí gba àwọn endpoint ìṣàwárí àti ìgbàwá ti OmniRoute fúnra rẹ̀ dípò jíjẹ́ kí olupèsè ṣiṣẹ́ wọn lọ́nà abinibi. Ó wà ní pípa ní àiyipada — ìhùwàsí tó wà tẹ́lẹ̀ kò yí padà.",
+    "interceptionSectionDefaultsHint": "Ṣe itọsọna awọn ipe irinṣẹ web_search / web_fetch abinibi ti olupese yii nipasẹ wiwa OmniRoute tirẹ ati mu awọn aaye ipari dipo ki o jẹ ki olupese ṣiṣẹ ni abinibi. Yipada kọọkan fihan ohun ti o kan ni bayi: eto ti o fipamọ, tabi aiyipada olupese nigbati ko si nkankan ti o fipamọ.",
     "interceptSearchLabel": "Dásí ìpè web_search",
     "interceptSearchHint": "Tún àwọn ìpè ohun èlò web_search abinibi kọ sí /v1/search ti OmniRoute.",
+    "interceptSearchDefaultHint": "Lori nipa aiyipada: olupese yii ko ṣiṣẹ web_search funrararẹ, nitorinaa awọn ipe irinṣẹ wẹẹbu_search rẹ lọ si OmniRoute's /v1/search ayafi ti ofin kan ba sọ bibẹẹkọ.",
     "interceptFetchLabel": "Dásí ìpè web_fetch",
     "interceptFetchHint": "Tún àwọn ìpè ohun èlò web_fetch abinibi kọ sí /v1/web/fetch ti OmniRoute.",
     "interceptionLoadError": "Kò ṣeé ṣe láti ṣàkójọpọ̀ àwọn ìṣètò ìdáwọ́lé: {error}",
@@ -16097,6 +16098,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravity Family Quota Advisory",
         "description": "Fi opin si iyasoto akọọlẹ Antigravity laifọwọyi si ipin awoṣe ti o beere. Igba idile ati apapọ osẹ di imọran, ati awọn idahun 429 ti o wa ni oke tun nfa awọn itutu agbaiye. Paa nipa aiyipada. Nigbati o ba jẹ alaabo, ferese idile ti o rẹwẹsi le yọ akọọlẹ naa kuro."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Ikuna Account Agbara Antigravity",
+        "description": "Nigbati Google ba dahun ibeere Antigravity pẹlu 503 MODEL_CAPACITY_EXHAUSTED ati iwe ipamọ Antigravity miiran ti o yẹ le gba, gbe ibeere naa lọ si akọọlẹ yẹn ni ẹẹkan dipo idaduro idaduro Google's tun gbiyanju lori akọọlẹ kanna. Paa nipasẹ aiyipada: ibeere naa duro ati tun gbiyanju lori akọọlẹ kanna, bi tẹlẹ."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Ìdinku Atilobooṣe Ọ̀nà Ìṣẹ́ Combo Tí Ko Dá",

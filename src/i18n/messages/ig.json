@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Atọgharịrị nhazi nzacha paramita na ndabara",
     "paramFiltersResetError": "Ịtọgharia nhazi nzacha paramita dara: {error}",
     "interceptionSectionTitle": "Njide Ngwaọrụ Weebụ",
-    "interceptionSectionHint": "Duga oku ngwa ọrụ web_search / web_fetch nke onye na-eweta a site na ebe njedebe ọchụchọ na nnweta nke OmniRoute kama ikwe ka onye na-eweta ya mee ha n'onwe ya. Agbanyụrụ ya na ndabara — omume dị ugbu a agbanwebeghị.",
+    "interceptionSectionDefaultsHint": "Mee oku ngwa web_search / web_fetch ngwa nke onye na-eweta a site na nchọ nke OmniRoute wee weta njedebe njedebe kama ikwe ka onye na-eweta ya na-agba ha na ala. Mgbanwe ọ bụla na-egosi ihe na-emetụta ugbu a: ntọala echekwara, ma ọ bụ ndabara nke onye na-eweta a mgbe ọ nweghị ihe echekwara.",
     "interceptSearchLabel": "Jide web_search",
     "interceptSearchHint": "Degharịa oku ngwa ọrụ web_search nke onye na-eweta ahụ ka ọ gaa na /v1/search nke OmniRoute.",
+    "interceptSearchDefaultHint": "Na ndabara: onye na-eweta a anaghị agba ọsọ web_search n'onwe ya, yabụ oku ngwa ọrụ web_search ya na-aga OmniRoute's /v1/search ma ọ bụrụ na iwu kwuru na ọ bụghị.",
     "interceptFetchLabel": "Jide web_fetch",
     "interceptFetchHint": "Degharịa oku ngwa ọrụ web_fetch nke onye na-eweta ahụ ka ọ gaa na /v1/web/fetch nke OmniRoute.",
     "interceptionLoadError": "Enweghị ike ibunye ntọala njide: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Ndụmọdụ oke ezinụlọ Antigravity",
         "description": "Machie mwepu akaụntụ Antigravity akpaaka na oke nke ụdị achọrọ. Oge nnọkọ ezinụlọ na mkpokọta izu na-aghọ ndụmọdụ, na nzaghachi 429 na-aga n'ihu ka na-akpalite oyi. Gbanyụọ na ndabara. Mgbe enwere nkwarụ, windo ezinụlọ ike gwụrụ nwere ike wepu akaụntụ ahụ."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Agaghị enweta Akaụntụ Ike Antigravity",
+        "description": "Mgbe Google zara arịrịọ Antigravity na 503 MODEL_CAPACITY_EXHAUSTED yana akaụntụ Antigravity ọzọ tozuru oke nwere ike iburu ya, bugharịa arịrịọ ahụ na akaụntụ ahụ ozugbo kama ichere nwaa nwaa Google n'otu akaụntụ ahụ. Gbanyụọ na ndabara: arịrịọ a na-eche ma na-emegharị n'otu akaụntụ ahụ, dị ka ọ dị na mbụ."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Mkpụcha Akpaaka nke Nzọụkwụ Combo Ochie",

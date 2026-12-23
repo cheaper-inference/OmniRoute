@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Parametre filtresi yapılandırması varsayılanlara sıfırlandı",
     "paramFiltersResetError": "Parametre filtresi yapılandırması sıfırlanamadı: {error}",
     "interceptionSectionTitle": "Web Aracı Yakalama",
-    "interceptionSectionHint": "Bu sağlayıcının yerel web_search / web_fetch araç çağrılarını, sağlayıcının bunları yerel olarak çalıştırmasına izin vermek yerine OmniRoute'un kendi arama ve getirme uç noktaları üzerinden yönlendirin. Varsayılan olarak kapalıdır — mevcut davranış değişmez.",
+    "interceptionSectionDefaultsHint": "Bu sağlayıcının yerel web_search / web_fetch aracı çağrılarını OmniRoute kendi araması üzerinden yönlendirin ve sağlayıcının bunları yerel olarak çalıştırmasına izin vermek yerine uç noktaları getirin. Her anahtar şu anda neyin geçerli olduğunu gösterir: kaydedilen ayar veya hiçbir şey kaydedilmediğinde bu sağlayıcının varsayılan ayarı.",
     "interceptSearchLabel": "web_search'ü Yakala",
     "interceptSearchHint": "Yerel web_search araç çağrılarını OmniRoute'un /v1/search uç noktasına yeniden yazar.",
+    "interceptSearchDefaultHint": "Varsayılan olarak açık: Bu sağlayıcı web_search'ü kendisi çalıştırmaz, dolayısıyla web_search aracı çağrıları, bir kural aksini belirtmediği sürece OmniRoute/v1/search dosyasına gider.",
     "interceptFetchLabel": "web_fetch'i Yakala",
     "interceptFetchHint": "Yerel web_fetch araç çağrılarını OmniRoute'un /v1/web/fetch uç noktasına yeniden yazar.",
     "interceptionLoadError": "Yakalama ayarları yüklenemedi: {error}",
@@ -16097,6 +16098,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Yerçekimine Karşı Aile Kotası Tavsiyesi",
         "description": "Otomatik Antigravity hesabının hariç tutulmasını istenen modelin kotası ile sınırlandırın. Aile oturumu ve haftalık toplamlar tavsiye niteliğindedir ve yukarı yöndeki 429 yanıt hâlâ bekleme sürelerini tetiklemektedir. Varsayılan olarak kapalıdır. Devre dışı bırakıldığında tükenmiş bir aile penceresi hesabı hariç tutabilir."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Yerçekimine Karşı Kapasite Hesabı Yük Devretme",
+        "description": "Google bir Antigravity isteğine 503 MODEL_CAPACITY_EXHAUSTED ile yanıt verdiğinde ve başka bir uygun Antigravity hesabı bunu alabilirse, aynı hesapta Google yeniden deneme gecikmesini beklemek yerine isteği hemen o hesaba taşıyın. Varsayılan olarak kapalı: istek, daha önce olduğu gibi aynı hesapta bekler ve yeniden dener."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Eski Combo Adımlarını Otomatik Budal",

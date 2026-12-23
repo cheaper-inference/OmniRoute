@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Parametru filtra konfigurācija atiestatīta uz noklusējumiem",
     "paramFiltersResetError": "Neizdevās atiestatīt parametru filtra konfigurāciju: {error}",
     "interceptionSectionTitle": "Tīmekļa rīku pārtveršana",
-    "interceptionSectionHint": "Novirzīt šī pakalpojumu sniedzēja iebūvētos web_search / web_fetch rīku izsaukumus caur paša OmniRoute meklēšanas un ielādes galapunktiem, nevis ļaut pakalpojumu sniedzējam tos izpildīt pašam. Pēc noklusējuma izslēgts — pašreizējā darbība netiek mainīta.",
+    "interceptionSectionDefaultsHint": "Novirziet šī pakalpojumu sniedzēja vietējā web_search/web_fetch rīka izsaukumus caur paša OmniRoute meklēšanu un izgūstiet galapunktus, nevis ļaujiet pakalpojumu sniedzējam tos palaist sākotnēji. Katrs slēdzis parāda, kas ir spēkā tagad: saglabātais iestatījums vai šī pakalpojumu sniedzēja noklusējuma iestatījums, ja nekas nav saglabāts.",
     "interceptSearchLabel": "Pārtvert web_search",
     "interceptSearchHint": "Pārrakstīt iebūvētos web_search rīku izsaukumus, lai izmantotu OmniRoute /v1/search.",
+    "interceptSearchDefaultHint": "Ieslēgts pēc noklusējuma: šis pakalpojumu sniedzējs pats nedarbina web_search, tāpēc tā web_search rīka izsaukumi tiek novirzīti uz OmniRoute/v1/search, ja vien kārtulā nav norādīts citādi.",
     "interceptFetchLabel": "Pārtvert web_fetch",
     "interceptFetchHint": "Pārrakstīt iebūvētos web_fetch rīku izsaukumus, lai izmantotu OmniRoute /v1/web/fetch.",
     "interceptionLoadError": "Neizdevās ielādēt pārtveršanas iestatījumus: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravitācijas ģimenes kvotas padoms",
         "description": "Ierobežojiet automātisko Antigravity konta izslēgšanu līdz pieprasītā modeļa kvotai. Ģimenes sesija un iknedēļas kopējie rādītāji kļūst par konsultatīviem, un 429 atbildes joprojām izraisa atdzišanu. Pēc noklusējuma izslēgts. Ja tas ir atspējots, izsmelts ģimenes logs var izslēgt kontu."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravitācijas kapacitātes konta kļūme",
+        "description": "Kad Google atbild uz Antigravity pieprasījumu ar 503 MODEL_CAPACITY_EXHAUSTED un to varētu pieņemt cits piemērots Antigravity konts, nekavējoties pārvietojiet pieprasījumu uz šo kontu, nevis gaidiet Google atkārtota mēģinājuma aizkavi tajā pašā kontā. Pēc noklusējuma izslēgts: pieprasījums gaida un mēģina vēlreiz tajā pašā kontā, kā iepriekš."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automātiska novecojušu Combo soļu apgriešana",

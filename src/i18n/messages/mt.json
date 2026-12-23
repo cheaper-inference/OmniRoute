@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Il-konfigurazzjoni tal-filtru tal-parametri ġiet irrisettjata għall-valuri default",
     "paramFiltersResetError": "Ma rnexxiex tiġi rrisettjata l-konfigurazzjoni tal-filtru tal-parametri: {error}",
     "interceptionSectionTitle": "Interċettazzjoni tal-Għodod tal-Web",
-    "interceptionSectionHint": "Idderieġi s-sejħiet tal-għodod nattivi web_search / web_fetch ta' dan il-fornitur permezz tal-endpoints tat-tiftix u l-irkupru ta' OmniRoute minflok tħalli lill-fornitur iħaddimhom b'mod nattiv. Mitfija awtomatikament — l-imġiba eżistenti tibqa' l-istess.",
+    "interceptionSectionDefaultsHint": "Irrotta s-sejħiet nattivi tal-għodda web_search/web_fetch ta' dan il-fornitur permezz tat-tfittxija ta' OmniRoute stess u jġibu endpoints minflok tħalli lill-fornitur imexxihom b'mod nattiv. Kull swiċċ juri x'japplika issa: l-issettjar issejvjat, jew il-kontumaċja ta' dan il-fornitur meta xejn ma jiġi ssejvjat.",
     "interceptSearchLabel": "Interċetta web_search",
     "interceptSearchHint": "Ikteb mill-ġdid is-sejħiet tal-għodda nattiva web_search għal /v1/search ta' OmniRoute.",
+    "interceptSearchDefaultHint": "Ixgħel awtomatikament: dan il-fornitur ma jmexxix web_search innifsu, għalhekk is-sejħiet tal-għodda tal-web_search tiegħu jmorru fuq /v1/search ta' OmniRoute sakemm regola ma tgħidx mod ieħor.",
     "interceptFetchLabel": "Interċetta web_fetch",
     "interceptFetchHint": "Ikteb mill-ġdid is-sejħiet tal-għodda nattiva web_fetch għal /v1/web/fetch ta' OmniRoute.",
     "interceptionLoadError": "Ma rnexxiex jittellgħu s-settings tal-interċettazzjoni: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Konsulenza dwar il-Kwota tal-Familja Antigravità",
         "description": "Limita l-esklużjoni awtomatika tal-kont Antigravity għall-kwota tal-mudell mitlub. Is-sessjoni tal-familja u t-totali ta 'kull ġimgħa jsiru konsultattivi, u upstream 429 rispons għadhom iqanqlu cooldowns. Mitfi awtomatikament. Meta tkun diżattivata, tieqa tal-familja eżawrita tista' teskludi l-kont."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Failover tal-Kont tal-Kapaċità Antigravità",
+        "description": "Meta Google twieġeb talba ta' Antigravità b'503 MODEL_CAPACITY_EXHAUSTED u kont ieħor eliġibbli ta' Antigravità jista' jeħodha, ċċaqlaq it-talba għal dak il-kont minnufih minflok ma tistenna d-dewmien mill-ġdid ta' Google fuq l-istess kont. Mitfi b'mod awtomatiku: it-talba tistenna u terġa' tipprova fuq l-istess kont, bħal qabel."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Tneħħija Awtomatika ta' Passi Combo Mhux Aġġornati",

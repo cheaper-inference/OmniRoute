@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Na-reset sa mga default ang param filter config",
     "paramFiltersResetError": "Hindi nai-reset ang param filter config: {error}",
     "interceptionSectionTitle": "Interception ng Web Tool",
-    "interceptionSectionHint": "I-route ang mga native na tawag sa tool na web_search / web_fetch ng provider na ito sa sariling mga search at fetch endpoint ng OmniRoute sa halip na hayaan ang provider na patakbuhin ang mga ito nang native. Naka-off bilang default — walang pagbabago sa kasalukuyang gawi.",
+    "interceptionSectionDefaultsHint": "Iruta ang mga tawag sa native na web_search / web_fetch tool ng provider na ito sa pamamagitan ng sariling paghahanap at pagkuha ng mga endpoint ng OmniRoute sa halip na hayaan ang provider na patakbuhin ang mga ito nang native. Ipinapakita ng bawat switch kung ano ang naaangkop ngayon: ang naka-save na setting, o ang default ng provider na ito kapag walang na-save.",
     "interceptSearchLabel": "I-intercept ang web_search",
     "interceptSearchHint": "I-rewrite ang mga native na tawag sa tool na web_search sa /v1/search ng OmniRoute.",
+    "interceptSearchDefaultHint": "Naka-on bilang default: ang provider na ito ay hindi nagpapatakbo ng web_search mismo, kaya ang mga tawag nito sa web_search tool ay napupunta sa OmniRoute's /v1/search maliban kung iba ang sinasabi ng isang panuntunan.",
     "interceptFetchLabel": "I-intercept ang web_fetch",
     "interceptFetchHint": "I-rewrite ang mga native na tawag sa tool na web_fetch sa /v1/web/fetch ng OmniRoute.",
     "interceptionLoadError": "Hindi nai-load ang mga setting ng interception: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravity Family Quota Advisory",
         "description": "Limitahan ang awtomatikong pagbubukod ng Antigravity account sa quota ng hiniling na modelo. Nagiging advisory ang session ng pamilya at lingguhang kabuuan, at nagti-trigger pa rin ng mga cooldown ang upstream na 429 na tugon. Naka-off bilang default. Kapag hindi pinagana, maaaring ibukod ng isang naubos na window ng pamilya ang account."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Failover ng Account na Kapasidad ng Antigravity",
+        "description": "Kapag sinagot Google ang isang kahilingan sa Antigravity gamit ang 503 MODEL_CAPACITY_EXHAUSTED at maaaring kunin ito ng isa pang karapat-dapat na Antigravity account, ilipat ang kahilingan sa account na iyon nang sabay-sabay sa halip na hintayin ang muling pagkaantala ng Google sa parehong account. Naka-off bilang default: naghihintay at sumusubok muli ang kahilingan sa parehong account, tulad ng dati."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Auto-Prune ng mga Lipas na Combo Step",

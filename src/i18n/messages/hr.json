@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Konfiguracija filtra parametara vraćena je na zadane vrijednosti",
     "paramFiltersResetError": "Konfiguraciju filtra parametara nije moguće vratiti na zadane vrijednosti: {error}",
     "interceptionSectionTitle": "Presretanje web alata",
-    "interceptionSectionHint": "Usmjerite pozive nativnih alata web_search / web_fetch ovog pružatelja kroz vlastite krajnje točke OmniRoutea za pretraživanje i dohvaćanje umjesto da ih pružatelj izvršava nativno. Prema zadanim je postavkama isključeno — postojeće ponašanje ostaje nepromijenjeno.",
+    "interceptionSectionDefaultsHint": "Usmjerite izvorne pozive alata web_search / web_fetch ovog davatelja putem OmniRoute-ovih vlastitih krajnjih točaka za pretraživanje i dohvaćanje umjesto da dopustite davatelju da ih pokreće nativno. Svaki prekidač pokazuje što se sada primjenjuje: spremljenu postavku ili zadanu postavku ovog pružatelja usluga kada ništa nije spremljeno.",
     "interceptSearchLabel": "Presretanje web_search",
     "interceptSearchHint": "Preusmjerite nativne pozive alata web_search na /v1/search sustava OmniRoute.",
+    "interceptSearchDefaultHint": "Uključeno prema zadanim postavkama: ovaj pružatelj ne pokreće sam web_search, tako da pozivi njegovog alata web_search idu na OmniRoute/v1/search osim ako pravilo ne kaže drugačije.",
     "interceptFetchLabel": "Presretanje web_fetch",
     "interceptFetchHint": "Preusmjerite nativne pozive alata web_fetch na /v1/web/fetch sustava OmniRoute.",
     "interceptionLoadError": "Neuspješno učitavanje postavki presretanja: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Obavijest o antigravitacijskoj obiteljskoj kvoti",
         "description": "Ograničite automatsko isključivanje Antigravitacijskog računa na traženu kvotu modela. Obiteljska sesija i tjedni ukupni iznosi postaju savjetodavni, a uzvodni 429 odgovor i dalje pokreće hlađenje. Isključeno prema zadanim postavkama. Kada je onemogućeno, iscrpljeni obiteljski prozor može isključiti račun."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Preusmjeravanje računa Antigravitacijskog kapaciteta",
+        "description": "Kada Google odgovori na zahtjev za Antigravitaciju s 503 MODEL_CAPACITY_EXHAUSTED i drugi odgovarajući račun za Antigravitaciju to može prihvatiti, premjestite zahtjev na taj račun odjednom umjesto da čekate Google-ovu odgodu ponovnog pokušaja na istom računu. Isključeno prema zadanim postavkama: zahtjev čeka i ponovno pokušava na istom računu, kao i prije."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatsko uklanjanje zastarjelih koraka kombinacije",
