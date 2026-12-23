@@ -85,7 +85,8 @@ test("v1beta thought-only model turn keeps an empty content", () => {
   ]);
 });
 
-test("v1beta thought-only model turn survives translation for a reasoning-replay target", () => {
+// A turn without visible text has nothing to send once the thought is out of the content.
+test("v1beta thought-only model turn is dropped in translation, even for a reasoning-replay target", () => {
   const body = convertGeminiToInternal(
     {
       contents: [
@@ -109,28 +110,10 @@ test("v1beta thought-only model turn survives translation for a reasoning-replay
   );
 
   assert.deepEqual(
-    messages.map((m: { role: string }) => m.role),
-    ["user", "assistant", "user"]
+    messages.filter((m: { role: string }) => m.role === "assistant"),
+    []
   );
-  assert.equal(messages[1].content, "");
-  assert.equal(messages[1].reasoning_content, "Only thinking.");
-});
-
-test("thinking-only turn is kept with a blank string for a reasoning-replay target", () => {
-  const [message] = translateTurn({ content: [{ type: "thinking", thinking: "Only thinking." }] });
-
-  assert.equal(message.content, "");
-  assert.equal(message.reasoning_content, "Only thinking.");
-});
-
-test("empty-text-only turn with reasoning is kept with a blank string", () => {
-  const [message] = translateTurn({
-    content: [{ type: "text", text: "" }],
-    reasoning_content: "Only thinking.",
-  });
-
-  assert.equal(message.content, "");
-  assert.equal(message.reasoning_content, "Only thinking.");
+  assert.doesNotMatch(JSON.stringify(messages), /Only thinking/);
 });
 
 test("turn whose only reasoning is the internal placeholder is dropped", () => {
