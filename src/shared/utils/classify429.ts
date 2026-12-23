@@ -18,7 +18,19 @@
  * @module shared/utils/classify429
  */
 
+import { inOrder } from "@omniroute/open-sse/utils/orderedText.ts";
+
 export type FailureKind = "rate_limit" | "quota_exhausted" | "transient";
+
+/**
+ * SenseNova's entitlement-exhaustion phrase, hoisted so `classify429` can check
+ * it before the sub-hour retry-hint branch (#22816): upstream answers the spent
+ * plan with "please retry in Ns", and taking that hint first mislabeled the 429
+ * as `rate_limit`, leaving the exhausted key in the short cooldown bucket.
+ */
+const ENTITLEMENT_EXHAUSTION_PATTERN = /token plan entitlement exhausted/i;
+
+const INSUFFICIENT_QUOTA_CODE = inOrder(/insufficient/i, /quota/i);
 
 /**
  * Heuristic regexes for "explicit quota exhausted" vs "rate-limited"
@@ -28,27 +40,31 @@ export type FailureKind = "rate_limit" | "quota_exhausted" | "transient";
  * Patterns observed across OpenAI, Anthropic, Groq, Cerebras, Mistral,
  * Google Gemini, and OpenRouter free-tier responses.
  */
-const QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
-  /daily.*limit/i,
-  /daily.*quota/i,
-  /per.?day.*limit/i,
-  /monthly.*limit/i,
-  /monthly.*quota/i,
-  /per.?month.*limit/i,
+const QUOTA_PATTERNS: ReadonlyArray<Pick<RegExp, "test">> = [
+  inOrder(/daily/i, /limit/i),
+  inOrder(/daily/i, /quota/i),
+  inOrder(/per.?day/i, /limit/i),
+  inOrder(/monthly/i, /limit/i),
+  inOrder(/monthly/i, /quota/i),
+  inOrder(/per.?month/i, /limit/i),
   /(?:api\s+)?calls?\s*\/\s*month/i,
   /requests?\s*\/\s*month/i,
-  /limited\s+to\s+[\d,]+.*(?:calls?|requests?).*per\s+month/i,
-  /quota.*exceed/i,
-  /exceed.*quota/i,
-  /insufficient.*quota/i,
-  /billing.*cap/i,
-  /credit.*exhaust/i,
-  /exhausted.*credits/i,
+  /limited\s+to\s+[\d,]+.{0,80}(?:calls?|requests?).{0,80}per\s+month/i,
+  inOrder(/quota/i, /exceed/i),
+  inOrder(/exceed/i, /quota/i),
+  // Z.ai / Zhipu plan problems that arrive as 429: an expired package and a plan that lacks
+  // the model. Neither clears on a timer; both need the owner to act.
+  /package has expired/i,
+  /plan does not yet include/i,
+  INSUFFICIENT_QUOTA_CODE,
+  inOrder(/billing/i, /cap/i),
+  inOrder(/credit/i, /exhaust/i),
+  inOrder(/exhausted/i, /credits/i),
   /exhausted all your credits/i,
   /have exhausted all your credits/i,
   /out of credits/i,
   /hard.?limit/i,
-  /plan.*limit/i,
+  inOrder(/plan/i, /limit/i),
   // LiteLLM spent key: "Budget has been exceeded! Key=..., Max budget: ...". A bare
   // "Rate limit exceeded" has no "budget" and stays a rate limit. OmniRoute's own refusal
   // ("Daily budget exceeded: $x / $y", "Budget limit exceeded") must not match: it is a local
@@ -68,7 +84,7 @@ const QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
   // Google APIs return this generic RESOURCE_EXHAUSTED message when a
   // billing-period quota has been consumed. Keep the reset-window qualifier
   // so transient Google rate limits are not treated as long-term exhaustion.
-  /resource has been exhausted.*reset after/i,
+  inOrder(/resource has been exhausted/i, /reset after/i),
 
   // Cloudflare Workers AI daily neuron exhaustion (Issue #6980).
   // Body: "you have used up your daily free allocation of 10,000 neurons,
@@ -114,9 +130,9 @@ const QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
   // CLIProxyAPI / upstream proxy model cooldowns (Issue #6342 / #11725 follow-up).
   // Body: {"error":{"code":"model_cooldown","message":"All credentials for model claude-opus-5 are cooling down"}}
   // Or: "auth unavailable: N of N candidate(s) for model ... are in cooldown"
-  /all credentials for model .* are cooling down/i,
+  inOrder(/all credentials for model /i, / are cooling down/i),
   /model_cooldown/i,
-  /auth unavailable: .* in cooldown/i,
+  inOrder(/auth unavailable: /i, / in cooldown/i),
 
   // xAI Grok Build free-tier per-model rolling 24h cap. Live body:
   // "You've used all the included free usage for model grok-4.6 for now.
@@ -137,7 +153,7 @@ const QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
   /usage limit reached for \d+\s*hour/i,
   /使用上限/,
   /限额将在/,
-  /已达?到.*上限/,
+  inOrder(/已达?到/, /上限/),
   // GLM/z.ai out of credit (code 1113): "余额不足或无可用资源包,请充值。" — a
   // long-period signal, so apikey-category 429s keep their credits classification.
   /\[1113\]/,
@@ -156,7 +172,7 @@ const QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
 
   // Generic Chinese: "配额" (quota) + exhaustion indicators
   /配额[已超]/,
-  /超出.*配额/,
+  inOrder(/超出/, /配额/),
 
   // Japanese: "クォータに達しました" / "使用量の上限に達しました"
   /クォータに達しました/,
@@ -166,6 +182,15 @@ const QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
   // Korean: "할당량을 초과했습니다" / "사용 한도를 초과했습니다"
   /할당량을 초과/,
   /사용 한도를 초과/,
+
+  // SenseNova Token Plan: "token plan entitlement exhausted" — the key's prepaid
+  // token plan is spent, so a short rate-limit backoff would walk a combo through
+  // every dead key before failing over (#22816). Kept specific to that phrase so
+  // ordinary per-minute 429s stay `rate_limit`, and kept out of
+  // TERMINAL_QUOTA_PATTERNS: the account itself stays valid, only the plan's
+  // entitlement is spent, so the long quota cooldown (not a terminal state) is the
+  // right reaction.
+  ENTITLEMENT_EXHAUSTION_PATTERN,
 ];
 
 /**
@@ -196,6 +221,18 @@ function bodyToText(body: unknown): string {
   }
 }
 
+// Cerebras names its per-minute token throttle `token_quota_exceeded`. The code reads like a
+// quota but is a rate limit; a longer window or a spent balance in the same body still wins.
+const TOKEN_QUOTA_THROTTLE_CODE = /token_quota_exceeded/i;
+
+function isTokenQuotaThrottle(text: string): boolean {
+  return (
+    TOKEN_QUOTA_THROTTLE_CODE.test(text) &&
+    !LONGER_WINDOW_WORDS.test(text) &&
+    !SPENT_BALANCE_WORDS.test(text)
+  );
+}
+
 /**
  * Returns true if the body looks like an explicit quota-exhausted
  * error — i.e. the upstream is telling us a long-period cap was hit.
@@ -203,6 +240,7 @@ function bodyToText(body: unknown): string {
 export function looksLikeQuotaExhausted(body: unknown): boolean {
   const text = bodyToText(body);
   if (!text) return false;
+  if (isTokenQuotaThrottle(text)) return false;
   return QUOTA_PATTERNS.some((pat) => pat.test(text));
 }
 
@@ -257,15 +295,15 @@ const QUOTA_SCALE_RETRY_DELAY_SECONDS = 3600;
  * them. Credits/billing exhaustion does not clear on a timer, so a short
  * upstream hint must never downgrade these to a 60s retry loop.
  */
-const TERMINAL_QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
+const TERMINAL_QUOTA_PATTERNS: ReadonlyArray<Pick<RegExp, "test">> = [
   /INSUFFICIENT_G1_CREDITS_BALANCE/i,
-  /credit.*exhaust/i,
-  /exhausted.*credits/i,
+  inOrder(/credit/i, /exhaust/i),
+  inOrder(/exhausted/i, /credits/i),
   /exhausted all your credits/i,
   /have exhausted all your credits/i,
   /out of credits/i,
-  /billing.*cap/i,
-  /insufficient.*quota/i,
+  inOrder(/billing/i, /cap/i),
+  INSUFFICIENT_QUOTA_CODE,
   /individual quota reached/i,
   /enable overages/i,
   /daily free allocation/i,
@@ -274,7 +312,6 @@ const TERMINAL_QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
   /insufficient balance/i,
 ];
 
-const INSUFFICIENT_QUOTA_CODE = /insufficient.*quota/i;
 const MINUTE_WORDS = /\bper[\s-]?min(?:ute)?s?\b|\/\s*min(?:ute)?\b|\b[RT]PM\b/i;
 // A longer window, or words for a spent balance, mean real exhaustion. "credit" and
 // "balance" carry no \b so INSUFFICIENT_G1_CREDITS_BALANCE still counts.
@@ -421,6 +458,12 @@ export function classify429(response: {
   // Non-429 4xx/5xx responses that didn't match terminal patterns are
   // still transient (the caller has already widened the scope from 429-only).
   if (response.status !== 429) return "transient";
+  // Entitlement exhaustion beats the sub-hour retry hint: SenseNova answers the
+  // spent token plan with "please retry in Ns" (#22816), and taking that hint
+  // first parked the dead key in the short rate-limit cooldown so combos kept
+  // retrying it. Scoped to the entitlement phrase — per-minute quota messages
+  // with a sub-hour hint (#9504) still take the retry-hint branch below.
+  if (text && ENTITLEMENT_EXHAUSTION_PATTERN.test(text)) return "quota_exhausted";
   const declaredDelay = upstreamRetryDelaySeconds(response.body);
   if (declaredDelay !== null && declaredDelay < QUOTA_SCALE_RETRY_DELAY_SECONDS) {
     return "rate_limit";

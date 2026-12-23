@@ -69,6 +69,8 @@ export interface SearchAggregateStats {
 export interface SearchProviderCountRow {
   provider: string;
   cnt: number;
+  recorded_cost_usd: number;
+  legacy_billable_count: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -318,14 +320,18 @@ export function getSearchAggregateStats(todayIso: string): SearchAggregateStats 
 }
 
 /**
- * Per-provider request count for search entries, ordered by count descending.
+ * Per-provider counts and costs for search entries, ordered by count descending.
  * Rows pass the search live-provider guard (see getSearchLiveProviderGuardSql).
  */
 export function getSearchProviderCounts(): SearchProviderCountRow[] {
   const db = getDbInstance();
+  const billable = `c.status >= 200 AND c.status < 300
+          AND c.error_summary IS NULL AND c.cache_source IS NOT 'semantic'`;
   return db
     .prepare(
-      `SELECT c.provider, COUNT(*) as cnt
+      `SELECT c.provider, COUNT(*) as cnt,
+          TOTAL(CASE WHEN ${billable} THEN c.cost_usd END) as recorded_cost_usd,
+          COUNT(CASE WHEN c.cost_usd IS NULL AND ${billable} THEN 1 END) as legacy_billable_count
          FROM call_logs c WHERE c.request_type = 'search'
           AND ${getSearchLiveProviderGuardSql()}
          GROUP BY c.provider ORDER BY cnt DESC`

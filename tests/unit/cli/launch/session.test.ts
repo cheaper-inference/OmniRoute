@@ -154,6 +154,36 @@ test("stub validates bodies with the gateway Zod schemas (400 like the real laun
   }
 });
 
+test("AuthFailed hint: no credential asks for an API key, a wrong one names its sources (#23793)", async () => {
+  // A gateway with a parent key (like one with a dashboard password) refuses an anonymous
+  // loopback launch; the hint must say how to send a key, not point at `omniroute login`.
+  // mint() goes through the same call()/httpError path as capabilities(), and the stub
+  // gates mint on the credential.
+  const stub = await startStubGateway({ parentKey: "sk-parent" });
+  try {
+    const anonymous = createSessionClient({ rootUrl: stub.url });
+    await assert.rejects(anonymous.mint({ tool: "claude" }), (e: ErrLike) => {
+      assert.equal(e.code, "AuthFailed");
+      assert.equal(e.exitCode, 77);
+      assert.equal(e.message, "launch session mint was refused (HTTP 401)");
+      assert.match(e.hint ?? "", /requires an API key/);
+      assert.match(e.hint ?? "", /API Keys page/);
+      assert.match(e.hint ?? "", /OMNIROUTE_API_KEY/);
+      assert.doesNotMatch(e.hint ?? "", /omniroute login/);
+      return true;
+    });
+    const wrong = createSessionClient({ rootUrl: stub.url, credential: "sk-wrong" });
+    await assert.rejects(wrong.mint({ tool: "claude" }), (e: ErrLike) => {
+      assert.equal(e.code, "AuthFailed");
+      assert.match(e.hint ?? "", /^check the API key from --api-key/);
+      assert.doesNotMatch(e.hint ?? "", /omniroute login/);
+      return true;
+    });
+  } finally {
+    await stub.close();
+  }
+});
+
 test("stub auth parity: parent key and anonymous callers, revoked token 401", async () => {
   const stub = await startStubGateway({ parentKey: "sk-parent" });
   try {

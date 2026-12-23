@@ -184,7 +184,9 @@
     "quota": {
       "description": "显示提供者配额使用情况",
       "provider": "按提供者 ID 筛选",
-      "check": "显示新请求是否有可用配额"
+      "check": "显示新请求是否有可用配额",
+      "subscriptionWindows": "缓存订阅Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (重置{resetAt})"
     },
     "agy": {
       "description": "显示本地登录 Antigravity CLI帐户的配额",

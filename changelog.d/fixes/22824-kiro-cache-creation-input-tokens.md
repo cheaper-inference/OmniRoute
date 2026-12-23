@@ -1,0 +1,1 @@
+- **fix(kiro):** Kiro usage frames that name the cache-write count `cacheCreationInputTokens` now report it as `cache_creation_input_tokens` instead of zero. ([#22824](https://github.com/cheaper-inference/OmniRoute/pull/22824))

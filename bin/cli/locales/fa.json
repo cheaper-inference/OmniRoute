@@ -184,7 +184,9 @@
     "quota": {
       "description": "میزان استفاده از سهمیه ارائهدهنده را نمایش بده",
       "provider": "فیلتر بر اساس شناسه ارائهدهنده",
-      "check": "نمایش بده که آیا سهمیه برای یک درخواست جدید در دسترس است"
+      "check": "نمایش بده که آیا سهمیه برای یک درخواست جدید در دسترس است",
+      "subscriptionWindows": "اشتراک ذخیره شده Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (بازنشانی {resetAt})"
     },
     "agy": {
       "description": "نمایش سهمیه برای حساب Antigravity CLI با ورود به سیستم محلی",

@@ -52,7 +52,7 @@ test("#14330: OPENAI_RESPONSES_ERROR_FRAME does not hardcode a duplicate sequenc
   const text = new TextDecoder().decode(OPENAI_RESPONSES_ERROR_FRAME);
   const payload = extractDataLine(text);
 
-  assert.equal(payload.type, "error");
+  assert.equal(payload.type, "response.failed");
   assert.equal(typeof payload.sequence_number, "number");
   assert.notEqual(
     payload.sequence_number,

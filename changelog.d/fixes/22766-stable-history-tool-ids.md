@@ -1,0 +1,1 @@
+- Keep tool call IDs stable when replaying Antigravity, OpenAI and Claude histories through the request translator. Mistral also keeps valid nine-character IDs, so appending a turn preserves the previous prompt for cache reuse.

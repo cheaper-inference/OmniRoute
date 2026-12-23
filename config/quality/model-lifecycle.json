@@ -667,6 +667,30 @@
       "status": "retiring",
       "retiredOn": "2026-12-31",
       "replacement": null
+    },
+    "devstral-latest": {
+      "vendor": "mistral",
+      "status": "retired",
+      "retiredOn": "2026-07-31",
+      "replacement": "devstral-medium-latest"
+    },
+    "mistral-medium-3-5": {
+      "vendor": "mistral",
+      "status": "retiring",
+      "retiredOn": "2027-04-30",
+      "replacement": "mistral-large-4"
+    },
+    "pixtral-large-latest": {
+      "vendor": "mistral",
+      "status": "retired",
+      "retiredOn": "2026-05-31",
+      "replacement": "mistral-large-latest"
+    },
+    "voxtral-mini-2602": {
+      "vendor": "mistral",
+      "status": "retiring",
+      "retiredOn": "2027-04-30",
+      "replacement": "voxtral-mini-transcribe-3-0"
     }
   }
 }

@@ -97,8 +97,124 @@ function opaqueTokenMatch(value: string, index: number): Match | null {
   };
 }
 
-/** Mask Bearer credentials, provider-style keys, and long opaque tokens. */
+const CREDENTIAL_WORDS = new Set([
+  "key",
+  "apikey",
+  "accesskey",
+  "secretkey",
+  "token",
+  "accesstoken",
+  "refreshtoken",
+  "idtoken",
+  "authtoken",
+  "sessiontoken",
+  "secret",
+  "clientsecret",
+  "password",
+  "passwd",
+  "pwd",
+  "passphrase",
+  "credential",
+  "credentials",
+  "signature",
+  "sig",
+  "auth",
+  "authorization",
+]);
+
+/**
+ * True when a header, query parameter or JSON field name says it carries a credential. The name is
+ * split into words (`-`, `_`, camelCase), so `x-session-token`, `clientSecret` and `api_key` match
+ * while `max_tokens`, `keyword` and `author` do not.
+ */
+export function isCredentialName(name: string): boolean {
+  const words = name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/);
+  return words.some((word) => CREDENTIAL_WORDS.has(word));
+}
+
+const REDACTED = "[REDACTED]";
+
+/** Index of the quote that closes the JSON string whose opening quote is at `open`, or -1. */
+function stringEnd(value: string, open: number): number {
+  for (let index = open + 1; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code === 0x5c) index += 1;
+    else if (code === 0x22) return index;
+  }
+  return -1;
+}
+
+function skipSpaces(value: string, index: number): number {
+  while (index < value.length && /\s/.test(value[index])) index += 1;
+  return index;
+}
+
+/**
+ * Replace the value of every `"name": "value"` pair whose name is a credential name. One pass,
+ * each character is read once, so a long or unbalanced string cannot make it slow.
+ */
+function maskCredentialFields(value: string): string {
+  let output = "";
+  let literalStart = 0;
+  let index = value.indexOf('"');
+  while (index !== -1) {
+    const nameEnd = stringEnd(value, index);
+    if (nameEnd === -1) break;
+    const colon = skipSpaces(value, nameEnd + 1);
+    const valueStart = value[colon] === ":" ? skipSpaces(value, colon + 1) : -1;
+    if (valueStart === -1 || value[valueStart] !== '"') {
+      index = value.indexOf('"', nameEnd + 1);
+      continue;
+    }
+    const valueEnd = stringEnd(value, valueStart);
+    if (valueEnd === -1) break;
+    if (isCredentialName(value.slice(index + 1, nameEnd))) {
+      output += value.slice(literalStart, valueStart + 1) + REDACTED;
+      literalStart = valueEnd;
+    }
+    index = value.indexOf('"', valueEnd + 1);
+  }
+  return literalStart === 0 ? value : output + value.slice(literalStart);
+}
+
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value.replace(/\+/g, " "));
+  } catch {
+    return value;
+  }
+}
+
+/** Mask the value of every credential-named query parameter in a request path. */
+export function maskUrlQuery(path: string): string {
+  const queryStart = path.indexOf("?");
+  if (queryStart === -1) return path;
+  const query = path
+    .slice(queryStart + 1)
+    .split("&")
+    .map((pair) => {
+      const eq = pair.indexOf("=");
+      if (eq === -1) return pair;
+      return isCredentialName(safeDecode(pair.slice(0, eq)))
+        ? `${pair.slice(0, eq + 1)}${REDACTED}`
+        : pair;
+    })
+    .join("&");
+  return `${path.slice(0, queryStart + 1)}${query}`;
+}
+
+/**
+ * Mask Bearer credentials, provider-style keys, long opaque tokens, and the string value of any
+ * JSON field whose name says it is a credential.
+ */
 export function maskSecret(value: string): string {
+  return maskScannedSecrets(maskCredentialFields(value));
+}
+
+function maskScannedSecrets(value: string): string {
   let output = "";
   let literalStart = 0;
   let index = 0;

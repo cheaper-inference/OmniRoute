@@ -24,6 +24,9 @@ import { noteBufferedVerdictOutcome } from "./emptyTurnResilienceNotes.ts";
 import { hasTrustedEmptyTurn } from "../../utils/emptyTurnPolicy.ts";
 import { recordEmptyTurn } from "../../utils/emptyTurnStats.ts";
 import { STREAM_RECOVERY } from "../../config/constants.ts";
+import { TRANSIENT_FINISH_RETRY_REASON } from "../../utils/geminiTransientFinish.ts";
+import { FORMATS } from "../../translator/formats.ts";
+import { isPublicOpenAIConnection } from "./targetFormat.ts";
 
 type LoggerLike = {
   info?: (...args: unknown[]) => void;
@@ -34,6 +37,7 @@ type LoggerLike = {
 type Verdict = ReturnType<typeof judgeBufferedTurn>;
 
 export interface EmptyTurnRetryDeps {
+  automaticOpenAIResponses?: boolean;
   upstreamHttpSelection?: HttpAttemptSelection | null;
   providerResponse: Response;
   credentials: Record<string, unknown>;
@@ -92,7 +96,12 @@ export async function runEmptyTurnRetryLoop(
     const read = await readBoundedResponseOutcome(
       providerResponse,
       FLUSH_EMPTY_RETRY_MAX_BYTES,
-      deps.timeoutMs
+      deps.timeoutMs,
+      {
+        targetFormat: deps.targetFormat,
+        sourceFormat: FORMATS.OPENAI,
+        maxTotalMs: deps.maxTimeoutMs,
+      }
     );
     const verdict: Verdict =
       read.kind === "text" && !deps.isAborted() && hasTrustedEmptyTurn(providerResponse)
@@ -104,7 +113,7 @@ export async function runEmptyTurnRetryLoop(
     }
     // Use the model ID threaded into the SSE transform for both counters.
     recordEmptyTurn({ model: deps.model, source: "buffered_retry" });
-    if (attempt >= maxRetries) {
+    if (attempt >= retryBudget(verdict, maxRetries)) {
       noteBudgetExhausted(deps, note, verdict);
       break;
     }
@@ -123,6 +132,12 @@ export async function runEmptyTurnRetryLoop(
   }
 
   return { providerResponse, finalBody, adopted, upstreamHttpSelection };
+}
+
+/** A transient upstream finish is replayed once; an empty turn gets the whole budget. */
+function retryBudget(verdict: Verdict, maxRetries: number): number {
+  const transient = verdict.kind === "retry" && verdict.reason === TRANSIENT_FINISH_RETRY_REASON;
+  return transient ? Math.min(1, maxRetries) : maxRetries;
 }
 
 function notePass(
@@ -180,8 +195,10 @@ async function attemptRetry(
     provider: deps.provider,
     model: deps.currentModel,
     current: deps.credentials,
-  })) as { connectionId?: string } | null;
+  })) as { connectionId?: string; providerSpecificData?: unknown } | null;
   if (!nextCreds?.connectionId) return null;
+  if (deps.automaticOpenAIResponses && !isPublicOpenAIConnection(nextCreds.providerSpecificData))
+    return null;
 
   const snapshot = { ...deps.credentials };
   // Swap, not merge: a key only the old connection defines (routing, lease, a Copilot session

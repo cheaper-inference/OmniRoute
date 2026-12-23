@@ -184,7 +184,9 @@
     "quota": {
       "description": "Taispeáin úsáid cuota an tsoláthraí",
       "provider": "Scag de réir aitheantóra soláthraí",
-      "check": "Taispeáin an bhfuil ceadúnas ar fáil d'iarratas nua"
+      "check": "Taispeáin an bhfuil ceadúnas ar fáil d'iarratas nua",
+      "subscriptionWindows": "Síntiús i dtaisce Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (athshocraigh {resetAt})"
     },
     "agy": {
       "description": "Taispeáin cuóta don chuntas Antigravity CLI atá sínithe isteach go háitiúil",

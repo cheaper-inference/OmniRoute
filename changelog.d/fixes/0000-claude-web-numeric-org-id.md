@@ -1,0 +1,1 @@
+- **fix(claude-web):** organization discovery accepts the numeric `id` claude.ai returns from `GET /api/organizations`, so accounts without an explicit `orgId` no longer answer every chat request with 502 "Unable to determine the authenticated Claude Web organization" ([#23754](https://github.com/cheaper-inference/OmniRoute/issues/23754))

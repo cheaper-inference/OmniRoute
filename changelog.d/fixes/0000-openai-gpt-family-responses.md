@@ -1,0 +1,1 @@
+- **fix(openai):** route `gpt-6.3-astra` and later GPT-6 / GPT-5.6+ ids on the `openai` provider to `/v1/responses`, and make the URL follow a model's `targetFormat` override. Tool calls with `reasoning_effort` no longer return 400 on Chat Completions ([#22705](https://github.com/cheaper-inference/OmniRoute/issues/22705))

@@ -4,25 +4,28 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/shared/components/Button";
+import { createSilentAudioProbeWav } from "@/shared/utils/silentAudioProbe";
 
-const SAMPLE_INPUT = {
-  model: "modality-bridge/self-test",
-  messages: [
-    {
-      role: "user",
-      content: [
-        { type: "text", text: "Transcribe this audio clip." },
-        {
-          type: "input_audio",
-          input_audio: {
-            data: "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=",
-            format: "wav",
+function createSampleInput() {
+  return {
+    model: "modality-bridge/self-test",
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "Transcribe this audio clip." },
+          {
+            type: "input_audio",
+            input_audio: {
+              data: btoa(String.fromCharCode(...createSilentAudioProbeWav())),
+              format: "wav",
+            },
           },
-        },
-      ],
-    },
-  ],
-};
+        ],
+      },
+    ],
+  };
+}
 
 const DISABLED_GUARDRAILS = [
   "vision-bridge",
@@ -62,7 +65,10 @@ export default function ModalityBridgeAudioTestButton() {
       const response = await fetch("/api/guardrails/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: SAMPLE_INPUT, disabledGuardrails: DISABLED_GUARDRAILS }),
+        body: JSON.stringify({
+          input: createSampleInput(),
+          disabledGuardrails: DISABLED_GUARDRAILS,
+        }),
       });
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) throw new Error(readErrorMessage(body) ?? `HTTP ${response.status}`);

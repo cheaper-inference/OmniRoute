@@ -10,12 +10,13 @@ import {
   SEARCH_PROVIDERS,
   summarizeSearchFreeQuotas,
 } from "@omniroute/open-sse/config/searchRegistry.ts";
-import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getSearchAggregateStats, getSearchProviderCounts } from "@/lib/db/callLogStats";
 
 export async function GET(req: Request) {
-  const policy = await enforceApiKeyPolicy(req, "analytics");
-  if (policy.rejection) return policy.rejection;
+  // Instance-wide totals (all keys): a dashboard session or a manage-scope key only.
+  const authError = await requireManagementAuth(req);
+  if (authError) return authError;
 
   try {
     // Single aggregated query for all scalar metrics — replaces 5 separate round-trips
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
     let totalCostUsd = 0;
     for (const row of provRows) {
       const costPerQuery = SEARCH_PROVIDERS[row.provider]?.costPerQuery ?? 0;
-      const cost = costPerQuery * row.cnt;
+      const cost = row.recorded_cost_usd + costPerQuery * row.legacy_billable_count;
       byProvider[row.provider] = { count: row.cnt, costUsd: cost };
       totalCostUsd += cost;
     }

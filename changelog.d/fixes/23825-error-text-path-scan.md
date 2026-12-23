@@ -1,0 +1,1 @@
+- **fix(sse):** File paths in long error texts from providers are now removed in linear time ([#23825](https://github.com/cheaper-inference/OmniRoute/pull/23825)).

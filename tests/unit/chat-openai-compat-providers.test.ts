@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { getModelsByProviderId } from "../../src/shared/constants/models.ts";
@@ -16,7 +17,7 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "ovhcloud",
   "baseten",
   "publicai",
-  "moonshot",
+  "kimi",
   "meta-llama",
   "v0-vercel",
   "morph",
@@ -47,6 +48,7 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "reka",
   "byteplus",
   "orcarouter",
+  "trustedrouter",
   "typhoon",
   "inception",
   "sarvam",
@@ -55,6 +57,9 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "clova-studio",
   "internlm",
   "ant-ling",
+  "ashna",
+  "gapgpt",
+  "hooshyar",
 ];
 
 test("chat-openai-compat providers are registered across provider metadata, registry and local catalog", () => {
@@ -91,4 +96,21 @@ test("upstage chat catalog does not include non-chat specialty models", () => {
   assert.equal(modelIds.includes("document-parse"), false);
   assert.equal(modelIds.includes("embedding-query"), false);
   assert.equal(modelIds.includes("embedding-passage"), false);
+});
+
+test("CoreWeave keeps the wandb provider ID and namespaced model IDs", () => {
+  const provider = APIKEY_PROVIDERS.wandb;
+  assert.equal(provider.name, "CoreWeave Serverless Inference");
+  assert.equal(provider.alias, "wandb");
+  assert.equal(REGISTRY.wandb.baseUrl, "https://api.inference.wandb.ai/v1/chat/completions");
+  const en = JSON.parse(readFileSync("src/i18n/messages/en.json", "utf8"));
+  assert.equal(en.providers.onboardingProviderDescriptions.wandb, provider.apiHint);
+});
+
+test("CoreWeave keeps the original model IDs available for offline routing", () => {
+  const ids = getModelsByProviderId("wandb").map((model) => model.id);
+  assert.ok(ids.includes("openai/gpt-oss-120b"));
+  assert.ok(ids.includes("Qwen/Qwen3-Coder-480B-A35B-Instruct"));
+  assert.ok(ids.includes("deepseek-ai/DeepSeek-V3.1"));
+  assert.ok(ids.every((id) => id.includes("/")));
 });
