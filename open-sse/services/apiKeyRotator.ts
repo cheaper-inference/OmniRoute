@@ -294,14 +294,17 @@ export function recordKeyTerminal(connectionId: string, keyId: string): KeyHealt
  */
 export function recordKeySuccess(connectionId: string, keyId: string): KeyHealth {
   const health = getOrCreateHealth(connectionId, keyId);
+  applyKeySuccess(health, new Date().toISOString());
+  return { ...health };
+}
+
+function applyKeySuccess(health: KeyHealth, now: string): void {
   health.failures = 0;
   health.totalRequests++;
-  health.lastSuccess = new Date().toISOString();
+  health.lastSuccess = now;
   health.status = "active";
   // A genuine success proves the key works again — clear any 429 cooldown (#14573).
   health.cooldownUntil = null;
-
-  return { ...health };
 }
 
 /**
@@ -411,12 +414,12 @@ export function syncHealthFromDB(connectionId: string, health?: Record<string, K
   }
 }
 
-/** Recover one authoritatively validated key without changing sibling-key health. */
-export function recoverKeyHealth(
-  connectionId: string,
+/** Prepare one key's probe recovery without publishing it before the DB accepts it. */
+export function prepareKeyHealthRecovery(
   keyId: string,
-  providerSpecificData: unknown
-): Record<string, unknown> | undefined {
+  providerSpecificData: unknown,
+  now: string
+): (Record<string, unknown> & { apiKeyHealth: Record<string, KeyHealth> }) | undefined {
   const data =
     providerSpecificData && typeof providerSpecificData === "object"
       ? (providerSpecificData as Record<string, unknown>)
@@ -427,11 +430,9 @@ export function recoverKeyHealth(
     return undefined;
   }
 
-  syncHealthFromDB(connectionId, health);
-  return {
-    ...data,
-    apiKeyHealth: { ...health, [keyId]: recordKeySuccess(connectionId, keyId) },
-  };
+  const recovered = { ...currentHealth };
+  applyKeySuccess(recovered, now);
+  return { ...data, apiKeyHealth: { ...health, [keyId]: recovered } };
 }
 
 /**

@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Đã đặt lại cấu hình bộ lọc tham số về mặc định",
     "paramFiltersResetError": "Không thể đặt lại cấu hình bộ lọc tham số: {error}",
     "interceptionSectionTitle": "Chặn công cụ Web",
-    "interceptionSectionHint": "Định tuyến các lệnh gọi công cụ web_search / web_fetch gốc của nhà cung cấp này qua các điểm cuối tìm kiếm và tìm nạp riêng của OmniRoute thay vì để nhà cung cấp tự chạy chúng. Tắt theo mặc định — hành vi hiện tại không thay đổi.",
+    "interceptionSectionDefaultsHint": "Định tuyến các lệnh gọi công cụ web_search / web_fetch gốc của nhà cung cấp này thông qua các điểm cuối tìm nạp và tìm kiếm của chính OmniRoute thay vì để nhà cung cấp chạy chúng một cách tự nhiên. Mỗi nút chuyển hiển thị những gì áp dụng ngay bây giờ: cài đặt đã lưu hoặc cài đặt mặc định của nhà cung cấp này khi không có gì được lưu.",
     "interceptSearchLabel": "Chặn web_search",
     "interceptSearchHint": "Ghi đè các lệnh gọi công cụ web_search gốc sang /v1/search của OmniRoute.",
+    "interceptSearchDefaultHint": "Bật theo mặc định: nhà cung cấp này không tự chạy web_search, do đó, các lệnh gọi công cụ web_search của nó sẽ chuyển tới OmniRoute/v1/search trừ khi có quy tắc khác.",
     "interceptFetchLabel": "Chặn web_fetch",
     "interceptFetchHint": "Ghi đè các lệnh gọi công cụ web_fetch gốc sang /v1/web/fetch của OmniRoute.",
     "interceptionLoadError": "Không thể tải cài đặt chặn: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Tư vấn hạn ngạch gia đình chống trọng lực",
         "description": "Giới hạn loại trừ tài khoản AntiGravity tự động trong hạn ngạch của mô hình được yêu cầu. Phiên gia đình và tổng số hàng tuần trở thành thông tin tham khảo và 429 phản hồi ngược dòng vẫn kích hoạt thời gian hồi chiêu. Tắt theo mặc định. Khi bị tắt, cửa sổ gia đình đã cạn kiệt có thể loại trừ tài khoản."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Chuyển đổi dự phòng tài khoản năng lực phản trọng lực",
+        "description": "Khi Google trả lời yêu cầu AntiGravity với 503 MODEL_CAPACITY_EXHAUSTED và một tài khoản AntiGravity đủ điều kiện khác có thể nhận yêu cầu đó, hãy chuyển yêu cầu đến tài khoản đó ngay lập tức thay vì chờ đợi độ trễ thử lại của Google trên cùng một tài khoản. Tắt theo mặc định: yêu cầu chờ và thử lại trên cùng một tài khoản như trước đây."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Tự Động Dọn Xóa Các Bước Combo Cũ",

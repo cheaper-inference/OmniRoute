@@ -1,0 +1,1 @@
+- **fix(guardrails):** In `block` mode, a disable list sent with the request (headers or body) no longer skips the `prompt-injection` guardrail. ([#23798](https://github.com/cheaper-inference/OmniRoute/pull/23798))

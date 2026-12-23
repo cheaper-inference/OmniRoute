@@ -718,7 +718,8 @@ export async function getAllActiveSyncedModels(
  */
 export async function reconcileProvidersWithActiveSyncedCatalog(
   providerIds: string[],
-  modelId: string
+  modelId: string,
+  catalogCache?: Map<string, Promise<ActiveSyncedCatalog>>
 ): Promise<ProviderCatalogReconciliation> {
   const uniqueProviders = Array.from(
     new Set(
@@ -729,10 +730,15 @@ export async function reconcileProvidersWithActiveSyncedCatalog(
   );
 
   const states = await Promise.all(
-    uniqueProviders.map(async (provider) => ({
-      provider,
-      catalog: await getActiveSyncedCatalog(provider),
-    }))
+    uniqueProviders.map(async (provider) => {
+      // Optional caller-owned cache: one catalog read per provider across many calls.
+      let catalog = catalogCache?.get(provider);
+      if (!catalog) {
+        catalog = getActiveSyncedCatalog(provider);
+        catalogCache?.set(provider, catalog);
+      }
+      return { provider, catalog: await catalog };
+    })
   );
 
   const providers: string[] = [];

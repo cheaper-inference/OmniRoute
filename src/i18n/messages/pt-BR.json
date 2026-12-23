@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Configuração de filtro de parâmetros restaurada ao padrão",
     "paramFiltersResetError": "Falha ao restaurar configuração de filtro de parâmetros: {error}",
     "interceptionSectionTitle": "Interceptação de Ferramentas Web",
-    "interceptionSectionHint": "Roteia as chamadas nativas de web_search / web_fetch deste provedor pelos próprios endpoints de busca e fetch da OmniRoute, em vez de deixar o provedor executá-las nativamente. Desativado por padrão — o comportamento atual não muda.",
+    "interceptionSectionDefaultsHint": "Roteie as chamadas da ferramenta nativa web_search / web_fetch deste provedor por meio dos próprios endpoints de busca e busca OmniRoute em vez de permitir que o provedor as execute nativamente. Cada opção mostra o que se aplica agora: a configuração salva ou o padrão deste provedor quando nada é salvo.",
     "interceptSearchLabel": "Interceptar web_search",
     "interceptSearchHint": "Reescreve chamadas nativas de web_search para /v1/search da OmniRoute.",
+    "interceptSearchDefaultHint": "Ativado por padrão: esse provedor não executa o web_search em si, portanto, as chamadas da ferramenta web_search vão para /v1/search do OmniRoute, a menos que uma regra diga o contrário.",
     "interceptFetchLabel": "Interceptar web_fetch",
     "interceptFetchHint": "Reescreve chamadas nativas de web_fetch para /v1/web/fetch da OmniRoute.",
     "interceptionLoadError": "Falha ao carregar configuração de interceptação: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Aviso de cota familiar antigravidade",
         "description": "Limite a exclusão automática da conta Antigravity à cota do modelo solicitado. A sessão familiar e os totais semanais tornam-se consultivos, e as respostas upstream 429 ainda acionam resfriamentos. Desativado por padrão. Quando desativado, uma janela familiar esgotada pode excluir a conta."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Failover de conta de capacidade antigravidade",
+        "description": "Quando Google responde a uma solicitação Antigravity com 503 MODEL_CAPACITY_EXHAUSTED e outra conta Antigravity elegível pode aceitá-la, mova a solicitação para essa conta imediatamente, em vez de aguardar o atraso de nova tentativa de Google na mesma conta. Desativado por padrão: a solicitação aguarda e tenta novamente na mesma conta, como antes."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Poda automática de etapas obsoletas do combo",

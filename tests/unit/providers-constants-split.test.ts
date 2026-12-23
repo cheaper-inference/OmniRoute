@@ -105,8 +105,9 @@ const P = await import("../../src/shared/constants/providers.ts");
 // The prov3 train adds ModAPI (#22970), WaveSpeedAI (#20994), TrustedRouter (#21364),
 // AIGROW (#20851), Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523) (389 → 396).
 // Logfare shut down 2026-12-17 and is removed entirely (396 → 395).
-// Fluence adds one API-key gateway (395 → 396).
-const APIKEY_PROVIDER_COUNT = 396;
+// LunaRoute (#19800) adds one API-key gateway (395 → 396).
+// Fluence adds one API-key gateway (396 → 397).
+const APIKEY_PROVIDER_COUNT = 397;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

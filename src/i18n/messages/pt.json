@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Configuração do filtro de parâmetros reposta para as predefinições",
     "paramFiltersResetError": "Falha ao repor a configuração do filtro de parâmetros: {error}",
     "interceptionSectionTitle": "Interceção de Ferramentas Web",
-    "interceptionSectionHint": "Encaminhe as chamadas de ferramentas nativas web_search / web_fetch deste fornecedor através dos endpoints de pesquisa e recolha próprios do OmniRoute, em vez de permitir que o fornecedor as execute nativamente. Desativado por predefinição — o comportamento existente permanece inalterado.",
+    "interceptionSectionDefaultsHint": "Encaminhe as chamadas da ferramenta nativa web_search/web_fetch deste fornecedor através dos próprios endpoints de pesquisa e pesquisa OmniRoute em vez de permitir que o fornecedor as execute nativamente. Cada opção mostra o que se aplica agora: a configuração guardada ou o padrão deste fornecedor quando nada é guardado.",
     "interceptSearchLabel": "Intercetar web_search",
     "interceptSearchHint": "Reescrever chamadas de ferramentas nativas web_search para o /v1/search do OmniRoute.",
+    "interceptSearchDefaultHint": "Ativado por defeito: este fornecedor não executa o web_search em si, pelo que as chamadas da ferramenta web_search vão para /v1/search do OmniRoute, a menos que uma regra diga o contrário.",
     "interceptFetchLabel": "Intercetar web_fetch",
     "interceptFetchHint": "Reescrever chamadas de ferramentas nativas web_fetch para o /v1/web/fetch do OmniRoute.",
     "interceptionLoadError": "Falha ao carregar as definições de interceção: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Aviso de quota familiar antigravidade",
         "description": "Limite a eliminação automática da conta Antigravity à quota do modelo solicitado. A sessão familiar e os totais semanais tornam-se consultivos, e as respostas upstream 429 ainda desencadeiam arrefecimentos. Desativado por defeito. Quando desativado, uma janela familiar esgotada pode eliminar a conta."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Failover de conta de capacidade antigravidade",
+        "description": "Quando Google responde a um pedido Antigravity com 503 MODEL_CAPACITY_EXHAUSTED e outra conta Antigravity elegível pode aceitá-lo, mova o pedido para essa conta imediatamente, em vez de aguardar o atraso de nova tentativa de Google na mesma conta. Desativado por defeito: o pedido aguarda e tenta novamente na mesma conta, como anteriormente."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Remoção Automática de Passos Obsoletos de Combos",

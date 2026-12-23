@@ -4,7 +4,7 @@ import {
   applyApiKeyCodexServiceMode,
   withApiKeyCodexServiceMode,
 } from "@/lib/providers/codexApiKeyServiceMode";
-import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { CodexExecutor } from "@omniroute/open-sse/executors/codex.ts";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
@@ -43,6 +43,7 @@ import {
   toMemoryRetrievalConfig,
 } from "@/lib/memory/settings";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { logger } from "@omniroute/open-sse/utils/logger.ts";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { withCodexFingerprintCredentials } from "@omniroute/open-sse/config/codexIdentity.ts";
@@ -309,7 +310,7 @@ function getBridgeSecret(): string {
 }
 
 function hashBridgeSecret(value: string): Buffer {
-  return createHash("sha256").update(value).digest();
+  return Buffer.from(opaqueTokenFingerprint(value), "hex");
 }
 
 export function bridgeSecretMatches(expectedSecret: string, receivedSecret: string): boolean {
@@ -386,7 +387,7 @@ async function authenticate(
   const auth = await authorizeWebSocketHandshake(authRequest, {
     requireAuth: isRequireApiKeyEnabled(),
     onVerifiedSession(jti, cookie) {
-      sessionId = jti || createHmac("sha256", getBridgeSecret()).update(cookie).digest("hex");
+      sessionId = jti || opaqueTokenFingerprint(cookie, { key: getBridgeSecret() });
     },
   });
   if (!auth.authorized) {
@@ -798,9 +799,9 @@ function identityOf(
 }
 
 function principalOf(kind: string, identity: string | undefined): string {
-  return createHmac("sha256", getBridgeSecret())
-    .update(JSON.stringify(["pii-ws-v1", kind, identity]))
-    .digest("hex");
+  return opaqueTokenFingerprint(JSON.stringify(["pii-ws-v1", kind, identity]), {
+    key: getBridgeSecret(),
+  });
 }
 
 function allowedFrom(metadata: Awaited<ReturnType<typeof metadataFor>>): string[] | null {

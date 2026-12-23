@@ -61,6 +61,24 @@ test("keeps the first organization when none advertises chat (never API-only byC
   assert.equal(pickClaudeChatOrganization([{ uuid: "org-x", capabilities: "chat" }]), "org-x");
 });
 
+test("accepts the numeric organization id claude.ai returns (#23754)", () => {
+  // `uuid` stays a string; `id` is a JSON number on some accounts.
+  assert.equal(
+    pickClaudeChatOrganization([{ uuid: "org-chat", id: 1234567890, capabilities: ["chat"] }]),
+    "org-chat"
+  );
+  assert.equal(
+    pickClaudeChatOrganization([
+      { uuid: "org-api", id: 1, capabilities: ["api"] },
+      { uuid: "org-chat", id: 2, capabilities: ["chat"] },
+    ]),
+    "org-chat"
+  );
+  // A numeric id with no uuid is normalized to its decimal string form.
+  assert.equal(pickClaudeChatOrganization([{ id: 42, capabilities: ["chat"] }]), "42");
+  assert.equal(pickClaudeChatOrganization([{ id: 0 }]), "0");
+});
+
 test("claude-web advertises Claude Haiku 5.5", () => {
   const ids = REGISTRY["claude-web"].models.map((m: { id: string }) => m.id);
   assert.ok(ids.includes("claude-haiku-5-5"));

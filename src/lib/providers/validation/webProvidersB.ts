@@ -33,6 +33,86 @@ import {
   META_AI_USER_AGENT,
   buildMetaAiValidationBody,
 } from "./metaAi";
+import { MUSE_SPARK_MISSING_CHROMIUM_ERROR } from "@omniroute/open-sse/executors/muse-spark-web/fresh-access-token.ts";
+import {
+  headlessBrowserAvailability,
+  type HeadlessBrowserAvailability,
+} from "@omniroute/open-sse/services/browserPool.ts";
+
+const LINE_TERMINATORS = ["\n", "\r", "\u2028", "\u2029"];
+
+/** Value of an SSE `data:` line, or undefined when the line carries none. */
+function metaAiDataLineValue(line: string): string | undefined {
+  const text = line.trimStart();
+  if (!text.startsWith("data:")) return undefined;
+  const value = text.slice(5).trimStart();
+  // A value that contains a line terminator is not read as a frame.
+  if (LINE_TERMINATORS.some((terminator) => value.includes(terminator))) return undefined;
+  return value.trim() || undefined;
+}
+
+/**
+ * GraphQL answers errors with HTTP 200. Meta AI returns the session rejection there (the
+ * executor already parses this shape in `graphqlPost`), and the response may be plain JSON or
+ * `text/event-stream` frames. Messages are collected only to distinguish a rejected request
+ * from a healthy one — they are never echoed back to the caller.
+ */
+function metaAiResponseFrames(responseText: string): string[] {
+  const frames = responseText
+    .split(/\r?\n/)
+    .map(metaAiDataLineValue)
+    .filter((frame): frame is string => Boolean(frame));
+  return [...new Set([responseText.trim(), ...frames])].filter(Boolean);
+}
+
+/** Messages from one JSON frame's GraphQL `errors` array (empty when absent). */
+function graphqlErrorMessages(frame: string): string[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(frame);
+  } catch {
+    return [];
+  }
+  const errors = (parsed as { errors?: unknown } | null)?.errors;
+  if (!Array.isArray(errors)) return [];
+  return errors
+    .map((entry) => (entry as { message?: unknown } | null)?.message)
+    .filter(
+      (message): message is string => typeof message === "string" && message.trim().length > 0
+    )
+    .map((message) => message.trim());
+}
+
+function collectMetaAiGraphqlErrors(responseText: string): string[] {
+  return [...new Set(metaAiResponseFrames(responseText).flatMap(graphqlErrorMessages))];
+}
+
+// The executor refreshes the WebSocket access token through a headless browser from the shared
+// pool (#10727). Probe whether that pool can launch one.
+let museSparkBrowserProbe: () => Promise<HeadlessBrowserAvailability> = headlessBrowserAvailability;
+
+export function __setMuseSparkBrowserProbeForTesting(
+  probe?: () => Promise<HeadlessBrowserAvailability>
+): void {
+  museSparkBrowserProbe = probe ?? headlessBrowserAvailability;
+}
+
+const MUSE_SPARK_POOL_DISABLED_ERROR =
+  "Muse Spark Web refreshes its access token through the browser pool, which is turned off. " +
+  "Unset OMNIROUTE_BROWSER_POOL (or set it to on) and restart OmniRoute.";
+
+// A working session is not enough: with no headless browser the executor cannot refresh the
+// token and every request reuses the stale static one, so report the host problem here too
+// (#22524). The credential health sweep runs this same validator through testSingleConnection().
+async function museSparkBrowserResult() {
+  const availability = await museSparkBrowserProbe();
+  if (availability === "available") return { valid: true, error: null };
+  const error =
+    availability === "pool_disabled"
+      ? MUSE_SPARK_POOL_DISABLED_ERROR
+      : MUSE_SPARK_MISSING_CHROMIUM_ERROR;
+  return { valid: false, error };
+}
 
 export async function validateMuseSparkWebProvider({ apiKey, providerSpecificData = {} }: any) {
   try {
@@ -85,9 +165,18 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
       };
     }
 
-    if (response.ok) {
-      return { valid: true, error: null };
+    // A rejected session often answers 200 with a GraphQL `errors` payload (expired
+    // `ecto_1_sess`, missing conversation, upstream refusal). Treating that as healthy made
+    // the connection test pass while every chat then failed before the WebSocket opened
+    // (#22524). The executor already fails on this same shape.
+    if (response.ok && collectMetaAiGraphqlErrors(responseText).length > 0) {
+      return {
+        valid: false,
+        error: "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai",
+      };
     }
+
+    if (response.ok) return await museSparkBrowserResult();
 
     if (response.status >= 500) {
       return { valid: false, error: `Meta AI unavailable (${response.status})` };
@@ -767,37 +856,6 @@ export async function validateInnerAiProvider({ apiKey }: any) {
         valid: false,
         error:
           "Token does not look like an Inner.ai session token — re-paste from DevTools (Authorization/USER-TOKEN header or Cookies)",
-      };
-    }
-
-    return { valid: true, error: null };
-  } catch (error: any) {
-    return toValidationErrorResult(error);
-  }
-}
-
-export async function validateTinyCmsWebProvider({ apiKey, providerSpecificData = {} }: any) {
-  try {
-    const raw = typeof apiKey === "string" ? apiKey.trim() : "";
-    if (!raw || !raw.startsWith("R")) {
-      return { valid: false, error: "TinyCMS UUID must start with 'R'" };
-    }
-
-    const response = await validationRead("https://gov.freegpt.win/api/challenge", {
-      headers: applyCustomUserAgent(
-        {
-          uuid: raw,
-          "x-origin": "https://gov.freegpt.win",
-          Accept: "application/json",
-        },
-        providerSpecificData
-      ),
-    });
-
-    if (!response.ok) {
-      return {
-        valid: false,
-        error: `TinyCMS UUID validation status: ${response.status} (invalid/expired UUID)`,
       };
     }
 

@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "매개변수 필터 구성이 기본값으로 재설정되었습니다",
     "paramFiltersResetError": "매개변수 필터 구성 재설정 실패: {error}",
     "interceptionSectionTitle": "웹 도구 가로채기",
-    "interceptionSectionHint": "이 제공자의 네이티브 web_search / web_fetch 도구 호출을 제공자가 네이티브로 실행하도록 두는 대신 OmniRoute 자체의 search 및 fetch 엔드포인트를 통해 라우팅합니다. 기본적으로 비활성화되어 있으며, 기존 동작은 변경되지 않습니다.",
+    "interceptionSectionDefaultsHint": "이 공급자의 기본 web_search / web_fetch 도구 호출을 공급자가 기본적으로 실행하도록 하는 대신 OmniRoute 의 자체 검색 및 페치 엔드포인트를 통해 라우팅합니다. 각 스위치에는 현재 적용되는 설정, 즉 저장된 설정 또는 아무것도 저장되지 않은 경우 이 공급자의 기본값이 표시됩니다.",
     "interceptSearchLabel": "web_search 가로채기",
     "interceptSearchHint": "네이티브 web_search 도구 호출을 OmniRoute의 /v1/search로 재작성합니다.",
+    "interceptSearchDefaultHint": "기본적으로 켜짐: 이 공급자는 web_search 자체를 실행하지 않으므로 규칙에 달리 명시되지 않는 한 web_search 도구 호출은 OmniRoute 의 /v1/search로 이동합니다.",
     "interceptFetchLabel": "web_fetch 가로채기",
     "interceptFetchHint": "네이티브 web_fetch 도구 호출을 OmniRoute의 /v1/web/fetch로 재작성합니다.",
     "interceptionLoadError": "가로채기 설정을 불러오지 못했습니다: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravity 가족 할당량 자문",
         "description": "자동 Antigravity 계정 제외를 요청된 모델의 할당량으로 제한합니다. 가족 세션 및 주간 총계는 주의 사항이 되며, 업스트림 429 응답은 여전히 휴지 기간을 유발합니다. 기본적으로 꺼져 있습니다. 비활성화되면 소진된 가족 창이 계정을 제외할 수 있습니다."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravity 용량 계정 장애 조치",
+        "description": "Google 503 MODEL_CAPACITY_EXHAUSTED 로 Antigravity 요청에 응답하고 다른 적격 Antigravity 계정이 이를 받을 수 있는 경우 동일한 계정에서 Google 의 재시도 지연을 기다리는 대신 즉시 해당 계정으로 요청을 이동하세요. 기본적으로 꺼짐: 요청은 이전과 마찬가지로 동일한 계정에서 대기하고 재시도합니다."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "오래된 콤보 단계 자동 정리",

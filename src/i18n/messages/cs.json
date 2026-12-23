@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Konfigurace filtru parametrů byla obnovena na výchozí hodnoty",
     "paramFiltersResetError": "Nepodařilo se obnovit konfiguraci filtru parametrů: {error}",
     "interceptionSectionTitle": "Zachytávání webových nástrojů",
-    "interceptionSectionHint": "Směrovat nativní volání nástrojů web_search / web_fetch tohoto poskytovatele přes vlastní koncové body vyhledávání a načítání OmniRoute namísto toho, aby je poskytovatel spouštěl nativně. Ve výchozím nastavení vypnuto – stávající chování se nemění.",
+    "interceptionSectionDefaultsHint": "Směrujte nativní volání nástroje web_search / web_fetch tohoto poskytovatele prostřednictvím vlastních koncových bodů vyhledávání a načítání OmniRoute, místo aby je poskytovatel spouštěl nativně. Každý přepínač ukazuje, co platí nyní: uložené nastavení nebo výchozí nastavení tohoto poskytovatele, když se nic neukládá.",
     "interceptSearchLabel": "Zachytávat web_search",
     "interceptSearchHint": "Přepisovat nativní volání nástroje web_search na /v1/search v OmniRoute.",
+    "interceptSearchDefaultHint": "Ve výchozím nastavení zapnuto: tento poskytovatel sám web_search nespouští, takže volání jeho nástroje web_search jdou do /v1/search OmniRoute, pokud pravidlo neříká jinak.",
     "interceptFetchLabel": "Zachytávat web_fetch",
     "interceptFetchHint": "Přepisovat nativní volání nástroje web_fetch na /v1/web/fetch v OmniRoute.",
     "interceptionLoadError": "Nepodařilo se načíst nastavení zachytávání: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravitační doporučení pro rodinné kvóty",
         "description": "Omezte automatické vyloučení účtu Antigravity na kvótu požadovaného modelu. Rodinné relace a týdenní celkové hodnoty se stávají poradními a 429 odpovědí před tím stále spouští cooldowny. Ve výchozím nastavení vypnuto. Když je zakázáno, může vyčerpané rodinné okno vyloučit účet."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravity Capacity Account Failover",
+        "description": "Když Google odpoví na požadavek Antigravity 503 MODEL_CAPACITY_EXHAUSTED a jiný způsobilý účet Antigravity by to mohl přijmout, přesuňte požadavek na tento účet okamžitě, místo abyste čekali na zpoždění opakování Google na stejném účtu. Ve výchozím nastavení vypnuto: požadavek čeká a zopakuje se na stejném účtu jako dříve."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatické prořezávání zastaralých kroků komba",
