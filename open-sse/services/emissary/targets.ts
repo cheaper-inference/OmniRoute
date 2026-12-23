@@ -289,7 +289,7 @@ export function emissaryUsageRequiredResponse(blocked: BlockedModel[]): Response
   return errorResponseWithComboDiagnostics(
     400,
     [
-      "Emissary routing needs token usage, and no model in this combo can report it.",
+      "Emissary routing needs token usage, and none of this combo's mapped models can report it.",
       ...lines,
     ].join(" "),
     {

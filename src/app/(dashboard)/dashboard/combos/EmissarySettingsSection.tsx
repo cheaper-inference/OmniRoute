@@ -672,7 +672,7 @@ export default function EmissarySettingsSection({
       )}
       {draft.routerModel && (
         <>
-          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 items-start gap-3 md:grid-cols-2">
             <RouterModelField {...fields} loaded={loaded} release={release} />
             {release && release.routerModel.presets.length > 0 && (
               <PresetField {...fields} release={release} />
