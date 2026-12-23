@@ -44,6 +44,11 @@ function fillSlots(controller: ChatAdmissionController, primary: number, headroo
   });
   const releaseAll = (...extra: Array<ChatAdmissionLease | null | undefined>) => {
     for (const l of [...extra, ...headrooms, ...primaries]) l?.release();
+    assert.equal(
+      controller.activeHeavy + controller.activeHealthyHeadroom,
+      0,
+      "releaseAll must return every primary and headroom slot"
+    );
   };
   return { primaries, headrooms, releaseAll };
 }
@@ -115,6 +120,7 @@ test("#23776: withChatAdmission forwards heapPressureCheck to byte stage and wak
     heapPressureCheck: () => false,
   })(jsonReq("http://x/v1/messages"));
   await tick();
+  assert.equal(healthyCtrl.waitingCount, 1);
   setTimeout(() => slots.headrooms[0].release(), 25);
   const ok = await pending;
   assert.equal(ok.status, 200);
@@ -301,6 +307,127 @@ test("#23776: retryAfterSeconds reflects headroom turnover for healthy sheds and
   p1.release();
   assert.equal(controller.retryAfterSeconds(0), 7);
   h1.release();
+});
+
+test("#23776: primary release drains idle headroom after heap recovery, and deadline re-checks idle headroom", async () => {
+  // 1) Release drains every free eligible slot (primary + still-idle headroom).
+  let pressured = true;
+  const c1 = new ChatAdmissionController(1, undefined, 1, silent);
+  const s1 = fillSlots(c1, 1, 1);
+  const opts = (sessionId: string) => ({
+    controller: c1,
+    queueMs: 500,
+    sessionId,
+    heapPressureCheck: () => pressured,
+  });
+  const wA = admitChatStructure(heavyBody(), null, opts("lane-a"));
+  const wB = admitChatStructure(heavyBody(), null, opts("lane-b"));
+  await tick();
+  s1.headrooms[0].release();
+  await tick();
+  assert.equal(c1.activeHealthyHeadroom, 0);
+  assert.equal(c1.waitingCount, 2);
+
+  pressured = false;
+  s1.primaries[0].release();
+  const [resA, resB] = await Promise.all([wA, wB]);
+  assert.equal(resA.admit, true);
+  assert.equal(resB.admit, true);
+  assert.equal(c1.shedTotal, 0);
+  s1.releaseAll(resA.admit ? resA.lease : null, resB.admit ? resB.lease : null);
+
+  // 2) Heap recovers with no release/arrival -> deadline re-check claims idle headroom.
+  let latePressured = true;
+  const c2 = new ChatAdmissionController(1, undefined, 1, silent);
+  const s2 = fillSlots(c2, 1, 0);
+  const parked = admitChatStructure(heavyBody(), null, {
+    controller: c2,
+    queueMs: 60,
+    sessionId: "late",
+    heapPressureCheck: () => latePressured,
+  });
+  await tick();
+  latePressured = false;
+  const lateRes = await parked;
+  assert.equal(lateRes.admit, true, "deadline re-check must claim idle headroom");
+  assert.equal(c2.shedTotal, 0);
+  s2.releaseAll(lateRes.admit ? lateRes.lease : null);
+});
+
+test("#23776: byte waiter woken on headroom uses remaining queueMs for byte budget under normal pressure", async () => {
+  const controller = new ChatAdmissionController(1, undefined, 1, silent, {
+    maxInflightBytes: byteBody.length,
+    checkPressureSeverity: () => "normal",
+  });
+  const primary = controller.tryAcquireHeavy();
+  const budget = controller.tryAcquireBudget(byteBody.length);
+  const headroom = controller.tryAcquireHealthyHeadroom();
+  assert.ok(primary && budget && headroom);
+
+  const pending = admitChatRequest(jsonReq("http://x/v1/responses"), {
+    controller,
+    largeBodyBytes: 32,
+    hardMaxBytes: 1024,
+    queueMs: 800,
+    sessionId: "byte-waiter",
+    heapPressureCheck: () => false,
+  });
+  await tick();
+  assert.equal(controller.waitingCount, 1);
+
+  // Headroom frees first, but primary bytes free 350ms later (> 250ms normal cap).
+  headroom.release();
+  setTimeout(() => {
+    budget.release();
+    primary.release();
+  }, 350);
+
+  const res = await pending;
+  assert.equal(res.admit, true, "waiter must keep remaining queueMs for byte budget after waking");
+  if (res.admit) res.lease?.release();
+  assert.equal(controller.activeHeavy + controller.activeHealthyHeadroom, 0);
+});
+
+test("#23776: headroom dispatch skips do not starve a primary-only lane on the next primary release", async () => {
+  const controller = new ChatAdmissionController(1, undefined, 1, silent);
+  const slots = fillSlots(controller, 1, 1);
+  const healthy = { heapPressureCheck: () => false };
+  const a1 = controller.acquireHeavyWithin(1_000, undefined, 0, "A", healthy);
+  const a2 = controller.acquireHeavyWithin(1_000, undefined, 0, "A", healthy);
+  const a3 = controller.acquireHeavyWithin(1_000, undefined, 0, "A", healthy);
+  const b1 = controller.acquireHeavyWithin(1_000, undefined, 0, "B"); // primary-only
+  const c1 = controller.acquireHeavyWithin(1_000, undefined, 0, "C", healthy);
+  await tick();
+
+  // Primary release #1 -> A gets primary (primary cursor advances to B).
+  slots.primaries[0].release();
+  const leaseA1 = await a1;
+  assert.ok(leaseA1);
+
+  // Headroom releases -> serve A then skip B to serve C, leaving A still backlogged (a3).
+  slots.headrooms[0].release();
+  const leaseA2 = await a2;
+  assert.ok(leaseA2);
+  leaseA2.release();
+  const leaseC1 = await c1;
+  assert.ok(leaseC1);
+
+  // Next primary release must go to B (primary-only), NOT back to A (a3).
+  let winner = "";
+  void b1.then((l) => {
+    if (l && !winner) winner = "B";
+  });
+  void a3.then((l) => {
+    if (l && !winner) winner = "A";
+  });
+  leaseA1.release();
+  const leaseB1 = await b1;
+  assert.ok(leaseB1);
+  assert.equal(winner, "B", "primary-only lane B must keep its primary turn ahead of A");
+  leaseC1.release();
+  const leaseA3 = await a3;
+  assert.ok(leaseA3);
+  slots.releaseAll(leaseB1, leaseA3);
 });
 
 test("#23776: ChatAdmissionShedEvent and recordShed include activeHealthyHeadroom and healthyHeadroom", async () => {
