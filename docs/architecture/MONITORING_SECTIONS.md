@@ -99,7 +99,8 @@ the Activity feed. The allowlist includes:
 - API keys created, regenerated, deleted, banned, unbanned, activated or deactivated, and scope changes
 - Combos that lost or still use a model that left the provider catalog, found by the model sync.
   Creating, editing and deleting a combo records no event
-- Login attempts and logout
+- Password sign-ins, most failed attempts and logout. The `auth.passkey.*`, `auth.mfa.*` and
+  `cli.connect.*` events are only in the Audit Log
 - Settings updates, including the ones that failed
 - Webhook create/update/delete
 - Quota pool, plan and store changes (`quota.*` actions, Group B)
