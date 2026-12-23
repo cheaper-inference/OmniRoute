@@ -724,3 +724,11 @@ export function resetPayloadRulesConfigForTests() {
   lastFileErrorSignature = "";
   cachedFileConfig = clonePayloadRulesConfig(DEFAULT_PAYLOAD_RULES_CONFIG);
 }
+
+import { registerRuntimeSectionAppliers } from "../../src/lib/config/runtimeSectionBridge.ts";
+registerRuntimeSectionAppliers({
+  applyPayloadRules: (rules) => {
+    if (rules === null || rules === undefined) clearPayloadRulesConfigOverride();
+    else setPayloadRulesConfig(rules);
+  },
+});

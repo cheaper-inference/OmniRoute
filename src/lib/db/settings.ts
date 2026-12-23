@@ -13,7 +13,8 @@ import {
   proxySetAsideSeq,
 } from "@omniroute/open-sse/utils/proxyRefusalMemory.ts";
 import { isProxySkipRecentlyFailedEnabled } from "@/shared/utils/featureFlags";
-import { invalidateDbCache } from "./readCache";
+import { invalidateDbCache, registerDbReadCacheLoaders } from "./cacheInvalidation";
+import { applyRegisteredSettingsReload } from "./settingsReload";
 import { encrypt, decrypt } from "./encryption";
 import { decryptSecretColumn } from "./secretColumns";
 import {
@@ -32,6 +33,16 @@ import { DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE } from "@/shared/constants/
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
 import { isInsecureDefaultPassword } from "@/shared/constants/insecureDefaultPasswords";
 import { type JsonRecord, toRecord } from "./settings/shared";
+import {
+  bumpProxyConfigGeneration,
+  cacheProxyResolution,
+  getCachedProxyResolution,
+  getProxyConfigGeneration,
+  type ProxyResolutionStamp,
+} from "./settings/proxyResolutionState";
+
+// Re-exported so existing `settings.bumpProxyConfigGeneration` importers keep working.
+export { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
 import { SETTINGS_REVISION_KEY, readSettingsRevision } from "./settings/revision";
 import { resolveNoAuthSharedProviderProxy } from "./settings/noAuthProxyFallback";
 import { PROXY_BULK_IMPORT_LIMIT_DEFAULT } from "@/shared/constants/proxyBulkImport";
@@ -65,42 +76,13 @@ type ProxyResolutionResult = {
   // Present only when a pool's `session` strategy chose the member from a session key.
   rotationStrategy?: "session";
 };
-// State observed when a resolution started; an entry is stored only if it still holds.
-type ProxyResolutionStamp = {
-  generation: number;
-  registryGeneration: number;
-  // Proxy refusal memory sequence (see isCachedPoolMemberSetAside).
-  refusalSeq: number;
-};
-type ProxyResolutionCacheEntry = ProxyResolutionStamp & { result: ProxyResolutionResult };
-
-const PROXY_RESOLUTION_CACHE_MAX_ENTRIES = 100;
+type ProxyResolutionCacheEntry =
+  import("./settings/proxyResolutionState").ProxyResolutionCacheEntry<ProxyResolutionResult>;
 
 function isTruthyEnvFlag(value: string | undefined): boolean {
   return typeof value === "string" && /^(1|true|yes|on)$/i.test(value.trim());
 }
 
-let proxyConfigGeneration = 0;
-const proxyResolutionCache = new Map<string, ProxyResolutionCacheEntry>();
-
-export function bumpProxyConfigGeneration() {
-  proxyConfigGeneration++;
-  proxyResolutionCache.clear();
-}
-
-function cacheProxyResolution(
-  connectionId: string,
-  stamp: ProxyResolutionStamp,
-  result: ProxyResolutionResult
-) {
-  if (stamp.generation !== proxyConfigGeneration) return;
-  if (stamp.registryGeneration !== getProxyRegistryGeneration()) return;
-  if (proxyResolutionCache.size >= PROXY_RESOLUTION_CACHE_MAX_ENTRIES) {
-    const oldestKey = proxyResolutionCache.keys().next().value;
-    if (oldestKey) proxyResolutionCache.delete(oldestKey);
-  }
-  proxyResolutionCache.set(connectionId, { ...stamp, result });
-}
 type ProxyMap = Record<string, ProxyValue>;
 
 interface ProxyConfig {
@@ -515,8 +497,7 @@ export async function updateSettings(
   const nextSettings = await getSettings();
 
   try {
-    const { applyRuntimeSettings } = await import("@/lib/config/runtimeSettings");
-    await applyRuntimeSettings(nextSettings, { source: "settings:update" });
+    await applyRegisteredSettingsReload(nextSettings, { source: "settings:update" });
   } catch (error) {
     console.warn(
       "[HOT_RELOAD] Failed to apply runtime settings after update:",
@@ -526,13 +507,18 @@ export async function updateSettings(
 
   // Onboarding / setup finished → one-shot Codex catalog revalidation (init case).
   if (setupJustCompleted) {
-    void import("@/shared/services/codexCatalogRevalidation")
-      .then(({ scheduleCodexCatalogRevalidationAfterInit }) => {
-        scheduleCodexCatalogRevalidationAfterInit();
-      })
-      .catch(() => {
-        // non-fatal
-      });
+    void (async () => {
+      const { notifyCodexCatalogRevalidationAfterInit } =
+        await import("@/shared/services/modelSyncBridge");
+      if (!notifyCodexCatalogRevalidationAfterInit()) {
+        // Fallback: if the codex module was not loaded/registered when we notified,
+        // load it (registers on init) and schedule the one-shot init revalidation.
+        const loaded = await import("@/shared/services/codexCatalogRevalidation");
+        loaded.scheduleCodexCatalogRevalidationAfterInit();
+      }
+    })().catch(() => {
+      // non-fatal
+    });
   }
 
   return nextSettings;
@@ -753,13 +739,13 @@ export async function resolveProxyForConnection(
       ? `${connectionId}:${apiKeyId}`
       : connectionId;
   const stamp: ProxyResolutionStamp = {
-    generation: proxyConfigGeneration,
+    generation: getProxyConfigGeneration(),
     registryGeneration: getProxyRegistryGeneration(),
     refusalSeq: getProxyRefusalSeq(),
   };
   const db = getDbInstance();
   syncRotatingEgressExemptions();
-  const cached = proxyResolutionCache.get(cacheKey);
+  const cached = getCachedProxyResolution<ProxyResolutionResult>(cacheKey, stamp);
   if (
     cached &&
     cached.generation === stamp.generation &&
@@ -826,7 +812,7 @@ export async function resolveProxyForConnection(
       levelId: null,
       directBy: "connection-disabled",
     };
-    cacheProxyResolution(cacheKey, stamp, result);
+    cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
     return result;
   }
 
@@ -887,7 +873,7 @@ export async function resolveProxyForConnection(
               levelId: apiKeyId,
               source: "api_key" as const,
             };
-            cacheProxyResolution(cacheKey, stamp, result);
+            cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
             return result;
           }
         }
@@ -902,7 +888,7 @@ export async function resolveProxyForConnection(
     sessionKey,
   });
   if (registryAccount?.proxy) {
-    cacheProxyResolution(cacheKey, stamp, registryAccount);
+    cacheProxyResolution(cacheKey, stamp, registryAccount, getProxyRegistryGeneration());
     return registryAccount;
   }
 
@@ -913,7 +899,7 @@ export async function resolveProxyForConnection(
       level: "key",
       levelId: connectionId,
     };
-    cacheProxyResolution(cacheKey, stamp, result);
+    cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
     return result;
   }
 
@@ -927,7 +913,7 @@ export async function resolveProxyForConnection(
         { sessionKey }
       );
       if (registryProvider?.proxy) {
-        cacheProxyResolution(cacheKey, stamp, registryProvider);
+        cacheProxyResolution(cacheKey, stamp, registryProvider, getProxyRegistryGeneration());
         return registryProvider;
       }
     }
@@ -959,7 +945,7 @@ export async function resolveProxyForConnection(
             sessionKey,
           });
           if (registryCombo?.proxy) {
-            cacheProxyResolution(cacheKey, stamp, registryCombo);
+            cacheProxyResolution(cacheKey, stamp, registryCombo, getProxyRegistryGeneration());
             return registryCombo;
           }
 
@@ -969,7 +955,7 @@ export async function resolveProxyForConnection(
               level: "combo",
               levelId: comboId,
             };
-            cacheProxyResolution(cacheKey, stamp, result);
+            cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
             return result;
           }
         } catch {
@@ -985,7 +971,7 @@ export async function resolveProxyForConnection(
         level: "provider",
         levelId: connectionProvider,
       };
-      cacheProxyResolution(cacheKey, stamp, result);
+      cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
       return result;
     }
   }
@@ -998,7 +984,7 @@ export async function resolveProxyForConnection(
   if (!connectionRecord) {
     const noAuthFallback = await resolveNoAuthSharedProviderProxy(config.providers, providerId);
     if (noAuthFallback) {
-      cacheProxyResolution(cacheKey, stamp, noAuthFallback);
+      cacheProxyResolution(cacheKey, stamp, noAuthFallback, getProxyRegistryGeneration());
       return noAuthFallback;
     }
   }
@@ -1006,14 +992,14 @@ export async function resolveProxyForConnection(
   // Step 9: Global registry
   const registryGlobal = await resolveProxyForScopeFromRegistry("global", null, { sessionKey });
   if (registryGlobal?.proxy) {
-    cacheProxyResolution(cacheKey, stamp, registryGlobal);
+    cacheProxyResolution(cacheKey, stamp, registryGlobal, getProxyRegistryGeneration());
     return registryGlobal;
   }
 
   // Step 10: Legacy global
   if (config.global) {
     const result = { proxy: withFamilyDefault(config.global), level: "global", levelId: null };
-    cacheProxyResolution(cacheKey, stamp, result);
+    cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
     return result;
   }
 
@@ -1029,7 +1015,12 @@ export async function resolveProxyForConnection(
         fallback.proxy && typeof fallback.proxy === "object"
           ? { ...fallback, proxy: withFamilyDefault(fallback.proxy as ProxyValue) }
           : fallback;
-      cacheProxyResolution(cacheKey, stamp, normalizedFallback as ProxyResolutionResult);
+      cacheProxyResolution(
+        cacheKey,
+        stamp,
+        normalizedFallback as ProxyResolutionResult,
+        getProxyRegistryGeneration()
+      );
       return normalizedFallback;
     }
   } catch (err) {
@@ -1108,4 +1099,20 @@ export {
   getCacheTrend,
   resetCacheMetrics,
 } from "./settings/cacheMetrics";
-export { getCachedSettings } from "./readCache";
+// Cached settings reader lives in readCache.ts; register loaders here so
+// readCache never dynamically imports this barrel (mega-SCC).
+registerDbReadCacheLoaders({
+  getSettings: () => getSettings(),
+  getSavedRequestBodyLimitMb: () => getSavedRequestBodyLimitMb(),
+  getProxyForLevel: (level, id) => getProxyForLevel(level, id),
+});
+
+/**
+ * Cached settings via readCache's registered reader (compat re-export:
+ * routes/tests import getCachedSettings from this barrel). Delegates through
+ * the loader registry so this module never imports readCache.
+ */
+export async function getCachedSettings(): Promise<Record<string, unknown>> {
+  const { getCachedSettings: readCached } = await import("./readCache");
+  return readCached();
+}

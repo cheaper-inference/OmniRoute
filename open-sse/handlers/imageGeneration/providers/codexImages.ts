@@ -15,13 +15,9 @@
 import { getCodexClientVersion, getCodexUserAgent } from "../../../config/codexClient.ts";
 import { MAX_PROVIDER_COOLDOWN_MS, lockModel } from "../../../services/accountFallback.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
-import {
-  isCodexChatGptModelAccessError,
-  mapLegacyImageQualityToImageTool,
-  sanitizeImageProviderError,
-  saveImageErrorResult,
-  saveImageSuccessResult,
-} from "../../imageGeneration.ts";
+import { mapLegacyImageQualityToImageTool } from "../imagePayload.ts";
+import { isCodexChatGptModelAccessError, sanitizeImageProviderError } from "../imageErrors.ts";
+import { saveImageErrorResult, saveImageSuccessResult } from "../../imageResult.ts";
 import {
   codexImagesUrl,
   executeCodexImagesTransport,

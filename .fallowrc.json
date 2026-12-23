@@ -1,0 +1,169 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "ignorePatterns": ["open-sse/vendor/**"],
+  "publicPackages": ["@omniroute/open-sse", "@omniroute/ui-kit", "@omniroute/browser-pool"],
+  "ignoreDependencies": [
+    "@swc/helpers",
+    "pino-pretty",
+    "pino-abstract-transport",
+    "onnxruntime-node",
+    "bun",
+    "ctrf",
+    "dpdm",
+    "glob",
+    "httpyac",
+    "junit-to-ctrf",
+    "license-checker-rseidelsohn",
+    "lockfile-lint",
+    "type-coverage",
+    "wtfnode",
+    "@babel/core",
+    "@babel/plugin-transform-modules-commonjs",
+    "@babel/plugin-transform-react-jsx",
+    "@babel/plugin-transform-typescript",
+    "@formatjs/icu-messageformat-parser",
+    "@stryker-mutator/api",
+    "@wreq-js/linux-x64-gnu",
+    "axe-core",
+    "better-sqlite3",
+    "fast-xml-parser",
+    "istanbul-lib-coverage",
+    "istanbul-lib-report",
+    "istanbul-reports",
+    "openai",
+    "semver",
+    "swr",
+    "tinyglobby",
+    "use-intl",
+    "v8-to-istanbul",
+    "yaml",
+    "fsevents",
+    "@ai-sdk/provider",
+    "@opencode-ai/sdk"
+  ],
+  "ignoreBinaries": [
+    "actionlint",
+    "clip",
+    "cursor-agent",
+    "shellcheck",
+    "shfmt",
+    "vale",
+    "ffmpeg",
+    "tailscale",
+    "cloudflared",
+    "ngrok"
+  ],
+  "ignoreUnresolvedImports": [
+    "./server.js",
+    "../../src/server-init.ts",
+    "../../open-sse/services/responsesToolCallState.ts",
+    "../../open-sse/executors/chipotle.ts",
+    "./__stub_apiKeys.mjs",
+    "../../../src/app/(dashboard)/dashboard/cli-code/components/CliproxyapiToolCard",
+    "@/shared/components/analytics/rechartsCore"
+  ],
+  "rules": {
+    "unused-types": "warn",
+    "unused-exports": "warn",
+    "duplicate-exports": "warn",
+    "unused-class-members": "warn",
+    "unused-enum-members": "warn",
+    "unused-component-props": "warn"
+  },
+  "overrides": [
+    {
+      "files": ["tests/**"],
+      "rules": {
+        "unused-types": "off",
+        "unused-exports": "off",
+        "unused-class-members": "off",
+        "unused-component-props": "off"
+      }
+    },
+    {
+      "files": ["open-sse/executors/**"],
+      "rules": {
+        "unused-class-members": "off"
+      }
+    }
+  ],
+  "ignoreExports": [
+    {
+      "file": "src/mitm/manager.stub.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/mitm/cert/install.stub.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/lib/cloudSync.stub.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/lib/zed-oauth/keychain-reader.stub.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/lib/db/combos.ts",
+      "exports": [
+        "createCombo",
+        "deleteCombo",
+        "getComboById",
+        "getComboByName",
+        "getComboByNameInsensitive",
+        "getCombos",
+        "getCombosCount",
+        "reorderCombos",
+        "updateCombo"
+      ]
+    },
+    {
+      "file": "src/lib/db/modelComboMappings.ts",
+      "exports": [
+        "createModelComboMapping",
+        "deleteModelComboMapping",
+        "getModelComboMappingById",
+        "getModelComboMappings",
+        "resolveComboForModel",
+        "updateModelComboMapping"
+      ]
+    },
+    {
+      "file": "open-sse/services/browserPool.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "packages/browser-pool/src/services/browserPool.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "packages/browser-pool/src/services/grokClearance.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "packages/browser-pool/src/services/browserBackedChat.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "bin/nodeRuntimeSupport.mjs",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/shared/components/index.tsx",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/lib/services/installers/*.ts",
+      "exports": [
+        "InstallResult",
+        "SpawnArgs",
+        "getInstalledVersion",
+        "getLatestVersion",
+        "install",
+        "uninstall",
+        "resolveSpawnArgs"
+      ]
+    }
+  ]
+}

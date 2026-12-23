@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { registerNativeCodexPinRevoker } from "./nativeCodexPinBridge.ts";
 import { buildErrorBody } from "../../utils/error.ts";
 import { isModelLocked, hasPerModelQuota, getModelLockoutInfo } from "../accountFallback.ts";
 import { shouldWaitForComboCooldown } from "./comboCooldownRetry.ts";
@@ -979,3 +980,7 @@ export async function canAutoResumeNativeCodexTurn(
     selectedTarget,
   };
 }
+
+registerNativeCodexPinRevoker((connectionId) =>
+  revokeNativeCodexTurnPinsForConnection(connectionId)
+);

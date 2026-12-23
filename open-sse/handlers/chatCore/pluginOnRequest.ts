@@ -48,6 +48,10 @@ export async function runPluginOnRequestHook(args: {
   log?: LoggerLike;
 }): Promise<PluginOnRequestGate> {
   try {
+    // Import manager first: its module init registers the plugin boot loader
+    // that runOnRequest awaits (see src/lib/plugins/pluginBoot.ts). Without
+    // this, DB-active plugins would never load on a chat-only process.
+    await import("@/lib/plugins/manager");
     const { runOnRequest } = await import("@/lib/plugins/hooks");
     const pluginCtx = {
       requestId: args.requestId,

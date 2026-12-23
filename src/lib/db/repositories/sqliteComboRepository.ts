@@ -416,7 +416,7 @@ export async function deleteCombo(id: string, options?: ComboDeleteOptions) {
 
   if (revokedKeys > 0) {
     const { clearApiKeyCaches } = await import("../apiKeys");
-    const { invalidateModelCatalogCache } = await import("../readCache");
+    const { invalidateModelCatalogCache } = await import("../cacheInvalidation");
     clearApiKeyCaches();
     invalidateModelCatalogCache();
   }
@@ -426,7 +426,7 @@ export async function deleteCombo(id: string, options?: ComboDeleteOptions) {
   }
 
   if (lkgpKeys.length > 0) {
-    const { invalidateCachedLKGP } = await import("../readCache");
+    const { invalidateCachedLKGP } = await import("../cacheInvalidation");
     for (const key of lkgpKeys) {
       invalidateCachedLKGP(key);
     }

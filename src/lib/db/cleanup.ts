@@ -10,7 +10,7 @@ import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
 import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
-import { invalidateConnectionSpeedCache } from "./readCache";
+import { invalidateConnectionSpeedCache } from "./cacheInvalidation";
 import { bumpAvailabilityCacheVersion } from "./stateReset";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
