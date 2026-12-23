@@ -216,8 +216,13 @@ export function comboDispatchOptions(
 ) {
   const isVirtualAutoCombo = routing.isVirtualAutoCombo === true;
   const comboPolicyName = routing.comboPolicyName ?? (routing.combo as { name: string }).name;
+  const base = comboAuthorizationOptions(apiKeyInfo, comboPolicyName, isVirtualAutoCombo);
+  const oidcOwned = Boolean(apiKeyInfo?.id && oidcIdentityForApiKeyId(apiKeyInfo.id));
   return {
-    ...comboAuthorizationOptions(apiKeyInfo, comboPolicyName, isVirtualAutoCombo),
+    ...base,
+    // Every OIDC-owned stored combo target answers to its group at the resolved-model gate,
+    // even when allowedCombos matched the resolved combo name rather than the raw request.
+    comboGrantsTargets: !isVirtualAutoCombo && oidcOwned ? true : base.comboGrantsTargets,
     isVirtualAutoCombo,
     executedCombo: isVirtualAutoCombo ? null : { combo: routing.combo },
   };

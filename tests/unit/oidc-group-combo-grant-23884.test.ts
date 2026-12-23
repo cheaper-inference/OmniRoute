@@ -345,11 +345,13 @@ test("model-name collisions, mappings and nested combos resolve by the executed 
   assert.equal((await chat(ALPHA)).status, 403);
 
   // Model-combo mapping is checked against the resolved combo name.
-  const { groupId } = await seed([["combo/gpt-public", "allow"]]);
+  const { groupId, keyId } = await seed([["combo/gpt-public", "allow"]]);
   const team = (await combosDb.getComboByName("team")) as { id: string };
   await mappingsDb.createModelComboMapping({ pattern: "gpt-public", comboId: team.id });
   assertRefused(await chat("gpt-public"), "team");
   groupsDb.addGroupPermission(groupId, "combo/team", "allow");
+  assert.deepEqual((await chat("gpt-public")).sent, ["alpha"]);
+  await apiKeysDb.updateApiKeyPermissions(keyId, { allowedCombos: ["combo/team"] });
   assert.deepEqual((await chat("gpt-public")).sent, ["alpha"]);
 
   // Nested combos: outer covers inner, not vice versa; denies reach nested targets.
