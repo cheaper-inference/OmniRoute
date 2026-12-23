@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { validateBinaryMagic, platformBinaryLabel } from "./magicBytes.mjs";
 import { npmExecInvocation } from "../npm-exec.mjs";
@@ -16,6 +17,13 @@ const RUNTIME_DIR = join(homedir(), ".omniroute", "runtime");
 export const BETTER_SQLITE3_VERSION = "better-sqlite3@13.2.0";
 
 let resolvedCached = null;
+
+// Native ESM cannot import a directory URL, so resolve the installed package's
+// main entry file first (same rule as trayRuntime.systrayModuleSpecifier).
+function betterSqlite3ModuleSpecifier(runtimeDir) {
+  const runtimeRequire = createRequire(join(runtimeDir, "package.json"));
+  return pathToFileURL(runtimeRequire.resolve("better-sqlite3")).href;
+}
 
 /**
  * Resolves a SQLite driver through a 5-step fallback chain:
@@ -101,7 +109,7 @@ async function tryLoadBundled() {
 async function tryLoadRuntimeInstalled() {
   const runtimeNodeModules = resolve(RUNTIME_DIR, "node_modules");
   const pkgRoot = resolve(runtimeNodeModules, "better-sqlite3");
-  if (!pkgRoot.startsWith(`${runtimeNodeModules}/`)) return null;
+  if (!pkgRoot.startsWith(`${runtimeNodeModules}${sep}`)) return null;
   if (!existsSync(join(pkgRoot, "package.json"))) return null;
 
   const buildDir = join(pkgRoot, "build", "Release");
@@ -120,7 +128,7 @@ async function tryLoadRuntimeInstalled() {
   }
 
   try {
-    const mod = await import(/* webpackIgnore: true */ pathToFileURL(pkgRoot).href);
+    const mod = await import(/* webpackIgnore: true */ betterSqlite3ModuleSpecifier(RUNTIME_DIR));
     return { kind: "better-sqlite3", Database: mod.default ?? mod };
   } catch {
     return null;
