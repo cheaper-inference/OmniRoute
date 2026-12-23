@@ -18,7 +18,7 @@ const LoginPage = (await import("../../../src/app/login/page")).default;
 
 let unmount = () => {};
 
-async function render(search: string, oidcDisablePasswordLogin: boolean) {
+async function render(search: string, settings: Record<string, boolean>) {
   window.history.replaceState(null, "", `/login${search}`);
   globalThis.fetch = vi.fn(async () => ({
     ok: true,
@@ -27,7 +27,8 @@ async function render(search: string, oidcDisablePasswordLogin: boolean) {
       hasPassword: true,
       setupComplete: true,
       oidcEnabled: true,
-      oidcDisablePasswordLogin,
+      oidcDisablePasswordLogin: false,
+      ...settings,
     }),
   })) as unknown as typeof fetch;
   const container = document.createElement("div");
@@ -51,7 +52,9 @@ describe.each([
   ["OIDC only", true],
 ])("LoginPage OIDC error, %s", (_mode, oidcOnly) => {
   it("shows the message for the code", async () => {
-    const container = await render("?oidc_error=role_not_allowed", oidcOnly);
+    const container = await render("?oidc_error=role_not_allowed", {
+      oidcDisablePasswordLogin: oidcOnly,
+    });
     expect(container.querySelector('input[type="password"]') === null).toBe(oidcOnly);
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
       "Your account does not have access"
@@ -59,7 +62,9 @@ describe.each([
   });
 
   it("never prints an unknown code", async () => {
-    const container = await render("?oidc_error=raw_value_from_url", oidcOnly);
+    const container = await render("?oidc_error=raw_value_from_url", {
+      oidcDisablePasswordLogin: oidcOnly,
+    });
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(
       messages.errorOccurredRetry
     );
@@ -67,8 +72,19 @@ describe.each([
   });
 
   it("shows no alert without the parameter", async () => {
-    const container = await render("", oidcOnly);
+    const container = await render("", { oidcDisablePasswordLogin: oidcOnly });
     expect(container.textContent).toContain(messages.continueWithOidc);
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 });
+
+it.each([true, false])(
+  "shows the message without a local password, setupComplete=%s",
+  async (setupComplete) => {
+    const container = await render("?oidc_error=role_not_allowed", {
+      hasPassword: false,
+      setupComplete,
+    });
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(messages.oidcAccessDenied);
+  }
+);

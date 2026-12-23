@@ -206,6 +206,16 @@ export default function LoginPage() {
         />
       </div>
     ) : null;
+  const oidcErrorAlert =
+    oidcErrorKey && !mfaStep ? (
+      <Alert
+        variant="critical"
+        dismissible={false}
+        className="mb-5"
+        icon={<Icon name="error" size={20} />}
+        description={t(oidcErrorKey)}
+      />
+    ) : null;
   // One element for every screen below: brand-pages-static.test.ts allows one lockup per file.
   const brandLockup = <OmniRouteLockup />;
 
@@ -244,6 +254,7 @@ export default function LoginPage() {
             <p className="text-text-muted mt-2">{t("configureInstance")}</p>
           </div>
 
+          {oidcErrorAlert}
           <Card padding="lg">
             <div className="text-center">
               <p className="text-text-muted leading-relaxed mb-6">{t("runOnboardingWizard")}</p>
@@ -281,6 +292,7 @@ export default function LoginPage() {
             <p className="text-text-muted mt-2">{t("passwordNotEnabled")}</p>
           </div>
 
+          {oidcErrorAlert}
           <Card padding="lg">
             <div className="text-center">
               <p className="text-text-muted leading-relaxed mb-6">{t("setPasswordDescription")}</p>
@@ -325,15 +337,7 @@ export default function LoginPage() {
                 </p>
               </div>
 
-              {oidcErrorKey && !mfaStep && (
-                <Alert
-                  variant="critical"
-                  dismissible={false}
-                  className="mb-5"
-                  icon={<Icon name="error" size={20} />}
-                  description={t(oidcErrorKey)}
-                />
-              )}
+              {oidcErrorAlert}
 
               {mfaStep ? (
                 <form onSubmit={handleMfaVerify} className="space-y-5 w-full">
