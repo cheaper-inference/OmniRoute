@@ -86,5 +86,84 @@
         "unused-class-members": "off"
       }
     }
+  ],
+  "ignoreExports": [
+    {
+      "file": "src/mitm/manager.stub.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/mitm/cert/install.stub.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/lib/cloudSync.stub.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/lib/zed-oauth/keychain-reader.stub.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/lib/db/combos.ts",
+      "exports": [
+        "createCombo",
+        "deleteCombo",
+        "getComboById",
+        "getComboByName",
+        "getComboByNameInsensitive",
+        "getCombos",
+        "getCombosCount",
+        "reorderCombos",
+        "updateCombo"
+      ]
+    },
+    {
+      "file": "src/lib/db/modelComboMappings.ts",
+      "exports": [
+        "createModelComboMapping",
+        "deleteModelComboMapping",
+        "getModelComboMappingById",
+        "getModelComboMappings",
+        "resolveComboForModel",
+        "updateModelComboMapping"
+      ]
+    },
+    {
+      "file": "open-sse/services/browserPool.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "packages/browser-pool/src/services/browserPool.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "packages/browser-pool/src/services/grokClearance.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "packages/browser-pool/src/services/browserBackedChat.ts",
+      "exports": ["*"]
+    },
+    {
+      "file": "bin/nodeRuntimeSupport.mjs",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/shared/components/index.tsx",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/lib/services/installers/*.ts",
+      "exports": [
+        "InstallResult",
+        "SpawnArgs",
+        "getInstalledVersion",
+        "getLatestVersion",
+        "install",
+        "uninstall",
+        "resolveSpawnArgs"
+      ]
+    }
   ]
 }
