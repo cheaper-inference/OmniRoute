@@ -31,6 +31,10 @@ import { kieExecutor } from "../executors/kie.ts";
 import { mapImageSize } from "../translator/image/sizeMapper.ts";
 import { getCodexClientVersion, getCodexUserAgent } from "../config/codexClient.ts";
 import { isCodexFreePlan } from "../executors/codex/tools.ts";
+import {
+  parseCodexImageQuotaSnapshot,
+  type CodexImageQuotaSnapshot,
+} from "../services/codexImageQuotaTelemetry.ts";
 import { sleep } from "../utils/sleep.ts";
 import { clampPollIntervalMs, clampPollTimeoutMs } from "../utils/pollBounds.ts";
 import { clampPollBody } from "../utils/pollOptions.ts";
@@ -2938,6 +2942,7 @@ async function handleCodexImageGeneration({
     | {
         ok: true;
         items: ReturnType<typeof extractImageGenerationCalls>;
+        quotaSnapshot: CodexImageQuotaSnapshot | null;
         toolUsage: ReturnType<typeof extractImageGenToolUsage>;
       };
   const fetchOneImage = async (): Promise<HostedImageOutcome> => {
@@ -2992,6 +2997,9 @@ async function handleCodexImageGeneration({
       };
     }
 
+    // Avoid falsely attributing one quota snapshot to several parallel image POSTs.
+    const quotaSnapshot =
+      requestedCount === 1 ? parseCodexImageQuotaSnapshot(response.headers, model) : null;
     const items = extractImageGenerationCalls(rawSSE);
     const toolUsage = extractImageGenToolUsage(rawSSE);
     if (items.length === 0) {
@@ -3011,7 +3019,7 @@ async function handleCodexImageGeneration({
       };
     }
 
-    return { ok: true as const, items, toolUsage };
+    return { ok: true as const, items, quotaSnapshot, toolUsage };
   };
 
   const imageResults = await Promise.all(
@@ -3022,10 +3030,12 @@ async function handleCodexImageGeneration({
   if (failure) return saveImageErrorResult(failure);
 
   const collected: Array<{ b64_json: string; revised_prompt?: string }> = [];
+  let responseQuota: CodexImageQuotaSnapshot | null = null;
   const usageTotals = { input_tokens: 0, output_tokens: 0 };
   let sawToolUsage = false;
   for (const imageResult of imageResults) {
     if (!imageResult.ok) continue;
+    if (requestedCount === 1) responseQuota = imageResult.quotaSnapshot;
     if (imageResult.toolUsage) {
       sawToolUsage = true;
       usageTotals.input_tokens += Number(imageResult.toolUsage.input_tokens) || 0;
@@ -3063,6 +3073,7 @@ async function handleCodexImageGeneration({
       ...(sawToolUsage ? { usage: usageTotals } : {}),
     },
     images: data,
+    telemetry: responseQuota ? { codexQuota: responseQuota } : null,
     path: logPath,
   });
 }
@@ -3088,7 +3099,11 @@ function selectHostedImageBatchFailure(
 }
 
 type CodexImageEditResult =
-  | { success: true; data: { created: number; data: Array<Record<string, unknown>> } }
+  | {
+      success: true;
+      data: { created: number; data: Array<Record<string, unknown>> };
+      telemetry?: { codexQuota?: CodexImageQuotaSnapshot };
+    }
   | {
       success: false;
       status: number;
