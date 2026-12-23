@@ -340,6 +340,9 @@ const MAX_REF_DEPTH = 8;
 // How deep inlining goes into the JSON: walkSchema stops at MAX_RECURSION_DEPTH schema levels, and one
 // schema level is up to two JSON levels (`properties`, then the name). A deeper `$ref` stays.
 const MAX_REF_WALK_DEPTH = 2 * MAX_RECURSION_DEPTH;
+// The only `type` values a cut reference copies from its target; any other string would be repeated
+// once per reference.
+const JSON_TYPE_NAMES = new Set("array boolean integer null number object string".split(" "));
 // Total size of the definitions one schema may expand. Depth alone is not a bound: a definition
 // that refers five times to the next one still expands to 5^8 copies.
 const MAX_REF_EXPANSION_BYTES = 100_000;
@@ -538,7 +541,8 @@ function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }, work: RefW
       const { $ref: ref, ...siblings } = node as JsonRecord & { $ref: string };
       const target = resolveLocalPointer(root, ref);
       if (!isPlainObject(target)) return node;
-      const bare = { type: typeof target.type === "string" ? target.type : "object", ...siblings };
+      const type = JSON_TYPE_NAMES.has(target.type as string) ? target.type : "object";
+      const bare = { type, ...siblings };
       if (ref === "#" || !DEFINITION_POINTER.test(ref)) return bare;
       if (!takeRefBudget(spent, target, active)) return bare;
       const inlined = resolve(target, [...active, target], depth) as JsonRecord;
@@ -596,16 +600,20 @@ function splitTypeArray(out: JsonRecord): void {
 function splitMixedEnum(out: JsonRecord, listedTypes: string[] | null): void {
   const values = Array.isArray(out.enum) ? out.enum : [];
   if (hasOwn(out, "anyOf") || new Set(values.map(jsonTypeOf)).size < 2) return;
+  // A Set and `push`: a scan of the type list and a copy of the branch per value are quadratic.
+  const listed = listedTypes && new Set(listedTypes);
   const branches = new Map<string, unknown[]>();
   for (const value of values) {
     const kind = jsonTypeOf(value);
     const type =
-      !listedTypes || listedTypes.includes(kind)
+      !listed || listed.has(kind)
         ? kind
-        : kind === "integer" && listedTypes.includes("number")
+        : kind === "integer" && listed.has("number")
           ? "number"
           : null;
-    if (type) branches.set(type, [...(branches.get(type) ?? []), value]);
+    if (!type) continue;
+    if (!branches.has(type)) branches.set(type, []);
+    branches.get(type)?.push(value);
   }
   if (branches.size === 0) return;
   if (branches.size === 1) {

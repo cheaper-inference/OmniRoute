@@ -900,3 +900,46 @@ test("Kimi Coding: a referenced definition named __proto__ is kept, also when it
   assert.deepEqual(definitionsOf(`{"type":"string"}`), ["__proto__"]);
   assert.deepEqual(definitionsOf(`{"default":{"$ref":"#/$defs/__proto__"}}`), ["__proto__"]);
 });
+
+/** Elements walked by array spreads, `for…of` and `includes`: a copy or a scan per item shows as n². */
+function arrayWork(run: () => void): number {
+  const { includes, [Symbol.iterator]: iterate } = Array.prototype;
+  let walked = 0;
+  Array.prototype.includes = function (this: unknown[], value: unknown, from?: number) {
+    walked += this.length;
+    return includes.call(this, value, from);
+  };
+  Array.prototype[Symbol.iterator] = function (this: unknown[]) {
+    walked += this.length;
+    return iterate.call(this);
+  };
+  try {
+    run();
+  } finally {
+    Object.assign(Array.prototype, { includes, [Symbol.iterator]: iterate });
+  }
+  return walked;
+}
+
+const manyNames = Array.from({ length: 5_000 }, (_, i) => `k${i}`);
+
+for (const [label, type] of [
+  ["a long mixed enum is grouped by type in one pass", undefined],
+  ["a long type list beside a mixed enum is not scanned per value", [...manyNames, "string"]],
+] as const) {
+  test(`Kimi Coding: ${label}`, () => {
+    const a = { ...(type && { type }), enum: [...manyNames, 1] };
+    const walked = arrayWork(() => {
+      normalizeKimiToolSchemas([chatTool("t", { type: "object", properties: { a } })]);
+    });
+    assert.ok(walked < 100_000, `${walked} array elements walked for 5,000 values`);
+  });
+}
+
+test("Kimi Coding: a cut reference does not copy a long `type` of its target", () => {
+  const schema = { ...refStorm(1_000, "#"), type: "x".repeat(10_000) };
+  const out = normalizeKimiToolSchemas([chatTool("t", schema)]) as unknown[];
+  assert.deepEqual((paramsOf(out[0]).properties as Rec).r0, { type: "object" });
+  const length = JSON.stringify(out).length;
+  assert.ok(length < 100_000, `${length} characters out of about 30,000 in`);
+});
