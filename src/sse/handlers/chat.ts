@@ -94,13 +94,10 @@ import {
   isVerifiedNativeCodexRequest,
   projectCodexRequestTraceMetadata,
 } from "@omniroute/open-sse/config/codexIdentity.ts";
-import { runWithTurnExecutionOwnership } from "@omniroute/open-sse/handlers/chatCore/turnExecutionContext.ts";
-import * as emissary from "@omniroute/open-sse/services/emissary/scope.ts";
-import { emissaryHost } from "@/lib/emissary/host";
 import { resolveComboCompressionOptions } from "./chat/comboCompressionOptions.ts";
+import { runChatTurn, runGlobalFallback } from "./chat/emissaryRequest.ts";
 import { resolveComboConfig } from "@omniroute/open-sse/services/comboConfig.ts";
 import { injectHandoffIntoBody } from "@omniroute/open-sse/services/contextHandoff.ts";
-import { runWithTransientBackendRetry } from "@omniroute/open-sse/services/transientBackendRetry.ts";
 import { isClaudeEmptyStreamPreflightEnabled } from "@omniroute/open-sse/services/streamRecovery.ts";
 import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
 import {
@@ -1600,40 +1597,36 @@ async function handleAdmittedChat(
         `Combo "${combo.name}" exhausted — attempting global fallback: ${fallbackModel}`
       );
       try {
-        const attempt = emissary.currentEmissaryScope()?.beginAttempt(combo.name, fallbackModel);
-        const fallbackResponse = await runWithTransientBackendRetry(
+        const fallbackResponse = await runGlobalFallback(
           () =>
-            emissary.runInEmissaryAttempt(attempt ?? null, () =>
-              handleSingleModelChat(
-                body,
-                fallbackModel,
-                clientRawRequest,
-                request,
-                combo.name,
-                apiKeyInfo,
-                telemetry,
-                {
-                  sessionId,
-                  sessionAffinityKey,
-                  emergencyFallbackTried: true,
-                  isVirtualAutoCombo,
-                  forceLiveComboTest: isComboLiveTest,
-                  automatedProbe: isAutomatedProbe,
-                  conversationId,
-                  managedLease,
-                  videoBridgeLog,
-                  // The global fallback is still this combo request: keep its revoked accounts closed.
-                  revokedCredentialFailoverGuard,
-                  requireNativeVision,
-                },
-                combo.strategy,
-                true
-              )
+            handleSingleModelChat(
+              body,
+              fallbackModel,
+              clientRawRequest,
+              request,
+              combo.name,
+              apiKeyInfo,
+              telemetry,
+              {
+                sessionId,
+                sessionAffinityKey,
+                emergencyFallbackTried: true,
+                isVirtualAutoCombo,
+                forceLiveComboTest: isComboLiveTest,
+                automatedProbe: isAutomatedProbe,
+                conversationId,
+                managedLease,
+                videoBridgeLog,
+                // The global fallback is still this combo request: keep its revoked accounts closed.
+                revokedCredentialFailoverGuard,
+                requireNativeVision,
+              },
+              combo.strategy,
+              true
             ),
-          { signal: signal ?? undefined, source: "global-fallback" }
+          { comboName: combo.name, model: fallbackModel, signal: signal ?? undefined }
         );
         if (fallbackResponse.ok) {
-          attempt?.accept();
           log.info("GLOBAL_FALLBACK", `Global fallback ${fallbackModel} succeeded`);
           recordTelemetry(telemetry);
           return withModalityBridgeHeader(
@@ -1781,11 +1774,7 @@ async function handleAdmittedChat(
 // on the response that leaves here (a no-op unless both PII vault flags are on).
 const handleChatWithAdmission = chatAdmission.withChatAdmission(
   (...args: Parameters<typeof handleChatImplementation>) =>
-    runWithRequestTokenVault(() =>
-      runWithTurnExecutionOwnership(() =>
-        emissary.runWithEmissaryScope(emissaryHost, () => handleChatImplementation(...args))
-      )
-    )
+    runWithRequestTokenVault(() => runChatTurn(() => handleChatImplementation(...args)))
 );
 
 export async function handleChat(...args: Parameters<typeof handleChatWithAdmission>) {
