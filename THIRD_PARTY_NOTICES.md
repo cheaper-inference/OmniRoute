@@ -177,9 +177,11 @@ in any underlying brand name, logo, or trademark.
 
 ## theSVG provider assets
 
-At release snapshot `091589089cd134a94df9f6cdab9ba562b2cefd18`, 64 local provider SVGs were
-byte-exact matches for `public/icons/<slug>/default.svg` in the theSVG repository at immutable
-commit [`7870bc1c5f657d9accbb7f96cc457b8dd3363ee8`](https://github.com/GLINCKER/thesvg/tree/7870bc1c5f657d9accbb7f96cc457b8dd3363ee8).
+At release snapshot `091589089cd134a94df9f6cdab9ba562b2cefd18`, the fixed theSVG source contained 65 byte-exact
+provider matches. After the Deepgram brand update ([#23900](https://github.com/cheaper-inference/OmniRoute/issues/23900)),
+64 current provider SVGs remain byte-exact matches for `public/icons/<slug>/default.svg`
+in the theSVG repository at immutable commit
+[`7870bc1c5f657d9accbb7f96cc457b8dd3363ee8`](https://github.com/GLINCKER/thesvg/tree/7870bc1c5f657d9accbb7f96cc457b8dd3363ee8).
 The fixed upstream evidence includes its
 [`LICENSE`](https://github.com/GLINCKER/thesvg/blob/7870bc1c5f657d9accbb7f96cc457b8dd3363ee8/LICENSE),
 [`LEGAL.md`](https://github.com/GLINCKER/thesvg/blob/7870bc1c5f657d9accbb7f96cc457b8dd3363ee8/LEGAL.md),
