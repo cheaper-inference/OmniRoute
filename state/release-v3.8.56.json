@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b639",
+    "batchId": "b640",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b639-ce58f0fc51aa",
-    "candidateSha": "ce58f0fc51aaf04154654637a5c141ea171d0594",
-    "baseSha": "a55d2016da55a7078b736d1790ff0a7b82bf3235",
-    "treeSha": "1fdff1c5b7f3a74bdadb6df6edcbecc87ff5034c",
+    "candidateRef": "omni-queue/release-v3.8.56/b640-af95c21fae20",
+    "candidateSha": "af95c21fae208068a498a274b58ba1f89e61ee49",
+    "baseSha": "ce58f0fc51aaf04154654637a5c141ea171d0594",
+    "treeSha": "80d1439672123b8c81ed5bee7a87d801c7f4221b",
     "prs": [
       {
-        "n": 23899,
-        "head": "c453ff1207358c02d451f83fb804bfd5dbcedf0a",
-        "title": "fix(providers): send the ChatGPT system prompt in input",
+        "n": 23902,
+        "head": "db421702bf9648a4b932fe8a7c7fbe02f78269ff",
+        "title": "chore(ci): leave the tests out of the Sonar analysis",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T15:39:03Z"
+        "labeledAt": "2026-12-23T15:46:29Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T15:43:01.890Z",
+    "stage": "testing",
+    "startedAt": "2026-12-23T15:59:21.486Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
@@ -58,11 +58,24 @@
         "title": "fix(sse): reach keyless self-hosted servers for synced embeddings",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T15:28:07Z"
+      },
+      {
+        "n": 23899,
+        "head": "c453ff1207358c02d451f83fb804bfd5dbcedf0a",
+        "title": "fix(providers): send the ChatGPT system prompt in input",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T15:39:03Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "ce58f0fc51aaf04154654637a5c141ea171d0594",
+      "ref": "omni-queue/release-v3.8.56/b639-ce58f0fc51aa",
+      "status": "green",
+      "startedAt": "2026-12-23T15:43:01.890Z",
+      "signatures": []
+    },
     {
       "baseSha": "a55d2016da55a7078b736d1790ff0a7b82bf3235",
       "ref": "omni-queue/release-v3.8.56/b638-a55d2016da55",
@@ -125,13 +138,6 @@
       "status": "green",
       "startedAt": "2026-12-23T12:06:38.357Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b665a9e7864e815c22e653b95265c9c74424c16e",
-      "ref": "omni-queue/release-v3.8.56/b629-b665a9e7864e",
-      "status": "green",
-      "startedAt": "2026-12-23T08:38:53.273Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -140,44 +146,13 @@
   "counters": {
     "batchSeq": 640,
     "ciRuns": 520,
-    "landedPrs": 1242,
-    "landedBatches": 471,
+    "landedPrs": 1243,
+    "landedBatches": 472,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T15:18:49.493Z",
-      "type": "land-blessed",
-      "batchId": "b589",
-      "prs": [
-        22751,
-        23702,
-        21532,
-        22951,
-        22944,
-        23707
-      ],
-      "sha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50832144988"
-    },
-    {
-      "at": "2026-12-21T15:18:52.732Z",
-      "type": "landed",
-      "batchId": "b589",
-      "prs": [
-        22751,
-        23702,
-        21532,
-        22951,
-        22944,
-        23707
-      ],
-      "sha": "40219eb84442edbb71ea5d06344f43c0b285f2e6",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50832144988"
-    },
     {
       "at": "2026-12-21T15:19:49.755Z",
       "type": "batch-started",
@@ -2860,9 +2835,30 @@
       ],
       "sha": "ce58f0fc51aaf04154654637a5c141ea171d0594",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51377564846"
+    },
+    {
+      "at": "2026-12-23T16:08:58.663Z",
+      "type": "land-blessed",
+      "batchId": "b639",
+      "prs": [
+        23899
+      ],
+      "sha": "ce58f0fc51aaf04154654637a5c141ea171d0594",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51377564846"
+    },
+    {
+      "at": "2026-12-23T16:09:02.447Z",
+      "type": "landed",
+      "batchId": "b639",
+      "prs": [
+        23899
+      ],
+      "sha": "ce58f0fc51aaf04154654637a5c141ea171d0594",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51377564846"
     }
   ],
-  "updatedAt": "2026-12-23T16:08:55.643Z",
+  "updatedAt": "2026-12-23T16:09:13.348Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2873,74 +2869,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T15:58:35.272Z",
-  "stack": [
-    {
-      "batchId": "b640",
-      "candidateRef": "omni-queue/release-v3.8.56/b640-af95c21fae20",
-      "candidateSha": "af95c21fae208068a498a274b58ba1f89e61ee49",
-      "baseSha": "ce58f0fc51aaf04154654637a5c141ea171d0594",
-      "compareSha": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
-      "treeSha": "80d1439672123b8c81ed5bee7a87d801c7f4221b",
-      "prs": [
-        {
-          "n": 23902,
-          "head": "db421702bf9648a4b932fe8a7c7fbe02f78269ff",
-          "title": "chore(ci): leave the tests out of the Sonar analysis",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T15:46:29Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23886,
-          "head": "b2cd1912a6a789d181a302d62f3e0e82cf38e751",
-          "title": "fix(sse): omit unsupported web search actions from ChatGPT requests",
-          "author": "abdelrahmanwesamgad",
-          "labeledAt": "2026-12-23T14:43:26Z"
-        },
-        {
-          "n": 23822,
-          "head": "175a4eec623124ed8a2e68058f76f51c3828aaa9",
-          "title": "fix(cli): survive os.userInfo ENOMEM when registering tsx on Windows",
-          "author": "tadatrolai",
-          "labeledAt": "2026-12-23T14:44:09Z"
-        },
-        {
-          "n": 23891,
-          "head": "812b14481f943c880ccb09afa0620ff96784cd12",
-          "title": "test(sse): keep the caption tests off a model that shuts down on 2026-12-31",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T14:52:57Z"
-        },
-        {
-          "n": 23761,
-          "head": "ffc8726d2e381fc50c0de69b66818b3ce4bec90c",
-          "title": "fix(api): keep /v1beta thought parts out of assistant content",
-          "author": "SanderYaz",
-          "labeledAt": "2026-12-23T15:03:12Z"
-        },
-        {
-          "n": 23887,
-          "head": "d8a2c34149d6eaff9b4b215e20cc9907402520da",
-          "title": "fix(sse): reach keyless self-hosted servers for synced embeddings",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T15:28:07Z"
-        },
-        {
-          "n": 23899,
-          "head": "c453ff1207358c02d451f83fb804bfd5dbcedf0a",
-          "title": "fix(providers): send the ChatGPT system prompt in input",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T15:39:03Z"
-        }
-      ],
-      "startedAt": "2026-12-23T15:59:21.486Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T16:08:55.643Z"
-  }
+  "lastFullReadAt": "2026-12-23T16:09:08.765Z"
 }
