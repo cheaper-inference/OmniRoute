@@ -3,30 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b650",
+    "batchId": "b651",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b650-f2dc22d9d9e8",
-    "candidateSha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
-    "baseSha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
-    "treeSha": "565bb97abc9e677096774da43db2ffc7e3d96c58",
+    "candidateRef": "omni-queue/release-v3.8.56/b651-babfaf8b4131",
+    "candidateSha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
+    "baseSha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
+    "treeSha": "45624af57b99274a107daa9df5cc87d644a6b6df",
     "prs": [
       {
-        "n": 23914,
-        "head": "06c1b149706e82712dafc2d4221f9da222a05992",
-        "title": "fix(pii): retry timed-out custom rule checks before leaving a rule out",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T21:37:10Z"
-      },
-      {
-        "n": 22592,
-        "head": "545eefe75873463c662f383d06a62afb85e0f110",
-        "title": "fix(api): support EU OpenRouter on Decisions and System One",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-23T21:37:32Z"
+        "n": 23906,
+        "head": "c98655cbab3af34fb8de7b6e3715da02f8cc9752",
+        "title": "fix(claude): keep declared tool aliases stable when history names an undeclared tool",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-23T21:38:10Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T21:38:35.922Z",
+    "stage": "testing",
+    "startedAt": "2026-12-23T21:41:50.883Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "51119fc137cc4427e5d8ba760ae192749551f2f9",
@@ -44,11 +37,31 @@
         "title": "test: use fixed bytes in the encoded-injection scan test",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T21:06:57Z"
+      },
+      {
+        "n": 23914,
+        "head": "06c1b149706e82712dafc2d4221f9da222a05992",
+        "title": "fix(pii): retry timed-out custom rule checks before leaving a rule out",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T21:37:10Z"
+      },
+      {
+        "n": 22592,
+        "head": "545eefe75873463c662f383d06a62afb85e0f110",
+        "title": "fix(api): support EU OpenRouter on Decisions and System One",
+        "author": "tiangao88",
+        "labeledAt": "2026-12-23T21:37:32Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
+      "ref": "omni-queue/release-v3.8.56/b650-f2dc22d9d9e8",
+      "status": "green",
+      "startedAt": "2026-12-23T21:38:35.922Z",
+      "signatures": []
+    },
     {
       "baseSha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
       "ref": "omni-queue/release-v3.8.56/b649-e7f99d7974b4",
@@ -111,13 +124,6 @@
       "status": "green",
       "startedAt": "2026-12-23T16:24:08.882Z",
       "signatures": []
-    },
-    {
-      "baseSha": "af95c21fae208068a498a274b58ba1f89e61ee49",
-      "ref": "omni-queue/release-v3.8.56/b640-af95c21fae20",
-      "status": "green",
-      "startedAt": "2026-12-23T15:59:21.486Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,41 +132,13 @@
   "counters": {
     "batchSeq": 651,
     "ciRuns": 531,
-    "landedPrs": 1261,
-    "landedBatches": 482,
+    "landedPrs": 1263,
+    "landedBatches": 483,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T22:30:14.494Z",
-      "type": "landed",
-      "batchId": "b600",
-      "prs": [
-        23697,
-        23733,
-        23736
-      ],
-      "sha": "785d0b40e59eff1cf0241f5cd0464680790d1101",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50914792279"
-    },
-    {
-      "at": "2026-12-22T02:22:26.551Z",
-      "type": "batch-started",
-      "batchId": "b601",
-      "prs": [
-        23748
-      ],
-      "sha": "8a5aa00aaabe59de86933633b5fa9c86eac592fd",
-      "detail": "1 PR(s) on 785d0b40e59e; window 9",
-      "labeledAt": {
-        "23748": "2026-12-22T02:21:25Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50953155565"
-    },
     {
       "at": "2026-12-22T02:47:42.473Z",
       "type": "checks-green",
@@ -2787,9 +2765,32 @@
       ],
       "sha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51449184201"
+    },
+    {
+      "at": "2026-12-23T22:06:19.680Z",
+      "type": "land-blessed",
+      "batchId": "b650",
+      "prs": [
+        23914,
+        22592
+      ],
+      "sha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51449184201"
+    },
+    {
+      "at": "2026-12-23T22:06:23.296Z",
+      "type": "landed",
+      "batchId": "b650",
+      "prs": [
+        23914,
+        22592
+      ],
+      "sha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51449184201"
     }
   ],
-  "updatedAt": "2026-12-23T22:06:17.342Z",
+  "updatedAt": "2026-12-23T22:06:36.785Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2800,60 +2801,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T21:41:11.981Z",
-  "stack": [
-    {
-      "batchId": "b651",
-      "candidateRef": "omni-queue/release-v3.8.56/b651-babfaf8b4131",
-      "candidateSha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
-      "baseSha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
-      "compareSha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
-      "treeSha": "45624af57b99274a107daa9df5cc87d644a6b6df",
-      "prs": [
-        {
-          "n": 23906,
-          "head": "c98655cbab3af34fb8de7b6e3715da02f8cc9752",
-          "title": "fix(claude): keep declared tool aliases stable when history names an undeclared tool",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-23T21:38:10Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23944,
-          "head": "89719099e1b6995c8bde2de87c14db24702310a7",
-          "title": "docs(skills): stop naming a retiring OpenAI voice model in the speech example",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T21:06:31Z"
-        },
-        {
-          "n": 23945,
-          "head": "60cd4b323d9fba4575f69c03a971fbb0d56e6ae5",
-          "title": "test: use fixed bytes in the encoded-injection scan test",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T21:06:57Z"
-        },
-        {
-          "n": 23914,
-          "head": "06c1b149706e82712dafc2d4221f9da222a05992",
-          "title": "fix(pii): retry timed-out custom rule checks before leaving a rule out",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T21:37:10Z"
-        },
-        {
-          "n": 22592,
-          "head": "545eefe75873463c662f383d06a62afb85e0f110",
-          "title": "fix(api): support EU OpenRouter on Decisions and System One",
-          "author": "tiangao88",
-          "labeledAt": "2026-12-23T21:37:32Z"
-        }
-      ],
-      "startedAt": "2026-12-23T21:41:50.883Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T22:06:17.342Z"
-  }
+  "lastFullReadAt": "2026-12-23T22:06:32.438Z"
 }
