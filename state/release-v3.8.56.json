@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b628",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b628-7f08e9be6174",
-    "candidateSha": "7f08e9be6174b1ce49df7e03d410d0244cd4bc1e",
-    "baseSha": "60431eeaef9b9a210579985e5bec9271956b8917",
-    "treeSha": "adc93913204330762048833505926dcced3f04a2",
-    "prs": [
-      {
-        "n": 23827,
-        "head": "460895ab18dc2cedade6d9028bae35171c74ffbd",
-        "title": "fix(cli): list the configured providers in the TUI Providers tab",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-23T06:47:55Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T06:48:51.681Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "7f08e9be6174b1ce49df7e03d410d0244cd4bc1e",
+      "ref": "omni-queue/release-v3.8.56/b628-7f08e9be6174",
+      "status": "green",
+      "startedAt": "2026-12-23T06:48:51.681Z",
+      "signatures": []
+    },
     {
       "baseSha": "60431eeaef9b9a210579985e5bec9271956b8917",
       "ref": "omni-queue/release-v3.8.56/b627-60431eeaef9b",
@@ -87,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-23T01:27:46.185Z",
       "signatures": []
-    },
-    {
-      "baseSha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
-      "ref": "omni-queue/release-v3.8.56/b618-de5dd8f4d37c",
-      "status": "green",
-      "startedAt": "2026-12-23T00:59:28.012Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,54 +81,13 @@
   "counters": {
     "batchSeq": 628,
     "ciRuns": 508,
-    "landedPrs": 1226,
-    "landedBatches": 460,
+    "landedPrs": 1227,
+    "landedBatches": 461,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T01:11:18.567Z",
-      "type": "batch-started",
-      "batchId": "b579",
-      "prs": [
-        23687,
-        23173,
-        23634,
-        23664,
-        19883,
-        20171
-      ],
-      "sha": "d5598d220cacf2646afe77ecfdf6383e209f05f7",
-      "detail": "6 PR(s) on 3718984a0833; window 9",
-      "labeledAt": {
-        "19883": "2026-12-21T01:02:36Z",
-        "20171": "2026-12-21T01:02:46Z",
-        "23173": "2026-12-21T01:02:07Z",
-        "23634": "2026-12-21T01:02:17Z",
-        "23664": "2026-12-21T01:02:25Z",
-        "23687": "2026-12-21T01:01:49Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50705672840"
-    },
-    {
-      "at": "2026-12-21T01:36:18.150Z",
-      "type": "checks-green",
-      "batchId": "b579",
-      "prs": [
-        23687,
-        23173,
-        23634,
-        23664,
-        19883,
-        20171
-      ],
-      "sha": "d5598d220cacf2646afe77ecfdf6383e209f05f7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50708532729"
-    },
     {
       "at": "2026-12-21T01:36:49.245Z",
       "type": "land-blessed",
@@ -2901,9 +2839,30 @@
       ],
       "sha": "7f08e9be6174b1ce49df7e03d410d0244cd4bc1e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51273754965"
+    },
+    {
+      "at": "2026-12-23T07:14:34.808Z",
+      "type": "land-blessed",
+      "batchId": "b628",
+      "prs": [
+        23827
+      ],
+      "sha": "7f08e9be6174b1ce49df7e03d410d0244cd4bc1e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51273754965"
+    },
+    {
+      "at": "2026-12-23T07:14:37.918Z",
+      "type": "landed",
+      "batchId": "b628",
+      "prs": [
+        23827
+      ],
+      "sha": "7f08e9be6174b1ce49df7e03d410d0244cd4bc1e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51273754965"
     }
   ],
-  "updatedAt": "2026-12-23T07:14:32.760Z",
+  "updatedAt": "2026-12-23T07:14:46.159Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2913,10 +2872,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-23T07:08:21.708Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T07:14:32.759Z"
   }
 }
