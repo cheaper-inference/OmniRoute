@@ -16,6 +16,11 @@
  *   before the error frame the stream emits at flush;
  * - a bare group after the upstream's own terminal event is trailing noise;
  * - the body of an `event: keepalive` block is never inspected (passthrough skips it too).
+ *
+ * Translate mode also sees upstream shapes passthrough never relays, so each payload is read
+ * through `translatedBareErrorView` first: an Antigravity frame is the Gemini response wrapped
+ * in `response`, and a CLOVA v3 `token` event carries a delta in `message` while its `result`
+ * event only repeats the whole answer and ends the turn.
  */
 import type { BareSseErrorBuffer } from "./bareSseError.ts";
 import {
@@ -25,6 +30,62 @@ import {
 import { isTerminalStreamPayload } from "./streamTerminalHelpers.ts";
 
 const KEEPALIVE_EVENT_RE = /^event:\s*keepalive\b/i;
+
+type JsonRecord = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is JsonRecord =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** An OpenAI chunk with one choice: the shape the shared stream predicates read. */
+const openAiChoice = (delta: JsonRecord, finishReason: string | null) => ({
+  choices: [{ index: 0, delta, finish_reason: finishReason }],
+});
+
+/**
+ * Read a translate-mode upstream payload as the shared terminal/content predicates expect it.
+ * Payloads they already understand are returned unchanged.
+ *
+ * @param payload - a parsed upstream payload (CLOVA frames carry the `_eventType` tag)
+ * @returns the payload to screen: an unwrapped Gemini response, an OpenAI-style chunk for a
+ *   CLOVA frame, or the payload itself
+ */
+export function translatedBareErrorView(payload: unknown): unknown {
+  if (!isRecord(payload)) return payload;
+  // Antigravity wraps the Gemini response in `response` (Responses events never have candidates).
+  if (isRecord(payload.response) && Array.isArray(payload.response.candidates)) {
+    return payload.response;
+  }
+  return clovaFrameView(payload) ?? payload;
+}
+
+/**
+ * CLOVA v3 names its frames only on the `event:` line, which the stream tags as `_eventType`.
+ *
+ * @param payload - a parsed upstream record
+ * @returns an OpenAI-style chunk for a CLOVA frame, or null for any other payload
+ */
+function clovaFrameView(payload: JsonRecord): JsonRecord | null {
+  const event = typeof payload._eventType === "string" ? payload._eventType : "";
+  if (event === "token")
+    return clovaTokenView(isRecord(payload.message) ? payload.message : payload);
+  // A `result`/`stop` event (or a bare `result` envelope) repeats the answer: a finish only.
+  const resultEnvelope = !event && isRecord(payload.result) && isRecord(payload.result.message);
+  return event === "result" || event === "stop" || resultEnvelope ? openAiChoice({}, "stop") : null;
+}
+
+/**
+ * A CLOVA `token` event carries a delta: tool calls, reasoning or answer text.
+ *
+ * @param message - the token event's `message` (or the event itself)
+ * @returns the equivalent OpenAI chunk without a finish reason
+ */
+function clovaTokenView(message: JsonRecord): JsonRecord {
+  if (Array.isArray(message.toolCalls) && message.toolCalls.length > 0) {
+    return openAiChoice({ tool_calls: message.toolCalls }, null);
+  }
+  const text = message.thinkingContent ?? message.content;
+  return openAiChoice({ content: typeof text === "string" ? text : "" }, null);
+}
 
 /** The pending bare-error protocol the stream keeps for passthrough (#23768). */
 export type BareErrorPendingState = {
@@ -91,9 +152,10 @@ export function createBareErrorGuard(
       if (failure && !sawTerminal) defer(failure);
     },
     screenTranslated(payload) {
-      if (isTerminalStreamPayload(payload)) sawTerminal = true;
-      if ((payload as { done?: unknown } | null)?.done === true) return pending.hasPending();
-      return dropsTerminalAfterBareError(pending, payload);
+      const view = translatedBareErrorView(payload);
+      if (isTerminalStreamPayload(view)) sawTerminal = true;
+      if ((view as { done?: unknown } | null)?.done === true) return pending.hasPending();
+      return dropsTerminalAfterBareError(pending, view);
     },
   };
 }

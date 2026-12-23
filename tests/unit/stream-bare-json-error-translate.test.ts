@@ -265,3 +265,101 @@ test("#23797: a keepalive block whose body looks like an error is never inspecte
   assert.equal(r.failures.length, 0);
   assert.equal(r.completes[0].status, 200);
 });
+
+/** An Antigravity stream frame: the Gemini response wrapped in `response`. */
+const antigravity = (text: string, finishReason?: string) =>
+  `data: ${JSON.stringify({
+    response: {
+      candidates: [
+        {
+          content: { role: "model", parts: text ? [{ text }] : [] },
+          ...(finishReason ? { finishReason } : {}),
+        },
+      ],
+      modelVersion: "m",
+      responseId: "resp-1",
+    },
+  })}\n\n`;
+
+test("#23797: a bare error after a finished Antigravity (wrapped Gemini) answer is trailing noise", async () => {
+  const r = await run([antigravity("full answer", "STOP"), `${PRETTY_BARE_ERROR.join("\n")}\n\n`], {
+    sourceFormat: FORMATS.CLAUDE,
+    targetFormat: FORMATS.ANTIGRAVITY,
+  });
+
+  assert.match(r.text, /full answer/);
+  assert.equal(r.claudeError, 0, `no error after message_stop:\n${r.text}`);
+  assert.equal(r.claudeStop, true);
+  assert.equal(r.failures.length, 0);
+  assert.equal(r.completes[0].status, 200);
+});
+
+test("#23797: a bare error mid-way through an Antigravity answer still fails", async () => {
+  const r = await run(
+    [antigravity("partial"), `${PRETTY_BARE_ERROR.join("\n")}\n\n`, antigravity("", "STOP")],
+    { sourceFormat: FORMATS.CLAUDE, targetFormat: FORMATS.ANTIGRAVITY }
+  );
+
+  assert.equal(r.claudeError, 1, `one error event, got:\n${r.text}`);
+  assert.equal(r.claudeStop, false);
+  assert.equal(r.failures.length, 1);
+  assert.equal(r.completes[0].status, 503);
+});
+
+/** A CLOVA v3 frame: the event name lives only on the `event:` line. */
+const clova = (event: string, data: Record<string, unknown>) =>
+  `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+
+test("#23797: CLOVA token text after a bare error clears it", async () => {
+  const r = await run(
+    [
+      clova("token", { message: { role: "assistant", content: "part" }, finishReason: null }),
+      `${PRETTY_BARE_ERROR.join("\n")}\n\n`,
+      clova("token", {
+        message: { role: "assistant", content: " and the rest" },
+        finishReason: null,
+      }),
+      clova("result", {
+        message: { role: "assistant", content: "part and the rest" },
+        finishReason: "stop",
+        usage: { promptTokens: 3, completionTokens: 4, totalTokens: 7 },
+      }),
+    ],
+    { sourceFormat: FORMATS.OPENAI, targetFormat: FORMATS.CLOVA }
+  );
+
+  assert.match(r.text, /and the rest/);
+  assert.equal(r.openaiStop, true, `the answer finishes normally:\n${r.text}`);
+  assert.equal(r.failures.length, 0, `no failure, got:\n${r.text}`);
+  assert.equal(r.completes[0].status, 200);
+});
+
+test("#23797: a CLOVA result snapshot does not clear a bare error", async () => {
+  const r = await run(
+    [
+      clova("token", { message: { role: "assistant", content: "part" }, finishReason: null }),
+      `${PRETTY_BARE_ERROR.join("\n")}\n\n`,
+      clova("result", { message: { role: "assistant", content: "part" }, finishReason: "stop" }),
+    ],
+    { sourceFormat: FORMATS.OPENAI, targetFormat: FORMATS.CLOVA }
+  );
+
+  assert.equal(r.openaiStop, false, `no clean finish:\n${r.text}`);
+  assert.equal(r.failures.length, 1, `the stream must fail, got:\n${r.text}`);
+  assert.equal(r.completes[0].status, 503);
+});
+
+test("#23797: a bare error after a CLOVA result is trailing noise", async () => {
+  const r = await run(
+    [
+      clova("token", { message: { role: "assistant", content: "full" }, finishReason: null }),
+      clova("result", { message: { role: "assistant", content: "full" }, finishReason: "stop" }),
+      `${PRETTY_BARE_ERROR.join("\n")}\n\n`,
+    ],
+    { sourceFormat: FORMATS.OPENAI, targetFormat: FORMATS.CLOVA }
+  );
+
+  assert.equal(r.openaiStop, true);
+  assert.equal(r.failures.length, 0, `no failure, got:\n${r.text}`);
+  assert.equal(r.completes[0].status, 200);
+});
