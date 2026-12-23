@@ -90,6 +90,17 @@ export const MAX_LOG_ARRAY_ITEMS = getChatLogArrayTailItems();
 // even when an operator raised the limits for complete request logs.
 const MAX_TOOL_LOOP_LEGS = 4;
 
+// The session id the Codex and ChatGPT executors send upstream, and the client headers it is
+// read from (getCodexClientSessionId). Matched by exact name.
+const SESSION_ID_HEADERS: ReadonlySet<string> = new Set([
+  "session-id",
+  "session_id",
+  "x-opencode-session-id",
+  "x-session-affinity",
+  "x-session-id",
+  "x-claude-code-session-id",
+]);
+
 function maskSensitiveHeaders(headers: HeaderInput): Record<string, unknown> {
   if (!headers) return {};
 
@@ -98,7 +109,9 @@ function maskSensitiveHeaders(headers: HeaderInput): Record<string, unknown> {
       ? Object.fromEntries((headers as Headers).entries())
       : { ...(headers as Record<string, unknown>) };
 
-  const masked = { ...headerEntries };
+  const masked = Object.fromEntries(
+    Object.entries(headerEntries).filter(([key]) => !isOpenWebUiIdentityHeader(key))
+  );
   const sensitiveKeys = [
     "authorization",
     "x-api-key",
@@ -119,10 +132,6 @@ function maskSensitiveHeaders(headers: HeaderInput): Record<string, unknown> {
 
   for (const key of Object.keys(masked)) {
     const lowerKey = key.toLowerCase();
-    if (isOpenWebUiIdentityHeader(lowerKey)) {
-      delete masked[key];
-      continue;
-    }
     // Whitelist x-ratelimit- headers from redaction
     if (lowerKey.startsWith("x-ratelimit-")) {
       continue;
@@ -137,7 +146,10 @@ function maskSensitiveHeaders(headers: HeaderInput): Record<string, unknown> {
       continue;
     }
     const compactedKey = lowerKey.replace(/-/g, "");
-    if (!sensitiveKeys.some((candidate) => compactedKey.includes(candidate.replace(/-/g, "")))) {
+    if (
+      !SESSION_ID_HEADERS.has(lowerKey) &&
+      !sensitiveKeys.some((candidate) => compactedKey.includes(candidate.replace(/-/g, "")))
+    ) {
       continue;
     }
 

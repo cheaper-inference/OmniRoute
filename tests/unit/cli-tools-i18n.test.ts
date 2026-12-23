@@ -7,12 +7,13 @@ import path from "node:path";
 const require = createRequire(import.meta.url);
 const en = require("../../src/i18n/messages/en.json");
 
-test("CLI tools English messages include custom tab label and keep OpenCode baseUrl command literal", () => {
+test("CLI tools English messages include custom tab label and keep the OpenCode baseUrl step on ICU syntax", () => {
   assert.equal(en.cliTools?.customCliTab, "Custom CLI");
+  const desc = en.cliTools?.guides?.opencode?.steps?.[3]?.desc;
   assert.equal(
-    en.cliTools?.guides?.opencode?.steps?.[3]?.desc,
-    "opencode config set baseUrl {baseUrl}",
-    "OpenCode baseUrl command must use injectable ICU syntax"
+    typeof desc === "string" && desc.includes("{baseUrl}") && !desc.includes("{{baseUrl}}"),
+    true,
+    "OpenCode baseUrl step must use injectable ICU syntax"
   );
 });
 

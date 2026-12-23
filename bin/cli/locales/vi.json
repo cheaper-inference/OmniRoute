@@ -184,7 +184,9 @@
     "quota": {
       "description": "Hiển thị mức sử dụng hạn ngạch của nhà cung cấp",
       "provider": "Lọc theo ID nhà cung cấp",
-      "check": "Hiển thị hạn ngạch có khả dụng cho yêu cầu mới hay không"
+      "check": "Hiển thị hạn ngạch có khả dụng cho yêu cầu mới hay không",
+      "subscriptionWindows": "Đăng ký được lưu vào bộ nhớ đệm Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (đặt lại {resetAt})"
     },
     "agy": {
       "description": "Hiển thị hạn ngạch cho tài khoản CLI AntiGraviity đã đăng nhập cục bộ",

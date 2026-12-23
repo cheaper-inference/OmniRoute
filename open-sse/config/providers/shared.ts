@@ -79,6 +79,7 @@ export interface RegistryModel {
    */
   effortSuffixesThatFoldDespiteLiveCatalog?: readonly string[];
   supportsVision?: boolean;
+  supportsResponses?: boolean;
   supportsAudio?: boolean;
   supportsVideo?: boolean;
   supportsXHighEffort?: boolean;
@@ -214,6 +215,19 @@ export interface RegistryEntry {
   passthroughModels?: boolean;
   /** Requires an explicit provider or combo target instead of automatic routing. */
   manualRoutingOnly?: boolean;
+  /**
+   * Provider whose quota window thresholds this one inherits while
+   * APIKEY_QUOTA_REFRESH_ENABLED is on. Its own thresholds win per window (#22007).
+   */
+  quotaThresholdParent?: string;
+  /**
+   * Per-account FIFO queue for a provider whose accounts serve a fixed number of
+   * requests at a time. A request that finds every eligible account busy waits up to
+   * maxWaitMs (when the operator left the request-queue wait at 0), behind at most
+   * maxDepth waiters per account (when the operator left the queue depth at 0). An
+   * occupied account of a provider without this declaration is skipped, not queued.
+   */
+  accountQueue?: { maxWaitMs: number; maxDepth: number };
   /**
    * Whether a non-empty synchronized live model list is exhaustive enough
    * to reject static registry IDs that it omits.
@@ -579,11 +593,15 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "databricks-gemini-2-5-pro",
   ]),
   snowflake: buildModels(["llama3.1-70b", "llama3.3-70b", "deepseek-r1", "claude-3-5-sonnet"]),
-  wandb: buildModels([
-    "openai/gpt-oss-120b",
-    "Qwen/Qwen3-Coder-480B-A35B-Instruct",
-    "deepseek-ai/DeepSeek-V3.1",
-  ]),
+  wandb: [
+    ...buildModels(["openai/gpt-oss-120b", "deepseek-ai/DeepSeek-V3.1", "Qwen/Qwen4-35B-A3B"]),
+    {
+      id: "deepseek-ai/DeepSeek-V4.1-Flash",
+      name: "deepseek-ai/DeepSeek-V4.1-Flash",
+      requiresProviderPrefix: true,
+    },
+    { id: "Qwen/Qwen3-Coder-480B-A35B-Instruct", name: "Qwen3 Coder 480B (legacy)" },
+  ],
   volcengine: buildModels([
     "deepseek-v3-2-251201",
     "doubao-seed-2-0-pro-260215",

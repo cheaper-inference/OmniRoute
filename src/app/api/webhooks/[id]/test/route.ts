@@ -81,6 +81,29 @@ async function testFetch(
   }
 }
 
+/**
+ * Headers for a custom webhook's test ping: signed when the webhook has a secret, none when it
+ * has no secret, and null (nothing is sent) when the stored secret cannot be decrypted.
+ */
+function signedTestHeaders(
+  webhook: NonNullable<ReturnType<typeof getWebhook>>,
+  payload: { event: string; timestamp: string }
+): Record<string, string> | null {
+  if (webhook.secretUnreadable) {
+    console.warn(
+      `[WEBHOOKS] Skipped test delivery for webhook ${webhook.id}: its stored secret cannot be decrypted`
+    );
+    return null;
+  }
+  if (!webhook.secret) return {};
+  const bodyStr = JSON.stringify(payload);
+  return {
+    "X-Webhook-Signature": `sha256=${crypto.createHmac("sha256", webhook.secret).update(bodyStr).digest("hex")}`,
+    "X-Webhook-Event": payload.event,
+    "X-Webhook-Timestamp": payload.timestamp,
+  };
+}
+
 export async function POST(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const authError = await requireManagementAuth(_);
   if (authError) return authError;
@@ -104,7 +127,7 @@ export async function POST(_: Request, { params }: { params: Promise<{ id: strin
     let extraHeaders: Record<string, string> = {};
 
     if (kind === "slack") {
-      payloadSent = buildSlackPayload("test.ping", testData) as Record<string, unknown>;
+      payloadSent = { ...buildSlackPayload("test.ping", testData) };
       fetchUrl = webhook.url;
     } else if (kind === "discord") {
       payloadSent = buildDiscordPayload("test.ping", testData) as Record<string, unknown>;
@@ -116,20 +139,18 @@ export async function POST(_: Request, { params }: { params: Promise<{ id: strin
         return NextResponse.json({ error: "Missing Telegram botToken" }, { status: 422 });
       }
       fetchUrl = buildTelegramUrl(botToken);
-      payloadSent = buildTelegramPayload("test.ping", testData, webhook.url) as Record<
-        string,
-        unknown
-      >;
+      payloadSent = { ...buildTelegramPayload("test.ping", testData, webhook.url) };
     } else {
+      const signed = signedTestHeaders(webhook, testPayload);
+      if (!signed) {
+        return NextResponse.json(
+          { error: "Webhook secret cannot be decrypted; save the secret again" },
+          { status: 422 }
+        );
+      }
       payloadSent = testPayload as Record<string, unknown>;
       fetchUrl = webhook.url;
-      if (webhook.secret) {
-        const bodyStr = JSON.stringify(testPayload);
-        extraHeaders["X-Webhook-Signature"] =
-          `sha256=${crypto.createHmac("sha256", webhook.secret).update(bodyStr).digest("hex")}`;
-        extraHeaders["X-Webhook-Event"] = "test.ping";
-        extraHeaders["X-Webhook-Timestamp"] = testPayload.timestamp;
-      }
+      extraHeaders = signed;
     }
 
     const result = await testFetch(fetchUrl, payloadSent, extraHeaders);

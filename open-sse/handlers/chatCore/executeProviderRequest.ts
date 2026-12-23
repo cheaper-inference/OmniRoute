@@ -10,6 +10,7 @@ import type {
  * through deps.
  */
 import { markEmptyTurnExecution, inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
+import { canDispatchQueuedAccount } from "../../services/combo/accountQueue.ts";
 import { noteUpstreamDispatch } from "../../utils/proxyFetch.ts";
 
 import type { BaseExecutor } from "../../executors/base.ts";
@@ -31,7 +32,8 @@ import {
   readNonStreamingResponseBody,
   readResponseTextWithinCap,
 } from "./nonStreamingResponseBody.ts";
-import { wrapReadableStreamWithFinalize } from "./streamFinalize.ts";
+import { guardAbandonedBody } from "./abandonedBodyGuard.ts";
+import { isModelCapabilityFailure } from "./keyHealth.ts";
 import {
   normalizeExecutorResult,
   executeWithUpstreamStartTimeout,
@@ -57,6 +59,7 @@ import {
   isCodexResponseCurrent,
   runWithCodexResponseFence,
   StaleCodexOperationError,
+  type CodexConnectionFence,
 } from "../../services/codexAccount/fences.ts";
 import { invalidateQuotaCacheOnStatus } from "../../services/genericQuotaFetcher.ts";
 import {
@@ -64,7 +67,8 @@ import {
   withRateLimit,
   resolveRequestQueueMaxWaitMs,
 } from "../../services/rateLimitManager.ts";
-import { acquireMany as acquireConcurrencyGates } from "../../services/accountSemaphore.ts";
+import { acquireAccountQueueGates as acquireConcurrencyGates } from "../../services/combo/accountQueueTurn.ts";
+import { getAccountQueuePolicy } from "../../services/accountQueuePolicy.ts";
 import {
   resolveConnectionConcurrencyCap,
   recordAdaptiveConnectionResponse,
@@ -91,6 +95,7 @@ import { resolveProviderId } from "@/shared/constants/providers";
 import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
+import { moveResponsesInstructionsToDeveloper } from "../../utils/responsesInstructionsAsDeveloper.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
 import {
   joinSharedFirstOutput,
@@ -137,11 +142,14 @@ type ChatLog =
   | undefined;
 
 export type ExecuteProviderRequestDeps = {
+  isOpenAIResponsesStoreEnabled: (providerSpecificData: unknown) => boolean;
+  trustedComboLiveTest?: boolean;
   cachePrincipalId?: string | null;
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
   clientRawRequest: {
+    endpoint?: unknown;
     headers?: Headers | Record<string, unknown> | null;
     signal?: AbortSignal | null;
   };
@@ -186,9 +194,12 @@ export type ExecuteProviderRequestDeps = {
   skipUpstreamRetry: boolean;
   nonReplayableRequest?: boolean;
   requestUpstreamStartTimeoutMs?: number;
+  /** Antigravity: another account can take this request (see ExecuteInput). */
+  accountFailoverAvailable?: boolean;
   stream: boolean;
   streamController: { signal: AbortSignal };
   targetFormat: string;
+  automaticOpenAIResponses?: boolean;
   trace: (label: string, extra?: Record<string, unknown>) => void;
   traceId: string;
   translatedBody: Record<string, unknown>;
@@ -223,6 +234,91 @@ function getModelAvailabilityRequestId(ingress: object | null | undefined, trace
   if (original) return original;
   modelAvailabilityRequestIds.set(ingress, traceId);
   return traceId;
+}
+
+// Failed retry bodies are discarded, so read them directly without teeing. Keep error
+// classification bounded independently of the normal response-body budget.
+const RETRY_HEALTH_ERROR_MAX_BYTES = 64 * 1024;
+const RETRY_HEALTH_ERROR_TIMEOUT_MS = 1_000;
+
+/**
+ * Read the provider's error detail within the retry classification limits.
+ * @param response - Failed retry response whose body can be consumed.
+ * @param signal - Abort signal for the upstream request.
+ * @returns The whole body for a model refusal, plain-text detail or the message from a
+ * JSON error, or null on read or parse failure or when the JSON has no string detail.
+ */
+async function readStreamRetryFailureDetail(
+  response: Response,
+  signal: AbortSignal
+): Promise<string | null> {
+  try {
+    const raw = await readResponseTextWithinCap(
+      response,
+      RETRY_HEALTH_ERROR_MAX_BYTES,
+      AbortSignal.any([signal, AbortSignal.timeout(RETRY_HEALTH_ERROR_TIMEOUT_MS)])
+    );
+    // Like the first attempt, look for a model refusal in every field (code, type, param).
+    if (isModelCapabilityFailure(response.status, raw)) return raw;
+    // Classify provider wording, not unrelated hints or codes elsewhere in an error envelope.
+    const trimmed = raw.trimStart();
+    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return raw;
+    const body = JSON.parse(raw);
+    const detail = body?.error?.message ?? body?.message ?? body?.error;
+    return typeof detail === "string" ? detail : null;
+  } catch {
+    // Incomplete/oversized bodies are not enough to rule out a model-scoped error.
+    return null;
+  }
+}
+
+/**
+ * Check whether the retry status and credential type warrant OAuth failure classification.
+ * @param response - The upstream retry response.
+ * @param creds - The credentials used on that retry.
+ * @returns True for a 401 or 403 sent with an OAuth token and no API key.
+ */
+function isUnambiguousOAuthRetryFailure(
+  response: Response,
+  creds: Record<string, unknown>
+): boolean {
+  return Boolean(
+    creds.accessToken &&
+    !creds.apiKey &&
+    (response.status === HTTP_STATUS.UNAUTHORIZED || response.status === HTTP_STATUS.FORBIDDEN)
+  );
+}
+
+/**
+ * Record a classified retry failure only while its owner and lease are current.
+ * @param options - Retry response, owner fence, credentials, abort signal, lease
+ * assertion and health recorder.
+ * @returns A promise that resolves after recording the failure or skipping it.
+ * @throws If the lease assertion or health recorder throws, the promise rejects.
+ */
+async function recordFencedStreamRetryFailure({
+  response,
+  fence,
+  creds,
+  signal,
+  assertLease,
+  record,
+}: {
+  response: Response;
+  fence: CodexConnectionFence | null;
+  creds: Record<string, unknown>;
+  signal: AbortSignal;
+  assertLease: () => void;
+  record: (detail: string) => void;
+}): Promise<void> {
+  // Only the Codex OAuth credential has a durable owner fence in this path.
+  if (!fence || !isUnambiguousOAuthRetryFailure(response, creds)) return;
+  if ((await shouldIsolateProbeFailures()) || !isCodexConnectionFenceCurrent(fence)) return;
+  const detail = await readStreamRetryFailureDetail(response, signal);
+  if (detail === null || signal.aborted || !isCodexConnectionFenceCurrent(fence)) return;
+  assertLease();
+  bindCodexResponseFence(response, fence);
+  record(detail);
 }
 
 export async function executeProviderRequest(
@@ -264,6 +360,7 @@ export async function executeProviderRequest(
     skipUpstreamRetry,
     nonReplayableRequest = false,
     requestUpstreamStartTimeoutMs,
+    accountFailoverAvailable = false,
     stream,
     streamController,
     targetFormat,
@@ -339,6 +436,14 @@ export async function executeProviderRequest(
     // (kiro user-fold, antigravity Cloud Code envelope) are covered by the
     // gated PRE-translation pass before translateRequest instead.
     bodyToSend = injectSystemPromptPostTranslation(bodyToSend, { targetFormat, provider });
+    // After the wrap above, so a global prefix/suffix travels with the system prompt (GPT-6.2 caches
+    // the leading developer message of `input`, not `instructions`).
+    bodyToSend = moveResponsesInstructionsToDeveloper(bodyToSend, {
+      provider,
+      model: modelToCall,
+      targetFormat,
+      endpoint: clientRawRequest?.endpoint,
+    });
 
     updatePendingScope(pendingScope, {
       providerRequest: bodyToSend,
@@ -358,6 +463,12 @@ export async function executeProviderRequest(
             stage: "sending_to_provider",
           });
           const execCreds = getExecutionCredentials();
+          if (
+            deps.automaticOpenAIResponses &&
+            !deps.isOpenAIResponsesStoreEnabled(execCreds.providerSpecificData)
+          ) {
+            bodyToSend.store = false;
+          }
           const executionConnectionId = getExecutionConnectionId(execCreds);
           const attemptConnectionId = executionConnectionId || connectionId;
           const ownerFence =
@@ -371,7 +482,8 @@ export async function executeProviderRequest(
             typeof attemptConnectionId === "string" && isRateLimitEnabled(attemptConnectionId);
           const configuredAccountConcurrency = resolveAccountSemaphoreMaxConcurrency(
             execCreds,
-            rateLimitProtectionEnabled
+            rateLimitProtectionEnabled,
+            provider
           );
           const accountSemaphoreKey = resolveAccountSemaphoreKey({
             provider,
@@ -417,11 +529,35 @@ export async function executeProviderRequest(
               stage: "waiting_account_slot",
             });
           }
-          const maxWaitMs = resolveRequestQueueMaxWaitMs(
+          const configuredWait = resolveRequestQueueMaxWaitMs(
             provider,
             undefined,
             attemptConnectionId ?? undefined
           );
+          const accountQueuePolicy = getAccountQueuePolicy(provider);
+          const maxWaitMs =
+            accountQueuePolicy && configuredWait === 0
+              ? accountQueuePolicy.maxWaitMs
+              : configuredWait;
+          const accountDispatchQueue = (startedAt: number) => {
+            if (!accountQueuePolicy || typeof attemptConnectionId !== "string") {
+              return undefined;
+            }
+            return {
+              deadline: startedAt + (maxWaitMs || accountQueuePolicy.maxWaitMs),
+              maxQueueSize:
+                resilienceSettings.requestQueue.maxQueueDepth || accountQueuePolicy.maxDepth,
+              onDispatch: noteUpstreamDispatch,
+              canDispatch: () => {
+                assertManagedLeaseFence(attemptConnectionId);
+                return canDispatchQueuedAccount(
+                  attemptConnectionId,
+                  modelToCall,
+                  deps.trustedComboLiveTest === true
+                );
+              },
+            };
+          };
           const gateStartedAt = Date.now();
           const releaseAccountSemaphore = await acquireConcurrencyGates(
             [
@@ -444,9 +580,12 @@ export async function executeProviderRequest(
             ],
             {
               timeoutMs: maxWaitMs,
-              maxQueueSize: resilienceSettings.requestQueue.maxQueueDepth,
+              maxQueueSize:
+                resilienceSettings.requestQueue.maxQueueDepth ||
+                (accountQueuePolicy?.maxDepth ?? 0),
               signal: streamController.signal,
-            }
+            },
+            accountSemaphoreKey
           ).catch(rethrowAdmissionError);
           const remainingAfterGate = remainingQueueBudgetMs(maxWaitMs, gateStartedAt);
           trace("post_semaphore", { maxWaitMs, remainingAfterGate });
@@ -478,8 +617,10 @@ export async function executeProviderRequest(
                   log,
                   execute: (signal) =>
                     runWithCapture(providerRequestCapture, () => {
-                      noteUpstreamDispatch();
+                      const accountQueue = accountDispatchQueue(gateStartedAt);
+                      if (!accountQueue) noteUpstreamDispatch();
                       return executor.execute({
+                        ...(accountQueue && { accountQueue }),
                         model: modelToCall,
                         body: bodyToSend,
                         stream: upstreamStream,
@@ -498,6 +639,7 @@ export async function executeProviderRequest(
                         ),
                         onCredentialsRefreshed: fencedCredentialsRefreshed,
                         skipUpstreamRetry,
+                        accountFailoverAvailable,
                         nonReplayableRequest,
                         contextEditing: { enabled: contextEditingEnabled },
                         correlationId,
@@ -702,8 +844,10 @@ export async function executeProviderRequest(
                     log,
                     execute: (signal) =>
                       runWithCapture(providerRequestCapture, () => {
-                        noteUpstreamDispatch();
+                        const accountQueue = accountDispatchQueue(Date.now());
+                        if (!accountQueue) noteUpstreamDispatch();
                         return executor.execute({
+                          ...(accountQueue && { accountQueue }),
                           model: modelToCall,
                           body,
                           stream: upstreamStream,
@@ -717,6 +861,9 @@ export async function executeProviderRequest(
                           onCredentialsRefreshed: fencedCredentialsRefreshed,
                           skipUpstreamRetry,
                           nonReplayableRequest,
+                          // Same-account recovery cannot switch accounts, so a 503 here keeps
+                          // the executor's wait-and-retry instead of failing the reopen.
+                          accountFailoverAvailable: false,
                           contextEditing: { enabled: contextEditingEnabled },
                           correlationId,
                         });
@@ -731,7 +878,20 @@ export async function executeProviderRequest(
                         : (retryRes.upstreamHttpSelection?.current ?? null);
                     return retryRes.response.body as ReadableStream<Uint8Array>;
                   }
-                  await retryRes.response.body?.cancel().catch(() => {});
+                  await recordFencedStreamRetryFailure({
+                    response: retryRes.response,
+                    fence: executionConnectionId ? ownerFence : null,
+                    creds: execCreds,
+                    signal: upstreamSignal,
+                    assertLease: () => assertManagedLeaseFence(attemptConnectionId),
+                    record: (detail) =>
+                      recordResponseKeyHealth(
+                        retryRes.response,
+                        execCreds,
+                        retryRes.transport,
+                        detail
+                      ),
+                  }).finally(() => retryRes.response.body?.cancel().catch(() => {}));
                   return null;
                 } catch {
                   return null;
@@ -797,10 +957,7 @@ export async function executeProviderRequest(
                   }
                 );
               } else {
-                clientBody = wrapReadableStreamWithFinalize(
-                  guardLength(originalBody),
-                  releaseAccountSemaphore
-                );
+                clientBody = guardAbandonedBody(guardLength(originalBody), releaseAccountSemaphore);
               }
 
               return {

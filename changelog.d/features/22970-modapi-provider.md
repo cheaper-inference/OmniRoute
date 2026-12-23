@@ -1,0 +1,1 @@
+- **feat(providers):** add ModAPI, a pay-as-you-go OpenAI-compatible gateway at `https://modapi.ai/v1` with key-gated live model discovery ([#22970](https://github.com/diegosouzapw/OmniRoute/pull/22970)) — thanks @dedemap123-sys

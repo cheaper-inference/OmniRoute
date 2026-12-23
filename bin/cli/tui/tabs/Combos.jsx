@@ -31,7 +31,7 @@ export default function Combos({ baseUrl, apiKey }) {
                 name: c.name,
                 strategy: c.strategy,
                 targets: c.targets?.length ?? 0,
-                enabled: c.enabled !== false,
+                enabled: c.isActive !== false,
               }))}
               schema={SCHEMA}
               selectable

@@ -14,6 +14,8 @@ import { saveCallLog } from "@/lib/usageDb";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { clampVideoPollIntervalMs, clampPollTimeoutMs } from "../../utils/pollBounds.ts";
 import { isJsonObject } from "../../utils/kieTask.ts";
+import { sleep } from "../../utils/sleep.ts";
+import { abortedVideoResult } from "./abort.ts";
 import {
   MAX_CONSECUTIVE_POLL_RETRIES,
   computePollRetryDelayMs,
@@ -172,10 +174,6 @@ function resolveFilesUrl(providerConfig: { baseUrl: string; filesUrl?: string })
   }
 }
 
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 export async function handleMinimaxVideoGeneration({
   model,
   provider,
@@ -183,6 +181,7 @@ export async function handleMinimaxVideoGeneration({
   body,
   credentials,
   log,
+  signal = null,
 }: {
   model: string;
   provider: string;
@@ -195,6 +194,7 @@ export async function handleMinimaxVideoGeneration({
   body: Record<string, unknown>;
   credentials?: { apiKey?: string; accessToken?: string } | null;
   log?: MinimaxLog;
+  signal?: AbortSignal | null;
 }): Promise<VideoResult> {
   const startTime = Date.now();
   const timeoutMs = clampPollTimeoutMs(body.timeout_ms, DEFAULT_TIMEOUT_MS);
@@ -274,11 +274,13 @@ export async function handleMinimaxVideoGeneration({
     let nextDelay = pollIntervalMs;
     let fileId = "";
     while (Date.now() < deadline) {
-      await sleep(nextDelay);
+      await sleep(nextDelay, signal);
+      if (signal?.aborted) return abortedVideoResult();
       nextDelay = pollIntervalMs;
       const pollRes = await fetch(`${statusUrl}?task_id=${encodeURIComponent(taskId)}`, {
         method: "GET",
         headers,
+        ...(signal ? { signal } : {}),
       });
       const pollData = await readJson(pollRes);
       const pollResp = readBaseResp(pollData);
@@ -326,6 +328,7 @@ export async function handleMinimaxVideoGeneration({
       }
     }
 
+    if (signal?.aborted) return abortedVideoResult();
     if (lastStatus !== "done") {
       return fail({
         success: false,
@@ -384,6 +387,7 @@ export async function handleMinimaxVideoGeneration({
       },
     };
   } catch (err: unknown) {
+    if (signal?.aborted) return abortedVideoResult();
     log?.error("VIDEO", `MiniMax video error: ${sanitizeErrorMessage(err)}`);
     return fail({
       success: false,

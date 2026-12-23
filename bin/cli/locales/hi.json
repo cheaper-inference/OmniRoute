@@ -184,7 +184,9 @@
     "quota": {
       "description": "प्रोवाइडर कोटा उपयोग दिखाएँ",
       "provider": "प्रोवाइडर ID के अनुसार फ़िल्टर करें",
-      "check": "दिखाएँ कि नए अनुरोध के लिए कोटा उपलब्ध है या नहीं"
+      "check": "दिखाएँ कि नए अनुरोध के लिए कोटा उपलब्ध है या नहीं",
+      "subscriptionWindows": "कैश्ड सदस्यता Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (रीसेट {resetAt})"
     },
     "agy": {
       "description": "स्थानीय रूप से साइन-इन किए गए एंटीग्रेविटी CLI खाते के लिए कोटा दिखाएं",

@@ -1,0 +1,1 @@
+- **fix(dashboard):** the YAML button on the API endpoints page downloads the OpenAPI file from `/openapi.yaml`; it pointed to `/docs/openapi.yaml`, which answers 404

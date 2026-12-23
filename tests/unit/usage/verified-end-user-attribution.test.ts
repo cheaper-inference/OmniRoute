@@ -55,6 +55,7 @@ const { ensureUsageHistoryColumns } = await import("@/lib/db/schemaColumns");
 const { createApiKey, resetApiKeyState, updateApiKeyPermissions } =
   await import("@/lib/db/apiKeys");
 const { createAccessToken } = await import("@/lib/db/accessTokens");
+const { upsertKeyQuotaLimits } = await import("@/lib/db/keyQuota");
 const { createProviderConnection } = await import("@/lib/db/providers");
 const { saveRequestUsage } = await import("@/lib/usage/usageHistory");
 const { waitForCallLogSaves } = await import("@/lib/usage/callLogs");
@@ -64,6 +65,7 @@ const { bindEndUserAttribution, getVerifiedEndUserId } =
 const { enforceApiKeyPolicy } = await import("@/shared/utils/apiKeyPolicy");
 const { enforceClientApiRouteAuth } = await import("@/shared/utils/clientApiRouteAuth");
 const { runWithDirectFetchContext } = await import("@omniroute/open-sse/utils/proxyFetch.ts");
+const { createRequestLogger } = await import("@omniroute/open-sse/utils/requestLogger.ts");
 const { GET: report } = await import("@/app/api/usage/analytics/route");
 const { POST: chat } = await import("@/app/api/v1/chat/completions/route");
 const { POST: embeddings } = await import("@/app/api/v1/embeddings/route");
@@ -181,6 +183,59 @@ test("only an admitted, in-scope key can carry a verified subject, and no-log op
   assert.equal((await call(good)).finish?.(), null);
   assert.equal((await report(reportRequest(reader.secret))).status, 404);
   process.env.OPENWEBUI_USAGE_SIGNING_SECRET = secret;
+});
+
+test("request logging omits identity headers while retaining quota diagnostics", async () => {
+  const logger = await createRequestLogger("openai", "openai", "gpt-4o-mini", {});
+  logger.logTargetRequest(
+    "https://provider.example.invalid/v1",
+    {
+      "X-OpenWebUI-User-Jwt": "synthetic-assertion",
+      "X-OpenWebUI-User-Email": profileEmail,
+      "x-ratelimit-remaining-requests": "100",
+    },
+    {}
+  );
+  assert.deepEqual(logger.getPipelinePayloads()?.providerRequest?.headers, {
+    "x-ratelimit-remaining-requests": "100",
+  });
+});
+
+test("shared-key attribution preserves quota reservations and excludes denied requests", async () => {
+  const check = withEndUserAttribution(async (request: Request) => {
+    const policy = await enforceApiKeyPolicy(request, "openai/gpt-4o-mini", {
+      reserveKeyQuota: true,
+    });
+    return { ...policy, subject: getVerifiedEndUserId(policy.apiKeyInfo?.id ?? null) };
+  });
+  const proof = await assertion(firstUser);
+  const request = () => post("chat/completions", shared.key, proof, {});
+  upsertKeyQuotaLimits(shared.id, { rpmLimit: 1 });
+  try {
+    const admitted = await check(request());
+    try {
+      assert.equal(admitted.rejection, null);
+      assert.ok(admitted.keyQuotaReservation, "the admitted request holds its quota slot");
+      assert.equal(admitted.subject, firstUser);
+      const denied = await check(request());
+      assert.equal(denied.rejection?.status, 429);
+      assert.equal(denied.keyQuotaReservation, undefined);
+      assert.equal(denied.subject, null);
+    } finally {
+      admitted.keyQuotaReservation?.release();
+    }
+
+    const afterRelease = await check(request());
+    try {
+      assert.equal(afterRelease.rejection, null);
+      assert.ok(afterRelease.keyQuotaReservation);
+      assert.equal(afterRelease.subject, firstUser);
+    } finally {
+      afterRelease.keyQuotaReservation?.release();
+    }
+  } finally {
+    upsertKeyQuotaLimits(shared.id, { rpmLimit: null });
+  }
 });
 
 test("existing metering deduplicates by subject and the scoped report reconciles recorded costs", async () => {

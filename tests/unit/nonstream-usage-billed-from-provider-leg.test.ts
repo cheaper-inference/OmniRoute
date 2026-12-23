@@ -227,3 +227,48 @@ test("billed usage keeps provider-reported cost and credit fields the leg summar
     assert.equal(row.tokens?.cost_in_usd_ticks, 123456, `usage row: ${JSON.stringify(row)}`);
   }
 });
+
+test("the hosted tools receive the request's API key even when the request opts out of memory", async () => {
+  // memoryOwnerId is null when the request sends x-omniroute-no-memory: the skills owner falls
+  // back to "local", but search scope and cost must still follow the key that sent the request.
+  const openaiBody = {
+    id: "chatcmpl-2",
+    object: "chat.completion",
+    model: "grok-4",
+    choices: [
+      { index: 0, message: { role: "assistant", content: "hello" }, finish_reason: "stop" },
+    ],
+    usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+  };
+  const wire = { model: "grok-4", messages: [{ role: "user", content: "hi" }] };
+  const sinks = { usageRows: [], attempts: [], statsUsage: [], errors: [] };
+  const contexts: Array<Record<string, unknown>> = [];
+  const result = await runNonStreamingResponse(
+    buildDeps(openaiBody, sinks, {
+      provider: "xai",
+      model: "grok-4",
+      effectiveModel: "grok-4",
+      currentModel: "grok-4",
+      body: wire,
+      translatedBody: wire,
+      finalBody: wire,
+      sourceFormat: "openai",
+      targetFormat: "openai",
+      clientResponseFormat: "openai",
+      isClaudeCodeCompatible: false,
+      triedModels: new Set(["grok-4"]),
+      apiKeyInfo: { id: "key-from-request", name: "chat key" },
+      memoryOwnerId: null,
+      webSearchFallbackPlan: { toolName: "web_search" },
+      handleToolCallExecution: async (response, _modelId, context) => {
+        contexts.push(context);
+        return response;
+      },
+    })
+  );
+  assert.deepEqual(sinks.errors.map(String), []);
+  assert.equal(result.response.success, true);
+  assert.equal(contexts.length, 1);
+  assert.equal(contexts[0].apiKeyId, "local");
+  assert.equal(contexts[0].requestApiKeyId, "key-from-request");
+});

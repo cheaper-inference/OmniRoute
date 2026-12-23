@@ -80,10 +80,7 @@ test("artifact bodies-first eviction", async (t) => {
       },
     });
     const capBytes = getArtifactMaxBytesForTest(input);
-    assert.ok(
-      Buffer.byteLength(JSON.stringify(input)) > capBytes,
-      "pre-image must exceed the cap"
-    );
+    assert.ok(Buffer.byteLength(JSON.stringify(input)) > capBytes, "pre-image must exceed the cap");
     assert.ok(
       Buffer.byteLength(JSON.stringify({ ...input, requestBody: OMITTED })) <= capBytes,
       "omitting requestBody alone must fit the cap"
@@ -119,17 +116,15 @@ test("artifact bodies-first eviction", async (t) => {
       },
     });
     const capBytes = getArtifactMaxBytesForTest(input);
-    assert.ok(
-      Buffer.byteLength(JSON.stringify(input)) > capBytes,
-      "pre-image must exceed the cap"
-    );
+    assert.ok(Buffer.byteLength(JSON.stringify(input)) > capBytes, "pre-image must exceed the cap");
     assert.ok(
       Buffer.byteLength(JSON.stringify({ ...input, requestBody: OMITTED })) > capBytes,
       "omitting requestBody alone must still exceed the cap"
     );
     assert.ok(
-      Buffer.byteLength(JSON.stringify({ ...input, requestBody: OMITTED, responseBody: OMITTED })) <=
-        capBytes,
+      Buffer.byteLength(
+        JSON.stringify({ ...input, requestBody: OMITTED, responseBody: OMITTED })
+      ) <= capBytes,
       "omitting both bodies must fit the cap"
     );
     const stored = roundTrip(input);
@@ -184,15 +179,29 @@ test("artifact bodies-first eviction", async (t) => {
     assert.equal(stored.responseBody, OMITTED);
     assert.deepEqual(stored.pipeline, PIPELINE_MARKER);
   });
-  await t.test("no pipeline: the stage is skipped, storage is unchanged", async () => {
-    // Without a pipeline there is nothing for the new stage to save, and its
-    // output would be byte-identical to the minimal stage below it -- it must
-    // not fire at all, so an artifact that never had a pipeline keeps exactly
-    // the shape it had before this change.
+  await t.test("no pipeline: request-only overflow keeps the response", async () => {
+    // Pipeline capture is off by default, so this is the common shape: a large
+    // client request next to the small upstream error that says why it failed.
+    const responseBody = { error: { message: "invalid input", code: "invalid_request" } };
     const stored = roundTrip(
       artifact({
         requestBody: "r".repeat(600 * 1024),
-        responseBody: { output: "response" },
+        responseBody,
+        error: "[422]: Provider returned error",
+      })
+    );
+
+    assert.equal(stored.requestBody, OMITTED);
+    assert.deepEqual(stored.responseBody, responseBody);
+    assert.equal(stored.error, "[422]: Provider returned error");
+    assert.equal(stored.pipeline, undefined);
+  });
+
+  await t.test("no pipeline: an oversized response is omitted with the request", async () => {
+    const stored = roundTrip(
+      artifact({
+        requestBody: "r".repeat(600 * 1024),
+        responseBody: { output: "o".repeat(520 * 1024) },
         error: { message: "upstream 500" },
       })
     );
@@ -201,6 +210,40 @@ test("artifact bodies-first eviction", async (t) => {
     assert.equal(stored.responseBody, OMITTED);
     assert.deepEqual(stored.error, { message: "upstream 500" });
     assert.equal(stored.pipeline, undefined);
+  });
+
+  await t.test("optional outbound shape never displaces a body at the artifact limit", () => {
+    const base = artifact({ requestBody: "", responseBody: { error: "fixture response" } });
+    const capBytes = getArtifactMaxBytesForTest(base);
+    const requestBody = "r".repeat(capBytes - Buffer.byteLength(JSON.stringify(base)));
+    const fitted = { ...(base as { requestBody: string }), requestBody };
+    assert.equal(Buffer.byteLength(JSON.stringify(fitted)), capBytes);
+    const shape = { tools: 1, outputLimit: true, streamOptions: false, reasoningOptions: false };
+    const stored = roundTrip({ ...fitted, outboundRequestShape: shape } as never);
+    assert.equal(stored.requestBody, requestBody);
+    assert.deepEqual(stored.responseBody, { error: "fixture response" });
+    assert.equal(stored.outboundRequestShape, undefined);
+  });
+
+  await t.test("small outbound shape survives the default body-omission stage", () => {
+    const shape = {
+      messages: 1,
+      tools: 2,
+      outputLimit: false,
+      streamOptions: false,
+      reasoningOptions: false,
+    };
+    const stored = roundTrip(
+      artifact({
+        requestBody: "r".repeat(600 * 1024),
+        responseBody: { error: "fixture response" },
+        error: "fixture error",
+        outboundRequestShape: shape,
+      })
+    );
+    assert.equal(stored.requestBody, OMITTED);
+    assert.deepEqual(stored.responseBody, { error: "fixture response" });
+    assert.deepEqual(stored.outboundRequestShape, shape);
   });
 
   await t.test("an omitted body is detectable by consumers, not just truthy", async () => {
