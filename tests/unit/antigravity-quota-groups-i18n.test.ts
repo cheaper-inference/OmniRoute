@@ -52,7 +52,7 @@ for (const [locale, catalog] of [
 ] as const) {
   test(`the Antigravity quota card follows the language (${locale})`, () => {
     const { usage } = catalog;
-    // The one new key has no translation yet: the app fills it from en.json, as here.
+    // The app fills a key that has no translation yet from en.json, as here.
     const messages = { ...catalog, usage: { ...en.usage, ...usage } } as typeof en;
     render(
       createElement(
@@ -65,7 +65,7 @@ for (const [locale, catalog] of [
     assert.ok(screen.getByText(usage.providerQuotaTotalPercent.replace("{percent}", "75")));
     assert.ok(screen.getByText(`${usage.resetsIn} 2h 30m`));
     assert.ok(screen.getByText(`${usage.weekly}: ${usage.noQuotaData}`));
-    assert.ok(screen.getByText("Models available: 6"));
+    assert.ok(screen.getByText(messages.usage.antigravityModelsAvailable.replace("{count}", "6")));
 
     fireEvent.click(
       screen.getByRole("button", { name: usage.showMoreQuotas.replace("{count}", "2") })
