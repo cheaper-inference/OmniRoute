@@ -83,15 +83,10 @@ function positiveTimeout(value: unknown, fallback: number): number {
 }
 
 /**
- * Tool-emulated turns must return control to the client promptly so it can run
- * the requested tool and submit a fresh continuation. A separate environment
- * budget keeps ordinary chat backwards-compatible while letting operators tune
- * agentic requests without accepting a client-controlled timeout.
- */
-/**
  * Maximum flattened prompt size sent to ChatGPT Web. Defaults to 24,000 chars so
  * Free accounts stay safely below ChatGPT's composer rejection threshold, while
  * operators on paid tiers can raise it via CHATGPT_WEB_MAX_PROMPT_CHARS.
+ * Out-of-range values (outside 4,000..200,000) fall back to 24,000.
  */
 export function resolveChatGptWebMaxPromptChars(env: NodeJS.ProcessEnv = process.env): number {
   const raw = env.CHATGPT_WEB_MAX_PROMPT_CHARS;
@@ -106,6 +101,12 @@ export function resolveChatGptWebMaxPromptChars(env: NodeJS.ProcessEnv = process
   return DEFAULT_MAX_PROMPT_CHARS;
 }
 
+/**
+ * Tool-emulated turns must return control to the client promptly so it can run
+ * the requested tool and submit a fresh continuation. A separate environment
+ * budget keeps ordinary chat backwards-compatible while letting operators tune
+ * agentic requests without accepting a client-controlled timeout.
+ */
 export function resolveChatGptWebTurnTimeoutMs(
   tools: unknown,
   env: NodeJS.ProcessEnv = process.env
@@ -302,6 +303,62 @@ function clampText(text: string, budget: number): string {
   return `${text.slice(0, head)}\n…[trimmed ${text.length - head - tail} chars]…\n${text.slice(-tail)}`;
 }
 
+const COMPACTION_NOTE_RESERVE_CHARS = 180;
+
+function renderTranscriptMessage({ role, text }: { role: string; text: string }): string {
+  return `${role[0].toUpperCase()}${role.slice(1)}:\n${text}`;
+}
+
+function summarizeOmittedRoles(
+  messages: Array<{ role: string; text: string }>,
+  included: Set<number>
+): string {
+  const counts = new Map<string, number>();
+  for (let index = 0; index < messages.length; index += 1) {
+    if (included.has(index)) continue;
+    const role = messages[index].role;
+    counts.set(role, (counts.get(role) ?? 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .map(([role, count]) => `${count} ${role}`)
+    .join(", ");
+}
+
+function pinTranscriptAnchor(
+  messages: Array<{ role: string; text: string }>,
+  index: number,
+  cap: number,
+  prefix: string,
+  blocks: Array<{ index: number; text: string }>,
+  included: Set<number>
+): { used: number; clamped: boolean } {
+  const raw = renderTranscriptMessage(messages[index]);
+  const text = raw.length > cap ? clampText(raw, cap) : raw;
+  blocks.push({ index, text: `${prefix}${text}` });
+  included.add(index);
+  return { used: text.length + prefix.length, clamped: text !== raw };
+}
+
+function insertCompactionNote(
+  messages: Array<{ role: string; text: string }>,
+  blocks: Array<{ index: number; text: string }>,
+  included: Set<number>,
+  pinnedIndex: number,
+  pinnedSeparately: boolean
+): void {
+  const dropped = messages.length - included.size;
+  if (dropped <= 0) return;
+  const roles = summarizeOmittedRoles(messages, included);
+  const insertAt = pinnedSeparately
+    ? blocks.findIndex((entry) => entry.index === pinnedIndex) + 1
+    : 0;
+  const preservedNote = pinnedSeparately ? " The original request above is preserved." : "";
+  blocks.splice(insertAt, 0, {
+    index: -1,
+    text: `[Earlier conversation compacted: ${dropped} message(s) omitted (${roles}).${preservedNote}]`,
+  });
+}
+
 /**
  * Keep the most recent turns intact and summarise older ones. Conversation history is not
  * replayed verbatim because ChatGPT Web has no per-request token budget we can raise — the
@@ -311,77 +368,66 @@ function compactTranscript(
   messages: Array<{ role: string; text: string }>,
   budget: number
 ): { transcript: string; compacted: boolean } {
-  const render = ({ role, text }: { role: string; text: string }): string =>
-    `${role[0].toUpperCase()}${role.slice(1)}:\n${text}`;
-
-  const plain = messages.map(render).join("\n\n");
+  const plain = messages.map(renderTranscriptMessage).join("\n\n");
   // Fast path: nothing to compact, so leave the transcript byte-identical to the original
   // flattening (callers and tests rely on that exact shape).
   if (plain.length <= budget) return { transcript: plain, compacted: false };
 
-  // Compaction: always protect the latest message first so an oversized first user
-  // message (e.g. a 15k <system-reminder> wrapper) can never crowd out the active turn.
+  const effectiveBudget = Math.max(2_000, budget - COMPACTION_NOTE_RESERVE_CHARS);
   const included = new Set<number>();
   const blocks: Array<{ index: number; text: string }> = [];
   let used = 0;
   let clampedBlock = false;
 
   const latestIndex = messages.length - 1;
+  const pinnedIndex = messages.findIndex(({ role }) => role === "user");
+  const hasSeparatePinned = pinnedIndex !== -1 && pinnedIndex !== latestIndex;
+  const pinnedMaxCap = Math.max(1_000, Math.floor(effectiveBudget * 0.3));
+  const pinnedReserve = hasSeparatePinned
+    ? Math.min(renderTranscriptMessage(messages[pinnedIndex]).length + 20, pinnedMaxCap)
+    : 0;
+
   if (latestIndex >= 0) {
-    const rawLatest = render(messages[latestIndex]);
-    const latestCap = Math.max(2_000, Math.floor(budget * 0.6));
-    const latestText = rawLatest.length > latestCap ? clampText(rawLatest, latestCap) : rawLatest;
-    if (latestText !== rawLatest) clampedBlock = true;
-    blocks.push({ index: latestIndex, text: latestText });
-    included.add(latestIndex);
-    used += latestText.length;
+    const res = pinTranscriptAnchor(
+      messages,
+      latestIndex,
+      Math.max(2_000, effectiveBudget - pinnedReserve),
+      "",
+      blocks,
+      included
+    );
+    used += res.used;
+    clampedBlock ||= res.clamped;
   }
 
-  // Also pin the original user request (if distinct from latest), bounded so it cannot
-  // exhaust the budget before recent turns are considered.
-  const pinnedIndex = messages.findIndex(({ role }) => role === "user");
   let pinnedSeparately = false;
-  if (pinnedIndex !== -1 && !included.has(pinnedIndex)) {
-    const remaining = Math.max(0, budget - used);
-    const pinnedCap = Math.min(remaining, Math.max(1_000, Math.floor(budget * 0.3)));
-    if (pinnedCap >= 200) {
-      const rawPinned = render(messages[pinnedIndex]);
-      const pinnedText = rawPinned.length > pinnedCap ? clampText(rawPinned, pinnedCap) : rawPinned;
-      if (pinnedText !== rawPinned) clampedBlock = true;
-      blocks.push({ index: pinnedIndex, text: `[Original request]\n${pinnedText}` });
-      included.add(pinnedIndex);
-      used += pinnedText.length + 20;
-      pinnedSeparately = true;
-    }
+  if (hasSeparatePinned) {
+    const res = pinTranscriptAnchor(
+      messages,
+      pinnedIndex,
+      pinnedMaxCap,
+      "[Original request]\n",
+      blocks,
+      included
+    );
+    used += res.used;
+    clampedBlock ||= res.clamped;
+    pinnedSeparately = true;
   }
 
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     if (included.has(index)) continue;
-    const block = render(messages[index]);
-    if (used + block.length > budget) continue;
+    const block = renderTranscriptMessage(messages[index]);
+    if (used + block.length + 2 > effectiveBudget) continue;
     blocks.push({ index, text: block });
     included.add(index);
-    used += block.length;
+    used += block.length + 2;
   }
   blocks.sort((a, b) => a.index - b.index);
-  const dropped = messages.length - included.size;
-  if (dropped > 0) {
-    const roles = messages
-      .filter((_, index) => !included.has(index))
-      .map(({ role }) => role)
-      .join(", ");
-    const insertAt = pinnedSeparately
-      ? blocks.findIndex((entry) => entry.index === pinnedIndex) + 1
-      : 0;
-    const preservedNote = pinnedSeparately ? " The original request above is preserved." : "";
-    blocks.splice(insertAt, 0, {
-      index: -1,
-      text: `[Earlier conversation compacted: ${dropped} message(s) omitted (${roles}).${preservedNote}]`,
-    });
-  }
+  insertCompactionNote(messages, blocks, included, pinnedIndex, pinnedSeparately);
   return {
     transcript: blocks.map(({ text }) => text).join("\n\n"),
-    compacted: dropped > 0 || clampedBlock,
+    compacted: included.size < messages.length || clampedBlock,
   };
 }
 
@@ -415,6 +461,52 @@ function normalizePromptMessage(value: unknown): { role: string; text: string } 
   return { role: value.role, text: [toolResult || text, toolCalls].filter(Boolean).join("\n") };
 }
 
+function budgetToolPrompt(
+  tools: unknown[],
+  fullTranscriptChars: number,
+  tailFixedChars: number,
+  maxPromptChars: number
+): { toolPrompt: string; toolCompacted: boolean } {
+  const fullToolPrompt = serializeToolsToPrompt(tools, { descriptionMaxChars: 360 });
+  if (fullTranscriptChars + fullToolPrompt.length + tailFixedChars + 8 <= maxPromptChars) {
+    return { toolPrompt: fullToolPrompt, toolCompacted: false };
+  }
+  const toolPromptBudget = Math.floor(maxPromptChars * TOOL_PROMPT_BUDGET_RATIO);
+  if (fullToolPrompt.length <= toolPromptBudget) {
+    return { toolPrompt: fullToolPrompt, toolCompacted: false };
+  }
+  const tighter = serializeToolsToPrompt(tools, { descriptionMaxChars: 60 });
+  const bounded =
+    tighter.length <= toolPromptBudget ? tighter : clampText(tighter, toolPromptBudget);
+  return { toolPrompt: bounded, toolCompacted: true };
+}
+
+function buildMultiMessageTranscript(
+  messages: Array<{ role: string; text: string }>,
+  tools: unknown[],
+  fixedChars: number,
+  maxPromptChars: number
+): { transcript: string; compacted: boolean } {
+  const transcriptBudget = Math.max(4_000, maxPromptChars - fixedChars - 8);
+  const scale = Math.max(1, maxPromptChars / DEFAULT_MAX_PROMPT_CHARS);
+  const baseSystemBudget =
+    tools.length > 0 ? TOOL_SYSTEM_PROMPT_BUDGET_CHARS : SYSTEM_PROMPT_BUDGET_CHARS;
+  const systemPromptBudget = Math.min(
+    MAX_SCALED_SYSTEM_PROMPT_BUDGET_CHARS,
+    Math.floor(baseSystemBudget * scale)
+  );
+  const normalized = messages.map(({ role, text }) =>
+    role === "system" || role === "developer"
+      ? { role, text: clampText(text, systemPromptBudget) }
+      : { role, text }
+  );
+  const result = compactTranscript(normalized, transcriptBudget);
+  return {
+    transcript: result.transcript,
+    compacted: result.compacted || normalized.some(({ text }, i) => text !== messages[i].text),
+  };
+}
+
 function buildPrompt(
   body: JsonRecord,
   tools: unknown[],
@@ -424,22 +516,6 @@ function buildPrompt(
     throw new Error("ChatGPT Web clean-room adapter requires messages");
   }
   const messages = body.messages.map(normalizePromptMessage);
-
-  // Budget each section: the tool contract and the checkpoint are protocol-critical, but
-  // large MCP tool registries (e.g. 128 tools) cannot be allowed to starve the transcript.
-  const toolPromptBudget = Math.floor(maxPromptChars * TOOL_PROMPT_BUDGET_RATIO);
-  let toolPrompt = serializeToolsToPrompt(tools, { descriptionMaxChars: 360 });
-  let toolCompacted = false;
-  if (toolPrompt.length > toolPromptBudget) {
-    const tighter = serializeToolsToPrompt(tools, { descriptionMaxChars: 60 });
-    toolPrompt =
-      tighter.length <= toolPromptBudget ? tighter : clampText(tighter, toolPromptBudget);
-    toolCompacted = true;
-  }
-  // The keyword heuristic only forces the FIRST tool call for the latest user request.
-  // Once that request already has a tool result, forcing another <tool> block contradicts
-  // the continuation checkpoint ("…or give the final answer") and pushes the model into a
-  // spurious extra call. An explicit tool_choice still applies on every turn.
   const lastUserIndex = messages.map(({ role }) => role).lastIndexOf("user");
   const latestRequestHasToolResult = messages
     .slice(lastUserIndex + 1)
@@ -456,37 +532,35 @@ function buildPrompt(
       : "");
   const userMessages = messages.filter(({ role }) => role === "user" || role === "tool");
   const singleUserOnly = userMessages.length === 1 && messages.length === 1;
+  const fullTranscriptChars = singleUserOnly
+    ? userMessages[0].text.length
+    : messages.map(renderTranscriptMessage).join("\n\n").length;
+  const tailFixedChars = [continuationCheckpoint, forcedToolInstruction]
+    .filter(Boolean)
+    .join("\n\n").length;
+  const { toolPrompt, toolCompacted } = budgetToolPrompt(
+    tools,
+    fullTranscriptChars,
+    tailFixedChars,
+    maxPromptChars
+  );
+
   let transcript: string;
   let compacted = toolCompacted;
   if (singleUserOnly) {
     transcript = userMessages[0].text;
-    // A lone message is not compacted, so the clamp below would silently cut its middle.
     if (transcript.length > maxPromptChars) {
       throw new Error(
         `ChatGPT Web clean-room adapter prompt is too large (${transcript.length} chars, limit ${maxPromptChars})`
       );
     }
   } else {
-    const fixed = [toolPrompt, continuationCheckpoint, forcedToolInstruction]
+    const fixedChars = [toolPrompt, continuationCheckpoint, forcedToolInstruction]
       .filter(Boolean)
-      .join("\n\n");
-    const transcriptBudget = Math.max(4_000, maxPromptChars - fixed.length - 200);
-    const scale = Math.max(1, maxPromptChars / DEFAULT_MAX_PROMPT_CHARS);
-    const baseSystemBudget =
-      tools.length > 0 ? TOOL_SYSTEM_PROMPT_BUDGET_CHARS : SYSTEM_PROMPT_BUDGET_CHARS;
-    const systemPromptBudget = Math.min(
-      MAX_SCALED_SYSTEM_PROMPT_BUDGET_CHARS,
-      Math.floor(baseSystemBudget * scale)
-    );
-    const normalized = messages.map(({ role, text }) =>
-      role === "system" || role === "developer"
-        ? { role, text: clampText(text, systemPromptBudget) }
-        : { role, text }
-    );
-    const result = compactTranscript(normalized, transcriptBudget);
-    transcript = result.transcript;
-    compacted =
-      compacted || result.compacted || normalized.some(({ text }, i) => text !== messages[i].text);
+      .join("\n\n").length;
+    const multi = buildMultiMessageTranscript(messages, tools, fixedChars, maxPromptChars);
+    transcript = multi.transcript;
+    compacted ||= multi.compacted;
   }
   const promptWithTools = [transcript, toolPrompt, continuationCheckpoint, forcedToolInstruction]
     .filter(Boolean)
