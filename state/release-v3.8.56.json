@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 655,
-    "ciRuns": 535,
+    "batchSeq": 656,
+    "ciRuns": 536,
     "landedPrs": 1267,
     "landedBatches": 487,
     "redBatches": 50,
@@ -108,16 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T08:28:54.126Z",
-      "type": "checks-green",
-      "batchId": "b605",
-      "prs": [
-        20093
-      ],
-      "sha": "907ca1c61a18163ebf0949ebf48b821f4bbbdbec",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51010891340"
-    },
     {
       "at": "2026-12-22T08:29:16.445Z",
       "type": "land-blessed",
@@ -2727,9 +2717,29 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51461694870"
+    },
+    {
+      "at": "2026-12-23T23:32:28.810Z",
+      "type": "batch-started",
+      "batchId": "b656",
+      "prs": [
+        23936,
+        23774,
+        23918
+      ],
+      "sha": "dbc8860f140e5f27e7d96700c331600aab8dfdc0",
+      "detail": "3 PR(s) on 33a30369fb63; window 11; stacked on b655, compared with 7ffe806cbaec",
+      "labeledAt": {
+        "23774": "2026-12-23T23:26:24Z",
+        "23918": "2026-12-23T23:27:08Z",
+        "23936": "2026-12-23T23:25:06Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51464148719"
     }
   ],
-  "updatedAt": "2026-12-23T23:23:20.805Z",
+  "updatedAt": "2026-12-23T23:32:30.454Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2740,5 +2750,49 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T23:23:15.327Z"
+  "lastFullReadAt": "2026-12-23T23:31:50.610Z",
+  "stack": [
+    {
+      "batchId": "b656",
+      "candidateRef": "omni-queue/release-v3.8.56/b656-dbc8860f140e",
+      "candidateSha": "dbc8860f140e5f27e7d96700c331600aab8dfdc0",
+      "baseSha": "33a30369fb630e7c12b8d9856df5a7b63570b54e",
+      "compareSha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
+      "treeSha": "5da7996df23147146f02b82b363f6eb6b36e30d8",
+      "prs": [
+        {
+          "n": 23936,
+          "head": "67b7f224e5be07db5dd9be80e4c36a3ec0df90ab",
+          "title": "fix(auth): use one model check for the combo targets of OIDC users",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T23:25:06Z"
+        },
+        {
+          "n": 23774,
+          "head": "566df5df9d74869e1319ba0123a7d22ee7a87b0f",
+          "title": "fix(combo): fail over custom nodes on empty-body 5xx and socket resets",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-23T23:26:24Z"
+        },
+        {
+          "n": 23918,
+          "head": "0fd06ebcfd169b9102fa71f62a729002d2451848",
+          "title": "fix(combo): keep the model available when a provider refuses part of the request",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T23:27:08Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23958,
+          "head": "e14d95f263ecd29a189a592932d153e26902513a",
+          "title": "fix(sse): keep a model answering until its shutdown date",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T23:16:34Z"
+        }
+      ],
+      "startedAt": "2026-12-23T23:32:24.584Z",
+      "status": "testing"
+    }
+  ]
 }
