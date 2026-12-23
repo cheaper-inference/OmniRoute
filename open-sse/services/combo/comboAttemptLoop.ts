@@ -74,6 +74,7 @@ import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import type { AttemptLoopDeps, AttemptLoopState, ExecuteTargetResult } from "./attemptLoopTypes.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 import { resolveSkippedConnectionCooldownTerminal } from "./skippedConnectionCooldown.ts";
+import { isCredentialProtectionFailure } from "../../utils/credentialProtectionTypes.ts";
 
 /** A second in-flight copy of a body larger than this sits in the TLS send buffer. */
 const HEDGE_MAX_BODY_BYTES = 256 * 1024;
@@ -531,6 +532,8 @@ export async function dispatchWithCooldownRetry(opts: {
             deps.signal?.removeEventListener("abort", onClientAbort);
           }
         })().catch((err) => {
+          // A protection failure is not a provider fault: stop fan-out and surface it.
+          if (isCredentialProtectionFailure(err)) throw err;
           const logError = deps.log.error ?? deps.log.warn;
           logError("COMBO", `Speculative task error for target ${i}`, err);
           // G2 (silent-stop fix): never leave the speculative loop waiting on an
@@ -552,7 +555,10 @@ export async function dispatchWithCooldownRetry(opts: {
         });
 
         runningTasks.add(task);
-        task.finally(() => runningTasks.delete(task));
+        void task.then(
+          () => runningTasks.delete(task),
+          () => runningTasks.delete(task)
+        );
 
         if (
           !recovery &&

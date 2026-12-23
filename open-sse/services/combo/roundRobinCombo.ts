@@ -123,6 +123,7 @@ import {
   requestScopedReplayKey,
   resolvePersistedConnectionCooldownSkipReason,
 } from "./comboPredicates.ts";
+import { isCredentialProtectionFailure } from "../../utils/credentialProtectionTypes.ts";
 import { waitOutPinnedRetryCooldown } from "./authorizedRetryWait.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
 import {
@@ -1492,6 +1493,7 @@ export async function handleRoundRobinCombo({
     }
     loopExhausted = true;
   } catch (err) {
+    if (isCredentialProtectionFailure(err)) throw err;
     // G4: unexpected exception in the round-robin loop must never crash the
     // request silently — surface a 500 instead of hanging the client.
     log.error?.("COMBO-RR", "Unexpected error in round-robin loop", err);

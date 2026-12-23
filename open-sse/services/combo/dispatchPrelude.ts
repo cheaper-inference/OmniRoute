@@ -84,6 +84,7 @@ import type {
   SingleModelTarget,
 } from "./types.ts";
 import type { PerTargetAdmissionHook } from "../admission/types.ts";
+import { isCredentialProtectionFailure } from "../../utils/credentialProtectionTypes.ts";
 
 type ComboSetupConfig = ReturnType<typeof resolveComboSetupConfig>;
 type RunCombo = (options: HandleComboChatOptions) => Promise<Response>;
@@ -555,6 +556,7 @@ async function dispatchHonoredPin(args: {
       modelPinned: true,
     } as SingleModelTarget);
   } catch (pinErr) {
+    if (isCredentialProtectionFailure(pinErr)) throw pinErr;
     if (recoveryAborted(preContentTransportRecovery, signal))
       return errorResponse(499, "Client disconnected");
     log.warn(

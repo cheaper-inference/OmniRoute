@@ -167,6 +167,48 @@ test("credential opt-out → credential transform skipped", () => {
   assert.deepEqual(log, ["pii-flag", "heartbeat"]);
 });
 
+test("credential opt-out is ignored while the request policy is on", async () => {
+  const { runWithCredentialPolicy } =
+    await import("../../src/lib/guardrails/credentialProtectionScope.ts");
+  const { deps, log } = makeDeps({ isFeatureFlagEnabled: () => true });
+  await runWithCredentialPolicy({ enabled: true, source: "saved" }, async () => {
+    assembleStreamingPipeline(
+      baseArgs({
+        credentialRedactionEnabled: true,
+        credentialDisabledGuardrails: ["credential-masker"],
+      }),
+      deps
+    );
+  });
+  assert.deepEqual(log, ["credential-flag", "pii-flag", "heartbeat"]);
+});
+
+test("the request scope turns the lane on even when the settings gate reads off", async () => {
+  const { runWithCredentialPolicy } =
+    await import("../../src/lib/guardrails/credentialProtectionScope.ts");
+  const { deps, log } = makeDeps({ isFeatureFlagEnabled: () => true });
+  await runWithCredentialPolicy({ enabled: true, source: "saved" }, async () => {
+    assembleStreamingPipeline(
+      baseArgs({ credentialRedactionEnabled: false, credentialDisabledGuardrails: [] }),
+      deps
+    );
+  });
+  assert.deepEqual(log, ["credential-flag", "pii-flag", "heartbeat"]);
+});
+
+test("the request scope turns the lane off even when the gate reads on", async () => {
+  const { runWithCredentialPolicy } =
+    await import("../../src/lib/guardrails/credentialProtectionScope.ts");
+  const { deps, log } = makeDeps({ isFeatureFlagEnabled: () => true });
+  await runWithCredentialPolicy({ enabled: false, source: "default" }, async () => {
+    assembleStreamingPipeline(
+      baseArgs({ credentialRedactionEnabled: true, credentialDisabledGuardrails: [] }),
+      deps
+    );
+  });
+  assert.deepEqual(log, ["pii-flag", "heartbeat"]);
+});
+
 test("credential gate off → credential transform skipped", () => {
   const { deps, log } = makeDeps({ isFeatureFlagEnabled: () => true });
   assembleStreamingPipeline(
