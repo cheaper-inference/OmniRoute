@@ -344,7 +344,8 @@ const MAX_REF_EXPANSION_BYTES = 100_000;
 // A schema that runs out is returned unexpanded.
 const MAX_SCHEMA_NODES = 50_000;
 const MAX_REQUEST_NODES = 100_000;
-// Size bound: the bytes of the targets one schema may measure, refused ones included.
+// Size bound: the bytes of the targets one schema may measure, refused ones included. A listed key
+// counts too, so keys are listed at most this often plus the width of one object.
 const MAX_SCHEMA_MEASURED_BYTES = 200_000;
 const OUT_OF_NODES = Symbol("schema node budget");
 const DEFINITION_POINTER = /^#\/(\$defs|definitions)\/([^/]+)/;
@@ -444,24 +445,26 @@ interface RefSpend {
 /** The bytes a node adds to its JSON text; its children go on `pending`, only while `room` lasts. */
 function sizeOfNode(node: unknown, pending: unknown[], room: number): number {
   if (typeof node !== "object" || node === null) {
-    return typeof node === "string" ? node.length + 2 : String(node).length;
+    return typeof node === "string" ? Math.min(node.length + 2, room + 1) : String(node).length;
   }
   let size = 2;
   if (Array.isArray(node)) {
     for (let i = 0; i < node.length && size <= room; i++, size++) pending.push(node[i]);
     return size;
   }
-  for (const key in node) {
-    if (size > room) break;
-    size += key.length + 4;
-    pending.push((node as JsonRecord)[key]);
+  const keys = Object.keys(node);
+  for (let i = 0; i < keys.length && size <= room; i++) {
+    size += keys[i].length + 4;
+    pending.push((node as JsonRecord)[keys[i]]);
   }
-  return size;
+  // Listing the keys costs every one of them, so each is charged, past `room` too.
+  return Math.max(Math.min(size, room + 1), keys.length);
 }
 
 /**
- * About the bytes of the JSON text of `value`. Counting stops once the size passes `limit`; the
- * result is then `limit + 1`, so the work is bounded by `limit`, not by the size of `value`.
+ * About the bytes of the JSON text of `value`. Counting stops once the size passes `limit`. The result
+ * is then about `limit + 1`, or more when the last object listed has more keys than that: the work is
+ * bounded by `limit` and that one object, not by the size of `value`.
  */
 function sizeUpTo(value: unknown, limit: number): number {
   let size = 0;
@@ -469,14 +472,15 @@ function sizeUpTo(value: unknown, limit: number): number {
   while (pending.length > 0 && size <= limit) {
     size += sizeOfNode(pending.pop(), pending, limit - size);
   }
-  return Math.min(size, limit + 1);
+  return size;
 }
 
 /**
  * Whether the target may be expanded under the depth and byte caps; when it may, its size is
  * counted. The cheap checks come first. A target is measured once per schema, by the object, and
- * the measuring stops at what is left of the expansion cap; every byte counted, also for a target
- * that is then refused, comes off a per-schema total, so refused references do bounded work.
+ * the measuring stops at what is left of the expansion cap; every byte and listed key counted, also
+ * for a target that is then refused, comes off a per-schema total, so refused references do bounded
+ * work.
  */
 function takeRefBudget(spent: RefSpend, target: JsonRecord, active: JsonRecord[]): boolean {
   if (active.includes(target) || active.length >= MAX_REF_DEPTH) return false;

@@ -820,3 +820,29 @@ test("Claude target: two different tools with one translated name are refused, n
       /same name/.test((error as Error).message)
   );
 });
+
+// ── Every enumeration and recursion over a client schema is bounded ────────────────
+// A wide object under a key that `$ref` inlining does not enter is still enumerated while a target is
+// sized. Every key enumerated is charged, so the counter tells it from a narrow one.
+for (const key of ["default", "examples", "const"]) {
+  test(`Kimi Coding: a wide object under \`${key}\` is charged in full and enumerated once`, () => {
+    const measure = (width: number) => {
+      const data = Object.fromEntries(Array.from({ length: width }, (_, i) => [`k${i}`, 0]));
+      let big: Rec = { type: "object", [key]: key === "examples" ? [data] : data };
+      const properties: Record<string, Rec> = {};
+      for (let i = 19; i >= 0; i--) {
+        properties[`r${i}`] = { $ref: `#/$defs/big${"/properties/next".repeat(i)}` };
+        if (i > 0) big = { type: "object", properties: { next: big } };
+      }
+      const work = newWork();
+      const schema = { type: "object", properties, $defs: { big } };
+      normalizeKimiToolSchemas([chatTool("t", schema)], work);
+      return work.measured;
+    };
+    assert.ok(measure(2) < 10_000, "the narrow control");
+    // 20 targets hold the object: charged in full, it is enumerated by the first one only.
+    const wide = measure(300_000);
+    assert.ok(wide >= 300_000, `${wide} charged for 300,000 keys`);
+    assert.ok(wide <= 400_001, `${wide} charged: the keys were enumerated more than once`);
+  });
+}
