@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
@@ -19,10 +26,16 @@ export const BETTER_SQLITE3_VERSION = "better-sqlite3@13.2.0";
 let resolvedCached = null;
 
 // Native ESM cannot import a directory URL, so resolve the installed package's
-// main entry file first (same rule as trayRuntime.systrayModuleSpecifier).
-function betterSqlite3ModuleSpecifier(runtimeDir) {
+// main entry file first (same rule as trayRuntime.systrayModuleSpecifier) and
+// reject an entry that escapes the validated runtime package directory.
+function betterSqlite3ModuleSpecifier(runtimeDir, pkgRoot) {
   const runtimeRequire = createRequire(join(runtimeDir, "package.json"));
-  return pathToFileURL(runtimeRequire.resolve("better-sqlite3")).href;
+  const entry = realpathSync(runtimeRequire.resolve("better-sqlite3"));
+  const realPackageRoot = realpathSync(pkgRoot);
+  if (!entry.startsWith(`${realPackageRoot}${sep}`)) {
+    throw new Error("better-sqlite3 entry resolves outside the runtime package");
+  }
+  return pathToFileURL(entry).href;
 }
 
 /**
@@ -110,7 +123,20 @@ async function tryLoadRuntimeInstalled() {
   const runtimeNodeModules = resolve(RUNTIME_DIR, "node_modules");
   const pkgRoot = resolve(runtimeNodeModules, "better-sqlite3");
   if (!pkgRoot.startsWith(`${runtimeNodeModules}${sep}`)) return null;
-  if (!existsSync(join(pkgRoot, "package.json"))) return null;
+  const manifestPath = join(pkgRoot, "package.json");
+  if (!existsSync(manifestPath)) return null;
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    if (
+      !manifest ||
+      typeof manifest !== "object" ||
+      `better-sqlite3@${manifest.version}` !== BETTER_SQLITE3_VERSION
+    ) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
 
   const buildDir = join(pkgRoot, "build", "Release");
   if (existsSync(buildDir)) {
@@ -128,7 +154,9 @@ async function tryLoadRuntimeInstalled() {
   }
 
   try {
-    const mod = await import(/* webpackIgnore: true */ betterSqlite3ModuleSpecifier(RUNTIME_DIR));
+    const mod = await import(
+      /* webpackIgnore: true */ betterSqlite3ModuleSpecifier(RUNTIME_DIR, pkgRoot)
+    );
     return { kind: "better-sqlite3", Database: mod.default ?? mod };
   } catch {
     return null;
