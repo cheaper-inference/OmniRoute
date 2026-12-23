@@ -92,6 +92,14 @@ for (const [aliasOrId, models] of Object.entries(PROVIDER_MODELS)) {
 const KNOWN_MODEL_IDS = new Set(MODEL_TO_PROVIDERS.keys());
 
 /**
+ * The ids among `modelIds` that `providerId` serves only as `<provider>/<id>`
+ * (`requiresProviderPrefix` in its static catalog).
+ */
+export function selectPrefixOnlyModelIds(providerId: string, modelIds: readonly string[]) {
+  return modelIds.filter((id) => PREFIX_ONLY_MODEL_PROVIDERS.get(id)?.has(providerId));
+}
+
+/**
  * True when `modelId` is a model id some static provider catalog exposes verbatim
  * (including slash-bearing ids such as `meta-llama/...`). Used by the combo resolver
  * so a catalogued model id is never re-read as `<client-namespace>/<combo>`.
