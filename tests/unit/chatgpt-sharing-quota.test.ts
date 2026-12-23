@@ -1,7 +1,7 @@
 /**
  * #23854: ChatGPT Subscription Sharing usage limit is an account quota window,
  * not a request-scoped invalid_request_error. It must classify as quota
- * exhaustion, cool the connection, and must not trigger the empty-turn retry.
+ * exhaustion, cool the connection, and send the empty-turn retry only to another account.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -25,7 +25,7 @@ const { hasPerModelFailureScope } =
 const { normalizeStreamFailurePayload } = await import("../../open-sse/utils/streamErrorFormat.ts");
 const { isRequestScopedUpstreamFailure, isComboRequestScopedFailure, shouldSkipConnDisable } =
   await import("../../open-sse/services/combo/comboPredicates.ts");
-const { judgeBufferedTurn, readBoundedResponseOutcome } =
+const { CHATGPT_QUOTA_RETRY_REASON, judgeBufferedTurn, readBoundedResponseOutcome } =
   await import("../../open-sse/utils/emptyTurnRetry.ts");
 const { runEmptyTurnRetryLoop } =
   await import("../../open-sse/handlers/chatCore/emptyTurnRetryLoop.ts");
@@ -274,7 +274,7 @@ test("#23854 markAccountUnavailable cools the ChatGPT connection instead of lock
   }
 });
 
-test("#23854 an error-only ChatGPT Responses stream is not retried as an empty turn", async () => {
+test("#23854 an error-only ChatGPT Responses stream is not retried on the same account", async () => {
   const frame = responsesFailedFrame({
     type: "invalid_request_error",
     code: CODE,
@@ -285,10 +285,10 @@ test("#23854 an error-only ChatGPT Responses stream is not retried as an empty t
     sourceFormat: FORMATS.OPENAI,
   });
   assert.equal(outcome.kind, "text");
-  assert.equal(
-    judgeBufferedTurn(outcome, FORMATS.OPENAI_RESPONSES, FORMATS.OPENAI, false).kind,
-    "pass"
-  );
+  assert.deepEqual(judgeBufferedTurn(outcome, FORMATS.OPENAI_RESPONSES, FORMATS.OPENAI, false), {
+    kind: "retry",
+    reason: CHATGPT_QUOTA_RETRY_REASON,
+  });
 
   let requests = 0;
   const result = await runEmptyTurnRetryLoop({
@@ -310,9 +310,10 @@ test("#23854 an error-only ChatGPT Responses stream is not retried as an empty t
     correlationId: null,
     traceId: null,
     log: { info() {}, warn() {}, debug() {} },
+    getProviderCredentials: (async () => ({ connectionId: "conn-chatgpt" })) as never,
     executeProviderRequest: async () => {
       requests += 1;
-      throw new Error("an upstream error frame must not be retried as an empty turn");
+      throw new Error("the spent account must not be asked again");
     },
     logTargetRequest() {},
     captureBody: (body) => body,
@@ -514,15 +515,24 @@ for (const strategy of ["priority", "round-robin"] as const) {
   });
 }
 
-/** Runs the buffered-turn retry with two accounts; returns the account each re-send went out on. */
-async function resendsAfter(frame: string, provider: string) {
-  const healthy = `event: response.output_text.delta\ndata: ${JSON.stringify({
-    type: "response.output_text.delta",
-    delta: "served by the other account",
-  })}\n\n`;
+const HEALTHY_FRAME = `event: response.output_text.delta\ndata: ${JSON.stringify({
+  type: "response.output_text.delta",
+  delta: "served by the other account",
+})}\n\n`;
+
+type RetryRun = {
+  accounts?: string[];
+  routing?: { leased: boolean; forcedConnectionId: string | null; apiKey: object | null };
+  answer?: (account: unknown) => Response;
+};
+
+/** Runs the buffered-turn retry from account conn-a and records where each re-send went. */
+async function runRetry(frame: string, provider: string, run: RetryRun = {}) {
+  const accounts = run.accounts ?? ["conn-a", "conn-b"];
   const credentials: Record<string, unknown> = { connectionId: "conn-a" };
   const resends: unknown[] = [];
-  await runEmptyTurnRetryLoop({
+  const paused: unknown[] = [];
+  const result = await runEmptyTurnRetryLoop({
     providerResponse: sseResponse(frame),
     credentials,
     provider,
@@ -541,31 +551,83 @@ async function resendsAfter(frame: string, provider: string) {
     correlationId: null,
     traceId: null,
     log: { info() {}, warn() {}, debug() {} },
-    getProviderCredentials: (async (_provider: string, exclude: string | null) => ({
-      connectionId: exclude === "conn-a" ? "conn-b" : "conn-a",
-    })) as never,
+    // Ignores the pauses on purpose: the loop alone has to stay away from a spent account.
+    getProviderCredentials: (async (_provider: string, exclude: string | null) => {
+      const connectionId = accounts.find((account) => account !== exclude);
+      return connectionId ? { connectionId } : null;
+    }) as never,
+    routing: run.routing,
     noteOutcome: () => {},
+    onAccountSpent: () => paused.push(credentials.connectionId),
     executeProviderRequest: async () => {
       resends.push(credentials.connectionId);
-      return { response: sseResponse(healthy) };
+      const response = run.answer?.(credentials.connectionId) ?? sseResponse(HEALTHY_FRAME);
+      return { response };
     },
     logTargetRequest() {},
     captureBody: (body) => body,
   });
-  return resends;
+  const text = await result.providerResponse.text();
+  return { resends, paused, text, servedBy: credentials.connectionId };
 }
+
+const refusalFrame = (
+  error: Record<string, unknown> = { code: CODE, message: "request refused" }
+) => responsesFailedFrame({ type: "invalid_request_error", ...error });
 
 test("#23854 another provider's server_error is still retried on another account", async () => {
   const frame = responsesFailedFrame({ type: "server_error", message: "The server had an error" });
-  assert.deepEqual(await resendsAfter(frame, "openai"), ["conn-b"]);
+  const run = await runRetry(frame, "openai");
+  assert.deepEqual(run.resends, ["conn-b"]);
+  assert.deepEqual(run.paused, []);
 });
 
-test("#23854 the refusal is never re-sent, with the code or with the sentence alone", async () => {
-  const type = "invalid_request_error";
-  const coded = responsesFailedFrame({ type, code: CODE, message: "request refused" });
-  const prose = responsesFailedFrame({ type, message: MESSAGE });
-  assert.deepEqual(await resendsAfter(coded, "chatgpt"), []);
-  assert.deepEqual(await resendsAfter(prose, "chatgpt"), []);
+test("#23854 the refused turn goes to the other account, with the code or the sentence alone", async () => {
+  for (const error of [undefined, { message: MESSAGE }]) {
+    const run = await runRetry(refusalFrame(error), "chatgpt");
+    assert.deepEqual(run.resends, ["conn-b"]);
+    assert.deepEqual(run.paused, ["conn-a"], "the spent account is paused before the re-send");
+    assert.equal(run.text, HEALTHY_FRAME);
+    assert.equal(run.servedBy, "conn-b");
+  }
+});
+
+test("#23854 a single spent account is never asked again and its refusal is delivered", async () => {
+  const run = await runRetry(refusalFrame(), "chatgpt", { accounts: ["conn-a"] });
+  assert.deepEqual(run.resends, []);
+  assert.equal(run.text, refusalFrame());
+});
+
+test("#23854 a pinned account, a lease and a quota-scoped key do not move the refused turn", async () => {
+  const free = { leased: false, forcedConnectionId: null, apiKey: null };
+  for (const routing of [
+    { ...free, leased: true },
+    { ...free, forcedConnectionId: "conn-a" },
+    { ...free, apiKey: { allowedQuotas: ["pool-1"] } },
+  ]) {
+    const run = await runRetry(refusalFrame(), "chatgpt", { routing });
+    assert.deepEqual(run.resends, [], JSON.stringify(routing));
+    assert.equal(run.text, refusalFrame());
+    assert.equal(run.servedBy, "conn-a");
+  }
+});
+
+test("#23854 two spent accounts are asked once each", async () => {
+  const run = await runRetry(refusalFrame(), "chatgpt", {
+    answer: () => sseResponse(refusalFrame()),
+  });
+  assert.deepEqual(run.resends, ["conn-b"]);
+  assert.deepEqual(run.paused, ["conn-a", "conn-b"]);
+  assert.equal(run.text, refusalFrame());
+});
+
+test("#23854 the refusal is still delivered when the other account answers 429", async () => {
+  const run = await runRetry(refusalFrame(), "chatgpt", {
+    answer: () => new Response("{}", { status: 429 }),
+  });
+  assert.deepEqual(run.resends, ["conn-b"]);
+  assert.equal(run.text, refusalFrame());
+  assert.equal(run.servedBy, "conn-a");
 });
 
 test("#23854 a model reply that contains the sentence is a normal turn", () => {

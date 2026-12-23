@@ -12,6 +12,14 @@
 export const CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE =
   "subscription_sharing_usage_limit_exceeded";
 
+/** The refusal as a stream failure, for the retry that pauses the account before it moves on. */
+export const CHATGPT_SUBSCRIPTION_SHARING_STREAM_FAILURE = {
+  status: 429,
+  code: CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE,
+  type: "rate_limit_error",
+  message: "The ChatGPT user has reached their Subscription Sharing usage limit",
+};
+
 const CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_OPENING =
   "the chatgpt user has reached their subscription sharing usage limit";
 

@@ -589,11 +589,12 @@ export function formatBufferedVerdictLog(
   };
 }
 
+/** Retry reason of a turn ChatGPT refused because the account's plan is spent (#23854). */
+export const CHATGPT_QUOTA_RETRY_REASON = "ChatGPT Subscription Sharing usage limit reached";
+
 /**
  * True when the buffered upstream stream ended in ChatGPT's Subscription Sharing
- * refusal. The account is spent, so replaying the turn cannot succeed (#23854).
- * Any other error frame, such as a `server_error`, keeps the bounded retry:
- * another account may still serve the turn.
+ * refusal. The account is spent, so the turn may only go to another account (#23854).
  */
 function hasChatGPTSubscriptionSharingQuotaFrame(text: string): boolean {
   return text.split(/\r?\n\r?\n/).some(isChatGPTSubscriptionSharingQuotaFrame);
@@ -610,9 +611,6 @@ function classifyBufferedStreamVerdict(
     textHasGeminiTransientFinish(text)
   ) {
     return { kind: "retry", reason: TRANSIENT_FINISH_RETRY_REASON };
-  }
-  if (hasChatGPTSubscriptionSharingQuotaFrame(text)) {
-    return { kind: "pass", why: "ChatGPT Subscription Sharing usage limit reached" };
   }
   return null;
 }
@@ -664,9 +662,9 @@ export function judgeBufferedTurn(
     resolveEmptyTurnReplayPath(targetFormat, clientFormat) === "direct"
       ? isMuteDirectTurn(summary)
       : isUselessEmptyTurn(summary);
-  return mute
-    ? { kind: "retry", reason: "empty turn" }
-    : { kind: "pass", why: "turn has usable content" };
+  if (!mute) return { kind: "pass", why: "turn has usable content" };
+  const spent = hasChatGPTSubscriptionSharingQuotaFrame(read.text);
+  return { kind: "retry", reason: spent ? CHATGPT_QUOTA_RETRY_REASON : "empty turn" };
 }
 
 /** Text of a bounded read, or null when the body was skipped or failed. */
