@@ -203,8 +203,8 @@ export default function BuilderIntelligentStep({
   activeProviders,
   stepModels = [],
   strategy = "auto",
-  emissaryConnections = [],
-  emissarySteps = [],
+  emissaryConnections,
+  emissarySteps,
 }: {
   t: any;
   config: Record<string, unknown>;

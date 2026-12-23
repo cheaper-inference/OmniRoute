@@ -31,6 +31,13 @@ export interface EmissaryRouterModelsPayload {
   usageProblems: Record<string, string>;
 }
 
+/** What Emissary says about the draft's router model, once loaded. */
+export interface EmissaryRelease {
+  routerModel: EmissaryRouterModel;
+  suggested: SuggestedTargets;
+  unpriced: string[];
+}
+
 export interface EmissaryConnectionOption {
   id: string;
   name: string;
@@ -82,6 +89,19 @@ export function readEmissaryDraft(value: unknown): EmissaryDraft {
 /** Merge a patch; a field set to `undefined` is removed. */
 export function patchEmissaryDraft(draft: EmissaryDraft, patch: EmissaryDraft): EmissaryDraft {
   return withoutUndefined({ ...draft, ...patch });
+}
+
+export function findRelease(
+  payload: EmissaryRouterModelsPayload | null,
+  id: string | undefined
+): EmissaryRelease | null {
+  const routerModel = payload?.routerModels.find((model) => model.id === id);
+  if (!payload || !routerModel) return null;
+  return {
+    routerModel,
+    suggested: payload.suggestedMapping[routerModel.id] ?? {},
+    unpriced: payload.unpricedLabels[routerModel.id] ?? [],
+  };
 }
 
 export function supportsEffort(routerModel: EmissaryRouterModel, label: string): boolean {
@@ -181,19 +201,19 @@ export function applyLoadedRouterModels(
   draft: EmissaryDraft,
   payload: EmissaryRouterModelsPayload
 ): EmissaryDraft {
-  const { routerModels, suggestedMapping } = payload;
-  const wanted = draft.routerModel ?? payload.default;
-  const listed = routerModels.find(({ id }) => id === wanted);
   if (draft.routerModel) {
-    if (!listed) return draft;
+    const saved = findRelease(payload, draft.routerModel);
+    if (!saved) return draft;
     const models = draft.models?.map((entry) => ({
       ...entry,
-      effortRouting: entry.effortRouting && supportsEffort(listed, entry.label),
+      effortRouting: entry.effortRouting && supportsEffort(saved.routerModel, entry.label),
     }));
     return patchEmissaryDraft(draft, { models });
   }
-  const first = listed ?? routerModels[0];
-  return first ? applyRouterModel(draft, first, suggestedMapping[first.id] ?? {}) : draft;
+  const first =
+    findRelease(payload, payload.default ?? undefined) ??
+    findRelease(payload, payload.routerModels[0]?.id);
+  return first ? applyRouterModel(draft, first.routerModel, first.suggested) : draft;
 }
 
 /** What the save would refuse in this block, checked with the same schema. */
@@ -208,7 +228,7 @@ export function emissaryDraftProblem(
 export function routerStrategyPatch(
   routerStrategy: string,
   config: Record<string, unknown>,
-  connections: EmissaryConnectionOption[]
+  connections: EmissaryConnectionOption[] = []
 ): Record<string, unknown> {
   const isNew = routerStrategy === EMISSARY_ROUTER_STRATEGY && config.emissary === undefined;
   return isNew && connections[0]
