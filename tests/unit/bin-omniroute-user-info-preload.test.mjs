@@ -29,24 +29,27 @@ describe("bin/omniroute.mjs os.userInfo fallback wiring", () => {
       const preloadPath = join(tmp, "break-user-info.cjs");
       writeFileSync(preloadPath, preloadSource);
 
-      const result = spawnSync(
-        process.execPath,
-        [join(root, "bin", "omniroute.mjs"), "--help"],
-        {
-          cwd: tmp,
-          env: {
-            ...process.env,
-            NODE_OPTIONS: `--require ${preloadPath}`,
-            DATA_DIR: tmp,
-            OMNIROUTE_NO_UPDATE_NOTIFIER: "1",
-            CI: "1",
-          },
-          encoding: "utf8",
-          timeout: 120_000,
-        }
-      );
+      const result = spawnSync(process.execPath, [join(root, "bin", "omniroute.mjs"), "--help"], {
+        cwd: tmp,
+        env: {
+          ...process.env,
+          NODE_OPTIONS: `--require ${preloadPath}`,
+          DATA_DIR: tmp,
+          OMNIROUTE_NO_UPDATE_NOTIFIER: "1",
+          CI: "1",
+          // Without geteuid, tsx caches under tsx-<username>, while the CI coverage check reads
+          // only tsx-<uid>. This child's coverage would have no source proof, so turn it off.
+          NODE_V8_COVERAGE: "",
+        },
+        encoding: "utf8",
+        timeout: 120_000,
+      });
       assert.equal(result.error, undefined, result.error?.message);
-      assert.equal(result.status, 0, `exit=${result.status} stderr=${result.stderr?.slice(0, 2000)}`);
+      assert.equal(
+        result.status,
+        0,
+        `exit=${result.status} stderr=${result.stderr?.slice(0, 2000)}`
+      );
       assert.match(result.stdout, /Usage: omniroute/);
     } finally {
       rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

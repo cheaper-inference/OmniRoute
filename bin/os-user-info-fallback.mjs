@@ -4,10 +4,9 @@
  * `uv_os_get_passwd` can fail with ENOMEM in automated command-execution
  * environments on Windows (agent runners, service contexts). os.userInfo()
  * has no fallback and throws a SystemError. os.homedir() is not a safe
- * substitute either: on Windows it prefers USERPROFILE (then
- * HOMEDRIVE/HOMEPATH), but with none of those set it performs the same
- * native lookup that just failed and throws too — so it needs the same
- * guarded read (safeHomeDir()). tsx's temporary-directory module calls
+ * substitute either: on Windows it reads USERPROFILE, but with that unset it
+ * performs the same native lookup that just failed and throws too — so it
+ * needs the same guarded read (safeHomeDir()). tsx's temporary-directory module calls
  * os.userInfo() unguarded at import time, so the `tsx/esm` registration in
  * bin/omniroute.mjs killed `omniroute --help` before any help text was
  * printed — while `--version` survived only because its fast path returns

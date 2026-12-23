@@ -23,13 +23,19 @@ describe("bin/os-user-info-fallback.mjs", () => {
     const originalUserInfo = os.userInfo;
     try {
       os.userInfo = () => {
-        throw new Error("A system error occurred: uv_os_get_passwd returned ENOMEM (not enough memory)");
+        throw new Error(
+          "A system error occurred: uv_os_get_passwd returned ENOMEM (not enough memory)"
+        );
       };
 
       const result = installOsUserInfoFallback();
 
       assert.equal(result.patched, true, "the throwing probe must trigger the fallback");
-      assert.equal(typeof result.originalUserInfo, "function", "the original throwing function is preserved");
+      assert.equal(
+        typeof result.originalUserInfo,
+        "function",
+        "the original throwing function is preserved"
+      );
 
       const patched = os.userInfo();
       const expected = process.env.USERNAME || process.env.USER || "node";
@@ -45,6 +51,30 @@ describe("bin/os-user-info-fallback.mjs", () => {
       assert.ok(Buffer.isBuffer(buffered.homedir));
       assert.equal(buffered.homedir.toString("utf8"), os.homedir());
     } finally {
+      os.userInfo = originalUserInfo;
+    }
+  });
+
+  it("still returns a homedir when os.homedir throws too", () => {
+    const originalUserInfo = os.userInfo;
+    const originalHomedir = os.homedir;
+    const originalHome = process.env.HOME;
+    const throwEnomem = () => {
+      throw new Error("uv_os_get_passwd ENOMEM");
+    };
+    try {
+      process.env.HOME = "/home/from-env";
+      os.userInfo = throwEnomem;
+      os.homedir = throwEnomem;
+      assert.equal(installOsUserInfoFallback().patched, true);
+
+      assert.equal(os.userInfo().homedir, "/home/from-env");
+      const buffered = os.userInfo({ encoding: "buffer" });
+      assert.equal(buffered.homedir.toString("utf8"), "/home/from-env");
+    } finally {
+      if (originalHome === undefined) delete process.env.HOME;
+      else process.env.HOME = originalHome;
+      os.homedir = originalHomedir;
       os.userInfo = originalUserInfo;
     }
   });
