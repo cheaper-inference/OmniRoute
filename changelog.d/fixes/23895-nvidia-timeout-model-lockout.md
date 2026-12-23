@@ -1,0 +1,1 @@
+- Lock an upstream response-header timeout to the exact model on per-model failure-scope providers, so a priority combo skips the dead model first while sibling models on the same connection remain routable (#23895).
