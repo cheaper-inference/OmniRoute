@@ -7,8 +7,8 @@ const WEBHOOK = {
   events: ["request.completed", "request.failed"],
   enabled: true,
   secret: "s3cr3t",
-  lastDelivery: "2026-05-14T10:00:00Z",
-  lastStatus: 200,
+  last_triggered_at: "2026-05-14 10:00:00",
+  last_status: 200,
 };
 
 const WEBHOOKS = [
@@ -53,7 +53,7 @@ test("runWebhooksList retorna lista de webhooks", async () => {
   const origFetch = globalThis.fetch;
   globalThis.fetch = ((url: string) => {
     assert.ok(url.includes("/api/webhooks"));
-    return Promise.resolve(makeResp({ items: WEBHOOKS }));
+    return Promise.resolve(makeResp({ webhooks: WEBHOOKS, total: WEBHOOKS.length }));
   }) as any;
 
   const { runWebhooksList } = await import("../../bin/cli/commands/webhooks.mjs");
@@ -70,7 +70,7 @@ test("runWebhooksGet busca webhook por id", async () => {
   const origFetch = globalThis.fetch;
   globalThis.fetch = ((url: string) => {
     capturedUrl = url;
-    return Promise.resolve(makeResp(WEBHOOK));
+    return Promise.resolve(makeResp({ webhook: WEBHOOK }));
   }) as any;
 
   const { runWebhooksGet } = await import("../../bin/cli/commands/webhooks.mjs");
@@ -87,7 +87,7 @@ test("runWebhooksAdd envia url, events e secret", async () => {
   const origFetch = globalThis.fetch;
   globalThis.fetch = ((_url: string, opts: any) => {
     if (opts?.body) capturedBody = JSON.parse(opts.body);
-    return Promise.resolve(makeResp(WEBHOOK));
+    return Promise.resolve(makeResp({ webhook: WEBHOOK }));
   }) as any;
 
   const { runWebhooksAdd } = await import("../../bin/cli/commands/webhooks.mjs");
@@ -114,7 +114,7 @@ test("runWebhooksAdd envia url, events e secret", async () => {
 test("runWebhooksAdd não expõe secret na saída (mascarado)", async () => {
   const origFetch = globalThis.fetch;
   globalThis.fetch = ((_url: string) => {
-    return Promise.resolve(makeResp(WEBHOOK));
+    return Promise.resolve(makeResp({ webhook: WEBHOOK }));
   }) as any;
 
   const { runWebhooksAdd } = await import("../../bin/cli/commands/webhooks.mjs");
@@ -143,7 +143,7 @@ test("runWebhooksUpdate envia apenas campos fornecidos", async () => {
   globalThis.fetch = ((url: string, opts: any) => {
     capturedUrl = url;
     if (opts?.body) capturedBody = JSON.parse(opts.body);
-    return Promise.resolve(makeResp(WEBHOOK));
+    return Promise.resolve(makeResp({ webhook: WEBHOOK }));
   }) as any;
 
   const { runWebhooksUpdate } = await import("../../bin/cli/commands/webhooks.mjs");
