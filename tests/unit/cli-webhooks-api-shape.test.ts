@@ -8,9 +8,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Command } from "commander";
 
-// Away from UTC, so a delivery time read in the wrong zone shows.
-process.env.TZ = "America/New_York";
-
 const { registerWebhooks } = await import("../../bin/cli/commands/webhooks.mjs");
 const collection = await import("../../src/app/api/webhooks/route.ts");
 const item = await import("../../src/app/api/webhooks/[id]/route.ts");
@@ -64,7 +61,14 @@ async function tableRows(...args: string[]): Promise<string[][]> {
 
 test.after(() => resetDbInstance());
 
-test("the webhook tables show the webhooks that the API returns", async () => {
+test("the webhook tables show the webhooks that the API returns", async (t) => {
+  // Away from UTC, so a delivery time read in the wrong zone shows.
+  const previousTimeZone = process.env.TZ;
+  process.env.TZ = "America/New_York";
+  t.after(() => {
+    if (previousTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTimeZone;
+  });
   const delivered = createWebhook({ url: URL_A, events: ["request.completed"] });
   recordWebhookDelivery(delivered.id, 204, true);
   // SQLite stores UTC as "YYYY-MM-DD HH:MM:SS", without a zone.
