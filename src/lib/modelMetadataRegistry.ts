@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { isTextOnlyChatTransport } from "@/shared/constants/visionModels";
 import { COMMAND_CODE_MAX_OUTPUT_TOKENS } from "@omniroute/open-sse/config/providers/registry/command-code/index.ts";
 import { parseModel } from "@omniroute/open-sse/services/model.ts";
+import { resolvePersistentTargetCapability } from "@omniroute/open-sse/services/persistentCapability.ts";
+import type { PersistentConnectionLike } from "@omniroute/open-sse/services/persistentCapability.ts";
 import { getModelInfo } from "@/sse/services/model";
 import { getModelAliases } from "@/lib/db/models";
 import {
@@ -56,6 +58,8 @@ export interface CatalogEnrichmentSnapshot {
   /** Providers with an active connection whose transport relays text alone
    * (Mistral Vibe over ACP): no image part and no tool reaches the model. */
   textOnlyTransportProviders?: ReadonlySet<string> | null;
+  /** Active connections (with precomputed Persistent transport hints). */
+  persistentConnections?: readonly PersistentConnectionLike[] | null;
 }
 
 interface CatalogDiagnosticsOptions {
@@ -642,9 +646,34 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
       : {}),
   };
 
+  const persistentCapability = resolvePersistentTargetCapability({
+    provider: metadata.provider,
+    model: metadata.model,
+    connections: Array.isArray(snapshot?.persistentConnections)
+      ? snapshot.persistentConnections
+      : undefined,
+    supportedThinkingEfforts: metadata.capabilities.supportedThinkingEfforts,
+  });
+  const persistentCapabilityFields: JsonRecord = persistentCapability.supportsPersistent
+    ? {
+        supportsPersistent: true,
+        ...(persistentCapability.persistentTransport
+          ? { persistentTransport: persistentCapability.persistentTransport }
+          : {}),
+      }
+    : persistentCapability.persistentCandidate
+      ? {
+          supportsPersistent: false,
+          ...(persistentCapability.persistentUnavailableReason
+            ? { persistentUnavailableReason: persistentCapability.persistentUnavailableReason }
+            : {}),
+        }
+      : {};
+
   nextEntry.capabilities = {
     ...existingCapabilities,
     ...(imageSurface ? { tool_calling: false, reasoning: false } : capabilityFields),
+    ...(imageSurface ? {} : persistentCapabilityFields),
     ...(metadata.modalities.input.length > 0
       ? {
           audio_input: metadata.modalities.input.includes("audio"),

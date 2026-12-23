@@ -16,6 +16,7 @@ import {
   isCacheableForWrite as defaultIsCacheableForWrite,
   isTruncatedCompletion as defaultIsTruncatedCompletion,
   isRefusalOrUnavailableCompletion as defaultIsRefusalOrUnavailableCompletion,
+  isUnfinishedBackgroundResponse,
   responseCarriesToolCalls,
 } from "@/lib/semanticCache";
 import { isClaudeWebToolErrorOnly } from "../../utils/claudeServerToolUse.ts";
@@ -104,6 +105,7 @@ export function storeSemanticCacheResponse(
     (deps.isRefusalOrUnavailableCompletion ?? defaultIsRefusalOrUnavailableCompletion)(
       args.translatedResponse
     ) ||
+    isUnfinishedBackgroundResponse(args.translatedResponse) ||
     responseCarriesToolCalls(args.translatedResponse) ||
     isClaudeWebToolErrorOnly(args.translatedResponse) ||
     !deps.isSmallEnoughForSemanticCache(args.translatedResponse)

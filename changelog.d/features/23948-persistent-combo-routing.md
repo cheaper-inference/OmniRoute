@@ -1,0 +1,1 @@
+- Add Persistent capability checks before saved-combo routing and fallback, expose Persistent capability metadata in `/v1/models` for models and combos, and return the in-progress response id for non-stream background Persistent requests.

@@ -107,6 +107,19 @@ test("transcript-observed responses never enter the semantic cache", () => {
   assert.equal(calls.cacheable, 0);
 });
 
+test("unfinished background Responses snapshots never enter the semantic cache", () => {
+  for (const status of ["queued", "in_progress"]) {
+    const { deps, stored } = makeDeps();
+    storeSemanticCacheResponse(
+      baseArgs({
+        translatedResponse: { object: "response", id: "resp_bg", status, output: [] },
+      }),
+      deps
+    );
+    assert.equal(stored.length, 0, `${status} background snapshot must not be cached`);
+  }
+});
+
 test("not cacheable-for-write → no store", () => {
   const { deps, stored } = makeDeps({ isCacheableForWrite: () => false });
   storeSemanticCacheResponse(baseArgs(), deps);

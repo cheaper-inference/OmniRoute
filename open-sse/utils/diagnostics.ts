@@ -201,7 +201,8 @@ export function synthResponsesFailure(reason?: MalformedReason): string {
 export function detectMalformedNonStream(
   resp: unknown,
   provider?: string | null,
-  trustedEmptyTurn = false
+  trustedEmptyTurn = false,
+  allowInProgress = false
 ): MalformedReason | null {
   if (!resp || typeof resp !== "object") return "empty_choices";
 
@@ -209,6 +210,11 @@ export function detectMalformedNonStream(
 
   // ── Responses API shape ──
   if (body.object === "response") {
+    const status = typeof body.status === "string" ? body.status : "";
+    const backgroundInProgress =
+      allowInProgress && (status === "in_progress" || status === "queued");
+    if (backgroundInProgress) return null;
+
     const output = body.output;
     const hasOutput =
       Array.isArray(output) &&
@@ -234,7 +240,6 @@ export function detectMalformedNonStream(
       });
     if (!hasOutput && !(trustedEmptyTurn && isDeliberateEmptyResponsesTerminal(body)))
       return "empty_choices";
-    const status = typeof body.status === "string" ? body.status : "";
     // OpenAI Responses spec: "incomplete" (budget exhausted — max_output_tokens
     // / max_tool_calls) and "cancelled" are legal terminal states, not a body
     // that never finished. A non-streaming /v1/responses call with a small

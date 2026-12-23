@@ -24,9 +24,8 @@ const {
   retrievePersistentResponse,
   steerPersistentResponse,
 } = await import("../../src/lib/responses/persistentLifecycle.ts");
-const { persistentTurnRegistry } = await import(
-  "../../open-sse/executors/codex/appServerPersistent.ts"
-);
+const { persistentTurnRegistry } =
+  await import("../../open-sse/executors/codex/appServerPersistent.ts");
 
 test.after(() => {
   persistentTurnRegistry.clear();
@@ -39,14 +38,20 @@ test("parseResponsesLifecycleSubpath distinguishes retrieve, cancel, steer, pass
     kind: "retrieve",
     responseId: "resp_abc_1",
   });
-  assert.deepEqual(parseResponsesLifecycleSubpath("https://x.local/v1/responses/resp_abc_1/cancel"), {
-    kind: "cancel",
-    responseId: "resp_abc_1",
-  });
-  assert.deepEqual(parseResponsesLifecycleSubpath("https://x.local/v1/responses/resp_abc_1/steer"), {
-    kind: "steer",
-    responseId: "resp_abc_1",
-  });
+  assert.deepEqual(
+    parseResponsesLifecycleSubpath("https://x.local/v1/responses/resp_abc_1/cancel"),
+    {
+      kind: "cancel",
+      responseId: "resp_abc_1",
+    }
+  );
+  assert.deepEqual(
+    parseResponsesLifecycleSubpath("https://x.local/v1/responses/resp_abc_1/steer"),
+    {
+      kind: "steer",
+      responseId: "resp_abc_1",
+    }
+  );
   assert.deepEqual(parseResponsesLifecycleSubpath("https://x.local/v1/responses/compact"), {
     kind: "passthrough",
   });
@@ -88,7 +93,10 @@ test("owner-scoped retrieval, exact connection binding (no failover), cancel, no
     background: true,
   });
   assert.ok(saved);
-  assert.equal(getPersistentResponseByIdForOwner("resp_openai_bound_1", "key-owner-a")?.connectionId, connPrimary.id);
+  assert.equal(
+    getPersistentResponseByIdForOwner("resp_openai_bound_1", "key-owner-a")?.connectionId,
+    connPrimary.id
+  );
   assert.equal(getPersistentResponseByIdForOwner("resp_openai_bound_1", "key-owner-b"), null);
 
   // Another owner cannot read or cancel
@@ -127,14 +135,20 @@ test("owner-scoped retrieval, exact connection binding (no failover), cancel, no
   assert.equal(getOk.status, 200);
   assert.equal(calls[0].url, "https://bound-openai.test/v1/responses/resp_openai_bound_1");
   assert.equal(calls[0].auth, "Bearer sk-bound-primary");
-  assert.equal(getPersistentResponseByIdForOwner("resp_openai_bound_1", "key-owner-a")?.status, "completed");
+  assert.equal(
+    getPersistentResponseByIdForOwner("resp_openai_bound_1", "key-owner-a")?.status,
+    "completed"
+  );
 
   const cancelOk = await cancelPersistentResponse("resp_openai_bound_1", "key-owner-a", {
     fetchFn: mockFetch,
   });
   assert.equal(cancelOk.status, 200);
   assert.equal(calls[1].url, "https://bound-openai.test/v1/responses/resp_openai_bound_1/cancel");
-  assert.equal(getPersistentResponseByIdForOwner("resp_openai_bound_1", "key-owner-a")?.status, "cancelled");
+  assert.equal(
+    getPersistentResponseByIdForOwner("resp_openai_bound_1", "key-owner-a")?.status,
+    "cancelled"
+  );
 
   // Missing bound connection never fails over onto connSecondary
   recordPersistentResponse({
@@ -158,6 +172,54 @@ test("owner-scoped retrieval, exact connection binding (no failover), cancel, no
   assert.equal(missingConnRes.status, 503);
   assert.equal(failoverCalls, 0);
   assert.ok(connSecondary.id);
+
+  // Environment-key bound lifecycle resolves the exact env connection without DB failover.
+  const previousEnvEnabled = process.env.OMNIROUTE_PROVIDER_ENV_KEYS;
+  const previousOpenAiKey = process.env.OPENAI_API_KEY;
+  process.env.OMNIROUTE_PROVIDER_ENV_KEYS = "true";
+  process.env.OPENAI_API_KEY = "sk-env-bound";
+  try {
+    recordPersistentResponse({
+      responseId: "resp_env_bound_1",
+      ownerKeyId: "key-owner-a",
+      provider: "openai",
+      connectionId: "env:OPENAI_API_KEY",
+      model: "gpt-6.3-astra",
+      transport: "openai-responses",
+      persistentMode: true,
+      deadline: "24h",
+      status: "in_progress",
+    });
+    const envCalls: Array<{ url: string; auth: string | null }> = [];
+    const envFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const hdrs = new Headers(init?.headers);
+      envCalls.push({ url, auth: hdrs.get("authorization") });
+      return Response.json({
+        id: "resp_env_bound_1",
+        status: url.endsWith("/cancel") ? "cancelled" : "completed",
+        output: [],
+      });
+    }) as typeof fetch;
+    const envGet = await retrievePersistentResponse("resp_env_bound_1", "key-owner-a", {
+      fetchFn: envFetch,
+    });
+    assert.equal(envGet.status, 200);
+    const envCancel = await cancelPersistentResponse("resp_env_bound_1", "key-owner-a", {
+      fetchFn: envFetch,
+    });
+    assert.equal(envCancel.status, 200);
+    assert.equal(envCalls.length, 2);
+    assert.match(envCalls[0].url, /api\.openai\.com\/v1\/responses\/resp_env_bound_1$/);
+    assert.match(envCalls[1].url, /api\.openai\.com\/v1\/responses\/resp_env_bound_1\/cancel$/);
+    assert.equal(envCalls[0].auth, "Bearer sk-env-bound");
+    assert.equal(envCalls[1].auth, "Bearer sk-env-bound");
+  } finally {
+    if (previousEnvEnabled === undefined) delete process.env.OMNIROUTE_PROVIDER_ENV_KEYS;
+    else process.env.OMNIROUTE_PROVIDER_ENV_KEYS = previousEnvEnabled;
+    if (previousOpenAiKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = previousOpenAiKey;
+  }
 
   // noLog response omits output on retrieval
   recordPersistentResponse({

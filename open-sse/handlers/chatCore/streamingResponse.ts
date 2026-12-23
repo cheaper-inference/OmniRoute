@@ -1,5 +1,6 @@
 import { inheritApiKeyFailureFence, runWithApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import { isKimiCoding, isKimiCapacityObservation } from "../../services/kimiConcurrency.ts";
+import { parsePersistentModeIntent } from "../../executors/codex/persistentMode.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -326,7 +327,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         // account rotation must too, or a pinned 429 is silently answered by another account.
         allowAccountRotation:
           !managedLease && comboStrategy !== "context-relay" && !forcedConnectionId,
-        allowModelFallback: true,
+        allowModelFallback: !parsePersistentModeIntent(
+          (body as Record<string, unknown> | null | undefined) ?? {}
+        ).active,
         expectedConnectionId: managedLease
           ? String(getCurrentConnectionId() || connectionId || "") || undefined
           : undefined,

@@ -31,6 +31,8 @@ import {
   type MediaRequirements,
 } from "./mediaCompatibility.ts";
 import { getResolvedModelCapabilities } from "../modelCapabilities.ts";
+import { parsePersistentModeIntent } from "../../executors/codex/persistentMode.ts";
+import { resolvePersistentTargetCapability } from "../persistentCapability.ts";
 import { parseModel, stripContextWindowSuffix } from "../model.ts";
 import { dedupeTargetsByExecutionKey, isRecord } from "./comboData.ts";
 import { isComboModelVisible } from "./comboVisibility.ts";
@@ -505,6 +507,7 @@ export type RequestCompatibilityRequirements = MediaRequirements & {
   requiresTools: boolean;
   requiresVision: boolean;
   requiresStructuredOutput: boolean;
+  requiresPersistent: boolean;
   estimatedInputTokens: number;
   requestedOutputTokens: number;
   requiredContextTokens: number;
@@ -559,6 +562,7 @@ export function deriveRequestCompatibilityRequirements(
     ...requestMediaRequirements(body),
     requiresVision: valueContainsImagePart(body.messages) || valueContainsImagePart(body.input),
     requiresStructuredOutput: requestRequiresStructuredOutput(body),
+    requiresPersistent: parsePersistentModeIntent(body).active,
     estimatedInputTokens,
     requestedOutputTokens,
     requiredContextTokens: estimatedInputTokens + requestedOutputTokens,
@@ -612,6 +616,7 @@ const HARD_COMPAT_REASONS = new Set([
   "file",
   "structured_output",
   "output_tokens",
+  "persistent",
 ]);
 
 /**
@@ -635,6 +640,23 @@ export function isVisionIncompatibleTarget(
   return capabilities.supportsVision !== true;
 }
 
+/** Persistent mode is a hard routing precondition, never a last-resort fallback. */
+export function isPersistentIncompatibleTarget(
+  target: Pick<ResolvedComboTarget, "provider" | "providerId" | "modelStr" | "connectionId">,
+  requirements: Pick<RequestCompatibilityRequirements, "requiresPersistent">
+): boolean {
+  if (!requirements.requiresPersistent) return false;
+  const capabilities = getResolvedModelCapabilities({
+    provider: target.providerId || target.provider || null,
+    model: target.modelStr,
+  });
+  return !resolvePersistentTargetCapability({
+    provider: target.providerId || target.provider || null,
+    model: target.modelStr,
+    supportedThinkingEfforts: capabilities.supportedThinkingEfforts,
+  }).supportsPersistent;
+}
+
 /**
  * Builds the #6238 last-resort fallback candidate set: ranked targets the compat
  * pre-filter rejected, minus anything rejected for vision (#8332 — see
@@ -648,7 +670,10 @@ export function computeCompatRejectedTargets(
   const requirements = deriveRequestCompatibilityRequirements(body);
   const keptSet = new Set(compatKeptTargets);
   return rankedTargets.filter(
-    (target) => !keptSet.has(target) && !isVisionIncompatibleTarget(target, requirements)
+    (target) =>
+      !keptSet.has(target) &&
+      !isVisionIncompatibleTarget(target, requirements) &&
+      !isPersistentIncompatibleTarget(target, requirements)
   );
 }
 
@@ -681,6 +706,14 @@ function getTargetCompatibilityFailures(
 
   if (requirements.requiresStructuredOutput && capabilities.structuredOutput === false) {
     failures.push("structured_output");
+  }
+
+  if (
+    isPersistentIncompatibleTarget(target, {
+      requiresPersistent: requirements.requiresPersistent,
+    })
+  ) {
+    failures.push("persistent");
   }
 
   if (exceedsKnownOutputLimit(requirements.requestedOutputTokens, capabilities.maxOutputTokens)) {
@@ -736,15 +769,14 @@ export function describeCapabilityFilterExhaustion(
   );
   if (unmet.length === 0) return null;
 
-  const primary = unmet.includes("tools")
-    ? "tools"
-    : unmet.includes("vision")
-      ? "vision"
-      : unmet[0];
+  const primary =
+    ["persistent", "tools", "vision"].find((reason) => unmet.includes(reason)) ?? unmet[0];
   const toolCount = Array.isArray(body.tools) ? body.tools.length : 0;
   const name = comboName && comboName.trim().length > 0 ? comboName : "this combo";
   let message: string;
-  if (primary === "tools") {
+  if (primary === "persistent") {
+    message = `No target in combo ${name} supports Persistent mode; requires GPT-6.3 Astra via an eligible OpenAI Responses or codex-app-server transport`;
+  } else if (primary === "tools") {
     message = `No target in combo ${name} supports tool calling; request carried ${toolCount} tools`;
   } else if (primary === "vision") {
     message = `No target in combo ${name} accepts image input: every target is explicitly marked non-vision for this image request`;

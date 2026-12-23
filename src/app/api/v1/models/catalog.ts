@@ -132,6 +132,7 @@ import {
 } from "@omniroute/open-sse/services/contextManager";
 import { resolveCatalogSsoRequest } from "./catalogSsoRequest";
 import type { ComboModelStep } from "@/lib/combos/steps";
+import { resolvePersistentTargetCapability } from "@omniroute/open-sse/services/persistentCapability.ts";
 import {
   type CustomModelEntry,
   type ComboCatalogTarget,
@@ -143,6 +144,7 @@ import {
   maybeOmitCatalogModelName,
   getThinkingCapabilityFields,
   mergeComboCapabilities,
+  mergeComboPersistentCapability,
   hasRoutableComboConnection,
   selectComboLimitPool,
   visionDerivedModalities,
@@ -440,6 +442,7 @@ type CatalogBuildContext = {
   providerNodeIdByPrefix: Record<string, string>;
   aliasToProviderId: Record<string, string>;
   textOnlyTransportProviders: Set<string>;
+  connections: Awaited<ReturnType<typeof loadCatalogConnections>>["connections"];
 };
 
 type CatalogBase = CatalogBuildContext & {
@@ -907,7 +910,7 @@ async function prepareCatalogBuild(
           ? ["text"]
           : undefined;
 
-    const capabilities: Record<string, boolean | string[]> = {};
+    const capabilities: Record<string, boolean | string | string[]> = {};
     capabilities.tool_calling = canonical.capabilities.toolCalling;
     capabilities.reasoning = canonical.capabilities.reasoning;
     if (typeof canonical.capabilities.vision === "boolean") {
@@ -947,6 +950,26 @@ async function prepareCatalogBuild(
           )
     );
 
+    const persistentCapability = resolvePersistentTargetCapability({
+      provider: providerId,
+      model: modelId,
+      connections: providerConnections,
+      connectionId: target.connectionId ?? null,
+      allowedConnectionIds: target.allowedConnectionIds ?? null,
+      supportedThinkingEfforts: canonical.capabilities.supportedThinkingEfforts,
+    });
+    if (persistentCapability.supportsPersistent) {
+      capabilities.supportsPersistent = true;
+      if (persistentCapability.persistentTransport) {
+        capabilities.persistentTransport = persistentCapability.persistentTransport;
+      }
+    } else if (persistentCapability.persistentCandidate) {
+      capabilities.supportsPersistent = false;
+      if (persistentCapability.persistentUnavailableReason) {
+        capabilities.persistentUnavailableReason = persistentCapability.persistentUnavailableReason;
+      }
+    }
+
     return {
       ...(contextLength ? { contextLength } : {}),
       ...(maxInputTokens ? { maxInputTokens } : {}),
@@ -983,7 +1006,11 @@ async function prepareCatalogBuild(
     const knownMetadata = targetMetadata.filter(
       (metadata): metadata is ComboTargetCatalogMetadata => metadata !== null
     );
-    if (knownMetadata.length === 0) return baseMetadata;
+    if (knownMetadata.length === 0) {
+      return targets.length > 0
+        ? { ...baseMetadata, capabilities: mergeComboPersistentCapability([]) }
+        : baseMetadata;
+    }
     const limitPool = selectComboLimitPool(knownMetadata); // #4627: skip inactive seats
     const contextLength =
       explicitContextLength ?? minKnownNumber(limitPool.map((metadata) => metadata.contextLength));
@@ -1006,6 +1033,7 @@ async function prepareCatalogBuild(
       delete capabilities.effort_tiers;
       delete capabilities.vision;
     }
+    Object.assign(capabilities, mergeComboPersistentCapability(knownMetadata));
 
     return {
       ...baseMetadata,
@@ -1094,6 +1122,7 @@ async function prepareCatalogBuild(
     providerNodeIdByPrefix,
     aliasToProviderId,
     textOnlyTransportProviders: collectTextOnlyTransportProviders(connections, providerIdToAlias),
+    connections,
   };
   if (!options.includeModels) return context;
 
@@ -2762,6 +2791,7 @@ function createCatalogEnrichmentSnapshot({
   capabilityResolutionSnapshot,
   providerNodeIdByPrefix,
   textOnlyTransportProviders,
+  connections,
 }: CatalogBuildContext): CatalogEnrichmentSnapshot {
   let modelsDevPricing: ReturnType<typeof getModelsDevPricing> | null = null;
   try {
@@ -2774,6 +2804,7 @@ function createCatalogEnrichmentSnapshot({
     capabilityResolutionSnapshot,
     providerNodeIdsByPrefix: providerNodeIdByPrefix,
     textOnlyTransportProviders,
+    persistentConnections: connections,
   };
 }
 

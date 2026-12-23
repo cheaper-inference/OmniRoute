@@ -440,7 +440,8 @@ export async function executeTargetAttempt(
             ? deps.signal
             : null,
         await isTrustedEmptyTurn(provider, result, target.connectionId),
-        preContentTransportRecovery
+        preContentTransportRecovery,
+        (deps.body as Record<string, unknown> | null | undefined)?.background === true
       );
       releaseQualityClone(qualityClone, result, quality);
       if (preContentTransportRecovery && deps.signal?.aborted) {

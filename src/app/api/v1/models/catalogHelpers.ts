@@ -56,7 +56,7 @@ export type ComboTargetCatalogMetadata = {
   maxOutputTokens?: number;
   inputModalities?: string[];
   outputModalities?: string[];
-  capabilities: Record<string, boolean | string[]>;
+  capabilities: Record<string, boolean | string | string[]>;
   // false when the target's provider has no active connection it can be routed to.
   routable?: boolean;
 };
@@ -287,8 +287,8 @@ export function getThinkingCapabilityFields(
 
 export function mergeComboCapabilities(
   metadata: ComboTargetCatalogMetadata[]
-): Record<string, boolean | string[]> {
-  const capabilities: Record<string, boolean | string[]> = {};
+): Record<string, boolean | string | string[]> {
+  const capabilities: Record<string, boolean | string | string[]> = {};
   for (const key of [
     "tool_calling",
     "reasoning",
@@ -315,6 +315,44 @@ export function mergeComboCapabilities(
     capabilities.effort_tiers = intersectStringArrays(effortTiers);
   }
   return capabilities;
+}
+
+/**
+ * Persistent capability is a routing union, not an intersection: pre-routing
+ * skips every non-eligible target, so a combo supports Persistent whenever at
+ * least one routable member does. Transport is advertised only when every
+ * persistent-capable member uses the same one.
+ */
+export function mergeComboPersistentCapability(
+  metadata: ComboTargetCatalogMetadata[]
+): Record<string, boolean | string | string[]> {
+  const supported = metadata.filter(
+    (entry) => entry.routable !== false && entry.capabilities.supportsPersistent === true
+  );
+  if (supported.length > 0) {
+    const transports = new Set(
+      supported
+        .map((entry) => entry.capabilities.persistentTransport)
+        .filter((transport): transport is string => typeof transport === "string")
+    );
+    return {
+      supportsPersistent: true,
+      ...(transports.size === 1 ? { persistentTransport: [...transports][0] } : {}),
+    };
+  }
+  const reasons = [
+    ...new Set(
+      metadata
+        .map((entry) => entry.capabilities.persistentUnavailableReason)
+        .filter((reason): reason is string => typeof reason === "string" && reason.length > 0)
+    ),
+  ];
+  return {
+    supportsPersistent: false,
+    persistentUnavailableReason:
+      reasons[0] ||
+      "No target in this combo supports Persistent mode (requires GPT-6.3 Astra via an eligible OpenAI Responses or codex-app-server transport).",
+  };
 }
 
 /**
@@ -357,7 +395,7 @@ export function fallbackCatalogInputModalities(
  * text-only verdicts.
  */
 export function visionDerivedModalities(
-  capabilities: Record<string, boolean | string[]>,
+  capabilities: Record<string, boolean | string | string[]>,
   syncedInput: string[],
   syncedOutput: string[]
 ): { input_modalities?: string[]; output_modalities?: string[] } {

@@ -39,6 +39,8 @@ export interface CredentialSelectionOptions {
   connectionRestrictionSources?: readonly ConnectionRestrictionSource[];
   /** Exclude credential-specific transports that cannot serve caller tools or image input. */
   requireToolCalling?: boolean;
+  /** Keep only connections whose transport can serve a Persistent-mode request. */
+  requirePersistentTransport?: boolean;
   /** Qoder Cloud Agents only accepts a raw PAT on the selected connection. */
   requireQoderImagePat?: boolean;
   allowSuppressedConnections?: boolean;

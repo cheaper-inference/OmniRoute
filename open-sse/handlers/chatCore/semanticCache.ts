@@ -3,6 +3,7 @@ import {
   getCachedResponseEntry,
   isCacheableForRead,
   isUnreplayableChatCompletion,
+  isUnfinishedBackgroundResponse,
   recordSemanticCacheHit,
   outputContractOf,
   signatureScopeOf,
@@ -34,7 +35,7 @@ function canReplayCachedResponse(
   clientFormat: string,
   stream: boolean
 ): boolean {
-  if (isUnreplayableChatCompletion(cached)) return false;
+  if (isUnreplayableChatCompletion(cached) || isUnfinishedBackgroundResponse(cached)) return false;
   if (clientFormat === FORMATS.OPENAI) return Array.isArray(cached.choices);
   if (stream) return false;
   if (clientFormat === FORMATS.CLAUDE) {
