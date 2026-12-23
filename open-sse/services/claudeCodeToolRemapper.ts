@@ -146,9 +146,10 @@ export function remapToolNamesInRequest(body: Record<string, unknown>): boolean 
           if (serverToolNames.has(block.name)) continue;
           const mapped = TOOL_RENAME_MAP[block.name];
           if (mapped) {
-            const originalName = block.name;
+            // History-only names are not tracked: the response ledger and the cloak's
+            // `used` set must come from tools[] alone, or an undeclared `bash` call in
+            // history takes `Bash` from the declared tool (cache miss, wrong name back).
             block.name = mapped;
-            trackToolName(body, mapped, originalName);
             hasLowercase = true;
           } else if (REVERSE_MAP[block.name]) {
             hasTitleCase = true;
@@ -167,9 +168,7 @@ export function remapToolNamesInRequest(body: Record<string, unknown>): boolean 
   ) {
     const mapped = TOOL_RENAME_MAP[toolChoice.name];
     if (mapped) {
-      const originalName = toolChoice.name;
       toolChoice.name = mapped;
-      trackToolName(body, mapped, originalName);
       hasLowercase = true;
     } else if (REVERSE_MAP[toolChoice.name]) {
       hasTitleCase = true;
