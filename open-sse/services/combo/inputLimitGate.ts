@@ -1,4 +1,4 @@
-import { getResolvedModelCapabilitiesWithLimitSources } from "../../../src/lib/modelCapabilities.ts";
+import { getResolvedModelCapabilitiesWithLimitSources } from "../modelCapabilities.ts";
 import { estimateTokens } from "../contextManager.ts";
 import { errorResponseWithComboDiagnostics } from "../../utils/error.ts";
 import { getComboTrace, recordComboDecision } from "./decisionTrace.ts";
@@ -129,43 +129,73 @@ export async function resolveTargetInputTokenLimit(
   return modelLimit;
 }
 
-function hasAlternativeInputFit(
-  candidates: ReadonlyArray<InputLimitCandidate>,
-  current: InputLimitCheckTarget,
-  estimatedInputTokens: number
-): boolean {
+async function hasAlternativeInputFit(args: {
+  candidates: ReadonlyArray<InputLimitCandidate>;
+  current: InputLimitCheckTarget;
+  estimatedInputTokens: number;
+  isCandidateDispatchable?: (candidate: InputLimitCandidate) => boolean | Promise<boolean>;
+}): Promise<boolean> {
+  const { candidates, current, estimatedInputTokens, isCandidateDispatchable } = args;
   const currentKey = current.executionKey;
   for (const candidate of candidates) {
     if (candidate === current || (currentKey && candidate.executionKey === currentKey)) continue;
+    if (isCandidateDispatchable && !(await isCandidateDispatchable(candidate))) continue;
     if (!candidate.modelStr) return true;
-    const limit = resolveModelInputTokenLimit(candidate as InputLimitCheckTarget);
+    const limit = await resolveTargetInputTokenLimit(candidate as InputLimitCheckTarget);
     if (!limit || estimatedInputTokens <= limit.limit) return true;
   }
   return false;
 }
 
 /**
+ * True when the candidate already has a terminal routing decision in this
+ * invocation (dispatched or skipped). Such a target must not count as a
+ * still-dispatchable alternative for compression deferral.
+ */
+export function isTargetDecidedInTrace(
+  traceInvocationId: string | undefined | null,
+  candidate: { executionKey?: string; modelStr?: string | null }
+): boolean {
+  if (!traceInvocationId) return false;
+  const trace = getComboTrace(traceInvocationId);
+  if (!trace) return false;
+  const candidateKey = candidate.executionKey || candidate.modelStr;
+  return trace.decisions.some(
+    (entry) =>
+      entry.decision !== "not_reached" &&
+      (entry.step === candidateKey ||
+        (!candidate.executionKey && entry.target === candidate.modelStr))
+  );
+}
+
+/**
  * Returns the skip decision when the target's known input limit is below the
- * request estimate. When compression is enabled and no alternative target fits,
- * the target is allowed through so compression can run first (#10225).
+ * request estimate. When compression is enabled and no still-dispatchable
+ * alternative target fits, the target is allowed through so compression can run
+ * first (#10225). Callers pass the remaining target pool and, where available,
+ * a dispatchability predicate so cooldown/quota/attempted targets do not count
+ * as viable alternatives.
  */
 export async function evaluateTargetInputLimitSkip(args: {
   target: InputLimitCheckTarget;
   body: Record<string, unknown> | null | undefined;
   candidates?: ReadonlyArray<InputLimitCandidate> | null;
+  isCandidateDispatchable?: (candidate: InputLimitCandidate) => boolean | Promise<boolean>;
   deferContextOverflowWhenCompressible?: boolean;
 }): Promise<InputLimitSkip | null> {
   const estimatedInputTokens = estimateRequestInputTokens(args.body);
   if (estimatedInputTokens <= 0) return null;
   const resolved = await resolveTargetInputTokenLimit(args.target);
   if (!resolved || estimatedInputTokens <= resolved.limit) return null;
-  if (
-    args.deferContextOverflowWhenCompressible === true &&
-    args.candidates &&
-    args.candidates.length > 0 &&
-    !hasAlternativeInputFit(args.candidates, args.target, estimatedInputTokens)
-  ) {
-    return null;
+  if (args.deferContextOverflowWhenCompressible === true) {
+    if (!args.candidates || args.candidates.length === 0) return null;
+    const hasAlternative = await hasAlternativeInputFit({
+      candidates: args.candidates,
+      current: args.target,
+      estimatedInputTokens,
+      isCandidateDispatchable: args.isCandidateDispatchable,
+    });
+    if (!hasAlternative) return null;
   }
   return {
     estimatedInputTokens,
@@ -206,9 +236,24 @@ export function allTargetsSkippedForInputLimit(args: {
   if (!args.traceInvocationId || args.targets.length === 0) return false;
   const trace = getComboTrace(args.traceInvocationId);
   if (!trace) return false;
-  const skipped = trace.decisions.filter((entry) => entry.decision === "skipped_before_dispatch");
-  if (skipped.length < args.targets.length) return false;
-  return skipped.every((entry) => entry.reason === INPUT_TOKEN_LIMIT_EXCEEDED_REASON);
+  if (trace.decisions.some((entry) => entry.decision === "dispatched")) return false;
+  const inputSkippedKeys = new Set<string>();
+  for (const entry of trace.decisions) {
+    if (
+      entry.decision !== "skipped_before_dispatch" ||
+      entry.reason !== INPUT_TOKEN_LIMIT_EXCEEDED_REASON
+    ) {
+      continue;
+    }
+    inputSkippedKeys.add(entry.step);
+    inputSkippedKeys.add(entry.target);
+  }
+  return args.targets.every((target) => {
+    const keys = [target.executionKey, target.modelStr].filter(
+      (key): key is string => typeof key === "string" && key.length > 0
+    );
+    return keys.length > 0 && keys.some((key) => inputSkippedKeys.has(key));
+  });
 }
 
 /**

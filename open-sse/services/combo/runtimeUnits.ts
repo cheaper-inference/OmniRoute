@@ -14,7 +14,9 @@ import {
   buildAllTargetsInputLimitResponse,
   evaluateTargetInputLimitSkip,
   estimateRequestInputTokens,
+  isTargetDecidedInTrace,
   recordInputLimitSkip,
+  type InputLimitCandidate,
 } from "./inputLimitGate.ts";
 import type { ComboDiagnostics } from "../../utils/error.ts";
 import { recordComboRequest } from "../comboMetrics.ts";
@@ -305,7 +307,8 @@ export async function executeRuntimeUnitCombo(args: {
     terminalReason: "max_attempts_exceeded",
   });
 
-  for (const unit of orderedUnits) {
+  for (let unitIndex = 0; unitIndex < orderedUnits.length; unitIndex++) {
+    const unit = orderedUnits[unitIndex];
     const protectedPriorityUnit =
       honorsFallbackOnlyTargets && unit.fallbackOnlyOnQuotaExhaustion === true;
     if (unit.kind === "model" && rejectedModelKeys.has(requestScopedReplayKey(unit.modelStr))) {
@@ -320,7 +323,31 @@ export async function executeRuntimeUnitCombo(args: {
       const inputLimitSkip = await evaluateTargetInputLimitSkip({
         target: unit,
         body: args.body,
-        candidates: orderedUnits,
+        candidates: orderedUnits.slice(unitIndex + 1),
+        isCandidateDispatchable: async (candidate: InputLimitCandidate) => {
+          if (candidate === unit) return false;
+          if (isTargetDecidedInTrace(args.baseOptions.invocationId, candidate)) return false;
+          const candidateUnit = candidate as ResolvedComboUnit;
+          if (candidateUnit.kind !== "model") return true;
+          if (rejectedModelKeys.has(requestScopedReplayKey(candidateUnit.modelStr))) {
+            return false;
+          }
+          if (
+            await isRuntimeUnitAtConcurrencyCap(
+              candidateUnit,
+              args.allCombos,
+              undefined,
+              args.hiddenModelsByProvider
+            )
+          ) {
+            return false;
+          }
+          if (args.isModelAvailable) {
+            const available = await args.isModelAvailable(candidateUnit.modelStr, candidateUnit);
+            if (available !== true) return false;
+          }
+          return true;
+        },
         deferContextOverflowWhenCompressible:
           args.baseOptions.deferContextOverflowWhenCompressible === true,
       });
@@ -559,6 +586,12 @@ export async function executeRuntimeUnitCombo(args: {
     }
     fallbackCount += 1;
   }
+  recordComboRequest(args.combo.name, null, {
+    success: false,
+    latencyMs: Date.now() - startTime,
+    fallbackCount,
+    strategy: effectiveStrategy,
+  });
   if (attemptedUnits.length === 0 && inputLimitSkippedUnits === orderedUnits.length) {
     const inputLimitResponse = buildAllTargetsInputLimitResponse({
       comboName: args.combo.name,
@@ -568,12 +601,6 @@ export async function executeRuntimeUnitCombo(args: {
     });
     if (inputLimitResponse) return { response: finalFailure(inputLimitResponse), unit: null };
   }
-  recordComboRequest(args.combo.name, null, {
-    success: false,
-    latencyMs: Date.now() - startTime,
-    fallbackCount,
-    strategy: effectiveStrategy,
-  });
   return {
     response: finalFailure(
       await withRuntimeUnitOutcomes(

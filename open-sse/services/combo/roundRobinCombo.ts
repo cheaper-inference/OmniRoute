@@ -166,7 +166,9 @@ import {
   buildAllTargetsInputLimitResponse,
   evaluateTargetInputLimitSkip,
   estimateRequestInputTokens,
+  isTargetDecidedInTrace,
   recordInputLimitSkip,
+  type InputLimitCandidate,
 } from "./inputLimitGate.ts";
 import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
@@ -669,6 +671,7 @@ export async function handleRoundRobinCombo({
   const exhaustedConnections = new Set<string>();
   const transientRateLimitedProviders = new Set<string>();
   const rejectedModelKeys = new Set<string>(); // same-model targets after a request-scoped refusal
+  const consideredTargets = new Set<string>();
 
   // Try each model starting from the round-robin target
   try {
@@ -680,6 +683,7 @@ export async function handleRoundRobinCombo({
       const target = filteredTargets[modelIndex];
       const modelStr = target.modelStr;
       const provider = target.provider;
+      consideredTargets.add(target.executionKey);
       if (rejectedModelKeys.has(requestScopedReplayKey(modelStr))) {
         trace.skip(target, modelStr, "request_exhaustion");
         log.info("COMBO-RR", `Skipping ${modelStr} — same request already refused request-scoped`);
@@ -690,6 +694,53 @@ export async function handleRoundRobinCombo({
         target,
         body,
         candidates: filteredTargets,
+        isCandidateDispatchable: async (candidate: InputLimitCandidate) => {
+          if (!candidate.executionKey || consideredTargets.has(candidate.executionKey)) {
+            return false;
+          }
+          if (isTargetDecidedInTrace(invocationId, candidate)) return false;
+          if (!candidate.modelStr) return true;
+          if (rejectedModelKeys.has(requestScopedReplayKey(candidate.modelStr))) return false;
+          const candidateTarget = candidate as typeof target;
+          const candidateProvider = candidateTarget.provider;
+          if (
+            resilienceSettings.providerCooldown.enabled &&
+            Boolean(candidateProvider && candidateProvider !== "unknown") &&
+            isProviderInCooldown(
+              candidateProvider,
+              candidateTarget.connectionId as string | undefined,
+              resilienceSettings
+            )
+          ) {
+            return false;
+          }
+          const rawModel = parseModel(candidate.modelStr).model || candidate.modelStr;
+          if (
+            candidateProvider &&
+            rawModel &&
+            isModelLocked(candidateProvider, candidateTarget.connectionId || "", rawModel)
+          ) {
+            return false;
+          }
+          if (
+            getExhaustedTargetSkipReason(candidateTarget, exhaustedProviders, exhaustedConnections)
+          ) {
+            return false;
+          }
+          if (candidateTarget.connectionId) {
+            const persistedSkip = await resolvePersistedConnectionCooldownSkipReason(
+              candidateTarget,
+              (id) => getCachedProviderConnectionById(id),
+              false
+            );
+            if (persistedSkip) return false;
+          }
+          if (isModelAvailable) {
+            const available = await isModelAvailable(candidate.modelStr, candidateTarget);
+            if (available !== true) return false;
+          }
+          return true;
+        },
         deferContextOverflowWhenCompressible: _deferContextOverflowWhenCompressible === true,
       });
       if (inputLimitSkip) {

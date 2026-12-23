@@ -894,6 +894,12 @@ export async function dispatchWithCooldownRetry(opts: {
               "COMBO",
               `Request exceeds the known input limit of every target in combo "${deps.combo.name}"`
             );
+            notifyWebhookEvent("request.failed", {
+              combo: deps.combo.name,
+              reason: "ALL_TARGETS_SKIPPED",
+              latencyMs,
+              fallbackCount: state.fallbackCount,
+            });
             return inputLimitResponse;
           }
           notifyWebhookEvent("request.failed", {

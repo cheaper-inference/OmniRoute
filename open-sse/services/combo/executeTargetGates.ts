@@ -30,7 +30,10 @@ import { hasAccountQueue } from "../accountQueuePolicy.ts";
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordPersistedSkipBypass } from "../comboMetrics.ts";
-import { getRepeatAwareExhaustedSkipReason } from "./comboPredicates.ts";
+import {
+  getRepeatAwareExhaustedSkipReason,
+  resolvePersistedConnectionCooldownSkipReason,
+} from "./comboPredicates.ts";
 import {
   resolveAndRecordPersistedCooldown,
   resolvePersistedRetryCooldown,
@@ -42,7 +45,12 @@ import { modelAvailabilitySkipReason, type ResolvedComboTarget } from "./types.t
 import { recordSkippedConnectionCooldown } from "./skippedConnectionCooldown.ts";
 import type { PreDispatchExclusion } from "./pinRecovery.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
-import { evaluateTargetInputLimitSkip, recordInputLimitSkip } from "./inputLimitGate.ts";
+import {
+  evaluateTargetInputLimitSkip,
+  isTargetDecidedInTrace,
+  recordInputLimitSkip,
+  type InputLimitCandidate,
+} from "./inputLimitGate.ts";
 
 /**
  * The breaker that keeps a target from being dispatched: the provider-wide one
@@ -382,6 +390,73 @@ export async function evaluateExecuteTargetGates(opts: {
     target,
     body: deps.body,
     candidates: state.orderedTargets,
+    isCandidateDispatchable: async (candidate: InputLimitCandidate) => {
+      if (
+        candidate === target ||
+        (candidate.executionKey && candidate.executionKey === target.executionKey)
+      ) {
+        return false;
+      }
+      if (isTargetDecidedInTrace(deps.traceInvocationId, candidate)) return false;
+      if (candidate.executionKey && state.dispatchedTargets.has(candidate.executionKey)) {
+        return false;
+      }
+      if (!candidate.modelStr) return true;
+      const candidateTarget = candidate as ResolvedComboTarget;
+      const candidateProvider = candidateTarget.provider;
+      const candidateRawModel = parseModel(candidate.modelStr).model || candidate.modelStr;
+      if (
+        candidateProvider &&
+        findOpenCircuitBreaker(candidateProvider, candidateTarget.connectionId)
+      ) {
+        return false;
+      }
+      if (
+        deps.resilienceSettings.providerCooldown.enabled &&
+        Boolean(candidateProvider && candidateProvider !== "unknown") &&
+        (isProviderInCooldown(
+          candidateProvider,
+          candidateTarget.connectionId ?? undefined,
+          deps.resilienceSettings
+        ) ||
+          isProviderInCooldown(candidateProvider, undefined, deps.resilienceSettings))
+      ) {
+        return false;
+      }
+      if (
+        candidateProvider &&
+        candidateRawModel &&
+        isModelLocked(candidateProvider, candidateTarget.connectionId || "", candidateRawModel)
+      ) {
+        return false;
+      }
+      const candidateIndex = state.orderedTargets.indexOf(candidateTarget);
+      if (
+        candidateIndex >= 0 &&
+        getRepeatAwareExhaustedSkipReason(
+          candidateTarget,
+          candidateIndex,
+          state.orderedTargets,
+          state.exhaustedProviders,
+          state.exhaustedConnections
+        )
+      ) {
+        return false;
+      }
+      if (candidateTarget.connectionId) {
+        const persistedSkip = await resolvePersistedConnectionCooldownSkipReason(
+          candidateTarget,
+          (id) => getCachedProviderConnectionById(id),
+          false
+        );
+        if (persistedSkip) return false;
+      }
+      if (deps.isModelAvailable) {
+        const available = await deps.isModelAvailable(candidate.modelStr, candidateTarget);
+        if (available !== true) return false;
+      }
+      return true;
+    },
     deferContextOverflowWhenCompressible: deps.deferContextOverflowWhenCompressible === true,
   });
   if (targetInputLimitSkip) {

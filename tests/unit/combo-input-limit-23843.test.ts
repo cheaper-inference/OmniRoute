@@ -340,6 +340,141 @@ test("#23843 round-robin skips a known-too-small target without an upstream call
   assert.deepEqual(calls, ["unit-23843-unknown/none"]);
 });
 
+test("#23843 compression deferral still attempts an oversized target after the fitting target fails", async () => {
+  seedCatalog();
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-defer-after-failure",
+    strategy: "priority",
+    models: ["unit-23843-large/big", "unit-23843-small/tiny"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: oversizedBody(),
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    deferContextOverflowWhenCompressible: true,
+    isModelAvailable: async () => true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      if (modelStr === "unit-23843-large/big") {
+        return Response.json({ error: { message: "temporary failure" } }, { status: 500 });
+      }
+      return Response.json({ choices: [{ message: { content: "compressed" } }] });
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["unit-23843-large/big", "unit-23843-small/tiny"]);
+});
+
+test("#23843 compression deferral still attempts an oversized target after the fitting target is skipped", async () => {
+  seedCatalog();
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-defer-after-skip",
+    strategy: "priority",
+    models: ["unit-23843-large/big", "unit-23843-small/tiny"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: oversizedBody(),
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    deferContextOverflowWhenCompressible: true,
+    isModelAvailable: async (modelStr) =>
+      modelStr === "unit-23843-large/big"
+        ? { available: false, reason: "connection_cooldown", retryAfterMs: 5000 }
+        : true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ choices: [{ message: { content: "compressed" } }] });
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["unit-23843-small/tiny"]);
+});
+
+test("#23843 a cooldown candidate does not count as a fitting alternative during compression deferral", async () => {
+  seedCatalog();
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-defer-cool-candidate",
+    strategy: "round-robin",
+    models: ["unit-23843-small/tiny", "unit-23843-large/big"],
+    config: { maxRetries: 0, retryDelayMs: 0, stickyRoundRobinLimit: 1 },
+  };
+  const result = await handleComboChat({
+    body: oversizedBody(),
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    deferContextOverflowWhenCompressible: true,
+    isModelAvailable: async (modelStr) =>
+      modelStr === "unit-23843-large/big"
+        ? { available: false, reason: "connection_cooldown", retryAfterMs: 5000 }
+        : true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ choices: [{ message: { content: "compressed" } }] });
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["unit-23843-small/tiny"]);
+});
+
+test("#23843 a candidate with a smaller connection tpm does not count as a fitting alternative", async () => {
+  seedCatalog();
+  const connection = await providersDb.createProviderConnection({
+    provider: "unit-23843-large",
+    authType: "apikey",
+    name: "input-limit-tpm-candidate-23843",
+    apiKey: "sk-input-limit-candidate-23843",
+    rateLimitOverrides: { tpm: 5000 },
+  });
+  assert.ok(connection?.id);
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-defer-tpm-candidate",
+    strategy: "round-robin",
+    models: [
+      {
+        kind: "model",
+        model: "tiny",
+        provider: "unit-23843-small",
+        providerId: "unit-23843-small",
+      },
+      {
+        kind: "model",
+        model: "big",
+        provider: "unit-23843-large",
+        providerId: "unit-23843-large",
+        connectionId: connection.id,
+      },
+    ],
+    config: { maxRetries: 0, retryDelayMs: 0, stickyRoundRobinLimit: 1 },
+  };
+  const result = await handleComboChat({
+    body: oversizedBody(),
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    deferContextOverflowWhenCompressible: true,
+    isModelAvailable: async () => true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ choices: [{ message: { content: "compressed" } }] });
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["unit-23843-small/tiny"]);
+});
+
 test("#23843 a connection tpm override acts as a per-connection input ceiling", async () => {
   seedCatalog();
   const connection = await providersDb.createProviderConnection({
