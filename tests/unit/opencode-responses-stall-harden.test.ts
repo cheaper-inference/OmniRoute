@@ -1,6 +1,7 @@
 import { describe, it, beforeEach, afterEach, before, after } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
+import { headersWaitState } from "../../open-sse/executors/opencodeHeadersWait.ts";
 import {
   guardResponsesStall,
   resolveResponsesStallWindowMs,
@@ -60,6 +61,37 @@ describe("resolveResponsesStallWindowMs with a readiness bound", () => {
 
   after(() => {
     resetDbInstance();
+  });
+
+  it("shares the Responses stream gate but keeps header and first-byte ceilings distinct", () => {
+    process.env[FLAG] = "true";
+    process.env[TIMEOUT_ENV] = "15000";
+    const env = {
+      OPENCODE_RESPONSES_HEADERS_WAIT_MS: "15000",
+      OPENCODE_RESPONSES_HEADERS_WAIT_MAX_ROTATIONS: "3",
+    };
+    const headers = (stream: boolean, format: string, cap: number) =>
+      headersWaitState({ stream }, format, 60_000, cap, env).policy;
+    for (const [stream, format] of [
+      [false, "openai-responses"],
+      [true, "openai-chat"],
+    ] as const) {
+      assert.deepEqual(headers(stream, format, 20_000), { windowMs: 0, maxRotations: 3 });
+      assert.equal(resolveResponsesStallWindowMs(stream, format, 20_000), 0);
+    }
+    for (const cap of [10_000, 15_000, 20_000]) {
+      assert.deepEqual(headers(true, "openai-responses", cap), {
+        windowMs: cap > 15_000 ? 15_000 : 0,
+        maxRotations: 3,
+      });
+      assert.equal(
+        resolveResponsesStallWindowMs(true, "openai-responses", cap),
+        Math.min(15_000, cap)
+      );
+    }
+    process.env[FLAG] = "false";
+    assert.equal(headers(true, "openai-responses", 20_000).windowMs, 15_000);
+    assert.equal(resolveResponsesStallWindowMs(true, "openai-responses", 20_000), 0);
   });
 
   it("returns 0 for non-stream requests", () => {
