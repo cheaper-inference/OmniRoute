@@ -2,214 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b625",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b625-eaf9908f9c0c",
-    "candidateSha": "eaf9908f9c0c1961989db4ae5fe8b1abad143e48",
-    "baseSha": "008376ff9ae2a479be0edfd79d68fa83182ddb11",
-    "treeSha": "8d79a076048b4534b6ecc31b6540db6dcc622481",
-    "prs": [
-      {
-        "n": 23830,
-        "head": "769abf10dfd226cf231e3b234ea38bb7b56fe77d",
-        "title": "docs(routing): remove the draft notice from the neutrality page",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T02:44:58Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T02:57:55.904Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
-    "chainPrs": [
-      {
-        "n": 23723,
-        "head": "cea2d41b7955096c6df49722e4b523311507378f",
-        "title": "fix(api): preserve newer health during connection probes",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-23T00:56:37Z"
-      },
-      {
-        "n": 23789,
-        "head": "e235e4f755d156192073ad8c8503e837fa09566d",
-        "title": "fix(services): bound the tar metadata and validate every declared name",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T00:56:49Z"
-      },
-      {
-        "n": 23798,
-        "head": "5a3789e806ad9b3fcf5c31e29f605b8ba4f49a57",
-        "title": "fix(guardrails): keep the prompt-injection guard on in block mode",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T00:57:01Z"
-      },
-      {
-        "n": 23807,
-        "head": "db2078cf1a2b8b4efd4226148a8602be2fed0430",
-        "title": "chore(quality): retire the glob dependency-audit exception",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T00:57:15Z"
-      },
-      {
-        "n": 23809,
-        "head": "3bd62a5e70bae53b09fe8a084d7552ee62a85ff5",
-        "title": "test(cli): accept a helper that exits while its state is read",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T00:57:28Z"
-      },
-      {
-        "n": 23752,
-        "head": "08d0cda3eda0a923f9f61be43dc1170a6d83155e",
-        "title": "perf(db): scrub exported SQLite copies off the server event loop",
-        "author": "bufftop25",
-        "labeledAt": "2026-12-23T00:57:38Z"
-      },
-      {
-        "n": 22691,
-        "head": "4747dd3f6cfcf63480f59f2774fae8d79fb133a1",
-        "title": "fix(sse): keep chat routable when a compatible provider 404s on embeddings",
-        "author": "Shri2007",
-        "labeledAt": "2026-12-23T00:57:48Z"
-      },
-      {
-        "n": 23806,
-        "head": "f3cf2619ef3cec4428f69f9bfae79dbfe6683451",
-        "title": "fix(api): stop GET /v1/models returning 500 for OIDC users",
-        "author": "insoln",
-        "labeledAt": "2026-12-23T00:58:13Z"
-      },
-      {
-        "n": 23803,
-        "head": "5dad578942c537be17b48d9e45a1642fca3917d6",
-        "title": "fix(quota): count Responses API bodies in the quota token estimator",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-23T00:58:26Z"
-      },
-      {
-        "n": 23815,
-        "head": "97d4a8acc4c92a26e3e3c33a7781d2b20f51dcf1",
-        "title": "fix(mcp): report a combo that is switched off as disabled in the MCP tools and the CLI",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-23T00:58:38Z"
-      },
-      {
-        "n": 23800,
-        "head": "47615b6213034eee6cb63a5da3883c65e2f8d041",
-        "title": "fix(copilot): show a combo saved without isActive as active in listCombos",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-23T00:58:48Z"
-      },
-      {
-        "n": 23802,
-        "head": "d66531a31344872a410b6cefcfe604cc6425a130",
-        "title": "fix(context-window): stop a reconcile interval past the timer range from looping every millisecond",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-23T00:59:01Z"
-      },
-      {
-        "n": 23810,
-        "head": "ff5f709eb9c2fff0702f6f1416f0fd5f6da6e6f4",
-        "title": "fix(cli): ask for an API key when a launch is refused without one",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-23T00:59:11Z"
-      },
-      {
-        "n": 23816,
-        "head": "384a812764708c555db6ff29fc5c0712a1478f8c",
-        "title": "fix(dashboard): point the OpenAPI YAML button at the file public/ serves",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T00:59:22Z"
-      },
-      {
-        "n": 23824,
-        "head": "6b5ba3188404231cacb6dba13d6c3817adba193f",
-        "title": "fix(sse): match long provider error texts in linear time",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T01:35:38Z"
-      },
-      {
-        "n": 23825,
-        "head": "6abbb660b905d5300328d664c56d8ff014946563",
-        "title": "fix(sse): remove file paths from long provider error texts in linear time",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T01:37:32Z"
-      },
-      {
-        "n": 23818,
-        "head": "c47b04df2c9cda82524dfe40a9bb3eaea8b714b8",
-        "title": "fix(api): send X-OmniRoute-Version on admitted client API requests",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T01:42:52Z"
-      },
-      {
-        "n": 23823,
-        "head": "8a750ea7bf703a7889d960431223916ec4e2890b",
-        "title": "fix(providers): cache Adapta sessions per account",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T01:43:12Z"
-      },
-      {
-        "n": 23796,
-        "head": "bb42a3bb022dac4622d796f33a874cf0839c9a00",
-        "title": "fix(sse): send an effort opt-out on /v1/messages as disabled thinking",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T01:43:37Z"
-      },
-      {
-        "n": 23799,
-        "head": "8fb44732ed158a006d9dc2d871f54b68e652244d",
-        "title": "fix(responses): fold assistant data-URI images as [Image] instead of copying the base64 into the prompt",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-23T01:43:58Z"
-      },
-      {
-        "n": 23801,
-        "head": "6dd1cc4b911fddcabe7ed13a0329359f3f78d856",
-        "title": "fix(translator): read Responses-style usage names in non-streaming OpenAI to Claude responses",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-23T01:44:21Z"
-      },
-      {
-        "n": 23808,
-        "head": "7340f31441b30e7de01f560a0b1929f49106b4ff",
-        "title": "fix(dashboard): show the web_search interception the pipeline applies",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T01:44:45Z"
-      },
-      {
-        "n": 23812,
-        "head": "879519f93d997f03de6c25a8e93d27b3548117ce",
-        "title": "fix(api): refresh and rotate Codex image edit credentials",
-        "author": "DavyMassoneto",
-        "labeledAt": "2026-12-23T01:45:07Z"
-      },
-      {
-        "n": 23826,
-        "head": "14484b0f5878ece0a07d04565e12be095f2def3a",
-        "title": "fix(dashboard): show the server message when a skills request is refused",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T02:07:44Z"
-      },
-      {
-        "n": 23831,
-        "head": "0bbf115badecc6df6a44b055874df7b2e1fe36a9",
-        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T02:27:09Z"
-      },
-      {
-        "n": 23795,
-        "head": "7462c810075dc863dbe6704d6e599ab4fe2f062e",
-        "title": "fix(compliance): run boot log cleanup after server startup",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-23T02:44:16Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "eaf9908f9c0c1961989db4ae5fe8b1abad143e48",
+      "ref": "omni-queue/release-v3.8.56/b625-eaf9908f9c0c",
+      "status": "green",
+      "startedAt": "2026-12-23T02:57:55.904Z",
+      "signatures": []
+    },
     {
       "baseSha": "008376ff9ae2a479be0edfd79d68fa83182ddb11",
       "ref": "omni-queue/release-v3.8.56/b624-008376ff9ae2",
@@ -272,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-22T20:28:48.996Z",
       "signatures": []
-    },
-    {
-      "baseSha": "675e63e9963245d652aaa39739a24f060e10501f",
-      "ref": "omni-queue/release-v3.8.56/b615-675e63e99632",
-      "status": "green",
-      "startedAt": "2026-12-22T19:40:15.173Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -287,53 +81,13 @@
   "counters": {
     "batchSeq": 625,
     "ciRuns": 505,
-    "landedPrs": 1212,
-    "landedBatches": 457,
+    "landedPrs": 1213,
+    "landedBatches": 458,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T22:25:32.495Z",
-      "type": "batch-started",
-      "batchId": "b576",
-      "prs": [
-        23263,
-        21893,
-        22360,
-        22091,
-        23685
-      ],
-      "sha": "cab6f8ce55661a4ae826fcedc097747cfadfc6d7",
-      "detail": "5 PR(s) on 92a664294779; window 9",
-      "labeledAt": {
-        "21893": "2026-12-20T22:19:01Z",
-        "22091": "2026-12-20T22:19:23Z",
-        "22360": "2026-12-20T22:19:13Z",
-        "23263": "2026-12-20T22:18:49Z",
-        "23685": "2026-12-20T22:19:32Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50688251232"
-    },
-    {
-      "at": "2026-12-20T22:45:02.746Z",
-      "type": "batch-started",
-      "batchId": "b577",
-      "prs": [
-        23331
-      ],
-      "sha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
-      "detail": "1 PR(s) on cab6f8ce5566; window 9; stacked on b576, compared with 92a664294779",
-      "labeledAt": {
-        "23331": "2026-12-20T22:36:33Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50690263791"
-    },
     {
       "at": "2026-12-20T22:51:14.152Z",
       "type": "checks-green",
@@ -3056,9 +2810,30 @@
       ],
       "sha": "eaf9908f9c0c1961989db4ae5fe8b1abad143e48",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51237735476"
+    },
+    {
+      "at": "2026-12-23T03:28:00.810Z",
+      "type": "land-blessed",
+      "batchId": "b625",
+      "prs": [
+        23830
+      ],
+      "sha": "eaf9908f9c0c1961989db4ae5fe8b1abad143e48",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51237735476"
+    },
+    {
+      "at": "2026-12-23T03:28:03.126Z",
+      "type": "landed",
+      "batchId": "b625",
+      "prs": [
+        23830
+      ],
+      "sha": "eaf9908f9c0c1961989db4ae5fe8b1abad143e48",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51237735476"
     }
   ],
-  "updatedAt": "2026-12-23T03:27:58.774Z",
+  "updatedAt": "2026-12-23T03:28:09.996Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3068,10 +2843,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-23T03:24:12.148Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T03:27:58.774Z"
   }
 }
