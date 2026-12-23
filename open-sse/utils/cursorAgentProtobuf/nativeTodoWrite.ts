@@ -70,28 +70,8 @@ function decodeNonEmptyUtf8(bytes: Buffer): string | null {
   return value;
 }
 
-export function decodeNativeTodoWriteCompletion(payload: Buffer): NativeTodoWriteCompletion | null {
-  const completedFields = decodeFields(payload);
-  const toolCallIdField = uniqueLenField(completedFields, TCCU_TOOL_CALL_ID);
-  const toolCallField = uniqueLenField(completedFields, TCCU_TOOL_CALL);
-  if (!toolCallIdField || !toolCallField) return null;
-  const toolCallId = decodeNonEmptyUtf8(toolCallIdField.bytes);
-  if (!toolCallId) return null;
-
-  const todoWriteField = uniqueLenField(decodeFields(toolCallField.bytes), TOOL_CALL_TODO_WRITE);
-  if (!todoWriteField) return null;
-  const argsField = uniqueLenField(decodeFields(todoWriteField.bytes), TODO_WRITE_ARGS);
-  if (!argsField) return null;
-
-  const argsFields = decodeFields(argsField.bytes);
+function decodeTodoItems(argsFields: Field[]): NativeTodoWriteCompletion["todos"] | null {
   const todos: NativeTodoWriteCompletion["todos"] = [];
-  const mergeFields = argsFields.filter((field) => field.fieldNumber === TODO_ARGS_MERGE);
-  if (mergeFields.length > 1) return null;
-  const mergeField =
-    mergeFields.length === 1 ? uniqueVarintField(argsFields, TODO_ARGS_MERGE) : null;
-  if (mergeFields.length === 1 && !mergeField) return null;
-  const merge = mergeField ? mergeField.varint !== 0n : false;
-
   for (const field of argsFields) {
     if (field.fieldNumber === TODO_ARGS_MERGE) continue;
     if (field.fieldNumber !== TODO_ARGS_TODOS) continue;
@@ -106,5 +86,31 @@ export function decodeNativeTodoWriteCompletion(payload: Buffer): NativeTodoWrit
     todos.push({ content, status });
   }
 
+  return todos;
+}
+
+export function decodeNativeTodoWriteCompletion(payload: Buffer): NativeTodoWriteCompletion | null {
+  const completedFields = decodeFields(payload);
+  const toolCallIdField = uniqueLenField(completedFields, TCCU_TOOL_CALL_ID);
+  const toolCallField = uniqueLenField(completedFields, TCCU_TOOL_CALL);
+  if (!toolCallIdField || !toolCallField) return null;
+  const toolCallId = decodeNonEmptyUtf8(toolCallIdField.bytes);
+  if (!toolCallId) return null;
+
+  const todoWriteField = uniqueLenField(decodeFields(toolCallField.bytes), TOOL_CALL_TODO_WRITE);
+  if (!todoWriteField) return null;
+  const argsField = uniqueLenField(decodeFields(todoWriteField.bytes), TODO_WRITE_ARGS);
+  if (!argsField) return null;
+
+  const argsFields = decodeFields(argsField.bytes);
+  const mergeFields = argsFields.filter((field) => field.fieldNumber === TODO_ARGS_MERGE);
+  if (mergeFields.length > 1) return null;
+  const mergeField =
+    mergeFields.length === 1 ? uniqueVarintField(argsFields, TODO_ARGS_MERGE) : null;
+  if (mergeFields.length === 1 && !mergeField) return null;
+  const merge = mergeField ? mergeField.varint !== 0n : false;
+
+  const todos = decodeTodoItems(argsFields);
+  if (!todos) return null;
   return { kind: "native_todo_write", toolCallId, merge, todos };
 }
