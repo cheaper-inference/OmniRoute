@@ -1,1 +1,0 @@
-- **fix(providers):** Adapta sessions are now cached per account, so two configured connections no longer share one.
