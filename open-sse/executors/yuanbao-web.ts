@@ -180,8 +180,7 @@ export class YuanbaoWebExecutor extends BaseExecutor {
   }> {
     const { model, body, stream, credentials, signal, log, upstreamExtraHeaders } = input;
     const messages = (body as Record<string, unknown>).messages as
-      | Array<Record<string, unknown>>
-      | undefined;
+      Array<Record<string, unknown>> | undefined;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return this.errorResponse(400, "Missing or empty messages array", CHAT_URL);
@@ -253,11 +252,7 @@ export class YuanbaoWebExecutor extends BaseExecutor {
       const createData = (await createRes.json()) as Record<string, unknown>;
       conversationId = String(createData.id || "");
       if (!conversationId) {
-        return this.errorResponse(
-          502,
-          "Yuanbao did not return a conversation id",
-          CREATE_URL
-        );
+        return this.errorResponse(502, "Yuanbao did not return a conversation id", CREATE_URL);
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -405,6 +400,16 @@ function parseYuanbaoDataLine(line: string): YuanbaoEvent | null {
   }
 }
 
+function readYuanbaoDelta(
+  line: string
+): { reasoning_content: string } | { content: string } | null {
+  const event = parseYuanbaoDataLine(line);
+  if (event?.type === "think" && event.content) return { reasoning_content: event.content };
+  if (event?.type !== "text") return null;
+  const content = event.msg ?? event.content;
+  return content ? { content } : null;
+}
+
 function transformYuanbaoStream(
   upstream: ReadableStream<Uint8Array>,
   model: string,
@@ -452,18 +457,10 @@ function transformYuanbaoStream(
           const lines = buffer.split("\n");
           buffer = lines.pop() ?? "";
           for (const line of lines) {
-            const event = parseYuanbaoDataLine(line);
-            if (!event) continue;
-            if (event.type === "think" && event.content) {
-              ensureRole();
-              emit({ reasoning_content: event.content });
-            } else if (event.type === "text") {
-              const text = event.msg ?? event.content;
-              if (text) {
-                ensureRole();
-                emit({ content: text });
-              }
-            }
+            const delta = readYuanbaoDelta(line);
+            if (!delta) continue;
+            ensureRole();
+            emit(delta);
           }
         }
       } catch (err) {
@@ -498,13 +495,10 @@ async function collectYuanbaoResponse(
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
       for (const line of lines) {
-        const event = parseYuanbaoDataLine(line);
-        if (!event) continue;
-        if (event.type === "think" && event.content) reasoning += event.content;
-        else if (event.type === "text") {
-          const text = event.msg ?? event.content;
-          if (text) content += text;
-        }
+        const delta = readYuanbaoDelta(line);
+        if (!delta) continue;
+        if ("reasoning_content" in delta) reasoning += delta.reasoning_content;
+        else content += delta.content;
       }
     }
   } finally {

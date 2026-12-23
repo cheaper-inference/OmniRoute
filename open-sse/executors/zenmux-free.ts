@@ -41,9 +41,7 @@ export class ZenmuxFreeExecutor extends BaseExecutor {
       );
     }
 
-    const messages = (
-      bodyObj.messages as Array<{ role: string; content: unknown }>
-    ) || [];
+    const messages = (bodyObj.messages as Array<{ role: string; content: unknown }>) || [];
     const modelId = (bodyObj.model as string) || "deepseek/deepseek-chat";
     const maxTokens = (bodyObj.max_tokens as number) || 4096;
 
@@ -138,7 +136,11 @@ export class ZenmuxFreeExecutor extends BaseExecutor {
                 finish_reason: "stop",
               },
             ],
-            usage: { prompt_tokens: 0, completion_tokens: Math.ceil(txt.length / 4), total_tokens: 0 },
+            usage: {
+              prompt_tokens: 0,
+              completion_tokens: Math.ceil(txt.length / 4),
+              total_tokens: 0,
+            },
           }),
           { headers: { "Content-Type": "application/json" } }
         ),
@@ -170,6 +172,33 @@ export class ZenmuxFreeExecutor extends BaseExecutor {
             })}\n\n`
           )
         );
+        function enqueueLine(line: string) {
+          const t = line.trim();
+          if (!t.startsWith("data: ")) return;
+          const raw = t.slice(6);
+          if (raw === "[DONE]") {
+            controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+            return;
+          }
+          try {
+            const choice = streamChoice(JSON.parse(raw));
+            if (!choice) return;
+            controller.enqueue(
+              encoder.encode(
+                `data: ${JSON.stringify({
+                  id: cid,
+                  object: "chat.completion.chunk",
+                  created,
+                  model: modelId,
+                  choices: [choice],
+                })}\n\n`
+              )
+            );
+          } catch {
+            // malformed SSE chunk — skip silently
+          }
+        }
+
         let buffer = "";
         try {
           while (true) {
@@ -179,53 +208,7 @@ export class ZenmuxFreeExecutor extends BaseExecutor {
             const lines = buffer.split("\n");
             buffer = lines.pop() || "";
             for (const line of lines) {
-              const t = line.trim();
-              if (!t.startsWith("data: ")) continue;
-              const raw = t.slice(6);
-              if (raw === "[DONE]") {
-                controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-                continue;
-              }
-              try {
-                const d = JSON.parse(raw) as Record<string, unknown>;
-                const delta = d.delta as Record<string, unknown> | undefined;
-                if (d.type === "content_block_delta" && delta) {
-                  const text = (delta.text as string) || (delta.thinking as string) || "";
-                  if (text) {
-                    controller.enqueue(
-                      encoder.encode(
-                        `data: ${JSON.stringify({
-                          id: cid,
-                          object: "chat.completion.chunk",
-                          created,
-                          model: modelId,
-                          choices: [{ index: 0, delta: { content: text }, finish_reason: null }],
-                        })}\n\n`
-                      )
-                    );
-                  }
-                } else if (d.type === "message_delta" && delta) {
-                  controller.enqueue(
-                    encoder.encode(
-                      `data: ${JSON.stringify({
-                        id: cid,
-                        object: "chat.completion.chunk",
-                        created,
-                        model: modelId,
-                        choices: [
-                          {
-                            index: 0,
-                            delta: {},
-                            finish_reason: (delta.stop_reason as string) || "stop",
-                          },
-                        ],
-                      })}\n\n`
-                    )
-                  );
-                }
-              } catch {
-                // malformed SSE chunk — skip silently
-              }
+              enqueueLine(line);
             }
           }
         } catch (err) {
@@ -252,6 +235,25 @@ export class ZenmuxFreeExecutor extends BaseExecutor {
   }
 }
 
+type DeltaEvent = {
+  type?: string;
+  delta?: { text?: string; thinking?: string; stop_reason?: string };
+};
+
+function contentText(event: DeltaEvent): string {
+  if (event.type !== "content_block_delta" || !event.delta) return "";
+  return event.delta.text || event.delta.thinking || "";
+}
+
+function streamChoice(event: DeltaEvent) {
+  const content = contentText(event);
+  if (content) return { index: 0, delta: { content }, finish_reason: null };
+  if (event.type === "message_delta" && event.delta) {
+    return { index: 0, delta: {}, finish_reason: event.delta.stop_reason || "stop" };
+  }
+  return null;
+}
+
 /** Collect text from an Anthropic-format SSE stream body. */
 async function collectText(body: ReadableStream<Uint8Array> | null): Promise<string> {
   if (!body) return "";
@@ -269,11 +271,7 @@ async function collectText(body: ReadableStream<Uint8Array> | null): Promise<str
       const t = ln.trim();
       if (!t.startsWith("data: ")) continue;
       try {
-        const d = JSON.parse(t.slice(6)) as Record<string, unknown>;
-        const delta = d.delta as Record<string, unknown> | undefined;
-        if (d.type === "content_block_delta" && delta) {
-          txt += (delta.text as string) || (delta.thinking as string) || "";
-        }
+        txt += contentText(JSON.parse(t.slice(6)));
       } catch {
         // skip
       }
