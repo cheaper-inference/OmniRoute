@@ -83,7 +83,8 @@ function clovaTokenView(message: JsonRecord): JsonRecord {
   if (Array.isArray(message.toolCalls) && message.toolCalls.length > 0) {
     return openAiChoice({ tool_calls: message.toolCalls }, null);
   }
-  const text = message.thinkingContent ?? message.content;
+  // Same truthiness the CLOVA translator applies: an empty `thinkingContent` falls through.
+  const text = [message.thinkingContent, message.content].find((v) => typeof v === "string" && v);
   return openAiChoice({ content: typeof text === "string" ? text : "" }, null);
 }
 

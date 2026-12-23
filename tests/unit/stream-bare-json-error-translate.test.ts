@@ -405,3 +405,25 @@ test("#23797: a replayed Responses delta in the unterminated tail does not clear
   assert.equal(r.failures.length, 1, `the replay must not clear the error, got:\n${r.text}`);
   assert.equal(r.completes[0].status, 503);
 });
+
+test("#23797: CLOVA answer text next to an empty thinkingContent still clears a bare error", async () => {
+  const r = await run(
+    [
+      clova("token", { message: { role: "assistant", content: "part" }, finishReason: null }),
+      `${PRETTY_BARE_ERROR.join("\n")}\n\n`,
+      clova("token", {
+        message: { role: "assistant", thinkingContent: "", content: " resumed" },
+        finishReason: null,
+      }),
+      clova("result", {
+        message: { role: "assistant", content: "part resumed" },
+        finishReason: "stop",
+      }),
+    ],
+    { sourceFormat: FORMATS.OPENAI, targetFormat: FORMATS.CLOVA }
+  );
+
+  assert.match(r.text, /resumed/);
+  assert.equal(r.failures.length, 0, `no failure, got:\n${r.text}`);
+  assert.equal(r.completes[0].status, 200);
+});
