@@ -10,7 +10,13 @@ export type TarFixtureEntry = {
   /** File body. Ignored for directories and links. */
   content?: string | Buffer;
   /** ustar type flag: "0" file (default), "5" directory, "2" symlink, "1" hard link. */
-  type?: "0" | "5" | "2" | "1" | "3" | "x" | "L" | "K" | "g" | "S";
+  type?: "0" | "5" | "2" | "1" | "3" | "x" | "L" | "K" | "g" | "S" | "\u00f8" | "\u00cc";
+  /** Size written into the header instead of the body length. */
+  size?: number;
+  /** ustar name prefix (offset 345). */
+  prefix?: string;
+  /** Magic and version bytes; POSIX ustar by default. */
+  magic?: string;
   linkName?: string;
   /** Owner/group names written into the header (used to test verbose-listing spoofing). */
   uname?: string;
@@ -27,15 +33,15 @@ function header(entry: TarFixtureEntry, size: number): Buffer {
   block.write(octal(entry.type === "5" ? 0o755 : 0o644, 8), 100, 8, "ascii");
   block.write(octal(0, 8), 108, 8, "ascii");
   block.write(octal(0, 8), 116, 8, "ascii");
-  block.write(octal(size, 12), 124, 12, "ascii");
+  block.write(octal(entry.size ?? size, 12), 124, 12, "ascii");
   block.write(octal(0, 12), 136, 12, "ascii");
   block.write("        ", 148, 8, "ascii");
-  block.write(entry.type ?? "0", 156, 1, "ascii");
+  block.write(entry.type ?? "0", 156, 1, "latin1");
   if (entry.linkName) block.write(entry.linkName, 157, 100, "utf8");
-  block.write("ustar\0", 257, 6, "ascii");
-  block.write("00", 263, 2, "ascii");
+  block.write(entry.magic ?? "ustar\x0000", 257, 8, "ascii");
   if (entry.uname) block.write(entry.uname, 265, 32, "utf8");
   if (entry.gname) block.write(entry.gname, 297, 32, "utf8");
+  if (entry.prefix) block.write(entry.prefix, 345, 155, "utf8");
   let sum = 0;
   for (const byte of block) sum += byte;
   block.write(sum.toString(8).padStart(6, "0") + "\0 ", 148, 8, "ascii");
