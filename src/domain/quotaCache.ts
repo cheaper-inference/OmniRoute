@@ -264,7 +264,7 @@ function earliestResetAt(quotas: Record<string, QuotaInfo>): string | null {
  * not capped by the #14359 park window, so it tells when the quota itself comes back.
  */
 export function getExhaustedQuotaWindowResetAt(connectionId: string): string | null {
-  const entry = getState().cache.get(connectionId);
+  const entry = getQuotaCache(connectionId);
   if (!entry) return null;
   const exhaustedWindows = Object.entries(entry.quotas).filter(
     ([, q]) => q.fractionReported !== false && q.remainingPercentage <= 0
