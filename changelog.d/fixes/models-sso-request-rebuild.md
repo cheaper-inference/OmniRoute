@@ -1,0 +1,1 @@
+- **fix(api):** `GET /v1/models` no longer answers 500 when the caller authenticates with an OIDC access token ([#23804](https://github.com/cheaper-inference/OmniRoute/issues/23804))

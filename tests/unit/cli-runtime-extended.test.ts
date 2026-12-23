@@ -236,11 +236,21 @@ test("getCliRuntimeStatus still healthchecks Windows .cmd wrappers through shell
   assert.equal(status.installed, true);
   assert.equal(status.runnable, true);
   assert.equal(status.reason, null);
-  // The command is passed to spawn unquoted — Node quotes it for cmd.exe when
-  // shell:true. We must NOT manually interpolate quotes (hard rule #13).
-  assert.equal(spawnCalls[0].command, scriptPath);
-  assert.deepEqual(spawnCalls[0].args, ["--version"]);
-  assert.equal(spawnCalls[0].options.shell, true);
+  // #20514: Node does NOT quote the command for cmd.exe under shell:true, so a
+  // shim path with a space was split. The shim now runs through ComSpec, and its
+  // path reaches cmd.exe in the environment, never in the command line (Hard Rule 13).
+  assert.match(spawnCalls[0].command, /cmd\.exe$/i);
+  assert.deepEqual(spawnCalls[0].args, [
+    "/d",
+    "/s",
+    "/v:on",
+    "/c",
+    '""!OMNIROUTE_CLI_SHIM!" --version"',
+  ]);
+  assert.equal(spawnCalls[0].args.join(" ").includes(scriptPath), false);
+  assert.equal(spawnCalls[0].options.env.OMNIROUTE_CLI_SHIM, scriptPath);
+  assert.equal(spawnCalls[0].options.windowsVerbatimArguments, true);
+  assert.equal(spawnCalls[0].options.shell, undefined);
 });
 
 test("shouldUseShellForCommand never uses the shell on non-Windows platforms", async () => {

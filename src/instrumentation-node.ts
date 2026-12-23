@@ -295,6 +295,7 @@ export async function registerQuotaFetchers(): Promise<void> {
     { registerOpenrouterQuotaFetcher },
     { registerOpencodeQuotaFetcher },
     { registerGrokWebQuotaFetcher },
+    { registerGoogleAiUltraQuotaFetcher },
     { registerGenericQuotaFetchers },
   ] = await Promise.all([
     import("@omniroute/open-sse/services/codexQuotaFetcher"),
@@ -307,6 +308,7 @@ export async function registerQuotaFetchers(): Promise<void> {
     import("@omniroute/open-sse/services/openrouterQuotaFetcher"),
     import("@omniroute/open-sse/services/opencodeQuotaFetcher"),
     import("@omniroute/open-sse/services/grokQuotaFetcher"),
+    import("@/lib/usage/googleAiUltraQuotaFetcher"),
     import("@omniroute/open-sse/services/genericQuotaFetcher"),
   ]);
 
@@ -333,6 +335,7 @@ export async function registerQuotaFetchers(): Promise<void> {
   registerOpenrouterQuotaFetcher();
   registerOpencodeQuotaFetcher();
   registerGrokWebQuotaFetcher();
+  registerGoogleAiUltraQuotaFetcher();
   registerGenericQuotaFetchers();
 
   console.log("[STARTUP] Quota fetchers registered");
@@ -947,22 +950,12 @@ export async function registerNodejs(): Promise<void> {
     console.warn("[STARTUP] Could not start credential health scheduler:", msg);
   }
 
+  let scheduleBootLogCleanup: (() => void) | null = null;
   try {
-    const { initAuditLog, cleanupExpiredLogs } = await import("@/lib/compliance/index");
-    initAuditLog();
+    const compliance = await import("@/lib/compliance/index");
+    compliance.initAuditLog();
+    scheduleBootLogCleanup = compliance.scheduleBootLogCleanup;
     console.log("[COMPLIANCE] Audit log table initialized");
-
-    const cleanup = await cleanupExpiredLogs();
-    if (
-      cleanup.deletedUsage ||
-      cleanup.deletedCallLogs ||
-      cleanup.deletedProxyLogs ||
-      cleanup.deletedRequestDetailLogs ||
-      cleanup.deletedAuditLogs ||
-      cleanup.deletedMcpAuditLogs
-    ) {
-      console.log("[COMPLIANCE] Expired log cleanup:", cleanup);
-    }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[COMPLIANCE] Could not initialize audit log:", msg);
@@ -1075,4 +1068,18 @@ export async function registerNodejs(): Promise<void> {
     .catch(() => console.warn("[STARTUP] Webhook delivery worker failed to start"));
 
   markServerReady();
+
+  // The retention pass can spend minutes clearing a large expired
+  // usage_history backlog, and it yields one UTC day at a time. Schedule it
+  // only after all startup awaits and readiness, so its timer cannot fire
+  // before startup completes (#23792); registerNodejs() never awaits the pass,
+  // and the scheduled cleanup waits for it to finish instead of overlapping.
+  if (scheduleBootLogCleanup) {
+    try {
+      scheduleBootLogCleanup();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn("[COMPLIANCE] Could not schedule expired log cleanup:", msg);
+    }
+  }
 }

@@ -327,14 +327,14 @@ function codexChildEnv(ctx, images) {
   return { set, unset };
 }
 
-/** `-c` values Codex copies into image-runner subprocesses. */
+/**
+ * `-c` values Codex copies into image-runner subprocesses. The key is not one of them: process
+ * arguments are readable by other users, so the key stays in the child env (codexChildEnv), which
+ * Codex hands to its subprocesses.
+ */
 function nativeImageConfig(ctx) {
-  const token = launchKey(ctx.auth);
   const baseUrl = ctx.util.ensureV1(ctx.gateway.rootUrl);
-  return [
-    ctx.util.toml("shell_environment_policy.set.OPENAI_BASE_URL", baseUrl),
-    ctx.util.toml("shell_environment_policy.set.OPENAI_API_KEY", token),
-  ];
+  return [ctx.util.toml("shell_environment_policy.set.OPENAI_BASE_URL", baseUrl)];
 }
 
 /** The launcher's root `-c` override values, in argv order. */

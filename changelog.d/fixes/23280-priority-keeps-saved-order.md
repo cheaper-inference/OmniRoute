@@ -1,0 +1,1 @@
+- **fix(combo):** a `priority` combo keeps its saved order among the targets that fit a long request. A fitting target with a stored context override, including one written by model discovery, no longer moves ahead of an earlier fitting target whose limit comes only from the catalog. ([#23280](https://github.com/cheaper-inference/OmniRoute/pull/23280))

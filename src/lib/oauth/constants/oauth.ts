@@ -6,6 +6,7 @@ import {
 import {
   CODEBUDDY_CN_USER_AGENT,
   CODEBUDDY_INTL_USER_AGENT,
+  getCodeBuddyCnUserAgent,
   GITHUB_COPILOT_API_VERSION,
   GITHUB_COPILOT_CHAT_PLUGIN_VERSION,
   GITHUB_COPILOT_CHAT_USER_AGENT,
@@ -29,6 +30,11 @@ import {
   MINIMAX_CODE_SCOPE,
   resolveMinimaxCodeAccountBase,
 } from "@omniroute/open-sse/config/minimaxCode.ts";
+import {
+  MISTRAL_VIBE_BUDGET_URL,
+  MISTRAL_VIBE_SIGN_IN_URL,
+  MISTRAL_VIBE_WHOAMI_URL,
+} from "@omniroute/open-sse/config/mistralVibe.ts";
 import { resolvePublicCred } from "@omniroute/open-sse/utils/publicCreds.ts";
 import { CURSOR_AGENT_CLI_VERSION } from "@omniroute/open-sse/utils/cursorAgentCliVersionPin.ts";
 import { buildGitLabOAuthEndpoints, GITLAB_DUO_DEFAULT_BASE_URL } from "../gitlab";
@@ -131,7 +137,10 @@ export const CODEBUDDY_CN_CONFIG = {
   stateUrl: "https://copilot.tencent.com/v2/plugin/auth/state",
   tokenUrl: "https://copilot.tencent.com/v2/plugin/auth/token",
   refreshUrl: "https://copilot.tencent.com/v2/plugin/auth/token/refresh",
-  userAgent: CODEBUDDY_CN_USER_AGENT,
+  // A getter: device-code and refresh calls show the same version as chat and usage (#12702).
+  get userAgent() {
+    return getCodeBuddyCnUserAgent();
+  },
   platform: "CLI",
   domain: "copilot.tencent.com",
   pollInterval: 5000,
@@ -264,6 +273,23 @@ export const MUSE_CODE_CONFIG = {
   mintUrl: "https://api.meta.ai/muse-code/key",
 };
 
+// Mistral Vibe CLI — Browser Sign-In (no client_id, no redirect).
+//
+// The console runs the sign-in process server-side; the user confirms it on a
+// console.mistral.ai page. `flowType` is "device_code" so the dashboard's
+// existing sign-in panel drives it, but the grant is Vibe's own: the PKCE
+// verifier/challenge pair gates the exchange, nothing else. No `clientId` is
+// embedded (there is none to embed) and everything the flow needs is derived
+// from these three URLs — see open-sse/config/mistralVibe.ts.
+export const MISTRAL_VIBE_CONFIG = {
+  signInUrl: MISTRAL_VIBE_SIGN_IN_URL,
+  whoamiUrl: MISTRAL_VIBE_WHOAMI_URL,
+  budgetUrl: MISTRAL_VIBE_BUDGET_URL,
+  codeChallengeMethod: "S256",
+  // Vibe sends 64 random bytes base64url (128 chars) as the verifier.
+  pkceVerifierBytes: 64,
+};
+
 // MiniMax Code OAuth Configuration (Device Code Flow, RFC 8628 + S256-PKCE).
 //
 // The account host follows the region of the local MiniMax Code profile — the
@@ -382,6 +408,24 @@ export const AGY_CONFIG = {
   loadCodeAssistEndpoint: ANTIGRAVITY_CONFIG.loadCodeAssistEndpoint,
   onboardUserEndpoint: ANTIGRAVITY_CONFIG.onboardUserEndpoint,
   fetchAvailableModelsEndpoint: ANTIGRAVITY_CONFIG.fetchAvailableModelsEndpoint,
+};
+
+// Google AI Ultra (Hermes desktop client). The client id is Hermes' pinned
+// default. The secret is resolved at exchange and refresh time by
+// `resolveGoogleAiUltraClient` (`googleAiUltraAuth.ts`), never kept here.
+// Scopes mirror Hermes' sign-in, including the per-user quota scope its client
+// is consented for.
+export const GOOGLE_AI_ULTRA_CONFIG = {
+  clientId: resolvePublicCred("google_ai_ultra_id", "GOOGLE_AI_ULTRA_CLIENT_ID"),
+  clientSecret: "",
+  authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+  tokenUrl: "https://oauth2.googleapis.com/token",
+  scopes: [
+    "openid",
+    "email",
+    "profile",
+    "https://www.googleapis.com/auth/generative-language.peruserquota",
+  ],
 };
 
 // OpenAI OAuth Configuration (Authorization Code Flow with PKCE)
@@ -665,5 +709,7 @@ export const PROVIDERS = {
   ZED_HOSTED: "zed-hosted",
   MUSE_CODE: "muse-code",
   MINIMAX_CODE: "minimax-code",
+  MISTRAL_VIBE: "mistral-vibe",
   COPILOT_M365_WEB: "copilot-m365-web",
+  GOOGLE_AI_ULTRA_HERMES: "google-ai-ultra-hermes",
 };

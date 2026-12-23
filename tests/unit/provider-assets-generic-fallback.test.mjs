@@ -88,7 +88,6 @@ const LOCAL_PNG_IDS_WITHOUT_PROVENANCE = [
   "linkup-search",
   "llamafile",
   "llamagate",
-  "logfare",
   "maritalk",
   "nanobot",
   "nanogpt",
@@ -339,9 +338,10 @@ function assertCleanAudit(findings) {
   );
 }
 
-test("provider bundle retires exactly the 78 unresolved assets and keeps the generic icon", () => {
-  assert.equal(retiredAssetNames.length, 78);
-  assert.equal(new Set(retiredAssetNames).size, 78);
+test("provider bundle retires exactly the 77 unresolved assets and keeps the generic icon", () => {
+  // Logfare (provider removed 2026-12-17 after its shutdown) was one of the 78.
+  assert.equal(retiredAssetNames.length, 77);
+  assert.equal(new Set(retiredAssetNames).size, 77);
 
   for (const assetName of retiredAssetNames) {
     assert.equal(

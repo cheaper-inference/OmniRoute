@@ -26,6 +26,10 @@ import {
 } from "./apiKeyUsageLimitFields";
 import { setNoLog } from "../compliance/noLog";
 import { resolveModelAlias } from "@omniroute/open-sse/services/modelDeprecation.ts";
+import {
+  getProviderModelAliasesForCanonicalId,
+  resolveProviderModelAlias,
+} from "@omniroute/open-sse/services/modelCanonicalization.ts";
 import { stripNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
 import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
@@ -395,6 +399,30 @@ function evictIfNeeded<TKey, TValue>(cache: Map<TKey, TValue>) {
   }
 }
 
+function addProviderModelAliasCandidates(
+  candidates: Set<string>,
+  providerOrAlias: string,
+  providerScopedModel: string
+): void {
+  const canonicalModel =
+    resolveProviderModelAlias(providerOrAlias, providerScopedModel) || providerScopedModel;
+  const modelForms = new Set<string>([providerScopedModel]);
+  if (canonicalModel !== providerScopedModel) modelForms.add(canonicalModel);
+  for (const alias of getProviderModelAliasesForCanonicalId(providerOrAlias, canonicalModel)) {
+    modelForms.add(alias);
+  }
+  for (const form of modelForms) {
+    addModelCandidate(candidates, `${providerOrAlias}/${form}`);
+    addProviderAliasScopedCandidates(
+      candidates,
+      providerOrAlias,
+      form,
+      resolveProviderId,
+      getProviderAlias
+    );
+  }
+}
+
 async function getModelPermissionCandidates(modelId: string): Promise<string[]> {
   const candidates = new Set<string>();
   addModelCandidate(candidates, modelId);
@@ -412,13 +440,7 @@ async function getModelPermissionCandidates(modelId: string): Promise<string[]> 
       addModelCandidate(candidates, `claude/${providerScopedModel}`);
     }
     if (providerScopedModel) {
-      addProviderAliasScopedCandidates(
-        candidates,
-        providerOrAlias,
-        providerScopedModel,
-        resolveProviderId,
-        getProviderAlias
-      );
+      addProviderModelAliasCandidates(candidates, providerOrAlias, providerScopedModel);
     }
     return Array.from(candidates);
   }
@@ -933,6 +955,16 @@ export async function regenerateApiKey(id: string) {
   return { id, key: newKey };
 }
 
+/** The status a key has now, so an update can tell a real change from a value sent back as it was. */
+function readKeyStatus(db: ApiKeysDbLike, id: string) {
+  const row = db
+    .prepare<{ is_active: unknown; is_banned: unknown }>(
+      "SELECT is_active, is_banned FROM api_keys WHERE id = ?"
+    )
+    .get(id);
+  return { isActive: parseIsActive(row?.is_active), isBanned: parseIsBanned(row?.is_banned) };
+}
+
 export async function updateApiKeyPermissions(
   id: string,
   update: string[] | ApiKeyPermissionsUpdate
@@ -1234,6 +1266,7 @@ export async function updateApiKeyPermissions(
   // ever swaps to a backend that allows multiple writers (sqljsAdapter /
   // nodeSqliteAdapter fall-back per v3.8.1 db driver cascade).
   let previousScopes: string[] = [];
+  let previousStatus: ReturnType<typeof readKeyStatus>;
   let changedRows = 0;
   if (scopesUpdate !== undefined) {
     updates.push("scopes = @scopes");
@@ -1263,6 +1296,7 @@ export async function updateApiKeyPermissions(
           ? parseAllowedConnections(prevRow.allowed_connections)
           : normalized.allowedConnections;
       assertExclusiveLeaseKeyPolicy(nextScopes, nextAllowedConnections);
+      previousStatus = readKeyStatus(db, id);
       const upd = db
         .prepare(`UPDATE api_keys SET ${updates.join(", ")} WHERE id = @id`)
         .run(params);
@@ -1290,6 +1324,7 @@ export async function updateApiKeyPermissions(
         return false;
       }
       assertExclusiveLeaseKeyPolicy(parseStringList(row.scopes), normalized.allowedConnections);
+      previousStatus = readKeyStatus(db, id);
       const upd = db
         .prepare(`UPDATE api_keys SET ${updates.join(", ")} WHERE id = @id`)
         .run(params);
@@ -1304,6 +1339,7 @@ export async function updateApiKeyPermissions(
       throw err;
     }
   } else {
+    previousStatus = readKeyStatus(db, id);
     const upd = db.prepare(`UPDATE api_keys SET ${updates.join(", ")} WHERE id = @id`).run(params);
     changedRows = upd.changes ?? 0;
   }
@@ -1312,14 +1348,15 @@ export async function updateApiKeyPermissions(
 
   const { logAuditEvent } = await import("@/lib/compliance");
 
-  if (normalized.isBanned !== undefined) {
+  // The key editor sends both flags on every save, so only a real change is an event.
+  if (normalized.isBanned !== undefined && normalized.isBanned !== previousStatus.isBanned) {
     logAuditEvent({
       action: normalized.isBanned ? "apiKey.ban" : "apiKey.unban",
       target: id,
     });
   }
 
-  if (normalized.isActive !== undefined) {
+  if (normalized.isActive !== undefined && normalized.isActive !== previousStatus.isActive) {
     logAuditEvent({
       action: normalized.isActive ? "apiKey.activate" : "apiKey.deactivate",
       target: id,

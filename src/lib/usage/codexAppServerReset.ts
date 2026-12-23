@@ -1,3 +1,4 @@
+import { TERMINAL_TEST_STATUSES as TERMINAL_STATUSES } from "@/shared/utils/parkedStatus";
 import { getProviderConnectionById, clearConnectionErrorIfUnchanged } from "@/lib/db/providers";
 import {
   clearCodexAccountCooldown,
@@ -40,7 +41,6 @@ type ResetEvidence = {
   ordinaryLock: ModelLockoutInfo | undefined;
 };
 
-const TERMINAL_STATUSES = new Set(["banned", "expired", "deactivated", "credits_exhausted"]);
 // Default off (#22278): a confirmed reset only clears the local cooldown when the operator opts in.
 const RESET_RELEASES_COOLDOWN_FLAG = "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN";
 

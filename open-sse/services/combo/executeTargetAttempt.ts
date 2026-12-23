@@ -25,6 +25,8 @@ import { errorResponse, isContentPolicyRefusalComboStopEnabled } from "../../uti
 import { recordComboFailure, clearComboFailureTracking } from "./failureTracker.ts";
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
 import { isMusePolicyRefusal } from "../musePolicyRefusal.ts";
+import { shouldAbortFallbackOnCodeBuddyRestriction } from "../../config/providerErrorRules.ts";
+import { stopCodeBuddyTargetsAfterRestriction } from "./codeBuddyRestrictionStop.ts";
 import { recordComboRequest, getComboMetrics } from "../comboMetrics.ts";
 import {
   expandComboSystemPromptIfPresent,
@@ -974,6 +976,24 @@ export async function executeTargetAttempt(
             estimatedInputTokens: extractEstimatedInputTokensFromOverflowText(errorText),
           })
         : true;
+    if (
+      shouldAbortFallbackOnCodeBuddyRestriction(
+        provider,
+        result.status,
+        errorText,
+        structuredError?.code
+      )
+    ) {
+      return stopCodeBuddyTargetsAfterRestriction({
+        state,
+        deps,
+        index: i,
+        modelStr,
+        result,
+        errorText,
+        code: structuredError?.code,
+      });
+    }
     const isInputBoundFailure = shouldAbortOnInputBoundFailure({
       structuredError,
       remainderIsHomogeneous: remainderHomogeneous,
@@ -1387,6 +1407,7 @@ export async function executeTargetAttempt(
     const protectedTargetTrust = state.targetFailureTrust.get(target.executionKey);
     if (
       protectedPriorityTarget &&
+      result.status !== 413 &&
       !isContextOverflowFailure(errorText, structuredError) &&
       (!protectedTargetTrust?.observedFailure || !protectedTargetTrust.allObservedFailuresQuota)
     ) {

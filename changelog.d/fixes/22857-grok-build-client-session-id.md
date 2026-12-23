@@ -1,0 +1,1 @@
+- **fix(sse):** The call log now records the `x-grok-session-id` header of Grok Build as the client session id, so the requests of one Grok Build session join one conversation instead of falling back to content hashing. ([#22857](https://github.com/cheaper-inference/OmniRoute/pull/22857))

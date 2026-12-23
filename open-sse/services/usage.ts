@@ -65,7 +65,7 @@ import { getPromptQlUsage } from "./usage/promptql.ts";
 import { getHyperAgentUsage } from "./usage/hyperagent.ts";
 import { getGitHubUsage, formatGitHubQuotaSnapshot, inferGitHubPlanName } from "./usage/github.ts";
 import { getCrofUsage } from "./usage/crof.ts";
-import { getMistralUsage } from "./usage/mistral.ts";
+import { getMistralUsage, readMistralVibeBilling } from "./usage/mistral.ts";
 import { getClinepassUsage } from "./usage/clinepass.ts";
 import { getNanoGptUsage } from "./usage/nanogpt.ts";
 import { getNanUsage } from "./usage/nan.ts";
@@ -112,6 +112,7 @@ import { getVercelAiGatewayUsage } from "./usage/vercelAiGateway.ts";
 import { getXkiroUsage } from "./usage/xkiro.ts";
 import { getZedHostedUsage } from "./usage/zedHosted.ts";
 import { getMuseUsage } from "./usage/museCode.ts";
+import { getOpenadapterUsage } from "./usage/openadapter.ts";
 
 type JsonRecord = Record<string, unknown>;
 type UsageProviderConnection = JsonRecord & {
@@ -144,7 +145,12 @@ export type { UsageFetcherProvider } from "./usage/fetcherProviders.ts";
  */
 export async function getUsageForProvider(
   connection: UsageProviderConnection,
-  options: { forceRefresh?: boolean; includePlan?: boolean } = {}
+  options: {
+    forceRefresh?: boolean;
+    bypassQuotaCache?: boolean;
+    includePlan?: boolean;
+    includeWeeklySummary?: boolean;
+  } = {}
 ) {
   const { id, provider, accessToken, apiKey, providerSpecificData, projectId, email } = connection;
 
@@ -191,14 +197,10 @@ export async function getUsageForProvider(
       return await getGitHubUsage(accessToken, providerSpecificData, id || "");
     case "antigravity":
     case "agy":
-      return await getAntigravityUsage(
-        provider,
-        accessToken,
-        providerSpecificData,
-        projectId,
-        id,
-        options
-      );
+      return await getAntigravityUsage(provider, accessToken, providerSpecificData, projectId, id, {
+        ...options,
+        accountEmail: email,
+      });
     case "claude":
       return await getClaudeUsage(accessToken, id || "", {
         forceRefresh: options.forceRefresh === true,
@@ -248,7 +250,16 @@ export async function getUsageForProvider(
     case "crof":
       return await getCrofUsage(apiKey || "");
     case "mistral":
-      return await getMistralUsage(apiKey || "");
+      return await getMistralUsage(apiKey || accessToken || "");
+    // A Vibe plan key reads the same two endpoints. `mistral-vibe` connections
+    // store their Vibe API key in `accessToken` (authType "oauth"), whereas
+    // `mistral` stores it in `apiKey`. Which budget they spend also depends on
+    // the transport, so the fetcher is told how the connection reaches Mistral.
+    case "mistral-vibe":
+      return await getMistralUsage(
+        apiKey || accessToken || "",
+        readMistralVibeBilling(providerSpecificData)
+      );
     case "clinepass":
       // Dual-auth: OAuth WorkOS token in `accessToken`, or a BYOK key in `apiKey`.
       return await getClinepassUsage(accessToken, apiKey);
@@ -333,6 +344,8 @@ export async function getUsageForProvider(
       return await getConolUsage(apiKey || accessToken, providerSpecificData, id || "");
     case "synthetic":
       return await getSyntheticUsage(apiKey, id);
+    case "openadapter":
+      return await getOpenadapterUsage(apiKey, id, providerSpecificData);
     case "syntx":
     case "stx":
       return await getSyntxUsage(apiKey, accessToken, providerSpecificData, id || "");

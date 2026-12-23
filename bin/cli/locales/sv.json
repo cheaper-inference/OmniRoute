@@ -184,7 +184,9 @@
     "quota": {
       "description": "Visa användning av leverantörskvot",
       "provider": "Filtrera efter leverantörs-ID",
-      "check": "Visa om kvoten är tillgänglig för en ny begäran"
+      "check": "Visa om kvoten är tillgänglig för en ny begäran",
+      "subscriptionWindows": "Cachad prenumeration Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (återställ {resetAt})"
     },
     "agy": {
       "description": "Visa kvot för det lokalt inloggade Antigravity CLI kontot",

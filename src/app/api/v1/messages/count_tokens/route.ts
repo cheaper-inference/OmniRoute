@@ -1,6 +1,7 @@
 import { CORS_HEADERS } from "@/shared/utils/cors";
 import { v1CountTokensSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { readRouteJsonBody } from "@/shared/middleware/bodySizeGuard";
 import { countTextTokens, type TokenizerContext } from "@/shared/utils/tiktokenCounter";
 import { isRuntimeProviderRetirementError } from "@/shared/constants/providerRetirement";
 import { getExecutor } from "@omniroute/open-sse/executors/index.ts";
@@ -28,15 +29,18 @@ export async function OPTIONS() {
  * Uses real provider-side count when supported, falling back to estimation.
  */
 export async function POST(request) {
-  let rawBody;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json", ...CORS_HEADERS },
-    });
-  }
+  const rawBody = await readRouteJsonBody(request, (tooLarge) =>
+    tooLarge
+      ? new Response(JSON.stringify({ error: "Request body too large" }), {
+          status: 413,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+        })
+      : new Response(JSON.stringify({ error: "Invalid JSON body" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+        })
+  );
+  if (rawBody instanceof Response) return rawBody;
 
   const validation = validateBody(v1CountTokensSchema, rawBody);
   if (isValidationFailure(validation)) {

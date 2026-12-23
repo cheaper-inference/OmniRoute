@@ -1132,6 +1132,20 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "NG",
     website: "https://nano-gpt.com",
   },
+  lunaroute: {
+    id: "lunaroute",
+    serviceKinds: ["llm"],
+    alias: "lr",
+    name: "LunaRoute",
+    icon: "hub",
+    color: "#7C3AED",
+    textIcon: "LR",
+    website: "https://lunaroute.com",
+    authHint:
+      "Create a LunaRoute API key in the dashboard, then paste the lr_ key here. OmniRoute sends it as a Bearer token.",
+    apiHint:
+      "LunaRoute serves /chat/completions, /completions, /responses (also root /responses), /messages, /messages/count_tokens, /embeddings, /rerank, /audio/transcriptions, /audio/preprocess, /audio/preprocess/capabilities, /systemone, /images/generations, /images/uploads, /images/edits, /images/{id}, and /images/{id}/content from https://gw.lunaroute.com. Live catalogs are available at /v1/models, /v1/embeddings/models, /v1/rerank/models, /v1/audio/transcriptions/models, and /v1/images/models.",
+  },
   // NaN.Builders (https://nan.builders) — OpenAI-compatible /v1 covering chat, vision,
   // embeddings, STT, TTS, images and rerank; per-model token quotas feed the limits panel.
   nan: {
@@ -1755,25 +1769,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "Previously circulated 3 RPM/50 RPD and no-card claims were not confirmed during the 2026-08-02 audit; current quota and billing require account verification.",
     apiHint:
       "Create a helix- key and use https://helixmind.online/v1. OpenAI requests use Bearer authentication; the Anthropic-compatible messages endpoint accepts x-api-key.",
-  },
-  // Logfare models are discovered at /v1/models and access depends on the account tier.
-  logfare: {
-    id: "logfare",
-    serviceKinds: ["llm"],
-    alias: "logfare",
-    name: "Logfare",
-    icon: "auto_awesome",
-    color: "#22C55E",
-    textIcon: "LF",
-    website: "https://logfare.ai",
-    hasFree: true,
-    freeNote:
-      "Discord verification and server membership required, no card. Standard accounts share 2,500 requests/day, 500/hour and 20/minute across models. New accounts start with lower limits. Requests are logged. Premium requires training opt-in, and Pro also requires data sale or licensing opt-in. Manage or withdraw these choices at https://logfare.ai/consent; read https://logfare.ai/tos and https://logfare.ai/privacy before use.",
-    authHint:
-      "Join Logfare's Discord server and verify your Discord account at https://logfare.ai/register, then paste the issued API key here as a Bearer token.",
-    apiHint:
-      "Verify your Discord account at https://logfare.ai/register to get an API key. Use https://logfare.ai/v1 as the OpenAI-compatible base URL and stay in the Discord server to keep API access.",
-    passthroughModels: true,
   },
   // TabiToken (https://tabitoken.com) — NewAPI-based Claude gateway. Its public pricing
   // endpoint lists a Claude-only catalog (Opus 5 / 4.8, each with a -thinking variant),

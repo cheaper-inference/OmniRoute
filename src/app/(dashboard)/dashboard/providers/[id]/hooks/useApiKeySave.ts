@@ -115,10 +115,14 @@ export function useApiKeySave({
             }
 
             try {
-              const syncRes = await fetch(`/api/providers/${newConnection.id}/sync-models`, {
-                method: "POST",
-                signal: AbortSignal.timeout(30_000), // 30s timeout — model sync shouldn't hang
-              });
+              const syncMode = providerId === "cheaperinference" ? "?mode=import" : "";
+              const syncRes = await fetch(
+                `/api/providers/${newConnection.id}/sync-models${syncMode}`,
+                {
+                  method: "POST",
+                  signal: AbortSignal.timeout(30_000), // 30s timeout — model sync shouldn't hang
+                }
+              );
               if (!ownsDialog) return null;
               const syncData = await syncRes.json();
 

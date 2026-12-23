@@ -11,6 +11,7 @@ import {
   type ModelCapabilityResolutionSnapshot,
 } from "../../src/lib/modelCapabilities.ts";
 import { parseModel } from "./model.ts";
+import { claudeModelRejectsAssistantPrefill } from "./assistantPrefillError.ts";
 import { isRegistryPassthroughProvider } from "./passthroughRegistry.ts";
 import { encodedStringLength, jsonLength } from "../utils/jsonSize.ts";
 
@@ -1422,6 +1423,9 @@ export function stripTrailingAssistantOrphanToolUse(
  * on claude/claude-opus-5).
  */
 const PROVIDERS_REQUIRING_USER_LAST_MESSAGE = new Set(["mistral", "claude"]);
+// Vertex AI and Bedrock serve Claude too. They get the same strip, but only for the Claude ids
+// that reject prefill; their other models keep a trailing assistant turn.
+const HOSTS_OF_PREFILL_REJECTING_CLAUDE = new Set(["vertex", "bedrock"]);
 
 /**
  * Strip a trailing `assistant` message that contains ONLY plain text (no
@@ -1432,10 +1436,18 @@ const PROVIDERS_REQUIRING_USER_LAST_MESSAGE = new Set(["mistral", "claude"]);
  */
 export function stripTrailingAssistantForProvider(
   messages: Record<string, unknown>[],
-  provider: string
+  provider: string,
+  model?: string | null
 ): Record<string, unknown>[] {
-  if (!PROVIDERS_REQUIRING_USER_LAST_MESSAGE.has(provider)) return messages;
+  if (
+    !PROVIDERS_REQUIRING_USER_LAST_MESSAGE.has(provider) &&
+    !(HOSTS_OF_PREFILL_REJECTING_CLAUDE.has(provider) && claudeModelRejectsAssistantPrefill(model))
+  ) {
+    return messages;
+  }
   if (!Array.isArray(messages) || messages.length === 0) return messages;
+  // Vertex and Bedrock keep a lone turn: stripping it would send `messages: []`.
+  if (messages.length === 1 && HOSTS_OF_PREFILL_REJECTING_CLAUDE.has(provider)) return messages;
 
   const last = messages[messages.length - 1];
   if (!last || last.role !== "assistant") return messages;

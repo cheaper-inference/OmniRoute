@@ -53,7 +53,11 @@ import {
   resolveWeightedStepGroups,
   resolveWeightedTargets,
 } from "./comboStructure.ts";
-import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
+import { resolveOutputLimitPolicy, type CompatFilterOptions } from "./outputLimitPolicy.ts";
+import {
+  createZeroWeightReserveCheck,
+  isZeroOutputHeadroomDemotionEnabled,
+} from "./outputHeadroomOrder.ts";
 import { applyContextRequirements } from "./contextRequirements.ts";
 import { recordComboFailure } from "./failureTracker.ts";
 import { scopeHandoffSessionId } from "./handoffSessionScope.ts";
@@ -663,6 +667,14 @@ async function resolveContinuitySticky(
 }
 
 /**
+ * Context-fit tiering keeps the strategy order among the targets that fit: Auto
+ * keeps its score order (#19257) and priority keeps the saved order (#22071).
+ */
+function keepsStrategyOrderInContextTiering(strategy: string): boolean {
+  return strategy === "priority" || getStrategyTraits(strategy).ordering === "auto";
+}
+
+/**
  * Continuity + eligibility filters: cache-strategy affinity, session stickiness,
  * eval-score ordering, request compatibility and per-combo context requirements.
  *
@@ -675,7 +687,8 @@ async function resolveContinuitySticky(
 async function applyContinuityFilters(
   deps: ResolveComboTargetPipelineDeps,
   initialOrderedTargets: ResolvedComboTarget[],
-  stickyOverride?: ApplyStickinessResult
+  stickyOverride?: ApplyStickinessResult,
+  isReserveTarget?: CompatFilterOptions["isReserveTarget"]
 ): Promise<
   | {
       orderedTargets: ResolvedComboTarget[];
@@ -729,7 +742,9 @@ async function applyContinuityFilters(
   const compatibility = resolveTargetRequestCompatibility(orderedTargets, body, log, undefined, {
     failOpen: isEnabledInConfigOrSettings(config, settings, "compatFilterFailOpen"),
     ...resolveOutputLimitPolicy(config, settings, deps.sourceFormat),
-    preserveStrategyOrder: getStrategyTraits(deps.strategy).ordering === "auto",
+    preserveStrategyOrder: keepsStrategyOrderInContextTiering(deps.strategy),
+    demoteZeroOutputHeadroom: isZeroOutputHeadroomDemotionEnabled(combo.config),
+    isReserveTarget,
   });
   orderedTargets = applyTargetFilter(orderedTargets, compatibility.targets, jevOwnsOrder);
   // #6238: keep the targets the compat pre-filter rejected so the dispatch loop
@@ -1033,7 +1048,8 @@ export async function resolveComboTargetPipeline(
   const continuity = await applyContinuityFilters(
     deps,
     ordering.orderedTargets,
-    ordering.stickyOverride
+    ordering.stickyOverride,
+    createZeroWeightReserveCheck(weightedResolution, getWeightedStepKeyForTarget)
   );
   if ("earlyResponse" in continuity) {
     // #11371: selection already reserved the winner's in-flight slot; a hard

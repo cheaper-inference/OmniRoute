@@ -24,6 +24,7 @@ import {
   claudeThinkingFromOpenAIRequest,
 } from "../translator/request/openai-to-claude/thinkingConfig.ts";
 import { fitThinkingToMaxTokens } from "../translator/request/openai-to-claude/thinkingBudget.ts";
+import { claudeModelRejectsAssistantPrefill } from "../services/assistantPrefillError.ts";
 
 const encoder = new TextEncoder();
 
@@ -570,6 +571,45 @@ function claudeThinkingFields(model, request, inferenceConfig, payload) {
   };
 }
 
+// Claude 4.6+ answers 400 to a Converse request whose last turn is the assistant's. Same-role
+// turns are already merged, so one pop leaves a user turn; a lone turn is kept.
+function dropRejectedAssistantPrefill(model, messages) {
+  if (!claudeModelRejectsAssistantPrefill(model) || messages.length < 2) return;
+  if (messages.at(-1)?.role === "assistant") messages.pop();
+}
+
+// Converse model ids that reject a `system` block ("This model doesn't support system
+// messages"). Data, not logic: add an entry when Bedrock rejects another family. The name may
+// follow a region prefix (`us.`) or an ARN path (`...:foundation-model/`).
+const BEDROCK_NO_SYSTEM_MODEL_PATTERNS: readonly RegExp[] = [
+  /(^|[./])amazon\.titan-text/i,
+  /(^|[./])cohere\.command(-light)?-text/i,
+  /(^|[./])mistral\.mistral-7b-instruct/i,
+  /(^|[./])mistral\.mixtral-8x7b-instruct/i,
+];
+
+// Fold the system text into the first user turn instead of sending a block the model rejects.
+function foldSystemIntoFirstUserTurn(messages: Message[], system: SystemContentBlock[]) {
+  const block = { text: system.map((b) => ("text" in b ? b.text : "")).join("\n") };
+  const first = messages[0];
+  if (first?.role === "user") first.content = [block, ...(first.content ?? [])];
+  else messages.unshift({ role: "user", content: [block] });
+}
+
+// A model that rejects a system block gets the text in its first user turn; the others keep it.
+function placeSystemBlocks(
+  payload: { messages: Message[]; system?: SystemContentBlock[] },
+  model: string,
+  system: SystemContentBlock[]
+) {
+  if (system.length === 0) return;
+  if (BEDROCK_NO_SYSTEM_MODEL_PATTERNS.some((pattern) => pattern.test(model))) {
+    foldSystemIntoFirstUserTurn(payload.messages, system);
+  } else {
+    payload.system = system;
+  }
+}
+
 export function openAIToBedrockConverse(model, body) {
   const request = asRecord(body);
   const messages = Array.isArray(request.messages) ? request.messages : [];
@@ -599,9 +639,11 @@ export function openAIToBedrockConverse(model, body) {
     messages: messagesFromOpenAI(messages, cachePoints),
   };
 
+  dropRejectedAssistantPrefill(model, payload.messages);
+
   const system = systemBlocksFromOpenAI(messages, cachePoints);
   if (cachePoints) enforceCachePointLimit(system, payload.messages);
-  if (system.length > 0) payload.system = system;
+  placeSystemBlocks(payload, model, system);
 
   const toolConfig = toolConfigFromOpenAI(request.tools, request.tool_choice);
   if (toolConfig) payload.toolConfig = toolConfig;

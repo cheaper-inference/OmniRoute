@@ -20,7 +20,10 @@ import {
 } from "../config/errorConfig.ts";
 import {
   getCodeBuddyBadRequestMatch,
+  getOpencodeGoPlanLimitMatch,
+  shouldAbortFallbackOnCodeBuddyRestriction,
   getOpencodeModelUnavailableMatch,
+  getOperatorErrorRuleMatch,
   getProviderErrorRuleMatch,
   resolveRuleMatchBody,
   honorsRuleLockScope,
@@ -47,7 +50,12 @@ import {
   getAllCircuitBreakerStatuses,
   getCircuitBreaker,
 } from "../../src/shared/utils/circuitBreaker";
-import { MODEL_ACCESS_DENIED_PATTERNS, isModelScoped400 } from "./modelAccessDenied.ts";
+import {
+  MODEL_ACCESS_DENIED_PATTERNS,
+  MODEL_UNSUPPORTED_PATTERNS,
+  isModelScoped400,
+} from "./modelAccessDenied.ts";
+import { inOrder } from "../utils/orderedText.ts";
 import { isAssistantPrefillUnsupportedError } from "./assistantPrefillError.ts";
 import {
   connectionCircuitBreakerName,
@@ -92,6 +100,7 @@ import { isMoonshotAccountBalanceExhausted } from "./usage/moonshotOpenPlatform.
 import {
   isAnthropicAccountCreditExhausted,
   isAnthropicCreditProvider,
+  isAnthropicUsageLimitWithReset,
 } from "./accountFallback/anthropicAccountCredit.ts";
 import { isTpdRateLimit, resolveTpdCooldownMs, nextConfiguredResetMs } from "./dailyQuotaReset.ts";
 import { resolveRetryAfterHeaderMaxMs, resolveRetryAfterResetAtMs } from "./upstreamRetryAfter.ts";
@@ -159,6 +168,7 @@ export function isAuthoritativeRetryHintSource(
 }
 import {
   isSubscriptionQuotaText,
+  isTypedAccountCap,
   buildSubscriptionQuotaFallback,
   buildWeeklyQuotaFallback,
   buildSessionQuotaFallback,
@@ -181,6 +191,7 @@ import {
   isTypedKimiConcurrency,
 } from "./kimiConcurrency.ts";
 import { buildConcurrencyLimitFallback } from "./accountFallback/concurrencyLimit429.ts";
+import { codeBuddyFrequencyLimitCooldownMs } from "./accountFallback/codebuddyFrequencyLimit.ts";
 import { CONCURRENCY_LIMITED_REASON } from "./accountFallback/concurrencyLimit429.ts";
 import {
   resolveRateLimitSubcode,
@@ -190,6 +201,7 @@ import {
 export { CONCURRENCY_LIMIT_COOLDOWN_MS } from "./accountFallback/concurrencyLimit429.ts";
 import { capScaledCooldownMs } from "./accountFallback/cooldownCap.ts";
 import { resolveApiKeyForbiddenFallback } from "./accountFallback/nonRetryableUpstream.ts";
+import { isBadKey400 } from "./accountFallback/badKey400.ts";
 import * as exactModelLock from "./accountFallback/exactModelLock.ts";
 import {
   declaredUpstreamResetAt,
@@ -197,14 +209,19 @@ import {
   upstreamResetAtField,
 } from "./accountFallback/upstreamResetStamp.ts";
 import { isCreditsExhaustedWithSharedWallet } from "./accountFallback/sharedWalletCredits.ts";
-import { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import {
+  CREDITS_EXHAUSTED_SIGNALS,
+  isFreeQuotaExhausted403,
+} from "./accountFallback/creditExhaustionSignals.ts";
+import {
+  isCreditQuotaTextForStatus,
   isCreditsExhaustedForStatus,
   quotaTextSignalCountsForStatus,
 } from "./accountFallback/creditsExhaustedForStatus.ts";
 export { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import { isMistralAmbiguous401 } from "./accountFallback/mistralAmbiguousAuth.ts";
 import { parseClineTryAgainInMs } from "./accountFallback/clineTryAgainIn.ts";
+import { parseTryAgainInMs } from "../utils/proseRetryDelay.ts";
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { boundedMap } from "@/lib/quota/boundedMap";
 // #16797: providerErrorRules.ts stays free of src/ imports; its opt-in flags
@@ -333,6 +350,8 @@ if (typeof _connectionFailureSweep === "object" && "unref" in _connectionFailure
 // and should NOT be retried after token refresh.
 export const ACCOUNT_DEACTIVATED_SIGNALS = [
   "account_deactivated",
+  "user account is not active",
+  "user_inactive",
   "account has been deactivated",
   "account has been disabled",
   "your account has been suspended",
@@ -430,7 +449,7 @@ const REQUEST_SIZE_ERROR_RE =
 // real provider error body, so its structure (Google QuotaFailure details, retry hints) parses.
 const ERROR_TEXT_CAP = 2000;
 const ERROR_JSON_CAP = 16_000;
-function capErrorText(text: string): string {
+export function capErrorText(text: string): string {
   const cap = /^\s*[{[]/.test(text) ? ERROR_JSON_CAP : ERROR_TEXT_CAP;
   if (text.length <= cap) return text;
   return `${text.slice(0, cap / 2)}\n${text.slice(-cap / 2)}`;
@@ -456,6 +475,11 @@ export const CONTEXT_OVERFLOW_PATTERNS = [
   /\bprompt is too long\b/i,
   /\bcontext window/i,
   /\bmaximum context/i,
+  // "The prompt is longer than the model's context length" (Kimi/Moonshot and gateways in front of
+  // it) and "exceeds the context length". Not a bare `context length`: a validation echo such as
+  // "context length must be an integer" is not an overflow.
+  /\blonger than\b[^.]*\bcontext[ _-]?length\b/i,
+  /\bexceed(?:s|ed|ing)?\b[^.]*\bcontext[ _-]?length\b/i,
   // Safe: every consumer routes through isContextOverflowText(), which excludes TPM/RPM wording first.
   /\bmax.*token/i,
   /\btoken limit/i,
@@ -537,7 +561,7 @@ export const AUTH_CREDENTIAL_ERROR_PATTERNS = [
   /\bnot\s+authenticated\b/i,
 ];
 
-// #10460: strict subset of MODEL_ACCESS_DENIED_PATTERNS that is unambiguously
+// #10460: MODEL_UNSUPPORTED_PATTERNS is the subset of MODEL_ACCESS_DENIED_PATTERNS that is unambiguously
 // PROVIDER-wide — the model does not exist / is not served by this provider at all, so
 // no account of that provider could serve it (e.g. "The requested model is not
 // supported", "model not found"). Deliberately EXCLUDES the "access"/"permission"
@@ -546,16 +570,6 @@ export const AUTH_CREDENTIAL_ERROR_PATTERNS = [
 // entitlement gap (e.g. PRO vs free tier) where a *different* account of the same
 // provider may still have access, so they must keep rotating through the normal
 // account-cooldown path — not be treated as provider-wide unsupported.
-const PROVIDER_MODEL_UNSUPPORTED_PATTERNS = [
-  /\binvalid model\b/i,
-  /\bmodel.*not.*(?:available|found|supported|accessible)\b/i,
-  /\bmodel.*(?:does not exist|doesn't exist)\b/i,
-  /\bmodel\b[\s\S]{0,80}?\b(?:does\s+not\s+support|doesn't\s+support|unsupported)\b/i,
-  /\b(?:does\s+not\s+support|doesn't\s+support|unsupported)\b[\s\S]{0,80}?\bmodel\b/i,
-  /\bunsupported\s+model\b/i,
-  /\bplease select a different model\b/i,
-  /\bunknown\s+provider\s+for\s+model\b/i,
-];
 
 /**
  * #10460: is this 400 an unambiguous, PROVIDER-wide "model not supported" response —
@@ -582,23 +596,24 @@ export function isProviderModelUnsupported400(
   // Prefill rejection ("model does not support assistant message prefill") is request-shape.
   if (isAssistantPrefillUnsupportedError(errorText)) return false;
   return (
-    PROVIDER_MODEL_UNSUPPORTED_PATTERNS.some((p) => p.test(errorText)) &&
+    MODEL_UNSUPPORTED_PATTERNS.some((p) => p.test(errorText)) &&
     !getCodeBuddyBadRequestMatch(provider, status, null, errorText, errorCode)
   );
 }
 
 export const MALFORMED_REQUEST_PATTERNS = [
   /\bimproperly formed request\b/i,
-  /\binvalid.*message.*format/i,
+  inOrder(/\binvalid/i, /message/i, /format/i),
   /\bmessages must alternate\b/i,
   /\bempty (message|content)\b/i,
-  // Assistant prefill rejected: the body must end with a user turn (request shape).
+  // Assistant prefill / trailing model turn rejected: body must end with a user turn (request shape).
   /\bdoes\s+not\s+support\s+assistant\s+message\s+prefill\b/i,
   /\bconversation\s+must\s+end\s+with\s+a\s+user\s+message\b/i,
+  /\brequests\s+ending\s+with\s+a\s+model\s+turn\s+are\s+not\s+supported\b/i,
   // Tool call function name errors
   /\bfunction'?s? name (?:can't|can not|is|has) (?:blank|empty|missing)/i,
-  /function.*name.*(?:blank|empty|missing)/i,
-  /tool_call.*name.*(?:blank|empty|missing)/i,
+  inOrder(/function/i, /name/i, /(?:blank|empty|missing)/i),
+  inOrder(/tool_call/i, /name/i, /(?:blank|empty|missing)/i),
 ];
 
 // Rate-limit text on a 400 — some providers (e.g. MiMoCode) signal throttling with a
@@ -1993,6 +2008,11 @@ export function parseDetailedRetryFromErrorText(
   const clineMs = parseClineTryAgainInMs(msg, provider, MAX_PROVIDER_COOLDOWN_MS);
   if (clineMs !== null) return bodyHint(clineMs);
 
+  // #20533: any provider's "Try again in 42 seconds" (SAP, OpenAI-style 429s). A number is
+  // required, so a vague "try again in a moment" never matches; capped like "Please retry in Ns".
+  const tryAgainMs = parseTryAgainInMs(msg);
+  if (tryAgainMs !== null) return bodyHint(Math.min(tryAgainMs, MAX_SHORT_RETRY_HINT_MS));
+
   const countdownMs = parseRelativeCountdownProseMs(msg);
   if (countdownMs !== undefined) return bodyHint(countdownMs);
 
@@ -2275,8 +2295,8 @@ export function checkFallbackError(
       skipProviderBreaker: true,
     };
   }
-  // A policy refusal belongs to this input, even when relayed with a 403/5xx.
-  // Preserve the refusal; rotating accounts or cooling them down cannot repair it.
+  // A policy refusal (OpenRouter's guardrail too, via matchProviderSafetyStop) belongs to
+  // this input, even when relayed with a 403/5xx; rotating or cooling accounts cannot repair it.
   if (
     isContentPolicyRefusal(structuredError) ||
     isRequestScopedMisalignmentRefusal({ status, code: structuredError?.code })
@@ -2501,6 +2521,31 @@ export function checkFallbackError(
     };
   }
 
+  // CodeBuddy CN code 6004 is a frequency limit on any status but 429; its stamp is the unlock time.
+  const cbFrequencyMs = codeBuddyFrequencyLimitCooldownMs(
+    provider,
+    status,
+    errorStr,
+    structuredError?.code,
+    MAX_PROVIDER_COOLDOWN_MS
+  );
+  if (cbFrequencyMs !== null) {
+    const stamped = cbFrequencyMs > 0;
+    return {
+      ...(stamped
+        ? {
+            shouldFallback: true,
+            cooldownMs: cbFrequencyMs,
+            baseCooldownMs: cbFrequencyMs,
+            newBackoffLevel: 0,
+            usedUpstreamRetryHint: true,
+            retryHintSource: "body_iso_reset" as const,
+            reason: RateLimitReason.RATE_LIMIT_EXCEEDED,
+          }
+        : buildRetryableFallback(RateLimitReason.RATE_LIMIT_EXCEEDED)),
+    };
+  }
+
   if (provider === "digitalocean") {
     if (status === 424) return buildRetryableFallback(RateLimitReason.SERVER_ERROR);
     const paused = isDigitalOceanPausedKey(provider, status, errorStr);
@@ -2535,6 +2580,35 @@ export function checkFallbackError(
       ruleScope: m365Scope,
       skipProviderBreaker: true,
     };
+  }
+  const goPlanLimit = getOpencodeGoPlanLimitMatch(provider, status, headers, errorStr);
+  if (goPlanLimit) return ruleScopedResult(goPlanLimit);
+  // A typed account-cap 429 (OpenCode Zen / Go, Z.ai codes 1308/1310) is a spent cap, not a throttle. Order: an
+  // operator rule for the error, the upstream's own retry hint, the weekly reset the body announces, then the
+  // subscription-quota window. The Go plan-limit text is answered above: this branch knows neither its reset nor its scope.
+  function typedAccountCapResult() {
+    const operatorMatch = getOperatorErrorRuleMatch(
+      provider,
+      status,
+      resolveRuleMatchBody(provider, structuredError ?? null, errorStr)
+    );
+    if (operatorMatch) return ruleScopedResult(operatorMatch);
+    const hint = getUpstreamRetryHint();
+    const weekly = hint ? null : buildWeeklyQuotaFallback(errorStr, undefined, provider);
+    if (weekly) return weekly;
+    const cooldownMs = hint?.retryAfterMs ?? SUBSCRIPTION_QUOTA_COOLDOWN_MS;
+    return {
+      shouldFallback: true,
+      cooldownMs,
+      baseCooldownMs: cooldownMs,
+      newBackoffLevel: 0,
+      usedUpstreamRetryHint: Boolean(hint),
+      retryHintSource: hint?.provenance,
+      reason: RateLimitReason.QUOTA_EXHAUSTED,
+    };
+  }
+  if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider)) {
+    return typedAccountCapResult();
   }
   const isRateLimitStatus = status === HTTP_STATUS.RATE_LIMITED;
   const preserveQuota429 = shouldPreserveQuotaSignals(provider, errorText);
@@ -2605,6 +2679,19 @@ export function checkFallbackError(
         cooldownMs: COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown
         reason: RateLimitReason.QUOTA_EXHAUSTED,
         creditsExhausted: true,
+      };
+    }
+
+    // #22504: explicit CodeBuddy/Tencent account restriction (11140) must halt
+    // retries, sibling account rotation, and combo fallback immediately.
+    if (
+      shouldAbortFallbackOnCodeBuddyRestriction(provider, status, errorStr, structuredError?.code)
+    ) {
+      return {
+        shouldFallback: false,
+        cooldownMs: 0,
+        reason: RateLimitReason.AUTH_ERROR,
+        permanent: true,
       };
     }
 
@@ -2683,19 +2770,42 @@ export function checkFallbackError(
     // unless the body is an account-level Open Platform empty wallet.
     if (
       shouldUseQuotaSignal &&
-      isCreditsExhaustedForStatus(status, provider, errorStr, structuredError?.code)
+      isCreditQuotaTextForStatus(status, provider, errorStr, structuredError)
     ) {
+      // The reset date in the body only sets the cooldown for Anthropic accounts; every other
+      // provider keeps the fixed credit cooldown below (COOLDOWN_MS.paymentRequired).
+      const resetHintMs = isAnthropicCreditProvider(provider)
+        ? parseIsoDateTimeResetMs(errorStr, MAX_PROVIDER_COOLDOWN_MS, Date.now(), provider)
+        : null;
+      const recoverableUsageLimit =
+        status === 400 &&
+        resetHintMs !== null &&
+        isAnthropicCreditProvider(provider) &&
+        isAnthropicUsageLimitWithReset(errorStr);
+      // A free-quota 403 locks only the model: nothing shows the quota belongs to the account.
+      // Unanchored credit text stays this quota cooldown: parking needs the anchor.
+      const connectionCreditExhausted =
+        !recoverableUsageLimit &&
+        !isFreeQuotaExhausted403(status, provider, errorStr) &&
+        isCreditsExhaustedForStatus(status, provider, errorStr, structuredError) &&
+        (!isPassthroughCreditScope(provider) ||
+          isMoonshotAccountBalanceExhausted(errorStr) ||
+          (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr)));
       return {
         shouldFallback: true,
-        cooldownMs: COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown
+        cooldownMs: resetHintMs ?? COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown unless reset date supplied
         reason: RateLimitReason.QUOTA_EXHAUSTED,
-        // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
-        // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted.
-        ...(!isPassthroughCreditScope(provider) ||
-        isMoonshotAccountBalanceExhausted(errorStr) ||
-        (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr))
-          ? { creditsExhausted: true }
+        ...(resetHintMs
+          ? {
+              usedUpstreamRetryHint: true,
+              retryHintSource: "body_iso_reset" as const,
+              quotaResetHintMs: resetHintMs,
+            }
           : {}),
+        // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
+        // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted,
+        // except self-recovering usage limits that advertise a reset date.
+        ...(connectionCreditExhausted ? { creditsExhausted: true } : {}),
       };
     }
 
@@ -2757,7 +2867,7 @@ export function checkFallbackError(
       status,
       provider,
       errorStr,
-      structuredError?.code
+      structuredError
     );
     if (
       quotaTextCounts &&
@@ -3046,6 +3156,11 @@ export function checkFallbackError(
 
   // 400/422 — context overflow / malformed or rejected request shape / model access denied
   if (status === HTTP_STATUS.BAD_REQUEST || status === HTTP_STATUS.UNPROCESSABLE_ENTITY) {
+    // xAI / Gemini bad key: the 400 is an auth failure, handled like a 401 (rotate, no cooldown).
+    // It is read from the upstream error's fields; errorStr counts only when it is that body as JSON.
+    if (isBadKey400(provider, status, structuredError?.upstreamBody, errorStr)) {
+      return { shouldFallback: true, cooldownMs: 0, reason: RateLimitReason.AUTH_ERROR };
+    }
     const modelUnavailable = getOpencodeModelUnavailableMatch(provider, status, headers, errorStr);
     if (modelUnavailable) return ruleScopedResult(modelUnavailable);
     const codebuddyBlocked = getCodeBuddyBadRequestMatch(

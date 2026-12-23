@@ -15,6 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { SignJWT, exportJWK, generateKeyPair, type CryptoKey } from "jose";
+import { Request as UndiciRequest } from "undici";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "oidc-inference-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -76,6 +77,8 @@ const { POST: webMapPOST } = await import("../../src/app/api/v1/web/map/route.ts
 const { POST: inputTokensPOST } =
   await import("../../src/app/api/v1/responses/input_tokens/route.ts");
 const { getUnifiedModelsResponse } = await import("../../src/app/api/v1/models/catalog.ts");
+const { resolveCatalogSsoRequest } =
+  await import("../../src/app/api/v1/models/catalogSsoRequest.ts");
 
 let signingKey: CryptoKey;
 let jwksKeys: Record<string, unknown>[];
@@ -587,6 +590,67 @@ describe("OIDC inference — client API route boundaries", () => {
     );
     assert.equal(wrongSubject.status, 401);
   });
+
+  // The native Request constructor reads both of these as a URL string (#23804).
+  const nonNativeRequests: Array<[string, (url: string, init: RequestInit) => Request]> = [
+    [
+      // Next wraps the request like this for route handlers without a `dynamic` export.
+      "Next.js request proxy",
+      (url, init) =>
+        new Proxy(new Request(url, init), {
+          get: (target, prop) => {
+            const value = Reflect.get(target, prop, target);
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        }),
+    ],
+    [
+      "Request of another class",
+      (url, init) =>
+        new UndiciRequest(
+          url,
+          init as ConstructorParameters<typeof UndiciRequest>[1]
+        ) as unknown as Request,
+    ],
+  ];
+  for (const [name, createRequest] of nonNativeRequests) {
+    it(`models catalog swaps the OIDC bearer for the shadow key on a ${name}`, async () => {
+      await enableSso();
+      const token = await mintToken({ sub: "route-catalog", realmRoles: ["omniroute"] });
+      const verdict = await evaluateOidcInferenceAuth(token);
+      assert.equal(verdict.ok, true);
+      if (!verdict.ok) return;
+      const url = "http://test.example.com/v1/models?q=gpt";
+      const abort = new AbortController();
+      const request = createRequest(url, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "x-api-key": "client-key",
+          "x-test": "kept",
+          [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
+          [AUTHZ_HEADER_AUTH_ID]: verdict.oid,
+        },
+        signal: abort.signal,
+      });
+
+      const resolved = await resolveCatalogSsoRequest(request);
+      assert.ok(resolved instanceof Request);
+      assert.equal(resolved.url, url);
+      assert.equal(resolved.method, "GET");
+      assert.deepEqual(Object.fromEntries(resolved.headers), {
+        authorization: `Bearer ${getSsoShadowSecret(verdict.oid)}`,
+        "x-test": "kept",
+      });
+      assert.equal(resolved.signal.aborted, false);
+      abort.abort();
+      assert.equal(resolved.signal.aborted, true);
+
+      const catalog = await getUnifiedModelsResponse(
+        createRequest(url, { headers: Object.fromEntries(request.headers) })
+      );
+      assert.equal(catalog.status, 200);
+    });
+  }
 });
 
 describe("evaluateOidcInferenceAuth — happy path", () => {

@@ -237,6 +237,35 @@ test("kilo: returns 'not_configured' when no OmniRoute markers present", async (
   assert.equal(result, "not_configured");
 });
 
+test("kilo: returns 'configured' when kilo.jsonc has the omniroute provider on this port", async () => {
+  const configPath = await writeTempFile(
+    "kilo.jsonc",
+    '{\n  // written by the kilo settings route\n  "provider": { "omniroute": { "options": { "baseURL": "http://localhost:20128/v1" } } },\n}\n'
+  );
+  const result = await checkToolConfigStatus("kilo", configPath);
+  assert.equal(result, "configured");
+});
+
+test("kilo: returns 'configured' from kilo.jsonc alone, with no auth.json", async () => {
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), "omniroute-kilo-home-"));
+  await fs.mkdir(path.join(home, ".config", "kilo"), { recursive: true });
+  await fs.writeFile(
+    path.join(home, ".config", "kilo", "kilo.jsonc"),
+    '{ "provider": { "omniroute": { "options": { "baseURL": "http://localhost:20128/v1" } } } }'
+  );
+  const originalHomedir = os.homedir;
+  const savedConfigHome = process.env.CLI_CONFIG_HOME;
+  os.homedir = () => home;
+  delete process.env.CLI_CONFIG_HOME;
+  try {
+    assert.equal(await checkToolConfigStatus("kilo"), "configured");
+  } finally {
+    os.homedir = originalHomedir;
+    if (savedConfigHome !== undefined) process.env.CLI_CONFIG_HOME = savedConfigHome;
+    await fs.rm(home, { recursive: true, force: true });
+  }
+});
+
 // ── Qwen Code ────────────────────────────────────────────────────────────────
 
 test("qwen: returns 'configured' only for an OmniRoute-managed model entry", async () => {
