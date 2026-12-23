@@ -1,0 +1,1 @@
+- **fix(cli-tools):** the Cline settings route now also sets `actModeOpenAiModelId`, so Cline in act mode uses the configured model instead of its default.
