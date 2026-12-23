@@ -80,6 +80,15 @@ function firstPartCacheControl(content) {
   return content.map((part) => asRecord(part).cache_control).find(Boolean);
 }
 
+// Converse rejects a blank text block ("The text field in the ContentBlock object ... is blank"),
+// and a lone space is blank. Turn fillers are this one object, so a merge can tell them from a
+// client's own "(empty)" text.
+const EMPTY_TURN_FILLER = { text: "(empty)" };
+
+function visibleText(text) {
+  return text.trim() ? text : EMPTY_TURN_FILLER.text;
+}
+
 function normalizeRole(role) {
   if (role === "assistant") return "assistant";
   return "user";
@@ -200,7 +209,7 @@ function textBlocksFromContent(
       blocks.push({
         toolResult: {
           toolUseId,
-          content: [{ text: toText(p.content) }],
+          content: [{ text: visibleText(toText(p.content)) }],
           status: p.is_error ? "error" : "success",
         },
       });
@@ -241,22 +250,22 @@ function systemBlocksFromOpenAI(messages, cachePoints = false) {
 
 function toolResultContentFromMessage(message) {
   const content = message.content;
-  if (typeof content === "string") return [{ text: content || " " }];
+  if (typeof content === "string") return [{ text: visibleText(content) }];
   if (Array.isArray(content)) {
     const result = [];
     for (const part of content) {
       if (typeof part === "string") {
-        result.push({ text: part || " " });
+        result.push({ text: visibleText(part) });
         continue;
       }
       const p = asRecord(part);
-      if (typeof p.text === "string") result.push({ text: p.text || " " });
+      if (typeof p.text === "string") result.push({ text: visibleText(p.text) });
       else if (p.type === "json" && p.json !== undefined) result.push({ json: p.json });
-      else if (p.content !== undefined) result.push({ text: toText(p.content) });
+      else if (p.content !== undefined) result.push({ text: visibleText(toText(p.content)) });
     }
-    return result.length > 0 ? result : [{ text: " " }];
+    return result.length > 0 ? result : [EMPTY_TURN_FILLER];
   }
-  return [{ text: toText(content) || " " }];
+  return [{ text: visibleText(toText(content)) }];
 }
 
 function collectAnsweredToolUseIds(messages, normalizeId) {
@@ -287,7 +296,7 @@ function getToolResultIdFromBlock(block) {
 }
 
 function isEmptyTurnFiller(block) {
-  return block?.text === " " && Object.keys(block).length === 1;
+  return block === EMPTY_TURN_FILLER;
 }
 
 function messageHasToolResult(message) {
@@ -328,7 +337,7 @@ function mergeConsecutiveMessagesByRole(messages) {
 
 function ensureNonEmptyContent(message) {
   if (!Array.isArray(message.content) || message.content.length === 0) {
-    message.content = [{ text: " " }];
+    message.content = [EMPTY_TURN_FILLER];
   }
 }
 
@@ -472,14 +481,14 @@ function messagesFromOpenAI(messages, cachePoints = false) {
     }
 
     if (content.length === 0) {
-      content.push({ text: " " });
+      content.push(EMPTY_TURN_FILLER);
     }
 
     converted.push({ role: normalizeRole(message.role), content });
   }
 
   if (converted.length === 0) {
-    converted.push({ role: "user", content: [{ text: " " }] });
+    converted.push({ role: "user", content: [EMPTY_TURN_FILLER] });
   }
 
   return dropStrayCachePoints(sanitizeBedrockToolPairs(converted));
