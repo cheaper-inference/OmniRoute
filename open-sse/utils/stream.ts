@@ -45,6 +45,7 @@ import {
   appendBoundedText,
   buildSyntheticChatChunk,
   hasActiveDeltaValue,
+  carriesStreamContent,
   injectThinkingSignature,
 } from "./streamHelpers.ts";
 import { createSseEventNameTracker } from "./sseEventName.ts";
@@ -1157,9 +1158,9 @@ export function createSSEStream(options: StreamOptions = {}) {
    */
   const bareErrorHeldLines: string[] = [];
   /**
-   * #23768 — a detected bare error that is not confirmed yet. A parsed payload after it
-   * (the gateway carried on, or the frame's own finish chunk followed the loose lines)
-   * clears it; a stream that ends with it still set fails at flush.
+   * #23768 — a detected bare error that is not confirmed yet. More answer content in a later
+   * frame (the gateway carried on) or the frame's own finish chunk clears it; a stream that
+   * ends with it still set fails at flush.
    */
   let pendingBareFailure: ProjectedStreamFailureEvent | null = null;
   /**
@@ -1994,8 +1995,8 @@ export function createSSEStream(options: StreamOptions = {}) {
   /**
    * #23768 — a bare error group closed, but the gateway may still carry on with valid
    * content (or the final chunk is the data line of the same frame): hold the projected
-   * failure and drop the raw lines instead of aborting here. A parsed payload clears the
-   * hold; the flush tail fails the stream with it when nothing valid followed.
+   * failure and drop the raw lines instead of aborting here. `acceptPayload` clears the
+   * hold; the flush tail fails the stream with it when no content followed.
    */
   const deferBareUpstreamFailure = (failure: ProjectedStreamFailureEvent) => {
     bareErrorHeldLines.length = 0;
@@ -2027,13 +2028,14 @@ export function createSSEStream(options: StreamOptions = {}) {
     },
     releaseHeld: rememberHeldBareLines,
     /**
-     * A valid parsed payload (not `[DONE]`) arrived after a pending bare error. Real content
-     * or the same frame's own terminal payload makes the bare lines noise; a terminal
-     * event in a later frame does not clear the failure.
+     * A valid parsed payload (not `[DONE]`) arrived after a pending bare error. In the same
+     * frame only its own terminal payload makes the bare lines noise; in a later frame only
+     * more answer content does, with or without a finish reason. A usage chunk, an empty
+     * final chunk or a closing event does not clear the failure.
      */
     acceptPayload(payload: unknown): void {
       if (!pendingBareFailure) return;
-      if (pendingBareFrameOpen || !isTerminalStreamPayload(payload)) {
+      if (pendingBareFrameOpen ? isTerminalStreamPayload(payload) : carriesStreamContent(payload)) {
         pendingBareFailure = null;
         pendingBareFrameOpen = false;
       }
@@ -2178,8 +2180,8 @@ export function createSSEStream(options: StreamOptions = {}) {
             // #23768 — a bare error JSON group must fail the stream, never reach the
             // clean-finish path with a synthetic stop. Every non-skipped line feeds the
             // detector (a blank/`data:`/control line closes the group). A detected error is
-            // deferred, not aborted: a parsed payload after it clears the hold (the gateway
-            // carried on, or the frame's own finish chunk followed its loose lines), and
+            // deferred, not aborted: more answer content clears the hold (the gateway
+            // carried on), as does the frame's own finish chunk after its loose lines, and
             // only a stream ending with the hold still set fails (see flush()).
             if (passthroughBareLines.consume(trimmed)) continue;
 
@@ -2267,13 +2269,13 @@ export function createSSEStream(options: StreamOptions = {}) {
                 if ((providerPayload as { done?: unknown }).done === true) {
                   continue;
                 }
-                // A parsed payload after a bare error group means the gateway carried on
-                // with real content (or the frame's own finish chunk followed its loose
-                // lines): the bare lines were noise, so the held failure is cleared.
+                // Clears the held failure when the gateway carried on with more content (or
+                // the frame's own finish chunk followed its loose lines): the bare lines
+                // were noise.
                 passthroughBareLines.acceptPayload(providerPayload);
-                // A terminal payload in a later frame does not clear the pending bare
-                // error: drop it instead of publishing a success terminal before the
-                // error frame that flush() emits.
+                // A terminal payload that did not clear the pending bare error is dropped
+                // instead of publishing a success terminal before the error frame that
+                // flush() emits.
                 if (
                   pendingBareFailure &&
                   isTerminalStreamPayload(providerPayload) &&
@@ -3568,9 +3570,10 @@ export function createSSEStream(options: StreamOptions = {}) {
             } else if (
               pendingBareFailure &&
               isTerminalStreamPayload(parseSSELine(bufferedLine)) &&
+              !carriesStreamContent(parseSSELine(bufferedLine)) &&
               !projectStreamFailureEvent(parseSSELine(bufferedLine))
             ) {
-              // A terminal payload in a later frame does not clear the pending bare error:
+              // A terminal payload without content does not clear the pending bare error:
               // drop it instead of publishing a success terminal before the error frame.
               clearPendingPassthroughEvent();
             } else if (buffer) {
@@ -3584,8 +3587,8 @@ export function createSSEStream(options: StreamOptions = {}) {
               if (bufferedPayload) {
                 observeProviderPayload(bufferedPayload);
                 passthroughUnparsableDataTail = false;
-                // A parsed payload after a bare error group means the gateway carried on
-                // with real content: the bare lines were noise, so clear the hold.
+                // More content after a bare error group means the gateway carried on: the
+                // bare lines were noise, so clear the hold.
                 passthroughBareLines.acceptPayload(bufferedPayload);
                 bufferedProjectedFailure = projectStreamFailureEvent(bufferedPayload);
                 if (bufferedProjectedFailure) {

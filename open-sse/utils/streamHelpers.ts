@@ -472,6 +472,38 @@ export function isKnownNonClaudeStreamPayload(
     : false;
 }
 
+/** True when a content part holds a non-empty string besides its `type`, at any depth. */
+function hasPartValue(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return typeof value === "string" && value !== "";
+  return Object.entries(value).some(([key, entry]) => key !== "type" && hasPartValue(entry));
+}
+
+/**
+ * True when a parsed payload delivers more of the answer: text, reasoning, a refusal, a tool
+ * call or an image (#23768). Narrower than `isKnownNonClaudeStreamPayload`: Responses item,
+ * part and `.done` events frame or repeat content that was already sent, except a generated
+ * image, which only its own events carry. Claude text and thinking blocks open empty; any other
+ * block starts with its content. An audio part of a chat chunk is not recognized: the
+ * passthrough does not relay it.
+ */
+export function carriesStreamContent(payload: unknown): boolean {
+  if (!isRecord(payload)) return false;
+  const type = typeof payload.type === "string" ? payload.type : "";
+  if (type === "content_block_delta") return hasValuableContent(payload, FORMATS.CLAUDE);
+  if (type === "content_block_start") {
+    const block = isRecord(payload.content_block) ? payload.content_block.type : "text";
+    return block !== "text" && block !== "thinking";
+  }
+  if (type.startsWith("response.")) {
+    const item = isRecord(payload.item) ? payload.item : {};
+    const image = item.type === "image_generation_call" ? item.result : payload.partial_image_b64;
+    return hasPartValue(type.endsWith(".delta") ? payload.delta : image);
+  }
+  const choices = Array.isArray(payload.choices) ? payload.choices : [];
+  const parts = choices.map((choice) => [choice?.delta?.images, choice?.delta?.content]);
+  return isKnownNonClaudeStreamPayload(payload) || hasPartValue(parts);
+}
+
 // Check if chunk has valuable content (not empty)
 export function hasValuableContent(chunk: Record<string, unknown>, format: string): boolean {
   // OpenAI format

@@ -355,11 +355,11 @@ export function processBufferedPassthroughLine(
     return false;
   }
   if (parsedPassthroughData) {
-    // #23768 — a parsed payload after a bare error group means the gateway carried on
-    // with real content: the bare lines were noise (same policy as the unparsable tail).
+    // #23768 — more content after a bare error group means the gateway carried on: the bare
+    // lines were noise (same rule as the live loop).
     context.bareLines.acceptPayload(parsedPassthroughData);
-    // A terminal payload in a later frame does not clear the pending bare error: drop it
-    // instead of publishing a success terminal before the error frame flush() emits.
+    // A terminal payload that did not clear the pending bare error is dropped instead of
+    // publishing a success terminal before the error frame flush() emits.
     if (
       context.bareLines.hasPending() &&
       isTerminalStreamPayload(parsedPassthroughData) &&

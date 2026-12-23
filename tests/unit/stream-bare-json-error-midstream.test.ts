@@ -39,6 +39,7 @@ const core = await import("../../src/lib/db/core.ts");
 
 const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
 const { createBareSseErrorBuffer } = await import("../../open-sse/utils/bareSseError.ts");
+const { carriesStreamContent } = await import("../../open-sse/utils/streamHelpers.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 const textEncoder = new TextEncoder();
@@ -695,4 +696,308 @@ test("#23768: a bare error followed by valid content is dropped as noise and the
   assert.equal(r.failures.length, 0);
   assert.equal(r.completes.length, 1);
   assert.equal(r.completes[0].status, 200);
+});
+
+const BARE_ERROR_FRAME = `${PRETTY_BARE_ERROR.join("\n")}\n\n`;
+const DONE_FRAME = "data: [DONE]\n\n";
+const USAGE_FRAME = `data: ${JSON.stringify({
+  id: "chatcmpl-bareerror1",
+  object: "chat.completion.chunk",
+  created: 1,
+  model: "m",
+  choices: [],
+  usage: { prompt_tokens: 5, completion_tokens: 2, total_tokens: 7 },
+})}\n\n`;
+const typedFrame = (type: string, fields: Record<string, unknown> = {}) =>
+  `event: ${type}\ndata: ${JSON.stringify({ type, ...fields })}\n\n`;
+
+for (const [name, after] of [
+  ["a usage chunk", [BARE_ERROR_FRAME, USAGE_FRAME]],
+  ["an empty final chunk and a usage chunk", [BARE_ERROR_FRAME, chunk("", "length"), USAGE_FRAME]],
+  ["text in the frame of the error", [`${chunk(" more").trimEnd()}\n${BARE_ERROR_FRAME}`]],
+] as const) {
+  test(`#23768: ${name} does not clear a bare error`, async () => {
+    const r = await run([chunk("partial"), ...after, DONE_FRAME]);
+
+    assert.match(r.text, /partial/);
+    assert.doesNotMatch(r.text, /"finish_reason":"/, "no finish reason is published");
+    assert.equal(r.errorFrames.length, 1, `one error frame, got:\n${r.text}`);
+    assert.deepEqual(
+      r.failures.map((failure) => failure.status),
+      [503]
+    );
+    assert.deepEqual(
+      r.completes.map((complete) => complete.status),
+      [503]
+    );
+  });
+}
+
+for (const [name, last] of [
+  ["a complete frame", [chunk(" the end", "stop"), DONE_FRAME]],
+  ["an unterminated last line", [chunk(" the end", "stop").trimEnd()]],
+] as const) {
+  test(`#23768: text with its finish reason after a bare error is delivered (${name})`, async () => {
+    const r = await run([chunk("partial"), BARE_ERROR_FRAME, ...last]);
+
+    assert.equal(r.readerError, null);
+    assert.match(r.text, / the end/);
+    assert.equal(r.text.includes("high demand"), false, "the raw bare error lines are dropped");
+    assert.equal(r.errorFrames.length, 0, `no error frame, got:\n${r.text}`);
+    assert.equal(r.failures.length, 0);
+    assert.deepEqual(
+      r.completes.map((complete) => complete.status),
+      [200]
+    );
+  });
+}
+
+test("#23768: the closing events of a Claude message do not clear a bare error", async () => {
+  const r = await run(
+    [
+      typedFrame("message_start", {
+        message: {
+          id: "msg_bare_close",
+          type: "message",
+          role: "assistant",
+          model: "m",
+          content: [],
+          stop_reason: null,
+          usage: { input_tokens: 1, output_tokens: 0 },
+        },
+      }),
+      typedFrame("content_block_start", { index: 0, content_block: { type: "text", text: "" } }),
+      typedFrame("content_block_delta", {
+        index: 0,
+        delta: { type: "text_delta", text: "partial" },
+      }),
+      BARE_ERROR_FRAME,
+      typedFrame("content_block_stop", { index: 0 }),
+      typedFrame("message_delta", {
+        delta: { stop_reason: "end_turn", stop_sequence: null },
+        usage: { output_tokens: 3 },
+      }),
+      typedFrame("message_stop"),
+    ],
+    { clientResponseFormat: FORMATS.CLAUDE, sourceFormat: FORMATS.CLAUDE }
+  );
+
+  assert.match(r.text, /partial/);
+  assert.equal(r.text.includes("message_stop"), false, `no success terminal, got:\n${r.text}`);
+  assert.equal(r.errorFrames.length, 1, `one error frame, got:\n${r.text}`);
+  assert.equal(r.errorFrames[0].type, "error");
+  assert.deepEqual(
+    r.completes.map((complete) => complete.status),
+    [503]
+  );
+});
+
+test("#23768: the done and completed events of a Responses stream do not clear a bare error", async () => {
+  const part = { item_id: "msg_bare_done", output_index: 0, content_index: 0 };
+  const item = { id: "msg_bare_done", type: "message", role: "assistant", content: [] };
+  const r = await run(
+    [
+      typedFrame("response.output_text.delta", { ...part, delta: "partial" }),
+      BARE_ERROR_FRAME,
+      typedFrame("response.output_text.done", { ...part, text: "partial" }),
+      typedFrame("response.output_item.done", { output_index: 0, item }),
+      typedFrame("response.completed", {
+        response: { id: "resp_done", object: "response", status: "completed", output: [item] },
+      }),
+    ],
+    { clientResponseFormat: FORMATS.OPENAI_RESPONSES, sourceFormat: FORMATS.OPENAI_RESPONSES }
+  );
+
+  assert.equal(r.hasResponseFailed, true, `one response.failed event, got:\n${r.text}`);
+  assert.equal(r.text.includes("response.completed"), false, "no success terminal");
+  assert.equal(r.errorFrames.length, 1, `one error frame, got:\n${r.text}`);
+  assert.deepEqual(
+    r.completes.map((complete) => complete.status),
+    [503]
+  );
+});
+
+const IMAGE = "aW1hZ2U=";
+const chatDelta = (delta: Record<string, unknown>) =>
+  `data: ${JSON.stringify({
+    id: "chatcmpl-bareerror1",
+    object: "chat.completion.chunk",
+    created: 1,
+    model: "m",
+    choices: [{ index: 0, delta, finish_reason: null }],
+  })}\n\n`;
+const responsesText = typedFrame("response.output_text.delta", {
+  item_id: "msg_bare_image",
+  output_index: 0,
+  content_index: 0,
+  delta: "partial",
+});
+const responsesCompleted = typedFrame("response.completed", {
+  response: { id: "resp_image", object: "response", status: "completed", output: [] },
+});
+const claudeOpening = [
+  typedFrame("message_start", {
+    message: {
+      id: "msg_bare_block",
+      type: "message",
+      role: "assistant",
+      model: "m",
+      content: [],
+      stop_reason: null,
+      usage: { input_tokens: 1, output_tokens: 0 },
+    },
+  }),
+  typedFrame("content_block_start", { index: 0, content_block: { type: "text", text: "" } }),
+  typedFrame("content_block_delta", { index: 0, delta: { type: "text_delta", text: "partial" } }),
+];
+const claudeBlock = (content_block: Record<string, unknown>) => [
+  typedFrame("content_block_stop", { index: 0 }),
+  typedFrame("content_block_start", { index: 1, content_block }),
+  typedFrame("content_block_stop", { index: 1 }),
+  typedFrame("message_delta", {
+    delta: { stop_reason: "end_turn", stop_sequence: null },
+    usage: { output_tokens: 3 },
+  }),
+  typedFrame("message_stop"),
+];
+const imagePart = (url: string) => ({ images: [{ type: "image_url", image_url: { url } }] });
+const generatedImage = (result: string | null) =>
+  typedFrame("response.output_item.done", {
+    output_index: 1,
+    item: { id: "ig_1", type: "image_generation_call", status: "completed", result },
+  });
+const partialImage = (partial_image_b64: string) =>
+  typedFrame("response.image_generation_call.partial_image", {
+    item_id: "ig_1",
+    output_index: 1,
+    partial_image_index: 0,
+    partial_image_b64,
+  });
+const chatStream = (...middle: string[]) => ({
+  format: FORMATS.OPENAI,
+  parts: [chunk("partial"), BARE_ERROR_FRAME, ...middle, chunk("", "stop"), DONE_FRAME],
+});
+const responsesStream = (...middle: string[]) => ({
+  format: FORMATS.OPENAI_RESPONSES,
+  parts: [responsesText, BARE_ERROR_FRAME, ...middle, responsesCompleted],
+});
+const claudeStream = (content_block: Record<string, unknown>) => ({
+  format: FORMATS.CLAUDE,
+  parts: [...claudeOpening, BARE_ERROR_FRAME, ...claudeBlock(content_block)],
+});
+
+for (const [name, { format, parts }] of [
+  ["a chat image", chatStream(chatDelta(imagePart(IMAGE)))],
+  ["a chat text part list", chatStream(chatDelta({ content: [{ type: "text", text: IMAGE }] }))],
+  ["a generated image", responsesStream(generatedImage(IMAGE))],
+  ["a partial image", responsesStream(partialImage(IMAGE))],
+  [
+    "a server tool call",
+    claudeStream({ type: "server_tool_use", id: "s1", name: IMAGE, input: {} }),
+  ],
+  ["redacted thinking", claudeStream({ type: "redacted_thinking", data: IMAGE })],
+] as const) {
+  test(`#23768: ${name} after a bare error is delivered and clears it`, async () => {
+    const r = await run([...parts], { clientResponseFormat: format, sourceFormat: format });
+
+    assert.equal(r.text.includes(IMAGE), true, `content delivered, got:\n${r.text}`);
+    assert.equal(r.errorFrames.length, 0, `no error frame, got:\n${r.text}`);
+    assert.equal(r.failures.length, 0);
+    assert.deepEqual(
+      r.completes.map((complete) => complete.status),
+      [200]
+    );
+  });
+}
+
+for (const [name, { format, parts }] of [
+  ["an empty chat image list", chatStream(chatDelta({ images: [] }))],
+  ["a chat image without data", chatStream(chatDelta(imagePart("")))],
+  ["a generated image without data", responsesStream(generatedImage(null))],
+  ["a partial image without data", responsesStream(partialImage(""))],
+  [
+    "the opening events of a generated image",
+    responsesStream(
+      typedFrame("response.output_item.added", {
+        output_index: 1,
+        item: { id: "ig_1", type: "image_generation_call", status: "in_progress" },
+      }),
+      typedFrame("response.image_generation_call.generating", { item_id: "ig_1", output_index: 1 })
+    ),
+  ],
+  ["an empty Claude text block", claudeStream({ type: "text", text: "" })],
+] as const) {
+  test(`#23768: ${name} does not clear a bare error`, async () => {
+    const r = await run([...parts], { clientResponseFormat: format, sourceFormat: format });
+
+    assert.equal(r.errorFrames.length, 1, `one error frame, got:\n${r.text}`);
+    assert.deepEqual(
+      r.completes.map((complete) => complete.status),
+      [503]
+    );
+  });
+}
+
+test("#23768: only text, reasoning, a refusal, a tool call or an image counts as more content", () => {
+  const delta = (fields: Record<string, unknown>, finish_reason: string | null = null) => ({
+    choices: [{ index: 0, delta: fields, finish_reason }],
+  });
+  const claudeDelta = (fields: Record<string, unknown>) => ({
+    type: "content_block_delta",
+    delta: fields,
+  });
+  const content = [
+    delta({ content: "a" }, "stop"),
+    delta({ reasoning_content: "a" }),
+    delta({ refusal: "a" }),
+    delta({ tool_calls: [{ index: 0, function: { name: "f", arguments: "" } }] }),
+    delta(imagePart(IMAGE)),
+    delta(imagePart(IMAGE), "stop"),
+    delta({ content: [{ type: "text", text: "a" }] }),
+    delta({ content: [{ type: "thinking", thinking: [{ type: "text", text: "a" }] }] }),
+    claudeDelta({ type: "text_delta", text: "a" }),
+    claudeDelta({ type: "thinking_delta", thinking: "a" }),
+    claudeDelta({ type: "input_json_delta", partial_json: "{}" }),
+    { type: "content_block_start", content_block: { type: "tool_use", name: "f", input: {} } },
+    { type: "content_block_start", content_block: { type: "server_tool_use", name: "f" } },
+    { type: "content_block_start", content_block: { type: "redacted_thinking", data: "a" } },
+    { type: "response.output_text.delta", delta: "a" },
+    { type: "response.refusal.delta", delta: "a" },
+    { type: "response.custom_tool_call_input.delta", delta: "a" },
+    { type: "response.output_item.done", item: { type: "image_generation_call", result: "a" } },
+    { type: "response.image_generation_call.partial_image", partial_image_b64: "a" },
+    { candidates: [{ content: { parts: [{ text: "a" }] }, finishReason: "STOP" }] },
+  ];
+  const closing = [
+    delta({ role: "assistant", content: "" }),
+    delta({}, "stop"),
+    delta({ images: [] }),
+    delta(imagePart("")),
+    delta({ content: [{ type: "text", text: "" }] }),
+    delta({ audio: { id: "a", data: "a" } }),
+    { choices: [], usage: { total_tokens: 7 } },
+    claudeDelta({ type: "text_delta", text: "" }),
+    { type: "content_block_start", content_block: { type: "text", text: "" } },
+    { type: "content_block_start", content_block: { type: "thinking", thinking: "" } },
+    { type: "content_block_start" },
+    { type: "message_delta", delta: { stop_reason: "end_turn" } },
+    { type: "ping" },
+    { type: "response.output_text.delta", delta: "" },
+    { type: "response.output_text.done", text: "a" },
+    { type: "response.output_item.done", item: { type: "message", id: "a" } },
+    { type: "response.output_item.done", item: { type: "function_call", arguments: "a" } },
+    { type: "response.output_item.added", item: { type: "image_generation_call", id: "a" } },
+    { type: "response.output_item.done", item: { type: "image_generation_call", result: null } },
+    { type: "response.image_generation_call.partial_image", partial_image_b64: "" },
+    { type: "response.image_generation_call.generating", item_id: "a" },
+    { type: "response.completed", response: { output: [{ type: "message" }] } },
+    { candidates: [{ content: { parts: [] }, finishReason: "STOP" }] },
+    null,
+  ];
+  for (const payload of content) {
+    assert.equal(carriesStreamContent(payload), true, JSON.stringify(payload));
+  }
+  for (const payload of closing) {
+    assert.equal(carriesStreamContent(payload), false, JSON.stringify(payload));
+  }
 });

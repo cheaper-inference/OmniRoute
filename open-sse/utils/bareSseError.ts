@@ -38,9 +38,9 @@
  * failure already carries the sanitized error body.
  *
  * A returned failure is not final by itself: the caller decides when it is confirmed. The
- * stream ignores a failure when valid content follows the group or when the group sits in
- * the same frame as that frame's own `data:` payload (a complete answer whose finish chunk
- * the normalizer emitted after the loose lines); otherwise it fails the stream at the end.
+ * stream ignores a failure when more answer content follows in a later frame or when the
+ * group shares its frame with the final payload (a complete answer whose finish chunk the
+ * normalizer emitted after the loose lines); otherwise it fails the stream at the end.
  * A projected 401/402/403 (`status`, `type: "authentication_error"`, `code:
  * "invalid_api_key"`, ...) is clamped to the generic failure status for the same reason the
  * numeric `code` is not promoted: the upstream already answered 200, so its key was accepted.
