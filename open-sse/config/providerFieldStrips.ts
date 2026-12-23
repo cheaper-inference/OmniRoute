@@ -38,6 +38,8 @@ export function findOffendingField(bodyText: string): string | null {
   for (const field of KNOWN_OFFENDING_FIELDS) {
     if (bodyText.includes(field)) return field;
   }
+  // A structured validation error names the refused field in `loc` and can echo any text in `input`.
+  if (pydanticDetail(bodyText).length > 0) return null;
   return REASONING_OBJECT_REFUSAL.test(bodyText) ? "reasoning" : null;
 }
 
@@ -221,9 +223,10 @@ export const REASONING_REQUEST_FIELDS: readonly string[] = [
 export const UNSUPPORTED_THINKING_RE = /does\s+not\s+support\s+(?:thinking|reasoning)\b/i;
 
 // A 400 that refuses the nested `reasoning` object by name. It needs refusal wording next to the
-// name; `reasoning.effort`, `messages.0.reasoning` and "reasoning models" do not match.
+// name; `reasoning.effort`, `messages.0.reasoning` and "reasoning models" do not match. The text is
+// raw JSON, so a quote after the name can carry a backslash.
 const REASONING_OBJECT_REFUSAL =
-  /(?:extra inputs are not permitted|unrecognized request argument supplied|(?:unsupported|unknown|unrecognized) parameters?(?:\(s\))?)\W{0,6}(?:field\W{1,4})?reasoning(?![\w-]|\.\w)(?!\s{1,4}models?\b)|(?<![\w.-])reasoning['"`]?\s{0,4}:\s{0,4}extra inputs are not permitted/i;
+  /(?:extra inputs are not permitted|unrecognized request argument supplied|(?:unsupported|unknown|unrecognized) parameters?(?:\(s\))?)\W{0,6}(?:field\W{1,4})?reasoning(?![\w-]|\.\w)(?!\s{1,4}models?\b)|(?<![\w.-])reasoning\\?['"`]?\s{0,4}:\s{0,4}extra inputs are not permitted/i;
 
 /** True when a 400 body says the model has no thinking mode at all. */
 export function isUnsupportedThinkingError(bodyText: string): boolean {

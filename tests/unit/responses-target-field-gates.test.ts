@@ -6,6 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { DefaultExecutor } from "../../open-sse/executors/default.ts";
 import { applyFieldDowngradeRecovery } from "../../open-sse/executors/base/fieldDowngradeRecovery.ts";
 import {
@@ -14,6 +15,8 @@ import {
 } from "../../open-sse/config/providerFieldStrips.ts";
 
 type Body = Record<string, unknown>;
+
+test.after(() => resetDbInstance());
 
 const REASONING_LOC = JSON.stringify({
   detail: [
@@ -67,9 +70,16 @@ test("a refusal that names the reasoning object in plain text is a known offendi
     "Unsupported parameter: reasoning",
     "Unsupported parameter: 'reasoning'.",
     "reasoning: Extra inputs are not permitted",
+    JSON.stringify({ error: { message: '"reasoning": Extra inputs are not permitted' } }),
   ]) {
     assert.equal(findOffendingField(text), "reasoning", text);
   }
+});
+
+test("a structured 400 for another field does not refuse the reasoning text it echoes", () => {
+  const input = "reasoning: Extra inputs are not permitted";
+  const detail = [{ type: "extra_forbidden", loc: ["body", "metadata"], msg: "x", input }];
+  assert.equal(findOffendingField(JSON.stringify({ detail })), null);
 });
 
 test("reasoning near-misses are not refusals of the reasoning object", () => {
@@ -176,7 +186,7 @@ for (const [field, value, refusal, status, provider] of [
         });
       }) as typeof globalThis.fetch;
       try {
-        await new DefaultExecutor(provider).execute({
+        const { response } = await new DefaultExecutor(provider).execute({
           model: "m",
           body: { model: "m", messages: [{ role: "user", content: "hi" }], [field]: value },
           stream: false,
@@ -185,6 +195,7 @@ for (const [field, value, refusal, status, provider] of [
             providerSpecificData: { baseUrl: "https://strict.example/v1" },
           },
         });
+        assert.equal(response.status, 200);
       } finally {
         globalThis.fetch = original;
       }
