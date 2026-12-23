@@ -4,7 +4,7 @@
  * LOCAL_ONLY: registered in routeGuard.ts
  */
 import { z } from "zod";
-import { resolveTarget } from "@/mitm/targets/index";
+import { ALL_TARGETS } from "@/mitm/targets/index";
 import { detectAgent } from "@/mitm/detection/index";
 import { getAgentBridgeState, upsertAgentBridgeState } from "@/lib/db/agentBridgeState";
 import type { AgentId } from "@/mitm/types";
@@ -20,7 +20,7 @@ type Params = { params: Promise<{ id: string }> };
 export async function GET(_request: Request, { params }: Params): Promise<Response> {
   try {
     const { id } = await params;
-    const target = resolveTarget(id) ?? null;
+    const target = ALL_TARGETS.find((t) => t.id === id);
     if (!target) {
       return createErrorResponse({ status: 404, message: `Agent not found: ${id}` });
     }

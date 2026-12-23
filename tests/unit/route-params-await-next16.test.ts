@@ -25,6 +25,7 @@ const { createFile } = await import("../../src/lib/db/files.ts");
 const { createBatch } = await import("../../src/lib/db/batches.ts");
 const { getAllAgentBridgeStates, getAgentBridgeState } =
   await import("../../src/lib/db/agentBridgeState.ts");
+const { ALL_TARGETS } = await import("../../src/mitm/targets/index.ts");
 const batchRoute = await import("../../src/app/api/batches/[id]/route.ts");
 const agentRoute = await import("../../src/app/api/tools/agent-bridge/agents/[id]/route.ts");
 const detectRoute =
@@ -73,6 +74,19 @@ test("GET /api/tools/agent-bridge/agents/[id] looks up the id from the URL", asy
   assert.equal(res.status, 404);
   const body = (await res.json()) as { error: { message: string } };
   assert.equal(body.error.message, "Agent not found: not-a-real-agent");
+});
+
+test("GET /api/tools/agent-bridge/agents/[id] returns every registered agent", async () => {
+  // The handler used to look the id up as a hostname, so every agent id answered 404.
+  assert.ok(ALL_TARGETS.length > 0);
+  for (const { id } of ALL_TARGETS) {
+    const res = await agentRoute.GET(new Request("http://localhost/"), {
+      params: Promise.resolve({ id }),
+    });
+    assert.equal(res.status, 200, id);
+    const body = (await res.json()) as { agent: { id: string } };
+    assert.equal(body.agent.id, id);
+  }
 });
 
 test("PATCH /api/tools/agent-bridge/agents/[id] saves the flag on that agent", async () => {
