@@ -271,6 +271,58 @@ test("#23768 detector: a blank line inside an open error object does not reset t
   assert.equal(fresh.internalFailure.message, "fresh");
 });
 
+test("#23768 detector: auth-looking 401/402/403 classifications do not expire the key", () => {
+  const buffer = createBareSseErrorBuffer();
+  const errorValues = [
+    { type: "authentication_error", message: "bad key" },
+    { code: "invalid_api_key", message: "bad key" },
+    { status: 401, message: "unauthorized" },
+    { status: 402, message: "payment required" },
+    { type: "permission_error", message: "forbidden" },
+    { status_code: 403, message: "forbidden" },
+  ];
+  for (const error of errorValues) {
+    const failure = buffer.push(JSON.stringify({ error }));
+    assert.ok(failure, `still a failure: ${JSON.stringify(error)}`);
+    assert.equal(
+      failure.internalFailure.status,
+      502,
+      `${JSON.stringify(error)} must take the generic status, not expire the working key`
+    );
+  }
+});
+
+test("#23768 detector: a Google quota error longer than 64 lines is still detected", () => {
+  const buffer = createBareSseErrorBuffer();
+  const violations = Array.from({ length: 10 }, (_, i) => [
+    "      {",
+    '        "quotaMetric": "generate_content_free_tier_requests",',
+    `        "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier-${i}",`,
+    '        "quotaDimensions": {"location": "global", "model": "gemini-2.5-pro"},',
+    '        "quotaValue": "250"',
+    i === 9 ? "      }" : "      },",
+  ]).flat();
+  const lines = [
+    '{"error": {',
+    '  "code": 429,',
+    '  "message": "You exceeded your current quota.",',
+    '  "status": "RESOURCE_EXHAUSTED",',
+    '  "details": [',
+    '    {"@type": "type.googleapis.com/google.rpc.QuotaFailure", "violations": [',
+    ...violations,
+    "    ]},",
+    '    {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "30s"}',
+    "  ]",
+    "}}",
+  ];
+  assert.ok(lines.length > 64, `the error object spans more than 64 lines (${lines.length})`);
+  let failure: ReturnType<typeof buffer.push> = null;
+  for (const line of lines) failure = buffer.push(line) ?? failure;
+  assert.ok(failure, "a long pretty-printed quota error is still detected");
+  assert.equal(failure.internalFailure.status, 429);
+  assert.equal(failure.internalFailure.message, "You exceeded your current quota.");
+});
+
 test.after(() => {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -421,6 +473,11 @@ test("#23768: a Responses client gets one response.failed event for a bare error
   );
 
   assert.equal(r.hasResponseFailed, true, `one response.failed event, got:\n${r.text}`);
+  assert.equal(
+    r.text.includes("response.completed"),
+    false,
+    `the later response.completed must not be published before the failure:\n${r.text}`
+  );
   assert.equal(r.errorFrames.length, 1, `one error frame, got:\n${r.text}`);
   assert.equal(r.syntheticStop, false);
   assert.equal(r.failures.length, 1);
@@ -490,4 +547,152 @@ test("#23768: an empty finish_reason on chunks does not hide a following bare er
   assert.equal(r.failures.length, 1);
   assert.equal(r.failures[0].status, 503);
   assert.equal(r.completes[0].status, 503);
+});
+
+test("#23768: an empty finish_reason on every chunk plus an unparsable last data line fails as 502, not 200", async () => {
+  // Empty `finish_reason` is not a terminal event (#16701), so the unparsable `data:` line
+  // that ends the stream is reported as a failure instead of being trailing noise of a
+  // finished answer (the pre-fix behavior of this branch).
+  const r = await run([
+    chunk("partial", ""),
+    chunk(" answer", ""),
+    "data: truncated garbage without a closing brace\n\n",
+  ]);
+
+  assert.equal(r.syntheticStop, false, `no synthetic finish_reason "stop":\n${r.text}`);
+  assert.equal(r.errorFrames.length, 1, `one error frame, got:\n${r.text}`);
+  assert.equal(r.failures.length, 1);
+  assert.equal(r.failures[0].code, "invalid_sse_payload");
+  assert.equal(r.failures[0].status, 502);
+  assert.equal(r.completes.length, 1);
+  assert.equal(r.completes[0].status, 502, "the call log must not record success");
+});
+
+test("#23768: a bare error in the same frame as the final chunk keeps the complete answer", async () => {
+  const finalChunk = `data: ${JSON.stringify({
+    id: "chatcmpl-bareerror1",
+    object: "chat.completion.chunk",
+    created: 1,
+    model: "m",
+    choices: [{ index: 0, delta: { content: "complete" }, finish_reason: "stop" }],
+  })}`;
+  const r = await run([chunk("partial "), `${finalChunk}\n${PRETTY_BARE_ERROR.join("\n")}\n\n`]);
+
+  assert.equal(r.readerError, null);
+  assert.match(r.text, /partial /);
+  assert.match(r.text, /complete/, "the final chunk of that frame is delivered");
+  assert.equal(r.text.includes("high demand"), false, "the raw bare error lines are dropped");
+  assert.equal(r.errorFrames.length, 0, `no error frame, got:\n${r.text}`);
+  assert.equal(r.failures.length, 0);
+  assert.equal(r.completes.length, 1);
+  assert.equal(r.completes[0].status, 200);
+});
+
+test("#23768: a bare error in the same frame as the final chunk also holds when the frame ends at EOF", async () => {
+  const finalChunk = `data: ${JSON.stringify({
+    id: "chatcmpl-bareerror1",
+    object: "chat.completion.chunk",
+    created: 1,
+    model: "m",
+    choices: [{ index: 0, delta: { content: "complete" }, finish_reason: "stop" }],
+  })}`;
+  const r = await run([chunk("partial "), `${finalChunk}\n${PRETTY_BARE_ERROR.join("\n")}`]);
+
+  assert.equal(r.readerError, null);
+  assert.match(r.text, /complete/);
+  assert.equal(r.text.includes("high demand"), false);
+  assert.equal(r.errorFrames.length, 0, `no error frame, got:\n${r.text}`);
+  assert.equal(r.failures.length, 0);
+  assert.equal(r.completes.length, 1);
+  assert.equal(r.completes[0].status, 200);
+});
+
+test("#23768: a bare error after a named terminal event in the same frame keeps that event", async () => {
+  const completed = JSON.stringify({
+    type: "response.completed",
+    response: {
+      id: "resp_bare_same_frame",
+      object: "response",
+      status: "completed",
+      output: [],
+    },
+  });
+  const r = await run(
+    [`event: response.completed\ndata: ${completed}\n${PRETTY_BARE_ERROR.join("\n")}\n\n`],
+    { clientResponseFormat: FORMATS.OPENAI_RESPONSES, sourceFormat: FORMATS.OPENAI_RESPONSES }
+  );
+
+  assert.equal(r.readerError, null);
+  assert.ok(
+    r.text.includes("event: response.completed\ndata: "),
+    `the named terminal event keeps its data line:\n${r.text}`
+  );
+  assert.ok(r.text.includes('"type":"response.completed"'));
+  assert.equal(r.text.includes("high demand"), false);
+  assert.equal(r.errorFrames.length, 0, `no error frame, got:\n${r.text}`);
+  assert.equal(r.failures.length, 0);
+  assert.equal(r.completes.length, 1);
+  assert.equal(r.completes[0].status, 200);
+});
+
+test("#23768: Claude client and provider fail with event: error when a bare error follows a held message_stop", async () => {
+  const claudeFrame = (event: string, payload: Record<string, unknown>) =>
+    `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
+  const r = await run(
+    [
+      claudeFrame("message_start", {
+        type: "message_start",
+        message: {
+          id: "msg_bare_stop",
+          type: "message",
+          role: "assistant",
+          model: "m",
+          content: [],
+          stop_reason: null,
+          usage: { input_tokens: 1, output_tokens: 0 },
+        },
+      }),
+      claudeFrame("content_block_delta", {
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "text_delta", text: "partial" },
+      }),
+      claudeFrame("message_stop", { type: "message_stop" }),
+      `${PRETTY_BARE_ERROR.join("\n")}\n\n`,
+    ],
+    { clientResponseFormat: FORMATS.CLAUDE, sourceFormat: FORMATS.CLAUDE }
+  );
+
+  assert.match(r.text, /partial/);
+  assert.match(r.text, /event: error\n/);
+  assert.equal(
+    r.text.includes("message_stop"),
+    false,
+    `the held message_stop must not be published before the error:\n${r.text}`
+  );
+  assert.equal(r.errorFrames.length, 1, `one error frame, got:\n${r.text}`);
+  assert.equal(r.errorFrames[0].type, "error");
+  assert.equal(r.failures.length, 1);
+  assert.equal(r.failures[0].status, 503);
+  assert.equal(r.completes.length, 1);
+  assert.equal(r.completes[0].status, 503);
+});
+
+test("#23768: a bare error followed by valid content is dropped as noise and the stream succeeds", async () => {
+  const r = await run([
+    chunk("partial "),
+    `${PRETTY_BARE_ERROR.join("\n")}\n\n`,
+    chunk("more"),
+    chunk("", "stop"),
+    "data: [DONE]\n\n",
+  ]);
+
+  assert.equal(r.readerError, null);
+  assert.match(r.text, /partial /);
+  assert.match(r.text, /more/);
+  assert.equal(r.text.includes("high demand"), false, "the raw bare error lines are dropped");
+  assert.equal(r.errorFrames.length, 0, `no error frame, got:\n${r.text}`);
+  assert.equal(r.failures.length, 0);
+  assert.equal(r.completes.length, 1);
+  assert.equal(r.completes[0].status, 200);
 });

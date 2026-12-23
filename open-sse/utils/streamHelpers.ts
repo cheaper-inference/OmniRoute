@@ -42,6 +42,8 @@ type SSEDataLineNormalizer = {
   normalize: (lines: string[], final?: boolean) => string[];
   invalid: () => boolean;
   stopped: () => boolean;
+  /** A Claude `message_stop` frame is held back until a clean EOF releases it. */
+  hasHeldStop: () => boolean;
 };
 
 type SSEEventPrefixBuffer = {
@@ -280,6 +282,7 @@ export function createSSEDataLineNormalizer(
   return {
     invalid: () => invalid,
     stopped: () => stopped,
+    hasHeldStop: () => heldStop !== null,
     hasPending() {
       return pendingEventLines.length > 0;
     },

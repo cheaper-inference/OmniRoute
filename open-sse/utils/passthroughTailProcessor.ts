@@ -11,6 +11,7 @@ import {
 } from "./responsesStreamHelpers.ts";
 import { getAnyReasoningValue } from "./reasoningFields.ts";
 import { projectStreamFailureEvent, type StreamFailurePayload } from "./streamErrorFormat.ts";
+import { isTerminalStreamPayload } from "./streamTerminalHelpers.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -57,8 +58,20 @@ export type PassthroughTailProcessorContext = {
   restoreResponsesToolNames: (parsed: JsonRecord) => boolean;
   restoreOpenAIToolNames: (parsed: JsonRecord) => boolean;
   abortFailure: (failure: StreamFailurePayload, publicMessage: string) => void;
-  /** #23768 — a non-`data:` error JSON group detected on the flush/tail lines. */
-  reportBareErrorLine: (line: string) => boolean;
+  /**
+   * #23768 — the bare-error line protocol shared with the live passthrough loop: consume a
+   * trimmed line into the detector (true = it belongs to an error group, skip forwarding),
+   * hold/release loose lines, and tell whether an error is open or pending.
+   */
+  bareLines: {
+    consume: (trimmed: string) => boolean;
+    hold: (line: string) => void;
+    releaseHeld: () => void;
+    acceptPayload: (payload: unknown) => void;
+    closeFrame: () => void;
+    hasPending: () => boolean;
+    isOpen: () => boolean;
+  };
 };
 
 function asRecord(value: unknown): JsonRecord {
@@ -280,19 +293,21 @@ export function processBufferedPassthroughLine(
     return false;
   }
 
-  // #23768 — an error JSON group on lines without the `data:` prefix fails the stream
+  // #23768 — an error JSON group on lines without the `data:` prefix must fail the stream
   // instead of being buffered into the event-prefix frame and then dropped by clients.
-  if (context.reportBareErrorLine(trimmed)) {
-    return true;
+  if (context.bareLines.consume(trimmed)) {
+    return false;
   }
 
   if (/^event:\s*keepalive\b/i.test(trimmed)) {
+    context.bareLines.releaseHeld();
     context.setSkipPassthroughEvent(true);
     context.clearPendingPassthroughEvent();
     return false;
   }
 
   if (/^event:/i.test(trimmed)) {
+    context.bareLines.releaseHeld();
     const eventType = trimmed.replace(/^event:\s*/i, "");
     if (context.shouldAbortOnClaudeLifecycle({ type: eventType })) {
       context.emitClaudeEmptyStreamErrorAndAbort();
@@ -303,11 +318,22 @@ export function processBufferedPassthroughLine(
   }
 
   if (/^(?::|id:|retry:)/i.test(trimmed)) {
+    context.bareLines.releaseHeld();
     context.passthroughEventPrefix.remember(line);
     return false;
   }
 
   if (!trimmed) {
+    context.bareLines.closeFrame();
+    // A blank line inside an open `"error"` value does not end the frame yet.
+    if (context.bareLines.isOpen()) return false;
+    context.bareLines.releaseHeld();
+    if (context.bareLines.hasPending()) {
+      // The bare error group had no data line in its frame: drop any `event:` line the
+      // frame carried instead of flushing it as an event with no payload.
+      context.clearPendingPassthroughEvent();
+      return false;
+    }
     const pendingOutput = context.passthroughEventPrefix.flush();
     if (pendingOutput) {
       context.emitConvertedOutput(pendingOutput);
@@ -317,15 +343,30 @@ export function processBufferedPassthroughLine(
   }
 
   if (!trimmed.startsWith("data:")) {
-    context.passthroughEventPrefix.remember(line);
+    context.bareLines.hold(line);
     return false;
   }
+  context.bareLines.releaseHeld();
 
   const parsedPassthroughData = parseSSEDataPayload(trimmed.slice(5), {
     eventType: context.passthroughEventPrefix.eventType(),
   });
   if (parsedPassthroughData?.done === true) {
     return false;
+  }
+  if (parsedPassthroughData) {
+    // #23768 — a parsed payload after a bare error group means the gateway carried on
+    // with real content: the bare lines were noise (same policy as the unparsable tail).
+    context.bareLines.acceptPayload(parsedPassthroughData);
+    // A terminal payload in a later frame does not clear the pending bare error: drop it
+    // instead of publishing a success terminal before the error frame flush() emits.
+    if (
+      context.bareLines.hasPending() &&
+      isTerminalStreamPayload(parsedPassthroughData) &&
+      !projectStreamFailureEvent(parsedPassthroughData)
+    ) {
+      return false;
+    }
   }
 
   let output =

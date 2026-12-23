@@ -36,6 +36,14 @@
  * rather than discovered later. The raw group is not pushed into the provider payload
  * collector: the failure snapshot keeps the events that preceded it, and the projected
  * failure already carries the sanitized error body.
+ *
+ * A returned failure is not final by itself: the caller decides when it is confirmed. The
+ * stream ignores a failure when valid content follows the group or when the group sits in
+ * the same frame as that frame's own `data:` payload (a complete answer whose finish chunk
+ * the normalizer emitted after the loose lines); otherwise it fails the stream at the end.
+ * A projected 401/402/403 (`status`, `type: "authentication_error"`, `code:
+ * "invalid_api_key"`, ...) is clamped to the generic failure status for the same reason the
+ * numeric `code` is not promoted: the upstream already answered 200, so its key was accepted.
  */
 
 import {
@@ -45,9 +53,10 @@ import {
 
 type JsonRecord = Record<string, unknown>;
 
-/** A group of bare lines longer than this is not an upstream error object. */
-const MAX_BARE_ERROR_LINES = 64;
-const MAX_BARE_ERROR_CHARS = 16 * 1024;
+/** A group of bare lines longer than this is not an upstream error object. Large enough for
+ * a Google quota error with several `violations` entries pretty-printed across lines. */
+const MAX_BARE_ERROR_LINES = 256;
+const MAX_BARE_ERROR_CHARS = 32 * 1024;
 /** Node budget for the nested-`error` walk of a closed, non-error value. */
 const MAX_NESTED_ERROR_NODES = 2000;
 /** SSE protocol lines that are framing, never payload text. */
@@ -72,6 +81,8 @@ export type BareSseErrorBuffer = {
    * the group is not (yet) an error object.
    */
   push: (trimmedLine: string) => ProjectedStreamFailureEvent | null;
+  /** True while an `"error"` value is still open; a blank line does not end the group then. */
+  isOpen: () => boolean;
 };
 
 type BareErrorScan = {
@@ -127,6 +138,7 @@ export function createBareSseErrorBuffer(): BareSseErrorBuffer {
       reset();
       return projectBareStreamFailure(errorValue);
     },
+    isOpen: () => scan.open,
   };
 }
 
@@ -313,8 +325,25 @@ function withPromotedStatus(errorValue: JsonRecord | string): JsonRecord | strin
   return errorValue;
 }
 
+/** A mid-stream bare 401/402/403 describes the gateway's own upstream, not the accepted key. */
+const CONNECTION_AUTH_STATUSES = new Set([401, 402, 403]);
+
 function projectBareStreamFailure(
   errorValue: JsonRecord | string
 ): ProjectedStreamFailureEvent | null {
-  return projectStreamFailureEvent({ error: withPromotedStatus(errorValue) });
+  const projected = projectStreamFailureEvent({ error: withPromotedStatus(errorValue) });
+  if (!projected || !CONNECTION_AUTH_STATUSES.has(projected.internalFailure.status)) {
+    return projected;
+  }
+  // `type: "authentication_error"`, `code: "invalid_api_key"` or an explicit `status: 401`
+  // classify as 401/402/403 in the shared projection, which marks the working connection
+  // `expired` on the next credential check. The upstream already answered 200 and sent
+  // content, so fall back to the generic status with the same (sanitized) message.
+  return projectStreamFailureEvent({
+    error: {
+      message: projected.internalFailure.message,
+      code: "upstream_error",
+      status_code: 502,
+    },
+  });
 }
