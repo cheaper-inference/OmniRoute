@@ -72,6 +72,23 @@ async function localConnectionsServingModel(
   return eligible.length === connections.length ? null : eligible.map((c) => String(c.id));
 }
 
+/**
+ * Connections a synced-endpoint route may use: the ones that advertise the model, within the
+ * key's scope. The default-model rule above still applies; if it leaves none, they all stay.
+ */
+async function syncedRouteScope(
+  provider: string,
+  model: string | null,
+  keyConnections: string[] | null,
+  advertiserIds: string[]
+): Promise<string[] | null> {
+  const scope = narrowConnectionScope(keyConnections, advertiserIds);
+  if (!scope || !isLocalEmbeddingProvider(provider)) return scope;
+  const servingIds = await localConnectionsServingModel(provider, model);
+  const serving = servingIds ? scope.filter((id) => servingIds.includes(id)) : scope;
+  return serving.length > 0 ? serving : scope;
+}
+
 type ValidatedEmbeddingBody = Record<string, unknown> & { model: string };
 type ProviderCredentialsResult = Awaited<ReturnType<typeof getProviderCredentials>>;
 
@@ -287,17 +304,20 @@ export async function createEmbeddingResponse(
   // #11088: synced-endpoint route — the connection advertising this endpoint
   // supplies credentials and its configured base URL directly.
   if (syncedEndpointRoute) {
+    const routeScope = await syncedRouteScope(
+      provider,
+      resolvedModel,
+      keyConnections,
+      syncedEndpointRoute.connectionIds
+    );
     credentials = await selectEmbeddingAccount(
       provider,
       resolvedModel,
       (excludeConnectionIds) =>
-        getProviderCredentials(
-          provider,
-          null,
-          narrowConnectionScope(keyConnections, syncedEndpointRoute.connectionIds),
-          syncedEndpointRoute.model,
-          { serviceKind: "embedding", excludeConnectionIds }
-        ),
+        getProviderCredentials(provider, null, routeScope, syncedEndpointRoute.model, {
+          serviceKind: "embedding",
+          excludeConnectionIds,
+        }),
       { keyOptional: true }
     );
     if (!credentials) {
@@ -463,11 +483,12 @@ export async function createEmbeddingResponse(
     if (isKeyScopeBlockedCredentials(credentials)) {
       return keyScopeBlockedResponse(provider, credentials);
     }
-  } else if (isLocalEmbeddingProvider(provider)) {
+  } else if (!syncedEndpointRoute && isLocalEmbeddingProvider(provider)) {
     // Local providers are key-optional, but a configured connection can provide
     // a custom host or API key (e.g. Lemonade bearer auth). Hydrate that optional
     // connection without imposing an authentication requirement, then keep the
-    // static localhost default when no connection exists.
+    // static localhost default when no connection exists. A synced-endpoint route
+    // already chose a connection that advertises the model, so it keeps that one.
     // An empty allowlist means "no filter" to getProviderCredentials, so a request
     // that no connection serves must skip connection selection entirely.
     const servingIds = await localConnectionsServingModel(credentialsProviderId, resolvedModel);

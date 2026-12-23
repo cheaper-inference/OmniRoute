@@ -196,7 +196,7 @@ for (const withKeylessSibling of [false, true]) {
 }
 
 // "lm-studio" is the id the dashboard stores; the embedding registry calls it "lmstudio".
-for (const provider of ["ollama-local", "lm-studio", "llama-cpp", "lemonade"]) {
+for (const provider of ["ollama-local", "lm-studio", "llama-cpp", "lemonade", "vllm"]) {
   test(`${provider} does not move to another connection`, async () => {
     for (const [index, name] of ["first", "second"].entries()) {
       const id = await seedConnection(provider, name, {
@@ -215,6 +215,55 @@ for (const provider of ["ollama-local", "lm-studio", "llama-cpp", "lemonade"]) {
     );
   });
 }
+
+test("no self-hosted provider is remembered, under either LM Studio id", async () => {
+  const { SELF_HOSTED_CHAT_PROVIDER_IDS } = await import("../../src/shared/constants/providers.ts");
+  const memory = await import("../../src/lib/embeddings/accountNotFoundMemory.ts");
+  const remembered = [...SELF_HOSTED_CHAT_PROVIDER_IDS, "lmstudio"].filter((provider) => {
+    memory.noteEmbeddingNotFound(provider, "e", "c1");
+    return memory.connectionsWithoutEmbeddingModel(provider, "e").length > 0;
+  });
+
+  assert.deepEqual(remembered, []);
+});
+
+async function seedLlama(name: string, priority: number, advertises: boolean, extra = {}) {
+  const id = await seedConnection("llama-cpp", name, {
+    priority,
+    providerSpecificData: { baseUrl: `http://${name}.local:8080/v1` },
+    ...extra,
+  });
+  if (!advertises) return;
+  await modelsDb.replaceSyncedAvailableModelsForConnection("llama-cpp", id, [
+    { id: "e", name: "e", source: "imported", supportedEndpoints: ["embeddings"] },
+  ]);
+}
+
+async function assertLlamaServedBy(name: string) {
+  serves = () => true;
+  assert.equal(await embed("llama-cpp/e"), 200);
+  assert.deepEqual(calls, [
+    { url: `http://${name}.local:8080/v1/embeddings`, authorization: `Bearer ${name}-key` },
+  ]);
+}
+
+test("a synced llama-cpp model stays on the connection that advertises it", async () => {
+  await seedLlama("other", 1, false);
+  await seedLlama("advertiser", 2, true);
+  await assertLlamaServedBy("advertiser");
+});
+
+test("a synced llama-cpp model skips a connection whose default model is another one", async () => {
+  await seedLlama("mismatch", 1, true, { defaultModel: "other-model" });
+  await seedLlama("match", 2, true);
+  await assertLlamaServedBy("match");
+});
+
+test("the only connection that advertises the model serves it despite its default model", async () => {
+  await seedLlama("other", 1, false);
+  await seedLlama("advertiser", 2, true, { defaultModel: "other-model" });
+  await assertLlamaServedBy("advertiser");
+});
 
 test("a synced llama-cpp model is not sent to a node that has the same prefix", async () => {
   const nodeId = "openai-compatible-chat-llama";

@@ -1,4 +1,5 @@
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
+import { isSelfHostedChatProvider } from "@/shared/constants/providers";
 
 /**
  * Which accounts answered 404 for an embeddings model, for two minutes. It only steers the
@@ -17,8 +18,12 @@ export function isLocalEmbeddingProvider(provider: string): boolean {
   return LOCAL_PROVIDERS.has(provider);
 }
 
-/** Two connections of a built-in local provider can be different servers, not accounts. */
+/**
+ * Two connections of a self-hosted provider can be different servers, not accounts. LM Studio
+ * is "lm-studio" in the self-hosted list and "lmstudio" in the local one, so both are checked.
+ */
 function isRemembered(provider: string): boolean {
+  if (isSelfHostedChatProvider(provider)) return false;
   return !isLocalEmbeddingProvider(getEmbeddingProvider(provider)?.id ?? provider);
 }
 
