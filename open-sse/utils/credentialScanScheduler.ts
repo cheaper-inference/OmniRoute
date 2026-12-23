@@ -11,7 +11,7 @@ export class CredentialScanBudget {
   private dispatches = 0;
   private allocated = 0;
   private quantum = 0;
-  /** Time this scan spent running, not wall clock since it was queued. */
+  /** CPU time this scan spent running -- neither queue time nor time preempted by other processes. */
   private owned = 0;
 
   text(length: number): void {
@@ -125,10 +125,15 @@ function pump(): void {
       const job = queue.head;
       if (!job || !job.cursor) break;
       remove(job);
-      const sliceStart = performance.now();
+      const cpuStart = process.cpuUsage();
       try {
         const result = job.cursor.next();
-        job.budget?.charge(performance.now() - sliceStart);
+        if (job.budget) {
+          // CPU time, not wall clock: on a shared host a slice that is preempted mid-run would
+          // otherwise be billed for seconds other processes were running, failing healthy scans.
+          const cpu = process.cpuUsage(cpuStart);
+          job.budget.charge((cpu.user + cpu.system) / 1000);
+        }
         if (result.done) {
           const resolve = job.resolve;
           clear(job);

@@ -548,3 +548,19 @@ test("repeated schema declarations do not stall the loop", async (t) => {
   );
   assert.ok(max <= 100, `event loop stalled for ${max}ms during the sweep`);
 });
+
+test("a scan is billed CPU time, not wall time it was preempted for", async (t) => {
+  // Model preemption by making performance.now() jump 20 s between calls: the pump's own yield
+  // deadline still works, and no slice may be billed for wall time nobody spent computing.
+  const realNow = performance.now.bind(performance);
+  let tick = 0;
+  t.mock.method(performance, "now", () => {
+    tick += 1;
+    return realNow() + tick * 20_000;
+  });
+  const input = 'password="sk-live-1234567890abcdef"\n'.repeat(500);
+  const result = await protectCredentialContent(input, { ...options, carrier: "text" });
+  assert.equal(result.modified, true);
+  assert.ok(result.value.includes("[REDACTED:"), "scan still redacted");
+  assert.ok(!result.value.includes("sk-live-1234567890abcdef"), "no key left in clear");
+});
