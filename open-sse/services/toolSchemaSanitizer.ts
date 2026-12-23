@@ -337,6 +337,9 @@ export function sanitizeXaiToolSchemas(tools: unknown): unknown {
 }
 
 const MAX_REF_DEPTH = 8;
+// How deep inlining goes into the JSON: walkSchema stops at MAX_RECURSION_DEPTH schema levels, and one
+// schema level is up to two JSON levels (`properties`, then the name). A deeper `$ref` stays.
+const MAX_REF_WALK_DEPTH = 2 * MAX_RECURSION_DEPTH;
 // Total size of the definitions one schema may expand. Depth alone is not a bound: a definition
 // that refers five times to the next one still expands to 5^8 copies.
 const MAX_REF_EXPANSION_BYTES = 100_000;
@@ -367,13 +370,17 @@ function resolveLocalPointer(root: JsonRecord, ref: string): unknown {
   return node;
 }
 
-function collectLocalRefs(node: unknown, into: string[] = []): string[] {
-  if (Array.isArray(node)) node.forEach((n) => collectLocalRefs(n, into));
-  else if (isPlainObject(node)) {
-    if (typeof node.$ref === "string") into.push(node.$ref);
-    Object.values(node).forEach((v) => collectLocalRefs(v, into));
+/** Every string `$ref` in a value. It keeps its own stack, so any depth is fine; one visit per value. */
+function collectLocalRefs(value: unknown): string[] {
+  const refs: string[] = [];
+  const pending: unknown[] = [value];
+  while (pending.length > 0) {
+    const node = pending.pop();
+    if (typeof node !== "object" || node === null) continue;
+    if (isPlainObject(node) && typeof node.$ref === "string") refs.push(node.$ref);
+    for (const child of Object.values(node)) pending.push(child);
   }
-  return into;
+  return refs;
 }
 
 /** The `$defs` / `definitions` entry a local reference names, or null when it names none. */
@@ -511,13 +518,15 @@ function takeRefBudget(spent: RefSpend, target: JsonRecord, active: JsonRecord[]
  */
 function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }, work: RefWork): JsonRecord {
   const limit = Math.min(MAX_SCHEMA_NODES, budget.nodes);
-  if (limit <= 0 || !JSON.stringify(root).includes('"$ref"')) return root;
+  // Not JSON.stringify: it overflows the stack on a very deep schema.
+  if (limit <= 0 || collectLocalRefs(root).length === 0) return root;
   const DATA_KEYS = new Set(["enum", "const", "default", "examples", "required"]);
   const spent: RefSpend = { bytes: 0, measured: 0, costs: new WeakMap() };
   let visited = 0;
-  const resolve = (node: unknown, active: JsonRecord[]): unknown => {
+  const resolve = (node: unknown, active: JsonRecord[], depth: number): unknown => {
     if (++visited > limit) throw OUT_OF_NODES;
-    if (Array.isArray(node)) return node.map((n) => resolve(n, active));
+    if (depth > MAX_REF_WALK_DEPTH) return node;
+    if (Array.isArray(node)) return node.map((n) => resolve(n, active, depth + 1));
     if (!isPlainObject(node)) return node;
     if (typeof node.$ref === "string") {
       const { $ref: ref, ...siblings } = node as JsonRecord & { $ref: string };
@@ -526,14 +535,18 @@ function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }, work: RefW
       const bare = { type: typeof target.type === "string" ? target.type : "object", ...siblings };
       if (ref === "#" || !DEFINITION_POINTER.test(ref)) return bare;
       if (!takeRefBudget(spent, target, active)) return bare;
-      return withRefSiblings(resolve(target, [...active, target]) as JsonRecord, siblings);
+      const inlined = resolve(target, [...active, target], depth) as JsonRecord;
+      return withRefSiblings(inlined, siblings);
     }
     return Object.fromEntries(
-      Object.entries(node).map(([k, v]) => [k, DATA_KEYS.has(k) ? v : resolve(v, active)])
+      Object.entries(node).map(([k, v]) => [
+        k,
+        DATA_KEYS.has(k) ? v : resolve(v, active, depth + 1),
+      ])
     );
   };
   try {
-    return keepReferencedDefinitions(resolve(root, []) as JsonRecord);
+    return keepReferencedDefinitions(resolve(root, [], 0) as JsonRecord);
   } catch (error) {
     if (error !== OUT_OF_NODES) throw error;
     return root;

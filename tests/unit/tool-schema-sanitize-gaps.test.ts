@@ -846,3 +846,42 @@ for (const key of ["default", "examples", "const"]) {
     assert.ok(wide <= 400_001, `${wide} charged: the keys were enumerated more than once`);
   });
 }
+
+/** `levels` object schemas around a reference to `#/$defs/leaf`. */
+function refBelow(levels: number): Rec {
+  let node: Rec = { $ref: "#/$defs/leaf" };
+  for (let i = 0; i < levels; i++) node = { type: "object", properties: { n: node } };
+  return node;
+}
+const childAt = (node: Rec, levels: number): Rec => {
+  for (let i = 0; i < levels; i++) node = (node.properties as Record<string, Rec>).n;
+  return node;
+};
+
+test("Kimi Coding: a very deep schema does not overflow the stack", () => {
+  let arrays: unknown = [{ $ref: "#/$defs/leaf" }];
+  for (let i = 0; i < 20_000; i++) arrays = [arrays];
+  const schema: Rec = {
+    type: "object",
+    properties: { deep: refBelow(20_000) },
+    anyOf: arrays,
+    $defs: { leaf: { type: "string" } },
+  };
+  const out = normalizeKimiToolSchemas([chatTool("t", schema)]) as unknown[];
+  assert.ok((paramsOf(out[0]).$defs as Rec).leaf, "the deep references keep their definition");
+});
+
+test("Kimi Coding: references are inlined as deep as the schema walk goes; a deeper one stays with its definition", () => {
+  const schema: Rec = {
+    type: "object",
+    // 32 schema levels below the root, the last level the walk rewrites; and 101.
+    properties: { near: refBelow(31), far: refBelow(100) },
+    $defs: { leaf: { type: "string" } },
+  };
+  const out = normalizeKimiToolSchemas([chatTool("t", schema)]) as unknown[];
+  const params = paramsOf(out[0]);
+  const props = params.properties as Record<string, Rec>;
+  assert.deepEqual(childAt(props.near, 31), { type: "string" });
+  assert.deepEqual(childAt(props.far, 100), { $ref: "#/$defs/leaf" });
+  assert.deepEqual(params.$defs, { leaf: { type: "string" } });
+});
