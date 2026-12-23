@@ -1,0 +1,1 @@
+- **fix(resilience):** a cached quota-exhausted 429 no longer calls the capped recheck time a reset: it names the next recheck and the real reset of the exhausted window, so a Kiro credit window resetting next week no longer reads as "reset after 16m" ([#23847](https://github.com/cheaper-inference/OmniRoute/pull/23847)) — thanks @gaurav0107
