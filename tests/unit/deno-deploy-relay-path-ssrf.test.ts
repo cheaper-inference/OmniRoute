@@ -41,6 +41,12 @@ describe("resolveRelayTarget — SSRF-safe path join", () => {
     }
   });
 
+  it("leaves the fragment out of the provider URL", () => {
+    const r = resolveRelayTarget(TARGET, "/v2?a=1#relay-redirect=manual");
+    assert.equal(r.ok, true);
+    if (r.ok) assert.equal(r.url, "https://api.anthropic.com/v2?a=1");
+  });
+
   it("accepts an at sign in the query, such as an email address", () => {
     const r = resolveRelayTarget(TARGET, "/v2?email=user@example.com");
     assert.equal(r.ok, true, "@ after the first ? cannot name a host");

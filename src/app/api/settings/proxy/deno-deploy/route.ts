@@ -67,6 +67,8 @@ export function resolveRelayTarget(
   ) {
     return { ok: false, status: 403, reason: "forbidden x-relay-path (host mismatch)" };
   }
+  // A fragment is a note from OmniRoute to the relay, never part of the request.
+  finalUrl.hash = "";
   return { ok: true, url: finalUrl.toString() };
 }
 
