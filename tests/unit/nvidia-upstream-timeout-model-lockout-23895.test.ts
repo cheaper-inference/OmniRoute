@@ -104,6 +104,30 @@ test("timeout lock policy parses elapsed deadlines and honors the operator's loc
     { baseCooldownMs: 3_000, failureWindowMs: 1_800_000 },
     "a tagged timeout without a parsed deadline still extends the escalation window"
   );
+  assert.equal(
+    resolveUpstreamTimeoutLockPolicy({
+      status: 504,
+      provider: PROVIDER,
+      errorText: "[504]: provider body mentioned response headers after 20000ms",
+      fallbackCooldownMs: 3_000,
+      failureWindowMs: 30_000,
+      maxCooldownMs: 1_800_000,
+    }),
+    null,
+    "a provider 504 body merely containing timeout wording is not treated as OmniRoute's timeout"
+  );
+  assert.deepEqual(
+    resolveUpstreamTimeoutLockPolicy({
+      status: 504,
+      provider: PROVIDER,
+      errorText: `[504]: Upstream request did not return response headers after 20000ms (${PROVIDER}/${DEAD_MODEL})`,
+      fallbackCooldownMs: 3_000,
+      failureWindowMs: 30_000,
+      maxCooldownMs: 60_000,
+    }),
+    { baseCooldownMs: 20_000, failureWindowMs: 60_000 },
+    "the non-streaming own-timeout message still gets the timeout lock policy without an errorType"
+  );
   assert.deepEqual(
     resolveUpstreamTimeoutLockPolicy({
       status: 504,

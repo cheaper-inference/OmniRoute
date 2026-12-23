@@ -15,6 +15,16 @@ const DEFAULT_FAILURE_WINDOW_MS = 30 * 60 * 1000;
 
 const HEADER_TIMEOUT_PATTERN = /response headers after\s+(\d+)\s*ms\b/i;
 const BODY_TIMEOUT_PATTERN = /body read timeout after\s+(\d+)\s*ms\b/i;
+// Non-streaming legs do not always tag an OmniRoute start/body timeout, so fall back
+// to the exact prefix of the errors produced by our own timeout helpers (after
+// formatProviderError may add the [504]: prefix). Arbitrary provider 504 bodies do
+// not match unless they start with that complete OmniRoute message.
+const OWN_TIMEOUT_PATTERN =
+  /^(?:\[504\]:\s*)?(?:Upstream request did not return response headers|Response body read timeout) after\s+\d+\s*ms\b/i;
+
+function isOwnTimeoutMessage(errorText: string): boolean {
+  return OWN_TIMEOUT_PATTERN.test(errorText.trim());
+}
 
 export function parseUpstreamTimeoutMs(errorText: string): number | null {
   const match = HEADER_TIMEOUT_PATTERN.exec(errorText) ?? BODY_TIMEOUT_PATTERN.exec(errorText);
@@ -34,7 +44,7 @@ export function resolveUpstreamTimeoutLockPolicy(input: {
 }): UpstreamTimeoutLockPolicy | null {
   if (input.status !== 504 || input.provider === "antigravity") return null;
   const timeoutMs = parseUpstreamTimeoutMs(input.errorText);
-  if (input.errorType !== "upstream_timeout" && timeoutMs === null) return null;
+  if (input.errorType !== "upstream_timeout" && !isOwnTimeoutMessage(input.errorText)) return null;
 
   const fallbackBase =
     Number.isFinite(input.fallbackCooldownMs) && input.fallbackCooldownMs > 0
