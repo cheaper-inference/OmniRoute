@@ -65,7 +65,7 @@ import {
   getQuotaScopedModelForProvider,
   isAntigravityQuotaProvider,
 } from "./antigravityQuotaFamily.ts";
-import { persistAntigravityFamilyCooldownIfQuota } from "./antigravityFamilyCooldown.ts";
+import { persistAntigravityFamilyCooldownIfQuota } from "./antigravityFamilyPsd.ts";
 import {
   classifyGeminiQuotaMetricFromText,
   isRpdExhausted,
