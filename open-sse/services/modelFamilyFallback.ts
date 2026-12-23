@@ -15,8 +15,8 @@ import { getModelContextLimit } from "../../src/lib/modelCapabilities";
 import { parseModel } from "./model.ts";
 import { resolveProviderModelAlias } from "./modelCanonicalization.ts";
 import {
-  CONTEXT_OVERFLOW_REGEX,
   containsModelUnavailableMessage,
+  isContextOverflow,
   isResourceNotFoundResponse,
 } from "./errorClassifier.ts";
 import { resolveAntigravityModelId } from "../config/antigravityModelAliases.ts";
@@ -235,7 +235,7 @@ export function isModelUnavailableError(
 
 export function isContextOverflowError(status: number, errorMessage: string): boolean {
   if (status !== 400) return false;
-  return CONTEXT_OVERFLOW_REGEX.test(errorMessage);
+  return isContextOverflow(errorMessage);
 }
 
 // ── Fallback Resolution ──────────────────────────────────────────────────────
