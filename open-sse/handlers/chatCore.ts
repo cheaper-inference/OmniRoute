@@ -24,6 +24,8 @@ import {
 } from "./chatCore/failureUsage.ts";
 import { buildRequestTranslationErrorResult } from "./chatCore/requestTranslationError.ts";
 import {
+  bodyForContextEstimate,
+  contextMessagesForEstimate,
   estimateCalibratedFinalInputTokens,
   estimateFinalInputTokenBreakdown,
   estimateFinalInputTokenBreakdownAsync,
@@ -637,6 +639,10 @@ function adoptRefreshedCodexCredentials({
   return passive ? "passive" : "committed";
 }
 
+// Claude clients of these providers get the web-search fallback run non-streaming and replayed
+// as SSE (see the fallback block in handleChatCoreInner): Cursor, and GitHub Copilot (#20121).
+const CLAUDE_SEARCH_REPLAY_PROVIDERS: ReadonlySet<string> = new Set(["cursor", "github"]);
+
 /** Process a chat request through admission, translation, dispatch, and response handling. */
 
 async function messagesReplayIsPrivate(): Promise<boolean> {
@@ -677,6 +683,7 @@ async function handleChatCoreInner({
   comboExecutionKey = null,
   cachedSettings = null,
   skipUpstreamRetry = false,
+  accountFailoverAvailable = false,
   nonReplayableRequest = false,
   createPiiTransform = null,
   correlationId = null,
@@ -1201,13 +1208,13 @@ async function handleChatCoreInner({
     body = bodyWithWebSearchFallback as typeof body;
     // Server-side web-search execution cannot be injected into an arbitrary
     // client SSE stream (streaming interception is not implemented — #9725), so
-    // Responses clients and Claude clients on Cursor must execute the internal
+    // Responses clients and Claude clients on Cursor and GitHub Copilot must execute the internal
     // search loop non-streaming, then replay the final response as client-native
     // SSE. Otherwise the client receives an undeclared omniroute_web_search call
     // instead of the search result and final answer.
     if (
       (sourceFormat === FORMATS.OPENAI_RESPONSES ||
-        (provider === "cursor" && sourceFormat === FORMATS.CLAUDE)) &&
+        (CLAUDE_SEARCH_REPLAY_PROVIDERS.has(provider) && sourceFormat === FORMATS.CLAUDE)) &&
       (body as Record<string, unknown>).stream === true
     ) {
       clientRequestedResponsesStream = true;
@@ -1650,6 +1657,7 @@ async function handleChatCoreInner({
   const compressionBody = body
     ? adaptBodyForCompression(body as Record<string, unknown>).body
     : null;
+  const omitKiroThinking = sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.KIRO;
   const allMessages = compressionBody?.messages || body?.contents || body?.request?.contents || [];
   let cavemanOutputModeApplied = false;
   let cavemanOutputModeIntensity: string | null = null;
@@ -1711,8 +1719,9 @@ async function handleChatCoreInner({
   // Strict model proofs cannot invoke auxiliary compression providers or prewarmers.
   // This trusted in-process fence is never accepted from a client header/body.
   if (!validationExecutorFence && body && Array.isArray(allMessages) && allMessages.length > 0) {
-    let estimatedTokens = await estimateTokensOffload(allMessages, () =>
-      estimateTokens(allMessages)
+    const countedMessages = contextMessagesForEstimate(allMessages, omitKiroThinking);
+    let estimatedTokens = await estimateTokensOffload(countedMessages, () =>
+      estimateTokens(countedMessages)
     );
     const compressionSettingsResult = await resolveCompressionSettings(log);
     const compressionSettings: CompressionConfig | null = compressionSettingsResult.settings;
@@ -2014,9 +2023,12 @@ async function handleChatCoreInner({
               cavemanOutputModeApplied = true;
               cavemanOutputModeIntensity =
                 outputStyleResult.appliedStyles?.map((s) => `${s.id}:${s.level}`).join(",") ?? null;
-              estimatedTokens = await estimateTokensOffload(
+              const styledMessages = contextMessagesForEstimate(
                 body?.messages ?? body?.input ?? [],
-                () => estimateTokens(body?.messages ?? body?.input ?? [])
+                omitKiroThinking
+              );
+              estimatedTokens = await estimateTokensOffload(styledMessages, () =>
+                estimateTokens(styledMessages)
               );
               log?.debug?.("COMPRESSION", "Output styles applied");
             } else if (
@@ -2217,7 +2229,14 @@ async function handleChatCoreInner({
           }
           if (result.compressed) {
             body = result.body as typeof body;
+            // The compressor measures the whole body, including thinking Kiro discards.
             estimatedTokens = result.stats.compressedTokens;
+            if (omitKiroThinking) {
+              const keptMessages = contextMessagesForEstimate(body.messages, true);
+              estimatedTokens = await estimateTokensOffload(keptMessages, () =>
+                estimateTokens(keptMessages)
+              );
+            }
             tokensCompressed = Math.max(
               0,
               result.stats.originalTokens - result.stats.compressedTokens
@@ -2515,7 +2534,7 @@ async function handleChatCoreInner({
   // calibrated guard total, and the last-resort compaction log below all read
   // the same numbers, so the full-body scan runs once instead of three times.
   let finalInputBreakdown = await estimateFinalInputTokenBreakdownAsync(
-    body as Record<string, unknown> | null | undefined,
+    bodyForContextEstimate(body as Record<string, unknown> | null | undefined, omitKiroThinking),
     targetFormat
   );
   // #14931: scaled by the learned actual/estimated ratio (factor 1.0 cold).
@@ -2575,7 +2594,10 @@ async function handleChatCoreInner({
         maxTokens: Math.max(1, lastResortCeiling - finalInputBreakdown.tools - 1),
         fits: (candidate) => {
           const restored = restoreCached(candidate);
-          const breakdown = estimateFinalInputTokenBreakdown(restored, targetFormat);
+          const breakdown = estimateFinalInputTokenBreakdown(
+            bodyForContextEstimate(restored, omitKiroThinking),
+            targetFormat
+          );
           return (
             estimateCalibratedFinalInputTokens(restored, provider, effectiveModel, breakdown) <
             lastResortCeiling
@@ -2586,7 +2608,7 @@ async function handleChatCoreInner({
       if (!cachedResult.compressed) break;
       body = restoreCached(cachedResult.body);
       finalInputBreakdown = await estimateFinalInputTokenBreakdownAsync(
-        body as Record<string, unknown>,
+        bodyForContextEstimate(body as Record<string, unknown>, omitKiroThinking),
         targetFormat
       );
       finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
@@ -2669,7 +2691,7 @@ async function handleChatCoreInner({
         })
       : lastResortResult.body;
     finalInputBreakdown = await estimateFinalInputTokenBreakdownAsync(
-      body as Record<string, unknown>,
+      bodyForContextEstimate(body as Record<string, unknown>, omitKiroThinking),
       targetFormat
     );
     finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
@@ -3020,6 +3042,7 @@ async function handleChatCoreInner({
           preserveCacheControl,
           signatureNamespace: connectionId,
           copilotClient: copilotCompatibleReasoning,
+          opencodeClient: isOpencodeClient,
           reasoningCacheScope,
           antigravitySessionKey,
           videoTranscriptSensitive: videoBridgeObserved,
@@ -3341,6 +3364,7 @@ async function handleChatCoreInner({
     skipUpstreamRetry,
     nonReplayableRequest,
     requestUpstreamStartTimeoutMs,
+    accountFailoverAvailable,
     stream,
     streamController,
     targetFormat,

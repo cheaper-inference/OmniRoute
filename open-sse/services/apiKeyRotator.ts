@@ -155,7 +155,8 @@ type KeyHealthVerdict = "failure" | "terminal" | "success" | { cooldownMs: numbe
 /** Stage a verdict without updating the rotator before its DB write is accepted. */
 export function applyKeyHealthVerdict(
   previous: KeyHealth | undefined,
-  verdict: KeyHealthVerdict
+  verdict: KeyHealthVerdict,
+  now = new Date().toISOString()
 ): KeyHealth {
   const health = { ...(previous ?? emptyKeyHealth()) };
   health.totalRequests++;
@@ -163,14 +164,15 @@ export function applyKeyHealthVerdict(
     health.cooldownUntil = new Date(Date.now() + Math.max(verdict.cooldownMs, 0)).toISOString();
   } else if (verdict === "success") {
     health.failures = 0;
-    health.lastSuccess = new Date().toISOString();
+    health.lastSuccess = now;
     health.status = "active";
+    // A genuine success proves the key works again — clear any 429 cooldown (#14573).
     health.cooldownUntil = null;
   } else {
     health.failures++;
     if (verdict === "terminal") health.failures = Math.max(health.failures, FAILURE_THRESHOLD);
     health.totalFailures++;
-    health.lastFailure = new Date().toISOString();
+    health.lastFailure = now;
     health.status = health.failures >= FAILURE_THRESHOLD ? "invalid" : "warning";
   }
   return health;
@@ -423,12 +425,12 @@ export function syncHealthFromDB(connectionId: string, health?: Record<string, K
   }
 }
 
-/** Recover one authoritatively validated key without changing sibling-key health. */
-export function recoverKeyHealth(
-  connectionId: string,
+/** Prepare one key's probe recovery without publishing it before the DB accepts it. */
+export function prepareKeyHealthRecovery(
   keyId: string,
-  providerSpecificData: unknown
-): Record<string, unknown> | undefined {
+  providerSpecificData: unknown,
+  now: string
+): (Record<string, unknown> & { apiKeyHealth: Record<string, KeyHealth> }) | undefined {
   const data =
     providerSpecificData && typeof providerSpecificData === "object"
       ? (providerSpecificData as Record<string, unknown>)
@@ -439,11 +441,8 @@ export function recoverKeyHealth(
     return undefined;
   }
 
-  syncHealthFromDB(connectionId, health);
-  return {
-    ...data,
-    apiKeyHealth: { ...health, [keyId]: recordKeySuccess(connectionId, keyId) },
-  };
+  const recovered = applyKeyHealthVerdict(currentHealth, "success", now);
+  return { ...data, apiKeyHealth: { ...health, [keyId]: recovered } };
 }
 
 /**

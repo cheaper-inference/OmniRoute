@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { buildTarGz } from "../../../helpers/tarGzFixture.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-singbox-installer-"));
 
@@ -148,6 +149,41 @@ test("singbox installer: pinned checksum table is well-formed and covers every r
 });
 
 test(
+  "singbox installer: install() rejects an archive whose binary is a symlink (#23705)",
+  {
+    skip: !POSIX_HOST,
+  },
+  async () => {
+    const version = singbox.SINGBOX_PINNED_VERSION;
+    const topDir = `sing-box-${version}-${hostPlatform}-${hostArch}`;
+    const outside = path.join(TEST_DATA_DIR, "outside-binary");
+    fs.writeFileSync(outside, "outside");
+    const bytes = buildTarGz([
+      { name: topDir, type: "5" },
+      { name: `${topDir}/LICENSE`, content: "fixture license\n" },
+      { name: `${topDir}/sing-box`, type: "2", linkName: "../../../outside-binary" },
+    ]);
+    const sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
+    const f = stubFetch(bytes);
+    try {
+      await assert.rejects(
+        () =>
+          singbox.installWithChecksums(version, {
+            [PLATFORM_KEY]: sha256,
+          }),
+        /Unsafe archive entry type "2" .* is not allowed in release archives/
+      );
+      assert.equal(fs.existsSync(singbox.getBinPath()), false);
+      assert.equal(await singbox.getInstalledVersion(), null);
+      assert.equal(fs.readFileSync(outside, "utf8"), "outside");
+    } finally {
+      f.restore();
+      fs.rmSync(outside, { force: true });
+    }
+  }
+);
+
+test(
   "singbox installer: install() rejects an archive that has no sing-box binary after extraction",
   {
     skip: !POSIX_HOST,
@@ -186,8 +222,12 @@ test(
         /checksum mismatch/i
       );
       const installDir = path.dirname(singbox.getBinPath());
-      const leftovers = fs.readdirSync(installDir).filter((n) => n.endsWith(".tar.gz"));
+      // #23705: the archive is downloaded inside a staging folder, so look below the install dir too.
+      const entries = fs.readdirSync(installDir, { recursive: true }).map(String);
+      const leftovers = entries.filter((n) => n.endsWith(".tar.gz"));
       assert.deepEqual(leftovers, [], "the unverified archive must not be left on disk");
+      const staging = entries.filter((n) => n.startsWith(".sing-box-staging-"));
+      assert.deepEqual(staging, [], "a failed install must remove its staging folder");
       assert.equal(fs.existsSync(singbox.getBinPath()), false);
     } finally {
       f.restore();
@@ -241,6 +281,54 @@ test(
       assert.equal(row?.status, "stopped");
     } finally {
       f.restore();
+    }
+  }
+);
+
+test(
+  "singbox installer: install() leaves the operator's files in the install directory alone (#23705)",
+  {
+    skip: !POSIX_HOST,
+  },
+  async () => {
+    const installDir = path.dirname(singbox.getBinPath());
+    fs.mkdirSync(installDir, { recursive: true });
+    const configPath = singbox.getConfigPath();
+    const operatorConfig = path.join(TEST_DATA_DIR, "operator-config.json");
+    fs.writeFileSync(operatorConfig, '{"operator":true}\n');
+    fs.rmSync(configPath, { force: true });
+    fs.symlinkSync(operatorConfig, configPath);
+    const sameNameDir = path.join(
+      installDir,
+      `sing-box-${singbox.SINGBOX_PINNED_VERSION}-${PLATFORM_KEY}`
+    );
+    fs.mkdirSync(sameNameDir, { recursive: true });
+    fs.writeFileSync(path.join(sameNameDir, "notes.txt"), "operator notes\n");
+    const { bytes, sha256 } = buildReleaseArchive({ withBinary: true });
+    const f = stubFetch(bytes);
+    try {
+      const result = await singbox.installWithChecksums(singbox.SINGBOX_PINNED_VERSION, {
+        [PLATFORM_KEY]: sha256,
+      });
+      assert.equal(result.installedVersion, singbox.SINGBOX_PINNED_VERSION);
+      assert.match(fs.readFileSync(singbox.getBinPath(), "utf8"), /fixture archive entry/);
+      assert.ok(fs.lstatSync(configPath).isSymbolicLink(), "the operator's config link is kept");
+      assert.equal(fs.readlinkSync(configPath), operatorConfig);
+      assert.equal(fs.readFileSync(operatorConfig, "utf8"), '{"operator":true}\n');
+      assert.equal(
+        fs.readFileSync(path.join(sameNameDir, "notes.txt"), "utf8"),
+        "operator notes\n"
+      );
+      assert.deepEqual(
+        fs.readdirSync(installDir).filter((n) => n.startsWith(".sing-box-staging-")),
+        [],
+        "the staging folder is removed"
+      );
+    } finally {
+      f.restore();
+      fs.rmSync(configPath, { force: true });
+      fs.rmSync(sameNameDir, { recursive: true, force: true });
+      fs.rmSync(operatorConfig, { force: true });
     }
   }
 );

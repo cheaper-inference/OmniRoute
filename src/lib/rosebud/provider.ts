@@ -89,9 +89,14 @@ export async function connectRosebud(name: string) {
   if (!connection) throw new RosebudError("connection_create_failed", 500);
   return { connectionId: connection.id, status: login.status, approval_url: login.approval_url };
 }
-export async function rosebudAccount(id: string) {
+/** Read the account without publishing status; guarded connection tests commit their own verdict. */
+export async function readRosebudAccount(id: string) {
   const { profile } = await rosebudConnection(id);
-  const account = await rosebudRuntime.account(profile);
+  return rosebudRuntime.account(profile);
+}
+
+export async function rosebudAccount(id: string) {
+  const account = await readRosebudAccount(id);
   const latest = await getProviderConnectionById(id);
   const active = account.status === "active";
   await updateProviderConnection(id, {

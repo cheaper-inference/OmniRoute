@@ -40,6 +40,7 @@ import {
   normalizeVerbosity,
   normalizeResponsesReasoningEffort,
 } from "./helpers.ts";
+import { toCodexAudioPart } from "./codexAudio.ts";
 
 // A Chat-Completions client can only express reasoning via the top-level
 // `reasoning_effort` hint; it has no way to request a reasoning summary. When we
@@ -428,9 +429,14 @@ export function openaiToOpenAIResponsesRequest(
                 if (contentItem.type === "image_url") {
                   const imgUrl = contentItem.image_url as
                     string | { url?: string; detail?: string };
+                  // Responses API requires ResponseInputImageParam.detail, but Chat-style
+                  // clients (e.g. Claude Code's Anthropic image blocks bridged through
+                  // claude-to-openai) send an image_url without it. Default to "auto" and
+                  // keep any explicit value so nothing overrides the caller's choice.
                   const imgResult: JsonRecord = {
                     type: "input_image",
                     image_url: typeof imgUrl === "string" ? imgUrl : imgUrl?.url || "",
+                    detail: "auto",
                   };
                   if (typeof imgUrl === "object" && imgUrl?.detail !== undefined) {
                     imgResult.detail = imgUrl.detail;
@@ -470,7 +476,7 @@ export function openaiToOpenAIResponsesRequest(
                   }
                   return fileResult;
                 }
-                return contentValue;
+                return toCodexAudioPart(credentialRecord._provider, contentValue);
               })
             : [{ type: "input_text", text: "" }];
 

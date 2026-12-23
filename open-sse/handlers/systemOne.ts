@@ -27,6 +27,12 @@ import {
   unwrapCloudflareDecision,
 } from "./systemOneCloudflare.ts";
 import { buildOllamaSystemOneBody, validateOllamaSystemOneBody } from "./systemOneOllama.ts";
+import {
+  buildGeminiDecisionRequest,
+  extractGeminiBlockReason,
+  GEMINI_DECISIONS_TIMEOUT_MS,
+  normalizeGeminiDecisionResponse,
+} from "./systemOneGemini.ts";
 import { assertDispatchUrlAllowed, dispatchGuarded } from "../executors/dispatchPin.ts";
 
 export interface SystemOneCredentials {
@@ -52,6 +58,8 @@ export interface SystemOneProxyOptions {
   /** Client-requested model id (for logs when upstream reports none). */
   requestedModel?: string | null;
   fetchImpl?: typeof fetch;
+  /** Optional upstream request timeout ceiling in ms (used by Gemini Decisions and tests). */
+  timeoutMs?: number;
   recordUsage?: (usage: {
     provider: string;
     model: string;
@@ -105,7 +113,9 @@ function buildSuccessResponse(
 const SECRET_FRAGMENT_LEN = 8;
 
 function shouldRedactConnectionSecrets(target: SystemOneTarget): boolean {
-  return target.backend === "cloudflare" || target.backend === "custom";
+  return (
+    target.backend === "cloudflare" || target.backend === "custom" || target.backend === "gemini"
+  );
 }
 
 /**
@@ -247,6 +257,7 @@ function buildDecisionRequest(
     );
   }
   if (target.backend === "ollama-local") return buildOllamaDecisionRequest(options);
+  if (target.backend === "gemini") return buildGeminiDecisionRequest(target.upstreamModel, body);
   // A connection-configured URL (a custom node, the alibaba DashScope host) passes the
   // dispatch URL guard before anything is sent.
   const configuredUrl = target.backend === "custom" || target.backend === "alibaba";
@@ -277,19 +288,31 @@ function resolveConfiguredDecisionUrl(target: SystemOneTarget): string {
 function postDecision(
   options: SystemOneProxyOptions,
   request: DecisionRequest,
-  token: string | null | undefined
+  token: string | null | undefined,
+  signal?: AbortSignal
 ): Promise<Response> {
+  const authHeader: Record<string, string> = !token
+    ? {}
+    : options.target.backend === "gemini"
+      ? { "x-goog-api-key": token }
+      : { Authorization: `Bearer ${token}` };
   const init: RequestInit = {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
       // A local Ollama needs no key; send one only when the connection has it.
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...authHeader,
     },
     body: JSON.stringify(request.body),
+    ...(signal ? { signal } : {}),
   };
   const { target, fetchImpl } = options;
+  if (target.backend === "gemini") {
+    // Fixed Google host: redirects are never expected and must not forward x-goog-api-key.
+    init.redirect = "error";
+    return (fetchImpl ?? fetch)(request.url, init);
+  }
   if (target.backend !== "custom" && target.backend !== "alibaba") {
     return (fetchImpl ?? fetch)(request.url, init);
   }
@@ -304,16 +327,53 @@ function postDecision(
 }
 
 /**
- * Cloudflare wraps the native body in `{ success, result }`. Unwrap it so every
- * backend returns the same `{ model, answers, usage }`; a 200 without a usable
- * result (`success: false`, job not completed) is reported as a 502.
+ * Cloudflare wraps the native body in `{ success, result }`, and Google Gemini
+ * Decisions returns `{ answers, usage | usageMetadata }` without `model`.
+ * Normalize both so every backend returns `{ model, answers, usage }`; a 200
+ * without usable answers is reported as a 502.
  */
+function normalizeGeminiBackendBody(
+  target: SystemOneTarget,
+  status: number,
+  parsed: SystemOneUpstreamResponse | null,
+  credentials: SystemOneCredentials | null,
+  expectedQuestionKeys?: readonly string[]
+): { status: number; parsed: SystemOneUpstreamResponse | null } {
+  if (status < 200 || status >= 300) return { status, parsed };
+  const blockReason = extractGeminiBlockReason(parsed);
+  if (blockReason) {
+    return {
+      status: 422,
+      parsed: { message: `Gemini Decisions blocked the request (${blockReason})` },
+    };
+  }
+  const normalized = normalizeGeminiDecisionResponse(
+    parsed,
+    target.upstreamModel,
+    expectedQuestionKeys
+  );
+  if (normalized) {
+    return {
+      status,
+      parsed: {
+        ...normalized,
+        answers: redactStrings(normalized.answers, credentials),
+      },
+    };
+  }
+  return { status: 502, parsed: { message: "Gemini Decisions returned no usable answers" } };
+}
+
 function normalizeBackendBody(
   target: SystemOneTarget,
   status: number,
   parsed: SystemOneUpstreamResponse | null,
-  credentials: SystemOneCredentials | null
+  credentials: SystemOneCredentials | null,
+  expectedQuestionKeys?: readonly string[]
 ): { status: number; parsed: SystemOneUpstreamResponse | null } {
+  if (target.backend === "gemini") {
+    return normalizeGeminiBackendBody(target, status, parsed, credentials, expectedQuestionKeys);
+  }
   if (target.backend !== "cloudflare") return { status, parsed };
   const message = cloudflareErrorMessage(parsed);
   if (status < 200 || status >= 300) return { status, parsed: message ? { message } : parsed };
@@ -371,7 +431,8 @@ interface DecisionOutcome {
 /** Read, normalize and sanitize an upstream decisions response. */
 async function readDecisionResponse(
   options: SystemOneProxyOptions,
-  res: Response
+  res: Response,
+  expectedQuestionKeys?: readonly string[]
 ): Promise<DecisionOutcome> {
   const raw = await res.text();
   const redact = shouldRedactConnectionSecrets(options.target);
@@ -384,7 +445,8 @@ async function readDecisionResponse(
     options.target,
     res.status,
     parseUpstreamBody(text),
-    options.credentials
+    options.credentials,
+    expectedQuestionKeys
   );
   const { parsed } = normalized;
   const ok = normalized.status >= 200 && normalized.status < 300;
@@ -424,10 +486,55 @@ async function recordDecisionUsage(
   });
 }
 
+function resolveSystemOneToken(options: SystemOneProxyOptions): string | null {
+  // Gemini Decisions uses stored API-key connections (`x-goog-api-key`) only.
+  if (options.target.backend === "gemini") {
+    const key = options.credentials?.apiKey;
+    return typeof key === "string" && key.trim() ? key.trim() : null;
+  }
+  return options.credentials?.apiKey || options.credentials?.accessToken || null;
+}
+
+function resolveSystemOneTimeoutSignal(options: SystemOneProxyOptions): AbortSignal | undefined {
+  if (
+    typeof options.timeoutMs === "number" &&
+    Number.isFinite(options.timeoutMs) &&
+    options.timeoutMs > 0
+  ) {
+    return AbortSignal.timeout(options.timeoutMs);
+  }
+  return options.target.backend === "gemini"
+    ? AbortSignal.timeout(GEMINI_DECISIONS_TIMEOUT_MS)
+    : undefined;
+}
+
+function handleSystemOneTransportError(
+  err: unknown,
+  options: SystemOneProxyOptions,
+  signal: AbortSignal | undefined,
+  startTime: number
+): Response {
+  if (signal?.aborted) {
+    const timeoutMsg = "System One request timed out";
+    logDecisionCall(options, {
+      status: 504,
+      ok: false,
+      model: options.requestedModel || options.target.upstreamModel,
+      usage: undefined,
+      error: timeoutMsg,
+      startTime,
+    });
+    return errorResponse(504, timeoutMsg);
+  }
+  const raw = err instanceof Error ? err.message : String(err);
+  const message = safeErrorText(raw, options);
+  return errorResponse(500, `System One request failed: ${message}`);
+}
+
 export async function handleSystemOneProxy(options: SystemOneProxyOptions): Promise<Response> {
   const startTime = Date.now();
   const provider = options.target.provider;
-  const token = options.credentials?.apiKey || options.credentials?.accessToken;
+  const token = resolveSystemOneToken(options);
 
   if (!token && options.target.backend !== "ollama-local") {
     return errorResponse(401, `No active credentials for provider: ${provider}`);
@@ -435,6 +542,14 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
 
   const request = buildDecisionRequest(options);
   if (!("url" in request)) return errorResponse(request.status, request.message);
+
+  const signal = resolveSystemOneTimeoutSignal(options);
+  const expectedQuestionKeys =
+    options.target.backend === "gemini" &&
+    request.body.questions &&
+    typeof request.body.questions === "object"
+      ? Object.keys(request.body.questions as Record<string, unknown>)
+      : undefined;
 
   try {
     if (options.target.backend === "openrouter") {
@@ -445,9 +560,9 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
       if ("error" in routing) return errorResponse(routing.status, routing.error);
       request.body = routing.body;
     }
-    const res = await postDecision(options, request, token);
+    const res = await postDecision(options, request, token, signal);
     const { status, ok, parsed, text, usage, answeredModel, upstreamError } =
-      await readDecisionResponse(options, res);
+      await readDecisionResponse(options, res, expectedQuestionKeys);
 
     logDecisionCall(options, {
       status,
@@ -470,8 +585,6 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
       startTime,
     });
   } catch (err) {
-    const raw = err instanceof Error ? err.message : String(err);
-    const message = safeErrorText(raw, options);
-    return errorResponse(500, `System One request failed: ${message}`);
+    return handleSystemOneTransportError(err, options, signal, startTime);
   }
 }

@@ -283,6 +283,9 @@ export type ExecuteInput = {
   ) => Promise<void> | void;
   /** When true, skip the intra-URL 429 retry in execute() so the caller handles fallback. */
   skipUpstreamRetry?: boolean;
+  /** Antigravity only: another account can take this request, so a 503 is returned at
+   * once (the caller fails over) instead of being retried on this account. */
+  accountFailoverAvailable?: boolean;
   /** Custom OpenAI-compatible node: transport recovery resends only a pre-send failure. */
   nonReplayableRequest?: boolean;
   /** In-process capability; never accepted from an HTTP body or client header. */

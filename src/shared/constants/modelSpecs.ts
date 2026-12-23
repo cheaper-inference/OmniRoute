@@ -279,6 +279,24 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     aliases: ["openai/gpt-4o"],
   },
 
+  // ── Gemini Decisions API ─────────────────────────────────────────
+  "gemini-decision-1": {
+    maxOutputTokens: 0,
+    contextWindow: 262144,
+    supportsThinking: false,
+    supportsTools: false,
+    supportsVision: true,
+    aliases: ["gemini/gemini-decision-1"],
+  },
+  "gemini-decision-2": {
+    maxOutputTokens: 0,
+    contextWindow: 262144,
+    supportsThinking: false,
+    supportsTools: false,
+    supportsVision: true,
+    aliases: ["gemini/gemini-decision-2"],
+  },
+
   // ── Gemini 2.5 Flash ─────────────────────────────────────────────
   "gemini-2.5-flash": {
     maxOutputTokens: 65536,
@@ -548,6 +566,24 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     aliases: BEDROCK_CLAUDE_ALIASES("claude-sonnet-4-6", "claude-sonnet-4.6"),
   },
 
+  // ── Claude Sonnet 5.6 ───────────────────────────────────────────
+  // Before Sonnet 5: a dated id resolves by prefix, and the first match wins. Unlike Sonnet 5.5
+  // it has no way to turn thinking off (`disabled` and `between_tools` both return 400).
+  "claude-sonnet-5-6": {
+    maxOutputTokens: 128000,
+    contextWindow: 1000000,
+    defaultThinkingBudget: 32000,
+    thinkingBudgetCap: 120000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    rejectsThinkingDisabled: true,
+    adaptiveThinkingOnly: true,
+    rejectsForcedToolChoice: true,
+    defaultReasoningEffort: "medium",
+    aliases: BEDROCK_CLAUDE_ALIASES("claude-sonnet-5-6", "claude-sonnet-5.6"),
+  },
+
   // ── Claude Sonnet 5 ─────────────────────────────────────────────
   "claude-sonnet-5": {
     // 1M context, 128K max output. Adaptive-thinking-only (manual
@@ -671,6 +707,22 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     // …and, like Opus 4.7+, rejects manual budgets/`type:"enabled"` (adaptive-only).
     adaptiveThinkingOnly: true,
     aliases: BEDROCK_CLAUDE_ALIASES("claude-fable-5"),
+  },
+
+  // ── Claude Opus 5.6 ─────────────────────────────────────────────
+  "claude-opus-5-6": {
+    maxOutputTokens: 128000,
+    contextWindow: 1000000,
+    defaultThinkingBudget: 32000,
+    thinkingBudgetCap: 120000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    rejectsThinkingDisabled: true,
+    adaptiveThinkingOnly: true,
+    rejectsForcedToolChoice: true,
+    defaultReasoningEffort: "medium",
+    aliases: BEDROCK_CLAUDE_ALIASES("claude-opus-5-6", "claude-opus-5.6"),
   },
 
   // ── Claude Opus 5.5 ─────────────────────────────────────────────
@@ -1267,12 +1319,12 @@ export function normalizeThinkingForModel<T extends Record<string, unknown>>(
   return normalizeForcedToolChoiceForModel(body, modelId);
 }
 
-// Opus/Sonnet 5.5, Fable 5.1/5.2 and Mythos 5.1 answer 400 to a forced tool_choice. The spec
-// table resolves only some spellings of these ids: a dotted id (`claude-fable-5.1`), a dated or
-// `@`-versioned id, a Bedrock `-v1:0` id and Mythos (no spec row) fall through to a sibling that
+// Opus/Sonnet 5.5 and 5.6, Fable 5.1/5.2 and Mythos 5.1 answer 400 to a forced tool_choice. The
+// spec table resolves only some spellings of these ids: a dotted id (`claude-fable-5.1`), a dated
+// or `@`-versioned id, a Bedrock `-v1:0` id and Mythos (no spec row) fall through to a sibling that
 // accepts forced choices. Match the id itself so every host that serves the model is covered.
 const FORCED_TOOL_CHOICE_REJECTING_ID =
-  /(?:^|[/.])claude-(?:(?:opus|sonnet)-5[-.]5|fable-5[-.][12]|mythos-5[-.]1)(?!\d)/i;
+  /(?:^|[/.])claude-(?:(?:opus|sonnet)-5[-.][56]|fable-5[-.][12]|mythos-5[-.]1)(?!\d)/i;
 
 function modelRejectsForcedToolChoice(modelId: string): boolean {
   return (

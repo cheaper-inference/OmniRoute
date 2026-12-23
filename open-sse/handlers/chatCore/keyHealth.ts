@@ -87,7 +87,7 @@ function persistKeyHealth(
     });
 }
 
-function isModelCapabilityFailure(status: number, failureDetail: string): boolean {
+export function isModelCapabilityFailure(status: number, failureDetail: string): boolean {
   if (!failureDetail) return false;
   const normalizedDetail = failureDetail.replace(/[_-]+/g, " ");
   // Model-family fallback already owns these phrases. Use a model-capable status for
