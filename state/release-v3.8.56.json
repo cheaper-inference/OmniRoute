@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b623",
+    "batchId": "b624",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b623-7ffce8cc5e58",
-    "candidateSha": "7ffce8cc5e585f48a83e156bc1c6e374969a17eb",
-    "baseSha": "ffd1d54e4333f8137e58aed57d9011bebb105d7e",
-    "treeSha": "525adfc66f599fe00c764f3a918e2484ff17f636",
+    "candidateRef": "omni-queue/release-v3.8.56/b624-008376ff9ae2",
+    "candidateSha": "008376ff9ae2a479be0edfd79d68fa83182ddb11",
+    "baseSha": "7ffce8cc5e585f48a83e156bc1c6e374969a17eb",
+    "treeSha": "301a2cbaa1a536ca45da55180c71d925241422c7",
     "prs": [
       {
-        "n": 23831,
-        "head": "0bbf115badecc6df6a44b055874df7b2e1fe36a9",
-        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T02:27:09Z"
+        "n": 23795,
+        "head": "7462c810075dc863dbe6704d6e599ab4fe2f062e",
+        "title": "fix(compliance): run boot log cleanup after server startup",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-23T02:44:16Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T02:28:18.485Z",
+    "stage": "testing",
+    "startedAt": "2026-12-23T02:45:26.480Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
@@ -191,11 +191,24 @@
         "title": "fix(dashboard): show the server message when a skills request is refused",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T02:07:44Z"
+      },
+      {
+        "n": 23831,
+        "head": "0bbf115badecc6df6a44b055874df7b2e1fe36a9",
+        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T02:27:09Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "7ffce8cc5e585f48a83e156bc1c6e374969a17eb",
+      "ref": "omni-queue/release-v3.8.56/b623-7ffce8cc5e58",
+      "status": "green",
+      "startedAt": "2026-12-23T02:28:18.485Z",
+      "signatures": []
+    },
     {
       "baseSha": "ffd1d54e4333f8137e58aed57d9011bebb105d7e",
       "ref": "omni-queue/release-v3.8.56/b622-ffd1d54e4333",
@@ -258,68 +271,21 @@
       "status": "green",
       "startedAt": "2026-12-22T18:29:12.211Z",
       "signatures": []
-    },
-    {
-      "baseSha": "afeab0f8f0a5f1c1546e7936d50ed798acb4cd0c",
-      "ref": "omni-queue/release-v3.8.56/b613-afeab0f8f0a5",
-      "status": "green",
-      "startedAt": "2026-12-22T16:11:21.747Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 624,
-    "ciRuns": 504,
-    "landedPrs": 1210,
-    "landedBatches": 455,
+    "batchSeq": 625,
+    "ciRuns": 505,
+    "landedPrs": 1211,
+    "landedBatches": 456,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T21:01:10.636Z",
-      "type": "checks-green",
-      "batchId": "b574",
-      "prs": [
-        20738,
-        20227,
-        23274,
-        23087
-      ],
-      "sha": "d40f050b3f1244c044458806c0ae27916393f762",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50679328071"
-    },
-    {
-      "at": "2026-12-20T21:01:35.877Z",
-      "type": "land-blessed",
-      "batchId": "b574",
-      "prs": [
-        20738,
-        20227,
-        23274,
-        23087
-      ],
-      "sha": "d40f050b3f1244c044458806c0ae27916393f762",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50679328071"
-    },
-    {
-      "at": "2026-12-20T21:01:39.075Z",
-      "type": "landed",
-      "batchId": "b574",
-      "prs": [
-        20738,
-        20227,
-        23274,
-        23087
-      ],
-      "sha": "d40f050b3f1244c044458806c0ae27916393f762",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50679328071"
-    },
     {
       "at": "2026-12-20T21:42:49.086Z",
       "type": "batch-started",
@@ -3076,9 +3042,46 @@
       ],
       "sha": "7ffce8cc5e585f48a83e156bc1c6e374969a17eb",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51232792673"
+    },
+    {
+      "at": "2026-12-23T02:57:07.586Z",
+      "type": "land-blessed",
+      "batchId": "b623",
+      "prs": [
+        23831
+      ],
+      "sha": "7ffce8cc5e585f48a83e156bc1c6e374969a17eb",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51232792673"
+    },
+    {
+      "at": "2026-12-23T02:57:10.701Z",
+      "type": "landed",
+      "batchId": "b623",
+      "prs": [
+        23831
+      ],
+      "sha": "7ffce8cc5e585f48a83e156bc1c6e374969a17eb",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51232792673"
+    },
+    {
+      "at": "2026-12-23T02:58:00.288Z",
+      "type": "batch-started",
+      "batchId": "b625",
+      "prs": [
+        23830
+      ],
+      "sha": "eaf9908f9c0c1961989db4ae5fe8b1abad143e48",
+      "detail": "1 PR(s) on 008376ff9ae2; window 10; stacked on b624, compared with 82213a7a0602",
+      "labeledAt": {
+        "23830": "2026-12-23T02:44:58Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51232792673"
     }
   ],
-  "updatedAt": "2026-12-23T02:57:05.230Z",
+  "updatedAt": "2026-12-23T02:58:01.573Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3089,22 +3092,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T02:44:57.904Z",
+  "lastFullReadAt": "2026-12-23T02:57:15.431Z",
   "stack": [
     {
-      "batchId": "b624",
-      "candidateRef": "omni-queue/release-v3.8.56/b624-008376ff9ae2",
-      "candidateSha": "008376ff9ae2a479be0edfd79d68fa83182ddb11",
-      "baseSha": "7ffce8cc5e585f48a83e156bc1c6e374969a17eb",
+      "batchId": "b625",
+      "candidateRef": "omni-queue/release-v3.8.56/b625-eaf9908f9c0c",
+      "candidateSha": "eaf9908f9c0c1961989db4ae5fe8b1abad143e48",
+      "baseSha": "008376ff9ae2a479be0edfd79d68fa83182ddb11",
       "compareSha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
-      "treeSha": "301a2cbaa1a536ca45da55180c71d925241422c7",
+      "treeSha": "8d79a076048b4534b6ecc31b6540db6dcc622481",
       "prs": [
         {
-          "n": 23795,
-          "head": "7462c810075dc863dbe6704d6e599ab4fe2f062e",
-          "title": "fix(compliance): run boot log cleanup after server startup",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-23T02:44:16Z"
+          "n": 23830,
+          "head": "769abf10dfd226cf231e3b234ea38bb7b56fe77d",
+          "title": "docs(routing): remove the draft notice from the neutrality page",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T02:44:58Z"
         }
       ],
       "chainPrs": [
@@ -3282,14 +3285,17 @@
           "title": "chore(docs): refresh derived numbers on release/v3.8.56",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-23T02:27:09Z"
+        },
+        {
+          "n": 23795,
+          "head": "7462c810075dc863dbe6704d6e599ab4fe2f062e",
+          "title": "fix(compliance): run boot log cleanup after server startup",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-23T02:44:16Z"
         }
       ],
-      "startedAt": "2026-12-23T02:45:26.480Z",
+      "startedAt": "2026-12-23T02:57:55.904Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T02:57:05.230Z"
-  }
+  ]
 }
