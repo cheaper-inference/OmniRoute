@@ -3,44 +3,44 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b619",
+    "batchId": "b620",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b619-25c9df9db735",
-    "candidateSha": "25c9df9db7355a91ca5c25c8cc1e232ec103d72a",
-    "baseSha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
-    "treeSha": "df1cb1b70e083a83fcb59458fa9e93de6e4ef3a8",
+    "candidateRef": "omni-queue/release-v3.8.56/b620-e99a6fae25ff",
+    "candidateSha": "e99a6fae25ffbd569cd5c4b1e213f31186980d7e",
+    "baseSha": "25c9df9db7355a91ca5c25c8cc1e232ec103d72a",
+    "treeSha": "19228f4d1ed9fdb4397ac4ffcee3d59f134cd4f5",
     "prs": [
       {
-        "n": 23800,
-        "head": "47615b6213034eee6cb63a5da3883c65e2f8d041",
-        "title": "fix(copilot): show a combo saved without isActive as active in listCombos",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-23T00:58:48Z"
-      },
-      {
-        "n": 23802,
-        "head": "d66531a31344872a410b6cefcfe604cc6425a130",
-        "title": "fix(context-window): stop a reconcile interval past the timer range from looping every millisecond",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-23T00:59:01Z"
-      },
-      {
-        "n": 23810,
-        "head": "ff5f709eb9c2fff0702f6f1416f0fd5f6da6e6f4",
-        "title": "fix(cli): ask for an API key when a launch is refused without one",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-23T00:59:11Z"
-      },
-      {
-        "n": 23816,
-        "head": "384a812764708c555db6ff29fc5c0712a1478f8c",
-        "title": "fix(dashboard): point the OpenAPI YAML button at the file public/ serves",
+        "n": 23824,
+        "head": "6b5ba3188404231cacb6dba13d6c3817adba193f",
+        "title": "fix(sse): match long provider error texts in linear time",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T00:59:22Z"
+        "labeledAt": "2026-12-23T01:35:38Z"
+      },
+      {
+        "n": 23825,
+        "head": "6abbb660b905d5300328d664c56d8ff014946563",
+        "title": "fix(sse): remove file paths from long provider error texts in linear time",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T01:37:32Z"
+      },
+      {
+        "n": 23818,
+        "head": "c47b04df2c9cda82524dfe40a9bb3eaea8b714b8",
+        "title": "fix(api): send X-OmniRoute-Version on admitted client API requests",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T01:42:52Z"
+      },
+      {
+        "n": 23823,
+        "head": "8a750ea7bf703a7889d960431223916ec4e2890b",
+        "title": "fix(providers): cache Adapta sessions per account",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T01:43:12Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T01:27:46.185Z",
+    "stage": "testing",
+    "startedAt": "2026-12-23T01:44:27.388Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
@@ -114,11 +114,45 @@
         "title": "fix(mcp): report a combo that is switched off as disabled in the MCP tools and the CLI",
         "author": "pacocartones",
         "labeledAt": "2026-12-23T00:58:38Z"
+      },
+      {
+        "n": 23800,
+        "head": "47615b6213034eee6cb63a5da3883c65e2f8d041",
+        "title": "fix(copilot): show a combo saved without isActive as active in listCombos",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-23T00:58:48Z"
+      },
+      {
+        "n": 23802,
+        "head": "d66531a31344872a410b6cefcfe604cc6425a130",
+        "title": "fix(context-window): stop a reconcile interval past the timer range from looping every millisecond",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-23T00:59:01Z"
+      },
+      {
+        "n": 23810,
+        "head": "ff5f709eb9c2fff0702f6f1416f0fd5f6da6e6f4",
+        "title": "fix(cli): ask for an API key when a launch is refused without one",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-23T00:59:11Z"
+      },
+      {
+        "n": 23816,
+        "head": "384a812764708c555db6ff29fc5c0712a1478f8c",
+        "title": "fix(dashboard): point the OpenAPI YAML button at the file public/ serves",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T00:59:22Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "25c9df9db7355a91ca5c25c8cc1e232ec103d72a",
+      "ref": "omni-queue/release-v3.8.56/b619-25c9df9db735",
+      "status": "green",
+      "startedAt": "2026-12-23T01:27:46.185Z",
+      "signatures": []
+    },
     {
       "baseSha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
       "ref": "omni-queue/release-v3.8.56/b618-de5dd8f4d37c",
@@ -181,71 +215,21 @@
       "status": "green",
       "startedAt": "2026-12-22T14:18:09.773Z",
       "signatures": []
-    },
-    {
-      "baseSha": "748b26bda1b9624f695539084aa793cc585d0f5c",
-      "ref": "omni-queue/release-v3.8.56/b609-748b26bda1b9",
-      "status": "green",
-      "startedAt": "2026-12-22T14:11:25.707Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 620,
-    "ciRuns": 500,
-    "landedPrs": 1196,
-    "landedBatches": 451,
+    "batchSeq": 621,
+    "ciRuns": 501,
+    "landedPrs": 1200,
+    "landedBatches": 452,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T16:37:12.144Z",
-      "type": "batch-started",
-      "batchId": "b571",
-      "prs": [
-        22846,
-        22507
-      ],
-      "sha": "931ec7a8b019af90b6c92e91b0d06496c5c8e846",
-      "detail": "2 PR(s) on 0142b3e61734; window 9; stacked on b570, compared with 34af34dd29a2",
-      "labeledAt": {
-        "22507": "2026-12-20T16:36:03Z",
-        "22846": "2026-12-20T16:35:47Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50651188234"
-    },
-    {
-      "at": "2026-12-20T16:39:46.047Z",
-      "type": "checks-green",
-      "batchId": "b570",
-      "prs": [
-        23648,
-        22848,
-        23660
-      ],
-      "sha": "0142b3e6173411bf0ed62642c018145af95e7498",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50651573687"
-    },
-    {
-      "at": "2026-12-20T16:40:06.112Z",
-      "type": "land-blessed",
-      "batchId": "b570",
-      "prs": [
-        23648,
-        22848,
-        23660
-      ],
-      "sha": "0142b3e6173411bf0ed62642c018145af95e7498",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50651573687"
-    },
     {
       "at": "2026-12-20T16:40:09.151Z",
       "type": "landed",
@@ -3041,9 +3025,60 @@
       ],
       "sha": "25c9df9db7355a91ca5c25c8cc1e232ec103d72a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51222762322"
+    },
+    {
+      "at": "2026-12-23T01:54:39.016Z",
+      "type": "land-blessed",
+      "batchId": "b619",
+      "prs": [
+        23800,
+        23802,
+        23810,
+        23816
+      ],
+      "sha": "25c9df9db7355a91ca5c25c8cc1e232ec103d72a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51222762322"
+    },
+    {
+      "at": "2026-12-23T01:54:41.092Z",
+      "type": "landed",
+      "batchId": "b619",
+      "prs": [
+        23800,
+        23802,
+        23810,
+        23816
+      ],
+      "sha": "25c9df9db7355a91ca5c25c8cc1e232ec103d72a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51222762322"
+    },
+    {
+      "at": "2026-12-23T01:55:35.192Z",
+      "type": "batch-started",
+      "batchId": "b621",
+      "prs": [
+        23796,
+        23799,
+        23801,
+        23808,
+        23812
+      ],
+      "sha": "b2223d598eea7f3106e86159c892391e3fe0e9de",
+      "detail": "5 PR(s) on e99a6fae25ff; window 10; stacked on b620, compared with 82213a7a0602",
+      "labeledAt": {
+        "23796": "2026-12-23T01:43:37Z",
+        "23799": "2026-12-23T01:43:58Z",
+        "23801": "2026-12-23T01:44:21Z",
+        "23808": "2026-12-23T01:44:45Z",
+        "23812": "2026-12-23T01:45:07Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51222762322"
     }
   ],
-  "updatedAt": "2026-12-23T01:54:36.934Z",
+  "updatedAt": "2026-12-23T01:55:36.637Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3054,43 +3089,50 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T01:43:41.896Z",
+  "lastFullReadAt": "2026-12-23T01:54:53.858Z",
   "stack": [
     {
-      "batchId": "b620",
-      "candidateRef": "omni-queue/release-v3.8.56/b620-e99a6fae25ff",
-      "candidateSha": "e99a6fae25ffbd569cd5c4b1e213f31186980d7e",
-      "baseSha": "25c9df9db7355a91ca5c25c8cc1e232ec103d72a",
+      "batchId": "b621",
+      "candidateRef": "omni-queue/release-v3.8.56/b621-b2223d598eea",
+      "candidateSha": "b2223d598eea7f3106e86159c892391e3fe0e9de",
+      "baseSha": "e99a6fae25ffbd569cd5c4b1e213f31186980d7e",
       "compareSha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
-      "treeSha": "19228f4d1ed9fdb4397ac4ffcee3d59f134cd4f5",
+      "treeSha": "18cb29cbb15d3bc65efbb6517ac63d381a87dc8c",
       "prs": [
         {
-          "n": 23824,
-          "head": "6b5ba3188404231cacb6dba13d6c3817adba193f",
-          "title": "fix(sse): match long provider error texts in linear time",
+          "n": 23796,
+          "head": "bb42a3bb022dac4622d796f33a874cf0839c9a00",
+          "title": "fix(sse): send an effort opt-out on /v1/messages as disabled thinking",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T01:35:38Z"
+          "labeledAt": "2026-12-23T01:43:37Z"
         },
         {
-          "n": 23825,
-          "head": "6abbb660b905d5300328d664c56d8ff014946563",
-          "title": "fix(sse): remove file paths from long provider error texts in linear time",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T01:37:32Z"
+          "n": 23799,
+          "head": "8fb44732ed158a006d9dc2d871f54b68e652244d",
+          "title": "fix(responses): fold assistant data-URI images as [Image] instead of copying the base64 into the prompt",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-23T01:43:58Z"
         },
         {
-          "n": 23818,
-          "head": "c47b04df2c9cda82524dfe40a9bb3eaea8b714b8",
-          "title": "fix(api): send X-OmniRoute-Version on admitted client API requests",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T01:42:52Z"
+          "n": 23801,
+          "head": "6dd1cc4b911fddcabe7ed13a0329359f3f78d856",
+          "title": "fix(translator): read Responses-style usage names in non-streaming OpenAI to Claude responses",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-23T01:44:21Z"
         },
         {
-          "n": 23823,
-          "head": "8a750ea7bf703a7889d960431223916ec4e2890b",
-          "title": "fix(providers): cache Adapta sessions per account",
+          "n": 23808,
+          "head": "7340f31441b30e7de01f560a0b1929f49106b4ff",
+          "title": "fix(dashboard): show the web_search interception the pipeline applies",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T01:43:12Z"
+          "labeledAt": "2026-12-23T01:44:45Z"
+        },
+        {
+          "n": 23812,
+          "head": "879519f93d997f03de6c25a8e93d27b3548117ce",
+          "title": "fix(api): refresh and rotate Codex image edit credentials",
+          "author": "DavyMassoneto",
+          "labeledAt": "2026-12-23T01:45:07Z"
         }
       ],
       "chainPrs": [
@@ -3191,14 +3233,38 @@
           "title": "fix(dashboard): point the OpenAPI YAML button at the file public/ serves",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-23T00:59:22Z"
+        },
+        {
+          "n": 23824,
+          "head": "6b5ba3188404231cacb6dba13d6c3817adba193f",
+          "title": "fix(sse): match long provider error texts in linear time",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T01:35:38Z"
+        },
+        {
+          "n": 23825,
+          "head": "6abbb660b905d5300328d664c56d8ff014946563",
+          "title": "fix(sse): remove file paths from long provider error texts in linear time",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T01:37:32Z"
+        },
+        {
+          "n": 23818,
+          "head": "c47b04df2c9cda82524dfe40a9bb3eaea8b714b8",
+          "title": "fix(api): send X-OmniRoute-Version on admitted client API requests",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T01:42:52Z"
+        },
+        {
+          "n": 23823,
+          "head": "8a750ea7bf703a7889d960431223916ec4e2890b",
+          "title": "fix(providers): cache Adapta sessions per account",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T01:43:12Z"
         }
       ],
-      "startedAt": "2026-12-23T01:44:27.388Z",
+      "startedAt": "2026-12-23T01:55:32.443Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T01:54:36.933Z"
-  }
+  ]
 }
