@@ -649,6 +649,30 @@ function isProviderWideUnsupported400(
 }
 
 /**
+ * A self-inflicted upstream timeout normally skips the blanket connection disable.
+ * When the provider has per-model failure scope, markAccountUnavailable records the
+ * same failure as an exact-model lockout instead, so let the timeout reach it; the
+ * connection stays healthy for sibling models (#23895).
+ */
+function shouldSkipSelfInflictedUpstreamTimeout(
+  result: { status: number; errorType?: string | null },
+  provider: string,
+  model: string | null | undefined,
+  connectionPassthroughModels: boolean | undefined,
+  errorText: string
+): boolean {
+  if (!isSelfInflictedUpstreamTimeout(result.status, result.errorType, provider)) return false;
+  if (!model || provider === "codex") return true;
+  return !hasPerModelFailureScope(
+    provider,
+    model,
+    connectionPassthroughModels,
+    result.status,
+    errorText
+  );
+}
+
+/**
  * #7177: whether handleSingleModelChat should skip the connection-level cooldown
  * (markAccountUnavailable) for a failed attempt — client disconnects, a 401 when the
  * connection has extra keys to rotate through, a known request-scoped upstream failure
@@ -701,21 +725,6 @@ export function shouldSkipConnDisable(
     }
   }
   errorText = capErrorText(errorText);
-  const selfInflictedTimeout = isSelfInflictedUpstreamTimeout(
-    result.status,
-    result.errorType,
-    provider
-  );
-  // The timeout skip exists to protect a healthy connection from a blanket
-  // cooldown. When the provider has per-model failure scope, markAccountUnavailable
-  // records the same failure as an exact-model lockout instead, so the timed-out
-  // model must reach it. Keep the skip whenever only a connection cooldown would
-  // result (no model, codex, or per-connection passthrough override off).
-  const timeoutLocksModelOnly =
-    selfInflictedTimeout &&
-    Boolean(model) &&
-    provider !== "codex" &&
-    hasPerModelFailureScope(provider, model, connectionPassthroughModels, result.status, errorText);
   const isReqScoped400 =
     isRequestScoped400(result.status, errorText) ||
     isProviderWideUnsupported400(result.status, errorText, provider, result.errorCode) ||
@@ -761,7 +770,13 @@ export function shouldSkipConnDisable(
       // The codex ChatGPT-account refusal often arrives typed `invalid_request_error`; it is
       // still ACCOUNT-scoped, so it must not skip the rotation the text check above allows.
       !isCodexChatgptUnsupportedModelText(errorText, provider)) ||
-    (selfInflictedTimeout && !timeoutLocksModelOnly) ||
+    shouldSkipSelfInflictedUpstreamTimeout(
+      result,
+      provider,
+      model,
+      connectionPassthroughModels,
+      errorText
+    ) ||
     // #14948: a ChatGPT Web browser-bridge failure is local, not an account failure.
     isChatGptWebBridgeFailure(provider, result.error) ||
     isReqScoped400
