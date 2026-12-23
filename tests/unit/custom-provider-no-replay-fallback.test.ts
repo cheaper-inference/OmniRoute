@@ -415,9 +415,16 @@ test("combo: custom target 429 fails over to the next target", async () => {
   assert.equal(result.status, 200, result.text);
 });
 
-test("combo: custom target 5xx with an error body fails over to the next target", async () => {
+test("combo: a custom target 5xx with an error body fails over to the next target", async () => {
   const result = await runCombo(json(503, { error: { message: "fixture overloaded" } }));
   assert.ok(count(result.posts, "sk-target-a") >= 1);
+  assert.equal(count(result.posts, "sk-target-b"), 1, `next target must serve: ${result.posts}`);
+  assert.equal(result.status, 200, result.text);
+});
+
+test("combo: a custom target non-stream 522 with an error body fails over to the next target", async () => {
+  const result = await runCombo(json(522, { error: { message: "origin down" } }), false);
+  assert.ok(count(result.posts, "sk-target-a") >= 1, `target A was never tried: ${result.posts}`);
   assert.equal(count(result.posts, "sk-target-b"), 1, `next target must serve: ${result.posts}`);
   assert.equal(result.status, 200, result.text);
 });

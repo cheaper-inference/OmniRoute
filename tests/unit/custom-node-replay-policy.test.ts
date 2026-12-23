@@ -164,6 +164,29 @@ test("empty 522 and 524 gateway timeouts stay final instead of failing over", ()
   }
 });
 
+test("522/524 error answers and non-streaming responses are definite rejections", () => {
+  for (const status of [522, 524]) {
+    const streamedError = {
+      status,
+      rawUpstreamHeaders: new Headers(),
+      upstreamErrorBody: JSON.stringify({ error: { message: "origin down" } }),
+    };
+    assert.equal(
+      isDefiniteCustomNodeRejection(streamedError),
+      true,
+      `${status} with an error body is a definite rejection`
+    );
+    assert.equal(isFailoverOnlyCustomNodeFailure(streamedError), false);
+    const nonStream = { status, upstreamHeaders: new Headers() };
+    assert.equal(
+      isDefiniteCustomNodeRejection(nonStream),
+      true,
+      `non-stream ${status} answered by the node is a definite rejection`
+    );
+    assert.equal(isFailoverOnlyCustomNodeFailure(nonStream), false);
+  }
+});
+
 test("after-response tagging records frozen errors without mutating or replacing them", () => {
   const frozenAfterResponse = Object.freeze(transportError("ECONNRESET"));
   assert.doesNotThrow(() => markErrorAfterUpstreamResponse(frozenAfterResponse, 200));

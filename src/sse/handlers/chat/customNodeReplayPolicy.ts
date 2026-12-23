@@ -17,16 +17,16 @@
  * | ---------------------------------------------------------------- | ----------------- |
  * | 4xx answered by the upstream or refused locally (429, 400, 401,  | yes (normal)      |
  * |   403, 404, 413, ...), except 408                                |                   |
- * | non-timeout 5xx that came back with an upstream error body or    | yes (normal)      |
- * |   headers                                                        |                   |
+ * | 5xx other than 504 with an upstream error body or headers,       | yes (normal)      |
+ * |   including 522/524 with an error body or a non-streaming answer |                   |
  * | connect/DNS failure before any byte was sent (ECONNREFUSED,      | yes (normal)      |
  * |   ENOTFOUND, EAI_AGAIN, ENETUNREACH, UND_ERR_CONNECT_TIMEOUT)    |                   |
  * | 5xx answered by the node with no usable answer (empty body), or  | next key / target |
  * |   a connection dropped before any response arrived               | (same connection  |
  * |                                                                  |  never replayed)  |
- * | timeout after the request was sent (408/504/522/524,             | no                |
- * |   including a body timeout), malformed/unusable 2xx reply, a     |                   |
- * |   reply cut or over the size cap after a 2xx                     |                   |
+ * | timeout after the request was sent: 408/504 (including a body    | no                |
+ * |   timeout), or an empty streamed 522/524; malformed/unusable 2xx |                   |
+ * |   reply, a reply cut or over the size cap after a 2xx            |                   |
  *
  * The absolute no-replay marker (custom JSON API nodes, malformed replies, timeouts,
  * mid-response breaks) makes the response the combo's final answer instead of resending
@@ -62,8 +62,12 @@ const DROPPED_BEFORE_RESPONSE_PATTERN =
   /\b(?:ECONNRESET|EPIPE|UND_ERR_SOCKET)\b|socket hang up|other side closed/i;
 const BODY_TIMEOUT_ERROR_CODES = new Set(["UND_ERR_BODY_TIMEOUT"]);
 const BODY_TIMEOUT_PATTERN = /\bUND_ERR_BODY_TIMEOUT\b|Response body read timeout/i;
-// 522/524 are gateway timeouts (Cloudflare-style empty 522/524): the origin may still
-// be generating, so they are as ambiguous as 408/504 and never trigger failover.
+// 408/504 mean the request was in flight; they stay ambiguous even when an error body
+// arrived, so they never become a definite rejection.
+const DEFINITE_REJECTION_TIMEOUT_STATUSES = new Set([408, 504]);
+// 522/524 are CDN gateway timeouts: an empty streamed 522/524 stays final like 408/504
+// because the origin may still be generating. An error body or a non-streaming answer
+// has a usable response to classify and keeps normal failover.
 const TIMEOUT_STATUSES = new Set([408, 504, 522, 524]);
 
 // 5xx synthesized locally from an answered request that produced no usable output. The
@@ -205,8 +209,8 @@ export function isDefiniteCustomNodeRejection(result: CustomNodeFailureResult): 
   const status = Number(result.status);
   if (!Number.isFinite(status) || status < 400) return false;
   if (failedBeforeSending(result)) return true;
-  // A timeout means the request was in flight (or forwarded by a gateway): ambiguous.
-  if (TIMEOUT_STATUSES.has(status)) return false;
+  // A 408/504 means the request was in flight (or forwarded by a gateway): ambiguous.
+  if (DEFINITE_REJECTION_TIMEOUT_STATUSES.has(status)) return false;
   return status < 500 || hasUpstreamErrorAnswer(result);
 }
 
