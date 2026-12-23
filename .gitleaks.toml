@@ -142,3 +142,1291 @@
       # `key: "PROTECTED_PRIORITY_INFRA_502_ENABLED"` is a flag name, not a credential.
       '''PROTECTED_PRIORITY_INFRA_502_ENABLED''',
     ]
+
+# ---------------------------------------------------------------------------
+# Test fixtures, documentation examples and root-file scan allowlists
+#
+# The CI scan covers tests/, docs/ and tracked root files. Every known fake
+# value found in those locations is allowlisted individually below with its
+# reason. A new value still counts as a finding and blocks the ratchet.
+# ---------------------------------------------------------------------------
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/integration/combo-matrix/fusion.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]integration[/\\]combo-matrix[/\\]fusion\.test\.ts$''']
+  regexes = ['''^sk-claude-fz0$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/integration/combo-matrix/decision-matrix.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]integration[/\\]combo-matrix[/\\]decision-matrix\.test\.ts$''']
+  regexes = ['''^sk-claude-400m$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/integration/combo-matrix/decision-matrix.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]integration[/\\]combo-matrix[/\\]decision-matrix\.test\.ts$''']
+  regexes = ['''^sk-claude-401$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/integration/combo-matrix/decision-matrix.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]integration[/\\]combo-matrix[/\\]decision-matrix\.test\.ts$''']
+  regexes = ['''^sk-claude-429$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/integration/combo-matrix/decision-matrix.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]integration[/\\]combo-matrix[/\\]decision-matrix\.test\.ts$''']
+  regexes = ['''^sk-claude-400g$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/integration/codex-claude-combo-signature-15534.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]integration[/\\]codex-claude-combo-signature-15534\.test\.ts$''']
+  regexes = ['''^sk-claude-15534$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/integration/codex-claude-combo-signature-15534.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]integration[/\\]codex-claude-combo-signature-15534\.test\.ts$''']
+  regexes = ['''^sk-claude-15534-foreign$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/integration/combo-failover-e2e.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]integration[/\\]combo-failover-e2e\.test\.ts$''']
+  regexes = ['''^sk-claude-3way$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/integration/combo-provider-exhaustion.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]integration[/\\]combo-provider-exhaustion\.test\.ts$''']
+  regexes = ['''^sk-anthropic-transient-429$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/integration/traffic-inspector-ws.test.ts (and 7 more test files); fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]integration[/\\]traffic-inspector-ws\.test\.ts$''', '''^tests[/\\]unit[/\\]api-bridge-client-address\.test\.ts$''', '''^tests[/\\]unit[/\\]responses-ws-proxy-error-sanitization\.test\.mjs$''', '''^tests[/\\]unit[/\\]responses-ws-proxy-handshake-origin\.test\.mjs$''', '''^tests[/\\]unit[/\\]traffic-inspector-ws-subscriber-leak-13152\.test\.ts$''', '''^tests[/\\]unit[/\\]v1-ws-bridge-frame-limits\.test\.ts$''', '''^tests[/\\]unit[/\\]v1-ws-handshake-origin\.test\.ts$''', '''^tests[/\\]unit[/\\]ws-bridge-client-address\.test\.ts$''']
+  regexes = ['''^dGhlIHNhbXBsZSBub25jZQ==$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/15930-encrypted-envelope-credential-rejected.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]15930-encrypted-envelope-credential-rejected\.test\.ts$''']
+  regexes = ['''^sk-live-abc123$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/12058-models-catalog-canonical-self-aliased.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]12058-models-catalog-canonical-self-aliased\.test\.ts$''']
+  regexes = ['''^sk-test-12058-alias$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/adapta-web-nonstream-error-boundary.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]adapta-web-nonstream-error-boundary\.test\.ts$''']
+  regexes = ['''^adapta-boundary-fixture-api-key-secret-20260902$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/a2a-tasks-post-require-api-key.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]a2a-tasks-post-require-api-key\.test\.ts$''']
+  regexes = ['''^omniroute-env-key-r73$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/a2a-dashboard-session-auth.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]a2a-dashboard-session-auth\.test\.ts$''']
+  regexes = ['''^test-jwt-secret-for-probe-12888$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/13679-insecure-default-password-nonloopback-login.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]13679-insecure-default-password-nonloopback-login\.test\.ts$''']
+  regexes = ['''^test-jwt-secret-13679d$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/13679-insecure-default-password-nonloopback-login.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]13679-insecure-default-password-nonloopback-login\.test\.ts$''']
+  regexes = ['''^test-peer-stamp-13679d$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/8200-perplexity-web-cookie-rotation.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]8200-perplexity-web-cookie-rotation\.test\.ts$''']
+  regexes = ['''^eyJhbGciOiJIUzI1NiJ9$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/a2a-tasks-auth.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]a2a-tasks-auth\.test\.ts$''']
+  regexes = ['''^omniroute-a2a-test-key$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/admission-virtual-lanes-9654.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]admission-virtual-lanes-9654\.test\.ts$''']
+  regexes = ['''^secret-key-12345$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/agent-sessions-usage.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]agent-sessions-usage\.test\.ts$''']
+  regexes = ['''^as_d70a21deaf1ed1a483a227ee1c2d7395$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/adobe-firefly.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]adobe-firefly\.test\.ts$''']
+  regexes = ['''^eyJzaWQiOiJ4In0=$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/api/providers-import-route-6836.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]api[/\\]providers-import-route-6836\.test\.ts$''']
+  regexes = ['''^sk-anthropic-1$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/api-error-response-sanitization-15159.test.ts (and 3 more test files); fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]api-error-response-sanitization-15159\.test\.ts$''', '''^tests[/\\]unit[/\\]blackbox-web-error-sanitization-15159\.test\.ts$''', '''^tests[/\\]unit[/\\]deepseek-web-error-sanitization-15159\.test\.ts$''', '''^tests[/\\]unit[/\\]image-upscale-stability-error-sanitization-15159\.test\.ts$''']
+  regexes = ['''^sk-1234567890abcdef$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/api-key-redis-auth-cache.test.tsx; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]api-key-redis-auth-cache\.test\.tsx$''']
+  regexes = ['''^test-api-key-secret-0123456789abcdef$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/api-key-allowlist-root-namespace-15409.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]api-key-allowlist-root-namespace-15409\.test\.ts$''']
+  regexes = ['''^test-api-key-secret-root-ns-15409$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/api-keys-create-no-hang-6570.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]api-keys-create-no-hang-6570\.test\.ts$''']
+  regexes = ['''^test-api-key-secret-6570$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/api-key-access-assign.test.ts (and 1 more test file); fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]api-key-access-assign\.test\.ts$''', '''^tests[/\\]unit[/\\]issue-6343-v0-web-alias-collision\.test\.ts$''']
+  regexes = ['''^0123456789abcdef0123456789abcdef$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/api-manager-filters.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]api-manager-filters\.test\.ts$''']
+  regexes = ['''^sk-prod-abc123$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/audio-fetch-failure-cors.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]audio-fetch-failure-cors\.test\.ts$''']
+  regexes = ['''^sk-live-FETCHFAIL-4242$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/apikey-connection-health-check.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]apikey-connection-health-check\.test\.ts$''']
+  regexes = ['''^AIzaSyTest1234567890abcdefghijklmnop$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/api-key-mask-fix.test.mjs; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]api-key-mask-fix\.test\.mjs$''']
+  regexes = ['''^sk-31c4eabcd1234efgh8600$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/audio-speech-kie-error-sanitization-15159.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]audio-speech-kie-error-sanitization-15159\.test\.ts$''']
+  regexes = ['''^sk-live-KIE-SPEECH-SECRET-7b1e4c$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/audio-transcription-kie-error-sanitization-15159.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]audio-transcription-kie-error-sanitization-15159\.test\.ts$''']
+  regexes = ['''^sk-live-KIE-SECRET-9f3a2b$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/authz/acp-open-mode-authz-and-probe.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]authz[/\\]acp-open-mode-authz-and-probe\.test\.ts$''']
+  regexes = ['''^acp-21010-api-key-secret$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/authz/acp-open-mode-authz-and-probe.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]authz[/\\]acp-open-mode-authz-and-probe\.test\.ts$''']
+  regexes = ['''^acp-21010-jwt-secret$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/api-key-self-service-sessions.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]api-key-self-service-sessions\.test\.ts$''']
+  regexes = ['''^test-secret-at-least-32-chars-long-0123456789$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/call-logs-row-filter.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]call-logs-row-filter\.test\.ts$''']
+  regexes = ['''^01ab6f86-3789-403a-9cf4-2f3f68551db9$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/chat-route-edge-cases.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]chat-route-edge-cases\.test\.ts$''']
+  regexes = ['''^req-idempotent-123$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/chatgpt-oauth-completion-errors-20575.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]chatgpt-oauth-completion-errors-20575\.test\.ts$''']
+  regexes = ['''^siwc-20575-test-encryption-key$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/check-tool-config-status.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]check-tool-config-status\.test\.ts$''']
+  regexes = ['''^sk_omniroute_testkey_1234567890abcdef$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/claude-mid-system-passthrough-16127.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]claude-mid-system-passthrough-16127\.test\.ts$''']
+  regexes = ['''^synthetic-key-16127$''']
+
+[[allowlists]]
+  description = "Synthetic private-key fixture value in tests/unit/claude-open-block-redaction.test.ts; fake test data, not a credential"
+  targetRules = ["private-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]claude-open-block-redaction\.test\.ts$''']
+  regexes = ['''^-----BEGIN PRIVATE KEY-----\\n" \+ "A"\.repeat\(bodyLength\),\n        \},\n      \},\n      \{ type: "content_block_delta", index: 1, delta: \{ type: "text_delta", text: "done" \} \},\n      \{ type: "content_block_stop", index: 1 \},\n      \{\n        type: "content_block_delta",\n        index: 0,\n        delta: \{ type: "text_delta", text: laterBody \+ "\\n-----END PRIVATE KEY-----$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/cloud-auth-connection-detail.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]cloud-auth-connection-detail\.test\.ts$''']
+  regexes = ['''^sk-proj-SECRETSECRETSECRET1234567890abcd$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/codex-oauth-refresh-persist-6352.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]codex-oauth-refresh-persist-6352\.test\.ts$''']
+  regexes = ['''^test-api-key-secret-6352$''']
+
+[[allowlists]]
+  description = "Synthetic JWT fixture value in tests/unit/codex-refresh-error-log-redaction.test.ts (and 1 more test file); fake test data, not a credential"
+  targetRules = ["jwt"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]codex-refresh-error-log-redaction\.test\.ts$''', '''^tests[/\\]unit[/\\]error-sanitizer-sk-key-qv45\.test\.ts$''']
+  regexes = ['''^eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/codex-refresh-error-log-redaction.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]codex-refresh-error-log-redaction\.test\.ts$''']
+  regexes = ['''^rt_Zq83kLmP0aXy9TuVw12345$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/codex-refresh-error-log-redaction.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]codex-refresh-error-log-redaction\.test\.ts$''']
+  regexes = ['''^cs_Zq83kLmP0aXy9TuVw12345$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/codex-scope-cooldown-clear-12817.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]codex-scope-cooldown-clear-12817\.test\.ts$''']
+  regexes = ['''^glm-clear-12817-key$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/combo-builder-effort-variants-8072.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]combo-builder-effort-variants-8072\.test\.ts$''']
+  regexes = ['''^huggingface-key-8072$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/combo-builder-effort-variants-8072.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]combo-builder-effort-variants-8072\.test\.ts$''']
+  regexes = ['''^crof-key-9485$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/cli-untrusted-cwd-env.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]cli-untrusted-cwd-env\.test\.ts$''']
+  regexes = ['''^OMNIROUTE_R6B1_ORDINARY$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/commandcode-cli-session-id.test.ts (and 1 more test file); fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]commandcode-cli-session-id\.test\.ts$''', '''^tests[/\\]unit[/\\]commandcode-provider-session-id\.test\.ts$''']
+  regexes = ['''^3F2504E0-4F89-41D3-9A0C-0305E82C3301$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/compatible-quota-anthropic-4999.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]compatible-quota-anthropic-4999\.test\.ts$''']
+  regexes = ['''^compatible-quota-4999-fixture-secret$''']
+
+[[allowlists]]
+  description = "Synthetic JWT fixture value in tests/unit/compression/quantumLockDetect.test.ts; fake test data, not a credential"
+  targetRules = ["jwt"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]compression[/\\]quantumLockDetect\.test\.ts$''']
+  regexes = ['''^eyJhbGciOiJIUzI1NiwidHlwIjoiSldUIn0\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c$''']
+
+[[allowlists]]
+  description = "Synthetic JWT fixture value in tests/unit/compression/quantumLockDetect.test.ts; fake test data, not a credential"
+  targetRules = ["jwt"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]compression[/\\]quantumLockDetect\.test\.ts$''']
+  regexes = ['''^eyJhbGciOiJIUzI1NiwidHlwIjoiSldUIn0\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.SflKxwRJSMeKKF2Q-$''']
+
+[[allowlists]]
+  description = "Synthetic private-key fixture value in tests/unit/compression/riskGateDetect.test.ts; fake test data, not a credential"
+  targetRules = ["private-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]compression[/\\]riskGateDetect\.test\.ts$''']
+  regexes = ['''^-----BEGIN PRIVATE KEY-----\\n" \+ "A"\.repeat\(20000\); // never closed\n    const start = Date\.now\(\);\n    RISK_PATTERNS\.find\(\(p\) => p\.category === "private_key"\)!\.regex\.lastIndex = 0;\n    const m = RISK_PATTERNS\.find\(\(p\) => p\.category === "private_key"\)!\.regex\.exec\(evil\);\n    assert\.equal\(m, null, "unterminated key must not match"\);\n    assert\.ok\(Date\.now\(\) - start < 200, "bounded regex must not hang"\);\n    assert\.ok\(MAX_PEM_LEN <= 4096\);\n  \}\);\n\}\);\n\ndescribe\("detectRiskSpans — guards", \(\) => \{\n  it\("promotes a self-evident PEM block on a single hit, even in a long message", \(\) => \{\n    const pem =\n      "-----BEGIN PRIVATE KEY-----$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/compression/riskGateDetect.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]compression[/\\]riskGateDetect\.test\.ts$''']
+  regexes = ['''^ABCDEFGH1234567890$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/compression/rtk-raw-output.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]compression[/\\]rtk-raw-output\.test\.ts$''']
+  regexes = ['''^sk-1234567890abcdefghijklmnop$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/compression/rtk-raw-output.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]compression[/\\]rtk-raw-output\.test\.ts$''']
+  regexes = ['''^abc123def456ghi$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/credential-scope-diagnostics-15889.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]credential-scope-diagnostics-15889\.test\.ts$''']
+  regexes = ['''^synthetic-15889-secret$''']
+
+[[allowlists]]
+  description = "Synthetic private-key fixture value in tests/unit/credential-private-key-pattern-linear.test.ts; fake test data, not a credential"
+  targetRules = ["private-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]credential-private-key-pattern-linear\.test\.ts$''']
+  regexes = ['''^-----BEGIN RSA PRIVATE KEY-----",\n  "MIIEowIBAAKCAQEAs3f1vR8nq2J5mJ0kP9yWq3xLbT7cG4hZ2uE6sQ1mN8dF0aB",\n  "c5Y7tK2pR9wX4zV1nM6qL3jH8gD0fS5aE2rT7yU9iO4pA1sD6fG3hJ8kL2zX5cV",\n  "-----END RSA PRIVATE KEY-----$''']
+
+[[allowlists]]
+  description = "Synthetic private-key fixture value in tests/unit/credential-private-key-pattern-linear.test.ts; fake test data, not a credential"
+  targetRules = ["private-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]credential-private-key-pattern-linear\.test\.ts$''']
+  regexes = ['''^-----BEGIN RSA PRIVATE KEY-----",\n  "Proc-Type: 4,ENCRYPTED",\n  "DEK-Info: DES-EDE3-CBC,3F17F5316E2BAC89",\n  "",\n  "hJ8kL2zX5cVb7nM1qW4eR6tY9uI0oP3aS5dF8gH2jK4lZ7xC9vB1nM3qW5eR7tY",\n  "-----END RSA PRIVATE KEY-----$''']
+
+[[allowlists]]
+  description = "Synthetic private-key fixture value in tests/unit/credential-private-key-pattern-linear.test.ts; fake test data, not a credential"
+  targetRules = ["private-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]credential-private-key-pattern-linear\.test\.ts$''']
+  regexes = ['''^-----BEGIN PRIVATE KEY-----\\n"\.repeat\(64_000\); // about 1\.8 MB\n  const started = performance\.now\(\);\n  const result = redactCredentials\(attack\);\n  const elapsed = performance\.now\(\) - started;\n  assert\.equal\(result\.text, attack, "nothing to redact without an END marker"\);\n  // The quadratic pattern took several seconds here; the linear one takes a few ms\.\n  assert\.ok\(elapsed < 1000, `redaction took \$\{Math\.round\(elapsed\)\} ms`\);\n\}\);\n\ntest\("a private key is still redacted", \(\) => \{\n  const result = redactCredentials\(`before\\n\$\{KEY\}\\nafter`\);\n  assert\.equal\(result\.text, "before\\n\[REDACTED:private_key\]\\nafter"\);\n\}\);\n\ntest\("an encrypted PEM with dashes in its headers is still redacted", \(\) => \{\n  const result = redactCredentials\(ENCRYPTED_KEY\);\n  assert\.equal\(result\.text, "\[REDACTED:private_key\]"\);\n\}\);\n\ntest\("two keys are redacted separately and the text between them stays", \(\) => \{\n  const result = redactCredentials\(`\$\{KEY\}\\nmiddle\\n\$\{KEY\}`\);\n  assert\.equal\(result\.text, "\[REDACTED:private_key\]\\nmiddle\\n\[REDACTED:private_key\]"\);\n\}\);\n\ntest\("a key after an unmatched BEGIN header is still redacted", \(\) => \{\n  const result = redactCredentials\(`-----BEGIN PRIVATE KEY-----$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/cursor-api-key-auth.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]cursor-api-key-auth\.test\.ts$''']
+  regexes = ['''^grok_test_key_0123456789$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/decrypt-failure-identify-credential-9927.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]decrypt-failure-identify-credential-9927\.test\.ts$''']
+  regexes = ['''^stale-key-9927-dedupe-A$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/decrypt-failure-identify-credential-9927.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]decrypt-failure-identify-credential-9927\.test\.ts$''']
+  regexes = ['''^stale-key-9927-dedupe-B$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/decrypt-stale-key-hint-6148.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]decrypt-stale-key-hint-6148\.test\.ts$''']
+  regexes = ['''^stale-key-6148-A$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/decrypt-stale-key-hint-6148.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]decrypt-stale-key-hint-6148\.test\.ts$''']
+  regexes = ['''^stale-key-6148-B$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/decrypt-stale-key-hint-6148.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]decrypt-stale-key-hint-6148\.test\.ts$''']
+  regexes = ['''^stale-key-6148-empty$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/db-apiKeys-crud.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]db-apiKeys-crud\.test\.ts$''']
+  regexes = ['''^env-key-test-abc123$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/deepseek-thinking-efforts.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]deepseek-thinking-efforts\.test\.ts$''']
+  regexes = ['''^crof-stale-glm-5-2-key$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/display-and-error-utils.test.ts (and 4 more test files); fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]display-and-error-utils\.test\.ts$''', '''^tests[/\\]unit[/\\]mcp-advanced-tools-error-sanitization-15159\.test\.ts$''', '''^tests[/\\]unit[/\\]mcp-internal-hop-error-sanitization-15159\.test\.ts$''', '''^tests[/\\]unit[/\\]mcp-jsonrpc-error-sanitization-15159\.test\.ts$''', '''^tests[/\\]unit[/\\]upstream-error-payload-sanitization\.test\.ts$''']
+  regexes = ['''^sk-live-SECRET123$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/duckduckgo-domain-4037.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]duckduckgo-domain-4037\.test\.ts$''']
+  regexes = ['''^serp_20250401_100419_ET-19d438eb199b2bf7c300$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/discovery-degraded-producers.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]discovery-degraded-producers\.test\.ts$''']
+  regexes = ['''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiJ0ZXN0In0\.signature$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/embedding-cooldown-integration-10347.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]embedding-cooldown-integration-10347\.test\.ts$''']
+  regexes = ['''^mistral-key-1$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/embedding-cooldown-integration-10347.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]embedding-cooldown-integration-10347\.test\.ts$''']
+  regexes = ['''^mistral-key-2$''']
+
+[[allowlists]]
+  description = "Synthetic Stripe-token fixture value in tests/unit/error-sanitizer-sk-key-qv45.test.ts; fake test data, not a credential"
+  targetRules = ["stripe-access-token"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]error-sanitizer-sk-key-qv45\.test\.ts$''']
+  regexes = ['''^sk_live_51H8xKzAbCdEfGhIjKlMn$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/executor-hyperagent.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]executor-hyperagent\.test\.ts$''']
+  regexes = ['''^testck1234567890$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/files-batches-list-header-scope-14481.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]files-batches-list-header-scope-14481\.test\.ts$''']
+  regexes = ['''^14481-fixture-key-secret$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/files-batches-management-ownership-13882.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]files-batches-management-ownership-13882\.test\.ts$''']
+  regexes = ['''^mgmt-ownership-13882-jwt-secret$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/files-batches-ownership-2jm2-m3hp.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]files-batches-ownership-2jm2-m3hp\.test\.ts$''']
+  regexes = ['''^ownership-2jm2-jwt-secret$''']
+
+[[allowlists]]
+  description = "Synthetic private-key fixture value in tests/unit/error-sensitive-redaction.test.ts; fake test data, not a credential"
+  targetRules = ["private-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]error-sensitive-redaction\.test\.ts$''']
+  regexes = ['''^-----BEGIN PGP PRIVATE KEY BLOCK-----\\n" \+\n      "Version: test\\n\\npgp-private-material\\n" \+\n      "-----END PGP PRIVATE KEY BLOCK-----$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/executor-vertex-extended.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]executor-vertex-extended\.test\.ts$''']
+  regexes = ['''^ya29\.existing$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/fixtures/error-public-boundaries-hardening.fixture.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]fixtures[/\\]error-public-boundaries-hardening\.fixture\.ts$''']
+  regexes = ['''^AbC9xY7pQ2mN8vR4kL6z$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/executor-codex.test.ts (and 1 more test file); fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]executor-codex\.test\.ts$''', '''^tests[/\\]unit[/\\]github-copilot-auto-model\.test\.ts$''']
+  regexes = ['''^conversation-1$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/gladia-result-url-origin.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]gladia-result-url-origin\.test\.ts$''']
+  regexes = ['''^gladia-secret-key-0c7e$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/github-copilot-auto-model.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]github-copilot-auto-model\.test\.ts$''']
+  regexes = ['''^conversation-2$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/github-copilot-capabilities.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]github-copilot-capabilities\.test\.ts$''']
+  regexes = ['''^copilot_plan=student$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/github-copilot-capabilities.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]github-copilot-capabilities\.test\.ts$''']
+  regexes = ['''^copilot_plan=enterprise$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/grok-cli-auth-json-paste-7610.test.ts (and 1 more test file); fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]grok-cli-auth-json-paste-7610\.test\.ts$''', '''^tests[/\\]unit[/\\]ui[/\\]grok-device-oauth-modal\.test\.tsx$''']
+  regexes = ['''^eyJhbGciOiJIUzI1NiJ9\.valid\.jwt$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/github-collector.test.ts (and 2 more test files); fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]github-collector\.test\.ts$''', '''^tests[/\\]unit[/\\]inspector-conversation-normalizer\.test\.ts$''', '''^tests[/\\]unit[/\\]ui[/\\]traffic-request-row-18077\.test\.tsx$''']
+  regexes = ['''^abc123def456$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/grok-cli-oauth.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]grok-cli-oauth\.test\.ts$''']
+  regexes = ['''^eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9\.eyJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20ifQ\.signature$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/guide-settings-apikey-null-3552.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]guide-settings-apikey-null-3552\.test\.ts$''']
+  regexes = ['''^sk-640ee8098385abef$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/image-upscale-error-log.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]image-upscale-error-log\.test\.ts$''']
+  regexes = ['''^sk-live-ZmFrZXNlY3JldDEyMzQ1Njc4OTBhYmNkZWY$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/issue-9407-gemini-web-validation-false-positive.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]issue-9407-gemini-web-validation-false-positive\.test\.ts$''']
+  regexes = ['''^abc123\.def456\.ghi789$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/kimi-coding-apikey-quota-4435.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]kimi-coding-apikey-quota-4435\.test\.ts$''']
+  regexes = ['''^sk-primary-test-123$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/kimi-credentials-extract.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]kimi-credentials-extract\.test\.ts$''']
+  regexes = ['''^eyJhbGciOiJIUzUxMiJ9\.eyJzdWIiOiIxMjMifQ\.sig$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/kimi-coding-plan-provider-limits.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]kimi-coding-plan-provider-limits\.test\.ts$''']
+  regexes = ['''^kimi-plan-fixture-key-with-32-bytes$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/kiro-content-stall-15260.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]kiro-content-stall-15260\.test\.ts$''']
+  regexes = ['''^15260-synthetic-api-secret$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/kiro-content-stall-15260.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]kiro-content-stall-15260\.test\.ts$''']
+  regexes = ['''^15260-synthetic-jwt-secret$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/kiro-auto-import-idc-2059.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]kiro-auto-import-idc-2059\.test\.ts$''']
+  regexes = ['''^aorAAAAAGidc-useast1-test$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/log-redaction.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]log-redaction\.test\.ts$''']
+  regexes = ['''^9f8e7d6c5b4a3210ffff$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/log-redaction.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]log-redaction\.test\.ts$''']
+  regexes = ['''^sk-proj-ABCDEFGHIJ1234567890$''']
+
+[[allowlists]]
+  description = "Synthetic JWT fixture value in tests/unit/mcp-internal-hop-error-sanitization-15159.test.ts; fake test data, not a credential"
+  targetRules = ["jwt"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]mcp-internal-hop-error-sanitization-15159\.test\.ts$''']
+  regexes = ['''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.dBjftJeZ4CVPmB92K27uhbUJU1p1r_wW1gFWFOEjXk$''']
+
+[[allowlists]]
+  description = "Synthetic JWT fixture value in tests/unit/mitm-masksecrets.test.ts; fake test data, not a credential"
+  targetRules = ["jwt"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]mitm-masksecrets\.test\.ts$''']
+  regexes = ['''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIiwic2NvcGUiOiJhZG1pbiJ9\.signature1234567890$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/muse-spark-ws-auth-token-9502.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]muse-spark-ws-auth-token-9502\.test\.ts$''']
+  regexes = ['''^ecto_1_sess=4240a308abcdefNVDg0$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/ocr-route-endpoint-gate-18510.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]ocr-route-endpoint-gate-18510\.test\.ts$''']
+  regexes = ['''^mistral-18510-key$''']
+
+[[allowlists]]
+  description = "Synthetic private-key fixture value in tests/unit/log-export-otlp-headers.test.ts; fake test data, not a credential"
+  targetRules = ["private-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]log-export-otlp-headers\.test\.ts$''']
+  regexes = ['''^-----BEGIN PRIVATE KEY----- synthetic -----END PRIVATE KEY-----"\],\n  \["unterminated private PEM", "-----BEGIN RSA PRIVATE KEY-----$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/log-export-otlp-headers.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]log-export-otlp-headers\.test\.ts$''']
+  regexes = ['''^encryption_key=x$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/observability-payloads.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]observability-payloads\.test\.ts$''']
+  regexes = ['''^key_c49d1c242feda590$''']
+
+[[allowlists]]
+  description = "Synthetic GitHub App token fixture value in tests/unit/merge-queue/github.test.mjs; fake test data, not a credential"
+  targetRules = ["github-app-token"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]merge-queue[/\\]github\.test\.mjs$''']
+  regexes = ['''^ghs_SuperSecretInstallationToken01234567$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/ocr-route-vertex.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]ocr-route-vertex\.test\.ts$''']
+  regexes = ['''^ya29\.minted-for-ocr$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/opaque-token-fingerprint.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]opaque-token-fingerprint\.test\.ts$''']
+  regexes = ['''^389faa3c31e10c880a5b4a506725160fd5165f1cd85e65619d12bcfde5296e9b$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/opaque-token-fingerprint.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]opaque-token-fingerprint\.test\.ts$''']
+  regexes = ['''^8418895b4383a7b3a3a2d68bf16380e0cde3738e4af896f40760a46624654d8a$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/opaque-token-fingerprint.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]opaque-token-fingerprint\.test\.ts$''']
+  regexes = ['''^eee7f56e4990fb676f2f941aec2f1928ea26cb8281f88c078dee71a53ff90ca9$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/openrouter-key-validation-auth-endpoint.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]openrouter-key-validation-auth-endpoint\.test\.ts$''']
+  regexes = ['''^sk-or-v1-definitely-invalid-key$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/openrouter-key-validation-auth-endpoint.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]openrouter-key-validation-auth-endpoint\.test\.ts$''']
+  regexes = ['''^sk-or-v1-valid-key$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/pii-per-type-selection.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]pii-per-type-selection\.test\.ts$''']
+  regexes = ['''^SK-abcdefghij0123456789$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/provider-connection-apikey-dedup.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]provider-connection-apikey-dedup\.test\.ts$''']
+  regexes = ['''^sk-DUP-123456$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/provider-failover-bound-continuation.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]provider-failover-bound-continuation\.test\.ts$''']
+  regexes = ['''^ya29\.test-claim$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/provider-patch-ratelimit-protection-11278.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]provider-patch-ratelimit-protection-11278\.test\.ts$''']
+  regexes = ['''^test-jwt-secret-11278-ratelimit$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/provider-prefix-grandfather-17278.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]provider-prefix-grandfather-17278\.test\.ts$''']
+  regexes = ['''^synthetic-test-key-17278$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/provider-specific-data-secrets-at-rest.test.ts (and 1 more test file); fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]provider-specific-data-secrets-at-rest\.test\.ts$''', '''^tests[/\\]unit[/\\]provider-specific-data-secrets-response\.test\.ts$''']
+  regexes = ['''^ghu_copilotbearer_0123456789abcdef$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/provider-specific-secrets-db-16836.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]provider-specific-secrets-db-16836\.test\.ts$''']
+  regexes = ['''^secret-apiKey-16836$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/provider-specific-secrets-16836.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]provider-specific-secrets-16836\.test\.ts$''']
+  regexes = ['''^primary-secret-16836$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/qoder-oauth-config.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]qoder-oauth-config\.test\.ts$''']
+  regexes = ['''^9d1c250a-e61b-44d9-88ed-5944d1962f5e$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/qoder-oauth-config.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]qoder-oauth-config\.test\.ts$''']
+  regexes = ['''^17e5f671-d194-4dfb-9706-5516cb48c098$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/qoder-oauth-config.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]qoder-oauth-config\.test\.ts$''']
+  regexes = ['''^Iv1\.b507a08c87ecfe98$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/quota-fair-share.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]quota-fair-share\.test\.ts$''']
+  regexes = ['''^policy=burst$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/quota-combos-sync.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]quota-combos-sync\.test\.ts$''']
+  regexes = ['''^sk-test-glm-quota-b2$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/radar-feed-cache-generated-at.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]radar-feed-cache-generated-at\.test\.ts$''']
+  regexes = ['''^test-encryption-key-for-radar-genat-tests-32b$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/radar-inertia.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]radar-inertia\.test\.ts$''']
+  regexes = ['''^omr_abcdef01234567890abcdef01234567890abcdef$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/radar-referrals-sync.test.ts (and 1 more test file); fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]radar-referrals-sync\.test\.ts$''', '''^tests[/\\]unit[/\\]radar-sync\.test\.ts$''']
+  regexes = ['''^omr_test-key-123$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/refactor-buildHeaders-preamble.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]refactor-buildHeaders-preamble\.test\.ts$''']
+  regexes = ['''^sk-primary-123$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/relay-claude-effort-tiers.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]relay-claude-effort-tiers\.test\.ts$''']
+  regexes = ['''^claude-3-5-sonnet$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/registry-utils.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]registry-utils\.test\.ts$''']
+  regexes = ['''^gladia-key-123$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/resolved-model-gate-playground-key-18471.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]resolved-model-gate-playground-key-18471\.test\.ts$''']
+  regexes = ['''^gate-18471-jwt-secret$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/resolved-model-gate-playground-key-18471.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]resolved-model-gate-playground-key-18471\.test\.ts$''']
+  regexes = ['''^gate-18471-self-loop-bearer$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/provider-validation-specialty.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]provider-validation-specialty\.test\.ts$''']
+  regexes = ['''^eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.test$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/search-432-plan-limit-cooldown.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]search-432-plan-limit-cooldown\.test\.ts$''']
+  regexes = ['''^tvly-test-key-12345$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/search-432-plan-limit-cooldown.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]search-432-plan-limit-cooldown\.test\.ts$''']
+  regexes = ['''^tvly-test-key-fetch-432$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/secret-compare-constant-time.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]secret-compare-constant-time\.test\.ts$''']
+  regexes = ['''^sk-env-passthrough-1234$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/security-fase01.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]security-fase01\.test\.ts$''']
+  regexes = ['''^qLk9f7xHm2pWzR4vN8tB3yE6uJ0aSdFgHjKlPmOn$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/security-fase01.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]security-fase01\.test\.ts$''']
+  regexes = ['''^xK9mR3vN7tB2yE5u$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/services/embedWsProxy.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]services[/\\]embedWsProxy\.test\.ts$''']
+  regexes = ['''^nr_testapikey1234$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/settings-json-import-key-state-ghsa-p42h.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]settings-json-import-key-state-ghsa-p42h\.test\.ts$''']
+  regexes = ['''^ghsa-p42h-synthetic-api-key-secret$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/settings/authz-bypass.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]settings[/\\]authz-bypass\.test\.ts$''']
+  regexes = ['''^initial-pass-cursor-t4$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/settings/authz-bypass.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]settings[/\\]authz-bypass\.test\.ts$''']
+  regexes = ['''^initial-pass-cursor-t4b$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/settings-env-hardening-21014.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]settings-env-hardening-21014\.test\.ts$''']
+  regexes = ['''^ff-21014-jwt-secret-for-put-route-test$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/settings-env-hardening-21014.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]settings-env-hardening-21014\.test\.ts$''']
+  regexes = ['''^ff-21014-api-key-secret$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/skill-execution-fence.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]skill-execution-fence\.test\.ts$''']
+  regexes = ['''^sk-live-secret123$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/sre-redact-logs.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]sre-redact-logs\.test\.ts$''']
+  regexes = ['''^sk-proj-abc123XYZ456def789GHI012jkl$''']
+
+[[allowlists]]
+  description = "Synthetic Google API-key fixture value in tests/unit/sre-redact-logs.test.ts; fake test data, not a credential"
+  targetRules = ["gcp-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]sre-redact-logs\.test\.ts$''']
+  regexes = ['''^AIzaSyD-1234567890abcdefghijklmnopqrstu$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/stream-bare-json-error-midstream.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]stream-bare-json-error-midstream\.test\.ts$''']
+  regexes = ['''^sk-proj-AbCdEf1234567890abcdefghijkl$''']
+
+[[allowlists]]
+  description = "Synthetic private-key fixture value in tests/unit/streaming-credential-fragments-17291.test.ts; fake test data, not a credential"
+  targetRules = ["private-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]streaming-credential-fragments-17291\.test\.ts$''']
+  regexes = ['''^-----BEGIN PRIVATE KEY-----\\n" \+ "B"\.repeat\(2400\) \+ "\\n-----END PRIVATE KEY-----";\n  assert\.equal\(\n    await collect\(\n      \["key " \+ key\.slice\(0, 1400\), key\.slice\(1400\) \+ " after"\],\n      "content",\n      8,\n      "done",\n      1024\n    \),\n    "key \[REDACTED:private_key\] after"\n  \);\n\}\);\n\ntest\("private key overflow recognizes a split closing marker and resumes ordinary text", async \(\) => \{\n  const body = "-----BEGIN RSA PRIVATE KEY-----$''']
+
+[[allowlists]]
+  description = "Synthetic private-key fixture value in tests/unit/streaming-credential-fragments-17291.test.ts; fake test data, not a credential"
+  targetRules = ["private-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]streaming-credential-fragments-17291\.test\.ts$''']
+  regexes = ['''^-----BEGIN PRIVATE KEY-----\\n" \+ "A"\.repeat\(3000\) \+ "\\n-----END PRIVATE KEY-----";\n  assert\.equal\(\n    await collect\(\["before " \+ key \+ " after"\], "content", 8, "done", 1024\),\n    "before \[REDACTED:private_key\] after"\n  \);\n  const plain = "🦜"\.repeat\(2000\) \+ " after";\n  assert\.equal\(\n    await collect\(\[plain\.slice\(0, 2500\), plain\.slice\(2500\)\], "content", 8, "done", 1024\),\n    plain\n  \);\n\}\);\ntest\("open private key body is fully masked at EOF, including incomplete internal tokens", async \(\) => \{\n  const key = "-----BEGIN PRIVATE KEY-----$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/sse-auth.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]sse-auth\.test\.ts$''']
+  regexes = ['''^sk-p2c-near-limit$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/sse-auth.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]sse-auth\.test\.ts$''']
+  regexes = ['''^sk-p2c-healthy$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/sse-auth.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]sse-auth\.test\.ts$''']
+  regexes = ['''^sk-p2c-rate-limited$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/thinking-signature-diagnostics-15534.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]thinking-signature-diagnostics-15534\.test\.ts$''']
+  regexes = ['''^PRIVATE_API_KEY_15534$''']
+
+[[allowlists]]
+  description = "Synthetic private-key fixture value in tests/unit/streaming-credential-transform.test.ts; fake test data, not a credential"
+  targetRules = ["private-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]streaming-credential-transform\.test\.ts$''']
+  regexes = ['''^-----BEGIN PRIVATE KEY-----\\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\\n-----END PRIVATE KEY-----";\n  const cut = key\.indexOf\("MIIEvQ"\) \+ 4;\n  const output = await runTransform\(createCredentialSseTransform\(\), \[\n    sseContent\(`k \$\{key\.slice\(0, cut\)\}`\),\n    sseContent\(`\$\{key\.slice\(cut\)\} tail`\),\n    "data: \[DONE\]\\n\\n",\n  \]\);\n  assert\.ok\(!output\.includes\("MIIEvQIBADANBgkqhkiG9w0BAQEFAASC"\)\);\n  assert\.match\(output, /\\\[REDACTED:private_key\\\]/\);\n\}\);\n\ntest\("partial connection string across chunks is masked", async \(\) => \{\n  const output = await runTransform\(createCredentialSseTransform\(\), \[\n    sseContent\("db mongodb://user:pa"\),\n    sseContent\("ssword@host/db tail"\),\n    "data: \[DONE\]\\n\\n",\n  \]\);\n  assert\.ok\(!output\.includes\("mongodb://user:password@"\)\);\n  assert\.match\(output, /\\\[REDACTED:connection_string\\\]/\);\n\}\);\n\ntest\("tool call arguments carrying a key are masked like the non-streaming path", async \(\) => \{\n  const payload = \{\n    choices: \[\n      \{\n        delta: \{\n          tool_calls: \[\{ function: \{ arguments: JSON\.stringify\(\{ api_key: OPENAI_KEY \}\) \} \}\],\n        \},\n      \},\n    \],\n  \};\n  const direct = redactCredentials\(JSON\.stringify\(\{ api_key: OPENAI_KEY \}\)\)\.text;\n  const output = await runTransform\(createCredentialSseTransform\(\), \[\n    `data: \$\{JSON\.stringify\(payload\)\}\\n\\n`,\n    "data: \[DONE\]\\n\\n",\n  \]\);\n  assert\.ok\(!output\.includes\(OPENAI_KEY\)\);\n  assert\.ok\(output\.includes\(direct\.match\(/\\\[REDACTED:\[\^\\\]\]\+\\\]/\)\?\.\[0\] \?\? "\[REDACTED:openai\]"\)\);\n\}\);\n\ntest\("snapshot event text is masked directly", async \(\) => \{\n  const output = await runTransform\(createCredentialSseTransform\(\), \[\n    `data: \{"type":"response\.output_text\.done","text":"final \$\{OPENAI_KEY\}"\}\\n\\n`,\n  \]\);\n  assert\.ok\(!output\.includes\(OPENAI_KEY\)\);\n  assert\.match\(output, /\\\[REDACTED:openai\\\]/\);\n\}\);\n\ntest\("tool-args snapshot accumulated over deltas never leaks between deltas", async \(\) => \{\n  const part1 = OPENAI_KEY\.slice\(0, 20\);\n  const part2 = OPENAI_KEY\.slice\(20\);\n  const output = await runTransform\(createCredentialSseTransform\(\), \[\n    `data: \{"type":"response\.function_call_arguments\.delta","delta":\$\{JSON\.stringify\(part1\)\}\}\\n\\n`,\n    `data: \{"type":"response\.function_call_arguments\.delta","delta":\$\{JSON\.stringify\(part2\)\}\}\\n\\n`,\n    `data: \{"type":"response\.completed","response":\{"output_text":"done \$\{OPENAI_KEY\}"\}\}\\n\\n`,\n  \]\);\n  assert\.ok\(!output\.includes\(OPENAI_KEY\.slice\(0, 10\)\)\);\n  assert\.match\(output, /\\\[REDACTED:openai\\\]/\);\n\}\);\n\ntest\("emoji at the emission boundary is not split", async \(\) => \{\n  const emoji = "😀";\n  const filler = "a"\.repeat\(600\);\n  const output = await runTransform\(createCredentialSseTransform\(\{ windowSize: 64 \}\), \[\n    sseContent\(`\$\{filler\}\$\{emoji\} tail \$\{OPENAI_KEY\} end`\),\n    "data: \[DONE\]\\n\\n",\n  \]\);\n  assert\.ok\(!output\.includes\(OPENAI_KEY\)\);\n  assert\.ok\(output\.includes\(emoji\)\);\n\}\);\n\ntest\("oversized unclosed private-key head is emitted marked, never clear", async \(\) => \{\n  const head = `-----BEGIN PRIVATE KEY-----$''']
+
+[[allowlists]]
+  description = "Synthetic private-key fixture value in tests/unit/streaming-credential-tool-order-19247.test.ts; fake test data, not a credential"
+  targetRules = ["private-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]streaming-credential-tool-order-19247\.test\.ts$''']
+  regexes = ['''^-----BEGIN RSA PRIVATE KEY-----\\n\$\{body\}`;\n  const output = await runTransform\(createCredentialSseTransform\(\), \[\n    header\(0, "save"\),\n    argsDelta\(0, JSON\.stringify\(\{ key: pem \}\)\),\n    header\(1, "status", JSON\.stringify\(\{ ok: true \}\)\),\n    chunk\(\{\}, "tool_calls"\),\n    "data: \[DONE\]\\n\\n",\n  \]\);\n  assert\.ok\(!output\.includes\(body\), "the key body must not reach the client"\);\n  const args = argsByIndex\(toolDeltas\(output\)\);\n  assert\.match\(args\.get\(0\) \?\? "", /\\\[REDACTED:private_key\\\]/\);\n\}\);\n\ntest\("#19247: interleaved upstream deltas still accumulate correctly by index", async \(\) => \{\n  const deltas = toolDeltas\(\n    await runTransform\(createCredentialSseTransform\(\), \[\n      header\(0, "a"\),\n      header\(1, "b"\),\n      argsDelta\(0, '\{"x":'\),\n      argsDelta\(1, '\{"y":'\),\n      argsDelta\(0, "1\}"\),\n      argsDelta\(1, "2\}"\),\n      chunk\(\{\}, "tool_calls"\),\n      "data: \[DONE\]\\n\\n",\n    \]\)\n  \);\n  const args = argsByIndex\(deltas\);\n  assert\.equal\(args\.get\(0\), '\{"x":1\}'\);\n  assert\.equal\(args\.get\(1\), '\{"y":2\}'\);\n\}\);\n\ntest\("#19247 guard: braces and an escaped quote inside a string keep the call held across a switch", async \(\) => \{\n  const half = Math\.floor\(OPENAI_KEY\.length / 2\);\n  const output = await runTransform\(createCredentialSseTransform\(\), \[\n    header\(0, "edit"\),\n    argsDelta\(0, `\{"code":"if \(a\) \{ return \\\\"\}\\\\"; \} token \$\{OPENAI_KEY\.slice\(0, half\)\}`\),\n    header\(1, "status"\),\n    argsDelta\(1, '\{"ok":true\}'\),\n    argsDelta\(0, `\$\{OPENAI_KEY\.slice\(half\)\} \}"\}`\),\n    chunk\(\{\}, "tool_calls"\),\n    "data: \[DONE\]\\n\\n",\n  \]\);\n  assert\.ok\(!output\.includes\(OPENAI_KEY\.slice\(0, 12\)\), "no clear key prefix on the wire"\);\n  assert\.ok\(!output\.includes\(OPENAI_KEY\.slice\(half\)\), "no clear key suffix on the wire"\);\n  const args = argsByIndex\(toolDeltas\(output\)\);\n  assert\.match\(args\.get\(0\) \?\? "", /\\\[REDACTED:openai/\);\n  assert\.ok\(\(args\.get\(0\) \?\? ""\)\.startsWith\('\{"code":"if \(a\) \{ return \\\\"\}\\\\"; \} token '\)\);\n  assert\.equal\(args\.get\(1\), '\{"ok":true\}'\);\n\}\);\n\ntest\("#19247 guard: two choices \(n > 1\) each keep their parallel calls contiguous", async \(\) => \{\n  const frame = \(choices: Array<Record<string, unknown>>, finish: string \| null = null\) =>\n    `data: \$\{JSON\.stringify\(\{\n      id: "chatcmpl-19247-n2",\n      object: "chat\.completion\.chunk",\n      model: "kilo-auto",\n      choices: choices\.map\(\(delta, index\) => \(\{ index, delta, finish_reason: finish \}\)\),\n    \}\)\}\\n\\n`;\n  const call = \(index: number, name: string, args: string\) => \(\{\n    tool_calls: \[\n      \{ index, id: `call_\$\{index\}`, type: "function", function: \{ name, arguments: args \} \},\n    \],\n  \}\);\n  const output = await runTransform\(createCredentialSseTransform\(\), \[\n    frame\(\[call\(0, "a", '\{"c":0,"t":0\}'\), call\(0, "x", '\{"c":1,"t":0\}'\)\]\),\n    frame\(\[call\(1, "b", '\{"c":0,"t":1\}'\), call\(1, "y", '\{"c":1,"t":1\}'\)\]\),\n    frame\(\[\{\}, \{\}\], "tool_calls"\),\n    "data: \[DONE\]\\n\\n",\n  \]\);\n  const perChoice = new Map<number, ToolCallDelta\[\]>\(\);\n  for \(const line of output\.split\("\\n"\)\) \{\n    if \(!line\.startsWith\("data: "\) \|\| line === "data: \[DONE\]"\) continue;\n    for \(const choice of JSON\.parse\(line\.slice\(6\)\)\.choices \?\? \[\]\) \{\n      const list = perChoice\.get\(choice\.index\) \?\? \[\];\n      list\.push\(\.\.\.\(choice\.delta\?\.tool_calls \?\? \[\]\)\);\n      perChoice\.set\(choice\.index, list\);\n    \}\n  \}\n  for \(const choiceIdx of \[0, 1\]\) \{\n    const deltas = perChoice\.get\(choiceIdx\) \?\? \[\];\n    const rebuilt = callsByIndexSwitch\(deltas\);\n    assert\.deepEqual\(\n      rebuilt\.map\(\(c\) => c\.args\),\n      \[0, 1\]\.map\(\(t\) => JSON\.stringify\(\{ c: choiceIdx, t \}\)\),\n      `choice \$\{choiceIdx\}: \$\{JSON\.stringify\(rebuilt\)\}`\n    \);\n    assert\.deepEqual\(deltas\.filter\(isEmptyContinuation\), \[\]\);\n  \}\n\}\);\n\ntest\("#19247 guard: a call past the 64 KB buffer limit keeps its text and order", async \(\) => \{\n  const piece = "abcdefghij "\.repeat\(1000\);\n  const half = Math\.floor\(OPENAI_KEY\.length / 2\);\n  const frames = \[header\(0, "write_file"\), argsDelta\(0, '\{"content":"'\)\];\n  for \(let i = 0; i < 7; i\+\+\) frames\.push\(argsDelta\(0, piece\)\);\n  frames\.push\(argsDelta\(0, `token \$\{OPENAI_KEY\.slice\(0, half\)\}`\)\);\n  frames\.push\(argsDelta\(0, `\$\{OPENAI_KEY\.slice\(half\)\} end"\}`\)\);\n  frames\.push\(header\(1, "status", '\{"ok":true\}'\), chunk\(\{\}, "tool_calls"\), "data: \[DONE\]\\n\\n"\);\n  const output = await runTransform\(createCredentialSseTransform\(\), frames\);\n  assert\.ok\(!output\.includes\(OPENAI_KEY\.slice\(0, 12\)\), "no clear key prefix on the wire"\);\n  assert\.ok\(!output\.includes\(OPENAI_KEY\.slice\(half\)\), "no clear key suffix on the wire"\);\n  const rebuilt = callsByIndexSwitch\(toolDeltas\(output\)\);\n  assert\.equal\(rebuilt\.length, 2, `expected 2 calls, got \$\{rebuilt\.length\}`\);\n  assert\.ok\(rebuilt\[0\]\.args\.startsWith\('\{"content":"' \+ piece\.repeat\(7\) \+ "token "\)\);\n  assert\.match\(rebuilt\[0\]\.args, /\\\[REDACTED:openai/\);\n  assert\.ok\(rebuilt\[0\]\.args\.endsWith\(' end"\}'\)\);\n  assert\.equal\(rebuilt\[1\]\.args, '\{"ok":true\}'\);\n\}\);\n\ntest\("#19247 guard: a delta that returns to an earlier index is still redacted", async \(\) => \{\n  const output = await runTransform\(createCredentialSseTransform\(\), \[\n    header\(0, "a", '\{"a":1\}'\),\n    header\(1, "b", '\{"b":2\}'\),\n    argsDelta\(0, ` \{"k":"\$\{AWS_KEY\}"\}`\),\n    chunk\(\{\}, "tool_calls"\),\n    "data: \[DONE\]\\n\\n",\n  \]\);\n  assert\.ok\(!output\.includes\(AWS_KEY\), "raw AWS key must not reach the client"\);\n  const args = argsByIndex\(toolDeltas\(output\)\);\n  assert\.ok\(\(args\.get\(0\) \?\? ""\)\.startsWith\('\{"a":1\}'\)\);\n  assert\.match\(args\.get\(0\) \?\? "", /\\\[REDACTED:aws\\\]/\);\n  assert\.equal\(args\.get\(1\), '\{"b":2\}'\);\n\}\);\n\nconst SPLIT_KEY = \["sk", "-", "ZYXWVUTSRQPONMLKJIHGFEDCBA", "zyxwvutsrqponmlkjihgfe"\]\.join\(""\);\n\n/\*\* Call 0 is still held when call 1 starts: no call 0 argument text before call 1's first delta\. \*/\nfunction assertCall0HeldAtSwitch\(deltas: ToolCallDelta\[\]\) \{\n  const firstCall1 = deltas\.findIndex\(\(delta\) => delta\.index === 1\);\n  assert\.ok\(firstCall1 >= 0, "call 1 reached the client"\);\n  const early = deltas\n    \.slice\(0, firstCall1\)\n    \.filter\(\(delta\) => delta\.index === 0 && \(delta\.function\?\.arguments \?\? ""\) !== ""\);\n  assert\.deepEqual\(early, \[\], "an incomplete call 0 must not drain at the switch"\);\n\}\n\nfor \(const \[label, call0Before\] of \[\n  \["an escaped quote before a brace", \['\{"a":"x\\\\"\}'\]\],\n  \["a brace inside a string", \['\{"a":"\}'\]\],\n  \["an escape cut at the end of a delta", \['\{"a":"x\\\\', '"\}'\]\],\n\] as const\) \{\n  test\(`#19247 guard: \$\{label\} does not look like a closed call at the switch`, async \(\) => \{\n    const frames = \[header\(0, "edit"\)\];\n    for \(const part of call0Before\) frames\.push\(argsDelta\(0, part\)\);\n    frames\.push\(header\(1, "status", '\{"ok":true\}'\)\);\n    frames\.push\(argsDelta\(0, ` \$\{SPLIT_KEY\}"\}`\)\);\n    frames\.push\(chunk\(\{\}, "tool_calls"\), "data: \[DONE\]\\n\\n"\);\n    const output = await runTransform\(createCredentialSseTransform\(\), frames\);\n    assert\.ok\(!output\.includes\(SPLIT_KEY\.slice\(0, 12\)\), "no clear key prefix on the wire"\);\n    assert\.ok\(!output\.includes\(SPLIT_KEY\.slice\(-12\)\), "no clear key suffix on the wire"\);\n    const deltas = toolDeltas\(output\);\n    assertCall0HeldAtSwitch\(deltas\);\n    const args = argsByIndex\(deltas\);\n    assert\.ok\(\(args\.get\(0\) \?\? ""\)\.startsWith\(call0Before\.join\(""\)\)\);\n    assert\.match\(args\.get\(0\) \?\? "", /\\\[REDACTED:openai/\);\n    assert\.equal\(args\.get\(1\), '\{"ok":true\}'\);\n  \}\);\n\}\n\ntest\("#19247 guard: arguments that are not JSON are not drained at a tool-call switch", async \(\) => \{\n  const user = \["ad", "min"\]\.join\(""\);\n  const firstPart = \["hunter", "2\}"\]\.join\(""\);\n  const output = await runTransform\(createCredentialSseTransform\(\), \[\n    header\(0, "edit"\),\n    argsDelta\(0, \["\{", "postgres", "://", user, ":", firstPart\]\.join\(""\)\),\n    header\(1, "status", '\{"ok":true\}'\),\n    argsDelta\(0, \["tail", "pass", "@db\.internal:5432/prod"\]\.join\(""\)\),\n    chunk\(\{\}, "tool_calls"\),\n    "data: \[DONE\]\\n\\n",\n  \]\);\n  assert\.ok\(!output\.includes\(\[user, ":", "hunter"\]\.join\(""\)\), "no clear user and password pair"\);\n  const deltas = toolDeltas\(output\);\n  assertCall0HeldAtSwitch\(deltas\);\n  const args = argsByIndex\(deltas\);\n  assert\.match\(args\.get\(0\) \?\? "", /\\\[REDACTED:connection_string\\\]/\);\n  assert\.equal\(args\.get\(1\), '\{"ok":true\}'\);\n\}\);\n\ntest\("#19247 guard: an open PEM block keeps a completed call held at the switch", async \(\) => \{\n  const begin = \["-----BEGIN RSA", " PRIVATE KEY-----$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/tos-provider-alias-15059.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]tos-provider-alias-15059\.test\.ts$''']
+  regexes = ['''^synthetic-tos-alias-15059-secret$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/tokenrouter-usage.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]tokenrouter-usage\.test\.ts$''']
+  regexes = ['''^sk-mgmt-secret-1234567890$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/upstream-error-passthrough.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]upstream-error-passthrough\.test\.ts$''']
+  regexes = ['''^sk-abc123def456$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/upstream-error-passthrough.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]upstream-error-passthrough\.test\.ts$''']
+  regexes = ['''^xyzabc123secret$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/usage-quota-row-visibility.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]usage-quota-row-visibility\.test\.ts$''']
+  regexes = ['''^claude-opus-4-6-thinking$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/vertex-models-route.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]vertex-models-route\.test\.ts$''']
+  regexes = ['''^ya29\.vertex-eu-pinned$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/vertex-models-route.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]vertex-models-route\.test\.ts$''']
+  regexes = ['''^ya29\.vertex-us-central1$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/zai-web-chat-endpoint-8014-probe.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]zai-web-chat-endpoint-8014-probe\.test\.ts$''']
+  regexes = ['''^e30\.eyJpZCI6InVzZXItMTIzIn0\.sig$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/zed-provider.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]zed-provider\.test\.ts$''']
+  regexes = ['''^ZW5jcnlwdGVk$''']
+
+[[allowlists]]
+  description = "Known fake fixture value matching the generic-api-key rule in tests/unit/webdav-server-3485.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]webdav-server-3485\.test\.ts$''']
+  regexes = ['''^webdav-test-encryption-key-32chars-ok$''']
+
+[[allowlists]]
+  description = "Mermaid sequence-diagram arrow label for the ProvAuth participant in the translated architecture doc; prose, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^docs[/\\]i18n[/\\]az[/\\]docs[/\\]architecture[/\\]ARCHITECTURE\.md$''']
+  regexes = ['''^autentifikasiya/cihaz$''']
+
+[[allowlists]]
+  description = "Old tokenized CLI URL example token fixed to a placeholder in the English source by b459f00099, still present in generated docs/i18n mirrors awaiting the translation wave; an example, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^docs[/\\]i18n[/\\][^/\\]+[/\\]docs[/\\]reference[/\\]CLI-TOOLS\.md$''']
+  regexes = ['''^sk-a3ab3c080beaee3a-69f4a4-070d71af$''']
+
+[[allowlists]]
+  description = "Mermaid sequence-diagram arrow label for the ProvAuth participant in the translated architecture doc; prose, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^docs[/\\]i18n[/\\]es[/\\]docs[/\\]architecture[/\\]ARCHITECTURE\.md$''']
+  regexes = ['''^intercambio/sondeo$''']
+
+[[allowlists]]
+  description = "finish_reason=length token-limit reason in the Finnish translated routing doc; not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^docs[/\\]i18n[/\\]fi[/\\]docs[/\\]architecture[/\\]ADAPTIVE_ROUTING\.md$''']
+  regexes = ['''^finish_reason=length$''']
+
+[[allowlists]]
+  description = "Mermaid sequence-diagram arrow label for the ProvAuth participant in the translated architecture doc; prose, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^docs[/\\]i18n[/\\]id[/\\]docs[/\\]architecture[/\\]ARCHITECTURE\.md$''']
+  regexes = ['''^pertukaran/polling$''']
+
+[[allowlists]]
+  description = "Mermaid sequence-diagram arrow label for the ProvAuth participant in the translated architecture doc; prose, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^docs[/\\]i18n[/\\]it[/\\]docs[/\\]architecture[/\\]ARCHITECTURE\.md$''']
+  regexes = ['''^scambio/polling$''']
+
+[[allowlists]]
+  description = "Mermaid sequence-diagram arrow label for the ProvAuth participant in the translated architecture doc; prose, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^docs[/\\]i18n[/\\]uz[/\\]docs[/\\]architecture[/\\]ARCHITECTURE\.md$''']
+  regexes = ['''^autentifikatsiya/qurilma$''']
+
+[[allowlists]]
+  description = "Overlapping synthetic API-key pattern match in tests/unit/credential-private-key-pattern-linear.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]credential-private-key-pattern-linear\.test\.ts$''']
+  regexes = ['''^MIIEowIBAAKCAQEAs3f1vR8nq2J5mJ0kP9yWq3xLbT7cG4hZ2uE6sQ1mN8dF0aB$''']
+
+[[allowlists]]
+  description = "Overlapping synthetic API-key pattern match in tests/unit/error-sanitizer-sk-key-qv45.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]error-sanitizer-sk-key-qv45\.test\.ts$''']
+  regexes = ['''^eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U$''']
+
+[[allowlists]]
+  description = "Overlapping synthetic API-key pattern match in tests/unit/sre-redact-logs.test.ts; fake test data, not a credential"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]sre-redact-logs\.test\.ts$''']
+  regexes = ['''^AIzaSyD-1234567890abcdefghijklmnopqrstu$''']

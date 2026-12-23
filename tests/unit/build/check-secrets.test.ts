@@ -18,6 +18,10 @@ import {
   MAX_DIR_TIMEOUT_MS,
   resolveReleaseMergeHead,
   isInheritedFromRelease,
+  SECRET_SCAN_DIRS,
+  SECRET_SCAN_LOCATIONS,
+  ROOT_TRACKED_FILES_LOCATION,
+  listTrackedRootFiles,
   // @ts-expect-error — .mjs helper has no type declarations; runtime shape is known.
 } from "../../../scripts/check/check-secrets.mjs";
 
@@ -1019,5 +1023,101 @@ test(
     assert.equal(result.calls, 1);
     assert.doesNotMatch(result.stderr, /retrying once|infrastructure timeout/);
     assert.match(result.stderr, /ERRO ao executar gitleaks em 'src'/);
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Scan locations: tests, docs and tracked root files
+// ---------------------------------------------------------------------------
+
+const scanLocations = SECRET_SCAN_LOCATIONS as string[];
+const scanDirsList = SECRET_SCAN_DIRS as string[];
+const listRootFiles = listTrackedRootFiles as (root?: string) => string[];
+
+test("SECRET_SCAN_LOCATIONS covers tests, docs and tracked root files", () => {
+  for (const location of ["tests", "docs"]) {
+    assert.ok(scanDirsList.includes(location), `${location}/ is scanned`);
+    assert.ok(scanLocations.includes(location), `${location}/ is a scan location`);
+  }
+  assert.equal(ROOT_TRACKED_FILES_LOCATION, "root-tracked-files");
+  assert.ok(scanLocations.includes(ROOT_TRACKED_FILES_LOCATION));
+});
+
+test("listTrackedRootFiles returns only tracked files at the root", () => {
+  withStagedScanRepo((dir) => {
+    fs.mkdirSync(path.join(dir, "tests"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "tracked-root.txt"), "tracked\n");
+    fs.writeFileSync(path.join(dir, "untracked-root.txt"), "untracked\n");
+    fs.writeFileSync(path.join(dir, "tests", "nested.txt"), "nested\n");
+    initScanRepo(dir);
+    runGit(dir, "add", "--", "tracked-root.txt", "tests/nested.txt");
+
+    assert.deepEqual(listRootFiles(dir), ["tracked-root.txt"]);
+    assert.deepEqual(listRootFiles(path.join(dir, "missing-dir")), []);
+  });
+});
+
+const FAKE_LOCATION_GITLEAKS = [
+  "#!/bin/sh",
+  'printf \'%s|%s\\n\' "$PWD" "$*" >> "$FAKE_GITLEAKS_CALLS"',
+  'if [ "$PWD" != "$FAKE_REPO" ] && [ -f root-tracked.txt ]; then',
+  "  printf 'root-tracked-present\\n' >> \"$FAKE_GITLEAKS_CALLS\"",
+  "fi",
+  'if [ "$PWD" != "$FAKE_REPO" ] && [ ! -e node_modules ] && [ ! -d tests ] && [ ! -d docs ] && [ ! -e root-untracked.txt ]; then',
+  "  printf 'root-scan-exclusive\\n' >> \"$FAKE_GITLEAKS_CALLS\"",
+  "fi",
+  "printf '[]\\n'",
+  "exit 0",
+  "",
+].join("\n");
+
+test(
+  "dir scan covers tests, docs and only tracked root files",
+  { skip: process.platform === "win32" },
+  () => {
+    withStagedScanRepo((dir) => {
+      initScanRepo(dir);
+      writeStagedFixture(dir, "tests/unit/example.test.ts", "export const ok = true;\n");
+      writeStagedFixture(dir, "docs/example.md", "# Example\n");
+      writeStagedFixture(dir, "root-tracked.txt", "tracked root file\n");
+      fs.writeFileSync(path.join(dir, "root-untracked.txt"), "untracked root file\n");
+      fs.mkdirSync(path.join(dir, "node_modules", "dep"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "node_modules", "dep", "index.js"), "module.exports = {};\n");
+
+      const binDir = path.join(dir, ".fake-bin");
+      fs.mkdirSync(binDir);
+      fs.writeFileSync(path.join(binDir, "gitleaks"), FAKE_LOCATION_GITLEAKS, { mode: 0o755 });
+      const callLog = path.join(dir, ".fake-calls");
+      const repo = fs.realpathSync(dir);
+      const result = spawnSync(process.execPath, [scanner, "--quiet"], {
+        cwd: dir,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          PATH: [binDir, process.env.PATH].join(path.delimiter),
+          FAKE_GITLEAKS_CALLS: callLog,
+          FAKE_REPO: repo,
+        },
+      });
+      assert.ifError(result.error);
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /^secretFindings=0$/m);
+
+      const log = fs.readFileSync(callLog, "utf8").trim().split("\n");
+      const calls = log.filter((line) => line.includes("|"));
+      const callTo = (dirName: string) =>
+        calls.find((line) => line.startsWith(`${repo}|dir ${dirName} `));
+      assert.ok(callTo("tests"), "tests/ is passed to gitleaks");
+      assert.ok(callTo("docs"), "docs/ is passed to gitleaks");
+      const rootCall = calls.find(
+        (line) => !line.startsWith(`${repo}|`) && line.includes("|dir . ")
+      );
+      assert.ok(rootCall, "tracked root files are scanned in a separate directory");
+      assert.ok(log.includes("root-tracked-present"), "tracked root file is scanned");
+      assert.ok(
+        log.includes("root-scan-exclusive"),
+        "the root scan reads only tracked root files (no untracked file, node_modules, tests or docs)"
+      );
+    });
   }
 );

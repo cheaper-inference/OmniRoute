@@ -418,6 +418,24 @@ measurement is missing.
 | `check:workflows`        | Workflow lint (actionlint + zizmor); missing/broken scanners, invalid reports or missing ratchet baseline fail as INCOMPLETE. Valid findings follow the selected strict/advisory/ratchet policy | Execution required; zizmor ratchet blocking in CI |
 | `check:openapi-breaking` | Public API contract against pinned event commits (PR merge-base, push before, merge-group base; scheduled/manual checkout first parent); required measurement fails closed                      | **Blocking with --ratchet**                       |
 
+#### Secret scan coverage and Git history
+
+`check:secrets` scans the bounded directory list (`SECRET_SCAN_DIRS`) plus, in a temporary
+directory, the tracked files at the repository root. The list includes `tests/` and `docs/`.
+The temporary root directory keeps `node_modules/` and every other directory out of the walk,
+so the gate stays inside the job's time budget. A regression test fails when one of these
+locations is dropped from the scan. Known fake values in test fixtures and documentation
+examples are allowlisted individually in `.gitleaks.toml`, each with its reason; a new value
+still counts as a finding.
+
+The full Git history is **not** scanned on a schedule. The CI working-tree scan covers every
+tracked location above and the pre-commit `--staged` scan covers each commit's staged files,
+but neither claims historical coverage. A recurring `gitleaks git` history walk would rescan
+every historical blob on every run, would need its own baseline for test fixtures whose paths
+have changed since they were committed, and grows without bound as history grows; that ongoing cost was not accepted for
+this gate. If a leak is suspected in history, run `gitleaks git` locally against the affected
+range and rotate the credential.
+
 ### Job: `docs-sync-strict`
 
 Runs for docs or code changes in admitted PRs to `main` or `release/**`. Blocks merge on failure.
