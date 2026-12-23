@@ -33,6 +33,7 @@ import { FORMATS } from "../../translator/formats.ts";
 import { takeEarlyKeepaliveBytes } from "../../utils/earlyKeepaliveByteBuffer.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
+import { readPhaseTimingSnapshot } from "../../utils/phaseTiming.ts";
 import { isEstimatedUsage } from "../../utils/usageTracking.ts";
 import { cloneBoundedChatLogPayload, truncateForLog } from "./logTruncation.ts";
 import { attachLogMeta } from "./cacheUsageMeta.ts";
@@ -709,6 +710,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
   const upstreamDispatchedAt = readUpstreamDispatchedAt();
   saveCallLog({
     upstreamHttp: upstreamHttp?.total ? upstreamHttp : null,
+    phaseTiming: readPhaseTimingSnapshot(),
     pendingRequestId: ctx.pendingRequestId,
     pendingRequestGeneration: ctx.pendingRequestGeneration,
     method: "POST",

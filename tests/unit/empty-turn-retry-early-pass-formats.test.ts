@@ -81,7 +81,10 @@ test("runEmptyTurnRetryLoop early-pass works across openai, claude, and openai-r
         captureBody: (b: unknown) => b,
       }),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error(`early-pass timed out for ${clientResponseFormat}`)), 1000)
+        setTimeout(
+          () => reject(new Error(`early-pass timed out for ${clientResponseFormat}`)),
+          1000
+        )
       ),
     ]);
     releaseTail();
@@ -100,7 +103,7 @@ test("runEmptyTurnRetryLoop early-pass works across openai, claude, and openai-r
   }
 });
 
-test("runEmptyTurnRetryLoop retries thought-only empty 200 turn (openai) and zero-chunk empty 200 turn (claude)", async () => {
+test("runEmptyTurnRetryLoop early-passes a thought-only 200 turn (openai) and retries a zero-chunk empty 200 turn (claude)", async () => {
   const thoughtOnly =
     `data: ${JSON.stringify({
       candidates: [{ content: { parts: [{ text: "only thinking", thought: true }] } }],
@@ -111,17 +114,34 @@ test("runEmptyTurnRetryLoop retries thought-only empty 200 turn (openai) and zer
   const zeroChunk =
     `data: ${JSON.stringify({ candidates: [] })}\n\n` +
     `data: ${JSON.stringify({ candidates: [] })}\n\ndata: [DONE]\n\n`;
-  const validReply =
-    `data: ${JSON.stringify({
-      candidates: [{ content: { parts: [{ text: "recovered-answer" }] }, finishReason: "STOP" }],
-    })}\n\ndata: [DONE]\n\n`;
+  const validReply = `data: ${JSON.stringify({
+    candidates: [{ content: { parts: [{ text: "recovered-answer" }] }, finishReason: "STOP" }],
+  })}\n\ndata: [DONE]\n\n`;
 
   const cases = [
-    { clientResponseFormat: FORMATS.OPENAI, emptyBody: thoughtOnly },
-    { clientResponseFormat: FORMATS.CLAUDE, emptyBody: zeroChunk },
+    {
+      clientResponseFormat: FORMATS.OPENAI,
+      emptyBody: thoughtOnly,
+      expectedRetries: 0,
+      expectedPattern: /only thinking|thought/,
+    },
+    {
+      clientResponseFormat: FORMATS.CLAUDE,
+      emptyBody: zeroChunk,
+      expectedRetries: 1,
+      expectedPattern: /recovered-answer/,
+    },
+    {
+      // A client format without a reasoning-visible projection must keep the
+      // turn on the bounded-read/retry path instead of early-passing it.
+      clientResponseFormat: FORMATS.CLOVA,
+      emptyBody: thoughtOnly,
+      expectedRetries: 1,
+      expectedPattern: /recovered-answer/,
+    },
   ] as const;
 
-  for (const { clientResponseFormat, emptyBody } of cases) {
+  for (const { clientResponseFormat, emptyBody, expectedRetries, expectedPattern } of cases) {
     let retries = 0;
     const result = await runEmptyTurnRetryLoop({
       providerResponse: new Response(emptyBody, {
@@ -159,10 +179,95 @@ test("runEmptyTurnRetryLoop retries thought-only empty 200 turn (openai) and zer
       logTargetRequest: () => {},
       captureBody: (b: unknown) => b,
     });
-    assert.equal(retries, 1, `${clientResponseFormat}: expected 1 retry`);
-    assert.equal(result.adopted, true, `${clientResponseFormat}: expected adopted retry`);
+    assert.equal(
+      retries,
+      expectedRetries,
+      `${clientResponseFormat}: expected ${expectedRetries} retries`
+    );
+    assert.equal(
+      result.adopted,
+      expectedRetries > 0,
+      `${clientResponseFormat}: adopted state follows the retry decision`
+    );
     const text = await result.providerResponse.text();
-    assert.match(text, /recovered-answer/);
+    assert.match(text, expectedPattern);
+  }
+});
+
+test("runEmptyTurnRetryLoop keeps draft-only and banner content classified when reasoning arrives first", async () => {
+  const encoder = new TextEncoder();
+  const validReply = `data: ${JSON.stringify({
+    candidates: [{ content: { parts: [{ text: "recovered-classifier" }] }, finishReason: "STOP" }],
+  })}\n\ndata: [DONE]\n\n`;
+  const heldContents = [
+    "<summary>draft only</summary>",
+    "⚠ Could not execute tool(s): invalid argument",
+  ];
+  for (const held of heldContents) {
+    let retries = 0;
+    const reasoningFirst = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({
+              candidates: [{ content: { parts: [{ text: "reasoning first", thought: true }] } }],
+            })}\n\n`
+          )
+        );
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({
+              candidates: [
+                {
+                  content: { parts: [{ text: held }] },
+                  finishReason: "STOP",
+                },
+              ],
+            })}\n\ndata: [DONE]\n\n`
+          )
+        );
+        controller.close();
+      },
+    });
+    const result = await runEmptyTurnRetryLoop({
+      providerResponse: new Response(reasoningFirst, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+      credentials: { connectionId: "conn-1" },
+      provider: "antigravity",
+      currentModel: "gemini-2.5-pro",
+      model: "gemini-2.5-pro",
+      targetFormat: FORMATS.ANTIGRAVITY,
+      clientResponseFormat: FORMATS.OPENAI,
+      isAborted: () => false,
+      timeoutMs: 0,
+      maxTimeoutMs: 0,
+      maxRetries: 1,
+      translatedBody: {},
+      finalBody: {},
+      providerUrl: "https://example.test",
+      providerHeaders: {},
+      correlationId: "corr-classifier",
+      traceId: "trace-classifier",
+      log: null,
+      getProviderCredentials: async () => ({ connectionId: "conn-2" }),
+      executeProviderRequest: async () => {
+        retries += 1;
+        return {
+          response: new Response(validReply, {
+            status: 200,
+            headers: { "Content-Type": "text/event-stream" },
+          }),
+        };
+      },
+      noteOutcome: () => {},
+      logTargetRequest: () => {},
+      captureBody: (b: unknown) => b,
+    });
+    assert.equal(retries, 1, `held content must still retry: ${held}`);
+    assert.equal(result.adopted, true);
+    assert.match(await result.providerResponse.text(), /recovered-classifier/);
   }
 });
 
@@ -172,10 +277,11 @@ test("runEmptyTurnRetryLoop waits on split draft block across Antigravity SSE fr
     ["<summary>draft", "</summary>"],
     ["<sum", "mary>draft", "</summary>"],
   ];
-  const validReply =
-    `data: ${JSON.stringify({
-      candidates: [{ content: { parts: [{ text: "recovered-after-split-draft" }] }, finishReason: "STOP" }],
-    })}\n\ndata: [DONE]\n\n`;
+  const validReply = `data: ${JSON.stringify({
+    candidates: [
+      { content: { parts: [{ text: "recovered-after-split-draft" }] }, finishReason: "STOP" },
+    ],
+  })}\n\ndata: [DONE]\n\n`;
 
   for (const parts of splitCases) {
     const splitDraftStream = new ReadableStream<Uint8Array>({
@@ -237,7 +343,11 @@ test("runEmptyTurnRetryLoop waits on split draft block across Antigravity SSE fr
       captureBody: (b: unknown) => b,
     });
 
-    assert.equal(retries, 1, `split draft-only turn (${parts.join("|")}) must not early-pass and must retry`);
+    assert.equal(
+      retries,
+      1,
+      `split draft-only turn (${parts.join("|")}) must not early-pass and must retry`
+    );
     assert.equal(result.adopted, true, "expected retry response to be adopted");
     const text = await result.providerResponse.text();
     assert.match(text, /recovered-after-split-draft/);
@@ -251,7 +361,9 @@ test("runEmptyTurnRetryLoop retains EOF pass for unclosed draft tag when stream 
       controller.enqueue(
         encoder.encode(
           `data: ${JSON.stringify({
-            candidates: [{ content: { parts: [{ text: "<summary>unclosed" }] }, finishReason: "STOP" }],
+            candidates: [
+              { content: { parts: [{ text: "<summary>unclosed" }] }, finishReason: "STOP" },
+            ],
           })}\n\ndata: [DONE]\n\n`
         )
       );

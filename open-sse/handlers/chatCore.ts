@@ -65,6 +65,7 @@ import {
   requiredOutputHeadroom,
 } from "./chatCore/finalOutputBudget.ts";
 import { withResilienceActionsContext } from "./chatCore/resilienceAttemptContext.ts";
+import { runWithPhaseAttemptContext } from "../utils/phaseTiming.ts";
 import { notePreviousResponseResumed } from "./chatCore/resumedResilienceNotes.ts";
 import { runStreamingResponse } from "./chatCore/streamingResponse.ts";
 import { runStreamingTail } from "./chatCore/streamingTail.ts";
@@ -511,7 +512,7 @@ export async function handleChatCore(args: Parameters<typeof handleChatCoreInner
   }
   return runWithCodexConnectionFence(fence, async () => {
     const result = await withResilienceActionsContext([args], (forwarded) =>
-      handleChatCoreInner(forwarded)
+      runWithPhaseAttemptContext(() => handleChatCoreInner(forwarded))
     );
     if (result?.response) bindCodexResponseFence(result.response, fence);
     return result;

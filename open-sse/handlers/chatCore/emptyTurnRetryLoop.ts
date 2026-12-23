@@ -16,6 +16,7 @@ import {
   formatBufferedVerdictLog,
   judgeBufferedTurn,
   readBoundedResponseOutcome,
+  clientFormatShowsReasoning,
   FLUSH_EMPTY_RETRY_MAX_BYTES,
   pickEmptyTurnRetryCredentials,
   type RetryRouting,
@@ -27,6 +28,13 @@ import { STREAM_RECOVERY } from "../../config/constants.ts";
 import { TRANSIENT_FINISH_RETRY_REASON } from "../../utils/geminiTransientFinish.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { isPublicOpenAIConnection } from "./targetFormat.ts";
+import {
+  notePhaseClassifierRun,
+  notePhaseRetryDecision,
+  notePhaseRetryDispatch,
+  notePhaseSelectedAttempt,
+  phaseAttemptRefFromSelection,
+} from "../../utils/phaseTiming.ts";
 
 type LoggerLike = {
   info?: (...args: unknown[]) => void;
@@ -93,6 +101,7 @@ export async function runEmptyTurnRetryLoop(
   let adopted = false;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const classifierStartedAt = Date.now();
     const read = await readBoundedResponseOutcome(
       providerResponse,
       FLUSH_EMPTY_RETRY_MAX_BYTES,
@@ -101,12 +110,22 @@ export async function runEmptyTurnRetryLoop(
         targetFormat: deps.targetFormat,
         sourceFormat: FORMATS.OPENAI,
         maxTotalMs: deps.maxTimeoutMs,
+        reasoningVisible: clientFormatShowsReasoning(deps.clientResponseFormat),
       }
     );
     const verdict: Verdict =
       read.kind === "text" && !deps.isAborted() && hasTrustedEmptyTurn(providerResponse)
         ? { kind: "pass", why: "native execution completed normally" }
         : judgeBufferedTurn(read, deps.targetFormat, deps.clientResponseFormat, deps.isAborted());
+    notePhaseClassifierRun({
+      startedAt: classifierStartedAt,
+      endedAt: Date.now(),
+      verdict: verdict.kind,
+      reason: verdict.kind === "pass" ? verdict.why : verdict.reason,
+      attempt: phaseAttemptRefFromSelection(upstreamHttpSelection),
+      connectionId:
+        typeof deps.credentials.connectionId === "string" ? deps.credentials.connectionId : null,
+    });
     if (verdict.kind === "pass") {
       notePass(deps, note, verdict);
       break;
@@ -117,16 +136,25 @@ export async function runEmptyTurnRetryLoop(
       noteBudgetExhausted(deps, note, verdict);
       break;
     }
+    const retryNumber = attempt + 1;
+    const verdictReason = "reason" in verdict ? verdict.reason : "empty turn";
+    notePhaseRetryDecision({
+      retry: retryNumber,
+      decidedAt: Date.now(),
+      reason: verdictReason,
+    });
     const adoptedRetry = await attemptRetry(
       deps,
       providerResponse,
       getProviderCredentials,
       note,
-      verdict
+      verdict,
+      retryNumber
     );
     if (!adoptedRetry) break;
     providerResponse = adoptedRetry.response;
     upstreamHttpSelection = adoptedRetry.upstreamHttpSelection ?? null;
+    notePhaseSelectedAttempt(phaseAttemptRefFromSelection(upstreamHttpSelection));
     finalBody = adoptedRetry.body;
     adopted = true;
   }
@@ -170,7 +198,8 @@ async function attemptRetry(
   currentResponse: Response,
   getProviderCredentials: typeof defaultGetProviderCredentials,
   note: typeof noteBufferedVerdictOutcome,
-  verdict: Verdict
+  verdict: Verdict,
+  retryNumber: number
 ): Promise<AdoptedRetry | null> {
   deps.log?.warn?.(
     "FLUSH_EMPTY_RETRY",
@@ -207,7 +236,7 @@ async function attemptRetry(
   const retryConnectionId = String(nextCreds.connectionId);
   deps.log?.info?.("FLUSH_EMPTY_RETRY", `retrying on ${retryConnectionId}`);
 
-  const prepared = await runRetryRequest(deps, currentResponse);
+  const prepared = await runRetryRequest(deps, currentResponse, retryNumber);
   if (!prepared) {
     restoreCredentials(deps.credentials, snapshot);
     return null;
@@ -227,13 +256,20 @@ function restoreCredentials(
 
 async function runRetryRequest(
   deps: EmptyTurnRetryDeps,
-  currentResponse: Response
+  currentResponse: Response,
+  retryNumber: number
 ): Promise<AdoptedRetry | null> {
   // Cancel the response this iteration judged (the original on the first retry, the
   // previously adopted retry afterwards), not always the original one.
   await currentResponse.body?.cancel().catch(() => {});
   let retryResult: unknown = null;
   try {
+    notePhaseRetryDispatch({
+      retry: retryNumber,
+      dispatchedAt: Date.now(),
+      connectionId:
+        typeof deps.credentials.connectionId === "string" ? deps.credentials.connectionId : null,
+    });
     retryResult = await deps.executeProviderRequest(deps.currentModel, false);
   } catch {
     return null;
@@ -248,6 +284,9 @@ async function runRetryRequest(
     provider: deps.provider,
     model: deps.model,
   });
+  const retrySelection =
+    (retryResult as { upstreamHttpSelection?: HttpAttemptSelection | null })
+      ?.upstreamHttpSelection ?? null;
   const ready = prepared.ok
     ? await ensureStreamReadiness(prepared, {
         timeoutMs: deps.timeoutMs,
@@ -255,6 +294,7 @@ async function runRetryRequest(
         provider: deps.provider,
         model: deps.model,
         log: deps.log,
+        phaseAttempt: phaseAttemptRefFromSelection(retrySelection),
       })
     : null;
   const preparedStream = ready && ready.ok ? ready.response : null;
@@ -269,8 +309,6 @@ async function runRetryRequest(
   return {
     response: inheritModelAvailabilityEvidence(retryResponse, preparedStream),
     body,
-    upstreamHttpSelection:
-      (retryResult as { upstreamHttpSelection?: HttpAttemptSelection | null })
-        ?.upstreamHttpSelection ?? null,
+    upstreamHttpSelection: retrySelection,
   };
 }

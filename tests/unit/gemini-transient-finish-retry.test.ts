@@ -142,7 +142,12 @@ const THOUGHT = geminiBody([{ text: "pondering", thought: true }]);
 const sse = (body: string) =>
   new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
 const GOOD_STREAM = stream(geminiBody([{ text: "served" }], "STOP"));
-const badStream = (finish: string) => stream(THOUGHT, geminiBody([], finish));
+// A genuinely empty buffered turn that terminates with the transient finish.
+// The empty STOP frame mirrors the original payload shape without the thought
+// delta, so the probe drains to the transient finish instead of early-passing.
+const badStream = (finish: string) => stream(geminiBody([], "STOP"), geminiBody([], finish));
+// A turn whose visible reasoning frame is forwarded before the transient finish.
+const reasonedBadStream = (finish: string) => stream(THOUGHT, geminiBody([], finish));
 
 function loopDeps(first: string, retries: string[], seen: { n: number }, over: Json = {}) {
   return {
@@ -228,4 +233,13 @@ test("loop: a second transient finish is not replayed again", async () => {
   assert.equal(seen.n, 1, "one retry, even though the retry budget is 4");
   assert.equal(result.adopted, true);
   assert.ok((await result.providerResponse.text()).includes("UNEXPECTED_TOOL_CALL"));
+});
+
+test("loop: a visible reasoning frame early-passes before a transient finish (#23897)", async () => {
+  const seen = { n: 0 };
+  const result = await runEmptyTurnRetryLoop(
+    loopDeps(reasonedBadStream("MALFORMED_FUNCTION_CALL"), [GOOD_STREAM], seen)
+  );
+  assert.equal(seen.n, 0, "no retry once a usable reasoning frame was forwarded");
+  assert.equal(result.adopted, false);
 });
