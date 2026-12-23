@@ -598,10 +598,18 @@ function sanitizeAntigravityGeminiRequest(
     ? { ...(request.generationConfig as Record<string, unknown>) }
     : {};
 
+  const genConfig = clean.generationConfig as Record<string, unknown>;
+  const hasStructuredOutput = Boolean(
+    genConfig.responseSchema !== undefined || genConfig.responseMimeType === "application/json"
+  );
   const geminiTools = buildGeminiTools(request.tools);
   if (geminiTools) {
     clean.tools = geminiTools;
-    clean.toolConfig = { functionCallingConfig: { mode: "VALIDATED" } };
+    // #23896: Claude 5.5 rejects injected VALIDATED toolConfig when paired with
+    // response_format json_schema (responseSchema / responseMimeType).
+    if (!hasStructuredOutput) {
+      clean.toolConfig = { functionCallingConfig: { mode: "VALIDATED" } };
+    }
   } else if (asRecord(request.toolConfig)) {
     clean.toolConfig = request.toolConfig;
   }
