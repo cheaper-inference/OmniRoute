@@ -1,3 +1,4 @@
+import { inheritApiKeyFailureFence, runWithApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import { isKimiCoding, isKimiCapacityObservation } from "../../services/kimiConcurrency.ts";
 import type {
   HttpAttemptSelection,
@@ -178,6 +179,7 @@ export async function runStreamingResponse(deps: StreamingDeps) {
   const result = await runStreamingResponseInner(deps);
   if (result?.carry?.providerResponse && result.response?.response) {
     inheritCodexResponseFence(result.carry.providerResponse, result.response.response);
+    inheritApiKeyFailureFence(result.carry.providerResponse, result.response.response);
   }
   return result;
 }
@@ -1221,14 +1223,16 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
 
     const errorConnectionId = getCurrentConnectionId() || connectionId;
     await runWithCodexResponseFence(providerResponse, () =>
-      applyProviderFailureClassification({
-        statusCode,
-        message,
-        headers: providerResponse.headers,
-        upstreamErrorBody,
-        retryAfterMs: internalRetryAfterMs,
-        targetModel: currentModel,
-      })
+      runWithApiKeyFailureFence(providerResponse, () =>
+        applyProviderFailureClassification({
+          statusCode,
+          message,
+          headers: providerResponse.headers,
+          upstreamErrorBody,
+          retryAfterMs: internalRetryAfterMs,
+          targetModel: currentModel,
+        })
+      )
     );
 
     appendRequestLog({

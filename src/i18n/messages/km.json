@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "បានកំណត់ការកំណត់រចនាសម្ព័ន្ធតម្រងប៉ារ៉ាម៉ែត្រឡើងវិញទៅលំនាំដើម",
     "paramFiltersResetError": "មិនអាចកំណត់ការកំណត់រចនាសម្ព័ន្ធតម្រងប៉ារ៉ាម៉ែត្រឡើងវិញបានទេ៖ {error}",
     "interceptionSectionTitle": "ការស្ទាក់ចាប់ឧបករណ៍វេប",
-    "interceptionSectionHint": "បញ្ជូនការហៅឧបករណ៍ web_search / web_fetch ដើមរបស់ provider នេះតាមរយៈ endpoint ស្វែងរក និងទាញយកផ្ទាល់របស់ OmniRoute ជំនួសឱ្យការអនុញ្ញាតឱ្យ provider ដំណើរការវាដោយផ្ទាល់។ តាមលំនាំដើម វាត្រូវបានបិទ — ឥរិយាបថដែលមានស្រាប់មិនត្រូវបានផ្លាស់ប្តូរទេ។",
+    "interceptionSectionDefaultsHint": "កំណត់ផ្លូវទៅកាន់ឧបករណ៍ web_search / web_fetch ដើមរបស់អ្នកផ្តល់សេវានេះ ហៅតាមរយៈការស្វែងរកផ្ទាល់ខ្លួនរបស់ OmniRoute និងទៅយកចំណុចបញ្ចប់ ជំនួសឱ្យការអនុញ្ញាតឱ្យអ្នកផ្តល់សេវាដំណើរការពួកវាពីដើម។ កុងតាក់នីមួយៗបង្ហាញពីអ្វីដែលអនុវត្តឥឡូវនេះ៖ ការកំណត់ដែលបានរក្សាទុក ឬលំនាំដើមរបស់អ្នកផ្តល់សេវានេះ នៅពេលដែលគ្មានអ្វីត្រូវបានរក្សាទុក។",
     "interceptSearchLabel": "ស្ទាក់ចាប់ web_search",
     "interceptSearchHint": "បម្លែងការហៅឧបករណ៍ web_search ដើមឱ្យទៅកាន់ /v1/search របស់ OmniRoute។",
+    "interceptSearchDefaultHint": "តាមលំនាំដើម៖ អ្នកផ្តល់សេវានេះមិនដំណើរការ web_search ខ្លួនវាទេ ដូច្នេះការហៅឧបករណ៍ web_search របស់វាទៅកាន់ OmniRoute's /v1/search លុះត្រាតែមានច្បាប់និយាយផ្ទុយពីនេះ។",
     "interceptFetchLabel": "ស្ទាក់ចាប់ web_fetch",
     "interceptFetchHint": "បម្លែងការហៅឧបករណ៍ web_fetch ដើមឱ្យទៅកាន់ /v1/web/fetch របស់ OmniRoute។",
     "interceptionLoadError": "មិនអាចផ្ទុកការកំណត់ការស្ទាក់ចាប់បានទេ៖ {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "ការណែនាំអំពីកូតាគ្រួសារ Antigravity",
         "description": "កំណត់ការដកគណនី Antigravity ដោយស្វ័យប្រវត្តិទៅកូតារបស់ម៉ូដែលដែលបានស្នើ។ វគ្គគ្រួសារ និងចំនួនសរុបប្រចាំសប្តាហ៍ក្លាយជាការប្រឹក្សា ហើយការឆ្លើយតបចំនួន 429 នៅតែបង្កឱ្យមានការចុះត្រជាក់។ បិទតាមលំនាំដើម។ នៅពេលបិទ វិនដូគ្រួសារដែលហត់នឿយអាចដកគណនីបាន។"
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "គណនីសមត្ថភាព Antigravity បរាជ័យ",
+        "description": "នៅពេលដែល Google ឆ្លើយតបសំណើ Antigravity ជាមួយ 503 MODEL_CAPACITY_EXHAUSTED ហើយគណនី Antigravity ដែលមានសិទ្ធិផ្សេងទៀតអាចទទួលយកវាបាន សូមផ្លាស់ទីសំណើទៅគណនីនោះតែម្តង ជំនួសឱ្យការរង់ចាំការពន្យារពេលម្តងទៀតរបស់ Google នៅលើគណនីដដែល។ បិទតាមលំនាំដើម៖ សំណើររង់ចាំ និងព្យាយាមម្តងទៀតនៅលើគណនីដដែល ដូចពីមុន។"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "ការកាត់ចេញជំហាន Combo ចាស់ៗដោយស្វ័យប្រវត្តិ",

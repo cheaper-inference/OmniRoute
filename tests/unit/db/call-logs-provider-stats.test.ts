@@ -51,7 +51,7 @@ test("avgLatencyMs is null when all durations are NULL, and the route propagates
   ).run(now);
 
   const { toNumberOrNull } = await import("../../../src/shared/utils/numeric.ts");
-  const rows = stats.getProviderMetrics();
+  const rows = await stats.getProviderMetrics();
   assert.equal(rows.length, 1);
   // Lib-level: passes before AND after (the driver already returns null — only
   // the TS type lied). Kept as documentation, not as red/green proof.

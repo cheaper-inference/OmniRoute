@@ -720,6 +720,11 @@ export function isAntigravityFamilyAggregateAdvisoryEnabled(): boolean {
   return isDefaultOffFlagEnabled("ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY");
 }
 
+/** ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED (default off): a capacity 503 moves to another account. */
+export function isAntigravityCapacityAccountFailoverEnabled(): boolean {
+  return isDefaultOffFlagEnabled("ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED");
+}
+
 /**
  * Image generation long jobs (#16260). Opt-in: off keeps the fixed image fetch budget, no
  * caller cancellation (499) and no Playground SSE wrapping.

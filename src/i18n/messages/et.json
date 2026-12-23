@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Parameetrifiltri konfiguratsioon lähtestati vaikeväärtustele",
     "paramFiltersResetError": "Parameetrifiltri konfiguratsiooni lähtestamine nurjus: {error}",
     "interceptionSectionTitle": "Veebitööriistade ümbersuunamine",
-    "interceptionSectionHint": "Suuna selle teenusepakkuja enda web_search / web_fetch tööriistakutsed OmniRoute'i otsingu- ja hankimislõpp-punktide kaudu, selle asemel et lasta teenusepakkujal neid ise käitada. Vaikimisi välja lülitatud — senine käitumine ei muutu.",
+    "interceptionSectionDefaultsHint": "Suunake selle pakkuja veebipõhise web_search / web_fetch tööriista kõned läbi OmniRoute enda otsingu ja tooge lõpp-punktid selle asemel, et lasta teenusepakkujal neid natiivselt käivitada. Iga lüliti näitab, mis praegu kehtib: salvestatud säte või selle pakkuja vaikeseade, kui midagi pole salvestatud.",
     "interceptSearchLabel": "Suuna web_search ümber",
     "interceptSearchHint": "Kirjuta teenusepakkuja enda web_search tööriistakutsed ümber OmniRoute'i lõpp-punktile /v1/search.",
+    "interceptSearchDefaultHint": "Vaikimisi sees: see pakkuja ei käita web_search ise, nii et selle web_search tööriista kutsed lähevad OmniRoute faili /v1/search, kui reegel ei ütle teisiti.",
     "interceptFetchLabel": "Suuna web_fetch ümber",
     "interceptFetchHint": "Kirjuta teenusepakkuja enda web_fetch tööriistakutsed ümber OmniRoute'i lõpp-punktile /v1/web/fetch.",
     "interceptionLoadError": "Ümbersuunamise seadete laadimine nurjus: {error}",
@@ -16097,6 +16098,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravitatsiooni perekonna kvoodinõuanne",
         "description": "Piirake automaatset Antigravity konto välistamist taotletud mudeli kvoodiga. Pereseanss ja iganädalased koguarvud muutuvad soovituslikuks ning 429 vastust põhjustavad endiselt jahtumist. Vaikimisi väljas. Kui see on keelatud, võib ammendatud pereaken konto välistada."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravitatsioonivõimsuse konto tõrkevahetus",
+        "description": "Kui Google vastab Antigravity päringule 503 MODEL_CAPACITY_EXHAUSTED ja mõni muu sobiv Antigravity konto võib selle vastu võtta, teisaldage päring kohe sellele kontole, selle asemel et oodata Google uuesti proovimise viivitust samal kontol. Vaikimisi väljas: taotlus ootab ja proovib uuesti samal kontol nagu varem."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Aegunud kombosammude automaatne kärpimine",

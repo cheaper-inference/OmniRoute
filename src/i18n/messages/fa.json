@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "پیکربندی فیلتر پارامتر به حالت پیش‌فرض بازنشانی شد",
     "paramFiltersResetError": "بازنشانی پیکربندی فیلتر پارامتر ناموفق بود: {error}",
     "interceptionSectionTitle": "رهگیری ابزار وب",
-    "interceptionSectionHint": "فراخوانی‌های ابزار بومی web_search / web_fetch این ارائه‌دهنده را به جای اجرای بومی توسط ارائه‌دهنده، از طریق اندپوینت‌های جستجو و واکشی خود OmniRoute هدایت کنید. به‌طور پیش‌فرض غیرفعال است — رفتار فعلی بدون تغییر باقی می‌ماند.",
+    "interceptionSectionDefaultsHint": "تماسهای ابزار web_search/web_fetch بومی این ارائهدهنده را از طریق جستجوی خود OmniRoute و واکشی نقاط پایانی بهجای اینکه به ارائهدهنده اجازه دهید آنها را به صورت بومی اجرا کند، مسیریابی کنید. هر سوئیچ آنچه اکنون اعمال می شود را نشان می دهد: تنظیم ذخیره شده یا پیش فرض این ارائه دهنده وقتی چیزی ذخیره نشده است.",
     "interceptSearchLabel": "رهگیری web_search",
     "interceptSearchHint": "بازنویسی فراخوانی‌های ابزار بومی web_search به /v1/search در OmniRoute.",
+    "interceptSearchDefaultHint": "به طور پیشفرض روشن: این ارائهدهنده خود web_search را اجرا نمیکند، بنابراین فراخوانیهای ابزار web_search آن به /v1/search OmniRoute میرود، مگر اینکه یک قانون خلاف آن را بگوید.",
     "interceptFetchLabel": "رهگیری web_fetch",
     "interceptFetchHint": "بازنویسی فراخوانی‌های ابزار بومی web_fetch به /v1/web/fetch در OmniRoute.",
     "interceptionLoadError": "بارگیری تنظیمات رهگیری ناموفق بود: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "مشاوره سهمیه خانواده ضد جاذبه",
         "description": "حذف خودکار حساب Antigravity را به سهمیه مدل درخواستی محدود کنید. جلسات خانواده و مجموع هفتگی تبدیل به مشاوره می شود و 429 پاسخ بالادستی همچنان باعث سرد شدن می شوند. به طور پیش فرض خاموش است. وقتی غیرفعال است، یک پنجره خانواده خسته میتواند حساب را حذف کند."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "خرابی حساب ظرفیت ضد جاذبه",
+        "description": "هنگامی که Google به درخواست Antigravity با 503 MODEL_CAPACITY_EXHAUSTED پاسخ میدهد و یک حساب Antigravity واجد شرایط دیگر میتواند آن را قبول کند، به جای اینکه منتظر تاخیر Google در همان حساب باشید، بلافاصله درخواست را به آن حساب منتقل کنید. به طور پیشفرض خاموش: درخواست در همان حساب قبلی منتظر میماند و دوباره تلاش میکند."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "هرس خودکار مراحل قدیمی Combo",

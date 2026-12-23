@@ -1,9 +1,11 @@
+import { runWithResponseFences } from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
 import { z } from "zod";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import { comboModelAddress, getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
 import { resolveCodexAdvertisedVersion } from "@omniroute/open-sse/config/codexClient.ts";
 import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
+import * as agFailover from "./chat/antigravityAccountFailover.ts";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
 import { createComboCredentialPreflight } from "./chat/comboCredentialPreflight.ts";
@@ -123,7 +125,6 @@ import { checkAndRefreshToken } from "../services/tokenRefresh";
 import {
   isCodexResponseCurrent,
   readCodexQuotaOwner,
-  runWithCodexResponseFence,
   STALE_CODEX_OPERATION_CODE,
   StaleCodexOperationError,
 } from "@/lib/db/codexConnectionFences";
@@ -2841,6 +2842,14 @@ async function handleSingleModelChat(
         (runtimeOptions.isVirtualAutoCombo && isVisionCategoryAutoRoute(comboName));
       // 4. Execute chat via core after breaker gate checks (with optional TLS tracking)
       if (telemetry) telemetry.startPhase("connect");
+      const accountFailoverAvailable = await agFailover.hasAlternateAntigravityAccount({
+        provider,
+        model: effectiveModel,
+        connectionId: credentials.connectionId,
+        excludedConnectionIds,
+        allowedConnections: effectiveAllowedConnections,
+        pinned: hasForcedConnection || Boolean(museOwner) || Boolean(runtimeOptions.managedLease),
+      });
       let execution: Awaited<ReturnType<typeof dispatchChatWithAffinityEviction>>;
       try {
         execution = await dispatchChatWithAffinityEviction(
@@ -2880,6 +2889,7 @@ async function handleSingleModelChat(
             providerProfile,
             cachedSettings: runtimeOptions.cachedSettings,
             skipUpstreamRetry: runtimeOptions.skipUpstreamRetry ?? false,
+            accountFailoverAvailable,
             nonReplayableRequest: customProviderNoReplay,
             correlationId: runtimeOptions?.correlationId ?? null,
             conversationId: runtimeOptions?.conversationId ?? null,
@@ -3560,6 +3570,7 @@ async function handleSingleModelChat(
         !runtimeOptions.providerFailoverPending &&
         !comboName &&
         !forceLiveComboTest &&
+        !agFailover.isCapacityFailover503(accountFailoverAvailable, result) &&
         shouldRetrySameAccountTransport({
           provider,
           status: result.status,
@@ -3612,7 +3623,7 @@ async function handleSingleModelChat(
 
       const { shouldFallback, cooldownMs } = skipConnectionDisable
         ? { shouldFallback: false, cooldownMs: 0 }
-        : await runWithCodexResponseFence(result.response, () =>
+        : await runWithResponseFences(result.response, () =>
             markAccountUnavailable(
               servedConnectionId,
               result.status,

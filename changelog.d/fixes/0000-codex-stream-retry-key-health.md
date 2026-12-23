@@ -1,0 +1,1 @@
+- Record credential-health failures from existing Codex stream retries only while the dispatched account and credential still own the response. This does not add retries or change when a stream can be retried.

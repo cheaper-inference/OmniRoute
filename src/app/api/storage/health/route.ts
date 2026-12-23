@@ -4,6 +4,7 @@ import { readdir, stat } from "fs/promises";
 import { resolveDataDir } from "@/lib/dataPaths";
 import {
   getAppLogRetentionDays,
+  getCallLogMaxTotalBytes,
   getCallLogRetentionDays,
   getCallLogsTableMaxRows,
   getProxyLogsTableMaxRows,
@@ -67,6 +68,7 @@ export async function GET() {
         callLogs: getCallLogsTableMaxRows(),
         proxyLogs: getProxyLogsTableMaxRows(),
       },
+      callLogsMaxTotalBytes: getCallLogMaxTotalBytes(),
       backupRetention: {
         maxFiles: getDbBackupMaxFiles(),
         days: getDbBackupRetentionDays(),

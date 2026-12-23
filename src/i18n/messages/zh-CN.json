@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "参数过滤器配置已重置为默认值",
     "paramFiltersResetError": "重置参数过滤器配置失败：{error}",
     "interceptionSectionTitle": "网页工具拦截",
-    "interceptionSectionHint": "将此提供者的原生 web_search / web_fetch 工具调用路由到 OmniRoute 自身的搜索和获取端点，而不是让提供者原生运行它们。默认关闭 — 现有行为保持不变。",
+    "interceptionSectionDefaultsHint": "通过OmniRoute自己的搜索和获取端点路由此提供程序的本机 web_search / web_fetch 工具调用，而不是让提供程序本地运行它们。每个开关都显示现在适用的内容：已保存的设置，或未保存任何内容时该提供程序的默认设置。",
     "interceptSearchLabel": "拦截 web_search",
     "interceptSearchHint": "将原生的 web_search 工具调用重写为 OmniRoute 的 /v1/search。",
+    "interceptSearchDefaultHint": "默认情况下打开：此提供程序本身不运行 web_search，因此其 web_search 工具调用转到OmniRoute的 /v1/search ，除非规则另有说明。",
     "interceptFetchLabel": "拦截 web_fetch",
     "interceptFetchHint": "将原生的 web_fetch 工具调用重写为 OmniRoute 的 /v1/web/fetch。",
     "interceptionLoadError": "加载拦截设置失败：{error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "反重力家庭配额咨询",
         "description": "将自动反重力帐户排除限制为所请求模型的配额。家庭会议和每周总数变为建议性的，上游 429 响应仍然会触发冷却。默认关闭。禁用后，耗尽的家庭窗口可以排除该帐户。"
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "反重力容量帐户故障转移",
+        "description": "当Google使用 503 MODEL_CAPACITY_EXHAUSTED应答反重力请求并且另一个符合条件的反重力帐户可以接受该请求时，请立即将请求移至该帐户，而不是等待Google在同一帐户上的重试延迟。默认关闭：请求像以前一样在同一帐户上等待并重试。"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "自动清理过期组合步骤",

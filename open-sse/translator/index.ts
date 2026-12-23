@@ -68,6 +68,7 @@ import {
 import { applyReasoningInputPolicy } from "../services/reasoningInputPolicy.ts";
 import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization";
 import { hoistSystemDirectiveEffort } from "./request/claude-to-openai.ts";
+import { defaultImageDetail } from "../handlers/chatCore/opencodeImageDetail.ts";
 
 bootstrapTranslatorRegistry();
 export { register } from "./registry.ts";
@@ -435,6 +436,8 @@ export function translateRequest(
     /** UA-detected GitHub Copilot client. Forwarded to translators via the
      *  transient `_copilotClient` credential flag (see openai-responses → openai). */
     copilotClient?: boolean;
+    /** OpenCode client: an image it sent without `detail` gets "high" (opencodeImageDetail.ts). */
+    opencodeClient?: boolean;
     /** Per-conversation key for the Antigravity upstream sessionId (prompt-cache scope). */
     antigravitySessionKey?: string | null;
   }
@@ -505,7 +508,13 @@ export function translateRequest(
   const readsNativeGeminiLevel =
     targetFormat === FORMATS.GEMINI ||
     (targetFormat === FORMATS.ANTIGRAVITY && sourceFormat !== FORMATS.CLAUDE);
-  result = applyThinkingBudget(result, null, readsNativeGeminiLevel ? normalizedModel : undefined);
+  result = applyThinkingBudget(
+    result,
+    null,
+    readsNativeGeminiLevel ? normalizedModel : undefined,
+    normalizedProvider,
+    sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE
+  );
   // Explicit reasoning-routing policies are final. The marker is internal and is
   // consumed here before any provider translation can see it.
   const rule = result?._omnirouteReasoningRule;
@@ -738,6 +747,12 @@ export function translateRequest(
 
       // Step 2: openai -> target (if target is not openai)
       if (targetFormat !== FORMATS.OPENAI) {
+        // Every client format is Chat here and an omitted image detail is still visible; the
+        // Responses translator below fills it with "auto". Only `messages` is replaced, because
+        // step 1 can attach non-enumerable metadata to `result`.
+        if (options?.opencodeClient && Array.isArray(result.messages)) {
+          result.messages = defaultImageDetail({ messages: result.messages }, true).messages;
+        }
         const fromOpenAI = getRequestTranslator(FORMATS.OPENAI, targetFormat);
         if (fromOpenAI) {
           const hasNs = options?.signatureNamespace != null;

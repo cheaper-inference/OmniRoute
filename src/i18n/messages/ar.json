@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "تمت إعادة تعيين تكوين فلتر المعلمات إلى الإعدادات الافتراضية",
     "paramFiltersResetError": "فشلت إعادة تعيين تكوين فلتر المعلمات: {error}",
     "interceptionSectionTitle": "اعتراض أداة الويب",
-    "interceptionSectionHint": "توجيه استدعاءات أدوات web_search / web_fetch الأصلية لهذا المزود عبر نقاط نهاية البحث والجلب الخاصة بـ OmniRoute بدلاً من السماح للمزود بتشغيلها محليًا. معطل افتراضيًا — السلوك الحالي دون تغيير.",
+    "interceptionSectionDefaultsHint": "قم بتوجيه مكالمات أداة web_search / web_fetch الأصلية لهذا الموفر من خلال البحث الخاص بـ OmniRoute وجلب نقاط النهاية بدلاً من السماح للموفر بتشغيلها محليًا. يعرض كل مفتاح تبديل ما ينطبق الآن: الإعداد المحفوظ، أو الإعداد الافتراضي لهذا الموفر عند عدم حفظ أي شيء.",
     "interceptSearchLabel": "اعتراض web_search",
     "interceptSearchHint": "إعادة كتابة استدعاءات أداة web_search الأصلية إلى /v1/search الخاصة بـ OmniRoute.",
+    "interceptSearchDefaultHint": "قيد التشغيل افتراضيًا: لا يقوم هذا الموفر بتشغيل web_search نفسه، لذا فإن استدعاءات أداة web_search الخاصة به تذهب إلى OmniRoute's /v1/search ما لم تنص القاعدة على خلاف ذلك.",
     "interceptFetchLabel": "اعتراض web_fetch",
     "interceptFetchHint": "إعادة كتابة استدعاءات أداة web_fetch الأصلية إلى /v1/web/fetch الخاصة بـ OmniRoute.",
     "interceptionLoadError": "فشل تحميل إعدادات الاعتراض: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "استشارة الحصص العائلية المضادة للجاذبية",
         "description": "قم بتقييد الاستبعاد التلقائي لحساب Antigravity بحصة النموذج المطلوب. تصبح الجلسات العائلية والإجماليات الأسبوعية استشارية، ولا تزال الردود الأولية البالغ عددها 429 تؤدي إلى حدوث فترات تباطؤ. إيقاف بشكل افتراضي. عند التعطيل، يمكن لنافذة العائلة المنهكة استبعاد الحساب."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "تجاوز فشل حساب القدرة المضادة للجاذبية",
+        "description": "عندما يجيب Google على طلب Antigravity بـ 503 MODEL_CAPACITY_EXHAUSTED ويمكن لحساب Antigravity مؤهل آخر قبوله، انقل الطلب إلى هذا الحساب مرة واحدة بدلاً من انتظار تأخير إعادة محاولة Google على نفس الحساب. متوقف بشكل افتراضي: ينتظر الطلب ويعاد المحاولة على نفس الحساب، كما كان من قبل."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "التشذيب التلقائي لخطوات Combo القديمة",

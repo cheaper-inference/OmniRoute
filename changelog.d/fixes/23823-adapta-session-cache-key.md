@@ -1,0 +1,1 @@
+- **fix(providers):** Adapta sessions are now cached per account, so two configured connections no longer share one. ([#23823](https://github.com/cheaper-inference/OmniRoute/pull/23823))

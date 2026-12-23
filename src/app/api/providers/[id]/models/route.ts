@@ -430,10 +430,13 @@ export async function GET(
     // Check for synced models from ANY connection of this provider.
     // When sync has been performed (even on a different connection),
     // use the synced list as the authoritative source instead of static models.
+    // Arena has no remote list, so refreshing it means reading the registry again: the
+    // synced copy would only return the previous import.
+    const readsRegistry =
+      usesCuratedModelsOnly || isDotHoosh || (refresh && provider === "lmarena");
     let providerSyncedModels: ReturnType<typeof toDiscoveryCatalogModel>[] | null = null;
     try {
-      const allSynced =
-        usesCuratedModelsOnly || isDotHoosh ? [] : await getSyncedAvailableModels(provider);
+      const allSynced = readsRegistry ? [] : await getSyncedAvailableModels(provider);
       const selectableSynced = filterModelsForRoute(provider, allSynced, chatOnly);
       if (selectableSynced.length > 0) {
         providerSyncedModels = selectableSynced.map((model) => toDiscoveryCatalogModel(model));

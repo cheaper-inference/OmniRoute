@@ -53,6 +53,7 @@ import {
 import { buildGeminiTools } from "../translator/helpers/geminiToolsSanitizer.ts";
 import { sanitizeGeminiPartFunctionResponse } from "../translator/request/openai-to-gemini/helpers.ts";
 import { logger } from "../utils/logger.ts";
+import { readErrorBodyText } from "../utils/error.ts";
 import {
   type AntigravityCollectedStream,
   processAntigravitySSEText,
@@ -682,6 +683,38 @@ export const __test_stripTrailingAntigravityAssistantTurn = stripTrailingAntigra
 type AntigravityCreditsRetryState = { attempted: boolean };
 type AntigravityPhysicalSendCounter = { value: number };
 
+/** Counts one upstream 429 against the per-request budget; true once the budget is spent. */
+function spend429(budget: AntigravityRateLimitBudget): boolean {
+  budget.count += 1;
+  return budget.count >= budget.max;
+}
+
+/**
+ * True when an Antigravity 503 body names MODEL_CAPACITY_EXHAUSTED. Reads a clone, so the
+ * caller's response stays readable, through the bounded error-body reader (64 KiB cap, 5 s
+ * timeout), and keeps only this boolean. A body past the cap, a failed read or a cancelled
+ * request counts as "not a capacity answer", so the 503 keeps the same-account retry.
+ */
+async function isModelCapacityExhaustedResponse(
+  response: Response,
+  signal?: AbortSignal | null
+): Promise<boolean> {
+  if (signal?.aborted) return false;
+  let onAbort: (() => void) | undefined;
+  const cancelled = new Promise<string>((resolve) => {
+    onAbort = () => resolve("");
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    const read = readErrorBodyText(response.clone()).catch(() => "");
+    return (await Promise.race([read, cancelled])).includes('"MODEL_CAPACITY_EXHAUSTED"');
+  } catch {
+    return false;
+  } finally {
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
+  }
+}
+
 export type AntigravityExecuteInput = ExecuteInput & {
   /** Internal scheduler request: one attempt using the included Gemini quota. */
   quotaAutoPing?: boolean;
@@ -714,6 +747,8 @@ type AntigravityAttemptContext = {
   correlationId: string | null;
   /** Per-request upstream-429 budget across ALL hosts (antigravity429Guard.ts). */
   rateLimitBudget: AntigravityRateLimitBudget;
+  /** Another Antigravity account can take this request: hand a 503 back at once. */
+  accountFailoverAvailable: boolean;
 };
 
 /**
@@ -1550,6 +1585,7 @@ export class AntigravityExecutor extends BaseExecutor {
       log,
       upstreamExtraHeaders,
       correlationId = null,
+      accountFailoverAvailable = false,
       quotaAutoPing = false,
     }: AntigravityExecuteInput,
     modelIdOverride?: string,
@@ -1650,6 +1686,7 @@ export class AntigravityExecutor extends BaseExecutor {
           physicalSendCounter,
           correlationId,
           rateLimitBudget,
+          accountFailoverAvailable,
         });
 
         if (outcome.action === "return") return outcome.result;
@@ -1741,15 +1778,14 @@ export class AntigravityExecutor extends BaseExecutor {
 
     let retryMs: number | null = null;
     let budget429Spent = false;
+    const failOverToAnotherAccount = await this.shouldFailOverToAnotherAccount(ctx, response);
 
     if (
-      response.status === HTTP_STATUS.RATE_LIMITED ||
-      response.status === HTTP_STATUS.SERVICE_UNAVAILABLE
+      !failOverToAnotherAccount &&
+      (response.status === HTTP_STATUS.RATE_LIMITED ||
+        response.status === HTTP_STATUS.SERVICE_UNAVAILABLE)
     ) {
-      if (response.status === HTTP_STATUS.RATE_LIMITED) {
-        rateLimitBudget.count += 1;
-        budget429Spent = rateLimitBudget.count >= rateLimitBudget.max;
-      }
+      if (response.status === HTTP_STATUS.RATE_LIMITED) budget429Spent = spend429(rateLimitBudget);
       const rateLimitOutcome = await this.handleAntigravityRateLimit({
         ...ctx,
         response,
@@ -1769,7 +1805,11 @@ export class AntigravityExecutor extends BaseExecutor {
       retryMs = rateLimitOutcome.retryMs;
     }
 
-    if (!budget429Spent && this.shouldRetry(response.status, urlIndex, model)) {
+    if (
+      !budget429Spent &&
+      !failOverToAnotherAccount &&
+      this.shouldRetry(response.status, urlIndex, model)
+    ) {
       log.debug("RETRY", `${response.status} on ${url}, trying fallback ${urlIndex + 1}`);
       return { action: "retry", sameUrl: false, lastStatus: response.status };
     }
@@ -1786,6 +1826,30 @@ export class AntigravityExecutor extends BaseExecutor {
     if (embedded) return { action: "return", result: embedded };
 
     return this.finishAntigravityAttempt(ctx, response, finalHeaders);
+  }
+
+  /**
+   * Google answers 503 MODEL_CAPACITY_EXHAUSTED when it has no capacity for the model on this
+   * account. Another account usually still has capacity, so when one is available the caller
+   * switches to it instead of this account waiting out Google's retry delay (up to 60s, 3
+   * times). Any other 503 keeps the same-account retry.
+   */
+  private async shouldFailOverToAnotherAccount(
+    ctx: AntigravityAttemptContext,
+    response: Response
+  ): Promise<boolean> {
+    const failOverToAnotherAccount =
+      ctx.accountFailoverAvailable &&
+      response.status === HTTP_STATUS.SERVICE_UNAVAILABLE &&
+      (await isModelCapacityExhaustedResponse(response, ctx.signal));
+
+    if (failOverToAnotherAccount) {
+      ctx.log.warn(
+        "AG_503_FAILOVER",
+        "503 from Antigravity — returning it so the request moves to another account"
+      );
+    }
+    return failOverToAnotherAccount;
   }
 
   private async finishAntigravityAttempt(

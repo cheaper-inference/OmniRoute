@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Konfigurasi penapis param ditetapkan semula ke lalai",
     "paramFiltersResetError": "Gagal menetapkan semula konfigurasi penapis param: {error}",
     "interceptionSectionTitle": "Pintasan Alat Web",
-    "interceptionSectionHint": "Hala panggilan alat web_search / web_fetch asli penyedia ini melalui titik akhir carian dan ambil OmniRoute sendiri dan bukannya membiarkan penyedia menjalankannya secara asli. Dimatikan secara lalai — tingkah laku sedia ada tidak berubah.",
+    "interceptionSectionDefaultsHint": "Halakan panggilan web_search / web_fetch asli penyedia ini melalui carian dan ambil titik akhir OmniRoute sendiri dan bukannya membiarkan penyedia menjalankannya secara asli. Setiap suis menunjukkan perkara yang digunakan sekarang: tetapan yang disimpan, atau lalai pembekal ini apabila tiada apa yang disimpan.",
     "interceptSearchLabel": "Pintas web_search",
     "interceptSearchHint": "Tulis semula panggilan alat web_search asli ke /v1/search OmniRoute.",
+    "interceptSearchDefaultHint": "Dihidupkan secara lalai: penyedia ini tidak menjalankan web_search sendiri, jadi panggilan alat carian webnya pergi ke OmniRoute/v1/search melainkan peraturan menyatakan sebaliknya.",
     "interceptFetchLabel": "Pintas web_fetch",
     "interceptFetchHint": "Tulis semula panggilan alat web_fetch asli ke /v1/web/fetch OmniRoute.",
     "interceptionLoadError": "Gagal memuatkan tetapan pintasan: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Nasihat Kuota Keluarga Antigraviti",
         "description": "Hadkan pengecualian akaun Antigraviti automatik kepada kuota model yang diminta. Sesi keluarga dan jumlah mingguan menjadi nasihat, dan respons huluan 429 masih mencetuskan tempoh bertenang. Mati secara lalai. Apabila dilumpuhkan, tetingkap keluarga yang kehabisan boleh mengecualikan akaun tersebut."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Kegagalan Akaun Kapasiti Antigraviti",
+        "description": "Apabila Google menjawab permintaan Antigraviti dengan 503 MODEL_CAPACITY_EXHAUSTED dan akaun Antigraviti lain yang layak boleh menerimanya, alihkan permintaan itu ke akaun itu sekaligus dan bukannya menunggu kelewatan percubaan semula Google pada akaun yang sama. Mati secara lalai: permintaan menunggu dan mencuba semula pada akaun yang sama, seperti sebelum ini."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Pangkas Automatik Langkah Kombo Lapuk",

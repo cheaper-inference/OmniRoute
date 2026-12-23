@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Param-filterconfiguratie hersteld naar standaardwaarden",
     "paramFiltersResetError": "Herstellen van param-filterconfiguratie naar standaardwaarden mislukt: {error}",
     "interceptionSectionTitle": "Webtool-onderschepping",
-    "interceptionSectionHint": "Stuur de systeemeigen web_search- / web_fetch-tool-aanroepen van deze provider via de eigen zoek- en ophaal-endpoints van OmniRoute in plaats van de provider deze zelf te laten uitvoeren. Standaard uitgeschakeld — bestaand gedrag is ongewijzigd.",
+    "interceptionSectionDefaultsHint": "Leid de eigen web_search/web_fetch-toolaanroepen van deze provider via de eigen zoek- en ophaaleindpunten van OmniRoute in plaats van de provider deze native te laten uitvoeren. Bij elke schakelaar staat wat nu van toepassing is: de opgeslagen instelling, of de standaardinstelling van deze provider als er niets is opgeslagen.",
     "interceptSearchLabel": "web_search onderscheppen",
     "interceptSearchHint": "Herschrijf systeemeigen web_search-tool-aanroepen naar /v1/search van OmniRoute.",
+    "interceptSearchDefaultHint": "Standaard ingeschakeld: deze provider voert web_search zelf niet uit, dus de aanroepen van de web_search tool gaan naar OmniRoute's /v1/search, tenzij een regel anders zegt.",
     "interceptFetchLabel": "web_fetch onderscheppen",
     "interceptFetchHint": "Herschrijf systeemeigen web_fetch-tool-aanroepen naar /v1/web/fetch van OmniRoute.",
     "interceptionLoadError": "Laden van onderscheppingsinstellingen mislukt: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravity Family Quota-advies",
         "description": "Beperk de automatische uitsluiting van Antigravity-accounts tot het quotum van het aangevraagde model. Familiesessies en wekelijkse totalen worden adviserend, en de 429 reacties stroomopwaarts veroorzaken nog steeds een afkoelperiode. Standaard uitgeschakeld. Indien uitgeschakeld, kan een uitgeput gezinsvenster het account uitsluiten."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Failover van Antigravity-capaciteitsaccount",
+        "description": "Wanneer Google een Antigravity-verzoek beantwoordt met 503 MODEL_CAPACITY_EXHAUSTED en een ander in aanmerking komend Antigravity-account het kan aannemen, verplaats het verzoek dan onmiddellijk naar dat account in plaats van te wachten op de vertraging van Google's nieuwe pogingen op hetzelfde account. Standaard uitgeschakeld: het verzoek wacht en probeert het opnieuw op hetzelfde account, als voorheen."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Verouderde combo-stappen automatisch opschonen",
