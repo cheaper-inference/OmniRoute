@@ -13,6 +13,11 @@
 import { RateLimitReason } from "../config/constants.ts";
 import { parseDayGranularityResetMs, parseIsoDateTimeResetMs } from "./quotaResetParsing.ts";
 import { quotaTextSignalCountsForStatus } from "./accountFallback/creditsExhaustedForStatus.ts";
+import {
+  CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE,
+  isChatGPTSubscriptionSharingQuota,
+  isChatGPTSubscriptionSharingQuotaText,
+} from "./accountFallback/chatgptSubscriptionQuota.ts";
 
 type RateLimitReasonValue = (typeof RateLimitReason)[keyof typeof RateLimitReason];
 
@@ -60,6 +65,8 @@ export function isSubscriptionQuotaText(lower: string, provider?: string | null)
     lower.includes("plan's set usage limit") ||
     lower.includes("plan limit exceeded") ||
     lower.includes("usage limit exceeded") ||
+    // #23854: ChatGPT plan "Subscription Sharing usage limit" (structured code or prose).
+    isChatGPTSubscriptionSharingQuotaText(lower) ||
     // Z.ai / Zhipu: an expired package, a plan without the model, and the Chinese wording of the
     // 5-hour usage cap (code 1308, "已达到 5 小时的使用上限").
     lower.includes("package has expired") ||
@@ -76,6 +83,7 @@ const TYPED_ACCOUNT_CAP_IDS = new Set([
   "gousagelimiterror",
   "budgetlimiterror",
   "creditlimitexceeded",
+  CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE,
 ]);
 // Z.ai / Zhipu business codes: 1308 = usage cap that resets in hours, 1310 = weekly/monthly cap.
 const ZAI_USAGE_CAP_CODES = new Set(["1308", "1310"]);
@@ -109,6 +117,7 @@ export function isSubscriptionQuotaForStatus(
   structured?: unknown
 ): boolean {
   const text = String(errorText || "");
+  if (isChatGPTSubscriptionSharingQuota(provider, status, text, structured)) return true;
   return (
     isSubscriptionQuotaText(text.toLowerCase(), provider) &&
     quotaTextSignalCountsForStatus(status, provider, text, structured)

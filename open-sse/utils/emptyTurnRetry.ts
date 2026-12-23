@@ -2,7 +2,7 @@ import { translateResponse, initState } from "../translator/index.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { STREAM_READINESS_MAX_TIMEOUT_MS } from "../config/constants.ts";
 import { hasValidUsage } from "./usageTracking.ts";
-import { hasUsefulStreamContent } from "./streamReadiness.ts";
+import { frameHasStructuredStreamError, hasUsefulStreamContent } from "./streamReadiness.ts";
 import {
   parseSSEDataPayload,
   parseSSELine,
@@ -589,6 +589,20 @@ export function formatBufferedVerdictLog(
 }
 
 /**
+ * True when the buffered upstream stream already carries an explicit structured
+ * error frame (Chat error chunk, Claude `event: error`, Responses
+ * `response.failed`, or a bare error payload). Such a stream is an upstream
+ * refusal, not a silent empty turn: retrying it as empty content would replay
+ * a quota/refusal request several times inside one client call (#23854).
+ */
+function hasUpstreamErrorFrame(text: string): boolean {
+  for (const frame of text.split(/\r?\n\r?\n/)) {
+    if (frameHasStructuredStreamError(frame)) return true;
+  }
+  return false;
+}
+
+/**
  * Decide from a bounded read whether the buffered turn deserves a retry: an
  * empty turn, or a stream that dropped before anything reached the client
  * (unless the client itself went away). Every other outcome passes through.
@@ -631,6 +645,9 @@ export function judgeBufferedTurn(
     textHasGeminiTransientFinish(read.text)
   ) {
     return { kind: "retry", reason: TRANSIENT_FINISH_RETRY_REASON };
+  }
+  if (hasUpstreamErrorFrame(read.text)) {
+    return { kind: "pass", why: "upstream reported a structured error frame" };
   }
   const summary = summarizeReplayedUpstreamTurn(read.text, targetFormat, clientFormat);
   if (!summary) return { kind: "pass", why: "turn could not be summarized" };

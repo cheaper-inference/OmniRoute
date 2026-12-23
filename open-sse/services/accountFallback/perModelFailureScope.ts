@@ -14,6 +14,7 @@ import {
   isAnthropicCreditProvider,
 } from "./anthropicAccountCredit.ts";
 import { isFreeQuotaExhausted403 } from "./creditExhaustionSignals.ts";
+import { isChatGPTSubscriptionSharingQuota } from "./chatgptSubscriptionQuota.ts";
 
 // Bounded quantifiers keep this ReDoS-safe.
 const MODEL_NOT_FOUND_404_REGEX =
@@ -147,8 +148,12 @@ export function hasPerModelFailureScope(
   model: string | null | undefined = null,
   connectionPassthroughModels?: boolean,
   status?: number,
-  errorText?: unknown
+  errorText?: unknown,
+  structured?: unknown
 ): boolean {
+  if (isChatGPTSubscriptionSharingQuota(provider, status, errorText, structured)) {
+    return false;
+  }
   if (
     status === 400 &&
     isAnthropicCreditProvider(provider) &&

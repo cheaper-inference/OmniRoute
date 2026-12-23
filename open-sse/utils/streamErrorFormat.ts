@@ -18,6 +18,11 @@ import {
   withResponsesFailureContext,
   type ResponsesStreamContext,
 } from "./responsesSequence.ts";
+import {
+  CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE,
+  isChatGPTSubscriptionSharingQuotaCode,
+  isChatGPTSubscriptionSharingQuotaText,
+} from "../services/accountFallback/chatgptSubscriptionQuota.ts";
 
 /**
  * Upstream stream-failure normalization + client-format error framing.
@@ -223,16 +228,26 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
             : typeof record.message === "string" && record.message.trim()
               ? record.message
               : "Upstream failure";
+  const subscriptionSharingCode = isChatGPTSubscriptionSharingQuotaCode(code)
+    ? code
+    : isChatGPTSubscriptionSharingQuotaCode(type)
+      ? CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE
+      : code;
+  const subscriptionSharingQuota =
+    isChatGPTSubscriptionSharingQuotaText(message) ||
+    isChatGPTSubscriptionSharingQuotaCode(code) ||
+    isChatGPTSubscriptionSharingQuotaCode(type);
   const requestScopedInputFailure =
-    isContentPolicyRefusal(error) ||
-    type === "invalid_request" ||
-    code === "invalid_request" ||
-    type === "invalid_request_error" ||
-    code === "invalid_request_error" ||
-    type === "context_length_exceeded" ||
-    code === "context_length_exceeded" ||
-    type === "context_window_exceeded" ||
-    code === "context_window_exceeded";
+    !subscriptionSharingQuota &&
+    (isContentPolicyRefusal(error) ||
+      type === "invalid_request" ||
+      code === "invalid_request" ||
+      type === "invalid_request_error" ||
+      code === "invalid_request_error" ||
+      type === "context_length_exceeded" ||
+      code === "context_length_exceeded" ||
+      type === "context_window_exceeded" ||
+      code === "context_window_exceeded");
   const explicitStatus =
     toStreamFailureStatus(error.status_code) ??
     toStreamFailureStatus(error.status) ??
@@ -255,15 +270,23 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
         ? 401
         : type === "permission_error" || code === "permission_denied"
           ? 403
-          : looksLikeStreamRateLimit(code, type || "", message)
+          : subscriptionSharingQuota
             ? 429
-            : 502);
+            : looksLikeStreamRateLimit(code, type || "", message)
+              ? 429
+              : 502);
 
   return {
     status,
     message,
-    code: safety?.code ?? code,
-    ...(safety ? { type: "invalid_request_error" } : type ? { type } : {}),
+    code: safety?.code ?? subscriptionSharingCode,
+    ...(safety
+      ? { type: "invalid_request_error" }
+      : subscriptionSharingQuota
+        ? { type: "rate_limit_error" }
+        : type
+          ? { type }
+          : {}),
     ...copyFailureSnapshot(record),
   };
 }

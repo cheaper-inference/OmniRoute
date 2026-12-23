@@ -3401,7 +3401,8 @@ export async function markAccountUnavailable(
           (conn?.providerSpecificData as Record<string, unknown> | undefined)?.passthroughModels as
             boolean | undefined,
           status,
-          errorText
+          errorText,
+          options.structuredError ?? null
         ) &&
         !(await shouldIsolateProbeFailures())
           ? checkFallbackError(
@@ -3968,7 +3969,14 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
     }
     if (
-      (hasPerModelFailureScope(provider, model, connectionPassthroughModels, status, errorText) ||
+      (hasPerModelFailureScope(
+        provider,
+        model,
+        connectionPassthroughModels,
+        status,
+        errorText,
+        options.structuredError ?? null
+      ) ||
         isModelScopedClaudeQuota) &&
       provider &&
       provider !== "codex" &&

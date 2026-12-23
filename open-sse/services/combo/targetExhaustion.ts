@@ -48,6 +48,7 @@ import { readClaudeScopeHeaders } from "../claudeScopeHeaders.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
 import { LOCAL_MODEL_COOLDOWN_HEADER } from "../../utils/localCooldownHeader.ts";
 import { isExplicitModelCapacityFailure } from "../accountFallback/perModelFailureScope.ts";
+import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
 import { targetSupportsEndpoint } from "./endpointCapabilities.ts";
 import { isModelScopedAccessDenial } from "../accountFallback/modelScopedAccessDenial.ts";
 import type { ComboLogger, ResolvedComboTarget } from "./types.ts";
@@ -316,7 +317,23 @@ export function applyComboTargetExhaustion(
   // can now resolve to "no credentials available" instead of retrying a
   // rate-limited sibling account, which is the intended, safer outcome.
   if (isAgentrouterConnectionQuotaScope(provider, opts.fallbackResult)) {
-    markAgentrouterConnectionQuotaExhaustion(effectiveTarget, { sets, log, tag });
+    markConnectionScopedQuotaExhaustion(effectiveTarget, { sets, log, tag });
+    return { ...derived, providerExhausted: true, durableExhaustion: durableMark };
+  }
+
+  // #23854: ChatGPT's Subscription Sharing usage limit is an account-wide quota
+  // window behind a single OAuth connection. Like agentrouter above, mark the
+  // connection exhausted for the remaining same-request legs (and never as a
+  // transient provider throttle that would force-allow reusing it).
+  if (
+    isChatGPTSubscriptionSharingQuota(
+      provider,
+      result.status,
+      [errorText, structuredError?.message].filter(Boolean).join(" "),
+      structuredError
+    )
+  ) {
+    markConnectionScopedQuotaExhaustion(effectiveTarget, { sets, log, tag });
     return { ...derived, providerExhausted: true, durableExhaustion: durableMark };
   }
 
@@ -623,7 +640,7 @@ function markSharedWalletCreditsExhaustion(
  * for the same user may still have quota); fall back to whole-provider exhaustion only when no
  * connectionId is available.
  */
-function markAgentrouterConnectionQuotaExhaustion(
+function markConnectionScopedQuotaExhaustion(
   target: ResolvedComboTarget,
   opts: Pick<ApplyComboTargetExhaustionOptions, "sets" | "log" | "tag">
 ): void {
