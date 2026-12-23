@@ -1,1 +1,0 @@
-- **fix(sse):** Chat requests with a model name longer than 512 characters are refused with a 400, in the `model` field and in the `X-Route-Model` header.
