@@ -65,9 +65,9 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // Scoped ESM package survives pruning beneath a CommonJS standalone root.
   "src/lib/logExport/package.json",
   "src/lib/db/healthCheckWorker.js",
-  "src/lib/db/conversationCountWorker.js",
+  "src/lib/db/readQueryWorker.js",
   "src/lib/db/exportCopyWorker.js",
-  // ESM scope for the two db worker bundles above (same reason as logExport/package.json).
+  // ESM scope for the three db worker bundles above (same reason as logExport/package.json).
   "src/lib/db/package.json",
   "src/lib/db/cleanup/vacuumSnapshotWorker.js",
   "src/lib/db/cleanup/package.json",
@@ -280,7 +280,7 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   // Unbundled destination helper also ships through package.json's src/lib/ prefix.
   "src/lib/logExport/destinations/otlpRequestHeaders.ts",
   "dist/src/lib/db/healthCheckWorker.js",
-  "dist/src/lib/db/conversationCountWorker.js",
+  "dist/src/lib/db/readQueryWorker.js",
   "dist/src/lib/db/exportCopyWorker.js",
   "dist/src/lib/db/package.json",
   "dist/src/lib/db/cleanup/vacuumSnapshotWorker.js",

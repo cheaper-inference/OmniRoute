@@ -1,0 +1,1 @@
+- **fix(quality):** the lockfile policy gate now checks every tracked `package-lock.json` instead of only the root one, so an untrusted host, a plain http URL or a missing integrity hash in the Electron or OpenCode package lockfiles fails CI ([#21014](https://github.com/cheaper-inference/OmniRoute/issues/21014))

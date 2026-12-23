@@ -102,7 +102,7 @@ export function wrapChatCompletionJsonAsResponsesSse(
   toolSchemas?: ReadonlyMap<string, unknown> | null
 ): Response {
   if (isResponsesObject(completion)) {
-    return new Response(synthesizeResponsesSseFromObject(completion), {
+    return new Response(synthesizeResponsesSseFromObject(completion, toolSchemas), {
       status: 200,
       headers: {
         ...copyForwardHeaders(headers),
