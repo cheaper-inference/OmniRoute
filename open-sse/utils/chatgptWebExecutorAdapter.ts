@@ -471,7 +471,11 @@ function budgetToolPrompt(
   if (fullTranscriptChars + fullToolPrompt.length + tailFixedChars + 8 <= maxPromptChars) {
     return { toolPrompt: fullToolPrompt, toolCompacted: false };
   }
-  const toolPromptBudget = Math.floor(maxPromptChars * TOOL_PROMPT_BUDGET_RATIO);
+  // The ratio keeps room for a long conversation; a short one leaves more than that free.
+  const toolPromptBudget = Math.max(
+    Math.floor(maxPromptChars * TOOL_PROMPT_BUDGET_RATIO),
+    maxPromptChars - fullTranscriptChars - tailFixedChars - 8
+  );
   if (fullToolPrompt.length <= toolPromptBudget) {
     return { toolPrompt: fullToolPrompt, toolCompacted: false };
   }
@@ -481,13 +485,15 @@ function budgetToolPrompt(
   return { toolPrompt: bounded, toolCompacted: true };
 }
 
-function buildMultiMessageTranscript(
+/**
+ * System/developer text is advisory, so it is capped before anything is measured: budgeting
+ * against its original size would trim tool definitions that still fit.
+ */
+function trimSystemMessages(
   messages: Array<{ role: string; text: string }>,
   tools: unknown[],
-  fixedChars: number,
   maxPromptChars: number
-): { transcript: string; compacted: boolean } {
-  const transcriptBudget = Math.max(4_000, maxPromptChars - fixedChars - 8);
+): { messages: Array<{ role: string; text: string }>; trimmed: boolean } {
   const scale = Math.max(1, maxPromptChars / DEFAULT_MAX_PROMPT_CHARS);
   const baseSystemBudget =
     tools.length > 0 ? TOOL_SYSTEM_PROMPT_BUDGET_CHARS : SYSTEM_PROMPT_BUDGET_CHARS;
@@ -500,22 +506,32 @@ function buildMultiMessageTranscript(
       ? { role, text: clampText(text, systemPromptBudget) }
       : { role, text }
   );
-  const result = compactTranscript(normalized, transcriptBudget);
   return {
-    transcript: result.transcript,
-    compacted: result.compacted || normalized.some(({ text }, i) => text !== messages[i].text),
+    messages: normalized,
+    trimmed: normalized.some(({ text }, i) => text !== messages[i].text),
   };
 }
 
+/** `reserveChars` is the space the caller needs for text it appends to the finished prompt. */
 function buildPrompt(
   body: JsonRecord,
   tools: unknown[],
-  maxPromptChars: number
+  maxPromptChars: number,
+  reserveChars: number
 ): { prompt: string; compacted: boolean } {
   if (!Array.isArray(body.messages) || body.messages.length === 0) {
     throw new Error("ChatGPT Web clean-room adapter requires messages");
   }
-  const messages = body.messages.map(normalizePromptMessage);
+  const promptBudget = maxPromptChars - reserveChars;
+  const { messages, trimmed } = trimSystemMessages(
+    body.messages.map(normalizePromptMessage),
+    tools,
+    promptBudget
+  );
+  // The keyword heuristic only forces the FIRST tool call for the latest user request.
+  // Once that request already has a tool result, forcing another <tool> block contradicts
+  // the continuation checkpoint ("…or give the final answer") and pushes the model into a
+  // spurious extra call. An explicit tool_choice still applies on every turn.
   const lastUserIndex = messages.map(({ role }) => role).lastIndexOf("user");
   const latestRequestHasToolResult = messages
     .slice(lastUserIndex + 1)
@@ -542,13 +558,15 @@ function buildPrompt(
     tools,
     fullTranscriptChars,
     tailFixedChars,
-    maxPromptChars
+    promptBudget
   );
 
   let transcript: string;
-  let compacted = toolCompacted;
+  let compacted = toolCompacted || trimmed;
   if (singleUserOnly) {
     transcript = userMessages[0].text;
+    // A lone message is not compacted, so the clamp below would silently cut its middle.
+    // The reserve is left out: a message accepted on the first attempt must not fail the retry.
     if (transcript.length > maxPromptChars) {
       throw new Error(
         `ChatGPT Web clean-room adapter prompt is too large (${transcript.length} chars, limit ${maxPromptChars})`
@@ -558,14 +576,14 @@ function buildPrompt(
     const fixedChars = [toolPrompt, continuationCheckpoint, forcedToolInstruction]
       .filter(Boolean)
       .join("\n\n").length;
-    const multi = buildMultiMessageTranscript(messages, tools, fixedChars, maxPromptChars);
+    const multi = compactTranscript(messages, Math.max(4_000, promptBudget - fixedChars - 8));
     transcript = multi.transcript;
     compacted ||= multi.compacted;
   }
   const promptWithTools = [transcript, toolPrompt, continuationCheckpoint, forcedToolInstruction]
     .filter(Boolean)
     .join("\n\n");
-  return finalizePrompt(promptWithTools, compacted, maxPromptChars);
+  return finalizePrompt(promptWithTools, compacted, promptBudget);
 }
 
 function finalizePrompt(
@@ -667,7 +685,7 @@ export function prepareChatGptWebBrowserRequest(
   if (!isRecord(body)) throw new Error("ChatGPT Web clean-room adapter requires an object body");
   const tools = requestedToolsForTurn(body);
   const maxPromptChars = resolveChatGptWebMaxPromptChars(env);
-  const { prompt, compacted } = buildPrompt(body, tools, maxPromptChars);
+  const { prompt, compacted } = buildPrompt(body, tools, maxPromptChars, 0);
   const attachments = extractChatGptWebAttachmentSources(
     body.messages as Array<{ role?: string; content?: unknown }>
   );
@@ -1128,10 +1146,16 @@ export async function executeChatGptWebCleanRoom(
           !input.signal?.aborted &&
           shouldRetryWithToolReminder(result, prepared.tools, originalMessages)
         ) {
-          // Re-issue once, telling the model that describing work is not doing it.
-          const withReminder = prepared.prompt + TOOL_REMINDER_PROMPT;
-          correctedPrompt = clampText(withReminder, resolveChatGptWebMaxPromptChars());
-          compacted ||= correctedPrompt !== withReminder;
+          // Re-issue once, telling the model that describing work is not doing it. Rebuild with room
+          // for the reminder: clamping afterwards cuts the tool contract or the latest message.
+          const retry = buildPrompt(
+            input.body as JsonRecord,
+            prepared.tools,
+            resolveChatGptWebMaxPromptChars(),
+            TOOL_REMINDER_PROMPT.length
+          );
+          correctedPrompt = retry.prompt + TOOL_REMINDER_PROMPT;
+          compacted ||= retry.compacted;
           continue;
         }
         return buildSuccessfulTurnResponse(input, result, prepared.tools, compacted, deps);

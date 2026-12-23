@@ -1178,4 +1178,144 @@ describe("ChatGPT Web clean-room executor response adapter", () => {
     assert.match(prepared.prompt, /\d+ user/);
     assert.doesNotMatch(prepared.prompt, /…\[trimmed \d+ chars\]…[\s\S]*tool_0/);
   });
+
+  const budgetTools = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      type: "function",
+      function: {
+        name: `budget_tool_${String(index).padStart(3, "0")}`,
+        description: "Performs one workspace operation cleanly. ".repeat(5).slice(0, 200),
+        parameters: {
+          type: "object",
+          properties: { path: { type: "string" }, mode: { type: "string" } },
+          required: ["path"],
+        },
+      },
+    }));
+  const countCompleteTools = (prompt: string, tools: ReturnType<typeof budgetTools>) =>
+    tools.filter(({ function: fn }) => {
+      const start = prompt.indexOf(`\n- ${fn.name}:`);
+      if (start < 0) return false;
+      const next = prompt.indexOf("\n- budget_tool_", start + 1);
+      const entry = prompt.slice(start, next < 0 ? undefined : next);
+      return entry.includes(`\n  parameters: ${JSON.stringify(fn.parameters)}`);
+    }).length;
+
+  test("budgets tools against the trimmed system prompt, not its original size", () => {
+    const tools = budgetTools(45);
+    const prepared = prepareChatGptWebBrowserRequest("gpt-6", {
+      tools,
+      messages: [
+        { role: "system", content: "Workspace rule. ".repeat(5_000).slice(0, 66_000) },
+        { role: "user", content: "Hello" },
+        { role: "assistant", content: "Hi." },
+        { role: "user", content: "List the files." },
+      ],
+    });
+
+    assert.ok(prepared.prompt.length <= 24_000, `prompt was ${prepared.prompt.length} chars`);
+    assert.equal(countCompleteTools(prepared.prompt, tools), 45);
+    // Small tools survive a needless trim by name, so the descriptions have to be checked too.
+    assert.doesNotMatch(prepared.prompt, /\[description trimmed\]/);
+    assert.equal(prepared.compacted, true);
+  });
+
+  test("gives an oversized tool registry the space a short conversation leaves free", () => {
+    const tools = budgetTools(80);
+    const prepared = prepareChatGptWebBrowserRequest("gpt-6", {
+      tools,
+      messages: [
+        { role: "user", content: "Hello" },
+        { role: "assistant", content: "Hi." },
+        { role: "user", content: "List the files." },
+      ],
+    });
+
+    assert.ok(prepared.prompt.length <= 24_000, `prompt was ${prepared.prompt.length} chars`);
+    // Too large with full descriptions, so this only holds if the shorter list is sent whole.
+    assert.match(prepared.prompt, /\[description trimmed\]/);
+    assert.equal(countCompleteTools(prepared.prompt, tools), 80);
+    assert.match(prepared.prompt, /List the files\./);
+  });
+
+  const runReminderTurn = async (body: Record<string, unknown>) => {
+    const prompts: string[] = [];
+    const response = await executeChatGptWebCleanRoom(
+      {
+        model: "gpt-6",
+        body,
+        stream: false,
+        credentials: {
+          connectionId: "reminder-budget",
+          providerSpecificData: { storageState: { cookies: [], origins: [] } },
+        },
+      },
+      {
+        createSession: async () => ({
+          url: () => "https://chatgpt.com/?temporary-chat=true",
+          start: async () => async () => {},
+          submitPrompt: async () => "",
+        }),
+        runTurn: async (_session, request) => {
+          prompts.push(request.prompt);
+          return {
+            conversationId: "conversation",
+            turnExchangeId: "turn",
+            text: "I will use budget_tool_000 to create the file.",
+            status: "finished_successfully",
+            endTurn: true,
+          };
+        },
+      }
+    );
+    assert.equal(response.status, 200);
+    assert.equal(prompts.length, 2, "the prose reply should trigger exactly one corrective retry");
+    return { prompts, response };
+  };
+
+  test("rebuilds the corrective retry so the reminder does not cut the prompt", async () => {
+    const tools = budgetTools(22);
+    const latest = `LATEST-START ${"q".repeat(2_000)} LATEST-END create it now`;
+    const bodyWithPadding = (padding: number) => ({
+      tools,
+      messages: [
+        { role: "user", content: "ORIGINAL-TASK create a file" },
+        { role: "assistant", content: `padding ${"p".repeat(padding)}` },
+        ...Array.from({ length: 24 }, (_, index) => ({
+          role: index % 2 === 0 ? "user" : "assistant",
+          content: `history-${index} ${"z".repeat(300)}`,
+        })),
+        { role: "user", content: latest },
+      ],
+    });
+    // Fill the first prompt to 23,900 chars: it fits whole, but not together with the reminder.
+    const unpadded = prepareChatGptWebBrowserRequest("gpt-6", bodyWithPadding(0)).prompt.length;
+    const body = bodyWithPadding(23_900 - unpadded);
+    assert.equal(prepareChatGptWebBrowserRequest("gpt-6", body).compacted, undefined);
+    const { prompts, response } = await runReminderTurn(body);
+    const [first, retry] = prompts;
+
+    assert.equal(first.length, 23_900);
+    assert.ok(retry.length <= 24_000, `retry was ${retry.length} chars`);
+    assert.ok(retry.endsWith(TOOL_REMINDER_PROMPT));
+    assert.doesNotMatch(retry, /…\[trimmed \d+ chars\]…/);
+    assert.ok(retry.includes(latest), "the latest message should reach the retry whole");
+    assert.match(retry, /ORIGINAL-TASK/);
+    assert.equal(countCompleteTools(retry, tools), 22);
+    const nonce = /"_nonce": "([^"]+)"/;
+    assert.ok(nonce.test(first));
+    assert.equal(nonce.exec(retry)?.[1], nonce.exec(first)?.[1]);
+    assert.equal(response.headers.get("X-OmniRoute-Prompt-Compacted"), "true");
+  });
+
+  test("retries a lone message that only fits without the reminder", async () => {
+    for (const length of [23_567, 24_000]) {
+      const { prompts } = await runReminderTurn({
+        tools: budgetTools(1),
+        messages: [{ role: "user", content: "create ".padEnd(length, "w") }],
+      });
+      assert.ok(prompts[1].length <= 24_000, `retry was ${prompts[1].length} chars`);
+      assert.ok(prompts[1].endsWith(TOOL_REMINDER_PROMPT));
+    }
+  });
 });
