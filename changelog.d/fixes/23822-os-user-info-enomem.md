@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute --help` no longer exits with `uv_os_get_passwd ENOMEM` on Windows: the tsx registration installs an env-var-backed `os.userInfo` fallback when the native call fails (#23822)
