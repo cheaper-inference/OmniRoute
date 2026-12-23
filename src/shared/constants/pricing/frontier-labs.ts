@@ -3,6 +3,7 @@
  * Pure data; merged by default-pricing.ts via spread (god-file decomposition; semantic split).
  */
 import { GEMINI_DECISIONS_INPUT_PRICE_PER_MILLION } from "@omniroute/open-sse/config/systemOneRegistry.ts";
+import geminiCatalog from "./gemini.json" with { type: "json" };
 import {
   GPT_6_2_ASTRA_PRICING,
   GPT_6_2_SOL_PRICING,
@@ -30,6 +31,8 @@ import {
   CLAUDE_HAIKU_5_PRICING,
   withOpenAiLongContextTier,
 } from "./shared-tiers";
+
+const { "gemini-3.8-flash": flash38, ...geminiRates } = geminiCatalog;
 
 export const DEFAULT_PRICING_FRONTIER = {
   openai: {
@@ -279,6 +282,17 @@ export const DEFAULT_PRICING_FRONTIER = {
     "claude-sonnet-4-6": CLAUDE_SONNET_46_PRICING,
   },
   gemini: {
+    // Native text rates from LLM Prices. Refresh via scripts/dev/gen-gemini-pricing.mjs.
+    ...geminiRates,
+    // Re-evaluate the promotion when pricing is loaded, even on a long-running gateway.
+    // A date-only ISO effective date is midnight UTC.
+    get "gemini-3.8-flash"() {
+      const now = Date.now();
+      return (
+        flash38.scheduled.findLast((row) => Date.parse(row.effective) <= now)?.rates ??
+        flash38.current
+      );
+    },
     "gemini-4-argon": GEMINI_4_ARGON_PROMO_PRICING,
     "gemini-4-carbon": GEMINI_4_CARBON_PROMO_PRICING,
     "gemini-4-hydrogen": GEMINI_4_HYDROGEN_PRICING,
@@ -307,13 +321,6 @@ export const DEFAULT_PRICING_FRONTIER = {
       reasoning: 18.0,
       cache_creation: 2.0,
     },
-    "gemini-3.1-pro-preview": {
-      input: 2.0,
-      output: 12.0,
-      cached: 0.25,
-      reasoning: 18.0,
-      cache_creation: 2.0,
-    },
     "gemini-2.5-pro": {
       input: 2.0,
       output: 12.0,
@@ -327,14 +334,6 @@ export const DEFAULT_PRICING_FRONTIER = {
       cached: 0.03,
       reasoning: 3.75,
       cache_creation: 0.3,
-    },
-    // Gemini 2.5 Flash Lite — preco corrigido: $0.10/$0.40 (ClawRouter)
-    "gemini-2.5-flash-lite": {
-      input: 0.1,
-      output: 0.4,
-      cached: 0.025,
-      reasoning: 0.6,
-      cache_creation: 0.1,
     },
     // Gemini Decisions API — input-only billing ($0.10 / 1M input tokens, $0 output)
     "gemini-decision-1": {

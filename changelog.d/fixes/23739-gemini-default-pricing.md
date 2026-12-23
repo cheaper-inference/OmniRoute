@@ -1,0 +1,1 @@
+- **fix(pricing):** Native Gemini estimates include missing Flash rates, cache discounts and the Pro Preview long-context tier while preserving custom prices ([#23739](https://github.com/cheaper-inference/OmniRoute/pull/23739)) — thanks @Mattbusel

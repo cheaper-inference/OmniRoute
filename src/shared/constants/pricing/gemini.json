@@ -1,0 +1,59 @@
+{
+  "gemini-3.8-flash": {
+    "current": {
+      "input": 0.75,
+      "output": 3.75,
+      "cached": 0.075,
+      "reasoning": 3.75,
+      "cache_creation": 0.75
+    },
+    "scheduled": [
+      {
+        "effective": "2027-01-01",
+        "rates": {
+          "input": 1.5,
+          "output": 7.5,
+          "cached": 0.15,
+          "reasoning": 7.5,
+          "cache_creation": 1.5
+        }
+      }
+    ]
+  },
+  "gemini-3.1-pro-preview": {
+    "input": 2,
+    "output": 12,
+    "cached": 0.2,
+    "reasoning": 12,
+    "cache_creation": 2,
+    "long_context": {
+      "threshold": 200000,
+      "input": 4,
+      "output": 18,
+      "cached": 0.4,
+      "reasoning": 18,
+      "cache_creation": 4
+    }
+  },
+  "gemini-3.1-flash-lite": {
+    "input": 0.25,
+    "output": 1.5,
+    "cached": 0.025,
+    "reasoning": 1.5,
+    "cache_creation": 0.25
+  },
+  "gemini-3-flash-preview": {
+    "input": 0.5,
+    "output": 3,
+    "cached": 0.05,
+    "reasoning": 3,
+    "cache_creation": 0.5
+  },
+  "gemini-2.5-flash-lite": {
+    "input": 0.1,
+    "output": 0.4,
+    "cached": 0.01,
+    "reasoning": 0.4,
+    "cache_creation": 0.1
+  }
+}
