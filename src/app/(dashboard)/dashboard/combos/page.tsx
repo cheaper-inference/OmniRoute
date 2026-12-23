@@ -141,6 +141,11 @@ import {
   normalizeIntelligentRoutingConfig,
 } from "@/lib/combos/intelligentRouting";
 import { toDecisionPreviewModels } from "@/lib/combos/decisionModelDraft";
+import {
+  dropUnfinishedEmissaryBlocks,
+  toEmissaryConnections,
+  toEmissarySteps,
+} from "@/lib/combos/emissaryDraft";
 import { getComboStepTarget } from "@/lib/combos/steps";
 import {
   findComboStepConnectionLabel,
@@ -2696,6 +2701,12 @@ function ComboFormModal({
   const usesIntelligentBuilderStage = isIntelligentBuilderStrategy(strategy);
   const intelligentConfig = useMemo(() => normalizeIntelligentRoutingConfig(config), [config]);
   const decisionStepModels = useMemo(() => toDecisionPreviewModels(models), [models]);
+  const emissarySteps = useMemo(() => toEmissarySteps(models), [models]);
+  // `builderProviders` lists providers with chat models only, and Emissary has none.
+  const emissaryConnections = useMemo(
+    () => toEmissaryConnections(activeProviders, emailsVisible),
+    [activeProviders, emailsVisible]
+  );
 
   const resetFormForCombo = useCallback(
     (nextCombo, comboDefaults = null) => {
@@ -3598,14 +3609,14 @@ function ComboFormModal({
   const handleSave = async () => {
     if (hasDisallowedReservedName || !validateName(name)) return;
     if (models.length > 0 && (hasInvalidWeightedTotal || hasCostOptimizedWithoutPricing)) return;
-    const drafts: Partial<Record<ComboEndpoint, CapabilityDraft>> = {
+    const drafts: Partial<Record<ComboEndpoint, CapabilityDraft>> = dropUnfinishedEmissaryBlocks({
       ...capabilityDraftsRef.current,
       [activeEndpoint]: {
         models: models as ComboStep[],
         strategy,
         config: sanitizeComboRuntimeConfig(config),
       },
-    };
+    });
     const chatDraft = drafts.chat;
     // #22406: a combo may serve only capability routes (an embeddings-only combo, say), so the
     // Chat plan can stay empty while another endpoint has a target.
@@ -4010,6 +4021,8 @@ function ComboFormModal({
               config={config}
               activeProviders={builderProviders}
               stepModels={decisionStepModels}
+              emissaryConnections={emissaryConnections}
+              emissarySteps={emissarySteps}
               onChange={(nextIntelligentConfig: any) =>
                 setConfig((previousConfig) => ({
                   ...previousConfig,
