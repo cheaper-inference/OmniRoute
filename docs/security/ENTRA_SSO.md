@@ -357,7 +357,8 @@ open one stored combo without opening its models directly, add an `allow` rule
 - `deny` rules (on a target or `combo/<name>`) and the key's own model limits
   still win.
 - The grant covers targets listed in the combo, including nested stored combos
-  and provider wildcards (naming a nested combo does not open an outer one).
+  and provider wildcards (anyone who can edit the combo therefore controls which
+  models the group reaches; naming a nested combo does not open an outer one).
   Built-in `auto` routes, combos with an empty target list, and inactive or
   deleted groups grant nothing.
 

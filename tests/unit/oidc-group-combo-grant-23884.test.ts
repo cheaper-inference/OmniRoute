@@ -485,11 +485,15 @@ test("mixed skip reasons (availability, schedule, endpoint) and gate errors keep
       schedule: { timezone: "UTC", windows: [{ days: [futureDay], start: "10:00", end: "11:00" }] },
     },
   ]);
-  assert.notEqual((await chat("scheduled")).status, 403);
+  const scheduled = await chat("scheduled");
+  assert.notEqual(scheduled.status, 403, scheduled.text);
+  assert.deepEqual(scheduled.sent, []);
 
   // Endpoint-incompatible target is a second exclusion reason.
   await combo("pictures", [ALPHA, { kind: "model", model: "openai/dall-e-3" }]);
-  assert.notEqual((await chat("pictures")).status, 403);
+  const pictures = await chat("pictures");
+  assert.notEqual(pictures.status, 403, pictures.text);
+  assert.deepEqual(pictures.sent, []);
 
   // Evaluation failure denies dispatch (false) but is not reported as a 403 refusal (true).
   const key = await seed([["combo/team", "allow"]]);
