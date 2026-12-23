@@ -715,6 +715,7 @@ async function handleChatCoreInner({
   requestUpstreamStartTimeoutMs = undefined,
   forcedConnectionId = null, // #14116: caller's pinned/requested connection, vs credentials.connectionId below
   allowedConnections = null, // routing allowlist; in-request account rotation must stay inside it
+  usedConnectionIds = null, // connections already marked failover-only in this request (#23766)
   previousResponseResumed = undefined, // rehydrated-continuation flag from chat.ts; noted below, no semantics.
 }) {
   await yieldToEventLoop();
@@ -4372,6 +4373,7 @@ async function handleChatCoreInner({
     agentGoalPolicy,
     modelInfo,
     forcedConnectionId,
+    usedConnectionIds,
     apiKeyInfo,
     attachCompressionUsageReceiptAfterAnalytics,
     body,

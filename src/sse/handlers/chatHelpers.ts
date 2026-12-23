@@ -132,6 +132,8 @@ type ExecuteChatWithBreakerOptions = {
   request?: Request | null;
   requestPriority?: RequestPriorityClass;
   trafficType?: TrafficType;
+  /** Connections marked failover-only earlier in this request; never replay them (#23766). */
+  usedConnectionIds?: ReadonlySet<string> | null;
   [key: string]: any;
 };
 
@@ -615,6 +617,7 @@ export async function executeChatWithBreaker({
   // optional resume flag from a rehydrated previous_response_id —
   // forwarded to handleChatCore, which notes it under the attempt store.
   previousResponseResumed = undefined,
+  usedConnectionIds = null,
 }: ExecuteChatWithBreakerOptions): Promise<ExecuteChatWithBreakerResult> {
   const normalizedTrafficType: TrafficType =
     typeof trafficType === "string" && trafficType.trim().toLowerCase() === "shadow"
@@ -705,6 +708,7 @@ export async function executeChatWithBreaker({
       requestUpstreamStartTimeoutMs,
       forcedConnectionId,
       allowedConnections,
+      usedConnectionIds,
       trustedComboLiveTest,
       skipResourcePressureGuard: true,
       onCredentialRefreshRejected: () => {
