@@ -141,7 +141,7 @@ test("proxyFetch routes a vercel-type context through the relay endpoint with re
   const sentHeaders = new Headers(call.init.headers);
   // Relay headers carry the real upstream routing.
   assert.equal(sentHeaders.get("x-relay-target"), "https://api.anthropic.com");
-  assert.equal(sentHeaders.get("x-relay-path"), "/v1/messages?x=1");
+  assert.equal(sentHeaders.get("x-relay-path"), "/v1/messages?x=1#relay-redirect=manual");
   assert.equal(sentHeaders.get("x-relay-auth"), "live-relay-secret");
   // Pre-existing caller headers are preserved (merged, not dropped).
   assert.equal(sentHeaders.get("x-existing"), "keep-me");
@@ -227,7 +227,7 @@ test("relay redirects are followed through the relay, never directly to the Loca
   }
   const hop = new Headers(calls[1].init.headers);
   assert.equal(hop.get("x-relay-target"), "https://other.example");
-  assert.equal(hop.get("x-relay-path"), "/v2?y=1");
+  assert.equal(hop.get("x-relay-path"), "/v2?y=1#relay-redirect=manual");
   assert.equal(hop.get("authorization"), null, "credentials dropped across origins");
   assert.equal(calls[1].init.method, "GET", "302 on POST becomes GET");
 });
@@ -238,15 +238,15 @@ test("a same-origin relay redirect keeps an email address in the query", async (
   assert.equal(calls.length, 2);
   const hop = new Headers(calls[1].init.headers);
   assert.equal(hop.get("x-relay-target"), "https://api.anthropic.com");
-  assert.equal(hop.get("x-relay-path"), "/v2?email=user@example.com");
+  assert.equal(hop.get("x-relay-path"), "/v2?email=user@example.com#relay-redirect=manual");
 });
 
 test("every relay hop announces that OmniRoute follows redirects itself", async () => {
   const { calls, sink } = redirectingSink(302, "/v2");
-  await relayPost(sink, { headers: { "x-relay-redirect": "follow" } });
+  await relayPost(sink, { headers: { "x-relay-path": "/other" } });
   assert.deepEqual(
-    calls.map((call) => new Headers(call.init.headers).get("x-relay-redirect")),
-    ["manual", "manual"],
+    calls.map((call) => new Headers(call.init.headers).get("x-relay-path")),
+    ["/v1/messages#relay-redirect=manual", "/v2#relay-redirect=manual"],
     "a header of the caller must not switch it off"
   );
 });
@@ -255,7 +255,7 @@ test("a same-origin relay 307 keeps the method and the body", async () => {
   const { calls, sink } = redirectingSink(307, "/v2");
   await relayPost(sink);
   assert.equal(calls.length, 2);
-  assert.equal(new Headers(calls[1].init.headers).get("x-relay-path"), "/v2");
+  assert.equal(new Headers(calls[1].init.headers).get("x-relay-path"), "/v2#relay-redirect=manual");
   assert.equal(calls[1].init.method, "POST");
   assert.equal(calls[1].init.body, "{}");
 });

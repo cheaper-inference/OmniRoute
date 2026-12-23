@@ -130,8 +130,10 @@ function relayRequest(config: RelayConfig, target: string, options: RequestInit)
   const headers = new Headers(options.headers);
   for (const [key, value] of Object.entries(buildVercelRelayHeaders(target, config.relayAuth)))
     headers.set(key, value);
-  // sendRelay() follows redirects hop by hop. Without this header a relay follows them itself.
-  headers.set("x-relay-redirect", "manual");
+  // Tells the relay that sendRelay() follows redirects hop by hop; without it the relay follows
+  // them itself. It travels as a fragment of the path because every relay deployed so far removes
+  // that header and fetch never sends a fragment, so an older relay shows the provider nothing new.
+  headers.set("x-relay-path", headers.get("x-relay-path") + "#relay-redirect=manual");
   if (process.env.OMNIROUTE_PROXY_FETCH_DEBUG === "true") {
     console.debug(
       `[ProxyFetch] Routing via ${config.type || "edge"} relay: ${proxyUrlForLogs(config.host ? `https://${config.host}` : "")}`

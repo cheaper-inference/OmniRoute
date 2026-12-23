@@ -20,7 +20,6 @@ const FORBIDDEN_RELAY_HEADERS = [
   "x-relay-target",
   "x-relay-path",
   "x-relay-auth",
-  "x-relay-redirect",
 ];
 
 const relays = {
