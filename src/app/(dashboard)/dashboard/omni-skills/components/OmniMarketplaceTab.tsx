@@ -87,7 +87,9 @@ export function OmniMarketplaceTab({
         await onRefreshSkills();
         setMpInstallingId(null);
       } else {
-        setMpError(extractApiErrorMessage(data, t("installError")));
+        setMpError(
+          extractApiErrorMessage(data, (data as { message?: string }).message || t("installError"))
+        );
         setMpInstallingId(null);
       }
     } catch (err) {
@@ -133,7 +135,9 @@ export function OmniMarketplaceTab({
         await onRefreshSkills();
         setShInstallingId(null);
       } else {
-        setShError(extractApiErrorMessage(data, t("installError")));
+        setShError(
+          extractApiErrorMessage(data, (data as { message?: string }).message || t("installError"))
+        );
         setShInstallingId(null);
       }
     } catch (err) {

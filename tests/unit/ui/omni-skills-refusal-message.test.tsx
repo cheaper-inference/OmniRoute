@@ -125,6 +125,15 @@ describe.each([
 ])("Marketplace ($provider)", ({ provider, searchPath, installPath, found }) => {
   const settings = { status: 200, body: { skillsProvider: provider } };
   const refused = { status: 401, body: SESSION_EXPIRED };
+  const refusedInstalls: Array<[name: string, answer: Answer, shown: string]> = [
+    ["the route guard", refused, SESSION_EXPIRED.error.message],
+    ["an error sent as text", { status: 500, body: { error: "disk is full" } }, "disk is full"],
+    [
+      "a failed validation",
+      { status: 400, body: { message: "Invalid request", details: [] } },
+      "Invalid request",
+    ],
+  ];
 
   it("shows the message when the search is refused", async () => {
     stubFetch({ "/api/settings": settings, [searchPath]: refused });
@@ -135,18 +144,18 @@ describe.each([
     expectPageStillUp();
   });
 
-  it("shows the message when the install is refused", async () => {
+  it.each(refusedInstalls)("shows the message of %s on install", async (_name, answer, shown) => {
     stubFetch({
       "/api/settings": settings,
       [searchPath]: { status: 200, body: found },
-      [installPath]: refused,
+      [installPath]: answer,
     });
     await renderPage();
     await searchMarketplace();
     const card = screen.getByRole("heading", { name: "summarize" }).parentElement!.parentElement!;
     await click(within(card).getByRole("button", { name: t.installSkillButton }));
 
-    expect(screen.getByText(SESSION_EXPIRED.error.message)).toBeTruthy();
+    expect(screen.getByText(shown)).toBeTruthy();
     expectPageStillUp();
   });
 });
