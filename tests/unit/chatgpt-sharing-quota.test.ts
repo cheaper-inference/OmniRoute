@@ -36,6 +36,8 @@ const { isSubscriptionQuotaForStatus } =
 const { handlePreContentStreamRetryUnlessQuota } =
   await import("../../open-sse/services/combo/executeTargetClassify.ts");
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
+const { setOperatorProviderErrorRules } =
+  await import("../../open-sse/config/providerErrorRules.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 const MESSAGE =
@@ -509,3 +511,169 @@ for (const strategy of ["priority", "round-robin"] as const) {
     await response.text();
   });
 }
+
+/** Runs the buffered-turn retry with two accounts; returns the account each re-send went out on. */
+async function resendsAfter(frame: string, provider: string) {
+  const healthy = `event: response.output_text.delta\ndata: ${JSON.stringify({
+    type: "response.output_text.delta",
+    delta: "served by the other account",
+  })}\n\n`;
+  const credentials: Record<string, unknown> = { connectionId: "conn-a" };
+  const resends: unknown[] = [];
+  await runEmptyTurnRetryLoop({
+    providerResponse: sseResponse(frame),
+    credentials,
+    provider,
+    currentModel: MODEL,
+    model: MODEL,
+    targetFormat: FORMATS.OPENAI_RESPONSES,
+    clientResponseFormat: FORMATS.OPENAI,
+    isAborted: () => false,
+    timeoutMs: 1000,
+    maxTimeoutMs: 2000,
+    maxRetries: 4,
+    translatedBody: {},
+    finalBody: {},
+    providerUrl: "https://upstream.test/v1/responses",
+    providerHeaders: {},
+    correlationId: null,
+    traceId: null,
+    log: { info() {}, warn() {}, debug() {} },
+    getProviderCredentials: (async (_provider: string, exclude: string | null) => ({
+      connectionId: exclude === "conn-a" ? "conn-b" : "conn-a",
+    })) as never,
+    noteOutcome: () => {},
+    executeProviderRequest: async () => {
+      resends.push(credentials.connectionId);
+      return { response: sseResponse(healthy) };
+    },
+    logTargetRequest() {},
+    captureBody: (body) => body,
+  });
+  return resends;
+}
+
+test("#23854 another provider's server_error is still retried on another account", async () => {
+  const frame = responsesFailedFrame({ type: "server_error", message: "The server had an error" });
+  assert.deepEqual(await resendsAfter(frame, "openai"), ["conn-b"]);
+});
+
+test("#23854 the refusal is never re-sent, with the code or with the sentence alone", async () => {
+  const type = "invalid_request_error";
+  const coded = responsesFailedFrame({ type, code: CODE, message: "request refused" });
+  const prose = responsesFailedFrame({ type, message: MESSAGE });
+  assert.deepEqual(await resendsAfter(coded, "chatgpt"), []);
+  assert.deepEqual(await resendsAfter(prose, "chatgpt"), []);
+});
+
+test("#23854 a model reply that contains the sentence is a normal turn", () => {
+  const text = `event: response.output_text.delta\ndata: ${JSON.stringify({
+    type: "response.output_text.delta",
+    delta: MESSAGE,
+  })}\n\n`;
+  const verdict = judgeBufferedTurn(
+    { kind: "text", text },
+    FORMATS.OPENAI_RESPONSES,
+    FORMATS.OPENAI,
+    false
+  );
+  assert.deepEqual(verdict, { kind: "pass", why: "turn has usable content" });
+});
+
+test("#23854 the error text quoted in the issue pauses the ChatGPT account", () => {
+  const issueText =
+    "invalid_request_error: The ChatGPT user has reached their Subscription Sharing usage limit. Ask the user to try again after their usage limit resets or use an API key instead.";
+  const verdict = checkFallbackError(429, issueText, 0, MODEL, "chatgpt");
+  assert.equal(verdict.reason, RateLimitReason.QUOTA_EXHAUSTED);
+  assert.equal(verdict.cooldownMs, 60 * 60 * 1000);
+  assert.equal(
+    classifyProviderError(429, { error: { message: issueText } }, "chatgpt"),
+    PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED
+  );
+});
+
+test("#23854 the refusal is recognized behind the marks OmniRoute puts before it", () => {
+  for (const mark of [
+    "",
+    "[429]: ",
+    `[chatgpt/${MODEL}] [429]: `,
+    "streaming upstream error: invalid_request_error: ",
+    "streaming upstream error: rate_limit_error: ",
+  ]) {
+    const text = `${mark}${MESSAGE}`;
+    const verdict = checkFallbackError(429, text, 0, MODEL, "chatgpt");
+    assert.equal(verdict.reason, RateLimitReason.QUOTA_EXHAUSTED, text);
+    assert.equal(verdict.cooldownMs, 60 * 60 * 1000, text);
+  }
+  // The error classifier receives the whole JSON body as text.
+  const body = { error: { type: "invalid_request_error", message: MESSAGE } };
+  assert.equal(
+    classifyProviderError(429, body, "chatgpt"),
+    PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED,
+    "JSON body without the code"
+  );
+});
+
+test("#23854 a 429 that quotes the sentence is a common rate limit", () => {
+  for (const start of [
+    "Too many requests. Your input was:",
+    "invalid_request_error: Invalid input:",
+    "streaming upstream error: invalid_request_error: Invalid input:",
+  ]) {
+    const quoted = `${start} "${MESSAGE}"`;
+    const verdict = checkFallbackError(429, quoted, 0, MODEL, "chatgpt");
+    assert.notEqual(verdict.reason, RateLimitReason.QUOTA_EXHAUSTED, quoted);
+    assert.equal(
+      classifyProviderError(429, { error: { message: quoted } }, "chatgpt"),
+      PROVIDER_ERROR_TYPES.RATE_LIMITED,
+      quoted
+    );
+  }
+});
+
+for (const code of [undefined, "cyber_policy"]) {
+  test(`#23854 a stream error that quotes the sentence stays request-scoped (${code ?? "no code"})`, () => {
+    const failure = normalizeStreamFailurePayload({
+      type: "response.failed",
+      response: {
+        status: "failed",
+        error: {
+          type: "invalid_request_error",
+          ...(code ? { code } : {}),
+          message: `Invalid input: "${MESSAGE}"`,
+        },
+      },
+    });
+    assert.ok(failure);
+    assert.notEqual(failure.status, 429);
+    assert.equal(isRequestScopedUpstreamFailure(failure), true);
+  });
+}
+
+for (const [form, structured] of [
+  ["code", { code: CODE }],
+  ["sentence", null],
+] as const) {
+  test(`#23854 an operator rule for the refusal keeps its own cooldown, by ${form}`, () => {
+    try {
+      setOperatorProviderErrorRules({
+        chatgpt: [
+          { match: "subscription sharing usage limit", scope: "model", cooldownMs: 300_000 },
+        ],
+      });
+      const args = [429, MESSAGE, 0, MODEL, "chatgpt", null, null, structured] as const;
+      const verdict = checkFallbackError(...args);
+      assert.equal(verdict.cooldownMs, 300_000);
+      assert.equal(verdict.ruleScope, "model");
+    } finally {
+      setOperatorProviderErrorRules({});
+    }
+  });
+}
+
+test("#23854 the code means a spent plan only on the chatgpt provider", () => {
+  const verdict = checkFallbackError(429, "slow down", 0, "some-model", "openrouter", null, null, {
+    code: CODE,
+  });
+  assert.notEqual(verdict.reason, RateLimitReason.QUOTA_EXHAUSTED);
+});

@@ -12,7 +12,14 @@
 export const CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE =
   "subscription_sharing_usage_limit_exceeded";
 
-const CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_PHRASE = "subscription sharing usage limit";
+const CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_OPENING =
+  "the chatgpt user has reached their subscription sharing usage limit";
+
+// OmniRoute's own marks, put before the upstream message on the way to the caller:
+// "[chatgpt/<model>] " once no account is left, "[429]: ", and the combo's description of a
+// failed stream, "streaming upstream error: <type>: ". The issue quotes the type with the text.
+const OWN_PREFIXES =
+  /^(?:\[chatgpt\/[^\]\s]{1,200}\] )?(?:\[\d{3}\]: )?(?:streaming upstream error: )?(?:(?:invalid_request_error|rate_limit_error): )?/;
 
 function normalizedToken(value: unknown): string {
   return typeof value === "string" || typeof value === "number"
@@ -24,13 +31,64 @@ export function isChatGPTSubscriptionSharingQuotaCode(value: unknown): boolean {
   return normalizedToken(value) === CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE;
 }
 
+function parseRecord(text: string): Record<string, unknown> | null {
+  try {
+    return asRecord(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/**
+ * True when the text IS the refusal: the sentence opens it, or it is the bare code. OpenAI
+ * quotes the caller's own input inside other error messages, so the sentence further on does
+ * not count. Some callers hold the whole JSON error body as text: its error message decides.
+ */
 export function isChatGPTSubscriptionSharingQuotaText(text: unknown): boolean {
   if (typeof text !== "string") return false;
-  const lower = text.toLowerCase();
+  const trimmed = text.trim();
+  if (trimmed.startsWith("{")) {
+    const body = parseRecord(trimmed);
+    return body !== null && isQuotaErrorObject(asRecord(body.error) ?? body);
+  }
+  const message = trimmed.toLowerCase().replace(OWN_PREFIXES, "");
   return (
-    lower.includes(CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_PHRASE) ||
-    lower.includes(CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE)
+    message.startsWith(CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_OPENING) ||
+    message === CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE
   );
+}
+
+function isQuotaErrorObject(error: Record<string, unknown>): boolean {
+  if (structuredCodeMatches(error)) return true;
+  const message = typeof error.message === "string" ? error.message.trim() : "";
+  return !message.startsWith("{") && isChatGPTSubscriptionSharingQuotaText(message);
+}
+
+/** The error object of a stream failure event, or null for any other event. */
+function readFailureEvent(frame: string): Record<string, unknown> | null {
+  const lines = frame.split(/\r?\n/);
+  const field = (name: string) =>
+    lines.filter((line) => line.startsWith(name)).map((line) => line.slice(name.length).trim());
+  const event = parseRecord(field("data:").join("\n"));
+  if (!event) return null;
+  const type = event.type ?? field("event:")[0];
+  if (type === "response.failed") {
+    return asRecord(asRecord(event.response)?.error) ?? asRecord(event.error);
+  }
+  if (type === "error") return asRecord(event.error) ?? event;
+  return type === undefined ? asRecord(event.error) : null;
+}
+
+/** True when an SSE frame is a failure event with this refusal. Model output never counts. */
+export function isChatGPTSubscriptionSharingQuotaFrame(frame: string): boolean {
+  const error = readFailureEvent(frame);
+  return error !== null && isQuotaErrorObject(error);
 }
 
 function structuredCodeMatches(structured: unknown, depth = 0): boolean {

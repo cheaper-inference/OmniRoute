@@ -683,17 +683,11 @@ export function markChatGPTSubscriptionSharingQuotaExhaustion(
     type: opts.structuredError?.type,
     upstreamBody: opts.upstreamErrorBody,
   };
-  const errorText = [
-    opts.errorText,
-    opts.structuredError?.message,
-    opts.structuredError?.code,
-    opts.structuredError?.type,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  if (!isChatGPTSubscriptionSharingQuota(target.provider, opts.status, errorText, structured)) {
-    return false;
-  }
+  // Checked one by one: only the text that opens with the refusal counts.
+  const isQuota = [opts.errorText, opts.structuredError?.message].some((text) =>
+    isChatGPTSubscriptionSharingQuota(target.provider, opts.status, text, structured)
+  );
+  if (!isQuota) return false;
   markConnectionScopedQuotaExhaustion(target, opts);
   return true;
 }

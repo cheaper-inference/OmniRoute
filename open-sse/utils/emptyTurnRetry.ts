@@ -2,7 +2,8 @@ import { translateResponse, initState } from "../translator/index.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { STREAM_READINESS_MAX_TIMEOUT_MS } from "../config/constants.ts";
 import { hasValidUsage } from "./usageTracking.ts";
-import { frameHasStructuredStreamError, hasUsefulStreamContent } from "./streamReadiness.ts";
+import { hasUsefulStreamContent } from "./streamReadiness.ts";
+import { isChatGPTSubscriptionSharingQuotaFrame } from "../services/accountFallback/chatgptSubscriptionQuota.ts";
 import {
   parseSSEDataPayload,
   parseSSELine,
@@ -589,17 +590,13 @@ export function formatBufferedVerdictLog(
 }
 
 /**
- * True when the buffered upstream stream already carries an explicit structured
- * error frame (Chat error chunk, Claude `event: error`, Responses
- * `response.failed`, or a bare error payload). Such a stream is an upstream
- * refusal, not a silent empty turn: retrying it as empty content would replay
- * a quota/refusal request several times inside one client call (#23854).
+ * True when the buffered upstream stream ended in ChatGPT's Subscription Sharing
+ * refusal. The account is spent, so replaying the turn cannot succeed (#23854).
+ * Any other error frame, such as a `server_error`, keeps the bounded retry:
+ * another account may still serve the turn.
  */
-function hasUpstreamErrorFrame(text: string): boolean {
-  for (const frame of text.split(/\r?\n\r?\n/)) {
-    if (frameHasStructuredStreamError(frame)) return true;
-  }
-  return false;
+function hasChatGPTSubscriptionSharingQuotaFrame(text: string): boolean {
+  return text.split(/\r?\n\r?\n/).some(isChatGPTSubscriptionSharingQuotaFrame);
 }
 
 function classifyBufferedStreamVerdict(
@@ -614,8 +611,8 @@ function classifyBufferedStreamVerdict(
   ) {
     return { kind: "retry", reason: TRANSIENT_FINISH_RETRY_REASON };
   }
-  if (hasUpstreamErrorFrame(text)) {
-    return { kind: "pass", why: "upstream reported a structured error frame" };
+  if (hasChatGPTSubscriptionSharingQuotaFrame(text)) {
+    return { kind: "pass", why: "ChatGPT Subscription Sharing usage limit reached" };
   }
   return null;
 }

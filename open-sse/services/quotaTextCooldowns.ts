@@ -13,11 +13,7 @@
 import { RateLimitReason } from "../config/constants.ts";
 import { parseDayGranularityResetMs, parseIsoDateTimeResetMs } from "./quotaResetParsing.ts";
 import { quotaTextSignalCountsForStatus } from "./accountFallback/creditsExhaustedForStatus.ts";
-import {
-  CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE,
-  isChatGPTSubscriptionSharingQuota,
-  isChatGPTSubscriptionSharingQuotaText,
-} from "./accountFallback/chatgptSubscriptionQuota.ts";
+import { isChatGPTSubscriptionSharingQuota } from "./accountFallback/chatgptSubscriptionQuota.ts";
 
 type RateLimitReasonValue = (typeof RateLimitReason)[keyof typeof RateLimitReason];
 
@@ -81,17 +77,21 @@ const TYPED_ACCOUNT_CAP_IDS = new Set([
   "gousagelimiterror",
   "budgetlimiterror",
   "creditlimitexceeded",
-  CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE,
 ]);
 // Z.ai / Zhipu business codes: 1308 = usage cap that resets in hours, 1310 = weekly/monthly cap.
 const ZAI_USAGE_CAP_CODES = new Set(["1308", "1310"]);
 const ZAI_PROVIDERS = new Set(["glm", "glm-cn", "glmt", "zai", "bigmodel"]);
 
-/** A structured error code or type that names a spent account cap, whatever the message says. */
+/**
+ * A 429 that names a spent account cap: by its structured code or type, whatever the message
+ * says, or, for ChatGPT only, by the refusal sentence that opens `errorText` (#23854).
+ */
 export function isTypedAccountCap(
   error?: { code?: unknown; type?: unknown } | null,
-  provider?: string | null
+  provider?: string | null,
+  errorText?: string
 ): boolean {
+  if (isChatGPTSubscriptionSharingQuota(provider, 429, errorText, error)) return true;
   const values = [error?.code, error?.type].map((v) =>
     typeof v === "string" || typeof v === "number" ? String(v).toLowerCase() : ""
   );
@@ -151,10 +151,7 @@ export function buildSubscriptionQuotaFallback(
   provider?: string | null,
   detectRetryHint?: () => { retryAfterMs: number; provenance: QuotaTextHintProvenance } | null
 ): QuotaTextFallback | null {
-  const lower = errorStr.toLowerCase();
-  const chatgptSharingQuota =
-    provider?.trim().toLowerCase() === "chatgpt" && isChatGPTSubscriptionSharingQuotaText(lower);
-  if (!isSubscriptionQuotaText(lower, provider) && !chatgptSharingQuota) return null;
+  if (!isSubscriptionQuotaText(errorStr.toLowerCase(), provider)) return null;
   const hint = getUpstreamRetryHint();
   const detected = detectRetryHint ? detectRetryHint() : null;
   const bodyHint = detected?.retryAfterMs ?? parseRetryFromErrorText(errorStr, provider);
