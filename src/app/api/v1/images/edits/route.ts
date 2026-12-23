@@ -751,6 +751,18 @@ function rejectComboEditRequest(
   return null;
 }
 
+/** Every target failed: answer with the last target's error and status. */
+function editComboFailedResponse(lastError: { status: number; error: string } | null): Response {
+  const errorPayload = toJsonErrorPayload(
+    lastError?.error || "All combo targets failed",
+    "Image edit combo targets all failed"
+  );
+  return new Response(JSON.stringify(errorPayload), {
+    status: lastError?.status || HTTP_STATUS.BAD_GATEWAY,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): Promise<Response> {
   const combo = await getComboByName(comboName);
   if (!combo) {
@@ -829,14 +841,7 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
     // Match the single-model edit path: the provider payload, priced to the target used.
     return editSuccessResponse(ctx.accounting, run.provider, run.model, run.data);
   }
-  const errorPayload = toJsonErrorPayload(
-    run.lastError?.error || "All combo targets failed",
-    "Image edit combo targets all failed"
-  );
-  return new Response(JSON.stringify(errorPayload), {
-    status: run.lastError?.status || HTTP_STATUS.BAD_GATEWAY,
-    headers: { "Content-Type": "application/json" },
-  });
+  return editComboFailedResponse(run.lastError);
 }
 
 async function postHandler(request: Request, _context?: unknown) {

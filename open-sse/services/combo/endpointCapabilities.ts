@@ -138,6 +138,22 @@ function stepSupportsEndpoint(step: ComboStep, endpoint: ComboEndpoint | null): 
   return Boolean(model && targetSupportsEndpoint(model, endpoint, step.providerId));
 }
 
+/** Every saved combo with a usable name and step list, on its plan for the endpoint. */
+function storedCombosForEndpoint(
+  allCombos: ComboCollectionLike,
+  endpoint: ComboEndpoint | null
+): ComboLike[] {
+  const collection = Array.isArray(allCombos) ? allCombos : allCombos?.combos || [];
+  return collection.map((item) => {
+    const normalized = {
+      ...item,
+      name: String(item.name || ""),
+      models: Array.isArray(item.models) ? item.models : [],
+    } as ComboLike;
+    return endpoint ? comboForEndpoint(normalized, endpoint) : normalized;
+  });
+}
+
 /** Project eligible steps and prune empty nested branches. Null checks schedules only. */
 export function projectComboForEndpoint(
   combo: ComboLike,
@@ -150,15 +166,7 @@ export function projectComboForEndpoint(
   hasScheduleExclusions: boolean;
   hasEndpointExclusions: boolean;
 } {
-  const collection = Array.isArray(allCombos) ? allCombos : allCombos?.combos || [];
-  const stored = collection.map((item) => {
-    const normalized = {
-      ...item,
-      name: String(item.name || ""),
-      models: Array.isArray(item.models) ? item.models : [],
-    } as ComboLike;
-    return endpoint ? comboForEndpoint(normalized, endpoint) : normalized;
-  });
+  const stored = storedCombosForEndpoint(allCombos, endpoint);
   const storedByName = new Map(stored.map((item) => [item.name, item]));
   const comboNames = new Set(storedByName.keys());
   const matchesSchedule = createComboScheduleMatcher(now);
