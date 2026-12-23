@@ -1,0 +1,1 @@
+- **fix(dashboard):** the Activity screen filters for Settings, API Keys, Combos and System now find their events, and provider credential exports are listed too
