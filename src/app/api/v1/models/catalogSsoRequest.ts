@@ -17,5 +17,7 @@ export async function resolveCatalogSsoRequest(request: Request): Promise<Reques
   headers.delete("x-api-key");
   headers.delete(AUTHZ_HEADER_AUTH_KIND);
   headers.delete(AUTHZ_HEADER_AUTH_ID);
-  return new Request(request, { headers });
+  // Next wraps `request` in a Proxy here, and the Request constructor reads a
+  // Proxy as a URL string. Rebuild from public fields (#23804).
+  return new Request(request.url, { method: request.method, headers, signal: request.signal });
 }
