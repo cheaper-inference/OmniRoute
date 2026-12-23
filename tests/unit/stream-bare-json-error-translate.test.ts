@@ -363,3 +363,45 @@ test("#23797: a bare error after a CLOVA result is trailing noise", async () => 
   assert.equal(r.failures.length, 0, `no failure, got:\n${r.text}`);
   assert.equal(r.completes[0].status, 200);
 });
+
+test("#23797: a terminal dropped behind a bare error still reaches the failure record", async () => {
+  const usage = { prompt_tokens: 7, completion_tokens: 42, total_tokens: 49 };
+  const finalChunk = `data: ${JSON.stringify({
+    id: "chatcmpl-baretranslate",
+    object: "chat.completion.chunk",
+    created: 1,
+    model: "m",
+    choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+    usage,
+  })}\n\n`;
+  const r = await run([chunk("partial"), `${PRETTY_BARE_ERROR.join("\n")}\n\n`, finalChunk]);
+
+  assert.equal(r.claudeStop, false, `the dropped finish is not translated:\n${r.text}`);
+  assert.equal(r.failures.length, 1);
+  const record = r.completes[0] as Completion & { providerPayload?: unknown };
+  assert.equal(record.status, 503);
+  assert.match(
+    JSON.stringify(record.providerPayload),
+    /"completion_tokens":42/,
+    "the dropped frame is observed like passthrough observes it"
+  );
+});
+
+test("#23797: a replayed Responses delta in the unterminated tail does not clear a bare error", async () => {
+  const delta = (sequence: number, text: string) =>
+    `data: ${JSON.stringify({
+      type: "response.output_text.delta",
+      sequence_number: sequence,
+      item_id: "msg_1",
+      output_index: 0,
+      content_index: 0,
+      delta: text,
+    })}`;
+  const r = await run(
+    [`${delta(1, "partial")}\n\n`, `${PRETTY_BARE_ERROR.join("\n")}\n\n`, delta(1, "partial")],
+    { sourceFormat: FORMATS.OPENAI, targetFormat: FORMATS.OPENAI_RESPONSES }
+  );
+
+  assert.equal(r.failures.length, 1, `the replay must not clear the error, got:\n${r.text}`);
+  assert.equal(r.completes[0].status, 503);
+});

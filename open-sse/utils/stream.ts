@@ -2051,7 +2051,8 @@ export function createSSEStream(options: StreamOptions = {}) {
   const bareErrorGuard = createBareErrorGuard(
     passthroughBareError,
     passthroughBareLines,
-    deferBareUpstreamFailure
+    deferBareUpstreamFailure,
+    (payload) => observeProviderPayload(payload)
   );
 
   // Translators (or the passthrough tool-call log) refused to keep more text for this stream.
@@ -4096,11 +4097,11 @@ export function createSSEStream(options: StreamOptions = {}) {
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
             if (
               parsed &&
-              !bareErrorGuard.screenTranslated(parsed) &&
               !markUpstreamDone(parsed, state) &&
               (targetFormat !== FORMATS.OPENAI_RESPONSES ||
                 !isDuplicateResponsesSequence(parsed.sequence_number)) &&
-              !(shouldDropResponsesCommentary && dropCommentary(parsed))
+              !(shouldDropResponsesCommentary && dropCommentary(parsed)) &&
+              !bareErrorGuard.screenTranslated(parsed)
             ) {
               if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
               observeProviderPayload(parsed);

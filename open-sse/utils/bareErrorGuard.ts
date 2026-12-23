@@ -119,7 +119,10 @@ export type BareErrorGuard = {
   screen: (payload: unknown) => boolean;
   /** Translate (#23797): feed one trimmed line (blank lines included) into the detector. */
   observeTranslateLine: (trimmed: string) => void;
-  /** Translate (#23797): screen one parsed payload (`[DONE]` included); true = skip it. */
+  /**
+   * Translate (#23797): screen one parsed payload (`[DONE]` included); true = skip it. Call it
+   * after the duplicate and commentary checks, so a replay never clears a pending error.
+   */
   screenTranslated: (payload: unknown) => boolean;
 };
 
@@ -130,12 +133,15 @@ export type BareErrorGuard = {
  * @param detector - the stream's bare error line detector
  * @param pending - the stream's pending bare-error state
  * @param defer - records a detected failure as pending (confirmed at flush)
+ * @param observeDropped - sees every translate-mode payload the screen drops, so the failure
+ *   record keeps it (passthrough observes a payload before its own drop)
  * @returns the payload screens and the translate-mode line observer
  */
 export function createBareErrorGuard(
   detector: BareSseErrorBuffer,
   pending: BareErrorPendingState,
-  defer: (failure: ProjectedStreamFailureEvent) => void
+  defer: (failure: ProjectedStreamFailureEvent) => void,
+  observeDropped: (payload: unknown) => void
 ): BareErrorGuard {
   let sawTerminal = false;
   let inKeepalive = false;
@@ -154,8 +160,12 @@ export function createBareErrorGuard(
     screenTranslated(payload) {
       const view = translatedBareErrorView(payload);
       if (isTerminalStreamPayload(view)) sawTerminal = true;
-      if ((view as { done?: unknown } | null)?.done === true) return pending.hasPending();
-      return dropsTerminalAfterBareError(pending, view);
+      const drop =
+        (view as { done?: unknown } | null)?.done === true
+          ? pending.hasPending()
+          : dropsTerminalAfterBareError(pending, view);
+      if (drop) observeDropped(payload);
+      return drop;
     },
   };
 }
