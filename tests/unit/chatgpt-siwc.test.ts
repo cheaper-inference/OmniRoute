@@ -693,6 +693,20 @@ test("request omits replayed web-search actions the Responses API rejects (#2388
   assert.deepEqual(unsupported.action, { type: "other" }, "the caller's request stays unchanged");
 });
 
+test("request leaves the search sources out of replayed web-search actions (#23881)", () => {
+  const search = { type: "search", query: "q" };
+  const sources = [{ type: "url", url: "https://example.invalid" }];
+  const reported = {
+    type: "web_search_call",
+    id: "ws_1",
+    status: "completed",
+    action: { ...search, sources },
+  };
+  const body = prepareChatGptRequest("test-model", { input: [reported] });
+  assert.deepEqual(body.input, [{ ...reported, action: search }]);
+  assert.deepEqual(reported.action.sources, sources, "the caller's request stays unchanged");
+});
+
 test("code exchange uses issued client and resource; refresh rotates credentials without scope widening", async (t) => {
   const { attempt } = createChatGptAttempt("https://router.example", 1455, "host");
   let form: URLSearchParams;
