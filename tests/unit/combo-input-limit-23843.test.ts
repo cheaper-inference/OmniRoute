@@ -20,6 +20,11 @@ const { setModelCapabilityOverride, removeModelCapabilityOverride } =
   await import("../../src/lib/db/modelCapabilityOverrides.ts");
 const { estimateRequestInputTokens, resolveModelInputTokenLimit, resolveTargetInputTokenLimit } =
   await import("../../open-sse/services/combo/inputLimitGate.ts");
+const { createInputLimitCandidateDispatchability } =
+  await import("../../open-sse/services/combo/inputLimitCandidateAvailability.ts");
+const { recordProviderCooldown, clearCooldownState } =
+  await import("../../open-sse/services/providerCooldownTracker.ts");
+const { resolveResilienceSettings } = await import("../../src/lib/resilience/settings.ts");
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
 const { getComboTrace } = await import("../../open-sse/services/combo/decisionTrace.ts");
 
@@ -36,6 +41,7 @@ test.after(() => {
 test.beforeEach(() => {
   clearModelsDevCapabilities();
   removeModelCapabilityOverride("unit-23843-large/big", "max_input_tokens");
+  clearCooldownState();
 });
 
 function capabilityEntry(limitContext: number, limitInput: number) {
@@ -233,7 +239,7 @@ test("#23843 an operator max_input_tokens override skips the target before dispa
   assert.equal(calls.length, 0);
   assert.equal(result.status, 400);
   const payload = (await result.json()) as { error: { message: string } };
-  assert.match(payload.error.message, /lowest known limit 4000/);
+  assert.match(payload.error.message, /highest known limit 4000/);
 });
 
 test("#23843 execute-mode nested combo advances past a protected target's upstream 413", async () => {
@@ -463,6 +469,135 @@ test("#23843 a candidate with a smaller connection tpm does not count as a fitti
     combo,
     allCombos: [combo],
     settings: null,
+    log,
+    deferContextOverflowWhenCompressible: true,
+    isModelAvailable: async () => true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ choices: [{ message: { content: "compressed" } }] });
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["unit-23843-small/tiny"]);
+});
+
+test("#23843 shared availability predicate rejects cooldown targets and unresolved combo-refs", async () => {
+  seedCatalog();
+  const settings = resolveResilienceSettings({
+    resilienceSettings: { providerCooldown: { enabled: true } },
+  });
+  recordProviderCooldown("unit-23843-large", "conn-23843-cooldown", settings);
+  const isCandidateDispatchable = createInputLimitCandidateDispatchability({
+    resilienceSettings: settings,
+    isModelAvailable: async () => true,
+  });
+  assert.equal(
+    await isCandidateDispatchable({
+      kind: "model",
+      modelStr: "unit-23843-large/big",
+      executionKey: "large-cooldown",
+      provider: "unit-23843-large",
+      providerId: "unit-23843-large",
+      connectionId: "conn-23843-cooldown",
+    }),
+    false
+  );
+  assert.equal(
+    await isCandidateDispatchable({
+      kind: "combo-ref",
+      executionKey: "child-combo",
+      provider: "unit-23843-large",
+      providerId: "unit-23843-large",
+    }),
+    false
+  );
+});
+
+test("#23843 execute-mode deferral does not count an unresolved combo-ref as a fitting alternative", async () => {
+  seedCatalog();
+  const calls: string[] = [];
+  const child = {
+    name: "child-23843-defer-combo-ref",
+    strategy: "priority",
+    models: ["unit-23843-small/tiny2"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const outer = {
+    name: "outer-23843-defer-combo-ref",
+    strategy: "priority",
+    models: [
+      {
+        kind: "model" as const,
+        model: "unit-23843-small/tiny",
+        providerId: "unit-23843-small",
+      },
+      { kind: "combo-ref" as const, comboName: child.name },
+    ],
+    config: { nestedComboMode: "execute", maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: oversizedBody(),
+    combo: outer,
+    allCombos: [outer, child],
+    settings: null,
+    log,
+    deferContextOverflowWhenCompressible: true,
+    isModelAvailable: async () => true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ choices: [{ message: { content: "compressed" } }] });
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["unit-23843-small/tiny"]);
+});
+
+test("#23843 execute-mode deferral rejects a cooling candidate before skipping a compressible unit", async () => {
+  seedCatalog();
+  const connection = await providersDb.createProviderConnection({
+    provider: "unit-23843-large",
+    authType: "apikey",
+    name: "input-limit-runtime-cooldown-23843",
+    apiKey: "sk-input-limit-runtime-cooldown-23843",
+  });
+  assert.ok(connection?.id);
+  const connectionSettings = {
+    resilienceSettings: { providerCooldown: { enabled: true } },
+  };
+  const settings = resolveResilienceSettings(connectionSettings);
+  recordProviderCooldown("unit-23843-large", connection.id, settings);
+  const calls: string[] = [];
+  const child = {
+    name: "child-23843-defer-runtime-cooldown",
+    strategy: "priority",
+    models: ["unit-23843-unknown/none"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const outer = {
+    name: "outer-23843-defer-runtime-cooldown",
+    strategy: "priority",
+    models: [
+      {
+        kind: "model" as const,
+        model: "unit-23843-small/tiny",
+        providerId: "unit-23843-small",
+      },
+      {
+        kind: "model" as const,
+        model: "big",
+        provider: "unit-23843-large",
+        providerId: "unit-23843-large",
+        connectionId: connection.id,
+      },
+      { kind: "combo-ref" as const, comboName: child.name },
+    ],
+    config: { nestedComboMode: "execute", maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: oversizedBody(),
+    combo: outer,
+    allCombos: [outer, child],
+    settings: connectionSettings,
     log,
     deferContextOverflowWhenCompressible: true,
     isModelAvailable: async () => true,

@@ -40,6 +40,7 @@ export interface InputLimitCheckTarget {
 }
 
 export interface InputLimitCandidate {
+  kind?: string;
   modelStr?: string | null;
   executionKey?: string;
   provider?: string | null;
@@ -53,7 +54,7 @@ function positiveNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
 
-function hasEstimableContent(value: unknown): boolean {
+export function hasEstimableContent(value: unknown): boolean {
   if (value === undefined || value === null) return false;
   if (Array.isArray(value)) return value.length > 0;
   if (typeof value === "object") return Object.keys(value).length > 0;
@@ -64,6 +65,8 @@ function hasEstimableContent(value: unknown): boolean {
  * Conservative input-token estimate for a request body, matching the combo
  * compatibility estimate. Cached per body object so the per-target gates in
  * one combo invocation do not re-walk a large conversation for every target.
+ * The combo body is treated as immutable after entry; per-attempt prompt
+ * variants are cloned before they reach downstream compression.
  */
 export function estimateRequestInputTokens(
   body: Record<string, unknown> | null | undefined
@@ -140,7 +143,8 @@ async function hasAlternativeInputFit(args: {
   for (const candidate of candidates) {
     if (candidate === current || (currentKey && candidate.executionKey === currentKey)) continue;
     if (isCandidateDispatchable && !(await isCandidateDispatchable(candidate))) continue;
-    if (!candidate.modelStr) return true;
+    if (candidate.kind && candidate.kind !== "model") continue;
+    if (!candidate.modelStr) continue;
     const limit = await resolveTargetInputTokenLimit(candidate as InputLimitCheckTarget);
     if (!limit || estimatedInputTokens <= limit.limit) return true;
   }
@@ -285,7 +289,7 @@ export function buildAllTargetsInputLimitResponse(args: {
       return match ? Number(match[1]) : null;
     })
     .filter((value): value is number => value !== null && Number.isFinite(value));
-  const lowestLimit = limits.length > 0 ? Math.min(...limits) : null;
+  const highestLimit = limits.length > 0 ? Math.max(...limits) : null;
   const estimated =
     args.estimatedInputTokens && args.estimatedInputTokens > 0
       ? args.estimatedInputTokens
@@ -311,7 +315,7 @@ export function buildAllTargetsInputLimitResponse(args: {
     });
   const detail = [
     estimated !== null ? `estimated ${estimated} input tokens` : null,
-    lowestLimit !== null ? `lowest known limit ${lowestLimit}` : null,
+    highestLimit !== null ? `highest known limit ${highestLimit}` : null,
   ]
     .filter(Boolean)
     .join(", ");

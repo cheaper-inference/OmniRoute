@@ -47,7 +47,7 @@ import {
   type CompatFilterOptions,
 } from "./outputLimitPolicy.ts";
 import { createOutputHeadroomOrder } from "./outputHeadroomOrder.ts";
-import { estimateRequestInputTokens } from "./inputLimitGate.ts";
+import { estimateRequestInputTokens, hasEstimableContent } from "./inputLimitGate.ts";
 import {
   normalizeModelEntry,
   orderTargetsForWeightedFallback,
@@ -66,7 +66,7 @@ import type {
 } from "./types.ts";
 
 export { getComboModelString, normalizeComboStep };
-export { estimateRequestInputTokens };
+export { estimateRequestInputTokens, hasEstimableContent };
 export type { CompatFilterOptions } from "./outputLimitPolicy.ts";
 export type { ComboStep } from "../../../src/lib/combos/steps.ts";
 
@@ -526,13 +526,6 @@ function requestRequiresStructuredOutput(body: Record<string, unknown>): boolean
   const responseFormat = isRecord(body.response_format) ? body.response_format : null;
   const type = typeof responseFormat?.type === "string" ? responseFormat.type : null;
   return type === "json_object" || type === "json_schema";
-}
-
-export function hasEstimableContent(value: unknown): boolean {
-  if (value === undefined || value === null) return false;
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
 }
 
 function valueContainsImagePart(value: unknown): boolean {

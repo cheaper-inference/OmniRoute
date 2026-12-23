@@ -14,10 +14,10 @@ import {
   buildAllTargetsInputLimitResponse,
   evaluateTargetInputLimitSkip,
   estimateRequestInputTokens,
-  isTargetDecidedInTrace,
   recordInputLimitSkip,
-  type InputLimitCandidate,
 } from "./inputLimitGate.ts";
+import { createInputLimitCandidateDispatchability } from "./inputLimitCandidateAvailability.ts";
+import { findOpenCircuitBreaker } from "./executeTargetGates.ts";
 import type { ComboDiagnostics } from "../../utils/error.ts";
 import { recordComboRequest } from "../comboMetrics.ts";
 import {
@@ -254,9 +254,9 @@ export async function executeRuntimeUnitCombo(args: {
   // model, so later units of that model are skipped rather than replayed.
   const rejectedModelKeys = new Set<string>();
   const clientRequestedStream = args.body?.stream === true;
+  const resilienceSettings = resolveResilienceSettings(args.settings);
   const preContentTransportRecovery =
-    clientRequestedStream &&
-    resolveResilienceSettings(args.settings).streamRecovery.enabled === true;
+    clientRequestedStream && resilienceSettings.streamRecovery.enabled === true;
   const guardedHandleSingleModel: HandleSingleModel = preContentTransportRecovery
     ? async (...dispatchArgs) =>
         args.signal?.aborted
@@ -320,34 +320,26 @@ export async function executeRuntimeUnitCombo(args: {
       continue;
     }
     if (unit.kind === "model") {
+      const isCandidateDispatchable = createInputLimitCandidateDispatchability({
+        resilienceSettings,
+        traceInvocationId: args.baseOptions.invocationId,
+        rejectedModelKeys,
+        isCircuitOpen: (candidate) =>
+          Boolean(findOpenCircuitBreaker(candidate.provider, candidate.connectionId)),
+        isModelAvailable: args.isModelAvailable,
+        isAdditionalBlocked: (candidate) =>
+          isRuntimeUnitAtConcurrencyCap(
+            candidate,
+            args.allCombos,
+            undefined,
+            args.hiddenModelsByProvider
+          ),
+      });
       const inputLimitSkip = await evaluateTargetInputLimitSkip({
         target: unit,
         body: args.body,
         candidates: orderedUnits.slice(unitIndex + 1),
-        isCandidateDispatchable: async (candidate: InputLimitCandidate) => {
-          if (candidate === unit) return false;
-          if (isTargetDecidedInTrace(args.baseOptions.invocationId, candidate)) return false;
-          const candidateUnit = candidate as ResolvedComboUnit;
-          if (candidateUnit.kind !== "model") return true;
-          if (rejectedModelKeys.has(requestScopedReplayKey(candidateUnit.modelStr))) {
-            return false;
-          }
-          if (
-            await isRuntimeUnitAtConcurrencyCap(
-              candidateUnit,
-              args.allCombos,
-              undefined,
-              args.hiddenModelsByProvider
-            )
-          ) {
-            return false;
-          }
-          if (args.isModelAvailable) {
-            const available = await args.isModelAvailable(candidateUnit.modelStr, candidateUnit);
-            if (available !== true) return false;
-          }
-          return true;
-        },
+        isCandidateDispatchable,
         deferContextOverflowWhenCompressible:
           args.baseOptions.deferContextOverflowWhenCompressible === true,
       });

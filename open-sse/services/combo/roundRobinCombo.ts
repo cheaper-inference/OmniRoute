@@ -166,10 +166,10 @@ import {
   buildAllTargetsInputLimitResponse,
   evaluateTargetInputLimitSkip,
   estimateRequestInputTokens,
-  isTargetDecidedInTrace,
   recordInputLimitSkip,
-  type InputLimitCandidate,
 } from "./inputLimitGate.ts";
+import { createInputLimitCandidateDispatchability } from "./inputLimitCandidateAvailability.ts";
+import { findOpenCircuitBreaker } from "./executeTargetGates.ts";
 import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
 
@@ -690,57 +690,24 @@ export async function handleRoundRobinCombo({
         fallbackCount++;
         continue;
       }
+      const isCandidateDispatchable = createInputLimitCandidateDispatchability({
+        resilienceSettings,
+        traceInvocationId: invocationId,
+        excludedExecutionKeys: consideredTargets,
+        rejectedModelKeys,
+        isCircuitOpen: (candidate) =>
+          Boolean(findOpenCircuitBreaker(candidate.provider, candidate.connectionId)),
+        isExhausted: (candidate) =>
+          Boolean(
+            getExhaustedTargetSkipReason(candidate, exhaustedProviders, exhaustedConnections)
+          ),
+        isModelAvailable,
+      });
       const inputLimitSkip = await evaluateTargetInputLimitSkip({
         target,
         body,
         candidates: filteredTargets,
-        isCandidateDispatchable: async (candidate: InputLimitCandidate) => {
-          if (!candidate.executionKey || consideredTargets.has(candidate.executionKey)) {
-            return false;
-          }
-          if (isTargetDecidedInTrace(invocationId, candidate)) return false;
-          if (!candidate.modelStr) return true;
-          if (rejectedModelKeys.has(requestScopedReplayKey(candidate.modelStr))) return false;
-          const candidateTarget = candidate as typeof target;
-          const candidateProvider = candidateTarget.provider;
-          if (
-            resilienceSettings.providerCooldown.enabled &&
-            Boolean(candidateProvider && candidateProvider !== "unknown") &&
-            isProviderInCooldown(
-              candidateProvider,
-              candidateTarget.connectionId as string | undefined,
-              resilienceSettings
-            )
-          ) {
-            return false;
-          }
-          const rawModel = parseModel(candidate.modelStr).model || candidate.modelStr;
-          if (
-            candidateProvider &&
-            rawModel &&
-            isModelLocked(candidateProvider, candidateTarget.connectionId || "", rawModel)
-          ) {
-            return false;
-          }
-          if (
-            getExhaustedTargetSkipReason(candidateTarget, exhaustedProviders, exhaustedConnections)
-          ) {
-            return false;
-          }
-          if (candidateTarget.connectionId) {
-            const persistedSkip = await resolvePersistedConnectionCooldownSkipReason(
-              candidateTarget,
-              (id) => getCachedProviderConnectionById(id),
-              false
-            );
-            if (persistedSkip) return false;
-          }
-          if (isModelAvailable) {
-            const available = await isModelAvailable(candidate.modelStr, candidateTarget);
-            if (available !== true) return false;
-          }
-          return true;
-        },
+        isCandidateDispatchable,
         deferContextOverflowWhenCompressible: _deferContextOverflowWhenCompressible === true,
       });
       if (inputLimitSkip) {
