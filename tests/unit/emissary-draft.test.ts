@@ -10,6 +10,7 @@ import {
   applyRouterModel,
   dropUnfinishedEmissaryBlocks,
   emissaryDraftProblem,
+  emissarySaveProblem,
   patchEmissaryDraft,
   readEmissaryDraft,
   routerStrategyPatch,
@@ -18,6 +19,7 @@ import {
   toEmissarySteps,
   type EmissaryDraft,
 } from "../../src/lib/combos/emissaryDraft.ts";
+import { emissaryRoutingConfigSchema } from "../../open-sse/services/emissary/schema.ts";
 import {
   comboRuntimeConfigSchema,
   emissaryRouterModelsSchema,
@@ -154,6 +156,13 @@ test("setLabelTargets routes a label, and an empty list unroutes it", () => {
   const routed = setLabelTargets({}, "large", ["acme/large"]);
   assert.deepEqual(routed, { models: [mapping("large", ["acme/large"])], default: "large" });
   assert.deepEqual(setLabelTargets(routed, "large", []).models, []);
+});
+
+test("setLabelTargets gives a newly routed label the effort flag it is told, and keeps others", () => {
+  const routed = setLabelTargets({}, "large", ["acme/large"], true);
+  assert.deepEqual(routed.models, [mapping("large", ["acme/large"], true)]);
+  const more = setLabelTargets(routed, "large", ["acme/large", "acme/small"], false);
+  assert.deepEqual(more.models, [mapping("large", ["acme/large", "acme/small"], true)]);
 });
 
 test("setLabelTargets moves a target away from the other labels", () => {
@@ -315,6 +324,45 @@ test("picking the strategy the first time starts on the first saved key", () => 
   }
 });
 
+test("an unfinished block blocks the save only while the emissary router is in use", () => {
+  const partial: EmissaryDraft = { connectionId: "c1", routerModel: "router-a", models: [] };
+  const plan = (over: Record<string, unknown> = {}) => ({
+    models: ["acme/large"],
+    strategy: "auto",
+    config: { routerStrategy: "emissary", emissary: partial },
+    ...over,
+  });
+  assert.equal(emissarySaveProblem(plan())?.field, "models");
+  assert.deepEqual(emissarySaveProblem(plan()), emissaryDraftProblem(partial));
+  const missing = plan({ config: { routerStrategy: "emissary" } });
+  assert.equal(emissarySaveProblem(missing)?.field, "routerModel");
+
+  const full = applyRouterModel({}, routerModel(), suggested);
+  for (const free of [
+    plan({ config: { routerStrategy: "emissary", emissary: full } }),
+    plan({ config: { routerStrategy: "rules", emissary: partial } }),
+    plan({ config: { emissary: partial } }),
+    plan({ strategy: "lkgp" }),
+    plan({ strategy: "priority" }),
+    plan({ models: [] }),
+    undefined,
+  ]) {
+    assert.equal(emissarySaveProblem(free), null);
+  }
+});
+
+test("a finished stored block is never dropped", () => {
+  const emissary = emissaryRoutingConfigSchema.parse(
+    applyRouterModel({}, routerModel(), suggested)
+  );
+  for (const strategy of ["auto", "lkgp", "priority"]) {
+    for (const routerStrategy of ["emissary", "rules"]) {
+      const drafts = { chat: { models: [], strategy, config: { routerStrategy, emissary } } };
+      assert.deepEqual(dropUnfinishedEmissaryBlocks(drafts), drafts);
+    }
+  }
+});
+
 test("an unfinished block is left out of the save, in every plan", () => {
   const partial: EmissaryDraft = { connectionId: "c1" };
   const full = applyRouterModel({}, routerModel(), suggested);
@@ -326,7 +374,7 @@ test("an unfinished block is left out of the save, in every plan", () => {
   const saved = dropUnfinishedEmissaryBlocks({
     // Left over from another strategy: the schema would refuse a field the user can't see.
     chat: plan("rules", partial),
-    // Still in use: the save check then says that the emissary block is missing.
+    // A plan without models serves nothing, so it doesn't block the save either.
     images: plan("emissary", partial),
     search: plan("rules", full),
     ocr: plan("rules"),

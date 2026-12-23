@@ -108,7 +108,12 @@ import type { z } from "zod";
 import { comboRuntimeConfigSchema } from "@/shared/validation/schemas/combo";
 import AutoComboCatalog from "./AutoComboCatalog";
 import ComboHeaderActions from "./ComboHeaderActions";
-import { ComboTestSummaryNote, getComboStepKindLabel, getI18nOrFallback } from "./comboPageHelpers";
+import {
+  ComboTestSummaryNote,
+  emissaryProblemText,
+  getComboStepKindLabel,
+  getI18nOrFallback,
+} from "./comboPageHelpers";
 import ComboReferencePicker from "./ComboReferencePicker";
 import ComboStepTestButton from "./ComboStepTestButton";
 import KimiComboPresetCard from "./KimiComboPresetCard";
@@ -143,6 +148,7 @@ import {
 import { toDecisionPreviewModels } from "@/lib/combos/decisionModelDraft";
 import {
   dropUnfinishedEmissaryBlocks,
+  emissarySaveProblem,
   toEmissaryConnections,
   toEmissarySteps,
 } from "@/lib/combos/emissaryDraft";
@@ -892,6 +898,18 @@ function hasInvalidWeightedRoute(drafts: CapabilityDrafts): boolean {
       draft.strategy === "weighted" &&
       draft.models.reduce((sum, entry) => sum + (entry.weight || 0), 0) !== 100
   );
+}
+
+/** Why the plans can't be saved. The save button only knows the plan that is open. */
+function planProblem(t, plans: CapabilityDrafts): string | null {
+  // #22406: a combo may serve only capability routes (an embeddings-only combo, say), so the
+  // Chat plan can stay empty while another endpoint has a target.
+  if (!Object.values(plans).some((plan) => plan && plan.models.length > 0)) {
+    return getI18nOrFallback(t, "saveBlockModels", "Add at least one model.");
+  }
+  const emissaryProblem = emissarySaveProblem(plans.chat);
+  if (emissaryProblem) return emissaryProblemText(t, emissaryProblem);
+  return hasInvalidWeightedRoute(plans) ? t("endpointWeightedRouteTotalInvalid") : null;
 }
 
 /** Every target of every capability route, for the allowed-provider restriction sync. */
@@ -2924,6 +2942,7 @@ function ComboFormModal({
     pricedModelCount < models.length;
   const hasInvalidWeightedTotal =
     strategy === "weighted" && models.length > 0 && weightTotal !== 100;
+  const emissaryProblem = emissarySaveProblem({ models, strategy, config });
   const builderStageChecks = getComboBuilderStageChecks({
     name,
     nameError,
@@ -2960,6 +2979,7 @@ function ComboFormModal({
     saving ||
     hasNoTargets ||
     hasInvalidWeightedTotal ||
+    !!emissaryProblem ||
     hasCostOptimizedWithoutPricing;
   const readinessChecks = [
     {
@@ -3005,6 +3025,7 @@ function ComboFormModal({
         : `Set weights to 100% (current: ${weightTotal}%).`
     );
   }
+  if (emissaryProblem) saveBlockers.push(emissaryProblemText(t, emissaryProblem));
   if (hasCostOptimizedWithoutPricing) {
     saveBlockers.push(
       getI18nOrFallback(
@@ -3609,25 +3630,21 @@ function ComboFormModal({
   const handleSave = async () => {
     if (hasDisallowedReservedName || !validateName(name)) return;
     if (models.length > 0 && (hasInvalidWeightedTotal || hasCostOptimizedWithoutPricing)) return;
-    const drafts: Partial<Record<ComboEndpoint, CapabilityDraft>> = dropUnfinishedEmissaryBlocks({
+    const plans: CapabilityDrafts = {
       ...capabilityDraftsRef.current,
       [activeEndpoint]: {
         models: models as ComboStep[],
         strategy,
         config: sanitizeComboRuntimeConfig(config),
       },
-    });
+    };
+    const problem = planProblem(t, plans);
+    if (problem) {
+      setBuilderError(problem);
+      return;
+    }
+    const drafts = dropUnfinishedEmissaryBlocks(plans);
     const chatDraft = drafts.chat;
-    // #22406: a combo may serve only capability routes (an embeddings-only combo, say), so the
-    // Chat plan can stay empty while another endpoint has a target.
-    if (!Object.values(drafts).some((draft) => draft && draft.models.length > 0)) {
-      setBuilderError(getI18nOrFallback(t, "saveBlockModels", "Add at least one model."));
-      return;
-    }
-    if (hasInvalidWeightedRoute(drafts)) {
-      setBuilderError(t("endpointWeightedRouteTotalInvalid"));
-      return;
-    }
     setSaving(true);
 
     const routes = buildCapabilityRoutes(drafts, isExpertMode);

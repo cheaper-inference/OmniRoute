@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { resolveServerErrorMessage } from "@/lib/api/serverErrorMessage";
 import {
   activePreset,
@@ -30,7 +30,7 @@ import NumberInput from "@/shared/components/NumberInput";
 import Select from "@/shared/components/Select";
 import Toggle from "@/shared/components/Toggle";
 import { cn } from "@/shared/utils/cn";
-import { getI18nOrFallback } from "./comboPageHelpers";
+import { emissaryProblemText, getI18nOrFallback } from "./comboPageHelpers";
 
 /** Shared by the heading and the rows of the mapping. */
 const MAPPING_COLUMNS = "md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_9rem] md:gap-3";
@@ -79,8 +79,6 @@ function useRouterModels(
   useEffect(() => {
     latest.current = { draft, onChange };
   });
-  useEffect(() => () => request.current?.abort(), []);
-
   const load = async () => {
     request.current?.abort();
     const controller = new AbortController();
@@ -100,12 +98,15 @@ function useRouterModels(
     latest.current.onChange(applyLoadedRouterModels(latest.current.draft, result.payload));
   };
 
-  const reset = () => {
+  const reset = useCallback(() => {
     request.current?.abort();
     setLoaded(null);
     setLoading(false);
     setError("");
-  };
+  }, []);
+  // The answer is about the steps that were sent, so other steps need a new load.
+  const stepsKey = JSON.stringify(steps);
+  useEffect(() => reset, [stepsKey, reset]);
 
   return { loaded, loading, error, load, reset };
 }
@@ -286,6 +287,54 @@ function MappedModel({
   );
 }
 
+/**
+ * Adds a combo model to a label. A menu alone would map every model an arrow key passes, so the
+ * choice counts once it is added.
+ */
+function AddModel({
+  t,
+  label,
+  placeholder,
+  options,
+  onAdd,
+}: {
+  t: any;
+  label: string;
+  placeholder: string;
+  options: { value: string; label: string; disabled: boolean }[];
+  onAdd: (model: string) => void;
+}) {
+  const [choice, setChoice] = useState("");
+  // The chosen model can leave the menu, or be blocked by a load.
+  const canAdd = options.some(({ value, disabled }) => value === choice && !disabled);
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className="min-w-0 flex-1">
+        <Select
+          native
+          nativeSize="sm"
+          aria-label={`${getI18nOrFallback(t, "emissaryAddModel", "Add a model for")} ${label}`}
+          value={canAdd ? choice : ""}
+          placeholder={placeholder}
+          onChange={(event) => setChoice(event.target.value)}
+          options={options}
+        />
+      </div>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={!canAdd}
+        onClick={() => {
+          onAdd(choice);
+          setChoice("");
+        }}
+      >
+        {getI18nOrFallback(t, "emissaryAdd", "Add")}
+      </Button>
+    </div>
+  );
+}
+
 /** The combo models picked for a label, and the menu that adds one. */
 function TargetPicker({
   t,
@@ -322,17 +371,15 @@ function TargetPicker({
           onRemove={() => onTargets(targets.filter((target) => target !== model))}
         />
       ))}
-      <Select
-        native
-        nativeSize="sm"
-        aria-label={`${getI18nOrFallback(t, "emissaryAddModel", "Add a model for")} ${label}`}
-        value=""
+      <AddModel
+        t={t}
+        label={label}
         placeholder={
           targets.length > 0
             ? getI18nOrFallback(t, "emissaryAddAnother", "Add another model")
             : getI18nOrFallback(t, "emissaryNotRouted", "Not routed")
         }
-        onChange={(event) => onTargets([...targets, event.target.value])}
+        onAdd={(model) => onTargets([...targets, model])}
         options={comboModels
           .filter((model) => !targets.includes(model))
           .map((model) => {
@@ -349,6 +396,8 @@ interface MappingProps extends FieldProps {
   comboModels: string[];
   usageProblems: Record<string, string>;
   release: EmissaryRelease | null;
+  /** The last effort flag of every label, also of those that aren't routed now. */
+  efforts: Record<string, boolean>;
 }
 
 function LabelName({ t, label, release }: Pick<MappingProps, "t" | "release"> & { label: string }) {
@@ -379,8 +428,10 @@ function LabelRow({
   comboModels,
   usageProblems,
   release,
+  efforts,
 }: MappingProps & { label: string }) {
   const mapping = draft.models?.find((entry) => entry.label === label);
+  const hasEfforts = release !== null && supportsEffort(release.routerModel, label);
   const setEffort = (effortRouting: boolean) =>
     onChange({
       ...draft,
@@ -405,14 +456,16 @@ function LabelRow({
         suggested={release?.suggested[label] ?? []}
         comboModels={comboModels}
         usageProblems={usageProblems}
-        onTargets={(targets) => onChange(setLabelTargets(draft, label, targets))}
+        onTargets={(targets) =>
+          onChange(setLabelTargets(draft, label, targets, hasEfforts && efforts[label]))
+        }
       />
       <div className="flex items-center md:min-h-9">
         <Checkbox
           className="text-xs"
           label={getI18nOrFallback(t, "emissaryEffortLabel", "Effort routing")}
           checked={mapping?.effortRouting ?? false}
-          disabled={!mapping || !release || !supportsEffort(release.routerModel, label)}
+          disabled={!mapping || !hasEfforts}
           onChange={(event) => setEffort(event.target.checked)}
         />
       </div>
@@ -461,11 +514,7 @@ function OptionFields({ t, draft, onChange }: FieldProps) {
         native
         label={getI18nOrFallback(t, "emissaryDefaultLabel", "Default")}
         value={draft.default ?? ""}
-        error={
-          isUnmapped
-            ? getI18nOrFallback(t, "emissaryDefaultUnmapped", "Pick a default that is mapped.")
-            : undefined
-        }
+        error={isUnmapped ? emissaryProblemText(t, { field: "default", message: "" }) : undefined}
         onChange={(event) => onChange(patchEmissaryDraft(draft, { default: event.target.value }))}
         options={[...labels.map((label) => ({ value: label, label })), ...unmapped]}
       />
@@ -538,23 +587,7 @@ function AdvancedFields({ t, draft, onChange }: FieldProps) {
 function DraftProblem({ t, draft }: { t: any; draft: EmissaryDraft }) {
   const problem = emissaryDraftProblem(draft);
   if (!problem || problem.field === "default") return null;
-  const texts: Record<string, string> = {
-    routerModel: getI18nOrFallback(
-      t,
-      "emissaryNeedsRouterModel",
-      "Load the router models, then pick one."
-    ),
-    models: getI18nOrFallback(
-      t,
-      "emissaryNeedsMapping",
-      "Map at least one Emissary model to a model of this combo."
-    ),
-  };
-  return (
-    <p className="mt-3 text-xs text-warning">
-      {texts[problem.field] ?? `${problem.field}: ${problem.message}`}
-    </p>
-  );
+  return <p className="mt-3 text-xs text-warning">{emissaryProblemText(t, problem)}</p>;
 }
 
 function Notes({ t }: { t: any }) {
@@ -599,7 +632,13 @@ export default function EmissarySettingsSection({
   const draft = readEmissaryDraft(value);
   const { loaded, loading, error, load, reset } = useRouterModels(t, draft, steps, onChange);
   const release = findRelease(loaded, draft.routerModel);
-  const fields = { t, draft, onChange };
+  const [efforts, setEfforts] = useState<Record<string, boolean>>({});
+  const update: UpdateDraft = (next) => {
+    const flags = (draft.models ?? []).map(({ label, effortRouting }) => [label, effortRouting]);
+    setEfforts((known) => ({ ...known, ...Object.fromEntries(flags) }));
+    onChange(next);
+  };
+  const fields = { t, draft, onChange: update };
   const pickKey = (connectionId: string | undefined) => {
     reset();
     onChange(patchEmissaryDraft(draft, { connectionId }));
@@ -644,6 +683,7 @@ export default function EmissarySettingsSection({
             comboModels={[...new Set(steps.map(({ model }) => model))]}
             usageProblems={loaded?.usageProblems ?? {}}
             release={release}
+            efforts={efforts}
           />
           <OptionFields {...fields} />
           <AdvancedFields {...fields} />

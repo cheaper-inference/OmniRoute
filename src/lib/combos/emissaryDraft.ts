@@ -176,15 +176,17 @@ export function activePreset(
 /**
  * Map a label to these combo models, taking them away from other labels; an empty list unroutes
  * it. The default is left alone even when its label is unrouted, so it can't change unnoticed.
+ * `effortRouting` is for a label that wasn't routed.
  */
 export function setLabelTargets(
   draft: EmissaryDraft,
   label: string,
-  targets: string[]
+  targets: string[],
+  effortRouting = false
 ): EmissaryDraft {
   const current = draft.models ?? [];
   const isRouted = current.some((entry) => entry.label === label);
-  const models = (isRouted ? current : [...current, { label, targets, effortRouting: false }])
+  const models = (isRouted ? current : [...current, { label, targets, effortRouting }])
     .map((entry) => ({
       ...entry,
       targets:
@@ -224,6 +226,16 @@ export function emissaryDraftProblem(
   return issue ? { field: issue.path.join("."), message: issue.message } : null;
 }
 
+/** What keeps a plan from being saved: an unfinished block while the `emissary` router is in use. */
+export function emissarySaveProblem(
+  plan: { models: unknown[]; strategy: string; config: Record<string, unknown> } | undefined
+): { field: string; message: string } | null {
+  if (!plan || plan.models.length === 0 || plan.strategy !== "auto") return null;
+  const { routerStrategy, emissary } = plan.config;
+  if (routerStrategy !== EMISSARY_ROUTER_STRATEGY) return null;
+  return emissaryDraftProblem((emissary ?? {}) as EmissaryDraft);
+}
+
 /** The config patch for picking a router strategy: a first-time `emissary` gets the first key. */
 export function routerStrategyPatch(
   routerStrategy: string,
@@ -239,7 +251,7 @@ export function routerStrategyPatch(
 /**
  * Leave an unfinished block out of the save. The schema checks it under every strategy, so one
  * left over from another strategy would refuse the combo for a field the user can't see. While
- * `emissary` is in use, the save check answers that the block is missing.
+ * `emissary` is in use, `emissarySaveProblem` stops the save first.
  */
 export function dropUnfinishedEmissaryBlocks<
   T extends Record<string, { config?: Record<string, unknown> } | undefined>,

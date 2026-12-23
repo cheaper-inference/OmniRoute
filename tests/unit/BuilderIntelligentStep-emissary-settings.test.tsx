@@ -12,6 +12,12 @@ import BuilderIntelligentStep from "../../src/app/(dashboard)/dashboard/combos/B
 import enMessages from "../../src/i18n/messages/en.json";
 import { comboRuntimeConfigSchema } from "../../src/shared/validation/schemas/combo";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/dashboard/combos",
+}));
+
 type Config = Record<string, unknown>;
 
 const ROUTE = "/api/combos/emissary/router-models";
@@ -136,6 +142,12 @@ const select = (name: string | RegExp) => screen.getByLabelText(name) as HTMLSel
 const optionValues = (element: HTMLSelectElement) =>
   [...element.options].map((option) => option.value).filter(Boolean);
 const routeCalls = () => fetchMock.mock.calls.filter(([url]) => String(url) === ROUTE);
+
+/** Chooses a model in a label's menu, then adds it. */
+function add(name: string, value: string) {
+  fireEvent.change(row(name).getByRole("combobox"), { target: { value } });
+  fireEvent.click(row(name).getByRole("button", { name: "Add" }));
+}
 
 async function load() {
   await act(async () => {
@@ -262,9 +274,6 @@ describe("BuilderIntelligentStep emissary settings", () => {
   it("adds, moves and removes the models of a label", async () => {
     renderForm({ connectionId: "em-1" });
     await load();
-    const add = (name: string, value: string) =>
-      fireEvent.change(row(name).getByRole("combobox"), { target: { value } });
-
     add("extra", "acme/spare");
     add("large", "acme/small");
     expect(block().models).toEqual([
@@ -275,6 +284,81 @@ describe("BuilderIntelligentStep emissary settings", () => {
 
     fireEvent.click(row("extra").getByRole("button", { name: "Remove acme/spare" }));
     expect(block().models.map((entry) => entry.label)).toEqual(["large"]);
+  });
+
+  it("maps nothing until Add is pressed: arrow keys change a menu's value one by one", async () => {
+    renderForm({ connectionId: "em-1" });
+    await load();
+    const before = block();
+    const menu = row("large").getByRole("combobox") as HTMLSelectElement;
+    const button = row("large").getByRole("button", { name: "Add" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    for (const value of ["acme/small", "acme/spare"]) {
+      fireEvent.change(menu, { target: { value } });
+      expect(menu.value).toBe(value);
+      expect(block()).toEqual(before);
+    }
+    fireEvent.click(button);
+    expect(block().models[0].targets).toEqual(["acme/large", "acme/spare"]);
+    expect(menu.value).toBe("");
+    expect(button.disabled).toBe(true);
+  });
+
+  it("keeps a label's effort flag when it is unrouted and routed again", async () => {
+    renderForm({ connectionId: "em-1" });
+    await load();
+    const effort = () => row("large").getByLabelText("Effort routing") as HTMLInputElement;
+    const unroute = () =>
+      fireEvent.click(row("large").getByRole("button", { name: "Remove acme/large" }));
+    expect(effort().checked).toBe(true);
+    unroute();
+    expect(effort().checked).toBe(false);
+    add("large", "acme/large");
+    expect(effort().checked).toBe(true);
+    expect(block().models.find((entry) => entry.label === "large")?.effortRouting).toBe(true);
+
+    // Losing its only model to another label unroutes it too.
+    add("extra", "acme/large");
+    add("large", "acme/large");
+    expect(effort().checked).toBe(true);
+
+    fireEvent.click(effort());
+    unroute();
+    add("large", "acme/large");
+    expect(effort().checked).toBe(false);
+  });
+
+  it("clears what was loaded when the combo's models change, and only then", async () => {
+    const initial = { routerStrategy: "emissary", emissary: { connectionId: "em-1" } };
+    current = initial;
+    const view = render(<Harness initial={initial} />);
+    await load();
+    expect(screen.getByText(NO_USAGE, { exact: false })).toBeTruthy();
+    fireEvent.change(select("Confidence"), { target: { value: "0.9" } });
+    fireEvent.change(select("Budget Cap (USD / request)"), { target: { value: "2" } });
+    view.rerender(<Harness initial={initial} steps={steps.map((step) => ({ ...step }))} />);
+    expect(screen.getByText(NO_USAGE, { exact: false })).toBeTruthy();
+    expect(row("large").getByLabelText("Suggested")).toBeTruthy();
+
+    const before = block();
+    view.rerender(<Harness initial={initial} steps={steps.slice(0, 2)} />);
+    expect(screen.queryByText(NO_USAGE, { exact: false })).toBeNull();
+    expect(row("large").queryByLabelText("Suggested")).toBeNull();
+    expect(screen.queryByLabelText("Preset")).toBeNull();
+    expect(block()).toEqual(before);
+  });
+
+  it("ignores a load that finishes after the combo's models changed", async () => {
+    let finish: (response: Response) => void = () => {};
+    answer = () => new Promise((resolve) => (finish = resolve));
+    const initial = { routerStrategy: "emissary", emissary: { connectionId: "em-1" } };
+    current = initial;
+    const view = render(<Harness initial={initial} />);
+    await load();
+    view.rerender(<Harness initial={initial} steps={steps.slice(0, 2)} />);
+    await act(async () => finish(Response.json(payload)));
+    expect(block()).toEqual({ connectionId: "em-1" });
+    expect(screen.queryByRole("group", { name: "large" })).toBeNull();
   });
 
   it("applies another preset and shows Custom after an edit", async () => {
@@ -422,5 +506,86 @@ describe("BuilderIntelligentStep emissary settings", () => {
         "Token usage is reported to Emissary after each response, and its fee is based on that. Models that can't report usage can't be used here. If Emissary is unavailable, the default model answers."
       )
     ).toBeTruthy();
+  });
+});
+
+describe("saving a combo with unfinished emissary settings", { timeout: 90_000 }, () => {
+  const codex = {
+    providerId: "codex",
+    alias: "cx",
+    displayName: "Codex",
+    connectionCount: 1,
+    models: [],
+    connections: [{ id: "a1", label: "main", status: "active", priority: 1 }],
+  };
+  const answers: [string, unknown][] = [
+    ["/api/combos/metrics", { metrics: {} }],
+    ["/api/combos/builder/options", { providers: [codex], comboRefs: [] }],
+    ["/api/combos", { combos: [] }],
+    ["/api/settings/proxy", { combos: {} }],
+    ["/api/settings/combo-defaults", { comboDefaults: {} }],
+    ["/api/settings", { comboConfigMode: "expert" }],
+    ["/api/providers", { connections: [{ id: "a1", provider: "codex", testStatus: "active" }] }],
+    ["/api/provider-nodes", { nodes: [] }],
+    ["/api/models/alias", { aliases: {} }],
+  ];
+
+  beforeEach(() => {
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (url) =>
+      Response.json(answers.find(([prefix]) => String(url).startsWith(prefix))?.[1] ?? {})
+    );
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("is blocked with the form's reason, from another endpoint's tab too", async () => {
+    const { default: CombosPage } = await import("../../src/app/(dashboard)/dashboard/combos/page");
+    render(<CombosPage />);
+    const acting = (run: () => void) => act(async () => run());
+    const [create] = await screen.findAllByRole("button", { name: /create combo/i });
+    await acting(() => fireEvent.click(create));
+    const dialog = within(await screen.findByRole("dialog"));
+    const addStep = async (value: string) => {
+      const input = await dialog.findByTestId("combo-manual-model-input");
+      await acting(() => fireEvent.change(input, { target: { value } }));
+      await acting(() => fireEvent.click(dialog.getByTestId("combo-manual-model-add")));
+    };
+    // The kit's menu picks by first letter while it is closed.
+    const pickRouter = (firstLetter: string) =>
+      acting(() =>
+        fireEvent.keyDown(dialog.getByLabelText("Router Strategy"), { key: firstLetter })
+      );
+    const save = () => dialog.getByRole("button", { name: /^create combo$/i }) as HTMLButtonElement;
+
+    await addStep("cx/gpt-5");
+    await acting(() =>
+      fireEvent.change(dialog.getByTestId("combo-name-input"), { target: { value: "routed" } })
+    );
+    await acting(() => fireEvent.click(dialog.getByRole("radio", { name: "Intelligent Auto" })));
+    await waitFor(() => expect(save().disabled).toBe(false));
+
+    await pickRouter("e");
+    expect(save().disabled).toBe(true);
+    const reason = "Load the router models, then pick one.";
+    expect(dialog.getByTestId("combo-save-blockers").textContent).toContain(reason);
+
+    await acting(() => fireEvent.click(dialog.getByRole("tab", { name: /embeddings/i })));
+    await addStep("cx/qwen-embedding");
+    await acting(() => fireEvent.click(save()));
+    expect(dialog.getByTestId("combo-builder-error").textContent).toContain(reason);
+
+    await acting(() => fireEvent.click(dialog.getByRole("tab", { name: /chat/i })));
+    await pickRouter("r");
+    expect(save().disabled).toBe(false);
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
   });
 });
