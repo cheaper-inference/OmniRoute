@@ -103,6 +103,14 @@ export interface EmbeddingHandlerOptions {
   comboName?: string | null;
 }
 
+/**
+ * The key of a self-hosted server is optional, and a stored one is still sent. A result with no
+ * connection (all expired) keeps requiring one, so it fails instead of going out without a key.
+ */
+function optionalKeyAuthType(provider: string, credentials: object): "none" | "apikey" {
+  return provider === "docker-model-runner" || "connectionId" in credentials ? "none" : "apikey";
+}
+
 export async function createEmbeddingResponse(
   body: ValidatedEmbeddingBody,
   options: EmbeddingHandlerOptions = {}
@@ -321,7 +329,7 @@ export async function createEmbeddingResponse(
     providerConfig = {
       id: provider,
       baseUrl: baseUrl.endsWith("/embeddings") ? baseUrl : `${baseUrl}/embeddings`,
-      authType: provider === "docker-model-runner" ? "none" : "apikey",
+      authType: optionalKeyAuthType(provider, credentials),
       authHeader: "bearer",
       models: [],
       structuredInputProtocol: registryConfig?.structuredInputProtocol,
