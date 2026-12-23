@@ -13,7 +13,8 @@ const { buildOpenAIResponse, buildRequest, combosDb, handleChat, seedConnection 
 const auth = await import("../../src/sse/services/auth.ts");
 const fallback = await import("../../open-sse/services/accountFallback.ts");
 
-const RETIRED = "retired-chat-model";
+// Neutral on purpose: "retired" in the name would match the wording that marks a model as retired.
+const RETIRED = "legacy-chat-model";
 const ALIVE = "alive-chat-model";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const originalFetch = globalThis.fetch;
@@ -106,18 +107,24 @@ test("two accounts that both lost the model keep the upstream reason, then say i
   assert.equal(dispatched.length, 2);
 });
 
-test("a local server without the model gets the same answer during its short lock", async () => {
-  const providerSpecificData = { baseUrl: "http://127.0.0.1:9/v1" };
-  await seedConnection("openai", { apiKey: "sk-openai-A1", providerSpecificData });
-  retiredMessage = `model '${RETIRED}' not found`;
+for (const [where, providerSpecificData] of [
+  ["a cloud provider", {}],
+  ["a local server", { baseUrl: "http://127.0.0.1:9/v1" }],
+] as const) {
+  test(`an ordinary 404 from ${where} keeps the wait answer`, async () => {
+    await seedConnection("openai", { apiKey: "sk-openai-A1", providerSpecificData });
+    retiredMessage = `model '${RETIRED}' not found`;
 
-  const first = await ask(`openai/${RETIRED}`);
-  assert.equal(first.status, 404);
-  assert.match(first.message, /not found/);
+    const first = await ask(`openai/${RETIRED}`);
+    assert.equal(first.status, 404);
+    assert.match(first.message, /not found/);
 
-  assertModelIsGone(await ask(`openai/${RETIRED}`));
-  assert.equal(dispatched.length, 1);
-});
+    const next = await ask(`openai/${RETIRED}`);
+    assert.equal(next.status, 429, next.message);
+    assert.match(next.message, /cooling down/);
+    assert.equal(dispatched.length, 1);
+  });
+}
 
 for (const testStatus of ["expired", "credits_exhausted"]) {
   test(`a locked account next to one that is ${testStatus} says the model is gone`, async () => {
