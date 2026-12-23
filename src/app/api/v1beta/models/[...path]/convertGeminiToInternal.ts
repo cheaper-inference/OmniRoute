@@ -111,6 +111,7 @@ interface InternalMessage {
     function: { name: string; arguments: string };
   }>;
   tool_call_id?: string;
+  reasoning_content?: string;
 }
 
 type InternalTool =
@@ -183,6 +184,7 @@ function applyThinkingConfig(result: InternalChatBody, geminiBody: GeminiGenerat
  *
  * `functionResponse` parts become `tool` messages; `functionCall` parts become
  * an assistant message carrying `tool_calls`; otherwise a plain text message.
+ * A model turn's `thought: true` text becomes `reasoning_content`.
  * In a non-model content, `inlineData` parts become `image_url` data URLs, as in
  * the Gemini translator. Returns `null` when the content has nothing to contribute.
  */
@@ -213,11 +215,15 @@ function convertContent(
   const textSegments: string[] = [];
   const contentParts: InternalContentPart[] = [];
   const toolCalls: InternalMessage["tool_calls"] = [];
+  let reasoning = "";
   // Chat Completions takes image parts in user content only, so a model turn keeps its text.
   const acceptsInlineData = content.role !== "model";
 
   for (const part of parts) {
-    if (typeof part.text === "string") {
+    // This route answers reasoning as `thought: true` parts, so clients echo them in history.
+    if (content.role === "model" && part.thought === true) {
+      if (typeof part.text === "string") reasoning += part.text;
+    } else if (typeof part.text === "string") {
       textSegments.push(part.text);
       contentParts.push({ type: "text", text: part.text });
     }
@@ -246,9 +252,10 @@ function convertContent(
 
   const text = textSegments.join("\n");
   const hasInlineData = contentParts.some((part) => part.type === "image_url");
+  const reasoningField = reasoning ? { reasoning_content: reasoning } : {};
 
   if (toolCalls.length > 0) {
-    const msg: InternalMessage = { role: "assistant" };
+    const msg: InternalMessage = { role: "assistant", ...reasoningField };
     if (hasInlineData) msg.content = contentParts;
     else if (text) msg.content = text;
     msg.tool_calls = toolCalls;
@@ -256,7 +263,7 @@ function convertContent(
   }
 
   const role = content.role === "model" ? "assistant" : "user";
-  return { role, content: hasInlineData ? contentParts : text };
+  return { role, content: hasInlineData ? contentParts : text, ...reasoningField };
 }
 
 /**

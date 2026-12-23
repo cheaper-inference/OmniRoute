@@ -2,6 +2,7 @@
  * On the OpenAI API Responses path (`provider === "openai"`), GPT-6.2 models do
  * not include the top-level `instructions` field in the automatic prompt-cache
  * prefix — only `input` (+ `tools`) is cached (#20846, see also #20649/#20651).
+ * The `chatgpt` executor calls the same URL and reuses this function (#23853).
  *
  * Both Chat Completions requests translated by `openaiToOpenAIResponsesRequest`
  * (which hoists the first system/developer message into `instructions`) and
