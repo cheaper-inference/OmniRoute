@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { openAIToBedrockConverse } from "../../open-sse/executors/bedrock.ts";
+import { BedrockExecutor, openAIToBedrockConverse } from "../../open-sse/executors/bedrock.ts";
 
 const MODEL = "anthropic.claude-sonnet-4-5";
 const ask = { role: "user", content: "List the files." };
@@ -56,3 +56,46 @@ test("no tool block in the request means no toolConfig", () => {
     assert.equal(openAIToBedrockConverse(MODEL, { messages }).toolConfig, undefined);
   }
 });
+
+// The model answers with some text and a call of a tool named `noop`.
+async function answer(stream: boolean, tools?: unknown[]) {
+  const toolUse = { toolUseId: "t1", name: "noop" };
+  async function* events() {
+    yield { contentBlockDelta: { contentBlockIndex: 0, delta: { text: "Two files." } } };
+    yield { contentBlockStart: { contentBlockIndex: 1, start: { toolUse } } };
+    yield { contentBlockDelta: { contentBlockIndex: 1, delta: { toolUse: { input: "{}" } } } };
+    yield { contentBlockStop: { contentBlockIndex: 1 } };
+    yield { messageStop: { stopReason: "tool_use" } };
+  }
+  const content = [{ text: "Two files." }, { toolUse: { ...toolUse, input: {} } }];
+  const executor = new BedrockExecutor(() => ({
+    send: async () =>
+      stream ? { stream: events() } : { output: { message: { content } }, stopReason: "tool_use" },
+  }));
+  const { response } = await executor.execute({
+    model: MODEL,
+    body: { messages: openAiTurn, tools },
+    stream,
+    credentials: { apiKey: "test-key", providerSpecificData: { region: "us-east-1" } },
+    signal: undefined,
+    log: undefined,
+  });
+  return response.text();
+}
+
+for (const stream of [false, true]) {
+  const mode = stream ? "streamed" : "non-streamed";
+  test(`a ${mode} call of the placeholder does not reach the client`, async () => {
+    const text = await answer(stream);
+    assert.match(text, /Two files\./);
+    assert.doesNotMatch(text, /noop|tool_calls/);
+    assert.match(text, /"finish_reason":"stop"/);
+  });
+
+  test(`a ${mode} call of the client's own noop tool is kept`, async () => {
+    const own = { type: "function", function: { name: "noop", parameters: { type: "object" } } };
+    const text = await answer(stream, [own]);
+    assert.match(text, /"name":"noop"/);
+    assert.match(text, /"finish_reason":"tool_calls"/);
+  });
+}

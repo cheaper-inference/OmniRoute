@@ -3,6 +3,7 @@ import {
   ConverseCommand,
   ConverseStreamCommand,
   type ConverseStreamCommandInput,
+  type ConverseStreamOutput,
   type InferenceConfiguration,
   type Message,
   type SystemContentBlock,
@@ -519,16 +520,46 @@ function toolConfigFromOpenAI(tools, toolChoice): ToolConfiguration | undefined 
 
 // Converse rejects toolUse/toolResult blocks without a toolConfig. History can hold them while the
 // request declares no tools (a summary turn). One placeholder satisfies it, as in the AWS Strands
-// SDK; its name cannot trigger a real client tool.
+// SDK. The model can still call it, so execute() takes such a call out of the answer. It is
+// recognised by identity: a client may declare a `noop` tool of its own.
+const PLACEHOLDER_TOOL = {
+  toolSpec: {
+    name: "noop",
+    description: "Never call this tool.",
+    inputSchema: { json: { type: "object", properties: {} } },
+  },
+};
+
 function placeholderToolConfig(messages: Message[]): ToolConfiguration | undefined {
   const hasToolBlock = messages.some((message) =>
     message.content?.some((block) => block.toolUse || block.toolResult)
   );
-  if (!hasToolBlock) return undefined;
-  const inputSchema = { json: { type: "object", properties: {} } };
+  return hasToolBlock ? { tools: [PLACEHOLDER_TOOL] } : undefined;
+}
+
+const withoutToolStop = (reason?: string) => (reason === "tool_use" ? "end_turn" : reason);
+
+/** The answer without its tool calls; the client declared no tool, so it cannot run one. */
+function withoutToolCalls(output: BedrockClientOutput): BedrockClientOutput {
+  const content = output?.output?.message?.content?.filter(
+    (block) => !(block as { toolUse?: unknown })?.toolUse
+  );
   return {
-    tools: [{ toolSpec: { name: "noop", description: "Never call this tool.", inputSchema } }],
+    ...output,
+    output: { message: { content } },
+    stopReason: withoutToolStop(output?.stopReason),
   };
+}
+
+/** The same for a stream of Converse events. */
+async function* withoutToolCallEvents(stream: AsyncIterable<unknown> | undefined) {
+  for await (const event of (stream || []) as AsyncIterable<ConverseStreamOutput>) {
+    if (event.contentBlockStart?.start?.toolUse || event.contentBlockDelta?.delta?.toolUse)
+      continue;
+    if (event.messageStop) {
+      yield { messageStop: { stopReason: withoutToolStop(event.messageStop.stopReason) } };
+    } else yield event;
+  }
 }
 
 // A Bedrock id wraps the Claude id in a region, a provider and a version
@@ -1069,6 +1100,7 @@ export class BedrockExecutor extends BaseExecutor {
 
     const cleanedBody = this.transformRequest(model, body, stream, credentials);
     const transformedBody = openAIToBedrockConverse(model, cleanedBody);
+    const hidesToolCalls = transformedBody.toolConfig?.tools?.[0] === PLACEHOLDER_TOOL;
 
     try {
       const client = this.createClient(credentials);
@@ -1084,19 +1116,23 @@ export class BedrockExecutor extends BaseExecutor {
           abortSignal: signal || undefined,
         });
         return {
-          response: new Response(createOpenAIStreamFromBedrock(output.stream, model), {
-            status: 200,
-            headers: { "Content-Type": "text/event-stream" },
-          }),
+          response: new Response(
+            createOpenAIStreamFromBedrock(
+              hidesToolCalls ? withoutToolCallEvents(output.stream) : output.stream,
+              model
+            ),
+            { status: 200, headers: { "Content-Type": "text/event-stream" } }
+          ),
           url,
           headers,
           transformedBody,
         };
       }
 
-      const output = await client.send(new ConverseCommand(transformedBody), {
+      const answer = await client.send(new ConverseCommand(transformedBody), {
         abortSignal: signal || undefined,
       });
+      const output = hidesToolCalls ? withoutToolCalls(answer) : answer;
       return {
         response: new Response(JSON.stringify(openAICompletionFromConverse(output, model)), {
           status: 200,
