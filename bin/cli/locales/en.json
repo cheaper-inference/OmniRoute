@@ -357,6 +357,15 @@
     "noProviders": "No providers configured. Add one with: omniroute keys add"
   },
   "update": {
+    "description": "Check for or apply OmniRoute updates",
+    "title": "OmniRoute Update",
+    "current": "Current version: {version}",
+    "latest": "Latest version:  {version}",
+    "currentUnknown": "Could not determine current version",
+    "latestUnknown": "Could not check latest version. Is npm available?",
+    "applyHint": "Run `omniroute update --apply` to install automatically.",
+    "confirm": "Proceed with update to {latest}?",
+    "backupFailed": "Failed to create backup. Aborting update.",
     "checking": "Checking for updates...",
     "upToDate": "Already up to date ({version}).",
     "available": "Update available: {current} → {latest}",
