@@ -6,12 +6,15 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import test from "node:test";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-tui-providers-"));
 process.env.DATA_DIR = dataDir;
 const providersRoute = await import("../../src/app/api/providers/route.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+
+settleConnectionFollowUpsAfterEachTest();
 
 test.after(() => {
   resetDbInstance();
