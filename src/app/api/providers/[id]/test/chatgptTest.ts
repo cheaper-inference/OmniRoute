@@ -6,7 +6,7 @@ import { makeDiagnosis } from "./codexAppServerHealth";
 import { classifyFailure, toSafeMessage } from "./publicErrorBoundary";
 
 /** Retest probe for a ChatGPT (Sign in with ChatGPT) connection: the live catalog call. */
-export async function testChatGptConnection(connection: any) {
+export async function testChatGptConnection(connection: Record<string, unknown>) {
   try {
     await discoverChatGptModels(connection);
     return {
