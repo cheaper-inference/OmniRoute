@@ -356,6 +356,9 @@ const MAX_REQUEST_NODES = 100_000;
 // Size bound: the bytes of the targets one schema may measure, refused ones included. A listed key
 // counts too, so keys are listed at most this often plus the width of one object.
 const MAX_SCHEMA_MEASURED_BYTES = 200_000;
+// The same two totals for all the tools of one request: many small schemas multiply a per-schema cap.
+const MAX_REQUEST_EXPANSION_BYTES = 4 * MAX_REF_EXPANSION_BYTES;
+const MAX_REQUEST_MEASURED_BYTES = 4 * MAX_SCHEMA_MEASURED_BYTES;
 const OUT_OF_NODES = Symbol("schema node budget");
 const DEFINITION_POINTER = /^#\/(\$defs|definitions)\/([^/]+)/;
 
@@ -454,11 +457,20 @@ export interface RefWork {
   measured: number;
 }
 
-interface RefSpend {
-  /** Bytes of the expansions taken. */
+/** What is left for the rest of the request; every schema takes from it. */
+interface RefBudget {
+  nodes: number;
   bytes: number;
-  /** Bytes counted while sizing targets, the refused ones too. */
   measured: number;
+}
+
+interface RefSpend {
+  /** Bytes of the expansions taken, and the most this schema may take. */
+  bytes: number;
+  maxBytes: number;
+  /** Bytes counted while sizing targets, the refused ones too, and the most this schema may count. */
+  measured: number;
+  maxMeasured: number;
   /** Size of each target, by the object: any text that points at it costs one measurement. */
   costs: WeakMap<object, number>;
 }
@@ -500,25 +512,22 @@ function sizeUpTo(value: unknown, limit: number): number {
  * Whether the target may be expanded under the depth and byte caps; when it may, its size is
  * counted. The cheap checks come first. A target is measured once per schema, by the object, and
  * the measuring stops at what is left of the expansion cap; every byte and listed key counted, also
- * for a target that is then refused, comes off a per-schema total, so refused references do bounded
- * work.
+ * for a target that is then refused, comes off a total per schema and per request, so refused
+ * references do bounded work.
  */
 function takeRefBudget(spent: RefSpend, target: JsonRecord, active: JsonRecord[]): boolean {
   if (active.includes(target) || active.length >= MAX_REF_DEPTH) return false;
-  if (spent.bytes >= MAX_REF_EXPANSION_BYTES) return false;
+  if (spent.bytes >= spent.maxBytes) return false;
   let cost = spent.costs.get(target);
   if (cost === undefined) {
-    const room = Math.min(
-      MAX_REF_EXPANSION_BYTES - spent.bytes,
-      MAX_SCHEMA_MEASURED_BYTES - spent.measured
-    );
+    const room = Math.min(spent.maxBytes - spent.bytes, spent.maxMeasured - spent.measured);
     if (room <= 0) return false;
     const size = sizeUpTo(target, room);
     spent.measured += size;
     // Over the room: the room only shrinks, so this target is refused from now on.
     spent.costs.set(target, (cost = size > room ? Infinity : size));
   }
-  if (spent.bytes + cost > MAX_REF_EXPANSION_BYTES) return false;
+  if (spent.bytes + cost > spent.maxBytes) return false;
   spent.bytes += cost;
   return true;
 }
@@ -530,12 +539,18 @@ function takeRefBudget(spent: RefSpend, target: JsonRecord, active: JsonRecord[]
  * an object schema) stays, together with the definition it points at. A schema that needs more
  * than the node budget is returned as it came.
  */
-function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }, work: RefWork): JsonRecord {
+function inlineLocalRefs(root: JsonRecord, budget: RefBudget, work: RefWork): JsonRecord {
   const limit = Math.min(MAX_SCHEMA_NODES, budget.nodes);
   // Not JSON.stringify: it overflows the stack on a very deep schema.
   if (limit <= 0 || collectLocalRefs(root).length === 0) return root;
   const DATA_KEYS = new Set(["enum", "const", "default", "examples", "required"]);
-  const spent: RefSpend = { bytes: 0, measured: 0, costs: new WeakMap() };
+  const spent: RefSpend = {
+    bytes: 0,
+    maxBytes: Math.min(MAX_REF_EXPANSION_BYTES, budget.bytes),
+    measured: 0,
+    maxMeasured: Math.min(MAX_SCHEMA_MEASURED_BYTES, budget.measured),
+    costs: new WeakMap(),
+  };
   let visited = 0;
   const resolve = (node: unknown, active: JsonRecord[], depth: number): unknown => {
     if (++visited > limit) throw OUT_OF_NODES;
@@ -567,6 +582,8 @@ function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }, work: RefW
     return root;
   } finally {
     budget.nodes -= Math.min(visited, limit);
+    budget.bytes -= spent.bytes;
+    budget.measured -= spent.measured;
     work.visited += Math.min(visited, limit);
     work.measured += spent.measured;
   }
@@ -664,7 +681,11 @@ export function normalizeKimiToolSchemas(
   tools: unknown,
   work: RefWork = { visited: 0, measured: 0 }
 ): unknown {
-  const budget = { nodes: MAX_REQUEST_NODES };
+  const budget: RefBudget = {
+    nodes: MAX_REQUEST_NODES,
+    bytes: MAX_REQUEST_EXPANSION_BYTES,
+    measured: MAX_REQUEST_MEASURED_BYTES,
+  };
   return mapToolSchemas(
     tools,
     (schema) => walkSchema(inlineLocalRefs(schema, budget, work), normalizeKimiNode) as JsonRecord

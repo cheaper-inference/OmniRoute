@@ -613,18 +613,19 @@ test("Kimi Coding: a schema over the visited-node budget is returned unexpanded"
 });
 
 test("Moonshot: the visited-node budget is shared by all the tools of a request", () => {
-  const tools = Array.from({ length: 12 }, (_, i) => {
+  // Enough tools to use up the nodes after the shared expansion total has run out.
+  const tools = Array.from({ length: 14 }, (_, i) => {
     const schema = refStorm(5_000, "#/$defs/leaf");
     schema.$defs = { leaf: { type: "object", properties: { id: { type: "string" } } } };
     return chatTool(`t${i}`, schema);
   });
   const work = newWork();
   normalizeKimiToolSchemas(tools, work);
-  assert.equal(work.visited, 100_000, "the work of all 12 tools stops at the request node budget");
+  assert.equal(work.visited, 100_000, "the work of all 14 tools stops at the request node budget");
   const out = moonshot(tools);
   const outTools = out.tools as unknown[];
   assert.equal(hasRef(paramsOf(outTools[0])), false, "the first tool is expanded");
-  assert.equal(hasRef(paramsOf(outTools[11])), true, "a tool after the budget ran out is not");
+  assert.equal(hasRef(paramsOf(outTools[13])), true, "a tool after the budget ran out is not");
 });
 
 // ── The size work of `$ref` inlining is keyed by the target and bounded ───────────
@@ -653,6 +654,34 @@ test("Kimi Coding: a large definition with a reference to each of many nested le
   const params = paramsOf(out[0]);
   assert.equal(hasRef(params), false, "every reference is expanded or cut to a bare type");
   assert.deepEqual((params.properties as Rec).r39, { type: "object" }, "refused after the cap");
+});
+
+test("Kimi Coding: the measured and the expanded bytes are shared by all the tools of a request", () => {
+  // About 9 kB per tool: a 500-key object inside 40 nested targets, and a reference to each of them.
+  const levels = 40;
+  const schemaOf = (): Rec => {
+    const data = Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`k${i}`, 0]));
+    let big: Rec = { type: "object", default: data };
+    for (let i = 1; i < levels; i++) big = { n: big };
+    const properties: Record<string, Rec> = {};
+    for (let i = 0; i < levels; i++) properties[`r${i}`] = { $ref: `#/$defs/b${"/n".repeat(i)}` };
+    return { type: "object", properties, $defs: { b: big } };
+  };
+  const alone = newWork();
+  const [single] = normalizeKimiToolSchemas([chatTool("t", schemaOf())], alone) as unknown[];
+  assert.ok(alone.measured > 50_000 && alone.measured <= 200_500, `${alone.measured} for one tool`);
+
+  const tools = Array.from({ length: 100 }, (_, i) => chatTool(`t${i}`, schemaOf()));
+  const work = newWork();
+  const out = normalizeKimiToolSchemas(tools, work) as unknown[];
+  // Four times the per-schema totals. The object that crosses a total is charged for its 500 keys.
+  assert.ok(work.measured <= 800_500, `${work.measured} bytes measured for 100 tools`);
+  const grown = JSON.stringify(out).length - JSON.stringify(tools).length;
+  assert.ok(grown <= 400_000, `the tools grew by ${grown} characters`);
+  assert.deepEqual(paramsOf(out[0]), paramsOf(single), "the first tool is expanded as if alone");
+  const last = paramsOf(out[99]);
+  assert.equal(hasRef(last), false, "a tool after the totals ran out keeps no reference");
+  assert.deepEqual((last.properties as Rec).r0, { type: "object" }, "it is cut to a bare type");
 });
 
 test("Kimi Coding: many names for one target are measured once", () => {
