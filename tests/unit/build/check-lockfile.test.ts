@@ -6,6 +6,7 @@
 // process boundary used by the workspace consistency runner:
 //   - getLockfileLintConfig() — returns the policy configuration object
 //   - buildLockfileLintArgs()  — maps a config object to the argv array
+//   - lintLockfiles()          — applies the policy to every tracked lockfile
 //
 // This validates the policy settings and the arg-assembly logic without requiring
 // a real package-lock.json or a network call.
@@ -17,9 +18,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 // @ts-expect-error — .mjs helper has no type declarations; runtime shape is known.
 import {
+  LOCKFILES,
   getLockfileLintConfig,
   buildLockfileLintArgs,
   getWorkspaceDependencyCheckCommand,
+  lintLockfiles,
   runWorkspaceDependencyCheck,
 } from "../../../scripts/check/check-lockfile.mjs";
 
@@ -77,6 +80,82 @@ test("getLockfileLintConfig: no http:// hosts in allowedHosts", () => {
       `allowedHosts must not contain http:// URLs, found: ${host}`
     );
   }
+});
+
+test("getLockfileLintConfig: the same policy applies to a sub-package lockfile", () => {
+  const { lockfilePath: rootPath, ...rootPolicy } = getLockfileLintConfig();
+  const { lockfilePath, ...policy } = getLockfileLintConfig("electron/package-lock.json");
+  assert.equal(lockfilePath, path.join(path.dirname(rootPath), "electron", "package-lock.json"));
+  assert.deepEqual(policy, rootPolicy);
+});
+
+// ---------------------------------------------------------------------------
+// lintLockfiles (#21014)
+// ---------------------------------------------------------------------------
+
+test("LOCKFILES: covers every package-lock.json tracked by git", () => {
+  const tracked = execFileSync(
+    "git",
+    ["ls-files", "-z", "--", "package-lock.json", ":(glob)**/package-lock.json"],
+    { encoding: "utf8" }
+  )
+    .split("\0")
+    .filter(Boolean);
+  assert.deepEqual([...LOCKFILES].sort(), tracked.sort());
+});
+
+test("lintLockfiles: runs the full policy on each lockfile", () => {
+  const calls: string[][] = [];
+  const results = lintLockfiles({
+    bin: "lockfile-lint",
+    execFile: (_command: string, args: string[]) => {
+      calls.push(args);
+      return " ✔ No issues detected\n";
+    },
+  });
+
+  assert.deepEqual(
+    calls,
+    LOCKFILES.map((lockfile: string) => buildLockfileLintArgs(getLockfileLintConfig(lockfile)))
+  );
+  assert.deepEqual(
+    results,
+    LOCKFILES.map((lockfile: string) => ({ lockfile, ok: true, output: "✔ No issues detected" }))
+  );
+});
+
+test("lintLockfiles: names the failing lockfile and still checks the rest", () => {
+  const failing = path.join("electron", "package-lock.json");
+  const results = lintLockfiles({
+    bin: "lockfile-lint",
+    execFile: (_command: string, args: string[]) => {
+      if (args[1].endsWith(failing)) {
+        throw Object.assign(new Error("lockfile-lint failed"), {
+          stdout: "",
+          stderr: "detected invalid host(s) for package: tar",
+        });
+      }
+      return "ok";
+    },
+  });
+
+  assert.equal(results.length, LOCKFILES.length);
+  assert.deepEqual(
+    results.filter((result: { ok: boolean }) => !result.ok),
+    [
+      {
+        lockfile: "electron/package-lock.json",
+        ok: false,
+        output: "detected invalid host(s) for package: tar",
+      },
+    ]
+  );
+});
+
+test("lintLockfiles: a silent run fails, because lockfile-lint checked nothing", () => {
+  const results = lintLockfiles({ bin: "lockfile-lint", execFile: () => "" });
+  assert.ok(results.every((result: { ok: boolean }) => !result.ok));
+  assert.match(results[0].output, /matched no file/);
 });
 
 // ---------------------------------------------------------------------------
