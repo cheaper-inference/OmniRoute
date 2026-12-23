@@ -202,6 +202,20 @@ test("codex-settings GET: the stored key is masked, model and base_url are not",
   assert.equal(body.hasOmniRoute, true);
 });
 
+test("codex-settings GET: the stored key is masked in every TOML form", async () => {
+  for (const toml of [
+    `[model_providers.omniroute]\n"experimental_bearer_token" = "${RAW}"\n`,
+    `model_providers = { omniroute = { experimental_bearer_token = "${RAW}" } }\n`,
+    `model_providers."omniroute".experimental_bearer_token = "${RAW}"\n`,
+    `[model_providers.omniroute]\nexperimental_bearer_token = """${RAW}"""\n`,
+  ]) {
+    write(home(".codex", "config.toml"), `model = "gpt-5.6-sol"\n${toml}`);
+    const { text, body } = await get(codex.GET, "codex-settings");
+    assert.equal(text.includes(RAW), false, toml.replace(RAW, "<key>"));
+    assert.match(body.config, /^model = "gpt-5\.6-sol"$/m);
+  }
+});
+
 test("omp-settings GET: the provider apiKey is masked, base URL and discovery are not", async () => {
   fs.mkdirSync(home(".omp", "agent"), { recursive: true });
   write(

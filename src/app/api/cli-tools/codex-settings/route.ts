@@ -42,7 +42,7 @@ import {
   parseJsonObject,
   readExistingConfig,
 } from "../_lib/readExistingConfig";
-import { maskCliConfigText } from "../_lib/maskCliConfig";
+import { maskCliConfigSecrets, maskCliConfigText } from "../_lib/maskCliConfig";
 
 const getCodexConfigPath = () => getCliConfigPaths("codex").config;
 const getCodexAuthPath = () => getCliConfigPaths("codex").auth;
@@ -231,6 +231,16 @@ const readConfig = async () => {
   }
 };
 
+/**
+ * The config text for the dashboard, with every stored key masked. The parsed document is masked,
+ * because TOML can also hold a key in an inline table, a quoted name or a multi-line string. Text
+ * that does not parse is masked line by line.
+ */
+function maskedConfigText(config: string | null) {
+  const doc = tryParseCodexConfig(config);
+  return doc ? stringifyCodexConfig(maskCliConfigSecrets(doc)) : maskCliConfigText(config);
+}
+
 // Check if config has OmniRoute settings
 const hasOmniRouteConfig = (config: string | null) => {
   if (!config) return false;
@@ -274,7 +284,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      config: maskCliConfigText(config),
+      config: maskedConfigText(config),
       contextWindow: readCodexContextWindow(tryParseCodexConfig(config)),
       hasOmniRoute: hasOmniRouteConfig(config),
       configPath: getCodexConfigPath(),

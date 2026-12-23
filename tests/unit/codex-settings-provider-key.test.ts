@@ -19,6 +19,7 @@ os.homedir = () => TEST_HOME;
 process.env.CLI_ALLOW_CONFIG_WRITES = "true";
 process.env.JWT_SECRET = "codex-provider-key-test-secret";
 
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const route = await import("../../src/app/api/cli-tools/codex-settings/route.ts");
 
 const call = async (method: "POST" | "DELETE", body?: Record<string, unknown>) => {
@@ -55,6 +56,7 @@ test.beforeEach(() =>
 );
 
 test.after(async () => {
+  resetDbInstance();
   os.homedir = originalHome;
   await fs.rm(TEST_HOME, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   if (originalJwtSecret === undefined) delete process.env.JWT_SECRET;
