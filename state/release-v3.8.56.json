@@ -3,13 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b649",
+    "batchId": "b650",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b649-e7f99d7974b4",
-    "candidateSha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
-    "baseSha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
-    "treeSha": "748bb92db11cc717b689c0b0eacb9e3a3c09dec9",
+    "candidateRef": "omni-queue/release-v3.8.56/b650-f2dc22d9d9e8",
+    "candidateSha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
+    "baseSha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
+    "treeSha": "565bb97abc9e677096774da43db2ffc7e3d96c58",
     "prs": [
+      {
+        "n": 23914,
+        "head": "06c1b149706e82712dafc2d4221f9da222a05992",
+        "title": "fix(pii): retry timed-out custom rule checks before leaving a rule out",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T21:37:10Z"
+      },
+      {
+        "n": 22592,
+        "head": "545eefe75873463c662f383d06a62afb85e0f110",
+        "title": "fix(api): support EU OpenRouter on Decisions and System One",
+        "author": "tiangao88",
+        "labeledAt": "2026-12-23T21:37:32Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-23T21:38:35.922Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "51119fc137cc4427e5d8ba760ae192749551f2f9",
+    "chainPrs": [
       {
         "n": 23944,
         "head": "89719099e1b6995c8bde2de87c14db24702310a7",
@@ -24,14 +45,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T21:06:57Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T21:14:26.223Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
+      "ref": "omni-queue/release-v3.8.56/b649-e7f99d7974b4",
+      "status": "green",
+      "startedAt": "2026-12-23T21:14:26.223Z",
+      "signatures": []
+    },
     {
       "baseSha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
       "ref": "omni-queue/release-v3.8.56/b648-51119fc137cc",
@@ -94,72 +117,21 @@
       "status": "green",
       "startedAt": "2026-12-23T15:59:21.486Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ce58f0fc51aaf04154654637a5c141ea171d0594",
-      "ref": "omni-queue/release-v3.8.56/b639-ce58f0fc51aa",
-      "status": "green",
-      "startedAt": "2026-12-23T15:43:01.890Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 650,
-    "ciRuns": 530,
-    "landedPrs": 1259,
-    "landedBatches": 481,
+    "batchSeq": 651,
+    "ciRuns": 531,
+    "landedPrs": 1261,
+    "landedBatches": 482,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T21:57:15.227Z",
-      "type": "landed",
-      "batchId": "b599",
-      "prs": [
-        23734,
-        23731,
-        23712
-      ],
-      "sha": "c66d788e359edb44237917ebf01c898ce4c34f44",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50908631529"
-    },
-    {
-      "at": "2026-12-21T22:03:23.620Z",
-      "type": "batch-started",
-      "batchId": "b600",
-      "prs": [
-        23697,
-        23733,
-        23736
-      ],
-      "sha": "785d0b40e59eff1cf0241f5cd0464680790d1101",
-      "detail": "3 PR(s) on c66d788e359e; window 9",
-      "labeledAt": {
-        "23697": "2026-12-21T21:55:39Z",
-        "23733": "2026-12-21T21:55:49Z",
-        "23736": "2026-12-21T21:55:58Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50909786674"
-    },
-    {
-      "at": "2026-12-21T22:29:49.434Z",
-      "type": "checks-green",
-      "batchId": "b600",
-      "prs": [
-        23697,
-        23733,
-        23736
-      ],
-      "sha": "785d0b40e59eff1cf0241f5cd0464680790d1101",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50914792279"
-    },
     {
       "at": "2026-12-21T22:30:12.370Z",
       "type": "land-blessed",
@@ -2777,9 +2749,48 @@
       ],
       "sha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51444490351"
+    },
+    {
+      "at": "2026-12-23T21:40:59.722Z",
+      "type": "land-blessed",
+      "batchId": "b649",
+      "prs": [
+        23944,
+        23945
+      ],
+      "sha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51444490351"
+    },
+    {
+      "at": "2026-12-23T21:41:03.074Z",
+      "type": "landed",
+      "batchId": "b649",
+      "prs": [
+        23944,
+        23945
+      ],
+      "sha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51444490351"
+    },
+    {
+      "at": "2026-12-23T21:41:55.646Z",
+      "type": "batch-started",
+      "batchId": "b651",
+      "prs": [
+        23906
+      ],
+      "sha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
+      "detail": "1 PR(s) on f2dc22d9d9e8; window 11; stacked on b650, compared with 51119fc137cc",
+      "labeledAt": {
+        "23906": "2026-12-23T21:38:10Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51444490351"
     }
   ],
-  "updatedAt": "2026-12-23T21:40:57.574Z",
+  "updatedAt": "2026-12-23T21:41:57.082Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2790,29 +2801,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T21:37:57.441Z",
+  "lastFullReadAt": "2026-12-23T21:41:11.981Z",
   "stack": [
     {
-      "batchId": "b650",
-      "candidateRef": "omni-queue/release-v3.8.56/b650-f2dc22d9d9e8",
-      "candidateSha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
-      "baseSha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
+      "batchId": "b651",
+      "candidateRef": "omni-queue/release-v3.8.56/b651-babfaf8b4131",
+      "candidateSha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
+      "baseSha": "f2dc22d9d9e86dd40cc29934c4c9f38e0007ad83",
       "compareSha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
-      "treeSha": "565bb97abc9e677096774da43db2ffc7e3d96c58",
+      "treeSha": "45624af57b99274a107daa9df5cc87d644a6b6df",
       "prs": [
         {
-          "n": 23914,
-          "head": "06c1b149706e82712dafc2d4221f9da222a05992",
-          "title": "fix(pii): retry timed-out custom rule checks before leaving a rule out",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T21:37:10Z"
-        },
-        {
-          "n": 22592,
-          "head": "545eefe75873463c662f383d06a62afb85e0f110",
-          "title": "fix(api): support EU OpenRouter on Decisions and System One",
-          "author": "tiangao88",
-          "labeledAt": "2026-12-23T21:37:32Z"
+          "n": 23906,
+          "head": "c98655cbab3af34fb8de7b6e3715da02f8cc9752",
+          "title": "fix(claude): keep declared tool aliases stable when history names an undeclared tool",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-23T21:38:10Z"
         }
       ],
       "chainPrs": [
@@ -2829,14 +2833,24 @@
           "title": "test: use fixed bytes in the encoded-injection scan test",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-23T21:06:57Z"
+        },
+        {
+          "n": 23914,
+          "head": "06c1b149706e82712dafc2d4221f9da222a05992",
+          "title": "fix(pii): retry timed-out custom rule checks before leaving a rule out",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T21:37:10Z"
+        },
+        {
+          "n": 22592,
+          "head": "545eefe75873463c662f383d06a62afb85e0f110",
+          "title": "fix(api): support EU OpenRouter on Decisions and System One",
+          "author": "tiangao88",
+          "labeledAt": "2026-12-23T21:37:32Z"
         }
       ],
-      "startedAt": "2026-12-23T21:38:35.922Z",
+      "startedAt": "2026-12-23T21:41:50.883Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T21:40:57.573Z"
-  }
+  ]
 }
