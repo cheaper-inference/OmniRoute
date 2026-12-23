@@ -8,7 +8,7 @@ lastUpdated: 2026-11-16
 
 > Model Context Protocol server with 129 tools across routing, cache, compression, memory, skills, proxy, pool, Radar, and context source operations.
 >
-> Source of truth: `open-sse/mcp-server/server.ts` counts distinct tool names with `countUniqueMcpTools()`. It joins the canonical definitions in `schemas/tools.ts` with the memory, skills, agent skills, GitHub skills, pool, gamification, plugin, Notion, Obsidian, local corpus, compression and Rosebud modules. A tool defined in more than one module counts once. For the current number, run `npm run facts -- --key=code.mcpTools`.
+> Source of truth: `open-sse/mcp-server/server.ts` counts distinct tool names with `countUniqueMcpTools()`. It joins the canonical definitions in `schemas/tools.ts` with the memory, skills, agent skills, GitHub skills, pool, gamification, plugin, Notion, Obsidian, local corpus, compression and Rosebud modules. A tool defined in more than one module counts once. For the current number, run `npm run facts -- --key=code.mcpTools` from a source checkout.
 
 ## Installation
 
