@@ -1,3 +1,4 @@
+import { runWithResponseFences } from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
 import { z } from "zod";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import { comboModelAddress, getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
@@ -122,7 +123,6 @@ import { checkAndRefreshToken } from "../services/tokenRefresh";
 import {
   isCodexResponseCurrent,
   readCodexQuotaOwner,
-  runWithCodexResponseFence,
   STALE_CODEX_OPERATION_CODE,
   StaleCodexOperationError,
 } from "@/lib/db/codexConnectionFences";
@@ -3615,7 +3615,7 @@ async function handleSingleModelChat(
 
       const { shouldFallback, cooldownMs } = skipConnectionDisable
         ? { shouldFallback: false, cooldownMs: 0 }
-        : await runWithCodexResponseFence(result.response, () =>
+        : await runWithResponseFences(result.response, () =>
             markAccountUnavailable(
               servedConnectionId,
               result.status,
