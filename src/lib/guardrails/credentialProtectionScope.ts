@@ -170,6 +170,11 @@ export async function protectInitialCredentialBody<T>(
   const result = await protectCredentialContent(body, {
     signal,
     carrier: "request",
+  }).catch((error: unknown) => {
+    // An interrupted initial scan never completed an unchanged/redacted audit.
+    // Keep the original rejection so cancellation and the caller's error policy stay intact.
+    state.outcome = "failed";
+    throw error;
   });
   for (const detection of result.detections) {
     state.initialCounts.set(
