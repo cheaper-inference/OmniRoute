@@ -12,6 +12,21 @@ export interface PersistCodexChildQuotaResult {
   readonly exhaustionLog: string | null;
 }
 
+function cooldownFields(
+  status: number,
+  rateLimitedUntil: string | undefined,
+  exhaustedWindow: "5h" | "7d" | undefined
+) {
+  if (!rateLimitedUntil) {
+    // Successful observations clear a cooldown. Other responses leave it untouched.
+    return status === 200 ? { rateLimitedUntil: null } : {};
+  }
+  return {
+    rateLimitedUntil,
+    rateLimitSource: exhaustedWindow ? ("quota_reset" as const) : ("fallback" as const),
+  };
+}
+
 /** Parse and atomically persist one virtual child's quota response evidence. */
 export async function persistCodexChildQuotaResponse(params: {
   connectionId: string;
@@ -50,14 +65,7 @@ export async function persistCodexChildQuotaResponse(params: {
   const providerSpecificData = await updateCodexScopedQuotaState(params.connectionId, scope, {
     quotaState,
     exhaustedWindow: exhaustedWindow ?? null,
-    ...(rateLimitedUntil
-      ? {
-          rateLimitedUntil,
-          rateLimitSource: exhaustedWindow ? ("quota_reset" as const) : ("fallback" as const),
-        }
-      : params.status === 200
-        ? { rateLimitedUntil: null }
-        : {}),
+    ...cooldownFields(params.status, rateLimitedUntil, exhaustedWindow),
   });
   if (!providerSpecificData) return null;
 
