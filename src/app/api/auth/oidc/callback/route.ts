@@ -171,6 +171,10 @@ export async function GET(request: Request) {
         refreshToken: td.refresh_token,
         iss: String(payload.iss),
         sub: payload.sub,
+        email:
+          payload.email_verified === true && typeof payload.email === "string"
+            ? payload.email.toLowerCase()
+            : "",
         nonce: tokenNonce,
         issuer: config.issuerBase,
         clientId: config.clientId,

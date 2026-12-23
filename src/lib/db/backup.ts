@@ -844,7 +844,7 @@ export interface ExportAllRows {
 /**
  * Reads summary rows used by the exportAll backup route.
  *
- * - settings:  full key_value table (key → value map)
+ * - settings:  key_value table excluding dashboard session records (key → value map)
  * - combos:    full combos table
  * - providers: provider_connections rows, **excluding sensitive credentials**
  *              (id, provider, name, auth_type, is_active, email, created_at only)

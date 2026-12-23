@@ -147,9 +147,9 @@ async function oidcSessionStillValid(payload: JWTPayload): Promise<boolean> {
       (await getCachedSettings()) as Record<string, unknown>
     );
     if (intervalMs === 0) return true;
-    const { readOidcSessionGrant } = await import("@/lib/db/dashboardSessions");
-    const grant = payload.jti ? readOidcSessionGrant(payload.jti) : null;
-    return grant !== null && Date.now() < grant.checkedAt + intervalMs + OIDC_REVALIDATION_GRACE_MS;
+    const { readOidcSessionCheckedAt } = await import("@/lib/db/dashboardSessions");
+    const checkedAt = payload.jti ? readOidcSessionCheckedAt(payload.jti) : null;
+    return checkedAt !== null && Date.now() < checkedAt + intervalMs + OIDC_REVALIDATION_GRACE_MS;
   } catch {
     return false;
   }

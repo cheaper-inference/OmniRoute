@@ -142,22 +142,35 @@ export async function verifyOidcIdToken(
   return payload;
 }
 
+/**
+ * The operator's subject/email allowlist. `verifiedEmail` is the email a verified ID token
+ * carried (lower-case), or "" when there is none to compare.
+ */
+export function oidcSubjectAdmissionError(
+  sub: string,
+  verifiedEmail: string,
+  config: OidcDashboardConfig
+): "subject_not_allowed" | null {
+  if (config.allowedSubjects.length === 0) return null;
+  const listed = config.allowedSubjects.some(
+    (v) => v === sub || (verifiedEmail !== "" && v.toLowerCase() === verifiedEmail)
+  );
+  return listed ? null : "subject_not_allowed";
+}
+
 /** Apply the operator's admission rules; returns the sign-in error code, or null when admitted. */
 export function oidcAdmissionError(
   payload: JWTPayload,
   config: OidcDashboardConfig
 ): "subject_not_allowed" | "role_not_allowed" | null {
-  const { allowedSubjects, admissionClaim } = config;
   const sub = typeof payload.sub === "string" ? payload.sub : "";
   const email =
     payload.email_verified === true && typeof payload.email === "string"
       ? payload.email.toLowerCase()
       : "";
-  const listed = allowedSubjects.some(
-    (v) => v === sub || (email !== "" && v.toLowerCase() === email)
-  );
-  if (allowedSubjects.length > 0 && !listed) return "subject_not_allowed";
-  if (admissionClaim && !matchesOidcAdmissionClaim(payload, admissionClaim)) {
+  const subjectError = oidcSubjectAdmissionError(sub, email, config);
+  if (subjectError) return subjectError;
+  if (config.admissionClaim && !matchesOidcAdmissionClaim(payload, config.admissionClaim)) {
     return "role_not_allowed";
   }
   return null;

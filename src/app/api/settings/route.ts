@@ -10,6 +10,7 @@ import {
 } from "@/lib/db/settings";
 import { countRemotePasskeys } from "@/lib/db/passkeys";
 import { PASSKEY_ONLY_REQUIRES_REMOTE } from "@/lib/auth/passkeyMode";
+import { isOidcPasswordLoginDisabled } from "@/lib/auth/oidcPasswordGate";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { updateSettingsSchema } from "@/shared/validation/settingsSchemas";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
@@ -269,28 +270,30 @@ function readCookie(request: Request, name: string): string | null {
 
 type OidcPolicyError = { code: string; message: string };
 
-/**
- * Cross-field OIDC admission rules for a settings PATCH: when OIDC is (or becomes) enabled the
- * admission claim policy must be well-formed, and at least one admission rule (an allowed
- * subject/email or a claim policy) must exist. Returns the error body, or null when valid.
- */
-async function validateOidcPolicyPatch(
-  body: Record<string, unknown>
-): Promise<OidcPolicyError | null> {
-  if (oidcRevalidationIntervalMs(body) > 0 && !isEncryptionEnabled()) {
-    return {
-      code: "OIDC_REVALIDATION_ENCRYPTION_REQUIRED",
-      message: "OIDC session revalidation stores refresh tokens and needs STORAGE_ENCRYPTION_KEY",
-    };
-  }
-  if (
-    body.oidcEnabled === undefined &&
-    body.oidcAllowedSubjects === undefined &&
-    body.oidcAdmissionClaim === undefined
-  ) {
-    return null;
-  }
-  const current = await getSettings();
+function validateOidcRevalidationLockout(
+  body: Record<string, unknown>,
+  current: Record<string, unknown>
+): OidcPolicyError | null {
+  const merged = { ...current, ...body };
+  if (oidcRevalidationIntervalMs(merged) === 0 || !isOidcPasswordLoginDisabled(merged)) return null;
+  // Turning revalidation on (or enabling OIDC with revalidation already on) while password sign-in
+  // is disabled can lock every operator out: existing OIDC sessions end at once, and a provider
+  // that returns no refresh token stops the next sign-in. Passkeys cannot bypass the IdP.
+  const turnsOnRevalidation =
+    (oidcRevalidationIntervalMs(body) > 0 && oidcRevalidationIntervalMs(current) === 0) ||
+    (current.oidcEnabled !== true && body.oidcEnabled === true);
+  if (!turnsOnRevalidation) return null;
+  return {
+    code: "OIDC_REVALIDATION_REQUIRES_PASSWORD_LOGIN",
+    message:
+      "OIDC session revalidation needs password sign-in as a fallback; enable password sign-in before turning it on",
+  };
+}
+
+function validateOidcAdmissionPolicy(
+  body: Record<string, unknown>,
+  current: Record<string, unknown>
+): OidcPolicyError | null {
   const enabled = (body.oidcEnabled as boolean | undefined) ?? current.oidcEnabled === true;
   if (!enabled) return null;
   const subjects = Array.isArray(body.oidcAllowedSubjects)
@@ -312,6 +315,32 @@ async function validateOidcPolicyPatch(
     };
   }
   return null;
+}
+
+/**
+ * Cross-field OIDC admission rules for a settings PATCH: when OIDC is (or becomes) enabled the
+ * admission claim policy must be well-formed, and at least one admission rule (an allowed
+ * subject/email or a claim policy) must exist. Returns the error body, or null when valid.
+ */
+async function validateOidcPolicyPatch(
+  body: Record<string, unknown>
+): Promise<OidcPolicyError | null> {
+  const revalidationEnabled = oidcRevalidationIntervalMs(body) > 0;
+  if (revalidationEnabled && !isEncryptionEnabled()) {
+    return {
+      code: "OIDC_REVALIDATION_ENCRYPTION_REQUIRED",
+      message: "OIDC session revalidation stores refresh tokens and needs STORAGE_ENCRYPTION_KEY",
+    };
+  }
+  const touchesOidcPolicy =
+    body.oidcEnabled !== undefined ||
+    body.oidcAllowedSubjects !== undefined ||
+    body.oidcAdmissionClaim !== undefined;
+  if (!revalidationEnabled && !touchesOidcPolicy) return null;
+  const current = (await getSettings()) as Record<string, unknown>;
+  const lockoutError = validateOidcRevalidationLockout(body, current);
+  if (lockoutError) return lockoutError;
+  return touchesOidcPolicy ? validateOidcAdmissionPolicy(body, current) : null;
 }
 
 /** The key-group ids an Entra SSO config points at (mapping targets + the default group). */

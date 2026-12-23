@@ -6,6 +6,7 @@
  * cookie follows it. The authz pipeline decides when a request may trigger a check.
  */
 import { errors, type JWTPayload } from "jose";
+import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { logAuditEvent } from "@/lib/compliance/index";
 import {
   readOidcSessionGrant,
@@ -23,6 +24,7 @@ import {
 import {
   discoverOidcEndpoints,
   oidcAdmissionError,
+  oidcSubjectAdmissionError,
   postOidcTokenRequest,
   readOidcDashboardConfig,
   verifyOidcIdToken,
@@ -97,24 +99,30 @@ async function checkSession(
   // retryAt means the last attempt failed. After the grace period such a session is over, even if
   // the provider answers again. An idle session has no failed attempt and is checked as usual.
   if (grant.retryAt !== undefined) {
-    if (startedAt >= graceEndsAt) return endSession(session, token, "provider_unavailable");
+    if (startedAt >= graceEndsAt) {
+      return endSession(session, jti, token, unavailableEndReason(grant.retryReason));
+    }
     if (startedAt < grant.retryAt) return;
   }
 
   const result = await askProvider(jti, grant, readOidcDashboardConfig(settings));
   const now = Date.now();
   if (result.outcome === "valid") {
-    updateOidcSessionGrant(jti, { checkedAt: now, retryAt: undefined });
+    updateOidcSessionGrant(jti, { checkedAt: now, retryAt: undefined, retryReason: undefined });
   } else if (result.outcome === "ended") {
-    endSession(session, token, result.reason);
+    endSession(session, jti, token, result.reason);
   } else if (now >= graceEndsAt) {
-    endSession(session, token, "provider_unavailable");
-  } else if (updateOidcSessionGrant(jti, { retryAt: now + RETRY_MS })) {
+    endSession(session, jti, token, unavailableEndReason(result.reason));
+  } else if (updateOidcSessionGrant(jti, { retryAt: now + RETRY_MS, retryReason: result.reason })) {
     console.warn(`[auth] OIDC session check got no decision (${result.reason}); will retry`);
   }
 }
 
-function endSession(session: JWTPayload, token: string, reason: string): void {
+function unavailableEndReason(reason?: string): string {
+  return reason === "oidc_not_configured" ? "oidc_not_configured" : "provider_unavailable";
+}
+
+function endSession(session: JWTPayload, jti: string, token: string, reason: string): void {
   revokeDashboardSession(session, token);
   logAuditEvent({
     action: "auth.oidc.session_ended",
@@ -122,7 +130,7 @@ function endSession(session: JWTPayload, token: string, reason: string): void {
     target: "dashboard-auth",
     resourceType: "auth_session",
     status: "success",
-    metadata: { reason },
+    metadata: { reason, sessionFingerprint: opaqueTokenFingerprint(jti) },
   });
 }
 
@@ -151,8 +159,12 @@ async function askProvider(
   }
 
   // A provider may omit the ID token here (OpenID Connect Core 12.2). The grant is known to be
-  // good, but roles cannot be checked again.
-  if (body.id_token === undefined || body.id_token === null) return { outcome: "valid" };
+  // good, so roles cannot be checked again, but the subject/email allowlist still applies to the
+  // identity saved from the first ID token.
+  if (body.id_token === undefined || body.id_token === null) {
+    const subjectError = oidcSubjectAdmissionError(grant.sub, grant.email ?? "", config);
+    return subjectError ? { outcome: "ended", reason: subjectError } : { outcome: "valid" };
+  }
   return checkRefreshedIdToken(String(body.id_token), grant, config, endpoints);
 }
 

@@ -137,16 +137,16 @@ passed, the next request from a person using the dashboard triggers a standard
 `grant_type=refresh_token` call (`src/lib/auth/oidcSessionRevalidation.ts`). Parallel requests
 share one call, and a rotated refresh token is saved before the session continues.
 
-| Provider answer                                                                                | Result                                                      |
-| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Success, with an ID token for the same `iss` and `sub` that passes the admission rules         | The session continues                                       |
-| Success without an ID token                                                                    | The session continues, but **roles are not checked again**  |
-| An invalid ID token, another user, or a user who no longer passes admission                    | The session ends                                            |
-| `invalid_grant`                                                                                | The session ends                                            |
-| Timeout, network error, 5xx, or another error such as `invalid_client` (a wrong client secret) | Retried each minute; the session ends after 10 more minutes |
+| Provider answer                                                                                | Result                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Success, with an ID token for the same `iss` and `sub` that passes the admission rules         | The session continues                                                                                                                        |
+| Success without an ID token                                                                    | The session continues if the current allowlist still matches the subject or verified email saved at sign-in; **roles are not checked again** |
+| An invalid ID token, another user, or a user who no longer passes admission                    | The session ends                                                                                                                             |
+| `invalid_grant`                                                                                | The session ends                                                                                                                             |
+| Timeout, network error, 5xx, or another error such as `invalid_client` (a wrong client secret) | Retried each minute; the session ends after 10 more minutes                                                                                  |
 
 An ended session is refused everywhere the cookie is accepted, and is audited as
-`auth.oidc.session_ended` with a `reason`.
+`auth.oidc.session_ended` with a `reason` and `sessionFingerprint`.
 
 **Revocation delay.** A user removed at the provider can keep using the dashboard until the next
 check, so for up to the interval. If the provider cannot be reached, or the tab is only polling,
@@ -158,10 +158,14 @@ can only end a session earlier.
 - **Refresh token required.** If the provider returns none, the sign-in fails with
   `oidc_error=no_refresh_token` instead of opening a session that cannot be checked. Some
   providers need `offline_access` in `oidcScopes`. Such a token may outlive the provider's own
-  SSO session, so signing out there may not end the OmniRoute session.
-- **Roles need a refreshed ID token.** OpenID Connect lets a provider omit it. Then only the end of
-  the grant is noticed, not a removed role. A refreshed ID token that lacks the claim or verified
-  email your admission rule reads does not pass it, and the session ends.
+  SSO session, so signing out there may not end the OmniRoute session. Set
+  `oidcSessionRevalidationMinutes` shorter than the lifetime of the provider's refresh token;
+  otherwise each check meets an expired token and ends the session.
+- **Roles need a refreshed ID token.** OpenID Connect lets a provider omit it. Then the end of
+  the grant is still checked and the current subject/verified-email allowlist is applied to the
+  subject and verified email saved at sign-in, but a removed role is not noticed. A refreshed ID
+  token that lacks the claim or verified email your admission rule reads does not pass it, and
+  the session ends.
 - **Idle tabs.** A refresh can count as activity at the provider. Only opening a page, or a request
   within a minute of pointer or keyboard input, triggers one. The dashboard signals input with the
   short-lived `omniroute_active` cookie, which grants nothing. A tab left open keeps polling, but
@@ -169,8 +173,12 @@ can only end a session earlier.
   the session continues if it passes. After a failed check that deadline is final.
 - **Switching the mode on** ends existing OIDC sessions, because they have no stored refresh token.
   Sessions opened by a release without this feature have no `oidc` mark and cannot be told apart
-  from password sessions: they last until sign-out, a password change or expiry. Change the
-  management password to end them at once.
+  from password sessions: they last until sign-out, a password change or expiry. While one is kept
+  in use, the sliding session renewal moves its expiry forward, unless
+  `DASHBOARD_SESSION_MAX_AGE_HOURS` sets a shorter absolute limit. Change the management password
+  to end them at once. Turning the mode on is refused while password sign-in is disabled, because
+  the existing OIDC sessions end and the next sign-in would depend on the provider returning a
+  refresh token.
 - **Switching the mode off** deletes all stored refresh tokens. Sign-out, a password change and
   the end of a session delete them too. An expired record is removed at the next session write or
   scheduled cleanup (every 6 hours), whichever comes first.

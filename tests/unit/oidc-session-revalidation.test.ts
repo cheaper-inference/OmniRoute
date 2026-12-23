@@ -18,8 +18,9 @@ process.env.STORAGE_ENCRYPTION_KEY = ENCRYPTION_KEY;
 process.env.INITIAL_PASSWORD = "bootstrap-secret";
 
 const core = await import("../../src/lib/db/core.ts");
-const { updateSettings } = await import("../../src/lib/db/settings.ts");
+const { updateSettings, getSettings } = await import("../../src/lib/db/settings.ts");
 const sessions = await import("../../src/lib/db/dashboardSessions.ts");
+const { getAuditLog } = await import("../../src/lib/compliance/index.ts");
 const { exportAllSummaryRows } = await import("../../src/lib/db/backup.ts");
 const { getUserDatabaseSettings, updateDatabaseSettings } =
   await import("../../src/lib/db/databaseSettings.ts");
@@ -46,6 +47,7 @@ const jwk = { ...(await exportJWK(publicKey)), kid: "key-1" };
 type TokenReply = { status?: number; body?: unknown };
 let onToken: (form: URLSearchParams) => TokenReply | Promise<TokenReply> = () => ({});
 let refreshes: URLSearchParams[] = [];
+let jwksStatus = 200;
 
 const server = http.createServer(async (request, response) => {
   response.setHeader("content-type", "application/json");
@@ -54,7 +56,8 @@ const server = http.createServer(async (request, response) => {
       JSON.stringify({ issuer, token_endpoint: `${issuer}/token`, jwks_uri: `${issuer}/jwks` })
     );
   } else if (request.url === "/jwks") {
-    response.end(JSON.stringify({ keys: [jwk] }));
+    if (jwksStatus !== 200) response.writeHead(jwksStatus).end("{}");
+    else response.end(JSON.stringify({ keys: [jwk] }));
   } else if (request.url === "/token") {
     let raw = "";
     for await (const chunk of request) raw += chunk;
@@ -100,7 +103,8 @@ const oidcSettings = (minutes: number) => ({
 
 async function signIn(
   tokens: Record<string, unknown> = { refresh_token: "refresh-1" },
-  duringExchange: () => Promise<unknown> = async () => {}
+  duringExchange: () => Promise<unknown> = async () => {},
+  claims: Record<string, unknown> = {}
 ) {
   const cookies: Record<string, string> = { oidc_state: "state", oidc_nonce: "nonce" };
   callback.oidcCallbackInternals.getCookieStore = (async () => ({
@@ -109,7 +113,7 @@ async function signIn(
       cookies[name] = value;
     },
   })) as unknown as typeof originalCallbackStore;
-  const signedIn = await idToken({ nonce: "nonce" });
+  const signedIn = await idToken({ nonce: "nonce", ...claims });
   onToken = async () => {
     await duringExchange();
     return { body: { access_token: "access", id_token: signedIn, ...tokens } };
@@ -161,6 +165,8 @@ test.beforeEach(() => {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   process.env.STORAGE_ENCRYPTION_KEY = ENCRYPTION_KEY;
   refreshes = [];
+  jwksStatus = 200;
+  callback.oidcCallbackInternals.clearJwksCache();
 });
 
 test.after(async () => {
@@ -232,6 +238,28 @@ test("without rotation the same token is used again; a missing ID token keeps th
   assert.equal((await openPage(token)).status, 200);
   assert.equal(grantOf(token)?.refreshToken, "refresh-1");
   assert.ok(await isLive(token));
+});
+
+test("a refresh without an ID token still enforces the allowed subject and email list", async () => {
+  await updateSettings({
+    ...oidcSettings(INTERVAL_MINUTES),
+    oidcAllowedSubjects: ["person@example.com"],
+    oidcAdmissionClaim: null,
+  });
+  const { token, location } = await signIn({ refresh_token: "refresh-1" }, async () => {}, {
+    email: "person@example.com",
+    email_verified: true,
+  });
+  assert.ok(token, location);
+  age(token, DUE);
+  onToken = () => ({ body: { access_token: "a" } });
+  assert.equal((await openPage(token)).status, 200, "the stored verified email still matches");
+
+  age(token, DUE);
+  await updateSettings({ oidcAllowedSubjects: ["other@example.com"] });
+  assert.equal((await openPage(token)).status, 307);
+  assert.equal(await isLive(token), false);
+  assert.equal(storedRows().includes("refreshToken"), false);
 });
 
 const REFUSED: Array<[string, () => Promise<TokenReply>]> = [
@@ -321,6 +349,54 @@ test("a provider that recovers after the grace period does not bring the session
   assert.equal(await isLive(token), false);
   assert.equal(refreshes.length, 1);
   assert.equal(storedRows().includes("refreshToken"), false);
+});
+
+test("a key set that cannot be fetched keeps the session until the grace period ends", async () => {
+  const token = await signedInSession();
+  onToken = async () => ({ body: { access_token: "a", id_token: await idToken() } });
+  jwksStatus = 503;
+  callback.oidcCallbackInternals.clearJwksCache();
+  assert.equal((await openPage(token)).status, 200);
+  assert.ok(await isLive(token), "a JWKS problem is not a decision about the user");
+  assert.ok(grantOf(token)?.retryAt);
+  assert.equal(grantOf(token)?.refreshToken, "refresh-1");
+
+  assert.ok(sessions.updateOidcSessionGrant(jtiOf(token), { checkedAt: Date.now() - PAST_GRACE }));
+  assert.equal(await isLive(token), false);
+  assert.equal((await openPage(token)).status, 307);
+  assert.equal(storedRows().includes("refreshToken"), false);
+});
+
+test("a failed check followed by a successful one within the grace period renews the session", async () => {
+  const token = await signedInSession();
+  onToken = () => ({ status: 503, body: {} });
+  assert.equal((await openPage(token)).status, 200);
+  assert.ok(grantOf(token)?.retryAt);
+
+  assert.ok(sessions.updateOidcSessionGrant(jtiOf(token), { retryAt: Date.now() - 1 }));
+  onToken = async () => ({ body: { access_token: "a", id_token: await idToken() } });
+  assert.equal((await openPage(token)).status, 200);
+  assert.equal(refreshes.length, 2);
+  const renewed = grantOf(token);
+  assert.equal(renewed?.retryAt, undefined);
+  assert.equal(renewed?.retryReason, undefined);
+  assert.ok(Date.now() - (renewed?.checkedAt ?? 0) < MINUTE);
+  assert.ok(await isLive(token));
+});
+
+test("ending a session after OIDC is turned off audits oidc_not_configured with a session fingerprint", async () => {
+  const token = await signedInSession();
+  await updateSettings({ oidcEnabled: false });
+  assert.equal((await openPage(token)).status, 200);
+  assert.ok(sessions.updateOidcSessionGrant(jtiOf(token), { checkedAt: Date.now() - PAST_GRACE }));
+  assert.equal((await openPage(token)).status, 307);
+
+  const entries = getAuditLog({ action: "auth.oidc.session_ended" });
+  assert.equal(entries.length, 1);
+  const metadata = entries[0].metadata as Record<string, unknown> | undefined;
+  assert.equal(metadata?.reason, "oidc_not_configured");
+  assert.equal(typeof metadata?.sessionFingerprint, "string");
+  assert.ok((metadata?.sessionFingerprint as string).length > 0);
 });
 
 test("parallel requests cause one refresh", async () => {
@@ -430,6 +506,74 @@ test("switching the mode off deletes the stored tokens and keeps the sessions", 
   assert.ok(await isLive(token));
 });
 
+for (const minutes of [0, 1440]) {
+  test(`a session past its deadline stays ended when the interval changes to ${minutes}`, async () => {
+    const token = await signedInSession();
+    age(token, PAST_GRACE);
+    assert.equal(await isLive(token), false);
+
+    await updateSettings({ oidcSessionRevalidationMinutes: minutes });
+    assert.equal(await isLive(token), false);
+    assert.equal((await openPage(token)).status, 307);
+    assert.equal(refreshes.length, 0);
+    assert.equal(storedRows().includes("refreshToken"), false);
+  });
+}
+
+test("saving the same interval does not end an idle session", async () => {
+  const token = await signedInSession();
+  age(token, PAST_GRACE);
+  assert.equal(await isLive(token), false);
+
+  await updateSettings({ oidcSessionRevalidationMinutes: INTERVAL_MINUTES });
+  onToken = async () => ({ body: { access_token: "a", id_token: await idToken() } });
+  assert.equal((await openPage(token)).status, 200);
+  assert.equal(refreshes.length, 1);
+  assert.ok(await isLive(token));
+});
+
+test("turning revalidation on while OIDC password sign-in is disabled is refused", async () => {
+  await updateSettings({ ...oidcSettings(0), oidcDisablePasswordLogin: true });
+  const session = await mintDashboardSessionToken(getDashboardJwtSecret()!);
+  const patch = (body: Record<string, unknown>) =>
+    settingsRoute.PATCH(
+      new Request("http://localhost/api/settings", {
+        method: "PATCH",
+        headers: { "content-type": "application/json", cookie: `auth_token=${session}` },
+        body: JSON.stringify({ currentPassword: "bootstrap-secret", ...body }),
+      })
+    );
+
+  const refused = await patch({ oidcSessionRevalidationMinutes: INTERVAL_MINUTES });
+  assert.equal(refused.status, 400);
+  const refusedBody = (await refused.json()) as { error?: { code?: string } };
+  assert.equal(refusedBody.error?.code, "OIDC_REVALIDATION_REQUIRES_PASSWORD_LOGIN");
+  assert.equal((await getSettings()).oidcSessionRevalidationMinutes, 0);
+
+  const allowed = await patch({
+    oidcSessionRevalidationMinutes: INTERVAL_MINUTES,
+    oidcDisablePasswordLogin: false,
+  });
+  assert.equal(allowed.status, 200);
+  assert.equal((await getSettings()).oidcSessionRevalidationMinutes, INTERVAL_MINUTES);
+
+  // Once revalidation is on, password sign-in can be disabled again.
+  assert.equal((await patch({ oidcDisablePasswordLogin: true })).status, 200);
+
+  // Enabling OIDC and disabling password sign-in in one shot while revalidation is already on is also refused.
+  await updateSettings({ oidcEnabled: false, oidcDisablePasswordLogin: false });
+  const refusedCombined = await patch({ oidcEnabled: true, oidcDisablePasswordLogin: true });
+  assert.equal(refusedCombined.status, 400);
+  const combinedBody = (await refusedCombined.json()) as { error?: { code?: string } };
+  assert.equal(combinedBody.error?.code, "OIDC_REVALIDATION_REQUIRES_PASSWORD_LOGIN");
+});
+
+test("checking session freshness does not need to decrypt the refresh token", async () => {
+  const token = await signedInSession(0);
+  process.env.STORAGE_ENCRYPTION_KEY = "a-different-encryption-key-for-read-check";
+  assert.equal(await isLive(token), true);
+});
+
 test("switching the mode off during a sign-in stores no token", async () => {
   await updateSettings(oidcSettings(INTERVAL_MINUTES));
   const { token, location } = await signIn({ refresh_token: "refresh-1" }, () =>
@@ -459,6 +603,14 @@ test("scheduled cleanup deletes the token of an expired session, even with auto-
 test("a token is never sent to another provider or client", async () => {
   const token = await signedInSession();
   await updateSettings({ oidcClientId: "another-client" });
+  assert.equal((await openPage(token)).status, 307);
+  assert.equal(refreshes.length, 0);
+  assert.equal(grantOf(token), null);
+});
+
+test("changing only oidcIssuer sends no refresh request and ends the session", async () => {
+  const token = await signedInSession();
+  await updateSettings({ oidcIssuer: `${issuer}/another-provider` });
   assert.equal((await openPage(token)).status, 307);
   assert.equal(refreshes.length, 0);
   assert.equal(grantOf(token), null);

@@ -21,7 +21,7 @@ import {
   hasBlockingProxyAssignment,
   resolveProxyForScopeFromRegistry,
 } from "./proxies";
-import { clearOidcSessionGrants } from "./dashboardSessions";
+import { clearOidcSessionGrants, revokeLapsedOidcSessions } from "./dashboardSessions";
 import { OIDC_REVALIDATION_SETTING, oidcRevalidationIntervalMs } from "@/shared/utils/oidcSession";
 import { syncRotatingEgressExemptions } from "./proxies/rotatingEgress";
 import { isEgressBucketedLockScope } from "@omniroute/open-sse/config/providerErrorRules.ts";
@@ -479,6 +479,12 @@ export async function updateSettings(
     const currentRevision = readSettingsRevision(db);
     if (options?.expectedRevision !== undefined && options.expectedRevision !== currentRevision) {
       throw new SettingsRevisionConflictError(currentRevision);
+    }
+    // Recompute the deadline before storing a different interval: sessions already past the old one
+    // stay ended instead of becoming valid again without a provider check. An unchanged interval
+    // leaves the idle-session check on its next active request.
+    if (updates[OIDC_REVALIDATION_SETTING] !== undefined) {
+      revokeLapsedOidcSessions(db, oidcRevalidationIntervalMs(updates));
     }
     for (const [key, value] of Object.entries(updates)) {
       const toStore = ENCRYPTED_SETTING_KEYS.has(key) ? encrypt(value as string) : value;
