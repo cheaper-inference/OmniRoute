@@ -158,6 +158,33 @@ test("the budget stays only for a target in Claude's format", async () => {
   });
 });
 
+test("the target's format is looked up only when a Messages budget depends on it", async () => {
+  const lookups: string[] = [];
+  const host = {
+    ...emissaryHost,
+    modelFormats: async (modelStr: string) => {
+      lookups.push(modelStr);
+      return {};
+    },
+  };
+  const budget = { thinking: { type: "enabled", budget_tokens: 9000 } };
+  await decided(async () => {
+    for (const [body, sourceFormat] of [
+      [{ reasoning_effort: "high" }, "openai"],
+      [budget, "openai"],
+      [{ reasoning: { effort: "high" } }, "openai-responses"],
+      [{ thinking: { type: "adaptive" } }, "claude"],
+      [{}, "claude"],
+    ] as const) {
+      const sent = await beginTargetAttempt("combo", PICK, body, sourceFormat);
+      assert.notEqual(sent.body, body, "the effort is applied");
+    }
+    assert.deepEqual(lookups, []);
+    await beginTargetAttempt("combo", PICK, budget, "claude");
+    assert.deepEqual(lookups, [PICK.modelStr]);
+  }, host);
+});
+
 test("an unknown format sends the client's own body and still counts the attempt", async () => {
   const body = { thinking: { type: "enabled", budget_tokens: 9000 } };
   const host = { ...emissaryHost, modelFormats: () => Promise.reject(new Error("no database")) };

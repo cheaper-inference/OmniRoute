@@ -35,7 +35,7 @@ export const emissaryRoutingConfigSchema = z
     models: z.array(modelMappingSchema).min(1).max(100),
     /** One of `models[].label`. */
     default: z.string().trim().min(1),
-    confidence: z.coerce.number().min(0).max(1).optional(),
+    confidence: z.number().min(0).max(1).optional(),
     isZdr: z.boolean().default(true),
     timeoutMs: z.coerce
       .number()

@@ -45,6 +45,8 @@ test("rejects", () => {
     { connectionId: "" },
     { connectionId: "c".repeat(201) },
     { confidence: 1.1 },
+    { confidence: null }, // not 0
+    { confidence: "" },
     { timeoutMs: 99 },
     { timeoutMs: 5001 },
     { circuitBreakerCooldownSeconds: 0 },

@@ -4,7 +4,7 @@ import { FORMATS } from "../../open-sse/translator/formats.ts";
 import { createSSEStream } from "../../open-sse/utils/stream.ts";
 import type { StreamCompletePayload } from "../../open-sse/utils/streamCompletePayload.ts";
 import { mergeResponsesUsage } from "../../open-sse/utils/streamUsageMerge.ts";
-import { extractUsage } from "../../open-sse/utils/usageTracking.ts";
+import { extractUsage, isEstimatedUsage } from "../../open-sse/utils/usageTracking.ts";
 
 const model = "gpt-6-sol";
 type WirePayload = {
@@ -16,7 +16,12 @@ function event(type: string, fields: Record<string, unknown>, suffix = "\n\n"): 
   return `event: ${type}\ndata: ${JSON.stringify({ type, ...fields })}${suffix}`;
 }
 
-async function replay(mode: "translate" | "passthrough", suffix: string, total?: unknown) {
+async function replay(
+  mode: "translate" | "passthrough",
+  suffix: string,
+  total?: unknown,
+  status: "completed" | "incomplete" = "completed"
+) {
   let complete: StreamCompletePayload | undefined;
   const stream = createSSEStream({
     mode,
@@ -47,13 +52,16 @@ async function replay(mode: "translate" | "passthrough", suffix: string, total?:
   const receipt = {
     response: {
       ...response,
-      status: "completed",
+      status,
+      ...(status === "incomplete"
+        ? { incomplete_details: { reason: "max_output_tokens" } }
+        : undefined),
       usage: { input_tokens: 80, output_tokens: 9, total_tokens: total },
     },
   };
   const tail = suffix
-    ? event("response.completed", receipt, suffix)
-    : `data: ${JSON.stringify({ type: "response.completed", ...receipt })}`;
+    ? event(`response.${status}`, receipt, suffix)
+    : `data: ${JSON.stringify({ type: `response.${status}`, ...receipt })}`;
   await writer.write(encoder.encode(tail));
   await writer.close();
   const payloads: WirePayload[] = (await reading)
@@ -67,6 +75,7 @@ async function replay(mode: "translate" | "passthrough", suffix: string, total?:
       return usage ? [usage.total_tokens] : [];
     }),
     usage: (complete?.usage as WirePayload["usage"])?.total_tokens,
+    estimated: isEstimatedUsage(complete?.usage),
     summary: (complete?.responseBody as WirePayload | undefined)?.usage?.total_tokens,
   };
 }
@@ -87,7 +96,27 @@ test("a partial Responses receipt keeps an earlier valid total", () => {
   assert.equal(merged?.total_tokens, 109);
 });
 
+test("the usage of response.incomplete is read like that of response.completed", () => {
+  const response = {
+    usage: {
+      input_tokens: 80,
+      output_tokens: 9,
+      total_tokens: 89,
+      input_tokens_details: { cached_tokens: 30 },
+    },
+  };
+  const completed = extractUsage({ type: "response.completed", response });
+  assert.equal(completed?.completion_tokens, 9);
+  assert.deepEqual(extractUsage({ type: "response.incomplete", response }), completed);
+});
+
 for (const mode of ["translate", "passthrough"] as const) {
+  test(`${mode}: an answer cut at the output limit records the provider's counts`, async () => {
+    const actual = await replay(mode, "\n\n", 89, "incomplete");
+    assert.equal(actual.usage, 89);
+    assert.equal(actual.estimated, false);
+  });
+
   for (const [framing, suffix] of [
     ["complete frame", "\n\n"],
     ["line break at EOF", "\n"],
@@ -95,7 +124,7 @@ for (const mode of ["translate", "passthrough"] as const) {
   ]) {
     test(`${mode}: keeps independent Responses receipt total with ${framing}`, async () => {
       const actual = await replay(mode, suffix, 109);
-      assert.deepEqual(actual, { wire: [109], usage: 109, summary: 109 });
+      assert.deepEqual(actual, { wire: [109], usage: 109, estimated: false, summary: 109 });
     });
   }
 

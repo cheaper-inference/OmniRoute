@@ -469,7 +469,7 @@ test("one decision per request", async () => {
 test("another combo decides after a fallback", async () => {
   await runWithEmissaryScope(emissaryHost, async () => {
     const scope = currentEmissaryScope()!;
-    const failed: EmissaryOutcome = { fallback: "http_5xx", status: 503 };
+    const failed: EmissaryOutcome = { fallback: "unauthorized", status: 401 };
     assert.equal(await scope.decideOnce("a", async () => failed), failed);
     assert.equal(scope.beginAttempt("a", HAIKU), null);
     // The failed combo doesn't ask again, the next one does.
@@ -481,8 +481,29 @@ test("another combo decides after a fallback", async () => {
   });
 });
 
+test("once Emissary is unreachable, the request's other combos don't ask", async () => {
+  const outages: EmissaryOutcome[] = [
+    { fallback: "timeout" },
+    { fallback: "network_error" },
+    { fallback: "http_5xx", status: 503 },
+  ];
+  for (const outage of outages) {
+    await runWithEmissaryScope(emissaryHost, async () => {
+      const scope = currentEmissaryScope()!;
+      const asked: string[] = [];
+      const ask = (comboName: string) =>
+        scope.decideOnce(comboName, async () => {
+          asked.push(comboName);
+          return outage;
+        });
+      assert.deepEqual(await Promise.all([ask("a"), ask("b"), ask("c")]), [outage, outage, outage]);
+      assert.deepEqual(asked, ["a"]);
+    });
+  }
+});
+
 test("a combo that asks while another is deciding waits for it", async () => {
-  for (const firstOutcome of [decision({ comboName: "a" }), { fallback: "timeout" } as const]) {
+  for (const firstOutcome of [decision({ comboName: "a" }), { fallback: "aborted" } as const]) {
     await runWithEmissaryScope(emissaryHost, async () => {
       const scope = currentEmissaryScope()!;
       const started: string[] = [];

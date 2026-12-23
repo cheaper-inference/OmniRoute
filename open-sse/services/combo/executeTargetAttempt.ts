@@ -397,7 +397,7 @@ export async function executeTargetAttempt(
       deps.sourceFormat ?? null
     );
     const sentBody = markCheckpointResumeBody(opts, emissary.body, dispatchTarget);
-    const result = await runInEmissaryAttempt(emissary.attempt, () =>
+    const result: Response = await runInEmissaryAttempt(emissary.attempt, () =>
       dispatchHeldReasoning(opts, sentBody, modelStr, dispatchTarget)
     );
 

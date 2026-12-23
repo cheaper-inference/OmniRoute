@@ -344,7 +344,7 @@ test("400 names every model and what to do", async () => {
   assert.equal(error.type, "invalid_request_error");
   assert.match(
     error.message,
-    /^Emissary routing needs token usage, and no model in this combo can report it\./
+    /^Emissary routing needs token usage, and none of this combo's mapped models can report it\./
   );
   assert.match(
     error.message,

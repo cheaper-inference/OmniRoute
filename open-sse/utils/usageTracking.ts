@@ -1021,9 +1021,11 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
     );
   }
 
-  // OpenAI Responses API format (response.completed or response.done)
+  // OpenAI Responses API format. response.incomplete is an answer cut at the output limit.
   if (
-    (chunk.type === "response.completed" || chunk.type === "response.done") &&
+    (chunk.type === "response.completed" ||
+      chunk.type === "response.incomplete" ||
+      chunk.type === "response.done") &&
     chunk.response?.usage &&
     typeof chunk.response.usage === "object"
   ) {

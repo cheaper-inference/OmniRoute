@@ -12,8 +12,8 @@
 //      tokenrouter" despite a fully configured compatible node).
 //
 // Semantics:
-//   - Live REGISTRY entry ids + aliases, plus exact retired provider ids that
-//     must remain unavailable after their registry entries are removed. Manual
+//   - Live REGISTRY entry ids + aliases, `moonshot`, `emissary`, plus exact retired provider
+//     ids that must remain unavailable after their registry entries are removed. Manual
 //     aliases outside REGISTRY (xiaomi/llamacpp/aq) do NOT intercept nodes at
 //     runtime and are therefore deliberately NOT reserved — including them would
 //     cause false-positive rejections.
@@ -36,7 +36,8 @@ let _reserved: Set<string> | null = null;
 function buildReservedProviderPrefixes(): Set<string> {
   if (_reserved) return _reserved;
   // The legacy API alias still routes to Kimi and must not be shadowed by a custom node.
-  const reserved = new Set<string>(["moonshot"]);
+  // `emissary` is catalog-only, but chat refuses every "emissary/<model>", so a node can't use it.
+  const reserved = new Set<string>(["moonshot", "emissary"]);
   for (const entry of Object.values(REGISTRY)) {
     if (entry?.id) reserved.add(entry.id);
     if (entry?.alias) reserved.add(entry.alias);

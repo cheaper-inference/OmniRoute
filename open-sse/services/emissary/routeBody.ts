@@ -51,161 +51,120 @@ const FORWARDED_HEADERS = new Set([
   "x-client-request-id",
 ]);
 
-/** Block types that carry an image, a file, audio or video (matched in any casing). */
-const MEDIA_TYPES = new Set([
-  "image",
-  "image_url",
-  "input_image",
-  "image_generation_call",
-  "computer_screenshot",
-  "document",
-  "file",
-  "file_url",
-  "input_file",
-  "audio",
-  "audio_url",
-  "audio_source",
-  "input_audio",
-  "video",
-  "video_url",
-  "video_source",
-  "input_video",
+/** Keys whose strings are text. */
+const TEXT_KEYS = new Set([
+  "text",
+  "content",
+  "output",
+  "input",
+  "thinking",
+  "reasoning",
+  "reasoning_content",
+  "summary",
+  "refusal",
+  "query",
+  "queries",
+  "command",
+  "commands",
+  "code",
+  "diff",
+  "logs",
+  "stdout",
+  "stderr",
+  "error",
+  "title",
 ]);
 
-/** Keys that hold media even on an object with no media `type`. */
-const MEDIA_KEYS = new Set([
-  "image",
-  "images",
-  "image_url",
-  "input_image",
-  "input_video",
-  "video_url",
-  "audio",
-  "audio_url",
-  "input_audio",
-  "inline_data",
-  "inlineData",
-  "fileData",
-  "file_data",
-  "file_url",
-]);
-
-/** As above, but only when the value is an object. */
-const MEDIA_OBJECT_KEYS = new Set(["file", "document"]);
-
-/** The only strings kept inside a media block: they describe the payload and can't hold it. */
+/** Keys whose strings only describe a message or block. */
 const DESCRIPTIVE_KEYS = new Set([
   "type",
   "id",
-  "file_id",
   "call_id",
   "tool_use_id",
+  "tool_call_id",
+  "tool_name",
+  "name",
+  "role",
+  "phase",
+  "status",
+  "server_label",
   "media_type",
   "mime_type",
   "mimeType",
-  "filename",
-  "name",
-  "title",
+  "mediaType",
   "format",
   "detail",
-  "status",
-  "cache_control",
   "ttl",
-  "role",
 ]);
 
 /** Block types whose `input` is the model's tool-call arguments. */
 const TOOL_CALL_TYPES = new Set(["tool_use", "server_tool_use", "mcp_tool_use"]);
 
+const MEDIA = /image|audio|video|screenshot/;
+const FILE = /file|document|resource|media/;
+
 const OMITTED = "[omitted]";
+
+/** What the blocks around a value are, itself included. */
+interface Inside {
+  /** An image, audio or video: its text keys can hold the bytes. */
+  media: boolean;
+  /** Any block with a payload: its name and title are the file's. */
+  file: boolean;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function mapEntries(
-  obj: Record<string, unknown>,
-  map: (key: string, value: unknown) => unknown
-): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(obj).map(([key, value]) => [key, map(key, value)]));
 }
 
 function lower(value: unknown): string {
   return typeof value === "string" ? value.toLowerCase() : "";
 }
 
-function mimeOf(obj: Record<string, unknown>): string {
-  return lower(obj.media_type ?? obj.mime_type ?? obj.mimeType);
+function keepsString(key: string, inside: Inside): boolean {
+  if (inside.file && (key === "name" || key === "title")) return false;
+  return DESCRIPTIVE_KEYS.has(key) || (TEXT_KEYS.has(key) && !inside.media);
 }
 
-/** A document `source` that carries text (or content blocks), not bytes. */
-function isTextSource(source: Record<string, unknown>): boolean {
-  return ["text", "content"].includes(lower(source.type)) && /^(text\/|$)/.test(mimeOf(source));
-}
-
-function isMediaSource(source: Record<string, unknown>): boolean {
-  return mimeOf(source) !== "" || ["base64", "url"].includes(lower(source.type));
-}
-
-/** Keeps a text source's text; media nested in its content blocks is still stripped. */
-function stripTextSource(source: Record<string, unknown>): Record<string, unknown> {
-  return mapEntries(source, (key, value) => {
-    if (key === "content") return stripMedia(value);
-    return key === "data" && typeof value === "string" ? value : redact(value, key);
-  });
-}
-
-/** Inside media: every string that isn't descriptive is replaced, at any depth. */
-function redact(value: unknown, key = ""): unknown {
-  if (typeof value === "string") return DESCRIPTIVE_KEYS.has(key) ? value : OMITTED;
-  if (Array.isArray(value)) return value.map((item) => redact(item));
+/** Every string is replaced unless its key says it is text or a description, at any depth. */
+function routed(value: unknown, key: string, outer: Inside): unknown {
+  if (typeof value === "string") return keepsString(key, outer) ? value : OMITTED;
+  if (Array.isArray(value)) {
+    return key === "tools" ? trimTools(value) : value.map((item) => routed(item, key, outer));
+  }
   if (!isRecord(value)) return value;
-  const isFile = key === "file" || lower(value.type) === "file";
-  return mapEntries(value, (childKey, child) => {
-    if (childKey === "source" && isRecord(child) && isTextSource(child)) {
-      return stripTextSource(child);
-    }
-    // Text already extracted from a file is ordinary text.
-    if (isFile && (childKey === "content" || childKey === "text")) return stripMedia(child);
-    return redact(child, childKey);
-  });
-}
 
-/** Finds media at any depth (tool results nest it). Text and tool arguments stay as they were. */
-function stripMedia(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stripMedia);
-  if (!isRecord(value)) return value;
   const type = lower(value.type);
-  const mime = mimeOf(value);
-  const bareBytes = typeof value.data === "string" && mime !== "" && !mime.startsWith("text/");
-  if (MEDIA_TYPES.has(type) || bareBytes) return redact(value);
-  return mapEntries(value, (key, child) => {
-    if (key === "arguments" || (key === "input" && TOOL_CALL_TYPES.has(type))) return child;
-    if (key === "source" && isRecord(child)) {
-      if (isTextSource(child)) return stripTextSource(child);
-      if (isMediaSource(child)) return redact(child, key);
-    }
-    if (MEDIA_KEYS.has(key) || (MEDIA_OBJECT_KEYS.has(key) && isRecord(child))) {
-      return redact(child, key);
-    }
-    return stripMedia(child);
-  });
-}
-
-function trimTools(tools: unknown): Record<string, unknown>[] {
-  if (!Array.isArray(tools)) return [];
-  return tools.map((tool) =>
-    Object.fromEntries(
-      Object.entries(isRecord(tool) ? tool : {})
-        .filter(([key]) => TOOL_FIELDS.has(key))
-        .map(([key, value]) => [key, key === "tools" ? trimTools(value) : value])
-    )
+  const mime = lower(value.media_type ?? value.mime_type ?? value.mimeType ?? value.mediaType);
+  const media = outer.media || MEDIA.test(`${key} ${type} ${mime}`);
+  const file = media || outer.file || mime !== "" || FILE.test(`${key} ${type}`);
+  const isTextSource =
+    key === "source" && ["text", "content"].includes(type) && /^(text\/|$)/.test(mime);
+  return Object.fromEntries(
+    Object.entries(value).map(([name, child]) => {
+      // The model's own arguments stay as it wrote them.
+      if (name === "arguments" || (name === "input" && TOOL_CALL_TYPES.has(type))) {
+        return [name, child];
+      }
+      const childKey = name === "data" && isTextSource ? "text" : name;
+      return [name, routed(child, childKey, { media, file })];
+    })
   );
 }
 
-/** Responses `input` items and messages can declare tools of their own. */
-function trimItemTools(item: unknown): unknown {
-  return isRecord(item) && "tools" in item ? { ...item, tools: trimTools(item.tools) } : item;
+function trimTool(tool: unknown): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(isRecord(tool) ? tool : {})
+      .filter(([key]) => TOOL_FIELDS.has(key))
+      .map(([key, value]) => {
+        if (key === "tools") return [key, trimTools(value)];
+        return [key, key === "function" || key === "custom" ? trimTool(value) : value];
+      })
+  );
+}
+
+function trimTools(tools: unknown): Record<string, unknown>[] {
+  return Array.isArray(tools) ? tools.map(trimTool) : [];
 }
 
 export function buildRouteBody(body: Record<string, unknown>): Record<string, unknown> {
@@ -214,14 +173,8 @@ export function buildRouteBody(body: Record<string, unknown>): Record<string, un
     if (body[key] !== undefined) out[key] = body[key];
   }
   if ("tools" in out) out.tools = trimTools(out.tools);
-  for (const key of ["messages", "input"]) {
-    const value = out[key];
-    if (value !== undefined) {
-      out[key] = Array.isArray(value) ? value.map(trimItemTools) : trimItemTools(value);
-    }
-  }
   for (const key of ["messages", "input", "system", "instructions"]) {
-    if (key in out) out[key] = stripMedia(out[key]);
+    if (key in out) out[key] = routed(out[key], "text", { media: false, file: false });
   }
   return out;
 }

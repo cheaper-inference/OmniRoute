@@ -5,7 +5,7 @@ import { outlineSvg } from "./readme-outline.mjs";
 import { afterKicker, esc, gridDefs, svgOpen } from "./readme-diagram-theme.mjs";
 
 // The slot labels are illustrative. The descriptions follow routerStrategy.ts, speedRanking.ts,
-// nadirStrategy.ts and decisionStrategy.ts in open-sse/services/autoCombo/.
+// nadirStrategy.ts, decisionStrategy.ts and emissaryStrategy.ts in open-sse/services/autoCombo/.
 const TILES = [
   {
     name: "rules",
@@ -56,6 +56,12 @@ const TILES = [
     slots: ["Decider pick", "Model B", "Model C"],
     pick: 0,
   },
+  {
+    name: "emissary",
+    body: ["Opt-in · asks Emissary to rank models", "Falls back to the default model"],
+    slots: ["Model A", "Emissary pick", "Model C"],
+    pick: 1,
+  },
 ];
 
 export const AUTO_ROUTER_STRATEGIES_COPY = {
@@ -69,7 +75,7 @@ export const AUTO_ROUTER_STRATEGIES_COPY = {
 };
 
 const WIDTH = 1200;
-const HEIGHT = 536;
+const HEIGHT = 744;
 const TRACK_Y = 80;
 const SLOT_Y = [52, 80, 108];
 const slotPath = (y) => `M 32,${TRACK_Y} C 72,${TRACK_Y} 84,${y} 124,${y}`;
@@ -117,7 +123,7 @@ export async function renderAutoRouterStrategies() {
     svgOpen({
       viewBox: `0 0 ${WIDTH} ${HEIGHT}`,
       title: "Auto router strategies",
-      desc: "Eight animated tiles show how the auto router picks a candidate. Each tile groups aliases and highlights an example pick. Nadir and decision fall back to rules when a decider cannot be used.",
+      desc: "Nine animated tiles show how the auto router picks a candidate. Each tile groups aliases and highlights an example pick. Nadir and decision fall back to rules when a decider cannot be used. Emissary falls back to the default model.",
     }) +
       gridDefs("ars-grid") +
       `  <rect class="bg" width="${WIDTH}" height="${HEIGHT}"/>\n` +

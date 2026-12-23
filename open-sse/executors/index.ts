@@ -1,6 +1,6 @@
 import { SEARCH_PROVIDERS } from "../config/searchRegistry.ts";
 import { SearchProviderChatError } from "../utils/searchProviderChatError.ts";
-import { isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
+import { decisionsOnlyChatMessage, isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
 import { assertMicrosoftDesignerWebProviderAvailable } from "@/shared/constants/designerWebRetirement";
 import { assertRuntimeProviderAvailable } from "@/shared/constants/providerRetirement";
 import { assertCommonChatGptWebProviderAvailable } from "@/shared/constants/chatgptWebRetirement";
@@ -261,7 +261,10 @@ export async function getExecutor(provider: string): Promise<BaseExecutor> {
   // pricing and discovery but have no chat shape; dispatch is POST /v1/systemone.
   if (isDecisionsOnlyProvider(provider)) {
     const err = new Error(
-      `Provider "${provider}" is a System One decisions provider and does not support chat completions; use the /v1/systemone endpoint instead.`
+      decisionsOnlyChatMessage(
+        provider,
+        `Provider "${provider}" is a System One decisions provider and does not support chat completions; use the /v1/systemone endpoint instead.`
+      )
     );
     (err as Error & { status?: number }).status = 400;
     throw err;

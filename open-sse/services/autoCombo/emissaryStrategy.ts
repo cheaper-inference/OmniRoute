@@ -15,9 +15,9 @@ import { logger } from "../../utils/logger.ts";
 import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 import { sharedEmissaryBreaker, type EmissaryBreaker } from "../emissary/breaker.ts";
 import {
+  OUTAGE_REASONS,
   requestRoute,
   resolveEmissaryEndpoint,
-  routeRequestTooLarge,
   type EmissaryEffort,
   type EmissaryEndpoint,
   type EmissaryTransport,
@@ -48,11 +48,6 @@ const ROUTED_FORMATS: ReadonlySet<string | null> = new Set([
   FORMATS.OPENAI,
   FORMATS.CLAUDE,
   FORMATS.OPENAI_RESPONSES,
-]);
-const COUNTED_FAILURES: ReadonlySet<EmissaryFallbackReason> = new Set([
-  "timeout",
-  "network_error",
-  "http_5xx",
 ]);
 /** Failures the operator has to fix. */
 const OPERATOR_ERRORS: ReadonlySet<EmissaryFallbackReason> = new Set([
@@ -264,7 +259,7 @@ export class EmissaryStrategyImpl implements RouterStrategy {
     try {
       return await this.route(candidates, context);
     } catch {
-      this.logInternalError();
+      this.logInternalError(context.emissary?.comboName);
       return this.plainFallback(candidates, context, { fallback: "invalid_response" });
     }
   }
@@ -379,7 +374,7 @@ export class EmissaryStrategyImpl implements RouterStrategy {
       const failure = "fallback" in outcome ? outcome.fallback : null;
       if (failure === null || failure === "no_mapped_candidate") {
         this.breaker.success(key);
-      } else if (COUNTED_FAILURES.has(failure)) {
+      } else if (OUTAGE_REASONS.has(failure)) {
         this.breaker.failure(key, call.config.circuitBreakerCooldownSeconds * 1000);
       }
       return outcome;
@@ -392,7 +387,6 @@ export class EmissaryStrategyImpl implements RouterStrategy {
     const { request, config, scope } = call;
     const noLog = request.apiKeyId ? scope.host.isNoLog(request.apiKeyId) : false;
     const payload = await buildRouteRequest(call, noLog);
-    if (routeRequestTooLarge(payload)) return { fallback: "request_too_large" };
 
     const combo = request.comboName;
     const result = await requestRoute(endpoint, payload, {

@@ -21,9 +21,16 @@ import {
   normalizeIntelligentRoutingConfig,
 } from "@/lib/combos/intelligentRouting";
 import { isDecisionRouterStrategy } from "@/lib/combos/decisionModelDraft";
+import {
+  EMISSARY_ROUTER_STRATEGY,
+  routerStrategyPatch,
+  type EmissaryConnectionOption,
+  type EmissaryStep,
+} from "@/lib/combos/emissaryDraft";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { compareTr } from "@/shared/utils/turkishText";
 import DecisionModelSection from "./DecisionModelSection";
+import EmissarySettingsSection from "./EmissarySettingsSection";
 
 function getI18nOrFallback(
   t: any,
@@ -196,6 +203,8 @@ export default function BuilderIntelligentStep({
   activeProviders,
   stepModels = [],
   strategy = "auto",
+  emissaryConnections,
+  emissarySteps,
 }: {
   t: any;
   config: Record<string, unknown>;
@@ -204,6 +213,10 @@ export default function BuilderIntelligentStep({
   /** Plain `provider/model` steps, for the decision router's menu and descriptions. */
   stepModels?: string[];
   strategy?: string;
+  /** The saved Emissary keys, by id and display name. */
+  emissaryConnections?: EmissaryConnectionOption[];
+  /** The combo's own model steps, for the `emissary` router's mapping. */
+  emissarySteps?: EmissaryStep[];
 }) {
   const normalizedConfig = normalizeIntelligentRoutingConfig(config);
   const isSlaAwareStrategy = ["sla-aware", "sla"].includes(normalizedConfig.routerStrategy);
@@ -334,7 +347,9 @@ export default function BuilderIntelligentStep({
           <Select
             label={getI18nOrFallback(t, "routerStrategyLabel", "Router Strategy")}
             value={normalizedConfig.routerStrategy}
-            onChange={(event) => updateConfig({ routerStrategy: event.target.value })}
+            onChange={(event) =>
+              updateConfig(routerStrategyPatch(event.target.value, config, emissaryConnections))
+            }
             options={ROUTER_STRATEGY_OPTIONS.map((strategy) => ({
               value: strategy.id,
               label:
@@ -445,6 +460,16 @@ export default function BuilderIntelligentStep({
           t={t}
           value={config.nadir}
           onChange={(nadir) => updateConfig({ nadir })}
+        />
+      )}
+
+      {normalizedConfig.routerStrategy === EMISSARY_ROUTER_STRATEGY && (
+        <EmissarySettingsSection
+          t={t}
+          value={config.emissary}
+          steps={emissarySteps}
+          connections={emissaryConnections}
+          onChange={(emissary) => updateConfig({ emissary })}
         />
       )}
 
