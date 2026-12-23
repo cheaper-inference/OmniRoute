@@ -45,7 +45,6 @@ import {
   getProviderCredentialsWithQuotaPreflight,
   markAccountUnavailable,
   buildExhaustionOptions,
-  isValidApiKey,
   extractSessionAffinityKey,
 } from "../services/auth";
 import { resolveClientApiKey } from "../services/clientApiKeyResolver";
@@ -87,7 +86,6 @@ import { resolveCcDiscoveryAliasStrip } from "@/lib/ccDiscoveryAliasResolve";
 import { handleComboChat, shouldSkipConnDisable } from "@omniroute/open-sse/services/combo.ts";
 import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
-import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
 import { resolveRequestAutoControls } from "@omniroute/open-sse/services/autoCombo/requestControls.ts";
 import { isVisionCategoryAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import {
@@ -140,6 +138,15 @@ import {
   evictSessionAccountAffinityForConnectionAsync as evictSessionAccountAffinityForConnection,
 } from "@/lib/db/sessionAccountAffinity";
 import { dispatchChatWithAffinityEviction } from "./chatDispatch";
+import {
+  antigravityHealth,
+  isAntigravityAdaptiveHealthEnabled,
+} from "@omniroute/open-sse/services/antigravityHealth.ts";
+import { resolveResilienceSettings } from "@/lib/resilience/settings";
+import {
+  bindAntigravityHealthAttempt,
+  holdAntigravityHealthThroughResponse,
+} from "../services/antigravityHealthLifecycle";
 import { expandChatPromptTemplates } from "@/lib/promptTemplateExpand";
 import { getCachedSettings, getCombosCacheVersion } from "@/lib/db/readCache";
 import { isManagedComboUnsupported } from "./chat/managedComboSupport.ts";
@@ -149,7 +156,6 @@ import { comboCheckProvider, ghComboGate } from "./chat/githubLiveCatalogFilter.
 import { markEmergencyFallback } from "./emergencyFallbackHeader.ts";
 import { resolveEmergencyFallbackDecision } from "./emergencyFallbackHeader.ts";
 import { resolveInternalUpstreamStartTimeoutMs } from "../services/internalUpstreamStartTimeout";
-import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { resolvePreferredConnectionUpstreamStartTimeoutMs } from "../services/preferredConnectionFailover";
 import { evaluateComboTargetPreflight } from "./chat/comboTargetKeyPolicy.ts";
 import {
@@ -173,7 +179,6 @@ import {
   comboTargetCredentialProviderId,
   checkPipelineGates,
   checkResourcePressureBeforeProviderWork,
-  executeChatWithBreaker,
   findShadowedCompatibleNode,
   handleNoCredentials,
   safeResolveProxy,
@@ -207,7 +212,6 @@ import { markAntigravityMissingCloudCodeProject } from "@omniroute/open-sse/serv
 import { connectionHasExtraKeys } from "@omniroute/open-sse/services/apiKeyRotator.ts";
 import { wrapResponseWithOAuthSessionRelease } from "@omniroute/open-sse/services/oauthSessionOccupancy.ts";
 import {
-  inheritProviderProbeResponse,
   inheritResponsePolicies,
   isNoReplayResponse,
   markCustomJsonNoReplay,
@@ -1209,7 +1213,6 @@ async function handleAdmittedChat(
   // T05 — Task-Aware Smart Routing
   // Detect the semantic task type and optionally route to the optimal model
   let resolvedModelStr = modelStr;
-  let taskRouteInfo: { taskType: string; wasRouted: boolean } | null = null;
   if (getTaskRoutingConfig().enabled) {
     telemetry.startPhase("task-route");
     const tr = applyTaskAwareRouting(modelStr, body);
@@ -1223,7 +1226,6 @@ async function handleAdmittedChat(
     } else if (tr.taskType !== "chat") {
       log.debug("T05", `Task-Aware: detected="${tr.taskType}" (no override configured)`);
     }
-    taskRouteInfo = { taskType: tr.taskType, wasRouted: tr.wasRouted };
     telemetry.endPhase();
   }
 
@@ -2230,6 +2232,8 @@ async function handleSingleModelChat(
   // No restart is needed for newly dispatched chat requests.
   const preferredFailoverSettings =
     resolveResilienceSettings(cachedRuntimeSettings).preferredAccountFailover;
+  const antigravityAdaptiveHealthEnabled =
+    resolveResilienceSettings(cachedRuntimeSettings).antigravityAdaptiveHealth.enabled;
   const retrySettings = disableCooldownAwareRetry(
     baseRetrySettings,
     provider === "claude-web" ||
@@ -2357,7 +2361,6 @@ async function handleSingleModelChat(
     );
     let lastError = requestRetryLastError;
     let lastStatus = requestRetryLastStatus;
-    let lastCooldownMs = requestRetryLastCooldownMs;
     let preselectedCredentials = initialPreselectedCredentials;
     initialPreselectedCredentials = null;
 
@@ -2401,6 +2404,7 @@ async function handleSingleModelChat(
             connectionRestrictionSources: restrictions.sources,
             requireToolCalling: requiresQoderHttpTransport(body),
             sessionKey: museOwner ? null : occupancySessionKey,
+            originalRequestedModelStr: modelStr,
             preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
             reserveOAuthSession: true,
             ...(hasForcedConnection && !isCombo ? { explicitConnectionPin: true } : {}),
@@ -2829,6 +2833,20 @@ async function handleSingleModelChat(
       );
       const transportRejection = await authorizeRequiredApiKeyStream(requestSignal, releaseAttempt);
       if (transportRejection) return transportRejection;
+      const healthTicket =
+        isAntigravityAdaptiveHealthEnabled(provider, antigravityAdaptiveHealthEnabled) &&
+        credentials.connectionId
+          ? antigravityHealth.begin(
+              credentials.connectionId,
+              effectiveModel,
+              hasForcedConnection || credentials.antigravityHealthFallback === true
+            )
+          : undefined;
+      // The advisory tracker may decline a second observation while a probe is
+      // active. It must not veto an already authorized and reserved dispatch.
+      const antigravityHealthAttempt = healthTicket
+        ? bindAntigravityHealthAttempt(healthTicket, requestSignal)
+        : undefined;
       const checkVisionUrls =
         runtimeOptions.requireNativeVision ||
         (runtimeOptions.isVirtualAutoCombo && isVisionCategoryAutoRoute(comboName));
@@ -2903,12 +2921,14 @@ async function handleSingleModelChat(
           runtimeOptions
         );
       } catch (error) {
+        antigravityHealthAttempt?.finish("ignored");
         releaseAttempt();
         throw error;
       }
       if (telemetry) telemetry.endPhase();
       if ("localResourcePressureResult" in execution) {
-        agyLease.release(leaseId);
+        antigravityHealthAttempt?.finish("ignored");
+        releaseAttempt();
         return execution.localResourcePressureResult.response;
       }
       const { result, tlsFingerprintUsed, wasProviderProbe } = execution;
@@ -2918,11 +2938,34 @@ async function handleSingleModelChat(
         ("upstreamHeaders" in result ? result.upstreamHeaders : undefined);
       markCustomJsonNoReplay(result.response, credentials?.providerSpecificData);
       markAmbiguousCustomNodeFailure(provider, result);
+      if (antigravityHealthAttempt) {
+        if (requestSignal?.aborted || result.status === 499) {
+          antigravityHealthAttempt.finish("ignored");
+        } else if (result.success && requestBody.stream === true) {
+          result.response = holdAntigravityHealthThroughResponse(
+            result.response,
+            antigravityHealthAttempt
+          );
+        } else if (result.success) {
+          antigravityHealthAttempt.finish("success");
+        } else {
+          // Real HTTP 504 alone does not prove a local header deadline expired.
+          antigravityHealthAttempt.finish(
+            result.status === 504 &&
+              result.errorType === "upstream_timeout" &&
+              result.errorCode === ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE
+              ? "timeout"
+              : result.status === 502 || result.status === 503
+                ? "transport"
+                : "ignored"
+          );
+        }
+      }
       if (!result.success) releaseOAuthSession();
       // The combo only gets the sanitized response: carry the raw Claude scope headers on it.
       if (!result.success) recordClaudeScopeHeaders(result.response, upstreamScopeHeaders);
       if (result.success && agyLease.isStreamingAntigravityResponse(result.response))
-        result.response = inheritProviderProbeResponse(
+        result.response = inheritResponsePolicies(
           result.response,
           agyLease.holdAntigravityLeaseThroughResponse(
             result.response,
@@ -3275,7 +3318,6 @@ async function handleSingleModelChat(
             `Antigravity connection ${accountId}... produced no useful stream content, trying fallback connection`
           );
           if (Number.isFinite(cooldownMs) && cooldownMs > 0) {
-            lastCooldownMs = cooldownMs;
             requestRetryLastCooldownMs = cooldownMs;
           }
           if (runtimeOptions.sessionAffinityKey) {
@@ -3326,7 +3368,6 @@ async function handleSingleModelChat(
             `Antigravity connection ${accountId}... timed out before response headers, trying fallback connection`
           );
           if (Number.isFinite(cooldownMs) && cooldownMs > 0) {
-            lastCooldownMs = cooldownMs;
             requestRetryLastCooldownMs = cooldownMs;
           }
           if (runtimeOptions.sessionAffinityKey) {
@@ -3668,7 +3709,6 @@ async function handleSingleModelChat(
       // "none" keeps the revoked account's 401 as this request's answer (falls through below).
       if (shouldFallback && !noInRequestFallback && revokedFailoverBlock !== "none") {
         if (Number.isFinite(cooldownMs) && cooldownMs > 0) {
-          lastCooldownMs = cooldownMs;
           requestRetryLastCooldownMs = cooldownMs;
         }
         log.warn("AUTH", `Account ${accountId}... unavailable (${result.status}), trying fallback`);
