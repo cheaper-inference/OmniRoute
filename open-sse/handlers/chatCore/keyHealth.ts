@@ -234,6 +234,8 @@ export function markApiKeyDispatch(dispatch: ApiKeyDispatch | undefined): void {
 const TARGET_SCOPED_REJECTION =
   /\b(?:for|on)\s+(?:(?:this|the|that)\s+)?(?:[a-z][\w-]*\s+){0,3}(?:endpoint|route|model|scope)\b|\bthe\s+selected\s+(?:endpoint|route|model)\b/i;
 
+const BARE_STATUS_TITLE = /^\W*(?:40[13]\W+)?(?:forbidden|unauthorized|access denied)\W*$/i;
+
 /** Use explicit error wording, never routing hints, request IDs, or structured codes. */
 function dispatchScopeWording(detail: string): string {
   let parsed: unknown;
@@ -242,20 +244,27 @@ function dispatchScopeWording(detail: string): string {
   } catch {
     return detail;
   }
-  const fields = ["message", "msg", "detail", "reason", "description", "error_description"];
-  const fieldsFrom = (value: unknown): unknown[] => {
-    if (typeof value === "string") return [value];
-    if (!value || typeof value !== "object" || Array.isArray(value)) return [];
-    const record = value as Record<string, unknown>;
-    return fields.map((field) => record[field]);
-  };
+  const fields = ["message", "msg", "reason", "description", "error_description"];
+  const listed = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
+  const read = (value: unknown, field: string): unknown =>
+    value && typeof value === "object" ? (value as Record<string, unknown>)[field] : undefined;
   // Error arrays (including Cloudflare envelopes) contain real rejection messages.
   // Do not widen this to arbitrary metadata or structured error codes.
   const root = parsed as Record<string, unknown> | null;
-  const errors = Array.isArray(parsed) ? parsed : Array.isArray(root?.errors) ? root.errors : [];
-  return [...fieldsFrom(parsed), ...fieldsFrom(root?.error), ...errors.flatMap(fieldsFrom)]
-    .filter((value): value is string => typeof value === "string")
-    .join("\n");
+  const errors = Array.isArray(root?.errors) ? root.errors : [];
+  const entries = [...listed(parsed), ...listed(root?.error), ...errors];
+  // `detail` can be a string, an object or a list of either.
+  entries.push(...entries.flatMap((entry) => listed(read(entry, "detail"))));
+  const textIn = (values: unknown[]): string[] =>
+    values.filter((value): value is string => typeof value === "string" && value.trim() !== "");
+  const wording = textIn(
+    entries.flatMap((entry) => [entry, ...fields.map((field) => read(entry, field))])
+  );
+  // A problem+json `title` that only names the status is no verdict once another field explains it.
+  const titles = textIn(entries.map((entry) => read(entry, "title"))).filter(
+    (title) => wording.length === 0 || !BARE_STATUS_TITLE.test(title)
+  );
+  return [...wording, ...titles].join("\n");
 }
 
 function dispatchedVerdict(

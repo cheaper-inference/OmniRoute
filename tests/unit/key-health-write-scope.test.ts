@@ -263,6 +263,26 @@ for (const reply of [
   });
 }
 
+for (const [reply, failures] of [
+  [{ title: "Forbidden", status: 403 }, 1],
+  [{ title: "Invalid API key", detail: "Contact support." }, 1],
+  [{ error: [{ message: "Invalid API key" }] }, 1],
+  [{ detail: { message: "Invalid API key" } }, 1],
+  [{ detail: [{ msg: "Invalid API key" }] }, 1],
+  // Once a field explains the refusal, neither a bare status title nor the raw body counts.
+  [{ title: "Forbidden", detail: "Your plan does not include this resource." }, undefined],
+  [{ detail: { message: "Upgrade your plan" }, hint: "Invalid API key" }, undefined],
+] as const) {
+  test(`403 wording ${failures ? "marks" : "does not mark"} the dispatched key (${JSON.stringify(reply)})`, async () => {
+    const id = await seedConnection();
+    const { dispatch, creds } = dispatchedExtraKey(id, await storedPsd(id));
+    recordDispatchedKeyHealth(dispatch, 403, creds, null, undefined, JSON.stringify(reply));
+    assert.equal((await storedExtraKey(id))?.failures, failures);
+    assert.equal(getAllKeyHealth()[`${id}:extra_0`]?.failures, failures);
+    removeConnectionHealth(id);
+  });
+}
+
 test("a dispatched 402 invalidates only its key on a single-credential-quota provider", async () => {
   const id = await seedConnection();
   const { dispatch, creds } = dispatchedExtraKey(id, await storedPsd(id));
