@@ -842,7 +842,7 @@ for (const key of ["default", "examples", "const"]) {
     };
     assert.ok(measure(2) < 10_000, "the narrow control");
     // 20 targets hold the object. Charged in full, the first listing uses up the per-schema total and the
-    // others are refused unmeasured; charged by the room only, each of them lists it again.
+    // others are refused unmeasured; charged by the room only, the total lasts for a second listing.
     const wide = measure(300_000);
     assert.ok(wide >= 300_000, `${wide} charged for 300,000 keys`);
     assert.ok(wide <= 400_001, `${wide} charged: the keys were enumerated more than once`);
