@@ -402,17 +402,23 @@ function definitionEntry(
 function keepReferencedDefinitions(resolved: JsonRecord): JsonRecord {
   const { $defs, definitions, ...out } = resolved;
   const buckets: JsonRecord = { $defs, definitions };
-  const kept: Record<string, JsonRecord> = {};
+  // Sets, not objects: assigning `kept.__proto__` adds no key, so that name would be queued for ever.
+  const kept: Record<string, Set<string>> = { $defs: new Set(), definitions: new Set() };
   const pending: unknown[] = [out];
   while (pending.length > 0) {
     for (const ref of collectLocalRefs(pending.pop())) {
       const entry = definitionEntry(ref, buckets);
-      if (!entry || hasOwn(kept[entry.bucket] ?? {}, entry.name)) continue;
-      (kept[entry.bucket] ??= {})[entry.name] = entry.value;
+      if (!entry || kept[entry.bucket].has(entry.name)) continue;
+      kept[entry.bucket].add(entry.name);
       pending.push(entry.value);
     }
   }
-  return { ...out, ...kept };
+  for (const [bucket, names] of Object.entries(kept)) {
+    if (names.size === 0) continue;
+    const entries = Object.entries(buckets[bucket] as JsonRecord);
+    out[bucket] = Object.fromEntries(entries.filter(([name]) => names.has(name)));
+  }
+  return out;
 }
 
 /**

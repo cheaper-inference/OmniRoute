@@ -885,3 +885,18 @@ test("Kimi Coding: references are inlined as deep as the schema walk goes; a dee
   assert.deepEqual(childAt(props.far, 100), { $ref: "#/$defs/leaf" });
   assert.deepEqual(params.$defs, { leaf: { type: "string" } });
 });
+
+test("Kimi Coding: a referenced definition named __proto__ is kept, also when it refers to itself", () => {
+  // JSON.parse, as for a request body: `__proto__` is then an ordinary own key. The reference sits
+  // under `default`, so it stays and its definition must stay too.
+  const definitionsOf = (definition: string) => {
+    const schema = JSON.parse(
+      `{"type":"object","properties":{"a":{"type":"object","default":{"$ref":"#/$defs/__proto__"}}},` +
+        `"$defs":{"__proto__":${definition}}}`
+    ) as Rec;
+    const out = normalizeKimiToolSchemas([chatTool("t", schema)]) as unknown[];
+    return Object.keys(paramsOf(out[0]).$defs as Rec);
+  };
+  assert.deepEqual(definitionsOf(`{"type":"string"}`), ["__proto__"]);
+  assert.deepEqual(definitionsOf(`{"default":{"$ref":"#/$defs/__proto__"}}`), ["__proto__"]);
+});
