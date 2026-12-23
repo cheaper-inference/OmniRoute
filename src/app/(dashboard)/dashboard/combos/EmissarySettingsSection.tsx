@@ -257,7 +257,7 @@ function MappedModel({
   problem: string | null;
   onRemove: () => void;
 }) {
-  const removeLabel = `${getI18nOrFallback(t, "emissaryRemoveModel", "Remove")} ${model}`;
+  const removeLabel = getI18nOrFallback(t, "emissaryRemoveModel", `Remove ${model}`, { model });
   return (
     <div className="flex min-h-9 items-center gap-1.5">
       <span className="min-w-0 break-all font-mono text-xs text-text-main">{model}</span>
@@ -313,7 +313,9 @@ function AddModel({
         <Select
           native
           nativeSize="sm"
-          aria-label={`${getI18nOrFallback(t, "emissaryAddModel", "Add a model for")} ${label}`}
+          aria-label={getI18nOrFallback(t, "emissaryAddModel", `Add a model for ${label}`, {
+            label,
+          })}
           value={canAdd ? choice : ""}
           placeholder={placeholder}
           onChange={(event) => setChoice(event.target.value)}

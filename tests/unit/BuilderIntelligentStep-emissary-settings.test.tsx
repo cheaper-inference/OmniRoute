@@ -3,6 +3,7 @@
 // The combo builder's section for the `emissary` router strategy: pick the saved key, load the
 // router models, map each label to the combo's own models and set the options. It writes a
 // `config.emissary` block that comboRuntimeConfigSchema accepts, with no key and no URL in it.
+import { readFileSync } from "node:fs";
 import React, { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -154,6 +155,17 @@ async function load() {
     fireEvent.click(screen.getByRole("button", { name: "Load router models" }));
   });
 }
+
+describe("emissary copy", () => {
+  it("is in the English catalog, so it can be translated", () => {
+    const sources = ["EmissarySettingsSection.tsx", "comboPageHelpers.tsx"].map((file) =>
+      readFileSync(`src/app/(dashboard)/dashboard/combos/${file}`, "utf8")
+    );
+    const keys = sources.flatMap((source) => source.match(/(?<=")emissary[A-Z]\w+(?=")/g) ?? []);
+    expect(keys.length).toBeGreaterThan(40);
+    expect(keys.filter((key) => !t.has(key as never))).toEqual([]);
+  });
+});
 
 describe("BuilderIntelligentStep emissary settings", () => {
   beforeEach(() => {
