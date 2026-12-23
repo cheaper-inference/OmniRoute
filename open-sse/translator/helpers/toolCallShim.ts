@@ -152,14 +152,17 @@ function declaredTypes(schema: unknown): string[] {
     if (Array.isArray(value)) for (const entry of value) add(entry);
   };
   add(record.type);
+  const ownTypes = ownDeclaredTypes(record);
   for (const key of ["anyOf", "oneOf"]) {
     const branches = record[key];
     if (!Array.isArray(branches)) continue;
     for (const branch of branches) {
       const branchTypes = declaredTypes(branch);
       // A branch with no readable `type` (`const`, `enum`, `$ref`, a bare shape) may accept a
-      // string, so the union cannot be coerced as if string were excluded.
-      if (branchTypes.length === 0) add("string");
+      // string, so a field that declares no type of its own cannot be coerced as if string
+      // were excluded. When the field itself says `object`/`array`, branches that only add
+      // constraints (`required`, `properties`) leave that declared type in force.
+      if (branchTypes.length === 0 && ownTypes.length === 0) add("string");
       for (const type of branchTypes) add(type);
     }
   }

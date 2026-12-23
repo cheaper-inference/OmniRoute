@@ -1049,6 +1049,20 @@ test("a typeless anyOf / oneOf branch leaves the value alone", () => {
   assert.deepEqual(repair({ tags: "a,b" }, typed), { tags: ["a", "b"] });
 });
 
+test("a typed field keeps its type when anyOf/oneOf branches only add constraints", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      payload: { type: "object", anyOf: [{ required: ["a"] }, { required: ["b"] }] },
+      rows: { type: "array", anyOf: [{ minItems: 1 }, { maxItems: 3 }] },
+    },
+  };
+  assert.deepEqual(repair({ payload: '{"a":1}', rows: "a,b" }, schema), {
+    payload: { a: 1 },
+    rows: ["a", "b"],
+  });
+});
+
 test("leaves the text null unchanged in an array-only field", () => {
   const schema = {
     type: "object",
