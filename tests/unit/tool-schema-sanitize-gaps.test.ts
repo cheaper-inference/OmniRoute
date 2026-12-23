@@ -979,6 +979,14 @@ test("many anyOf branches are merged into one properties object, the first defin
   assert.deepEqual(Object.keys(root.properties), ["own"], "the input is not changed");
 });
 
+test("Kimi Coding: an object that contains itself is searched once, not for ever", () => {
+  // Not from JSON.parse: a caller that built its schema in code can share or close a loop.
+  const loop: Rec = { type: "object", properties: {} };
+  (loop.properties as Rec).self = loop;
+  const out = normalizeKimiToolSchemas([chatTool("t", loop)]) as unknown[];
+  assert.equal(paramsOf(out[0]).type, "object");
+});
+
 test("Kimi Coding: a cut reference does not copy a long `type` of its target", () => {
   const schema = { ...refStorm(1_000, "#"), type: "x".repeat(10_000) };
   const out = normalizeKimiToolSchemas([chatTool("t", schema)]) as unknown[];

@@ -376,13 +376,15 @@ function resolveLocalPointer(root: JsonRecord, ref: string): unknown {
   return node;
 }
 
-/** Every string `$ref` in a value. It keeps its own stack, so any depth is fine; one visit per value. */
+/** Every string `$ref` in a value. It keeps its own stack, so any depth is fine, and visits each object once. */
 function collectLocalRefs(value: unknown): string[] {
   const refs: string[] = [];
   const pending: unknown[] = [value];
+  const seen = new WeakSet<object>();
   while (pending.length > 0) {
     const node = pending.pop();
-    if (typeof node !== "object" || node === null) continue;
+    if (typeof node !== "object" || node === null || seen.has(node)) continue;
+    seen.add(node);
     if (isPlainObject(node) && typeof node.$ref === "string") refs.push(node.$ref);
     for (const child of Object.values(node)) pending.push(child);
   }
