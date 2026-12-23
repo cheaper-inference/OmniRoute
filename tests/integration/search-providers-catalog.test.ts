@@ -48,12 +48,12 @@ const route = await import("../../src/app/api/search/providers/route.ts");
 // Constants
 // ---------------------------------------------------------------------------
 
-// 27 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
+// 28 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
 // firecrawl, google-pse, linkup, searchapi, youcom, searxng, ollama, zai, jina-search,
 // anysearch-search, context7 (#11140), duckduckgo-free, x-search, xquik-search,
 // parallel-search, kimi-search, keenable-search, codex-search, aimlapi-search,
-// desearch-search (#22502).
-const EXPECTED_SEARCH_COUNT = 27;
+// desearch-search (#22502), tensorust-jobs.
+const EXPECTED_SEARCH_COUNT = 28;
 const EXPECTED_FETCH_COUNT = 10;
 const EXPECTED_TOTAL = EXPECTED_SEARCH_COUNT + EXPECTED_FETCH_COUNT;
 
@@ -368,6 +368,7 @@ test("search-providers-catalog: search providers have correct fields", async () 
   assert.equal(xSearch.kind, "search");
   assert.deepEqual(xSearch.searchTypes, ["x"]);
 
+  assert.ok(searchProviders.some((p: { id: string }) => p.id === "tensorust-jobs"));
   const xquikSearch = searchProviders.find((p: { id: string }) => p.id === "xquik-search");
   assert.ok(xquikSearch, "xquik-search must be in search providers");
   assert.equal(xquikSearch.kind, "search");
