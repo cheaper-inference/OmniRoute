@@ -64,6 +64,15 @@ export interface GeminiWebModeDescriptor {
    * path is used instead of the toggle/indicator selectors above.
    */
   readonly menuSublabel?: string;
+  /**
+   * Other exact labels the current Gemini interface uses for the same menu
+   * option (#22589). The interface now renders the codenames without the
+   * numbered prefix ("Neon", "Carbon", "Helium") where older builds rendered
+   * "4 Neon", "4 Carbon", "4 Hydrogen". Matched exactly
+   * (whitespace-normalized, case-insensitive) — never as a substring or prefix
+   * of another option.
+   */
+  readonly menuAliases?: readonly string[];
 }
 
 /**
@@ -72,9 +81,10 @@ export interface GeminiWebModeDescriptor {
  *   gem-menu-item[role="menuitemradio"][data-test-id^="bard-mode-option-"]
  *     title (localized, e.g. "Ajuda no dia a dia") + sublabel ("4 Hydrogen")
  *     aria-checked="true" on the active option
- *     data-test-id contains "upsell" when the tier does not include it (locked)
- * The menu also lists a reasoning-level group whose items have no
- * `bard-mode-option-` id, so they never match.
+ *     data-test-id contains "upsell" or aria-disabled="true" when locked
+ * The current Gemini interface (#22589) labels the same options "Auto",
+ * "Helium", "Neon" and "Carbon" instead of "4 Hydrogen"/"4 Neon"/"4 Carbon";
+ * `menuAliases` matches those labels on the same menu options.
  */
 export const GEMINI_WEB_MODE_MENU_BUTTON = '[data-test-id="bard-mode-menu-button"]';
 const GEMINI_WEB_MODE_OPTION = '[role="menuitemradio"][data-test-id^="bard-mode-option-"]';
@@ -90,15 +100,33 @@ const GEMINI_WEB_MODE_OPTION = '[role="menuitemradio"][data-test-id^="bard-mode-
 export const GEMINI_WEB_MODEL_MODES: Readonly<Record<string, GeminiWebModeDescriptor>> = {
   // Sublabels (not localized): "4 Hydrogen", "4 Hydrogen Thinking" and "3.1 Pro" are the
   // ones PGSCOM saw on a live account (#20842, 2026-11-20, Spanish UI); "4 Neon" and
-  // "4 Carbon" come from the #21116 account (pt-BR). A mode the menu lacks fails closed.
+  // "4 Carbon" come from the #21116 account (pt-BR). The current interface (#22589,
+  // 2026-12) renders the codenames without the "4 " prefix ("Neon", "Helium", "Carbon")
+  // and adds "Auto"; the aliases keep an advertised model selectable on either build.
+  // A mode the menu lacks or locks still fails closed.
   "gemini-3.1-pro": { id: "gemini-3.1-pro", menuSublabel: "3.1 Pro" },
-  "gemini-4-hydrogen": { id: "gemini-4-hydrogen", menuSublabel: "4 Hydrogen" },
+  "gemini-auto": { id: "gemini-auto", menuSublabel: "Auto" },
+  "gemini-4-helium": {
+    id: "gemini-4-helium",
+    menuSublabel: "Helium",
+    menuAliases: ["4 Helium", "Heli"],
+  },
+  "gemini-4-hydrogen": {
+    id: "gemini-4-hydrogen",
+    menuSublabel: "4 Hydrogen",
+    // Upstream renamed the everyday-help mode from Hydrogen to Helium (#22589).
+    menuAliases: ["4 Helium", "Hydrogen", "Helium", "Heli"],
+  },
   "gemini-4-hydrogen-thinking": {
     id: "gemini-4-hydrogen-thinking",
     menuSublabel: "4 Hydrogen Thinking",
   },
-  "gemini-4-neon": { id: "gemini-4-neon", menuSublabel: "4 Neon" },
-  "gemini-4-carbon": { id: "gemini-4-carbon", menuSublabel: "4 Carbon" },
+  "gemini-4-neon": { id: "gemini-4-neon", menuSublabel: "4 Neon", menuAliases: ["Neon"] },
+  "gemini-4-carbon": {
+    id: "gemini-4-carbon",
+    menuSublabel: "4 Carbon",
+    menuAliases: ["Carbon"],
+  },
   "gemini-4-argon": {
     id: "gemini-4-argon",
 
@@ -166,17 +194,38 @@ interface GeminiMenuOptionState {
   locked: boolean;
 }
 
-/** Runs in the page: find the open mode menu's option whose sublabel matches `sublabel` (whitespace-normalized). */
+/**
+ * Runs in the page: find the open mode menu's option whose sublabel (or exact
+ * alias) matches. Labels are compared exactly after collapsing whitespace and
+ * lowercasing — never as a token or prefix, so "4 Hydrogen" can neither match
+ * "4 Hydrogen Thinking" nor "Neon" match "Neon Medium".
+ */
 export function findMenuOptionInPage(args: {
   selector: string;
   sublabel: string;
+  aliases?: readonly string[];
 }): GeminiMenuOptionState | null {
-  const normalize = (text: string | null) => (text || "").replace(/\s+/g, " ").trim();
-  const expected = normalize(args.sublabel);
-  const options = Array.from(document.querySelectorAll(args.selector));
-  for (const opt of options) {
-    const leaves = Array.from(opt.querySelectorAll("*")).filter((e) => e.children.length === 0);
-    if (!leaves.some((e) => normalize(e.textContent) === expected)) continue;
+  const normalize = (text: string | null | undefined) =>
+    (text || "").replace(/\s+/g, " ").trim().toLowerCase();
+  const wantedLabels = new Set(
+    [args.sublabel, ...(args.aliases || [])].map((label) => normalize(label))
+  );
+  const matchesLabel = (opt: Element): boolean => {
+    // Compare each complete leaf label (or a childless option) — never a direct
+    // text node or line fragment — so "Neon <span>Thinking</span>" and
+    // "4 Hydrogen" followed by "Thinking" on another line cannot match the shorter alias.
+    const leaves =
+      opt.children.length === 0
+        ? [opt]
+        : Array.from(opt.querySelectorAll("*")).filter((el) => el.children.length === 0);
+    return leaves.some((leaf) => {
+      const leafEl = leaf as HTMLElement;
+      const text = typeof leafEl.innerText === "string" ? leafEl.innerText : leafEl.textContent;
+      return wantedLabels.has(normalize(text));
+    });
+  };
+  for (const opt of Array.from(document.querySelectorAll(args.selector))) {
+    if (!matchesLabel(opt)) continue;
     const testId = opt.getAttribute("data-test-id") || "";
     return {
       testId,
@@ -187,16 +236,26 @@ export function findMenuOptionInPage(args: {
   return null;
 }
 
+function menuOptionLookupArgs(descriptor: GeminiWebModeDescriptor) {
+  return {
+    selector: GEMINI_WEB_MODE_OPTION,
+    sublabel: descriptor.menuSublabel || "",
+    ...(descriptor.menuAliases?.length ? { aliases: descriptor.menuAliases } : {}),
+  };
+}
+
 async function readMenuOption(
   page: GeminiAutomationPage,
-  sublabel: string,
+  descriptor: GeminiWebModeDescriptor,
   timeoutMs: number
 ): Promise<GeminiMenuOptionState | null> {
+  if (!descriptor.menuSublabel) return null;
+  const args = menuOptionLookupArgs(descriptor);
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
-    const state = (await page.evaluate!(
-      toInPageExpression(findMenuOptionInPage, { selector: GEMINI_WEB_MODE_OPTION, sublabel })
-    ).catch(() => null)) as GeminiMenuOptionState | null;
+    const state = (await page.evaluate!(toInPageExpression(findMenuOptionInPage, args)).catch(
+      () => null
+    )) as GeminiMenuOptionState | null;
     if (state) return state;
     await page.waitForTimeout?.(200);
   }
@@ -236,7 +295,7 @@ export async function selectGeminiMenuMode(
   if (!button) return { confirmed: false, reason: "control_not_found", descriptor };
 
   await page.click(GEMINI_WEB_MODE_MENU_BUTTON, { timeout: timeoutMs });
-  let option = await readMenuOption(page, sublabel, timeoutMs);
+  let option = await readMenuOption(page, descriptor, timeoutMs);
   // The signed-out "Sign in" item only exists inside the open menu (live, 2026-11-25),
   // and there the Gemini 4 options are aria-disabled, which would read as mode_locked.
   if (await isMenuSignedOut(page)) {
@@ -255,7 +314,7 @@ export async function selectGeminiMenuMode(
     await page.click(`[data-test-id="${option.testId}"]`, { timeout: timeoutMs });
     await page.waitForTimeout?.(500);
     await page.click(GEMINI_WEB_MODE_MENU_BUTTON, { timeout: timeoutMs });
-    option = await readMenuOption(page, sublabel, timeoutMs);
+    option = await readMenuOption(page, descriptor, timeoutMs);
   }
   await closeMenu();
   if (!option?.checked) return { confirmed: false, reason: "indicator_mismatch", descriptor };
@@ -274,8 +333,14 @@ export async function isGeminiMenuModeReplaced(
   modelId: string,
   timeoutMs = 3000
 ): Promise<boolean> {
-  const sublabel = GEMINI_WEB_MODEL_MODES[modelId]?.menuSublabel;
-  if (!sublabel || typeof page.evaluate !== "function" || typeof page.click !== "function") {
+  const descriptor = GEMINI_WEB_MODEL_MODES[modelId];
+  const sublabel = descriptor?.menuSublabel;
+  if (
+    !descriptor ||
+    !sublabel ||
+    typeof page.evaluate !== "function" ||
+    typeof page.click !== "function"
+  ) {
     return false;
   }
   try {
@@ -284,7 +349,7 @@ export async function isGeminiMenuModeReplaced(
       .catch(() => null);
     if (!button) return false;
     await page.click(GEMINI_WEB_MODE_MENU_BUTTON, { timeout: timeoutMs });
-    const option = await readMenuOption(page, sublabel, timeoutMs);
+    const option = await readMenuOption(page, descriptor, timeoutMs);
     await page.keyboard?.press("Escape").catch(() => {});
     return option !== null && !option.checked;
   } catch {
