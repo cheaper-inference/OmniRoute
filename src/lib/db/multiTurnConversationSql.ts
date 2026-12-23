@@ -1,6 +1,6 @@
 /**
  * The conversation list's total: conversations that hold at least two turn nodes. It is a
- * leaf module (no imports) so the off-thread counter in conversationCountWorker.ts can load
+ * leaf module (no imports) so the off-thread counter in readQueryWorker.ts can load
  * it natively without pulling the DB singleton into the worker.
  *
  * The correlated COUNT(*) walks every conversation's turn nodes, so its cost grows with the
