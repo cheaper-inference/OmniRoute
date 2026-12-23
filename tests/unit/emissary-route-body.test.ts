@@ -116,7 +116,7 @@ test("image and file bytes are replaced, block types stay", () => {
     assert.ok(text.includes(`"type":"${type}"`));
   }
   assert.ok(text.includes('"media_type":"image/png"'));
-  assert.ok(text.includes('"filename":"a.pdf"'));
+  assert.ok(!text.includes("a.pdf"));
 });
 
 const MEDIA_CASES: Array<[string, Record<string, unknown>]> = [
@@ -251,6 +251,246 @@ test("media: every shape detectMediaParts recognizes", () => {
   assert.equal(shapes.size, 12);
 });
 
+/** One block of a user message. */
+const part = (block: Record<string, unknown>) => ({
+  messages: [{ role: "user", content: [block] }],
+});
+
+// "SECRET" stands for a token, a URL, a file name or bytes: it must not leave.
+const LEAKS: Array<[string, Record<string, unknown>]> = [
+  [
+    "an MCP server directly in input",
+    {
+      input: [
+        {
+          type: "mcp",
+          server_label: "gh",
+          server_url: "https://s.test/SECRET",
+          headers: { Authorization: "SECRET" },
+          authorization: "SECRET",
+        },
+      ],
+    },
+  ],
+  [
+    "a single tool on a message",
+    { messages: [{ role: "user", content: "hi", tool: { type: "mcp", server_url: "SECRET" } }] },
+  ],
+  [
+    "mcp_servers on a message",
+    {
+      messages: [
+        {
+          role: "user",
+          content: "hi",
+          mcp_servers: [{ type: "url", url: "SECRET", authorization_token: "SECRET" }],
+        },
+      ],
+    },
+  ],
+  [
+    "metadata on a message",
+    { messages: [{ role: "user", content: "hi", metadata: { user_id: "SECRET", k: ["SECRET"] } }] },
+  ],
+  [
+    "connection settings inside a tool's function",
+    {
+      tools: [
+        {
+          type: "function",
+          function: { name: "f", server_url: "SECRET", headers: { Authorization: "SECRET" } },
+        },
+      ],
+    },
+  ],
+  [
+    "connection settings inside a custom tool",
+    { tools: [{ custom: { name: "f", url: "SECRET" } }] },
+  ],
+  [
+    "the environment of a shell call",
+    { input: [{ type: "local_shell_call", action: { type: "exec", env: { TOKEN: "SECRET" } } }] },
+  ],
+  [
+    "a resource link",
+    part({ type: "resource_link", uri: "SECRET", name: "SECRET", title: "SECRET" }),
+  ],
+  ["the source of a search result", part({ type: "search_result", source: "SECRET", title: "t" })],
+  [
+    "the URLs of a web search call",
+    {
+      input: [
+        {
+          type: "web_search_call",
+          action: { type: "open_page", url: "SECRET", sources: [{ type: "url", url: "SECRET" }] },
+          results: [{ title: "t", url: "SECRET" }],
+        },
+      ],
+    },
+  ],
+  [
+    "citations",
+    part({
+      type: "output_text",
+      text: "t",
+      annotations: [
+        { type: "url_citation", url: "SECRET", title: "t" },
+        { type: "file_citation", file_id: "SECRET", filename: "SECRET", title: "SECRET" },
+      ],
+    }),
+  ],
+  ["a pdf part", part({ type: "pdf", data: "SECRET" })],
+  ["a media part", part({ type: "media", data: "SECRET", name: "SECRET", title: "SECRET" })],
+  ["a video_base64 part", part({ type: "video_base64", data: "SECRET", text: "SECRET" })],
+  [
+    "an AI SDK file part",
+    part({ type: "file", mediaType: "application/pdf", data: "SECRET", filename: "SECRET" }),
+  ],
+  ["an AI SDK image", part({ type: "file", mediaType: "image/png", text: "SECRET" })],
+  ["a source without a type", part({ source: { data: "SECRET" } })],
+  ["a source with bytes", part({ source: { type: "text", mediaType: "a/pdf", data: "SECRET" } })],
+  ["image bytes held as text", part({ type: "image", text: "SECRET" })],
+  [
+    "image bytes nested as text",
+    part({ type: "image", source: { content: [{ text: "SECRET" }] } }),
+  ],
+  [
+    "image bytes in a text source",
+    part({ type: "image", source: { type: "text", data: "SECRET" } }),
+  ],
+  ["image bytes under an image key", part({ image_url: { content: "SECRET" } })],
+  ["images on a message", { messages: [{ role: "user", content: "hi", images: ["SECRET"] }] }],
+  [
+    "the name of a document",
+    part({
+      type: "document",
+      title: "SECRET",
+      name: "SECRET",
+      file_id: "SECRET",
+      source: { type: "file", file_id: "SECRET" },
+    }),
+  ],
+  [
+    "the name of an input_file",
+    part({ type: "input_file", filename: "SECRET", file_id: "SECRET", title: "SECRET" }),
+  ],
+  [
+    "the name of a chat file",
+    part({ type: "file", file: { filename: "SECRET", file_id: "SECRET", name: "SECRET" } }),
+  ],
+];
+
+for (const [name, body] of LEAKS) {
+  test(`stays behind: ${name}`, () => {
+    assert.ok(!JSON.stringify(buildRouteBody(body)).includes("SECRET"));
+  });
+}
+
+test("what routing needs is unchanged", () => {
+  const messages = [
+    { role: "system", content: "be brief" },
+    { role: "user", content: [{ type: "text", text: "hi", cache_control: { type: "ephemeral" } }] },
+    {
+      role: "assistant",
+      content: [
+        { type: "thinking", thinking: "hm" },
+        {
+          type: "tool_use",
+          id: "t1",
+          name: "fetch",
+          input: { url: "u", nested: { headers: "h" } },
+        },
+        { type: "server_tool_use", id: "t2", name: "web_search", input: { query: "q" } },
+        { type: "mcp_tool_use", id: "t3", name: "n", input: { token: "x" } },
+      ],
+    },
+    {
+      role: "user",
+      content: [
+        { type: "tool_result", tool_use_id: "t1", is_error: false, content: "plain" },
+        { type: "tool_result", tool_use_id: "t2", content: [{ type: "text", text: "part" }] },
+        { type: "tool_reference", tool_name: "later" },
+      ],
+    },
+    {
+      role: "assistant",
+      content: null,
+      reasoning_content: "why",
+      refusal: "no",
+      tool_calls: [
+        { index: 0, id: "c1", type: "function", function: { name: "f", arguments: '{"url":"u"}' } },
+        { id: "c2", type: "function", function: { name: "f", arguments: { url: "u" } } },
+        { id: "c3", type: "custom", custom: { name: "patch", input: "*** Begin" } },
+      ],
+    },
+    { role: "tool", tool_call_id: "c1", name: "f", content: "result" },
+  ];
+  const input = [
+    "a bare string",
+    { type: "message", role: "assistant", phase: "final", status: "completed", content: "done" },
+    { type: "reasoning", id: "r", summary: [{ type: "summary_text", text: "s" }] },
+    { type: "function_call", call_id: "c", name: "f", arguments: "{}", status: "completed" },
+    { type: "function_call_output", call_id: "c", output: [{ type: "input_text", text: "ok" }] },
+    { type: "custom_tool_call", call_id: "d", name: "apply_patch", input: "*** Begin Patch" },
+    { type: "custom_tool_call_output", call_id: "d", output: "Done" },
+    {
+      type: "local_shell_call",
+      call_id: "e",
+      action: { type: "exec", command: ["ls", "-la"], timeout_ms: 5 },
+    },
+    { type: "shell_call", call_id: "g", action: { commands: ["ls"], max_output_length: 9 } },
+    {
+      type: "shell_call_output",
+      call_id: "g",
+      output: [{ stdout: "o", stderr: "e", outcome: { type: "exit", exit_code: 0 } }],
+    },
+    { type: "code_interpreter_call", code: "1+1", outputs: [{ type: "logs", logs: "2" }] },
+    { type: "apply_patch_call", call_id: "h", operation: { type: "update_file", diff: "+a" } },
+    { type: "web_search_call", action: { type: "search", query: "q", queries: ["q", "r"] } },
+    { type: "mcp_call", server_label: "gh", name: "n", arguments: "{}", output: "o", error: "e" },
+  ];
+  const body = {
+    messages,
+    input,
+    system: [{ type: "text", text: "s", cache_control: { type: "ephemeral", ttl: "1h" } }],
+    instructions: "i",
+  };
+  assert.deepEqual(buildRouteBody(body), body);
+});
+
+test("an image is still announced by its type and media type", () => {
+  const image = { type: "image", source: { type: "base64", media_type: "image/png", data: DATA } };
+  assert.deepEqual(buildRouteBody(part(image)), {
+    messages: [
+      {
+        role: "user",
+        content: [
+          { ...image, source: { type: "base64", media_type: "image/png", data: "[omitted]" } },
+        ],
+      },
+    ],
+  });
+});
+
+test("tool definitions stay whole, wherever they are declared", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      image: { type: "string", description: "an image", enum: ["a"] },
+      file: { type: "object", properties: { url: { type: "string", description: "u" } } },
+    },
+  };
+  const tools = [
+    { name: "a", description: "d", input_schema: schema },
+    { type: "function", name: "b", description: "d", parameters: schema },
+    { type: "function", function: { name: "c", description: "d", parameters: schema } },
+    { type: "custom", custom: { name: "e", format: { type: "grammar", definition: "x" } } },
+    { type: "custom", name: "f", format: { type: "grammar", syntax: "lark", definition: "x" } },
+  ];
+  const body = { tools, input: [{ type: "additional_tools", role: "developer", tools }] };
+  assert.deepEqual(buildRouteBody(body), body);
+});
+
 test("text documents keep their text", () => {
   const messages = [
     {
@@ -260,10 +500,9 @@ test("text documents keep their text", () => {
         { type: "document", source: { type: "content", content: "body" } },
         {
           type: "document",
-          title: "t",
           source: { type: "content", content: [{ type: "text", text: "body" }] },
         },
-        { type: "file", file: { filename: "a.txt", content: "body" } },
+        { type: "file", file: { content: "body" } },
         { type: "file", text: "body" },
       ],
     },
