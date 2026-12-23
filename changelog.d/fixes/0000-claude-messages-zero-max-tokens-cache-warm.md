@@ -1,1 +1,0 @@
-- **fix(sse):** Keep `max_tokens: 0` on a non-streaming `/v1/messages` request sent to a Claude target, so an Anthropic cache-warm ping is no longer rewritten into a request without `max_tokens`. Zero is still removed for streaming requests, other targets, and negative values.
