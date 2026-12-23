@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b649",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b649-e7f99d7974b4",
+    "candidateSha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
+    "baseSha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
+    "treeSha": "748bb92db11cc717b689c0b0eacb9e3a3c09dec9",
+    "prs": [
+      {
+        "n": 23944,
+        "head": "89719099e1b6995c8bde2de87c14db24702310a7",
+        "title": "docs(skills): stop naming a retiring OpenAI voice model in the speech example",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T21:06:31Z"
+      },
+      {
+        "n": 23945,
+        "head": "60cd4b323d9fba4575f69c03a971fbb0d56e6ae5",
+        "title": "test: use fixed bytes in the encoded-injection scan test",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T21:06:57Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-23T21:14:26.223Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 648,
-    "ciRuns": 528,
+    "batchSeq": 649,
+    "ciRuns": 529,
     "landedPrs": 1259,
     "landedBatches": 481,
     "redBatches": 50,
@@ -88,26 +115,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T21:29:42.501Z",
-      "type": "batch-started",
-      "batchId": "b599",
-      "prs": [
-        23734,
-        23731,
-        23712
-      ],
-      "sha": "c66d788e359edb44237917ebf01c898ce4c34f44",
-      "detail": "3 PR(s) on 471196c7c8b0; window 9",
-      "labeledAt": {
-        "23712": "2026-12-21T21:24:22Z",
-        "23731": "2026-12-21T21:24:13Z",
-        "23734": "2026-12-21T21:24:05Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50903427717"
-    },
     {
       "at": "2026-12-21T21:56:50.032Z",
       "type": "checks-green",
@@ -2747,9 +2754,27 @@
       ],
       "sha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51432942080"
+    },
+    {
+      "at": "2026-12-23T21:14:30.557Z",
+      "type": "batch-started",
+      "batchId": "b649",
+      "prs": [
+        23944,
+        23945
+      ],
+      "sha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
+      "detail": "2 PR(s) on 51119fc137cc; window 11",
+      "labeledAt": {
+        "23944": "2026-12-23T21:06:31Z",
+        "23945": "2026-12-23T21:06:57Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51439493678"
     }
   ],
-  "updatedAt": "2026-12-23T20:40:21.366Z",
+  "updatedAt": "2026-12-23T21:14:32.375Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
