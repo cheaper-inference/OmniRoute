@@ -176,21 +176,19 @@ export function compilePiiCustomPattern(input: {
 
 /**
  * Compile the enabled patterns that pass the gate; anything else is skipped.
- * `onTimedOut` gets the name of each rule skipped only for time, which is worth retrying.
+ * `compile` lets a caller reuse earlier results, by position in `patterns`.
  */
 export function compilePiiCustomRules(
   patterns: readonly PiiCustomPattern[] | null | undefined,
-  onTimedOut?: (name: string) => void
+  compile: (entry: PiiCustomPattern, index: number) => PiiPatternCompileResult = (entry) =>
+    compilePiiCustomPattern(entry)
 ) {
   const rules: CompiledPiiRule[] = [];
-  for (const entry of patterns ?? []) {
+  for (const [index, entry] of (patterns ?? []).entries()) {
     if (rules.length >= PII_CUSTOM_PATTERN_LIMITS.maxPatterns) break;
     if (!entry || entry.enabled === false) continue;
-    const compiled = compilePiiCustomPattern(entry);
-    if ("reason" in compiled) {
-      if (compiled.timedOut) onTimedOut?.(entry.name);
-      continue;
-    }
+    const compiled = compile(entry, index);
+    if ("reason" in compiled) continue;
     rules.push({
       name: `custom:${entry.name}`,
       regex: compiled.regex,

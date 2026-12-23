@@ -20,13 +20,13 @@ const PROBE_RUNS = 7;
 
 const runInNewContext = vm.Script.prototype.runInNewContext;
 
-/** Replaces the probe run: `failureFor` decides, per call number, whether it throws. */
-function mockProbe(failureFor: (call: number) => Error | undefined) {
+/** Replaces the probe run: `failureFor` decides, per call number and rule, whether it throws. */
+function mockProbe(failureFor: (call: number, ruleSource: string) => Error | undefined) {
   return mock.method(
     vm.Script.prototype,
     "runInNewContext",
     function (this: vm.Script, ...args: Parameters<vm.Script["runInNewContext"]>) {
-      const failure = failureFor(probe.calls++);
+      const failure = failureFor(probe.calls++, (args[0] as { re: RegExp }).re.source);
       if (failure) throw failure;
       return runInNewContext.apply(this, args);
     }
@@ -74,10 +74,8 @@ test("three timeouts in a row refuse the rule and say it was for time", () => {
   });
   assert.equal(probe.calls, 3);
 
-  const names: string[] = [];
   const stored = { ...RULE, id: "1", name: "proj", enabled: true };
-  assert.equal(compilePiiCustomRules([stored], (name) => names.push(name)).length, 0);
-  assert.deepEqual(names, ["proj"]);
+  assert.equal(compilePiiCustomRules([stored]).length, 0);
 });
 
 test("the preview also retries a timed out run", () => {
@@ -132,4 +130,36 @@ test("a rule left out for time comes back after 30 s, with one warning by name",
   const message = warn.mock.calls[0].arguments.join(" ");
   assert.match(message, /proj/);
   assert.ok(!message.includes(RULE.pattern));
+});
+
+test("a retry only checks the rules that timed out and keeps the others", () => {
+  let now = 9_000_000;
+  mock.method(Date, "now", () => now);
+  const warn = mock.method(console, "warn", () => {});
+  let busy = false;
+  mockProbe((_call, source) => (busy || source.startsWith("SLOW") ? timeout() : undefined));
+  setPiiSettings({
+    enabledTypes: null,
+    customPatterns: [
+      { type: "regex", pattern: "SLOW-[0-9]{4}", id: "1", name: "slow", enabled: true },
+      { ...RULE, id: "2", name: "quick", enabled: true },
+    ],
+  });
+  const ruleNames = () => getPiiRuleConfig().customRules.map((rule) => rule.name);
+  assert.deepEqual(ruleNames(), ["custom:quick"]);
+
+  // Every check times out during the retry, the quick rule's too if it were checked.
+  busy = true;
+  now += 30_000;
+  probe.calls = 0;
+  assert.deepEqual(ruleNames(), ["custom:quick"]);
+  assert.equal(probe.calls, 3, "only the slow rule is checked again");
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(warn.mock.calls[0].arguments.join(" "), /\["slow"\]/);
+
+  // A rule that comes back takes its place in the configured order.
+  mock.restoreAll();
+  mock.method(Date, "now", () => now);
+  now += 60_000;
+  assert.deepEqual(ruleNames(), ["custom:slow", "custom:quick"]);
 });

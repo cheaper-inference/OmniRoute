@@ -8,7 +8,12 @@
  */
 
 import { getPiiSettings, type PiiSettings } from "@/lib/db/piiSettings";
-import { compilePiiCustomRules, type CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
+import {
+  compilePiiCustomPattern,
+  compilePiiCustomRules,
+  type CompiledPiiRule,
+  type PiiPatternCompileResult,
+} from "@/shared/utils/piiCustomPatterns";
 
 export interface PiiRuleConfig {
   /** null = all built-in types. */
@@ -28,6 +33,8 @@ let compiled: {
   source: object;
   signature: string;
   value: PiiRuleConfig;
+  /** Every result except the timeouts, by position in `customPatterns`. */
+  settled: Map<number, PiiPatternCompileResult>;
   retryMs: number;
   expiresAt: number;
 } | null = null;
@@ -52,16 +59,23 @@ export function getPiiRuleConfig(): PiiRuleConfig {
 }
 
 function compileConfig(settings: PiiSettings, signature: string): PiiRuleConfig {
+  // A retry of the same settings only checks the rules that timed out, all reported the first
+  // time: a busy host must not take out a rule that already compiled.
+  const previous = compiled?.signature === signature ? compiled : null;
+  const settled = previous?.settled ?? new Map<number, PiiPatternCompileResult>();
   const timedOut: string[] = [];
   const value: PiiRuleConfig = {
     enabledTypes: settings.enabledTypes ? new Set(settings.enabledTypes) : null,
-    customRules: compilePiiCustomRules(settings.customPatterns, (name) => timedOut.push(name)),
+    customRules: compilePiiCustomRules(settings.customPatterns, (entry, index) => {
+      const result = settled.get(index) ?? compilePiiCustomPattern(entry);
+      if ("reason" in result && result.timedOut) timedOut.push(entry.name);
+      else settled.set(index, result);
+      return result;
+    }),
   };
-  // A retry of the same settings was already reported.
-  const previous = compiled?.signature === signature ? compiled : null;
   const retryMs = previous ? Math.min(previous.retryMs * 2, MAX_RETRY_MS) : FIRST_RETRY_MS;
   const expiresAt = timedOut.length > 0 ? Date.now() + retryMs : Infinity;
-  compiled = { source: settings, signature, value, retryMs, expiresAt };
+  compiled = { source: settings, signature, value, settled, retryMs, expiresAt };
   if (timedOut.length > 0 && !previous) {
     console.warn(
       `[PII] Custom rules timed out while compiling and will be retried: ${JSON.stringify(timedOut)}`
