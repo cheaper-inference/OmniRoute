@@ -34,54 +34,82 @@ export interface InputLimitCandidateDispatchabilityOptions {
   isAdditionalBlocked?: (candidate: ResolvedComboTarget) => boolean | Promise<boolean>;
 }
 
+function isCandidateTrackedAsUnusable(
+  options: InputLimitCandidateDispatchabilityOptions,
+  candidate: InputLimitCandidate,
+  modelStr: string
+): boolean {
+  if (options.rejectedModelKeys?.has(requestScopedReplayKey(modelStr))) return true;
+  if (!candidate.executionKey) return false;
+  return Boolean(
+    options.dispatchedTargets?.has(candidate.executionKey) ||
+    options.excludedExecutionKeys?.has(candidate.executionKey)
+  );
+}
+
+function isProviderCooldownActive(
+  options: InputLimitCandidateDispatchabilityOptions,
+  provider: string | null,
+  connectionId?: string
+): boolean {
+  if (!provider || provider === "unknown") return false;
+  const settings = options.resilienceSettings;
+  if (!settings.providerCooldown.enabled) return false;
+  return (
+    isProviderInCooldown(provider, connectionId ?? undefined, settings) ||
+    isProviderInCooldown(provider, undefined, settings)
+  );
+}
+
+function isBlockedByLocalResilience(
+  options: InputLimitCandidateDispatchabilityOptions,
+  target: ResolvedComboTarget,
+  provider: string | null,
+  rawModel: string
+): boolean {
+  if (provider && options.isCircuitOpen?.(target)) return true;
+  if (provider && isProviderCooldownActive(options, provider, target.connectionId)) return true;
+  if (provider && rawModel && isModelLocked(provider, target.connectionId || "", rawModel)) {
+    return true;
+  }
+  return Boolean(options.isExhausted?.(target));
+}
+
+async function isCandidateBlockedByDownstreamState(
+  options: InputLimitCandidateDispatchabilityOptions,
+  target: ResolvedComboTarget,
+  modelStr: string
+): Promise<boolean> {
+  if (target.connectionId) {
+    const persistedSkip = await resolvePersistedConnectionCooldownSkipReason(
+      target,
+      (id) => getCachedProviderConnectionById(id),
+      false
+    );
+    if (persistedSkip) return true;
+  }
+  if (options.isModelAvailable) {
+    const available = await options.isModelAvailable(modelStr, target);
+    if (available !== true) return true;
+  }
+  if (options.isAdditionalBlocked && (await options.isAdditionalBlocked(target))) return true;
+  return false;
+}
+
 export function createInputLimitCandidateDispatchability(
   options: InputLimitCandidateDispatchabilityOptions
 ): (candidate: InputLimitCandidate) => Promise<boolean> {
   return async (candidate: InputLimitCandidate): Promise<boolean> => {
     if (candidate.kind && candidate.kind !== "model") return false;
-    if (!candidate.modelStr) return false;
-    if (candidate.executionKey) {
-      if (options.dispatchedTargets?.has(candidate.executionKey)) return false;
-      if (options.excludedExecutionKeys?.has(candidate.executionKey)) return false;
-    }
+    const modelStr = candidate.modelStr;
+    if (!modelStr) return false;
+    if (isCandidateTrackedAsUnusable(options, candidate, modelStr)) return false;
     if (isTargetDecidedInTrace(options.traceInvocationId, candidate)) return false;
-    if (options.rejectedModelKeys?.has(requestScopedReplayKey(candidate.modelStr))) {
-      return false;
-    }
 
     const target = candidate as ResolvedComboTarget;
     const provider = target.provider || target.providerId || null;
-    const connectionId = target.connectionId;
-    if (provider && options.isCircuitOpen?.(target)) return false;
-    if (
-      provider &&
-      provider !== "unknown" &&
-      options.resilienceSettings.providerCooldown.enabled &&
-      (isProviderInCooldown(provider, connectionId ?? undefined, options.resilienceSettings) ||
-        isProviderInCooldown(provider, undefined, options.resilienceSettings))
-    ) {
-      return false;
-    }
-    const rawModel = parseModel(candidate.modelStr).model || candidate.modelStr;
-    if (provider && rawModel && isModelLocked(provider, connectionId || "", rawModel)) {
-      return false;
-    }
-    if (options.isExhausted?.(target)) return false;
-    if (connectionId) {
-      const persistedSkip = await resolvePersistedConnectionCooldownSkipReason(
-        target,
-        (id) => getCachedProviderConnectionById(id),
-        false
-      );
-      if (persistedSkip) return false;
-    }
-    if (options.isModelAvailable) {
-      const available = await options.isModelAvailable(candidate.modelStr, target);
-      if (available !== true) return false;
-    }
-    if (options.isAdditionalBlocked && (await options.isAdditionalBlocked(target))) {
-      return false;
-    }
-    return true;
+    const rawModel = parseModel(modelStr).model || modelStr;
+    if (isBlockedByLocalResilience(options, target, provider, rawModel)) return false;
+    return !(await isCandidateBlockedByDownstreamState(options, target, modelStr));
   };
 }
