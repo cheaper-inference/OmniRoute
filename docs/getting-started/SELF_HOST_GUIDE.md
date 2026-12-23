@@ -117,7 +117,7 @@ you need to change them.
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Pulls `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~525 MB compressed) and
+Pulls `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~530 MB compressed) and
 `redis:8.8.5-alpine`, starts both, and waits for Redis to be healthy before
 the app boots.
 

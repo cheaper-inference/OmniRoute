@@ -535,8 +535,8 @@ Endpoint tunnel panels (Cloudflare, Tailscale, ngrok) can be shown or hidden fro
 
 | Image                        | Tag      | Size               | Description                                          |
 | ---------------------------- | -------- | ------------------ | ---------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~525 MB compressed | Highest **published** stable SemVer (not git `main`) |
-| `cheaperinference/omniroute` | `3.8.55` | ~525 MB compressed | Pin this class of tag for GitOps                     |
+| `cheaperinference/omniroute` | `latest` | ~530 MB compressed | Highest **published** stable SemVer (not git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~530 MB compressed | Pin this class of tag for GitOps                     |
 
 The same images are published to three repositories, with the same per-architecture digests:
 `cheaperinference/omniroute` (Docker Hub, the Cheaper Inference organization, from 3.8.53 on),

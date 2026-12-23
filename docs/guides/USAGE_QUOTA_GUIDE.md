@@ -278,7 +278,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ## OpenAdapter plan quota
 
-OpenAdapter connections show their plan quota in **Usage → Provider Limits**, read from `https://api.openadapter.in/v1/usage` with the same API key as chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter reports percentages, not request counts, for four windows: 5-hour, daily, weekly and monthly. The daily window is display only and never takes an account out of routing. A connection with a custom base URL shows no quota, because its key is never sent to OpenAdapter.
+OpenAdapter connections show their plan quota in **Usage → Provider Limits**, read from `https://api.openadapter.in/v1/usage` with the same API key as chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter reports percentages, not request counts, for four windows: 5-hour, daily, weekly and monthly. The daily window is display only and never takes an account out of routing. A connection with a custom base URL on another host shows no quota, because its key is never sent to OpenAdapter.
 
 ---
 

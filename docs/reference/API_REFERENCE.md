@@ -495,7 +495,7 @@ Mistral (`mistral-ocr-latest`). Registered providers (`open-sse/config/ocrRegist
 | `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | Synchronous — the response is returned directly from the single upstream call.                                                                                                                            |
 | `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                 | Asynchronous upstream (`analyze` + poll) — see below.                                                                                                                                                     |
 | `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                          | Synchronous. Accepts `data:` URLs only.                                                                                                                                                                   |
-| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                      | Synchronous. Accepts `data:` URLs only.                                                                                                                                                                   |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                      | Synchronous, or submit + poll when the upstream answers `202`. Accepts `data:` URLs only.                                                                                                                 |
 | `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                        | Asynchronous upstream (submit + poll). Accepts `data:` URLs only.                                                                                                                                         |
 | `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                           | Asynchronous upstream (submit + poll). Accepts `data:` URLs only.                                                                                                                                         |
 | `ocr-space`                   | `1`, `2`, `3` (OCR engine)                           | `ocr-space/<engine>`                                        | Synchronous. Accepts `http(s)` and `data:` URLs.                                                                                                                                                          |
@@ -956,21 +956,25 @@ POST /v1/responses {
 For an OpenAI connection, OmniRoute turns `persistent_mode: true` into
 `reasoning.experimental.persistent.deadline: "24h"` and adds the `clock` tool when it is missing.
 You can also send `reasoning.experimental.persistent` yourself. `"24h"` is the only accepted
-deadline. A fixed `reasoning.effort`, `truncation` or `conversation` in the same request returns 400,
-and so does a provider that does not support the mode.
+deadline. `reasoning.effort: "persistent"` works only on the Codex app-server. A fixed
+`reasoning.effort`, `truncation` or `conversation` in the same request returns 400, and so does a
+provider that does not support the mode.
 
-A response created with `background: true` or in Persistent mode can be followed by its id:
+To follow a response by its id, create it with `background: true` and without streaming. On the Codex
+app-server this also requires Persistent mode. Streamed responses are not tracked, so these routes
+return 404 for them.
 
 - `GET /v1/responses/{id}` returns its current status. The output of a Codex app-server turn is
-  available only while the OmniRoute process that started it still holds the turn; after a restart
-  the status comes back with an empty output.
+  available only while the OmniRoute process that started it still holds the turn, for up to 24 hours
+  after it ends; after a restart the status comes back with an empty output. If request logging is
+  turned off for the API key, `output` is always empty.
 - `POST /v1/responses/{id}/cancel` cancels it.
 - `POST /v1/responses/{id}/steer` with `{ "input": "..." }` sends new instructions to a running
   Codex app-server turn. OpenAI connections return 400 (`persistent_steering_unsupported`).
 
-Only the caller that created the response can use these routes; any other API key gets 404. Calls go
-to the connection that created the response and never fall over to another account. OmniRoute keeps
-the routing metadata for 26 hours and does not store the prompt, the output or credentials with it.
+An API key can only read, cancel or steer the responses it created; any other id returns 404. Calls
+go to the connection that created the response and never fall over to another account. OmniRoute
+stores routing metadata for these responses, not the prompt, the output or credentials.
 
 ### Dedicated Provider Routes
 
