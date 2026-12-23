@@ -87,13 +87,12 @@ function isCleanSuccess({ status, interrupted }: AttemptUsage): boolean {
   return status >= 200 && status < 300 && !interrupted;
 }
 
-/** The label the model is mapped to, under any spelling of its provider, else the model itself. */
-function labelOf(labelByModel: ReadonlyMap<string, string>, modelStr: string): string {
-  const exact = labelByModel.get(modelStr);
-  if (exact) return exact;
+/** The entry of the model, under any spelling of its provider. */
+function lookupModel<T>(byModel: ReadonlyMap<string, T>, modelStr: string): T | undefined {
+  const exact = byModel.get(modelStr);
+  if (exact !== undefined) return exact;
   const key = targetKey(modelStr);
-  const alias = [...labelByModel].find(([mapped]) => targetKey(mapped) === key);
-  return alias?.[1] ?? modelStr;
+  return [...byModel].find(([mapped]) => targetKey(mapped) === key)?.[1];
 }
 
 function createAttempt(
@@ -131,6 +130,7 @@ function createScope(host: EmissaryHost): EmissaryScope {
   let lastOutcome: Promise<unknown> = Promise.resolve();
   let decision: EmissaryDecision | null = null;
   let reported = false;
+  let acceptedCount = 0;
 
   const report = (made: EmissaryDecision, modelStr: string, record: AttemptUsage) => {
     if (!made.reportable || reported) return;
@@ -142,7 +142,7 @@ function createScope(host: EmissaryHost): EmissaryScope {
         warnMissingUsage(made.comboName, servedModel, decisionId);
         return;
       }
-      const model = labelOf(made.labelByModel, servedModel);
+      const model = lookupModel(made.labelByModel, servedModel) ?? servedModel;
       const payload = { model, usage, status: record.status };
       reported = true;
       inRequestContext(() => sendReportInBackground({ endpoint, decisionId, payload }));
@@ -173,9 +173,19 @@ function createScope(host: EmissaryHost): EmissaryScope {
     beginAttempt(comboName, modelStr) {
       const made = decision;
       if (made?.comboName !== comboName) return null;
-      return createAttempt(made.effortByModel.get(modelStr) ?? null, (record) =>
+      const attempt = createAttempt(lookupModel(made.effortByModel, modelStr) ?? null, (record) =>
         report(made, modelStr, record)
       );
+      const acceptedBefore = acceptedCount;
+      return {
+        ...attempt,
+        accept() {
+          // Another attempt was accepted while this one ran: a hedge that lost.
+          if (acceptedCount !== acceptedBefore) return;
+          acceptedCount += 1;
+          attempt.accept();
+        },
+      };
     },
   };
 }

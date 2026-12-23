@@ -12,8 +12,9 @@
  *
  * SAFETY CONTRACT: the trace contains ONLY routing metadata — invocation id,
  * strategy, combo name, per-target provider/model, decision, allowlisted skip
- * reason, timestamps, terminal status. Never prompts, request/response bodies,
- * headers, credentials, account ids, or raw upstream error strings.
+ * reason, timestamps, terminal status, and a router's decision id, model labels
+ * and fallback code. Never prompts, request/response bodies, headers,
+ * credentials, account ids, or raw upstream error strings.
  *
  * An unknown skip reason is a caller defect: it is logged and the decision is
  * recorded without a reason, so diagnostic tracing never fails the observed
@@ -109,6 +110,16 @@ export interface AutoEvaluationTrace {
   transitions: AutoEvaluationTransition[];
 }
 
+/** What an external router decided for this invocation, or why its fallback was served. */
+export interface ComboRouterDecision {
+  router: "emissary";
+  decisionId: string | null;
+  routerModel: string | null;
+  /** The combo's own labels, best first. */
+  candidates: { label: string; confidence: number | null; effort: string | null }[];
+  fallback: string | null;
+}
+
 export interface ComboTrace {
   invocationId: string;
   createdAt: number;
@@ -116,6 +127,7 @@ export interface ComboTrace {
   comboName: string | null;
   decisions: ComboTraceEntry[];
   autoEvaluation: AutoEvaluationTrace | null;
+  routerDecision?: ComboRouterDecision;
   terminal: { status: number | null; errorClass: string | null } | null;
   /** Set when events were dropped because the trace reached MAX_EVENTS_PER_TRACE. */
   truncated?: true;
@@ -276,6 +288,11 @@ export function recordComboDecision(
     ts: Date.now(),
     detail: entry.detail,
   });
+}
+
+export function recordComboRouterDecision(invocationId: string, entry: ComboRouterDecision): void {
+  const trace = traces.get(invocationId);
+  if (trace) trace.routerDecision = entry;
 }
 
 /**

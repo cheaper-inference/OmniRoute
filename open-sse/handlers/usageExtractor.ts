@@ -154,7 +154,8 @@ export function extractUsageFromResponse(responseBody, provider) {
     typeof responsesUsage === "object" &&
     (responsesUsage.input_tokens !== undefined || responsesUsage.output_tokens !== undefined)
   ) {
-    return {
+    const cacheWrite = readCacheWriteUsage(responsesUsage).total ?? undefined;
+    const usage = {
       ...cacheCreationFields(responsesUsage),
       ...(isReportedAmount(responsesUsage.provider_credits)
         ? { provider_credits: responsesUsage.provider_credits }
@@ -169,12 +170,20 @@ export function extractUsageFromResponse(responseBody, provider) {
         responsesUsage.input_tokens_details?.cached_tokens ??
         responsesUsage.prompt_tokens_details?.cached_tokens ??
         responsesUsage.cache_read_input_tokens,
-      cache_creation_input_tokens: readCacheWriteUsage(responsesUsage).total ?? undefined,
+      cache_creation_input_tokens: cacheWrite,
       reasoning_tokens:
         responsesUsage.output_tokens_details?.reasoning_tokens ??
         responsesUsage.completion_tokens_details?.reasoning_tokens ??
         responsesUsage.reasoning_tokens,
     };
+    // The evidence doesn't know every spelling of the write count; an "unknown" there would drop it.
+    return carryCacheCreationMarker(
+      responsesUsage,
+      carryEstimatedUsageMarker(
+        { ...responsesUsage, cache_creation_input_tokens: cacheWrite },
+        usage
+      )
+    );
   }
 
   // Gemini format. Antigravity / gemini-cli wrap the payload in
@@ -196,7 +205,7 @@ export function extractUsageFromResponse(responseBody, provider) {
       Number.isFinite(reportedCachedTokens) &&
       reportedCachedTokens >= 0 &&
       reportedCachedTokens <= promptTokens;
-    return {
+    return carryEstimatedUsageMarker(usageMetadata, {
       prompt_tokens: promptTokens,
       completion_tokens: (usageMetadata.candidatesTokenCount || 0) + thoughts,
       ...(hasValidCachedTokens ? { cached_tokens: reportedCachedTokens } : {}),
@@ -208,7 +217,7 @@ export function extractUsageFromResponse(responseBody, provider) {
             : "miss"
           : "invalid",
       reasoning_tokens: thoughts,
-    };
+    });
   }
 
   return null;

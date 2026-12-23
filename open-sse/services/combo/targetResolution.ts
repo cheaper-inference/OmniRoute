@@ -14,7 +14,8 @@
  *      request compatibility, context requirements
  *   7. task-aware reordering
  *   8. prompt-cache affinity application
- *   9. the parallel pre-screen (priority strategy only)
+ *   9. account preferences, then the order across models a router owns (emissary)
+ *  10. the parallel pre-screen (priority strategy only)
  *
  * Behaviour is byte-identical to the inline block it replaces — pipeline dispatch and
  * auto-strategy `earlyResponse` become an `{ earlyResponse }` result so the host decides
@@ -55,6 +56,7 @@ import {
 } from "./comboStructure.ts";
 import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
 import { applyContextRequirements } from "./contextRequirements.ts";
+import { applyOwnedOrder, type OwnedRank } from "./ownedOrder.ts";
 import { recordComboFailure } from "./failureTracker.ts";
 import { scopeHandoffSessionId } from "./handoffSessionScope.ts";
 import {
@@ -136,6 +138,7 @@ export interface ResolveComboTargetPipelineDeps {
   hiddenModelsByProvider?: HiddenModelsByProvider;
   /** #15276: decision-trace id so jev can record holds before the attempt loop. */
   traceInvocationId?: string | null;
+  requestHeaders?: Headers | Record<string, unknown> | null;
 }
 
 export interface ResolvedComboTargetPipeline {
@@ -497,6 +500,7 @@ async function orderByStrategy(
       orderedTargets: ResolvedComboTarget[];
       autoUsedExplicitRouter: boolean;
       primaryTierKeys?: ReadonlySet<string>;
+      ownedRank?: OwnedRank;
       familyRecoveryBudget?: ComboFamilyBudget;
       quotaShareRelease: (() => void) | null;
       stickyOverride?: ApplyStickinessResult;
@@ -521,6 +525,9 @@ async function orderByStrategy(
         dispatch: deps.handleSingleModelWithTimeout,
         allCombos: deps.allCombos,
       },
+      requestHeaders: deps.requestHeaders,
+      traceInvocationId: deps.traceInvocationId,
+      signal: deps.signal,
     });
     if ("earlyResponse" in autoResult) return { earlyResponse: autoResult.earlyResponse };
     return {
@@ -1063,6 +1070,7 @@ export async function resolveComboTargetPipeline(
       parseAutoConfig(combo, orderedTargets).accountPreferences,
       continuity.sticky.stuck
     );
+    orderedTargets = applyOwnedOrder(orderedTargets, ordering.ownedRank);
     orderedTargets = await preferSessionAccountTarget(
       orderedTargets,
       ordering.primaryTierKeys,

@@ -17,7 +17,9 @@ import type { RoutingHint } from "../manifestAdapter";
 import { parseModel } from "../model.ts";
 import { supportsToolCalling } from "../modelCapabilities.ts";
 import type { ResilienceSettings } from "../../../src/lib/resilience/settings";
-import { parseAutoConfig } from "./autoConfig.ts";
+import { currentEmissaryScope } from "../emissary/scope.ts";
+import { prepareEmissaryRouting } from "../emissary/targets.ts";
+import { parseAutoConfig, readEmissaryConfig } from "./autoConfig.ts";
 import { isComboEmptyPoolNoEligibleTargetsEnabled } from "./protectedPriorityStopStatus.ts";
 import { dedupeTargetsByExecutionKey } from "./comboData.ts";
 import { costKey } from "./candidateCost.ts";
@@ -61,6 +63,7 @@ import type {
 } from "./types.ts";
 import { normalizeAutoConnectionScope } from "./autoConnectionScope.ts";
 import { firstAccountPreferenceTier, orderAccountPreferences } from "./accountPreferences.ts";
+import { firstTierPerModel, rankOwnedOrder, unfitKeys, type OwnedRank } from "./ownedOrder.ts";
 
 /**
  * Dependency-injected `buildAutoCandidates` — it lives in `combo.ts` (the host of
@@ -92,6 +95,7 @@ export interface ResolveAutoStrategyDeps {
     bypassProviderQuotaPolicy?: boolean;
     sessionId?: string | null;
     occupancySessionKey?: string | null;
+    apiKeyId?: string | null;
     /** Per-request X-OmniRoute-Mode value (#6024/#6025). */
     mode?: string | null;
     /** Per-request X-OmniRoute-Budget value in USD (#6023). */
@@ -105,6 +109,9 @@ export interface ResolveAutoStrategyDeps {
   apiKeyAllowedConnections?: string[] | null;
   /** Request seams for the `decision` router (signal, handleSingleModel, combos). */
   decisionRuntime?: DecisionRuntime | null;
+  requestHeaders?: Headers | Record<string, unknown> | null;
+  traceInvocationId?: string | null;
+  signal?: AbortSignal | null;
 }
 
 export type ResolveAutoStrategyResult =
@@ -113,6 +120,8 @@ export type ResolveAutoStrategyResult =
       orderedTargets: ResolvedComboTarget[];
       autoUsedExplicitRouter: boolean;
       primaryTierKeys?: ReadonlySet<string>;
+      /** Set when the router strategy owns the order across models. */
+      ownedRank?: OwnedRank;
       familyRecoveryBudget?: ComboFamilyBudget;
     };
 
@@ -282,9 +291,29 @@ export async function resolveAutoStrategyOrder(
     log,
     buildAutoCandidates,
   } = deps;
-  let orderedTargets = deps.orderedTargets;
+  // `null` for every other router strategy.
+  const emissaryConfig = readEmissaryConfig(combo);
+  const prepared = emissaryConfig
+    ? await prepareEmissaryRouting(currentEmissaryScope()?.host ?? null, deps.orderedTargets, {
+        resolution: emissaryConfig,
+        comboName: combo.name,
+        body,
+        sourceFormat: deps.sourceFormat ?? null,
+        requestHeaders: deps.requestHeaders ?? null,
+        apiKeyId: relayOptions?.apiKeyId ?? null,
+        apiKeyAllowedConnections: deps.apiKeyAllowedConnections ?? null,
+        invocationId: deps.traceInvocationId ?? null,
+        signal: deps.signal ?? null,
+      })
+    : { targets: deps.orderedTargets, context: undefined };
+  if ("earlyResponse" in prepared) return prepared;
+  const emissary = prepared.context;
+  let orderedTargets = prepared.targets;
+  // The mapping defines an emissary pool: bound to the key's accounts, never widened.
+  const poolOwner = emissary ? { autoConfig: { failClosedWhenEmpty: true } } : combo;
   let autoUsedExplicitRouter = false;
   let primaryTierKeys: ReadonlySet<string> | undefined;
+  let ownedRank: OwnedRank | undefined;
 
   const requestHasTools = Array.isArray(body?.tools) && body.tools.length > 0;
   let eligibleTargets = [...orderedTargets];
@@ -363,13 +392,13 @@ export async function resolveAutoStrategyOrder(
 
     eligibleTargets = await expandAutoComboCandidatePool(
       eligibleTargets,
-      combo,
+      poolOwner,
       deps.apiKeyAllowedConnections ?? null
     );
   } else if (normalizeAutoConnectionScope(deps.apiKeyAllowedConnections)) {
     eligibleTargets = await expandAutoComboCandidatePool(
       eligibleTargets,
-      combo,
+      poolOwner,
       deps.apiKeyAllowedConnections ?? null
     );
   }
@@ -578,13 +607,30 @@ export async function resolveAutoStrategyOrder(
           .map((candidate) => candidate.executionKey)
       : []
   );
-  const healthyCandidates = routableCandidates.filter(
+  // The order Emissary returns outranks the later compatibility stage, so what that stage would
+  // move back isn't offered to it.
+  const unfit = emissary
+    ? unfitKeys(
+        scoredTargets.map((entry) => entry.target),
+        routableCandidates,
+        body,
+        {
+          failOpen: compatFilterFailOpen,
+          ...resolveOutputLimitPolicy(config, settings, deps.sourceFormat),
+        }
+      )
+    : new Set<string>();
+  const fittingCandidates = routableCandidates.filter(
+    (candidate) => !unfit.has(candidate.executionKey)
+  );
+  const healthyCandidates = fittingCandidates.filter(
     (candidate) => !penalisedKeys.has(candidate.executionKey)
   );
-  const selectionCandidates = firstAccountPreferenceTier(
-    healthyCandidates.length > 0 ? healthyCandidates : routableCandidates,
-    accountPreferences
-  );
+  const usableCandidates = healthyCandidates.length > 0 ? healthyCandidates : fittingCandidates;
+  // Emissary ranks every model, also one that only a lower tier's accounts serve.
+  const selectionCandidates = emissary
+    ? usableCandidates
+    : firstAccountPreferenceTier(usableCandidates, accountPreferences);
   // G2: Register candidates so chatCore can mark quotaSoftPenalty via setCandidateQuotaSoftPenalty.
   _registerExecutionCandidates(routableCandidates);
   if (routableCandidates.length > 0) {
@@ -593,6 +639,7 @@ export async function resolveAutoStrategyOrder(
     let selectedConnectionId: string | null = null;
     let selectionReason = "";
     let strategyRanking: StrategyRankingEntry[] | undefined;
+    let ownedOrder: string[][] | undefined;
 
     if (routingStrategy !== "rules") {
       try {
@@ -621,6 +668,7 @@ export async function resolveAutoStrategyOrder(
               body,
               deps.apiKeyAllowedConnections
             ),
+            emissary,
           },
           routingStrategy
         );
@@ -629,6 +677,7 @@ export async function resolveAutoStrategyOrder(
         selectedConnectionId = decision.connectionId ?? null;
         selectionReason = decision.reason;
         strategyRanking = decision.ranking;
+        ownedOrder = decision.ownedOrder;
         autoUsedExplicitRouter = true;
       } catch (err) {
         log.warn(
@@ -711,7 +760,10 @@ export async function resolveAutoStrategyOrder(
     // The selector's pool already excludes the quota tail and lower preference
     // tiers. Subscription ladder variants keep the incoming rung order.
     if (!preserveRungOrder) {
-      primaryTierKeys = new Set(selectionCandidates.map((candidate) => candidate.executionKey));
+      const primaryCandidates = emissary
+        ? firstTierPerModel(selectionCandidates, accountPreferences)
+        : selectionCandidates;
+      primaryTierKeys = new Set(primaryCandidates.map((candidate) => candidate.executionKey));
     }
     const headTargets = preserveRungOrder
       ? restoreIncomingOrder(rankedTargets, eligibleTargets)
@@ -736,6 +788,15 @@ export async function resolveAutoStrategyOrder(
         ...orderedTargets.filter((target) => penalisedKeys.has(target.executionKey)),
       ];
     }
+    if (ownedOrder || unfit.size > 0) {
+      ownedRank = rankOwnedOrder({
+        head: headTargets,
+        tail: fallbackTargets,
+        penalised: penalisedKeys,
+        unfit,
+        ownedOrder: ownedOrder ?? [],
+      });
+    }
     if (hasAccountPreferences) {
       log.info(
         "COMBO",
@@ -755,6 +816,7 @@ export async function resolveAutoStrategyOrder(
     orderedTargets,
     autoUsedExplicitRouter,
     primaryTierKeys,
+    ownedRank,
     familyRecoveryBudget: createComboFamilyBudget(
       strictBudgetCap || (softBudget ? budgetCap : undefined),
       estimatedInputTokens,

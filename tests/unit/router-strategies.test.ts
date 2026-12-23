@@ -348,6 +348,7 @@ test("listStrategies — exposes every registered strategy + aliases", () => {
     "lkgp",
     "nadir",
     "decision",
+    "emissary",
   ]) {
     assert.ok(names.includes(n), `listStrategies missing '${n}'`);
   }

@@ -33,6 +33,17 @@ export interface DedupResult<T> {
 
 const inflight = new Map<string, Promise<unknown>>();
 
+const joinedReplies = new WeakSet<Response>();
+
+/** The response came from another request's provider call. */
+export function markJoinedReply(response: Response): void {
+  joinedReplies.add(response);
+}
+
+export function isJoinedReply(response: Response): boolean {
+  return joinedReplies.has(response);
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)

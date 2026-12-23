@@ -290,12 +290,29 @@ export function pickReportedCostUsd(usage: UsageLike | null | undefined): number
   return undefined;
 }
 
+/** Keep the flag on a rebuilt usage that has a cache write: only then does the cost step need it. */
+function carryCacheWriteFlag<T extends UsageLike | null>(from: UsageLike, to: T): T {
+  return to?.cache_creation_input_tokens ? carryCacheCreationMarker(from, to) : to;
+}
+
+/**
+ * Remove what `carryCacheWriteFlag` added for accounting: details that hold only the flag, next to
+ * a cache write. Without a write, the Claude code sends such details to clients on purpose.
+ */
+export function dropAccountingDetails(usage: UsageLike): void {
+  if (!usage.cache_creation_input_tokens) return;
+  for (const key of ["prompt_tokens_details", "input_tokens_details"] as const) {
+    if (Object.keys(usage[key] ?? {}).join() === "cache_creation_in_prompt") delete usage[key];
+  }
+}
+
 export function filterUsageForFormat(usage: UsageLike | null | undefined, targetFormat: string) {
   if (!usage || typeof usage !== "object") return usage;
 
   // Cross-map between Claude-style and OpenAI-style field names before filtering.
   // Some providers return input_tokens/output_tokens even when using OpenAI format.
   const convertedUsage = { ...usage };
+  dropAccountingDetails(convertedUsage);
   if (usage.cache_created_input_tokens !== undefined) {
     convertedUsage.cache_creation_input_tokens ??= readCacheWriteUsage(usage).total ?? undefined;
   }
@@ -1011,7 +1028,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
     typeof chunk.response.usage === "object"
   ) {
     const usage = chunk.response.usage;
-    return carryUsageEvidence(
+    const extracted = carryUsageEvidence(
       usage,
       normalizeUsage({
         ...cacheCreationFields(usage),
@@ -1031,6 +1048,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
           usage.reasoning_tokens,
       })
     );
+    return carryCacheWriteFlag(usage, extracted);
   }
 
   // OpenAI format
@@ -1062,7 +1080,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
       // OpenRouter's provider-billed USD cost (bare number in `usage.cost`).
       cost_usd: pickReportedCostUsd(chunk.usage),
     });
-    return carryEstimatedUsageMarker(chunk.usage, normalized);
+    return carryCacheWriteFlag(chunk.usage, carryEstimatedUsageMarker(chunk.usage, normalized));
   }
 
   // Gemini format (Antigravity)

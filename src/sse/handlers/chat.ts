@@ -93,6 +93,8 @@ import {
   projectCodexRequestTraceMetadata,
 } from "@omniroute/open-sse/config/codexIdentity.ts";
 import { runWithTurnExecutionOwnership } from "@omniroute/open-sse/handlers/chatCore/turnExecutionContext.ts";
+import * as emissary from "@omniroute/open-sse/services/emissary/scope.ts";
+import { emissaryHost } from "@/lib/emissary/host";
 import { resolveComboCompressionOptions } from "./chat/comboCompressionOptions.ts";
 import { resolveComboConfig } from "@omniroute/open-sse/services/comboConfig.ts";
 import { injectHandoffIntoBody } from "@omniroute/open-sse/services/contextHandoff.ts";
@@ -1597,36 +1599,40 @@ async function handleAdmittedChat(
         `Combo "${combo.name}" exhausted — attempting global fallback: ${fallbackModel}`
       );
       try {
+        const attempt = emissary.currentEmissaryScope()?.beginAttempt(combo.name, fallbackModel);
         const fallbackResponse = await runWithTransientBackendRetry(
           () =>
-            handleSingleModelChat(
-              body,
-              fallbackModel,
-              clientRawRequest,
-              request,
-              combo.name,
-              apiKeyInfo,
-              telemetry,
-              {
-                sessionId,
-                sessionAffinityKey,
-                emergencyFallbackTried: true,
-                isVirtualAutoCombo,
-                forceLiveComboTest: isComboLiveTest,
-                automatedProbe: isAutomatedProbe,
-                conversationId,
-                managedLease,
-                videoBridgeLog,
-                // The global fallback is still this combo request: keep its revoked accounts closed.
-                revokedCredentialFailoverGuard,
-                requireNativeVision,
-              },
-              combo.strategy,
-              true
+            emissary.runInEmissaryAttempt(attempt ?? null, () =>
+              handleSingleModelChat(
+                body,
+                fallbackModel,
+                clientRawRequest,
+                request,
+                combo.name,
+                apiKeyInfo,
+                telemetry,
+                {
+                  sessionId,
+                  sessionAffinityKey,
+                  emergencyFallbackTried: true,
+                  isVirtualAutoCombo,
+                  forceLiveComboTest: isComboLiveTest,
+                  automatedProbe: isAutomatedProbe,
+                  conversationId,
+                  managedLease,
+                  videoBridgeLog,
+                  // The global fallback is still this combo request: keep its revoked accounts closed.
+                  revokedCredentialFailoverGuard,
+                  requireNativeVision,
+                },
+                combo.strategy,
+                true
+              )
             ),
           { signal: signal ?? undefined, source: "global-fallback" }
         );
         if (fallbackResponse.ok) {
+          attempt?.accept();
           log.info("GLOBAL_FALLBACK", `Global fallback ${fallbackModel} succeeded`);
           recordTelemetry(telemetry);
           return withModalityBridgeHeader(
@@ -1775,7 +1781,9 @@ async function handleAdmittedChat(
 const handleChatWithAdmission = chatAdmission.withChatAdmission(
   (...args: Parameters<typeof handleChatImplementation>) =>
     runWithRequestTokenVault(() =>
-      runWithTurnExecutionOwnership(() => handleChatImplementation(...args))
+      runWithTurnExecutionOwnership(() =>
+        emissary.runWithEmissaryScope(emissaryHost, () => handleChatImplementation(...args))
+      )
     )
 );
 

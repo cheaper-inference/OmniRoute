@@ -29,7 +29,7 @@ export function describeUsageBlock(reason: UsageBlockReason): string {
 }
 
 /** The format chatCore will translate this request to. */
-function upstreamFormat(args: {
+export function upstreamFormat(args: {
   provider: string;
   modelStr: string;
   settings: Record<string, unknown>;

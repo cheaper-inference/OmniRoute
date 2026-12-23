@@ -103,6 +103,8 @@ import {
   getProviderCredentialsWithQuotaPreflight,
 } from "@/sse/services/auth";
 import { extractFacts } from "@/lib/memory/extraction";
+import { currentEmissaryAttempt } from "../../services/emissary/scope.ts";
+import { isJoinedReply } from "../../services/requestDedup.ts";
 // The leaf body is unchanged from the barrel, so its closed-over values keep
 // the barrel's types. This alias only exists so the deps bag type-checks.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -110,6 +112,7 @@ type Loose = any;
 export type NonStreamingDeps = Record<string, Loose> & { [k: string]: Loose };
 
 export async function runNonStreamingResponse(deps: NonStreamingDeps) {
+  const emissaryAttempt = currentEmissaryAttempt();
   const {
     apiKeyInfo,
     appendRequestLog,
@@ -1209,6 +1212,15 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         await runWithCodexResponseFence(providerResponse, () => onRequestSuccess(), true);
       }
       recordSuccessUsage();
+    }
+    // After the refusals above, and only for the request that made the provider call.
+    if (!isJoinedReply(providerResponse)) {
+      emissaryAttempt?.recordUsage({
+        usage,
+        status: providerResponse.status,
+        provider,
+        servedModel: currentModel === effectiveModel ? null : `${provider}/${currentModel}`,
+      });
     }
 
     // Durable Memory only learns from a reply the client receives: a guardrail-blocked (400) or

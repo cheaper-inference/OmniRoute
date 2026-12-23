@@ -21,6 +21,7 @@ import {
   responseCarriesToolCalls,
 } from "@/lib/semanticCache";
 import { isSmallEnoughForSemanticCache as defaultIsSmallEnough } from "../../utils/estimateSize.ts";
+import { dropAccountingDetails, type UsageLike } from "../../utils/usageTracking.ts";
 import { resolveSemanticCacheConfig } from "../../config/semanticCacheConfig.ts";
 import { getSemanticCacheManager } from "../../services/cache/semanticCacheManager.ts";
 
@@ -92,6 +93,12 @@ function writeStreamingCacheEntry(
     };
     if (Array.isArray(streamed.choices)) {
       cleanBody.choices = streamed.choices.map((choice, index) => ({ index, ...choice }));
+    }
+    if (streamed.usage) {
+      // A copy: the streamed summary is still used for the call log.
+      const usage = { ...(streamed.usage as UsageLike) };
+      dropAccountingDetails(usage);
+      cleanBody.usage = usage;
     }
     delete cleanBody._streamed;
     if (!deps.isSmallEnoughForSemanticCache(cleanBody)) return;
