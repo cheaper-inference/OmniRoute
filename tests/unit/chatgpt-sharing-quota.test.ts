@@ -106,6 +106,22 @@ test("#23854 a Subscription Sharing error stream normalizes to quota 429, not re
   assert.equal(typeOnlyCode.code, CODE, "the code survives the rate_limit_error type rewrite");
   assert.equal(isRequestScopedUpstreamFailure(typeOnlyCode), false);
 
+  const echoed400 = normalizeStreamFailurePayload({
+    status_code: 400,
+    error: {
+      type: "invalid_request_error",
+      message: `Unknown parameter: '${MESSAGE}'`,
+    },
+  });
+  assert.ok(echoed400, "normalizes explicit 400 phrase echo");
+  assert.equal(echoed400.status, 400);
+  assert.equal(echoed400.type, "invalid_request_error");
+  assert.equal(
+    isRequestScopedUpstreamFailure(echoed400),
+    true,
+    "an explicit 400 prose phrase echo stays request-scoped"
+  );
+
   assert.equal(
     isRequestScopedUpstreamFailure({
       status: 429,

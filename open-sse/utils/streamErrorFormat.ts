@@ -204,13 +204,16 @@ function looksLikeStreamRateLimit(code: string, type: string, message: string): 
 function isSubscriptionSharingStreamQuota(
   type: string | undefined,
   code: string,
-  message: string
+  message: string,
+  explicitStatus: number | null
 ): boolean {
-  return (
-    isChatGPTSubscriptionSharingQuotaText(message) ||
-    isChatGPTSubscriptionSharingQuotaCode(code) ||
-    isChatGPTSubscriptionSharingQuotaCode(type)
-  );
+  if (isChatGPTSubscriptionSharingQuotaCode(code) || isChatGPTSubscriptionSharingQuotaCode(type)) {
+    return true;
+  }
+  if (!isChatGPTSubscriptionSharingQuotaText(message)) return false;
+  // Prose only identifies the quota on a stream failure (no explicit status) or
+  // 200/429; an explicit 400 repeating caller text must stay request-scoped.
+  return explicitStatus == null || explicitStatus === 200 || explicitStatus === 429;
 }
 
 function resolveSubscriptionSharingStreamCode(code: string, type: string | undefined): string {
@@ -265,10 +268,6 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
             : typeof record.message === "string" && record.message.trim()
               ? record.message
               : "Upstream failure";
-  const subscriptionSharingQuota = isSubscriptionSharingStreamQuota(type, code, message);
-  const subscriptionSharingCode = resolveSubscriptionSharingStreamCode(code, type);
-  const requestScopedInputFailure =
-    !subscriptionSharingQuota && isRequestScopedStreamInputFailure(error, type, code);
   const explicitStatus =
     toStreamFailureStatus(error.status_code) ??
     toStreamFailureStatus(error.status) ??
@@ -276,6 +275,15 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
     toStreamFailureStatus(response.status) ??
     toStreamFailureStatus(record.status_code) ??
     toStreamFailureStatus(record.status);
+  const subscriptionSharingQuota = isSubscriptionSharingStreamQuota(
+    type,
+    code,
+    message,
+    explicitStatus
+  );
+  const subscriptionSharingCode = resolveSubscriptionSharingStreamCode(code, type);
+  const requestScopedInputFailure =
+    !subscriptionSharingQuota && isRequestScopedStreamInputFailure(error, type, code);
   const safety = classifyProviderSafetyError({
     status: explicitStatus,
     code: error.code,
