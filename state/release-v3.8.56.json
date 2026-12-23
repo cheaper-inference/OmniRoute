@@ -3,13 +3,48 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b647",
+    "batchId": "b648",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b647-eed921111cdc",
-    "candidateSha": "eed921111cdc942d0feb67fa382eba20ee15c00a",
-    "baseSha": "cc9c514a66a67c01090dbe3b62732b5c4944e521",
-    "treeSha": "58d120500b6f186567fa89d90d5a342800419213",
+    "candidateRef": "omni-queue/release-v3.8.56/b648-51119fc137cc",
+    "candidateSha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
+    "baseSha": "eed921111cdc942d0feb67fa382eba20ee15c00a",
+    "treeSha": "49d91a04a1c6cb9ebd66819e3c3e01ec4a0e8ac1",
     "prs": [
+      {
+        "n": 23912,
+        "head": "3713662f1d21393225eeb774fa74807983300b48",
+        "title": "fix(cli-tools): write wire_api responses for Codex settings",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-23T20:05:29Z"
+      },
+      {
+        "n": 23915,
+        "head": "02d56714e7e1009bb77ce06d3344afb1516ca135",
+        "title": "fix(cli-tools): set the act-mode model key for Cline (dashboard and setup-cline)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-23T20:06:01Z"
+      },
+      {
+        "n": 23929,
+        "head": "09b78f8cb38ab125ca4cfa13d594b2cf0b7eba07",
+        "title": "fix(quality): use the strict integrity mode in the lockfile gate",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T20:07:19Z"
+      },
+      {
+        "n": 23934,
+        "head": "80ba9dd1b97231c8404126baa222c93bdaf144a5",
+        "title": "fix(responses): report OmniRoute web searches with the official search action",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T20:07:47Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-23T20:12:46.082Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "cc9c514a66a67c01090dbe3b62732b5c4944e521",
+    "chainPrs": [
       {
         "n": 23911,
         "head": "c605afd8d84133814c4575bb9dd7a175b5f6d534",
@@ -17,14 +52,16 @@
         "author": "CavoruBot",
         "labeledAt": "2026-12-23T20:04:51Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T20:05:57.718Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "eed921111cdc942d0feb67fa382eba20ee15c00a",
+      "ref": "omni-queue/release-v3.8.56/b647-eed921111cdc",
+      "status": "green",
+      "startedAt": "2026-12-23T20:05:57.718Z",
+      "signatures": []
+    },
     {
       "baseSha": "cc9c514a66a67c01090dbe3b62732b5c4944e521",
       "ref": "omni-queue/release-v3.8.56/b646-cc9c514a66a6",
@@ -87,13 +124,6 @@
       "status": "green",
       "startedAt": "2026-12-23T15:29:26.883Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b677395d16d8e93ab812734310797e1ade4a62e4",
-      "ref": "omni-queue/release-v3.8.56/b637-b677395d16d8",
-      "status": "green",
-      "startedAt": "2026-12-23T15:11:21.927Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,48 +132,13 @@
   "counters": {
     "batchSeq": 648,
     "ciRuns": 528,
-    "landedPrs": 1254,
-    "landedBatches": 479,
+    "landedPrs": 1255,
+    "landedBatches": 480,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T19:58:34.035Z",
-      "type": "landed",
-      "batchId": "b597",
-      "prs": [
-        23716,
-        23709,
-        23726,
-        23730,
-        23719,
-        21231,
-        22545,
-        20838
-      ],
-      "sha": "801b3b5c1b7b6966cb00db323e7d6a0d33c769fe",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50886096370"
-    },
-    {
-      "at": "2026-12-21T20:25:24.742Z",
-      "type": "batch-started",
-      "batchId": "b598",
-      "prs": [
-        21859,
-        23722
-      ],
-      "sha": "471196c7c8b019f14eb87207abca7157cdbde6c5",
-      "detail": "2 PR(s) on 801b3b5c1b7b; window 9",
-      "labeledAt": {
-        "21859": "2026-12-21T20:12:59Z",
-        "23722": "2026-12-21T20:13:11Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50891167594"
-    },
     {
       "at": "2026-12-21T20:50:26.164Z",
       "type": "checks-green",
@@ -2776,9 +2771,30 @@
       ],
       "sha": "eed921111cdc942d0feb67fa382eba20ee15c00a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51431406076"
+    },
+    {
+      "at": "2026-12-23T20:31:51.759Z",
+      "type": "land-blessed",
+      "batchId": "b647",
+      "prs": [
+        23911
+      ],
+      "sha": "eed921111cdc942d0feb67fa382eba20ee15c00a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51431406076"
+    },
+    {
+      "at": "2026-12-23T20:31:56.479Z",
+      "type": "landed",
+      "batchId": "b647",
+      "prs": [
+        23911
+      ],
+      "sha": "eed921111cdc942d0feb67fa382eba20ee15c00a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51431406076"
     }
   ],
-  "updatedAt": "2026-12-23T20:31:49.530Z",
+  "updatedAt": "2026-12-23T20:32:07.647Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2789,60 +2805,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T20:12:10.732Z",
-  "stack": [
-    {
-      "batchId": "b648",
-      "candidateRef": "omni-queue/release-v3.8.56/b648-51119fc137cc",
-      "candidateSha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
-      "baseSha": "eed921111cdc942d0feb67fa382eba20ee15c00a",
-      "compareSha": "cc9c514a66a67c01090dbe3b62732b5c4944e521",
-      "treeSha": "49d91a04a1c6cb9ebd66819e3c3e01ec4a0e8ac1",
-      "prs": [
-        {
-          "n": 23912,
-          "head": "3713662f1d21393225eeb774fa74807983300b48",
-          "title": "fix(cli-tools): write wire_api responses for Codex settings",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-23T20:05:29Z"
-        },
-        {
-          "n": 23915,
-          "head": "02d56714e7e1009bb77ce06d3344afb1516ca135",
-          "title": "fix(cli-tools): set the act-mode model key for Cline (dashboard and setup-cline)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-23T20:06:01Z"
-        },
-        {
-          "n": 23929,
-          "head": "09b78f8cb38ab125ca4cfa13d594b2cf0b7eba07",
-          "title": "fix(quality): use the strict integrity mode in the lockfile gate",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T20:07:19Z"
-        },
-        {
-          "n": 23934,
-          "head": "80ba9dd1b97231c8404126baa222c93bdaf144a5",
-          "title": "fix(responses): report OmniRoute web searches with the official search action",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T20:07:47Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23911,
-          "head": "c605afd8d84133814c4575bb9dd7a175b5f6d534",
-          "title": "feat(providers): update Deepgram icon and brand color to the current logo",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-23T20:04:51Z"
-        }
-      ],
-      "startedAt": "2026-12-23T20:12:46.082Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T20:31:49.530Z"
-  }
+  "lastFullReadAt": "2026-12-23T20:32:02.720Z"
 }
