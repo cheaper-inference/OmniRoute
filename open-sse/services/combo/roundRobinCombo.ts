@@ -10,6 +10,7 @@ import {
   isModelLocked,
   recordProviderSuccess,
 } from "../accountFallback.ts";
+import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
 import { getOpencodeGoPlanLimitMatch } from "../../config/providerErrorRules.ts";
 import {
   errorResponse,
@@ -1400,7 +1401,8 @@ export async function handleRoundRobinCombo({
             targetCooldownMs > 0 &&
             // Persisted on the one account it belongs to; the step gate is shared by all accounts.
             getOpencodeGoPlanLimitMatch(provider, result.status, result.headers, errorText)
-              ?.scope !== "connection"
+              ?.scope !== "connection" &&
+            !isChatGPTSubscriptionSharingQuota(provider, result.status, errorText, structuredError)
           ) {
             semaphore.markRateLimited(semaphoreKey, targetCooldownMs);
             log.warn(
