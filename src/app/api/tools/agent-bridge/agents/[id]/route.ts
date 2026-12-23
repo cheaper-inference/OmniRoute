@@ -15,11 +15,11 @@ const PatchSchema = z.object({
   setup_completed: z.boolean(),
 });
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Params): Promise<Response> {
   try {
-    const { id } = params;
+    const { id } = await params;
     const target = resolveTarget(id) ?? null;
     if (!target) {
       return createErrorResponse({ status: 404, message: `Agent not found: ${id}` });
@@ -34,7 +34,7 @@ export async function GET(_request: Request, { params }: Params): Promise<Respon
 }
 
 export async function PATCH(request: Request, { params }: Params): Promise<Response> {
-  const { id } = params;
+  const { id } = await params;
 
   let body: unknown;
   try {
