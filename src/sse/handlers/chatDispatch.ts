@@ -12,6 +12,7 @@
 import { executeChatWithBreaker } from "./chatHelpers";
 import { resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
 import type { ComboFirstOutputHook } from "@omniroute/open-sse/services/combo/nonStreamFirstOutput.ts";
+import { runWithPhaseAttemptContext } from "@omniroute/open-sse/utils/phaseTiming.ts";
 import {
   watchComboTargetStall,
   type ComboStalledConnections,
@@ -51,7 +52,19 @@ type DispatchRuntimeOptions = {
  * A successful dispatch keeps that watch until the combo has the stream's first
  * output; any other outcome ends it.
  */
-export async function dispatchChatWithAffinityEviction(
+export function dispatchChatWithAffinityEviction(
+  args: DispatchArgs,
+  runtimeOptions: DispatchRuntimeOptions
+): Promise<Awaited<ReturnType<typeof executeChatWithBreaker>>> {
+  // Open the attempt phase scope at the dispatch seam: at this point the
+  // provider/connection target has been selected, and a fallback attempt gets
+  // its own selection timestamp relative to the prior attempt's end (#23897).
+  return runWithPhaseAttemptContext(() =>
+    dispatchChatWithAffinityEvictionInner(args, runtimeOptions)
+  );
+}
+
+async function dispatchChatWithAffinityEvictionInner(
   args: DispatchArgs,
   runtimeOptions: DispatchRuntimeOptions
 ): Promise<Awaited<ReturnType<typeof executeChatWithBreaker>>> {

@@ -13,6 +13,7 @@ import {
  */
 
 import type { RequestPipelinePayloads } from "@omniroute/open-sse/utils/requestLogger.ts";
+import { parsePhaseTiming } from "@omniroute/open-sse/utils/phaseTiming.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { getDbInstance } from "../db/core";
 import {
@@ -467,6 +468,11 @@ function mapSummaryRow(row: CallLogSummaryRow) {
       ? (requestSummary as Record<string, unknown>).upstreamHttp
       : null
   );
+  const phaseTiming = parsePhaseTiming(
+    requestSummary && typeof requestSummary === "object"
+      ? (requestSummary as Record<string, unknown>).phaseTiming
+      : null
+  );
   return {
     id: row.id,
     timestamp: row.timestamp,
@@ -524,6 +530,7 @@ function mapSummaryRow(row: CallLogSummaryRow) {
     artifactSha256: row.artifact_sha256,
     requestSummary,
     upstreamHttp,
+    phaseTiming,
     hasRequestBody: toNumber(row.has_request_body) === 1,
     hasResponseBody: toNumber(row.has_response_body) === 1,
     hasPipelineDetails: toNumber(row.has_pipeline_details) === 1,
@@ -859,11 +866,16 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
 
   const legacySummary = buildRequestSummary(logEntry.requestType, protectedRequestBody);
   const upstreamHttp = parseUpstreamHttp(entry.upstreamHttp);
-  const requestSummary = noLogEnabled
-    ? null
-    : upstreamHttp
-      ? JSON.stringify({ ...(legacySummary ? JSON.parse(legacySummary) : {}), upstreamHttp })
+  const phaseTiming = parsePhaseTiming(entry.phaseTiming);
+  const mergedSummary =
+    upstreamHttp || phaseTiming
+      ? JSON.stringify({
+          ...(legacySummary ? JSON.parse(legacySummary) : {}),
+          ...(upstreamHttp ? { upstreamHttp } : {}),
+          ...(phaseTiming ? { phaseTiming } : {}),
+        })
       : legacySummary;
+  const requestSummary = noLogEnabled ? null : mergedSummary;
   const detailExpected =
     !metadataOnly &&
     !noLogEnabled &&

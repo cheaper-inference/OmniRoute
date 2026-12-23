@@ -3,7 +3,8 @@
  *
  * Owns a per-call context that acquires exactly once after API-key policy and
  * attaches/releases the admitted lease around the handler response or throw.
- * No AsyncLocalStorage, no route registry — one higher-order wrapper only.
+ * Admission state itself is plain per-call context, not AsyncLocalStorage; the
+ * wrapper opens a separate request phase-timing scope around the call.
  */
 
 import {
@@ -17,6 +18,7 @@ import type { KeyQuotaReservation } from "@/domain/keyQuota";
 import { releaseChatAdmissionAfterHandler } from "@/shared/middleware/chatAdmissionRelease";
 import type { RequestPriorityClass } from "@omniroute/open-sse/utils/requestPriority.ts";
 import { capClientRetryAfter } from "@/shared/middleware/clientRetryAfterCap";
+import { runWithPhaseRequestContext } from "@omniroute/open-sse/utils/phaseTiming.ts";
 
 /** Single fairness bucket for unauthenticated / keyless traffic. Opaque; never a raw key. */
 export const ANONYMOUS_ADMISSION_TENANT_KEY = "anonymous";
@@ -342,7 +344,7 @@ export function withChatAdmission(
   implementation: HandleChatImplementation,
   options: WithChatAdmissionOptions = {}
 ) {
-  return async function handleChat(
+  const handleChat = async function handleChat(
     request: any,
     clientRawRequest: any = null,
     preParsedBody: any = null,
@@ -397,4 +399,6 @@ export function withChatAdmission(
       throw err;
     }
   };
+  return (...args: Parameters<typeof handleChat>) =>
+    runWithPhaseRequestContext(() => handleChat(...args));
 }

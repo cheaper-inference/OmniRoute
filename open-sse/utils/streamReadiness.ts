@@ -18,6 +18,33 @@ import {
   CODEX_REASONING_REPLAY_ERROR_CODE,
   matchesReasoningReplayRejectionMessage,
 } from "../executors/codex/reasoningReplayRejection.ts";
+import { selectHttpResponse } from "./providerHttpAttempts.ts";
+import { notePhaseFirstUpstreamByte, type PhaseAttemptRef } from "./phaseTiming.ts";
+
+/**
+ * Record the first non-empty raw upstream chunk against its HTTP send so the
+ * call log can separate upstream byte arrival from first parsed/forwarded
+ * output (#23897). Callers that already hold the attempt selection pass it
+ * explicitly; the response association is the fallback.
+ */
+function noteReadinessFirstByte(response: Response, phaseAttempt: PhaseAttemptRef | null): void {
+  const selection = phaseAttempt ? null : selectHttpResponse(response);
+  const ref = selection?.current ?? null;
+  notePhaseFirstUpstreamByte(
+    Date.now(),
+    phaseAttempt ??
+      (ref
+        ? {
+            attemptId: ref.record.id,
+            attemptOrdinal: ref.record.ordinal,
+            groupId: ref.groupId,
+            connectionId: ref.record.connectionId ?? null,
+            startedAt: ref.record.startedAt,
+            endedAt: ref.record.endedAt,
+          }
+        : null)
+  );
+}
 
 type StreamReadinessLogger = {
   debug?: (tag: string, message: string) => void;
@@ -981,6 +1008,8 @@ export async function ensureStreamReadiness(
     contentProbeMs?: number;
     /** Request signal. An abort on it that is not a deadline is a client disconnect, not a stall. */
     signal?: AbortSignal | null;
+    /** Attempt identity for the first-byte phase mark when the response is already rewrapped. */
+    phaseAttempt?: PhaseAttemptRef | null;
   }
 ): Promise<StreamReadinessResult> {
   if (!response.body || options.timeoutMs <= 0) return { ok: true, response };
@@ -1192,6 +1221,10 @@ export async function ensureStreamReadiness(
           };
         }
         return failOnTimeout();
+      }
+
+      if (!readResult.done && readResult.value && readResult.value.byteLength > 0) {
+        noteReadinessFirstByte(response, options.phaseAttempt ?? null);
       }
 
       if (readResult.done) {

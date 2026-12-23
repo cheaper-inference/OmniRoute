@@ -251,11 +251,28 @@ test("bounded read abandons past the cap without buffering everything", async ()
   assert.equal(out, null, "past-cap body must be abandoned, not buffered");
 });
 
-// #14691: a turn that already carries content or a tool call stops the bounded read at its
-// first useful chunk (`early-pass`); only content-free turns are drained to the end. The
-// "intact body" contract therefore applies to a content-free (reasoning-only) turn.
-const contentFreeBody = () =>
-  sse(chatChunk({ reasoning_content: "thinking" }), chatChunk({}, "stop"));
+// #14691: a turn that already carries usable output stops the bounded read at its
+// first useful chunk (`early-pass`); only turns without output are drained to the end.
+// The "intact body" contract therefore applies to a content-free turn (finish only).
+const contentFreeBody = () => sse(chatChunk({}, "stop"));
+
+test("bounded read early-passes a client-visible reasoning frame (#23897)", async () => {
+  const body = sse(chatChunk({ reasoning_content: "thinking" }));
+  const visible = await readBoundedResponseOutcome(
+    new Response(body, { status: 200 }),
+    FLUSH_EMPTY_RETRY_MAX_BYTES,
+    0,
+    { reasoningVisible: true }
+  );
+  assert.deepEqual(visible, { kind: "early-pass" });
+  assert.equal(judgeBufferedTurn(visible, FORMATS.OPENAI, FORMATS.OPENAI, false).kind, "pass");
+  const hidden = await readBoundedResponseOutcome(
+    new Response(body, { status: 200 }),
+    FLUSH_EMPTY_RETRY_MAX_BYTES,
+    0
+  );
+  assert.equal(hidden.kind, "text", "a client that hides reasoning must still classify the turn");
+});
 
 test("bounded read returns small bodies intact", async () => {
   const body = contentFreeBody();
