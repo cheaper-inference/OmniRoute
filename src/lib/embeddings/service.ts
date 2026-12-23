@@ -42,6 +42,12 @@ import { embeddingSuccessResponse } from "./billing";
 import { resolveLocalSyncedEndpointRoute } from "@/lib/providerModels/syncedEndpointRouting";
 import { resolveAlibabaProviderEmbeddingUrl } from "@/shared/constants/alibabaProviderRegions";
 import { ensureCopilotEmbeddingToken } from "./copilotToken";
+import {
+  forgetEmbeddingNotFound,
+  isLocalEmbeddingProvider,
+  noteEmbeddingNotFound,
+  selectEmbeddingAccount,
+} from "./accountNotFoundMemory";
 
 /**
  * A local server (llama.cpp, LM Studio, …) embeds with whatever model it loaded and
@@ -267,8 +273,10 @@ export async function createEmbeddingResponse(
   let credentialsProviderId = provider;
   // A local custom node matched by prefix: classify its failures by node id, the way the
   // remote-node fallback below does, so the per-model rules for compatible providers apply.
+  // A synced-endpoint route already chose a built-in provider, even if a node has its prefix.
   if (
     !options.resolvedProvider &&
+    !syncedEndpointRoute &&
     providerConfig &&
     providerConfig === dynamicProviders.find((dp) => dp.id === provider)
   ) {
@@ -279,12 +287,18 @@ export async function createEmbeddingResponse(
   // #11088: synced-endpoint route — the connection advertising this endpoint
   // supplies credentials and its configured base URL directly.
   if (syncedEndpointRoute) {
-    credentials = await getProviderCredentials(
+    credentials = await selectEmbeddingAccount(
       provider,
-      null,
-      narrowConnectionScope(keyConnections, syncedEndpointRoute.connectionIds),
-      syncedEndpointRoute.model,
-      { serviceKind: "embedding" }
+      resolvedModel,
+      (excludeConnectionIds) =>
+        getProviderCredentials(
+          provider,
+          null,
+          narrowConnectionScope(keyConnections, syncedEndpointRoute.connectionIds),
+          syncedEndpointRoute.model,
+          { serviceKind: "embedding", excludeConnectionIds }
+        ),
+      { keyOptional: true }
     );
     if (!credentials) {
       return errorResponse(
@@ -409,9 +423,15 @@ export async function createEmbeddingResponse(
   }
 
   if (!credentials && providerConfig.authType !== "none") {
-    credentials = await getProviderCredentials(credentialsProviderId, null, keyConnections, null, {
-      serviceKind: "embedding",
-    });
+    credentials = await selectEmbeddingAccount(
+      credentialsProviderId,
+      resolvedModel,
+      (excludeConnectionIds) =>
+        getProviderCredentials(credentialsProviderId, null, keyConnections, null, {
+          serviceKind: "embedding",
+          excludeConnectionIds,
+        })
+    );
     if (!credentials) {
       return errorResponse(
         HTTP_STATUS.BAD_REQUEST,
@@ -443,12 +463,7 @@ export async function createEmbeddingResponse(
     if (isKeyScopeBlockedCredentials(credentials)) {
       return keyScopeBlockedResponse(provider, credentials);
     }
-  } else if (
-    provider === "ollama-local" ||
-    provider === "lmstudio" ||
-    provider === "llama-cpp" ||
-    provider === "lemonade"
-  ) {
+  } else if (isLocalEmbeddingProvider(provider)) {
     // Local providers are key-optional, but a configured connection can provide
     // a custom host or API key (e.g. Lemonade bearer auth). Hydrate that optional
     // connection without imposing an authentication requirement, then keep the
@@ -460,12 +475,17 @@ export async function createEmbeddingResponse(
       servingIds && servingIds.length === 0
         ? null
         : withoutKeyScopeBlocked(
-            await getProviderCredentials(
+            await selectEmbeddingAccount(
               credentialsProviderId,
-              null,
-              narrowConnectionScope(keyConnections, servingIds),
-              null,
-              { serviceKind: "embedding" }
+              resolvedModel,
+              (excludeConnectionIds) =>
+                getProviderCredentials(
+                  credentialsProviderId,
+                  null,
+                  narrowConnectionScope(keyConnections, servingIds),
+                  null,
+                  { serviceKind: "embedding", excludeConnectionIds }
+                )
             )
           );
     if (
@@ -480,9 +500,12 @@ export async function createEmbeddingResponse(
     // LAN Ollama still works (#6925). A stored API key on that same
     // node must still ride outbound, matching dashboard Check.
     const keyedCredentials = withoutKeyScopeBlocked(
-      await getProviderCredentials(credentialsProviderId, null, keyConnections, null, {
-        serviceKind: "embedding",
-      })
+      await selectEmbeddingAccount(credentialsProviderId, resolvedModel, (excludeConnectionIds) =>
+        getProviderCredentials(credentialsProviderId, null, keyConnections, null, {
+          serviceKind: "embedding",
+          excludeConnectionIds,
+        })
+      )
     );
     if (
       keyedCredentials &&
@@ -613,6 +636,7 @@ export async function createEmbeddingResponse(
 
   if (result.success) {
     if (credentials) await clearRecoveredProviderState(credentials as Record<string, unknown>);
+    forgetEmbeddingNotFound(credentialsProviderId, resolvedModel, connectionIdForProxy);
     return embeddingSuccessResponse(result.data, responseHeaders, {
       provider,
       model: effectiveModel ?? "",
@@ -629,11 +653,14 @@ export async function createEmbeddingResponse(
   // embedding request skips this account. Mirrors chat.ts behavior.
   // Skip for 400 (bad request) — the account is fine, the request was wrong.
   // Skip for 404 too: the embeddings endpoint or model is not served here (e.g. a
-  // compatible chat provider with no /embeddings). Another account of the same
-  // provider would 404 the same way, and the model lockout key carries no endpoint,
-  // so recording it would also take this model (or the connection) out of chat.
+  // compatible chat provider with no /embeddings), and the model lockout key carries no
+  // endpoint, so recording it would also take this model (or the connection) out of chat.
+  // The embeddings-only memory below moves the next request to another account instead.
   // Best-effort: don't block the error response on the DB write.
   const HARD_ERROR_STATUSES = new Set([401, 402, 403, 429, 500, 502, 503, 504]);
+  if (result.status === 404) {
+    noteEmbeddingNotFound(credentialsProviderId, resolvedModel, connectionIdForProxy);
+  }
   if (
     credentials &&
     "connectionId" in credentials &&
