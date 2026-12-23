@@ -876,15 +876,15 @@ test("Kimi Coding: a very deep schema does not overflow the stack", () => {
 test("Kimi Coding: references are inlined as deep as the schema walk goes; a deeper one stays with its definition", () => {
   const schema: Rec = {
     type: "object",
-    // 32 schema levels below the root, the last level the walk rewrites; and 101.
-    properties: { near: refBelow(31), far: refBelow(100) },
+    // The reference sits at schema level 32 (the last level the walk visits) or at level 33.
+    properties: { near: refBelow(31), far: refBelow(32) },
     $defs: { leaf: { type: "string" } },
   };
   const out = normalizeKimiToolSchemas([chatTool("t", schema)]) as unknown[];
   const params = paramsOf(out[0]);
   const props = params.properties as Record<string, Rec>;
   assert.deepEqual(childAt(props.near, 31), { type: "string" });
-  assert.deepEqual(childAt(props.far, 100), { $ref: "#/$defs/leaf" });
+  assert.deepEqual(childAt(props.far, 32), { $ref: "#/$defs/leaf" });
   assert.deepEqual(params.$defs, { leaf: { type: "string" } });
 });
 
