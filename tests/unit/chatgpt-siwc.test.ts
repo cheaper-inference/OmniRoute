@@ -672,6 +672,27 @@ test("request uses public Responses contract, preserves opaque items and package
   assert.equal(result.status, 403);
 });
 
+test("request omits replayed web-search actions the Responses API rejects (#23881)", () => {
+  const call = (action: unknown) => ({
+    type: "web_search_call",
+    id: "ws_1",
+    status: "completed",
+    action,
+  });
+  const unsupported = call({ type: "other" });
+  const supported = [
+    call({ type: "search", query: "q" }),
+    call({ type: "open_page", url: "https://example.invalid" }),
+    call({ type: "find_in_page", url: "https://example.invalid", pattern: "p" }),
+  ];
+  const body = prepareChatGptRequest("test-model", { input: [unsupported, ...supported] });
+  assert.deepEqual(body.input, [
+    { type: "web_search_call", id: "ws_1", status: "completed" },
+    ...supported,
+  ]);
+  assert.deepEqual(unsupported.action, { type: "other" }, "the caller's request stays unchanged");
+});
+
 test("code exchange uses issued client and resource; refresh rotates credentials without scope widening", async (t) => {
   const { attempt } = createChatGptAttempt("https://router.example", 1455, "host");
   let form: URLSearchParams;

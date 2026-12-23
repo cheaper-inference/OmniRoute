@@ -294,7 +294,12 @@ function isGrokBuildReasoningItem(item: unknown): boolean {
 
 const CODEX_WEB_SEARCH_ACTIONS = new Set(["search", "open_page", "find_in_page"]);
 
-function sanitizeCodexWebSearchAction(item: unknown): unknown {
+/**
+ * Drops a replayed `web_search_call` action that the OpenAI Responses backend rejects.
+ * @param item - Responses input item.
+ * @returns The item itself, or a copy without its unsupported `action`.
+ */
+export function sanitizeCodexWebSearchAction(item: unknown): unknown {
   const record = toRecord(item);
   if (record?.type !== "web_search_call" || record.action === undefined) return item;
   const action = toRecord(record.action);

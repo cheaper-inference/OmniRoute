@@ -7,6 +7,7 @@ import {
 } from "./base.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { hasChatGptPlanScope } from "../config/chatgpt.ts";
+import { sanitizeCodexWebSearchAction } from "../services/responsesInputSanitizer.ts";
 import { getAccessToken, runWithOnPersist } from "../services/tokenRefresh.ts";
 import { errorResponse } from "../utils/error.ts";
 import { deriveCodexConversationCacheKey } from "./codex/promptCacheKey.ts";
@@ -67,9 +68,9 @@ export function prepareChatGptRequest(model: string, source: unknown) {
         ? body.input
         : [];
   body.input = input.map((value) => {
-    const item = record.parse(value);
+    const item = record.parse(sanitizeCodexWebSearchAction(value));
     if (item.type === "additional_tools") checkTools(item.tools);
-    // Preserve opaque reasoning and tool items; normalize only message roles.
+    // Preserve opaque reasoning and tool items; normalize only message roles and web-search actions.
     return item.role === "system" ? { ...item, role: "developer" } : { ...item };
   });
   if (body.tools !== undefined) {
