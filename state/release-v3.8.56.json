@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b647",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b647-eed921111cdc",
+    "candidateSha": "eed921111cdc942d0feb67fa382eba20ee15c00a",
+    "baseSha": "cc9c514a66a67c01090dbe3b62732b5c4944e521",
+    "treeSha": "58d120500b6f186567fa89d90d5a342800419213",
+    "prs": [
+      {
+        "n": 23911,
+        "head": "c605afd8d84133814c4575bb9dd7a175b5f6d534",
+        "title": "feat(providers): update Deepgram icon and brand color to the current logo",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-23T20:04:51Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-23T20:05:57.718Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "cc9c514a66a67c01090dbe3b62732b5c4944e521",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 646,
-    "ciRuns": 526,
+    "batchSeq": 647,
+    "ciRuns": 527,
     "landedPrs": 1254,
     "landedBatches": 479,
     "redBatches": 50,
@@ -88,16 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T19:46:42.806Z",
-      "type": "landed",
-      "batchId": "b596",
-      "prs": [
-        23720
-      ],
-      "sha": "3762143c8348137939583169c02c75e13254550b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50884003379"
-    },
     {
       "at": "2026-12-21T19:57:52.576Z",
       "type": "checks-green",
@@ -2752,9 +2762,25 @@
       ],
       "sha": "cc9c514a66a67c01090dbe3b62732b5c4944e521",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51419525034"
+    },
+    {
+      "at": "2026-12-23T20:06:00.272Z",
+      "type": "batch-started",
+      "batchId": "b647",
+      "prs": [
+        23911
+      ],
+      "sha": "eed921111cdc942d0feb67fa382eba20ee15c00a",
+      "detail": "1 PR(s) on cc9c514a66a6; window 11",
+      "labeledAt": {
+        "23911": "2026-12-23T20:04:51Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51426288999"
     }
   ],
-  "updatedAt": "2026-12-23T19:31:49.910Z",
+  "updatedAt": "2026-12-23T20:06:02.041Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
