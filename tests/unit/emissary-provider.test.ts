@@ -133,6 +133,16 @@ test("key validation: 401 and 403 are an invalid key", async () => {
   }
 });
 
+test("key validation: 429 doesn't fail a good key", async () => {
+  const { transport } = fakeTransport(() => new Response("upstream says wait", { status: 429 }));
+  assert.deepEqual(await validateEmissaryProvider({ apiKey: "em-key", transport }), {
+    valid: true,
+    error: null,
+    method: "emissary_router_models",
+    warning: "Rate limited, but credentials appear valid",
+  });
+});
+
 test("key validation: an empty key makes no call", async () => {
   const { calls, transport } = fakeTransport(routerModels);
   for (const apiKey of ["", "  ", null, undefined]) {

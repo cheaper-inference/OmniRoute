@@ -18,23 +18,19 @@ import {
   type UsageLike,
 } from "../../utils/usageTracking.ts";
 import {
+  OUTAGE_REASONS,
   sendUsageReport,
   type EmissaryEndpoint,
-  type EmissaryFailureReason,
   type EmissaryTransport,
 } from "./client.ts";
 import type { EmissaryHost } from "./host.ts";
+import { createLogLimiter } from "./logLimit.ts";
 
 const log = logger("EMISSARY");
+const shouldLog = createLogLimiter();
 
 const REPORT_TIMEOUT_MS = 5000;
 const RETRY_DELAYS_MS = [500, 1000];
-const RETRYABLE: ReadonlySet<EmissaryFailureReason> = new Set([
-  "timeout",
-  "network_error",
-  "http_5xx",
-]);
-const WARNING_INTERVAL_MS = 60_000;
 
 export type ReportedUsage = {
   input_tokens: number;
@@ -95,14 +91,9 @@ export function toReportedUsage(
   return hasInput > 0 ? reported : null;
 }
 
-const lastWarnedAt = new Map<string, number>();
-
 /** At most once a minute per combo and model. */
 export function warnMissingUsage(comboName: string, modelStr: string, decisionId: string): void {
-  const key = JSON.stringify([comboName, modelStr]);
-  const now = Date.now();
-  if (now - (lastWarnedAt.get(key) ?? -Infinity) < WARNING_INTERVAL_MS) return;
-  lastWarnedAt.set(key, now);
+  if (!shouldLog("warn", comboName, modelStr)) return;
   log.warn(`${modelStr} returned no token counts; usage not reported to Emissary`, { decisionId });
 }
 
@@ -135,7 +126,7 @@ async function deliver({ endpoint, decisionId, payload }: UsageReport): Promise<
       ...(testTransport ? { transport: testTransport } : {}),
     });
     if (result.ok === true) return;
-    if (retry >= RETRY_DELAYS_MS.length || !RETRYABLE.has(result.reason)) {
+    if (retry >= RETRY_DELAYS_MS.length || !OUTAGE_REASONS.has(result.reason)) {
       log.debug("usage report failed", {
         reason: result.reason,
         model: payload.model,

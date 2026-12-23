@@ -7,12 +7,20 @@ function record(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+/** A Messages thinking budget is the only thing whose handling depends on the target's format. */
+export function needsTargetFormat(
+  body: Record<string, unknown>,
+  sourceFormat: string | null
+): boolean {
+  return sourceFormat === "claude" && record(body.thinking)?.budget_tokens !== undefined;
+}
+
 /** The same body when there is no effort, else a changed copy. */
 export function applyEmissaryEffort(
   body: Record<string, unknown>,
   effort: EmissaryEffort | null,
   sourceFormat: string | null,
-  targetFormat: string
+  targetFormat: string | null
 ): Record<string, unknown> {
   if (!effort) return body;
   const next = { ...body };
@@ -26,7 +34,7 @@ export function applyEmissaryEffort(
 
   next.output_config = { ...record(next.output_config), effort };
   // Claude takes a budget and an effort together. Elsewhere the budget would win.
-  if (targetFormat !== "claude" && record(next.thinking)?.budget_tokens !== undefined) {
+  if (targetFormat !== "claude" && needsTargetFormat(body, sourceFormat)) {
     next.thinking = { type: "adaptive" };
   }
   return next;

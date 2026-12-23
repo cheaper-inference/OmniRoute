@@ -1,6 +1,6 @@
 /** Starts the attempt of a target the combo is about to dispatch. */
 import type { HandleSingleModel } from "../combo/types.ts";
-import { applyEmissaryEffort } from "./effort.ts";
+import { applyEmissaryEffort, needsTargetFormat } from "./effort.ts";
 import { currentEmissaryScope, runInEmissaryAttempt, type EmissaryAttempt } from "./scope.ts";
 import { stepTargetFormat, type UsageStep } from "./targets.ts";
 
@@ -15,7 +15,9 @@ export async function beginTargetAttempt<T extends Record<string, unknown>>(
   const attempt = scope?.beginAttempt(comboName, step.modelStr) ?? null;
   if (!scope || !attempt?.effort) return { attempt, body };
   try {
-    const targetFormat = await stepTargetFormat(step, scope.host, sourceFormat);
+    const targetFormat = needsTargetFormat(body, sourceFormat)
+      ? await stepTargetFormat(step, scope.host, sourceFormat)
+      : null;
     const changed = applyEmissaryEffort(body, attempt.effort, sourceFormat, targetFormat);
     return { attempt, body: changed as T };
   } catch {

@@ -239,7 +239,8 @@ async function poolForRequest(
 
 /**
  * What the auto resolver starts an `emissary` combo from: its targets and the strategy's context,
- * or the 400 when no mapped model can report usage. Without a valid config every target stays.
+ * or the 400 when no mapped model can report usage. Without a valid config, or a mapped model that
+ * is still in the combo, every target stays and Emissary isn't asked.
  */
 export async function prepareEmissaryRouting(
   host: EmissaryHost | null,
@@ -258,8 +259,10 @@ export async function prepareEmissaryRouting(
     resolution.config,
     request
   );
-  if (usable.length === 0 && blocked.length > 0) {
-    return { earlyResponse: emissaryUsageRequiredResponse(blocked) };
+  if (usable.length === 0) {
+    if (blocked.length > 0) return { earlyResponse: emissaryUsageRequiredResponse(blocked) };
+    // None of the mapped models is in the combo any more: its other models serve.
+    return { targets, context: { ...request, resolution: { valid: false }, subscriptionModels } };
   }
   return { targets: usable, context: { ...request, subscriptionModels } };
 }

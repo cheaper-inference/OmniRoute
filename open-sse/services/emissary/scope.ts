@@ -5,11 +5,12 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import type {
-  EmissaryCandidate,
-  EmissaryEffort,
-  EmissaryEndpoint,
-  EmissaryFailureReason,
+import {
+  OUTAGE_REASONS,
+  type EmissaryCandidate,
+  type EmissaryEffort,
+  type EmissaryEndpoint,
+  type EmissaryFailureReason,
 } from "./client.ts";
 import type { EmissaryHost } from "./host.ts";
 import { targetKey } from "./targets.ts";
@@ -25,7 +26,6 @@ export type EmissaryFallbackReason =
   | "circuit_open"
   | "not_configured"
   | "missing_credential"
-  | "request_too_large"
   | "no_mapped_candidate"
   | "unsupported_request_type"
   | "decided_upstream";
@@ -73,7 +73,8 @@ export interface EmissaryScope {
   readonly host: EmissaryHost;
   /**
    * Runs `decide` once per combo. Combos decide one after the other, and once one has a decision
-   * the others get `decided_upstream`. Never rejects.
+   * the others get `decided_upstream`. Once Emissary is unreachable, the others get that same
+   * fallback. Never rejects.
    */
   decideOnce(comboName: string, decide: () => Promise<EmissaryOutcome>): Promise<EmissaryOutcome>;
   /** `null` when this combo made no decision. */
@@ -129,6 +130,7 @@ function createScope(host: EmissaryHost): EmissaryScope {
   const outcomes = new Map<string, Promise<EmissaryOutcome>>();
   let lastOutcome: Promise<unknown> = Promise.resolve();
   let decision: EmissaryDecision | null = null;
+  let outage: EmissaryFallback | null = null;
   let reported = false;
   let acceptedCount = 0;
 
@@ -158,9 +160,11 @@ function createScope(host: EmissaryHost): EmissaryScope {
       if (known) return known;
       const outcome = lastOutcome.then(async (): Promise<EmissaryOutcome> => {
         if (decision) return { fallback: "decided_upstream" };
+        if (outage) return outage;
         try {
           const result = await decide();
           if ("decisionId" in result) decision = result;
+          else if (OUTAGE_REASONS.has(result.fallback)) outage = result;
           return result;
         } catch {
           return { fallback: "invalid_response" };

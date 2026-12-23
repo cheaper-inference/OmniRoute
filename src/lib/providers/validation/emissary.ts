@@ -27,10 +27,12 @@ export async function validateEmissaryProvider({
     { baseUrl, apiKey: key },
     { timeoutMs: 10_000, transport }
   );
-  if (result.ok) return { valid: true, error: null, method: "emissary_router_models" };
+  const valid = { valid: true, error: null, method: "emissary_router_models" };
+  if (result.ok) return valid;
 
   // `strict: false` does not narrow the union by the boolean `ok`.
-  const { reason } = result as { reason: string };
+  const { reason, status } = result as { reason: string; status?: number };
+  if (status === 429) return { ...valid, warning: "Rate limited, but credentials appear valid" };
   if (reason === "unauthorized") return { valid: false, error: "Invalid API key" };
   return { valid: false, error: `Emissary unreachable (${reason})` };
 }

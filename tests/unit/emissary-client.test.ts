@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import { getEventListeners } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { after, afterEach, test } from "node:test";
+import { after, afterEach, test, type TestContext } from "node:test";
 
 import {
   fetchRouterModels,
   requestRoute,
   resolveEmissaryEndpoint,
-  routeRequestTooLarge,
   sendUsageReport,
   type EmissaryResult,
   type EmissaryTransport,
@@ -149,7 +148,9 @@ test("failures by status", async () => {
 test("invalid router config keeps only bounded field paths", async () => {
   const details = [
     { loc: ["target_models", 0, "name"], msg: "secret text" },
-    { loc: ["a\nb\u2028c", "d".repeat(300)] },
+    { loc: ["target_models", "secret text", { secret: "text" }, "name"] },
+    { loc: ["https://x.test/?t=secret text", "e".repeat(101), null, ["secret text"]] },
+    { loc: Array.from({ length: 5 }, () => "d".repeat(99)) },
     { msg: "secret text" },
     ...Array.from({ length: 40 }, (_, i) => ({ loc: ["f", i] })),
   ];
@@ -161,7 +162,21 @@ test("invalid router config keeps only bounded field paths", async () => {
   assert.equal(result.status, 400);
   assert.equal(result.fields?.length, 20);
   assert.equal(result.fields?.[0], "target_models.0.name");
-  assert.equal(result.fields?.[1], `abc.${"d".repeat(196)}`);
+  assert.equal(result.fields?.[1], "target_models.name");
+  assert.equal(result.fields?.[2], `${"d".repeat(99)}.${"d".repeat(99)}.`);
+});
+
+test("a loc that can't be turned into a string is skipped", async () => {
+  const details = [{ loc: [{ toString: 1, valueOf: 1 }, "name"] }];
+  const result = await call(
+    recorder(json({ error: "Invalid router_config", details }, 400)).transport
+  );
+  assert.deepEqual(result, {
+    ok: false,
+    reason: "invalid_router_config",
+    status: 400,
+    fields: ["name"],
+  });
 });
 
 test("unreadable answers", async () => {
@@ -175,7 +190,9 @@ test("unreadable answers", async () => {
     json({ ...route, decision_id: ".." }),
     json({ ...route, decision_id: "a\nb" }),
     json({ ...route, decision_id: "\ud800" }),
-    json({ ...route, decision_id: "x".repeat(201) }),
+    json({ ...route, decision_id: "x".repeat(101) }),
+    json({ ...route, decision_id: "secret text" }),
+    json({ ...route, decision_id: "https://x.test/?t=S" }),
     json({ ...route, candidates: {} }),
     json(null),
   ];
@@ -275,26 +292,30 @@ test("the caller's abort listener is removed on every path", async () => {
   }
 });
 
-test("request size cap", () => {
-  assert.equal(routeRequestTooLarge(payload), false);
+test("a request over 4 MB is never sent", async () => {
+  const { calls, transport } = recorder(json(route));
   const big = { ...payload, body: { input: "é".repeat(2 * 1024 * 1024) } };
-  assert.equal(routeRequestTooLarge(big), true);
+  assert.deepEqual(seen(await requestRoute(endpoint, big, { timeoutMs: 3000, transport })), {
+    ok: false,
+    reason: "request_too_large",
+  });
+  assert.equal(calls.length, 0);
 });
 
 test("usage report", async () => {
   const report = { model: "claude-haiku-5.5", usage: { input_tokens: 1 }, status: 200 };
   const { calls, transport } = recorder(new Response(null, { status: 202 }));
   const options = { timeoutMs: 5000, transport };
-  assert.deepEqual(await sendUsageReport(endpoint, "rd/1", report, options), {
+  assert.deepEqual(await sendUsageReport(endpoint, "rd:1", report, options), {
     ok: true,
     value: null,
   });
-  assert.equal(calls[0].url, "https://api.withemissary.com/v1/route/rd%2F1/usage");
+  assert.equal(calls[0].url, "https://api.withemissary.com/v1/route/rd%3A1/usage");
   assert.equal(calls[0].init.method, "POST");
   assert.equal(calls[0].init.redirect, "error");
   assert.deepEqual(JSON.parse(calls[0].init.body ?? ""), report);
 
-  for (const id of [".", "..", "", "\ud800"]) {
+  for (const id of [".", "..", "", "\ud800", "rd/1", "secret text"]) {
     assert.deepEqual(seen(await sendUsageReport(endpoint, id, report, options)), {
       ok: false,
       reason: "invalid_response",
@@ -493,7 +514,26 @@ test("router models parse leniently", async () => {
   }
 });
 
-test("the default transport refuses redirects and never retries", async (t) => {
+/** The transport's outbound guard: with these set, it could refuse the local server. */
+const GUARD_ENV_NAMES = [
+  "OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS",
+  "OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS",
+  "OUTBOUND_SSRF_GUARD_ENABLED",
+];
+
+function clearGuardEnv(t: TestContext): void {
+  for (const name of GUARD_ENV_NAMES) {
+    const value = process.env[name];
+    if (value === undefined) continue;
+    delete process.env[name];
+    t.after(() => {
+      process.env[name] = value;
+    });
+  }
+}
+
+test("the default transport refuses redirects and tries once", async (t) => {
+  clearGuardEnv(t);
   const hits: string[] = [];
   const server = createServer((request, response) => {
     hits.push(request.url ?? "");
@@ -509,18 +549,20 @@ test("the default transport refuses redirects and never retries", async (t) => {
   const { port } = server.address() as AddressInfo;
   const local = { baseUrl: `http://127.0.0.1:${port}`, apiKey: "test-key" };
 
-  const redirected = await requestRoute(local, payload, { timeoutMs: 3000 });
+  // The first call also loads the network modules, which can take seconds.
+  const redirected = await requestRoute(local, payload, { timeoutMs: 30_000 });
   assert.deepEqual(seen(redirected), { ok: false, reason: "invalid_response" });
   assert.deepEqual(hits, ["/v1/route"]);
 
-  // A GET is what safeOutboundFetch would retry by default.
+  // One attempt is also safeOutboundFetch's default, so this doesn't show that `retry` is off.
   hits.length = 0;
-  const unavailable = await fetchRouterModels(local, { timeoutMs: 3000 });
+  const unavailable = await fetchRouterModels(local, { timeoutMs: 30_000 });
   assert.deepEqual(seen(unavailable), { ok: false, reason: "http_5xx", status: 503 });
   assert.deepEqual(hits, ["/v1/router-models"]);
 });
 
-test("the default transport refuses a metadata address before any request", async () => {
+test("the default transport refuses a metadata address before any request", async (t) => {
+  clearGuardEnv(t);
   await assert.rejects(
     defaultDecisionTransport("http://169.254.169.254/v1/route", {
       method: "GET",

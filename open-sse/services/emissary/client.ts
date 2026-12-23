@@ -29,9 +29,10 @@ const MAX_FIELD_PATH_LENGTH = 200;
 
 /** Values that are logged: short plain codes only. */
 const CODE_PATTERN = /^[A-Za-z0-9_.:-]{1,100}$/;
-/** A decision id is logged and goes into a URL path: bounded, no control or lone surrogate. */
-const DECISION_ID_PATTERN = /^[^\p{Cc}\p{Cs}]{1,200}$/u;
-const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+
+function isCode(value: unknown): value is string {
+  return typeof value === "string" && CODE_PATTERN.test(value);
+}
 
 export type EmissaryEffort = "low" | "medium" | "high";
 
@@ -53,7 +54,15 @@ export type EmissaryFailureReason =
   | "unauthorized"
   | "invalid_router_config"
   | "invalid_response"
+  | "request_too_large"
   | "aborted";
+
+/** Emissary couldn't be reached or is failing: the next call would likely fail too. */
+export const OUTAGE_REASONS: ReadonlySet<string> = new Set<EmissaryFailureReason>([
+  "timeout",
+  "network_error",
+  "http_5xx",
+]);
 
 type EmissaryFailure = {
   ok: false;
@@ -134,14 +143,15 @@ function discard(response: Response): void {
   response.body?.cancel().catch(() => {});
 }
 
-/** The `loc` paths of a rejected router_config; the messages beside them are dropped. */
+/** The `loc` paths of a rejected router_config: field names and indexes, never other text. */
 function fieldPaths(details: unknown): string[] {
   if (!Array.isArray(details)) return [];
   return details
     .flatMap((detail) => {
       const loc = isRecord(detail) ? detail.loc : null;
       if (!Array.isArray(loc)) return [];
-      const path = loc.join(".").replace(UNPRINTABLE, "").slice(0, MAX_FIELD_PATH_LENGTH);
+      const names = loc.filter((segment) => typeof segment === "number" || isCode(segment));
+      const path = names.join(".").slice(0, MAX_FIELD_PATH_LENGTH);
       return path ? [path] : [];
     })
     .slice(0, MAX_LIST_ENTRIES);
@@ -172,7 +182,7 @@ function thrownReason(error: unknown): EmissaryFailureReason {
 /** One round trip. `parse` returns `undefined` for an unusable answer. Never throws. */
 async function send<T>(
   endpoint: EmissaryEndpoint,
-  request: { method: "GET" | "POST"; path: string; payload?: unknown },
+  request: { method: "GET" | "POST"; path: string; body?: string },
   options: EmissaryCallOptions,
   parse: (response: Response, signal: AbortSignal) => Promise<T | undefined>
 ): Promise<EmissaryResult<T>> {
@@ -198,7 +208,7 @@ async function send<T>(
   let status: number | undefined;
 
   const operation = async (): Promise<EmissaryResult<T>> => {
-    const body = request.payload === undefined ? undefined : JSON.stringify(request.payload);
+    const { body } = request;
     const response = await (options.transport ?? defaultDecisionTransport)(
       `${endpoint.baseUrl}${request.path}`,
       {
@@ -251,19 +261,13 @@ export interface RouteAnswer {
   warningCodes: string[];
 }
 
-/** The caller checks this before `requestRoute`. */
-export function routeRequestTooLarge(payload: RouteRequest): boolean {
-  return Buffer.byteLength(JSON.stringify(payload)) > MAX_REQUEST_BYTES;
-}
-
+/** A decision id also goes into a URL path. */
 function isSafeDecisionId(value: unknown): value is string {
-  return (
-    typeof value === "string" && value !== "." && value !== ".." && DECISION_ID_PATTERN.test(value)
-  );
+  return isCode(value) && value !== "." && value !== "..";
 }
 
 function toCode(value: unknown): string {
-  return typeof value === "string" && CODE_PATTERN.test(value) ? value : "unknown";
+  return isCode(value) ? value : "unknown";
 }
 
 function toCandidate(entry: unknown): EmissaryCandidate[] {
@@ -291,14 +295,19 @@ function parseRouteAnswer(data: unknown): RouteAnswer | undefined {
   };
 }
 
-export function requestRoute(
+/** A request over 4 MB isn't sent. */
+export async function requestRoute(
   endpoint: EmissaryEndpoint,
   payload: RouteRequest,
   options: EmissaryCallOptions
 ): Promise<EmissaryResult<RouteAnswer>> {
+  const body = JSON.stringify(payload);
+  if (Buffer.byteLength(body) > MAX_REQUEST_BYTES) {
+    return { ok: false, reason: "request_too_large" };
+  }
   return send(
     endpoint,
-    { method: "POST", path: "/v1/route", payload },
+    { method: "POST", path: "/v1/route", body },
     options,
     async (response, signal) => parseRouteAnswer(await readJson(response, signal))
   );
@@ -313,7 +322,8 @@ export async function sendUsageReport(
 ): Promise<EmissaryResult<null>> {
   if (!isSafeDecisionId(decisionId)) return { ok: false, reason: "invalid_response" };
   const path = `/v1/route/${encodeURIComponent(decisionId)}/usage`;
-  return send(endpoint, { method: "POST", path, payload }, options, async (response) => {
+  const body = JSON.stringify(payload);
+  return send(endpoint, { method: "POST", path, body }, options, async (response) => {
     discard(response);
     return null;
   });

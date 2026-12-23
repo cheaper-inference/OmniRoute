@@ -318,14 +318,12 @@ test("restricted key: every permitted account of a model, and no other", async (
   assert.ok(!accounts.includes(denied));
 });
 
-test("an empty pool after mapping stays empty", async () => {
+test("a combo without steps stays empty", async () => {
   const [, openai] = await connectAll();
   emissaryAnswers(["opus"]);
-  for (const models of [[], ["openai/gpt-4.1"]]) {
-    for (const apiKeyAllowedConnections of [null, [openai]]) {
-      const combo = emissaryCombo({ models });
-      assert.deepEqual(await modelOrder({ combo, apiKeyAllowedConnections }), []);
-    }
+  for (const apiKeyAllowedConnections of [null, [openai]]) {
+    const combo = emissaryCombo({ models: [] });
+    assert.deepEqual(await modelOrder({ combo, apiKeyAllowedConnections }), []);
   }
 });
 
@@ -337,15 +335,22 @@ test("a mapping to a model no longer in the combo is ignored", async () => {
   assert.deepEqual(enabledLabels(sent), { opus: true, gpt: true, gemini: false });
 });
 
-test("only stale mappings: the usual empty pool, not the usage error", async () => {
+test("only stale mappings: the combo's other models serve, and Emissary isn't asked", async () => {
   await connectAll();
   const sent = emissaryAnswers(["opus"]);
-  const { response, served } = await chat({
-    combo: emissaryCombo({ models: ["openai/gpt-4.1"] }),
-  });
-  assert.equal(response.status, 404);
-  assert.equal((await response.json()).error.code, "model_not_found");
-  assert.deepEqual([sent.length, served.length], [0, 0]);
+  const other = "openai/gpt-4.1";
+  const combo = emissaryCombo({ models: [other], mapping: { opus: [OPUS] } });
+  const messages = [{ role: "user", content: PROMPT }];
+  const tools = [{ type: "function", function: { name: "f", parameters: { type: "object" } } }];
+  for (const body of [
+    { messages, stream: false },
+    { messages, stream: false, tools },
+  ]) {
+    const { response, served } = await chat({ combo, body });
+    assert.equal(response.status, 200);
+    assert.deepEqual(served, [other]);
+  }
+  assert.equal(sent.length, 0);
 });
 
 test("models that can't report usage never reach Emissary", async () => {

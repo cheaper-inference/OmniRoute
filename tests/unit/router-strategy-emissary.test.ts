@@ -641,20 +641,35 @@ test("another combo already decided → decided_upstream, no second call", async
   assert.equal(sent.length, 1);
 });
 
+test("Emissary down for one combo → the next falls back at once, without a call", async () => {
+  const { sent, transport } = recorder(down);
+  await runWithEmissaryScope(host, async () => {
+    const impl = strategy(transport);
+    for (const comboName of ["outer", "inner"]) {
+      const decision = await impl.selectAsync(pool, context({ comboName }));
+      assert.equal(decision.reason, DOWN, comboName);
+      assert.deepEqual(decision.ownedOrder, [[OPUS], [HAIKU, HAIKU_OR]], comboName);
+    }
+  });
+  assert.equal(sent.length, 1);
+});
+
 test("a bug outside the decision becomes invalid_response with the rules pick", async (t) => {
   const lines = captureLogs(t);
   const { sent, transport } = recorder(() => json(HAIKU_FIRST));
-  const ctx: RoutingContext = {
-    taskType: "default",
-    get emissary(): EmissaryRoutingContext {
+  const ctx = context();
+  Object.defineProperty(ctx.emissary, "resolution", {
+    get() {
       throw new Error(PROMPT);
     },
-  };
+  });
   const decision = await route(strategy(transport), ctx);
   assert.equal(decision.reason, "emissary: fallback (invalid_response)");
   assert.equal(decision.model, rules.select(pool, context()).model);
   assert.equal(sent.length, 0);
-  assert.equal(lines.filter(({ line }) => line.includes("internal_error")).length, 1);
+  const errors = lines.filter(({ line }) => line.includes("internal_error"));
+  assert.equal(errors.length, 1);
+  assert.ok(errors[0].line.includes(COMBO), "the log names the combo");
   assert.ok(!JSON.stringify(lines).includes(PROMPT));
 });
 
