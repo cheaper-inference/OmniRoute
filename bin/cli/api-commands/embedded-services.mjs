@@ -11,6 +11,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/9router/install";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -20,6 +21,7 @@ export function register_embedded_services(parent) {
     .description("Start 9Router")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/9router/start";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -28,6 +30,7 @@ export function register_embedded_services(parent) {
     .description("Stop 9Router")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/9router/stop";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -36,6 +39,7 @@ export function register_embedded_services(parent) {
     .description("Restart 9Router")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/9router/restart";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -45,6 +49,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/9router/update";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -54,6 +59,7 @@ export function register_embedded_services(parent) {
     .description("Rotate the 9Router API key")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/9router/rotate-key";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -62,6 +68,7 @@ export function register_embedded_services(parent) {
     .description("Get 9Router status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/9router/status";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -71,6 +78,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/9router/auto-start";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -81,6 +89,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/9router/auto-restart-adopted";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -91,6 +100,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/cliproxy/install";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -100,6 +110,7 @@ export function register_embedded_services(parent) {
     .description("Start CLIProxyAPI")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/cliproxy/start";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -108,6 +119,7 @@ export function register_embedded_services(parent) {
     .description("Stop CLIProxyAPI")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/cliproxy/stop";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -116,6 +128,7 @@ export function register_embedded_services(parent) {
     .description("Restart CLIProxyAPI")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/cliproxy/restart";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -125,6 +138,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/cliproxy/update";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -134,6 +148,7 @@ export function register_embedded_services(parent) {
     .description("Get CLIProxyAPI status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/cliproxy/status";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -143,6 +158,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/cliproxy/auto-start";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -153,6 +169,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/cliproxy/auto-restart-adopted";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -163,6 +180,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/mux/install";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -172,6 +190,7 @@ export function register_embedded_services(parent) {
     .description("Start Mux")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/mux/start";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -180,6 +199,7 @@ export function register_embedded_services(parent) {
     .description("Stop Mux")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/mux/stop";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -188,6 +208,7 @@ export function register_embedded_services(parent) {
     .description("Restart Mux")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/mux/restart";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -197,6 +218,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/mux/update";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -206,6 +228,7 @@ export function register_embedded_services(parent) {
     .description("Get Mux status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/mux/status";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -215,6 +238,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/mux/auto-start";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -225,6 +249,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/mux/auto-restart-adopted";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -235,6 +260,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/openwa/install";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -244,6 +270,7 @@ export function register_embedded_services(parent) {
     .description("Start open-wa")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/openwa/start";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -252,6 +279,7 @@ export function register_embedded_services(parent) {
     .description("Stop open-wa")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/openwa/stop";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -260,6 +288,7 @@ export function register_embedded_services(parent) {
     .description("Restart open-wa")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/openwa/restart";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -269,6 +298,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/openwa/update";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -278,6 +308,7 @@ export function register_embedded_services(parent) {
     .description("Get open-wa status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/openwa/status";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -287,6 +318,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/openwa/auto-start";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -297,6 +329,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/openwa/auto-restart-adopted";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -307,6 +340,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/bifrost/install";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -316,6 +350,7 @@ export function register_embedded_services(parent) {
     .description("Start Bifrost")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/bifrost/start";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -324,6 +359,7 @@ export function register_embedded_services(parent) {
     .description("Stop Bifrost")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/bifrost/stop";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -332,6 +368,7 @@ export function register_embedded_services(parent) {
     .description("Restart Bifrost")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/bifrost/restart";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -340,6 +377,7 @@ export function register_embedded_services(parent) {
     .description("Update Bifrost")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/bifrost/update";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -348,6 +386,7 @@ export function register_embedded_services(parent) {
     .description("Get Bifrost status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/bifrost/status";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -357,6 +396,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/bifrost/auto-start";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -367,6 +407,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/bifrost/auto-restart-adopted";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -377,6 +418,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/install";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -386,6 +428,7 @@ export function register_embedded_services(parent) {
     .description("Start Dario")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/start";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -394,6 +437,7 @@ export function register_embedded_services(parent) {
     .description("Stop Dario")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/stop";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -402,6 +446,7 @@ export function register_embedded_services(parent) {
     .description("Restart Dario")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/restart";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -410,6 +455,7 @@ export function register_embedded_services(parent) {
     .description("Update Dario to a newer npm version")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/update";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -418,6 +464,7 @@ export function register_embedded_services(parent) {
     .description("Get Dario status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/status";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -427,6 +474,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/auto-start";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -437,6 +485,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/auto-restart-adopted";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -447,6 +496,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/admin/login-start";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -457,6 +507,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/admin/login-complete";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -466,6 +517,7 @@ export function register_embedded_services(parent) {
     .description("List Dario account-pool accounts")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/admin/accounts";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -476,6 +528,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/admin/accounts";
       const qs = new URLSearchParams();
       if (opts.alias != null) qs.set("alias", String(opts.alias));
@@ -488,6 +541,7 @@ export function register_embedded_services(parent) {
     .description("List OmniRoute claude connections eligible for Dario import")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/admin/import-from-omniroute";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -497,6 +551,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/dario/admin/import-from-omniroute";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -507,6 +562,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/llmlingua/install";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -516,6 +572,7 @@ export function register_embedded_services(parent) {
     .description("Start LLMLingua")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/llmlingua/start";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -524,6 +581,7 @@ export function register_embedded_services(parent) {
     .description("Stop LLMLingua")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/llmlingua/stop";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -532,6 +590,7 @@ export function register_embedded_services(parent) {
     .description("Restart LLMLingua")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/llmlingua/restart";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -540,6 +599,7 @@ export function register_embedded_services(parent) {
     .description("Update LLMLingua")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/llmlingua/update";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -548,6 +608,7 @@ export function register_embedded_services(parent) {
     .description("Get LLMLingua status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/llmlingua/status";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -557,6 +618,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/llmlingua/auto-start";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -567,6 +629,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/llmlingua/auto-restart-adopted";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -577,6 +640,7 @@ export function register_embedded_services(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/singbox/install";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -586,6 +650,7 @@ export function register_embedded_services(parent) {
     .description("Start sing-box")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/singbox/start";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -594,6 +659,7 @@ export function register_embedded_services(parent) {
     .description("Stop sing-box")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/singbox/stop";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -602,6 +668,7 @@ export function register_embedded_services(parent) {
     .description("Restart sing-box")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/singbox/restart";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -610,6 +677,7 @@ export function register_embedded_services(parent) {
     .description("Re-verify/reinstall the pinned sing-box release")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/singbox/update";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -618,6 +686,7 @@ export function register_embedded_services(parent) {
     .description("Get sing-box status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/singbox/status";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -627,6 +696,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/singbox/auto-start";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -637,6 +707,7 @@ export function register_embedded_services(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/singbox/auto-restart-adopted";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -653,6 +724,7 @@ export function register_embedded_services(parent) {
     .option("--out-file <file>", "Write the response body to a file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/services/{name}/logs";
       url = url.replaceAll("{name}", encodeURIComponent(opts.name ?? ""));
       const qs = new URLSearchParams();

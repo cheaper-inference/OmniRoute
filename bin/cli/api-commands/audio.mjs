@@ -1,5 +1,5 @@
 // AUTO-GENERATED from docs/openapi.yaml. Do not edit.
-import { apiFetch, parseJsonBodyArg, runApiCommand } from "../api.mjs";
+import { apiFetch, getUploadMeta, parseJsonBodyArg, runApiCommand } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { readFileSync } from "node:fs";
 
@@ -11,6 +11,7 @@ export function register_audio(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/audio/speech";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -22,9 +23,17 @@ export function register_audio(parent) {
     .option("--model <model>", "Form field model")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/audio/transcriptions";
       const form = new FormData();
-      if (opts.file != null) form.append("file", new Blob([readFileSync(opts.file)]), "file");
+      if (opts.file != null) {
+        const fileUpload = getUploadMeta(opts.file);
+        form.append(
+          "file",
+          new Blob([readFileSync(opts.file)], { type: fileUpload.contentType }),
+          fileUpload.filename
+        );
+      }
       if (opts.model != null) form.append("model", String(opts.model));
       await runApiCommand(url, { method: "POST", body: form }, gOpts, emit);
     });
@@ -35,9 +44,17 @@ export function register_audio(parent) {
     .option("--model <model>", "Form field model")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/audio/translations";
       const form = new FormData();
-      if (opts.file != null) form.append("file", new Blob([readFileSync(opts.file)]), "file");
+      if (opts.file != null) {
+        const fileUpload = getUploadMeta(opts.file);
+        form.append(
+          "file",
+          new Blob([readFileSync(opts.file)], { type: fileUpload.contentType }),
+          fileUpload.filename
+        );
+      }
       if (opts.model != null) form.append("model", String(opts.model));
       await runApiCommand(url, { method: "POST", body: form }, gOpts, emit);
     });
@@ -46,18 +63,29 @@ export function register_audio(parent) {
     .description("List ElevenLabs voices")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/voices";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
   tag
     .command("post-api-v1-speech-to-text")
     .description("ElevenLabs speech-to-text")
-    .option("--file <path>", "Path to file to upload")
+    .requiredOption("--file <path>", "Path to file to upload")
+    .requiredOption("--model-id <model_id>", "Transcription model ID")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/speech-to-text";
       const form = new FormData();
-      if (opts.file != null) form.append("file", new Blob([readFileSync(opts.file)]), "file");
+      if (opts.file != null) {
+        const fileUpload = getUploadMeta(opts.file);
+        form.append(
+          "file",
+          new Blob([readFileSync(opts.file)], { type: fileUpload.contentType }),
+          fileUpload.filename
+        );
+      }
+      if (opts.modelId != null) form.append("model_id", String(opts.modelId));
       await runApiCommand(url, { method: "POST", body: form }, gOpts, emit);
     });
   tag
@@ -67,6 +95,7 @@ export function register_audio(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/text-to-speech/{voiceId}";
       url = url.replaceAll("{voiceId}", encodeURIComponent(opts.voiceId ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
@@ -84,6 +113,7 @@ export function register_audio(parent) {
     .option("--out-file <file>", "Write the response body to a file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/sound-generation";
       const qs = new URLSearchParams();
       if (opts.outputFormat != null) qs.set("output_format", String(opts.outputFormat));
@@ -104,6 +134,7 @@ export function register_audio(parent) {
     .option("--out-file <file>", "Write the response body to a file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/music";
       const qs = new URLSearchParams();
       if (opts.outputFormat != null) qs.set("output_format", String(opts.outputFormat));
@@ -124,6 +155,7 @@ export function register_audio(parent) {
     .option("--out-file <file>", "Write the response body to a file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/music/stream";
       const qs = new URLSearchParams();
       if (opts.outputFormat != null) qs.set("output_format", String(opts.outputFormat));
@@ -144,6 +176,7 @@ export function register_audio(parent) {
     .option("--out-file <file>", "Write the response body to a file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/music/detailed";
       const qs = new URLSearchParams();
       if (opts.outputFormat != null) qs.set("output_format", String(opts.outputFormat));
@@ -164,6 +197,7 @@ export function register_audio(parent) {
     .option("--out-file <file>", "Write the response body to a file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/music/detailed/stream";
       const qs = new URLSearchParams();
       if (opts.outputFormat != null) qs.set("output_format", String(opts.outputFormat));
@@ -178,6 +212,7 @@ export function register_audio(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/music/plan";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);

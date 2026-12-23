@@ -10,6 +10,7 @@ export function register_cli_tools(parent) {
     .description("List CLI tool backups")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/backups";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -19,6 +20,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/backups";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -29,6 +31,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--tool-id <toolId>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/runtime/{toolId}";
       url = url.replaceAll("{toolId}", encodeURIComponent(opts.toolId ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -39,6 +42,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--tool-id <toolId>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/guide-settings/{toolId}";
       url = url.replaceAll("{toolId}", encodeURIComponent(opts.toolId ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -48,6 +52,7 @@ export function register_cli_tools(parent) {
     .description("Get Antigravity MITM proxy settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/antigravity-mitm";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -57,6 +62,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/antigravity-mitm";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -67,6 +73,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/antigravity-mitm";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "DELETE", body }, gOpts, emit);
@@ -76,6 +83,7 @@ export function register_cli_tools(parent) {
     .description("Get Antigravity MITM alias configuration")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/antigravity-mitm/alias";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -85,6 +93,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/antigravity-mitm/alias";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
@@ -94,6 +103,7 @@ export function register_cli_tools(parent) {
     .description("Get Claude CLI settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/claude-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -103,6 +113,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/claude-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -112,6 +123,7 @@ export function register_cli_tools(parent) {
     .description("Reset Claude CLI settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/claude-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -120,6 +132,7 @@ export function register_cli_tools(parent) {
     .description("Get Cline CLI settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/cline-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -129,6 +142,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/cline-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -138,6 +152,7 @@ export function register_cli_tools(parent) {
     .description("Reset Cline CLI settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/cline-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -146,6 +161,7 @@ export function register_cli_tools(parent) {
     .description("Get Codex profiles")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/codex-profiles";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -155,6 +171,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/codex-profiles";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -165,6 +182,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/codex-profiles";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
@@ -175,6 +193,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/codex-profiles";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "DELETE", body }, gOpts, emit);
@@ -184,6 +203,7 @@ export function register_cli_tools(parent) {
     .description("Get Codex CLI settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/codex-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -193,6 +213,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/codex-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -202,6 +223,7 @@ export function register_cli_tools(parent) {
     .description("Reset Codex CLI settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/codex-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -210,6 +232,7 @@ export function register_cli_tools(parent) {
     .description("Get Droid CLI settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/droid-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -219,6 +242,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/droid-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -228,6 +252,7 @@ export function register_cli_tools(parent) {
     .description("Reset Droid CLI settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/droid-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -236,6 +261,7 @@ export function register_cli_tools(parent) {
     .description("Get Kilo CLI settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/kilo-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -245,6 +271,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/kilo-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -254,6 +281,7 @@ export function register_cli_tools(parent) {
     .description("Reset Kilo CLI settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/kilo-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -262,6 +290,7 @@ export function register_cli_tools(parent) {
     .description("Get OpenClaw CLI settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/openclaw-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -271,6 +300,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/openclaw-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -280,6 +310,7 @@ export function register_cli_tools(parent) {
     .description("Reset OpenClaw CLI settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/openclaw-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -288,6 +319,7 @@ export function register_cli_tools(parent) {
     .description("Read Crush CLI OmniRoute config")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/crush-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -297,6 +329,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/crush-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -306,6 +339,7 @@ export function register_cli_tools(parent) {
     .description("Remove OmniRoute from Crush CLI config")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/crush-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -314,6 +348,7 @@ export function register_cli_tools(parent) {
     .description("Read CodeWhale CLI OmniRoute config")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/codewhale-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -323,6 +358,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/codewhale-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -332,6 +368,7 @@ export function register_cli_tools(parent) {
     .description("Remove OmniRoute from CodeWhale CLI config")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/codewhale-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -340,6 +377,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › all statuses")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/all-statuses";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -349,6 +387,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/apply";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -363,6 +402,7 @@ export function register_cli_tools(parent) {
     .requiredOption("--x-omniroute-config-api-key <value>", "x-omniroute-config-api-key")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/config";
       const qs = new URLSearchParams();
       if (opts.targetBaseUrl != null) qs.set("baseUrl", String(opts.targetBaseUrl));
@@ -378,6 +418,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/config";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -387,6 +428,7 @@ export function register_cli_tools(parent) {
     .description("DELETE cli tools › deepseek tui settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/deepseek-tui-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -395,6 +437,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › deepseek tui settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/deepseek-tui-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -404,6 +447,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/deepseek-tui-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -413,6 +457,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › detect")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/detect";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -421,6 +466,7 @@ export function register_cli_tools(parent) {
     .description("DELETE cli tools › forge settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/forge-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -429,6 +475,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › forge settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/forge-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -438,6 +485,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/forge-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -447,6 +495,7 @@ export function register_cli_tools(parent) {
     .description("DELETE cli tools › grok build settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/grok-build-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -455,6 +504,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › grok build settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/grok-build-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -464,6 +514,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/grok-build-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -473,6 +524,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › hermes agent settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/hermes-agent-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -482,6 +534,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/hermes-agent-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -491,6 +544,7 @@ export function register_cli_tools(parent) {
     .description("DELETE cli tools › jcode settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/jcode-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -499,6 +553,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › jcode settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/jcode-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -508,6 +563,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/jcode-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -517,6 +573,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › keys")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/keys";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -525,6 +582,7 @@ export function register_cli_tools(parent) {
     .description("DELETE cli tools › letta settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/letta-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -533,6 +591,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › letta settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/letta-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -542,6 +601,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/letta-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -551,6 +611,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › logs")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/logs";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -559,6 +620,7 @@ export function register_cli_tools(parent) {
     .description("DELETE cli tools › omp settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/omp-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -567,6 +629,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › omp settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/omp-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -576,6 +639,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/omp-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -585,6 +649,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › openclaw › auto order")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/openclaw/auto-order";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -593,6 +658,7 @@ export function register_cli_tools(parent) {
     .description("DELETE cli tools › pi settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/pi-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -601,6 +667,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › pi settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/pi-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -610,6 +677,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/pi-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -619,6 +687,7 @@ export function register_cli_tools(parent) {
     .description("DELETE cli tools › qwen settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/qwen-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -627,6 +696,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › qwen settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/qwen-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -636,6 +706,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/qwen-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -645,6 +716,7 @@ export function register_cli_tools(parent) {
     .description("DELETE cli tools › smelt settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/smelt-settings";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -653,6 +725,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › smelt settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/smelt-settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -662,6 +735,7 @@ export function register_cli_tools(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/smelt-settings";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -671,6 +745,7 @@ export function register_cli_tools(parent) {
     .description("GET cli tools › status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cli-tools/status";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });

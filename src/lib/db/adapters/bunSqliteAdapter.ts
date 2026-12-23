@@ -136,7 +136,7 @@ export function createBunSqliteAdapter(db: BunSqliteDatabaseLike, filePath: stri
       // identifier/integer). No separators, quotes, comments, or expressions.
       const normalized = pragmaStr.trim();
       if (
-        !/^[A-Za-z_][A-Za-z0-9_]*(?:\s*(?:\([A-Za-z0-9_]+(?:\s*,\s*[A-Za-z0-9_]+)*\)|=\s*(?:[A-Za-z_][A-Za-z0-9_]*|-?\d+)))?$/.test(
+        !/^[A-Za-z_][A-Za-z0-9_]*(?:\s*(?:\([A-Za-z0-9_]+(?:\s*,\s*[A-Za-z0-9_]+)*\)|=\s*(?:[A-Za-z_][A-Za-z0-9_]*|-?(?:0[xX][0-9A-Fa-f]+|\d+))))?$/.test(
           normalized
         )
       )

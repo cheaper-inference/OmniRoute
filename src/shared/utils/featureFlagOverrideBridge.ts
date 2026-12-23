@@ -19,17 +19,14 @@ export function getFeatureFlagOverrideValue(key: string): string | undefined {
   if (overrideFn) return overrideFn(key);
   // Sync fallback for the cold-boot health gate: core.ts reads the deferred
   // flag during getDbInstance() init, before db/featureFlags has registered.
-  // Read via the singleton leaf (no core import, no cycle).
-  try {
-    const db = getExistingDbInstance();
-    if (!db) return undefined;
-    const row = db
-      .prepare("SELECT value FROM key_value WHERE namespace = ? AND key = ?")
-      .get("feature_flags", key) as { value: string } | undefined;
-    return row?.value;
-  } catch {
-    return undefined;
-  }
+  // Read via the singleton leaf (no core import, no cycle). Storage errors
+  // propagate (callers fail closed) instead of masquerading as "no override".
+  const db = getExistingDbInstance();
+  if (!db) return undefined;
+  const row = db
+    .prepare("SELECT value FROM key_value WHERE namespace = ? AND key = ?")
+    .get("feature_flags", key) as { value: string } | undefined;
+  return row?.value;
 }
 
 export function hasFeatureFlagOverrideFn(): boolean {

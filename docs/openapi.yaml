@@ -10618,10 +10618,16 @@ paths:
           multipart/form-data:
             schema:
               type: object
+              required:
+                - file
+                - model_id
               properties:
                 file:
                   type: string
                   format: binary
+                model_id:
+                  type: string
+                  description: Transcription model ID
       responses:
         "200":
           description: Transcription payload, relayed verbatim from ElevenLabs.
@@ -15010,6 +15016,19 @@ paths:
       tags:
         - Settings
       summary: "DELETE settings › free proxies"
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: Free proxy id to delete
+          schema:
+            type: string
+        - name: source
+          in: query
+          required: false
+          description: Delete all free proxies from this source
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15252,6 +15271,19 @@ paths:
         - Settings
       summary: "DELETE settings › oneproxy"
       x-cli-target-path: /api/settings/free-proxies
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: Free proxy id to delete
+          schema:
+            type: string
+        - name: source
+          in: query
+          required: false
+          description: Delete all free proxies from this source
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15428,6 +15460,19 @@ paths:
       tags:
         - Settings
       summary: "GET settings › proxies › pool"
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          description: Proxy pool scope (global, provider, account, combo, key)
+          schema:
+            type: string
+        - name: scopeId
+          in: query
+          required: false
+          description: Scope identifier (required for non-global scopes)
+          schema:
+            type: string
       responses:
         "200":
           description: OK

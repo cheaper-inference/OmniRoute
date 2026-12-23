@@ -11,6 +11,7 @@ export function register_playground(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/playground/improve-prompt";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -20,6 +21,7 @@ export function register_playground(parent) {
     .description("List playground presets")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/playground/presets";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -29,6 +31,7 @@ export function register_playground(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/playground/presets";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -39,6 +42,7 @@ export function register_playground(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/playground/presets/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -50,6 +54,7 @@ export function register_playground(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/playground/presets/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
@@ -61,6 +66,7 @@ export function register_playground(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/playground/presets/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
@@ -71,6 +77,7 @@ export function register_playground(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/playground/simulate-route";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);

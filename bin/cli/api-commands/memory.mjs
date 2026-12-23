@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 
 export function register_memory(parent) {
   const tag = parent.command("memory").description("Memory endpoints");
-  tag.command("get-api-memory")
+  tag
+    .command("get-api-memory")
     .description("List memory entries")
     .option("--api-key-id <apiKeyId>", "")
     .option("--type <type>", "")
@@ -16,6 +17,7 @@ export function register_memory(parent) {
     .option("--offset <offset>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/memory";
       const qs = new URLSearchParams();
       if (opts.apiKeyId != null) qs.set("apiKeyId", String(opts.apiKeyId));
@@ -28,151 +30,187 @@ export function register_memory(parent) {
       if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-memory")
+  tag
+    .command("post-api-memory")
     .description("Create a memory entry")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/memory";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-memory-id-")
+  tag
+    .command("get-api-memory-id-")
     .description("Get a single memory entry")
     .requiredOption("--id <id>", "Memory UUID")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/memory/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-memory-id-")
+  tag
+    .command("put-api-memory-id-")
     .description("Update a memory entry")
     .requiredOption("--id <id>", "Memory UUID")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/memory/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("delete-api-memory-id-")
+  tag
+    .command("delete-api-memory-id-")
     .description("Delete a memory entry")
     .requiredOption("--id <id>", "Memory UUID")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/memory/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-memory-health")
+  tag
+    .command("get-api-memory-health")
     .description("Memory store health check")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/memory/health";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-memory-retrieve-preview")
+  tag
+    .command("post-api-memory-retrieve-preview")
     .description("Dry-run memory retrieval (Playground)")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/memory/retrieve-preview";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-memory-embedding-providers")
+  tag
+    .command("get-api-memory-embedding-providers")
     .description("List embedding providers")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/memory/embedding-providers";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-memory-engine-status")
+  tag
+    .command("get-api-memory-engine-status")
     .description("Memory engine status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/memory/engine-status";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-memory-summarize")
+  tag
+    .command("post-api-memory-summarize")
     .description("Compact old memories")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/memory/summarize";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-memory-reindex")
+  tag
+    .command("post-api-memory-reindex")
     .description("Trigger vector reindex")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/memory/reindex";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-memory")
+  tag
+    .command("get-api-settings-memory")
     .description("Get memory settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/memory";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-memory")
+  tag
+    .command("put-api-settings-memory")
     .description("Update memory settings")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/memory";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-qdrant")
+  tag
+    .command("get-api-settings-qdrant")
     .description("Get Qdrant settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/qdrant";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-qdrant")
+  tag
+    .command("put-api-settings-qdrant")
     .description("Update Qdrant settings")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/qdrant";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-qdrant-health")
+  tag
+    .command("get-api-settings-qdrant-health")
     .description("Qdrant health probe")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/qdrant/health";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-qdrant-search")
+  tag
+    .command("post-api-settings-qdrant-search")
     .description("Qdrant semantic search test")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/qdrant/search";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-qdrant-cleanup")
+  tag
+    .command("post-api-settings-qdrant-cleanup")
     .description("Clean up expired Qdrant points")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/qdrant/cleanup";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("get-api-settings-qdrant-embedding-models")
+  tag
+    .command("get-api-settings-qdrant-embedding-models")
     .description("List Qdrant embedding models")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/settings/qdrant/embedding-models";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });

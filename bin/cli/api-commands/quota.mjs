@@ -10,6 +10,7 @@ export function register_quota(parent) {
     .description("List quota pools")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/pools";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -19,6 +20,7 @@ export function register_quota(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/pools";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -29,6 +31,7 @@ export function register_quota(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/pools/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -40,6 +43,7 @@ export function register_quota(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/pools/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
@@ -51,6 +55,7 @@ export function register_quota(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/pools/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
@@ -61,6 +66,7 @@ export function register_quota(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/pools/{id}/usage";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -70,6 +76,7 @@ export function register_quota(parent) {
     .description("List resolved provider plans (catalog + manual overrides)")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/plans";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -79,6 +86,7 @@ export function register_quota(parent) {
     .requiredOption("--connection-id <connectionId>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/plans/{connectionId}";
       url = url.replaceAll("{connectionId}", encodeURIComponent(opts.connectionId ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -90,6 +98,7 @@ export function register_quota(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/plans/{connectionId}";
       url = url.replaceAll("{connectionId}", encodeURIComponent(opts.connectionId ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
@@ -101,6 +110,7 @@ export function register_quota(parent) {
     .requiredOption("--connection-id <connectionId>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/plans/{connectionId}";
       url = url.replaceAll("{connectionId}", encodeURIComponent(opts.connectionId ?? ""));
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
@@ -115,6 +125,7 @@ export function register_quota(parent) {
     .option("--estimated-requests <estimatedRequests>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/preview";
       const qs = new URLSearchParams();
       if (opts.apiKeyId != null) qs.set("apiKeyId", String(opts.apiKeyId));
@@ -131,6 +142,7 @@ export function register_quota(parent) {
     .description("GET quota › groups")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/groups";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -140,6 +152,7 @@ export function register_quota(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/groups";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -150,6 +163,7 @@ export function register_quota(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/groups/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
@@ -161,6 +175,7 @@ export function register_quota(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/groups/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
@@ -172,6 +187,7 @@ export function register_quota(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/keys/{id}/models";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -182,6 +198,7 @@ export function register_quota(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/quota/pools/{id}/log";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);

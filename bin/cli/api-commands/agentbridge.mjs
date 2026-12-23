@@ -10,6 +10,7 @@ export function register_agentbridge(parent) {
     .description("List all 9 IDE agents with current state")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/tools/agent-bridge/agents";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -18,6 +19,7 @@ export function register_agentbridge(parent) {
     .description("Get global AgentBridge server state")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/tools/agent-bridge/state";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -27,6 +29,7 @@ export function register_agentbridge(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/tools/agent-bridge/server";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -38,6 +41,7 @@ export function register_agentbridge(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/tools/agent-bridge/agents/{agentId}/dns";
       url = url.replaceAll("{agentId}", encodeURIComponent(opts.agentId ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
@@ -49,6 +53,7 @@ export function register_agentbridge(parent) {
     .requiredOption("--agent-id <agentId>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/tools/agent-bridge/agents/{agentId}/mappings";
       url = url.replaceAll("{agentId}", encodeURIComponent(opts.agentId ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -60,6 +65,7 @@ export function register_agentbridge(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/tools/agent-bridge/agents/{agentId}/mappings";
       url = url.replaceAll("{agentId}", encodeURIComponent(opts.agentId ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
@@ -70,6 +76,7 @@ export function register_agentbridge(parent) {
     .description("List bypass patterns (hosts never decrypted)")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/tools/agent-bridge/bypass";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -79,6 +86,7 @@ export function register_agentbridge(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/tools/agent-bridge/bypass";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
@@ -89,6 +97,7 @@ export function register_agentbridge(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/tools/agent-bridge/cert";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -98,6 +107,7 @@ export function register_agentbridge(parent) {
     .description("Get configured upstream CA cert path")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/tools/agent-bridge/upstream-ca";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -107,6 +117,7 @@ export function register_agentbridge(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/tools/agent-bridge/upstream-ca";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);

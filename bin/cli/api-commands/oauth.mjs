@@ -12,6 +12,7 @@ export function register_oauth(parent) {
     .requiredOption("--action <action>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/{provider}/{action}";
       url = url.replaceAll("{provider}", encodeURIComponent(opts.provider ?? ""));
       url = url.replaceAll("{action}", encodeURIComponent(opts.action ?? ""));
@@ -22,6 +23,7 @@ export function register_oauth(parent) {
     .description("Auto-import Cursor OAuth credentials")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/cursor/auto-import";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -30,6 +32,7 @@ export function register_oauth(parent) {
     .description("Get Cursor import status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/cursor/import";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -39,6 +42,7 @@ export function register_oauth(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/cursor/import";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -48,6 +52,7 @@ export function register_oauth(parent) {
     .description("Auto-import Kiro OAuth credentials")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/kiro/auto-import";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -56,6 +61,7 @@ export function register_oauth(parent) {
     .description("Get Kiro import status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/kiro/import";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -65,6 +71,7 @@ export function register_oauth(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/kiro/import";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -74,6 +81,7 @@ export function register_oauth(parent) {
     .description("Initiate Kiro social OAuth authorization")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/kiro/social-authorize";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -83,6 +91,7 @@ export function register_oauth(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/kiro/social-exchange";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -92,6 +101,7 @@ export function register_oauth(parent) {
     .description("Import a Codex connection from a bare access token")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/codex/import-token";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -102,6 +112,7 @@ export function register_oauth(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/{provider}/paste-credentials";
       url = url.replaceAll("{provider}", encodeURIComponent(opts.provider ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
@@ -114,6 +125,7 @@ export function register_oauth(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/{provider}/import-export";
       url = url.replaceAll("{provider}", encodeURIComponent(opts.provider ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
@@ -124,6 +136,7 @@ export function register_oauth(parent) {
     .description("GET oauth › cliproxy import")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/cliproxy-import";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -132,6 +145,7 @@ export function register_oauth(parent) {
     .description("POST oauth › cliproxy import")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/cliproxy-import";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -141,6 +155,7 @@ export function register_oauth(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/codex/import";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -151,6 +166,7 @@ export function register_oauth(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/cursor/login/cancel";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -161,6 +177,7 @@ export function register_oauth(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/cursor/login/poll";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -170,6 +187,7 @@ export function register_oauth(parent) {
     .description("POST oauth › cursor › login › start")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/cursor/login/start";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -179,6 +197,7 @@ export function register_oauth(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/kiro/api-key";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -188,6 +207,7 @@ export function register_oauth(parent) {
     .description("POST oauth › trae › authorize state")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/trae/authorize-state";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -196,6 +216,7 @@ export function register_oauth(parent) {
     .description("GET oauth › trae › import")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/trae/import";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -205,6 +226,7 @@ export function register_oauth(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/oauth/trae/import";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);

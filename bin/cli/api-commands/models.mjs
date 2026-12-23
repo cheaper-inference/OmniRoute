@@ -23,6 +23,7 @@ export function register_models(parent) {
     .option("--after <after>", "OpenAI-style cursor — return models after this id.")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/models";
       const qs = new URLSearchParams();
       if (opts.capability != null) {
@@ -43,6 +44,7 @@ export function register_models(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/models/query";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -56,6 +58,7 @@ export function register_models(parent) {
     )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/models/health";
       const qs = new URLSearchParams();
       if (opts.ids != null) qs.set("ids", String(opts.ids));
@@ -71,6 +74,7 @@ export function register_models(parent) {
     )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/providers/{provider}/models";
       url = url.replaceAll("{provider}", encodeURIComponent(opts.provider ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -88,6 +92,7 @@ export function register_models(parent) {
     )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/models";
       const qs = new URLSearchParams();
       if (opts.all != null) qs.set("all", String(opts.all));
@@ -101,6 +106,7 @@ export function register_models(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/models/alias";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
@@ -110,6 +116,7 @@ export function register_models(parent) {
     .description("Get full model catalog")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/models/catalog";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -118,6 +125,7 @@ export function register_models(parent) {
     .description("List Ollama-compatible model tags with an API key")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/v1/api/tags";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -126,6 +134,7 @@ export function register_models(parent) {
     .description("List models (Gemini format)")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1beta/models";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -136,6 +145,7 @@ export function register_models(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1beta/models/{path}";
       url = url.replaceAll("{path}", encodeURIComponent(opts.path ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
@@ -146,6 +156,7 @@ export function register_models(parent) {
     .description("GET models › openrouter catalog")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/models/openrouter-catalog";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -155,6 +166,7 @@ export function register_models(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/models/test";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -165,6 +177,7 @@ export function register_models(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/models/test-all";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -181,6 +194,7 @@ export function register_models(parent) {
     .option("--refresh <refresh>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/fal/models";
       const qs = new URLSearchParams();
       if (opts.endpointId != null) qs.set("endpoint_id", String(opts.endpointId));

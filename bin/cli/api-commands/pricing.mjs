@@ -10,6 +10,7 @@ export function register_pricing(parent) {
     .description("Get model pricing")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/pricing";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -18,6 +19,7 @@ export function register_pricing(parent) {
     .description("Set model pricing")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/pricing";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -26,6 +28,7 @@ export function register_pricing(parent) {
     .description("Get default pricing")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/pricing/defaults";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -34,6 +37,7 @@ export function register_pricing(parent) {
     .description("Get pricing per model")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/pricing/models";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -42,6 +46,7 @@ export function register_pricing(parent) {
     .description("List recent usage with no configured price")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/pricing/unpriced-usage";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -50,6 +55,7 @@ export function register_pricing(parent) {
     .description("DELETE pricing › sync")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/pricing/sync";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -58,6 +64,7 @@ export function register_pricing(parent) {
     .description("GET pricing › sync")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/pricing/sync";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -67,6 +74,7 @@ export function register_pricing(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/pricing/sync";
       const body = parseJsonBodyArg(opts.body ?? "{}", readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);

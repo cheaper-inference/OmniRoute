@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { closeSync, openSync, writeFileSync, writeSync } from "node:fs";
+import { basename, extname } from "node:path";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
 import {
   contextCredentialForRequest,
@@ -326,6 +327,45 @@ export function parseJsonBodyArg(value, readFileSyncFn) {
   return JSON.parse(raw);
 }
 
+const UPLOAD_CONTENT_TYPES = {
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+  ".m4a": "audio/mp4",
+  ".mp4": "audio/mp4",
+  ".ogg": "audio/ogg",
+  ".webm": "audio/webm",
+  ".flac": "audio/flac",
+  ".zip": "application/zip",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".pdf": "application/pdf",
+  ".txt": "text/plain",
+  ".csv": "text/csv",
+  ".md": "text/markdown",
+};
+
+/** Preserve the uploaded filename and derive a suitable multipart MIME type. */
+export function getUploadMeta(filePath) {
+  const filename = basename(String(filePath).replace(/\\/g, "/")) || "file";
+  const contentType =
+    UPLOAD_CONTENT_TYPES[extname(filename).toLowerCase()] || "application/octet-stream";
+  return { filename, contentType };
+}
+
+/** Only forward a global --timeout when the command line explicitly supplied one. */
+export function resolveRunApiTimeout(gOpts) {
+  if (gOpts.timeout === undefined || gOpts.timeout === null) return undefined;
+  const raw = String(gOpts.timeout).trim();
+  if (!raw) return undefined;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+}
+
 function isJsonContentType(contentType) {
   return contentType.includes("application/json") || contentType.includes("+json");
 }
@@ -379,14 +419,17 @@ async function emitStreamedResponse(res, outFile, emitFn, gOpts) {
  * issue; the generator passes `emit` from output.mjs).
  */
 export async function runApiCommand(url, opts, gOpts, emitFn) {
+  const timeout = resolveRunApiTimeout(gOpts);
   const res = await apiFetch(url, {
     method: opts.method,
     ...(opts.body !== undefined ? { body: opts.body } : {}),
     ...(opts.headers !== undefined ? { headers: opts.headers } : {}),
+    ...(timeout !== undefined ? { timeout } : {}),
     baseUrl: gOpts.baseUrl,
     apiKey: gOpts.apiKey,
   });
   if (!res.ok) {
+    process.exitCode = res.exitCode || 1;
     emitFn(await res.text(), gOpts);
     return;
   }
@@ -413,6 +456,11 @@ export async function runApiCommand(url, opts, gOpts, emitFn) {
     emitFn({ ok: true, status: res.status }, gOpts);
     return;
   }
+  if (outFile) {
+    writeFileSync(outFile, text, "utf8");
+    emitFn({ ok: true, saved: outFile, bytes: Buffer.byteLength(text), contentType }, gOpts);
+    return;
+  }
   if (isJsonContentType(contentType) || !contentType) {
     try {
       emitFn(JSON.parse(text), gOpts);
@@ -420,11 +468,6 @@ export async function runApiCommand(url, opts, gOpts, emitFn) {
     } catch {
       // Some successful endpoints return plain text without a JSON content-type.
     }
-  }
-  if (outFile) {
-    writeFileSync(outFile, text, "utf8");
-    emitFn({ ok: true, saved: outFile, bytes: Buffer.byteLength(text), contentType }, gOpts);
-    return;
   }
   emitFn(text, gOpts);
 }

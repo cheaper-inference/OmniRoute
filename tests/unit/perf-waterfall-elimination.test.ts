@@ -311,7 +311,7 @@ test("N2: provider deletion cleanup helpers run in parallel (#11396)", () => {
   // to revokeNativeCodexTurnPinsForConnection, then connection health is cleared.
   assert.match(
     src,
-    /async function revokeNativeCodexPins\(connectionId: string\): Promise<void> \{[\s\S]*?revokeNativeCodexTurnPinsForConnection[\s\S]*?\}/
+    /async function revokeNativeCodexPins\(connectionId: string\): Promise<void> \{[\s\S]*?loaded\.revokeNativeCodexTurnPinsForConnection[\s\S]*?revoke\(connectionId\);\s*\}/
   );
   assert.match(src, /revokeNativeCodexPins\(id\)/);
   assert.match(src, /removeConnectionHealth\(id\)/);

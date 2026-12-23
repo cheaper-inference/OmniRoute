@@ -202,9 +202,20 @@ const generatedTags = [];
 
 for (const [tag, ops] of Object.entries(byTag)) {
   const fnName = `register_${tag.replace(/-/g, "_")}`;
+  const hasMultipart = ops.some(
+    ({ op }) =>
+      op["x-cli-skip"] !== true &&
+      Object.keys(op.requestBody?.content || {}).includes("multipart/form-data")
+  );
+  const apiImports = [
+    "apiFetch",
+    ...(hasMultipart ? ["getUploadMeta"] : []),
+    "parseJsonBodyArg",
+    "runApiCommand",
+  ].join(", ");
   const lines = [
     `// AUTO-GENERATED from ${SPEC_PATH.replace(ROOT + "/", "")}. Do not edit.`,
-    `import { apiFetch, parseJsonBodyArg, runApiCommand } from "../api.mjs";`,
+    `import { ${apiImports} } from "../api.mjs";`,
     `import { emit } from "../output.mjs";`,
     `import { readFileSync } from "node:fs";`,
     ``,
@@ -314,6 +325,9 @@ for (const [tag, ops] of Object.entries(byTag)) {
     }
     lines.push(`    .action(async (opts, cmd) => {`);
     lines.push(`      const gOpts = cmd.optsWithGlobals();`);
+    lines.push(
+      `      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;`
+    );
     // Build URL with path param substitution (compat routes may target another path).
     lines.push(`      let url = "${op["x-cli-target-path"] || path}";`);
     for (const p of pathParams) {
@@ -368,7 +382,10 @@ for (const [tag, ops] of Object.entries(byTag)) {
         const prop = camelCase(kebab(propName));
         if ((propSchema || {}).format === "binary") {
           lines.push(
-            `      if (opts.${prop} != null) form.append("${propName}", new Blob([readFileSync(opts.${prop})]), "${propName}");`
+            `      if (opts.${prop} != null) {`,
+            `        const ${prop}Upload = getUploadMeta(opts.${prop});`,
+            `        form.append("${propName}", new Blob([readFileSync(opts.${prop})], { type: ${prop}Upload.contentType }), ${prop}Upload.filename);`,
+            `      }`
           );
         } else {
           lines.push(

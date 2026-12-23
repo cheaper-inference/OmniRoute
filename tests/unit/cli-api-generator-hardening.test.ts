@@ -160,8 +160,17 @@ const SPEC = {
   },
 };
 
-const STUB_API = `export const calls = [];
+const STUB_API = `import { basename, extname } from "node:path";
+export const calls = [];
+const UPLOAD_TYPES = { ".mp3": "audio/mpeg", ".wav": "audio/wav", ".zip": "application/zip" };
 export async function apiFetch() { throw new Error("unused"); }
+export function getUploadMeta(filePath) {
+  const filename = basename(String(filePath).replace(/\\\\/g, "/")) || "file";
+  return {
+    filename,
+    contentType: UPLOAD_TYPES[extname(filename).toLowerCase()] || "application/octet-stream",
+  };
+}
 export function parseJsonBodyArg(value, readFileSyncFn) {
   if (!value) return undefined;
   const raw = value.startsWith("@") ? readFileSyncFn(value.slice(1), "utf8") : value;
@@ -208,11 +217,16 @@ test("generator emits multipart, raw, repeatable, header, override and skip sema
   assert.match(upload, /\.requiredOption\("--file <path>"/);
   assert.match(upload, /\.option\("--model <model>"/);
   assert.match(upload, /const form = new FormData\(\);/);
+  assert.match(upload, /const fileUpload = getUploadMeta\(opts\.file\);/);
   assert.match(
     upload,
-    /form\.append\("file", new Blob\(\[readFileSync\(opts\.file\)\]\), "file"\)/
+    /form\.append\("file", new Blob\(\[readFileSync\(opts\.file\)\], \{ type: fileUpload\.contentType \}\), fileUpload\.filename\);/
   );
   assert.doesNotMatch(upload, /--body/);
+  assert.match(
+    upload,
+    /if \(cmd\.getOptionValueSourceWithGlobals\("timeout"\) !== "cli"\) delete gOpts\.timeout;/
+  );
 
   const raw = commandBlock(source, "post-api-raw");
   assert.match(raw, /\.requiredOption\("--file <path>", "Path to raw request body file"\)/);
@@ -269,13 +283,14 @@ test("generated commands dispatch multipart, raw, repeatable/header/query, optio
       .exitOverride()
       .configureOutput({ writeErr: () => {} })
       .option("--base-url <url>")
-      .option("--api-key <key>");
+      .option("--api-key <key>")
+      .option("--timeout <ms>", "timeout", "30000");
     generated.register_widgets(program);
     await program.parseAsync(["--base-url", "http://mgmt.example", ...args], { from: "user" });
     return api.calls.at(-1);
   }
 
-  const audioFile = join(dir, "clip.wav");
+  const audioFile = join(dir, "clip.mp3");
   writeFileSync(audioFile, "audio-bytes");
   const uploadCall = await parseArgs([
     "widgets",
@@ -289,7 +304,8 @@ test("generated commands dispatch multipart, raw, repeatable/header/query, optio
   assert.equal(uploadCall.opts.body.get("model"), "whisper-1");
   const uploadedFile = uploadCall.opts.body.get("file");
   assert.ok(uploadedFile instanceof Blob);
-  assert.equal(uploadedFile.name, "file");
+  assert.equal(uploadedFile.name, "clip.mp3");
+  assert.equal(uploadedFile.type, "audio/mpeg");
   assert.equal(await uploadedFile.text(), "audio-bytes");
 
   const zipFile = join(dir, "tokens.zip");
@@ -336,6 +352,10 @@ test("generated commands dispatch multipart, raw, repeatable/header/query, optio
 
   const legacyCall = await parseArgs(["widgets", "get-api-legacy"]);
   assert.equal(legacyCall.url, "/api/canonical");
+  assert.equal(legacyCall.gOpts.timeout, undefined);
+
+  const timedCall = await parseArgs(["--timeout", "180000", "widgets", "get-api-legacy"]);
+  assert.equal(timedCall.gOpts.timeout, "180000");
 });
 
 test("shipped generated commands match the hardened CodeRabbit fixes", () => {
@@ -370,6 +390,28 @@ test("shipped generated commands match the hardened CodeRabbit fixes", () => {
   const transcriptions = commandBlock(read("audio"), "post-api-v1-audio-transcriptions");
   assert.match(transcriptions, /\.requiredOption\(\s*"--file <path>"/);
   assert.match(transcriptions, /new FormData\(\)/);
+  assert.match(transcriptions, /getUploadMeta\(opts\.file\)/);
+  assert.match(transcriptions, /fileUpload\.filename/);
+  assert.match(transcriptions, /fileUpload\.contentType/);
+
+  const speechToText = commandBlock(read("audio"), "post-api-v1-speech-to-text");
+  assert.match(speechToText, /\.requiredOption\(\s*"--file <path>"/);
+  assert.match(speechToText, /\.requiredOption\(\s*"--model-id <model_id>"/);
+  assert.match(speechToText, /form\.append\("model_id", String\(opts\.modelId\)\)/);
+
+  for (const [tag, name] of [
+    ["settings", "delete-api-settings-free-proxies"],
+    ["settings", "delete-api-settings-oneproxy"],
+  ]) {
+    const block = commandBlock(read(tag), name);
+    assert.match(block, /\.option\(\s*"--id <id>"/);
+    assert.match(block, /\.option\(\s*"--source <source>"/);
+    assert.match(block, /qs\.set\("id", String\(opts\.id\)\)/);
+    assert.match(block, /qs\.set\("source", String\(opts\.source\)\)/);
+  }
+  const pool = commandBlock(read("settings"), "get-api-settings-proxies-pool");
+  assert.match(pool, /\.requiredOption\(\s*"--scope <scope>"/);
+  assert.match(pool, /\.option\(\s*"--scope-id <scopeId>"/);
 
   const zipExtract = commandBlock(read("providers"), "post-api-providers-claude-auth-zip-extract");
   assert.match(zipExtract, /\.requiredOption\(\s*"--file <path>"/);

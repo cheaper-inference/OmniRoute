@@ -15,6 +15,7 @@ export function register_usage(parent) {
     )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/analytics";
       const qs = new URLSearchParams();
       if (opts.period != null) qs.set("period", String(opts.period));
@@ -29,6 +30,7 @@ export function register_usage(parent) {
     .option("--offset <offset>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/call-logs";
       const qs = new URLSearchParams();
       if (opts.limit != null) qs.set("limit", String(opts.limit));
@@ -41,6 +43,7 @@ export function register_usage(parent) {
     .description("Get call log filter options")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/call-logs/filters";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -50,6 +53,7 @@ export function register_usage(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/call-logs/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -60,6 +64,7 @@ export function register_usage(parent) {
     .requiredOption("--connection-id <connectionId>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/{connectionId}";
       url = url.replaceAll("{connectionId}", encodeURIComponent(opts.connectionId ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -69,6 +74,7 @@ export function register_usage(parent) {
     .description("CLIProxyAPI-compatible OAuth account list")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v0/management/auth-files";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -78,6 +84,7 @@ export function register_usage(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v0/management/api-call";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -88,6 +95,7 @@ export function register_usage(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v0/management/reset-quota";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -97,6 +105,7 @@ export function register_usage(parent) {
     .description("Get usage history")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/history";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -105,6 +114,7 @@ export function register_usage(parent) {
     .description("Get usage logs")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/logs";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -113,6 +123,7 @@ export function register_usage(parent) {
     .description("Get proxy logs")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/proxy-logs";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -121,6 +132,7 @@ export function register_usage(parent) {
     .description("Get request logs")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/request-logs";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -129,6 +141,7 @@ export function register_usage(parent) {
     .description("Get the repricing job cursor")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/reprice";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -138,6 +151,7 @@ export function register_usage(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/reprice";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -147,6 +161,7 @@ export function register_usage(parent) {
     .description("Get usage budget status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/budget";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -156,6 +171,7 @@ export function register_usage(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/budget";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -167,6 +183,7 @@ export function register_usage(parent) {
     .option("--model <model>", "Filter to one model or requested-model alias (1-200 chars).")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/cache-health";
       const qs = new URLSearchParams();
       if (opts.range != null) qs.set("range", String(opts.range));
@@ -184,6 +201,7 @@ export function register_usage(parent) {
     .option("--model <model>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/model-latency-stats";
       const qs = new URLSearchParams();
       if (opts.windowHours != null) qs.set("windowHours", String(opts.windowHours));
@@ -199,6 +217,7 @@ export function register_usage(parent) {
     .description("GET usage › budget › bulk")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/budget/bulk";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -208,6 +227,7 @@ export function register_usage(parent) {
     .requiredOption("--connection-id <connectionId>", "Codex connection id")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/codex-reset-credit";
       const qs = new URLSearchParams();
       if (opts.connectionId != null) qs.set("connectionId", String(opts.connectionId));
@@ -220,6 +240,7 @@ export function register_usage(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/codex-reset-credit";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -229,6 +250,7 @@ export function register_usage(parent) {
     .description("GET usage › combo forecast")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/combo-forecast";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -237,6 +259,7 @@ export function register_usage(parent) {
     .description("GET usage › combo health")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/combo-health";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -245,6 +268,7 @@ export function register_usage(parent) {
     .description("GET usage › combo health autopilot")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/combo-health-autopilot";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -253,6 +277,7 @@ export function register_usage(parent) {
     .description("GET usage › combo health dashboard")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/combo-health-dashboard";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -261,6 +286,7 @@ export function register_usage(parent) {
     .description("GET usage › combo scoring inspector")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/combo-scoring-inspector";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -270,6 +296,7 @@ export function register_usage(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/combo-trace/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -279,6 +306,7 @@ export function register_usage(parent) {
     .description("GET usage › om usage")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/om-usage";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -287,6 +315,7 @@ export function register_usage(parent) {
     .description("GET usage › provider limits")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/provider-limits";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -295,6 +324,7 @@ export function register_usage(parent) {
     .description("POST usage › provider limits")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/provider-limits";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -305,6 +335,7 @@ export function register_usage(parent) {
     .option("--connection-id <connectionId>", "Optional connection id")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/provider-window-costs";
       const qs = new URLSearchParams();
       if (opts.provider != null) qs.set("provider", String(opts.provider));
@@ -317,6 +348,7 @@ export function register_usage(parent) {
     .description("GET usage › quota")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/quota";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -325,6 +357,7 @@ export function register_usage(parent) {
     .description("GET usage › requests by provider date")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/requests-by-provider-date";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -334,6 +367,7 @@ export function register_usage(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/route-explain/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -344,6 +378,7 @@ export function register_usage(parent) {
     .requiredOption("--id <id>", "Token limit id")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/token-limits";
       const qs = new URLSearchParams();
       if (opts.id != null) qs.set("id", String(opts.id));
@@ -356,6 +391,7 @@ export function register_usage(parent) {
     .requiredOption("--api-key-id <apiKeyId>", "API key id whose token limits are listed")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/token-limits";
       const qs = new URLSearchParams();
       if (opts.apiKeyId != null) qs.set("apiKeyId", String(opts.apiKeyId));
@@ -368,6 +404,7 @@ export function register_usage(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/token-limits";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -377,6 +414,7 @@ export function register_usage(parent) {
     .description("GET usage › utilization")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/usage/utilization";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });

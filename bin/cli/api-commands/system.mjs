@@ -10,6 +10,7 @@ export function register_system(parent) {
     .description("API v1 root endpoint")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -18,6 +19,7 @@ export function register_system(parent) {
     .description("List Ollama-compatible model tags (legacy)")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/tags";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -27,6 +29,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/auth/login";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -37,6 +40,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/auth/mfa/verify";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -46,6 +50,7 @@ export function register_system(parent) {
     .description("Two-factor authentication status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/auth/mfa/status";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -55,6 +60,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/auth/mfa/setup";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -65,6 +71,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/auth/mfa/enable";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -75,6 +82,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/auth/mfa/disable";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -84,6 +92,7 @@ export function register_system(parent) {
     .description("Log out")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/auth/logout";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -92,6 +101,7 @@ export function register_system(parent) {
     .description("Initialize application")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/init";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -100,6 +110,7 @@ export function register_system(parent) {
     .description("Restart the application")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/restart";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -108,6 +119,7 @@ export function register_system(parent) {
     .description("Shutdown the application")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/shutdown";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -116,6 +128,7 @@ export function register_system(parent) {
     .description("List database backups")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/db-backups";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -125,6 +138,7 @@ export function register_system(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/db-backups";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -135,6 +149,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/db-backups";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PATCH", body }, gOpts, emit);
@@ -144,6 +159,7 @@ export function register_system(parent) {
     .description("Check storage health")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/storage/health";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -153,6 +169,7 @@ export function register_system(parent) {
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/sync/cloud";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -162,6 +179,7 @@ export function register_system(parent) {
     .description("Initialize cloud sync")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/sync/initialize";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -170,6 +188,7 @@ export function register_system(parent) {
     .description("List registered background jobs")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/jobs";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -179,6 +198,7 @@ export function register_system(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/jobs/{id}/enable";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
@@ -189,6 +209,7 @@ export function register_system(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/jobs/{id}/disable";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
@@ -199,6 +220,7 @@ export function register_system(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/jobs/{id}/run-now";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
@@ -209,6 +231,7 @@ export function register_system(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/jobs/{id}/runs";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -218,6 +241,7 @@ export function register_system(parent) {
     .description("List log-export destination types")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/log-export/types";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -226,6 +250,7 @@ export function register_system(parent) {
     .description("List log-export destinations")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/log-export/destinations";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -235,6 +260,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/log-export/destinations";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -245,6 +271,7 @@ export function register_system(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/log-export/destinations/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -256,6 +283,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/log-export/destinations/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
@@ -267,6 +295,7 @@ export function register_system(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/log-export/destinations/{id}";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
@@ -277,6 +306,7 @@ export function register_system(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/log-export/destinations/{id}/test";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
@@ -287,6 +317,7 @@ export function register_system(parent) {
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/log-export/destinations/{id}/run";
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
@@ -296,6 +327,7 @@ export function register_system(parent) {
     .description("Log-export scheduler status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/log-export/status";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -304,6 +336,7 @@ export function register_system(parent) {
     .description("Get resilience configuration")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/resilience";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -313,6 +346,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/resilience";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PATCH", body }, gOpts, emit);
@@ -324,6 +358,7 @@ export function register_system(parent) {
     .option("--provider <provider>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/resilience/connections";
       const qs = new URLSearchParams();
       if (opts.windowMs != null) qs.set("windowMs", String(opts.windowMs));
@@ -337,6 +372,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/telegram/update";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -346,6 +382,7 @@ export function register_system(parent) {
     .description("Reset circuit breakers")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/resilience/reset";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -354,6 +391,7 @@ export function register_system(parent) {
     .description("Liveness probe")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/health";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -362,6 +400,7 @@ export function register_system(parent) {
     .description("System health check")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/monitoring/health";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -373,6 +412,7 @@ export function register_system(parent) {
     .option("--unhealthy <unhealthy>", "Set to `1` to omit HEALTHY models")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/monitoring/model-health";
       const qs = new URLSearchParams();
       if (opts.provider != null) qs.set("provider", String(opts.provider));
@@ -386,6 +426,7 @@ export function register_system(parent) {
     .description("Get compression result-memo statistics")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/monitoring/compression";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -394,6 +435,7 @@ export function register_system(parent) {
     .description("Get per-account rate limit status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/rate-limits";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -403,6 +445,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/rate-limits";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -412,6 +455,7 @@ export function register_system(parent) {
     .description("Get active sessions")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/sessions";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -420,6 +464,7 @@ export function register_system(parent) {
     .description("Get cache statistics")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cache";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -428,6 +473,7 @@ export function register_system(parent) {
     .description("Clear all caches")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cache";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -436,6 +482,7 @@ export function register_system(parent) {
     .description("Get Modality Bridge telemetry")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/modality-bridge/stats";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -444,6 +491,7 @@ export function register_system(parent) {
     .description("Get Video Bridge runtime status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/modality-bridge/video/runtime";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -466,6 +514,7 @@ export function register_system(parent) {
     .requiredOption("--file <path>", "Path to raw request body file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/modality-bridge/video/extract";
       const qs = new URLSearchParams();
       if (opts.frames != null) qs.set("frames", String(opts.frames));
@@ -498,6 +547,7 @@ export function register_system(parent) {
     )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/modality-bridge/video/drilldown";
       const qs = new URLSearchParams();
       if (opts.sessionId != null) qs.set("sessionId", String(opts.sessionId));
@@ -521,6 +571,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/modality-bridge/video/drilldown";
       const headers = {};
       if (opts.xOmnirouteVideoBridgePrincipal != null)
@@ -541,6 +592,7 @@ export function register_system(parent) {
     )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/modality-bridge/video/drilldown";
       const qs = new URLSearchParams();
       if (opts.sessionId != null) qs.set("sessionId", String(opts.sessionId));
@@ -555,6 +607,7 @@ export function register_system(parent) {
     .description("Get detailed cache statistics")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cache/stats";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -563,6 +616,7 @@ export function register_system(parent) {
     .description("Clear cache statistics")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/cache/stats";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -571,6 +625,7 @@ export function register_system(parent) {
     .description("List eval suites")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/evals";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -580,6 +635,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/evals";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -590,6 +646,7 @@ export function register_system(parent) {
     .requiredOption("--suite-id <suiteId>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/evals/{suiteId}";
       url = url.replaceAll("{suiteId}", encodeURIComponent(opts.suiteId ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
@@ -599,6 +656,7 @@ export function register_system(parent) {
     .description("List routing policies")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/policies";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -608,6 +666,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/policies";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -617,6 +676,7 @@ export function register_system(parent) {
     .description("Delete routing policy")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/policies";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
@@ -630,6 +690,7 @@ export function register_system(parent) {
     .option("--offset <offset>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/compliance/audit-log";
       const qs = new URLSearchParams();
       if (opts.level != null) qs.set("level", String(opts.level));
@@ -645,6 +706,7 @@ export function register_system(parent) {
     .description("Get OpenAPI specification catalog")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/openapi/spec";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -654,6 +716,7 @@ export function register_system(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/openapi/try";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
@@ -663,6 +726,7 @@ export function register_system(parent) {
     .description("GET system › env › repair")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/system/env/repair";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -671,6 +735,7 @@ export function register_system(parent) {
     .description("POST system › env › repair")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/system/env/repair";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -679,6 +744,7 @@ export function register_system(parent) {
     .description("Host and OmniRoute process CPU and memory")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/system/metrics";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
@@ -691,6 +757,7 @@ export function register_system(parent) {
     )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/system/version";
       const qs = new URLSearchParams();
       if (opts.operationId != null) qs.set("operationId", String(opts.operationId));
@@ -702,6 +769,7 @@ export function register_system(parent) {
     .description("POST system › version")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/system/version";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
@@ -723,6 +791,7 @@ export function register_system(parent) {
     )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/video-bridge/drilldown";
       const qs = new URLSearchParams();
       if (opts.handle != null) qs.set("handle", String(opts.handle));
@@ -741,6 +810,7 @@ export function register_system(parent) {
     .requiredOption("--handle <handle>", "")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/video-bridge/drilldown";
       const qs = new URLSearchParams();
       if (opts.handle != null) qs.set("handle", String(opts.handle));

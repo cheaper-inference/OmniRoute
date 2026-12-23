@@ -12,6 +12,7 @@ export function register_chat(parent) {
     .option("--out-file <file>", "Write the response body to a file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/chat/completions";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body, outFile: opts.outFile }, gOpts, emit);
@@ -25,6 +26,7 @@ export function register_chat(parent) {
     )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/ws";
       const qs = new URLSearchParams();
       if (opts.handshake != null) qs.set("handshake", String(opts.handshake));
@@ -38,6 +40,7 @@ export function register_chat(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/providers/{provider}/chat/completions";
       url = url.replaceAll("{provider}", encodeURIComponent(opts.provider ?? ""));
       const body = parseJsonBodyArg(opts.body, readFileSync);
@@ -49,6 +52,7 @@ export function register_chat(parent) {
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
+      if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/v1/api/chat";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
