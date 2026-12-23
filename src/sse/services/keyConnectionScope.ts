@@ -170,7 +170,7 @@ function buildComboTargetGate(
         apiKeyInfo,
         requestedModelStr: request.comboPolicyName,
         isVirtualAutoCombo: request.isVirtualAutoCombo,
-        // The combo engine passes its own second argument, so a record given up front wins.
+        // A record given up front wins over one bound later.
         executedCombo: combo ? { combo, endpoint } : executed,
         targetModelStr,
         isModelAllowedForKey,

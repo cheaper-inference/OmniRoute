@@ -25,6 +25,7 @@ import { resolveModelAliasFromMap } from "@omniroute/open-sse/services/model.ts"
 import { isModelAllowedForKey } from "@/lib/db/apiKeys";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
+  bindComboTargetGate,
   createComboTargetKeyGate,
   createOidcComboTargetGate,
   isKeyScopeBlockedCredentials,
@@ -418,11 +419,7 @@ export async function POST(request) {
           settings = getUserDatabaseSettings();
         } catch {}
 
-        const requested = {
-          comboPolicyName: modelStr,
-          combo,
-          endpoint: "audio-transcriptions" as const,
-        };
+        const executed = { combo, endpoint: "audio-transcriptions" as const };
         return handleComboChat({
           endpointCapability: "audio-transcriptions",
           body: { model: modelStr } as any,
@@ -437,8 +434,14 @@ export async function POST(request) {
               allowedConnections,
               request.signal ?? null
             ),
-          isModelAvailable: createComboTargetKeyGate(policy, requested),
-          isTargetPermitted: createOidcComboTargetGate(policy, requested),
+          isModelAvailable: bindComboTargetGate(
+            createComboTargetKeyGate(policy, modelStr),
+            executed
+          ),
+          isTargetPermitted: bindComboTargetGate(
+            createOidcComboTargetGate(policy, modelStr),
+            executed
+          ),
           log,
           settings,
           allCombos: allCombos as any,
