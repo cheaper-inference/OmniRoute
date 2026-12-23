@@ -1627,7 +1627,8 @@ paths:
               description: >-
                 Routing decision trace: `strategy=<name>; provider=<alias>; latency_ms=<n>`.
                 `<name>` is the combo strategy (e.g. `priority`, `weighted`, `fusion`) or
-                `single` for a non-combo request. Emitted on every completion response.
+                `single` for a non-combo request. Sent on completion responses, unless the
+                response opens before the upstream answers.
             X-OmniRoute-Request-Id:
               schema:
                 type: string
