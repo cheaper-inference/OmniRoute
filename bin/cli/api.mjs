@@ -1,4 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
+import { closeSync, openSync, writeFileSync, writeSync } from "node:fs";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
 import {
   contextCredentialForRequest,
@@ -71,10 +72,19 @@ export function isLoopbackUrl(value) {
   }
 }
 
+function isJsonSerializableBody(body) {
+  if (body == null || typeof body === "string") return false;
+  if (body instanceof Buffer || body instanceof URLSearchParams) return false;
+  if (typeof FormData !== "undefined" && body instanceof FormData) return false;
+  if (typeof Blob !== "undefined" && body instanceof Blob) return false;
+  if (typeof body.pipe === "function") return false;
+  return true;
+}
+
 export async function buildHeaders(opts) {
   const headers = new Headers(opts.headers || {});
   if (!headers.has("accept")) headers.set("accept", "application/json");
-  if (opts.body && !headers.has("content-type") && typeof opts.body !== "string") {
+  if (opts.body != null && !headers.has("content-type") && isJsonSerializableBody(opts.body)) {
     headers.set("content-type", "application/json");
   }
   // Auth precedence: explicit key → active-context credential → ambient env key.
@@ -134,6 +144,8 @@ function serializeBody(body, headers) {
   if (typeof body === "string") return body;
   if (body instanceof Buffer) return body;
   if (body instanceof URLSearchParams) return body;
+  if (typeof FormData !== "undefined" && body instanceof FormData) return body;
+  if (typeof Blob !== "undefined" && body instanceof Blob) return body;
   if (typeof body.pipe === "function") return body; // stream
   if (headers.get("content-type")?.includes("application/json")) return JSON.stringify(body);
   return JSON.stringify(body);
@@ -314,21 +326,107 @@ export function parseJsonBodyArg(value, readFileSyncFn) {
   return JSON.parse(raw);
 }
 
+function isJsonContentType(contentType) {
+  return contentType.includes("application/json") || contentType.includes("+json");
+}
+
+function isTextualContentType(contentType) {
+  if (!contentType) return true;
+  return (
+    contentType.startsWith("text/") ||
+    contentType === "application/xml" ||
+    contentType.includes("x-ndjson") ||
+    (contentType.endsWith("+xml") && !contentType.startsWith("image/"))
+  );
+}
+
+function isStreamingContentType(contentType) {
+  return contentType.startsWith("text/event-stream");
+}
+
+async function emitBinaryResponse(res, contentType, outFile, emitFn, gOpts) {
+  const buffer = Buffer.from(await res.arrayBuffer());
+  if (outFile) {
+    writeFileSync(outFile, buffer);
+    emitFn({ ok: true, saved: outFile, bytes: buffer.length, contentType }, gOpts);
+    return;
+  }
+  process.stdout.write(buffer);
+}
+
+async function emitStreamedResponse(res, outFile, emitFn, gOpts) {
+  const fd = outFile ? openSync(outFile, "w") : null;
+  try {
+    if (res.body) {
+      for await (const chunk of res.body) {
+        const buffer = typeof chunk === "string" ? Buffer.from(chunk) : Buffer.from(chunk);
+        if (fd === null) process.stdout.write(buffer);
+        else writeSync(fd, buffer);
+      }
+    }
+  } finally {
+    if (fd !== null) closeSync(fd);
+  }
+  if (outFile) {
+    emitFn({ ok: true, saved: outFile, contentType: res.headers.get("content-type") || "" }, gOpts);
+  }
+}
+
 /**
- * Generated-command runner shared by bin/cli/api-commands/*: fetch, decode
- * JSON-or-text exactly as the generated actions did, and emit via the
- * caller's emitter (injected to avoid an api<->output import layering issue;
- * the generator passes `emit` from output.mjs).
+ * Generated-command runner shared by bin/cli/api-commands/*: fetch, decode the
+ * success response (JSON, text, streamed SSE, binary, or empty 204), and emit
+ * via the caller's emitter (injected to avoid an api<->output import layering
+ * issue; the generator passes `emit` from output.mjs).
  */
 export async function runApiCommand(url, opts, gOpts, emitFn) {
   const res = await apiFetch(url, {
     method: opts.method,
     ...(opts.body !== undefined ? { body: opts.body } : {}),
+    ...(opts.headers !== undefined ? { headers: opts.headers } : {}),
     baseUrl: gOpts.baseUrl,
     apiKey: gOpts.apiKey,
   });
-  const data = res.ok ? await res.json() : await res.text();
-  emitFn(data, gOpts);
+  if (!res.ok) {
+    emitFn(await res.text(), gOpts);
+    return;
+  }
+  const contentType = res.headers.get("content-type") || "";
+  const contentLength = res.headers.get("content-length");
+  if (res.status === 204 || res.status === 205 || contentLength === "0") {
+    emitFn({ ok: true, status: res.status }, gOpts);
+    return;
+  }
+  const outFile = opts.outFile;
+  if (
+    opts.binary === true ||
+    !(isJsonContentType(contentType) || isTextualContentType(contentType))
+  ) {
+    await emitBinaryResponse(res, contentType, outFile, emitFn, gOpts);
+    return;
+  }
+  if (isStreamingContentType(contentType)) {
+    await emitStreamedResponse(res, outFile, emitFn, gOpts);
+    return;
+  }
+  const text = await res.text();
+  if (!text.trim()) {
+    emitFn({ ok: true, status: res.status }, gOpts);
+    return;
+  }
+  if (isJsonContentType(contentType) || !contentType) {
+    try {
+      emitFn(JSON.parse(text), gOpts);
+      return;
+    } catch {
+      // Some successful endpoints return plain text without a JSON content-type.
+    }
+  }
+  if (outFile) {
+    writeFileSync(outFile, text, "utf8");
+    emitFn({ ok: true, saved: outFile, bytes: Buffer.byteLength(text), contentType }, gOpts);
+    return;
+  }
+  emitFn(text, gOpts);
 }
 
 export async function isServerUp(opts = {}) {

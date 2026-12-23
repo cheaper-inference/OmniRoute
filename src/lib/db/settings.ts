@@ -510,10 +510,9 @@ export async function updateSettings(
     void (async () => {
       const { notifyCodexCatalogRevalidationAfterInit } =
         await import("@/shared/services/modelSyncBridge");
-      notifyCodexCatalogRevalidationAfterInit();
-      // Fallback: if codex module not yet loaded/registered, load it (registers on init).
-      const { getCodexSchedule } = await import("@/shared/services/modelSyncBridge");
-      if (!getCodexSchedule()) {
+      if (!notifyCodexCatalogRevalidationAfterInit()) {
+        // Fallback: if the codex module was not loaded/registered when we notified,
+        // load it (registers on init) and schedule the one-shot init revalidation.
         const loaded = await import("@/shared/services/codexCatalogRevalidation");
         loaded.scheduleCodexCatalogRevalidationAfterInit();
       }

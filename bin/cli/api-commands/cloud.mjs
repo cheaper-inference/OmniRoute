@@ -5,16 +5,18 @@ import { readFileSync } from "node:fs";
 
 export function register_cloud(parent) {
   const tag = parent.command("cloud").description("Cloud endpoints");
-  tag.command("post-api-cloud-auth")
+  tag
+    .command("post-api-cloud-auth")
     .description("Authenticate with cloud worker")
-    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/cloud/auth";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("put-api-cloud-credentials-update")
+  tag
+    .command("put-api-cloud-credentials-update")
     .description("Update cloud worker credentials")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -23,7 +25,8 @@ export function register_cloud(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("post-api-cloud-model-resolve")
+  tag
+    .command("post-api-cloud-model-resolve")
     .description("Resolve model via cloud")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -32,14 +35,16 @@ export function register_cloud(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-cloud-models-alias")
+  tag
+    .command("get-api-cloud-models-alias")
     .description("Get cloud model aliases")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/cloud/models/alias";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-cloud-models-alias")
+  tag
+    .command("put-api-cloud-models-alias")
     .description("Update cloud model alias")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {

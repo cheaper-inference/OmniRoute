@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 
 export function register_audio(parent) {
   const tag = parent.command("audio").description("Audio endpoints");
-  tag.command("post-api-v1-audio-speech")
+  tag
+    .command("post-api-v1-audio-speech")
     .description("Generate speech audio")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -14,41 +15,53 @@ export function register_audio(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-v1-audio-transcriptions")
+  tag
+    .command("post-api-v1-audio-transcriptions")
     .description("Transcribe audio")
-    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--file <path>", "Path to file to upload")
+    .option("--model <model>", "Form field model")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1/audio/transcriptions";
-      const body = parseJsonBodyArg(opts.body, readFileSync);
-      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+      const form = new FormData();
+      if (opts.file != null) form.append("file", new Blob([readFileSync(opts.file)]), "file");
+      if (opts.model != null) form.append("model", String(opts.model));
+      await runApiCommand(url, { method: "POST", body: form }, gOpts, emit);
     });
-  tag.command("post-api-v1-audio-translations")
+  tag
+    .command("post-api-v1-audio-translations")
     .description("Translate audio to English")
-    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--file <path>", "Path to file to upload")
+    .option("--model <model>", "Form field model")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1/audio/translations";
-      const body = parseJsonBodyArg(opts.body, readFileSync);
-      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+      const form = new FormData();
+      if (opts.file != null) form.append("file", new Blob([readFileSync(opts.file)]), "file");
+      if (opts.model != null) form.append("model", String(opts.model));
+      await runApiCommand(url, { method: "POST", body: form }, gOpts, emit);
     });
-  tag.command("get-api-v1-voices")
+  tag
+    .command("get-api-v1-voices")
     .description("List ElevenLabs voices")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1/voices";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-v1-speech-to-text")
+  tag
+    .command("post-api-v1-speech-to-text")
     .description("ElevenLabs speech-to-text")
-    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .option("--file <path>", "Path to file to upload")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1/speech-to-text";
-      const body = parseJsonBodyArg(opts.body, readFileSync);
-      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+      const form = new FormData();
+      if (opts.file != null) form.append("file", new Blob([readFileSync(opts.file)]), "file");
+      await runApiCommand(url, { method: "POST", body: form }, gOpts, emit);
     });
-  tag.command("post-api-v1-text-to-speech-voice-id-")
+  tag
+    .command("post-api-v1-text-to-speech-voice-id-")
     .description("ElevenLabs text-to-speech")
     .requiredOption("--voice-id <voiceId>", "")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
@@ -59,11 +72,16 @@ export function register_audio(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-v1-sound-generation")
+  tag
+    .command("post-api-v1-sound-generation")
     .description("Create an ElevenLabs sound effect")
-    .option("--output-format <output_format>", "Native ElevenLabs audio encoding; availability depends on the upstream plan.")
+    .option(
+      "--output-format <output_format>",
+      "Native ElevenLabs audio encoding; availability depends on the upstream plan."
+    )
     .option("--enable-logging <enable_logging>", "")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .option("--out-file <file>", "Write the response body to a file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1/sound-generation";
@@ -72,13 +90,18 @@ export function register_audio(parent) {
       if (opts.enableLogging != null) qs.set("enable_logging", String(opts.enableLogging));
       if (qs.toString()) url += "?" + qs.toString();
       const body = parseJsonBodyArg(opts.body, readFileSync);
-      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+      await runApiCommand(url, { method: "POST", body, outFile: opts.outFile }, gOpts, emit);
     });
-  tag.command("post-api-v1-music")
+  tag
+    .command("post-api-v1-music")
     .description("Compose ElevenLabs music")
-    .option("--output-format <output_format>", "Native ElevenLabs audio encoding; availability depends on the upstream plan.")
+    .option(
+      "--output-format <output_format>",
+      "Native ElevenLabs audio encoding; availability depends on the upstream plan."
+    )
     .option("--enable-logging <enable_logging>", "")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .option("--out-file <file>", "Write the response body to a file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1/music";
@@ -87,13 +110,18 @@ export function register_audio(parent) {
       if (opts.enableLogging != null) qs.set("enable_logging", String(opts.enableLogging));
       if (qs.toString()) url += "?" + qs.toString();
       const body = parseJsonBodyArg(opts.body, readFileSync);
-      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+      await runApiCommand(url, { method: "POST", body, outFile: opts.outFile }, gOpts, emit);
     });
-  tag.command("post-api-v1-music-stream")
+  tag
+    .command("post-api-v1-music-stream")
     .description("Stream ElevenLabs music")
-    .option("--output-format <output_format>", "Native ElevenLabs audio encoding; availability depends on the upstream plan.")
+    .option(
+      "--output-format <output_format>",
+      "Native ElevenLabs audio encoding; availability depends on the upstream plan."
+    )
     .option("--enable-logging <enable_logging>", "")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .option("--out-file <file>", "Write the response body to a file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1/music/stream";
@@ -102,13 +130,18 @@ export function register_audio(parent) {
       if (opts.enableLogging != null) qs.set("enable_logging", String(opts.enableLogging));
       if (qs.toString()) url += "?" + qs.toString();
       const body = parseJsonBodyArg(opts.body, readFileSync);
-      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+      await runApiCommand(url, { method: "POST", body, outFile: opts.outFile }, gOpts, emit);
     });
-  tag.command("post-api-v1-music-detailed")
+  tag
+    .command("post-api-v1-music-detailed")
     .description("Compose ElevenLabs music with its composition plan")
-    .option("--output-format <output_format>", "Native ElevenLabs audio encoding; availability depends on the upstream plan.")
+    .option(
+      "--output-format <output_format>",
+      "Native ElevenLabs audio encoding; availability depends on the upstream plan."
+    )
     .option("--enable-logging <enable_logging>", "")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .option("--out-file <file>", "Write the response body to a file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1/music/detailed";
@@ -117,13 +150,18 @@ export function register_audio(parent) {
       if (opts.enableLogging != null) qs.set("enable_logging", String(opts.enableLogging));
       if (qs.toString()) url += "?" + qs.toString();
       const body = parseJsonBodyArg(opts.body, readFileSync);
-      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+      await runApiCommand(url, { method: "POST", body, outFile: opts.outFile }, gOpts, emit);
     });
-  tag.command("post-api-v1-music-detailed-stream")
+  tag
+    .command("post-api-v1-music-detailed-stream")
     .description("Stream ElevenLabs music and metadata as SSE")
-    .option("--output-format <output_format>", "Native ElevenLabs audio encoding; availability depends on the upstream plan.")
+    .option(
+      "--output-format <output_format>",
+      "Native ElevenLabs audio encoding; availability depends on the upstream plan."
+    )
     .option("--enable-logging <enable_logging>", "")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .option("--out-file <file>", "Write the response body to a file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1/music/detailed/stream";
@@ -132,9 +170,10 @@ export function register_audio(parent) {
       if (opts.enableLogging != null) qs.set("enable_logging", String(opts.enableLogging));
       if (qs.toString()) url += "?" + qs.toString();
       const body = parseJsonBodyArg(opts.body, readFileSync);
-      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
+      await runApiCommand(url, { method: "POST", body, outFile: opts.outFile }, gOpts, emit);
     });
-  tag.command("post-api-v1-music-plan")
+  tag
+    .command("post-api-v1-music-plan")
     .description("Create an ElevenLabs music composition plan")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {

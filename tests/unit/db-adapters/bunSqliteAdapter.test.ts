@@ -146,6 +146,39 @@ test("bun:sqlite adapter get() returns undefined, not null, when no row matches"
   assert.equal((select.get("c1") as { state: string }).state, "ACTIVE");
 });
 
+test("bun adapter rejects PRAGMA separators in arguments and assignments", () => {
+  const queries: string[] = [];
+  const db = {
+    query(sql: string) {
+      queries.push(sql);
+      return {
+        run: () => ({ changes: 0, lastInsertRowid: 0 }),
+        get: () => undefined,
+        all: () => [],
+      };
+    },
+    exec() {},
+    transaction: (fn: (...args: unknown[]) => unknown) => fn,
+    close() {},
+  } as unknown as BunSqliteDatabaseLike;
+  const adapter = createBunSqliteAdapter(db, ":memory:");
+
+  adapter.pragma("user_version = 1");
+  adapter.pragma("wal_checkpoint(TRUNCATE)");
+  adapter.pragma("cache_size = -20000");
+  assert.deepEqual(queries, [
+    "PRAGMA user_version = 1",
+    "PRAGMA wal_checkpoint(TRUNCATE)",
+    "PRAGMA cache_size = -20000",
+  ]);
+
+  assert.throws(() => adapter.pragma("user_version = 1; DROP TABLE items"), /Invalid PRAGMA/);
+  assert.throws(() => adapter.pragma("table_info(items); DELETE FROM items"), /Invalid PRAGMA/);
+  assert.throws(() => adapter.pragma("user_version = 1 -- comment"), /Invalid PRAGMA/);
+  assert.throws(() => adapter.pragma("journal_mode = 'WAL'"), /Invalid PRAGMA/);
+  assert.equal(queries.length, 3, "rejected PRAGMAs must never reach db.query");
+});
+
 // The adapter owns this flag, so the witness has to follow it; without this row
 // a mapping that inverts the two answers passes every other test.
 test("bun adapter reports the open witness from its own flag", () => {

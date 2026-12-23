@@ -6,7 +6,7 @@ import { mergeKimiPricingTables, normalizeKimiPricingLayer } from "../../kimiPri
 
 import { getDbInstance } from "../core";
 import { backupDbFile } from "../backup";
-import { invalidateDbCache, registerDbReadCacheLoaders } from "../cacheInvalidation";
+import { invalidateDbCache, pricingCache, registerDbReadCacheLoaders } from "../cacheInvalidation";
 import { getProviderNodeIdByPrefixSync, getProviderNodePrefixSync } from "../providers/nodePrefix";
 import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 import { invalidateUserPricingMemo } from "@/lib/catalogUserPricing";
@@ -220,7 +220,10 @@ export function findModelPricing(
 }
 
 export async function getPricingForModel(provider: string, model: string) {
-  const pricing = (await getPricing()) as PricingByProvider;
+  // Hot path (sortModelsByCost calls once per target): reuse the shared 30s
+  // pricing table cache invalidated by touchPricing, instead of re-reading all
+  // pricing namespaces and re-merging per lookup.
+  const pricing = (await pricingCache.load("pricing", () => getPricing())) as PricingByProvider;
   let providerPricing = findProviderPricing(pricing, provider);
   // #22027: a custom provider node is addressed by its internal id in usage and
   // execution, but operators often key pricing by the routing prefix they see in

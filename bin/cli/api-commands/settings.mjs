@@ -5,14 +5,16 @@ import { readFileSync } from "node:fs";
 
 export function register_settings(parent) {
   const tag = parent.command("settings").description("Settings endpoints");
-  tag.command("get-api-settings")
+  tag
+    .command("get-api-settings")
     .description("Get application settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("patch-api-settings")
+  tag
+    .command("patch-api-settings")
     .description("Update settings")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -21,21 +23,24 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PATCH", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-purge-request-history")
+  tag
+    .command("post-api-settings-purge-request-history")
     .description("Clear request log history")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/purge-request-history";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("get-api-settings-payload-rules")
+  tag
+    .command("get-api-settings-payload-rules")
     .description("Get payload rules configuration")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/payload-rules";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-payload-rules")
+  tag
+    .command("put-api-settings-payload-rules")
     .description("Update payload rules configuration")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -44,28 +49,34 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-combo-defaults")
+  tag
+    .command("get-api-settings-combo-defaults")
     .description("Get combo default settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/combo-defaults";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-settings-proxy")
+  tag
+    .command("get-api-settings-proxy")
     .description("Get proxy settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxy";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-proxy")
+  tag
+    .command("put-api-settings-proxy")
     .description("Update proxy settings")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxy";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-proxy-test")
+  tag
+    .command("post-api-settings-proxy-test")
     .description("Test proxy connection")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -74,7 +85,8 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-require-login")
+  tag
+    .command("post-api-settings-require-login")
     .description("Set the management password and/or toggle the login requirement")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -83,14 +95,16 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-ip-filter")
+  tag
+    .command("get-api-settings-ip-filter")
     .description("Get IP filter configuration")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/ip-filter";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-ip-filter")
+  tag
+    .command("put-api-settings-ip-filter")
     .description("Update IP filter configuration")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -99,14 +113,16 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-pii")
+  tag
+    .command("get-api-settings-pii")
     .description("Get PII masking settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/pii";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-pii")
+  tag
+    .command("put-api-settings-pii")
     .description("Update PII masking settings")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -115,7 +131,8 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-pii-test")
+  tag
+    .command("post-api-settings-pii-test")
     .description("Test a custom PII pattern")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -124,14 +141,16 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-system-prompt")
+  tag
+    .command("get-api-settings-system-prompt")
     .description("Get system prompt configuration")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/system-prompt";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-system-prompt")
+  tag
+    .command("put-api-settings-system-prompt")
     .description("Update system prompt configuration")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -140,14 +159,16 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-thinking-budget")
+  tag
+    .command("get-api-settings-thinking-budget")
     .description("Get thinking budget configuration")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/thinking-budget";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-thinking-budget")
+  tag
+    .command("put-api-settings-thinking-budget")
     .description("Update thinking budget configuration")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -156,14 +177,16 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-cli-versions")
+  tag
+    .command("get-api-settings-cli-versions")
     .description("Get advertised CLI client versions")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/cli-versions";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-cli-versions")
+  tag
+    .command("put-api-settings-cli-versions")
     .description("Set advertised CLI client versions")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -172,14 +195,16 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-rate-limit")
+  tag
+    .command("get-api-rate-limit")
     .description("Get rate limit configuration")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/rate-limit";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-rate-limit")
+  tag
+    .command("post-api-rate-limit")
     .description("Update rate limit configuration")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -188,14 +213,16 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-quota-store")
+  tag
+    .command("get-api-settings-quota-store")
     .description("Get current quota store driver settings")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/quota-store";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-quota-store")
+  tag
+    .command("put-api-settings-quota-store")
     .description("Update quota store driver settings")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -204,203 +231,246 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-purge-usage-history")
+  tag
+    .command("post-api-settings-purge-usage-history")
     .description("Purge usage history")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/purge-usage-history";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-authz-inventory")
+  tag
+    .command("get-api-settings-authz-inventory")
     .description("GET settings › authz inventory")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/authz-inventory";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-settings-auto-disable-accounts")
+  tag
+    .command("get-api-settings-auto-disable-accounts")
     .description("GET settings › auto disable accounts")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/auto-disable-accounts";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-auto-disable-accounts")
+  tag
+    .command("put-api-settings-auto-disable-accounts")
     .description("PUT settings › auto disable accounts")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/auto-disable-accounts";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-background-degradation")
+  tag
+    .command("get-api-settings-background-degradation")
     .description("GET settings › background degradation")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/background-degradation";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-background-degradation")
+  tag
+    .command("post-api-settings-background-degradation")
     .description("POST settings › background degradation")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/background-degradation";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("put-api-settings-background-degradation")
+  tag
+    .command("put-api-settings-background-degradation")
     .description("PUT settings › background degradation")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/background-degradation";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-cache-config")
+  tag
+    .command("get-api-settings-cache-config")
     .description("GET settings › cache config")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/cache-config";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-cache-config")
+  tag
+    .command("put-api-settings-cache-config")
     .description("PUT settings › cache config")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/cache-config";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("delete-api-settings-cache-metrics")
+  tag
+    .command("delete-api-settings-cache-metrics")
     .description("DELETE settings › cache metrics")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/cache-metrics";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-settings-cache-metrics")
+  tag
+    .command("get-api-settings-cache-metrics")
     .description("GET settings › cache metrics")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/cache-metrics";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-settings-cc-discovery-metrics")
+  tag
+    .command("get-api-settings-cc-discovery-metrics")
     .description("GET settings › cc discovery metrics")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/cc-discovery-metrics";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-settings-compression-rules")
+  tag
+    .command("get-api-settings-compression-rules")
     .description("GET settings › compression › rules")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/compression/rules";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-settings-compression-run-telemetry")
+  tag
+    .command("get-api-settings-compression-run-telemetry")
     .description("GET settings › compression › run telemetry")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/compression/run-telemetry";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-settings-database")
+  tag
+    .command("get-api-settings-database")
     .description("GET settings › database")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/database";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("patch-api-settings-database")
+  tag
+    .command("patch-api-settings-database")
     .description("PATCH settings › database")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/database";
-      await runApiCommand(url, { method: "PATCH" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PATCH", body }, gOpts, emit);
     });
-  tag.command("put-api-settings-database")
+  tag
+    .command("put-api-settings-database")
     .description("PUT settings › database")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/database";
       await runApiCommand(url, { method: "PUT" }, gOpts, emit);
     });
-  tag.command("post-api-settings-database-integrity-check")
+  tag
+    .command("post-api-settings-database-integrity-check")
     .description("POST settings › database › integrity check")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/database/integrity-check";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("post-api-settings-database-refresh-stats")
+  tag
+    .command("post-api-settings-database-refresh-stats")
     .description("POST settings › database › refresh stats")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/database/refresh-stats";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("get-api-settings-database-vacuum")
+  tag
+    .command("get-api-settings-database-vacuum")
     .description("GET settings › database › vacuum")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/database/vacuum";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-database-vacuum")
+  tag
+    .command("post-api-settings-database-vacuum")
     .description("POST settings › database › vacuum")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/database/vacuum";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("get-api-settings-export-json")
+  tag
+    .command("get-api-settings-export-json")
     .description("GET settings › export json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/export-json";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-settings-favicon")
+  tag
+    .command("get-api-settings-favicon")
     .description("GET settings › favicon")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/favicon";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("delete-api-settings-feature-flags")
+  tag
+    .command("delete-api-settings-feature-flags")
     .description("DELETE settings › feature flags")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/feature-flags";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-settings-feature-flags")
+  tag
+    .command("get-api-settings-feature-flags")
     .description("GET settings › feature flags")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/feature-flags";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-feature-flags")
+  tag
+    .command("put-api-settings-feature-flags")
     .description("PUT settings › feature flags")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/feature-flags";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("delete-api-settings-free-proxies")
+  tag
+    .command("delete-api-settings-free-proxies")
     .description("DELETE settings › free proxies")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/free-proxies";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-settings-free-proxies")
+  tag
+    .command("get-api-settings-free-proxies")
     .description("GET settings › free proxies")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/free-proxies";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-free-proxies-id-add-to-pool")
+  tag
+    .command("post-api-settings-free-proxies-id-add-to-pool")
     .description("POST settings › free proxies › <id> › add to pool")
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
@@ -409,245 +479,306 @@ export function register_settings(parent) {
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("post-api-settings-free-proxies-bulk-add-to-pool")
+  tag
+    .command("post-api-settings-free-proxies-bulk-add-to-pool")
     .description("POST settings › free proxies › bulk add to pool")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/free-proxies/bulk-add-to-pool";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-free-proxies-stats")
+  tag
+    .command("get-api-settings-free-proxies-stats")
     .description("GET settings › free proxies › stats")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/free-proxies/stats";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-free-proxies-sync")
+  tag
+    .command("post-api-settings-free-proxies-sync")
     .description("POST settings › free proxies › sync")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/free-proxies/sync";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-import-json")
+  tag
+    .command("post-api-settings-import-json")
     .description("POST settings › import json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/import-json";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("delete-api-settings-lkgp-cache")
+  tag
+    .command("delete-api-settings-lkgp-cache")
     .description("DELETE settings › lkgp cache")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/lkgp-cache";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("delete-api-settings-local-corpus")
+  tag
+    .command("delete-api-settings-local-corpus")
     .description("DELETE settings › local corpus")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/local-corpus";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-settings-local-corpus")
+  tag
+    .command("get-api-settings-local-corpus")
     .description("GET settings › local corpus")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/local-corpus";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-local-corpus")
+  tag
+    .command("post-api-settings-local-corpus")
     .description("POST settings › local corpus")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/local-corpus";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-mitm")
+  tag
+    .command("get-api-settings-mitm")
     .description("GET settings › mitm")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/mitm";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-mitm")
+  tag
+    .command("post-api-settings-mitm")
     .description("POST settings › mitm")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/mitm";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("put-api-settings-mitm")
+  tag
+    .command("put-api-settings-mitm")
     .description("PUT settings › mitm")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/mitm";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("delete-api-settings-model-aliases")
+  tag
+    .command("delete-api-settings-model-aliases")
     .description("DELETE settings › model aliases")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/model-aliases";
-      await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "DELETE", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-model-aliases")
+  tag
+    .command("get-api-settings-model-aliases")
     .description("GET settings › model aliases")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/model-aliases";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-model-aliases")
+  tag
+    .command("post-api-settings-model-aliases")
     .description("POST settings › model aliases")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/model-aliases";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("put-api-settings-model-aliases")
+  tag
+    .command("put-api-settings-model-aliases")
     .description("PUT settings › model aliases")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/model-aliases";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-models-dev")
+  tag
+    .command("get-api-settings-models-dev")
     .description("GET settings › models dev")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/models-dev";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-models-dev")
+  tag
+    .command("post-api-settings-models-dev")
     .description("POST settings › models dev")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/models-dev";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("delete-api-settings-notion")
+  tag
+    .command("delete-api-settings-notion")
     .description("DELETE settings › notion")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/notion";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-settings-notion")
+  tag
+    .command("get-api-settings-notion")
     .description("GET settings › notion")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/notion";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-notion")
+  tag
+    .command("post-api-settings-notion")
     .description("POST settings › notion")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/notion";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("delete-api-settings-obsidian")
+  tag
+    .command("delete-api-settings-obsidian")
     .description("DELETE settings › obsidian")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/obsidian";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-settings-obsidian")
+  tag
+    .command("get-api-settings-obsidian")
     .description("GET settings › obsidian")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/obsidian";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-obsidian")
+  tag
+    .command("post-api-settings-obsidian")
     .description("POST settings › obsidian")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/obsidian";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("delete-api-settings-obsidian-webdav")
+  tag
+    .command("delete-api-settings-obsidian-webdav")
     .description("DELETE settings › obsidian › webdav")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/obsidian/webdav";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-settings-obsidian-webdav")
+  tag
+    .command("get-api-settings-obsidian-webdav")
     .description("GET settings › obsidian › webdav")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/obsidian/webdav";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-obsidian-webdav")
+  tag
+    .command("post-api-settings-obsidian-webdav")
     .description("POST settings › obsidian › webdav")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/obsidian/webdav";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("delete-api-settings-oneproxy")
+  tag
+    .command("delete-api-settings-oneproxy")
     .description("DELETE settings › oneproxy")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
-      let url = "/api/settings/oneproxy";
+      let url = "/api/settings/free-proxies";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-settings-oneproxy")
+  tag
+    .command("get-api-settings-oneproxy")
     .description("GET settings › oneproxy")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
-      let url = "/api/settings/oneproxy";
+      let url = "/api/settings/free-proxies";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-oneproxy")
+  tag
+    .command("post-api-settings-oneproxy")
     .description("POST settings › oneproxy")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
-      let url = "/api/settings/oneproxy";
+      let url = "/api/settings/free-proxies/sync";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("post-api-settings-oneproxy-rotate")
+  tag
+    .command("post-api-settings-oneproxy-rotate")
     .description("POST settings › oneproxy › rotate")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
-      let url = "/api/settings/oneproxy/rotate";
+      let url = "/api/settings/free-proxies/sync";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("delete-api-settings-proxies")
+  tag
+    .command("delete-api-settings-proxies")
     .description("DELETE settings › proxies")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-settings-proxies")
+  tag
+    .command("get-api-settings-proxies")
     .description("GET settings › proxies")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("patch-api-settings-proxies")
+  tag
+    .command("patch-api-settings-proxies")
     .description("PATCH settings › proxies")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies";
       await runApiCommand(url, { method: "PATCH" }, gOpts, emit);
     });
-  tag.command("post-api-settings-proxies")
+  tag
+    .command("post-api-settings-proxies")
     .description("POST settings › proxies")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("post-api-settings-proxies-id-repair-relay")
+  tag
+    .command("post-api-settings-proxies-id-repair-relay")
     .description("Check the selected relay's local credential without changing storage")
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
@@ -656,112 +787,138 @@ export function register_settings(parent) {
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("get-api-settings-proxies-assignments")
+  tag
+    .command("get-api-settings-proxies-assignments")
     .description("GET settings › proxies › assignments")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/assignments";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-proxies-assignments")
+  tag
+    .command("put-api-settings-proxies-assignments")
     .description("PUT settings › proxies › assignments")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/assignments";
       await runApiCommand(url, { method: "PUT" }, gOpts, emit);
     });
-  tag.command("post-api-settings-proxies-auto-test")
+  tag
+    .command("post-api-settings-proxies-auto-test")
     .description("POST settings › proxies › auto test")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/auto-test";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-proxies-batch-activate")
+  tag
+    .command("post-api-settings-proxies-batch-activate")
     .description("POST settings › proxies › batch activate")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/batch-activate";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-proxies-batch-delete")
+  tag
+    .command("post-api-settings-proxies-batch-delete")
     .description("POST settings › proxies › batch delete")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/batch-delete";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("put-api-settings-proxies-bulk-assign")
+  tag
+    .command("put-api-settings-proxies-bulk-assign")
     .description("PUT settings › proxies › bulk assign")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/bulk-assign";
       await runApiCommand(url, { method: "PUT" }, gOpts, emit);
     });
-  tag.command("post-api-settings-proxies-bulk-import")
+  tag
+    .command("post-api-settings-proxies-bulk-import")
     .description("POST settings › proxies › bulk import")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/bulk-import";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-proxies-egress")
+  tag
+    .command("get-api-settings-proxies-egress")
     .description("GET settings › proxies › egress")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/egress";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-proxies-egress")
+  tag
+    .command("post-api-settings-proxies-egress")
     .description("POST settings › proxies › egress")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/egress";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("get-api-settings-proxies-health")
+  tag
+    .command("get-api-settings-proxies-health")
     .description("GET settings › proxies › health")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/health";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-proxies-migrate")
+  tag
+    .command("post-api-settings-proxies-migrate")
     .description("POST settings › proxies › migrate")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/migrate";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("delete-api-settings-proxies-pool")
+  tag
+    .command("delete-api-settings-proxies-pool")
     .description("DELETE settings › proxies › pool")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/pool";
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-settings-proxies-pool")
+  tag
+    .command("get-api-settings-proxies-pool")
     .description("GET settings › proxies › pool")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/pool";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("patch-api-settings-proxies-pool")
+  tag
+    .command("patch-api-settings-proxies-pool")
     .description("PATCH settings › proxies › pool")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/pool";
       await runApiCommand(url, { method: "PATCH" }, gOpts, emit);
     });
-  tag.command("put-api-settings-proxies-pool")
+  tag
+    .command("put-api-settings-proxies-pool")
     .description("PUT settings › proxies › pool")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxies/pool";
       await runApiCommand(url, { method: "PUT" }, gOpts, emit);
     });
-  tag.command("get-api-settings-proxies-pool-egress-observation")
+  tag
+    .command("get-api-settings-proxies-pool-egress-observation")
     .description("GET settings › proxies › pool › egress observation")
     .requiredOption("--scope <scope>", "")
     .option("--scope-id <scopeId>", "Required for every scope except global; ignored for global.")
@@ -774,84 +931,104 @@ export function register_settings(parent) {
       if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-proxy-cloudflare-deploy")
+  tag
+    .command("post-api-settings-proxy-cloudflare-deploy")
     .description("POST settings › proxy › cloudflare deploy")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxy/cloudflare-deploy";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-proxy-deno-deploy")
+  tag
+    .command("post-api-settings-proxy-deno-deploy")
     .description("POST settings › proxy › deno deploy")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxy/deno-deploy";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-proxy-vercel-deploy")
+  tag
+    .command("post-api-settings-proxy-vercel-deploy")
     .description("POST settings › proxy › vercel deploy")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/proxy/vercel-deploy";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-purge-call-logs")
+  tag
+    .command("post-api-settings-purge-call-logs")
     .description("POST settings › purge call logs")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/purge-call-logs";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("post-api-settings-purge-detailed-logs")
+  tag
+    .command("post-api-settings-purge-detailed-logs")
     .description("POST settings › purge detailed logs")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/purge-detailed-logs";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("post-api-settings-purge-logs")
+  tag
+    .command("post-api-settings-purge-logs")
     .description("POST settings › purge logs")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/purge-logs";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("post-api-settings-purge-quota-snapshots")
+  tag
+    .command("post-api-settings-purge-quota-snapshots")
     .description("POST settings › purge quota snapshots")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/purge-quota-snapshots";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("get-api-settings-quota-state")
+  tag
+    .command("get-api-settings-quota-state")
     .description("GET settings › quota › state")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/quota/state";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-quota-state")
+  tag
+    .command("post-api-settings-quota-state")
     .description("POST settings › quota › state")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/quota/state";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-reasoning-routing-rules")
+  tag
+    .command("get-api-settings-reasoning-routing-rules")
     .description("GET settings › reasoning routing rules")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/reasoning-routing-rules";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-reasoning-routing-rules")
+  tag
+    .command("post-api-settings-reasoning-routing-rules")
     .description("POST settings › reasoning routing rules")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/reasoning-routing-rules";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("delete-api-settings-reasoning-routing-rules-id-")
+  tag
+    .command("delete-api-settings-reasoning-routing-rules-id-")
     .description("DELETE settings › reasoning routing rules › <id>")
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
@@ -860,7 +1037,8 @@ export function register_settings(parent) {
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-settings-reasoning-routing-rules-id-")
+  tag
+    .command("get-api-settings-reasoning-routing-rules-id-")
     .description("GET settings › reasoning routing rules › <id>")
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
@@ -869,7 +1047,8 @@ export function register_settings(parent) {
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("patch-api-settings-reasoning-routing-rules-id-")
+  tag
+    .command("patch-api-settings-reasoning-routing-rules-id-")
     .description("PATCH settings › reasoning routing rules › <id>")
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
@@ -878,56 +1057,70 @@ export function register_settings(parent) {
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "PATCH" }, gOpts, emit);
     });
-  tag.command("post-api-settings-reasoning-routing-rules-simulate")
+  tag
+    .command("post-api-settings-reasoning-routing-rules-simulate")
     .description("POST settings › reasoning routing rules › simulate")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/reasoning-routing-rules/simulate";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("get-api-settings-task-routing")
+  tag
+    .command("get-api-settings-task-routing")
     .description("GET settings › task routing")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/task-routing";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-task-routing")
+  tag
+    .command("post-api-settings-task-routing")
     .description("POST settings › task routing")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/task-routing";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("put-api-settings-task-routing")
+  tag
+    .command("put-api-settings-task-routing")
     .description("PUT settings › task routing")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/task-routing";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-tier-config")
+  tag
+    .command("get-api-settings-tier-config")
     .description("GET settings › tier config")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/tier-config";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-settings-tier-config")
+  tag
+    .command("put-api-settings-tier-config")
     .description("PUT settings › tier config")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/tier-config";
-      await runApiCommand(url, { method: "PUT" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-settings-transfer-catalog")
+  tag
+    .command("get-api-settings-transfer-catalog")
     .description("GET settings › transfer › catalog")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/settings/transfer/catalog";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-settings-transfer-export")
+  tag
+    .command("post-api-settings-transfer-export")
     .description("POST settings › transfer › export")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -936,7 +1129,8 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-transfer-preview")
+  tag
+    .command("post-api-settings-transfer-preview")
     .description("POST settings › transfer › preview")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -945,7 +1139,8 @@ export function register_settings(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-settings-transfer-import")
+  tag
+    .command("post-api-settings-transfer-import")
     .description("POST settings › transfer › import")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {

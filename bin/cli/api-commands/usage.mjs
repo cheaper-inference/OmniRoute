@@ -5,10 +5,14 @@ import { readFileSync } from "node:fs";
 
 export function register_usage(parent) {
   const tag = parent.command("usage").description("Usage endpoints");
-  tag.command("get-api-usage-analytics")
+  tag
+    .command("get-api-usage-analytics")
     .description("Get usage analytics")
     .option("--period <period>", "")
-    .option("--view <view>", "`apiKeys` returns only `byApiKey`: lifetime requests, cost and last use for each configured API key, from one grouped query. The API Manager key list ")
+    .option(
+      "--view <view>",
+      "`apiKeys` returns only `byApiKey`: lifetime requests, cost and last use for each configured API key, from one grouped query. The API Manager key list "
+    )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/analytics";
@@ -18,7 +22,8 @@ export function register_usage(parent) {
       if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-call-logs")
+  tag
+    .command("get-api-usage-call-logs")
     .description("Get call logs")
     .option("--limit <limit>", "")
     .option("--offset <offset>", "")
@@ -31,14 +36,16 @@ export function register_usage(parent) {
       if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-call-logs-filters")
+  tag
+    .command("get-api-usage-call-logs-filters")
     .description("Get call log filter options")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/call-logs/filters";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-call-logs-id-")
+  tag
+    .command("get-api-usage-call-logs-id-")
     .description("Get a specific call log")
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
@@ -47,7 +54,8 @@ export function register_usage(parent) {
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-connection-id-")
+  tag
+    .command("get-api-usage-connection-id-")
     .description("Get usage for a specific connection")
     .requiredOption("--connection-id <connectionId>", "")
     .action(async (opts, cmd) => {
@@ -56,14 +64,16 @@ export function register_usage(parent) {
       url = url.replaceAll("{connectionId}", encodeURIComponent(opts.connectionId ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-v0-management-auth-files")
+  tag
+    .command("get-api-v0-management-auth-files")
     .description("CLIProxyAPI-compatible OAuth account list")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v0/management/auth-files";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-v0-management-api-call")
+  tag
+    .command("post-api-v0-management-api-call")
     .description("CLIProxyAPI-compatible upstream usage call")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -72,7 +82,8 @@ export function register_usage(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-v0-management-reset-quota")
+  tag
+    .command("post-api-v0-management-reset-quota")
     .description("CLIProxyAPI-compatible cooldown reset")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -81,42 +92,48 @@ export function register_usage(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-usage-history")
+  tag
+    .command("get-api-usage-history")
     .description("Get usage history")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/history";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-logs")
+  tag
+    .command("get-api-usage-logs")
     .description("Get usage logs")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/logs";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-proxy-logs")
+  tag
+    .command("get-api-usage-proxy-logs")
     .description("Get proxy logs")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/proxy-logs";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-request-logs")
+  tag
+    .command("get-api-usage-request-logs")
     .description("Get request logs")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/request-logs";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-reprice")
+  tag
+    .command("get-api-usage-reprice")
     .description("Get the repricing job cursor")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/reprice";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-usage-reprice")
+  tag
+    .command("post-api-usage-reprice")
     .description("Run the repricing job")
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -125,14 +142,16 @@ export function register_usage(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-usage-budget")
+  tag
+    .command("get-api-usage-budget")
     .description("Get usage budget status")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/budget";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-usage-budget")
+  tag
+    .command("post-api-usage-budget")
     .description("Configure usage budget")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -141,7 +160,8 @@ export function register_usage(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-usage-cache-health")
+  tag
+    .command("get-api-usage-cache-health")
     .description("Get prompt-cache health summary")
     .option("--range <range>", "")
     .option("--model <model>", "Filter to one model or requested-model alias (1-200 chars).")
@@ -154,7 +174,8 @@ export function register_usage(parent) {
       if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-model-latency-stats")
+  tag
+    .command("get-api-usage-model-latency-stats")
     .description("Get per-model/provider latency statistics")
     .option("--window-hours <windowHours>", "")
     .option("--min-samples <minSamples>", "")
@@ -173,63 +194,78 @@ export function register_usage(parent) {
       if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-budget-bulk")
+  tag
+    .command("get-api-usage-budget-bulk")
     .description("GET usage › budget › bulk")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/budget/bulk";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-codex-reset-credit")
+  tag
+    .command("get-api-usage-codex-reset-credit")
     .description("GET usage › codex reset credit")
+    .requiredOption("--connection-id <connectionId>", "Codex connection id")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/codex-reset-credit";
+      const qs = new URLSearchParams();
+      if (opts.connectionId != null) qs.set("connectionId", String(opts.connectionId));
+      if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-usage-codex-reset-credit")
+  tag
+    .command("post-api-usage-codex-reset-credit")
     .description("POST usage › codex reset credit")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/codex-reset-credit";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-usage-combo-forecast")
+  tag
+    .command("get-api-usage-combo-forecast")
     .description("GET usage › combo forecast")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/combo-forecast";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-combo-health")
+  tag
+    .command("get-api-usage-combo-health")
     .description("GET usage › combo health")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/combo-health";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-combo-health-autopilot")
+  tag
+    .command("get-api-usage-combo-health-autopilot")
     .description("GET usage › combo health autopilot")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/combo-health-autopilot";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-combo-health-dashboard")
+  tag
+    .command("get-api-usage-combo-health-dashboard")
     .description("GET usage › combo health dashboard")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/combo-health-dashboard";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-combo-scoring-inspector")
+  tag
+    .command("get-api-usage-combo-scoring-inspector")
     .description("GET usage › combo scoring inspector")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/combo-scoring-inspector";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-combo-trace-id-")
+  tag
+    .command("get-api-usage-combo-trace-id-")
     .description("GET usage › combo trace › <id>")
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
@@ -238,49 +274,62 @@ export function register_usage(parent) {
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-om-usage")
+  tag
+    .command("get-api-usage-om-usage")
     .description("GET usage › om usage")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/om-usage";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-provider-limits")
+  tag
+    .command("get-api-usage-provider-limits")
     .description("GET usage › provider limits")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/provider-limits";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-usage-provider-limits")
+  tag
+    .command("post-api-usage-provider-limits")
     .description("POST usage › provider limits")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/provider-limits";
       await runApiCommand(url, { method: "POST" }, gOpts, emit);
     });
-  tag.command("get-api-usage-provider-window-costs")
+  tag
+    .command("get-api-usage-provider-window-costs")
     .description("GET usage › provider window costs")
+    .requiredOption("--provider <provider>", "Provider id")
+    .option("--connection-id <connectionId>", "Optional connection id")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/provider-window-costs";
+      const qs = new URLSearchParams();
+      if (opts.provider != null) qs.set("provider", String(opts.provider));
+      if (opts.connectionId != null) qs.set("connectionId", String(opts.connectionId));
+      if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-quota")
+  tag
+    .command("get-api-usage-quota")
     .description("GET usage › quota")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/quota";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-requests-by-provider-date")
+  tag
+    .command("get-api-usage-requests-by-provider-date")
     .description("GET usage › requests by provider date")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/requests-by-provider-date";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-usage-route-explain-id-")
+  tag
+    .command("get-api-usage-route-explain-id-")
     .description("GET usage › route explain › <id>")
     .requiredOption("--id <id>", "")
     .action(async (opts, cmd) => {
@@ -289,28 +338,42 @@ export function register_usage(parent) {
       url = url.replaceAll("{id}", encodeURIComponent(opts.id ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("delete-api-usage-token-limits")
+  tag
+    .command("delete-api-usage-token-limits")
     .description("DELETE usage › token limits")
+    .requiredOption("--id <id>", "Token limit id")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/token-limits";
+      const qs = new URLSearchParams();
+      if (opts.id != null) qs.set("id", String(opts.id));
+      if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "DELETE" }, gOpts, emit);
     });
-  tag.command("get-api-usage-token-limits")
+  tag
+    .command("get-api-usage-token-limits")
     .description("GET usage › token limits")
+    .requiredOption("--api-key-id <apiKeyId>", "API key id whose token limits are listed")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/token-limits";
+      const qs = new URLSearchParams();
+      if (opts.apiKeyId != null) qs.set("apiKeyId", String(opts.apiKeyId));
+      if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-usage-token-limits")
+  tag
+    .command("post-api-usage-token-limits")
     .description("POST usage › token limits")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/usage/token-limits";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-usage-utilization")
+  tag
+    .command("get-api-usage-utilization")
     .description("GET usage › utilization")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();

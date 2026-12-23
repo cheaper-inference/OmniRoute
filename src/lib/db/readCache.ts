@@ -17,7 +17,6 @@ import { onUsageRecorded } from "@/lib/usage/usageEvents";
 import type { ConnectionSpeedStats } from "@/lib/usage/usageHistory/helpers";
 import type { ProviderConnectionRecord } from "./providers/lazyConnectionView";
 import {
-  CONNECTIONS_TTL_MS,
   TTLCache,
   connectionsCache,
   connectionByIdCache as connectionByIdCacheLeaf,

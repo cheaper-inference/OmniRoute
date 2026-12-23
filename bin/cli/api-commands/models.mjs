@@ -5,10 +5,18 @@ import { readFileSync } from "node:fs";
 
 export function register_models(parent) {
   const tag = parent.command("models").description("Models endpoints");
-  tag.command("get-api-v1-models")
+  tag
+    .command("get-api-v1-models")
     .description("List available models")
-    .option("--capability <capability>", "Keep models whose `capabilities.<name>` is `true`. Repeatable or comma-separated; every listed capability must match.")
-    .option("--min-context <min_context>", "Keep models whose `context_length` is at least this value.")
+    .option(
+      "--capability <capability>",
+      "Keep models whose `capabilities.<name>` is `true`. Repeatable or comma-separated; every listed capability must match.",
+      (value, previous) => [...(previous ?? []), value]
+    )
+    .option(
+      "--min-context <min_context>",
+      "Keep models whose `context_length` is at least this value."
+    )
     .option("--kind <kind>", "Catalog surface (`type`); models without a `type` are `chat`.")
     .option("--q <q>", "Case-insensitive substring match on the model `id` or `name`.")
     .option("--limit <limit>", "OpenAI-style page size (applied after the discovery filters).")
@@ -17,7 +25,10 @@ export function register_models(parent) {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1/models";
       const qs = new URLSearchParams();
-      if (opts.capability != null) qs.set("capability", String(opts.capability));
+      if (opts.capability != null) {
+        const values = Array.isArray(opts.capability) ? opts.capability : [opts.capability];
+        for (const value of values) qs.append("capability", String(value));
+      }
       if (opts.minContext != null) qs.set("min_context", String(opts.minContext));
       if (opts.kind != null) qs.set("kind", String(opts.kind));
       if (opts.q != null) qs.set("q", String(opts.q));
@@ -26,7 +37,8 @@ export function register_models(parent) {
       if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-v1-models-query")
+  tag
+    .command("post-api-v1-models-query")
     .description("Query a model shortlist")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -35,9 +47,13 @@ export function register_models(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-v1-models-health")
+  tag
+    .command("get-api-v1-models-health")
     .description("Per-model pause state for the caller's key")
-    .option("--ids <ids>", "Optional comma-separated model ids to look up. Ids in this list that resolve to no visible model are returned with `state: unknown` instead of being o")
+    .option(
+      "--ids <ids>",
+      "Optional comma-separated model ids to look up. Ids in this list that resolve to no visible model are returned with `state: unknown` instead of being o"
+    )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1/models/health";
@@ -46,19 +62,30 @@ export function register_models(parent) {
       if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-v1-providers-provider-models")
+  tag
+    .command("get-api-v1-providers-provider-models")
     .description("List models for a specific provider")
-    .requiredOption("--provider <provider>", "Provider id or alias (for example `openai`, `claude`, `cc`).")
+    .requiredOption(
+      "--provider <provider>",
+      "Provider id or alias (for example `openai`, `claude`, `cc`)."
+    )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1/providers/{provider}/models";
       url = url.replaceAll("{provider}", encodeURIComponent(opts.provider ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-models")
+  tag
+    .command("get-api-models")
     .description("List models (management)")
-    .option("--all <all>", "`true` lists every model, not only those with an active provider connection.")
-    .option("--with-limits <withLimits>", "Opt-in. `1`/`true` adds `contextWindow`, `maxInputTokens`, `maxOutputTokens` and `capsSource` (per-limit provenance) to each model row. Omitted or `0`")
+    .option(
+      "--all <all>",
+      "`true` lists every model, not only those with an active provider connection."
+    )
+    .option(
+      "--with-limits <withLimits>",
+      "Opt-in. `1`/`true` adds `contextWindow`, `maxInputTokens`, `maxOutputTokens` and `capsSource` (per-limit provenance) to each model row. Omitted or `0`"
+    )
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/models";
@@ -68,7 +95,8 @@ export function register_models(parent) {
       if (qs.toString()) url += "?" + qs.toString();
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-models-alias")
+  tag
+    .command("put-api-models-alias")
     .description("Create or update a model alias")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -77,28 +105,32 @@ export function register_models(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-models-catalog")
+  tag
+    .command("get-api-models-catalog")
     .description("Get full model catalog")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/models/catalog";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-v1-api-tags")
+  tag
+    .command("get-v1-api-tags")
     .description("List Ollama-compatible model tags with an API key")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/v1/api/tags";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-v1beta-models")
+  tag
+    .command("get-api-v1beta-models")
     .description("List models (Gemini format)")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/v1beta/models";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-v1beta-models-path-")
+  tag
+    .command("post-api-v1beta-models-path-")
     .description("Gemini generateContent")
     .requiredOption("--path <path>", "")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
@@ -109,28 +141,36 @@ export function register_models(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-models-openrouter-catalog")
+  tag
+    .command("get-api-models-openrouter-catalog")
     .description("GET models › openrouter catalog")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/models/openrouter-catalog";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-models-test")
+  tag
+    .command("post-api-models-test")
     .description("POST models › test")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/models/test";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-models-test-all")
+  tag
+    .command("post-api-models-test-all")
     .description("POST models › test all")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/models/test-all";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-v1-fal-models")
+  tag
+    .command("get-api-v1-fal-models")
     .description("Discover Fal endpoints or load one endpoint's validated schema")
     .option("--endpoint-id <endpoint_id>", "")
     .option("--connection-id <connection_id>", "")

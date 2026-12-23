@@ -5,21 +5,24 @@ import { readFileSync } from "node:fs";
 
 export function register_agentbridge(parent) {
   const tag = parent.command("agentbridge").description("AgentBridge endpoints");
-  tag.command("get-api-tools-agent-bridge-agents")
+  tag
+    .command("get-api-tools-agent-bridge-agents")
     .description("List all 9 IDE agents with current state")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/tools/agent-bridge/agents";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("get-api-tools-agent-bridge-state")
+  tag
+    .command("get-api-tools-agent-bridge-state")
     .description("Get global AgentBridge server state")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/tools/agent-bridge/state";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-tools-agent-bridge-server")
+  tag
+    .command("post-api-tools-agent-bridge-server")
     .description("Control AgentBridge MITM server")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -28,7 +31,8 @@ export function register_agentbridge(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("post-api-tools-agent-bridge-agents-agent-id-dns")
+  tag
+    .command("post-api-tools-agent-bridge-agents-agent-id-dns")
     .description("Enable or disable DNS for one agent")
     .requiredOption("--agent-id <agentId>", "")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
@@ -39,7 +43,8 @@ export function register_agentbridge(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-tools-agent-bridge-agents-agent-id-mappings")
+  tag
+    .command("get-api-tools-agent-bridge-agents-agent-id-mappings")
     .description("Get model mappings for one agent")
     .requiredOption("--agent-id <agentId>", "")
     .action(async (opts, cmd) => {
@@ -48,7 +53,8 @@ export function register_agentbridge(parent) {
       url = url.replaceAll("{agentId}", encodeURIComponent(opts.agentId ?? ""));
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-tools-agent-bridge-agents-agent-id-mappings")
+  tag
+    .command("put-api-tools-agent-bridge-agents-agent-id-mappings")
     .description("Update model mappings for one agent")
     .requiredOption("--agent-id <agentId>", "")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
@@ -59,14 +65,16 @@ export function register_agentbridge(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("get-api-tools-agent-bridge-bypass")
+  tag
+    .command("get-api-tools-agent-bridge-bypass")
     .description("List bypass patterns (hosts never decrypted)")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/tools/agent-bridge/bypass";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("put-api-tools-agent-bridge-bypass")
+  tag
+    .command("put-api-tools-agent-bridge-bypass")
     .description("Update user bypass patterns")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
@@ -75,23 +83,26 @@ export function register_agentbridge(parent) {
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "PUT", body }, gOpts, emit);
     });
-  tag.command("post-api-tools-agent-bridge-cert")
+  tag
+    .command("post-api-tools-agent-bridge-cert")
     .description("Download or regenerate the AgentBridge CA certificate")
-    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/tools/agent-bridge/cert";
       const body = parseJsonBodyArg(opts.body, readFileSync);
       await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
-  tag.command("get-api-tools-agent-bridge-upstream-ca")
+  tag
+    .command("get-api-tools-agent-bridge-upstream-ca")
     .description("Get configured upstream CA cert path")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       let url = "/api/tools/agent-bridge/upstream-ca";
       await runApiCommand(url, { method: "GET" }, gOpts, emit);
     });
-  tag.command("post-api-tools-agent-bridge-upstream-ca")
+  tag
+    .command("post-api-tools-agent-bridge-upstream-ca")
     .description("Set upstream CA cert path for corporate TLS environments")
     .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {

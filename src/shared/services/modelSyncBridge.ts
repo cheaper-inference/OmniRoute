@@ -39,6 +39,8 @@ export function getCodexSchedule(): CodexScheduleFn | null {
 export function notifyCodexCatalogRevalidation(opts?: { apiBaseUrl?: string }): void {
   scheduleFn?.(opts);
 }
-export function notifyCodexCatalogRevalidationAfterInit(): void {
-  scheduleAfterInitFn?.();
+export function notifyCodexCatalogRevalidationAfterInit(): boolean {
+  if (!scheduleAfterInitFn) return false;
+  scheduleAfterInitFn();
+  return true;
 }
