@@ -65,7 +65,8 @@ async function sendMessagesTurn(
   t: TestContext,
   body: Record<string, unknown>,
   headers: Record<string, string> = {},
-  connectionId = "conn-chatgpt-cache"
+  connectionId = "conn-chatgpt-cache",
+  apiKeyId?: string
 ): Promise<Captured> {
   const sent: Captured[] = [];
   t.mock.method(globalThis, "fetch", async (_url: unknown, init?: RequestInit) => {
@@ -87,6 +88,7 @@ async function sendMessagesTurn(
       providerSpecificData: { scopes: [CHATGPT_PLAN_SCOPE] },
     },
     connectionId,
+    ...(apiKeyId ? { apiKeyInfo: { id: apiKeyId, name: apiKeyId } } : {}),
     log: { debug() {}, info() {}, warn() {}, error() {} },
     clientRawRequest: {
       endpoint: "/v1/messages",
@@ -182,6 +184,27 @@ test("the same conversation on different connections keeps distinct ChatGPT cach
   const accountB = await sendMessagesTurn(t, body, headers, "conn-chatgpt-b");
 
   assert.notEqual(accountB.body.prompt_cache_key, accountA.body.prompt_cache_key);
+});
+
+test("the same session from two API keys keeps distinct ChatGPT cache keys", async (t) => {
+  const body = claudeMessagesBody("Same opening turn", { metadataSessionId: SESSION_A });
+  const send = (apiKeyId: string) =>
+    sendMessagesTurn(
+      t,
+      body,
+      { "x-claude-code-session-id": SESSION_A },
+      "conn-chatgpt-cache",
+      apiKeyId
+    );
+  const keyA = await send("api-key-a");
+  const keyANextTurn = await send("api-key-a");
+  const keyB = await send("api-key-b");
+
+  assert.match(String(keyA.body.prompt_cache_key), UUID_V4_RE);
+  assert.match(String(keyB.body.prompt_cache_key), UUID_V4_RE);
+  assert.equal(keyANextTurn.body.prompt_cache_key, keyA.body.prompt_cache_key);
+  assert.notEqual(keyB.body.prompt_cache_key, keyA.body.prompt_cache_key);
+  assert.notEqual(keyB.headers.get("session_id"), keyA.headers.get("session_id"));
 });
 
 test("an explicit client prompt_cache_key wins and is mirrored as session_id", async (t) => {
