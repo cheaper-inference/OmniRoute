@@ -595,6 +595,13 @@ function splitTypeArray(out: JsonRecord): void {
   }
 }
 
+/** The branch an enum value goes in: its own type, "number" for an integer under a listed "number". */
+function enumBranchType(value: unknown, listed: Set<string> | null): string | null {
+  const kind = jsonTypeOf(value);
+  if (!listed || listed.has(kind)) return kind;
+  return kind === "integer" && listed.has("number") ? "number" : null;
+}
+
 /**
  * Mixed-type enums: one enum branch per value type. Beside a `type`, scalar or array, a branch takes
  * the type it lists for its values (an integer fits "number") and a value no listed type admits is
@@ -607,13 +614,7 @@ function splitMixedEnum(out: JsonRecord, listedTypes: string[] | null): void {
   const listed = listedTypes && new Set(listedTypes);
   const branches = new Map<string, unknown[]>();
   for (const value of values) {
-    const kind = jsonTypeOf(value);
-    const type =
-      !listed || listed.has(kind)
-        ? kind
-        : kind === "integer" && listed.has("number")
-          ? "number"
-          : null;
+    const type = enumBranchType(value, listed);
     if (!type) continue;
     if (!branches.has(type)) branches.set(type, []);
     branches.get(type)?.push(value);
