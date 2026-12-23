@@ -24,8 +24,9 @@ import { emissaryHost } from "./host";
 const MODELS_FIELD = "config.emissary.models";
 
 /**
- * A combo's model step as routing resolves it, saved or not; `null` for a combo-ref or a wildcard.
- * A step without a `providerId` gets the one saving it would give it.
+ * A combo's model step as routing resolves it, saved or not. A step without a `providerId` gets the
+ * one saving it would give it. `null` for a combo-ref or a saved wildcard step; an unsaved
+ * `anthropic/*` is read as a model of that name.
  */
 export function toUsageStep(step: unknown): UsageStep | null {
   const modelStr = getComboModelString(step);
@@ -39,7 +40,7 @@ export function toUsageStep(step: unknown): UsageStep | null {
   };
 }
 
-async function savedConnectionProvider(id: string): Promise<string | null> {
+export async function savedConnectionProvider(id: string): Promise<string | null> {
   const provider = (await getProviderConnectionById(id))?.provider;
   return typeof provider === "string" ? provider : null;
 }
@@ -52,12 +53,13 @@ export async function checkEmissaryCombo(
     getConnectionProvider?: (id: string) => Promise<string | null>;
   } = {}
 ): Promise<{ field: string; message: string } | null> {
-  if (combo.strategy !== "auto") return null;
+  // Without Chat models only a capability route serves, and an old config may still be there.
+  if (combo.strategy !== "auto" || combo.models.length === 0) return null;
   const resolution = readEmissaryConfig(combo);
   if (!resolution) return null;
   if (resolution.valid !== true) {
-    const field = "config.emissary";
-    return { field, message: "is required for the emissary router strategy" };
+    const message = "is missing or invalid; the emissary router strategy needs it";
+    return { field: "config.emissary", message };
   }
   const { connectionId, models } = resolution.config;
 

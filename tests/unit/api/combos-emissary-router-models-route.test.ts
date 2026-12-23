@@ -19,9 +19,12 @@ const OPENAI_KEY = "sk-other-provider";
 const UPSTREAM_TEXT = `upstream text for ${KEY} at ${EMISSARY}/v1`;
 
 const core = await import("../../../src/lib/db/core.ts");
-const { createProviderConnection } = await import("../../../src/lib/db/providers.ts");
+const { createProviderConnection, updateProviderConnection } =
+  await import("../../../src/lib/db/providers.ts");
 const { updateSettings } = await import("../../../src/lib/db/settings.ts");
 const { POST } = await import("../../../src/app/api/combos/emissary/router-models/route.ts");
+const { comboModelStepInputSchema, emissaryRouterModelsSchema } =
+  await import("../../../src/shared/validation/schemas/combo.ts");
 const { suggestMapping } = await import("../../../src/lib/emissary/suggestMapping.ts");
 // Importing this replaces `globalThis.fetch`, so it has to come before the stub.
 await import("../../../open-sse/utils/proxyFetch.ts");
@@ -149,7 +152,7 @@ test("400 for bad JSON, unknown fields and out-of-range steps", async () => {
     { ...valid, steps: [{ model: HAIKU, weight: 1 }] },
     { ...valid, steps: [{ model: "" }] },
     { ...valid, steps: [{ model: HAIKU, allowedConnectionIds: [""] }] },
-    { ...valid, steps: [{ model: HAIKU, allowedConnectionIds: Array(201).fill("c1") }] },
+    { ...valid, steps: [{ model: HAIKU, allowedConnectionIds: Array(251).fill("c1") }] },
     { ...valid, steps: steps(...Array(501).fill(HAIKU)) },
     { connectionId: ids.emissary },
   ]) {
@@ -169,6 +172,56 @@ test("400 without a key, and no other provider's key is used", async () => {
     assert.equal((await response.json()).error.message, "Add an Emissary key first");
   }
   assert.equal(calls.length, 0);
+});
+
+test("400 for an Emissary connection that can't be used right now", async () => {
+  const lastError = `stored error text for ${KEY}`;
+  const states = {
+    inactive: { isActive: false },
+    "cooling down": { rateLimitedUntil: new Date(Date.now() + 3_600_000).toISOString() },
+    expired: { testStatus: "expired" },
+  };
+  process.env.OMNIROUTE_EMISSARY_API_KEY = "env-key";
+  for (const [name, state] of Object.entries(states)) {
+    await connect(name, "emissary", `${KEY}-${name}`); // a saved key again would reuse its row
+    await updateProviderConnection(ids[name], { ...state, lastError });
+    const response = await post({ connectionId: ids[name], steps: [] });
+    const text = await response.text();
+    assert.equal(response.status, 400, name);
+    assert.equal(
+      JSON.parse(text).error.message,
+      "This Emissary connection can't be used right now. Check it under Providers."
+    );
+    assert.doesNotMatch(text, /em-secret-key|stored error/, name);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("a step takes the same fields and values as a combo's own step", () => {
+  const values = {
+    providerId: ["openai", null, ""],
+    connectionId: ["c1", null, ""],
+    allowedConnectionIds: [Array(250).fill("c1"), Array(251).fill("c1"), [], null],
+  };
+  for (const [field, candidates] of Object.entries(values)) {
+    for (const value of candidates) {
+      const step = { model: HAIKU, [field]: value };
+      assert.equal(
+        emissaryRouterModelsSchema.safeParse({ steps: [step] }).success,
+        comboModelStepInputSchema.safeParse(step).success,
+        `${field}: ${JSON.stringify(value)?.slice(0, 20)}`
+      );
+    }
+  }
+});
+
+test("a step stored without a pin can be sent as it is", async () => {
+  const response = await post({
+    connectionId: ids.emissary,
+    steps: [{ model: GPT, providerId: "openai", connectionId: null }],
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(Object.keys((await response.json()).usageProblems), [GPT]);
 });
 
 test("200: the router models, the mapping, unpriced labels and usage problems", async () => {

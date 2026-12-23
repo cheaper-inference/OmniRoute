@@ -3734,15 +3734,15 @@ paths:
                       providerId:
                         type: string
                         minLength: 1
-                        maxLength: 200
+                        maxLength: 120
                       connectionId:
-                        type: string
+                        type: [string, "null"]
                         minLength: 1
                         maxLength: 200
                         description: The connection the step is pinned to.
                       allowedConnectionIds:
                         type: array
-                        maxItems: 200
+                        maxItems: 250
                         items:
                           type: string
                           minLength: 1

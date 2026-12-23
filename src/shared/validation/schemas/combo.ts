@@ -717,13 +717,8 @@ export const emissaryRouterModelsSchema = z
     connectionId: z.string().trim().min(1).max(200).optional(),
     steps: z
       .array(
-        z
-          .object({
-            model: z.string().trim().min(1).max(300),
-            providerId: z.string().trim().min(1).max(200).optional(),
-            connectionId: z.string().trim().min(1).max(200).optional(),
-            allowedConnectionIds: z.array(z.string().trim().min(1).max(200)).max(200).optional(),
-          })
+        comboModelStepInputSchema
+          .pick({ model: true, providerId: true, connectionId: true, allowedConnectionIds: true })
           .strict()
       )
       .max(500),

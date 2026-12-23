@@ -15,7 +15,8 @@ delete process.env.INITIAL_PASSWORD;
 
 const core = await import("../../../src/lib/db/core.ts");
 const combosDb = await import("../../../src/lib/db/combos.ts");
-const { createProviderConnection } = await import("../../../src/lib/db/providers.ts");
+const { createProviderConnection, createProviderNode } =
+  await import("../../../src/lib/db/providers.ts");
 const collection = await import("../../../src/app/api/combos/route.ts");
 const item = await import("../../../src/app/api/combos/[id]/route.ts");
 const { checkEmissaryCombo } = await import("../../../src/lib/emissary/saveCheck.ts");
@@ -270,9 +271,40 @@ test("an invalid combo can still be switched off or renamed, but not saved with 
   }
 });
 
+test("usage turned off on a custom node's connection is refused", async () => {
+  const node = await createProviderNode({
+    id: "openai-compatible-chat-22222222-2222-4222-8222-222222222222",
+    type: "openai-compatible",
+    name: "Acme",
+    prefix: "acme",
+    apiType: "chat",
+    baseUrl: "https://acme.example.test/v1",
+  });
+  await connect("acme", String(node.id), { disableStreamOptions: true });
+  await assertBothRefuse(
+    emissary(["acme/my-model"], ["acme/my-model"]),
+    MODELS,
+    `acme/my-model: ${USAGE_OFF}`
+  );
+});
+
+test("a combo left with only a capability route keeps its old emissary config", async () => {
+  const embeddings = { models: ["openai/text-embedding-3-small"], strategy: "priority" };
+  const { config } = emissary([], [OPUS]);
+  const unreadable = { routerStrategy: "emissary" };
+  for (const kept of [config, unreadable]) {
+    await assertBothAccept({
+      strategy: "auto",
+      models: [],
+      config: kept,
+      routes: { embeddings },
+    });
+  }
+});
+
 test("the emissary router strategy without its block is refused", async () => {
   const field = "config.emissary";
-  const message = "is required for the emissary router strategy";
+  const message = "is missing or invalid; the emissary router strategy needs it";
   const plan = { strategy: "auto", models: [OPUS] };
   const config = { routerStrategy: "emissary" };
   await assertBothRefuse({ ...plan, config }, field, message);

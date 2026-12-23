@@ -4,12 +4,13 @@ import {
   resolveEmissaryBaseUrl,
   resolveEmissaryEndpoint,
 } from "@omniroute/open-sse/services/emissary/client.ts";
+import { EMISSARY_PROVIDER_ID } from "@omniroute/open-sse/services/emissary/schema.ts";
 import { findUsageBlocks, targetKey } from "@omniroute/open-sse/services/emissary/targets.ts";
 import { describeUsageBlock } from "@omniroute/open-sse/services/emissary/usageCapability.ts";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { emissaryHost } from "@/lib/emissary/host";
-import { toUsageStep } from "@/lib/emissary/saveCheck";
+import { savedConnectionProvider, toUsageStep } from "@/lib/emissary/saveCheck";
 import { suggestMapping } from "@/lib/emissary/suggestMapping";
 import { emissaryRouterModelsSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -18,6 +19,14 @@ const UNREACHABLE = "Emissary is unreachable";
 
 function failure(status: number, message: string) {
   return NextResponse.json(buildErrorBody(status, message), { status });
+}
+
+/** Why no key was found: a saved connection may be inactive, cooling down or expired. */
+async function missingKeyMessage(connectionId: string | undefined): Promise<string> {
+  const provider = connectionId ? await savedConnectionProvider(connectionId) : null;
+  return provider === EMISSARY_PROVIDER_ID
+    ? "This Emissary connection can't be used right now. Check it under Providers."
+    : "Add an Emissary key first";
 }
 
 /**
@@ -52,10 +61,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const endpoint = await resolveEmissaryEndpoint({ connectionId: validation.data.connectionId });
+    const { connectionId } = validation.data;
+    const endpoint = await resolveEmissaryEndpoint({ connectionId });
     if (!endpoint) {
       return resolveEmissaryBaseUrl()
-        ? failure(400, "Add an Emissary key first")
+        ? failure(400, await missingKeyMessage(connectionId))
         : failure(502, UNREACHABLE);
     }
     const result = await fetchRouterModels(endpoint, { timeoutMs: 10_000 });
