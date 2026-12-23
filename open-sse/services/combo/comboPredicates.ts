@@ -471,6 +471,10 @@ export function classifyQualityFailure(quality: ResponseQualityResult): {
   return { status: upstream.status, kind, requestScoped: upstream.requestScoped };
 }
 
+function isAccountScopedAuthErrorCode(code: string): boolean {
+  return CREDENTIAL_AUTH_ERROR_CODES.has(code) || isChatGPTSubscriptionSharingQuotaCode(code);
+}
+
 export function isRequestScopedUpstreamFailure(error?: {
   code?: string | null;
   type?: string | null;
@@ -505,11 +509,9 @@ export function isRequestScopedUpstreamFailure(error?: {
   // connection-scoped auth failures: the current account must be excluded so
   // sibling-account fallback can continue. Letting the generic type win here
   // stops rotation after the first such account and leaks its 401 to the client.
-  if (CREDENTIAL_AUTH_ERROR_CODES.has(code)) return false;
-
-  // #23854: a quota-cap code is account scoped even when OpenAI wraps it in
-  // the generic `invalid_request_error` type.
-  if (isChatGPTSubscriptionSharingQuotaCode(code)) return false;
+  // #23854: a ChatGPT quota-cap code is likewise account scoped even when OpenAI
+  // wraps it in the generic `invalid_request_error` type.
+  if (isAccountScopedAuthErrorCode(code)) return false;
 
   return type === "invalid_request_error";
 }

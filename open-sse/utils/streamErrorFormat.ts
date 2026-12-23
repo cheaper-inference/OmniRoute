@@ -201,6 +201,43 @@ function looksLikeStreamRateLimit(code: string, type: string, message: string): 
   );
 }
 
+function isSubscriptionSharingStreamQuota(
+  type: string | undefined,
+  code: string,
+  message: string
+): boolean {
+  return (
+    isChatGPTSubscriptionSharingQuotaText(message) ||
+    isChatGPTSubscriptionSharingQuotaCode(code) ||
+    isChatGPTSubscriptionSharingQuotaCode(type)
+  );
+}
+
+function resolveSubscriptionSharingStreamCode(code: string, type: string | undefined): string {
+  if (isChatGPTSubscriptionSharingQuotaCode(code)) return code;
+  return isChatGPTSubscriptionSharingQuotaCode(type)
+    ? CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE
+    : code;
+}
+
+function isRequestScopedStreamInputFailure(
+  error: JsonRecord,
+  type: string | undefined,
+  code: string
+): boolean {
+  return (
+    isContentPolicyRefusal(error) ||
+    type === "invalid_request" ||
+    code === "invalid_request" ||
+    type === "invalid_request_error" ||
+    code === "invalid_request_error" ||
+    type === "context_length_exceeded" ||
+    code === "context_length_exceeded" ||
+    type === "context_window_exceeded" ||
+    code === "context_window_exceeded"
+  );
+}
+
 export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePayload | null {
   const record = payload && typeof payload === "object" ? (payload as JsonRecord) : {};
   const response = asRecord(record.response);
@@ -228,26 +265,10 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
             : typeof record.message === "string" && record.message.trim()
               ? record.message
               : "Upstream failure";
-  const subscriptionSharingCode = isChatGPTSubscriptionSharingQuotaCode(code)
-    ? code
-    : isChatGPTSubscriptionSharingQuotaCode(type)
-      ? CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE
-      : code;
-  const subscriptionSharingQuota =
-    isChatGPTSubscriptionSharingQuotaText(message) ||
-    isChatGPTSubscriptionSharingQuotaCode(code) ||
-    isChatGPTSubscriptionSharingQuotaCode(type);
+  const subscriptionSharingQuota = isSubscriptionSharingStreamQuota(type, code, message);
+  const subscriptionSharingCode = resolveSubscriptionSharingStreamCode(code, type);
   const requestScopedInputFailure =
-    !subscriptionSharingQuota &&
-    (isContentPolicyRefusal(error) ||
-      type === "invalid_request" ||
-      code === "invalid_request" ||
-      type === "invalid_request_error" ||
-      code === "invalid_request_error" ||
-      type === "context_length_exceeded" ||
-      code === "context_length_exceeded" ||
-      type === "context_window_exceeded" ||
-      code === "context_window_exceeded");
+    !subscriptionSharingQuota && isRequestScopedStreamInputFailure(error, type, code);
   const explicitStatus =
     toStreamFailureStatus(error.status_code) ??
     toStreamFailureStatus(error.status) ??
