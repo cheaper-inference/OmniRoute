@@ -2048,6 +2048,33 @@ export function createSSEStream(options: StreamOptions = {}) {
     isOpen: (): boolean => passthroughBareError.isOpen(),
   };
 
+  /**
+   * #23797 — translate mode parses only `data:` lines, so a bare error group used to be
+   * dropped and the stream ended with a synthetic clean finish. It feeds the same detector
+   * and pending-failure state as passthrough (a stream runs in one mode only, so the state
+   * is never shared): the raw lines never reach the translator either way.
+   */
+  let translateSawTerminalEvent = false;
+  /** Feed one trimmed translate-mode line (blank lines included) into the bare-error detector. */
+  const observeTranslateBareLine = (trimmed: string): void => {
+    if (!trimmed) passthroughBareLines.closeFrame();
+    const failure = passthroughBareError.push(trimmed);
+    // A group after the upstream's own terminal event is trailing noise, as in passthrough.
+    if (failure && !translateSawTerminalEvent) deferBareUpstreamFailure(failure);
+  };
+  /**
+   * #23797 — apply the passthrough confirmation rules to a parsed translate-mode payload:
+   * more answer content (or the same frame's terminal payload) clears a pending bare error.
+   * Returns true when the payload must be dropped: a terminal payload that did not clear the
+   * pending error would publish a success finish before the error frame flush() emits.
+   */
+  const dropsTranslatedTerminalForBareError = (payload: unknown): boolean => {
+    const terminal = isTerminalStreamPayload(payload);
+    if (terminal) translateSawTerminalEvent = true;
+    if ((payload as { done?: unknown }).done !== true) passthroughBareLines.acceptPayload(payload);
+    return pendingBareFailure !== null && terminal && !projectStreamFailureEvent(payload);
+  };
+
   // Translators (or the passthrough tool-call log) refused to keep more text for this stream.
   const abortRetainedBudget = (controller: TransformStreamDefaultController<Uint8Array>) =>
     abortWithPublicStreamError(controller, RETAINED_BUDGET_EXCEEDED_MESSAGE, "invalid_sse_payload");
@@ -3196,6 +3223,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           }
 
           // Translate mode
+          observeTranslateBareLine(trimmed);
           if (clovaEventNames?.consume(trimmed)) continue;
           if (!trimmed) continue;
 
@@ -3236,6 +3264,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             reasoningObserver.note(parsed, Date.now());
 
           if (shouldDropResponsesCommentary && dropCommentary(parsed as JsonRecord)) continue;
+          if (dropsTranslatedTerminalForBareError(parsed)) continue;
           observeProviderPayload(parsed);
           if (markUpstreamDone(parsed, state)) {
             // [DONE] ends the upstream: no usage chunk can follow, so release the finish the
@@ -4017,8 +4046,13 @@ export function createSSEStream(options: StreamOptions = {}) {
           if (
             drainTranslateFlushTail(normalizedTailLines, controller, {
               targetFormat,
-              consumeLine: (line) => clovaEventNames?.consume(line) ?? false,
+              consumeLine: (line) => {
+                // #23797 — the held tail can carry (or close) a bare error group too.
+                observeTranslateBareLine(line);
+                return clovaEventNames?.consume(line) ?? false;
+              },
               tagPayload: (line, parsed) => clovaEventNames?.tag(line, parsed),
+              dropPayload: dropsTranslatedTerminalForBareError,
               openaiFormat: FORMATS.OPENAI,
               openaiResponsesFormat: FORMATS.OPENAI_RESPONSES,
               body,
@@ -4092,11 +4126,14 @@ export function createSSEStream(options: StreamOptions = {}) {
           )
             return;
           if (buffer.trim()) {
+            // #23797 — the closing line of a bare error group may be the unterminated tail.
+            observeTranslateBareLine(buffer.trim());
             const parsed = parseSSELine(buffer.trim());
             clovaEventNames?.tag(buffer.trim(), parsed);
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
             if (
               parsed &&
+              !dropsTranslatedTerminalForBareError(parsed) &&
               !markUpstreamDone(parsed, state) &&
               (targetFormat !== FORMATS.OPENAI_RESPONSES ||
                 !isDuplicateResponsesSequence(parsed.sequence_number)) &&
@@ -4211,6 +4248,14 @@ export function createSSEStream(options: StreamOptions = {}) {
               notifyComplete: true,
               ...failureBoundaryOptions(),
             });
+            return;
+          }
+
+          // #23797 — a bare error group that no later content (or the same frame's final
+          // chunk) cleared is the stream failure, as in passthrough. The translator is not
+          // flushed first: its closing events would publish a clean finish before the error.
+          if (pendingBareFailure) {
+            abortBareUpstreamFailure(controller, pendingBareFailure);
             return;
           }
 

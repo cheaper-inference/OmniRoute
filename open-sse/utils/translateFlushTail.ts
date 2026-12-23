@@ -56,6 +56,12 @@ export type TranslateFlushTailContext = {
    */
   consumeLine?: (line: string) => boolean;
   tagPayload?: (line: string, parsed: unknown) => void;
+  /**
+   * Optional drop hook applied after the duplicate/commentary checks: true skips the payload.
+   * The stream uses it to keep a terminal payload from publishing a clean finish while a
+   * bare upstream error is pending (#23797).
+   */
+  dropPayload?: (parsed: unknown) => boolean;
 };
 
 function mergeUsage(state: { usage?: unknown }, extracted: unknown): void {
@@ -132,6 +138,7 @@ function isSkippedTailLine(parsed: unknown, context: TranslateFlushTailContext):
   }
   context.noteReasoning(parsed, context.now());
   if (context.shouldDropCommentary(record)) return true;
+  if (context.dropPayload?.(parsed)) return true;
   return record.done === true && markUpstreamDone(record, context.state);
 }
 
