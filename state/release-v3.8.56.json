@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 645,
-    "ciRuns": 525,
+    "batchSeq": 646,
+    "ciRuns": 526,
     "landedPrs": 1251,
     "landedBatches": 477,
     "redBatches": 50,
@@ -108,16 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T18:43:11.946Z",
-      "type": "checks-green",
-      "batchId": "b595",
-      "prs": [
-        22697
-      ],
-      "sha": "76b36910598cab6b896008a2b12e5ad0d9c6e720",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50872191179"
-    },
     {
       "at": "2026-12-21T18:43:29.851Z",
       "type": "land-blessed",
@@ -2787,9 +2777,27 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51412264623"
+    },
+    {
+      "at": "2026-12-23T19:04:42.655Z",
+      "type": "batch-started",
+      "batchId": "b646",
+      "prs": [
+        23908,
+        23932
+      ],
+      "sha": "cc9c514a66a67c01090dbe3b62732b5c4944e521",
+      "detail": "2 PR(s) on c6d087a76bc6; window 11; stacked on b645, compared with 297a5710dd4f",
+      "labeledAt": {
+        "23908": "2026-12-23T18:55:11Z",
+        "23932": "2026-12-23T18:55:34Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51414044920"
     }
   ],
-  "updatedAt": "2026-12-23T18:55:47.506Z",
+  "updatedAt": "2026-12-23T19:04:44.323Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2799,5 +2807,43 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-23T19:04:10.112Z",
+  "stack": [
+    {
+      "batchId": "b646",
+      "candidateRef": "omni-queue/release-v3.8.56/b646-cc9c514a66a6",
+      "candidateSha": "cc9c514a66a67c01090dbe3b62732b5c4944e521",
+      "baseSha": "c6d087a76bc645525dddb82aa74e75a0229497c0",
+      "compareSha": "297a5710dd4f946cbaddfc94727265b325f2f4e4",
+      "treeSha": "70b99ab6646f2982bb60e37a7adfd305353d0966",
+      "prs": [
+        {
+          "n": 23908,
+          "head": "96620af954316116b5712e9d4ae40b2074c2eae2",
+          "title": "fix(cli): list the webhook events that the API accepts",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-23T18:55:11Z"
+        },
+        {
+          "n": 23932,
+          "head": "8886d73f2c0a7217322442828173fd588c0e7325",
+          "title": "test(sse): cover embeddings with two servers of one local provider",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T18:55:34Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23907,
+          "head": "a031ec6376f185b448bdf4711ae6149bd71d6640",
+          "title": "fix(cli): count a combo's models as its targets in the TUI Combos tab",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-23T18:54:48Z"
+        }
+      ],
+      "startedAt": "2026-12-23T19:04:38.785Z",
+      "status": "testing"
+    }
+  ]
 }
