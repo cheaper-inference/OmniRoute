@@ -123,8 +123,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 637,
-    "ciRuns": 517,
+    "batchSeq": 638,
+    "ciRuns": 518,
     "landedPrs": 1239,
     "landedBatches": 469,
     "redBatches": 50,
@@ -132,16 +132,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T12:15:04.515Z",
-      "type": "checks-green",
-      "batchId": "b587",
-      "prs": [
-        23691
-      ],
-      "sha": "088c0567cf33e2973c8d4a248783b8ce84ce3eaf",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50798297545"
-    },
     {
       "at": "2026-12-21T12:15:21.861Z",
       "type": "land-blessed",
@@ -2868,9 +2858,25 @@
       ],
       "sha": "e1ecd4976e123b24df81ed4d222fb4f9fb86842c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51367067545"
+    },
+    {
+      "at": "2026-12-23T15:29:29.520Z",
+      "type": "batch-started",
+      "batchId": "b638",
+      "prs": [
+        23887
+      ],
+      "sha": "a55d2016da55a7078b736d1790ff0a7b82bf3235",
+      "detail": "1 PR(s) on b677395d16d8; window 11; stacked on b637, compared with 175a5a45765c",
+      "labeledAt": {
+        "23887": "2026-12-23T15:28:07Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51368953908"
     }
   ],
-  "updatedAt": "2026-12-23T15:20:32.188Z",
+  "updatedAt": "2026-12-23T15:29:31.509Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2881,5 +2887,56 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T15:20:27.289Z"
+  "lastFullReadAt": "2026-12-23T15:28:54.502Z",
+  "stack": [
+    {
+      "batchId": "b638",
+      "candidateRef": "omni-queue/release-v3.8.56/b638-a55d2016da55",
+      "candidateSha": "a55d2016da55a7078b736d1790ff0a7b82bf3235",
+      "baseSha": "b677395d16d8e93ab812734310797e1ade4a62e4",
+      "compareSha": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
+      "treeSha": "47169f94023329b88355d0142d37ae2f682afcac",
+      "prs": [
+        {
+          "n": 23887,
+          "head": "d8a2c34149d6eaff9b4b215e20cc9907402520da",
+          "title": "fix(sse): reach keyless self-hosted servers for synced embeddings",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T15:28:07Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23886,
+          "head": "b2cd1912a6a789d181a302d62f3e0e82cf38e751",
+          "title": "fix(sse): omit unsupported web search actions from ChatGPT requests",
+          "author": "abdelrahmanwesamgad",
+          "labeledAt": "2026-12-23T14:43:26Z"
+        },
+        {
+          "n": 23822,
+          "head": "175a4eec623124ed8a2e68058f76f51c3828aaa9",
+          "title": "fix(cli): survive os.userInfo ENOMEM when registering tsx on Windows",
+          "author": "tadatrolai",
+          "labeledAt": "2026-12-23T14:44:09Z"
+        },
+        {
+          "n": 23891,
+          "head": "812b14481f943c880ccb09afa0620ff96784cd12",
+          "title": "test(sse): keep the caption tests off a model that shuts down on 2026-12-31",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T14:52:57Z"
+        },
+        {
+          "n": 23761,
+          "head": "ffc8726d2e381fc50c0de69b66818b3ce4bec90c",
+          "title": "fix(api): keep /v1beta thought parts out of assistant content",
+          "author": "SanderYaz",
+          "labeledAt": "2026-12-23T15:03:12Z"
+        }
+      ],
+      "startedAt": "2026-12-23T15:29:26.883Z",
+      "status": "testing"
+    }
+  ]
 }
