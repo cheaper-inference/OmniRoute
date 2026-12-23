@@ -450,12 +450,14 @@
     "sql.js": "^1.17.0",
     "tailwind-merge": "^3.7.3",
     "tiktoken": "^1.0.22",
+    "tree-sitter-bash": "^0.25.1",
     "tsx": "^4.23.13",
     "turndown": "7.2.5",
     "turndown-plugin-gfm": "1.0.2",
     "undici": "^8.14.1",
     "update-notifier": "^7.3.1",
     "uuid": "^14.0.3",
+    "web-tree-sitter": "^0.27.3",
     "ws": "^8.23.3",
     "xxhash-wasm": "^1.1.0",
     "yazl": "^3.3.1",
@@ -568,7 +570,9 @@
     "onnxruntime-node": false,
     "opencode-ai": true,
     "protobufjs": false,
-    "unrs-resolver": false
+    "tree-sitter-bash": false,
+    "unrs-resolver": false,
+    "web-tree-sitter": false
   },
   "overrides": {
     "browserslist": "^4.28.8",
