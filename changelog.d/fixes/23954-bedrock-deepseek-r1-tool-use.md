@@ -1,0 +1,1 @@
+- **fix(bedrock):** DeepSeek R1 on Bedrock no longer gets tool definitions, which it rejects; you now get an answer without tool calls, and earlier tool calls are sent as text. A forced `tool_choice` still returns Bedrock's error. ([#23954](https://github.com/cheaper-inference/OmniRoute/pull/23954))
