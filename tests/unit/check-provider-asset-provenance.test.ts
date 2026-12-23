@@ -625,7 +625,10 @@ test("repository provider asset manifest covers the audited 147-file snapshot", 
     // FlexAI (#22595) adds its black/white logomarks, proven by SVG path-data match: 149 → 151.
     // inf-code adds one unresolved logomark built from the official Token
     // Infinity InfCode vector logo (#18820): 151 → 152.
-    /152\/152 registered; proven=74 probable=72 unresolved=6; duplicate-groups=1/
+    // Deepgram brand update (#23900) moves one proven theSVG mark to the current
+    // contributor-supplied mark with no pinned upstream source: proven 74 → 73,
+    // unresolved 6 → 7.
+    /152\/152 registered; proven=73 probable=72 unresolved=7; duplicate-groups=1/
   );
 });
 

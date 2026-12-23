@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Paraméterszűrő konfiguráció visszaállítva az alapértelmezésekre",
     "paramFiltersResetError": "Nem sikerült visszaállítani a paraméterszűrő konfigurációt: {error}",
     "interceptionSectionTitle": "Webes eszközök elfogása",
-    "interceptionSectionHint": "Irányítsa át a szolgáltató natív web_search / web_fetch eszközhívásait az OmniRoute saját keresési és lekérési végpontjain keresztül, ahelyett, hogy hagyná a szolgáltatót natívan futtatni azokat. Alapértelmezés szerint ki van kapcsolva — a meglévő viselkedés változatlan.",
+    "interceptionSectionDefaultsHint": "A szolgáltató natív web_search / web_fetch eszközhívásait irányítsa át OmniRoute saját keresésén és kérje le a végpontokat ahelyett, hogy a szolgáltató natív módon futtatná azokat. Minden kapcsoló megmutatja, hogy mi érvényes most: a mentett beállítás, vagy a szolgáltató alapértelmezett beállításai, amikor nincs mentve semmi.",
     "interceptSearchLabel": "web_search elfogása",
     "interceptSearchHint": "A natív web_search eszközhívások átírása az OmniRoute /v1/search végpontjára.",
+    "interceptSearchDefaultHint": "Alapértelmezés szerint bekapcsolva: ez a szolgáltató nem futtatja magát a web_search alkalmazást, így a web_search eszközhívásai OmniRoute/v1/search fájljába mennek, hacsak egy szabály másként nem rendelkezik.",
     "interceptFetchLabel": "web_fetch elfogása",
     "interceptFetchHint": "A natív web_fetch eszközhívások átírása az OmniRoute /v1/web/fetch végpontjára.",
     "interceptionLoadError": "Nem sikerült betölteni az elfogási beállításokat: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravitációs családi kvóta-tanácsadó",
         "description": "Korlátozza az automatikus Antigravity fiók kizárását a kért modell kvótájára. A családi munkamenet és a heti összesítés tájékoztató jellegűvé válik, és az upstream 429 válasz továbbra is lehűlést vált ki. Alapértelmezés szerint ki. Ha letiltja, a kimerült családi ablak kizárhatja a fiókot."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravitációs kapacitás fiók feladatátvétel",
+        "description": "Amikor Google 503 MODEL_CAPACITY_EXHAUSTED -vel válaszol egy Antigravity-kérésre, és egy másik jogosult Antigravity-fiók fogadni tudja, azonnal helyezze át a kérést arra a fiókra, ahelyett, hogy megvárná Google újrapróbálkozási késleltetését ugyanazon a fiókon. Alapértelmezés szerint kikapcsolva: a kérés ugyanabban a fiókban vár, és újra próbálkozik, mint korábban."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Elavult combo-lépések automatikus eltávolítása",

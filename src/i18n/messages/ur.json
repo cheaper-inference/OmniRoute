@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "پیرامیٹر فلٹر کنفیگ ڈیفالٹس پر دوبارہ ترتیب دے دی گئی",
     "paramFiltersResetError": "پیرامیٹر فلٹر کنفیگ کو دوبارہ ترتیب دینے میں ناکامی: {error}",
     "interceptionSectionTitle": "ویب ٹول انٹرسیپشن",
-    "interceptionSectionHint": "اس فراہم کنندہ کی نیٹو web_search / web_fetch ٹول کالز کو فراہم کنندہ کے ذریعے نیٹو طور پر چلانے کے بجائے OmniRoute کے اپنے سرچ اور فیچ اینڈ پوائنٹس کے ذریعے روٹ کریں۔ پہلے سے غیر فعال — موجودہ رویہ تبدیل نہیں ہوا ہے۔",
+    "interceptionSectionDefaultsHint": "اس فراہم کنندہ کی مقامی web_search/web_fetch ٹول کالز کو OmniRoute کی اپنی تلاش کے ذریعے روٹ کریں اور فراہم کنندہ کو مقامی طور پر چلانے کی اجازت دینے کے بجائے اینڈ پوائنٹس حاصل کریں۔ ہر سوئچ دکھاتا ہے کہ اب کیا لاگو ہوتا ہے: محفوظ کردہ ترتیب، یا کچھ بھی محفوظ نہ ہونے پر اس فراہم کنندہ کا ڈیفالٹ۔",
     "interceptSearchLabel": "web_search کو انٹرسیپٹ کریں",
     "interceptSearchHint": "نیٹو web_search ٹول کالز کو OmniRoute کے /v1/search پر دوبارہ لکھیں۔",
+    "interceptSearchDefaultHint": "بطور ڈیفالٹ آن: یہ فراہم کنندہ خود web_search نہیں چلاتا، اس لیے اس کی web_search ٹول کالز OmniRoute کے /v1/search پر جاتی ہیں جب تک کہ کوئی اصول دوسری صورت میں نہ کہے۔",
     "interceptFetchLabel": "web_fetch کو انٹرسیپٹ کریں",
     "interceptFetchHint": "نیٹو web_fetch ٹول کالز کو OmniRoute کے /v1/web/fetch پر دوبارہ لکھیں۔",
     "interceptionLoadError": "انٹرسیپشن کی ترتیبات لوڈ کرنے میں ناکامی: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "اینٹی گریوٹی فیملی کوٹہ ایڈوائزری",
         "description": "خودکار Antigravity اکاؤنٹ کے اخراج کو درخواست کردہ ماڈل کے کوٹے تک محدود کریں۔ فیملی سیشن اور ہفتہ وار ٹوٹل ایڈوائزری بن جاتے ہیں، اور اوپر والے 429 جوابات اب بھی کولڈاؤن کو متحرک کرتے ہیں۔ بطور ڈیفالٹ آف۔ غیر فعال ہونے پر، ایک ختم شدہ فیملی ونڈو اکاؤنٹ کو خارج کر سکتی ہے۔"
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "اینٹی گریویٹی کیپیسٹی اکاؤنٹ فیل اوور",
+        "description": "جب Google 503 MODEL_CAPACITY_EXHAUSTED کے ساتھ اینٹی گریویٹی کی درخواست کا جواب دیتا ہے اور دوسرا اہل Antigravity اکاؤنٹ اسے لے سکتا ہے، اسی اکاؤنٹ پر Google کی دوبارہ کوشش میں تاخیر کا انتظار کرنے کے بجائے ایک ہی وقت میں درخواست کو اس اکاؤنٹ میں منتقل کریں۔ بطور ڈیفالٹ بند: درخواست انتظار کرتی ہے اور پہلے کی طرح اسی اکاؤنٹ پر دوبارہ کوشش کرتی ہے۔"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "پرانی Combo Steps کی خودکار صفائی",

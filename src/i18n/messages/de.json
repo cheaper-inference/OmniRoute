@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Parameterfilter-Konfiguration auf Standardwerte zurückgesetzt",
     "paramFiltersResetError": "Fehler beim Zurücksetzen der Parameterfilter-Konfiguration: {error}",
     "interceptionSectionTitle": "Web-Tool-Interzeption",
-    "interceptionSectionHint": "Leitet native web_search- / web_fetch-Tool-Aufrufe dieses Anbieters über die eigenen Such- und Abruf-Endpunkte von OmniRoute weiter, anstatt sie vom Anbieter nativ ausführen zu lassen. Standardmäßig deaktiviert – das bestehende Verhalten bleibt unverändert.",
+    "interceptionSectionDefaultsHint": "Leiten Sie die nativen web_search-/web_fetch-Toolaufrufe dieses Anbieters über die eigenen Such- und Abrufendpunkte von OmniRoute weiter, anstatt sie nativ vom Anbieter ausführen zu lassen. Bei jedem Schalter wird angezeigt, was jetzt gilt: die gespeicherte Einstellung oder die Standardeinstellung dieses Anbieters, wenn nichts gespeichert ist.",
     "interceptSearchLabel": "web_search abfangen",
     "interceptSearchHint": "Native web_search-Tool-Aufrufe auf /v1/search von OmniRoute umschreiben.",
+    "interceptSearchDefaultHint": "Standardmäßig aktiviert: Dieser Anbieter führt web_search nicht selbst aus, daher gehen seine web_search-Toolaufrufe an OmniRoute/v1/search, sofern eine Regel nichts anderes besagt.",
     "interceptFetchLabel": "web_fetch abfangen",
     "interceptFetchHint": "Native web_fetch-Tool-Aufrufe auf /v1/web/fetch von OmniRoute umschreiben.",
     "interceptionLoadError": "Fehler beim Laden der Interzeptionseinstellungen: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Beratung zur Antigravity-Familienquote",
         "description": "Beschränken Sie den automatischen Ausschluss des Antigravity-Kontos auf das Kontingent des angeforderten Modells. Familiensitzungen und wöchentliche Gesamtwerte werden zur Empfehlung, und Upstream-429-Antworten lösen weiterhin Abklingzeiten aus. Standardmäßig deaktiviert. Bei Deaktivierung kann ein erschöpftes Familienfenster das Konto ausschließen."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Failover des Antigravity-Kapazitätskontos",
+        "description": "Wenn Google eine Antigravity-Anfrage mit 503 MODEL_CAPACITY_EXHAUSTED beantwortet und ein anderes berechtigtes Antigravity-Konto sie annehmen könnte, verschieben Sie die Anfrage sofort auf dieses Konto, anstatt die Wiederholungsverzögerung von Google auf demselben Konto abzuwarten. Standardmäßig deaktiviert: Die Anfrage wartet wie zuvor auf demselben Konto und versucht es erneut."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Veraltete Combo-Schritte automatisch bereinigen",

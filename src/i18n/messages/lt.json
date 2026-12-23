@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Atkurtos numatytosios parametrų filtro nuostatos",
     "paramFiltersResetError": "Nepavyko atkurti numatytųjų parametrų filtro nuostatų: {error}",
     "interceptionSectionTitle": "Žiniatinklio įrankių perėmimas",
-    "interceptionSectionHint": "Nukreipkite šio teikėjo vietinius web_search / web_fetch įrankių iškvietimus per OmniRoute paieškos ir gavimo galinius taškus, užuot leidę teikėjui juos vykdyti tiesiogiai. Pagal numatytąsias nuostatas išjungta — esama elgsena nesikeičia.",
+    "interceptionSectionDefaultsHint": "Nukreipkite šio teikėjo įrankio web_search / web_fetch skambučius per paties OmniRoute paiešką ir gaukite galinius taškus, o ne leiskite teikėjui juos paleisti savaime. Kiekvienas jungiklis rodo, kas dabar taikoma: išsaugotas nustatymas arba šio teikėjo numatytasis nustatymas, kai nieko neišsaugoma.",
     "interceptSearchLabel": "Perimti web_search",
     "interceptSearchHint": "Perrašyti vietinius web_search įrankio iškvietimus taip, kad jie būtų siunčiami į OmniRoute /v1/search.",
+    "interceptSearchDefaultHint": "Įjungta pagal numatytuosius nustatymus: šis teikėjas pats nevykdo web_search, todėl jo web_search įrankio iškvietimai patenka į OmniRoute/v1/search, nebent taisyklė nurodo kitaip.",
     "interceptFetchLabel": "Perimti web_fetch",
     "interceptFetchHint": "Perrašyti vietinius web_fetch įrankio iškvietimus taip, kad jie būtų siunčiami į OmniRoute /v1/web/fetch.",
     "interceptionLoadError": "Nepavyko įkelti perėmimo nuostatų: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravitacijos šeimos kvotos patarimas",
         "description": "Apribokite automatinį „Antigravity“ paskyros išskyrimą iki prašomos modelio kvotos. Šeimos sesija ir savaitės sumos yra patariamieji, o 429 atsakymai vis tiek sukelia atšalimą. Išjungta pagal numatytuosius nustatymus. Kai išjungta, išnaudojus šeimos langą paskyra gali būti neįtraukta."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravitacinės talpos paskyros klaida",
+        "description": "Kai Google atsako į „Antigravity“ užklausą 503 MODEL_CAPACITY_EXHAUSTED ir kita tinkama „Antigravity“ paskyra gali jį priimti, perkelkite užklausą į tą paskyrą iš karto, užuot laukę Google pakartotinio bandymo delsos toje pačioje paskyroje. Išjungta pagal numatytuosius nustatymus: užklausa laukia ir bando dar kartą toje pačioje paskyroje, kaip ir anksčiau."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatiškai Apkarpyti Pasenusius Kombinacijų Žingsnius",

@@ -1,0 +1,1 @@
+- **fix(security):** CLI cold start passes the runtime install prefix as an argument instead of interpolating `HOME` into a shell command, downloaded release archives reject members and links that escape the extraction directory, and Tailscale installers stage downloads in unique private temporary directories.

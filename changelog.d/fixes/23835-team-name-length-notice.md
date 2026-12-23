@@ -1,0 +1,1 @@
+- **fix(dashboard):** the team form refuses a name over 200 characters or a description over 2,000 and says so; it used to cut the text without a word and save the rest

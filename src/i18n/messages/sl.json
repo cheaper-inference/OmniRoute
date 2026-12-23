@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Konfiguracija filtra parametrov je ponastavljena na privzete nastavitve",
     "paramFiltersResetError": "Konfiguracije filtra parametrov ni bilo mogoče ponastaviti: {error}",
     "interceptionSectionTitle": "Prestrezanje spletnih orodij",
-    "interceptionSectionHint": "Izvorne klice orodij web_search / web_fetch tega ponudnika preusmerite prek lastnih končnih točk za iskanje in pridobivanje vsebine storitve OmniRoute, namesto da bi jih ponudnik izvajal izvorno. Privzeto je izklopljeno — obstoječe delovanje ostane nespremenjeno.",
+    "interceptionSectionDefaultsHint": "Usmerite izvorne klice orodja web_search / web_fetch tega ponudnika prek končnih točk OmniRoute za iskanje in pridobivanje, namesto da dovolite ponudniku, da jih izvaja izvorno. Vsako stikalo prikazuje, kaj velja zdaj: shranjena nastavitev ali privzeta nastavitev tega ponudnika, ko ni shranjeno nič.",
     "interceptSearchLabel": "Prestrezaj web_search",
     "interceptSearchHint": "Prepišite izvorne klice orodja web_search tako, da uporabljajo končno točko OmniRoute /v1/search.",
+    "interceptSearchDefaultHint": "Privzeto vklopljeno: ta ponudnik sam ne zažene web_search, zato klici njegovega orodja za web_search gredo v /v1/search OmniRoute, razen če pravilo določa drugače.",
     "interceptFetchLabel": "Prestrezaj web_fetch",
     "interceptFetchHint": "Prepišite izvorne klice orodja web_fetch tako, da uporabljajo končno točko OmniRoute /v1/web/fetch.",
     "interceptionLoadError": "Nastavitev prestrezanja ni bilo mogoče naložiti: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Svetovanje o antigravitacijski družinski kvoti",
         "description": "Omejite samodejno izključitev računa Antigravity na kvoto zahtevanega modela. Družinska seja in tedenske skupne vrednosti postanejo svetovalni, odzivi 429 navzgor še vedno sprožijo ohlajanje. Privzeto izklopljeno. Ko je onemogočeno, lahko izčrpano družinsko okno izključi račun."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravitacijska zmogljivost računa Failover",
+        "description": "Ko Google odgovori na zahtevo Antigravity s 503 MODEL_CAPACITY_EXHAUSTED in bi jo lahko sprejel drug primeren račun Antigravity, zahtevo takoj premaknite na ta račun, namesto da čakate na zakasnitev ponovnega poskusa Google na istem računu. Privzeto izklopljeno: zahteva čaka in znova poskusi na istem računu kot prej."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Samodejno odstranjevanje zastarelih combo korakov",

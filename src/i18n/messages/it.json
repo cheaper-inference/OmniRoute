@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Configurazione del filtro dei parametri ripristinata ai valori predefiniti",
     "paramFiltersResetError": "Impossibile ripristinare la configurazione del filtro dei parametri: {error}",
     "interceptionSectionTitle": "Intercettazione strumenti web",
-    "interceptionSectionHint": "Instrada le chiamate degli strumenti nativi web_search / web_fetch di questo provider attraverso gli endpoint di ricerca e recupero di OmniRoute invece di lasciare che il provider le esegua nativamente. Disattivato per impostazione predefinita — il comportamento esistente rimane invariato.",
+    "interceptionSectionDefaultsHint": "Instrada le chiamate native dello strumento web_search/web_fetch di questo provider attraverso gli endpoint di ricerca e recupero di OmniRoute invece di consentire al provider di eseguirle in modo nativo. Ogni interruttore mostra ciò che si applica ora: l'impostazione salvata o l'impostazione predefinita di questo provider quando non viene salvato nulla.",
     "interceptSearchLabel": "Intercetta web_search",
     "interceptSearchHint": "Riscrivi le chiamate dello strumento nativo web_search verso /v1/search di OmniRoute.",
+    "interceptSearchDefaultHint": "Attivo per impostazione predefinita: questo provider non esegue web_search stesso, quindi le chiamate allo strumento web_search vanno a /v1/search di OmniRoute a meno che una regola non dica diversamente.",
     "interceptFetchLabel": "Intercetta web_fetch",
     "interceptFetchHint": "Riscrivi le chiamate dello strumento nativo web_fetch verso /v1/web/fetch di OmniRoute.",
     "interceptionLoadError": "Impossibile caricare le impostazioni di intercettazione: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Avviso sulle quote familiari antigravità",
         "description": "Limita l'esclusione automatica dell'account Antigravity alla quota del modello richiesto. La sessione familiare e i totali settimanali diventano consultivi e le risposte 429 a monte attivano ancora i tempi di recupero. Disattivato per impostazione predefinita. Se disabilitato, una finestra famiglia esaurita può escludere l'account."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Failover dell'account di capacità antigravità",
+        "description": "Quando Google risponde a una richiesta Antigravity con 503 MODEL_CAPACITY_EXHAUSTED e un altro account Antigravity idoneo può accettarla, sposta la richiesta su quell'account immediatamente invece di attendere il ritardo dei tentativi di Google sullo stesso account. Disattivato per impostazione predefinita: la richiesta attende e riprova sullo stesso account, come prima."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Rimozione automatica passaggi combo obsoleti",

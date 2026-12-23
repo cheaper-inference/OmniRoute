@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Configuration du filtre de paramètres réinitialisée aux valeurs par défaut",
     "paramFiltersResetError": "Échec de la réinitialisation de la configuration du filtre de paramètres : {error}",
     "interceptionSectionTitle": "Interception des outils web",
-    "interceptionSectionHint": "Acheminer les appels d'outils natifs web_search / web_fetch de ce fournisseur via les propres points de terminaison de recherche et de récupération d'OmniRoute au lieu de laisser le fournisseur les exécuter nativement. Désactivé par défaut — le comportement existant reste inchangé.",
+    "interceptionSectionDefaultsHint": "Acheminez les appels de l'outil web_search / web_fetch natif de ce fournisseur via les propres points de terminaison de recherche et de récupération de OmniRoute au lieu de laisser le fournisseur les exécuter de manière native. Chaque commutateur affiche ce qui s'applique maintenant : le paramètre enregistré ou la valeur par défaut de ce fournisseur lorsque rien n'est enregistré.",
     "interceptSearchLabel": "Intercepter web_search",
     "interceptSearchHint": "Réécrire les appels d'outils natifs web_search vers le point de terminaison /v1/search d'OmniRoute.",
+    "interceptSearchDefaultHint": "Activé par défaut : ce fournisseur n'exécute pas web_search lui-même, donc ses appels à l'outil web_search vont au /v1/search de OmniRoute, sauf indication contraire d'une règle.",
     "interceptFetchLabel": "Intercepter web_fetch",
     "interceptFetchHint": "Réécrire les appels d'outils natifs web_fetch vers le point de terminaison /v1/web/fetch d'OmniRoute.",
     "interceptionLoadError": "Échec du chargement des paramètres d'interception : {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Avis sur les quotas familiaux antigravité",
         "description": "Limitez l’exclusion automatique du compte Antigravity au quota du modèle demandé. Les sessions familiales et les totaux hebdomadaires deviennent consultatifs, et les 429 réponses en amont déclenchent toujours des temps de recharge. Désactivé par défaut. Lorsqu'elle est désactivée, une fenêtre familiale épuisée peut exclure le compte."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Basculement du compte de capacité antigravité",
+        "description": "Lorsque Google répond à une demande Antigravity avec 503 MODEL_CAPACITY_EXHAUSTED et qu'un autre compte Antigravity éligible pourrait la prendre, déplacez la demande vers ce compte immédiatement au lieu d'attendre le délai de nouvelle tentative de Google sur le même compte. Désactivé par défaut : la requête attend et réessaye sur le même compte, comme auparavant."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Élagage automatique des étapes de combo obsolètes",

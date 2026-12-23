@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Parametr filtri konfiqurasiyası defolt parametrlərə sıfırlandı",
     "paramFiltersResetError": "Parametr filtri konfiqurasiyasını sıfırlamaq mümkün olmadı: {error}",
     "interceptionSectionTitle": "Veb alətinin ələ keçirilməsi",
-    "interceptionSectionHint": "Bu provayderin yerli web_search / web_fetch alət çağırışlarını provayderin özünün yerli olaraq icra etməsinə icazə vermək əvəzinə, OmniRoute-un öz axtarış və gətirmə (fetch) son nöqtələri vasitəsilə yönləndirin. Defolt olaraq qapalıdır — mövcud davranış dəyişməz qalır.",
+    "interceptionSectionDefaultsHint": "Bu provayderin yerli web_search / web_fetch alətini OmniRoute-nın öz axtarışı vasitəsilə yönləndirin və provayderə onları yerli olaraq idarə etmək əvəzinə son nöqtələri əldə edin. Hər bir keçid indi nəyin tətbiq olunduğunu göstərir: saxlanmış parametr və ya heç bir şey yadda saxlanmadıqda bu provayderin defolt parametri.",
     "interceptSearchLabel": "web_search-ü ələ keçir",
     "interceptSearchHint": "Yerli web_search alət çağırışlarını OmniRoute-un /v1/search ünvanına yenidən yazın.",
+    "interceptSearchDefaultHint": "Defolt olaraq aktivdir: bu provayder web_search-i işlətmir, ona görə də qaydada əksini bildirmədiyi halda, onun web_search aləti zəngləri OmniRoute-nın /v1/search-a gedir.",
     "interceptFetchLabel": "web_fetch-i ələ keçir",
     "interceptFetchHint": "Yerli web_fetch alət çağırışlarını OmniRoute-un /v1/web/fetch ünvanına yenidən yazın.",
     "interceptionLoadError": "Ələ keçirmə parametrlərini yükləmək mümkün olmadı: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Qravitasiyaya qarşı Ailə Kvota Məsləhəti",
         "description": "Avtomatik Antigravity hesabının xaric edilməsini tələb olunan modelin kvotasına məhdudlaşdırın. Ailə sessiyası və həftəlik yekunlar məsləhət xarakteri daşıyır və yuxarı axın 429 cavab hələ də soyumağa səbəb olur. Defolt olaraq söndürülür. Əlil olduqda, tükənmiş bir ailə pəncərəsi hesabı istisna edə bilər."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Qravitasiyaya qarşı Tutum Hesabı Failover",
+        "description": "Google Antigravity sorğusuna 503 MODEL_CAPACITY_EXHAUSTED ilə cavab verdikdə və digər uyğun Antiqravite hesabı onu qəbul edə bildikdə, eyni hesabda Google-nin təkrar cəhd gecikməsini gözləmək əvəzinə sorğunu dərhal həmin hesaba köçürün. Defolt olaraq deaktivdir: sorğu əvvəlki kimi eyni hesabda gözləyir və yenidən cəhd edir."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Köhnəlmiş Kombo Addımlarının Avtomatik Təmizlənməsi",

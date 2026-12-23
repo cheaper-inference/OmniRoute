@@ -3,6 +3,7 @@ import { AIMLAPI_TOOLBOX_MAX_COST_USD } from "@omniroute/open-sse/config/aimlapi
 import {
   SEARCH_PROVIDERS,
   getSearchCredentialFallbacks,
+  isUnconfiguredLoopbackSearchProvider,
 } from "@omniroute/open-sse/config/searchRegistry.ts";
 import {
   WEB_FETCH_FREE_QUOTA,
@@ -182,6 +183,8 @@ export async function GET(request: Request) {
         freeMonthlyQuota: p.freeMonthlyQuota,
         searchTypes: p.searchTypes,
         status,
+        // SearXNG takes no key, but the search skips it until a connection names an instance.
+        keyless: p.authType === "none" && !isUnconfiguredLoopbackSearchProvider(p),
         configureHref: "/dashboard/providers",
       })
     );

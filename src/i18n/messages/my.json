@@ -6971,9 +6971,9 @@
     "paramFiltersResetSuccess": "Parameter စစ်ထုတ်မှု config ကို မူလသတ်မှတ်ချက်များသို့ ပြန်ထားပြီးပါပြီ",
     "paramFiltersResetError": "Parameter စစ်ထုတ်မှု config ကို မူလသတ်မှတ်ချက်များသို့ ပြန်ထား၍မရပါ: {error}",
     "interceptionSectionTitle": "Web Tool ကြားဖြတ်ခြင်း",
-    "interceptionSectionHint": "ပံ့ပိုးသူက ၎င်းတို့ကို မူလအတိုင်း လုပ်ဆောင်စေမည့်အစား ဤပံ့ပိုးသူ၏ မူရင်း web_search / web_fetch tool ခေါ်ဆိုမှုများကို OmniRoute ၏ ကိုယ်ပိုင် ရှာဖွေရေးနှင့် ရယူရေး endpoint များမှတစ်ဆင့် လမ်းကြောင်းပေးပါ။ မူလအားဖြင့် ပိတ်ထားသည် — လက်ရှိလုပ်ဆောင်ပုံမှာ မပြောင်းလဲပါ။",
     "interceptSearchLabel": "web_search ကို ကြားဖြတ်ရန်",
     "interceptSearchHint": "မူရင်း web_search tool ခေါ်ဆိုမှုများကို OmniRoute ၏ /v1/search သို့ ပြန်ရေးပါ။",
+    "interceptSearchDefaultHint": "ပုံမှန်အားဖြင့်- ဤဝန်ဆောင်မှုပေးသူသည် web_search ကိုယ်တိုင်မလုပ်ဆောင်ပါ၊ ထို့ကြောင့် ၎င်း၏ web_search tool ခေါ်ဆိုမှုများသည် စည်းမျဉ်းတစ်ခုမှမဟုတ်ပါက OmniRoute's /v1/search သို့ သွားပါ။",
     "interceptFetchLabel": "web_fetch ကို ကြားဖြတ်ရန်",
     "interceptFetchHint": "မူရင်း web_fetch tool ခေါ်ဆိုမှုများကို OmniRoute ၏ /v1/web/fetch သို့ ပြန်ရေးပါ။",
     "interceptionLoadError": "ကြားဖြတ်ခြင်း ဆက်တင်များကို ဖတ်ယူ၍မရပါ: {error}",
@@ -16098,6 +16098,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravity မိသားစု Quota အကြံပေး",
         "description": "တောင်းဆိုထားသောမော်ဒယ်၏ခွဲတမ်းတွင် အလိုအလျောက် Antigravity အကောင့်ကို ဖယ်ထုတ်ခြင်းကို ကန့်သတ်ပါ။ မိသားစုစက်ရှင်နှင့် အပတ်စဉ် စုစုပေါင်းစုစုပေါင်းသည် အကြံပေးချက်ဖြစ်လာပြီး အထက်ပိုင်းတုံ့ပြန်မှု 429 ခုသည် cooldown များကို အစပျိုးနေဆဲဖြစ်သည်။ မူရင်းအတိုင်း ပိတ်ပါ။ ပိတ်ထားသောအခါ၊ ကုန်ဆုံးနေသော မိသားစုဝင်းဒိုးသည် အကောင့်ကို ဖယ်ထုတ်နိုင်သည်။"
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravity Capacity အကောင့် Failover",
+        "description": "Google 503 MODEL_CAPACITY_EXHAUSTED ဖြင့် Antigravity တောင်းဆိုချက်ကို ဖြေကြားပြီး အရည်အချင်းပြည့်မီသော အခြား Antigravity အကောင့်က ၎င်းကို ရယူသည့်အခါ၊ တူညီသောအကောင့်တွင် ထပ်စမ်းကြည့်ရန် Google နှေးမှုကို စောင့်ဆိုင်းမည့်အစား အဆိုပါတောင်းဆိုချက်ကို အကောင့်သို့ ချက်ချင်းရွှေ့ပါ။ ပုံသေအားဖြင့် ပိတ်သည်- တောင်းဆိုချက်သည် ယခင်ကဲ့သို့ တူညီသောအကောင့်တွင် စောင့်ဆိုင်းပြီး ထပ်မံကြိုးစားသည်။"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "မလိုအပ်တော့သော Combo Steps များကို အလိုအလျောက် ဖယ်ရှားရှင်းလင်းခြင်း",

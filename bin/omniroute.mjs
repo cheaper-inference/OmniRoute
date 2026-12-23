@@ -106,6 +106,14 @@ if (isStdoutData(process.argv)) {
   console.warn = stderrConsole.warn.bind(stderrConsole);
 }
 
+// tsx's temporary-directory module calls os.userInfo() unguarded at import
+// time, and on Windows that can throw SystemError ENOMEM (uv_os_get_passwd)
+// in restricted execution environments — killing `omniroute --help` before
+// any output (#23819). Install an env-var-backed fallback first; it only
+// replaces os.userInfo when the native call actually fails.
+const { installOsUserInfoFallback } = await import("./os-user-info-fallback.mjs");
+installOsUserInfoFallback();
+
 // Register tsx so dynamic imports of .ts source files (referenced as .js per
 // TypeScript conventions) resolve correctly. The build never emits .js for
 // src/lib/cli-helper/, so tsx handles the .ts → .js resolution at runtime.

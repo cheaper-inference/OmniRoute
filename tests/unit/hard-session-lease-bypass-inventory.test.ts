@@ -334,6 +334,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #15485: the priority-0 move-to-top edit re-reads the row by id after reorderConnections (3 -> 4).
     // #18347: after an owner-fenced Codex update, re-read the durable row instead of returning
     // the pre-write snapshot. State lookup only; it does not select or dispatch (class C).
+    // The response-freshness check now uses a synchronous, single-row lookup by
+    // dispatched ID. No getProviderConnectionById call, selection, or dispatch.
     "src/lib/db/providers.ts": 5,
     "src/lib/db/readCache.ts": 2,
     // #16472: guarded session-affinity eviction resolves the failed connection's shared

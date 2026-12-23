@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Parameterfilterkonfigurasjon tilbakestilt til standardverdier",
     "paramFiltersResetError": "Kunne ikke tilbakestille parameterfilterkonfigurasjon: {error}",
     "interceptionSectionTitle": "Avskjæring av webverktøy",
-    "interceptionSectionHint": "Rut denne leverandørens innebygde web_search- / web_fetch-verktøykall gjennom OmniRoutes egne søke- og henteendepunkter i stedet for å la leverandøren kjøre dem nativt. Av som standard — eksisterende atferd er uendret.",
+    "interceptionSectionDefaultsHint": "Rut denne leverandørens native web_search / web_fetch-verktøyanrop gjennom OmniRoute egne søk og hent endepunkter i stedet for å la leverandøren kjøre dem native. Hver bryter viser hva som gjelder nå: den lagrede innstillingen, eller denne leverandørens standard når ingenting er lagret.",
     "interceptSearchLabel": "Avskjær web_search",
     "interceptSearchHint": "Omskriv innebygde web_search-verktøykall til OmniRoutes /v1/search.",
+    "interceptSearchDefaultHint": "På som standard: denne leverandøren kjører ikke web_search selv, så dens web_search-verktøykaller går til OmniRoute/v1/search med mindre en regel sier noe annet.",
     "interceptFetchLabel": "Avskjær web_fetch",
     "interceptFetchHint": "Omskriv innebygde web_fetch-verktøykall til OmniRoutes /v1/web/fetch.",
     "interceptionLoadError": "Kunne ikke laste inn avskjæringsinnstillinger: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Rådgivende familiekvote mot gravitasjon",
         "description": "Begrens automatisk ekskludering av Antigravity-kontoer til den forespurte modellens kvote. Familieøkter og ukentlige totaler blir veiledende, og oppstrøms 429 svar utløser fortsatt nedkjøling. Av som standard. Når den er deaktivert, kan et oppbrukt familievindu ekskludere kontoen."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravity Capacity Account Failover",
+        "description": "Når Google svarer på en Antigravity-forespørsel med 503 MODEL_CAPACITY_EXHAUSTED og en annen kvalifisert Antigravity-konto kan ta det, flytter du forespørselen til den kontoen med en gang i stedet for å vente ut Google forsøksforsinkelse på samme konto. Av som standard: forespørselen venter og prøver på nytt på samme konto, som før."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatisk beskjæring av foreldede combo-trinn",

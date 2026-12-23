@@ -1,0 +1,1 @@
+- **fix(dashboard):** List CoreWeave Serverless Inference under its current name and refresh its offline model examples ([#23735](https://github.com/cheaper-inference/OmniRoute/pull/23735)) — thanks @crwvrosenblum

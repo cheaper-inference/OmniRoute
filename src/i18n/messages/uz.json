@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Parametr filtri konfiguratsiyasi standart sozlamalarga qaytarildi",
     "paramFiltersResetError": "Parametr filtri konfiguratsiyasini standart sozlamalarga qaytarib bo‘lmadi: {error}",
     "interceptionSectionTitle": "Veb-vositalarni tutib qolish",
-    "interceptionSectionHint": "Provayderning o‘z web_search / web_fetch vositasi chaqiruvlarini provayderning o‘zida bajarish o‘rniga OmniRoute’ning qidiruv va ma’lumot olish endpointlari orqali yo‘naltiring. Standart holatda o‘chirilgan — mavjud ishlash tartibi o‘zgarmaydi.",
+    "interceptionSectionDefaultsHint": "Ushbu provayderning mahalliy web_search / web_fetch vositasi qo'ng'iroqlarini OmniRoute ning o'z qidiruvi orqali yo'naltiring va provayderga ularni mahalliy tarzda ishlatishiga ruxsat berish o'rniga so'nggi nuqtalarni oling. Har bir kalit hozir amal qiladigan narsani ko'rsatadi: saqlangan sozlama yoki hech narsa saqlanmasa, ushbu provayderning standarti.",
     "interceptSearchLabel": "web_search chaqiruvlarini tutib qolish",
     "interceptSearchHint": "Provayderning web_search vositasi chaqiruvlarini OmniRoute’ning /v1/search endpointiga qayta yo‘naltiring.",
+    "interceptSearchDefaultHint": "Sukut bo'yicha yoqilgan: bu provayder web_search-ni o'zi ishga tushirmaydi, shuning uchun uning web_search vositasi qo'ng'iroqlari OmniRoute ning /v1/search ga o'tadi, agar qoida boshqacha ko'rsatilmasa.",
     "interceptFetchLabel": "web_fetch chaqiruvlarini tutib qolish",
     "interceptFetchHint": "Provayderning web_fetch vositasi chaqiruvlarini OmniRoute’ning /v1/web/fetch endpointiga qayta yo‘naltiring.",
     "interceptionLoadError": "Tutib qolish sozlamalarini yuklab bo‘lmadi: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Gravitatsiyaga qarshi oilaviy kvota bo'yicha maslahat",
         "description": "Avtomatik Antigravity hisobini istisno qilishni talab qilingan model kvotasi bilan cheklang. Oilaviy seans va haftalik yig‘indisi maslahatga aylanadi va yuqoridagi 429 ta javob hali ham sovutishni boshlaydi. Sukut boʻyicha oʻchirilgan. O'chirib qo'yilganda, charchagan oila oynasi hisobni chiqarib tashlashi mumkin."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravity Capacity Account Failover",
+        "description": "Agar Google Antigravity so‘roviga 503 MODEL_CAPACITY_EXHAUSTED bilan javob bersa va boshqa tegishli Antigravity hisobi uni qabul qilishi mumkin bo‘lsa, Google ning o‘sha hisobda qayta urinib ko‘rish kechikishini kutish o‘rniga, so‘rovni darhol o‘sha hisobga o‘tkazing. Sukut bo'yicha o'chirilgan: so'rov kutadi va avvalgidek bir xil hisobda qayta urinib ko'radi."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Eski Kombi Qadamlarni Avto-Tozalash",

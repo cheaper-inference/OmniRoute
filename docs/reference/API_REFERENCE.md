@@ -91,9 +91,11 @@ This also applies to `/v1/messages` and `/v1/responses`.
 | `X-OmniRoute-Progress`   | Response  | `enabled` if progress tracking on                                                                                                                                                                                                                                                                                                                  |
 | `X-OmniRoute-Session-Id` | Response  | Effective session ID used by OmniRoute                                                                                                                                                                                                                                                                                                             |
 | `X-OmniRoute-Request-Id` | Response  | Request correlation id (when known)                                                                                                                                                                                                                                                                                                                |
-| `X-OmniRoute-Version`    | Response  | OmniRoute build version (always present)                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Version`    | Response  | OmniRoute build version, on the answer to every client API request authorized with a valid credential, or admitted on an instance that does not require an API key. A request refused before it reaches its route does not get it. Neither do CORS preflights, WebSocket connections or errors from the API bridge itself                          |
 | `X-OmniRoute-Cost-Saved` | Response  | USD the cache avoided on a HIT (cache hits only)                                                                                                                                                                                                                                                                                                   |
-| `X-OmniRoute-Decision`   | Response  | Routing trace: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` is the combo strategy, or `single` for a non-combo request) — always present on completion responses                                                                                                                                                                  |
+| `X-OmniRoute-Decision`   | Response  | Routing trace: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` is the combo strategy, or `single` for a non-combo request). Sent on completion responses, unless the response opens before the upstream answers (see the note below)                                                                                                 |
+
+> **When `X-OmniRoute-Decision` is missing:** a streaming request that has no answer after 1 s (15 s for some slower providers, and for Claude Code on `/v1/messages`) gets its `200` and keepalive frames before the upstream answers, so the headers that describe the route can no longer be sent. The same applies to a non-streaming request that waits longer than `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, which is off by default. `X-OmniRoute-Version` is sent in both cases.
 
 > **Effort remap:** when OmniRoute lowers a `reasoning_effort` for a Claude target (`max` or `xhigh` to `high` on a model without it, `minimal` to `none`, meaning no thinking), the response carries `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. The header is absent when the effort is kept as asked.
 
@@ -1721,6 +1723,12 @@ credential gets `403` there too; `omniroute sync import` sends the local CLI cre
 the persisted values drive the automatic pruning after every backup). Listing (`GET`) and creating
 a manual backup (`PUT`) keep ordinary management auth.
 
+The server prepares one database export at a time. While a copy is being prepared for
+`/api/db-backups/export` or `/api/db-backups/exportAll`, a request to either one gets `429` with
+`Retry-After: 60` and the body `{ "error": "Another database export is already running" }`. The
+limit ends when the file is ready to send, not when the download finishes.
+`/api/settings/export-json` has no such limit.
+
 The one exception to "every stored credential" is the secret of a system-owned API key
 (`source = "system"`): the two database downloads replace it with a non-secret marker, and the
 settings JSON export leaves the key out. Restoring a downloaded file therefore leaves system keys
@@ -2661,7 +2669,7 @@ Shadow / A-B comparison of providers is **not a standalone REST surface** — it
 
 ## Guardrails
 
-Inspect the runtime guardrails (PII detection, prompt injection detection, vision bridging). Guardrails run on every request; per-call opt-out is via the `x-omniroute-disabled-guardrails` request header — there is no persisted enable/disable surface.
+Inspect the runtime guardrails (PII detection, prompt injection detection, vision bridging). Guardrails run on every request; per-call opt-out is via the `x-omniroute-disabled-guardrails` request header (it does not turn off `prompt-injection` in `block` mode) — there is no persisted enable/disable surface.
 
 | Method | Path                   | Description                                                                              |
 | ------ | ---------------------- | ---------------------------------------------------------------------------------------- |

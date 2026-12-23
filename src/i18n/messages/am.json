@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "የመለኪያ ማጣሪያ ውቅሩ ወደ ነባሪ እሴቶች ተመልሷል",
     "paramFiltersResetError": "የመለኪያ ማጣሪያ ውቅሩን ወደ ነባሪ እሴቶች መመለስ አልተሳካም፦ {error}",
     "interceptionSectionTitle": "የድር መሣሪያ ጥሪዎችን ጣልቃ ገብቶ ማዘዋወር",
-    "interceptionSectionHint": "የዚህን አቅራቢ ቤተኛ web_search / web_fetch መሣሪያ ጥሪዎች አቅራቢው በቤተኛ መንገድ እንዲያከናውናቸው ከመፍቀድ ይልቅ፣ በOmniRoute የራሱ የፍለጋና የማምጣት መገልገያ ነጥቦች በኩል ያዘዋውሯቸው። በነባሪነት ጠፍቷል — ነባሩ ባህሪ አይለወጥም።",
+    "interceptionSectionDefaultsHint": "የዚህን አገልግሎት አቅራቢ ቤተኛ የዌብ_ሰርች/የድር_fetch መሳሪያ ጥሪዎች በ OmniRoute በራሱ ፍለጋ እና የመጨረሻ ነጥቦችን አቅራቢው እንዲያስኬዳቸው ከመፍቀድ ይልቅ ያውጡ። እያንዳንዱ ማብሪያ / ማጥፊያ አሁን ምን እንደሚተገበር ያሳያል፡ የተቀመጠ መቼት ወይም ምንም ነገር በማይቀመጥበት ጊዜ የዚህ አቅራቢ ነባሪ።",
     "interceptSearchLabel": "web_searchን ጣልቃ ገብቶ ማዘዋወር",
     "interceptSearchHint": "ቤተኛ web_search መሣሪያ ጥሪዎችን ወደ OmniRoute /v1/search እንዲያመሩ እንደገና ይጻፉ።",
+    "interceptSearchDefaultHint": "በነባሪነት፡- ይህ አቅራቢ ዌብ_ፍለጋን በራሱ አይሰራም፣ስለዚህ የሱ የድር_ፍለጋ መሳሪያ ጥሪዎች ህግ ተቃራኒ እስካልሆነ ድረስ ወደ OmniRoute's/v1/search ይሄዳሉ።",
     "interceptFetchLabel": "web_fetchን ጣልቃ ገብቶ ማዘዋወር",
     "interceptFetchHint": "ቤተኛ web_fetch መሣሪያ ጥሪዎችን ወደ OmniRoute /v1/web/fetch እንዲያመሩ እንደገና ይጻፉ።",
     "interceptionLoadError": "የጣልቃ ገብነት ቅንብሮችን መጫን አልተሳካም፦ {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravity የቤተሰብ ኮታ ምክር",
         "description": "ለተጠየቀው ሞዴል ኮታ አውቶማቲክ Antigravity መለያ መገለልን ይገድቡ። የቤተሰብ ክፍለ ጊዜ እና ሳምንታዊ ድምር ምክሮች ይሆናሉ፣ እና ወደላይ የሚተላለፉ 429 ምላሾች አሁንም መቀዝቀዝ ያስከትላሉ። በነባሪ ጠፍቷል። ሲሰናከል፣ የተዳከመ የቤተሰብ መስኮት መለያውን ማግለል ይችላል።"
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravity አቅም መለያ አለመሳካት።",
+        "description": "Google የAntigravity ጥያቄን በ503 MODEL_CAPACITY_EXHAUSTED ሲመልስ እና ሌላ ብቁ የሆነ Antigravity መለያ ሊወስድ ይችላል፣ በተመሳሳይ መለያ ላይ Google ን የድጋሚ ሙከራ መዘግየት ከመጠበቅ ይልቅ ጥያቄውን ወደዚያ መለያ ያንቀሳቅሱት። በነባሪነት ጠፍቷል፡ ጥያቄው ይጠብቃል እና ልክ እንደበፊቱ በተመሳሳይ መለያ እንደገና ይሞክራል።"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "ጊዜ ያለፈባቸውን የCombo ደረጃዎች በራስ-ሰር ማጽዳት",

@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "An mayar da saitin matatar sigogi zuwa saitunan asali",
     "paramFiltersResetError": "An kasa mayar da saitin matatar sigogi: {error}",
     "interceptionSectionTitle": "Kama Kiran Kayan Aikin Yanar Gizo",
-    "interceptionSectionHint": "Tura kiran kayan aikin web_search / web_fetch na asali na wannan mai samarwa ta endpoints na bincike da ɗebo bayanai na OmniRoute maimakon barin mai samarwar ya gudanar da su kai tsaye. A kashe yake ta tsohuwa — halin da ake ciki yanzu ba zai canza ba.",
+    "interceptionSectionDefaultsHint": "Gudanar da kiran kayan aikin gidan yanar gizo na wannan na asali web_search / web_fetch kayan aiki ta hanyar binciken OmniRoute na kansa da kuma samo wuraren ƙarewa maimakon barin mai bayarwa ya gudanar da su ta asali. Kowane sauyawa yana nuna abin da ke aiki yanzu: saitin da aka ajiye, ko tsohowar wannan mai bada lokacin da ba a ajiye komai ba.",
     "interceptSearchLabel": "Kama kiran web_search",
     "interceptSearchHint": "Sake fasalta kiran kayan aikin web_search na asali zuwa /v1/search na OmniRoute.",
+    "interceptSearchDefaultHint": "Kunna ta tsohuwa: wannan mai bada baya gudanar da web_search da kansa, don haka kiran kayan aikin sa na yanar gizo yana zuwa OmniRoute's /v1/search sai dai in doka ta ce akasin haka.",
     "interceptFetchLabel": "Kama kiran web_fetch",
     "interceptFetchHint": "Sake fasalta kiran kayan aikin web_fetch na asali zuwa /v1/web/fetch na OmniRoute.",
     "interceptionLoadError": "An kasa loda saitunan tsoma baki: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Shawarar Ƙimar Iyali na Antigravity",
         "description": "Ƙayyade keɓancewar asusun Antigravity ta atomatik zuwa kewayon samfurin da ake nema. Zaman iyali da jimlar mako-mako sun zama nasiha, kuma martani 429 na sama har yanzu suna haifar da sanyi. Kashe ta tsohuwa. Lokacin da aka kashe, taga dangin da suka gaji na iya ware asusun."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Rashin Ƙarfin Ƙarfin Ƙarfin Asusun",
+        "description": "Lokacin da Google ta amsa buƙatar Antigravity tare da 503 MODEL_CAPACITY_EXHAUSTED da wani asusun Antigravity wanda ya cancanta zai iya ɗauka, matsar da buƙatun zuwa wannan asusun a lokaci ɗaya maimakon jiran jinkirin sake gwada Google akan asusu ɗaya. Kashe ta tsohuwa: buƙatun yana jira kuma yana sake gwadawa akan asusu ɗaya, kamar yadda ya gabata."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Goge Matakan Combo da Suka Tsufa Ta Atomatik",
