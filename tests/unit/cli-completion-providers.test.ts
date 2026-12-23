@@ -13,7 +13,8 @@ process.env.DATA_DIR = dataDir;
 const providersRoute = await import("../../src/app/api/providers/route.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
-const { registerCompletion } = await import("../../bin/cli/commands/completion.mjs");
+const { registerCompletion, runCompletionCommand } =
+  await import("../../bin/cli/commands/completion.mjs");
 
 settleConnectionFollowUpsAfterEachTest();
 
@@ -44,4 +45,17 @@ test("completion refresh caches each configured provider id once", async (t) => 
 
   const cache = JSON.parse(fs.readFileSync(path.join(dataDir, "completion-cache.json"), "utf8"));
   assert.deepEqual(cache.providers.sort(), ["anthropic", "openai"]);
+});
+
+// `providers test` takes one connection: given a provider with several, it tests the first.
+test("the zsh script offers cached providers after add and remove, not after test", async (t) => {
+  const chunks: string[] = [];
+  const write = t.mock.method(process.stdout, "write", (chunk: string) => chunks.push(chunk) > 0);
+  const exitCode = await runCompletionCommand("zsh");
+  write.mock.restore();
+
+  assert.equal(exitCode, 0);
+  const branch =
+    /(\S+)\)\n\s+local -a providers\n\s+providers=\(\$\(_omniroute_get_cache providers\)\)/;
+  assert.deepEqual(branch.exec(chunks.join(""))?.[1].split("|"), ["add", "remove"]);
 });

@@ -169,7 +169,7 @@ _omniroute() {
           esac ;;
         providers|keys)
           case $words[2] in
-            add|remove|test)
+            add|remove)
               local -a providers
               providers=($(_omniroute_get_cache providers))
               _describe 'provider' providers ;;
