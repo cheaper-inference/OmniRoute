@@ -137,3 +137,100 @@ test("priority combo stops trying a header-timed-out first member first without 
   assert.equal(after?.testStatus, "active", "the NVIDIA connection stays usable for other models");
   assert.equal(after?.rateLimitedUntil ?? null, null, "no connection-wide cooldown was applied");
 });
+
+test("spaced priority-combo requests escalate the timeout lockout until the dead model is skipped", async () => {
+  const nvidia = await seedConnection("nvidia", {
+    apiKey: "sk-nvidia-23895-spaced",
+    name: "nvidia-23895-spaced",
+    providerSpecificData: { timeoutMs: 60 },
+  });
+  await seedConnection("openai", { apiKey: "sk-openai-23895-spaced", name: "openai-23895-spaced" });
+  await settingsDb.updateSettings({
+    requestRetry: 0,
+    maxRetryIntervalSec: 0,
+    resilienceSettings: {
+      connectionCooldown: { apikey: { baseCooldownMs: 30, maxBackoffSteps: 5 } },
+      providerBreaker: {
+        apikey: { failureThreshold: 2, degradationThreshold: 1, resetTimeoutMs: 60_000 },
+      },
+    },
+  });
+  await combosDb.createCombo({
+    name: "priority-23895-spaced",
+    strategy: "priority",
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+    models: [`nvidia/${DEAD_MODEL}`, "openai/gpt-4o-mini"],
+  });
+
+  const attempts: string[] = [];
+  globalThis.fetch = async (_url, init = {}) => {
+    let model = "";
+    try {
+      model = JSON.parse(String(init.body)).model;
+    } catch {
+      model = "";
+    }
+    const target = String(model).includes(DEAD_MODEL) ? "nvidia" : "openai";
+    attempts.push(target);
+    if (target === "nvidia") {
+      return await new Promise<Response>((_resolve, reject) => {
+        const signal = init.signal;
+        if (signal?.aborted) {
+          reject(new DOMException("aborted", "AbortError"));
+          return;
+        }
+        signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), {
+          once: true,
+        });
+      });
+    }
+    return buildOpenAIResponse("fallback answered");
+  };
+
+  const request = () =>
+    handleChat(
+      buildRequest({
+        body: {
+          model: "priority-23895-spaced",
+          stream: false,
+          messages: [{ role: "user", content: "hello" }],
+        },
+      })
+    );
+
+  // Scale the issue's 4-minute spacing / 20-second timeout ratio (12x) to the 60ms
+  // test timeout. Every next request starts after the previous lock has expired, so
+  // only the retained failure window can grow the lockout.
+  const SPACING_MS = 12 * 60;
+  const originalNow = Date.now;
+  let fakeNow = originalNow();
+  Date.now = () => fakeNow;
+  try {
+    for (let index = 0; index < 5; index += 1) {
+      const response = await request();
+      assert.equal(response.status, 200);
+      fakeNow += SPACING_MS;
+    }
+
+    assert.equal(
+      attempts.filter((target) => target === "nvidia").length,
+      5,
+      "each spaced request probes the dead first member once while its lock has expired"
+    );
+    const lock = fallback.getModelLockoutInfo("nvidia", nvidia.id, DEAD_MODEL);
+    assert.ok(lock);
+    assert.equal(lock.failureCount, 5);
+    assert.ok(lock.remainingMs > 0, "the fifth spaced timeout lock still covers the next request");
+
+    const attemptsBeforeSkip = attempts.length;
+    const sixth = await request();
+    assert.equal(sixth.status, 200);
+    assert.deepEqual(
+      attempts.slice(attemptsBeforeSkip),
+      ["openai"],
+      "once the escalated lockout outlasts the spacing, the combo skips the dead member"
+    );
+  } finally {
+    Date.now = originalNow;
+  }
+});

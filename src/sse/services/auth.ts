@@ -180,6 +180,7 @@ import {
   isRequestLargerThanRateLimit,
 } from "@omniroute/open-sse/services/accountFallback/perModelFailureScope.ts";
 import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/accountFallback/postOutputFailureStreak.ts";
+import { resolveUpstreamTimeoutLockPolicy } from "@omniroute/open-sse/services/accountFallback/upstreamTimeoutLock.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
 import { isLocalProvider } from "@omniroute/open-sse/config/providerRegistry.ts";
@@ -4033,20 +4034,35 @@ export async function markAccountUnavailable(
         ? resolveAvalancheCooldownMs(options.avalancheCooldownMs, upstreamCooldownMs)
         : upstreamCooldownMs;
       if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
+      const lockBaseCooldownMs =
+        status === 404 || isModelUnsupported401(status, errorText)
+          ? (effectiveProviderProfile?.baseCooldownMs ?? COOLDOWN_MS.notFoundLocal)
+          : (claudeQuotaScope.cooldownMs ??
+            antigravityFamilyInferredBaseCooldownMs ??
+            fallbackResult.baseCooldownMs ??
+            effectiveProviderProfile?.baseCooldownMs ??
+            0);
+      const timeoutLockPolicy = resolveUpstreamTimeoutLockPolicy({
+        status,
+        provider,
+        errorType: options.structuredError?.type,
+        errorText,
+        fallbackCooldownMs: lockBaseCooldownMs,
+        failureWindowMs: effectiveProviderProfile?.resetTimeoutMs ?? 30 * 60 * 1000,
+        maxCooldownMs: mlSettings.maxCooldownMs,
+      });
+      const lockProfile =
+        timeoutLockPolicy && effectiveProviderProfile
+          ? { ...effectiveProviderProfile, resetTimeoutMs: timeoutLockPolicy.failureWindowMs }
+          : effectiveProviderProfile;
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
         model,
         reason,
         status,
-        status === 404 || isModelUnsupported401(status, errorText)
-          ? (effectiveProviderProfile?.baseCooldownMs ?? COOLDOWN_MS.notFoundLocal)
-          : (claudeQuotaScope.cooldownMs ??
-              antigravityFamilyInferredBaseCooldownMs ??
-              fallbackResult.baseCooldownMs ??
-              effectiveProviderProfile?.baseCooldownMs ??
-              0),
-        effectiveProviderProfile,
+        timeoutLockPolicy?.baseCooldownMs ?? lockBaseCooldownMs,
+        lockProfile,
         {
           ...modelLockoutOptions,
           exactCooldownMs,
@@ -4081,7 +4097,10 @@ export async function markAccountUnavailable(
         reason,
       });
       return {
-        shouldFallback: options.suppressFallback ? false : true,
+        // A self-inflicted timeout still records its exact-model lockout, but the
+        // request keeps today's 504 answer instead of waiting out the lock and
+        // replaying the same timeout on this account.
+        shouldFallback: options.suppressFallback || timeoutLockPolicy !== null ? false : true,
         cooldownMs: lockout.cooldownMs,
       };
     }
