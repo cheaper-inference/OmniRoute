@@ -947,10 +947,18 @@ to the upstream provider or back to the client.
   `password: required` stays readable; a value that starts with `$` or `%` (a
   variable reference) is left alone.
 - The guardrail rewrites (`modifiedPayload` / `modifiedResponse`) and annotates
-  (`meta.credentialsRedacted`, `meta.count`). The guardrail refuses payloads it cannot safely
-  inspect. Optional pre-dispatch credential protection runs before upstream dispatch and may
-  return a service-unavailable response (`503`) if protection cannot complete, rather than
-  forwarding an unchecked request.
+  (`meta.credentialsRedacted`, `meta.count`). When credential redaction is
+  enabled, the guardrail blocks in one case only: nesting deeper than 64 levels
+  cannot be walked for credentials, so a pre-call request is refused (HTTP `400`
+  on chat) and a non-streaming post-call response is refused after upstream
+  dispatch (also HTTP `400`). Under that same setting
+  (`settings.credentialRedactionEnabled === true` or
+  `CREDENTIAL_REDACTION_ENABLED=true`), optional pre-dispatch credential
+  protection scans chat request bodies before upstream dispatch and may return a
+  fixed `503` (`credential_redaction_failed`) if protection itself fails, rather
+  than forwarding an unchecked request. If the settings store cannot be read and
+  `CREDENTIAL_REDACTION_ENABLED=true` is not set, the policy resolves to
+  disabled and requests pass unchecked.
 
 Regression guard: `tests/unit/credential-masker-guardrail.test.ts`.
 
