@@ -147,7 +147,7 @@ import {
 } from "@/lib/combos/intelligentRouting";
 import { toDecisionPreviewModels } from "@/lib/combos/decisionModelDraft";
 import {
-  dropUnfinishedEmissaryBlocks,
+  cleanEmissaryBlocks,
   emissarySaveProblem,
   toEmissaryConnections,
   toEmissarySteps,
@@ -3643,7 +3643,7 @@ function ComboFormModal({
       setBuilderError(problem);
       return;
     }
-    const drafts = dropUnfinishedEmissaryBlocks(plans);
+    const drafts = cleanEmissaryBlocks(plans);
     const chatDraft = drafts.chat;
     setSaving(true);
 

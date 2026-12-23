@@ -256,6 +256,9 @@ const part = (block: Record<string, unknown>) => ({
   messages: [{ role: "user", content: [block] }],
 });
 
+/** Base64, as it looks under a key that usually holds text. */
+const BYTES = "SECRET".repeat(20);
+
 // "SECRET" stands for a token, a URL, a file name or bytes: it must not leave.
 const LEAKS: Array<[string, Record<string, unknown>]> = [
   [
@@ -378,6 +381,43 @@ const LEAKS: Array<[string, Record<string, unknown>]> = [
     "the name of a chat file",
     part({ type: "file", file: { filename: "SECRET", file_id: "SECRET", name: "SECRET" } }),
   ],
+  ["the id of a file", part({ type: "document", id: "SECRET", source: { id: "SECRET" } })],
+  ["document bytes held as content", part({ type: "document", content: BYTES })],
+  [
+    "document bytes in a base64 source",
+    part({
+      type: "document",
+      source: { type: "base64", media_type: "application/pdf", content: BYTES },
+    }),
+  ],
+  [
+    "a data URL held as file content",
+    part({ type: "file", file: { content: "data:application/pdf;base64,SECRET" } }),
+  ],
+  [
+    "the names of attachments",
+    {
+      messages: [
+        {
+          role: "user",
+          content: "hi",
+          attachments: [{ id: "SECRET", name: "SECRET", contentType: "text/csv", url: "SECRET" }],
+          experimental_attachments: [{ name: "SECRET", url: "SECRET" }],
+        },
+      ],
+    },
+  ],
+  [
+    "names and ids in metadata",
+    {
+      messages: [
+        { role: "user", content: "hi", metadata: { name: "SECRET", id: "SECRET", text: "SECRET" } },
+      ],
+      input: [
+        { type: "message", role: "user", content: "hi", metadata: { user: { id: "SECRET" } } },
+      ],
+    },
+  ],
 ];
 
 for (const [name, body] of LEAKS) {
@@ -401,7 +441,7 @@ test("what routing needs is unchanged", () => {
           input: { url: "u", nested: { headers: "h" } },
         },
         { type: "server_tool_use", id: "t2", name: "web_search", input: { query: "q" } },
-        { type: "mcp_tool_use", id: "t3", name: "n", input: { token: "x" } },
+        { type: "mcp_tool_use", id: "t3", name: "n", server_name: "gh", input: { token: "x" } },
       ],
     },
     {
@@ -410,6 +450,15 @@ test("what routing needs is unchanged", () => {
         { type: "tool_result", tool_use_id: "t1", is_error: false, content: "plain" },
         { type: "tool_result", tool_use_id: "t2", content: [{ type: "text", text: "part" }] },
         { type: "tool_reference", tool_name: "later" },
+        {
+          type: "text_editor_code_execution_tool_result",
+          tool_use_id: "t2",
+          content: {
+            type: "text_editor_code_execution_str_replace_result",
+            old_start: 3,
+            lines: ["-a", "+b"],
+          },
+        },
       ],
     },
     {
@@ -445,9 +494,15 @@ test("what routing needs is unchanged", () => {
       output: [{ stdout: "o", stderr: "e", outcome: { type: "exit", exit_code: 0 } }],
     },
     { type: "code_interpreter_call", code: "1+1", outputs: [{ type: "logs", logs: "2" }] },
-    { type: "apply_patch_call", call_id: "h", operation: { type: "update_file", diff: "+a" } },
+    {
+      type: "apply_patch_call",
+      call_id: "h",
+      operation: { type: "update_file", path: "src/a.ts", diff: "+a" },
+    },
+    { type: "computer_call", call_id: "i", action: { type: "keypress", keys: ["CTRL", "S"] } },
     { type: "web_search_call", action: { type: "search", query: "q", queries: ["q", "r"] } },
     { type: "mcp_call", server_label: "gh", name: "n", arguments: "{}", output: "o", error: "e" },
+    { type: "mcp_approval_response", approval_request_id: "[omitted]", reason: "not now" },
   ];
   const body = {
     messages,
@@ -504,6 +559,9 @@ test("text documents keep their text", () => {
         },
         { type: "file", file: { content: "body" } },
         { type: "file", text: "body" },
+        // A long line that isn't base64.
+        { type: "file", file: { content: `${"/".repeat(80)}\nbody` } },
+        { type: "document", content: `${"-".repeat(80)}\nbody` },
       ],
     },
   ];
