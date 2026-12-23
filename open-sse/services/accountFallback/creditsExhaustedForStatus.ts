@@ -1,4 +1,5 @@
 import { CREDITS_EXHAUSTED_SIGNALS, isFreeQuotaExhausted403 } from "./creditExhaustionSignals.ts";
+import { isChatGPTSubscriptionSharingQuotaText } from "./chatgptSubscriptionQuota.ts";
 import { isCreditsExhaustedWithSharedWallet } from "./sharedWalletCredits.ts";
 import {
   isAnthropicAccountCreditExhausted,
@@ -175,6 +176,15 @@ export function quotaTextSignalCountsForStatus(
   errorText: string,
   structured?: unknown
 ): boolean {
+  // #23854: the ChatGPT Subscription Sharing prose is a 429 quota window;
+  // keep explicit non-429 statuses (including 400 prose echoes) request-scoped.
+  if (
+    status !== 429 &&
+    provider?.trim().toLowerCase() === "chatgpt" &&
+    isChatGPTSubscriptionSharingQuotaText(errorText)
+  ) {
+    return false;
+  }
   if (status !== 400) return true;
   return isAnchoredCreditSignal(status, provider, String(errorText || ""), structured);
 }

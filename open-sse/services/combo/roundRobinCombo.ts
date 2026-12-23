@@ -126,7 +126,7 @@ import {
 import { waitOutPinnedRetryCooldown } from "./authorizedRetryWait.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
 import {
-  handlePreContentStreamRetry,
+  handlePreContentStreamRetryUnlessQuota,
   isProviderSafetyStreamFailure,
   qualityValidationFailure,
 } from "./executeTargetClassify.ts";
@@ -1034,7 +1034,7 @@ export async function handleRoundRobinCombo({
               const qualityFailure = classifyQualityFailure(quality);
               // #23854: a ChatGPT Subscription Sharing quota error frame in a
               // 200 stream exhausts the connection for the remaining legs.
-              markChatGPTSubscriptionSharingQuotaExhaustion(
+              const chatGptQuotaFailure = markChatGPTSubscriptionSharingQuotaExhaustion(
                 {
                   provider,
                   connectionId: selectedConnectionIdOf(result) || target.connectionId,
@@ -1063,7 +1063,13 @@ export async function handleRoundRobinCombo({
                 kind: qualityFailure.kind,
               });
               if (
-                handlePreContentStreamRetry(quality, retry, { maxRetries, signal, log }, modelStr)
+                handlePreContentStreamRetryUnlessQuota(
+                  quality,
+                  retry,
+                  { maxRetries, signal, log },
+                  modelStr,
+                  chatGptQuotaFailure
+                )
               )
                 continue;
               fallbackCount++;

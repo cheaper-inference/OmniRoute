@@ -16,6 +16,7 @@ import { quotaTextSignalCountsForStatus } from "./accountFallback/creditsExhaust
 import {
   CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE,
   isChatGPTSubscriptionSharingQuota,
+  isChatGPTSubscriptionSharingQuotaText,
 } from "./accountFallback/chatgptSubscriptionQuota.ts";
 
 type RateLimitReasonValue = (typeof RateLimitReason)[keyof typeof RateLimitReason];
@@ -148,13 +149,12 @@ export function buildSubscriptionQuotaFallback(
   getUpstreamRetryHint: () => { retryAfterMs: number; provenance: QuotaTextHintProvenance } | null,
   parseRetryFromErrorText: (text: string, provider?: string | null) => number | null,
   provider?: string | null,
-  detectRetryHint?: () => { retryAfterMs: number; provenance: QuotaTextHintProvenance } | null,
-  status?: number
+  detectRetryHint?: () => { retryAfterMs: number; provenance: QuotaTextHintProvenance } | null
 ): QuotaTextFallback | null {
-  const matchedSubscriptionText =
-    isSubscriptionQuotaText(errorStr.toLowerCase(), provider) ||
-    isChatGPTSubscriptionSharingQuota(provider, status ?? 429, errorStr);
-  if (!matchedSubscriptionText) return null;
+  const lower = errorStr.toLowerCase();
+  const chatgptSharingQuota =
+    provider?.trim().toLowerCase() === "chatgpt" && isChatGPTSubscriptionSharingQuotaText(lower);
+  if (!isSubscriptionQuotaText(lower, provider) && !chatgptSharingQuota) return null;
   const hint = getUpstreamRetryHint();
   const detected = detectRetryHint ? detectRetryHint() : null;
   const bodyHint = detected?.retryAfterMs ?? parseRetryFromErrorText(errorStr, provider);

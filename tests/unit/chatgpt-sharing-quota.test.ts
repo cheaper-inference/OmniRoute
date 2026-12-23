@@ -33,6 +33,9 @@ const { classifyProviderError, PROVIDER_ERROR_TYPES } =
   await import("../../open-sse/services/errorClassifier.ts");
 const { isSubscriptionQuotaForStatus } =
   await import("../../open-sse/services/quotaTextCooldowns.ts");
+const { handlePreContentStreamRetryUnlessQuota } =
+  await import("../../open-sse/services/combo/executeTargetClassify.ts");
+const { handleComboChat } = await import("../../open-sse/services/combo.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 const MESSAGE =
@@ -181,6 +184,12 @@ test("#23854 checkFallbackError classifies the ChatGPT subscription sharing limi
   assert.equal(isSubscriptionQuotaForStatus(429, "chatgpt", MESSAGE), true);
   assert.equal(isSubscriptionQuotaForStatus(429, "claude", MESSAGE), false);
   assert.equal(isSubscriptionQuotaForStatus(404, null, MESSAGE), false);
+  const forbiddenProse = checkFallbackError(403, MESSAGE, 0, MODEL, "chatgpt");
+  assert.notEqual(
+    forbiddenProse.reason,
+    RateLimitReason.QUOTA_EXHAUSTED,
+    "the generic quota builder must not bypass the 429 prose gate"
+  );
 });
 
 test("#23854 markAccountUnavailable cools the ChatGPT connection instead of locking one model", async () => {
@@ -426,4 +435,77 @@ test("#23854 combo treats the ChatGPT subscription sharing failure as connection
     false,
     "prose-only sharing limit on a non-429 stays out of quota exhaustion"
   );
+
+  const retryDeps = { maxRetries: 1, log: { info() {} } };
+  const retryableQuota = {
+    valid: false,
+    upstreamFailure: {
+      status: 429,
+      type: "rate_limit_error",
+      code: CODE,
+      requestScoped: false,
+      retryable: true,
+    },
+  };
+  assert.equal(
+    handlePreContentStreamRetryUnlessQuota(retryableQuota, 0, retryDeps, "chatgpt/gpt-5", true),
+    false,
+    "a quota failure marked retryable must not re-dispatch the same target"
+  );
+  assert.equal(
+    handlePreContentStreamRetryUnlessQuota(retryableQuota, 0, retryDeps, "chatgpt/gpt-5", false),
+    true
+  );
 });
+
+for (const strategy of ["priority", "round-robin"] as const) {
+  test(`#23854 ${strategy} combo quality rejection does not retry the exhaustive ChatGPT connection`, async () => {
+    const calls: string[] = [];
+    const healthy = `event: response.output_text.delta\ndata: ${JSON.stringify({
+      type: "response.output_text.delta",
+      delta: "fallback ok",
+    })}\n\n`;
+    const response = await handleComboChat({
+      body: { stream: true, messages: [{ role: "user", content: "hello" }] },
+      combo: {
+        name: `chatgpt-sharing-quota-${strategy}`,
+        strategy,
+        models: [
+          { model: "chatgpt/gpt-5", connectionId: "conn-chatgpt-quota", weight: 0 },
+          { model: "codex/gpt-5.6-sol", connectionId: "conn-other", weight: 0 },
+        ],
+        config: { maxRetries: 1, retryDelayMs: 0, fallbackDelayMs: 0 },
+      },
+      handleSingleModel: async (_body: unknown, model: string) => {
+        calls.push(model);
+        return model.startsWith("chatgpt/")
+          ? sseResponse(
+              responsesFailedFrame({
+                type: "invalid_request_error",
+                code: CODE,
+                message: MESSAGE,
+              })
+            )
+          : sseResponse(healthy);
+      },
+      isModelAvailable: async () => true,
+      log: { info() {}, warn() {}, error() {}, debug() {} },
+      settings: {
+        modelLockout: {
+          enabled: true,
+          errorCodes: [429, 502],
+          baseCooldownMs: 120_000,
+          maxCooldownMs: 1_800_000,
+          maxBackoffSteps: 10,
+          useExponentialBackoff: true,
+        },
+      },
+      hiddenModelsByProvider: new Map(),
+      allCombos: null,
+      relayOptions: null as never,
+    });
+    assert.deepEqual(calls, ["chatgpt/gpt-5", "codex/gpt-5.6-sol"]);
+    assert.equal(response.status, 200);
+    await response.text();
+  });
+}

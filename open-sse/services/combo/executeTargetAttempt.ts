@@ -110,7 +110,7 @@ import { resolveRetryCooldownWait, waitForAuthorizedRetry } from "./authorizedRe
 import { recordLkgpPin } from "./recordLkgpPin.ts";
 import {
   extractEstimatedInputTokensFromOverflowText,
-  handlePreContentStreamRetry,
+  handlePreContentStreamRetryUnlessQuota,
   hasRemainingTargetWithLargerContext,
   isProviderSafetyStreamFailure,
   qualityValidationFailure,
@@ -558,7 +558,15 @@ export async function executeTargetAttempt(
         // #17049: an in-stream provider safety stop is terminal — no same-target retry,
         // family sibling, or next target may replace it.
         if (isProviderSafetyStreamFailure(quality)) return qualityValidationFailure(quality);
-        if (handlePreContentStreamRetry(quality, retry, deps, modelStr)) {
+        if (
+          handlePreContentStreamRetryUnlessQuota(
+            quality,
+            retry,
+            deps,
+            modelStr,
+            chatGptQuotaFailure
+          )
+        ) {
           if (emptyStreamSiblingRecovery && quality.upstreamFailure?.emptyContent) {
             emptyTurnConnectionId = effectiveConnectionId || null;
           }
