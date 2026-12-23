@@ -40,6 +40,7 @@ import {
 } from "../services/learnedThinkingCaps.ts";
 import { applyFingerprint, isCliCompatEnabled, stripInternalBodyFields } from "../config/cliFingerprints.ts"; // prettier-ignore
 import { getThinkingBudgetConfig, ThinkingMode } from "../services/thinkingBudget.ts";
+import { normalizeClaudeDisabledThinkingEffort } from "../services/claudeAdaptiveThinking.ts";
 import {
   recordFreeWindowAttempt,
   correctFromRateLimitHeaders,
@@ -1245,7 +1246,7 @@ export class BaseExecutor {
           //   x-omniroute-effort:   low | medium | high | xhigh | max | off
           //   x-omniroute-thinking: adaptive | off
           // A header value applies only when the corresponding body field is
-          // not already set; "off" force-strips the field.
+          // not already set; "off" force-strips the field, except a disabled thinking object.
           const headerEffort = (
             clientHeaders?.["x-omniroute-effort"] ?? clientHeaders?.["X-OmniRoute-Effort"]
           )
@@ -1291,18 +1292,21 @@ export class BaseExecutor {
               ((tb.tool_choice as Record<string, unknown>).type === "any" ||
                 (tb.tool_choice as Record<string, unknown>).type === "tool"));
           const effThinking = toolChoiceForced ? "off" : headerThinking;
+          const thinkingOff = (tb.thinking as { type?: unknown } | null)?.type === "disabled";
           if (effThinking === "adaptive") {
             if (tb.thinking === undefined) {
               tb.thinking = { type: "adaptive" };
               appliedThinking = "adaptive";
             }
-            if (tb.context_management === undefined) {
+            // Anthropic answers 400 to clear_thinking edits while thinking is off.
+            if (tb.context_management === undefined && !thinkingOff) {
               tb.context_management = {
                 edits: [{ type: "clear_thinking_20251015", keep: "all" }],
               };
             }
           } else if (effThinking === "off") {
-            delete tb.thinking;
+            // Without the disabled object, a model that reasons by default would reason.
+            if (toolChoiceForced || !thinkingOff) delete tb.thinking;
             delete tb.context_management;
             appliedThinking = "off";
           } else if (!effThinking && !headerEffort && isClaudeCodeClient) {
@@ -1357,6 +1361,9 @@ export class BaseExecutor {
               };
             }
           }
+
+          // The effort header can add xhigh or max, which some models reject beside disabled thinking.
+          Object.assign(tb, normalizeClaudeDisabledThinkingEffort(tb, model, this.provider));
 
           finalizeClaudeThinkingOptions(
             tb,

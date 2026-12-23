@@ -40,8 +40,8 @@ export interface ModelSpec {
   // but normalize a forced choice to the default auto behavior before dispatch. Fable 5.1 always runs
   // adaptive thinking, so forced tool use cannot be combined with any valid request.
   rejectsForcedToolChoice?: boolean;
-  // Highest effort accepted while `thinking.type:"disabled"` is present. Claude Opus 5
-  // rejects disabled thinking with xhigh/max, while accepting it through high.
+  // Highest effort accepted while `thinking.type:"disabled"` is present. Claude Opus 5 and
+  // Haiku 5.5 reject disabled thinking with xhigh/max, while accepting it through high.
   maxEffortWhenThinkingDisabled?: "high";
   // Explicit operator override for the no-thinking gateway alias (Fase 8.1). When unset,
   // the catalog auto-advertises a `no-think/…` variant for
@@ -612,6 +612,7 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     supportsTools: true,
     supportsVision: true,
     adaptiveThinkingOnly: true,
+    maxEffortWhenThinkingDisabled: "high",
     aliases: BEDROCK_CLAUDE_ALIASES("claude-haiku-5-5", "claude-haiku-5.5"),
   },
 
@@ -1286,7 +1287,7 @@ function thinkingConstraintsApply(spec: ModelSpec): boolean {
   );
 }
 
-function rejectsThinkingDisabled(modelId: string): boolean {
+export function rejectsThinkingDisabled(modelId: string): boolean {
   const spec = getModelSpec(modelId);
   return spec?.rejectsThinkingDisabled === true && thinkingConstraintsApply(spec);
 }

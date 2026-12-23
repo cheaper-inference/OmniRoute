@@ -6,8 +6,8 @@
 // as a reasoning_effort field.
 // The /v1/messages route handler does not use this translation for a Claude-format provider:
 // chatCore sends the client's body through handlers/chatCore/claudePassthroughBody.ts, with no
-// thinking-budget mode. The last tests pin that passthrough body as it is on the release branch;
-// this PR does not change it.
+// thinking-budget mode. The last tests pin that the opt-out leaves that route as disabled thinking
+// too, in every mode.
 import { test, before, after, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 
@@ -229,9 +229,9 @@ test("AUTO: the Claude-to-Claude translation sends a provider outside the list n
 });
 
 // The /v1/messages route handler: chatCore with the route's endpoint and a simulated upstream. A
-// Claude body for anthropic goes through the passthrough body, with no thinking-budget mode, so an
-// effort opt-out leaves as the client sent it after the executor's effort clamp. These tests pin
-// that body as it is on the release branch; this PR does not change it.
+// Claude body for anthropic goes through the passthrough body, with no thinking-budget mode. An
+// effort opt-out leaves it as the body of a client that sent the disabled thinking object, never
+// as an effort that the executor's clamp raises to low.
 async function messagesRouteBody(t: TestContext, extra: Body): Promise<Body> {
   const sent: Body[] = [];
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit = {}) => {
@@ -269,16 +269,16 @@ async function messagesRouteBody(t: TestContext, extra: Body): Promise<Body> {
 }
 
 for (const mode of ["auto", "passthrough"]) {
-  test(`${mode}: the /v1/messages passthrough body to anthropic stays as on the release branch, unchanged by this PR`, async (t) => {
+  test(`${mode}: the /v1/messages passthrough body to anthropic carries an effort opt-out as disabled thinking`, async (t) => {
     setThinkingBudgetConfig({ mode });
     try {
+      const disabled = await messagesRouteBody(t, { thinking: { type: "disabled" } });
+      assert.deepEqual(reasoningFields(disabled), { thinking: { type: "disabled" } });
       for (const effort of ["none", "off"]) {
         const sent = await messagesRouteBody(t, { reasoning_effort: effort });
-        assert.equal(sent.reasoning_effort, "low", effort);
-        assert.equal(Object.hasOwn(sent, "thinking"), false, effort);
+        assert.deepEqual(reasoningFields(sent), { thinking: { type: "disabled" } }, effort);
+        assert.deepEqual(sent, disabled, effort);
       }
-      const disabled = await messagesRouteBody(t, { thinking: { type: "disabled" } });
-      assert.deepEqual(disabled.thinking, { type: "disabled" });
     } finally {
       setThinkingBudgetConfig({ mode: "passthrough" });
     }
