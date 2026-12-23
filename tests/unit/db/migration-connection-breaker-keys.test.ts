@@ -42,6 +42,31 @@ test("startup migrates durable OPEN keys and still blocks the connection", async
     connection.run("double", "other", timestamp, timestamp);
     connection.run("provider-wide", duplicate, timestamp, timestamp);
     const existingV2 = connectionCircuitBreakerName("openai", "existing");
+    const retained = connectionCircuitBreakerName("openai", "retained");
+    const longerTiming = JSON.stringify({
+      resetTimeout: 120_000,
+      openCycleCount: 4,
+      backoffEscalationCount: 3,
+    });
+    connection.run("retained", "openai", timestamp, timestamp);
+    insert.run(retained, "OPEN", 4, now, longerTiming);
+    insert.run(
+      "openai::conn::retained",
+      "OPEN",
+      5,
+      now + 1,
+      JSON.stringify({ resetTimeout: 30000, openCycleCount: 3 })
+    );
+    const retainedLegacy = connectionCircuitBreakerName("openai", "retained-legacy");
+    connection.run("retained-legacy", "openai", timestamp, timestamp);
+    insert.run("openai::conn::retained-legacy", "OPEN", 4, now, longerTiming);
+    insert.run(
+      retainedLegacy,
+      "OPEN",
+      5,
+      now + 1,
+      JSON.stringify({ resetTimeout: 30000, openCycleCount: 3 })
+    );
     insert.run("openai::conn::raw::conn::id", "OPEN", 3, now, options);
     insert.run("openai::conn::existing", "CLOSED", 0, now + 1, null);
     insert.run(existingV2, "OPEN", 7, now, options);
@@ -79,6 +104,20 @@ test("startup migrates durable OPEN keys and still blocks the connection", async
     assert.equal(read.get("v2:conn:arbitrary::conn::wide")?.failure_count, 8);
     assert.equal(read.get("openai::conn::existing"), undefined);
     assert.equal(read.get(existingV2)?.failure_count, 7);
+    assert.equal(read.get("openai::conn::retained"), undefined);
+    assert.deepEqual(read.get(retained), {
+      state: "OPEN",
+      failure_count: 4,
+      last_failure_time: now,
+      options: longerTiming,
+    });
+    assert.equal(read.get("openai::conn::retained-legacy"), undefined);
+    assert.deepEqual(read.get(retainedLegacy), {
+      state: "OPEN",
+      failure_count: 4,
+      last_failure_time: now,
+      options: longerTiming,
+    });
     assert.equal(read.get(duplicate)?.failure_count, 2);
     assert.equal(read.get(connectionCircuitBreakerName("other", "double"))?.failure_count, 2);
 

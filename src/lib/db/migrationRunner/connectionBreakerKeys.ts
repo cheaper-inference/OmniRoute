@@ -3,6 +3,7 @@ import { encodeConnectionCircuitBreakerName } from "../../../../open-sse/service
 import { getProviderById, resolveProviderId } from "../../../shared/constants/providers";
 import { migrationConsole } from "./logger";
 import { hasPhysicalTable } from "./schemaState";
+import { persistedOpenDeadline } from "./connectionBreakerDeadline";
 
 const LEGACY = "::conn::";
 type Row = {
@@ -31,6 +32,11 @@ function rank(state: string): number {
 function preferLegacy(old: Row, current: Row): boolean {
   const delta = rank(old.state) - rank(current.state);
   if (delta !== 0) return delta > 0;
+  if (old.state === "OPEN" && current.state === "OPEN") {
+    const oldDeadline = persistedOpenDeadline(old.last_failure_time, old.options);
+    const currentDeadline = persistedOpenDeadline(current.last_failure_time, current.options);
+    if (oldDeadline !== currentDeadline) return oldDeadline > currentDeadline;
+  }
   const oldTime = old.last_failure_time ?? -Infinity;
   const newTime = current.last_failure_time ?? -Infinity;
   if (oldTime !== newTime) return oldTime > newTime;
@@ -61,7 +67,7 @@ function liveOwners(
   });
 }
 
-/** Copy the old row onto one target the migration owns, newest state winning. */
+/** Copy one complete row, favoring the stronger stored OPEN deadline before recency. */
 function carryState(old: Row, match: Match, statements: Statements): void {
   const name = encodeConnectionCircuitBreakerName(resolveProviderId(match.provider), match.id);
   const current = statements.get.get(name);
