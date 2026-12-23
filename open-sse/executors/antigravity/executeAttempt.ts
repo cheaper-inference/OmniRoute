@@ -393,6 +393,21 @@ function dumpAntigravityRequestDebug(
   );
 }
 
+async function resolveRefreshedEffortTier(
+  reResolvedModel: string,
+  requestedEffort: unknown,
+  connectionId: string
+): Promise<string> {
+  if (!isAntigravityEffortTierSelectionEnabled() || !isAntigravityEffortTier(requestedEffort)) {
+    return reResolvedModel;
+  }
+  return selectAntigravityEffortTier(
+    reResolvedModel,
+    requestedEffort,
+    await getFreshAccountModelIds(connectionId)
+  );
+}
+
 /**
  * Send one Antigravity request attempt: serialize + apply the client-profile
  * fingerprint, debug-dump the outgoing envelope, and fetch with a readiness timeout.
@@ -487,16 +502,11 @@ export async function sendAntigravityRequest(
             provider,
             credentials.connectionId
           );
-          const refreshedModel =
-            isAntigravityEffortTierSelectionEnabled() &&
-            isAntigravityEffortTier(requestedEffort) &&
+          const refreshedModel = await resolveRefreshedEffortTier(
+            reResolvedModel,
+            requestedEffort,
             credentials.connectionId
-              ? selectAntigravityEffortTier(
-                  reResolvedModel,
-                  requestedEffort,
-                  await getFreshAccountModelIds(credentials.connectionId)
-                )
-              : reResolvedModel;
+          );
           const retryBody: Record<string, unknown> = {
             ...transformedBody,
             model: refreshedModel,
