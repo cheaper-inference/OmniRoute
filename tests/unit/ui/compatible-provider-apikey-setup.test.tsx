@@ -34,18 +34,13 @@ const DEFAULT_MODEL_INPUT_SELECTOR = 'input[data-testid="compat-default-model-in
 
 const containers: Array<{ root: ReturnType<typeof createRoot>; el: HTMLDivElement }> = [];
 
-function render(props: Record<string, unknown>) {
+function render(props: Partial<React.ComponentProps<typeof AddApiKeyModal>>) {
   const el = document.createElement("div");
   document.body.appendChild(el);
   const root = createRoot(el);
   act(() => {
     root.render(
-      <AddApiKeyModal
-        isOpen
-        onSave={async () => undefined}
-        onClose={() => {}}
-        {...(props as any)}
-      />
+      <AddApiKeyModal isOpen onSave={async () => undefined} onClose={() => {}} {...props} />
     );
   });
   containers.push({ root, el });
