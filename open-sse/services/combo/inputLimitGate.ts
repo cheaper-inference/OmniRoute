@@ -8,8 +8,8 @@ import { resolveTargetTokenLimit } from "./targetTokenLimit.ts";
  * Pre-dispatch input-limit gate for combo targets (#23843).
  *
  * The provider catalog's `maxInputTokens` can be a client-facing hint smaller
- * than the model's real context window (#6191), so it is never used to reject
- * a target while a larger context window is known. Operator-provided limits
+ * than the model's real context window (#6191), so catalog-only input hints are
+ * never used to reject a target. Operator-provided limits
  * (`model_capability_overrides.max_input_tokens`, persisted context overrides)
  * and connection `rateLimitOverrides.tpm` remain authoritative.
  */
@@ -17,8 +17,7 @@ import { resolveTargetTokenLimit } from "./targetTokenLimit.ts";
 export const INPUT_TOKEN_LIMIT_EXCEEDED_REASON = "input_token_limit_exceeded" as const;
 export type InputTokenLimitSkipReason = typeof INPUT_TOKEN_LIMIT_EXCEEDED_REASON;
 
-export type InputLimitSource =
-  "max_input_tokens_override" | "context_window" | "max_input_tokens" | "connection_tpm";
+export type InputLimitSource = "max_input_tokens_override" | "context_window" | "connection_tpm";
 
 export interface TargetInputTokenLimit {
   limit: number;
@@ -105,9 +104,6 @@ export function resolveModelInputTokenLimit(
   }
   if (contextWindow !== null) {
     return { limit: contextWindow, source: "context_window" };
-  }
-  if (maxInputTokens !== null) {
-    return { limit: maxInputTokens, source: "max_input_tokens" };
   }
   return null;
 }

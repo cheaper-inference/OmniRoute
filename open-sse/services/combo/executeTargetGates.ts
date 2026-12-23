@@ -402,6 +402,36 @@ export async function evaluateExecuteTargetGates(opts: {
       );
     },
     isModelAvailable: deps.isModelAvailable,
+    isAdditionalBlocked: async (candidate) => {
+      if (candidate.connectionId) {
+        const candidateProvider = candidate.provider || candidate.providerId || "unknown";
+        const maxConcurrentCap = await lookupPositiveCap(candidate.connectionId);
+        const fullReason =
+          maxConcurrentCap &&
+          getAccountSemaphoreFullReason(
+            candidateProvider,
+            candidate.connectionId,
+            maxConcurrentCap
+          );
+        if (
+          fullReason &&
+          !(fullReason === "occupied" && state.accountQueueTarget === candidate.executionKey)
+        ) {
+          return true;
+        }
+      }
+      if (
+        deps.perTargetAdmission &&
+        !(await deps.perTargetAdmission({
+          modelStr: candidate.modelStr,
+          executionKey: candidate.executionKey,
+          body: deps.body,
+        }))
+      ) {
+        return true;
+      }
+      return false;
+    },
   });
   const targetInputLimitSkip = await evaluateTargetInputLimitSkip({
     target,

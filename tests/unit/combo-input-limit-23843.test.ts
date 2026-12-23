@@ -27,6 +27,13 @@ const { recordProviderCooldown, clearCooldownState } =
 const { resolveResilienceSettings } = await import("../../src/lib/resilience/settings.ts");
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
 const { getComboTrace } = await import("../../open-sse/services/combo/decisionTrace.ts");
+const { resolveComboTargets } = await import("../../open-sse/services/combo/comboStructure.ts");
+const {
+  acquire: acquireAccountSlot,
+  buildAccountSemaphoreKey,
+  resetAll: resetAccountSemaphore,
+} = await import("../../open-sse/services/accountSemaphore.ts");
+const comboSemaphore = await import("../../open-sse/services/rateLimitSemaphore.ts");
 
 test.after(() => {
   core.resetDbInstance();
@@ -42,9 +49,11 @@ test.beforeEach(() => {
   clearModelsDevCapabilities();
   removeModelCapabilityOverride("unit-23843-large/big", "max_input_tokens");
   clearCooldownState();
+  resetAccountSemaphore();
+  comboSemaphore.resetAll();
 });
 
-function capabilityEntry(limitContext: number, limitInput: number) {
+function capabilityEntry(limitContext: number | null, limitInput: number) {
   return {
     tool_call: true,
     reasoning: false,
@@ -75,6 +84,10 @@ function seedCatalog() {
     "unit-23843-large": {
       // #6191: catalog/client input hint is smaller than the real 128k window.
       big: capabilityEntry(128_000, 8_000),
+    },
+    "unit-23843-hintonly": {
+      // #6191: a catalog input hint without a context window is not trusted.
+      hint: capabilityEntry(null, 8_000),
     },
   });
 }
@@ -120,6 +133,39 @@ test("#23843 trusted limits: operator max_input_tokens wins, a smaller client hi
     null,
     "unknown metadata must stay fail-open"
   );
+  assert.equal(
+    resolveModelInputTokenLimit({
+      provider: "unit-23843-hintonly",
+      modelStr: "unit-23843-hintonly/hint",
+    }),
+    null,
+    "a catalog-only maxInputTokens hint without a context window must stay fail-open (#6191)"
+  );
+});
+
+test("#23843 catalog-only maxInputTokens without contextWindow never skips the target (#6191)", async () => {
+  seedCatalog();
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-hint-only",
+    strategy: "priority",
+    models: ["unit-23843-hintonly/hint"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: oversizedBody(),
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    isModelAvailable: async () => true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ choices: [{ message: { content: "served" } }] });
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["unit-23843-hintonly/hint"]);
 });
 
 test("#23843 priority combo skips a known-too-small target without an upstream call and records the trace reason", async () => {
@@ -608,6 +654,124 @@ test("#23843 execute-mode deferral rejects a cooling candidate before skipping a
   });
   assert.equal(result.status, 200);
   assert.deepEqual(calls, ["unit-23843-small/tiny"]);
+});
+
+test("#23843 main-loop deferral does not count a concurrency-blocked candidate as fitting", async () => {
+  seedCatalog();
+  const connection = await providersDb.createProviderConnection({
+    provider: "unit-23843-large",
+    authType: "apikey",
+    name: "input-limit-main-loop-cap-23843",
+    apiKey: "sk-input-limit-main-loop-cap-23843",
+    maxConcurrent: 1,
+  });
+  assert.ok(connection?.id);
+  const release = await acquireAccountSlot(
+    buildAccountSemaphoreKey({ provider: "unit-23843-large", accountKey: connection.id }),
+    { maxConcurrency: 1 }
+  );
+  try {
+    const calls: string[] = [];
+    const combo = {
+      name: "combo-23843-main-loop-cap",
+      strategy: "priority",
+      models: [
+        {
+          kind: "model" as const,
+          model: "unit-23843-small/tiny",
+          providerId: "unit-23843-small",
+        },
+        {
+          kind: "model" as const,
+          model: "big",
+          provider: "unit-23843-large",
+          providerId: "unit-23843-large",
+          connectionId: connection.id,
+        },
+      ],
+      config: { maxRetries: 0, retryDelayMs: 0 },
+    };
+    const result = await handleComboChat({
+      body: oversizedBody(),
+      combo,
+      allCombos: [combo],
+      settings: null,
+      log,
+      deferContextOverflowWhenCompressible: true,
+      isModelAvailable: async () => true,
+      handleSingleModel: async (_body, modelStr) => {
+        calls.push(modelStr);
+        return Response.json({ choices: [{ message: { content: "compressed" } }] });
+      },
+    });
+    assert.equal(result.status, 200);
+    assert.deepEqual(calls, ["unit-23843-small/tiny"]);
+  } finally {
+    release();
+  }
+});
+
+test("#23843 round-robin deferral does not count a semaphore-blocked candidate as fitting", async () => {
+  seedCatalog();
+  const connection = await providersDb.createProviderConnection({
+    provider: "unit-23843-large",
+    authType: "apikey",
+    name: "input-limit-round-robin-cap-23843",
+    apiKey: "sk-input-limit-round-robin-cap-23843",
+    maxConcurrent: 1,
+  });
+  assert.ok(connection?.id);
+  const combo = {
+    name: "combo-23843-round-robin-cap",
+    strategy: "round-robin",
+    models: [
+      {
+        kind: "model" as const,
+        model: "unit-23843-small/tiny",
+        providerId: "unit-23843-small",
+      },
+      {
+        kind: "model" as const,
+        model: "big",
+        provider: "unit-23843-large",
+        providerId: "unit-23843-large",
+        connectionId: connection.id,
+      },
+    ],
+    config: {
+      maxRetries: 0,
+      retryDelayMs: 0,
+      stickyRoundRobinLimit: 1,
+      concurrencyPerModel: 1,
+      queueTimeoutMs: 5,
+    },
+  };
+  const resolved = resolveComboTargets(combo, [combo]);
+  const bigTarget = resolved.find((target) => target.modelStr.includes("big"));
+  assert.ok(bigTarget);
+  const release = await comboSemaphore.acquire(`combo:${combo.name}:${bigTarget.executionKey}`, {
+    maxConcurrency: 1,
+  });
+  try {
+    const calls: string[] = [];
+    const result = await handleComboChat({
+      body: oversizedBody(),
+      combo,
+      allCombos: [combo],
+      settings: null,
+      log,
+      deferContextOverflowWhenCompressible: true,
+      isModelAvailable: async () => true,
+      handleSingleModel: async (_body, modelStr) => {
+        calls.push(modelStr);
+        return Response.json({ choices: [{ message: { content: "compressed" } }] });
+      },
+    });
+    assert.equal(result.status, 200);
+    assert.deepEqual(calls, ["unit-23843-small/tiny"]);
+  } finally {
+    release();
+  }
 });
 
 test("#23843 a connection tpm override acts as a per-connection input ceiling", async () => {

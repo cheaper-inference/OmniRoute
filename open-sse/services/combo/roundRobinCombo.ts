@@ -702,6 +702,25 @@ export async function handleRoundRobinCombo({
             getExhaustedTargetSkipReason(candidate, exhaustedProviders, exhaustedConnections)
           ),
         isModelAvailable,
+        isAdditionalBlocked: async (candidate) => {
+          if (
+            perTargetAdmission &&
+            !(await perTargetAdmission({
+              modelStr: candidate.modelStr,
+              executionKey: candidate.executionKey,
+              body,
+            }))
+          ) {
+            return true;
+          }
+          const semaphoreKey = `combo:${combo.name}:${candidate.executionKey}`;
+          const targetConcurrency = await resolveTargetConcurrency(candidate.connectionId);
+          const stats = semaphore.getStats(semaphoreKey)[semaphoreKey];
+          if (!stats) return false;
+          if (stats.rateLimitedUntil) return true;
+          if (stats.running >= targetConcurrency) return true;
+          return stats.queued > 0;
+        },
       });
       const inputLimitSkip = await evaluateTargetInputLimitSkip({
         target,
