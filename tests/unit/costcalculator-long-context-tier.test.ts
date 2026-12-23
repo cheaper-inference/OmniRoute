@@ -126,6 +126,7 @@ test("OpenAI rows match the published standard rates", () => {
     "gpt-5.6-luna": { input: 0.2, cached: 0.02, cache_creation: 0.25, output: 1.2 },
     "gpt-5.5-pro": { input: 30, cached: 30, cache_creation: 30, output: 180 },
     "gpt-5.4-pro": { input: 30, cached: 30, cache_creation: 30, output: 180 },
+    "gpt-5.4-mini": { input: 0.75, cached: 0.075, cache_creation: 0.75, output: 4.5 },
     "gpt-5.4-nano": { input: 0.2, cached: 0.02, cache_creation: 0.2, output: 1.25 },
   };
   const openai = getDefaultPricing().openai;

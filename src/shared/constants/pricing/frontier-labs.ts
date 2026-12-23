@@ -79,12 +79,13 @@ export const DEFAULT_PRICING_FRONTIER = {
       cache_creation: 2.5,
     }),
     "gpt-5.4-pro": withOpenAiLongContextTier(GPT_5_PRO_PRICING),
+    // https://developers.openai.com/api/docs/models/gpt-5.4-mini
     "gpt-5.4-mini": {
-      input: 1.5,
-      output: 6.0,
-      cached: 0.75,
-      reasoning: 9.0,
-      cache_creation: 1.5,
+      input: 0.75,
+      output: 4.5,
+      cached: 0.075,
+      reasoning: 4.5,
+      cache_creation: 0.75,
     },
     // https://developers.openai.com/api/docs/models/gpt-5.4-nano
     "gpt-5.4-nano": {
