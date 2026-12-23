@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { Command } from "commander";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-completion-providers-"));
 process.env.DATA_DIR = dataDir;
@@ -13,6 +14,8 @@ const providersRoute = await import("../../src/app/api/providers/route.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { registerCompletion } = await import("../../bin/cli/commands/completion.mjs");
+
+settleConnectionFollowUpsAfterEachTest();
 
 test.after(() => {
   resetDbInstance();
