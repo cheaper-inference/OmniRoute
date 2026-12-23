@@ -141,6 +141,24 @@ describe("OpenAdapter usage", () => {
     assert.equal(usage.quotas.weekly.remainingPercentage, 70);
   });
 
+  for (const status of [401, 500]) {
+    it(`cancels the unread body of an HTTP ${status} response`, async () => {
+      let calls = 0;
+      let cancelled = 0;
+      globalThis.fetch = async () => {
+        calls += 1;
+        return new Response(new ReadableStream({ cancel: () => void (cancelled += 1) }), {
+          status,
+        });
+      };
+
+      await getOpenadapterUsage("test-key");
+
+      assert.equal(calls, 1);
+      assert.equal(cancelled, 1);
+    });
+  }
+
   it("does not call upstream without a key", async () => {
     const calls = mockUpstream(PAYLOAD);
     assert.deepEqual(await getOpenadapterUsage("  "), {

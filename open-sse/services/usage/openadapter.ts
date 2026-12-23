@@ -70,11 +70,16 @@ export async function getOpenadapterUsage(apiKey?: string, connectionId?: string
       ? await fetchWithConnectionProxy(connectionId, USAGE_URL, init)
       : await fetch(USAGE_URL, init);
     if (!response) return { plan: PLAN, message: "OpenAdapter usage request failed." };
-    if (response.status === 401 || response.status === 403) {
-      return { plan: PLAN, message: "OpenAdapter rejected the API key." };
-    }
     if (!response.ok) {
-      return { plan: PLAN, message: `OpenAdapter usage returned HTTP ${response.status}.` };
+      // Release the connection now instead of waiting for garbage collection.
+      void response.body?.cancel().catch(() => {});
+      const rejected = response.status === 401 || response.status === 403;
+      return {
+        plan: PLAN,
+        message: rejected
+          ? "OpenAdapter rejected the API key."
+          : `OpenAdapter usage returned HTTP ${response.status}.`,
+      };
     }
 
     const payload: unknown = await response.json();
