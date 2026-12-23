@@ -3,51 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b621",
+    "batchId": "b622",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b621-b2223d598eea",
-    "candidateSha": "b2223d598eea7f3106e86159c892391e3fe0e9de",
-    "baseSha": "e99a6fae25ffbd569cd5c4b1e213f31186980d7e",
-    "treeSha": "18cb29cbb15d3bc65efbb6517ac63d381a87dc8c",
+    "candidateRef": "omni-queue/release-v3.8.56/b622-ffd1d54e4333",
+    "candidateSha": "ffd1d54e4333f8137e58aed57d9011bebb105d7e",
+    "baseSha": "b2223d598eea7f3106e86159c892391e3fe0e9de",
+    "treeSha": "d902a2ba8ce00c8b27455eaaf432c88da50a9bec",
     "prs": [
       {
-        "n": 23796,
-        "head": "bb42a3bb022dac4622d796f33a874cf0839c9a00",
-        "title": "fix(sse): send an effort opt-out on /v1/messages as disabled thinking",
+        "n": 23826,
+        "head": "14484b0f5878ece0a07d04565e12be095f2def3a",
+        "title": "fix(dashboard): show the server message when a skills request is refused",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T01:43:37Z"
-      },
-      {
-        "n": 23799,
-        "head": "8fb44732ed158a006d9dc2d871f54b68e652244d",
-        "title": "fix(responses): fold assistant data-URI images as [Image] instead of copying the base64 into the prompt",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-23T01:43:58Z"
-      },
-      {
-        "n": 23801,
-        "head": "6dd1cc4b911fddcabe7ed13a0329359f3f78d856",
-        "title": "fix(translator): read Responses-style usage names in non-streaming OpenAI to Claude responses",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-23T01:44:21Z"
-      },
-      {
-        "n": 23808,
-        "head": "7340f31441b30e7de01f560a0b1929f49106b4ff",
-        "title": "fix(dashboard): show the web_search interception the pipeline applies",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T01:44:45Z"
-      },
-      {
-        "n": 23812,
-        "head": "879519f93d997f03de6c25a8e93d27b3548117ce",
-        "title": "fix(api): refresh and rotate Codex image edit credentials",
-        "author": "DavyMassoneto",
-        "labeledAt": "2026-12-23T01:45:07Z"
+        "labeledAt": "2026-12-23T02:07:44Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T01:55:32.443Z",
+    "stage": "testing",
+    "startedAt": "2026-12-23T02:12:29.613Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
@@ -177,11 +149,52 @@
         "title": "fix(providers): cache Adapta sessions per account",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T01:43:12Z"
+      },
+      {
+        "n": 23796,
+        "head": "bb42a3bb022dac4622d796f33a874cf0839c9a00",
+        "title": "fix(sse): send an effort opt-out on /v1/messages as disabled thinking",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T01:43:37Z"
+      },
+      {
+        "n": 23799,
+        "head": "8fb44732ed158a006d9dc2d871f54b68e652244d",
+        "title": "fix(responses): fold assistant data-URI images as [Image] instead of copying the base64 into the prompt",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-23T01:43:58Z"
+      },
+      {
+        "n": 23801,
+        "head": "6dd1cc4b911fddcabe7ed13a0329359f3f78d856",
+        "title": "fix(translator): read Responses-style usage names in non-streaming OpenAI to Claude responses",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-23T01:44:21Z"
+      },
+      {
+        "n": 23808,
+        "head": "7340f31441b30e7de01f560a0b1929f49106b4ff",
+        "title": "fix(dashboard): show the web_search interception the pipeline applies",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T01:44:45Z"
+      },
+      {
+        "n": 23812,
+        "head": "879519f93d997f03de6c25a8e93d27b3548117ce",
+        "title": "fix(api): refresh and rotate Codex image edit credentials",
+        "author": "DavyMassoneto",
+        "labeledAt": "2026-12-23T01:45:07Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "b2223d598eea7f3106e86159c892391e3fe0e9de",
+      "ref": "omni-queue/release-v3.8.56/b621-b2223d598eea",
+      "status": "green",
+      "startedAt": "2026-12-23T01:55:32.443Z",
+      "signatures": []
+    },
     {
       "baseSha": "e99a6fae25ffbd569cd5c4b1e213f31186980d7e",
       "ref": "omni-queue/release-v3.8.56/b620-e99a6fae25ff",
@@ -244,13 +257,6 @@
       "status": "green",
       "startedAt": "2026-12-22T15:32:53.267Z",
       "signatures": []
-    },
-    {
-      "baseSha": "8aea883ccaf3b2bb06495f67c21a0748c2487d0b",
-      "ref": "omni-queue/release-v3.8.56/b611-8aea883ccaf3",
-      "status": "green",
-      "startedAt": "2026-12-22T15:15:27.840Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -259,44 +265,13 @@
   "counters": {
     "batchSeq": 622,
     "ciRuns": 502,
-    "landedPrs": 1204,
-    "landedBatches": 453,
+    "landedPrs": 1209,
+    "landedBatches": 454,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T19:19:05.005Z",
-      "type": "checks-green",
-      "batchId": "b572",
-      "prs": [
-        23666,
-        23335,
-        20059,
-        22475,
-        23310,
-        23669
-      ],
-      "sha": "410a7a954d3ca428e750b18cf48fef0f10df76a6",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50668648296"
-    },
-    {
-      "at": "2026-12-20T19:19:39.066Z",
-      "type": "land-blessed",
-      "batchId": "b572",
-      "prs": [
-        23666,
-        23335,
-        20059,
-        22475,
-        23310,
-        23669
-      ],
-      "sha": "410a7a954d3ca428e750b18cf48fef0f10df76a6",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50668648296"
-    },
     {
       "at": "2026-12-20T19:19:41.394Z",
       "type": "landed",
@@ -3110,9 +3085,38 @@
       ],
       "sha": "b2223d598eea7f3106e86159c892391e3fe0e9de",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51227163402"
+    },
+    {
+      "at": "2026-12-23T02:22:06.324Z",
+      "type": "land-blessed",
+      "batchId": "b621",
+      "prs": [
+        23796,
+        23799,
+        23801,
+        23808,
+        23812
+      ],
+      "sha": "b2223d598eea7f3106e86159c892391e3fe0e9de",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51227163402"
+    },
+    {
+      "at": "2026-12-23T02:22:10.313Z",
+      "type": "landed",
+      "batchId": "b621",
+      "prs": [
+        23796,
+        23799,
+        23801,
+        23808,
+        23812
+      ],
+      "sha": "b2223d598eea7f3106e86159c892391e3fe0e9de",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51227163402"
     }
   ],
-  "updatedAt": "2026-12-23T02:22:04.000Z",
+  "updatedAt": "2026-12-23T02:22:31.736Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3123,193 +3127,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T02:11:52.711Z",
-  "stack": [
-    {
-      "batchId": "b622",
-      "candidateRef": "omni-queue/release-v3.8.56/b622-ffd1d54e4333",
-      "candidateSha": "ffd1d54e4333f8137e58aed57d9011bebb105d7e",
-      "baseSha": "b2223d598eea7f3106e86159c892391e3fe0e9de",
-      "compareSha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
-      "treeSha": "d902a2ba8ce00c8b27455eaaf432c88da50a9bec",
-      "prs": [
-        {
-          "n": 23826,
-          "head": "14484b0f5878ece0a07d04565e12be095f2def3a",
-          "title": "fix(dashboard): show the server message when a skills request is refused",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T02:07:44Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23723,
-          "head": "cea2d41b7955096c6df49722e4b523311507378f",
-          "title": "fix(api): preserve newer health during connection probes",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-23T00:56:37Z"
-        },
-        {
-          "n": 23789,
-          "head": "e235e4f755d156192073ad8c8503e837fa09566d",
-          "title": "fix(services): bound the tar metadata and validate every declared name",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T00:56:49Z"
-        },
-        {
-          "n": 23798,
-          "head": "5a3789e806ad9b3fcf5c31e29f605b8ba4f49a57",
-          "title": "fix(guardrails): keep the prompt-injection guard on in block mode",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T00:57:01Z"
-        },
-        {
-          "n": 23807,
-          "head": "db2078cf1a2b8b4efd4226148a8602be2fed0430",
-          "title": "chore(quality): retire the glob dependency-audit exception",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T00:57:15Z"
-        },
-        {
-          "n": 23809,
-          "head": "3bd62a5e70bae53b09fe8a084d7552ee62a85ff5",
-          "title": "test(cli): accept a helper that exits while its state is read",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T00:57:28Z"
-        },
-        {
-          "n": 23752,
-          "head": "08d0cda3eda0a923f9f61be43dc1170a6d83155e",
-          "title": "perf(db): scrub exported SQLite copies off the server event loop",
-          "author": "bufftop25",
-          "labeledAt": "2026-12-23T00:57:38Z"
-        },
-        {
-          "n": 22691,
-          "head": "4747dd3f6cfcf63480f59f2774fae8d79fb133a1",
-          "title": "fix(sse): keep chat routable when a compatible provider 404s on embeddings",
-          "author": "Shri2007",
-          "labeledAt": "2026-12-23T00:57:48Z"
-        },
-        {
-          "n": 23806,
-          "head": "f3cf2619ef3cec4428f69f9bfae79dbfe6683451",
-          "title": "fix(api): stop GET /v1/models returning 500 for OIDC users",
-          "author": "insoln",
-          "labeledAt": "2026-12-23T00:58:13Z"
-        },
-        {
-          "n": 23803,
-          "head": "5dad578942c537be17b48d9e45a1642fca3917d6",
-          "title": "fix(quota): count Responses API bodies in the quota token estimator",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-23T00:58:26Z"
-        },
-        {
-          "n": 23815,
-          "head": "97d4a8acc4c92a26e3e3c33a7781d2b20f51dcf1",
-          "title": "fix(mcp): report a combo that is switched off as disabled in the MCP tools and the CLI",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-23T00:58:38Z"
-        },
-        {
-          "n": 23800,
-          "head": "47615b6213034eee6cb63a5da3883c65e2f8d041",
-          "title": "fix(copilot): show a combo saved without isActive as active in listCombos",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-23T00:58:48Z"
-        },
-        {
-          "n": 23802,
-          "head": "d66531a31344872a410b6cefcfe604cc6425a130",
-          "title": "fix(context-window): stop a reconcile interval past the timer range from looping every millisecond",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-23T00:59:01Z"
-        },
-        {
-          "n": 23810,
-          "head": "ff5f709eb9c2fff0702f6f1416f0fd5f6da6e6f4",
-          "title": "fix(cli): ask for an API key when a launch is refused without one",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-23T00:59:11Z"
-        },
-        {
-          "n": 23816,
-          "head": "384a812764708c555db6ff29fc5c0712a1478f8c",
-          "title": "fix(dashboard): point the OpenAPI YAML button at the file public/ serves",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T00:59:22Z"
-        },
-        {
-          "n": 23824,
-          "head": "6b5ba3188404231cacb6dba13d6c3817adba193f",
-          "title": "fix(sse): match long provider error texts in linear time",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T01:35:38Z"
-        },
-        {
-          "n": 23825,
-          "head": "6abbb660b905d5300328d664c56d8ff014946563",
-          "title": "fix(sse): remove file paths from long provider error texts in linear time",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T01:37:32Z"
-        },
-        {
-          "n": 23818,
-          "head": "c47b04df2c9cda82524dfe40a9bb3eaea8b714b8",
-          "title": "fix(api): send X-OmniRoute-Version on admitted client API requests",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T01:42:52Z"
-        },
-        {
-          "n": 23823,
-          "head": "8a750ea7bf703a7889d960431223916ec4e2890b",
-          "title": "fix(providers): cache Adapta sessions per account",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T01:43:12Z"
-        },
-        {
-          "n": 23796,
-          "head": "bb42a3bb022dac4622d796f33a874cf0839c9a00",
-          "title": "fix(sse): send an effort opt-out on /v1/messages as disabled thinking",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T01:43:37Z"
-        },
-        {
-          "n": 23799,
-          "head": "8fb44732ed158a006d9dc2d871f54b68e652244d",
-          "title": "fix(responses): fold assistant data-URI images as [Image] instead of copying the base64 into the prompt",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-23T01:43:58Z"
-        },
-        {
-          "n": 23801,
-          "head": "6dd1cc4b911fddcabe7ed13a0329359f3f78d856",
-          "title": "fix(translator): read Responses-style usage names in non-streaming OpenAI to Claude responses",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-23T01:44:21Z"
-        },
-        {
-          "n": 23808,
-          "head": "7340f31441b30e7de01f560a0b1929f49106b4ff",
-          "title": "fix(dashboard): show the web_search interception the pipeline applies",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T01:44:45Z"
-        },
-        {
-          "n": 23812,
-          "head": "879519f93d997f03de6c25a8e93d27b3548117ce",
-          "title": "fix(api): refresh and rotate Codex image edit credentials",
-          "author": "DavyMassoneto",
-          "labeledAt": "2026-12-23T01:45:07Z"
-        }
-      ],
-      "startedAt": "2026-12-23T02:12:29.613Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T02:22:03.999Z"
-  }
+  "lastFullReadAt": "2026-12-23T02:22:26.537Z"
 }
