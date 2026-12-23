@@ -6970,9 +6970,10 @@
     "paramFiltersResetSuccess": "Athshocraíodh cumraíocht an scagaire paraiméadair go réamhshocruithe.",
     "paramFiltersResetError": "Theip ar chumraíocht an scagaire paraiméadair a athshocrú: {error}",
     "interceptionSectionTitle": "Idircheapadh Uirlisí Gréasáin",
-    "interceptionSectionHint": "Ródaigh glaonna ar uirlisí dúchasacha web_search / web_fetch an tsoláthraí seo trí chríochphointí cuardaigh agus gabhála OmniRoute féin seachas ligean don soláthraí iad a rith go dúchasach. Tá sé múchta de réir réamhshocraithe — níl aon athrú ar an iompar reatha.",
+    "interceptionSectionDefaultsHint": "Cuir glao ar uirlis dhúchasach web_search / web_fetch an tsoláthraí seo trí chuardaigh OmniRoute féin agus faigh críochphointí in ionad ligean don soláthraí iad a rith go dúchais. Taispeánann gach lasc a bhfuil i bhfeidhm anois: an socrú sábháilte, nó réamhshocrú an tsoláthraí seo nuair nach bhfuil aon rud sábháilte.",
     "interceptSearchLabel": "Idircheap web_search",
     "interceptSearchHint": "Athscríobh glaonna ar an uirlis dhúchasach web_search chun /v1/search OmniRoute a úsáid.",
+    "interceptSearchDefaultHint": "Ar aghaidh de réir réamhshocraithe: ní reáchtálann an soláthraí seo web_search é féin, mar sin téann glaonna a uirlis web_search chuig OmniRoute's /v1/search ach amháin má deir riail a mhalairt.",
     "interceptFetchLabel": "Idircheap web_fetch",
     "interceptFetchHint": "Athscríobh glaonna ar an uirlis dhúchasach web_fetch chun /v1/web/fetch OmniRoute a úsáid.",
     "interceptionLoadError": "Theip ar na socruithe idircheaptha a lódáil: {error}",
@@ -16097,6 +16098,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Comhairle Cuóta Teaghlaigh Antigravity",
         "description": "Teorainn a chur le heisiamh uathoibríoch cuntas Antigravity chuig cuóta na samhla iarrtha. Éiríonn comhairleach as seisiúin teaghlaigh agus iomláin sheachtainiúla, agus spreagann 429 freagra in aghaidh an tsrutha fós fuarú. Off de réir réamhshocraithe. Nuair a bheidh sé díchumasaithe, féadfaidh fuinneog teaghlaigh ídithe an cuntas a eisiamh."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Teip Cuntas Acmhainne Antigravity",
+        "description": "Nuair a fhreagraíonn Google iarratas Antigravity le 503 MODEL_CAPACITY_EXHAUSTED agus d’fhéadfadh cuntas Antigravity incháilithe eile é a thógáil, bog an t-iarratas chuig an gcuntas sin láithreach seachas fanacht amach le moill atriail Google ar an gcuntas céanna. As de réir réamhshocraithe: fanann an t-iarratas agus déanann sé iarracht ar an gcuntas céanna, mar a bhí roimhe seo."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Uathbhearradh Céimeanna Combo As Dáta",

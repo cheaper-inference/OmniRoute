@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Konfigurasi filter parameter diatur ulang ke default",
     "paramFiltersResetError": "Gagal mengatur ulang konfigurasi filter parameter: {error}",
     "interceptionSectionTitle": "Intersepsi Alat Web",
-    "interceptionSectionHint": "Rute panggilan alat web_search / web_fetch bawaan penyedia ini melalui titik akhir pencarian dan pengambilan OmniRoute sendiri alih-alih membiarkan penyedia menjalankannya secara bawaan. Nonaktif secara default — perilaku yang ada tidak berubah.",
+    "interceptionSectionDefaultsHint": "Rutekan panggilan alat web_search / web_fetch asli penyedia ini melalui pencarian OmniRoute sendiri dan ambil titik akhir alih-alih membiarkan penyedia menjalankannya secara asli. Setiap tombol menampilkan apa yang berlaku sekarang: pengaturan yang disimpan, atau pengaturan default penyedia ini ketika tidak ada yang disimpan.",
     "interceptSearchLabel": "Intersepsi web_search",
     "interceptSearchHint": "Tulis ulang panggilan alat web_search bawaan ke /v1/search milik OmniRoute.",
+    "interceptSearchDefaultHint": "Aktif secara default: penyedia ini tidak menjalankan web_search itu sendiri, jadi panggilan alat web_search-nya ke OmniRoute/v1/search kecuali aturan menyatakan sebaliknya.",
     "interceptFetchLabel": "Intersepsi web_fetch",
     "interceptFetchHint": "Tulis ulang panggilan alat web_fetch bawaan ke /v1/web/fetch milik OmniRoute.",
     "interceptionLoadError": "Gagal memuat pengaturan intersepsi: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Penasihat Kuota Keluarga Antigravitasi",
         "description": "Batasi pengecualian akun Antigravity otomatis pada kuota model yang diminta. Sesi keluarga dan total mingguan menjadi penasehat, dan 429 tanggapan hulu masih memicu cooldown. Mati secara default. Jika dinonaktifkan, jendela keluarga yang habis dapat mengecualikan akun tersebut."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Kegagalan Akun Kapasitas Antigravitasi",
+        "description": "Ketika Google menjawab permintaan Antigravitasi dengan 503 MODEL_CAPACITY_EXHAUSTED dan akun Antigravitasi lain yang memenuhi syarat dapat menerimanya, segera pindahkan permintaan ke akun tersebut daripada menunggu penundaan percobaan ulang Google pada akun yang sama. Nonaktif secara default: permintaan menunggu dan mencoba lagi pada akun yang sama, seperti sebelumnya."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Pangkas Otomatis Langkah Combo Usang",

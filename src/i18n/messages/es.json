@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "La configuración de filtros de parámetros se restableció a los valores predeterminados",
     "paramFiltersResetError": "No se pudo restablecer la configuración de filtros de parámetros: {error}",
     "interceptionSectionTitle": "Interceptación de herramientas web",
-    "interceptionSectionHint": "Enruta las llamadas nativas de este proveedor a las herramientas web_search / web_fetch a través de los endpoints de búsqueda y obtención de OmniRoute, en lugar de permitir que el proveedor las ejecute de forma nativa. Esta opción está desactivada de forma predeterminada; el comportamiento actual no cambia.",
+    "interceptionSectionDefaultsHint": "Enrute las llamadas a la herramienta nativa web_search/web_fetch de este proveedor a través de los propios puntos finales de búsqueda y recuperación de OmniRoute en lugar de permitir que el proveedor las ejecute de forma nativa. Cada interruptor muestra lo que se aplica ahora: la configuración guardada o la configuración predeterminada de este proveedor cuando no se guarda nada.",
     "interceptSearchLabel": "Interceptar web_search",
     "interceptSearchHint": "Reescribe las llamadas nativas a la herramienta web_search para que usen /v1/search de OmniRoute.",
+    "interceptSearchDefaultHint": "Activado de forma predeterminada: este proveedor no ejecuta web_search por sí mismo, por lo que las llamadas a su herramienta web_search van al /v1/search de OmniRoute a menos que una regla indique lo contrario.",
     "interceptFetchLabel": "Interceptar web_fetch",
     "interceptFetchHint": "Reescribe las llamadas nativas a la herramienta web_fetch para que usen /v1/web/fetch de OmniRoute.",
     "interceptionLoadError": "No se pudo cargar la configuración de interceptación: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Aviso de cuota familiar antigravedad",
         "description": "Limite la exclusión automática de la cuenta Antigravity a la cuota del modelo solicitado. La sesión familiar y los totales semanales se vuelven consultivos, y las respuestas 429 ascendentes aún activan tiempos de reutilización. Desactivado de forma predeterminada. Cuando está deshabilitada, una ventana familiar agotada puede excluir la cuenta."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Conmutación por error de la cuenta de capacidad antigravedad",
+        "description": "Cuando Google responda a una solicitud de Antigravity con 503 MODEL_CAPACITY_EXHAUSTED y otra cuenta de Antigravity elegible pueda aceptarla, mueva la solicitud a esa cuenta de inmediato en lugar de esperar el retraso de reintento de Google en la misma cuenta. Desactivado de forma predeterminada: la solicitud espera y vuelve a intentarlo en la misma cuenta, como antes."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Poda automática de pasos de combo obsoletos",

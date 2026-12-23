@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Parametrisuodattimen määritykset palautettu oletuksiin",
     "paramFiltersResetError": "Parametrisuodattimen määritysten palauttaminen oletuksiin epäonnistui: {error}",
     "interceptionSectionTitle": "Verkkotyökalujen sieppaus",
-    "interceptionSectionHint": "Reititä tämän tarjoajan natiivit web_search- / web_fetch-työkalukutsut OmniRouten omien haku- ja noutopäätepisteiden kautta sen sijaan, että tarjoaja suorittaisi ne natiivisti. Oletuksena pois päältä — nykyinen toiminta säilyy muuttumattomana.",
+    "interceptionSectionDefaultsHint": "Ohjaa tämän palveluntarjoajan web_search / web_fetch -työkalukutsut OmniRoute oman haun kautta ja nouta päätepisteet sen sijaan, että annat palveluntarjoajan suorittaa ne natiivisti. Jokainen kytkin näyttää, mikä on nyt voimassa: tallennettu asetus tai tämän palveluntarjoajan oletusasetus, kun mitään ei tallenneta.",
     "interceptSearchLabel": "Sieppaa web_search",
     "interceptSearchHint": "Uudelleenkirjoita natiivit web_search-työkalukutsut OmniRouten osoitteeseen /v1/search.",
+    "interceptSearchDefaultHint": "Käytössä oletuksena: tämä palveluntarjoaja ei suorita web_searchia itse, joten sen web_search-työkalukutsut menevät OmniRoute/v1/search-tiedostoon, ellei sääntö toisin sano.",
     "interceptFetchLabel": "Sieppaa web_fetch",
     "interceptFetchHint": "Uudelleenkirjoita natiivit web_fetch-työkalukutsut OmniRouten osoitteeseen /v1/web/fetch.",
     "interceptionLoadError": "Sieppausasetusten lataaminen epäonnistui: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Antigravitaatioperheen kiintiötiedote",
         "description": "Rajoita automaattinen Antigravity-tilin poissulkeminen pyydetyn mallin kiintiöön. Perheistunnosta ja viikoittaisista kokonaistuloksista tulee neuvoa-antavia, ja alkuvirran 429 vastausta laukaisevat edelleen jäähtymisen. Oletuksena pois päältä. Kun se on poistettu käytöstä, loppuun käytetty perheikkuna voi sulkea tilin pois."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Antigravitaatiokapasiteettitilin vika",
+        "description": "Kun Google vastaa Antigravity-pyyntöön 503 MODEL_CAPACITY_EXHAUSTED llä ja toinen kelvollinen Antigravity-tili voi ottaa sen vastaan, siirrä pyyntö kyseiselle tilille kerralla sen sijaan, että odotat Google:n uudelleenyritysviivettä samalla tilillä. Oletuksena pois päältä: pyyntö odottaa ja yrittää uudelleen samalla tilillä kuin ennenkin."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Vanhentuneiden Combo-vaiheiden automaattikarsinta",

@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "Usanidi wa chujio la kigezo umerejeshwa kwenye chaguomsingi",
     "paramFiltersResetError": "Imeshindwa kurejesha usanidi wa chujio la kigezo kwenye chaguomsingi: {error}",
     "interceptionSectionTitle": "Uzuiaji wa Zana ya Mtandao",
-    "interceptionSectionHint": "Njia za simu za zana asili za mtoa huduma huyu za web_search / web_fetch kupitia vituo vya utafutaji na upatikanaji vya OmniRoute badala ya kuruhusu mtoa huduma kuziendesha kiasili. Imezimwa kwa chaguomsingi — tabia iliyopo haijabadilika.",
+    "interceptionSectionDefaultsHint": "Elekeza simu asili za web_search / web_fetch za mtoa huduma huyu kupitia utafutaji wa OmniRoute mwenyewe na kuleta ncha za mwisho badala ya kumruhusu mtoa huduma kuziendesha kienyeji. Kila swichi inaonyesha kinachotumika sasa: mipangilio iliyohifadhiwa, au chaguomsingi ya mtoa huduma huyu wakati hakuna kitu kinachohifadhiwa.",
     "interceptSearchLabel": "Zuia web_search",
     "interceptSearchHint": "Andika upya simu za zana asili za web_search kwenda kwenye /v1/search ya OmniRoute.",
+    "interceptSearchDefaultHint": "Imewashwa kwa chaguomsingi: mtoa huduma huyu haendeshi web_search yenyewe, kwa hivyo simu zake za web_search zinaenda kwa OmniRoute's /v1/search isipokuwa sheria iseme vinginevyo.",
     "interceptFetchLabel": "Zuia web_fetch",
     "interceptFetchHint": "Andika upya simu za zana asili za web_fetch kwenda kwenye /v1/web/fetch ya OmniRoute.",
     "interceptionLoadError": "Imeshindwa kupakia mipangilio ya uzuiaji: {error}",
@@ -16098,6 +16099,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "Ushauri wa Sehemu ya Familia ya Antigravity",
         "description": "Weka kikomo kutengwa kwa akaunti ya Antigravity kiotomatiki kwa mgawo wa mfano ulioombwa. Kipindi cha familia na jumla ya kila wiki huwa ushauri, na majibu ya 429 ya juu bado yanasababisha hali tulivu. Imezimwa kwa chaguo-msingi. Inapozimwa, dirisha la familia lililochoka linaweza kutenga akaunti."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Akaunti ya Uwezo wa Antigravity Imeshindwa",
+        "description": "Wakati Google inajibu ombi la Antigravity lenye MODEL_CAPACITY_EXHAUSTED 503 na akaunti nyingine inayostahiki ya Antigravity inaweza kulipokea, sogeza ombi hilo kwa akaunti hiyo mara moja badala ya kusubiri kuchelewa kwa Google kwa kujaribu tena kwenye akaunti hiyo hiyo. Imezimwa kwa chaguo-msingi: ombi linasubiri na kujaribu tena kwenye akaunti sawa, kama hapo awali."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Kughairi Otomatiki Hatua za Mchanganyiko za Kale",

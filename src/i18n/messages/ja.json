@@ -6971,9 +6971,10 @@
     "paramFiltersResetSuccess": "パラメータフィルター設定をデフォルトにリセットしました",
     "paramFiltersResetError": "パラメータフィルター設定のリセットに失敗しました: {error}",
     "interceptionSectionTitle": "Webツールのインターセプト",
-    "interceptionSectionHint": "このプロバイダーのネイティブな web_search / web_fetch ツール呼び出しを、プロバイダーにネイティブ実行させる代わりに OmniRoute 独自の検索およびフェッチエンドポイント経由でルーティングします。デフォルトではオフです — 既存の動作は変更されません。",
+    "interceptionSectionDefaultsHint": "このプロバイダーのネイティブ web_search / web_fetch ツール呼び出しを、プロバイダーにネイティブに実行させるのではなく、 OmniRoute独自の検索およびフェッチ エンドポイントを介してルーティングします。各スイッチには、現在適用される内容、つまり保存された設定、または何も保存されていない場合のこのプロバイダーのデフォルトが表示されます。",
     "interceptSearchLabel": "web_search をインターセプト",
     "interceptSearchHint": "ネイティブの web_search ツール呼び出しを OmniRoute の /v1/search に書き換えます。",
+    "interceptSearchDefaultHint": "デフォルトでオン: このプロバイダーは web_search 自体を実行しないため、ルールで別途指定がない限り、 web_search ツールの呼び出しはOmniRouteの /v1/search に移動します。",
     "interceptFetchLabel": "web_fetch をインターセプト",
     "interceptFetchHint": "ネイティブの web_fetch ツール呼び出しを OmniRoute の /v1/web/fetch に書き換えます。",
     "interceptionLoadError": "インターセプト設定の読み込みに失敗しました: {error}",
@@ -16097,6 +16098,10 @@
       "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
         "label": "反重力家族割り当てに関する勧告",
         "description": "Antigravity アカウントの自動除外を、要求されたモデルのクォータに制限します。ファミリーセッションと週ごとの合計は勧告となり、アップストリームの 429 の応答は引き続きクールダウンをトリガーします。デフォルトではオフです。無効にすると、ファミリーウィンドウが使い果たされてアカウントが除外される可能性があります。"
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "反重力容量アカウントのフェイルオーバー",
+        "description": "Google Antigravity リクエストに 503 MODEL_CAPACITY_EXHAUSTEDで応答し、別の適格な Antigravity アカウントがそれを受け取る可能性がある場合、同じアカウントでのGoogleの再試行遅延を待つのではなく、リクエストをそのアカウントにすぐに移動します。デフォルトではオフ: リクエストは以前と同様に待機し、同じアカウントで再試行します。"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "古いコンボステップの自動プルーニング",
