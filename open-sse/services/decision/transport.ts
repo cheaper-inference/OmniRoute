@@ -60,6 +60,14 @@ export async function readBoundedJson(
   response: Pick<Response, "body">,
   maxBytes = MAX_DECISION_RESPONSE_BYTES
 ): Promise<unknown> {
+  return (await readBoundedJsonWithSize(response, maxBytes)).body;
+}
+
+/** Bounded parse with byte count for routes serving different native request limits. */
+export async function readBoundedJsonWithSize(
+  response: Pick<Response, "body">,
+  maxBytes = MAX_DECISION_RESPONSE_BYTES
+): Promise<{ body: unknown; bytes: number }> {
   if (!response.body) throw new Error("invalid_json");
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -85,7 +93,7 @@ export async function readBoundedJson(
     offset += chunk.byteLength;
   }
   try {
-    return JSON.parse(new TextDecoder().decode(bytes));
+    return { body: JSON.parse(new TextDecoder().decode(bytes)), bytes: size };
   } catch {
     throw new Error("invalid_json");
   }

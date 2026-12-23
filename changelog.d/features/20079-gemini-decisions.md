@@ -1,0 +1,1 @@
+- **feat(gemini):** Add opt-in native Gemini Decisions with scoped account fallback and decision-model discovery ([#20079](https://github.com/cheaper-inference/OmniRoute/pull/20079)) — thanks @Bl0ck154
