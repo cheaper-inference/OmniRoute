@@ -1,0 +1,1 @@
+- **fix(sse):** when a gateway sends its error in the middle of an answer without the `data:` prefix, clients that use a different protocol from the provider now get that error with its status and message. Before, some of them saw a cut answer as a normal end, and the others got a generic 502.

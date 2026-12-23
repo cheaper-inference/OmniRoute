@@ -49,6 +49,8 @@ export type TranslateFlushTailContext = {
   accumulateContent: (parsed: unknown) => void;
   emitFailureAndAbort: (controller: unknown, parsed: unknown) => boolean;
   translateAndEmit: (controller: unknown, parsed: unknown) => void;
+  /** True for a payload that must not end a turn whose bare error is still held (#23797). */
+  dropsPayload?: (parsed: unknown) => boolean;
   /**
    * Optional `event:`-line hooks (see ./sseEventName.ts). A held tail can carry the
    * `event:` line of an upstream that names its frames only there (CLOVA v3);
@@ -111,6 +113,7 @@ function drainOneTailLine(
   context.tagPayload?.(trimmed, parsed);
   if (!parsed) return false;
   if (context.emitFailureAndAbort(controller, parsed)) return true;
+  if (context.dropsPayload?.(parsed)) return false;
   if (isSkippedTailLine(parsed, context)) return false;
   context.pushProviderPayload(parsed);
   sanitizeUsagePayloadForRequest(parsed, context.body, context.targetFormat, context.usageBasis);

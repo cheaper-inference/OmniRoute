@@ -146,6 +146,7 @@ import { createSSEOutputSink } from "./sseOutputSink.ts";
 import { normalizeArrayContentChunk } from "./arrayContentDelta.ts";
 import { createDeepSeekDsmlNormalizer } from "./deepseekDsmlStream.ts";
 import { drainTranslateFlushTail } from "./translateFlushTail.ts";
+import { createTranslateBareErrorHold } from "./translateBareSseError.ts";
 import {
   isTerminalStreamPayload,
   markUpstreamDone,
@@ -1347,6 +1348,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   let upstreamErrorForwarded = false;
   // CLOVA v3 names each frame only on its `event:` line (see ./sseEventName.ts).
   const clovaEventNames = targetFormat === FORMATS.CLOVA ? createSseEventNameTracker() : null;
+  const bareHold = createTranslateBareErrorHold();
   // Wire format of the chunks pushed into providerPayloadCollector. TRANSLATE mode receives the raw
   // provider response (targetFormat). PASSTHROUGH forwards the provider's chunks unchanged, so their
   // format is the client's -- but passthrough callers (createPassthroughStreamWithLogger) pass only
@@ -3196,20 +3198,15 @@ export function createSSEStream(options: StreamOptions = {}) {
           }
 
           // Translate mode
-          if (clovaEventNames?.consume(trimmed)) continue;
-          if (!trimmed) continue;
-
-          if (state?.upstreamError) {
-            continue;
-          }
+          if (bareHold.consumeLine(trimmed) || clovaEventNames?.consume(trimmed)) continue;
+          if (!trimmed || state?.upstreamError) continue;
 
           const parsed = parseSSELine(trimmed);
           clovaEventNames?.tag(trimmed, parsed);
-          if (!parsed) continue;
-
-          if (upstreamErrorForwarded) continue;
+          if (!parsed || upstreamErrorForwarded) continue;
 
           if (emitTranslatedFailureAndAbort(controller, parsed)) return;
+          if (bareHold.dropsPayload(parsed)) continue;
 
           // OpenAI-format upstreams may stream `delta.content` as typed part arrays
           // (Mistral thinking chunks); translators expect a string.
@@ -4017,7 +4014,9 @@ export function createSSEStream(options: StreamOptions = {}) {
           if (
             drainTranslateFlushTail(normalizedTailLines, controller, {
               targetFormat,
-              consumeLine: (line) => clovaEventNames?.consume(line) ?? false,
+              consumeLine: (line) =>
+                bareHold.consumeLine(line) || (clovaEventNames?.consume(line) ?? false),
+              dropsPayload: bareHold.dropsPayload,
               tagPayload: (line, parsed) => clovaEventNames?.tag(line, parsed),
               openaiFormat: FORMATS.OPENAI,
               openaiResponsesFormat: FORMATS.OPENAI_RESPONSES,
@@ -4091,12 +4090,13 @@ export function createSSEStream(options: StreamOptions = {}) {
             })
           )
             return;
-          if (buffer.trim()) {
+          if (buffer.trim() && !bareHold.consumeLine(buffer.trim())) {
             const parsed = parseSSELine(buffer.trim());
             clovaEventNames?.tag(buffer.trim(), parsed);
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
             if (
               parsed &&
+              !bareHold.dropsPayload(parsed) &&
               !markUpstreamDone(parsed, state) &&
               (targetFormat !== FORMATS.OPENAI_RESPONSES ||
                 !isDuplicateResponsesSequence(parsed.sequence_number)) &&
@@ -4182,6 +4182,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           }
 
           if (isRetainedBudgetExceeded(state)) return abortRetainedBudget(controller);
+          if (bareHold.failure) return abortBareUpstreamFailure(controller, bareHold.failure);
 
           if (state?.upstreamError) {
             const err = state.upstreamError;
