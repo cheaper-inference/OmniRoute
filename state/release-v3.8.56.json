@@ -2,46 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b654",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b654-7ffe806cbaec",
-    "candidateSha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
-    "baseSha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
-    "treeSha": "a43ed891593003619aa005902f14b59d9469545f",
-    "prs": [
-      {
-        "n": 23953,
-        "head": "b4845980871edfcf02f59fe5a085a854687836e3",
-        "title": "chore(ci): drop the Sonar memory diagnostic",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T22:19:42Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T22:41:54.839Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
-    "chainPrs": [
-      {
-        "n": 23933,
-        "head": "f53841794d1cf81e964a32951ff54e2f484db760",
-        "title": "fix(sse): say a retired model is gone instead of \"No active credentials\"",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T22:06:53Z"
-      },
-      {
-        "n": 23938,
-        "head": "ffde298868faaecf2961bef07229f8bde018ea02",
-        "title": "docs: drop retiring OpenAI speech models and a stale MCP tool count",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T22:18:55Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
+      "ref": "omni-queue/release-v3.8.56/b654-7ffe806cbaec",
+      "status": "green",
+      "startedAt": "2026-12-23T22:41:54.839Z",
+      "signatures": []
+    },
     {
       "baseSha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
       "ref": "omni-queue/release-v3.8.56/b653-f45298f84355",
@@ -104,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-23T18:55:41.822Z",
       "signatures": []
-    },
-    {
-      "baseSha": "297a5710dd4f946cbaddfc94727265b325f2f4e4",
-      "ref": "omni-queue/release-v3.8.56/b644-297a5710dd4f",
-      "status": "green",
-      "startedAt": "2026-12-23T18:16:56.236Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,38 +81,13 @@
   "counters": {
     "batchSeq": 654,
     "ciRuns": 534,
-    "landedPrs": 1266,
-    "landedBatches": 486,
+    "landedPrs": 1267,
+    "landedBatches": 487,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T08:08:25.918Z",
-      "type": "checks-green",
-      "batchId": "b604",
-      "prs": [
-        23713,
-        23738,
-        23651
-      ],
-      "sha": "577fcff2dadba98c68c2b2d03ea785850ff67568",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51007177364"
-    },
-    {
-      "at": "2026-12-22T08:08:50.775Z",
-      "type": "land-blessed",
-      "batchId": "b604",
-      "prs": [
-        23713,
-        23738,
-        23651
-      ],
-      "sha": "577fcff2dadba98c68c2b2d03ea785850ff67568",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51007177364"
-    },
     {
       "at": "2026-12-22T08:08:52.889Z",
       "type": "landed",
@@ -2745,9 +2682,30 @@
       ],
       "sha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51460372939"
+    },
+    {
+      "at": "2026-12-23T23:09:30.104Z",
+      "type": "land-blessed",
+      "batchId": "b654",
+      "prs": [
+        23953
+      ],
+      "sha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51460372939"
+    },
+    {
+      "at": "2026-12-23T23:09:33.458Z",
+      "type": "landed",
+      "batchId": "b654",
+      "prs": [
+        23953
+      ],
+      "sha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51460372939"
     }
   ],
-  "updatedAt": "2026-12-23T23:09:27.899Z",
+  "updatedAt": "2026-12-23T23:09:42.610Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2757,10 +2715,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-23T23:02:29.246Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T23:09:27.899Z"
   }
 }
