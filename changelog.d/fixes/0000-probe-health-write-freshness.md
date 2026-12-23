@@ -1,0 +1,1 @@
+- **fix(providers):** defer connection-test results when newer credential health or a scoped Codex cooldown was saved during the probe. A probe that does not commit no longer resets in-memory key health.
