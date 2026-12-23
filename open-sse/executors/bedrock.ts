@@ -517,6 +517,20 @@ function toolConfigFromOpenAI(tools, toolChoice): ToolConfiguration | undefined 
   return config;
 }
 
+// Converse rejects toolUse/toolResult blocks without a toolConfig. History can hold them while the
+// request declares no tools (a summary turn). One placeholder satisfies it, as in the AWS Strands
+// SDK; its name cannot trigger a real client tool.
+function placeholderToolConfig(messages: Message[]): ToolConfiguration | undefined {
+  const hasToolBlock = messages.some((message) =>
+    message.content?.some((block) => block.toolUse || block.toolResult)
+  );
+  if (!hasToolBlock) return undefined;
+  const inputSchema = { json: { type: "object", properties: {} } };
+  return {
+    tools: [{ toolSpec: { name: "noop", description: "Never call this tool.", inputSchema } }],
+  };
+}
+
 // A Bedrock id wraps the Claude id in a region, a provider and a version
 // (us.anthropic.claude-sonnet-4-5-20250929-v1:0); the model specs know the inner one.
 // Moved to thinkingConfig.ts (bedrockClaudeSpecId) so chatCore's final-output-budget
@@ -645,7 +659,9 @@ export function openAIToBedrockConverse(model, body) {
   if (cachePoints) enforceCachePointLimit(system, payload.messages);
   placeSystemBlocks(payload, model, system);
 
-  const toolConfig = toolConfigFromOpenAI(request.tools, request.tool_choice);
+  const toolConfig =
+    toolConfigFromOpenAI(request.tools, request.tool_choice) ??
+    placeholderToolConfig(payload.messages);
   if (toolConfig) payload.toolConfig = toolConfig;
 
   if (request.additionalModelRequestFields !== undefined) {
