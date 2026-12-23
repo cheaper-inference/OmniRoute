@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b653",
+    "batchId": "b654",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b653-f45298f84355",
-    "candidateSha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
-    "baseSha": "6619ce05bc44cc43f4efa58f224e95c004e03d89",
-    "treeSha": "05001a6029414c8c7ad797c94e7a5a5874d7f441",
+    "candidateRef": "omni-queue/release-v3.8.56/b654-7ffe806cbaec",
+    "candidateSha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
+    "baseSha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
+    "treeSha": "a43ed891593003619aa005902f14b59d9469545f",
     "prs": [
       {
-        "n": 23938,
-        "head": "ffde298868faaecf2961bef07229f8bde018ea02",
-        "title": "docs: drop retiring OpenAI speech models and a stale MCP tool count",
+        "n": 23953,
+        "head": "b4845980871edfcf02f59fe5a085a854687836e3",
+        "title": "chore(ci): drop the Sonar memory diagnostic",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T22:18:55Z"
+        "labeledAt": "2026-12-23T22:19:42Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T22:20:12.765Z",
+    "stage": "testing",
+    "startedAt": "2026-12-23T22:41:54.839Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
@@ -30,11 +30,24 @@
         "title": "fix(sse): say a retired model is gone instead of \"No active credentials\"",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T22:06:53Z"
+      },
+      {
+        "n": 23938,
+        "head": "ffde298868faaecf2961bef07229f8bde018ea02",
+        "title": "docs: drop retiring OpenAI speech models and a stale MCP tool count",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T22:18:55Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
+      "ref": "omni-queue/release-v3.8.56/b653-f45298f84355",
+      "status": "green",
+      "startedAt": "2026-12-23T22:20:12.765Z",
+      "signatures": []
+    },
     {
       "baseSha": "6619ce05bc44cc43f4efa58f224e95c004e03d89",
       "ref": "omni-queue/release-v3.8.56/b652-6619ce05bc44",
@@ -97,13 +110,6 @@
       "status": "green",
       "startedAt": "2026-12-23T18:16:56.236Z",
       "signatures": []
-    },
-    {
-      "baseSha": "695f9a18a902b39676b5d78d331bf07d3dc5c592",
-      "ref": "omni-queue/release-v3.8.56/b643-695f9a18a902",
-      "status": "green",
-      "startedAt": "2026-12-23T16:51:47.262Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,34 +118,13 @@
   "counters": {
     "batchSeq": 654,
     "ciRuns": 534,
-    "landedPrs": 1265,
-    "landedBatches": 485,
+    "landedPrs": 1266,
+    "landedBatches": 486,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T08:02:21.872Z",
-      "type": "land-blessed",
-      "batchId": "b603",
-      "prs": [
-        23757
-      ],
-      "sha": "5cfe7193afc9010dd8a2f6fa2d0451f5e7e296b2",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51006050389"
-    },
-    {
-      "at": "2026-12-22T08:02:25.546Z",
-      "type": "landed",
-      "batchId": "b603",
-      "prs": [
-        23757
-      ],
-      "sha": "5cfe7193afc9010dd8a2f6fa2d0451f5e7e296b2",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51006050389"
-    },
     {
       "at": "2026-12-22T08:03:16.167Z",
       "type": "batch-started",
@@ -2744,9 +2729,30 @@
       ],
       "sha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51456613165"
+    },
+    {
+      "at": "2026-12-23T22:47:33.243Z",
+      "type": "land-blessed",
+      "batchId": "b653",
+      "prs": [
+        23938
+      ],
+      "sha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51456613165"
+    },
+    {
+      "at": "2026-12-23T22:47:36.906Z",
+      "type": "landed",
+      "batchId": "b653",
+      "prs": [
+        23938
+      ],
+      "sha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51456613165"
     }
   ],
-  "updatedAt": "2026-12-23T22:47:30.647Z",
+  "updatedAt": "2026-12-23T22:47:47.148Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2757,46 +2763,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T22:41:12.879Z",
-  "stack": [
-    {
-      "batchId": "b654",
-      "candidateRef": "omni-queue/release-v3.8.56/b654-7ffe806cbaec",
-      "candidateSha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
-      "baseSha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
-      "compareSha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
-      "treeSha": "a43ed891593003619aa005902f14b59d9469545f",
-      "prs": [
-        {
-          "n": 23953,
-          "head": "b4845980871edfcf02f59fe5a085a854687836e3",
-          "title": "chore(ci): drop the Sonar memory diagnostic",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T22:19:42Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23933,
-          "head": "f53841794d1cf81e964a32951ff54e2f484db760",
-          "title": "fix(sse): say a retired model is gone instead of \"No active credentials\"",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T22:06:53Z"
-        },
-        {
-          "n": 23938,
-          "head": "ffde298868faaecf2961bef07229f8bde018ea02",
-          "title": "docs: drop retiring OpenAI speech models and a stale MCP tool count",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T22:18:55Z"
-        }
-      ],
-      "startedAt": "2026-12-23T22:41:54.839Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T22:47:30.647Z"
-  }
+  "lastFullReadAt": "2026-12-23T22:47:42.328Z"
 }
