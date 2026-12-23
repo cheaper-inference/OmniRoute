@@ -1723,6 +1723,12 @@ credential gets `403` there too; `omniroute sync import` sends the local CLI cre
 the persisted values drive the automatic pruning after every backup). Listing (`GET`) and creating
 a manual backup (`PUT`) keep ordinary management auth.
 
+The server prepares one database export at a time. While a copy is being prepared for
+`/api/db-backups/export` or `/api/db-backups/exportAll`, a request to either one gets `429` with
+`Retry-After: 60` and the body `{ "error": "Another database export is already running" }`. The
+limit ends when the file is ready to send, not when the download finishes.
+`/api/settings/export-json` has no such limit.
+
 The one exception to "every stored credential" is the secret of a system-owned API key
 (`source = "system"`): the two database downloads replace it with a non-secret marker, and the
 settings JSON export leaves the key out. Restoring a downloaded file therefore leaves system keys

@@ -33,12 +33,20 @@ async function scrubCopy(filePath: string, marker: string): Promise<void> {
   }
 }
 
+/** Only the code leaves the worker: SQLite messages can carry paths or stored values. */
+function sqliteErrorCode(error: unknown): string | number | null {
+  const { code, errcode } = (error ?? {}) as { code?: unknown; errcode?: unknown };
+  // better-sqlite3 and bun:sqlite name the code; node:sqlite only has the numeric one.
+  if (typeof code === "string" && /^SQLITE_[A-Z_]{1,60}$/.test(code)) return code;
+  return typeof errcode === "number" ? errcode : null;
+}
+
 process.once("message", async ({ filePath, marker }: { filePath: string; marker: string }) => {
   try {
     await scrubCopy(filePath, marker);
     process.send?.("scrubbed", () => process.disconnect?.());
-  } catch {
+  } catch (error) {
     process.exitCode = 1;
-    process.disconnect?.();
+    process.send?.({ sqliteCode: sqliteErrorCode(error) }, () => process.disconnect?.());
   }
 });
