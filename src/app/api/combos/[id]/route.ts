@@ -7,9 +7,11 @@ import { syncToCloud } from "@/lib/cloudSync";
 import { validateCompositeTiersConfig } from "@/lib/combos/compositeTiers";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { normalizeComboModels } from "@/lib/combos/steps";
+import { checkEmissaryCombo } from "@/lib/emissary/saveCheck";
 import { buildComboConnectionLabels } from "@/lib/combos/controlCenterAccountLabels";
 import { validateComboDAG, clampComboDepth } from "@omniroute/open-sse/services/combo.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import type { ComboLike } from "@omniroute/open-sse/services/combo/types.ts";
 import { resolveCanonicalProviderModel } from "@omniroute/open-sse/services/model.ts";
 import { updateComboSchema } from "@/shared/validation/schemas";
 import {
@@ -332,6 +334,18 @@ export async function PUT(request, { params }) {
         "COMBO_003",
         400,
         { reason: failure.error.message, details: failure.error.details },
+        request
+      );
+    }
+    const emissaryProblem = await checkEmissaryCombo(nextComboState as ComboLike);
+    if (emissaryProblem) {
+      return comboErrorResponse(
+        "COMBO_002",
+        400,
+        {
+          firstField: emissaryProblem.field,
+          firstMessage: sanitizeErrorMessage(emissaryProblem.message),
+        },
         request
       );
     }

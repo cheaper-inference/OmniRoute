@@ -5,6 +5,7 @@ import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
 import { validateCompositeTiersConfig } from "@/lib/combos/compositeTiers";
 import { normalizeComboModels } from "@/lib/combos/steps";
+import { checkEmissaryCombo } from "@/lib/emissary/saveCheck";
 import { validateComboDAG, clampComboDepth } from "@omniroute/open-sse/services/combo.ts";
 import { createComboSchema, paginationSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -28,6 +29,7 @@ import { getProviderConnections } from "@/lib/db/providers";
 import { getHiddenChatModels } from "@/lib/hiddenChatModels";
 import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { isComboModelVisible } from "@omniroute/open-sse/services/combo/comboVisibility.ts";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { normalizeBlockedProviderSet } from "@/shared/utils/noAuthProviders";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import {
@@ -198,6 +200,19 @@ export async function POST(request) {
     const existing = await getComboByName(name);
     if (existing) {
       return NextResponse.json({ error: "Combo name already exists" }, { status: 400 });
+    }
+
+    const emissaryProblem = await checkEmissaryCombo(comboInput);
+    if (emissaryProblem) {
+      return comboErrorResponse(
+        "COMBO_002",
+        400,
+        {
+          firstField: emissaryProblem.field,
+          firstMessage: sanitizeErrorMessage(emissaryProblem.message),
+        },
+        request
+      );
     }
 
     // Validate nested combo DAG (no circular references, max depth)

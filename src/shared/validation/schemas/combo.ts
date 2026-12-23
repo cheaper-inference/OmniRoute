@@ -710,6 +710,25 @@ export const decisionPreviewSchema = z
   })
   .strict();
 
+// POST /api/combos/emissary/router-models - The model steps of the combo being edited, each with
+// the account it is pinned to (dashboard combo builder).
+export const emissaryRouterModelsSchema = z
+  .object({
+    connectionId: z.string().trim().min(1).max(200).optional(),
+    steps: z
+      .array(
+        z
+          .object({
+            model: z.string().trim().min(1).max(300),
+            providerId: z.string().trim().min(1).max(200).optional(),
+            connectionId: z.string().trim().min(1).max(200).optional(),
+          })
+          .strict()
+      )
+      .max(500),
+  })
+  .strict();
+
 // POST /api/combos/duplicate - Resolve an auto-combo template (e.g. "auto/best-coding")
 // into a static, editable combo snapshot.
 export const duplicateAutoComboSchema = z.object({
