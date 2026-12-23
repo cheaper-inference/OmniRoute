@@ -1136,6 +1136,14 @@ test("the prose header lane masks a parameter-form credential and leaves a sente
     ],
     ["Authorization: SharedKey mylongaccountname:abc123", "Authorization: [REDACTED:auth_header]"],
     [
+      "Authorization: Digest nonce=abc123def456, response=deadbeef123456789",
+      "Authorization: [REDACTED:auth_header]",
+    ],
+    [
+      "Authorization: OAuth oauth_consumer_key=abcdef123456, oauth_token=zyxw987654321",
+      "Authorization: [REDACTED:auth_header]",
+    ],
+    [
       'Authorization: OAuth oauth_consumer_key="x", oauth_token="y"',
       "Authorization: [REDACTED:auth_header]",
     ],
