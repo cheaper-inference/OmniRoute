@@ -558,9 +558,10 @@ Highlights (full list under `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unique tools** wired in `server.ts` (45 canonical in `schemas/tools.ts` +
-  memory, skills, GitHub-skills, pool, gamification, plugin, Notion, Obsidian,
-  local-corpus and compression modules — union counted by `countUniqueMcpTools`).
+- **Tools** wired in `server.ts`: the canonical set in `schemas/tools.ts` plus the
+  memory, skills, agent-skills, GitHub-skills, pool, gamification, plugin, Notion,
+  Obsidian, local-corpus, compression and Rosebud modules. `countUniqueMcpTools`
+  counts each tool name once.
 - **3 transports**: stdio, HTTP Streamable, SSE.
 - **33 scopes** enforced at runtime — base list in `src/shared/constants/mcpScopes.ts`, full set is the union of the scopes declared by each tool module.
 - Audit table: `mcp_tool_audit` (populated by `audit.ts`).
