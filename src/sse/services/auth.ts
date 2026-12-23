@@ -438,20 +438,29 @@ function getEarliestFutureDate(candidates: Array<string | null>): string | null 
   );
 }
 // #23838 — `retryAfter` is the park deadline (capped by #14359), i.e. when the account is
-// rechecked. When the exhausted window resets later, name both instead of calling the
-// recheck time a reset.
+// rechecked. When every exhausted account's window resets later than that, name both the
+// recheck and the reset instead of calling the recheck time a reset. An account with no known
+// (or an already passed) window reset could come back at the recheck, so it keeps the plain
+// wording rather than advertising a reset date that may be too late.
 function describeCachedQuotaExhaustion(
   provider: string,
   retryAfter: string,
   windowResets: Array<string | null>
-): string {
+): { lastError: string; retryAfterHuman: string } {
   const prefix = `All ${provider} accounts have exhausted their quota (cached quota state, no upstream attempt;`;
-  const windowResetMs = parseFutureDateMs(getEarliestFutureDate(windowResets));
-  if (windowResetMs === null || windowResetMs <= new Date(retryAfter).getTime()) {
-    return `${prefix} earliest ${formatRetryAfter(retryAfter)})`;
+  const retryAfterHuman = formatRetryAfter(retryAfter);
+  const recheckMs = new Date(retryAfter).getTime();
+  const resetMs = windowResets.map((reset) => parseFutureDateMs(reset));
+  const allLater = resetMs.length > 0 && resetMs.every((ms) => ms !== null && ms > recheckMs);
+  if (!allLater) {
+    return { lastError: `${prefix} earliest ${retryAfterHuman})`, retryAfterHuman };
   }
-  const recheck = formatRetryAfter(retryAfter).replace(/^reset /, "");
-  return `${prefix} next recheck ${recheck}; quota window resets at ${new Date(windowResetMs).toISOString()})`;
+  const windowResetMs = Math.min(...(resetMs as number[]));
+  const recheckHuman = retryAfterHuman.replace(/^reset /, "recheck ");
+  return {
+    lastError: `${prefix} next ${recheckHuman}; quota window resets at ${new Date(windowResetMs).toISOString()})`,
+    retryAfterHuman: recheckHuman,
+  };
 }
 function getCachedQuotaResetAt(connectionId: string): string | null {
   const entry = getQuotaCache(connectionId);
@@ -2320,23 +2329,24 @@ export async function getProviderCredentials(
         };
       }
 
+      const exhaustionMessage = describeCachedQuotaExhaustion(
+        provider,
+        retryAfter,
+        exhaustedQuota.map((connection) =>
+          getExhaustedQuotaWindowResetAt(
+            connection.id,
+            provider,
+            requestedModel,
+            connection.providerSpecificData
+          )
+        )
+      );
       return quotaRejection(
         {
           allRateLimited: true,
           retryAfter,
-          retryAfterHuman: formatRetryAfter(retryAfter),
-          lastError: describeCachedQuotaExhaustion(
-            provider,
-            retryAfter,
-            exhaustedQuota.map((connection) =>
-              getExhaustedQuotaWindowResetAt(
-                connection.id,
-                provider,
-                requestedModel,
-                connection.providerSpecificData
-              )
-            )
-          ),
+          retryAfterHuman: exhaustionMessage.retryAfterHuman,
+          lastError: exhaustionMessage.lastError,
           lastErrorCode: 429,
           cachedQuotaExhausted: true,
         },

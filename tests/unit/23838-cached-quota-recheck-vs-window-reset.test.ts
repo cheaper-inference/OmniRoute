@@ -73,6 +73,8 @@ test("a far credit reset is reported separately from the capped recheck time", a
     message
   );
   assert.doesNotMatch(message, /earliest reset after/);
+  // The handler appends retryAfterHuman to the message, so it must name the recheck too.
+  assert.match(String(result.retryAfterHuman), /^recheck after \d+m/);
 });
 
 test("a reset inside the park window keeps the plain reset wording", async () => {
@@ -157,5 +159,45 @@ test("Antigravity: every blocking window must reset, so the latest reset is repo
 });
 
 test("Claude gets no window note: its preflight reset already names the blocking window", async () => {
-  assert.equal(quotaCache.getExhaustedQuotaWindowResetAt("any", "claude", "claude-opus-5-5"), null);
+  // A cached, exhausted Claude entry, so the null comes from the Claude branch and not from
+  // a cache miss.
+  const conn = await providersDb.createProviderConnection({
+    provider: "claude",
+    authType: "oauth",
+    name: "claude-23838-windows",
+    accessToken: "claude-23838-access",
+    refreshToken: "claude-23838-refresh",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  const weeklyReset = new Date(Date.now() + 5 * 24 * 60 * 60_000).toISOString();
+  quotaCache.setQuotaCache(conn.id, "claude", {
+    session: { remainingPercentage: 0, resetAt: weeklyReset },
+    weekly: { remainingPercentage: 0, resetAt: weeklyReset },
+  });
+  assert.ok(quotaCache.getQuotaCache(conn.id), "the Claude entry is cached");
+
+  assert.equal(
+    quotaCache.getExhaustedQuotaWindowResetAt(conn.id, "claude", "claude-opus-5-5"),
+    null
+  );
+});
+
+test("an exhausted account with no known reset leaves the date out", async () => {
+  const known = await seedKiro("kiro-23838-known");
+  const unknown = await seedKiro("kiro-23838-unknown");
+  exhaustCredit(known.id, new Date(Date.now() + 8 * 24 * 60 * 60_000).toISOString());
+  quotaCache.setQuotaCache(unknown.id, "kiro", {
+    credit: { used: 2000, total: 100, remaining: -1900, unlimited: false },
+  });
+
+  const result = await auth.getProviderCredentials("kiro", null, null, MODEL);
+
+  assert.equal(result.allRateLimited, true);
+  const message = String(result.lastError);
+  // The account without a known reset could come back at the recheck, so no date is promised.
+  assert.doesNotMatch(message, /quota window resets at/);
+  assert.match(message, /earliest reset after \d+m/);
+  assert.match(String(result.retryAfterHuman), /^reset after /);
 });
