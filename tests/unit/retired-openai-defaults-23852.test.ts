@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { openaiProvider } from "../../open-sse/config/providers/registry/openai/index.ts";
 
 /**
  * #23852: a default or an example must not hand out a model OpenAI is about to shut down
@@ -26,5 +27,46 @@ for (const file of [
 ]) {
   test(`${file} suggests no retired OpenAI voice model`, () => {
     assert.doesNotMatch(read(file), RETIRED_VOICE);
+  });
+}
+
+// gpt-4o, gpt-4o-mini, gpt-4.1 and gpt-4.1-mini: 2027-01-14, replaced by gpt-6-luna.
+const RETIRED_TEXT = /["'`/]gpt-(?:4o|4\.1)(?:-mini)?["'`]/;
+
+for (const file of [
+  `${DASHBOARD}/batch/page.tsx`,
+  `${DASHBOARD}/combos/DecisionModelSection.tsx`,
+  `${DASHBOARD}/costs/quota-share/components/PoolWizard.tsx`,
+  `${DASHBOARD}/costs/quota-share/components/QuotaEndpointsCard.tsx`,
+  `${DASHBOARD}/endpoint/ApiEndpointsTab.tsx`,
+  `${DASHBOARD}/providers/[id]/components/modals/AddApiKeyModal.tsx`,
+  `${DASHBOARD}/providers/[id]/components/modals/EditConnectionModal.tsx`,
+  `${DASHBOARD}/translator/exampleTemplates.tsx`,
+  "src/app/api/v1/ws/route.ts",
+  "src/app/docs/components/ApiExplorerClient.tsx",
+  "src/lib/playground/codeExport.ts",
+]) {
+  test(`${file} suggests gpt-6-luna, not a retired OpenAI text model`, () => {
+    const source = read(file);
+    assert.doesNotMatch(source, RETIRED_TEXT);
+    assert.match(source, /gpt-6-luna/);
+  });
+}
+
+test("the suggested text model is in the OpenAI registry and covers the examples", () => {
+  const model = openaiProvider.models.find((entry) => entry.id === "gpt-6-luna");
+  assert.ok(model, "gpt-6-luna must be a registered OpenAI model");
+  assert.equal(model.toolCalling, true, "the tool-calling examples need it");
+  assert.equal(model.supportsVision, true, "the vision example needs it");
+});
+
+// gpt-4-turbo (2026-10-23) and o3 (2026-12-11) are already shut down.
+for (const file of [
+  `${DASHBOARD}/batch/page.tsx`,
+  `${DASHBOARD}/costs/quota-share/components/PoolWizard.tsx`,
+  `${DASHBOARD}/costs/quota-share/components/QuotaEndpointsCard.tsx`,
+]) {
+  test(`${file} lists only a live OpenAI model`, () => {
+    assert.match(read(file), /^  openai: \["gpt-6-luna"\],$/m);
   });
 }

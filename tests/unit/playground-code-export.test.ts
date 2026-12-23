@@ -314,7 +314,7 @@ test("chat.completions: defaults model when not provided", () => {
   for (const lang of ["curl", "python", "typescript"] as const) {
     const generated = exportCode(state, lang);
     assertSecurityInvariants(generated, `chat.completions/defaults/${lang}`);
-    assert.ok(generated.includes("gpt-4o-mini"), `${lang}: default model fallback`);
+    assert.ok(generated.includes("gpt-6-luna"), `${lang}: default model fallback`);
     // default prompt "Hello!" should appear (no messages, no systemPrompt, no prompt)
     assert.ok(generated.includes("Hello!"), `${lang}: default prompt fallback`);
     // default stream=false
@@ -434,7 +434,7 @@ test("responses: defaults model and input when not provided", () => {
   for (const lang of ["curl", "python", "typescript"] as const) {
     const generated = exportCode(state, lang);
     assertSecurityInvariants(generated, `responses/defaults/${lang}`);
-    assert.ok(generated.includes("gpt-4o-mini"), `${lang}: default model`);
+    assert.ok(generated.includes("gpt-6-luna"), `${lang}: default model`);
     assert.ok(generated.includes("Hello!"), `${lang}: default input`);
   }
 });

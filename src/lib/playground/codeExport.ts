@@ -166,7 +166,7 @@ function buildBody(state: PlaygroundState): Record<string, unknown> {
         messages = [{ role: "user", content: state.prompt ?? "Hello!" }];
       }
       const body: Record<string, unknown> = {
-        model: model ?? "gpt-4o-mini",
+        model: model ?? "gpt-6-luna",
         messages,
         stream: stream ?? false,
       };
@@ -177,7 +177,7 @@ function buildBody(state: PlaygroundState): Record<string, unknown> {
 
     case "responses": {
       const body: Record<string, unknown> = {
-        model: model ?? "gpt-4o-mini",
+        model: model ?? "gpt-6-luna",
         input: state.prompt ?? "Hello!",
         stream: stream ?? false,
       };

@@ -35,7 +35,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.simple-chat"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [
             { role: "system", content: simpleChatSystem },
             { role: "user", content: simpleChatUser },
@@ -62,7 +62,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
           },
         },
         "openai-responses": {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           input: simpleChatUser,
           instructions: simpleChatSystem,
         },
@@ -75,7 +75,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.tool-calling"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [{ role: "user", content: toolUserWeather }],
           tools: [
             {
@@ -152,7 +152,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.multi-turn"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [
             { role: "system", content: multiTurnSystem },
             { role: "user", content: multiTurnUserInitial },
@@ -237,7 +237,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.system-prompt"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [
             {
               role: "system",
@@ -275,7 +275,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.streaming"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [{ role: "user", content: streamingPrompt }],
           stream: true,
           stream_options: { include_usage: true },
@@ -304,7 +304,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.vision"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [
             { role: "system", content: visionSystem },
             {
@@ -336,7 +336,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
           },
         },
         "openai-responses": {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           instructions: visionSystem,
           input: [
             {
@@ -357,7 +357,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.schema-coercion"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [{ role: "user", content: schemaCoercionPrompt }],
           tools: [
             {

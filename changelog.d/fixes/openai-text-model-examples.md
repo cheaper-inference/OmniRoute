@@ -1,0 +1,1 @@
+- **fix(dashboard):** Examples, placeholders and suggested models in the dashboard, the API explorer and the `/v1/ws` handshake now use `gpt-6-luna` instead of `gpt-4o`, `gpt-4o-mini` and `gpt-4.1-mini`, which OpenAI shuts down on 2027-01-14. (#23852)
