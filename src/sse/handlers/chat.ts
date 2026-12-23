@@ -1485,7 +1485,7 @@ async function handleAdmittedChat(
           ComboAvailabilityTarget & {
             stepId?: string | null;
             emptyTurnConnectionId?: string | null;
-            failoverBeforeRetry?: boolean;
+            failoverBeforeRetry?: unknown;
             effectiveComboStrategy?: string | null;
             modelAbortSignal?: AbortSignal | null;
             fallbackAttempts?: number;
@@ -1519,7 +1519,7 @@ async function handleAdmittedChat(
             emptyTurnConnectionId: target?.emptyTurnConnectionId ?? null,
             comboStepId: target?.stepId || null,
             comboExecutionKey: target?.executionKey || target?.stepId || null,
-            skipUpstreamRetry: target?.failoverBeforeRetry ?? false,
+            skipUpstreamRetry: (target?.failoverBeforeRetry ?? false) as boolean,
             ...comboTargetSelectionOptions(target),
             ignoreCachedQuotaExhaustion: target?.ignoreCachedQuotaExhaustion === true,
             preselectedCredentials: takeComboPreselectedCredentials(m, target),

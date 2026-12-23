@@ -15,7 +15,7 @@ export function shouldReturnConfirmedOverload(status: number): boolean {
 
 export function dispatchComboWithOverloadFallback(
   dispatch: (options: HandleComboChatOptions) => Promise<Response>,
-  options: HandleComboChatOptions
+  options: HandleComboChatOptions & { correlationId?: string }
 ): Promise<Response> {
   return runConfirmedOverloadFallback(
     options.combo,
