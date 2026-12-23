@@ -55,10 +55,16 @@ function resolveEffectiveCutoffPatch(
   quotaPreflightDisabled: boolean,
   current: Record<string, number> | null
 ): Record<string, number | null> | null {
-  if (Object.keys(patch).length > 0) return patch;
-  return quotaPreflightDisabled && current && Object.keys(current).length > 0
-    ? { ...current }
-    : null;
+  const hasChanges = Object.keys(patch).length > 0;
+  if (!quotaPreflightDisabled || !current) return hasChanges ? patch : null;
+  const remaining: Record<string, number> = {};
+  for (const [k, v] of Object.entries(current)) {
+    if (patch[k] !== null && !(k in patch)) remaining[k] = v;
+  }
+  const merged = { ...remaining, ...patch };
+  const hasNumeric = Object.values(merged).some((v) => typeof v === "number");
+  if (!hasChanges) return hasNumeric ? remaining : null;
+  return hasNumeric ? merged : patch;
 }
 
 const OPTOUT_WARNING_COPY = {
@@ -78,7 +84,7 @@ const OPTOUT_WARNING_COPY = {
     "quotaLimitPolicyDisabledTitle",
     "Local quota limit policy is disabled",
     "quotaLimitPolicyDisabledDesc",
-    "Local limit policy enforcement is disabled (limitPolicy.enabled: false) on this account. Re-enable it to restore default quota filtering.",
+    "Local limit policy enforcement is disabled (limitPolicy.enabled: false) on this account. Re-enable it to turn local limit policy checks back on.",
   ],
 } as const;
 

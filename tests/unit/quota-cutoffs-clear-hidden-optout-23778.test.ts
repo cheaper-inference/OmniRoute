@@ -161,6 +161,10 @@ test("explicit API opt-out (#2844/#15574), explicit true, and non-cutoff edits p
   });
   assert.equal(keptTrue.providerSpecificData.quotaPreflightEnabled, true);
 
+  const preEnabled = await seed("claude", { quotaPreflightEnabled: true });
+  const stayedTrue = await patch(preEnabled.id, { quotaWindowThresholds: { weekly: 15 } });
+  assert.equal(stayedTrue.providerSpecificData.quotaPreflightEnabled, true);
+
   const codex = await seed("codex", {
     quotaPreflightEnabled: false,
     limitPolicy: { enabled: false },

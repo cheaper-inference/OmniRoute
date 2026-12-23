@@ -11896,7 +11896,7 @@
     "quotaCutoffsDisabledTitle": "Quota cutoffs are disabled for this account",
     "quotaCutoffsDisabledDesc": "Preflight cutoff evaluation is opted out (quotaPreflightEnabled: false). Configured cutoffs are currently ignored until re-enabled or saved.",
     "quotaLimitPolicyDisabledTitle": "Local quota limit policy is disabled",
-    "quotaLimitPolicyDisabledDesc": "Local limit policy enforcement is disabled (limitPolicy.enabled: false) on this account. Re-enable it to restore default quota filtering.",
+    "quotaLimitPolicyDisabledDesc": "Local limit policy enforcement is disabled (limitPolicy.enabled: false) on this account. Re-enable it to turn local limit policy checks back on.",
     "quotaCutoffsReenableButton": "Re-enable quota checks",
     "quotaCutoffsDisabledBadge": "Quota cutoffs disabled",
     "quotaCutoffsDisabledCardHint": "Preflight cutoffs are disabled (quotaPreflightEnabled: false). Open Edit cutoffs to re-enable.",
