@@ -6,6 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import dns from "node:dns";
 import { callVisionModel, type VisionModelConfig } from "@/lib/guardrails/visionBridgeHelpers";
+import { getVisionBridgeConfig } from "@/shared/constants/visionBridgeDefaults";
 import { createProviderConnection } from "@/lib/db/providers";
 import { resetDbInstance } from "@/lib/db/core";
 
@@ -105,7 +106,7 @@ test("callVisionModel can route a catalog model through the OmniRoute self-loop"
   };
 
   const result = await callVisionModel("data:image/png;base64,iVBORw0KGgo", {
-    model: "openai/gpt-4o-mini",
+    model: "openai/gpt-5.4-mini",
     prompt: "Describe this frame",
     timeoutMs: 30000,
     maxImages: 1,
@@ -116,7 +117,8 @@ test("callVisionModel can route a catalog model through the OmniRoute self-loop"
   const url = new URL(capturedUrl);
   assert.equal(url.hostname, "localhost");
   assert.equal(url.pathname, "/v1/chat/completions");
-  assert.equal(capturedBody.model, "openai/gpt-4o-mini");
+  assert.equal(capturedBody.model, "openai/gpt-5.4-mini");
+  assert.equal(capturedBody.max_tokens, 300, "our own router converts the field");
   assert.equal(capturedHeaders["x-omniroute-admission-bypass"], "internal");
   assert.match(capturedHeaders["x-omniroute-disabled-guardrails"], /video-bridge/);
   assert.equal(result, "GREEN_SCENE_2");
@@ -312,9 +314,47 @@ test("callVisionModel uses correct request body format", async () => {
     const textPart = message.content[1] as { type: string; text: string };
     assert.strictEqual(textPart.type, "text");
     assert.strictEqual(textPart.text, "What is in this image?");
+    assert.strictEqual(capturedBody.max_tokens, 300);
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+/** OpenAI from 2027-01-14 on: gpt-4o-mini is gone and the newer models refuse `max_tokens`. */
+function openAiWithoutGpt4oMini(calls: string[]): typeof fetch {
+  return async (_input, init) => {
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    calls.push(String(body.model));
+    if (body.model === "gpt-4o-mini") {
+      return Response.json({ error: { code: "model_not_found" } }, { status: 404 });
+    }
+    if ("max_tokens" in body) {
+      return Response.json({ error: { code: "unsupported_parameter" } }, { status: 400 });
+    }
+    return Response.json({ choices: [{ message: { content: "a red dot" } }] });
+  };
+}
+
+test("the default vision model still describes images once gpt-4o-mini is gone", async () => {
+  const calls: string[] = [];
+  const result = await callVisionModel("data:image/png;base64,iVBORw0KGgo", {
+    ...getVisionBridgeConfig(),
+    fetchImpl: openAiWithoutGpt4oMini(calls),
+  });
+
+  assert.equal(result, "a red dot");
+  assert.deepEqual(calls, ["gpt-5.4-mini"]);
+});
+
+test("a saved gpt-4o-mini falls back to the default vision model", async () => {
+  const calls: string[] = [];
+  const result = await callVisionModel("data:image/png;base64,iVBORw0KGgo", {
+    ...getVisionBridgeConfig({ visionBridgeModel: "openai/gpt-4o-mini" }),
+    fetchImpl: openAiWithoutGpt4oMini(calls),
+  });
+
+  assert.equal(result, "a red dot");
+  assert.deepEqual(calls, ["gpt-4o-mini", "gpt-5.4-mini"]);
 });
 
 test("callVisionModel fetches remote images before Anthropic requests", async () => {

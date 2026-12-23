@@ -5,6 +5,7 @@ import { detectMediaParts, type MediaPart } from "@omniroute/open-sse/utils/medi
 import { normalizeDataUri } from "@omniroute/open-sse/utils/imageNormalize";
 import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
 import { getGuardedDispatcher } from "@omniroute/open-sse/utils/connectGuardDispatcher";
+import { supportsMaxTokens } from "@/lib/modelCapabilities";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatBodyAdmission";
 import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop";
@@ -824,10 +825,9 @@ async function callVisionModelSingle(
       // only the provider key and never an OmniRoute credential; with no provider key the
       // header is omitted.
       // A bare-id call to our own listener keeps an operator VISION_BRIDGE_API_KEY.
+      const ownListener = isOwnOmniRouteBaseUrl(baseUrl);
       const selfLoopBearer =
-        isOwnOmniRouteBaseUrl(baseUrl) && (useFullModelId || !resolvedApiKey)
-          ? resolveSelfLoopBearer()
-          : null;
+        ownListener && (useFullModelId || !resolvedApiKey) ? resolveSelfLoopBearer() : null;
       const bearer = selfLoopBearer ?? resolvedApiKey;
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -864,6 +864,10 @@ async function callVisionModelSingle(
         // self-loop bearer, so it can only narrow access).
         if (config.keyScope) headers[SELF_LOOP_KEY_ID_HEADER] = config.keyScope.apiKeyId;
       }
+
+      // OpenAI answers 400 to `max_tokens` on its newer models. Our own listener converts it.
+      const maxTokensField =
+        ownListener || supportsMaxTokens(config.model) ? "max_tokens" : "max_completion_tokens";
 
       response = await fetchImpl(`${baseUrl}/chat/completions`, {
         method: "POST",
@@ -903,7 +907,7 @@ async function callVisionModelSingle(
               ],
             },
           ],
-          max_tokens: 300,
+          [maxTokensField]: 300,
         }),
       });
     }
