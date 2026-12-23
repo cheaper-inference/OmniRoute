@@ -60,7 +60,8 @@ export default function FaroChat() {
   const [voice, setVoice] = useState<VoiceState>("idle");
   const [speak, setSpeak] = useState(false);
   const [sttModel, setSttModel] = useState("openai/whisper-1");
-  const [ttsModel, setTtsModel] = useState("openai/tts-1");
+  // No default: the person picks the voice model (#23852).
+  const [ttsModel, setTtsModel] = useState("");
   const [err, setErr] = useState("");
   const recorderRef = useRef<MediaRecorder | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -69,25 +70,25 @@ export default function FaroChat() {
     void (async () => {
       await Promise.resolve();
       setSttModel(safeGet(STT_KEY, "openai/whisper-1"));
-      setTtsModel(safeGet(TTS_KEY, "openai/tts-1"));
+      setTtsModel(safeGet(TTS_KEY, ""));
     })();
   }, []);
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [messages]);
 
-  const persistModels = (stt: string, tts: string) => {
-    setSttModel(stt);
-    setTtsModel(tts);
+  const ttsModelMissing = !ttsModel.trim();
+
+  const persistModel = (key: string, model: string) => {
     try {
-      localStorage.setItem(STT_KEY, stt);
-      localStorage.setItem(TTS_KEY, tts);
+      localStorage.setItem(key, model);
     } catch {
       // private mode: keep it in memory only
     }
   };
 
   const playAnswer = async (text: string) => {
+    if (ttsModelMissing) return;
     setVoice("speaking");
     try {
       const res = await fetch("/api/v1/audio/speech", {
@@ -96,7 +97,8 @@ export default function FaroChat() {
         body: JSON.stringify({ model: ttsModel, input: text }),
       });
       if (!res.ok) {
-        setErr(await errorMessageOf(res, t("ttsFailed")));
+        const reason = await errorMessageOf(res, "");
+        setErr(reason ? `${t("ttsFailed")}: ${reason}` : t("ttsFailed"));
         return;
       }
       const url = URL.createObjectURL(await res.blob());
@@ -259,6 +261,11 @@ export default function FaroChat() {
             onChange={(e) => setSpeak(e.target.checked)}
           />
         </div>
+        {speak && ttsModelMissing && (
+          <p role="status" className="text-xs text-warning">
+            {t("ttsModelRequired")}
+          </p>
+        )}
 
         <Disclosure className="text-xs text-text-muted">
           <DisclosureTrigger>{t("voiceModels")}</DisclosureTrigger>
@@ -267,13 +274,20 @@ export default function FaroChat() {
               className="flex-1"
               label="STT"
               value={sttModel}
-              onChange={(e) => persistModels(e.target.value, ttsModel)}
+              onChange={(e) => {
+                setSttModel(e.target.value);
+                persistModel(STT_KEY, e.target.value);
+              }}
             />
             <Input
               className="flex-1"
               label="TTS"
               value={ttsModel}
-              onChange={(e) => persistModels(sttModel, e.target.value)}
+              placeholder="provider/model"
+              onChange={(e) => {
+                setTtsModel(e.target.value);
+                persistModel(TTS_KEY, e.target.value);
+              }}
             />
           </DisclosureContent>
         </Disclosure>

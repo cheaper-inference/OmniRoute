@@ -12214,6 +12214,9 @@
     "backToLogin": "Back to Login",
     "forgotPassword": "Forgot password?",
     "continueWithOidc": "Continue with OIDC",
+    "oidcAccessDenied": "Your account does not have access to this dashboard. Contact your administrator.",
+    "oidcSignInIncomplete": "Sign-in was not completed. Please try again.",
+    "oidcSignInUnavailable": "OIDC sign-in is not available. Contact your administrator.",
     "defaultPasswordHint": "Default password: CHANGEME (unless INITIAL_PASSWORD was set)",
     "Authorization": "Authorization",
     "Content-Disposition": "Content-Disposition",
@@ -17605,6 +17608,7 @@
     "voiceSpeaking": "speaking…",
     "sttFailed": "Transcription failed (check the STT model/provider)",
     "ttsFailed": "Speech synthesis failed (check the TTS model/provider)",
+    "ttsModelRequired": "To hear answers, enter a TTS model under \"Voice models\" below. Until then, answers stay in text.",
     "micDenied": "Microphone unavailable or permission denied"
   },
   "orchestration": {
