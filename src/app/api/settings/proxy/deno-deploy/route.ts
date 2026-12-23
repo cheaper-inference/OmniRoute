@@ -36,12 +36,14 @@ export function resolveRelayTarget(
   } catch {
     return { ok: false, status: 400, reason: "invalid x-relay-target" };
   }
-  // Reject the host-confusion vectors up front. A backslash or '@' has no place
-  // in a legitimate path/query, and `new URL` (special-scheme parsing) would
-  // otherwise treat them as authority/userinfo delimiters.
+  // Reject the host-confusion vectors up front. A backslash, or an '@' in the
+  // path, has no place in a legitimate request, and `new URL` (special-scheme
+  // parsing) would otherwise treat them as authority/userinfo delimiters. After
+  // the first '?' the authority is over, so an '@' there (an email address in
+  // the query) is plain data.
   if (
     typeof relayPath !== "string" ||
-    relayPath.indexOf("@") !== -1 ||
+    relayPath.split("?", 1)[0].indexOf("@") !== -1 ||
     relayPath.indexOf("\\") !== -1 ||
     relayPath.charAt(0) !== "/"
   ) {
@@ -108,10 +110,12 @@ Deno.serve(async (request) => {
   [
     "host", "connection", "content-length", "keep-alive", "proxy-connection",
     "proxy-authenticate", "proxy-authorization", "transfer-encoding", "te", "trailer", "upgrade",
-    "x-relay-target", "x-relay-path", "x-relay-auth",
+    "x-relay-target", "x-relay-path", "x-relay-auth", "x-relay-redirect",
   ].forEach(h => headers.delete(h));
-  // manual: OmniRoute checks each hop; a followed 307/308 would re-send the body anywhere.
-  const init = { method: request.method, headers, redirect: "manual" };
+  // A client that announces it checks each hop itself gets the 3xx. Any other client would follow
+  // it outside the relay, x-relay-auth included, so the relay follows it.
+  const redirect = request.headers.get("x-relay-redirect") === "manual" ? "manual" : "follow";
+  const init = { method: request.method, headers, redirect };
   if (request.method !== "GET" && request.method !== "HEAD") {
     init.body = request.body;
     init.duplex = "half";

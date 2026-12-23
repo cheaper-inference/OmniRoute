@@ -130,6 +130,8 @@ function relayRequest(config: RelayConfig, target: string, options: RequestInit)
   const headers = new Headers(options.headers);
   for (const [key, value] of Object.entries(buildVercelRelayHeaders(target, config.relayAuth)))
     headers.set(key, value);
+  // sendRelay() follows redirects hop by hop. Without this header a relay follows them itself.
+  headers.set("x-relay-redirect", "manual");
   if (process.env.OMNIROUTE_PROXY_FETCH_DEBUG === "true") {
     console.debug(
       `[ProxyFetch] Routing via ${config.type || "edge"} relay: ${proxyUrlForLogs(config.host ? `https://${config.host}` : "")}`
@@ -174,7 +176,7 @@ function relayAttempt(
 const MAX_RELAY_REDIRECTS = 5;
 
 /**
- * The relays hand a 3xx back instead of following it. undici must not follow that Location
+ * `relayRequest()` asks the relay to hand a 3xx back. undici must not follow that Location
  * itself: the hop would skip the relay and carry the x-relay-* headers to the redirect target.
  * So the relay fetch is always "manual"; a "follow" caller is followed hop by hop through the
  * relay, and every hop passes `nextRedirectHop` (SSRF guard, no https -> http, no body re-sent

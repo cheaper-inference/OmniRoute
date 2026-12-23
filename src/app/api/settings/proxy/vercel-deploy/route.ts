@@ -88,9 +88,11 @@ async function handler(req) {
   [
     "host", "connection", "content-length", "keep-alive", "proxy-connection",
     "proxy-authenticate", "proxy-authorization", "transfer-encoding", "te", "trailer", "upgrade",
-    "x-relay-target", "x-relay-path", "x-relay-auth",
+    "x-relay-target", "x-relay-path", "x-relay-auth", "x-relay-redirect",
   ].forEach(h => headers.delete(h));
-  // manual: OmniRoute checks each hop; a followed 307/308 would re-send the body anywhere.
+  // A client that announces it checks each hop itself gets the 3xx. Any other client would follow
+  // it outside the relay, x-relay-auth included, so the relay follows it.
+  const redirect = req.headers.get("x-relay-redirect") === "manual" ? "manual" : "follow";
   const upstream = await fetch(resolved.url, {
     dispatcher: upstreamAgent,
     signal: req.signal,
@@ -98,7 +100,7 @@ async function handler(req) {
     headers,
     body: req.method !== "GET" && req.method !== "HEAD" ? req.body : undefined,
     duplex: "half",
-    redirect: "manual",
+    redirect,
   });
   const responseHeaders = new Headers(upstream.headers);
   for (const name of ["connection", "keep-alive", "transfer-encoding"]) responseHeaders.delete(name);

@@ -232,6 +232,25 @@ test("relay redirects are followed through the relay, never directly to the Loca
   assert.equal(calls[1].init.method, "GET", "302 on POST becomes GET");
 });
 
+test("a same-origin relay redirect keeps an email address in the query", async () => {
+  const { calls, sink } = redirectingSink(302, "/v2?email=user@example.com");
+  await relayPost(sink);
+  assert.equal(calls.length, 2);
+  const hop = new Headers(calls[1].init.headers);
+  assert.equal(hop.get("x-relay-target"), "https://api.anthropic.com");
+  assert.equal(hop.get("x-relay-path"), "/v2?email=user@example.com");
+});
+
+test("every relay hop announces that OmniRoute follows redirects itself", async () => {
+  const { calls, sink } = redirectingSink(302, "/v2");
+  await relayPost(sink, { headers: { "x-relay-redirect": "follow" } });
+  assert.deepEqual(
+    calls.map((call) => new Headers(call.init.headers).get("x-relay-redirect")),
+    ["manual", "manual"],
+    "a header of the caller must not switch it off"
+  );
+});
+
 test("a same-origin relay 307 keeps the method and the body", async () => {
   const { calls, sink } = redirectingSink(307, "/v2");
   await relayPost(sink);
