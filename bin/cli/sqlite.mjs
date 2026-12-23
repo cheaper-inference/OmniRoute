@@ -55,6 +55,8 @@ function openBunSqlite(Database, dbPath, options) {
     close: () => raw.close(),
     serialize: () => raw.serialize(),
     pragma: (pragmaStr, pragmaOptions) => {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*(?:\s*(?:\([^)]*\)|=.*))?$/.test(String(pragmaStr).trim()))
+        throw new Error(`Invalid PRAGMA: ${pragmaStr}`);
       const statement = raw.query(`PRAGMA ${pragmaStr}`);
       if (pragmaOptions?.simple) {
         const row = statement.get();

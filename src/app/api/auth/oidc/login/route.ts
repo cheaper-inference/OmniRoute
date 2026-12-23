@@ -83,13 +83,17 @@ export async function GET(request: Request) {
   const state =
     typeof crypto !== "undefined" && crypto.randomUUID
       ? crypto.randomUUID()
-      : Math.random().toString(36).slice(2);
+      : crypto
+          .getRandomValues(new Uint8Array(16))
+          .reduce((s, b) => s + b.toString(16).padStart(2, "0"), "");
   const codeVerifier = generateCodeVerifier();
   const codeChallenge = generateCodeChallenge(codeVerifier);
   const nonce =
     typeof crypto !== "undefined" && crypto.randomUUID
       ? crypto.randomUUID()
-      : Math.random().toString(36).slice(2);
+      : crypto
+          .getRandomValues(new Uint8Array(16))
+          .reduce((s, b) => s + b.toString(16).padStart(2, "0"), "");
 
   const url = new URL(authEndpoint);
   url.searchParams.set("response_type", "code");

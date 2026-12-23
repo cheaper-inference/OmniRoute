@@ -131,6 +131,10 @@ export function createBunSqliteAdapter(db: BunSqliteDatabaseLike, filePath: stri
     },
 
     pragma(pragmaStr: string, options?: { simple?: boolean }): unknown {
+      // PRAGMA names are internal constants only — reject anything that is not a bare
+      // pragma invocation (optional parenthesized/assignment argument, no separators).
+      if (!/^[A-Za-z_][A-Za-z0-9_]*(?:\s*(?:\([^)]*\)|=.*))?$/.test(pragmaStr.trim()))
+        throw new Error(`Invalid PRAGMA: ${pragmaStr}`);
       const statement = db.query(`PRAGMA ${pragmaStr}`);
       if (options?.simple) {
         const row = statement.get() as Record<string, unknown> | undefined;

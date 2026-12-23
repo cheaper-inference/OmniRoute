@@ -1532,12 +1532,12 @@ async function handleOpenAIImageGeneration({
   if (providerConfig.format === "xai-image") {
     const request = buildXaiImageRequest(model, body);
     if ("error" in request) return { success: false, status: 400, error: request.error };
-    Object.assign(upstreamBody, request.body);
+    for (const [k, v] of Object.entries(request.body)) upstreamBody[k] = v;
   } else if (providerConfig.format !== "agnes-image") {
     // Pass optional parameters for ordinary OpenAI-compatible providers.
     const output = prepareImageGenerationOptions(provider, body);
     if ("error" in output) return { success: false, status: 400, error: output.error };
-    Object.assign(upstreamBody, output.options);
+    for (const [k, v] of Object.entries(output.options)) upstreamBody[k] = v;
     if (provider !== "digitalocean") {
       if (body.n !== undefined) upstreamBody.n = body.n;
       if (body.size !== undefined) upstreamBody.size = body.size;
