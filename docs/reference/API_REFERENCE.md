@@ -860,7 +860,7 @@ POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voic
 POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
 
 # Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
-# OmniRoute in a container does not reach an Ollama running on the host. Returns wav by default;
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
 # response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
 # ("mp3" is accepted, but the audio comes back as wav)
 POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
