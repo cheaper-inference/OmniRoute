@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 652,
-    "ciRuns": 532,
+    "batchSeq": 653,
+    "ciRuns": 533,
     "landedPrs": 1264,
     "landedBatches": 484,
     "redBatches": 50,
@@ -108,20 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T06:31:17.091Z",
-      "type": "checks-green",
-      "batchId": "b602",
-      "prs": [
-        23742,
-        23745,
-        19800,
-        22655,
-        23737
-      ],
-      "sha": "b25990fde106b8b0817d99efcab850ea84e5664e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50990968472"
-    },
     {
       "at": "2026-12-22T06:31:42.382Z",
       "type": "land-blessed",
@@ -2749,9 +2735,25 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51450496713"
+    },
+    {
+      "at": "2026-12-23T22:20:15.254Z",
+      "type": "batch-started",
+      "batchId": "b653",
+      "prs": [
+        23938
+      ],
+      "sha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
+      "detail": "1 PR(s) on 6619ce05bc44; window 11; stacked on b652, compared with babfaf8b4131",
+      "labeledAt": {
+        "23938": "2026-12-23T22:18:55Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51451660771"
     }
   ],
-  "updatedAt": "2026-12-23T22:14:05.970Z",
+  "updatedAt": "2026-12-23T22:20:16.905Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2761,5 +2763,36 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-23T22:19:39.927Z",
+  "stack": [
+    {
+      "batchId": "b653",
+      "candidateRef": "omni-queue/release-v3.8.56/b653-f45298f84355",
+      "candidateSha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
+      "baseSha": "6619ce05bc44cc43f4efa58f224e95c004e03d89",
+      "compareSha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
+      "treeSha": "05001a6029414c8c7ad797c94e7a5a5874d7f441",
+      "prs": [
+        {
+          "n": 23938,
+          "head": "ffde298868faaecf2961bef07229f8bde018ea02",
+          "title": "docs: drop retiring OpenAI speech models and a stale MCP tool count",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T22:18:55Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23933,
+          "head": "f53841794d1cf81e964a32951ff54e2f484db760",
+          "title": "fix(sse): say a retired model is gone instead of \"No active credentials\"",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T22:06:53Z"
+        }
+      ],
+      "startedAt": "2026-12-23T22:20:12.765Z",
+      "status": "testing"
+    }
+  ]
 }
