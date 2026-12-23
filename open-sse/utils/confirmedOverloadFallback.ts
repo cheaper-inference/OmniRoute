@@ -165,18 +165,33 @@ function inspectEvent(frame: string): "bootstrap" | "overload" | "other" {
     : "other";
 }
 
-/** Probe raw OpenAI-compatible JSON/SSE. Ambiguity never authorizes a fallback. */
-async function confirmsPreOutputOverload(response: Response): Promise<boolean> {
+function overloadProbeMode(response: Response): "sse" | "json" | null {
   if (
     (response.status !== 503 && response.status !== 200) ||
     !response.body ||
     response.bodyUsed ||
     response.body.locked
   )
-    return false;
+    return null;
   const mime = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
-  const sse = mime === "text/event-stream";
-  if (!sse && mime !== "application/json") return false;
+  if (mime === "text/event-stream") return "sse";
+  return mime === "application/json" ? "json" : null;
+}
+
+function inspectCompleteEvents(buffer: string): { pending: string; verdict: boolean | null } {
+  const frames = buffer.split(/\r?\n\r?\n/);
+  const pending = frames.pop() ?? "";
+  for (const frame of frames) {
+    const result = inspectEvent(frame);
+    if (result !== "bootstrap") return { pending, verdict: result === "overload" };
+  }
+  return { pending, verdict: null };
+}
+
+/** Probe raw OpenAI-compatible JSON/SSE. Ambiguity never authorizes a fallback. */
+async function confirmsPreOutputOverload(response: Response): Promise<boolean> {
+  const mode = overloadProbeMode(response);
+  if (!mode) return false;
 
   const reader = response.clone().body?.getReader();
   if (!reader) return false;
@@ -191,18 +206,15 @@ async function confirmsPreOutputOverload(response: Response): Promise<boolean> {
     for (;;) {
       const read = await Promise.race([reader.read(), deadline]);
       if (!read) return false;
-      if (read.done) return !sse && isTypedOverload(record(JSON.parse(buffer + decoder.decode())));
+      if (read.done)
+        return mode === "json" && isTypedOverload(record(JSON.parse(buffer + decoder.decode())));
       bytes += read.value.byteLength;
       if (bytes > MAX_PROBE_BYTES) return false;
       buffer += decoder.decode(read.value, { stream: true });
-      if (!sse) continue;
-
-      const frames = buffer.split(/\r?\n\r?\n/);
-      buffer = frames.pop() ?? "";
-      for (const frame of frames) {
-        const result = inspectEvent(frame);
-        if (result !== "bootstrap") return result === "overload";
-      }
+      if (mode === "json") continue;
+      const { pending, verdict } = inspectCompleteEvents(buffer);
+      if (verdict !== null) return verdict;
+      buffer = pending;
     }
   } catch {
     return false;

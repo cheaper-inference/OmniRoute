@@ -7,6 +7,12 @@ import {
   runConfirmedOverloadFallback,
 } from "../../open-sse/utils/confirmedOverloadFallback.ts";
 import { markNoReplayResponse } from "../../open-sse/utils/noReplayResponse.ts";
+import { markLocalProcessPressureResponse } from "../../open-sse/utils/localPressureResponse.ts";
+import {
+  dispatchComboWithOverloadFallback,
+  resolveGlobalComboFallbackModel,
+  shouldReturnConfirmedOverload,
+} from "../../src/sse/handlers/chat/comboFallback.ts";
 
 const primary = { kind: "model", model: "example/model-a", connectionId: "connection-a" };
 const backup = { kind: "model", model: "example/model-b", connectionId: "connection-b" };
@@ -33,6 +39,81 @@ function eventStream(...events: unknown[]): Response {
 function jsonFailure(status: number, error: Record<string, unknown> = overload.error) {
   return Response.json({ error }, { status });
 }
+
+test("chat dispatch preserves request options for both legs and only returns confirmed 503s", async () => {
+  const body = { messages: [{ role: "user", content: "Example request" }] };
+  const signal = new AbortController().signal;
+  const admitted: unknown[] = [];
+  const models: unknown[] = [];
+  const apiKeyAllowedConnections = ["connection-a", "connection-b"];
+  const response = await dispatchComboWithOverloadFallback(
+    async (options) => {
+      assert.equal(options.body, body);
+      assert.equal(options.signal, signal);
+      assert.equal(options.apiKeyAllowedConnections, apiKeyAllowedConnections);
+      models.push(options.combo.models[0]);
+      return options.handleSingleModel(
+        options.body,
+        (options.combo.models[0] as typeof primary).model
+      );
+    },
+    {
+      body,
+      signal,
+      combo: plan(),
+      apiKeyAllowedConnections,
+      log: { info() {}, warn() {} },
+      async handleSingleModel(_body, model) {
+        admitted.push(model);
+        const reply = await observeConfirmedOverload(async () =>
+          model === primary.model ? jsonFailure(503) : new Response("success")
+        );
+        assert.equal(shouldReturnConfirmedOverload(503), model === primary.model);
+        assert.equal(shouldReturnConfirmedOverload(502), false);
+        return reply;
+      },
+    }
+  );
+  assert.equal(await response.text(), "success");
+  assert.deepEqual(models, [primary, backup]);
+  assert.deepEqual(admitted, [primary.model, backup.model]);
+});
+
+test("the legacy global fallback keeps its existing eligibility gates", () => {
+  const eligible = {
+    response: jsonFailure(503),
+    settings: { globalFallbackModel: " example/global " },
+    confirmedOverloadOnly: false,
+    pinnedSessionAdmissionBlocked: false,
+    foregroundDispatches: [],
+  };
+  assert.equal(resolveGlobalComboFallbackModel(eligible), "example/global");
+  assert.equal(
+    resolveGlobalComboFallbackModel({ ...eligible, response: jsonFailure(502) }),
+    "example/global"
+  );
+  assert.equal(
+    resolveGlobalComboFallbackModel({
+      ...eligible,
+      pinnedSessionAdmissionBlocked: true,
+      foregroundDispatches: [{ upstreamDispatchedAt: 0 }],
+    }),
+    "example/global"
+  );
+  for (const blocked of [
+    { response: new Response("success") },
+    { response: jsonFailure(429) },
+    { response: markLocalProcessPressureResponse(jsonFailure(503)) },
+    { response: markNoReplayResponse(jsonFailure(502)) },
+    { confirmedOverloadOnly: true },
+    { pinnedSessionAdmissionBlocked: true, foregroundDispatches: [{ upstreamDispatchedAt: null }] },
+    { settings: { globalFallbackModel: " " } },
+    { settings: { globalFallbackModel: 5 } },
+    { settings: null },
+  ]) {
+    assert.equal(resolveGlobalComboFallbackModel({ ...eligible, ...blocked }), null);
+  }
+});
 
 function harness(
   first: Response,

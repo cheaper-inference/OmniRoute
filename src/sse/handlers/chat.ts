@@ -86,10 +86,11 @@ import { applyNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.
 import { resolveCcDiscoveryAliasStrip } from "@/lib/ccDiscoveryAliasResolve";
 import { handleComboChat, shouldSkipConnDisable } from "@omniroute/open-sse/services/combo.ts";
 import {
-  currentAttemptConfirmedOverload,
-  runConfirmedOverloadFallback,
+  dispatchComboWithOverloadFallback,
+  resolveGlobalComboFallbackModel,
+  shouldReturnConfirmedOverload,
   usesConfirmedOverloadFallback,
-} from "@omniroute/open-sse/utils/confirmedOverloadFallback.ts";
+} from "./chat/comboFallback.ts";
 import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
 import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
@@ -105,7 +106,6 @@ import { resolveComboConfig } from "@omniroute/open-sse/services/comboConfig.ts"
 import { injectHandoffIntoBody } from "@omniroute/open-sse/services/contextHandoff.ts";
 import { runWithTransientBackendRetry } from "@omniroute/open-sse/services/transientBackendRetry.ts";
 import { isClaudeEmptyStreamPreflightEnabled } from "@omniroute/open-sse/services/streamRecovery.ts";
-import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
 import {
   HTTP_STATUS,
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
@@ -1463,8 +1463,9 @@ async function handleAdmittedChat(
     const comboStalledConnections: ComboStalledConnections = new Map();
     // Accounts the opt-in revokedCredentialFailover setting closed for this combo request.
     const revokedCredentialFailoverGuard = createRevokedCredentialFailoverGuard();
-    const comboOptions = {
+    let response = await dispatchComboWithOverloadFallback(handleComboChat, {
       body,
+      combo,
       ...comboCompression,
       // #10503: same request-shape facts chatCore.ts resolves for itself
       // (resolveChatCoreRequestFormat), so getKnownContextOverflow's target-aware
@@ -1576,34 +1577,21 @@ async function handleAdmittedChat(
         signal,
         internalSelfHop,
       }),
-    };
-    let response = await runConfirmedOverloadFallback(
-      combo,
-      (leg) => (handleComboChat as any)({ ...comboOptions, combo: leg }),
-      signal
-    );
+    });
 
     for (const credentials of comboPreselectedCredentials.values()) {
       credentials.releaseOAuthSession?.();
     }
     comboPreselectedCredentials.clear();
 
-    // ── Global Fallback Provider (#689) ────────────────────────────────────
-    // If combo exhausted all models, try the global fallback before giving up. A local pressure
-    // shed did not exhaust anything: the fallback would only be shed again, with retries.
-    // A capacity refusal without an actual foreground dispatch must not escape the pool.
-    if (
-      !response.ok &&
-      !confirmedOverloadOnly &&
-      [502, 503].includes(response.status) &&
-      (!pinnedSessionAdmissionBlocked ||
-        foregroundDispatches.some((sink) => sink.upstreamDispatchedAt != null)) &&
-      !isMarkedLocalProcessPressureResponse(response) &&
-      !isNoReplayResponse(response) &&
-      typeof (settings as any)?.globalFallbackModel === "string" &&
-      (settings as any).globalFallbackModel.trim()
-    ) {
-      const fallbackModel = (settings as any).globalFallbackModel.trim();
+    const fallbackModel = resolveGlobalComboFallbackModel({
+      response,
+      settings,
+      confirmedOverloadOnly,
+      pinnedSessionAdmissionBlocked,
+      foregroundDispatches,
+    });
+    if (fallbackModel) {
       log.info(
         "GLOBAL_FALLBACK",
         `Combo "${combo.name}" exhausted — attempting global fallback: ${fallbackModel}`
@@ -3049,9 +3037,7 @@ async function handleSingleModelChat(
       if (isNoReplayResponse(result.response)) {
         return withSelectedConnectionHeader(result.response, credentials.connectionId);
       }
-      // An upstream overload is not evidence that the credential is unusable.
-      // Preserve existing health gates without creating a shared cooldown.
-      if (result.status === 503 && currentAttemptConfirmedOverload())
+      if (shouldReturnConfirmedOverload(result.status))
         return withRoutingTelemetry(result.response, credentials.connectionId);
 
       // A trusted caller's deadline must not cool a shared connection.
