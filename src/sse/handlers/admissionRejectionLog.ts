@@ -71,6 +71,9 @@ export async function logAdmissionRejection(
       correlationId: entry.correlationId,
       sessionTag: null,
     });
+  } catch {}
+  // The usage row carries no request body and is independent of the content-log write.
+  try {
     // A rejection that names an API key also counts against that key in usage_history
     // (success:false), as recordRejectedRequestUsage does; the per-key usage report reads this
     // table, so a key whose traffic is all rejected would otherwise show zero requests.
