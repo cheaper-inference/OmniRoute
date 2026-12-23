@@ -20,6 +20,7 @@ import {
   CONNECTIONS_TTL_MS,
   TTLCache,
   connectionsCache,
+  connectionByIdCache as connectionByIdCacheLeaf,
   getCombosCacheVersion,
   lkgpCache,
   nodesCache,
@@ -154,10 +155,8 @@ export async function getCachedRawProviderConnections(
   });
 }
 
-const connectionByIdCache = new TTLCache<ProviderConnectionRecord | null>(
-  CONNECTIONS_TTL_MS,
-  10_000
-);
+const connectionByIdCache =
+  connectionByIdCacheLeaf as unknown as TTLCache<ProviderConnectionRecord | null>;
 
 /**
  * Cached wrapper for getProviderConnectionById.
@@ -294,7 +293,7 @@ export async function getCachedComboForModel(
 registerEnsureDbReadCacheLoaders(ensureDbReadCacheLoaders);
 registerDbCacheInvalidators({
   invalidateConnectionSpeedCache,
-  invalidateConnectionByIdCache: (id) => connectionByIdCache.invalidate(id),
+  invalidateConnectionByIdCache: () => {},
   invalidateLkgpCache: (pinKey) => lkgpCache.invalidate(pinKey ? `lkgp:${pinKey}` : undefined),
 });
 

@@ -105,6 +105,7 @@ export interface LKGPRecordCache {
 
 export const lkgpCache = new TTLCache<LKGPRecordCache | null>(SETTINGS_TTL_MS);
 export const nodesCache = new TTLCache<(Record<string, unknown> | null)[]>(CONNECTIONS_TTL_MS);
+export const connectionByIdCache = new TTLCache<unknown>(CONNECTIONS_TTL_MS, 10_000);
 
 // ──────────────── Combo Cache Invalidation Signal ────────────────
 //
@@ -267,7 +268,11 @@ export function registerEnsureDbReadCacheLoaders(hook: () => Promise<void>): voi
 }
 
 export function ensureDbReadCacheLoaders(): Promise<void> {
-  return ensureLoadersHook ? ensureLoadersHook() : Promise.resolve();
+  if (ensureLoadersHook) return ensureLoadersHook();
+  // readCache not loaded yet (e.g. proxies-only import graph): loading it
+  // registers the hook + owner loaders. Dynamic import keeps this leaf
+  // free of a static edge while preserving first-touch semantics.
+  return import("./readCache").then(() => ensureDbReadCacheLoaders());
 }
 
 export function getDbReadCacheLoader<K extends keyof DbReadCacheLoaders>(
@@ -334,7 +339,7 @@ export function invalidateDbCache(
   if (!scope || scope === "connections") {
     connectionsCache.invalidate();
     rawConnectionsCache.invalidate();
-    invalidators?.invalidateConnectionByIdCache(id);
+    connectionByIdCache.invalidate(id);
     bumpAvailabilityCacheVersion();
   }
   if (!scope || scope === "nodes") nodesCache.invalidate();
