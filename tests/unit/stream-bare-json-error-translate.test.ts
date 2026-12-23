@@ -15,13 +15,10 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 
-const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-bare-json-translate-"));
-process.env.DATA_DIR = TEST_DATA_DIR;
-const core = await import("../../src/lib/db/core.ts");
+import { createTempDataDir } from "../_setup/tempDataDir.ts";
+
+const { cleanup } = createTempDataDir("omniroute-bare-json-translate-");
 
 const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
@@ -57,6 +54,14 @@ const SINGLE_LINE_BARE_ERROR = JSON.stringify({
   },
 });
 
+/**
+ * Pipe raw upstream SSE parts through a translate-mode `createSSEStream` and collect what the
+ * client and the outcome callbacks saw.
+ *
+ * @param parts - raw upstream text chunks, enqueued in order
+ * @param options - client (`sourceFormat`) and upstream (`targetFormat`) wire formats
+ * @returns the client text, the completion/failure outcomes and per-format terminal markers
+ */
 async function run(
   parts: string[],
   options: { sourceFormat?: string; targetFormat?: string } = {}
@@ -111,10 +116,7 @@ async function run(
   };
 }
 
-test.after(() => {
-  core.resetDbInstance?.();
-  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
-});
+test.after(cleanup);
 
 test("#23797: a Claude client gets one error event for a pretty bare error from an OpenAI gateway", async () => {
   const r = await run([

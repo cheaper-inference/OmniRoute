@@ -2055,7 +2055,11 @@ export function createSSEStream(options: StreamOptions = {}) {
    * is never shared): the raw lines never reach the translator either way.
    */
   let translateSawTerminalEvent = false;
-  /** Feed one trimmed translate-mode line (blank lines included) into the bare-error detector. */
+  /**
+   * Feed one trimmed translate-mode line (blank lines included) into the bare-error detector.
+   *
+   * @param trimmed - the SSE line, already trimmed
+   */
   const observeTranslateBareLine = (trimmed: string): void => {
     if (!trimmed) passthroughBareLines.closeFrame();
     const failure = passthroughBareError.push(trimmed);
@@ -2067,6 +2071,9 @@ export function createSSEStream(options: StreamOptions = {}) {
    * more answer content (or the same frame's terminal payload) clears a pending bare error.
    * Returns true when the payload must be dropped: a terminal payload that did not clear the
    * pending error would publish a success finish before the error frame flush() emits.
+   *
+   * @param payload - a parsed upstream payload (`[DONE]` included)
+   * @returns true when the caller must skip the payload
    */
   const dropsTranslatedTerminalForBareError = (payload: unknown): boolean => {
     const terminal = isTerminalStreamPayload(payload);
