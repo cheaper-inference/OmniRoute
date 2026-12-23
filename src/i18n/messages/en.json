@@ -13719,6 +13719,7 @@
     "filteredTotals": {
       "title": "Filtered totals across all pages",
       "entries": "{count, plural, one {# stored entry across all pages} other {# stored entries across all pages}}",
+      "retention": "Requests are kept for up to {days, plural, one {# day} other {# days}}. Usage and cost totals on other pages can include older ones.",
       "input": "Input tokens",
       "output": "Output tokens",
       "cacheRead": "Cache read tokens",
