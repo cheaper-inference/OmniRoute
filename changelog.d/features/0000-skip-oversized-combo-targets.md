@@ -1,0 +1,1 @@
+- Skip combo targets whose known input limit is below the estimated request size before dispatch, record the skip reason in the combo trace, return a clear 400 when no candidate fits, and let execute-mode nested combos fail over on upstream 413.

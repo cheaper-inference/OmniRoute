@@ -42,6 +42,7 @@ import { modelAvailabilitySkipReason, type ResolvedComboTarget } from "./types.t
 import { recordSkippedConnectionCooldown } from "./skippedConnectionCooldown.ts";
 import type { PreDispatchExclusion } from "./pinRecovery.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
+import { evaluateTargetInputLimitSkip, recordInputLimitSkip } from "./inputLimitGate.ts";
 
 /**
  * The breaker that keeps a target from being dispatched: the provider-wide one
@@ -375,6 +376,23 @@ export async function evaluateExecuteTargetGates(opts: {
       bumpFallback();
       return { kind: "skip", result: null };
     }
+  }
+
+  const targetInputLimitSkip = await evaluateTargetInputLimitSkip({
+    target,
+    body: deps.body,
+    candidates: state.orderedTargets,
+    deferContextOverflowWhenCompressible: deps.deferContextOverflowWhenCompressible === true,
+  });
+  if (targetInputLimitSkip) {
+    recordInputLimitSkip({
+      log: deps.log,
+      traceInvocationId: deps.traceInvocationId,
+      target,
+      skip: targetInputLimitSkip,
+    });
+    bumpFallback();
+    return { kind: "skip", result: null };
   }
 
   if (deps.isModelAvailable) {

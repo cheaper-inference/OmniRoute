@@ -36,6 +36,7 @@ export const COMBO_SKIP_REASONS = [
   "quota_cutoff",
   "context_window",
   "context_requirements",
+  "input_token_limit_exceeded",
   "availability",
   "model_not_in_catalog",
   "agent_guard_refused",

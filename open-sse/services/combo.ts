@@ -1429,6 +1429,7 @@ async function handleComboChatInner({
     perTargetAdmission,
     signal,
     body: body as Record<string, unknown>,
+    deferContextOverflowWhenCompressible,
     startTime: comboStartTime,
     releaseStickyPinOnFailure,
     clearStaleLKGP,

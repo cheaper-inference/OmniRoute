@@ -120,6 +120,7 @@ export type AttemptLoopDeps = {
   cliproxyManagementHealthCache?: CliproxyManagementHealthCache;
   signal?: AbortSignal | null;
   body: Record<string, unknown>;
+  deferContextOverflowWhenCompressible?: boolean;
   startTime: number;
   /** Shares the existing request wait limits with an inline, already-authorized retry. */
   retryCooldownWait?: {

@@ -10,6 +10,12 @@ import { errorResponse } from "../../utils/error.ts";
 import { resolveResilienceSettings } from "../../../src/lib/resilience/settings";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
 import { buildContextBudgetResponse, readBudgetFailure } from "./budgetExhaustion.ts";
+import {
+  buildAllTargetsInputLimitResponse,
+  evaluateTargetInputLimitSkip,
+  estimateRequestInputTokens,
+  recordInputLimitSkip,
+} from "./inputLimitGate.ts";
 import type { ComboDiagnostics } from "../../utils/error.ts";
 import { recordComboRequest } from "../comboMetrics.ts";
 import {
@@ -290,6 +296,7 @@ export async function executeRuntimeUnitCombo(args: {
   // diagnostics trace below (mirrors the poolSize/attemptOrder shape combo.ts already
   // attaches for the priority/round-robin strategies).
   const attemptedUnits: Array<{ provider: string; model: string }> = [];
+  let inputLimitSkippedUnits = 0;
   const buildAttemptBudgetDiag = (): ComboDiagnostics => ({
     poolSize: orderedUnits.length,
     attempted: args.nesting.attemptBudget.count,
@@ -308,6 +315,26 @@ export async function executeRuntimeUnitCombo(args: {
       );
       fallbackCount += 1;
       continue;
+    }
+    if (unit.kind === "model") {
+      const inputLimitSkip = await evaluateTargetInputLimitSkip({
+        target: unit,
+        body: args.body,
+        candidates: orderedUnits,
+        deferContextOverflowWhenCompressible:
+          args.baseOptions.deferContextOverflowWhenCompressible === true,
+      });
+      if (inputLimitSkip) {
+        recordInputLimitSkip({
+          log: args.log,
+          traceInvocationId: args.baseOptions.invocationId,
+          target: unit,
+          skip: inputLimitSkip,
+        });
+        inputLimitSkippedUnits += 1;
+        fallbackCount += 1;
+        continue;
+      }
     }
     const atCapacity = await isRuntimeUnitAtConcurrencyCap(
       unit,
@@ -523,11 +550,23 @@ export async function executeRuntimeUnitCombo(args: {
       protectedPriorityUnit &&
       protectedTargetTrust?.observedFailure &&
       !protectedTargetTrust.allObservedFailuresQuota &&
-      lastResponse
+      lastResponse &&
+      // #23843 / #21507: a 413 is request-scoped, so a quota-protected target
+      // must not stop the nested execute-mode loop from trying the next unit.
+      lastResponse.status !== 413
     ) {
       return { response: finalFailure(lastResponse), unit };
     }
     fallbackCount += 1;
+  }
+  if (attemptedUnits.length === 0 && inputLimitSkippedUnits === orderedUnits.length) {
+    const inputLimitResponse = buildAllTargetsInputLimitResponse({
+      comboName: args.combo.name,
+      traceInvocationId: args.baseOptions.invocationId,
+      targets: orderedUnits,
+      estimatedInputTokens: estimateRequestInputTokens(args.body),
+    });
+    if (inputLimitResponse) return { response: finalFailure(inputLimitResponse), unit: null };
   }
   recordComboRequest(args.combo.name, null, {
     success: false,

@@ -162,6 +162,12 @@ import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
 import { releaseStickyPinOnFailure, clearStaleLKGP } from "../combo.ts";
 import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
 import { resolveTargetTokenLimit } from "./targetTokenLimit.ts";
+import {
+  buildAllTargetsInputLimitResponse,
+  evaluateTargetInputLimitSkip,
+  estimateRequestInputTokens,
+  recordInputLimitSkip,
+} from "./inputLimitGate.ts";
 import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
 
@@ -677,6 +683,22 @@ export async function handleRoundRobinCombo({
       if (rejectedModelKeys.has(requestScopedReplayKey(modelStr))) {
         trace.skip(target, modelStr, "request_exhaustion");
         log.info("COMBO-RR", `Skipping ${modelStr} — same request already refused request-scoped`);
+        fallbackCount++;
+        continue;
+      }
+      const inputLimitSkip = await evaluateTargetInputLimitSkip({
+        target,
+        body,
+        candidates: filteredTargets,
+        deferContextOverflowWhenCompressible: _deferContextOverflowWhenCompressible === true,
+      });
+      if (inputLimitSkip) {
+        recordInputLimitSkip({
+          log,
+          traceInvocationId: invocationId,
+          target,
+          skip: inputLimitSkip,
+        });
         fallbackCount++;
         continue;
       }
@@ -1565,6 +1587,13 @@ export async function handleRoundRobinCombo({
 
   if (!lastStatus) {
     finalizeTrace();
+    const inputLimitResponse = buildAllTargetsInputLimitResponse({
+      comboName: combo.name,
+      traceInvocationId: invocationId,
+      targets: filteredTargets,
+      estimatedInputTokens: estimateRequestInputTokens(body),
+    });
+    if (inputLimitResponse) return inputLimitResponse;
     // Every branch of the builder applies once nothing was dispatched and no status arrived.
     return roundRobinExhaustedResponse(filteredTargets, recordedAttempts, lastStatus) as Response;
   }
