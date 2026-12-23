@@ -537,11 +537,7 @@ function* labelValueOffset(
  * `Digest username="…", nonce="…"` and `SharedKey account:key` are parameter forms: the credential
  * sits behind a name, so the whole list is masked rather than the first run of it.
  */
-function* parameterListEnd(
-  text: string,
-  from: number,
-  bound: number
-): Generator<void, number | null, void> {
+function parameterListEnd(text: string, from: number, bound: number): number | null {
   const pair =
     /\s*(?:[A-Za-z_][\w.-]*=(?:"[^"]*"|'[^']*'|[^,\s]+)|[A-Za-z_][\w.-]*[ \t]*=[ \t]*(?:"[^"]*"|'[^']*'))/y;
   const single = /^[A-Za-z_][\w.-]*:\S+/;
@@ -558,10 +554,10 @@ function* parameterListEnd(
     cursor += separator[0].length;
   }
   if (end !== null) return end;
-  const run = single.exec(text.slice(from, from + 512));
-  return run ? from + run[0].length : null;
   // Nothing parsed as a list: the caller must not fall back to masking the line, or the word after
   // a trailing `=` disappears with it.
+  const run = single.exec(text.slice(from, from + 512));
+  return run ? from + run[0].length : null;
 }
 
 /**
@@ -602,7 +598,7 @@ function* headerParameterEnd(
     /^[A-Za-z_][\w.-]*=$/.test(run[0]) ||
     /^[A-Za-z_][\w.-]*[ \t]*=[ \t]*["']/.test(window);
   if (parameter) {
-    const end = yield* parameterListEnd(text, after, start);
+    const end = parameterListEnd(text, after, start);
     // A list longer than the window cannot be masked safely by cutting it: the cut lands inside a
     // quoted value and leaves the pairs behind it in the clear. Mask the line instead.
     if (end !== null && end <= start + 512) return end;

@@ -47,7 +47,7 @@ export const CREDENTIAL_LABEL_WORDS = [...SECRET_LABEL_WORDS, "authorization", "
 
 const SECRET_LABEL =
   String.raw`(?<![A-Za-z0-9_-])[A-Za-z0-9_-]*` +
-  `(?:${SECRET_LABEL_WORDS.join("|")})` +
+  `(?:${SECRET_LABEL_KEYWORDS})` +
   String.raw`["']?\s*[:=]\s*["']?`;
 const SECRET_VALUE_CHAR = String.raw`[A-Za-z0-9._~+/=!@#$%^*:-]`;
 
