@@ -50,7 +50,7 @@ function isCandidateTrackedAsUnusable(
 function isProviderCooldownActive(
   options: InputLimitCandidateDispatchabilityOptions,
   provider: string | null,
-  connectionId?: string
+  connectionId?: string | null
 ): boolean {
   if (!provider || provider === "unknown") return false;
   const settings = options.resilienceSettings;
