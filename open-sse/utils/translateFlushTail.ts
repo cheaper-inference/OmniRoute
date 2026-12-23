@@ -62,6 +62,8 @@ export type TranslateFlushTailContext = {
    * bare upstream error is pending (#23797).
    */
   dropPayload?: (parsed: unknown) => boolean;
+  /** Optional observer that sees every trimmed tail line first (the bare-error scan, #23797). */
+  observeLine?: (trimmed: string) => void;
 };
 
 function mergeUsage(state: { usage?: unknown }, extracted: unknown): void {
@@ -111,6 +113,7 @@ function drainOneTailLine(
   context: TranslateFlushTailContext
 ): boolean {
   const trimmed = line.trim();
+  context.observeLine?.(trimmed);
   if (context.consumeLine?.(trimmed)) return false;
   if (!trimmed) return false;
   const parsed = parseSSELine(trimmed);
