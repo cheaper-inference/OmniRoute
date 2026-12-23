@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 635,
-    "ciRuns": 515,
+    "batchSeq": 636,
+    "ciRuns": 516,
     "landedPrs": 1237,
     "landedBatches": 467,
     "redBatches": 50,
@@ -108,16 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T06:02:13.261Z",
-      "type": "checks-green",
-      "batchId": "b585",
-      "prs": [
-        18668
-      ],
-      "sha": "4f140e06286efb7f484da297c689d408fefa5ebd",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50739695798"
-    },
     {
       "at": "2026-12-21T06:02:31.929Z",
       "type": "land-blessed",
@@ -2842,9 +2832,25 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51359358329"
+    },
+    {
+      "at": "2026-12-23T14:53:15.105Z",
+      "type": "batch-started",
+      "batchId": "b636",
+      "prs": [
+        23822
+      ],
+      "sha": "e1ecd4976e123b24df81ed4d222fb4f9fb86842c",
+      "detail": "1 PR(s) on 41eea6575416; window 11; stacked on b635, compared with 175a5a45765c",
+      "labeledAt": {
+        "23822": "2026-12-23T14:44:09Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51361162741"
     }
   ],
-  "updatedAt": "2026-12-23T14:44:35.227Z",
+  "updatedAt": "2026-12-23T14:53:17.031Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2854,5 +2860,36 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-23T14:52:27.920Z",
+  "stack": [
+    {
+      "batchId": "b636",
+      "candidateRef": "omni-queue/release-v3.8.56/b636-e1ecd4976e12",
+      "candidateSha": "e1ecd4976e123b24df81ed4d222fb4f9fb86842c",
+      "baseSha": "41eea65754163f88600f7734f1e8f703bfb7595a",
+      "compareSha": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
+      "treeSha": "cbfdcd552f0deb12056bf5b51a083b699a1762be",
+      "prs": [
+        {
+          "n": 23822,
+          "head": "175a4eec623124ed8a2e68058f76f51c3828aaa9",
+          "title": "fix(cli): survive os.userInfo ENOMEM when registering tsx on Windows",
+          "author": "tadatrolai",
+          "labeledAt": "2026-12-23T14:44:09Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23886,
+          "head": "b2cd1912a6a789d181a302d62f3e0e82cf38e751",
+          "title": "fix(sse): omit unsupported web search actions from ChatGPT requests",
+          "author": "abdelrahmanwesamgad",
+          "labeledAt": "2026-12-23T14:43:26Z"
+        }
+      ],
+      "startedAt": "2026-12-23T14:53:09.865Z",
+      "status": "testing"
+    }
+  ]
 }
