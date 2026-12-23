@@ -418,6 +418,8 @@ export function isBaseUrlConfigurableProvider(providerId?: string | null) {
 export function isBaseUrlOverrideEligibleProvider(providerId?: string | null): boolean {
   if (!providerId) return false;
   if (isBaseUrlConfigurableProvider(providerId)) return false;
+  // The Emissary base URL is host configuration (OMNIROUTE_EMISSARY_BASE_URL) only.
+  if (providerId === "emissary") return false;
   return true;
 }
 

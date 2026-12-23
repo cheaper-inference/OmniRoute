@@ -74,6 +74,14 @@ export interface EmissaryCallOptions {
   transport?: EmissaryTransport;
 }
 
+/** Host configuration only; `null` when unusable. */
+export function resolveEmissaryBaseUrl(): string | null {
+  const baseUrl = normalizeDecisionBaseUrl(
+    process.env.OMNIROUTE_EMISSARY_BASE_URL?.trim() || DEFAULT_BASE_URL
+  );
+  return baseUrl && !isSelfGatewayUrl(baseUrl) ? baseUrl : null;
+}
+
 /**
  * The key comes from the named connection (inside the caller's allowlist), else, only when no
  * connection is named, from the environment. The base URL is host configuration only. `null`
@@ -83,10 +91,8 @@ export async function resolveEmissaryEndpoint(
   args: { connectionId?: string; apiKeyAllowedConnections?: string[] | null },
   deps: DecisionCredentialDeps = {}
 ): Promise<EmissaryEndpoint | null> {
-  const baseUrl = normalizeDecisionBaseUrl(
-    process.env.OMNIROUTE_EMISSARY_BASE_URL?.trim() || DEFAULT_BASE_URL
-  );
-  if (!baseUrl || isSelfGatewayUrl(baseUrl)) return null;
+  const baseUrl = resolveEmissaryBaseUrl();
+  if (!baseUrl) return null;
 
   let key: unknown = process.env.OMNIROUTE_EMISSARY_API_KEY;
   if (args.connectionId?.trim()) {

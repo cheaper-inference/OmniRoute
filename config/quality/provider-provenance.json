@@ -1900,6 +1900,14 @@
       "sourceUrl": "https://docs.flex.ai/inference-api/quickstart",
       "checkedAt": "2026-12-09",
       "checkedExcerpt": "Pick a text model from the catalog. The examples below use Llama-3.3-70B-Instruct-FP8, and call the US endpoint, https://api.flex.ai/v1."
+    },
+    {
+      "providerId": "emissary",
+      "addedOn": "2026-12-22",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.withemissary.com/routing/get-started/",
+      "checkedAt": "2026-12-22",
+      "checkedExcerpt": "Proposal Mode: your app asks Emissary which model to use, calls the provider itself with its own keys, and then reports the usage."
     }
   ],
   "contributorPending": [

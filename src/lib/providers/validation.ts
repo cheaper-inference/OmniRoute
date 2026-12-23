@@ -99,6 +99,7 @@ import {
   validatePoeProvider,
 } from "./validation/audioMiscProviders";
 import { validateTypesafeProvider } from "./validation/typesafe";
+import { validateEmissaryProvider } from "./validation/emissary";
 import { validateZaiWebProvider } from "./validation/zaiWeb";
 import { validateSearchProvider, SEARCH_VALIDATOR_CONFIGS } from "./validation/searchProviders";
 import {
@@ -512,6 +513,7 @@ async function dispatchProviderValidation({
     oneminai: validateOneMinAiProvider,
     runwayml: validateRunwayProvider,
     typesafe: ({ apiKey }: any) => validateTypesafeProvider({ apiKey }),
+    emissary: ({ apiKey }: any) => validateEmissaryProvider({ apiKey }),
     snowflake: validateSnowflakeProvider,
     gigachat: validateGigachatProvider,
     "deepseek-web": validateDeepSeekWebProvider,
