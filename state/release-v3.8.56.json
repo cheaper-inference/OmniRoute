@@ -3,23 +3,44 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b618",
+    "batchId": "b619",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b618-de5dd8f4d37c",
-    "candidateSha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
-    "baseSha": "9816da58550dff045f523e0c0c9bcc4ae025a3dd",
-    "treeSha": "6434d0f09d2e99a1ef3cd135af5231ee3f13084f",
+    "candidateRef": "omni-queue/release-v3.8.56/b619-25c9df9db735",
+    "candidateSha": "25c9df9db7355a91ca5c25c8cc1e232ec103d72a",
+    "baseSha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
+    "treeSha": "df1cb1b70e083a83fcb59458fa9e93de6e4ef3a8",
     "prs": [
       {
-        "n": 23815,
-        "head": "97d4a8acc4c92a26e3e3c33a7781d2b20f51dcf1",
-        "title": "fix(mcp): report a combo that is switched off as disabled in the MCP tools and the CLI",
+        "n": 23800,
+        "head": "47615b6213034eee6cb63a5da3883c65e2f8d041",
+        "title": "fix(copilot): show a combo saved without isActive as active in listCombos",
         "author": "pacocartones",
-        "labeledAt": "2026-12-23T00:58:38Z"
+        "labeledAt": "2026-12-23T00:58:48Z"
+      },
+      {
+        "n": 23802,
+        "head": "d66531a31344872a410b6cefcfe604cc6425a130",
+        "title": "fix(context-window): stop a reconcile interval past the timer range from looping every millisecond",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-23T00:59:01Z"
+      },
+      {
+        "n": 23810,
+        "head": "ff5f709eb9c2fff0702f6f1416f0fd5f6da6e6f4",
+        "title": "fix(cli): ask for an API key when a launch is refused without one",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-23T00:59:11Z"
+      },
+      {
+        "n": 23816,
+        "head": "384a812764708c555db6ff29fc5c0712a1478f8c",
+        "title": "fix(dashboard): point the OpenAPI YAML button at the file public/ serves",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T00:59:22Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T00:59:28.012Z",
+    "stage": "testing",
+    "startedAt": "2026-12-23T01:27:46.185Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
@@ -86,11 +107,24 @@
         "title": "fix(quota): count Responses API bodies in the quota token estimator",
         "author": "pacocartones",
         "labeledAt": "2026-12-23T00:58:26Z"
+      },
+      {
+        "n": 23815,
+        "head": "97d4a8acc4c92a26e3e3c33a7781d2b20f51dcf1",
+        "title": "fix(mcp): report a combo that is switched off as disabled in the MCP tools and the CLI",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-23T00:58:38Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
+      "ref": "omni-queue/release-v3.8.56/b618-de5dd8f4d37c",
+      "status": "green",
+      "startedAt": "2026-12-23T00:59:28.012Z",
+      "signatures": []
+    },
     {
       "baseSha": "9816da58550dff045f523e0c0c9bcc4ae025a3dd",
       "ref": "omni-queue/release-v3.8.56/b617-9816da58550d",
@@ -153,13 +187,6 @@
       "status": "green",
       "startedAt": "2026-12-22T14:11:25.707Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c5f8c139654849a94316cd2e045c416dbc7d72a4",
-      "ref": "omni-queue/release-v3.8.56/b608-c5f8c1396548",
-      "status": "green",
-      "startedAt": "2026-12-22T13:30:29.478Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -168,38 +195,13 @@
   "counters": {
     "batchSeq": 619,
     "ciRuns": 499,
-    "landedPrs": 1195,
-    "landedBatches": 450,
+    "landedPrs": 1196,
+    "landedBatches": 451,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T13:43:39.024Z",
-      "type": "checks-green",
-      "batchId": "b569",
-      "prs": [
-        23213,
-        23655,
-        23649
-      ],
-      "sha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50632809678"
-    },
-    {
-      "at": "2026-12-20T13:44:11.610Z",
-      "type": "land-blessed",
-      "batchId": "b569",
-      "prs": [
-        23213,
-        23655,
-        23649
-      ],
-      "sha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50632809678"
-    },
     {
       "at": "2026-12-20T13:44:13.953Z",
       "type": "landed",
@@ -3014,9 +3016,30 @@
       ],
       "sha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51218445990"
+    },
+    {
+      "at": "2026-12-23T01:28:42.092Z",
+      "type": "land-blessed",
+      "batchId": "b618",
+      "prs": [
+        23815
+      ],
+      "sha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51218445990"
+    },
+    {
+      "at": "2026-12-23T01:28:45.079Z",
+      "type": "landed",
+      "batchId": "b618",
+      "prs": [
+        23815
+      ],
+      "sha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51218445990"
     }
   ],
-  "updatedAt": "2026-12-23T01:28:39.962Z",
+  "updatedAt": "2026-12-23T01:28:56.022Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3027,123 +3050,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T01:27:01.987Z",
-  "stack": [
-    {
-      "batchId": "b619",
-      "candidateRef": "omni-queue/release-v3.8.56/b619-25c9df9db735",
-      "candidateSha": "25c9df9db7355a91ca5c25c8cc1e232ec103d72a",
-      "baseSha": "de5dd8f4d37caaab380f30a9b7021eafef253b2a",
-      "compareSha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
-      "treeSha": "df1cb1b70e083a83fcb59458fa9e93de6e4ef3a8",
-      "prs": [
-        {
-          "n": 23800,
-          "head": "47615b6213034eee6cb63a5da3883c65e2f8d041",
-          "title": "fix(copilot): show a combo saved without isActive as active in listCombos",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-23T00:58:48Z"
-        },
-        {
-          "n": 23802,
-          "head": "d66531a31344872a410b6cefcfe604cc6425a130",
-          "title": "fix(context-window): stop a reconcile interval past the timer range from looping every millisecond",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-23T00:59:01Z"
-        },
-        {
-          "n": 23810,
-          "head": "ff5f709eb9c2fff0702f6f1416f0fd5f6da6e6f4",
-          "title": "fix(cli): ask for an API key when a launch is refused without one",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-23T00:59:11Z"
-        },
-        {
-          "n": 23816,
-          "head": "384a812764708c555db6ff29fc5c0712a1478f8c",
-          "title": "fix(dashboard): point the OpenAPI YAML button at the file public/ serves",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T00:59:22Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23723,
-          "head": "cea2d41b7955096c6df49722e4b523311507378f",
-          "title": "fix(api): preserve newer health during connection probes",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-23T00:56:37Z"
-        },
-        {
-          "n": 23789,
-          "head": "e235e4f755d156192073ad8c8503e837fa09566d",
-          "title": "fix(services): bound the tar metadata and validate every declared name",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T00:56:49Z"
-        },
-        {
-          "n": 23798,
-          "head": "5a3789e806ad9b3fcf5c31e29f605b8ba4f49a57",
-          "title": "fix(guardrails): keep the prompt-injection guard on in block mode",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T00:57:01Z"
-        },
-        {
-          "n": 23807,
-          "head": "db2078cf1a2b8b4efd4226148a8602be2fed0430",
-          "title": "chore(quality): retire the glob dependency-audit exception",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T00:57:15Z"
-        },
-        {
-          "n": 23809,
-          "head": "3bd62a5e70bae53b09fe8a084d7552ee62a85ff5",
-          "title": "test(cli): accept a helper that exits while its state is read",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T00:57:28Z"
-        },
-        {
-          "n": 23752,
-          "head": "08d0cda3eda0a923f9f61be43dc1170a6d83155e",
-          "title": "perf(db): scrub exported SQLite copies off the server event loop",
-          "author": "bufftop25",
-          "labeledAt": "2026-12-23T00:57:38Z"
-        },
-        {
-          "n": 22691,
-          "head": "4747dd3f6cfcf63480f59f2774fae8d79fb133a1",
-          "title": "fix(sse): keep chat routable when a compatible provider 404s on embeddings",
-          "author": "Shri2007",
-          "labeledAt": "2026-12-23T00:57:48Z"
-        },
-        {
-          "n": 23806,
-          "head": "f3cf2619ef3cec4428f69f9bfae79dbfe6683451",
-          "title": "fix(api): stop GET /v1/models returning 500 for OIDC users",
-          "author": "insoln",
-          "labeledAt": "2026-12-23T00:58:13Z"
-        },
-        {
-          "n": 23803,
-          "head": "5dad578942c537be17b48d9e45a1642fca3917d6",
-          "title": "fix(quota): count Responses API bodies in the quota token estimator",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-23T00:58:26Z"
-        },
-        {
-          "n": 23815,
-          "head": "97d4a8acc4c92a26e3e3c33a7781d2b20f51dcf1",
-          "title": "fix(mcp): report a combo that is switched off as disabled in the MCP tools and the CLI",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-23T00:58:38Z"
-        }
-      ],
-      "startedAt": "2026-12-23T01:27:46.185Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T01:28:39.962Z"
-  }
+  "lastFullReadAt": "2026-12-23T01:28:50.947Z"
 }
