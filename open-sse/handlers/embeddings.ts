@@ -919,7 +919,11 @@ async function handleUpstreamFailure(
     requestedModel: runtime.requestedModel,
     comboName: runtime.comboName,
   }).catch(() => {});
-  if (runtime.connectionId) {
+  // A 404 here means this endpoint or model is not served for embeddings (e.g. an
+  // OpenAI-compatible chat provider with no /embeddings). The account is fine, and the
+  // model lockout key has no endpoint in it, so recording this would also take the same
+  // model — or, for a whole-connection cooldown, every model — out of chat routing.
+  if (runtime.connectionId && response.status !== 404) {
     try {
       await markAccountUnavailable(
         runtime.connectionId,
