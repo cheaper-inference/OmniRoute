@@ -613,3 +613,119 @@ test("Antigravity quota_preflight family lock tracks source, respects cutoffs, g
   assert.equal(psdOf(await readRow(id)).antigravityFamilyRateLimitedUntil, undefined);
   assert.equal(gateUntil(gate), null);
 });
+
+test("Codex parent quota_preflight recovery preserves independent child scope cooldowns", async () => {
+  await settingsDb.updateSettings({
+    quotaPreflight: { enabled: true, thresholdPct: 90 },
+  });
+  const id = await seedConn("codex");
+  const sparkUntil = futureIso(300_000);
+  await providersDb.updateProviderConnection(id, {
+    providerSpecificData: {
+      codexScopeRateLimitedUntil: { spark: sparkUntil },
+      codexScopeRateLimitSource: { spark: "quota_reset" },
+    },
+  });
+  await lockPf("codex", id, "session", "gpt-5.5", futureIso(180_000), 0.95);
+
+  await recover(id, {
+    quotas: {
+      session: { remainingPercentage: 80, resetAt: futureIso(3600_000) },
+      weekly: { remainingPercentage: 75, resetAt: futureIso(86400_000) },
+    },
+  });
+
+  const after = await readRow(id);
+  assert.equal(after.testStatus, "active");
+  assert.equal(after.rateLimitedUntil, undefined);
+  assert.equal(psdOf(after).codexScopeRateLimitedUntil?.spark, sparkUntil);
+  assert.equal(psdOf(after).codexScopeRateLimitSource?.spark, "quota_reset");
+});
+
+test("non-OAuth API-key rotation during fetchLiveProviderLimits does not clear replacement key cooldown", async () => {
+  await settingsDb.updateSettings({
+    quotaPreflight: { enabled: true, thresholdPct: 90 },
+  });
+  const id = await seedConn("deepseek", { authType: "apikey", apiKey: "old-deepseek-key" });
+  await lockPf("deepseek", id, "credits_usd", "deepseek-chat", futureIso(180_000), 0.95);
+  const until = (await readRow(id)).rateLimitedUntil;
+  assert.equal(typeof until, "string");
+
+  const originalFetch = globalThis.fetch;
+  let rotateOnFetch = true;
+  try {
+    globalThis.fetch = async (input: RequestInfo | URL) => {
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url === "https://api.deepseek.com/user/balance") {
+        if (rotateOnFetch) {
+          rotateOnFetch = false;
+          await providersDb.updateProviderConnection(id, { apiKey: "replacement-deepseek-key" });
+        }
+        return new Response(
+          JSON.stringify({
+            is_available: true,
+            balance_infos: [
+              {
+                currency: "USD",
+                total_balance: "10.00",
+                granted_balance: "0.00",
+                topped_up_balance: "10.00",
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      throw new Error(`unexpected fetch call: ${url}`);
+    };
+
+    await providerLimits.fetchLiveProviderLimits(id);
+    const afterRotated = await readRow(id);
+    assert.equal(afterRotated.testStatus, "unavailable");
+    assert.equal(afterRotated.lastErrorSource, "quota_preflight");
+    assert.equal(afterRotated.rateLimitedUntil, until);
+
+    // Subsequent fetch for the replacement key itself clears the cooldown
+    await providerLimits.fetchLiveProviderLimits(id);
+    const afterReplacementFetch = await readRow(id);
+    assert.equal(afterReplacementFetch.testStatus, "active");
+    assert.equal(afterReplacementFetch.rateLimitedUntil, undefined);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("persistAntigravityFamilyCooldown atomically preserves upstream locks and unrelated PSD fields", async () => {
+  const id = await seedConn("antigravity");
+  const upstreamUntil = futureIso(120_000);
+  const preflightUntil = futureIso(600_000);
+  await providersDb.updateProviderConnection(id, {
+    providerSpecificData: { customFlag: true },
+  });
+  await agyCooldown.persistAntigravityFamilyCooldown({
+    connectionId: id,
+    model: "claude-sonnet-4",
+    rateLimitedUntil: upstreamUntil,
+  });
+
+  await agyCooldown.persistAntigravityFamilyCooldown({
+    connectionId: id,
+    model: "claude-sonnet-4",
+    rateLimitedUntil: preflightUntil,
+    source: "quota_preflight",
+  });
+  await agyCooldown.persistAntigravityFamilyCooldown({
+    connectionId: id,
+    model: "gemini-3-flash",
+    rateLimitedUntil: preflightUntil,
+    source: "quota_preflight",
+  });
+
+  const data = psdOf(await readRow(id)) as Record<string, unknown> & ReturnType<typeof psdOf>;
+  assert.equal(data.customFlag, true);
+  assert.equal(data.antigravityFamilyRateLimitedUntil?.claude, upstreamUntil);
+  assert.equal(data.antigravityFamilyRateLimitSource?.claude, undefined);
+  assert.equal(data.antigravityFamilyRateLimitedUntil?.gemini, preflightUntil);
+  assert.equal(data.antigravityFamilyRateLimitSource?.gemini, "quota_preflight");
+});

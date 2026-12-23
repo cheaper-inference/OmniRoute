@@ -94,7 +94,7 @@ export async function persistAntigravityFamilyCooldown(params: {
   const family = getAntigravityQuotaFamily(params.model);
   if (family === "other") return null;
 
-  const { getProviderConnectionById, updateProviderConnection } =
+  const { getProviderConnectionById, mergeConnectionProviderSpecificData } =
     await import("@/lib/db/providers");
   const conn = (await getProviderConnectionById(params.connectionId)) as {
     provider?: string;
@@ -102,11 +102,22 @@ export async function persistAntigravityFamilyCooldown(params: {
   } | null;
   if (!conn || !isAntigravityQuotaProvider(conn.provider ?? null)) return null;
 
-  const psd = asRecord(conn.providerSpecificData);
-  const nextPsd = nextFamilyCooldownPsd(psd, family, params.rateLimitedUntil, params.source);
-  if (!nextPsd) return psd;
-  await updateProviderConnection(params.connectionId, { providerSpecificData: nextPsd });
-  return nextPsd;
+  let resultPsd: JsonRecord = asRecord(conn.providerSpecificData);
+  await mergeConnectionProviderSpecificData(params.connectionId, (currentPsd) => {
+    const psd = asRecord(currentPsd);
+    const nextPsd = nextFamilyCooldownPsd(psd, family, params.rateLimitedUntil, params.source);
+    if (!nextPsd) {
+      resultPsd = psd;
+      return null;
+    }
+    resultPsd = nextPsd;
+    return {
+      [FAMILY_PSD_KEY]: nextPsd[FAMILY_PSD_KEY],
+      [FAMILY_SOURCE_PSD_KEY]:
+        FAMILY_SOURCE_PSD_KEY in nextPsd ? nextPsd[FAMILY_SOURCE_PSD_KEY] : undefined,
+    };
+  });
+  return resultPsd;
 }
 
 /** Fire-and-forget family PSD write. RPM/burst 429s must pass reason !== quota_exhausted. */

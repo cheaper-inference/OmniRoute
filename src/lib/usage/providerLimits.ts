@@ -689,7 +689,8 @@ export async function maybeClearRecoveredQuotaState(
         testStatus: connection.testStatus ?? null,
         lastErrorAt: connection.lastErrorAt ?? null,
         rateLimitedUntil: connection.rateLimitedUntil ?? null,
-      }
+      },
+      { preserveCodexScopes: isPreflightCooldown }
     );
     cleared = result.applied;
   } catch (dbError) {
@@ -1122,7 +1123,7 @@ export async function getSanitizedCachedProviderLimitsMap(): Promise<
 
 async function apiKeyUnchangedSinceRead(connection: ProviderConnectionLike): Promise<boolean> {
   const stored = (await getProviderConnectionById(connection.id)) as { apiKey?: string } | null;
-  return stored?.apiKey === (connection as { apiKey?: string }).apiKey;
+  return stored !== null && stored.apiKey === (connection as { apiKey?: string }).apiKey;
 }
 
 async function addCodexResetCreditExpirations(
@@ -1228,9 +1229,10 @@ async function fetchLiveProviderLimitsWithOptions(
       await addCodexResetCreditExpirations(connection, usage, proxyConfig);
     }
     // A key edit during the fetch makes this reading the old key's: it must not refill the quota
-    // cache or write a snapshot for the new key. The write follows the check with no I/O between.
+    // cache, write a snapshot, or mutate cooldown/status state for the replacement key.
     const keyUnchanged = await apiKeyUnchangedSinceRead(connection);
-    if (keyUnchanged && nonOauthCodexFence && !usage._stale && !usage.message) {
+    if (!keyUnchanged) return { connection, usage };
+    if (nonOauthCodexFence && !usage._stale && !usage.message) {
       const data = await runWithCodexConnectionFence(nonOauthCodexFence, () =>
         syncCodexQuotaObservation(
           connection.id,
@@ -1241,7 +1243,7 @@ async function fetchLiveProviderLimitsWithOptions(
       );
       if (data) connection = { ...connection, providerSpecificData: data };
     }
-    if (keyUnchanged && isRecord(usage.quotas)) {
+    if (isRecord(usage.quotas)) {
       setQuotaCache(
         connectionId,
         connection.provider,
