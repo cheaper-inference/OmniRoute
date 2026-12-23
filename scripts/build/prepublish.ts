@@ -318,24 +318,26 @@ runBuildTool(
   { cwd: ROOT, stdio: "inherit" }
 );
 
-const readQueryWorkerDest = join(DIST_DIR, "src/lib/db/readQueryWorker.js");
-mkdirSync(dirname(readQueryWorkerDest), { recursive: true });
-runBuildTool(
-  "esbuild",
-  "esbuild",
-  [
-    "src/lib/db/readQueryWorker.ts",
-    "--bundle",
-    "--platform=node",
-    "--packages=external",
-    "--format=esm",
-    `--outfile=${readQueryWorkerDest}`,
-  ],
-  { cwd: ROOT, stdio: "inherit" }
-);
-// Both db workers are --format=esm bundles beneath a CommonJS root; give the
+const dbWorkersDestDir = join(DIST_DIR, "src/lib/db");
+mkdirSync(dbWorkersDestDir, { recursive: true });
+for (const name of ["readQueryWorker", "exportCopyWorker"]) {
+  runBuildTool(
+    "esbuild",
+    "esbuild",
+    [
+      `src/lib/db/${name}.ts`,
+      "--bundle",
+      "--platform=node",
+      "--packages=external",
+      "--format=esm",
+      `--outfile=${join(dbWorkersDestDir, name + ".js")}`,
+    ],
+    { cwd: ROOT, stdio: "inherit" }
+  );
+}
+// The db workers are --format=esm bundles beneath a CommonJS root; give the
 // directory its own ESM scope (as for logExport below) so Node loads them as ESM.
-const dbWorkerScope = join(dirname(readQueryWorkerDest), "package.json");
+const dbWorkerScope = join(dbWorkersDestDir, "package.json");
 if (!existsSync(dbWorkerScope)) {
   writeFileSync(dbWorkerScope, JSON.stringify({ type: "module" }) + "\n");
 }

@@ -66,7 +66,8 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   "src/lib/logExport/package.json",
   "src/lib/db/healthCheckWorker.js",
   "src/lib/db/readQueryWorker.js",
-  // ESM scope for the two db worker bundles above (same reason as logExport/package.json).
+  "src/lib/db/exportCopyWorker.js",
+  // ESM scope for the three db worker bundles above (same reason as logExport/package.json).
   "src/lib/db/package.json",
   "src/lib/db/cleanup/vacuumSnapshotWorker.js",
   "src/lib/db/cleanup/package.json",
@@ -280,6 +281,7 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "src/lib/logExport/destinations/otlpRequestHeaders.ts",
   "dist/src/lib/db/healthCheckWorker.js",
   "dist/src/lib/db/readQueryWorker.js",
+  "dist/src/lib/db/exportCopyWorker.js",
   "dist/src/lib/db/package.json",
   "dist/src/lib/db/cleanup/vacuumSnapshotWorker.js",
   "dist/src/lib/db/cleanup/package.json",

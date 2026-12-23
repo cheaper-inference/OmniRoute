@@ -296,6 +296,7 @@ test("db ESM worker scope survives staging prune and ships in the tarball", () =
   const staged = [
     "src/lib/db/healthCheckWorker.js",
     "src/lib/db/readQueryWorker.js",
+    "src/lib/db/exportCopyWorker.js",
     "src/lib/db/package.json",
   ];
   assert.deepEqual(
@@ -434,6 +435,7 @@ test("findMissingArtifactPaths flags missing root runtime files in the tarball",
     "dist/server-ws.mjs",
     "dist/src/lib/db/cleanup/package.json",
     "dist/src/lib/db/cleanup/vacuumSnapshotWorker.js",
+    "dist/src/lib/db/exportCopyWorker.js",
     "dist/src/lib/db/healthCheckWorker.js",
     "dist/src/lib/db/package.json",
     "dist/src/lib/db/readQueryWorker.js",
