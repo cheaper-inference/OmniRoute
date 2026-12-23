@@ -39,12 +39,17 @@ export const KNOWN_OFFENDING_FIELDS: readonly string[] = [
 const STREAM_OPTIONS_REFUSAL =
   /\b(?:extra|not supported|unsupported|unrecognized|unexpected|unknown)\b/i;
 
+// A structured validation error can echo any text under `input`; its `loc` names the refused field,
+// and detectRejectedTopLevelFields() reads that.
+const refusesStreamOptions = (bodyText: string) =>
+  pydanticDetail(bodyText).length === 0 && STREAM_OPTIONS_REFUSAL.test(bodyText);
+
 /** Return the first known-offending field literally named in a 400 body, or null. */
 export function findOffendingField(bodyText: string): string | null {
   if (typeof bodyText !== "string" || !bodyText) return null;
   for (const field of KNOWN_OFFENDING_FIELDS) {
     if (!bodyText.includes(field)) continue;
-    if (field === "stream_options" && !STREAM_OPTIONS_REFUSAL.test(bodyText)) continue;
+    if (field === "stream_options" && !refusesStreamOptions(bodyText)) continue;
     return field;
   }
   return null;
@@ -227,10 +232,14 @@ const CACHE_CONTROL_REFUSAL =
 
 /**
  * True when a 400 body refuses `cache_control` or an option under it. A block-cap 400 ("a maximum
- * of 4 blocks with cache_control") has no refusal wording: caching works there.
+ * of 4 blocks with cache_control") has no refusal wording: caching works there. In a structured
+ * validation error only `loc` counts, because `input` echoes request text.
  */
 export function isCacheControlRejection(bodyText: string): boolean {
-  return /\bcache_control\b/i.test(bodyText) && CACHE_CONTROL_REFUSAL.test(bodyText);
+  if (!CACHE_CONTROL_REFUSAL.test(bodyText)) return false;
+  const detail = pydanticDetail(bodyText);
+  if (detail.length === 0) return /\bcache_control\b/i.test(bodyText);
+  return detail.some((item) => Array.isArray(item?.loc) && item.loc.includes("cache_control"));
 }
 
 /** Same object or array when nothing changed. Follows `content` only, never tool schemas. */

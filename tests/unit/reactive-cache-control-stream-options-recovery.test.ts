@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 
 import { DefaultExecutor } from "../../open-sse/executors/default.ts";
 import {
@@ -398,3 +399,23 @@ test("a retry that worked is not remembered: the next request is sent whole", as
     assert.equal(markers(attempt[1]).length, 0);
   }
 });
+
+test("a structured 400 for another field does not refuse an option it only echoes", () => {
+  const body = (loc: unknown[], input: string) =>
+    JSON.stringify({
+      detail: [{ type: "extra_forbidden", loc, msg: "Extra inputs are not permitted", input }],
+    });
+  assert.equal(
+    strips.isCacheControlRejection(body(["body", "custom_hint"], "cache_control")),
+    false
+  );
+  assert.equal(strips.findOffendingField(body(["body", "custom_hint"], "stream_options")), null);
+  assert.equal(
+    strips.isCacheControlRejection(
+      body(["body", "messages", 0, "content", 0, "cache_control"], "x")
+    ),
+    true
+  );
+});
+
+test.after(() => resetDbInstance());
