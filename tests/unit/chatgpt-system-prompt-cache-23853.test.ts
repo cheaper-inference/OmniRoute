@@ -247,6 +247,7 @@ test("#23853 requests without a text system prompt gain no developer message", (
   for (const instructions of [undefined, "", "  "]) {
     const body = transform({ instructions, input: [user] });
     assert.deepEqual(body.input, [user]);
+    assert.equal(body.instructions, undefined);
   }
   const listed = [{ role: "developer", content: "as a list" }];
   assert.deepEqual(transform({ instructions: listed, input: [user] }).instructions, listed);
