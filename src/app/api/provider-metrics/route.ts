@@ -44,8 +44,12 @@ function toProviderMetric(row: ProviderMetricRow): ProviderMetric {
  */
 export async function GET() {
   try {
-    // The home page polls this. Behind a run slower than 1 s it keeps showing the previous result.
-    const rows = await sharedProviderMetrics.read(getProviderMetrics, { staleAfterMs: 1_000 });
+    // The home page polls this. Behind a run slower than 1 s it keeps showing the previous result,
+    // up to a minute old; a caller that comes back later waits for the new one.
+    const rows = await sharedProviderMetrics.read(getProviderMetrics, {
+      staleAfterMs: 1_000,
+      maxAgeMs: 60_000,
+    });
 
     const metrics: Record<string, ProviderMetric> = {};
     let lastProvider = "";

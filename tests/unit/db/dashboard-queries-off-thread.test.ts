@@ -211,7 +211,9 @@ test("a caller that stops waiting never moves the query back to the event loop",
   assert.deepEqual(statements, []);
 });
 
-test("a slow refresh returns the previous result, then the new one", async () => {
+test("a slow refresh returns the previous result, then the new one", async (t) => {
+  // The 20 ms pass only when the test says so, however busy the machine is.
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const pending: Array<(value: string) => void> = [];
   const shared = offThread.createSharedRead<string>();
   const read = () =>
@@ -223,8 +225,13 @@ test("a slow refresh returns the previous result, then the new one", async () =>
   await tick();
   pending[0]("first");
   assert.equal(await first, "first");
-  assert.equal(await read(), "first", "slow refresh serves previous result");
-  assert.equal(await read(), "first");
+  const slowRead = () => {
+    const result = read();
+    t.mock.timers.tick(20);
+    return result;
+  };
+  assert.equal(await slowRead(), "first", "slow refresh serves previous result");
+  assert.equal(await slowRead(), "first");
   assert.equal(pending.length, 2, "one refresh at a time");
   pending[1]("second");
   await tick();
@@ -232,6 +239,71 @@ test("a slow refresh returns the previous result, then the new one", async () =>
   await tick();
   pending[2]("third");
   assert.equal(await third, "third", "quick refresh returns fresh result");
+});
+
+test("a result past its maximum age is not returned while a refresh runs", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  const pending: Array<(value: string) => void> = [];
+  const shared = offThread.createSharedRead<string>();
+  const run = () => new Promise<string>((resolve) => pending.push(resolve));
+  const read = () => shared.read(run, { staleAfterMs: 1_000, maxAgeMs: 60_000 });
+
+  const first = read();
+  await tick();
+  pending[0]("first");
+  assert.equal(await first, "first");
+
+  t.mock.timers.tick(59_000);
+  const recent = read();
+  t.mock.timers.tick(1_000);
+  assert.equal(await recent, "first", "60 s old when returned: still allowed");
+
+  let settled = false;
+  const expired = read().finally(() => {
+    settled = true;
+  });
+  await tick();
+  t.mock.timers.tick(1_000);
+  await tick();
+  assert.equal(settled, false, "older than 60 s: the caller waits for the refresh");
+  assert.equal(pending.length, 2, "it joins the running refresh");
+  pending[1]("second");
+  assert.equal(await expired, "second");
+});
+
+test("without a maximum age the previous result is returned however old it is", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  const shared = offThread.createSharedRead<string>();
+  const options = { staleAfterMs: 0, reuseMs: 1_000 };
+  assert.equal(await shared.read(async () => "first", options), "first");
+  t.mock.timers.tick(3_600_000);
+  assert.equal(await shared.read(() => new Promise<string>(() => {}), options), "first");
+});
+
+test("provider metrics from an hour ago are not returned as current", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  const runs = controlledRunner();
+  const row = (totalRequests: number) => ({
+    provider: "openai",
+    totalRequests,
+    totalSuccesses: totalRequests,
+  });
+  const totalOf = async (res: Response) =>
+    ((await res.json()) as { metrics: { openai: { totalRequests: number } } }).metrics.openai
+      .totalRequests;
+
+  const first = getMetrics();
+  await tick();
+  runs[0].resolve([row(1)]);
+  assert.equal(await totalOf(await first), 1);
+
+  t.mock.timers.tick(3_600_000);
+  const later = getMetrics();
+  await tick();
+  t.mock.timers.tick(1_000);
+  await tick();
+  runs[1].resolve([row(2)]);
+  assert.equal(await totalOf(await later), 2);
 });
 
 test("a failed refresh is reported and drops the previous result", async () => {

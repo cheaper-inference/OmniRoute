@@ -97,6 +97,7 @@ export async function runReadQuery<Row>(
  * - `staleAfterMs`: keep the last result, and return it when the next run takes longer than this
  *   (0: at once). Omitted: results are not kept.
  * - `reuseMs`: return a kept result younger than this without a new run.
+ * - `maxAgeMs`: never return a kept result older than this; wait for the run instead. Omitted: no limit.
  */
 export function createSharedRead<T>() {
   let source: unknown = null;
@@ -108,11 +109,22 @@ export function createSharedRead<T>() {
     last = null;
   };
 
+  // Judged at the moment a slow run would hand it out, not when the caller arrives.
+  const keptResult = (staleAfterMs?: number, maxAgeMs = Infinity) =>
+    last && staleAfterMs !== undefined && Date.now() + staleAfterMs - last.at <= maxAgeMs
+      ? last
+      : null;
+
   return {
     reset,
     async read(
       run: () => Promise<T>,
-      options: { waitMs?: number; staleAfterMs?: number; reuseMs?: number } = {}
+      options: {
+        waitMs?: number;
+        staleAfterMs?: number;
+        reuseMs?: number;
+        maxAgeMs?: number;
+      } = {}
     ): Promise<T> {
       const { waitMs = 120_000, staleAfterMs, reuseMs = 0 } = options;
       // A reopened or restored database must not answer with the old one's rows.
@@ -122,7 +134,7 @@ export function createSharedRead<T>() {
         source = db;
       }
       const keep = staleAfterMs !== undefined;
-      const previous = keep ? last : null;
+      const previous = keptResult(staleAfterMs, options.maxAgeMs);
       if (previous && Date.now() - previous.at < reuseMs) return previous.value;
       if (!inflight) {
         const current: Promise<T> = Promise.resolve()
