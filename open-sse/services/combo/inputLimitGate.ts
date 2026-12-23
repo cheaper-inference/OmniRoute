@@ -74,7 +74,15 @@ export function estimateRequestInputTokens(
   const cached = estimatedInputCache.get(body);
   if (cached !== undefined) return cached;
   const estimatePayload: Record<string, unknown> = {};
-  for (const key of ["messages", "input", "tools", "functions", "response_format"]) {
+  for (const key of [
+    "messages",
+    "input",
+    "system",
+    "instructions",
+    "tools",
+    "functions",
+    "response_format",
+  ]) {
     if (hasEstimableContent(body[key])) estimatePayload[key] = body[key];
   }
   const total = Object.keys(estimatePayload).length > 0 ? estimateTokens(estimatePayload) : 0;
@@ -237,7 +245,7 @@ export function allTargetsSkippedForInputLimit(args: {
   const trace = getComboTrace(args.traceInvocationId);
   if (!trace) return false;
   if (trace.decisions.some((entry) => entry.decision === "dispatched")) return false;
-  const inputSkippedKeys = new Set<string>();
+  const inputSkippedSteps = new Set<string>();
   for (const entry of trace.decisions) {
     if (
       entry.decision !== "skipped_before_dispatch" ||
@@ -245,14 +253,11 @@ export function allTargetsSkippedForInputLimit(args: {
     ) {
       continue;
     }
-    inputSkippedKeys.add(entry.step);
-    inputSkippedKeys.add(entry.target);
+    inputSkippedSteps.add(entry.step);
   }
   return args.targets.every((target) => {
-    const keys = [target.executionKey, target.modelStr].filter(
-      (key): key is string => typeof key === "string" && key.length > 0
-    );
-    return keys.length > 0 && keys.some((key) => inputSkippedKeys.has(key));
+    const key = target.executionKey || target.modelStr;
+    return typeof key === "string" && key.length > 0 && inputSkippedSteps.has(key);
   });
 }
 
@@ -296,10 +301,10 @@ export function buildAllTargetsInputLimitResponse(args: {
   const excluded = (trace?.decisions ?? [])
     .filter((entry) => entry.reason === INPUT_TOKEN_LIMIT_EXCEEDED_REASON)
     .map((entry) => {
-      const target = args.targets.find(
-        (candidate) =>
-          (candidate.executionKey && candidate.executionKey === entry.step) ||
-          (candidate.modelStr && candidate.modelStr === entry.target)
+      const target = args.targets.find((candidate) =>
+        candidate.executionKey
+          ? candidate.executionKey === entry.step
+          : candidate.modelStr === entry.target
       );
       const provider =
         target?.providerId || target?.provider || entry.target.split("/")[0] || "unknown";

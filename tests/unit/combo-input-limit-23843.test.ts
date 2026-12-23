@@ -168,6 +168,73 @@ test("#23843 catalog-only maxInputTokens without contextWindow never skips the t
   assert.deepEqual(calls, ["unit-23843-hintonly/hint"]);
 });
 
+test("#23843 input estimate counts top-level system and instructions", () => {
+  const base = { messages: [{ role: "user", content: "hello" }] };
+  const baseline = estimateRequestInputTokens(base);
+  const withSystem = { ...base, system: "s".repeat(4_000) };
+  const withInstructions = { ...base, instructions: "i".repeat(4_000) };
+  assert.ok(estimateRequestInputTokens(withSystem) > baseline + 900);
+  assert.ok(estimateRequestInputTokens(withInstructions) > baseline + 900);
+});
+
+test("#23843 all-skipped check matches input skips by execution key, not a shared model string", async () => {
+  seedCatalog();
+  const limitedConnection = await providersDb.createProviderConnection({
+    provider: "unit-23843-large",
+    authType: "apikey",
+    name: "input-limit-same-model-limited-23843",
+    apiKey: "sk-input-limit-same-model-limited-23843",
+    rateLimitOverrides: { tpm: 5_000 },
+  });
+  const fittingConnection = await providersDb.createProviderConnection({
+    provider: "unit-23843-large",
+    authType: "apikey",
+    name: "input-limit-same-model-fitting-23843",
+    apiKey: "sk-input-limit-same-model-fitting-23843",
+  });
+  assert.ok(limitedConnection?.id);
+  assert.ok(fittingConnection?.id);
+  const calls: string[] = [];
+  const combo = {
+    name: "combo-23843-same-model-keys",
+    strategy: "priority",
+    models: [
+      {
+        kind: "model" as const,
+        model: "unit-23843-large/big",
+        providerId: "unit-23843-large",
+        connectionId: limitedConnection.id,
+      },
+      {
+        kind: "model" as const,
+        model: "unit-23843-large/big",
+        providerId: "unit-23843-large",
+        connectionId: fittingConnection.id,
+      },
+    ],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: oversizedBody(),
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log,
+    isModelAvailable: async (_modelStr, target) =>
+      target?.connectionId === fittingConnection.id
+        ? { available: false, reason: "connection_cooldown", retryAfterMs: 5_000 }
+        : true,
+    handleSingleModel: async (_body, modelStr) => {
+      calls.push(modelStr);
+      return Response.json({ choices: [{ message: { content: "should not run" } }] });
+    },
+  });
+  assert.equal(calls.length, 0);
+  assert.notEqual(result.status, 400, "fitting connection was not skipped for input size");
+  const text = await result.text();
+  assert.doesNotMatch(text, /context_length_exceeded/);
+});
+
 test("#23843 priority combo skips a known-too-small target without an upstream call and records the trace reason", async () => {
   seedCatalog();
   const calls: string[] = [];
