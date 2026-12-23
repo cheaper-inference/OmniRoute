@@ -2,92 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b626",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b626-f78a86e25be2",
-    "candidateSha": "f78a86e25be2d2baf8cf19462f71a7fd7720fd7a",
-    "baseSha": "eaf9908f9c0c1961989db4ae5fe8b1abad143e48",
-    "treeSha": "72d989036aff915bb19c60820af2051f203f6d93",
-    "prs": [
-      {
-        "n": 23820,
-        "head": "5a5008d4cb81e090d3af431412473f01068d48e4",
-        "title": "fix(providers): read the registry when importing Arena models again",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T04:41:21Z"
-      },
-      {
-        "n": 23760,
-        "head": "467e51beb90e75f8397237f9af4dec4f1c4d6d3a",
-        "title": "fix(providers): refresh the bundled Arena model catalog",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-23T04:41:34Z"
-      },
-      {
-        "n": 23753,
-        "head": "53385d343135a42f818a9487789bbde0fa1393dd",
-        "title": "fix(sse): sanitize leaked tool-call argument tags and coerce schema types",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-23T04:41:52Z"
-      },
-      {
-        "n": 23777,
-        "head": "996b64f3a4a332c93b60ffd4e9aafe0f3ac07546",
-        "title": "fix(providers): warn when a Mistral Vibe plan key is added under the Studio mistral provider",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-23T04:42:15Z"
-      },
-      {
-        "n": 23834,
-        "head": "e4ba021c4fd3a22ba1618166c8e5770133b6ef22",
-        "title": "fix(dashboard): say that Translator previews are not recorded in Monitor",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T04:43:02Z"
-      },
-      {
-        "n": 23835,
-        "head": "5587d23b70c6299d74ff0c8e552c6508c9d768ec",
-        "title": "fix(dashboard): refuse a team name over the limit instead of cutting it",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T04:43:16Z"
-      },
-      {
-        "n": 23836,
-        "head": "06996e9b995dbbff81d98d1290a0f3b1b74c0d2a",
-        "title": "fix(dashboard): count only usable web search providers on the Endpoints page",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T04:43:36Z"
-      },
-      {
-        "n": 23837,
-        "head": "2cd557cd22db77d5dbd0133b98fbcbf883a77797",
-        "title": "fix(dashboard): cap the provider health score at its success rate",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T04:43:52Z"
-      },
-      {
-        "n": 23630,
-        "head": "c7afefdfac1d29fee0e24f5c4a7009696b1328f5",
-        "title": "fix(combo): add an opt-in option to demote zero-headroom targets",
-        "author": "GabrielToth",
-        "labeledAt": "2026-12-23T04:44:05Z"
-      },
-      {
-        "n": 23828,
-        "head": "0004a25cfe59cea447a7b024ca6da3c6b90c364c",
-        "title": "fix(api): answer 400 instead of 500 when a webhook request body is not JSON",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-23T04:44:17Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T04:44:55.244Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "f78a86e25be2d2baf8cf19462f71a7fd7720fd7a",
+      "ref": "omni-queue/release-v3.8.56/b626-f78a86e25be2",
+      "status": "green",
+      "startedAt": "2026-12-23T04:44:55.244Z",
+      "signatures": []
+    },
     {
       "baseSha": "eaf9908f9c0c1961989db4ae5fe8b1abad143e48",
       "ref": "omni-queue/release-v3.8.56/b625-eaf9908f9c0c",
@@ -150,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-23T00:59:23.201Z",
       "signatures": []
-    },
-    {
-      "baseSha": "82213a7a060294c17ac14949aa03aa04c3bb5f00",
-      "ref": "omni-queue/release-v3.8.56/b616-82213a7a0602",
-      "status": "green",
-      "startedAt": "2026-12-22T20:28:48.996Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -165,37 +81,13 @@
   "counters": {
     "batchSeq": 626,
     "ciRuns": 506,
-    "landedPrs": 1213,
-    "landedBatches": 458,
+    "landedPrs": 1223,
+    "landedBatches": 459,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-20T22:51:45.358Z",
-      "type": "landed",
-      "batchId": "b576",
-      "prs": [
-        23263,
-        21893,
-        22360,
-        22091,
-        23685
-      ],
-      "sha": "cab6f8ce55661a4ae826fcedc097747cfadfc6d7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50690966202"
-    },
-    {
-      "at": "2026-12-20T23:11:06.700Z",
-      "type": "checks-green",
-      "batchId": "b577",
-      "prs": [
-        23331
-      ],
-      "sha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50692980688"
-    },
     {
       "at": "2026-12-20T23:11:29.203Z",
       "type": "land-blessed",
@@ -2939,10 +2831,49 @@
       ],
       "sha": "f78a86e25be2d2baf8cf19462f71a7fd7720fd7a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51253747914"
+    },
+    {
+      "at": "2026-12-23T05:12:02.464Z",
+      "type": "land-blessed",
+      "batchId": "b626",
+      "prs": [
+        23820,
+        23760,
+        23753,
+        23777,
+        23834,
+        23835,
+        23836,
+        23837,
+        23630,
+        23828
+      ],
+      "sha": "f78a86e25be2d2baf8cf19462f71a7fd7720fd7a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51253747914"
+    },
+    {
+      "at": "2026-12-23T05:12:05.484Z",
+      "type": "landed",
+      "batchId": "b626",
+      "prs": [
+        23820,
+        23760,
+        23753,
+        23777,
+        23834,
+        23835,
+        23836,
+        23837,
+        23630,
+        23828
+      ],
+      "sha": "f78a86e25be2d2baf8cf19462f71a7fd7720fd7a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51253747914"
     }
   ],
-  "updatedAt": "2026-12-23T05:12:00.535Z",
-  "batchWindow": 10,
+  "updatedAt": "2026-12-23T05:12:32.920Z",
+  "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
     "mode": "shadow",
@@ -2951,10 +2882,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-23T04:59:56.953Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T05:12:00.535Z"
   }
 }
