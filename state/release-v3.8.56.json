@@ -2,60 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b648",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b648-51119fc137cc",
-    "candidateSha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
-    "baseSha": "eed921111cdc942d0feb67fa382eba20ee15c00a",
-    "treeSha": "49d91a04a1c6cb9ebd66819e3c3e01ec4a0e8ac1",
-    "prs": [
-      {
-        "n": 23912,
-        "head": "3713662f1d21393225eeb774fa74807983300b48",
-        "title": "fix(cli-tools): write wire_api responses for Codex settings",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-23T20:05:29Z"
-      },
-      {
-        "n": 23915,
-        "head": "02d56714e7e1009bb77ce06d3344afb1516ca135",
-        "title": "fix(cli-tools): set the act-mode model key for Cline (dashboard and setup-cline)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-23T20:06:01Z"
-      },
-      {
-        "n": 23929,
-        "head": "09b78f8cb38ab125ca4cfa13d594b2cf0b7eba07",
-        "title": "fix(quality): use the strict integrity mode in the lockfile gate",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T20:07:19Z"
-      },
-      {
-        "n": 23934,
-        "head": "80ba9dd1b97231c8404126baa222c93bdaf144a5",
-        "title": "fix(responses): report OmniRoute web searches with the official search action",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T20:07:47Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T20:12:46.082Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "cc9c514a66a67c01090dbe3b62732b5c4944e521",
-    "chainPrs": [
-      {
-        "n": 23911,
-        "head": "c605afd8d84133814c4575bb9dd7a175b5f6d534",
-        "title": "feat(providers): update Deepgram icon and brand color to the current logo",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-23T20:04:51Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
+      "ref": "omni-queue/release-v3.8.56/b648-51119fc137cc",
+      "status": "green",
+      "startedAt": "2026-12-23T20:12:46.082Z",
+      "signatures": []
+    },
     {
       "baseSha": "eed921111cdc942d0feb67fa382eba20ee15c00a",
       "ref": "omni-queue/release-v3.8.56/b647-eed921111cdc",
@@ -118,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-23T15:43:01.890Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a55d2016da55a7078b736d1790ff0a7b82bf3235",
-      "ref": "omni-queue/release-v3.8.56/b638-a55d2016da55",
-      "status": "green",
-      "startedAt": "2026-12-23T15:29:26.883Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -133,36 +81,13 @@
   "counters": {
     "batchSeq": 648,
     "ciRuns": 528,
-    "landedPrs": 1255,
-    "landedBatches": 480,
+    "landedPrs": 1259,
+    "landedBatches": 481,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T20:50:53.138Z",
-      "type": "land-blessed",
-      "batchId": "b598",
-      "prs": [
-        21859,
-        23722
-      ],
-      "sha": "471196c7c8b019f14eb87207abca7157cdbde6c5",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50895986917"
-    },
-    {
-      "at": "2026-12-21T20:50:57.241Z",
-      "type": "landed",
-      "batchId": "b598",
-      "prs": [
-        21859,
-        23722
-      ],
-      "sha": "471196c7c8b019f14eb87207abca7157cdbde6c5",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50895986917"
-    },
     {
       "at": "2026-12-21T21:29:42.501Z",
       "type": "batch-started",
@@ -2795,9 +2720,36 @@
       ],
       "sha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51432942080"
+    },
+    {
+      "at": "2026-12-23T20:40:01.834Z",
+      "type": "land-blessed",
+      "batchId": "b648",
+      "prs": [
+        23912,
+        23915,
+        23929,
+        23934
+      ],
+      "sha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51432942080"
+    },
+    {
+      "at": "2026-12-23T20:40:06.143Z",
+      "type": "landed",
+      "batchId": "b648",
+      "prs": [
+        23912,
+        23915,
+        23929,
+        23934
+      ],
+      "sha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51432942080"
     }
   ],
-  "updatedAt": "2026-12-23T20:39:59.188Z",
+  "updatedAt": "2026-12-23T20:40:21.366Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2807,10 +2759,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-23T20:38:41.490Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T20:39:59.188Z"
   }
 }
