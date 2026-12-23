@@ -24,6 +24,7 @@ import { runFusionPanelCall } from "../utils/fusionPanelContext.ts";
 import type { PerTargetAdmissionHook } from "./admission/types.ts";
 import type { ComboLogger, HandleSingleModel, ResolvedComboTarget } from "./combo/types.ts";
 import { isCredentialProtectionFailure } from "../utils/credentialProtectionTypes.ts";
+import { throwAfterDiscardingResponse } from "../utils/discardResponse.ts";
 
 // Fusion tuning. Overridable per-combo via combo.config.fusionTuning.
 export const FUSION_DEFAULTS = {
@@ -488,7 +489,7 @@ export async function handleFusionChat({
     if (!hasExplicitJudge) {
       log.info("FUSION", `Only ${answers[0].model} succeeded — answering directly (no fusion)`);
       const direct = await dispatchFusionModel(handleSingleModel, body, answers[0].target);
-      if (settled.fatalError) throw settled.fatalError;
+      if (settled.fatalError) throwAfterDiscardingResponse(direct, settled.fatalError);
       return direct;
     }
     // An explicit judgeModel IS configured: honor it even with a single
@@ -520,6 +521,6 @@ export async function handleFusionChat({
   const judgeBody = appendUserTurn(body, buildJudgePrompt(answers));
   log.info("FUSION", `Judging ${answers.length} answers with ${effectiveJudge}`);
   const judged = await dispatchFusionModel(handleSingleModel, judgeBody, effectiveJudgeTarget);
-  if (settled.fatalError) throw settled.fatalError;
+  if (settled.fatalError) throwAfterDiscardingResponse(judged, settled.fatalError);
   return judged;
 }
