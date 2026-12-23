@@ -3,23 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b636",
+    "batchId": "b637",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b636-e1ecd4976e12",
-    "candidateSha": "e1ecd4976e123b24df81ed4d222fb4f9fb86842c",
-    "baseSha": "41eea65754163f88600f7734f1e8f703bfb7595a",
-    "treeSha": "cbfdcd552f0deb12056bf5b51a083b699a1762be",
+    "candidateRef": "omni-queue/release-v3.8.56/b637-b677395d16d8",
+    "candidateSha": "b677395d16d8e93ab812734310797e1ade4a62e4",
+    "baseSha": "e1ecd4976e123b24df81ed4d222fb4f9fb86842c",
+    "treeSha": "4abb6e75642818cd51a2fefa1327a8d26904b88b",
     "prs": [
       {
-        "n": 23822,
-        "head": "175a4eec623124ed8a2e68058f76f51c3828aaa9",
-        "title": "fix(cli): survive os.userInfo ENOMEM when registering tsx on Windows",
-        "author": "tadatrolai",
-        "labeledAt": "2026-12-23T14:44:09Z"
+        "n": 23891,
+        "head": "812b14481f943c880ccb09afa0620ff96784cd12",
+        "title": "test(sse): keep the caption tests off a model that shuts down on 2026-12-31",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T14:52:57Z"
+      },
+      {
+        "n": 23761,
+        "head": "ffc8726d2e381fc50c0de69b66818b3ce4bec90c",
+        "title": "fix(api): keep /v1beta thought parts out of assistant content",
+        "author": "SanderYaz",
+        "labeledAt": "2026-12-23T15:03:12Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T14:53:09.865Z",
+    "stage": "testing",
+    "startedAt": "2026-12-23T15:11:21.927Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
@@ -30,11 +37,24 @@
         "title": "fix(sse): omit unsupported web search actions from ChatGPT requests",
         "author": "abdelrahmanwesamgad",
         "labeledAt": "2026-12-23T14:43:26Z"
+      },
+      {
+        "n": 23822,
+        "head": "175a4eec623124ed8a2e68058f76f51c3828aaa9",
+        "title": "fix(cli): survive os.userInfo ENOMEM when registering tsx on Windows",
+        "author": "tadatrolai",
+        "labeledAt": "2026-12-23T14:44:09Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "e1ecd4976e123b24df81ed4d222fb4f9fb86842c",
+      "ref": "omni-queue/release-v3.8.56/b636-e1ecd4976e12",
+      "status": "green",
+      "startedAt": "2026-12-23T14:53:09.865Z",
+      "signatures": []
+    },
     {
       "baseSha": "41eea65754163f88600f7734f1e8f703bfb7595a",
       "ref": "omni-queue/release-v3.8.56/b635-41eea6575416",
@@ -97,13 +117,6 @@
       "status": "green",
       "startedAt": "2026-12-23T06:19:43.918Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f78a86e25be2d2baf8cf19462f71a7fd7720fd7a",
-      "ref": "omni-queue/release-v3.8.56/b626-f78a86e25be2",
-      "status": "green",
-      "startedAt": "2026-12-23T04:44:55.244Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,39 +125,13 @@
   "counters": {
     "batchSeq": 637,
     "ciRuns": 517,
-    "landedPrs": 1238,
-    "landedBatches": 468,
+    "landedPrs": 1239,
+    "landedBatches": 469,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-21T06:43:01.296Z",
-      "type": "landed",
-      "batchId": "b586",
-      "prs": [
-        23688
-      ],
-      "sha": "58f77542f032eadf51ca06b19947dd2cbfc2aa9c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50745069507"
-    },
-    {
-      "at": "2026-12-21T11:49:44.396Z",
-      "type": "batch-started",
-      "batchId": "b587",
-      "prs": [
-        23691
-      ],
-      "sha": "088c0567cf33e2973c8d4a248783b8ce84ce3eaf",
-      "detail": "1 PR(s) on 58f77542f032; window 9",
-      "labeledAt": {
-        "23691": "2026-12-21T11:48:41Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50793975335"
-    },
     {
       "at": "2026-12-21T12:15:04.515Z",
       "type": "checks-green",
@@ -2860,9 +2847,30 @@
       ],
       "sha": "e1ecd4976e123b24df81ed4d222fb4f9fb86842c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51367067545"
+    },
+    {
+      "at": "2026-12-23T15:20:17.967Z",
+      "type": "land-blessed",
+      "batchId": "b636",
+      "prs": [
+        23822
+      ],
+      "sha": "e1ecd4976e123b24df81ed4d222fb4f9fb86842c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51367067545"
+    },
+    {
+      "at": "2026-12-23T15:20:21.147Z",
+      "type": "landed",
+      "batchId": "b636",
+      "prs": [
+        23822
+      ],
+      "sha": "e1ecd4976e123b24df81ed4d222fb4f9fb86842c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51367067545"
     }
   ],
-  "updatedAt": "2026-12-23T15:20:15.051Z",
+  "updatedAt": "2026-12-23T15:20:32.188Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2873,53 +2881,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T15:10:42.849Z",
-  "stack": [
-    {
-      "batchId": "b637",
-      "candidateRef": "omni-queue/release-v3.8.56/b637-b677395d16d8",
-      "candidateSha": "b677395d16d8e93ab812734310797e1ade4a62e4",
-      "baseSha": "e1ecd4976e123b24df81ed4d222fb4f9fb86842c",
-      "compareSha": "175a5a45765c3123b307ba4aa7cbbabe36cf3566",
-      "treeSha": "4abb6e75642818cd51a2fefa1327a8d26904b88b",
-      "prs": [
-        {
-          "n": 23891,
-          "head": "812b14481f943c880ccb09afa0620ff96784cd12",
-          "title": "test(sse): keep the caption tests off a model that shuts down on 2026-12-31",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T14:52:57Z"
-        },
-        {
-          "n": 23761,
-          "head": "ffc8726d2e381fc50c0de69b66818b3ce4bec90c",
-          "title": "fix(api): keep /v1beta thought parts out of assistant content",
-          "author": "SanderYaz",
-          "labeledAt": "2026-12-23T15:03:12Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23886,
-          "head": "b2cd1912a6a789d181a302d62f3e0e82cf38e751",
-          "title": "fix(sse): omit unsupported web search actions from ChatGPT requests",
-          "author": "abdelrahmanwesamgad",
-          "labeledAt": "2026-12-23T14:43:26Z"
-        },
-        {
-          "n": 23822,
-          "head": "175a4eec623124ed8a2e68058f76f51c3828aaa9",
-          "title": "fix(cli): survive os.userInfo ENOMEM when registering tsx on Windows",
-          "author": "tadatrolai",
-          "labeledAt": "2026-12-23T14:44:09Z"
-        }
-      ],
-      "startedAt": "2026-12-23T15:11:21.927Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T15:20:15.051Z"
-  }
+  "lastFullReadAt": "2026-12-23T15:20:27.289Z"
 }
