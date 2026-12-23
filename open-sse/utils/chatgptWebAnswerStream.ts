@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { StringDecoder } from "node:string_decoder";
 
 import { ChatGptWebDeltaV1Decoder } from "./chatgptWebDeltaV1.ts";
 
@@ -8,8 +9,6 @@ type CDPSession = import("playwright").CDPSession;
 
 const CONVERSATION_PATH = /^\/backend-(?:api|anon)\/f\/conversation$/;
 const MAX_ANSWER_STREAM_BYTES = 64 * 1024 * 1024;
-// Raw line breaks cannot occur inside a JSON payload, so an answer quoting the marker is safe.
-const DONE_MARKER = "\ndata: [DONE]\n";
 
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -19,21 +18,24 @@ function record(value: unknown): JsonRecord {
   return isRecord(value) ? value : {};
 }
 
-/** Raw text of a visible, finished, turn-ending assistant message; null for anything else. */
-function finalAnswerText(message: JsonRecord): string | null {
+/** Text of an assistant message meant for the reader; null for drafts, reasoning and tool calls. */
+function visibleText(message: JsonRecord): string | null {
   const content = record(message.content);
-  const isAnswer =
+  const isVisible =
     record(message.author).role === "assistant" &&
     content.content_type === "text" &&
     (message.recipient === undefined || message.recipient === "all") &&
-    message.status === "finished_successfully" &&
-    message.end_turn === true;
-  // ChatGPT keeps hidden drafts whose text is repeated in the visible answer.
-  if (!isAnswer || record(message.metadata).is_visually_hidden_from_conversation === true) {
-    return null;
-  }
+    // ChatGPT keeps hidden drafts whose text is repeated in the visible answer.
+    record(message.metadata).is_visually_hidden_from_conversation !== true;
+  if (!isVisible) return null;
   const parts = Array.isArray(content.parts) ? content.parts : [];
   return parts.filter((part): part is string => typeof part === "string").join("");
+}
+
+/** The Markdown rendition ChatGPT sends beside an answer; empty when there is none. */
+function markdownRendition(message: JsonRecord): string {
+  const markdown = record(record(message.metadata).model_dil_v2).fallbackMarkdown;
+  return typeof markdown === "string" ? markdown : "";
 }
 
 /** True when the text, outside code, holds the component markup only ChatGPT's page can draw. */
@@ -68,6 +70,26 @@ function unwrapEscapedText(text: string): string {
   );
 }
 
+function renderAnswer(text: string, isRendition: boolean): string {
+  return replaceInlineReferences(isRendition ? text : unwrapEscapedText(text)).trim();
+}
+
+function finalAnswer(documents: unknown[]): string | null {
+  let answer: string | null = null;
+  for (const document of documents) {
+    const message = record(record(document).message);
+    const raw = visibleText(message);
+    if (!raw?.trim() || message.status !== "finished_successfully" || message.end_turn !== true) {
+      continue;
+    }
+    const rendition = markdownRendition(message);
+    const useRendition =
+      rendition.trim() !== "" && !/<tool>/i.test(raw) && hasChatGptWebWidgetMarkup(raw);
+    answer = renderAnswer(useRendition ? rendition : raw, useRendition);
+  }
+  return answer;
+}
+
 /**
  * Markdown of the final answer in a complete `/f/conversation` event stream, or null when the
  * stream does not hold one. Plain answers keep the model's exact text, which client tool envelopes
@@ -76,22 +98,44 @@ function unwrapEscapedText(text: string): string {
 export function readChatGptWebAnswerMarkdown(sseText: string): string | null {
   const decoder = new ChatGptWebDeltaV1Decoder();
   decoder.ingest(sseText);
-  let answer: string | null = null;
-  for (const document of decoder.snapshots()) {
+  return finalAnswer(decoder.snapshots());
+}
+
+/** The finished paragraphs of a growing text. ChatGPT may still revise the last one. */
+function settledParagraphs(text: string): string {
+  const openReference = text.lastIndexOf("\uE200");
+  const closed = openReference > text.lastIndexOf("\uE201") ? text.slice(0, openReference) : text;
+  return closed.slice(0, Math.max(0, closed.lastIndexOf("\n\n"))).trimEnd();
+}
+
+export interface ChatGptWebPartialAnswer {
+  /** Finished paragraphs, safe to pass on. */
+  settled: string;
+  /** Everything received so far; the end may still change. */
+  text: string;
+  /** ChatGPT finished the answer: `text` is final. */
+  complete: boolean;
+}
+
+/**
+ * The visible answer while it is being written. It always follows the Markdown rendition when
+ * there is one: whether an answer will contain widgets is not known until they arrive.
+ */
+function partialAnswer(documents: unknown[]): ChatGptWebPartialAnswer | null {
+  for (const document of [...documents].reverse()) {
     const message = record(record(document).message);
-    const raw = finalAnswerText(message);
-    if (raw === null || !raw.trim()) continue;
-    const fallback = record(record(message.metadata).model_dil_v2).fallbackMarkdown;
-    const useFallback =
-      typeof fallback === "string" &&
-      fallback.trim() !== "" &&
-      !/<tool>/i.test(raw) &&
-      hasChatGptWebWidgetMarkup(raw);
-    answer = replaceInlineReferences(
-      useFallback ? (fallback as string) : unwrapEscapedText(raw)
-    ).trim();
+    const raw = visibleText(message);
+    if (!raw?.trim()) continue;
+    const rendition = markdownRendition(message);
+    // Exact replies (JSON, tool envelopes, code) are only passed on complete.
+    if (!rendition.trim() || /^\s*(?:[[{<`]|<escape>)/.test(raw) || /<tool/i.test(raw)) return null;
+    return {
+      settled: renderAnswer(settledParagraphs(rendition), true),
+      text: renderAnswer(rendition, true),
+      complete: message.status === "finished_successfully" && message.end_turn === true,
+    };
   }
-  return answer;
+  return null;
 }
 
 /**
@@ -99,8 +143,12 @@ export function readChatGptWebAnswerMarkdown(sseText: string): string | null {
  * The page still signs and sends its own request; this only observes the response body.
  */
 export class ChatGptWebAnswerStream {
+  private readonly decoder = new ChatGptWebDeltaV1Decoder();
+  private readonly utf8 = new StringDecoder("utf8");
   private requestId: string | null = null;
-  private chunks: Buffer[] = [];
+  /** Data events that arrive before the bytes buffered ahead of them; null once those are read. */
+  private early: Buffer[] | null = [];
+  private pending = "";
   private byteLength = 0;
   private ended = false;
   private failed = false;
@@ -125,27 +173,32 @@ export class ChatGptWebAnswerStream {
     return this.requestId !== null && !this.ended && !this.failed;
   }
 
+  /** Bytes received so far: a change means the turn is alive. */
+  received(): number {
+    return this.byteLength;
+  }
+
+  /** The answer so far, or null when nothing can be shown before the end. */
+  partial(): ChatGptWebPartialAnswer | null {
+    return this.failed ? null : partialAnswer(this.decoder.snapshots());
+  }
+
   /** The complete answer once the stream has ended; null while open or when it holds none. */
   answer(): string | null {
     if (!this.ended || this.failed) return null;
-    try {
-      const answer = readChatGptWebAnswerMarkdown(Buffer.concat(this.chunks).toString("utf8"));
-      if (answer) return answer;
-      this.failed = true;
-      console.warn(
-        `[chatgpt-web] answer stream ended without an answer (${this.byteLength} bytes), reading the page`
-      );
-      return null;
-    } catch (error) {
-      this.failed = true;
-      const reason = error instanceof Error ? error.message : "unknown error";
-      console.warn(`[chatgpt-web] answer stream not decoded, reading the page: ${reason}`);
-      return null;
-    }
+    const answer = finalAnswer(this.decoder.snapshots());
+    if (!answer) this.fail(`ended without an answer (${this.byteLength} bytes)`);
+    return answer;
   }
 
   async detach(): Promise<void> {
     await this.cdp.detach().catch(() => {});
+  }
+
+  private fail(reason: string): void {
+    if (this.failed) return;
+    this.failed = true;
+    console.warn(`[chatgpt-web] answer stream ${reason}, reading the page`);
   }
 
   private listen(): void {
@@ -157,14 +210,18 @@ export class ChatGptWebAnswerStream {
       this.requestId = requestId;
       void this.cdp
         .send("Network.streamResourceContent", { requestId })
-        // Bytes buffered before streaming was enabled precede every later data event.
-        .then(({ bufferedData }) => this.addChunk(bufferedData, true))
-        .catch(() => {
-          this.failed = true;
-        });
+        .then(({ bufferedData }) => {
+          const early = this.early ?? [];
+          this.early = null;
+          for (const chunk of [Buffer.from(bufferedData, "base64"), ...early]) this.ingest(chunk);
+        })
+        .catch(() => this.fail("could not be observed"));
     });
     this.cdp.on("Network.dataReceived", ({ requestId, data }) => {
-      if (requestId === this.requestId && data) this.addChunk(data, false);
+      if (requestId !== this.requestId || !data) return;
+      const chunk = Buffer.from(data, "base64");
+      if (this.early) this.early.push(chunk);
+      else this.ingest(chunk);
     });
     const finish = ({ requestId }: { requestId: string }): void => {
       if (requestId === this.requestId) this.ended = true;
@@ -174,17 +231,23 @@ export class ChatGptWebAnswerStream {
     this.cdp.on("Network.loadingFailed", finish);
   }
 
-  private addChunk(base64: string, first: boolean): void {
-    const chunk = Buffer.from(base64, "base64");
+  /** Decode every complete event; the rest waits for more bytes. */
+  private ingest(chunk: Buffer): void {
+    if (this.failed) return;
     this.byteLength += chunk.length;
     if (this.byteLength > MAX_ANSWER_STREAM_BYTES) {
-      this.failed = true;
-      this.chunks = [];
+      this.fail("is too large");
       return;
     }
-    if (first) this.chunks.unshift(chunk);
-    else this.chunks.push(chunk);
-    const tail = Buffer.concat(this.chunks.slice(-3)).toString("latin1").slice(-64);
-    if (tail.includes(DONE_MARKER)) this.ended = true;
+    this.pending += this.utf8.write(chunk);
+    const boundary = this.pending.lastIndexOf("\n\n");
+    if (boundary < 0) return;
+    const events = this.pending.slice(0, boundary + 2);
+    this.pending = this.pending.slice(boundary + 2);
+    try {
+      if (this.decoder.ingest(events).done) this.ended = true;
+    } catch (error) {
+      this.fail(`not decoded (${error instanceof Error ? error.message : "unknown error"})`);
+    }
   }
 }

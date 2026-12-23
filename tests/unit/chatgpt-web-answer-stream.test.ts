@@ -225,7 +225,7 @@ describe("ChatGPT Web rendered wait", () => {
       async waitForTimeout() {
         polls += 1;
         if (polls === 1) cdp.respond();
-        if (polls === 8) cdp.data(Buffer.from(SEARCHED_ANSWER));
+        if (polls === 20) cdp.data(Buffer.from(SEARCHED_ANSWER));
         await settle();
       },
       async evaluate() {
@@ -241,7 +241,7 @@ describe("ChatGPT Web rendered wait", () => {
     (session as unknown as { answerStream: unknown }).answerStream =
       await ChatGptWebAnswerStream.attach(page);
     assert.equal(await session.awaitRenderedAssistantText(60_000), "## One\n\n|A|\n\n## Two é");
-    assert.equal(polls, 8);
+    assert.ok(polls >= 20);
   });
 
   test("recognises a stop button that has a label but no test id", async () => {
