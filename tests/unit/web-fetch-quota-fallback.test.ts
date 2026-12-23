@@ -427,3 +427,20 @@ test("auto-select reports exhausted pool after Jina insufficient balance with no
     globalThis.fetch = originalFetch;
   }
 });
+
+test("auto-select reports exhausted pool when Olostep is out of credits", async () => {
+  await seedConnection("olostep-search");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    Response.json(
+      { object: "error", code: "insufficient_credits", title: "Out of credits" },
+      { status: 402 }
+    );
+  try {
+    const response = await postWebFetch({});
+    assert.equal(response.status, 429);
+    assert.ok(response.headers.get("Retry-After"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

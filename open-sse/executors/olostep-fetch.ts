@@ -7,7 +7,8 @@
  * `result.html_content`, plus `result.page_metadata`.
  *
  * Markdown and HTML only, so other OmniRoute fetch formats are rejected with 400
- * before any network call. Content is capped at 100,000 characters.
+ * before any network call. Content is capped at 100,000 characters. A target page
+ * that answered 4xx/5xx (`page_metadata.status_code`) is reported as a 422.
  *
  * The key only ever goes to the fixed Olostep host and redirects are refused.
  * Docs: https://docs.olostep.com/features/scrapes
@@ -54,6 +55,79 @@ async function readUpstreamError(response: Response): Promise<string> {
   );
 }
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+}
+
+function buildFetchMetadata(
+  pageMetadata: Record<string, unknown>,
+  includeMetadata: boolean,
+  truncated: boolean
+) {
+  if (!includeMetadata) return null;
+  return {
+    title: nonEmptyString(pageMetadata.title),
+    description: nonEmptyString(pageMetadata.description),
+    ...(truncated ? { truncated: true } : {}),
+  };
+}
+
+/** The target page's own HTTP status, when Olostep reports one. */
+function targetStatus(pageMetadata: Record<string, unknown>): number | null {
+  const status = pageMetadata.status_code;
+  return Number.isInteger(status) ? (status as number) : null;
+}
+
+async function parseScrapeResponse(
+  response: Response,
+  url: string,
+  format: WebFetchFormat,
+  includeMetadata: boolean
+): Promise<WebFetchResult> {
+  if (!response.ok) {
+    return fail(response.status, await readUpstreamError(response));
+  }
+
+  const payload = ((await response.json()) ?? {}) as { result?: Record<string, unknown> };
+  const result = asRecord(payload.result);
+  const pageMetadata = asRecord(result.page_metadata);
+  const status = targetStatus(pageMetadata);
+  // A 4xx/5xx target page is a failed fetch, as with the other executors, not content.
+  if (status !== null && status >= 400) {
+    return fail(422, `Olostep could not fetch the requested URL (target status: ${status})`);
+  }
+
+  const raw = result[`${format}_content`];
+  if (typeof raw !== "string" || !raw.trim()) {
+    return fail(502, "Olostep returned no extractable content");
+  }
+
+  const truncated = raw.length > OLOSTEP_FETCH_MAX_CHARACTERS;
+  const content = truncated ? raw.slice(0, OLOSTEP_FETCH_MAX_CHARACTERS) : raw;
+  return {
+    success: true,
+    data: {
+      provider: OLOSTEP_SEARCH_PROVIDER_ID,
+      url,
+      content,
+      links: [],
+      metadata: buildFetchMetadata(pageMetadata, includeMetadata, truncated),
+      screenshot_url: null,
+    },
+  };
+}
+
+function mapFetchError(err: unknown): WebFetchResult {
+  // The abort reason in olostepFetch is named "TimeoutError"; an external abort
+  // surfaces as "AbortError". Both must reach the 504 branch.
+  if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+    return fail(504, "Olostep request timed out");
+  }
+  const msg =
+    err instanceof Error ? sanitizeErrorMessage(err.message) : sanitizeErrorMessage(String(err));
+  return fail(502, msg);
+}
+
 /**
  * Execute an Olostep scrape request.
  */
@@ -88,50 +162,9 @@ export async function olostepFetch(opts: OlostepFetchOptions): Promise<WebFetchR
       signal: controller.signal,
     });
 
-    if (!response.ok) {
-      return fail(response.status, await readUpstreamError(response));
-    }
-
-    const payload = ((await response.json()) ?? {}) as { result?: Record<string, unknown> };
-    const result = payload.result && typeof payload.result === "object" ? payload.result : {};
-    const raw = result[`${format}_content`];
-    if (typeof raw !== "string" || !raw.trim()) {
-      return fail(502, "Olostep returned no extractable content");
-    }
-
-    const truncated = raw.length > OLOSTEP_FETCH_MAX_CHARACTERS;
-    const content = truncated ? raw.slice(0, OLOSTEP_FETCH_MAX_CHARACTERS) : raw;
-    const pageMetadata =
-      result.page_metadata && typeof result.page_metadata === "object"
-        ? (result.page_metadata as Record<string, unknown>)
-        : {};
-
-    return {
-      success: true,
-      data: {
-        provider: OLOSTEP_SEARCH_PROVIDER_ID,
-        url,
-        content,
-        links: [],
-        metadata: includeMetadata
-          ? {
-              title: nonEmptyString(pageMetadata.title),
-              description: nonEmptyString(pageMetadata.description),
-              ...(truncated ? { truncated: true } : {}),
-            }
-          : null,
-        screenshot_url: null,
-      },
-    };
+    return await parseScrapeResponse(response, url, format, includeMetadata);
   } catch (err: unknown) {
-    // The abort reason above is named "TimeoutError"; an external abort surfaces as
-    // "AbortError". Both must reach the 504 branch.
-    if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
-      return fail(504, "Olostep request timed out");
-    }
-    const msg =
-      err instanceof Error ? sanitizeErrorMessage(err.message) : sanitizeErrorMessage(String(err));
-    return fail(502, msg);
+    return mapFetchError(err);
   } finally {
     clearTimeout(timeoutId);
   }

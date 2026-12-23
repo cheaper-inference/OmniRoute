@@ -71,6 +71,7 @@ const QUOTA_STATUS_PROVIDERS = new Set<WebFetchProviderId>([
   "firecrawl",
   "tavily-search",
   "tinyfish",
+  "olostep-search",
 ]);
 
 type RouteCredentials = WebFetchCredentials & { connectionId?: string };

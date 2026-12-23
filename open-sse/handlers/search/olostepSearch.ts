@@ -67,37 +67,40 @@ export function buildOlostepSearchRequest(
   };
 }
 
+function olostepLinks(data: unknown): unknown[] {
+  const result =
+    data && typeof data === "object" && "result" in data && data.result
+      ? (data.result as { links?: unknown })
+      : null;
+  return result && Array.isArray(result.links) ? result.links : [];
+}
+
+function toOlostepLinkItem(link: unknown): { title: string; url: string; snippet: string } | null {
+  const candidate = link as { url?: unknown; title?: unknown; description?: unknown };
+  if (!link || typeof candidate.url !== "string") return null;
+  const url = candidate.url;
+  if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) return null;
+  return {
+    url,
+    title: typeof candidate.title === "string" && candidate.title ? candidate.title : url,
+    snippet: typeof candidate.description === "string" ? candidate.description : "",
+  };
+}
+
 export function normalizeOlostepSearchResponse(
   data: unknown,
   makeResult: MakeResult,
   domainFilter?: string[]
 ): { results: SearchResult[]; totalResults: null } {
-  const result =
-    data && typeof data === "object" && "result" in data && data.result
-      ? (data.result as { links?: unknown })
-      : null;
-  const links = result && Array.isArray(result.links) ? result.links : [];
   const now = new Date().toISOString();
   const results: SearchResult[] = [];
   // A malformed include must still restrict results, as with the other adapters.
   const matchesDomain = createDomainFilter(domainFilter);
 
-  for (const link of links) {
-    if (!link || typeof link.url !== "string") continue;
-    if (!/^https?:\/\//i.test(link.url) || !URL.canParse(link.url)) continue;
-    if (!matchesDomain(link.url)) continue;
-    results.push(
-      makeResult(
-        OLOSTEP_SEARCH_PROVIDER_ID,
-        {
-          url: link.url,
-          title: typeof link.title === "string" && link.title ? link.title : link.url,
-          snippet: typeof link.description === "string" ? link.description : "",
-        },
-        results.length,
-        now
-      )
-    );
+  for (const link of olostepLinks(data)) {
+    const item = toOlostepLinkItem(link);
+    if (!item || !matchesDomain(item.url)) continue;
+    results.push(makeResult(OLOSTEP_SEARCH_PROVIDER_ID, item, results.length, now));
   }
 
   return { results, totalResults: null };

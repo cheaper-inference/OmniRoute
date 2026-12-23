@@ -287,7 +287,7 @@ test("caps fetched content at 100,000 characters and flags truncation", async (t
   assert.equal(result.data?.metadata?.truncated, true);
 });
 
-test("keeps the upstream status, sanitizes the message and never echoes the key", async (t) => {
+test("keeps the upstream status and sanitizes the message", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
     Response.json(
       { object: "error", code: "insufficient_credits", title: "Out of credits", detail: "" },
@@ -298,7 +298,36 @@ test("keeps the upstream status, sanitizes the message and never echoes the key"
   assert.equal(result.success, false);
   assert.equal(result.status, 402);
   assert.match(String(result.error), /Olostep error 402: Out of credits/);
-  assert.ok(!String(result.error).includes(key));
+});
+
+test("redacts a key that the upstream echoes back in its error", async (t) => {
+  const echoed = "unit-example-value-0000";
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json(
+      { object: "error", code: "invalid_api_key", detail: `Rejected Bearer ${echoed}` },
+      { status: 401 }
+    )
+  );
+  const result = await fetchPage({ credentials: { apiKey: echoed } });
+  assert.equal(result.success, false);
+  assert.equal(result.status, 401);
+  assert.match(String(result.error), /Bearer \[REDACTED\]/);
+  assert.ok(!String(result.error).includes(echoed));
+});
+
+test("a target page that answered 4xx is a 422, not content", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      result: {
+        markdown_content: "# Not Found",
+        page_metadata: { status_code: 404, title: "Not Found" },
+      },
+    })
+  );
+  const result = await fetchPage();
+  assert.equal(result.success, false);
+  assert.equal(result.status, 422);
+  assert.match(String(result.error), /target status: 404/);
 });
 
 test("empty content is a 502 and a timeout is a 504", async (t) => {
