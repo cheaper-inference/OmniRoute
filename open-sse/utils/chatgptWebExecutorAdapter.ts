@@ -19,7 +19,7 @@ import {
   type ChatGptWebBrowserTurnResult,
   type ChatGptWebUiSelection,
 } from "./chatgptWebBrowserSession.ts";
-import { sanitizeErrorMessage } from "./error.ts";
+import { sanitizeErrorMessage } from "./errorSanitization.ts";
 import { chatGptWebChunk, ChatGptWebLiveResponse } from "./chatgptWebLiveResponse.ts";
 import { parseToolCallsFromText, serializeToolsToPrompt } from "../translator/webTools.ts";
 
