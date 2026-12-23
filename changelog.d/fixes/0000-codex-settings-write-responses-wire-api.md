@@ -1,0 +1,1 @@
+- **fix(cli-tools):** The Codex settings page no longer offers the Chat Completions wire API, and Apply always writes `wire_api = "responses"`: Codex CLI refuses to load a config that holds `wire_api = "chat"`. If OmniRoute wrote `chat` into your `~/.codex/config.toml` before, press Apply once.
