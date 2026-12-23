@@ -603,18 +603,18 @@ function hasUpstreamErrorFrame(text: string): boolean {
 }
 
 function classifyBufferedStreamVerdict(
-  read: BoundedReadOutcome,
+  text: string,
   targetFormat: string,
   clientFormat: string
 ): BufferedTurnVerdict | null {
   // A Gemini parser rejection ends the turn with a transient finish; the loop replays it once.
   if (
     wantsGeminiTransientFinishRetry(targetFormat, clientFormat) &&
-    textHasGeminiTransientFinish(read.text)
+    textHasGeminiTransientFinish(text)
   ) {
     return { kind: "retry", reason: TRANSIENT_FINISH_RETRY_REASON };
   }
-  if (hasUpstreamErrorFrame(read.text)) {
+  if (hasUpstreamErrorFrame(text)) {
     return { kind: "pass", why: "upstream reported a structured error frame" };
   }
   return null;
@@ -657,7 +657,7 @@ export function judgeBufferedTurn(
       ? { kind: "pass", why: "stream dropped after the client went away" }
       : { kind: "retry", reason: "stream dropped before any output" };
   }
-  const specialVerdict = classifyBufferedStreamVerdict(read, targetFormat, clientFormat);
+  const specialVerdict = classifyBufferedStreamVerdict(read.text, targetFormat, clientFormat);
   if (specialVerdict) return specialVerdict;
   const summary = summarizeReplayedUpstreamTurn(read.text, targetFormat, clientFormat);
   if (!summary) return { kind: "pass", why: "turn could not be summarized" };
