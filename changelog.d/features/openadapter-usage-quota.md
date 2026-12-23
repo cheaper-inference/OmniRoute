@@ -1,0 +1,1 @@
+- **feat(providers):** Show OpenAdapter 5-hour, daily, weekly and monthly plan quota in Provider Limits and use all but the daily window in quota-aware routing — thanks @marcodiniz
