@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b652",
+    "batchId": "b653",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b652-6619ce05bc44",
-    "candidateSha": "6619ce05bc44cc43f4efa58f224e95c004e03d89",
-    "baseSha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
-    "treeSha": "d843b89dac9875c26e145af575d1fa7697fa6719",
+    "candidateRef": "omni-queue/release-v3.8.56/b653-f45298f84355",
+    "candidateSha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
+    "baseSha": "6619ce05bc44cc43f4efa58f224e95c004e03d89",
+    "treeSha": "05001a6029414c8c7ad797c94e7a5a5874d7f441",
     "prs": [
+      {
+        "n": 23938,
+        "head": "ffde298868faaecf2961bef07229f8bde018ea02",
+        "title": "docs: drop retiring OpenAI speech models and a stale MCP tool count",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T22:18:55Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-23T22:20:12.765Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
+    "chainPrs": [
       {
         "n": 23933,
         "head": "f53841794d1cf81e964a32951ff54e2f484db760",
@@ -17,14 +31,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T22:06:53Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T22:14:01.446Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "6619ce05bc44cc43f4efa58f224e95c004e03d89",
+      "ref": "omni-queue/release-v3.8.56/b652-6619ce05bc44",
+      "status": "green",
+      "startedAt": "2026-12-23T22:14:01.446Z",
+      "signatures": []
+    },
     {
       "baseSha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
       "ref": "omni-queue/release-v3.8.56/b651-babfaf8b4131",
@@ -87,78 +103,21 @@
       "status": "green",
       "startedAt": "2026-12-23T16:51:47.262Z",
       "signatures": []
-    },
-    {
-      "baseSha": "8707b3f5b93a70a47e7d24e9617fafa25c9dd3aa",
-      "ref": "omni-queue/release-v3.8.56/b642-8707b3f5b93a",
-      "status": "green",
-      "startedAt": "2026-12-23T16:39:31.432Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 653,
-    "ciRuns": 533,
-    "landedPrs": 1264,
-    "landedBatches": 484,
+    "batchSeq": 654,
+    "ciRuns": 534,
+    "landedPrs": 1265,
+    "landedBatches": 485,
     "redBatches": 50,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T06:31:46.163Z",
-      "type": "landed",
-      "batchId": "b602",
-      "prs": [
-        23742,
-        23745,
-        19800,
-        22655,
-        23737
-      ],
-      "sha": "b25990fde106b8b0817d99efcab850ea84e5664e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50990968472"
-    },
-    {
-      "at": "2026-12-22T07:36:37.612Z",
-      "type": "batch-started",
-      "batchId": "b603",
-      "prs": [
-        23757
-      ],
-      "sha": "5cfe7193afc9010dd8a2f6fa2d0451f5e7e296b2",
-      "detail": "1 PR(s) on b25990fde106; window 9",
-      "labeledAt": {
-        "23757": "2026-12-22T07:35:33Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51001686520"
-    },
-    {
-      "at": "2026-12-22T07:42:30.582Z",
-      "type": "batch-started",
-      "batchId": "b604",
-      "prs": [
-        23713,
-        23738,
-        23651
-      ],
-      "sha": "577fcff2dadba98c68c2b2d03ea785850ff67568",
-      "detail": "3 PR(s) on 5cfe7193afc9; window 9; stacked on b603, compared with b25990fde106",
-      "labeledAt": {
-        "23651": "2026-12-22T07:41:19Z",
-        "23713": "2026-12-22T07:40:54Z",
-        "23738": "2026-12-22T07:41:07Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51002584840"
-    },
     {
       "at": "2026-12-22T08:02:00.042Z",
       "type": "checks-green",
@@ -2747,9 +2706,46 @@
       ],
       "sha": "6619ce05bc44cc43f4efa58f224e95c004e03d89",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51455473332"
+    },
+    {
+      "at": "2026-12-23T22:41:03.853Z",
+      "type": "land-blessed",
+      "batchId": "b652",
+      "prs": [
+        23933
+      ],
+      "sha": "6619ce05bc44cc43f4efa58f224e95c004e03d89",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51455473332"
+    },
+    {
+      "at": "2026-12-23T22:41:06.136Z",
+      "type": "landed",
+      "batchId": "b652",
+      "prs": [
+        23933
+      ],
+      "sha": "6619ce05bc44cc43f4efa58f224e95c004e03d89",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51455473332"
+    },
+    {
+      "at": "2026-12-23T22:41:58.507Z",
+      "type": "batch-started",
+      "batchId": "b654",
+      "prs": [
+        23953
+      ],
+      "sha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
+      "detail": "1 PR(s) on f45298f84355; window 11; stacked on b653, compared with babfaf8b4131",
+      "labeledAt": {
+        "23953": "2026-12-23T22:19:42Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51455473332"
     }
   ],
-  "updatedAt": "2026-12-23T22:41:01.288Z",
+  "updatedAt": "2026-12-23T22:41:59.950Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2760,22 +2756,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T22:19:39.927Z",
+  "lastFullReadAt": "2026-12-23T22:41:12.879Z",
   "stack": [
     {
-      "batchId": "b653",
-      "candidateRef": "omni-queue/release-v3.8.56/b653-f45298f84355",
-      "candidateSha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
-      "baseSha": "6619ce05bc44cc43f4efa58f224e95c004e03d89",
+      "batchId": "b654",
+      "candidateRef": "omni-queue/release-v3.8.56/b654-7ffe806cbaec",
+      "candidateSha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
+      "baseSha": "f45298f84355b00dd6d62a5f5e56b5e1ca5afdb6",
       "compareSha": "babfaf8b4131b23bd2fae059f3c5e5526064a0f6",
-      "treeSha": "05001a6029414c8c7ad797c94e7a5a5874d7f441",
+      "treeSha": "a43ed891593003619aa005902f14b59d9469545f",
       "prs": [
         {
-          "n": 23938,
-          "head": "ffde298868faaecf2961bef07229f8bde018ea02",
-          "title": "docs: drop retiring OpenAI speech models and a stale MCP tool count",
+          "n": 23953,
+          "head": "b4845980871edfcf02f59fe5a085a854687836e3",
+          "title": "chore(ci): drop the Sonar memory diagnostic",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T22:18:55Z"
+          "labeledAt": "2026-12-23T22:19:42Z"
         }
       ],
       "chainPrs": [
@@ -2785,14 +2781,17 @@
           "title": "fix(sse): say a retired model is gone instead of \"No active credentials\"",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-23T22:06:53Z"
+        },
+        {
+          "n": 23938,
+          "head": "ffde298868faaecf2961bef07229f8bde018ea02",
+          "title": "docs: drop retiring OpenAI speech models and a stale MCP tool count",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T22:18:55Z"
         }
       ],
-      "startedAt": "2026-12-23T22:20:12.765Z",
+      "startedAt": "2026-12-23T22:41:54.839Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-23T22:41:01.288Z"
-  }
+  ]
 }
