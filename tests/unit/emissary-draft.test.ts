@@ -8,7 +8,7 @@ import {
   applyLoadedRouterModels,
   applyPreset,
   applyRouterModel,
-  dropUnfinishedEmissaryBlocks,
+  cleanEmissaryBlocks,
   emissaryDraftProblem,
   emissarySaveProblem,
   patchEmissaryDraft,
@@ -358,8 +358,25 @@ test("a finished stored block is never dropped", () => {
   for (const strategy of ["auto", "lkgp", "priority"]) {
     for (const routerStrategy of ["emissary", "rules"]) {
       const drafts = { chat: { models: [], strategy, config: { routerStrategy, emissary } } };
-      assert.deepEqual(dropUnfinishedEmissaryBlocks(drafts), drafts);
+      assert.deepEqual(cleanEmissaryBlocks(drafts), drafts);
     }
+  }
+});
+
+test("fields the form doesn't know neither block the save nor reach it", () => {
+  const full = applyRouterModel({}, routerModel(), suggested);
+  const [first, ...rest] = full.models ?? [];
+  const stored = { ...full, extra: 1, models: [{ ...first, note: "x" }, ...rest] };
+  for (const routerStrategy of ["emissary", "rules"]) {
+    const plan = (emissary: unknown) => ({
+      models: ["acme/large"],
+      strategy: "auto",
+      config: { routerStrategy, emissary },
+    });
+    assert.equal(emissarySaveProblem(plan(stored)), null);
+    const saved = cleanEmissaryBlocks({ chat: plan(stored) });
+    assert.deepEqual(saved, { chat: plan(full) });
+    assert.equal(comboRuntimeConfigSchema.safeParse(saved.chat.config).success, true);
   }
 });
 
@@ -371,7 +388,7 @@ test("an unfinished block is left out of the save, in every plan", () => {
     strategy: "auto",
     config: { routerStrategy, ...(emissary ? { emissary } : {}) },
   });
-  const saved = dropUnfinishedEmissaryBlocks({
+  const saved = cleanEmissaryBlocks({
     // Left over from another strategy: the schema would refuse a field the user can't see.
     chat: plan("rules", partial),
     // A plan without models serves nothing, so it doesn't block the save either.

@@ -233,7 +233,7 @@ export function emissarySaveProblem(
   if (!plan || plan.models.length === 0 || plan.strategy !== "auto") return null;
   const { routerStrategy, emissary } = plan.config;
   if (routerStrategy !== EMISSARY_ROUTER_STRATEGY) return null;
-  return emissaryDraftProblem((emissary ?? {}) as EmissaryDraft);
+  return emissaryDraftProblem(readEmissaryDraft(emissary));
 }
 
 /** The config patch for picking a router strategy: a first-time `emissary` gets the first key. */
@@ -249,11 +249,12 @@ export function routerStrategyPatch(
 }
 
 /**
- * Leave an unfinished block out of the save. The schema checks it under every strategy, so one
- * left over from another strategy would refuse the combo for a field the user can't see. While
- * `emissary` is in use, `emissarySaveProblem` stops the save first.
+ * Make each block one the save accepts, because the schema checks it under every strategy and would
+ * refuse the combo for something the user can't see. Fields the form doesn't know are removed, and
+ * an unfinished block is left out. While `emissary` is in use, `emissarySaveProblem` stops the save
+ * of an unfinished one first.
  */
-export function dropUnfinishedEmissaryBlocks<
+export function cleanEmissaryBlocks<
   T extends Record<string, { config?: Record<string, unknown> } | undefined>,
 >(drafts: T): T {
   return Object.fromEntries(
@@ -262,7 +263,11 @@ export function dropUnfinishedEmissaryBlocks<
       if (emissary === undefined || emissaryRoutingConfigSchema.safeParse(emissary).success) {
         return [endpoint, draft];
       }
-      const config = withoutUndefined({ ...draft?.config, emissary: undefined });
+      const known = readEmissaryDraft(emissary);
+      const config = withoutUndefined({
+        ...draft?.config,
+        emissary: emissaryDraftProblem(known) ? undefined : known,
+      });
       return [endpoint, { ...draft, config }];
     })
   ) as T;
