@@ -947,9 +947,10 @@ to the upstream provider or back to the client.
   `password: required` stays readable; a value that starts with `$` or `%` (a
   variable reference) is left alone.
 - The guardrail rewrites (`modifiedPayload` / `modifiedResponse`) and annotates
-  (`meta.credentialsRedacted`, `meta.count`). It blocks in one case only: a payload nested
-  deeper than 64 levels cannot be checked for credentials, so it is refused rather than
-  forwarded unmasked.
+  (`meta.credentialsRedacted`, `meta.count`). The guardrail refuses payloads it cannot safely
+  inspect. Optional pre-dispatch credential protection runs before upstream dispatch and may
+  return a service-unavailable response (`503`) if protection cannot complete, rather than
+  forwarding an unchecked request.
 
 Regression guard: `tests/unit/credential-masker-guardrail.test.ts`.
 
