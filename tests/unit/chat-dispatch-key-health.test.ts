@@ -551,6 +551,44 @@ for (const replaced of [false, true]) {
   });
 }
 
+test("request-scoped refusals keep shouldFallback false", async () => {
+  const { markAccountUnavailable } = await import("../../src/sse/services/auth.ts");
+  const { OPENROUTER_GUARDRAIL_CODE } = await import("../../open-sse/utils/providerSafety.ts");
+  const row = await createProviderConnection({
+    provider: "openrouter",
+    authType: "apikey",
+    apiKey: "sk-request-scoped-new",
+    isActive: true,
+    testStatus: "active",
+  });
+  const connectionId = String(row.id);
+  const response = new Response(null, { status: 403 });
+  bindApiKeyFailureFence(response, {
+    connectionId,
+    provider: "openrouter",
+    keyId: "primary",
+    material: "sk-request-scoped-old",
+    sequence: 1,
+  });
+  try {
+    const verdict = await runWithApiKeyFailureFence(response, () => {
+      assert.equal(isCurrentApiKeyFailure(connectionId), false);
+      return markAccountUnavailable(
+        connectionId,
+        403,
+        "refused",
+        "openrouter",
+        "fixture/model",
+        null,
+        { structuredError: { code: OPENROUTER_GUARDRAIL_CODE } }
+      );
+    });
+    assert.equal(verdict.shouldFallback, false);
+  } finally {
+    await updateProviderConnection(connectionId, { isActive: false });
+  }
+});
+
 test("the eviction floor does not supersede a retained slot's own watermark", async () => {
   const { apiKeyDispatchWatermark, noteSettledApiKeyDispatch } =
     await import("../../open-sse/handlers/chatCore/apiKeyFailureFence.ts");

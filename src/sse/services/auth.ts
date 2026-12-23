@@ -3211,7 +3211,6 @@ export async function markAccountUnavailable(
 
   try {
     await currentMutex;
-    if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
     if (provider === "codex" && !mayWriteCodexConnection(connectionId))
       return { shouldFallback: true, cooldownMs: 0 };
 
@@ -3223,6 +3222,7 @@ export async function markAccountUnavailable(
     ) {
       return { shouldFallback: false, cooldownMs: 0 };
     }
+    if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
 
     // STRICT_ZERO_COST: this connection just failed (whatever the reason) —
     // drop any cached "SAFE" free-allowance reading for it immediately rather
