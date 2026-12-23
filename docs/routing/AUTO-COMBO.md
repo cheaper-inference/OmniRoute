@@ -1010,9 +1010,9 @@ As JSON:
 ```
 
 `label` is Emissary's name for a model, and `targets` are the combo models that serve it.
-`effortRouting` lets Emissary set the reasoning effort. Optional: `confidence` (0–1), `isZdr`,
-`timeoutMs` (100–5000, default 3000) and `circuitBreakerEnabled`. Without `connectionId`, the
-key is `OMNIROUTE_EMISSARY_API_KEY`.
+With `effortRouting`, Emissary's reasoning effort replaces the client's. Optional: `confidence`
+(0–1), `isZdr`, `timeoutMs` (100–5000, default 3000) and `circuitBreakerEnabled`. Without
+`connectionId`, the key is `OMNIROUTE_EMISSARY_API_KEY`.
 
 **Which models are used.** Only the mapped ones. One that can't take the request, for example
 because its context window is too small, is tried last. If none of the mapped models is in the
@@ -1020,19 +1020,24 @@ combo any more, the combo's other models serve the request, as with an invalid c
 
 **When Emissary can't decide** (no key, timeout, error), the default's models are tried first,
 then the other mapped ones. The log says `emissary: fallback (<reason>)`. After three timeouts,
-network errors or 5xx in a row, the combo skips Emissary for `circuitBreakerCooldownSeconds` (30).
+network errors or 5xx without a success in between, the combo skips Emissary for
+`circuitBreakerCooldownSeconds` (30).
 
 **What leaves the box.** The messages, system prompt, tool definitions, token limits, reasoning
 and output settings and `prompt_cache_key`; the combo's name, Emissary settings and mapped
 models with their known price, context window and vision support; and client, session, task and
 request identifiers. Tool connection settings (URLs, headers, tokens) are removed. Images, audio,
-video and files become a placeholder; plain-text documents and tool-call arguments are sent as
-is. The client's API key and cookies are never sent. Zero data retention is requested by default
-(`isZdr`).
+video and files become a placeholder, and their names and titles aren't sent. Any other string in
+a message that isn't in a known text or label field, such as a signature, becomes a placeholder
+too. The text of plain-text documents and tool-call arguments are sent as is. The client's API key
+and cookies are never sent. Zero data retention is requested by default (`isZdr`).
+
+Routing requests and usage reports don't go through the proxies configured in the dashboard.
 
 **Usage reports.** Emissary's fee depends on reported usage. For a request it routed, OmniRoute
 sends at most one report, in the background: the model, status and token counts of the answer the
-client got. Estimates are never sent, so an answer without provider counts isn't reported.
+client got. Estimates are never sent, so an answer without provider counts isn't reported. Nor is
+one that failed or was cut off because the client left or the stream broke.
 
 **Models that can't report usage** aren't used, and saving a combo that maps one is refused:
 
