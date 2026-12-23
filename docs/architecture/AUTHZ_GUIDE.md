@@ -81,15 +81,18 @@ supplemented:
   Check the actual ID-token claim for this client before enabling role-only
   admission; the application does not read access-token roles. IdP-side token
   refusal can supplement but does not replace this application-side check.
-- On success it mints the **exact same** 30-day `auth_token` JWT the password
-  login issues (`src/app/api/auth/login/route.ts`), so the rest of the
-  dashboard session pipeline (auto-refresh, cookie flags) is unchanged —
-  OIDC only replaces how the cookie gets minted, not what it grants. Changes
-  to IdP roles/groups do not invalidate existing OmniRoute sessions; logout,
-  password rotation, or session expiry still govern their lifetime.
+- On success it mints the same 30-day `auth_token` JWT the password login
+  issues (`src/app/api/auth/login/route.ts`), plus an `oidc: true` claim that
+  marks how the session was opened. The rest of the dashboard session pipeline
+  (auto-refresh, cookie flags) is unchanged — OIDC only replaces how the cookie
+  gets minted, not what it grants. By default, changes to IdP roles/groups do
+  not invalidate existing OmniRoute sessions; logout, password rotation, or
+  session expiry still govern their lifetime. See
+  [OIDC session revalidation](#oidc-session-revalidation) to change that.
 - Every `oidc*` setting (`oidcEnabled`, `oidcDisablePasswordLogin`,
   `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) is in `SECURITY_IMPACTING_SETTINGS_KEYS`
+  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`,
+  `oidcSessionRevalidationMinutes`) is in `SECURITY_IMPACTING_SETTINGS_KEYS`
   (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
   answers `400 PASSWORD_REQUIRED` unless the body carries the management
   password as `currentPassword` (`401 PASSWORD_MISMATCH` when it is wrong).
@@ -119,6 +122,63 @@ supplemented:
   dashboard session state (`sessionsValidAfter`, `revokedDashboardSessions`).
   Importing an older backup therefore cannot revive a session that a password
   change or a sign-out already ended.
+
+#### OIDC session revalidation
+
+`oidcSessionRevalidationMinutes` (default `0` = off, at most `1440`) makes OmniRoute ask the
+identity provider again whether an OIDC dashboard session may continue. `15` is a reasonable
+start. Set it with `PATCH /api/settings`. It needs `STORAGE_ENCRYPTION_KEY`; without one the
+request fails with `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Password and passkey sessions and
+OIDC tokens on `/v1/*` are not affected.
+
+**How it works.** At sign-in the refresh token is stored on the server, encrypted, in the record
+of that session. It is never put in a cookie, a log or an API response. Once the interval has
+passed, the next request from a person using the dashboard triggers a standard
+`grant_type=refresh_token` call (`src/lib/auth/oidcSessionRevalidation.ts`). Parallel requests
+share one call, and a rotated refresh token is saved before the session continues.
+
+| Provider answer                                                                                | Result                                                      |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Success, with an ID token for the same `iss` and `sub` that passes the admission rules         | The session continues                                       |
+| Success without an ID token                                                                    | The session continues, but **roles are not checked again**  |
+| An invalid ID token, another user, or a user who no longer passes admission                    | The session ends                                            |
+| `invalid_grant`                                                                                | The session ends                                            |
+| Timeout, network error, 5xx, or another error such as `invalid_client` (a wrong client secret) | Retried each minute; the session ends after 10 more minutes |
+
+An ended session is refused everywhere the cookie is accepted, and is audited as
+`auth.oidc.session_ended` with a `reason`.
+
+**Revocation delay.** A user removed at the provider can keep using the dashboard until the next
+check, so for up to the interval. If the provider cannot be reached, or the tab is only polling,
+the limit is the interval plus 10 minutes. The normal session lifetime still applies: this mode
+can only end a session earlier.
+
+**Limits and side effects:**
+
+- **Refresh token required.** If the provider returns none, the sign-in fails with
+  `oidc_error=no_refresh_token` instead of opening a session that cannot be checked. Some
+  providers need `offline_access` in `oidcScopes`. Such a token may outlive the provider's own
+  SSO session, so signing out there may not end the OmniRoute session.
+- **Roles need a refreshed ID token.** OpenID Connect lets a provider omit it. Then only the end of
+  the grant is noticed, not a removed role. A refreshed ID token that lacks the claim or verified
+  email your admission rule reads does not pass it, and the session ends.
+- **Idle tabs.** A refresh can count as activity at the provider. Only opening a page, or a request
+  within a minute of pointer or keyboard input, triggers one. The dashboard signals input with the
+  short-lived `omniroute_active` cookie, which grants nothing. A tab left open keeps polling, but
+  is refused after the interval plus 10 minutes.
+- **Switching the mode on** ends existing OIDC sessions, because they have no stored refresh token.
+  Sessions opened by a release without this feature have no `oidc` mark and cannot be told apart
+  from password sessions: they last until sign-out, a password change or expiry. Change the
+  management password to end them at once.
+- **Switching the mode off** deletes all stored refresh tokens. Sign-out, a password change and
+  the end of a session delete them too; an expired record is removed at the next session write.
+- **Changing `oidcIssuer` or `oidcClientId`** ends the affected sessions at their next check. The
+  token is never sent to the new provider.
+- **Changing the management password** from an OIDC session signs that browser out as well. It has
+  to sign in through the provider again.
+- **Sign-out is local.** It deletes the stored token but does not revoke it at the provider.
+- **Backups.** A full database backup contains the encrypted tokens, like other stored
+  credentials. The JSON part of an export does not.
 
 #### Optional TOTP two-factor login (#16619)
 

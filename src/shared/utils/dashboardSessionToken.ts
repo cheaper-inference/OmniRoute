@@ -13,6 +13,11 @@
  * tests/unit/dashboard-session-verifier-source-guard.test.ts).
  */
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
+import {
+  OIDC_REVALIDATION_GRACE_MS,
+  OIDC_SESSION_CLAIM,
+  oidcRevalidationIntervalMs,
+} from "./oidcSession";
 
 export const DASHBOARD_SESSION_COOKIE = "auth_token";
 export const DASHBOARD_SESSION_CLAIM = "authenticated";
@@ -58,11 +63,14 @@ export type DashboardSessionMintOptions = {
   iat?: number;
   /** A session opened with a passkey names it, so deleting that passkey ends the session. */
   passkeyId?: unknown;
+  /** True for a session opened through OIDC, so provider revalidation can apply to it. */
+  oidc?: unknown;
 };
 
-function sessionClaims(passkeyId: unknown): JWTPayload {
+function sessionClaims({ passkeyId, oidc }: DashboardSessionMintOptions): JWTPayload {
   const claims: JWTPayload = { [DASHBOARD_SESSION_CLAIM]: true };
   if (typeof passkeyId === "string" && passkeyId.length > 0) claims.passkeyId = passkeyId;
+  if (oidc === true) claims[OIDC_SESSION_CLAIM] = true;
   return claims;
 }
 
@@ -79,7 +87,7 @@ export async function mintDashboardSessionToken(
   const exp = now + dashboardSessionMaxAgeSeconds();
   const { reserveDashboardSessionExpiry } = await import("@/lib/db/dashboardSessions");
   reserveDashboardSessionExpiry(jti, exp);
-  return new SignJWT(sessionClaims(options.passkeyId))
+  return new SignJWT(sessionClaims(options))
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt(refreshing ? options.iat : now)
     .setJti(jti)
@@ -121,6 +129,27 @@ async function passkeyClaimStillValid(payload: JWTPayload): Promise<boolean> {
   try {
     const { getPasskeyById } = await import("@/lib/db/passkeys");
     return getPasskeyById(passkeyId) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * With provider revalidation on, an OIDC session is good only while its last successful check is
+ * recent. The authz pipeline makes the checks; this only reads the outcome, so every place that
+ * trusts the cookie sees it. No stored grant means nothing can be checked: sign in again.
+ */
+async function oidcSessionStillValid(payload: JWTPayload): Promise<boolean> {
+  if (payload[OIDC_SESSION_CLAIM] !== true) return true;
+  try {
+    const { getCachedSettings } = await import("@/lib/db/readCache");
+    const intervalMs = oidcRevalidationIntervalMs(
+      (await getCachedSettings()) as Record<string, unknown>
+    );
+    if (intervalMs === 0) return true;
+    const { readOidcSessionGrant } = await import("@/lib/db/dashboardSessions");
+    const grant = payload.jti ? readOidcSessionGrant(payload.jti) : null;
+    return grant !== null && Date.now() < grant.checkedAt + intervalMs + OIDC_REVALIDATION_GRACE_MS;
   } catch {
     return false;
   }
@@ -191,6 +220,7 @@ export async function verifyDashboardSessionToken(
     if (payload) {
       if (await isDashboardSessionEnded(payload, token)) return null;
       if (!(await passkeyClaimStillValid(payload))) return null;
+      if (!(await oidcSessionStillValid(payload))) return null;
       return payload;
     }
     return null;

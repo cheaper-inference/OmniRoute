@@ -1,10 +1,31 @@
 import type { JWTPayload } from "jose";
 import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { getDbInstance } from "./core";
+import { decrypt, encrypt, looksEncrypted } from "./encryption";
 import type { SqliteAdapter } from "./adapters/types";
 
-const NAMESPACE = "dashboardSessionLifetimes";
-type Lifetime = { exp: number; revoked: boolean };
+export const DASHBOARD_SESSION_NAMESPACE = "dashboardSessionLifetimes";
+const NAMESPACE = DASHBOARD_SESSION_NAMESPACE;
+
+/** What is needed to ask the identity provider whether an OIDC session may continue. */
+export type OidcSessionGrant = {
+  /** Encrypted at rest; null when the stored value cannot be decrypted. */
+  refreshToken: string | null;
+  /** Identity in the first ID token; a refreshed one must carry the same values. */
+  iss: string;
+  sub: string;
+  nonce: string;
+  /** The configuration that issued the token, so it is never sent to another provider. */
+  issuer: string;
+  clientId: string;
+  /** Last successful check, and the earliest retry after a failed one (unix milliseconds). */
+  checkedAt: number;
+  retryAt?: number;
+};
+
+// The grant lives inside the session row on purpose: ending the session rewrites the row without
+// it, so the token cannot outlive a sign-out, and pruning removes both together.
+type Lifetime = { exp: number; revoked: boolean; oidc?: OidcSessionGrant };
 
 function sessionKey(payload: JWTPayload, token: string): string {
   return typeof payload.jti === "string" && payload.jti.length > 0
@@ -53,7 +74,7 @@ export function reserveDashboardSessionExpiry(jti: string, exp: number): void {
     const key = `jti:${jti}`;
     const current = read(db, key);
     if (current?.revoked) throw new Error("Dashboard session has ended");
-    write(db, key, { exp: Math.max(exp, current?.exp ?? 0), revoked: false });
+    write(db, key, { ...current, exp: Math.max(exp, current?.exp ?? 0), revoked: false });
   });
   db.flush?.();
 }
@@ -74,4 +95,60 @@ export function revokeDashboardSession(payload: JWTPayload, token: string): void
   // retried on the next flush/checkpoint, because the new image is already
   // published.
   db.flush?.();
+}
+
+/** The grant of a live OIDC session, or null when the session has none or has ended. */
+export function readOidcSessionGrant(jti: string): OidcSessionGrant | null {
+  const record = read(getDbInstance(), `jti:${jti}`);
+  if (!record?.oidc || record.revoked) return null;
+  return { ...record.oidc, refreshToken: decrypt(record.oidc.refreshToken) ?? null };
+}
+
+/** Bind a grant to a freshly minted session. Throws instead of storing a plaintext token. */
+export function storeOidcSessionGrant(jti: string, grant: OidcSessionGrant): void {
+  if (!writeGrant(jti, () => grant)) throw new Error("Dashboard session has ended");
+}
+
+/**
+ * Change a stored grant. Returns false, and writes nothing, when the session ended or lost its
+ * grant in the meantime, so a sign-out during an in-flight refresh wins.
+ */
+export function updateOidcSessionGrant(jti: string, patch: Partial<OidcSessionGrant>): boolean {
+  return writeGrant(jti, (stored) => (stored ? { ...stored, ...patch } : null));
+}
+
+function writeGrant(
+  jti: string,
+  next: (stored: OidcSessionGrant | undefined) => OidcSessionGrant | null
+): boolean {
+  const db = getDbInstance();
+  const key = `jti:${jti}`;
+  let written = false;
+  db.immediate(() => {
+    pruneExpired(db);
+    const record = read(db, key);
+    const grant = record && !record.revoked ? next(record.oidc) : null;
+    if (!record || !grant) return;
+    const refreshToken = sealRefreshToken(grant.refreshToken, record.oidc?.refreshToken);
+    write(db, key, { ...record, oidc: { ...grant, refreshToken } });
+    written = true;
+  });
+  // A rotated token must be durable before anything can use it (see revokeDashboardSession).
+  if (written) db.flush?.();
+  return written;
+}
+
+/** encrypt() passes its input through without a key, on failure, and when it looks encrypted. */
+function sealRefreshToken(token: string | null, stored: string | null | undefined): string {
+  if (token && token === stored) return token;
+  const sealed = looksEncrypted(token) ? null : encrypt(token);
+  if (!sealed || !looksEncrypted(sealed)) throw new Error("OIDC refresh token was not encrypted");
+  return sealed;
+}
+
+/** Forget every stored grant: the mode was turned off, or a password change ended the sessions. */
+export function clearOidcSessionGrants(db: Pick<SqliteAdapter, "prepare">): void {
+  db.prepare(
+    "UPDATE key_value SET value = json_remove(value, '$.oidc') WHERE namespace = ? AND json_extract(value, '$.oidc') IS NOT NULL"
+  ).run(NAMESPACE);
 }

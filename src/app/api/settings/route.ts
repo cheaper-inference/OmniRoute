@@ -13,6 +13,8 @@ import { PASSKEY_ONLY_REQUIRES_REMOTE } from "@/lib/auth/passkeyMode";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { updateSettingsSchema } from "@/shared/validation/settingsSchemas";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
+import { OIDC_SESSION_CLAIM, oidcRevalidationIntervalMs } from "@/shared/utils/oidcSession";
+import { isEncryptionEnabled } from "@/lib/db/encryption";
 import {
   DASHBOARD_SESSION_STATE_SETTINGS_KEYS,
   SECURITY_IMPACTING_SETTINGS_KEYS,
@@ -275,6 +277,12 @@ type OidcPolicyError = { code: string; message: string };
 async function validateOidcPolicyPatch(
   body: Record<string, unknown>
 ): Promise<OidcPolicyError | null> {
+  if (oidcRevalidationIntervalMs(body) > 0 && !isEncryptionEnabled()) {
+    return {
+      code: "OIDC_REVALIDATION_ENCRYPTION_REQUIRED",
+      message: "OIDC session revalidation stores refresh tokens and needs STORAGE_ENCRYPTION_KEY",
+    };
+  }
   if (
     body.oidcEnabled === undefined &&
     body.oidcAllowedSubjects === undefined &&
@@ -779,24 +787,32 @@ export async function PATCH(request: Request) {
     );
     // The browser that changed the password keeps its own session: swap its cookie for one issued
     // after the cutoff instead of signing the operator out of the page they are on.
+    // An OIDC session under revalidation is the exception: the change deleted its refresh token, so
+    // a new cookie could not be checked and this browser signs in through the provider again.
     const secret = getDashboardJwtSecret();
-    if (callerSession && secret) {
+    const oidc = callerSession?.[OIDC_SESSION_CLAIM];
+    const needsProviderSignIn = oidc === true && oidcRevalidationIntervalMs(settings) > 0;
+    if (callerSession && secret && !needsProviderSignIn) {
       const forwardedProto = (request.headers.get("x-forwarded-proto") || "")
         .split(",")[0]
         .trim()
         .toLowerCase();
-      response.cookies.set(DASHBOARD_SESSION_COOKIE, await mintDashboardSessionToken(secret), {
-        httpOnly: true,
-        secure:
-          process.env.AUTH_COOKIE_SECURE === "true" ||
-          forwardedProto === "https" ||
-          new URL(request.url).protocol === "https:",
-        sameSite: "lax",
-        path: "/",
-        // Same lifetime as the minted JWT: 30 d unless
-        // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session.
-        maxAge: dashboardSessionMaxAgeSeconds(),
-      });
+      response.cookies.set(
+        DASHBOARD_SESSION_COOKIE,
+        await mintDashboardSessionToken(secret, { oidc }),
+        {
+          httpOnly: true,
+          secure:
+            process.env.AUTH_COOKIE_SECURE === "true" ||
+            forwardedProto === "https" ||
+            new URL(request.url).protocol === "https:",
+          sameSite: "lax",
+          path: "/",
+          // Same lifetime as the minted JWT: 30 d unless
+          // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session.
+          maxAge: dashboardSessionMaxAgeSeconds(),
+        }
+      );
     }
     return response;
   } catch (error) {

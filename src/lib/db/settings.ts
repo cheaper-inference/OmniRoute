@@ -21,6 +21,8 @@ import {
   hasBlockingProxyAssignment,
   resolveProxyForScopeFromRegistry,
 } from "./proxies";
+import { clearOidcSessionGrants } from "./dashboardSessions";
+import { OIDC_REVALIDATION_SETTING, oidcRevalidationIntervalMs } from "@/shared/utils/oidcSession";
 import { syncRotatingEgressExemptions } from "./proxies/rotatingEgress";
 import { isEgressBucketedLockScope } from "@omniroute/open-sse/config/providerErrorRules.ts";
 import { getComboModelProvider as getComboEntryProvider } from "@/lib/combos/steps";
@@ -242,6 +244,7 @@ export async function getSettings() {
     oidcRedirectPath: "/api/auth/oidc/callback",
     oidcAllowedSubjects: [], // optional sub or email whitelist
     oidcAdmissionClaim: null, // optional ID-token role/group admission policy
+    oidcSessionRevalidationMinutes: 0, // 0 = off; otherwise minutes between provider checks
     // Entra ID SSO for /v1/* (see docs/security/ENTRA_SSO.md). Off by default:
     // enabling it only ADDS a way to authenticate — static API keys keep working.
     entraSsoEnabled: false,
@@ -481,6 +484,11 @@ export async function updateSettings(
       const toStore = ENCRYPTED_SETTING_KEYS.has(key) ? encrypt(value as string) : value;
       insert.run(key, JSON.stringify(toStore));
     }
+    // Refresh tokens are kept only while they are needed: not with the mode off, and not for
+    // sessions a password change has just ended.
+    const endsRevalidation =
+      updates[OIDC_REVALIDATION_SETTING] !== undefined && oidcRevalidationIntervalMs(updates) === 0;
+    if (endsRevalidation || updates.sessionsValidAfter !== undefined) clearOidcSessionGrants(db);
     if (updates.semanticCacheEnabled !== undefined) {
       db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
         "databaseSettings",

@@ -22,6 +22,8 @@
  *   credential point dashboard login at an attacker-controlled IdP, allowlist the
  *   attacker's own subject, or send the code to another host. Every `oidc*` key of the
  *   settings schema belongs here (pinned by `tests/unit/oidc-settings-reauth.test.ts`).
+ * - `oidcSessionRevalidationMinutes`: whether the identity provider can end an OIDC session early.
+ *   Without re-auth, a stolen session could switch off the check that would end it.
  * - `corsOrigins` / `bruteForceProtection`: which browser origins may call the management
  *   API with the operator's cookie, and whether repeated failed logins are throttled.
  *   Loosening either weakens the login defenses, so both need the same re-auth (the Security
@@ -56,6 +58,7 @@ export const SECURITY_IMPACTING_SETTINGS_KEYS = [
   "oidcAdmissionClaim",
   "oidcRedirectPath",
   "oidcScopes",
+  "oidcSessionRevalidationMinutes",
   "corsOrigins",
   "bruteForceProtection",
   "entraSsoEnabled",

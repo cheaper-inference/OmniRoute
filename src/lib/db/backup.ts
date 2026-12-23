@@ -28,6 +28,7 @@ import {
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
 import { SYSTEM_API_KEY_SOURCE } from "./apiKeys/systemKey";
 import { isEncryptionEnabled } from "./encryption";
+import { DASHBOARD_SESSION_NAMESPACE } from "./dashboardSessions";
 
 type CountRow = { cnt?: number };
 
@@ -858,10 +859,10 @@ export function exportAllSummaryRows(): ExportAllRows {
 
   const settings: Record<string, string> = {};
   try {
-    const rows = db.prepare("SELECT key, value FROM key_value").all() as {
-      key: string;
-      value: string;
-    }[];
+    // Session records are not settings, and an OIDC one holds an encrypted refresh token.
+    const rows = db
+      .prepare("SELECT key, value FROM key_value WHERE namespace <> ?")
+      .all(DASHBOARD_SESSION_NAMESPACE) as { key: string; value: string }[];
     for (const row of rows) {
       settings[row.key] = row.value;
     }
