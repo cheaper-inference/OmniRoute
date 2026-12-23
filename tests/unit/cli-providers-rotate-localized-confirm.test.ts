@@ -114,3 +114,13 @@ test("a connection name with brackets does not add an accepted answer", async ()
   const { key } = await rotateAndAnswer("en", () => "a", "Backup [a/b]");
   assert.equal(key, "sk-old-key");
 });
+
+test("an unclosed bracket in a connection name does not hide the shown yes letter", async () => {
+  for (const [locale, letter] of [
+    ["pt-BR", "s"],
+    ["fr", "o"],
+  ]) {
+    const { prompt, key } = await rotateAndAnswer(locale, () => letter, "OpenAI [staging");
+    assert.equal(key, "sk-new-key", `answered "${letter}" to: ${prompt}`);
+  }
+});

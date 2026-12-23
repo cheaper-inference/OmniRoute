@@ -413,7 +413,7 @@ async function retireQuotaSnapshotsAfterRotate(connectionId) {
  */
 function isYesAnswer(prompt, answer) {
   if (/^y(es|s)?$/i.test(answer)) return true;
-  const shownLetter = /\[([^\]/]+)\/[^\]/]+\]\s*$/.exec(prompt)?.[1];
+  const shownLetter = /\[([^[\]/]+)\/[^[\]/]+\]\s*$/.exec(prompt)?.[1];
   return [shownLetter, t("common.yes")].some((yes) => yes?.toLowerCase() === answer.toLowerCase());
 }
 
