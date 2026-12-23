@@ -3394,8 +3394,6 @@ export function createSSEStream(options: StreamOptions = {}) {
             clearPendingRequestFromStream();
             return;
           }
-          // Loose lines that never closed into an error group keep their normal forwarding.
-          rememberHeldBareLines();
           // #23768 — a held Claude `message_stop` belongs to a frame that preceded the bare
           // error. Releasing it would publish a success before the error frame (the hold
           // exists to prevent exactly that), and it must not clear the pending failure.
@@ -3556,8 +3554,14 @@ export function createSSEStream(options: StreamOptions = {}) {
             // the error object is the last line of the stream, with no trailing blank line).
             const bufferedBareFailure =
               bufferedLine && !skipBareTail ? passthroughBareError.push(bufferedLine) : null;
-            if (bufferedBareFailure && !passthroughSawTerminalEvent) {
-              deferBareUpstreamFailure(bufferedBareFailure);
+            if (bufferedBareFailure) {
+              // Never forward the raw line that closes a bare error group (a single-line
+              // error object or the closing `}` of pretty JSON), even after the upstream's
+              // own terminal event: the group's earlier lines are held out of the prefix,
+              // and forwarding this one would leak the error JSON to the client (#23768).
+              if (!passthroughSawTerminalEvent) deferBareUpstreamFailure(bufferedBareFailure);
+              else bareErrorHeldLines.length = 0;
+              clearPendingPassthroughEvent();
             } else if (skipBareTail) {
               skipPassthroughEvent = false;
               clearPendingPassthroughEvent();

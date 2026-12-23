@@ -386,6 +386,84 @@ test("#23768: an error JSON left in the unterminated tail buffer fails the strea
   assert.equal(r.completes[0].status, 503);
 });
 
+test("#23768: a single-line bare error as the unterminated tail after a finish chunk is dropped, not forwarded", async () => {
+  const bareLine = JSON.stringify({
+    error: {
+      code: 503,
+      message: "This model is currently experiencing high demand. Please try again later.",
+      status: "UNAVAILABLE",
+    },
+  });
+  const r = await run([chunk("Done"), chunk("", "stop"), bareLine]);
+
+  assert.equal(r.readerError, null);
+  assert.match(r.text, /Done/);
+  assert.equal(
+    r.text.includes("high demand"),
+    false,
+    `the raw error line must not be forwarded:\n${r.text}`
+  );
+  assert.equal(r.text.includes('"error"'), false, `no raw error JSON in the stream:\n${r.text}`);
+  for (const line of r.text.split("\n")) {
+    assert.ok(
+      !line.trim() || line.startsWith("data:"),
+      `unexpected raw line in the client stream: ${JSON.stringify(line)}`
+    );
+  }
+  assert.equal(r.errorFrames.length, 0, `trailing noise stays noise:\n${r.text}`);
+  assert.equal(r.failures.length, 0);
+  assert.equal(r.completes.length, 1);
+  assert.equal(r.completes[0].status, 200);
+});
+
+test("#23768: a pretty bare error closed by the unterminated tail after a finish chunk is dropped, not forwarded", async () => {
+  const r = await run([chunk("Done"), chunk("", "stop"), PRETTY_BARE_ERROR.join("\n")]);
+
+  assert.equal(r.readerError, null);
+  assert.match(r.text, /Done/);
+  assert.equal(
+    r.text.includes("high demand"),
+    false,
+    `the raw error lines must not be forwarded:\n${r.text}`
+  );
+  for (const line of r.text.split("\n")) {
+    assert.ok(
+      !line.trim() || line.startsWith("data:"),
+      `unexpected raw line in the client stream: ${JSON.stringify(line)}`
+    );
+  }
+  assert.equal(r.errorFrames.length, 0, `trailing noise stays noise:\n${r.text}`);
+  assert.equal(r.failures.length, 0);
+  assert.equal(r.completes.length, 1);
+  assert.equal(r.completes[0].status, 200);
+});
+
+test("#23768: a bare error group split by a blank line and closed by the unterminated tail after a finish chunk is dropped", async () => {
+  const r = await run([
+    chunk("Done"),
+    chunk("", "stop"),
+    `\n  "error": {\n\n    "code": 503,\n    "message": "This model is currently experiencing high demand.",\n    "status": "UNAVAILABLE"\n  }`,
+  ]);
+
+  assert.equal(r.readerError, null);
+  assert.match(r.text, /Done/);
+  assert.equal(
+    r.text.includes("high demand"),
+    false,
+    `the raw error lines must not be forwarded:\n${r.text}`
+  );
+  for (const line of r.text.split("\n")) {
+    assert.ok(
+      !line.trim() || line.startsWith("data:"),
+      `unexpected raw line in the client stream: ${JSON.stringify(line)}`
+    );
+  }
+  assert.equal(r.errorFrames.length, 0, `trailing noise stays noise:\n${r.text}`);
+  assert.equal(r.failures.length, 0);
+  assert.equal(r.completes.length, 1);
+  assert.equal(r.completes[0].status, 200);
+});
+
 test("#23768: normal passthrough frames and control lines are unaffected", async () => {
   const r = await run([
     chunk("Hello "),
@@ -715,6 +793,10 @@ for (const [name, after] of [
   ["a usage chunk", [BARE_ERROR_FRAME, USAGE_FRAME]],
   ["an empty final chunk and a usage chunk", [BARE_ERROR_FRAME, chunk("", "length"), USAGE_FRAME]],
   ["text in the frame of the error", [`${chunk(" more").trimEnd()}\n${BARE_ERROR_FRAME}`]],
+  [
+    "text after the error in its own frame",
+    [`${BARE_ERROR_FRAME.trimEnd()}\n${chunk(" more").trimEnd()}\n\n`],
+  ],
 ] as const) {
   test(`#23768: ${name} does not clear a bare error`, async () => {
     const r = await run([chunk("partial"), ...after, DONE_FRAME]);
