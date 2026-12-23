@@ -4,7 +4,7 @@
  * A catalog whose `analytics` values are all marked shows which visible texts follow the language.
  */
 import assert from "node:assert/strict";
-import test, { mock } from "node:test";
+import test, { type TestContext } from "node:test";
 import { JSDOM } from "jsdom";
 import { NextIntlClientProvider } from "next-intl";
 import { createElement } from "react";
@@ -71,7 +71,6 @@ const SUMMARY = {
   truncated: false,
 };
 let summary: unknown = SUMMARY;
-mock.method(globalThis, "fetch", async () => Response.json(summary));
 const { default: CacheHealthTab } =
   await import("@/app/(dashboard)/dashboard/analytics/CacheHealthTab");
 
@@ -89,7 +88,8 @@ function untranslated(): string[] {
   return found;
 }
 
-function show(analytics: unknown) {
+function show(t: TestContext, analytics: unknown) {
+  t.mock.method(globalThis, "fetch", async () => Response.json(summary));
   render(
     createElement(
       NextIntlClientProvider,
@@ -99,23 +99,23 @@ function show(analytics: unknown) {
   );
 }
 
-test("every text of the Cache Health tab follows the language", async () => {
+test("every text of the Cache Health tab follows the language", async (t) => {
   summary = SUMMARY;
-  show(marked(en.analytics));
+  show(t, marked(en.analytics));
   await screen.findByText("claude-opus-4");
   assert.deepEqual(untranslated(), []);
 });
 
-test("the empty window of the Cache Health tab follows the language", async () => {
+test("the empty window of the Cache Health tab follows the language", async (t) => {
   summary = { ...SUMMARY, verdict: "no-data", byModel: [] };
-  show(marked(en.analytics));
+  show(t, marked(en.analytics));
   await screen.findByText(/No calls with cache accounting/);
   assert.deepEqual(untranslated(), []);
 });
 
-test("the English texts of the Cache Health tab stay as they were", async () => {
+test("the English texts of the Cache Health tab stay as they were", async (t) => {
   summary = SUMMARY;
-  show(en.analytics);
+  show(t, en.analytics);
   await screen.findByText("claude-opus-4");
   const headers = screen.getAllByRole("columnheader").map((cell) => cell.textContent);
   assert.deepEqual(headers, ["Model", "Calls", "Read", "Written", "W/R", "Heavy"]);
