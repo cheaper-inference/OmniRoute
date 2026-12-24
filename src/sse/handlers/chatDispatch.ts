@@ -11,6 +11,7 @@
 
 import { executeChatWithBreaker } from "./chatHelpers";
 import { resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
+import { failoverOnlyConnectionIdsForRequest } from "./chat/failoverOnlyResponse.ts";
 import type { ComboFirstOutputHook } from "@omniroute/open-sse/services/combo/nonStreamFirstOutput.ts";
 import {
   watchComboTargetStall,
@@ -33,6 +34,8 @@ type DispatchRuntimeOptions = {
   /** The per-target timer's first-output hook (nonStreamFirstOutput.ts). */
   comboFirstOutput?: ComboFirstOutputHook | null;
   comboStalledConnections?: ComboStalledConnections | null;
+  /** Request-scoped key for the shared failover-only connection list (#23766). */
+  revokedCredentialFailoverGuard?: object | null;
 };
 
 /**
@@ -73,6 +76,9 @@ export async function dispatchChatWithAffinityEviction(
   try {
     dispatched = await executeChatWithBreaker({
       ...args,
+      usedConnectionIds: failoverOnlyConnectionIdsForRequest(
+        runtimeOptions.revokedCredentialFailoverGuard
+      ),
       clientRawRequest: resolveDispatchClientRawRequest(
         args.clientRawRequest,
         runtimeOptions.modelAbortSignal,

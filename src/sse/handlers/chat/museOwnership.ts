@@ -117,12 +117,13 @@ export async function museSessionIsOwned(args: {
   body: Record<string, unknown>;
   headers: unknown;
   apiKeyId: string | null;
+  forcedConnectionId?: string | null;
 }): Promise<boolean> {
   const connections = toMuseConnectionRows(
     await getProviderConnections({ provider: "muse-code", isActive: true })
   );
+  if (!usesMuseOAuthOwnership(connections, args.forcedConnectionId)) return false;
   const oauthAccounts = connections.filter((item) => item.authType === "oauth").length;
-  if (oauthAccounts === 0) return false;
   const scope = museSessionScopeFor(args.body, args.headers, args.apiKeyId, oauthAccounts);
   if (!scope) return false;
   return Boolean(readMuseOwnershipValue(`session:${scope}`)) || museScopeHasRecordedItems(scope);
@@ -133,13 +134,34 @@ export async function museSessionIsOwned(args: {
  * owner and cannot move, so the combo's per-account expansion is not a fresh admission
  * (#22553). Other providers and not-yet-owned sessions keep the target unchanged.
  */
-export async function museAdmissionTarget<T extends { expandedConnection?: boolean }>(
+export async function museAdmissionTarget<
+  T extends {
+    connectionId?: string | null;
+    expandedConnection?: boolean;
+    pinnedSessionAdmission?: boolean;
+  },
+>(
   target: T | null | undefined,
   provider: string,
   args: { body: Record<string, unknown>; headers: unknown; apiKeyId: string | null }
 ): Promise<T | null | undefined> {
-  if (provider !== "muse-code" || target?.expandedConnection !== true) return target;
-  return (await museSessionIsOwned(args)) ? { ...target, expandedConnection: false } : target;
+  if (provider !== "muse-code" || !target) return target;
+  if (target.expandedConnection !== true && target.pinnedSessionAdmission !== true) return target;
+  try {
+    if (!(await museSessionIsOwned({ ...args, forcedConnectionId: target.connectionId })))
+      return target;
+  } catch (error) {
+    // A missing session ID is a request error, not an unavailable target. Use the
+    // original forced-pin preflight and let claimMuseOwner return its normal 400
+    // before inference. Do not suppress unrelated ownership or storage failures.
+    if (
+      !target.pinnedSessionAdmission ||
+      !(error instanceof MuseOwnershipError) ||
+      error.status !== 400
+    )
+      throw error;
+  }
+  return { ...target, expandedConnection: false, pinnedSessionAdmission: false };
 }
 
 /**

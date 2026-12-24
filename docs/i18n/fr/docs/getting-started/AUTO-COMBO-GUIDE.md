@@ -164,38 +164,38 @@ Cela permet à OmniRoute d'identifier les fournisseurs les mieux adaptés à vos
 
 ---
 
-## Questions fréquentes
+## Questions courantes
 
-### « Choisira-t-il toujours le modèle le plus cher ? »
+### "Est-ce qu'il choisira toujours le modèle le plus cher ?"
 
-**Non.** Le coût ne représente par défaut que 15 % du score. Un fournisseur bon marché, rapide et fiable peut l'emporter sur un fournisseur coûteux. Utilisez `auto/cheap` si vous souhaitez accorder encore plus d'importance au coût.
+**Non.** Le coût ne représente que 15 % du score par défaut. Un fournisseur bon marché, rapide et sain peut battre un fournisseur coûteux. Utilisez `auto/cheap` si vous souhaitez donner encore plus la priorité aux coûts.
 
-### « Que se passe-t-il si un fournisseur devient indisponible ? »
+### « Et si un fournisseur tombe en panne ? »
 
-OmniRoute l'ignore automatiquement et essaie le suivant. Si un fournisseur échoue de manière répétée, il est temporairement exclu (pendant 5 à 30 minutes). Vous n'avez rien à faire.
+OmniRoute l'ignore automatiquement et essaie le suivant. Si un fournisseur continue de tomber en panne, il est exclu temporairement (5 à 30 minutes). Vous n'avez rien à faire.
 
-### « Puis-je voir quel fournisseur a été utilisé ? »
+### « Puis-je voir quel fournisseur a été utilisé ? »
 
-Consultez les en-têtes de la réponse : OmniRoute y indique le fournisseur et le modèle utilisés pour chaque réponse.
+Vérifiez les en-têtes de réponse — OmniRoute inclut le fournisseur et le modèle utilisés dans chaque réponse.
 
-### « Apprend-il à partir de mon utilisation ? »
+### « Est-ce qu'il apprend de mon utilisation ? »
 
-Oui ! Le système de notation utilise les données historiques (latence, taux d'erreur et taux de réussite) pour prendre de meilleures décisions au fil du temps.
+Oui! Le système de notation utilise des données historiques (latence, taux d'erreur, taux de réussite) pour prendre de meilleures décisions au fil du temps.
 
-### « Quelle est la différence entre `auto` et `auto/smart` ? »
+### "Quelle est la différence entre `auto` et `auto/smart`?"
 
-- `auto` — Équilibré, avec 5 % d'exploration
-- `auto/smart` — Priorité à la qualité (mêmes pondérations que `auto/coding`), avec 10 % d'exploration
+- `auto` — Équilibré, 5% d'exploration
+- `auto/smart` — Qualité d'abord (mêmes pondérations que `auto/coding`), 10 % d'exploration
 
-Utilisez `auto/smart` lorsque vous recherchez la meilleure qualité et acceptez une exploration occasionnelle.
+Utilisez `auto/smart` lorsque vous souhaitez la meilleure qualité et que vous acceptez une exploration occasionnelle.
 
-### « Puis-je imposer un fournisseur spécifique ? »
+### « Puis-je forcer un fournisseur spécifique ? »
 
-Oui ! Utilisez un combo avec la stratégie `priority` au lieu de `auto`, puis indiquez le **nom exact** du combo dans le champ `model` (par exemple, `model: "my-combo"` — et non `auto`). Consultez la [Référence technique](../routing/AUTO-COMBO.md) pour plus de détails.
+Oui! Utilisez un combo avec la stratégie `priority` au lieu de `auto`, puis envoyez le combo** nom exact** comme le champ `model` (par exemple `model: "my-combo"` — pas `auto`). La commande enregistrée est le point de départ ; [la compatibilité des requêtes](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) peut changer la cible essayée en premier.
 
-### « En quoi cela diffère-t-il du round-robin ? »
+### « En quoi est-ce différent du tournoi à la ronde ? »
 
-Le round-robin parcourt les fournisseurs dans l'ordre. L'auto-combo **attribue un score à chaque fournisseur** et sélectionne le meilleur. Il est plus intelligent : il tient compte de l'état de santé, de la vitesse, du coût et de la qualité.
+Le round-robin parcourt les fournisseurs dans l’ordre. Combo automatique** note chaque fournisseur** et choisit le meilleur. C'est plus intelligent — il prend en compte la santé, la vitesse, le coût et la qualité.
 
 ---
 

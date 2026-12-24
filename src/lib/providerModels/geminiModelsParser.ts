@@ -24,6 +24,8 @@
  * supported model the account can access — chat, image, video and embeddings —
  * surfaces dynamically instead of being limited to the small static registry.
  */
+import { GEMINI_DECISION_MODEL_IDS } from "@omniroute/open-sse/config/systemOneRegistry.ts";
+
 const METHOD_TO_ENDPOINT: Record<string, string> = {
   generateContent: "chat",
   embedContent: "embeddings",
@@ -31,6 +33,7 @@ const METHOD_TO_ENDPOINT: Record<string, string> = {
   predictLongRunning: "videos",
   bidiGenerateContent: "audio",
   generateAnswer: "chat",
+  createDecision: "decisions",
 };
 
 const IGNORED_METHODS = new Set([
@@ -116,6 +119,14 @@ export function parseGeminiModelsList(data: any): GeminiDiscoveryModel[] {
         inferredById = true;
         endpoints.delete("chat");
         endpoints.add(audioEndpoint);
+      }
+
+      // Gemini Decisions models (`gemini-decision-1`, `gemini-decision-2`) are
+      // decision-only models served through POST /v1/systemone, never chat.
+      if (GEMINI_DECISION_MODEL_IDS.has(lowerId)) {
+        inferredById = true;
+        endpoints.clear();
+        endpoints.add("decisions");
       }
 
       if (

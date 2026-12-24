@@ -120,24 +120,23 @@ mai samarwa.
 
 ---
 
-## Cikakkun bayanan wire image
+## Bayanin hoton waya
 
-Don tunani, cc-compatible bridge yana aika waɗannan a kowace upstream
-request (duba `open-sse/services/claudeCodeCompatible.ts`):
+Don tunani, gadar da ta dace da cc tana aika da waɗannan akan kowane buƙatun sama (duba `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                                | Ƙima                                                                                                                |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                       | `Bearer <api-key>`                                                                                                  |
-| `User-Agent`                                          | `claude-cli/2.1.280 (external, sdk-cli)`                                                                            |
-| `anthropic-version`                                   | `2023-06-01`                                                                                                        |
-| `anthropic-beta`                                      | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                            |
-| Kunna/kashe redact-thinking beta na kowace connection | Yana ƙara `redact-thinking-2026-02-12` ga upstreams waɗanda ke buƙatar ɓoyayyun thinking streams musamman           |
-| Kunna/kashe summarized thinking na kowace connection  | Yana ƙara `display: "summarized"` zuwa CC Compatible thinking requests waɗanda ba su riga sun saita display mode ba |
-| `anthropic-dangerous-direct-browser-access`           | `true`                                                                                                              |
-| `x-app`                                               | `cli`                                                                                                               |
-| `X-Stainless-*`                                       | Headers daban-daban na Stainless SDK (harshe, sigar package, OS, arch, da sauransu)                                 |
+| Kai                                         | Daraja                                                                                                            |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                                |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                                          |
+| `anthropic-version`                         | `2023-06-01`                                                                                                      |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                          |
+| Juya-tunani beta jujjuyawar haɗin kai       | Yana ƙara `redact-thinking-2026-02-12` don magudanar ruwa waɗanda ke buƙatar gyare-gyaren rafukan tunani musamman |
+| Juyin haɗin kai taƙaice tunanin juyawa      | Yana ƙara `display: "summarized"` zuwa CC Buƙatun tunani masu jituwa waɗanda basu riga sun saita yanayin nuni ba  |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                            |
+| `x-app`                                     | `cli`                                                                                                             |
+| `X-Stainless-*`                             | Daban-daban Bakin SDK masu kai (lang, sigar fakiti, OS, baka, da sauransu)                                        |
 
-Wannan shi ne abin da ke ba requests damar wuce upstream WAF / whitelist na clients.
+Wannan shi ne abin da ke ba da damar buƙatun su wuce jerin zaɓi na WAF / abokin ciniki.
 
 ---
 

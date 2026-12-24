@@ -277,12 +277,15 @@ export async function importManagedModels({
   fetchedModels,
   mode,
   previousSyncedAvailableModels: previousSyncedAvailableModelsInput,
+  baseUrl,
 }: {
   providerId: string;
   connectionId: string;
   fetchedModels: unknown;
   mode: ManagedModelImportMode;
   previousSyncedAvailableModels?: SyncedAvailableModel[];
+  /** The connection's own `providerSpecificData.baseUrl`, when it has one. */
+  baseUrl?: unknown;
 }) {
   const previousModels = (await getCustomModels(providerId)) as JsonRecord[];
   const previousSyncedAvailableModels =
@@ -318,7 +321,10 @@ export async function importManagedModels({
   // provider keeps the import-time chat filter: the read-time path is gated on
   // isSelfHostedChatProvider, so dropping it globally leaked image/video models
   // into OpenAI chat selections (#11271).
-  const selectableModels = filterSelectableModels(providerId, providerFilteredModels);
+  const selectableModels = filterSelectableModels(providerId, providerFilteredModels, {
+    includeDeprecated: true,
+    baseUrl,
+  });
   const discoveredModels = isSelfHostedChatProvider(providerId)
     ? selectableModels
     : filterChatSelectableModels(providerId, selectableModels);
@@ -342,6 +348,14 @@ export async function importManagedModels({
           .map(normalizeImportedNonChatModel)
       : [];
 
+  // Ultra's tokens only answer the fixed Hermes list — anything else 400s
+  // ("not supported for per-user quota requests") — so a row the catalog no
+  // longer contains is stale even when it was added manually.
+  const discoveryIds = new Set([
+    ...importedIds,
+    ...nonChatImports.map((model) => String(model.id)),
+  ]);
+
   const nextModelsMap = new Map<string, JsonRecord>();
   const removedCustomModels: JsonRecord[] = [];
   const selfHosted = isSelfHostedChatProvider(providerId);
@@ -360,7 +374,11 @@ export async function importManagedModels({
     // next sync cycle. Rows stored with the synthetic ["chat"] default are still
     // replaced as before.
     const replacedBySync = selfHosted || !declaresOnlyNonChatEndpoints(model.supportedEndpoints);
-    if (isImportedSource(model.source) && replacedBySync) {
+    const staleUltraRow =
+      providerId === "google-ai-ultra-hermes" &&
+      discoveredModels.length > 0 &&
+      !discoveryIds.has(modelId);
+    if ((isImportedSource(model.source) && replacedBySync) || staleUltraRow) {
       removedCustomModels.push(model);
       continue;
     }

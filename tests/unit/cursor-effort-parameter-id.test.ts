@@ -141,6 +141,18 @@ test("an effort the catalog does not offer is not sent", () => {
   assert.deepEqual(requestedParameters(payload), []);
 });
 
+test("Haiku 5.5 does not send an effort its catalog does not offer", () => {
+  const payload = encodeAgentRunRequest({
+    modelId: "claude-haiku-5-5",
+    userText: "hi",
+    reasoningEffort: "max",
+    effortParameters: new Map([
+      ["claude-haiku-5-5", { id: "reasoning_effort", values: ["low", "medium", "high"] }],
+    ]),
+  });
+  assert.deepEqual(requestedParameters(payload), []);
+});
+
 test("the run request carries RequestedModel without the ModelDetails envelope", () => {
   const fields = runRequest(
     encodeAgentRunRequest({ modelId: "claude-opus-5-5", userText: "hi", reasoningEffort: "high" })

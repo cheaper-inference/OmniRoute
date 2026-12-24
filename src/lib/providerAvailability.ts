@@ -13,8 +13,8 @@
  * (`credits_exhausted`, `banned`, `expired`).
  */
 
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STATUSES } from "@/shared/utils/parkedStatus";
 /** Stored test statuses that mean "do not auto-recover on a timer". */
-const TERMINAL_STATUSES = new Set(["credits_exhausted", "banned", "expired"]);
 
 /** Terminal states confirmed longer ago than this are reported `STALE_TERMINAL`. */
 const DEFAULT_STALENESS_MS = 24 * 60 * 60 * 1000;

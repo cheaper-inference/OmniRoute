@@ -359,6 +359,57 @@ its remaining steps on the fallback and never surfaced the outage.
 
 ---
 
+## Qoder CLI as a custom provider (by hand)
+
+Qoder CLI (`qodercli`) can send its requests to an OpenAI-compatible endpoint that you declare
+as a custom provider. There is no `setup-*` command and no dashboard card for it, so you edit
+the settings file yourself. This section is about Qoder CLI as a client of OmniRoute. The Qoder
+provider that OmniRoute calls is described in the
+[Providers Guide](../getting-started/PROVIDERS-GUIDE.md).
+
+Add the provider to `~/.qoder/settings.json` and keep the keys that are already there:
+
+```json
+{
+  "providers": {
+    "omniroute": {
+      "protocol": "openai",
+      "authType": "bearer",
+      "baseUrl": "http://localhost:20128/v1",
+      "apiKey": "$OMNIROUTE_API_KEY",
+      "model": "<OmniRoute model id>",
+      "models": [{ "model": "<OmniRoute model id>", "contextWindow": 200000 }]
+    }
+  }
+}
+```
+
+Then export the key and pick the model with `-m <provider id>/<model id>`. Add `-p` for a
+one-shot run:
+
+```bash
+export OMNIROUTE_API_KEY=<your OmniRoute key>
+qodercli -m omniroute/<OmniRoute model id> -p "Reply with exactly OK"
+```
+
+- **Base URL.** Use the OpenAI form with `/v1`, as above. Qoder adds `/chat/completions` to the
+  path of `baseUrl`. The value must be an HTTP(S) URL without credentials, query or fragment.
+- **Key.** `apiKey` is required, and the client recommends an environment reference such as
+  `$OMNIROUTE_API_KEY` so the key stays out of the file. Send it as a bearer token
+  (`authType: "bearer"`, the default).
+- **Provider id and model key.** The id (`omniroute` above) starts with a letter or digit and
+  holds only letters, digits, dot, underscore and dash. `qoder` and `qwen-subscription` are
+  reserved. Qoder splits the `-m` value at the first `/`: the left part picks the provider and
+  the right part is the model id, so `-m omniroute/glm/glm-5.2` selects the model `glm/glm-5.2`.
+- **Context window.** A model without a `models` entry gets the client's conservative defaults.
+  List each model you use and set `contextWindow` to its `context_length` from `GET /v1/models`.
+- **Account requirement.** Qoder lets a custom provider model run only for a logged-in account
+  that has the `allow_byok` feature switch at level 2 or higher. Other accounts and service
+  accounts are refused before any request reaches OmniRoute. Custom providers are also off in
+  `--bare` runs. This is read from the client source and is not tested with a live account.
+
+---
+
 ## Base URL conventions (which tools want `/v1`)
 
 OmniRoute exposes the OpenAI surface at `/v1`, the Anthropic surface at the root,
@@ -585,6 +636,55 @@ It needs network access to Google and write permission for the installation.
 Set `HTTPS_PROXY` in your terminal before running the command if your network
 requires a proxy.
 Restart any running Antigravity sessions after an update has completed.
+
+---
+
+## DeepSeek Harness (`dsh`) by hand
+
+`omniroute launch deepseek` configures DeepSeek Harness for one session without touching your
+files (see [LAUNCH.md](./LAUNCH.md)). To use a persistent setup instead, point the harness at
+OmniRoute yourself. There is no `setup-*` command and no dashboard card for it.
+
+DeepSeek Harness talks to the DeepSeek Messages API (the Anthropic Messages format) and posts
+to `<base>/v1/messages`. OmniRoute serves that route.
+
+```bash
+export DEEPSEEK_BASE_URL=http://127.0.0.1:20128   # the OmniRoute root
+export DEEPSEEK_API_KEY=<your OmniRoute key>
+dsh web
+```
+
+- **Base URL.** Use the OmniRoute root without `/v1`, as above. The harness adds `/v1/messages`.
+  It reuses an exact final `/v1` segment, so `http://127.0.0.1:20128/v1` gives the same URL. Any
+  other path prefix stays in front of `/v1/messages`: `http://host/api` posts to
+  `/api/v1/messages`. The value must be an HTTP(S) URL without credentials, query or fragment.
+- **Where it is read.** The harness reads that variable from the environment that starts `dsh` or
+  from `$DSH_HOME/.env`. A `.env` in a project directory is ignored on purpose.
+- **Key.** `DEEPSEEK_API_KEY` is sent as `x-api-key` together with `anthropic-version`. OmniRoute
+  accepts that pair as the API key, so put an OmniRoute key there.
+- **Model list.** The harness asks for `/models` only on the official DeepSeek origin. Through
+  OmniRoute it does not list models, so declare the ones you want in the `llm-deepseek` entry of
+  `$DSH_HOME/profiles/<profile>/cordis.patch.yml` and restate the fields you keep:
+
+  ```yaml
+  - id: llm-deepseek
+    name: "@deepseek-ai/dsh-llm-deepseek-api-key"
+    config:
+      baseURL: http://127.0.0.1:20128
+      apiKeyEnv: DEEPSEEK_API_KEY
+      models:
+        - id: <OmniRoute model id>
+          name: <label>
+          contextWindow: <tokens>
+  ```
+
+  Replacing `models` replaces the whole list. The model id goes to OmniRoute unchanged.
+
+- **Session id.** The harness sends its session id in `x-deepseek-harness-session-id`. OmniRoute
+  does not read that header, so account pinning by session falls back to the first message of the
+  conversation.
+
+---
 
 ## Real smoke sweep (opt-in)
 

@@ -15,7 +15,7 @@ Thank you for your interest in contributing! This guide covers everything you ne
 - **Node.js** `>=22.22.2 <23` nebo `>=24.0.0 <27` (doporučeno: 24 LTS)
 - **npm** 10 +
 
-> **Windows s Node 24:** použijte aktuální vydání 24 LTS patche (alespoň 24.20.0). Dřívější verze se mohou po úspěšných testech přerušit, když `--test-force-exit` proces uzavře. [Oprava Windows libuv](https://github.com/nodejs/node/pull/61999) uzlu řeší tento pád běhového prostředí; ponechte aktivované testovací výrazy a výstupní kontroly běžců.
+> **Windows s Node 24:** použijte aktuální vydání 24 LTS patche (alespoň 24.20.0). Dřívější verze se mohou po úspěšných testech přerušit, když `--test-force-exit` proces uzavře. [Oprava Windows libuv](https://github.com/nodejs/node/pull/61999) uzlu řeší tento pád běhového prostředí; ponechte aktivované testovací aserce a výstupní kontroly běžců.
 
 - **Git**
 
@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Pro instalaci použijte pokladnu s vlastním stromem závislostí. Chcete-li odpovídat verzi npm CI, použijte pin v [config/ci/toolchain.json](config/ci/toolchain.json).
+Pro instalaci použijte pokladnu s vlastním stromem závislostí. Chcete-li odpovídat verzi npm CI, použijte pin v [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` připraví zamčený spustitelný soubor Bun, ověří nainstalovaná nativní runtime, synchronizuje `.env` a nainstaluje Husky hooks. Před lokálním spuštěním integrační sady připravte spustitelný soubor OpenCode.
 
@@ -43,13 +43,13 @@ Spuštěním `npm run env:sync` vytvořte `.env` ze šablony nebo přidejte chyb
 
 Klíčové proměnné pro vývoj:
 
-| Variabilní             | Výchozí vývoj               | Popis                        |
-| ---------------------- | --------------------------- | ---------------------------- |
-| `PORT`                 | `20128`                     | Port serveru                 |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Základní URL pro frontend    |
-| `JWT_SECRET`           | (vygenerováno při spuštění) | JWT podpisové tajemství      |
-| `INITIAL_PASSWORD`     | `CHANGEME`                  | První přihlašovací heslo     |
-| `APP_LOG_LEVEL`        | `info`                      | Zaznamenat úroveň výřečnosti |
+| Variabilní             | Výchozí vývoj               | Popis                                                                                                                                     |
+| ---------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                     | Port serveru                                                                                                                              |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Základní URL pro frontend                                                                                                                 |
+| `JWT_SECRET`           | (vygenerováno při spuštění) | JWT podpisové tajemství                                                                                                                   |
+| `INITIAL_PASSWORD`     | _(nenastaveno)_             | Volitelné heslo pro první spuštění; ponechat nenastavené pro průvodce onboarding (jednorázový bootstrap token v protokolech off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                      | Zaznamenat úroveň výřečnosti                                                                                                              |
 
 ### Nastavení řídicího panelu
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Poznámky k pokrytí:
 
 - `npm run test:coverage` vymaže `coverage/` před spuštěním `c8`. Měří pokrytí zdroje pro hlavní testovací sadu jednotek, nezahrnuje `tests/**` a zahrnuje `open-sse/**`.
-- Požadavky na stažení musí udržovat bránu pokrytí na** 60 %+** statements/lines/functions/branches
+- Jeho příznaky `--check-coverage` vynucují 60 % statements/lines/functions/branches. To je absolutní spodní hranice Hard Rule 9 v [`AGENTS.md`](../../../AGENTS.md), nikoli lišta, která rozhoduje o žádosti o stažení.
+- Blokovací lišta je míra pokrytí: metriky `coverage.*` v [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), posuzované podle CI** Krytí** kontrola. Přečtěte si aktuální hodnoty z tohoto souboru, ne z dokumentu: vydání je zpřísní pomocí `npm run quality:ratchet -- --update`. Při běhu, který překročí 60% spodní hranici, může ráčna selhat.
+- Na typickém vývojovém stroji nemusí monolitický `npm run test:coverage` dokončit. Celá sada zapisuje desítky gigabajtů surového pokrytí V8 a `c8` to všechno na konci běhu složí. CI to takto nespouští. Každý fragment jednotky složí své vlastní pokrytí a úloha Pokrytí spojí výsledky fragmentu do jedné zprávy ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), sekce "Pokrytí jednotek: sloučeno na fragment" a "Pokrytí běží v `test-coverage`").
+- Chcete-li si přečíst výsledek, který rozhoduje o požadavku na stažení, otevřete jej** Krytí** kontrola. Souhrn úlohy obsahuje zprávu o pokrytí a výsledek ráčny a artefakt `coverage-report` obsahuje `coverage-summary.json` a `coverage-report.md`. Úloha se spustí pouze tehdy, když proběhl a prošel každý fragment jednotky. Na žádosti o stažení konceptu, v žádosti o stažení se CI klasifikuje jako beze změn kódu nebo po červeném útržku,** Krytí** zobrazuje se jako přeskočené, bez souhrnu nebo artefaktu. V požadavku na stažení, který není konceptem, který mění kód a byl otevřen z větve tohoto úložiště,**PR Komentář k pokrytí** job zveřejní zprávu jako komentář. Když se pokrytí nespustilo, tento komentář říká, že artefakt pokrytí nebyl k dispozici.
 - Pokud PR změní produkční kód v `src/`, `open-sse/`, `electron/` nebo `bin/`, musí přidat nebo aktualizovat automatické testy ve stejném PR
 - `npm run coverage:report` vytiskne podrobnou zprávu po jednotlivých souborech z posledního běhu pokrytí
 - `npm run test:coverage:legacy` zachovává starší metriku pro historické srovnání
@@ -219,11 +222,11 @@ Poznámky k pokrytí:
 
 ### Vytáhněte požadavky na požadavek
 
-Před otevřením PR použijte [Zlatou cestu příspěvku](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ke spuštění zaměřené smyčky pro to, co jste změnili. Kompletní sada jednotek (4 úlomky CI ), Vitest, the** 60 %+** brána pokrytí a produkční sestavení jsou odpovědností CI— jejich místní spuštění nepřidá žádný signál, který vám již kontroly PR neposkytnou, a na menších počítačích může zaplnit hostitele (#8084):
+Před otevřením PR použijte [Zlatou cestu příspěvku](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ke spuštění zaměřené smyčky pro to, co jste změnili. Kompletní sada jednotek (sharded v CI, viz [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, spodní hranice pokrytí a ráčna (viz „Poznámky k pokrytí“ výše) a produkční sestavení jsou odpovědností CI— jejich místní spuštění nepřidává žádný signál, který vám již kontroly PR neposkytnou, a na menších počítačích může nasytit hostitele (#8084):
 
 - Spusťte testovací soubory, které pokrývají vaši změnu: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Spustit `npm run lint`
-- Zahrňte nebo aktualizujte automatizované testy do stejného PR, kdykoli se změní produkční kód
+- Zahrňte nebo aktualizujte automatizované testy ve stejném PR, kdykoli se změní produkční kód
 - V souborech `node:test` umístěte každý `await` nejvyšší úrovně (jako je `await import(...)`) před první `test()` / `describe()`: pod `--test-force-exit` se testy registrované po něm nemohou tiše nikdy spustit (#18045; vynuceno `npm run check:test-tla-order`)
 - Při změně produkčního kódu zahrňte změněné nebo přidané testovací soubory do popisu PR
 - Zkontrolujte výsledek SonarQube na PR, když jsou tajné klíče projektu nakonfigurovány v CI
@@ -420,7 +423,7 @@ Napište unit testy v `tests/unit/`, které budou pokrývat minimálně:
 - [ ] Cesta chybových odpovědí přes `buildErrorBody()` / `sanitizeErrorMessage()` — žádné nezpracované trasování zásobníku v těle odpovědi (viz [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Příkazy shellu (`exec` / `spawn`) předávají hodnoty za běhu prostřednictvím `env`, nikoli pomocí řetězcové interpolace
 - [ ] Všechny vstupy byly ověřeny pomocí schémat Zod
-- [ ] Seznam změn** fragment** přidáno pod `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` pro změny orientované na uživatele (viz [`changelog.d/README.md`](./changelog.d/README.md) ) — do** ne** editovat `CHANGELOG.md` přímo; fragmenty jsou agregovány v době vydání a nikdy nejsou v konfliktu mezi PRs
+- [ ] Seznam změn** fragment** přidáno pod `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` pro změny orientované na uživatele (viz [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** ne** editovat `CHANGELOG.md` přímo; fragmenty jsou agregovány v době vydání a nikdy nejsou v konfliktu mezi PRs
 - [ ] Aktualizace dokumentace (pokud existuje)
 - [ ] No new CodeQL / Secret-Scanning alerts opened, or each one dismissed with technical justification referencing the relevant `docs/security/` doc
 - [ ] Cesty, které vytvářejí podřízené procesy (`/api/mcp/`, `/api/cli-tools/runtime/`) klasifikované jako `isLocalOnlyPath()` v `src/server/authz/routeGuard.ts` — viz [tvrdé pravidlo #15](docs/security/ROUTE_GUARD_TIERS.md)

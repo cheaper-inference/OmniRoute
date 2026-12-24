@@ -8,122 +8,120 @@
 
 Din il-gwida tkopri kif tneħħi OmniRoute mis-sistema tiegħek b’mod nadif.
 
-## Irritorna l-konfigurazzjoni tal-klijent
+## Ibdel il-konfigurazzjoni tal-klijent
 
-Id-diżinstallatur iwaqqaf il-proċess OmniRoute ġestit minn PM2, jekk ikun preżenti, u jħalli
-l-konfigurazzjoni tal-klijent f’postha. Klijenti li għadhom jindikaw lejn OmniRoute jitilfu
-l-konnessjoni tagħhom meta dan jieqaf. It-tneħħija sħiħa tħassar ukoll id-direttorju tad-dejta,
-`~/.omniroute` b’mod awtomatiku, flimkien mal-backups tal-konfigurazzjoni tal-klijent tiegħu.
+Id-diżinstallatur iwaqqaf il-proċess OmniRoute ġestit minn PM2, jekk ikun preżenti, u jħalli l-konfigurazzjoni tal-klijent f'postha. Klijenti li għadhom jindikaw OmniRoute jitilfu l-konnessjoni tagħhom ladarba tieqaf. It-tneħħija sħiħa tħassar id-direttorju tad-dejta li juża OmniRoute (ara [Direttorji tad-Data](#data-directories) ). L-ewwel tikkopja l-backups tal-konfigurazzjoni tal-klijent minn `<DATA_DIR>/backups/<tool>/` għal folder maġenbu, bħal `~/.omniroute-client-backups-<timestamp>`, u tipprintja dik it-triq. Ma tirrestawrahomx. Il-kopja tista' żżomm ċwievet u tokens API u l-utent tiegħek biss jista' jaqraha; ħassarha ladarba ma tibqax bżonnha.
 
-### 1. Uża d-dashboard waqt li OmniRoute ikun qed jaħdem
+### 1. Uża l CLI, anke ma OmniRoute waqaf
 
-Iftaħ **CLI Code** (`/dashboard/cli-code`) fid-dashboard u sib il-karta **Claude Code**.
-**Apply** jikteb fil-fajl tas-settings ta’ Claude Code tal-host ta’ OmniRoute,
-`~/.claude/settings.json` b’mod awtomatiku. Jekk għandek backup minn qabel ma tapplika
-s-settings ta’ OmniRoute, iftaħ **Backups** u rrestawrah. Inkella, agħżel **Reset** biex
-tneħħi s-settings tal-gateway minn `env`. Apply u Reset jagħmlu backup tal-fajl eżistenti
-l-ewwel. Il-backups jinħażnu taħt `<DATA_DIR>/backups`.
+Għal Claude Code u Codex, ħaddem il-kmand fuq il-magna fejn imexxi l-klijent:
 
-Jekk `CLI_ALLOW_CONFIG_WRITES=false` jew id-dashboard ma tkunx disponibbli, irriverta l-fajl
-manwalment. Jekk OmniRoute jaħdem f’Docker u l-klijent jaħdem fuq il-host, irriverta
-l-konfigurazzjoni tal-host. Fajls f’home ta’ container mhux immuntat m’għandhom l-ebda effett
-fuq il-klijent tal-host.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Irriverta l-bidliet li fadal manwalment
+Il-kmand m'għandux bżonn il-portal. Teditja l-fajl tal-konfigurazzjoni tal-klijent u żżomm kull setting ieħor kif inhi:
 
-Għal Claude Code, iċċekkja `~/.claude/settings.json`, is-`settings.json` f’`CLAUDE_CONFIG_DIR` jekk
-ikun issettjat, u l-`.claude/settings.json` tal-proġett. Reset ineħħi ċ-ċwievet li ġejjin minn `env`.
-Neħħi l-valuri li żidt għal OmniRoute jew irrestawra l-valuri preċedenti tiegħek.
+- Kodiċi Claude : iċ-ċwievet `env` elenkati fil-pass 3 imorru lura għall-valuri li kellhom fil-backup l-aktar ġdid meħud qabel ma ġie applikat OmniRoute. Iċ-ċwievet li l-backup ma għandux jitneħħew.
+- Codex: `model_provider`, `model` u `model_context_window` imorru lura bl-istess mod, u `[model_providers.omniroute]` jitneħħa. Jekk OmniRoute kiteb `OPENAI_API_KEY` `~/.codex/auth.json`, iċ-ċavetta titneħħa. ChatGPT sign-in tokens jibqgħu.
+
+Qabel ma tikteb, il-kmand jagħmel backup tal-fajl għal `<DATA_DIR>/backups/<tool>/`. Wara l-klijent jibgħat it-talbiet tiegħu direttament lill-fornitur tiegħu, f'kont tiegħek, barra l-baġits, il-politiki ewlenin u l-ġurnali tat-talbiet ta' OmniRoute. Biex taqleb lura, mexxi `omniroute config reconnect claude` jew `omniroute config reconnect codex`. Tikkopja s-settings OmniRoute lura mill-backup l-aktar ġdid meħud waqt li l-klijent kien konness. It-tmexxija ta' kwalunkwe kmand mill-ġdid ma tbiddel xejn.
+
+Id-daxxbord iżomm ħames backups għal kull fajl. Wara ħafna rawnds Applika u Irrisettja, il-backup minn qabel OmniRoute jista 'jkun marret, u `disconnect` imbagħad ineħħi s-settings OmniRoute minflok jirrestawraw valuri eqdem. Jekk `auth.json` żamm `OPENAI_API_KEY` tiegħek qabel ma kkonnettja Codex, żidha lura bl-idejn.
+
+### 2. Uża d-dashboard waqt li OmniRoute tkun qed taħdem
+
+Miftuħa**CLI Code** (`/dashboard/cli-code`) fid-dashboard u sib il-** Kodiċi Claude** karta.** Applika** jikteb fil-fajl tas-settings tal-Kodiċi Claude tal-host OmniRoute, `~/.claude/settings.json` awtomatikament. Jekk għandek backup minn qabel ma tapplika s-settings OmniRoute, iftaħ** Backups** u jirrestawraha. Inkella, agħżel** Irrisettja** biex tneħħi s-settings tal-portal minn `env`. Applika u Irrisettja lura l-fajl eżistenti l-ewwel. Il-backups huma maħżuna taħt `<DATA_DIR>/backups`.
+
+Jekk `CLI_ALLOW_CONFIG_WRITES=false` jew id-dashboard ma jkunux disponibbli, uża CLI mill-pass 1 jew ireġġa' lura l-fajl bl-idejn. Jekk OmniRoute jaħdem Docker u l-klijent jaħdem fuq il-host, ireġġa' lura l-konfigurazzjoni tal-host. Fajls f'dar kontenitur mhux immuntat m'għandhom l-ebda effett fuq il-klijent ospitanti.
+
+### 3. Ireġġa lura l-bidliet li fadal bl-idejn
+
+Għall-Kodiċi Claude, iċċekkja `~/.claude/settings.json`, iż- `settings.json` `CLAUDE_CONFIG_DIR` jekk issettjat, u `.claude/settings.json` tal-proġett. Irrisettja tneħħi ċ-ċwievet li ġejjin minn `env`. Neħħi l-valuri li żidt għal OmniRoute jew irrestawra l-valuri preċedenti tiegħek.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"`, u `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, u
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, u `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset iħalli `ANTHROPIC_MODEL` f’`env` u s-settings tal-ogħla livell `model` u `apiKeyHelper`
-f’posthom. Neħħihom jew irrestawrahom manwalment jekk jagħżlu mudell jew kredenzjali ta’
-OmniRoute. Tibqax tuża kwalunkwe profil ta’ OmniRoute maħluq minn `omniroute setup-claude` taħt
-`~/.claude/profiles/<name>/`, jew irriverta s-`settings.json` tiegħu. Il-kmand tas-setup jikteb
-il-profil mingħajr ma jbiddel il-fajl tas-settings awtomatiku jew isalva token.
-Neħħi jew irrestawra l-esportazzjonijiet korrispondenti fil-fajls tal-istartjar tal-shell tiegħek
-u ikklerja l-valuri l-qodma mill-shell kurrenti. `omniroute launch` u `omniroute run claude` jistabbilixxu
-l-URL u t-token tal-gateway għall-proċess child biss.
+Irrisettja tħalli `ANTHROPIC_MODEL` `env` u s-settings tal-ogħla livell `model` u `apiKeyHelper` f'posthom. Neħħi jew irrestawra dawk bl-idejn jekk jagħżlu mudell jew kredenzjali OmniRoute. Tieqaf tuża kwalunkwe profil OmniRoute maħluq minn `omniroute setup-claude` taħt `~/.claude/profiles/<name>/`, jew ireġġa' lura `settings.json` tiegħu. Il-kmand tas-setup jikteb il-profil mingħajr ma jibdel il-fajl tas-settings default jew issalva token. Neħħi jew irrestawra l-esportazzjonijiet li jaqblu fil-fajls tal-istartjar tal-qoxra tiegħek u ċara l-valuri qodma mill-qoxra attwali. `omniroute launch` u `omniroute run claude` jistabbilixxu l-gateway URL u token għall-proċess tat-tfal biss.
 
-Għal Codex, irrestawra l-provider u l-mudell preċedenti f’`~/.codex/config.toml` jekk ikun fih
-`model_provider = "omniroute"`. Neħħi `[model_providers.omniroute]` jekk kien miżjud għal dan
-il-gateway. Irrestawra jew neħħi `openai_base_url` jekk jindika lejn OmniRoute.
-Għal klijenti kompatibbli ma’ OpenAI, irrestawra jew ikklerja `OPENAI_BASE_URL` kull fejn
-issettjajtu għal OmniRoute.
+Għal Codex, irrestawra l-fornitur u l-mudell preċedenti `~/.codex/config.toml` jekk ikun fih `model_provider = "omniroute"`. Neħħi `[model_providers.omniroute]` jekk ġie miżjud għal dan il-portal. Irrestawra jew neħħi `openai_base_url` jekk jindika OmniRoute. Għal klijenti kompatibbli ma' OpenAI, irrestawra jew ċara `OPENAI_BASE_URL` kull fejn issettjah għal OmniRoute.
 
-### 3. Ivverifika li l-klijent jaħdem b’OmniRoute waqaf
+### 4. Ivverifika li l-klijent jaħdem OmniRoute waqaf
 
-Iċċekkja s-settings awtomatiċi ta’ Claude Code u l-ambjent tas-shell kurrenti.
+Iċċekkja s-settings default tal-Kodiċi Claude u l-ambjent tal-qoxra attwali.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-L-ebda waħda mill-iċċekkjar m’għandha turi `ANTHROPIC_BASE_URL` li jindika lejn OmniRoute. Jekk
-tuża profil jew settings tal-proġett, iċċekkja dawk il-fajls ukoll. B’OmniRoute waqaf u bl-awtentikazzjoni
-tas-soltu tiegħek irrestawrata, ħaddem Claude Code direttament.
+L-ebda kontroll ma għandu juri `ANTHROPIC_BASE_URL` li jindika OmniRoute. Jekk tuża profil jew settings tal-proġett, iċċekkja wkoll dawk il-fajls. OmniRoute imwaqqaf u l-awtentikazzjoni tas-soltu tiegħek restawrata, mexxi Claude Code direttament.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code għandu jwieġeb billi juża l-konfigurazzjoni rrestawrata. Jekk għadu jindika lejn il-
-gateway waqaf, it-talba tfalli bi żball ta’ konnessjoni.
+Claude Code għandu jirrispondi billi juża l-konfigurazzjoni restawrata. Jekk xorta tipponta lejn il-portal waqfien, it-talba tonqos bi żball ta' konnessjoni.
 
 ---
 
-## Diżinstallazzjoni rapida (v3.6.2+)
+## Quick Uninstall (v3.6.2 +)
 
-> [Erġa' lura għall-konfigurazzjoni tal-klijent](#revert-client-configuration) l-ewwel, waqt li OmniRoute għadu jaħdem.
+> [Ibdel il-konfigurazzjoni tal-klijent](#revert-client-configuration) l-ewwel, waqt li OmniRoute għadu qed jaħdem.
 
-OmniRoute jipprovdi żewġ skripts integrati għat-tneħħija nadifa:
+Installazzjoni globali npm għandha l-kmand `omniroute uninstall` (v3.8.56 +). Tħassar il-proċess `omniroute` PM2, jekk hemm wieħed, u tneħħi l-pakkett globali npm. Minn sors ta 'checkout, l-istess uninstaller jaħdem bħala `npm run uninstall` u `npm run uninstall:full`. `npm run uninstall` jaqbeż il-pakkett globali, għalhekk neħħi wieħed `npm uninstall -g omniroute`.
 
-### Żomm id-dejta tiegħek
+### Żomm id-Dejta Tiegħek
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Dan ineħħi l-applikazzjoni OmniRoute iżda **jżomm** id-database, il-konfigurazzjonijiet, iċ-ċwievet API u s-settings tal-fornituri tiegħek f'`~/.omniroute/`. Uża dan jekk qed tippjana li terġa' tinstallah aktar tard u trid iżżomm is-setup tiegħek.
+Dan ineħħi l-applikazzjoni OmniRoute imma** priserva** id-database tiegħek, il-konfigurazzjonijiet, iċ-ċwievet API, u l-issettjar tal-fornitur fid-direttorju tad-dejta, u jistampa fejn ikun dak id-direttorju. Uża dan jekk qed tippjana li terġa' tinstalla aktar tard u trid iżżomm is-setup tiegħek.
 
-### Tneħħija sħiħa
+### Tneħħija Sħiħa
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Dan ineħħi l-applikazzjoni **u jħassar b'mod permanenti** d-dejta kollha:
+`omniroute uninstall --full` jistaqsi qabel ma jħassar id-direttorju tad-data. Żid `--yes` biex taqbeż il-mistoqsija; mingħajr terminal, bħal fi skript, il-kmand jieqaf sakemm ma jingħatax `--yes`. L-uninstaller jirrifjuta li jħassar għerq tas-sistema tal-fajls, id-direttorju tad-dar jew direttorju li fih ( `DATA_DIR` issettjat għal `/` jew `$HOME`, pereżempju) u jieqaf qabel ma jibdel xi ħaġa.
+
+Dan ineħħi l-applikazzjoni** u tħassar b'mod permanenti** id-dejta kollha:
 
 - Database (`storage.sqlite`)
-- Konfigurazzjonijiet tal-fornituri u ċwievet API
-- Fajls tal-backup
-- Fajls tar-reġistri
-- Il-fajls kollha fid-direttorju `~/.omniroute/`
+- Konfigurazzjonijiet tal-fornitur u ċwievet API
+- Il-backups tad-database (il-backups tal-konfigurazzjoni tal-klijent jiġu kkupjati l-ewwel, kif deskritt [f'Irritorna l-konfigurazzjoni tal-klijent](#revert-client-configuration) )
+- Log files
+- Il-fajls l-oħra kollha fid-direttorju tad-dejta. Id-diżinstallatur isibha bl-istess mod kif tagħmel l-app (ara [Direttorji tad-Data](#data-directories) ).
 
-> ⚠️ **Twissija:** `npm run uninstall:full` ma jistax jitreġġa' lura. Il-konnessjonijiet kollha tiegħek mal-fornituri, il-kombinazzjonijiet, iċ-ċwievet API u l-istorja tal-użu se jitħassru b'mod permanenti.
+> ⚠️** Twissija:** `omniroute uninstall --full` u `npm run uninstall:full` huma irriversibbli. Il-konnessjonijiet kollha tal-fornitur tiegħek, combos, API keys, u l-istorja tal-użu se jitħassru b'mod permanenti.
 
 ---
 
-## Diżinstallazzjoni Manwali
+## Manwal Uninstall
 
-> L-ewwel [aqleb lura l-konfigurazzjoni tal-klijent](#revert-client-configuration), waqt li OmniRoute għadu qed jaħdem.
+> [Ibdel il-konfigurazzjoni tal-klijent](#revert-client-configuration) l-ewwel, waqt li OmniRoute għadu qed jaħdem.
 
-### Installazzjoni Globali ta' NPM
+### NPM Installa Globali
+
+`omniroute uninstall --full` jagħmel iż-żewġ passi hawn taħt u jżomm il-backups tal-konfigurazzjoni tal-klijent (ara [Tneħħija Sħiħa](#full-removal) ). Bl-idejn:
 
 ```bash
-# Neħħi l-pakkett globali
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Mhux obbligatorju) Neħħi d-direttorju tad-dejta
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### Installazzjoni Globali ta' pnpm
+### pnpm Installa Globali
 
 ```bash
 pnpm uninstall -g omniroute
@@ -133,53 +131,53 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Waqqaf u neħħi l-kontenitur
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Neħħi l-volum (tħassar id-dejta kollha)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Mhux obbligatorju) Neħħi l-immaġni
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Installazzjonijiet eqdem ġibdu l-isem legat:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Jikkomponi
 
 ```bash
-# Waqqaf u neħħi l-kontenituri
+# Stop and remove containers
 docker compose down
 
-# Neħħi wkoll il-volumi (tħassar id-dejta kollha)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### Applikazzjoni Desktop Electron
+### Electron Desktop App
 
 **Windows:**
 
-- Iftaħ `Settings → Apps → OmniRoute → Uninstall`
-- Jew ħaddem il-programm ta' diżinstallazzjoni NSIS mid-direttorju tal-installazzjoni
+- Miftu `Settings → Apps → OmniRoute → Uninstall`
+- Jew ħaddem il- NSIS uninstaller mid-direttorju tal-installazzjoni
 
 **macOS:**
 
-- Iddreggja `OmniRoute.app` minn `/Applications` għal Trash
-- Neħħi d-dejta: `rm -rf ~/Library/Application Support/omniroute`
+- Iddreggja `OmniRoute.app` minn `/Applications` ghal Trash
+- Neħħi data: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
 - Neħħi l-fajl AppImage
-- Neħħi d-dejta: `rm -rf ~/.omniroute`
+- Neħħi data: `rm -rf ~/.omniroute`
 
-### Installazzjoni mis-Sors (git clone)
+### Installa Sors (git clone)
 
 ```bash
-# Neħħi d-direttorju kklonat
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Mhux obbligatorju) Neħħi d-direttorju tad-dejta
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -187,26 +185,26 @@ rm -rf ~/.omniroute
 
 ## Direttorji tad-Data
 
-B’mod awtomatiku, OmniRoute jaħżen id-data fil-postijiet li ġejjin:
+OmniRoute jaħżen id-dejta fil-postijiet li ġejjin b'mod awtomatiku:
 
-| Pjattaforma      | Mogħdija Awtomatika           | Sostituzzjoni                           |
-| ---------------- | ----------------------------- | --------------------------------------- |
-| Linux            | `~/.omniroute/`               | Varjabbli tal-ambjent `DATA_DIR`        |
-| macOS            | `~/.omniroute/`               | Varjabbli tal-ambjent `DATA_DIR`        |
-| Windows          | `%APPDATA%/omniroute/`        | Varjabbli tal-ambjent `DATA_DIR`        |
-| Docker           | `/app/data/` (volum immuntat) | Varjabbli tal-ambjent `DATA_DIR`        |
-| Konformi ma’ XDG | `$XDG_CONFIG_HOME/omniroute/` | Varjabbli tal-ambjent `XDG_CONFIG_HOME` |
+| Pjattaforma  | Mogħdija Default              | Override                  |
+| ------------ | ----------------------------- | ------------------------- |
+| Linux        | `~/.omniroute/`               | `DATA_DIR` env var        |
+| macOS        | `~/.omniroute/`               | `DATA_DIR` env var        |
+| Windows      | `%APPDATA%/omniroute/`        | `DATA_DIR` env var        |
+| Docker       | `/app/data/` (volum immuntat) | `DATA_DIR` env var        |
+| XDG konformi | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` env var |
 
-### Fajls fid-direttorju tad-data
+### Fajls fid-direttorju tad-dejta
 
-| Fajl/Direttorju      | Deskrizzjoni                                                  |
-| -------------------- | ------------------------------------------------------------- |
-| `storage.sqlite`     | Bażi tad-data ewlenija (fornituri, combos, settings, ċwievet) |
-| `storage.sqlite-wal` | Log ta’ kitba bil-quddiem ta’ SQLite (temporanju)             |
-| `storage.sqlite-shm` | Memorja kondiviża ta’ SQLite (temporanja)                     |
-| `call_logs/`         | Arkivji tad-data tat-talbiet                                  |
-| `backups/`           | Backups awtomatiċi tal-bażi tad-data                          |
-| `log.txt`            | Log preċedenti tat-talbiet (fakultattiv)                      |
+| File/Directory       | Deskrizzjoni                                                    |
+| -------------------- | --------------------------------------------------------------- |
+| `storage.sqlite`     | Database prinċipali (fornituri, combos, settings, ċwievet)      |
+| `storage.sqlite-wal` | SQLite write-ahead log (temporanju)                             |
+| `storage.sqlite-shm` | SQLite memorja kondiviża (temporanja)                           |
+| `call_logs/`         | Itlob arkivji tat-tagħbija                                      |
+| `backups/`           | Backups tad-database u backups tal-konfigurazzjoni tal-klijenti |
+| `log.txt`            | Ġurnal tat-talbiet tal-legat (mhux obbligatorju)                |
 
 ---
 

@@ -70,7 +70,10 @@ test("classifyProviderError: 429 without billing signal => RATE_LIMITED", () => 
 
 test("classifyProviderError: 429 with billing signal and no provider keeps legacy QUOTA_EXHAUSTED", () => {
   const result = classifyProviderError(429, {
-    error: { message: "insufficient_quota: exceeded your current quota" },
+    error: {
+      message: "insufficient_quota: exceeded your current quota",
+      code: "insufficient_quota",
+    },
   });
   assert.equal(result, PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED);
 });
@@ -90,7 +93,10 @@ test("classifyProviderError: OAuth provider 429 with billing signal => QUOTA_EXH
   const result = classifyProviderError(
     429,
     {
-      error: { message: "insufficient_quota: exceeded your current quota" },
+      error: {
+        message: "insufficient_quota: exceeded your current quota",
+        code: "insufficient_quota",
+      },
     },
     "codex"
   );

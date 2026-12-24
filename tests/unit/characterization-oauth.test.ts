@@ -95,6 +95,7 @@ test("oauth constants (src/lib/oauth/constants/oauth.ts) export exactly this sur
     "GHE_COPILOT_CONFIG",
     "GITHUB_CONFIG",
     "GITLAB_DUO_CONFIG",
+    "GOOGLE_AI_ULTRA_CONFIG",
     "GROK_BUILD_OAUTH_CONFIG",
     "GROK_CLI_CONFIG",
     "INF_CODE_CONFIG",
@@ -163,6 +164,7 @@ test("OAuth provider registry: ids and flow types", () => {
     "minimax-code": "device_code",
     "mistral-vibe": "device_code",
     "copilot-m365-web": "authorization_code_pkce",
+    "google-ai-ultra-hermes": "authorization_code_pkce",
   });
   // Aliases share the same module object.
   assert.equal(registry.PROVIDERS["amazon-q"], registry.PROVIDERS.kiro);

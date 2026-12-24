@@ -84,8 +84,8 @@ const redis = new Redis(REDIS_URL, {
 
 **ਮੁੱਖ ਵਪਾਰ-ਆਫ:**
 
-- `maxRetriesPerRequest: null` + `retryStrategy` — ਨੂੰ ਉਤਪਾਦਨ ਲਈ ਤਰਜੀਹ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ ਇਸਲਈ ਅਸਥਾਈ Redis ਰੀਸਟਾਰਟ ਹਰ ਬੇਨਤੀ ਨੂੰ ਤੁਰੰਤ ਅਸਫਲ ਨਹੀਂ ਕਰਦਾ ਹੈ। `checkRateLimit()` ਵਿੱਚ ਇਨ-ਮੈਮੋਰੀ ਫਾਲਬੈਕ ਅਸਫਲਤਾ ਮਾਰਗ ਨੂੰ ਸੋਖ ਲੈਂਦਾ ਹੈ।
-- `lazyConnect: true` — ਸਰਵਰ ਦੁਆਰਾ ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਸਵੀਕਾਰ ਕਰਨਾ ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ Redis 'ਤੇ ਸ਼ੁਰੂਆਤੀ ਨਿਰਭਰਤਾ ਤੋਂ ਬਚਦਾ ਹੈ।
+- `maxRetriesPerRequest: null` + `retryStrategy` — ਨੂੰ ਉਤਪਾਦਨ ਲਈ ਤਰਜੀਹ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ ਇਸ ਲਈ ਅਸਥਾਈ Redis ਮੁੜ-ਚਾਲੂ ਹਰ ਬੇਨਤੀ ਨੂੰ ਤੁਰੰਤ ਅਸਫਲ ਨਹੀਂ ਕਰਦਾ ਹੈ। `checkRateLimit()` ਵਿੱਚ ਇਨ-ਮੈਮੋਰੀ ਫਾਲਬੈਕ ਅਸਫਲਤਾ ਮਾਰਗ ਨੂੰ ਜਜ਼ਬ ਕਰ ਲੈਂਦਾ ਹੈ।
+- `lazyConnect: true` — ਸਰਵਰ ਦੁਆਰਾ ਕੁਨੈਕਸ਼ਨਾਂ ਨੂੰ ਸਵੀਕਾਰ ਕਰਨਾ ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ Redis 'ਤੇ ਸ਼ੁਰੂਆਤੀ ਨਿਰਭਰਤਾ ਤੋਂ ਬਚਦਾ ਹੈ।
 - `enableAutoPipelining: true` — ਸਮਕਾਲੀ ਦਰ-ਸੀਮਾ ਜਾਂਚਾਂ ਲਈ ਰਾਉਂਡ-ਟਰਿੱਪਾਂ ਨੂੰ ਘਟਾਉਂਦਾ ਹੈ; ਇੱਕ ਸਿੰਗਲ ਕੁਨੈਕਸ਼ਨ 'ਤੇ > 50 RPS 'ਤੇ ਲਾਭਕਾਰੀ।
 
 ### 2. Redis ਸਰਵਰ ਸੰਰਚਨਾ (`redis.conf`)
@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker ਕੰਪੋਜ਼ ਸੈਟਿੰਗਜ਼
 
-ਪ੍ਰੋਡ ਕੰਪੋਜ਼ (`docker-compose.prod.yml`) `redis:8.6.2-alpine` ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। ਸ਼ਾਮਲ ਕਰੋ:
+ਪ੍ਰੋਡ ਕੰਪੋਜ਼ (`docker-compose.prod.yml`) `redis:8.8.5-alpine` ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। ਸ਼ਾਮਲ ਕਰੋ:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -166,7 +166,7 @@ redis:
 
 ### 6. ਰੀਡਿਸ-ਅਨੁਕੂਲ ਸਰਵਰ
 
-ਇੱਥੇ ਵਰਤੇ ਗਏ ਕਿਸੇ ਵੀ ਸਰਵਰ ਨੂੰ ਲੁਆ ਸਕ੍ਰਿਪਟਾਂ ਚਲਾਉਣੀਆਂ ਚਾਹੀਦੀਆਂ ਹਨ: ਰੇਟ ਸੀਮਾ ਇੱਕ `EVAL` ਹੈ। ਲੂਆ ਤੋਂ ਬਿਨਾਂ ਸਰਵਰ 'ਤੇ, `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` ਨੂੰ ਲੌਗ ਕਰਦਾ ਹੈ ਅਤੇ ਪ੍ਰਤੀ ਪ੍ਰਕਿਰਿਆ ਦੀ ਗਿਣਤੀ ਕਰਦਾ ਹੈ, ਇਸਲਈ ਹਰੇਕ ਪ੍ਰਤੀਕ੍ਰਿਤੀ ਆਪਣੇ ਆਪ ਸੀਮਾ ਨੂੰ ਲਾਗੂ ਕਰਦੀ ਹੈ। ਆਪਟ-ਇਨ ਸ਼ੇਅਰਡ ਸੈਸ਼ਨ-ਐਫੀਨਿਟੀ ਸਟੋਰ (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) `EVAL` ਨਾਲ ਪਿੰਨਾਂ ਨੂੰ ਪੜ੍ਹਦਾ ਅਤੇ ਅਪਡੇਟ ਕਰਦਾ ਹੈ; ਲੂਆ ਤੋਂ ਬਿਨਾਂ ਇਹ `[SESSION_AFFINITY] Redis error; falling back to SQLite.` ਨੂੰ ਲੌਗ ਕਰਦਾ ਹੈ ਅਤੇ ਹਰੇਕ ਪ੍ਰਤੀਕ੍ਰਿਤੀ ਆਪਣੇ ਖੁਦ ਦੇ ਪਿੰਨ ਰੱਖਦਾ ਹੈ। ਹੋਰ ਵਰਕਲੋਡ ਸਧਾਰਨ ਕਮਾਂਡਾਂ (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, ਹੈਸ਼ ਅਤੇ ਸੈੱਟ) ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ, ਅਤੇ ਸਿਮੈਂਟਿਕ ਕੈਸ਼ ਦਾ Redis ਬੈਕਐਂਡ ਕੋਈ `FT.*` ਕਮਾਂਡ ਨਹੀਂ ਭੇਜਦਾ ਹੈ।
+ਇੱਥੇ ਵਰਤੇ ਗਏ ਕਿਸੇ ਵੀ ਸਰਵਰ ਨੂੰ ਲੁਆ ਸਕ੍ਰਿਪਟਾਂ ਚਲਾਉਣੀਆਂ ਚਾਹੀਦੀਆਂ ਹਨ: ਰੇਟ ਸੀਮਾ ਇੱਕ `EVAL` ਹੈ। ਲੂਆ ਤੋਂ ਬਿਨਾਂ ਸਰਵਰ 'ਤੇ, `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` ਨੂੰ ਲੌਗ ਕਰਦਾ ਹੈ ਅਤੇ ਪ੍ਰਤੀ ਪ੍ਰਕਿਰਿਆ ਦੀ ਗਿਣਤੀ ਕਰਦਾ ਹੈ, ਇਸਲਈ ਹਰੇਕ ਪ੍ਰਤੀਕ੍ਰਿਤੀ ਆਪਣੇ ਆਪ ਸੀਮਾ ਨੂੰ ਲਾਗੂ ਕਰਦੀ ਹੈ। ਆਪਟ-ਇਨ ਸ਼ੇਅਰਡ ਸੈਸ਼ਨ-ਐਫੀਨਿਟੀ ਸਟੋਰ (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) `EVAL` ਨਾਲ ਪਿੰਨਾਂ ਨੂੰ ਪੜ੍ਹਦਾ ਅਤੇ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ; ਲੂਆ ਤੋਂ ਬਿਨਾਂ ਇਹ `[SESSION_AFFINITY] Redis error; falling back to SQLite.` ਨੂੰ ਲੌਗ ਕਰਦਾ ਹੈ ਅਤੇ ਹਰੇਕ ਪ੍ਰਤੀਕ੍ਰਿਤੀ ਆਪਣੇ ਖੁਦ ਦੇ ਪਿੰਨ ਰੱਖਦਾ ਹੈ। ਹੋਰ ਵਰਕਲੋਡ ਸਧਾਰਨ ਕਮਾਂਡਾਂ (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, ਹੈਸ਼ ਅਤੇ ਸੈੱਟ) ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ, ਅਤੇ ਸਿਮੈਂਟਿਕ ਕੈਸ਼ ਦਾ Redis ਬੈਕਐਂਡ ਕੋਈ `FT.*` ਕਮਾਂਡ ਨਹੀਂ ਭੇਜਦਾ ਹੈ।
 
 OmniRoute 3.8.52: KiviDB 1.2.0 ਨਾਲ ਇਸਦੇ Lua ਚਿੱਤਰ (`kividb/kividb:v1.2.0-lua`) ਨਾਲ ਟੈਸਟ ਕੀਤਾ ਗਿਆ। ਰੇਟ ਲਿਮਿਟਰ (ਕਾਊਂਟਰਾਂ ਨੂੰ ਸਾਂਝਾ ਕਰਨ ਵਾਲੀ ਦੂਜੀ ਪ੍ਰਕਿਰਿਆ ਸਮੇਤ), ਪ੍ਰਮਾਣਿਕਤਾ ਕੈਸ਼, ਕੋਟਾ ਸਟੋਰ, ਵਾਰਮਅੱਪ ਸਰਕਟ ਬ੍ਰੇਕਰ, ਸਿਮੈਂਟਿਕ ਕੈਸ਼ ਸਟੋਰ, ਅਤੇ ਚੈਟ ਹੈਂਡਲਰ ਦੁਆਰਾ ਇੱਕ `/v1/chat/completions` ਬੇਨਤੀ ਨੇ 19 ਵਿੱਚੋਂ 18 ਚੈੱਕ ਪਾਸ ਕੀਤੇ ਜੋ Redis 8.10.3 'ਤੇ ਪਾਸ ਹੁੰਦੇ ਹਨ। ਇੱਕ ਜੋ ਵੱਖਰਾ ਹੈ: `INCRBYFLOAT` `0.1 + 0.2` `0.30000000000000004` ਵਜੋਂ ਸਟੋਰ ਕਰਦਾ ਹੈ ਜਿੱਥੇ Redis `0.3` ਸਟੋਰ ਕਰਦਾ ਹੈ ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) )। ਕੋਟਾ ਸਟੋਰ ਦੋਵਾਂ ਨੂੰ `parseFloat` ਨਾਲ ਪਾਰਸ ਕਰਦਾ ਹੈ, ਪਰ ਦੋ ਨੰਬਰ ਆਖਰੀ ਅੰਕਾਂ ਵਿੱਚ ਵੱਖਰੇ ਹੁੰਦੇ ਹਨ, ਇਸਲਈ ਇੱਕ ਤੁਲਨਾ ਜੋ ਬਿਲਕੁਲ ਕੋਟਾ ਸੀਮਾ 'ਤੇ ਆਉਂਦੀ ਹੈ, ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਸਾਹਮਣੇ ਆ ਸਕਦੀ ਹੈ। ਸੈਸ਼ਨ-ਐਫੀਨਿਟੀ ਸਟੋਰ ਉਸ ਰਨ ਦਾ ਹਿੱਸਾ ਨਹੀਂ ਸੀ। ( [ਸੈਟਅੱਪ](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [ਨਤੀਜੇ](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | ਪ੍ਰਮਾਣਿਤ ਕੈਸ਼ — Redis→SQLite ਫਾਲਬੈਕ                           |
 | `src/lib/quota/redisQuotaStore.ts` | ਵਿਕਲਪਿਕ ਕੋਟਾ ਸਟੋਰ ਲਈ ਵੱਖਰਾ Redis ਕਲਾਇੰਟ                       |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` ਅਤੇ `redis` ਕੋਟਾ ਡਰਾਈਵਰਾਂ ਵਿਚਕਾਰ ਸਵਿਚ ਕਰਦਾ ਹੈ        |
-| `docker-compose.prod.yml`          | Prod Redis ਕੰਟੇਨਰ (ਚਿੱਤਰ `redis:8.6.2-alpine`)                |
+| `docker-compose.prod.yml`          | Prod Redis ਕੰਟੇਨਰ (ਚਿੱਤਰ `redis:8.8.5-alpine`)                |
 | `.env.example`                     | Redis env vars ਦਸਤਾਵੇਜ਼                                       |
 | `src/app/api/local/redis/`         | ਦੇਵ ਕੰਟੇਨਰ ਆਰਕੈਸਟ੍ਰੇਸ਼ਨ ਲਈ API ਰੂਟ                            |
 | `bin/cli/commands/redis.mjs`       | dev ਕੰਟੇਨਰ ਆਰਕੈਸਟ੍ਰੇਸ਼ਨ ਲਈ CLI ਕਮਾਂਡਾਂ                        |
