@@ -556,6 +556,7 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
       routerMessagesUrl: ROUTER_MESSAGES_URL,
       body,
       agentId,
+      requestUrl: req.url,
       fallbackResolver: forwardShim.resolveForwardTarget,
     });
     vlog(1, `[MITM] → forward ${forward.format} ${forward.url}`);
@@ -599,7 +600,8 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
       }
 
       res.writeHead(200, {
-        "Content-Type": "text/event-stream",
+        // OmniRoute answers a request without streaming with JSON.
+        "Content-Type": response.headers.get("content-type") || "text/event-stream",
         "Cache-Control": "no-cache",
         Connection: "keep-alive",
         "X-Accel-Buffering": "no",

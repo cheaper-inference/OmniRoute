@@ -6,7 +6,7 @@ lastUpdated: 2026-06-28
 
 # AgentBridge
 
-AgentBridge is OmniRoute's MITM (Man-in-the-Middle) proxy that intercepts HTTPS traffic from IDE AI agents and reroutes it through OmniRoute's unified routing engine. It supports **10 IDE agents** — Antigravity, Kiro, GitHub Copilot, GHE Copilot, OpenAI Codex, Cursor, Zed, Claude Code, Open Code, and Trae (investigating) — making OmniRoute the broadest-coverage MITM proxy for AI coding assistants on the market.
+AgentBridge is OmniRoute's MITM (Man-in-the-Middle) proxy. It intercepts HTTPS traffic from IDE AI agents, records it in the Traffic Inspector and sends the requests that have a model mapping through OmniRoute's routing engine. Model mapping works for Antigravity, Kiro, GitHub Copilot, GHE Copilot, OpenAI Codex, Claude Code and Open Code. Cursor and Zed are capture only, and Trae is still under investigation. §4 has the details for each agent.
 
 **Dashboard location:** `/dashboard/tools/agent-bridge`
 **Sidebar group:** Tools (after Cloud Agents)
@@ -18,14 +18,14 @@ AgentBridge is OmniRoute's MITM (Man-in-the-Middle) proxy that intercepts HTTPS 
 
 ### What is AgentBridge?
 
-When an IDE agent (e.g., GitHub Copilot, Cursor, Claude Code) makes an API call, it connects directly to the upstream AI provider (OpenAI, Anthropic, etc.). AgentBridge intercepts that connection transparently at the TLS level — without requiring any agent configuration change — and rewrites the request through OmniRoute.
+When an IDE agent (e.g., GitHub Copilot, Cursor, Claude Code) makes an API call, it connects directly to the upstream AI provider (OpenAI, Anthropic, etc.). AgentBridge intercepts that connection transparently at the TLS level — without requiring any agent configuration change. A request whose model has a saved mapping goes to OmniRoute; any other request continues to the original provider unchanged.
 
 This means you can:
 
-- **Reroute any agent to any provider**: Copilot talking to OpenAI? Redirect it to Anthropic Claude, Gemini, or any of OmniRoute's 541 providers.
-- **Apply model mappings**: `gemini-3-flash` → `claude-sonnet-4.7` transparently at the handler level.
+- **Reroute an agent to another provider** (for the agents that support mapping, see §4): Copilot asking for an OpenAI model? Send it to Anthropic Claude, Gemini, or any of OmniRoute's 541 providers.
+- **Apply model mappings**: `gemini-3-flash` → `claude-sonnet-4.7`, without changing the agent.
 - **Observe all agent traffic**: every intercepted request is published to the [Traffic Inspector](./TRAFFIC_INSPECTOR.md).
-- **Apply OmniRoute resilience**: combo routing, circuit breakers, fallbacks, and cost tracking work for IDE agent traffic too.
+- **Apply OmniRoute resilience**: combo routing, circuit breakers, fallbacks, and cost tracking work for the mapped requests too.
 
 ### Positioning vs. the market
 
@@ -35,8 +35,8 @@ This means you can:
 | GitHub Copilot    |    ✓    |    ✓     |        —        |             ✓             |
 | Kiro (AWS)        |    ✓    |    ✓     |        —        |             ✓             |
 | OpenAI Codex      |    —    |    ✓     |        —        |             ✓             |
-| Cursor IDE        |    ✓    |    ✓     |        —        |             ✓             |
-| Zed Industries    |    —    |    ✓     |        —        |             ✓             |
+| Cursor IDE        |    ✓    |    ✓     |        —        |       Capture only        |
+| Zed Industries    |    —    |    ✓     |        —        |       Capture only        |
 | Claude Code       |    —    |    —     |        ✓        |             ✓             |
 | Open Code         |    —    |    —     |        ✓        |             ✓             |
 | Trae              |    —    |    —     |        —        |     🔍 Investigating      |
@@ -64,7 +64,8 @@ src/mitm/server.cjs  (port 443, CJS child process)
     │  resolves target by Host header SNI
     │  generates per-SNI TLS cert signed by AgentBridge CA
     ├── Bypass list match? → TCP passthrough (no decrypt)
-    ├── Target match? → fetch → OmniRoute router (port 20128)
+    ├── Target match, no saved mapping? → original provider, unchanged
+    ├── Target match and saved mapping? → fetch → OmniRoute router (port 20128)
     │       └── handler.intercept() — TypeScript
     │               ├── maskSecrets() on request body/headers
     │               ├── TrafficBuffer.push() — publishes to Traffic Inspector
@@ -272,6 +273,14 @@ Use the Model Mapping Table in each agent card to define source → target mappi
 
 Wildcard `*` maps any unrecognized model to the specified target. Persisted in `agent_bridge_mappings` table.
 
+The proxy applies mappings only to the paths listed in `src/mitm/_internal/standaloneRouting.cjs`
+(`AGENT_ROUTE_CONFIG`), compared as whole paths. Any other request goes to the agent's own provider
+unchanged. Agents marked **Capture only** in §4 have no such path: their requests appear in the
+Traffic Inspector, but a mapping has no effect on them.
+
+For Antigravity, a mapping saved here takes precedence over the one that the CLI Code page or the
+model sync stores for the same model. The reasoning effort set on the CLI Code page still applies.
+
 > **Tip — discover the agent's real model IDs.** An IDE may send model names that differ from
 > its UI labels and that change between major versions. For example **Antigravity 2** sends
 > `gemini-3.1-pro-low`, `gemini-pro-agent`, and `gemini-3.1-flash-lite` over the wire — not the
@@ -354,17 +363,32 @@ What is **NOT** in the config: server running state, cert paths, per-agent DNS s
 
 ## §4 Per-agent reference
 
-| #   | Agent              | Status           | Hosts intercepted                                                  | Auth type      |
-| --- | ------------------ | ---------------- | ------------------------------------------------------------------ | -------------- |
-| 1   | **Antigravity**    | ✅ Supported     | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | Firebase OAuth |
-| 2   | **Kiro (AWS)**     | ✅ Supported     | `prod.kiro.aws`, `dev.kiro.aws`                                    | AWS SigV4      |
-| 3   | **GitHub Copilot** | ✅ Supported     | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | GitHub OAuth   |
-| 4   | **OpenAI Codex**   | ✅ Supported     | `api.openai.com` (Codex paths), `chatgpt.com`                      | OpenAI key     |
-| 5   | **Cursor IDE**     | ✅ Supported     | `api2.cursor.sh`, `api.cursor.sh`                                  | Cursor OAuth   |
-| 6   | **Zed Industries** | ✅ Supported     | `api.zed.dev`, `llm.zed.dev`                                       | Zed OAuth      |
-| 7   | **Claude Code**    | ✅ Supported     | `api.anthropic.com` (opt-in)                                       | Anthropic key  |
-| 8   | **Open Code**      | ✅ Supported     | `openrouter.ai`, `api.openai.com` (zen paths)                      | API key        |
-| 9   | **Trae**           | 🔍 Investigating | TBD — see §8                                                       | TBD            |
+| #   | Agent              | Status           | Hosts intercepted                                                  | Model mapping applies to                                                        | Auth type      |
+| --- | ------------------ | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- | -------------- |
+| 1   | **Antigravity**    | ✅ Supported     | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | `:generateContent`, `:streamGenerateContent`                                    | Firebase OAuth |
+| 2   | **Kiro (AWS)**     | ✅ Supported (1) | `api.anthropic.com`                                                | `/v1/messages`                                                                  | AWS SigV4      |
+| 3   | **GitHub Copilot** | ✅ Supported     | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | `/chat/completions`, `/responses`, `/v1/messages`                               | GitHub OAuth   |
+| 4   | **OpenAI Codex**   | ✅ Supported (2) | `chatgpt.com`                                                      | `/backend-api/codex/responses`, `/backend-api/codex/chat/completions`           | OpenAI key     |
+| 5   | **Cursor IDE**     | Capture only (3) | `api2.cursor.sh`                                                   | —                                                                               | Cursor OAuth   |
+| 6   | **Zed Industries** | Capture only (4) | `api.zed.dev`                                                      | —                                                                               | Zed OAuth      |
+| 7   | **Claude Code**    | ✅ Supported (1) | `api.anthropic.com` (opt-in)                                       | `/v1/messages`, with the mappings saved for Kiro                                | Anthropic key  |
+| 8   | **Open Code**      | ✅ Supported     | `opencode.ai`                                                      | `/chat/completions`, `/responses`, `/messages` under `/zen/v1` and `/zen/go/v1` | API key        |
+| 9   | **Trae**           | 🔍 Investigating | TBD — see §8                                                       | —                                                                               | TBD            |
+| 10  | **GHE Copilot**    | ✅ Supported (5) | the hosts of your GHE Copilot connection                           | same paths as GitHub Copilot                                                    | GitHub OAuth   |
+
+The mapping column was checked by sending each path through the proxy with fake servers, not with
+the agents' own applications.
+
+1. Kiro and Claude Code share `api.anthropic.com`, and the proxy treats every request to it as
+   Kiro. Save the mappings for Claude Code in the Kiro card. Kiro's own
+   [firewall documentation](https://kiro.dev/docs/privacy-and-security/firewalls/) does not list
+   `api.anthropic.com`; it lists `runtime.<region>.kiro.dev` and `q.<region>.amazonaws.com`, which
+   AgentBridge does not intercept.
+2. HTTP requests only. A Codex WebSocket connection is not mapped.
+3. The Cursor IDE talks to `api2.cursor.sh` over Connect/gRPC protobuf, which the proxy does not read.
+4. OmniRoute's own Zed provider calls `cloud.zed.dev`, which AgentBridge does not intercept.
+5. **Start DNS** does not add these hosts to `/etc/hosts`, because the agent has no fixed host. Add
+   the entries yourself.
 
 ### Setup wizard steps (per agent)
 

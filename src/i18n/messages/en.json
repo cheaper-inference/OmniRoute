@@ -14667,7 +14667,7 @@
   },
   "agentBridge": {
     "title": "AgentBridge",
-    "subtitle": "Use IDE agents with OmniRoute models — no config required",
+    "subtitle": "Use IDE agents with OmniRoute models. Each agent card shows whether its models can be mapped.",
     "riskBannerTitle": "Use at your own risk",
     "riskBannerBody": "AgentBridge intercepts HTTPS traffic from IDE agents. By activating it you accept responsibility for compliance with the terms of service of each agent. Never use on devices or networks where TLS inspection is prohibited.",
     "riskBannerDismiss": "Dismiss",
@@ -14716,6 +14716,7 @@
     "certNotTrusted": "Certificate not trusted",
     "investigatingNotice": "This agent is under investigation. Hosts and API surface are still being confirmed. Setup will be available once the upstream API is documented.",
     "modelMappingsLabel": "Model mappings",
+    "captureOnlyNotice": "Capture only: AgentBridge records this agent's requests to the hosts above in Traffic Inspector and forwards them unchanged. Model mappings do not apply.",
     "sourceModel": "Source model (agent native)",
     "targetModel": "Target model (OmniRoute)",
     "noMappings": "No model mappings configured. Run setup wizard to auto-detect models.",
