@@ -83,6 +83,7 @@ import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { RequestBodyTooLargeError } from "@/shared/middleware/bodySizeGuard";
 import { readEditInput, type EditInput } from "./editInput.ts";
+import { agnesEditValidationError, isAgnesEditTarget, type AgnesEditInput } from "./agnesEdit.ts";
 import {
   dispatchBuiltinOpenAIEdit,
   isBuiltinOpenAIEditModel,
@@ -122,7 +123,6 @@ export async function OPTIONS() {
 }
 
 const MAX_NON_CODEX_IMAGE_EDIT_REFERENCES = 1;
-const AGNES_MAX_EDIT_REFERENCES = 2;
 
 /** Keep the legacy hosted-tool bound while matching the documented GPT Image edit cap. */
 function validateCodexReferencesForModel(
@@ -326,13 +326,6 @@ const DIRECT_EDIT_FORMATS = new Set([
   "leonardo-image",
 ]);
 
-function isAgnesEditTarget(
-  parsed: ReturnType<typeof parseImageModel>,
-  providerConfig: ReturnType<typeof getImageProvider> | null
-): boolean {
-  return providerConfig?.format === "agnes-image" && parsed.model === "agnes-image-2.5-flash";
-}
-
 function isSupportedBuiltinEditFormat(
   parsed: ReturnType<typeof parseImageModel>,
   providerConfig: NonNullable<ReturnType<typeof getImageProvider>>
@@ -384,28 +377,6 @@ function classifyImageEditTarget(
   return null;
 }
 
-type AgnesEditInput = Pick<
-  ImageEditContext,
-  "prompt" | "size" | "responseFormat" | "images" | "hasMask" | "request" | "options"
->;
-
-/** Validate without credentials or network traffic, before a combo considers dispatch. */
-function agnesEditValidationError(
-  ctx: Pick<AgnesEditInput, "hasMask" | "images" | "options">
-): string | null {
-  if (ctx.hasMask) return "Agnes image edits do not support masks";
-  if (ctx.images.length < 1 || ctx.images.length > AGNES_MAX_EDIT_REFERENCES) {
-    return "Agnes image edits support one or two reference images";
-  }
-  if (ctx.images.some((image) => !["image/png", "image/jpeg", "image/webp"].includes(image.mime))) {
-    return "Unsupported Agnes reference image type";
-  }
-  if (resolveRequestedImageCount(ctx.options?.n) > 1) {
-    return "Agnes image edits support only one output image";
-  }
-  return null;
-}
-
 /** Convert every validated reference to the existing native Agnes generation contract. */
 async function dispatchAgnesEdit(
   modelStr: string,
@@ -414,6 +385,7 @@ async function dispatchAgnesEdit(
 ): Promise<ImageComboDispatchResult> {
   const responseFormat = ctx.responseFormat || "b64_json";
   return (await handleImageGeneration({
+    prepareFalInput: getFalCompatibilityPreparer(),
     body: {
       model: modelStr,
       prompt: ctx.prompt,
