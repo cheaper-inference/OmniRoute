@@ -150,9 +150,6 @@ type PublishedCall = (name: string, rawArgs: string) => { tool: string; args: st
 
 const isScalar = (value: unknown): boolean => value === null || typeof value !== "object";
 
-const asText = (value: unknown): string =>
-  isScalar(value) ? String(value) : JSON.stringify(value);
-
 /**
  * Whether two JSON values have the same content. The order of object keys does not matter. It
  * does not recurse, so arguments nested thousands of levels deep cannot overflow the stack.
@@ -177,9 +174,20 @@ function sameJson(a: unknown, b: unknown): boolean {
   return true;
 }
 
+/** Whether `text` is a string that holds the JSON of `value`. */
+function holdsJsonOf(text: unknown, value: unknown): boolean {
+  if (typeof text !== "string") return false;
+  try {
+    return sameJson(JSON.parse(text), value);
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Whether two argument values are the same apart from their type, so `5` and `"5"` match. Markup
- * carries every value as a string, so for a call without types `1` and `"1.0"` match as well.
+ * Whether two argument values are the same apart from their type, so `5` and `"5"` match, and so
+ * do an object and the string that holds it. Markup carries every value as a string, so for a
+ * call without types `1` and `"1.0"` match as well.
  *
  * @param textual - A value of the textual call.
  * @param structured - The value of the structured call.
@@ -188,15 +196,10 @@ function sameJson(a: unknown, b: unknown): boolean {
  */
 function sameValueUntyped(textual: unknown, structured: unknown, isTyped: boolean): boolean {
   if (sameJson(textual, structured)) return true;
-  if (!isScalar(textual) && !isScalar(structured)) return false;
-  try {
-    if (!isTyped && typeof textual === "string" && typeof structured !== "string") {
-      return textual === String(structured) || sameJson(JSON.parse(textual), structured);
-    }
-    return asText(textual) === asText(structured);
-  } catch {
-    return false;
-  }
+  if (!isScalar(structured)) return holdsJsonOf(textual, structured);
+  if (!isScalar(textual)) return holdsJsonOf(structured, textual);
+  if (String(textual) === String(structured)) return true;
+  return !isTyped && typeof structured !== "string" && holdsJsonOf(textual, structured);
 }
 
 /**

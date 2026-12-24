@@ -110,6 +110,43 @@ test("a call without parameters becomes a function_call with empty arguments (#2
   assert.deepEqual(calls, [{ name: "control_probe", args: {} }]);
 });
 
+for (const [label, head, tail] of [
+  [
+    "text after the function tag",
+    "<tool_call><function=write_file>oops ",
+    "</function></tool_call>",
+  ],
+  [
+    "a broken tool name",
+    "<tool_call><function=write file><parameter=content>",
+    "</parameter></function></tool_call>",
+  ],
+  ["no function tag", "<tool_call>oops ", "</tool_call>"],
+  [
+    "a parameter that is never closed",
+    "<tool_call><function=write_file><parameter=content>",
+    "</function></tool_call>",
+  ],
+  [
+    "text after the last tag of the function",
+    "<tool_call><function=write_file><parameter=content>",
+    "</parameter></function>oops</tool_call>",
+  ],
+  [
+    "another broken block in it",
+    `<tool_call>oops <tool_call>oops ${COMPACT} ${COMPACT}</tool_call> `,
+    "</tool_call>",
+  ],
+]) {
+  test(`no call runs inside a block with ${label}, and the call after it does (#23845)`, () => {
+    const broken = `${head}${COMPACT} and ${MULTILINE} and ${COMPACT}${tail} `;
+    const after = COMPACT.replace(">a<", ">b<");
+    const expected = { text: broken, calls: [{ name: "control_probe", args: { marker: "b" } }] };
+    assert.deepEqual(run([broken + after]), expected);
+    assert.deepEqual(run([...(broken + after)]), expected, "one character per chunk");
+  });
+}
+
 test("a parameter keeps its indentation and may contain tool-call tags (#23845)", () => {
   const content = '  if (a < b) {\n    log("</tool_call></function>");\n  }\n';
   const { text, calls } = run([
@@ -460,11 +497,14 @@ test("a JSON call whose string only parses to the same number still runs (#23845
 });
 
 test("an object and the same object as a string are not run twice (#23845)", () => {
-  const asObject = '{"marker":{"a":1}}';
-  const asString = JSON.stringify({ marker: '{"a":1}' });
+  const asObject = '{"marker":{"a":1,"b":2}}';
+  const asString = JSON.stringify({ marker: '{"a":1,"b":2}' });
+  const inOtherOrder = '{"marker":{"b":2,"a":1}}';
   for (const [textual, structured] of [
     [asObject, asString],
     [asString, asObject],
+    [inOtherOrder, asString],
+    [asString, inOtherOrder],
   ]) {
     const { text, calls } = runJsonNextTo(textual, structured);
     assert.equal(calls.length, 1);
@@ -474,8 +514,10 @@ test("an object and the same object as a string are not run twice (#23845)", () 
 
 test("deeply nested arguments can be compared with a structured call (#23845)", () => {
   const nested = (value: number) => `{"marker":${"[".repeat(2048)}${value}${"]".repeat(2048)}}`;
-  assert.equal(runJsonNextTo(nested(1), nested(1)).calls.length, 1);
-  assert.equal(runJsonNextTo(nested(1), nested(2)).calls.length, 2);
+  const sent = (textual: string, structured: string) =>
+    runJsonNextTo(textual, structured).calls.map((call) => JSON.stringify(call.args));
+  assert.deepEqual(sent(nested(1), nested(1)), [nested(1)]);
+  assert.deepEqual(sent(nested(1), nested(2)), [nested(2), nested(1)]);
 });
 
 test("a line that only starts like a closing fence keeps the fence open in any chunks (#23845)", () => {

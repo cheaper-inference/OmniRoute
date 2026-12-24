@@ -29,6 +29,8 @@ type Consumed = {
   length: number;
   toolCall?: XmlToolCall;
   passthrough?: string;
+  /** The passthrough ends at the first closing tag of a broken block, perhaps not its own. */
+  isBroken?: boolean;
   /** Set when the consumed tag opens (true) or closes (false) a <function_calls> envelope. */
   envelopeOpen?: boolean;
 };
@@ -41,6 +43,10 @@ type XmlInvokeState = {
   _textEnded?: boolean;
   /** Set while the buffer starts with an open `<tool_call>`: the last characters of the text. */
   _openCallTail?: string;
+  /** How many `</tool_call>` are missing until the text has left a broken block. */
+  _brokenDepth?: number;
+  /** The last characters of the text inside a broken block, which may start a closing tag. */
+  _brokenTail?: string;
 };
 
 /** Whether a tool name written in the text belongs to a tool the request offers. */
@@ -135,13 +141,14 @@ function parseToolCallTag(rest: string, callIndex: number): Consumed | null {
     const id = `toolu_txt_${Date.now()}_${callIndex}`;
     return { length, toolCall: { id, name, args, typedArgs: true } };
   } catch {
-    return { length, passthrough: rest.slice(0, length) };
+    return { length, passthrough: rest.slice(0, length), isBroken: true };
   }
 }
 
 /**
  * A `<tool_call>` with a `<function=…>` body. It becomes a call only for a tool the request
- * offers and only outside Markdown code; otherwise the markup stays where the model wrote it.
+ * offers, outside Markdown code and outside a broken block; otherwise the markup stays where the
+ * model wrote it.
  * Returns undefined when the body is not a valid `<function=…>` body: parseToolCallTag then
  * passes the whole block through as text, so nothing inside a broken block is run.
  */
@@ -156,7 +163,7 @@ function parseFunctionTagCall(
   if (scan.kind !== "call") return undefined;
   const source = rest.slice(0, scan.length);
   const isExample = state._markdownCode ? isInsideMarkdownCode(state._markdownCode) : false;
-  if (isExample || !acceptToolName(scan.name)) {
+  if (isExample || state._brokenDepth || !acceptToolName(scan.name)) {
     return { length: scan.length, passthrough: source };
   }
   const id = `toolu_txt_${Date.now()}_${callIndex}`;
@@ -262,6 +269,21 @@ function staysOpen(state: XmlInvokeState, text: string): boolean {
   return true;
 }
 
+/** Count the `</tool_call>` tags in plain text that close a broken block, also across chunks. */
+function trackBrokenBlock(state: XmlInvokeState, kept: string): void {
+  if (!state._brokenDepth) return;
+  const text = (state._brokenTail ?? "") + kept;
+  const closed = text.split(TOOL_CALL_CLOSE).length - 1;
+  state._brokenDepth = Math.max(0, state._brokenDepth - closed);
+  state._brokenTail = text.slice(1 - TOOL_CALL_CLOSE.length);
+}
+
+/** A broken block was released up to its first closing tag: count the blocks still open in it. */
+function enterBrokenBlock(state: XmlInvokeState, released: string): void {
+  const opened = released.split("<tool_call>").length - 1;
+  state._brokenDepth = (state._brokenDepth ?? 0) + opened - 1;
+}
+
 /** Keep an unfinished candidate until more text arrives. */
 function holdCandidate(state: XmlInvokeState, candidate: ToolCallCandidate, rest: string): void {
   state._xmlInvokeBuffer = rest;
@@ -321,18 +343,24 @@ export function extractXmlInvokeBlocks(
     if (!first) {
       // Hold a tag cut by the chunk boundary until the next chunk completes it.
       const textEnd = remaining.length - partialTagTailLength(remaining);
-      keepText(takeText(remaining.slice(0, textEnd), state));
+      const last = takeText(remaining.slice(0, textEnd), state);
+      keepText(last);
+      trackBrokenBlock(state, last);
       state._xmlInvokeBuffer = remaining.slice(textEnd);
       break;
     }
-    keepText(takeText(remaining.slice(0, first.index), state));
+    const before = takeText(remaining.slice(0, first.index), state);
+    keepText(before);
+    trackBrokenBlock(state, before);
     const rest = remaining.slice(first.index);
     const consumed = consumeCandidate(first, rest, toolCalls.length, state, acceptToolName);
     if (!consumed) {
       holdCandidate(state, first, rest);
       break;
     }
+    state._brokenTail = "";
     if (consumed.passthrough) keepText(consumed.passthrough);
+    if (consumed.isBroken) enterBrokenBlock(state, consumed.passthrough ?? "");
     if (consumed.toolCall) toolCalls.push(placeCall(consumed.toolCall, cleaned.length, state));
     if (consumed.envelopeOpen !== undefined) state._xmlEnvelopeOpen = consumed.envelopeOpen;
     remaining = rest.slice(consumed.length);
