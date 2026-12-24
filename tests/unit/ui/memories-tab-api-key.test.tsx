@@ -209,6 +209,7 @@ const MEMORIES = [
 type FetchCall = [string, { method?: string; body?: string }?];
 let fetchMock: ReturnType<typeof vi.fn>;
 let keys: typeof KEYS;
+let keysRequest: "ok" | "http-error" | "network-error";
 const roots: Array<ReturnType<typeof createRoot>> = [];
 
 function postBodies(): Array<Record<string, unknown>> {
@@ -262,8 +263,13 @@ describe("MemoriesTab API key ownership (#23114)", () => {
     ).IS_REACT_ACT_ENVIRONMENT = true;
     nextImportFile = null;
     keys = KEYS;
+    keysRequest = "ok";
     fetchMock = vi.fn((url: string) => {
       if (url === "/api/keys") {
+        if (keysRequest === "network-error") return Promise.reject(new TypeError("fetch failed"));
+        if (keysRequest === "http-error") {
+          return Promise.resolve({ ok: false, status: 500, json: async () => ({}) });
+        }
         return Promise.resolve({ ok: true, json: async () => ({ keys, total: keys.length }) });
       }
       if (url.startsWith("/api/memory?")) {
@@ -351,6 +357,30 @@ describe("MemoriesTab API key ownership (#23114)", () => {
     });
     expect(container.textContent).not.toContain("noApiKeysHint");
   });
+
+  it.each(["http-error", "network-error"] as const)(
+    "says the API keys did not load after a %s, and recovers on retry",
+    async (failure) => {
+      keysRequest = failure;
+      const container = await renderTab();
+      await act(async () => {
+        button(container, "addMemory").click();
+      });
+      const modal = container.querySelector("[data-testid='modal']") as HTMLElement;
+      expect(modal.textContent).toContain("apiKeysLoadError");
+      expect(container.querySelectorAll("[data-testid='memory-api-keys-error']")).toHaveLength(2);
+      // Not the same as having none: telling the user to create one would be wrong.
+      expect(container.textContent).not.toContain("noApiKeysHint");
+
+      keysRequest = "ok";
+      await act(async () => {
+        button(modal, "retry").click();
+      });
+      expect(container.textContent).not.toContain("apiKeysLoadError");
+      const select = modal.querySelector("[data-testid='memory-add-key']") as HTMLSelectElement;
+      expect(Array.from(select.options).map((o) => o.value)).toEqual(["", "key-1", "key-2"]);
+    }
+  );
 
   it("imports every entry under the chosen key unless it names an existing one", async () => {
     const container = await renderTab();

@@ -70,6 +70,7 @@ function getTypeColor(type: string): "info" | "success" | "warning" | "error" | 
 
 export default function MemoriesTab() {
   const t = useTranslations("memory");
+  const tCommon = useTranslations("common");
   const [memories, setMemories] = useState<Memory[]>([]);
   const [stats, setStats] = useState<MemoryStats>({
     totalEntries: 0,
@@ -102,6 +103,8 @@ export default function MemoriesTab() {
   const [importStatus, setImportStatus] = useState<string>("");
   // Memories are injected per API key (#23114): `null` until the key list has loaded.
   const [apiKeys, setApiKeys] = useState<MemoryApiKeyOption[] | null>(null);
+  const [apiKeysFailed, setApiKeysFailed] = useState(false);
+  const [apiKeysAttempt, setApiKeysAttempt] = useState(0);
   const [importKeyId, setImportKeyId] = useState("");
   const knownKeyIds = apiKeys ? new Set(apiKeys.map((k) => k.id)) : null;
   const hasNoApiKeys = apiKeys?.length === 0;
@@ -111,14 +114,26 @@ export default function MemoriesTab() {
     let cancelled = false;
     fetch("/api/keys")
       .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null)
       .then((data) => {
-        if (!cancelled && data) setApiKeys(parseMemoryApiKeyOptions(data));
-      })
-      .catch(() => {});
+        if (cancelled) return;
+        setApiKeysFailed(!data);
+        if (data) setApiKeys(parseMemoryApiKeyOptions(data));
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [apiKeysAttempt]);
+
+  // Save and Import both wait for a key, so a list that did not load has to say so in both places.
+  const apiKeysErrorNotice = apiKeysFailed && (
+    <Notice variant="critical" icon="error" data-testid="memory-api-keys-error">
+      {t("apiKeysLoadError")}{" "}
+      <Button size="2xs" variant="outline" onClick={() => setApiKeysAttempt((n) => n + 1)}>
+        {tCommon("retry")}
+      </Button>
+    </Notice>
+  );
 
   const fetchMemories = useCallback(async () => {
     try {
@@ -406,6 +421,7 @@ export default function MemoriesTab() {
         </div>
       </div>
 
+      {apiKeysErrorNotice}
       {hasNoApiKeys && (
         <Notice variant="info" data-testid="memory-no-api-keys">
           {t("noApiKeysHint")}
@@ -599,6 +615,7 @@ export default function MemoriesTab() {
         }
       >
         <div className="space-y-4">
+          {apiKeysErrorNotice}
           <Select
             label={t("apiKey")}
             value={newMemory.apiKeyId ?? ""}
