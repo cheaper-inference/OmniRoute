@@ -229,34 +229,34 @@ Ba a ba da shawarar **kashe Redis** ba (mai iyakance ƙimar zai koma amfani da m
 docker compose up -d --scale redis=0
 ```
 
-## Production Compose
+## Shirya Shirya
 
-Don snapshot na production da aka keɓe wanda ke gudana tare da dev, yi amfani da `docker-compose.prod.yml`.
+Don keɓantaccen hoton samarwa da ke gudana tare da dev, yi amfani da `docker-compose.prod.yml`.
 
-| Bayani                     | Ƙima                                                                                          |
-| -------------------------- | --------------------------------------------------------------------------------------------- |
-| Fayil                      | `docker-compose.prod.yml`                                                                     |
-| Port na dashboard na tsoho | `PROD_DASHBOARD_PORT=20130` (an haɗa shi da na ciki `${DASHBOARD_PORT:-20128}`)               |
-| Port na API na tsoho       | `PROD_API_PORT=20131`                                                                         |
-| Image                      | `omniroute:prod` (an gina daga target na `runner-cli`)                                        |
-| Redis container            | `omniroute-redis-prod` (`redis:8.6.2`, keɓaɓɓen volume na `redis-prod-data`)                  |
-| Volume na bayanai          | `omniroute-prod-data` (mai suna, ana adana shi duk da sake ginawa)                            |
-| Binciken lafiya            | `node healthcheck.mjs` + `redis-cli ping`, tare da `depends_on` da lafiyar Redis ke sarrafawa |
+| Daki-daki                  | Daraja                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| Fayil                      | `docker-compose.prod.yml`                                                               |
+| Tsohuwar tashar dashboard  | `PROD_DASHBOARD_PORT=20130` (taswira zuwa `${DASHBOARD_PORT:-20128}` na ciki)           |
+| Tsohuwar tashar tashar API | `PROD_API_PORT=20131`                                                                   |
+| Hoto                       | `omniroute:prod` (wanda aka gina daga `runner-cli` manufa)                              |
+| kwandon Redis              | `omniroute-redis-prod` (`redis:8.8.5`, sadaukar `redis-prod-data` girma)                |
+| Adadin bayanai             | `omniroute-prod-data` (mai suna, ya ci gaba da sake ginawa)                             |
+| Duban lafiya               | `node healthcheck.mjs` + `redis-cli ping`, tare da `depends_on` gated akan Redis lafiya |
 
-Yadda ake amfani da shi:
+Yadda ake amfani da:
 
 ```bash
-# Gina kuma fara stack na production
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Nuna logs kai tsaye
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Kashe stack ɗin (a bar volumes)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stack na prod yana gudana a layi ɗaya da compose na dev (sunayen containers, ports, da volumes daban-daban), don haka za ka iya ci gaba da yin gyare-gyare a cikin gida yayin da production yake ci gaba da aiki.
+Tarin samfurin yana gudana a layi daya tare da dev compose (sunaye daban-daban na ganga, tashar jiragen ruwa, da kundila), saboda haka zaku iya ci gaba da yin tambarin gida yayin samarwa ya tsaya.
 
 ## Matakan Dockerfile
 
@@ -440,7 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy yana saita daidaitattun masu kai masu kai don babban akwati. OmniRoute yana amfani da `NEXT_PUBLIC_BASE_URL` azaman asalin jama'a na canonical don sake kiran OAuth da hanyoyin haɗin jama'a; ingantaccen dashboard ya rubuta amfani da buƙatun asali iri ɗaya tare da kariyar CSRF mai ɗaure. Ba da damar `OMNIROUTE_TRUST_PROXY` kawai don ƙaddamar da ci-gaba inda da gangan kuke son OmniRoute ya samo asalin jama'a daga amintattun kanun labarai da aka tura maimakon ƙayyadaddun tsari.
+Caddy yana saita daidaitattun masu kai masu kai don babban akwati. OmniRoute yana amfani da `NEXT_PUBLIC_BASE_URL` azaman asalin jama'a na canonical don sake kiran OAuth da hanyoyin haɗin jama'a; ingantaccen dashboard ya rubuta amfani da buƙatun asali iri ɗaya da kariyar CSRF mai ɗaure. Ba da damar `OMNIROUTE_TRUST_PROXY` kawai don ƙaddamar da ci-gaba inda da gangan kuke son OmniRoute ya samo asalin jama'a daga amintattun kanun da aka tura maimakon ƙayyadaddun tsari.
 
 ## Cloudflare Quick Tunnel
 
@@ -459,10 +459,10 @@ Ana iya nuna ko ɓoye bangarorin tunnel na endpoint (Cloudflare, Tailscale, ngro
 
 ## Tags Hotuna
 
-| Hoto                         | Tag      | Girman  | Bayani                                               |
-| ---------------------------- | -------- | ------- | ---------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | Mafi girma** aka buga** barga SemVer (ba git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Sanya wannan ajin tag don GitOps                     |
+| Hoto                         | Tag      | Girman           | Bayani                                               |
+| ---------------------------- | -------- | ---------------- | ---------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB matsawa | Mafi girma** aka buga** barga SemVer (ba git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB matsawa | Sanya wannan ajin tag don GitOps                     |
 
 Ana buga hotuna iri ɗaya zuwa ɗakunan ajiya guda uku, tare da nau'ikan tsarin gine-gine iri ɗaya: `cheaperinference/omniroute` (Docker Hub, Ƙungiyar Ƙwararrun Ƙwararru, daga 3.8.53 a kan), `ghcr.io/cheaper-inference/omniroute` da kuma gadon `diegosouzapw/omniroute`, wanda ke kiyaye tarihin ja kuma har yanzu yana karɓar kowane saki. Zazzage ayyukan `diegosouzapw/omniroute` na ci gaba da sabuntawa; canza sunan hoton zaɓi ne. Ana buga tashar pre-saki `:next` / `:next-web` da ke ƙasa zuwa `diegosouzapw/omniroute` da GHCR kawai.
 
@@ -470,14 +470,14 @@ Bayyanar dandali da yawa: `linux/amd64` + `linux/arm64` na asali (Apple Silicon,
 
 ### Sakin Tashoshi
 
-OmniRoute tana buga tashoshi daban-daban Docker don ingantaccen sakewa, gwajin reshe mai aiki, da haɓaka haɓakawa.
+OmniRoute tana buga tashoshi daban-daban Docker don ingantaccen sakewa, gwajin reshe mai aiki, da haɓaka haɓaka.
 
-| Tashoshi                        | Source                                           | Sauye-sauye                  | An shawarar amfani                                                                                                         |
-| ------------------------------- | ------------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Signed/versioned saki                            | Mai iya canzawa              | Ƙirƙirar ƙira wanda ke nuna ainihin fitarwa                                                                                |
-| `:latest` / `:latest-web`       | Mafi girma** aka buga** kwanciyar hankali SemVer | Maɓallin barga mai canzawa   | Yana bin tabbataccen sakewa** bayan** a SemVer buga aikin — yayi** ba** waƙa `main` ko `release/v*` wanda ba a sake shi ba |
-| `:next` / `:next-web`           | Tsohuwar reshen `release/v*` na yanzu            | Maɓallin sakewa mai canzawa  | gyare-gyaren gwaji waɗanda suka sauka akan reshen sakin aiki amma har yanzu basu kasance cikin ingantaccen saki ba         |
-| `:main` / `:main-web`           | `main` reshe                                     | Mai nuna ci gaba mai canzawa | Gwajin haɓakawa da haɗin kai kawai                                                                                         |
+| Tashoshi                        | Source                                           | Sauye-sauye                  | An shawarar amfani                                                                                                            |
+| ------------------------------- | ------------------------------------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | Signed/versioned saki                            | Mai iya canzawa              | Ƙirƙirar ƙira wanda ke nuna ainihin fitarwa                                                                                   |
+| `:latest` / `:latest-web`       | Mafi girma** aka buga** kwanciyar hankali SemVer | Maɓallin barga mai canzawa   | Yana bin tabbataccen sakewa** bayan** a SemVer buga aikin — yayi** ba** waƙa da `main` ko `release/v*` wanda ba a sake shi ba |
+| `:next` / `:next-web`           | Tsohuwar reshen `release/v*` na yanzu            | Maɓallin sakewa mai canzawa  | gyare-gyaren gwaji waɗanda suka sauka akan reshen sakin aiki amma har yanzu basu kasance cikin ingantaccen saki ba            |
+| `:main` / `:main-web`           | `main` reshe                                     | Mai nuna ci gaba mai canzawa | Gwajin haɓakawa da haɗin kai kawai                                                                                            |
 
 #### Masu samar da zaman yanar gizo: hotunan `-web`
 
@@ -501,7 +501,7 @@ docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Don rubuta Docker, soke alamar hoton da aka zaɓa ta hanyar bayanin martaba, sannan ja da sake ƙirƙirar sabis ɗin:
+Don rubuta Docker, soke alamar hoton da bayanan da aka zaɓa ke amfani da shi, sannan ja da sake ƙirƙirar sabis ɗin:
 
 ```yaml
 services:
@@ -530,7 +530,7 @@ docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-Ginin reshen saki ba zai taɓa motsa `latest`; sigar tatsuniyoyi tabbatacciya ce kawai zata iya haɓaka ma'anar barga. Hotunan `next` suna riƙe da duban hoton sakin da kuma toshe Ƙofar rashin lahani mai mahimmanci.
+Ginin reshen saki ba zai taɓa motsa `latest`; sigar tatsuniyoyi tabbatacciya ce kawai zata iya haɓaka ma'anar barga. Hotunan `next` suna riƙe da duban hoton sakin da kuma toshe ƙofa mai raɗaɗi mai MARA.
 
 **`latest` ba garantin kuɗi ba ne don git.** Haɗaɗɗen gyare-gyare akan `main` ko akan reshen `release/v*` mai aiki suna** ba** a cikin `:latest` har sai an buga hoton SemVer tsayayye kuma aikin buga yana inganta `:latest` (narke ɗaya kamar wancan SemVer). Idan `latest` yayi kama da sanyi yayin da GitHub ya riga ya nuna gyara, ja `:next` don gwada reshen sakin ko jira alamar SemVer.
 

@@ -241,16 +241,13 @@ Fájlok: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`) változót be kell állítani; ellenkező esetben a kimenet
   nincs regisztrálva, és egyetlen OTel-kód sem fut le.
 
-## 5. Magyarázhatóság
+## 5. Magyarázatosság
 
-- A `GET /v1/explain/routing` visszaadja a legutóbbi `RoutingEvent` eseményeket (a tényleges
-  döntéseket, a legújabbal kezdve), valamint a szolgáltatónkénti/modellenkénti minőségi pillanatképet.
-- A hitelesítés a `/v1/combos` működését követi (Bearer API-kulcs vagy irányítópult-munkamenet;
-  anonim hozzáférés egyfelhasználós helyi telepítéseknél, ha `REQUIRE_API_KEY=false`).
-- A kombinációszintű, meghívásonkénti nyomkövetések továbbra is elérhetők a meglévő
-  `decisionTrace.ts` segítségével (`X-OmniRoute-Combo-Trace` fejléc).
-- Biztonság: az események csak útválasztási metaadatokat tartalmaznak, promptokat,
-  törzseket vagy hitelesítő adatokat soha.
+- `GET /v1/explain/routing` visszaadja a legutóbbi `RoutingEvent` s-t (a valódi döntéseket, először a legújabbat) és a per-provider/model minőségi pillanatképet.
+- A hitelesítés tükrözi `/v1/combos` ( API hordozókulcs vagy az irányítópult munkamenete; névtelen egyfelhasználós helyi telepítéseknél `REQUIRE_API_KEY=false` vel).
+- Egy esemény a kérésének API kulcsához tartozik. Egy közönséges kulcs csak a saját eseményeit olvassa be. A `manage` -scope kulcs és a kulcs nélküli műszerfali munkamenet minden eseményt beolvas. Az ismeretlen vagy visszavont kulcs 401-et kap. `REQUIRE_API_KEY=false` esetén az anonim olvasás minden eseményt megkap, így ez a hatókör csak akkor védi az eseményeket, ha API kulcsokra van szükség.
+- A kombinált szintű hívásonkénti nyomkövetések elérhetők maradnak a meglévő `decisionTrace.ts` keresztül ( `X-OmniRoute-Combo-Trace` fejléc).
+- Biztonság: az események csak útválasztási metaadatokat hordoznak, soha nem prompts/bodies/credentials.
 
 ## 6. Integráció a kiértékelési síkkal (felkészülés a Future AGI-ra)
 
@@ -310,13 +307,15 @@ hiányában is teljes funkcionalitással működik.
     - Rust `RoutingEvent` struktúra — az adatsík TypeScript-alapú; a TS-típus
       az ennek megfelelő adaptált változat.
 
-## 8. Konfigurációs referencia
+## 8. Konfigurációs hivatkozás
 
-| Változó                       | Alapértelmezett | Hatás                                                                                           |
-| ----------------------------- | --------------- | ----------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | nincs beállítva | Ha be van állítva, engedélyezi az OTLP/HTTP nyomvonal-exportálót (pl. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | nincs beállítva | Tartalék alias az OTLP-végponthoz.                                                              |
-| `OTEL_SERVICE_NAME`           | `omniroute`     | A `service.name` erőforrás-attribútum.                                                          |
+| Változó                             | Alapértelmezett | Hatás                                                                                                                                                                  |
+| ----------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | nincs beállítva | Ha be van állítva, engedélyezi a OTLP/HTTP nyomkövetési exportőrt (pl. `http://collector:4318`). Az átirányításokat nem követik.                                       |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | nincs beállítva | A OTLP végpont tartalék álneve.                                                                                                                                        |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | nincs beállítva | Fejlécek a nyomkövetési exportőrhöz, mint `name=value` párok százalékos kódolású értékekkel.                                                                           |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | nincs beállítva | Tartalék a nyomkövetési fejlécekhez. Ha `OMNIROUTE_OTEL_ENDPOINT` be van állítva, csak akkor küldi el, ha `OTEL_EXPORTER_OTLP_ENDPOINT` ugyanazt a gyűjtőt nevezi meg. |
+| `OTEL_SERVICE_NAME`                 | `omniroute`     | `service.name` erőforrás attribútum.                                                                                                                                   |
 
 ## 9. Tesztek
 

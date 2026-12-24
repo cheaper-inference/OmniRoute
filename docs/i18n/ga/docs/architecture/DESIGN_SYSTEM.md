@@ -9,25 +9,14 @@
 > `packages/ui-kit/UPSTREAM.md` agus cosanta ag `npm run check:ui-kit-snapshot`). Is é an téama geal an téama
 > canónach; is é `system` an rogha réamhshocraithe. Is é cuma **Editions** na foirne an pailéad réamhshocraithe
 > (neodracha teo páipéir agus an bhéim chopair `#e5ac82`, `packages/ui-kit/src/ci-editions.css`); Socruithe →
-> Cuma → Pailéad dathanna, tairgtear **Classic**, comharthaí bonn na foirne leis an mbéim líoma.
-> Is é Switzer an t-aon chlófhoireann amháin do théacs an chomhéadain, an taispeántais agus an chóid (`--ci-font-ui`; réitíonn `--ci-font-display` agus
-> `--ci-font-mono` chuige), agus tá sé féinóstáilte ag an bhfoireann féin (`packages/ui-kit/src/ci-fonts.css`,
-> arna iompórtáil ag `ci-tokens.css`). I gcás na gcóras scríbhneoireachta nach dtacaíonn Switzer leo, úsáidtear clófhoirne malartacha glife ar ghlife (`src/app/globals.css`):
-> Inter don Choireallach, don Ghréigis agus don Vítneaimis agus, faoi `html[dir="rtl"]` amháin, Vazirmatn don script Arabach.
-> Is glif Lucide é gach deilbhín.
+> Dealramh Cuireann → pailéad dathanna ar fáil** Clasaiceach** , comharthaí bonn an trealamh leis an accent aoil.
+> Úsáideann UI agus téacs taispeána Inter féin-óstáilte, lena n-áirítear a fho-thacair Coireallacha, Gréagacha agus Vítneamacha.
+> Is é Vazirmatn an t-aisfhilleadh ar an script Araibis faoi `html[dir="rtl"]` in `src/app/globals.css`.
+> Úsáideann Cód an cruachta monaspáis `--ci-font-code`. Is glyph Lucide gach íocón.
 
 ## 1. Cá bhfuil rudaí ina gcónaí
 
-- **Kit.** Is cóip beart ar bheart de `packages/ui-kit/src` é den `src/` réamhtheachtach ag an gcommit atá sonraithe in
-  `packages/ui-kit/UPSTREAM.md` (ina dtaifeadtar údarú an cheadúnais freisin); liostaíonn `PATCHES.md` na paistí
-  áitiúla (níl aon cheann ann). Úsáidtear é mar fhoinse, gan tógáil: déanann `next.config.mjs` é a thraschumadh,
-  agus mapálann `tsconfig.json` `@omniroute/ui-kit` → `packages/ui-kit/src` agus `@omniroute/ui-kit/*` →
-  `packages/ui-kit/src/*` (iompraíonn `vitest.config.ts` agus `vitest.mcp.config.ts` an t-ailias céanna). Iompórtáil
-  comhpháirt den kit trína fhochonair (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), agus ná húsáid
-  an bairille `@omniroute/ui-kit` riamh: tarraingíonn an bairille gach comhpháirt (an roghnóir dátaí san áireamh)
-  isteach i ngach allmhaireoir. Tagann stílbhileog an kit isteach trí `src/app/globals.css`
-  (`@import "../../packages/ui-kit/src/ci-styles.css"`, an bhileog iomlán: an croí-`ci-ui.css` móide gach
-  teaghlach patrún).
+- **Kit.** Díoltar `packages/ui-kit/src` ón ngealltanas atá pionnáilte in `packages/ui-kit/UPSTREAM.md`, a thaifeadann údarú an cheadúnais agus na hathruithe clóghrafaíochta a cuireadh i bhfeidhm le linn sioncronaithe. Caitear an trealamh mar fhoinse, gan aon tógáil: déanann `next.config.mjs` é a thras-phailniú, agus tá an ailias céanna ar léarscáileanna `tsconfig.json` `@omniroute/ui-kit` → `packages/ui-kit/src` agus `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` agus `vitest.mcp.config.ts` ). Iompórtáil comhpháirt feiste trína fhochonair (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), ná déan tríd an mbairille `@omniroute/ui-kit` riamh: tarraingíonn an bairille gach comhpháirt (lena n-áirítear an roghnóir dáta) isteach i ngach allmhaireoir. Téann stílbhileog an trealaimh isteach trí `src/app/globals.css` (`@import "../../packages/ui-kit/src/ci-styles.css"`, an bhileog iomlán: an croí `ci-ui.css` móide gach teaghlach patrún).
 - **Comharthaí.** Dearbhaíonn `packages/ui-kit/src/ci-tokens.css` na comharthaí `--ci-*`; nascann
   `src/app/globals.css` iad leis na hainmneacha oidhreachta OmniRoute (`--color-*`, `--radius-*`,
   `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`), ionas go leanfaidh na léamha
@@ -169,8 +158,7 @@
      má shocraítear é, cuirtear gach fóntas meáchain, rianaithe agus treoraithe faoina bhun i bhfeidhm
      láithreach, mar sin ní mór an riail seo agus an garda a athbhreithniú sa mhalartú céanna (teipeann
      ar an ngarda nuair a bhíonn an tréith le feiceáil faoi `src/`).
-5. Ceannteidil: `.ci-heading` do theidil leathanaigh agus rannán; ` .ci-dashboard-display` ach amháin do
-   théacs taispeána mór, tanaí, amhail cód stádais an leathanaigh earráide. Úsáideann an dá cheann Switzer.
+5. Ceannteidil: `.ci-heading` do theidil leathanaigh agus rannáin; `.ci-dashboard-display` ach amháin le haghaidh téacs taispeántais mór tanaí, mar shampla an cód stádais earráid-leathanaigh. Úsáideann an dá cheann Inter.
 6. Cosnaíonn `tests/unit/dashboard-kit-sweep.test.ts` glacadh an fheisteáin: níl aon réise ligintí Material
    faoi `src/app` ná `src/shared/components`; i gcrann an phainéil (`src/app/(dashboard)` agus
    `src/shared/components`) níl aon `<select>`, `<textarea>` ná `<table>` amh agus níl aon
@@ -266,25 +254,8 @@ Is iad na dhá léaráid dhéag a leabaíonn an fhréamh `README.md` (`docs/diag
 `tests/unit/docs/readme-*-svg.test.ts`, ceann in aghaidh na léaráide, a dhéanann comparáid beart ar bheart idir an comhad
 tiomnaithe agus aschur a ghineadóra (job `test-unit`).
 
-- **Comharthaí.** Cóipeálann `scripts/docs/readme-diagram-theme.mjs` pailéad Editions (an chuma réamhshocraithe) ó
-  `packages/ui-kit/src/ci-editions.css` (atá pionnáilte i gcoinne an chomhaid sin ag
-  `tests/unit/docs/readme-diagram-theme.test.ts`, a sheiceálann WCAG AA freisin do gach dath téacs ar gach dromchla sa dá
-  scéim; is í an t-aon eisceacht ná `warn` éadrom, a dhorchaítear 10 % i gcomparáid le rabhadh an trealaimh toisc gurb é
-  4.46:1 luach an trealaimh ar an chanbhás) agus sainmhíníonn sé róil an téacs ar scála cló an trealaimh
-  (`ci-tokens.css`): Switzer ag meáchain an trealaimh (400/500/600, display ag 500) agus rianú do gach rud, seachas na róil
-  chóid (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), ar IBM Plex Mono iad agus nach n-úsáidtear ach le
-  haghaidh orduithe, URLanna, aitheantóirí agus scáileáin teirminéil.
-  Bíonn na luachanna éadroma ar `:root`, agus na luachanna dorcha taobh thiar de
-  `prefers-color-scheme: dark`, taobh istigh den chomhad, ionas go leanfaidh gach íomhá scéim an lucht féachana ar GitHub.
-- **Clónna.** Ní iompraíonn GitHub Markdown aon CSS agus cuireann an seachfhreastalaí camo bac ar gach fáil sheachtrach, mar sin
-  caithfidh cló an trealaimh taisteal taobh istigh den chomhad. Múnlaíonn `scripts/docs/readme-outline.mjs`, an chéim dheireanach
-  de gach gineadóir, róil Switzer le HarfBuzz agus tarraingíonn sé iad mar imlínte veicteora (`<defs>` paths agus `<use>`),
-  agus tarraingítear na saigheada agus na siombailí geoiméadracha nach bhfuil ag Switzer ar a mhéadracht féin. Imlínte, agus
-  gan cló leabaithe riamh: cuireann ceadúnas Switzer (`packages/ui-kit/src/fonts/FFL.txt`) cosc ar fho-thacarú agus ar
-  chomhshó formáide gan toiliú i scríbhinn agus ceadaíonn sé líníochtaí veicteora, mar sin ná tabhair isteach
-  `@font-face` Switzer ná URI `data:` arís. Is é an t-aon chló atá fágtha i gcomhad ná an fothacar IBM Plex Mono faoi OFL don
-  téacs fíorchóid a fhanann ann (`scripts/docs/readme-fonts.mjs`), tógtha as na carachtair sin; caitheann sé earráid mura
-  féidir leis glif ar bith a leabú.
+- **Comharthaí.** Déanann `scripts/docs/readme-diagram-theme.mjs` cóip den pailéad Eagrán (an cuma réamhshocraithe) ó `packages/ui-kit/src/ci-editions.css` (pinned in aghaidh an chomhaid sin ag `tests/unit/docs/readme-diagram-theme.test.ts`, a sheiceálann freisin WCAG AA do gach dath téacs ar gach dromchla sa dá scéim; is í an eisceacht amháin, light `warn`, an rabhadh feiste dhorchaigh 10 % toisc go bhfuil luach an feiste 4.46:1 ar an chanbhás) agus sainmhíníonn sé róil an téacs ar an scála `ci-tokens.css`). Úsáideann Inter meáchain an trealaimh (400/500/600, taispeáint ag 500) agus rianú do gach rud, ach amháin na róil chóid (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), atá IBM Plex Mono agus níl siad ach le haghaidh orduithe, URLs, aitheantóirí agus scáileáin teirminéil. Suíonn luachanna solais ar `:root`, luachanna dorcha taobh thiar `prefers-color-scheme: dark`, taobh istigh den chomhad, mar sin leanann gach íomhá scéim an lucht féachana ar GitHub.
+- **Clónna.** blocálann seachfhreastalaí íomhá GitHub iarratais ar chló seachtrach. Úsáideann gach gineadóir `scripts/docs/readme-outline.mjs` chun Inter a chumadh le HarfBuzz agus é a tharraingt mar imlíne veicteora ( cosáin `<defs>` agus `<use>`). Tarraingíonn an rindreálaí saigheada agus siombailí in easnamh ó fho-thacar Laidine Inter. Fanann an cód mar théacs ag baint úsáide as fothacar leabaithe OFL IBM Plex Mono tógtha as carachtair na léaráide (`scripts/docs/readme-fonts.mjs`). Teipeann ar an ngineadóir mura féidir leis glyph cód a leabú.
 - **Athghin.** Athscríobhann `npm run docs:readme-diagrams` na dhá cheann déag go léir in ord an README agus priontálann sé líne
   amháin in aghaidh an chomhaid lena mhéid. Ritheann gineadóir aonair leis féin freisin
   (`node scripts/docs/gen-readme-<name>.mjs`; teastaíonn `node --import tsx/esm` ó `free-tier-budget` toisc go dtagann a
@@ -308,7 +279,8 @@ tiomnaithe agus aschur a ghineadóra (job `test-unit`).
 ## 7. Innéacs tagartha
 
 - `src/app/globals.css` — droichead comharthaí, sáruithe `.dark`, síntí OmniRoute `@layer components`
-- `packages/ui-kit/UPSTREAM.md` — ceangal réamhshocraithe réamhtheachtach agus údarú ceadúnais; `packages/ui-kit/PATCHES.md`
+- `packages/ui-kit/UPSTREAM.md` — pinned in aghaidh an tsrutha, údarú ceadúnais agus trasfhoirmiúcháin sioncronaithe
+- paistí áitiúla eisceachtúla `packages/ui-kit/PATCHES.md` —
 - `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
   `packages/ui-kit/src/keak-brand.tsx`
 - `src/shared/components/index.tsx` agus na cuibheoirí in aice leis; `src/shared/components/layouts/DashboardShell.tsx`,

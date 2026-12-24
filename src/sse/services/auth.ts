@@ -180,6 +180,7 @@ import {
   isModelUnsupported401,
   isRequestLargerThanRateLimit,
 } from "@omniroute/open-sse/services/accountFallback/perModelFailureScope.ts";
+import { isChatGPTSubscriptionSharingQuota } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/accountFallback/postOutputFailureStreak.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
@@ -266,6 +267,7 @@ import {
   applySessionAffinityPin,
   formatSessionKeyForLog,
   isForcedConnectionMissingFromPool,
+  isPauseBlocking,
   resolveForcedConnectionForCredentialPool,
   resolveSessionAffinityTtlMs,
   selectSessionAffinityConnection,
@@ -471,6 +473,23 @@ function isRetryableModelLockoutReason(reason: unknown): boolean {
   return typeof reason === "string" && reason.length > 0
     ? !NON_RETRYABLE_MODEL_LOCKOUT_REASONS.has(reason)
     : false;
+}
+/**
+ * #21889: null reads as "No active credentials", which is wrong when the accounts are fine and
+ * the upstream does not have the model. Once this request tried an account, null stays: the
+ * caller answers with the error that account got.
+ */
+function unavailableModelSelection(
+  options: CredentialSelectionOptions,
+  excludedConnectionIds: ReadonlySet<string>,
+  lockReasons: Array<string | undefined>
+) {
+  const modelIsGone = lockReasons.some(
+    (reason) => reason !== undefined && NON_RETRYABLE_MODEL_LOCKOUT_REASONS.has(reason)
+  );
+  return options.reportUnavailableModel && excludedConnectionIds.size === 0 && modelIsGone
+    ? MODEL_UNAVAILABLE_SELECTION
+    : null;
 }
 function pushClampedPercentage(percentages: number[], value: number): void {
   if (Number.isFinite(value)) {
@@ -1357,7 +1376,7 @@ export async function getProviderCredentials(
           ? getModelLockoutInfo(resolvedId, SYNTHETIC_NOAUTH_CONNECTION_ID, requestedModel)
           : null;
         if (modelLockout && modelLockout.remainingMs > 0) {
-          // Not-found style locks stay a plain "no credentials"; any other lock is a
+          // A not-found style lock means the model is gone; any other lock is a
           // temporary cooldown that the chat handler can wait out or answer with a 429.
           return isRetryableModelLockoutReason(modelLockout.reason)
             ? buildSyntheticModelCooldown(
@@ -1366,7 +1385,7 @@ export async function getProviderCredentials(
                 modelLockout,
                 SYNTHETIC_NOAUTH_CONNECTION_ID
               )
-            : null;
+            : unavailableModelSelection(options, excludedForNoAuth, [modelLockout.reason]);
         }
         return await maybeSyntheticNoAuthFallback(
           resolvedId,
@@ -1557,6 +1576,7 @@ export async function getProviderCredentials(
         excludedConnectionIds,
         connections,
         allowRateLimitedConnections,
+        allowSuppressedConnections,
         bypassQuotaPolicy,
         isQuotaExhausted: (connectionId) => {
           if (bypassQuotaPolicy || ignoreCachedQuotaExhaustion) return false;
@@ -1719,7 +1739,7 @@ export async function getProviderCredentials(
                 modelLockout,
                 envCredentials.connectionId
               )
-            : null;
+            : unavailableModelSelection(options, excludedConnectionIds, [modelLockout.reason]);
         }
         log.info("AUTH", `${provider} | using ${envCredentials.connectionId} env fallback`);
         return envCredentials;
@@ -1816,7 +1836,7 @@ export async function getProviderCredentials(
           connectionFilterStatus.set(c.id, "verificationRequired");
           return false;
         }
-        if (!allowRateLimitedConnections && isAccountUnavailable(c.rateLimitedUntil)) {
+        if (isPauseBlocking(c, allowRateLimitedConnections)) {
           connectionFilterStatus.set(c.id, "rateLimited");
           return false;
         }
@@ -2099,7 +2119,13 @@ export async function getProviderCredentials(
         "AUTH",
         `${provider} | all ${connections.length} accounts unavailable | rejected: ${rejectSummary}`
       );
-      return null;
+      return unavailableModelSelection(
+        options,
+        excludedConnectionIds,
+        connections
+          .filter((c) => connectionFilterStatus.get(c.id) === "modelLocked")
+          .map((c) => getModelLockoutInfo(provider, c.id, requestedModel)?.reason)
+      );
     }
 
     let peakHourEligibleConnections = availableConnections;
@@ -3439,7 +3465,8 @@ export async function markAccountUnavailable(
           (conn?.providerSpecificData as Record<string, unknown> | undefined)?.passthroughModels as
             boolean | undefined,
           status,
-          errorText
+          errorText,
+          options.structuredError ?? null
         ) &&
         !(await shouldIsolateProbeFailures())
           ? checkFallbackError(
@@ -4006,7 +4033,14 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
     }
     if (
-      (hasPerModelFailureScope(provider, model, connectionPassthroughModels, status, errorText) ||
+      (hasPerModelFailureScope(
+        provider,
+        model,
+        connectionPassthroughModels,
+        status,
+        errorText,
+        options.structuredError ?? null
+      ) ||
         isModelScopedClaudeQuota) &&
       provider &&
       provider !== "codex" &&
@@ -4453,7 +4487,16 @@ export async function markAccountUnavailable(
       lastErrorAt: new Date().toISOString(),
       backoffLevel: newBackoffLevel ?? backoffLevel,
     };
-    const persistUnavailableState = options.persistUnavailableState !== false;
+    const persistUnavailableState =
+      options.persistUnavailableState !== false ||
+      // #23854: an account-wide ChatGPT Subscription Sharing quota refusal is
+      // not a transient combo failure; persist the connection cooldown even
+      // when the combo caller defers other 429s to its own model lockouts.
+      isChatGPTSubscriptionSharingQuota(provider, status, errorText, {
+        code: options.structuredError?.code,
+        type: options.structuredError?.type,
+        upstreamBody: options.upstreamErrorBody,
+      });
 
     if (!persistUnavailableState && !terminalStatus) {
       // Terminal account failures must persist even when a combo owns transient cooldowns.

@@ -211,40 +211,41 @@ CSV/JSON και τους προϋπολογισμούς ανά κλειδί API.
 
 ## CLI
 
-Το CLI του OmniRoute παρέχει εντολές κόστους, χρήσης και τιμολόγησης (καταχωρισμένες στο
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+CLI του OmniRoute εκθέτει τις εντολές κόστους, χρήσης και τιμολόγησης (που έχουν καταχωρηθεί στο [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Μια αναφορά κόστους συγκεντρωμένη από το `/api/usage/analytics`.
+Μια αναφορά κόστους συγκεντρωμένη από `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # τελευταίες 30 ημέρες, ομαδοποίηση ανά πάροχο
-omniroute cost --period 7d              # τελευταίες 7 ημέρες
-omniroute cost --group-by model         # ομαδοποίηση ανά provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Στήλες: ομάδα, αιτήματα, διακριτικά εισόδου/εξόδου, κόστος (USD) και % επί του συνόλου. Στο τέλος
-εμφανίζεται μια γραμμή γενικού συνόλου (παραλείπεται με `--quiet` ή `--output json`).
+Στήλες: ομάδα, αιτήματα, διακριτικά in/out, κόστος (USD) και % του συνόλου. Εκτυπώνεται μια γενική γραμμή στο τέλος (συμπιέζεται με `--quiet` ή `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # σύνοψη κόστους ανά πάροχο
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Προϋπολογισμοί
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Εκτελέστε `omniroute usage agy` στο μηχάνημα όπου συνδέεστε στο Antigravity CLI. Προωθεί [την αναφορά εγγενούς ορίου](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) από `agy usage`. Τόσο `--json` όσο και `--output json` επιστρέφουν την εγγενή απόκριση JSON. Η αναφορά ανήκει στον λογαριασμό που είναι συνδεδεμένος σε αυτό το τοπικό CLI. Για αγορασμένα πιστωτικά υπόλοιπα, ανοίξτε τον εγγενή [πίνακα `/credits`](https://antigravity.google/docs/cli/commands/credits/). Η χρήση πίστωσης είναι προαιρετική. Ενεργοποιήστε [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) στις ρυθμίσεις Antigravity CLI για έναν κατάλληλο προσωπικό λογαριασμό για να ξοδέψετε πιστώσεις αφού εξαντληθεί το όριο του προγράμματος σας.
 
 ### `omniroute pricing`
 
@@ -257,8 +258,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> Το `pricing defaults show` διαβάζει το `GET /api/pricing/defaults`. Για να επεξεργαστείτε τις τιμές
-> μεμονωμένων μοντέλων, χρησιμοποιήστε τη σελίδα **Pricing** του πίνακα ελέγχου ή το `PATCH /api/pricing`.
+> `pricing defaults show` διαβάζει `GET /api/pricing/defaults`. Για να επεξεργαστείτε τις τιμές μεμονωμένων μοντέλων, χρησιμοποιήστε το** Τιμολόγηση** σελίδα ταμπλό ή `PATCH /api/pricing`.
 
 ---
 

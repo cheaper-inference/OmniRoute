@@ -120,7 +120,13 @@ Weka `"geminiSanitization": false` ili kukizima.
 | Katalogi fupi au tupu ya `freeOnly`                           | Hakuna tokeni ya usimamizi au tokeni iliyokataliwa — ilisoma muhtasari wa kuonyesha upya (`unmatched-free` count) kwenye kumbukumbu ya mwenyeji. |
 | Kipindi kilichobandikwa `opencode-<id>/...`                   | Programu-jalizi ya v1 iliyochapishwa `opencode-<id>`; v2 inachapisha `<id>` wazi, kwa hivyo chagua tena kielelezo chini ya `<id>/...`            |
 
-Vigezo vya mazingira lazima vifikie mchakato wa seva ya opencode: seva pangishi inapoendesha kama huduma, ganda linaloendesha `opencode models` na mazingira ya seva ni tofauti, kwa hivyo hamisha ufunguo ambapo seva inausoma.
+Vigezo vya mazingira lazima vifikie mchakato wa seva ya opencode: seva pangishi inapoendesha kama huduma, ganda linaloendesha `opencode models` na mazingira ya seva ni tofauti, kwa hivyo hamisha ufunguo ambapo seva inaisoma.
+
+### viambatisho vya PDF kwenye mifano ya Codex OAuth
+
+OpenCode v2 hutumia mbinu za ingizo zinazotangazwa na lango lako la OmniRoute. Uunganisho wa moja kwa moja OpenAI una orodha yake, hivyo jina la mfano sawa linaweza kuonyesha uwezo tofauti. Kiambishi awali cha `cx/` huteua mtoaji OmniRoute wa Codex OAuth, si APIOpenAI moja kwa moja .
+
+Ikiwa ingizo la `cx/` katika `GET /v1/models` ya lango lako litaorodhesha `text` na `image` pekee `input_modalities`, programu-jalizi haitangazi ingizo PDF kwa ingizo hilo. Alama ya kiambatisho cha picha haimaanishi uungaji mkono wa PDF. Ikiwa lango tayari limeorodhesha `pdf` lakini OpenCode haijaorodhesha, ruhusu programu-jalizi kuonyesha upya katalogi yake iliyoakibishwa kisha uanze upya OpenCode ikiwa kiteuzi bado ni cha zamani. Mabadiliko ya mbinu za ingizo pekee yanaweza kusasisha katalogi iliyohifadhiwa bila kuanzisha upakiaji upya katika seva pangishi inayoendesha. Ikiwa lango halijaorodhesha `pdf`, hakuna kuonyesha upya au kuanzisha upya kutaongeza. Tumia njia inayotangaza kwa uwazi ingizo la PDF unapohitaji viambatisho vya PDF.
 
 ## Tazama pia
 

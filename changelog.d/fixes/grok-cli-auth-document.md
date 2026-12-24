@@ -1,1 +1,0 @@
-- Grok Build imports from a pasted `auth.json` now keep only the access and refresh tokens, and a migration removes the extra copy of the file that earlier versions stored with the connection. If you imported a Grok Build `auth.json`, sign in to Grok Build again so the imported refresh token is replaced.

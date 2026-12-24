@@ -6,147 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` 透過已驗證的 `claude.ai` 瀏覽器工作階段傳送 OpenAI 格式的聊天請求。執行器會正規化所提供的 Cookie、解析一個已驗證的組織、準備對話狀態、選擇直接或瀏覽器傳輸方式，並嚴格轉譯上游 SSE 回應。協調邏輯位於 `open-sse/executors/claude-web.ts:320`。
+`claude-web`透過經過驗證的`claude.ai`瀏覽器會話發送 OpenAI 格式的聊天請求。執行器規範化提供的 cookie，解析一個經過驗證的組織，準備會話狀態，選擇直接或瀏覽器傳輸，並嚴格轉換上游SSE回應。編排在`open-sse/executors/claude-web.ts:320`中。
 
-> **第一次使用 Web Cookie 提供者嗎？**
+> **對 Web Cookie 提供者不熟悉？**
 >
-> 在遵循本提供者專用指南之前，請先閱讀 **`docs/getting-started/WEB-COOKIE-GUIDE.md`**，以瞭解一般設定流程、驗證指引、限制及疑難排解方式。
+> 讀**`docs/getting-started/WEB-COOKIE-GUIDE.md`**在遵循此特定於提供者的指南之前，請先了解一般設定流程、身分驗證指南、限制和故障排除。
 
-### 模型目錄
+### 型號目錄
 
-提供者登錄目前僅公開以下七個靜態模型 ID
-（`open-sse/config/providers/registry/claude/web/index.ts:11`）：
+提供者註冊表公開了這四個靜態模型IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`)：
 
-| 模型 ID                     | 顯示名稱                    |
-| --------------------------- | --------------------------- |
-| `claude-fable-5`            | Claude Fable 5（網頁版）    |
-| `claude-opus-4-8`           | Claude Opus 4.8（網頁版）   |
-| `claude-sonnet-5`           | Claude Sonnet 5（網頁版）   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5（網頁版）  |
-| `claude-opus-4-7`           | Claude Opus 4.7（網頁版）   |
-| `claude-opus-4-6`           | Claude Opus 4.6（網頁版）   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6（網頁版） |
+| 型號ID                   | 顯示名稱                 |
+| ------------------------ | ------------------------ |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (web)  |
+| `claude-haiku-5-5`       | Claude俳句 5.5（網路）   |
+| `claude-sonnet-5`        | Claude十四行詩 5（網路） |
+| `claude-3-opus-20240229` | Claude Opus 3（網路）    |
 
-此提供者尚未實作動態模型探索。以上清單即為執行階段目錄。
+在將任何內容發送到`claude.ai`之前，任何其他型號的ID都會被拒絕並返回 400。
 
-### 憑證與組織解析
+> **退役型號：**免費的 claude.ai 選擇器不再提供`claude-sonnet-4-6` （它在 2026 年 12 月 7 日捕獲中被列為退休，並於 2026 年 12 月 15 日刪除），因此它不在註冊表中。固定在`cw/claude-sonnet-4-6`請求現在返回 400；請改用列出的模型（預設為`claude-haiku-5-5` ）。
 
-請提供完整的 `claude.ai` Cookie 標頭或單獨的工作階段值。單獨的值會被正規化為 `sessionKey`；若提供其他 Cookie，則會予以保留。執行器透過 `cookie` 或 `apiKey` 接受 Cookie，並從連線資料讀取選用的 `deviceId` 與 `orgId` 值
-（`open-sse/executors/claude-web.ts:72`）。
+此提供者未實現動態模型發現。上面的列表是運行時目錄。
 
-若未提供 `orgId`，執行器會呼叫 `GET https://claude.ai/api/organizations`，並使用已驗證 Claude Web 工作階段傳回的第一個組織
-（`open-sse/executors/claude-web.ts:141`）。若未傳回有效組織，執行器會採取封閉式失敗；遭拒絕的工作階段授權會回報為 401，並會區分 Cloudflare 挑戰與驗證失敗。
+> [!WARNING]
+> **Claude Web 是免費 claude.ai 用戶存取Claude的一種方式，而不是付費用戶的一種方式。**使用它的付費帳戶很可能因違反服務條款而被永久禁止。因此，該提供者的模型清單僅包含免費帳戶可使用的模型，以及Claude Code 不提供的 Opus 3。**強烈建議付費用戶使用Claude代碼或Anthropic API代替**，除非他們需要 Opus 3。
 
-### 對話操作
+### 憑證和組織決議
 
-選用的頂層 `claude_web` 物件採嚴格模式。未知欄位將被拒絕。其接受的欄位定義於 `open-sse/executors/claude-web/session.ts:50`：
+提供完整的`claude.ai` Cookie 標頭或裸會話值。裸值標準化為`sessionKey`；如果提供其他 cookie，則予以保留。執行器透過`cookie`或`apiKey`接受 cookie，並從連線資料 (`open-sse/executors/claude-web.ts:72`) 讀取可選的`deviceId`和`orgId`值。
 
-| 欄位                  | 意義                                        |
-| --------------------- | ------------------------------------------- |
-| `operation`           | 預設為 `completion`；重試輪次請使用 `retry` |
-| `conversation_id`     | 現有對話的明確 UUID                         |
-| `parent_message_uuid` | 父助理訊息的明確 UUID                       |
-| `timezone`            | 有效的 IANA 時區名稱                        |
-| `locale`              | 結構有效的地區設定                          |
-| `tool_states`         | 選用的帳戶工具狀態陣列，上限為 128 個項目   |
+如果`orgId`不存在，則執行程式呼叫`GET https://claude.ai/api/organizations`並使用經過驗證的Claude Web 會話 (`open-sse/executors/claude-web.ts:141`) 傳回的第一個組織。當沒有返回有效組織時，它會失敗關閉，將拒絕的會話授權報告為 401，並將Cloudflare質詢與身份驗證失敗區分開來。
 
-準備完成的請求會使用兩個上游端點之一
-（`open-sse/executors/claude-web.ts:203`）：
+### 會話操作
 
-- 新輪次或後續輪次會傳送至
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`。
-- 重試會傳送至
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`。
+可選的頂級`claude_web`物件是嚴格的。未知欄位將被拒絕。其接受的欄位在`open-sse/executors/claude-web/session.ts:50`中定義：
 
-新輪次包含 `create_conversation_params`。快取或明確連結的後續輪次包含 `parent_message_uuid`，並省略 `create_conversation_params`。重試同時需要對話和父訊息狀態，且不傳送提示詞
-（`open-sse/executors/claude-web/session.ts:254`）。新對話會在已驗證的 UI 中開啟 `/new`；快取或明確連結的後續輪次則會開啟相應的對話頁面
-（`open-sse/executors/claude-web/session.ts:324`）。
+| 場地                  | 意義                                         |
+| --------------------- | -------------------------------------------- |
+| `operation`           | 預設為`completion` ；使用`retry`進行重試回合 |
+| `conversation_id`     | 針對現有對話的顯式UUID                       |
+| `parent_message_uuid` | 家長助理訊息的顯式UUID                       |
+| `timezone`            | 有效的IANA時區名稱                           |
+| `locale`              | 結構有效的區域設置                           |
+| `tool_states`         | 選用帳戶工具狀態數組，僅限 128 項            |
 
-對話狀態儲存在記憶體內快取中，並以 SHA-256 帳戶範圍和呼叫端的規範化逐字稿作為索引鍵。項目會在 30 分鐘後到期，且快取上限為 5,000 個項目
-（`open-sse/executors/claude-web/session.ts:12`）。只有在嚴格串流剖析器觀察到 `message_stop` 後，狀態才會被提交；程序重新啟動時會捨棄狀態。若快取未命中，多訊息請求會被序列化為單一復原提示詞，而不會無聲地捨棄先前的訊息。
+準備好的請求使用兩個上游端點之一（`open-sse/executors/claude-web.ts:203`）：
 
-地區設定與時區採用以下優先順序：請求的 `claude_web` 值、連線值、執行階段值，最後地區設定使用 `en-US`，時區則使用 `UTC`
-（`open-sse/executors/claude-web/session.ts:218`）。
+- 新的或後續的輪次發佈到`POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`。
+- 重試發佈到`POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`。
 
-### 工具與請求承載內容
+新的回合包括`create_conversation_params`。快取或明確連結的後續內容包括`parent_message_uuid`並省略`create_conversation_params`。重試需要對話和父訊息狀態，並且不發送提示（`open-sse/executors/claude-web/session.ts:254`）。新對話在`/new`處開啟經過驗證的UI ；快取或明確連結的後續內容開啟確切的對話頁面（`open-sse/executors/claude-web/session.ts:324`）。
 
-直接請求只會轉換呼叫端所提供且結構有效的 OpenAI 函式工具。不會虛構靜態的預設工具清單
-（`open-sse/executors/claude-web/payload.ts:102`）。
+對話狀態是一個記憶體快取，由SHA-256帳戶範圍和規範的呼叫者記錄作為鍵控。條目在 30 分鐘後過期，快取上限為 5,000 個條目 (`open-sse/executors/claude-web/session.ts:12`)。僅在嚴格流解析器觀察到`message_stop`後才會提交狀態；進程重新啟動丟棄它。當快取未命中時，多訊息請求將被序列化為一個恢復提示，而不是默默地丟棄較早的訊息。
 
-瀏覽器請求則會擷取已驗證 UI 的請求，並保留其帳戶工具、工具狀態及個人化樣式。準備完成的對話、模型、推理、提示詞及訊息 UUID 欄位仍會覆寫擷取到的請求
-（`open-sse/executors/claude-web/browserTransport.ts:175`）。瀏覽器範本的範圍由帳戶、組織、Cookie、地區設定及時區的雜湊決定，並會在 30 分鐘後到期
-（`open-sse/executors/claude-web/browserTransport.ts:11`、
-`open-sse/executors/claude-web/browserTransport.ts:158`）。當直接請求未包含呼叫端工具時，可重複使用該範圍內的範本；明確提供的呼叫端工具具有優先權
-（`open-sse/executors/claude-web/browserTransport.ts:214`）。
+區域設定和時區使用此優先權：請求`claude_web`值、連線值、執行時間值，然後請求`en-US`用於區域設定）或`UTC` （用於時區 (`open-sse/executors/claude-web/session.ts:218`)）。
 
-### 傳輸方式選擇
+### 工具和請求負載
 
-預設路徑為 `sendClaudeWebDirect()`，它會使用已設定的 Chrome 146 設定檔和所提供的 Cookie 呼叫 `tlsFetchClaude()`（`open-sse/services/claudeTlsClient.ts:23`）。它不會啟動求解器，也不會產生替代 Cookie。
+直接請求僅轉換呼叫者提供的結構有效的OpenAI函數工具。沒有捏造的靜態預設工具清單（`open-sse/executors/claude-web/payload.ts:102`）。
 
-將 `WEB_COOKIE_USE_BROWSER` 設為 `1`、`true` 或 `on`，以使用帳戶範圍的瀏覽器
-配接器作為主要傳輸方式。將 `OMNIROUTE_BROWSER_POOL` 設為相同值之一，以允許辨識到的
-Cloudflare 403 挑戰從直接傳輸回退至瀏覽器配接器
-（`open-sse/executors/claude-web.ts:195`）。其他 HTTP 失敗不會觸發該回退機制。
+相反，瀏覽器請求會捕獲經過驗證的UI請求並保留其帳戶工具、工具狀態和個人化樣式。準備好的對話、模型、推理、提示和訊息UUID欄位仍會覆蓋捕獲的請求 (`open-sse/executors/claude-web/browserTransport.ts:175`)。瀏覽器範本的範圍由帳戶、組織、cookie、區域設定和時區的雜湊決定，並在 30 分鐘後過期（`open-sse/executors/claude-web/browserTransport.ts:11`、 `open-sse/executors/claude-web/browserTransport.ts:158`）。當直接請求沒有呼叫者工具時，它可以重複使用該範圍範本；明確呼叫者工具優先（`open-sse/executors/claude-web/browserTransport.ts:214`）。
 
-瀏覽器配接器會將 Cookie 保留在同一個集區化 Playwright 內容中、使用上述具範圍限制的
-雜湊金鑰，並從該內容傳送補全結果
-（`open-sse/executors/claude-web/browserTransport.ts:444`）。它絕不會將瀏覽器解決挑戰後
-取得的 Cookie 匯出至直接 TLS 用戶端。瀏覽器重試需要一個尚未過期，且繫結至同一個實際
-Playwright 內容的 UI 範本（`open-sse/executors/claude-web/browserTransport.ts:467`）。
-瀏覽器回應會在已驗證身分的頁面中以增量方式讀取、遵循請求取消，並在上游主體超過
-16 MiB 時立即取消該主體（`open-sse/executors/claude-web/browserTransport.ts:259`）。
+### 交通選擇
 
-執行器會向共用請求記錄器傳回經遮蔽處理的稽核投影：組織、對話和訊息 UUID、提示文字、
-工具定義、Cookie 及裝置識別碼均會排除
-（`open-sse/executors/claude-web.ts:237`、
-`open-sse/executors/claude-web.ts:252`）。傳輸例外也會傳回通用連線錯誤，而非擲回的訊息。
+預設路徑是`sendClaudeWebDirect()`，它使用配置的 Chrome 146 設定檔和提供的 cookie (`open-sse/services/claudeTlsClient.ts:23`) 呼叫`tlsFetchClaude()` 。它不會啟動求解器或製造替代 cookie。
 
-### SSE 行為
+將`WEB_COOKIE_USE_BROWSER`設定為`1`、 `true`或`on`以使帳戶範圍的瀏覽器適配器成為主要傳輸。將`OMNIROUTE_BROWSER_POOL`設定為相同值之一，以允許識別的Cloudflare 403 質詢從直接傳輸回退到瀏覽器適配器 (`open-sse/executors/claude-web.ts:195`)。其他HTTP故障不會觸發該回退。
 
-`createClaudeWebResponse()` 會處理 LF 或 CRLF 框架，以及多行 `data:` 欄位。它會將文字
-差異映射至 `content`、將思考差異映射至 `reasoning_content`，並將已知的中繼資料事件
-映射至 `claude_web` 回應擴充功能。每個中繼資料事件都會透過各自的欄位允許清單進行投影
-（`open-sse/executors/claude-web/stream.ts:37`）。對話、父訊息、助理訊息及操作中繼資料
-也會在 `X-OmniRoute-Claude-Web-*` 標頭中傳回
-（`open-sse/executors/claude-web/stream.ts:364`）。
+瀏覽器適配器將 cookie 保存在同一個池化Playwright上下文中，使用上述範圍內的雜湊金鑰，並從該上下文 (`open-sse/executors/claude-web/browserTransport.ts:444`) 發送完成。它從不將瀏覽器解析的 cookie 匯出到直接TLS客戶端。瀏覽器重試需要綁定到相同實際Playwright上下文 (`open-sse/executors/claude-web/browserTransport.ts:467`) 的未過期UI模板。瀏覽器回應讀取在經過驗證的頁面中增量運行，尊重請求取消，並在超過 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`) 時立即取消上游正文。
 
-遇到格式錯誤的 JSON、上游 `error` 事件、未知事件類型、無效順序、內容區塊不符，或在
-`message_stop` 前到達 EOF 時，剖析器會採取封閉式失敗。串流輸出會發出一個結束區塊和
-一個 `[DONE]`；緩衝輸出則使用相同的剖析器。剖析器會立即將 `message_stop` 視為終止，
-取消後續的上游資料，並將下游取消傳播至上游讀取器
-（`open-sse/executors/claude-web/stream.ts:461`、
-`open-sse/executors/claude-web/stream.ts:563`）。未終止的 SSE 行及累積事件上限為 1 MiB
-（`open-sse/executors/claude-web/stream.ts:17`、
-`open-sse/executors/claude-web/stream.ts:62`）。
+執行器將經過編輯的稽核投影傳回共用請求記錄器：組織、對話和訊息UUIDs、提示文字、工具定義、cookie 和裝置識別碼被排除（`open-sse/executors/claude-web.ts:237`、 `open-sse/executors/claude-web.ts:252`）。傳輸異常也傳回一般連線錯誤而不是拋出的訊息。
 
-### 檔案
+### SSE行為
 
-| 檔案                                                     | 用途                   |
+`createClaudeWebResponse()`處理LF或CRLF框架和多行`data:`欄位。它將文字增量映射到`content`，將思維增量映射到`reasoning_content`，並將已知元資料事件映射到`claude_web`回應擴展。每個元資料事件都透過自己的欄位白名單 (`open-sse/executors/claude-web/stream.ts:37`) 進行投影。對話、父訊息、助理訊息和操作元資料也會在`X-OmniRoute-Claude-Web-*`標頭 (`open-sse/executors/claude-web/stream.ts:364`) 中傳回。
+
+解析器在出現格式錯誤的JSON、上游`error`事件、未知事件類型、無效排序、內容區塊不符或`message_stop`之前的EOF時失敗。流輸出發出一個 finish chunk 和一個`[DONE]`；緩衝輸出使用相同的解析器。解析器立即將`message_stop`視為終端，取消尾隨的上游數據，並將下游取消傳播到上游讀取器（`open-sse/executors/claude-web/stream.ts:461`、 `open-sse/executors/claude-web/stream.ts:563`）。未終止的SSE線和累積事件的上限為 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`)。
+
+### 文件
+
+| 文件                                                     | 目的                   |
 | -------------------------------------------------------- | ---------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | 靜態提供者模型登錄     |
-| `open-sse/executors/claude-web.ts`                       | 執行器協調             |
-| `open-sse/executors/claude-web/payload.ts`               | 承載資料與工具轉換     |
-| `open-sse/executors/claude-web/session.ts`               | 回合狀態與對話記錄快取 |
-| `open-sse/executors/claude-web/transport.ts`             | 直接傳輸配接器         |
-| `open-sse/executors/claude-web/browserTransport.ts`      | 帳戶範圍的瀏覽器配接器 |
-| `open-sse/executors/claude-web/stream.ts`                | 嚴格 SSE 轉換          |
-| `open-sse/services/claudeTlsClient.ts`                   | 原生 TLS 傳輸          |
-| `open-sse/services/browserPool.ts`                       | 集區化 Playwright 內容 |
+| `open-sse/config/providers/registry/claude/web/index.ts` | 靜態提供者模型註冊表   |
+| `open-sse/executors/claude-web.ts`                       | 執行器編排             |
+| `open-sse/executors/claude-web/payload.ts`               | 有效負載和工具轉換     |
+| `open-sse/executors/claude-web/session.ts`               | 轉動狀態和轉錄本快取   |
+| `open-sse/executors/claude-web/transport.ts`             | 直接傳輸適配器         |
+| `open-sse/executors/claude-web/browserTransport.ts`      | 帳戶範圍的瀏覽器適配器 |
+| `open-sse/executors/claude-web/stream.ts`                | 嚴格的SSE翻譯          |
+| `open-sse/services/claudeTlsClient.ts`                   | 原生TLS傳輸            |
+| `open-sse/services/browserPool.ts`                       | 匯集Playwright上下文   |
 
 ### 測試
 
-在沒有真實認證資訊的情況下執行具確定性的 Claude Web 測試套件：
+無需真實憑證即可執行確定性Claude Web 套件：
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-`tests/unit/claude-web-auto-refresh.test.ts` 中相依於 Playwright 的案例已明確略過。此存放庫
-目前未定義使用 Claude Web 認證資訊的即時測試指令碼，因此這些略過的案例不能作為執行階段證明。
+`tests/unit/claude-web-auto-refresh.test.ts`中與劇作家相關的案例被明確跳過。該儲存庫目前未定義經過認證的Claude Web 即時測試腳本，因此那些跳過的案例不是運行時證明。
 
 ### 設定
 
-1. 使用 `npm run dev` 或已建置的安裝版本啟動 OmniRoute。
-2. 開啟「Dashboard」→「Providers」→「Add Provider」。
-3. 選取「Web Cookie」類別及「Claude Web」。
-4. 貼上從已驗證身分的 `claude.ai` 請求複製而來的完整 Cookie 標頭。
+1. 使用`npm run dev`或建置的安裝啟動OmniRoute 。
+2. 開啟儀表板→提供者→新增提供者。
+3. 選擇 Web Cookie 類別和Claude Web。
+4. 貼上從經過驗證的`claude.ai`請求複製的完整 Cookie 標頭。

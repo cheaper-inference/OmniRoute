@@ -26,6 +26,23 @@ Rò pé olùpèsè dà bí **ilé-iṣẹ́ nẹ́tíwọ́ọ̀kì fóònù**. 
 Wo **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** fún àwọn ìtọ́nisọ́nà ìṣètò gbogbogbò, àwọn ààlà, ìṣàwárí àti àtúnṣe ìṣòro, àti ìtọ́sọ́nà ìfàṣẹsí pàtó fún olùpèsè kọ̀ọ̀kan.
 ---
 
+## Kimi API ibamu
+
+Moonshot Ṣii Platform API nlo olupese ID ati awoṣe ìpele `kimi`, fun apẹẹrẹ `kimi/k3`. Awọn ibeere `moonshot/...` ti o wa tẹlẹ ṣi ṣiṣẹ. Koodu Kimi, koodu API-bọtini Kimi ati oju opo wẹẹbu Kimi wa awọn iṣọpọ lọtọ.
+
+koodu Kimi ati koodu Kimi API-bọtini awọn isopọ tun le lo aaye ipari awọn Idahun Kimi. Ṣatunkọ asopọ ati ṣeto**API ilana** si** Awọn idahun-ibaramu** . Awọn isopọ laisi yiyan yẹn tọju ilana lọwọlọwọ wọn.
+
+Lori igbesoke, iṣiwa `20261115232030_canonical_kimi_provider` ṣe itọju asopọ IDs, awọn iwe-ẹri ati ipilẹ aṣa URLs lakoko ti o dapọ awọn eto olupese API ti o fipamọ, awọn ibi-afẹde ipa-ọna, awọn ofin wiwọle ati awọn isuna olupese. Lilo itan ati awọn ipe àkọọlẹ tọju awọn orukọ ti o gbasilẹ. Awọn eto Kimi ti o fojuhan bori awọn ija lasan; Afowoyi awoṣe idojuk ayo idaduro. Awọn isunawo ami ti olupese ṣe idaduro lilo lilo ati fila ti a mu ṣiṣẹ. Awọn eto imulo ami awoṣe tọju awọn gbolohun ọrọ iwọn gangan, IDs, awọn fila, awọn iṣeto, awọn iṣiro ati awọn igbasilẹ atunto ni ominira. Awọn iṣeto atunto olupese ti ko ni ibamu, ikọlura awọn window ipin Kimi ti nṣiṣe lọwọ, tabi ariyanjiyan yiyan Idarudapọ kan ti yoo gbooro yiyan akọọlẹ lati da iṣiwa naa duro ni atomiki; yanju awọn ija wọnyẹn ṣaaju ki o to tun igbesoke naa gbiyanju. Ogún tí kò lè kà JSON wà ní ìpamọ́. Idarudapọ Idarudapọ ti o fipamọ ti a npè ni `kimi` tabi `moonshot` tun da ijira duro nigbati asopọ ID baamu orukọ yẹn ati asopọ iṣaju iṣaju miiran nlo orukọ olupese aise kanna, pẹlu alaabo alaabo ati awọn asopọ aiṣiṣẹ; fun lorukọ mii asopọ ikọlu tabi yanju ifasilẹ naa ṣaaju ki o to tun gbiyanju.
+
+Awari awoṣe nlo ipilẹ asopọ ti o yan ti URL, pẹlu awọn aaye ipari CN. Mejeeji ṣiṣan ati awọn alabara ti kii ṣe ṣiṣan lo SSE oke; awọn alabara ti kii ṣe ṣiṣan gba JSON buffered.
+
+## Awọn olupese ti a lo nipasẹ ìpele
+
+Awọn olupese wọnyi lo asopọ bọtini API kan, ati awọn awoṣe iwiregbe wọn nilo ìpele olupese:
+
+- **LunaRoute** (`lunaroute/` tabi `lr/`) ni wiwa iwiregbe, Awọn idahun, Awọn ifiranṣẹ, awọn ifibọ, atunto, igbasilẹ ohun, iran aworan ati ṣiṣatunṣe aworan pẹlu bọtini kan. Fun apẹẹrẹ, `lunaroute/glm-5.3-flash` ṣiṣẹ lori `/v1/chat/completions`. Ṣiṣatunṣe aworan gba to awọn aworan itọkasi 4. Awọn awoṣe ipinnu rẹ ti wa ni atokọ labẹ [Awọn ipinnu Titẹ](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) nfun `scaledown/summarize` ati `scaledown/extract` lori `/v1/chat/completions`.
+
 ## Ìbẹ̀rẹ̀ Kíákíá: So Olùpèsè Àkọ́kọ́ Rẹ Pọ̀
 
 ### Ètò olùpèsè ọ̀fẹ́ ní ìbẹ̀rẹ̀ àkọ́kọ́ tí ó jẹ́ àṣàyàn
