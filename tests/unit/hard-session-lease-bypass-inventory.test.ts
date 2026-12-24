@@ -178,6 +178,12 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "open-sse/handlers/cursorCliProxy.ts": 1,
     "open-sse/services/alibabaFreeTier.ts": 1,
     "open-sse/services/alibabaFreeTierQuotaFetcher.ts": 1,
+    // Family cooldown persist looks the row up to write PSD, not dispatch. #20481 adds
+    // clearAntigravityFamilyCooldown, which reads the row to drop one saved family deadline
+    // after a passing quota probe: a PSD state write as well, no dispatch. Both lookups
+    // moved here from antigravityFamilyCooldown.ts when the PSD helpers were split out
+    // (#23927); class C, same as before the move.
+    "open-sse/services/antigravityFamilyPsd.ts": 2,
     // The quota fetcher re-reads the connection row before writing back a rotated
     // token (the same shape as the family-cooldown persist above). It never picks a
     // connection for dispatch: the caller names the connection it already holds.

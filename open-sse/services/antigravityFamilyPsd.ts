@@ -41,8 +41,9 @@ export async function persistAntigravityFamilyCooldown(params: {
 
   const store = getRegisteredConnectionStore();
   const updateProviderConnection = store?.updateProviderConnection;
-  if (!store || !updateProviderConnection) return null;
-  const conn = (await store.getProviderConnectionById(params.connectionId)) as {
+  const getProviderConnectionById = store?.getProviderConnectionById;
+  if (!store || !updateProviderConnection || !getProviderConnectionById) return null;
+  const conn = (await getProviderConnectionById(params.connectionId)) as {
     provider?: string;
     providerSpecificData?: JsonRecord | null;
   } | null;
@@ -81,8 +82,9 @@ export async function clearAntigravityFamilyCooldown(
 
   const store = getRegisteredConnectionStore();
   const updateProviderConnection = store?.updateProviderConnection;
-  if (!store || !updateProviderConnection) return false;
-  const conn = (await store.getProviderConnectionById(connectionId)) as {
+  const getProviderConnectionById = store?.getProviderConnectionById;
+  if (!store || !updateProviderConnection || !getProviderConnectionById) return false;
+  const conn = (await getProviderConnectionById(connectionId)) as {
     provider?: string;
     providerSpecificData?: JsonRecord | null;
   } | null;
