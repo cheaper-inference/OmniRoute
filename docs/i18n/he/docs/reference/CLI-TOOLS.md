@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-כל אחד מקבל `--remote <url> --api-key <key>` (הגדר כלי מקומי נגד OmniRoute מרוחק), `--dry-run` (תצוגה מקדימה ללא כתיבה) ו- `--port`. כלים ללא גילוי אוטומטי של דגם (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) לוקחים `--model <id>` (ו- `--yes` לריצות לא אינטראקטיביות). `setup-5dive` הוא המתכון היחיד שלא כותב תחת `$HOME`: הוא מגדיר צי סוכנים של 5dive על ידי כתיבת פרופיל אישור בבעלות שורש על מארח הצי, כך שהוא פועל מחדש דרך `sudo` ואין לו מצב מרוחק משלו. כדי להפעיל CLI עם ה-env הנכון מוזרק וללא תצורה כתובה כלל, השתמש במפעיל `omniroute run <target>` הגנרי (claude, codex, aider, goose, opencode, qwen, gemini, whycodes - מטרות וכינויים מגיעים מ- `bin/cli/cli-manifest.mjs`); המשגרים מדור קודם לכל כלי `omniroute launch` (Claude Code) ו- `omniroute launch-codex` (Codex) נשארים זמינים. Gemini CLI הוא השקה בלבד: הוא יעד `omniroute run` אך אין לו מתכון `setup-*`/`configure`.
+כל אחד מקבל `--remote <url> --api-key <key>` (הגדר כלי מקומי נגד OmniRoute מרוחק), `--dry-run` (תצוגה מקדימה ללא כתיבה) ו- `--port`. כלים ללא גילוי אוטומטי של דגם (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) לוקחים `--model <id>` (ו- `--yes` לריצות לא אינטראקטיביות). `setup-5dive` הוא המתכון היחיד שלא כותב תחת `$HOME`: הוא מגדיר צי סוכנים של 5dive על ידי כתיבת פרופיל אישור בבעלות שורש על מארח הצי, כך שהוא פועל מחדש דרך `sudo` ואין לו מצב מרוחק משלו. כדי להפעיל CLI עם ה-env הנכון מוזרק וללא תצורה כתובה בכלל, השתמש במפעיל `omniroute run <target>` הגנרי (claude, codex, aider, goose, opencode, qwen, gemini, whycodes, omp — targets וכינויים מגיעים מ- `bin/cli/cli-manifest.mjs`); משגרי ה- `omniroute launch` (Claude Code) ו- `omniroute launch-codex` (Codex) הינם זמינים לכל כלי. Gemini CLI הוא השקה בלבד: הוא יעד `omniroute run` אך אין לו מתכון `setup-*`/`configure`.
 
-> **התייחסות מלאה:** הטבלה הראשית - מה כל פקודה כותבת, כל דגל, מקומי לעומת מרחוק, ואיזה כלים רוצים סיומת `/v1` - חיה בו** [שילובי CLI](../guides/CLI-INTEGRATIONS.md)** .
+> **התייחסות מלאה:** הטבלה הראשית — מה כל פקודה כותבת, כל דגל, מקומי לעומת מרחוק, ובאילו כלים רוצים סיומת `/v1` — חיה** [CLI](../guides/CLI-INTEGRATIONS.md)** .
 
 ### הפעלת אלה בתוך מיכל
 
-פקודת `setup-*` שמבוצעת בתוך הקונטיינר OmniRoute כותבת לתוך הבית של הקונטיינר עצמו, שאף CLI לא קורא אותה ונעלמת עם הקונטיינר. OmniRoute מזהה את זה ויוצאת מ- `2` עם הוראות במקום כתיבה. שתי דרכים נתמכות קדימה - התקן את ה- CLI על המארח ו- `omniroute connect` ל-container, או התקן את ה-Bind-mount של ה-config dirs והגדר `CLI_CONFIG_HOME` (פרופיל ה-compose `host` ). כל פקודת `setup-*`, בתוספת `omniroute configure` ו- `omniroute config set`, מקבלת `--allow-container-write` כאשר אתה מגדיר את ה- CLIs של המיכל עצמו. `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` עושה את אותו הדבר עבור השרת. ראה [מדריך Docker → הגדרת כלי CLI של מארח](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+פקודת `setup-*` שמבוצעת בתוך הקונטיינר OmniRoute כותבת לתוך הבית של הקונטיינר עצמו, שאף CLI לא קורא אותה ונעלמת עם הקונטיינר. OmniRoute מזהה את זה ויוצאת מ- `2` עם הוראות במקום כתיבה. שתי דרכים נתמכות קדימה — התקינו את ה- CLI על המארח ואת `omniroute connect` ל-container, או התקינו את ה-Bind-mount את ה-config dirs והגדרו את `CLI_CONFIG_HOME` (פרופיל ה-compose `host` ). כל פקודת `setup-*`, בתוספת `omniroute configure` ו- `omniroute config set`, מקבלת `--allow-container-write` כאשר אתה מגדיר את CLIs של המיכל עצמו. `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` עושה את אותו הדבר עבור השרת. ראה [מדריך Docker → הגדרת כלי CLI מארח](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-של לוח המחוונים** להחיל נקודת קצה** (`POST /api/cli-tools/apply`) אוכף את אותו שמירה: בקונטיינר עונה כתיבה שהמטרה שלו אינה מותאמת ל-bind מהמארח**`422`** עם `containerEphemeralTarget: true`, טקסט השגיאה הבטוח ו - עבור הכלים עם מתכון מארח ( claude , codex , opencode , cline , kilo , continue ) - `hostSetupCommand` (למשל `omniroute setup-opencode`) להפעלה על המארח במקום זאת; שום דבר לא כתוב. `dryRun: true` ממשיך לעבוד במצב קונטיינר ומחזיר נתיב יעד + בתצוגה מקדימה ערוכה מבלי לגעת בדיסק. תוכן תצוגה מקדימה אינו תצורה נושאת אישורים להעתקה או ייבוא. החל עם כניסות tool/base URL/API key/model המקוריות על המארח, או השתמש בפקודת ההגדרה המצוינת בצד המארח. ראה [אבטחת תצורת CLI](../security/CLI-CONFIGURATION.md) עבור כותרת התצוגה המקדימה וחוזה הבקשה. התנהגות זו היא מכוונת ומוגנת ברגרסיה על ידי `tests/unit/api/cli-tools/apply-container-guard.test.ts` - לעולם אל "תתקן" 422 על ידי הסרת השמירה.
+של לוח המחוונים** להחיל נקודת קצה** (`POST /api/cli-tools/apply`) אוכף את אותו שמירה: בקונטיינר עונה כתיבה שהמטרה שלו אינה מותאמת ל-bind מהמארח**`422`** עם `containerEphemeralTarget: true`, טקסט השגיאה הבטוח ו- — עבור הכלים עם מתכון מארח (claude, codex, opencode, cline, kilo, continue) — a `hostSetupCommand` (למשל `omniroute setup-opencode`) לרוץ על המארח במקום; שום דבר לא כתוב. `dryRun: true` ממשיך לעבוד במצב קונטיינר ומחזיר נתיב יעד + ערוך תצוגה מקדימה מבלי לגעת בדיסק. תוכן תצוגה מקדימה אינו תצורה נושאת אישורים להעתקה או ייבוא. החל עם כניסות tool/base URL/API key/model המקוריות על המארח, או השתמש בפקודת ההגדרה המצוינת בצד המארח. ראה [אבטחת תצורת CLI](../security/CLI-CONFIGURATION.md) עבור כותרת התצוגה המקדימה וחוזה הבקשה. התנהגות זו היא מכוונת ומוגנת ברגרסיה על ידי `tests/unit/api/cli-tools/apply-container-guard.test.ts` — לעולם לא "תתקן" 422 על ידי הסרת השמירה.
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -446,9 +449,67 @@ EOF
 
 ---
 
+#### אוי פיי שלי (אומפ)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) הוא סוכן קידוד מסוף שקורא ספקים מותאמים אישית תואמי OpenAI מ- `~/.omp/agent/models.yml`. המתכון האוטומטי הוא `omniroute setup-omp` (ניתן להגיע אליו גם בשם `omniroute configure omp`, שמוסיף תחילה בורר לפי מודל לחיקוי). זה כותב שני קבצים תחת `~/.omp/agent/`:
+
+- `models.yml` — בלוק `providers.omniroute` עם `api: openai-completions`, `baseUrl` כולל `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (משתנה הסביבה NAME — ערך המפתח לעולם לא נוחת בדיסק) ותצורת גילוי מובנית, כך שדגמי קטלוג מופיעים אוטומטית. הספקים הקיימים נשמרים, `models.json` מדור קודם מועבר ל- `models.yml` (לעולם לא נסגר), ו- `models.yml` בלתי ניתן לניתוח נדחה במקום מוחלף.
+- `config.yml` — מיזוג `modelRoles` אופציונלי. רק התפקידים שאתה בוחר נכתבים; תפקידים שלא נבחרו ומפתחות הגדרות לא קשורים נשארים ללא נגיעה.
+
+**לְהַתְקִין** (בחר אחד; שיטות רשמיות מ- [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+עשרת התפקידים וכיצד להצמיד כל אחד מהם (הערכים הם `omniroute/<id>` עם סיומת `:thinking` אופציונלית; הפניות `@alias` מתקבלות ומצוטות ב- YAML):
+
+| תַפְקִיד  | הצמד אותו עם                           |
+| --------- | -------------------------------------- |
+| `default` | `--model <id>` (או `--role default=…`) |
+| `smol`    | `--role smol=<id>`                     |
+| `slow`    | `--role slow=<id>`                     |
+| `vision`  | `--role vision=<id>`                   |
+| `plan`    | `--role plan=<id>`                     |
+| `memory`  | `--role memory=<id>`                   |
+| `commit`  | `--role commit=<id>`                   |
+| `tiny`    | `--role tiny=<id>`                     |
+| `task`    | `--role task=<id>`                     |
+| `advisor` | `--role advisor=<id>`                  |
+
+`--roles-all` מקצה את בחירת `--model` לכל תפקיד במעבר בודד. `--dry-run` מציג תצוגה מקדימה של שני הקבצים ללא כתיבה; גיבוי עם חותמת זמן של `models.yml` (ושל `config.yml` כאשר התפקידים מתמזגים לתוכו) נכתב לפני כל החלפה (`--no-backup` בוטלה).
+
+**לְאַמֵת:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**מִבְחָן:** `omp -p "reply with the single word OK"` (או `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` עבור שיגור ללא כתיבה נגד בית OMP מבודד לזרוק).
+
+**פתרון בעיות:**
+
+- **חזרה שקטה:** אם `models.yml` אינו חוקי, omp שומר על הספקים המובנים שלו ללא שגיאה — run `omp models omniroute`; רשימה ריקה פירושה שספק OmniRoute לא נטען. הפעל מחדש `omniroute setup-omp` לתיקון.
+- `omniroute run omp` לא כותב שום דבר עמיד: הוא מייצר בית OMP מבודד זמני (הוסר ביציאה) ומקרצף משתנים סותרים של `OPENAI_*` / `ANTHROPIC_*` מסביבת הילד.
+- **מה שאומפ רואה:** Discovery משקף את `/v1/models` של OmniRoute אחד לאחד, כך שבוחר `/model` מפרט כל דגם שהשרת מונה — כולל קטלוגים image/no-auth וכינויים משולבים. שילובים וספקים שהקטלוג שלהם משמיט את `max_output_tokens` (לדוגמה `grok-cli`) מציגים את ברירות המחדל של omp עבור שכבות max-out ושכבות חשיבה. צמצם את הרשימה עם תפקידי `omp models find <pattern>` ו-pin באופן מפורש; עקיפת `models:` אוצרת לכל ספק עדיין מתכבדת אם תוסיף אחד ביד.
+
+---
+
 #### סוכן קידוד Pi
 
-התקן את החבילה הרשמית של Pi Coding Agent עם `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi קורא ספקים מותאמים אישית מ- `~/.pi/agent/models.json`; הגדר `PI_CODING_AGENT_DIR` כדי להעביר את כל ספריית הסוכן. לוח המחוונים עוקב אחר העקיפה הזו. Pi לא מגלה מודלים מנקודות קצה מותאמות אישית, אז OmniRoute כותב את המודל הנבחר ב- `models[]` באמצעות `openai-completions` API של Pi ונקודת הקצה `/v1` התואמת OmniRoute OpenAI.
+התקן את החבילה הרשמית של Pi Coding Agent עם `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi קורא ספקים מותאמים אישית מ- `~/.pi/agent/models.json`; הגדר `PI_CODING_AGENT_DIR` כדי להעביר את כל ספריית הסוכן. לוח המחוונים עוקב אחר העקיפה הזו. Pi אינו מגלה מודלים מנקודות קצה מותאמות אישית, אז OmniRoute כותב את המודל הנבחר ב- `models[]` באמצעות `openai-completions` API של Pi ונקודת הקצה `/v1` התואמת OmniRoute OpenAI.
 
 ב**CLI Tools → Pi** , בחר נקודת קצה, מפתח API ודגם, סקור את התצוגה המקדימה של הספק ולאחר מכן החל. התצוגה המקדימה היא קטע של ספק: למזג `providers.omniroute` לתוך `models.json` הקיים שלך בעת הגדרת Pi ידנית כך שספקים והגדרות אחרים יישארו ללא שינוי.
 
@@ -592,196 +653,178 @@ kiro-cli status
 
 ---
 
-## 10. ממשק שורת הפקודה הפנימי של OmniRoute
+## 10. OmniRoute CLI
 
-קובץ ההפעלה `omniroute` מספק פקודות לניהול מחזור החיים של השרת, להגדרה, לאבחון ולניהול ספקים. נקודת כניסה: `bin/omniroute.mjs`.
+הבינארי `omniroute` מספק פקודות למחזור חיי השרת, הגדרה, אבחון וניהול ספקים. נקודת כניסה: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # הפעלת השרת (פורט ברירת המחדל 20128)
-omniroute setup                        # אשף הגדרה אינטראקטיבי
-omniroute doctor                       # בדיקת התצורה, מסד הנתונים, הפורטים וסביבת הריצה
-omniroute providers list               # חיבורי ספקים מוגדרים
-omniroute providers test-all           # בדיקת כל חיבור פעיל
-omniroute reset-password               # איפוס סיסמת מנהל המערכת
-omniroute logs                         # הזרמת יומני בקשות
-omniroute health                       # מצב תקינות מפורט (מפסקים, מטמון, זיכרון)
-omniroute --version                    # הצגת הגרסה
-omniroute --help                       # הצגת כל הפקודות
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### הגדרה ואתחול
+### הגדרה ואיתחול
 
 ```bash
-omniroute setup                        # אשף הגדרה אינטראקטיבי
-omniroute setup --non-interactive      # מצב CI/אוטומציה (קורא משתני סביבה + דגלים)
-omniroute setup --password '<value>'   # הגדרה ישירה של סיסמת מנהל המערכת
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # הוספה ובדיקה של ספק בפעולה אחת
+  --test-provider                      # Add and test a provider in one shot
 ```
 
 משתני סביבה מזוהים עבור הגדרה לא אינטראקטיבית:
 
-| משתנה               | מטרה                                                               |
-| ------------------- | ------------------------------------------------------------------ |
-| `OMNIROUTE_API_KEY` | מפתח API של הספק (משויך אל `--api-key` באמצעות Commander `.env()`) |
-| `DATA_DIR`          | דריסת ספריית הנתונים של OmniRoute                                  |
+| Var                 | מַטָרָה                                                   |
+| ------------------- | --------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | מפתח API ספק (כבול ל- `--api-key` דרך Commander `.env()`) |
+| `DATA_DIR`          | תעקוף את ספריית הנתונים OmniRoute                         |
 
-כל שאר הקלטים הלא אינטראקטיביים מועברים כדגלים, ולא כמשתני סביבה:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(ראו את אפשרויות `omniroute setup` לעיל).
+כל שאר הכניסות הלא אינטראקטיביות מועברות כדגלים, לא משתני סביבה: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (ראה את אפשרויות `omniroute setup` למעלה).
 
 ### אבחון
 
 ```bash
-omniroute doctor                       # בדיקת התצורה, מסד הנתונים, הפורטים, סביבת הריצה, הזיכרון והפעילות
-omniroute doctor --json                # JSON הניתן לקריאה על ידי מכונה
-omniroute doctor --no-liveness         # דילוג על בדיקת התקינות באמצעות HTTP
-omniroute doctor --host 0.0.0.0        # דריסת מארח בדיקת הפעילות
-omniroute doctor --liveness-url <url>  # דריסת ה-URL המלא של נקודת הקצה לבדיקת התקינות
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-פקודת האבחון מריצה את הבדיקות הבאות: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` ו-`Server liveness`. היא מסתיימת עם קוד שאינו אפס אם בדיקה כלשהי היא `fail`.
+הרופא מבצע את הבדיקות האלה: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` ו- `Server liveness`. זה יוצא ללא אפס אם בדיקה כלשהי היא `fail`.
 
 ### ניהול ספקים
 
 ```bash
-omniroute providers available                       # קטלוג הספקים של OmniRoute
-omniroute providers available --search openai       # סינון הקטלוג לפי מזהה/שם/כינוי/קטגוריה
-omniroute providers available --category api-key    # סינון לפי קטגוריה (api-key, oauth, free, ...)
-omniroute providers available --json                # JSON הניתן לקריאה על ידי מכונה
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # חיבורי ספקים מוגדרים
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # בדיקת חיבור מוגדר אחד
-omniroute providers test-all                        # בדיקת כל חיבור פעיל
-omniroute providers validate                        # אימות מבני מקומי בלבד
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # תהליך OAuth קיים
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-הפקודות `providers add/import/auth/edit/remove` פועלות בראש ובראשונה דרך ה-API, ולכן עובדות מול
-ההקשר המקומי או המרוחק הפעיל. להזנת פרטי גישה יש להשתמש ב-
-`--credential-stdin` או ב-`--credential-env`; הפקודה `--dry-run --json` מדווחת רק על
-נוכחות/מבנה מושחרים. `providers available` קוראת את קטלוג OmniRoute;
-הפקודות `providers list/test/test-all/validate` שומרות על התנהגות SQLite המקומית שלהן
-ואינן דורשות שהשרת יפעל.
+`providers add/import/auth/edit/remove` הם API-first ולכן פועלים נגד ההקשר המקומי הפעיל או המרוחק. קלט אישור צריך להשתמש `--credential-stdin` או `--credential-env`; `--dry-run --json` מדווח רק על עריכת presence/shape. `providers available` קורא את קטלוג OmniRoute ; `providers list/test/test-all/validate` שומרים על התנהגות SQLite המקומית שלהם ואינם דורשים שהשרת יפעל.
 
-עבור צומת מותאם אישית התואם ל-OpenAI או ל-Anthropic, יש לצרף פרטי גישה אל
-מזהה הצומת שהוחזר על ידי `omniroute nodes add`, באמצעות `omniroute keys add "$NODE_ID" --stdin`.
-פעולה זו דורשת שרת פועל ואימות ניהולי עבור ההקשר הפעיל.
-ממשק שורת הפקודה משתמש ב-`POST /api/providers`, שמאמת את הצומת ומעתיק את הגדרות נקודת הקצה שלו
-אל החיבור. צומת חסר, כשל הרשאה או שרת שאינו זמין מחזירים שגיאה מבלי ליצור
-פרטי גישה מקומיים חלופיים.
+עבור צומת מותאם אישית תואם OpenAI או Anthropic, צרף אישורים לצומת ID שהוחזר על ידי `omniroute nodes add`, באמצעות `omniroute keys add "$NODE_ID" --stdin`. זה דורש שרת פועל ואימות ניהול עבור ההקשר הפעיל. ה- CLI משתמש `POST /api/providers`, אשר מאמת את הצומת ומעתיק את הגדרות נקודת הקצה שלו לחיבור. צומת חסר, כשל בהרשאה או שרת לא זמין מחזיר שגיאה מבלי ליצור אישורי חילוף מקומיים.
 
-הפקודה `nodes add --base-url` מגדירה את נקודת הקצה של הצומת; היא נבדלת מכתובת השרת
-שב-`OMNIROUTE_BASE_URL`. עבור קובצי OpenAPI, השתמשו ב-
-`omniroute openapi dump --format json --out ./openapi.json`; הדגל הגלובלי `--output`
-בוחר את עיצוב התצוגה של ממשק שורת הפקודה, ולא שם קובץ יעד.
+`nodes add --base-url` מגדיר את נקודת הקצה של הצומת; זה נבדל מכתובת השרת ב- `OMNIROUTE_BASE_URL`. עבור קבצי OpenAPI, השתמש `omniroute openapi dump --format json --out ./openapi.json`; ה- `--output` הגלובלי בוחר בעיצוב התצוגה CLI, לא שם קובץ יעד.
 
 ### שחזור ואיפוס
 
 ```bash
-omniroute reset-password                # איפוס סיסמת מנהל המערכת (גם: omniroute-reset-password)
-omniroute reset-encrypted-columns       # הצגת אזהרה + הרצת ניסיון לאיפוס פרטי גישה מוצפנים
-omniroute reset-encrypted-columns --force  # איפוס בפועל של פרטי גישה מוצפנים ל-null ב-SQLite
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### ייצוא פרטי גישה (⚠ יש לטפל בזהירות)
+### ייצוא אישורים (ידית ⚠ בזהירות)
 
 ```bash
-omniroute auth export                                 # הצגת אזהרה + דרישת אישור — ללא גישה למסד הנתונים
-omniroute auth export --force                          # ייצוא פרטי הגישה המפוענחים של כל החיבורים אל stdout כ-JSON
-omniroute auth export --force --id <id>                 # ייצוא החיבור התואם בלבד
-omniroute auth export --force --format env               # הפקת שורות OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # כתיבה לקובץ (נוצר עם הרשאות 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` פועלת **באופן מקומי בלבד** (קריאה ישירה מ-SQLite, ללא נתיב HTTP) ומדפיסה/כותבת בכוונה
-ערכי `apiKey`/`accessToken`/`refreshToken`/`idToken` ב**טקסט גלוי** — זוהי התכונה, לא
-באג. דבר אינו נקרא ממסד הנתונים, ודבר אינו מפוענח, ללא `--force`. כרזת אזהרה תמיד מודפסת אל stderr
-לפני שפלט כלשהו בטקסט גלוי מופק. נדרש להגדיר את `STORAGE_ENCRYPTION_KEY`.
-שדה שפענוחו נכשל (מפתח מיושן, טקסט מוצפן פגום) מדווח בתור
-`<field>DecryptFailed: true` במקום לבטל את הייצוא כולו או לחשוף את השגיאה הבסיסית.
+`auth export` הוא** מקומי בלבד** (קריאה ישירה SQLite, ללא מסלול HTTP ) ובכוונה prints/writes** טקסט רגיל** `apiKey`/`accessToken`/`refreshToken`/`idToken` ערכי — שזו התכונה, לא באג. שום דבר לא נקרא ממסד הנתונים, ושום דבר אינו מפוענח, ללא `--force`. באנר אזהרה מסוג stderr מודפס תמיד לפני נפילת טקסט רגיל. צריך להגדיר `STORAGE_ENCRYPTION_KEY`. שדה שלא מצליח לפענח (מפתח מעופש, טקסט צופן פגום) מדווח כ- `<field>DecryptFailed: true` במקום לבטל את כל הייצוא או להדליף את השגיאה הבסיסית.
 
-### פקודות משנה נוספות
+### פקודות משנה אחרות
 
-פקודות אלה מניחות ששרת OmniRoute פועל, אלא אם צוין אחרת:
+אלה מניחים ששרת OmniRoute פועל, אלא אם צוין אחרת:
 
 ```bash
-omniroute status                       # מצב מקיף של זמן הריצה
-omniroute logs                         # הזרמת יומני בקשות (--json, --search, --follow)
-omniroute config list                  # הצגת כלי CLI שהוגדרו
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # הצגת ספקים זמינים (כינוי של providers list)
-omniroute provider add                 # רישום OmniRoute כספק בכלי
-omniroute keys add | list | remove     # ניהול מפתחות API
-omniroute models [provider]            # הצגת מודלים (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # יצירת תמונת מצב של התצורה ומסד הנתונים
-omniroute restore                      # שחזור מתמונת מצב קודמת
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # תקינות מפורטת (מנתקי מעגל, מטמון, זיכרון)
-omniroute quota                        # ניצול מכסת הספק
-omniroute cache                        # מצב המטמון
-omniroute cache clear                  # ניקוי מטמוני הסמנטיקה והחתימות
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # מצב שרת MCP / הפעלה מחדש
-omniroute a2a status | card            # מצב שרת A2A / כרטיס סוכן
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # ניהול מנהרות (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # בדיקה / הגדרה של משתני סביבה (זמני)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # בדיקת עשן לקישוריות הספק
-omniroute update                       # בדיקת עדכונים
-omniroute completion                   # יצירת השלמה עבור המעטפת
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
 ### דגלים נפוצים
 
-| דגל                 | תיאור                                                |
-| ------------------- | ---------------------------------------------------- |
-| `--no-open`         | אין לפתוח אוטומטית את הדפדפן בעת ההפעלה              |
-| `--port <n>`        | דריסת יציאת ה-API (ברירת מחדל 20128)                 |
-| `--mcp`             | הפעלה כשרת MCP דרך stdio (עבור סביבות פיתוח משולבות) |
-| `--non-interactive` | מצב CI (ללא בקשות קלט; קריאה מהסביבה/מדגלים)         |
-| `--json`            | פלט JSON קריא למכונה (doctor, providers וכו׳)        |
-| `--help`, `-h`      | הצגת עזרה ייעודית לפקודה                             |
-| `--version`, `-v`   | הדפסת הגרסה המותקנת                                  |
+| דֶגֶל               | תֵאוּר                                  |
+| ------------------- | --------------------------------------- |
+| `--no-open`         | אל תפתח אוטומטית את הדפדפן בהתחלה       |
+| `--port <n>`        | עוקף את יציאת API (ברירת מחדל 20128)    |
+| `--mcp`             | הפעל כשרת MCP על stdio (עבור IDEs)      |
+| `--non-interactive` | מצב CI (ללא הנחיות; קורא מ- env/flags)  |
+| `--json`            | פלט JSON קריא במכונה (רופא, ספקים וכו') |
+| `--help`, `-h`      | הצג עזרה ספציפית לפקודה                 |
+| `--version`, `-v`   | הדפס את הגרסה המותקנת                   |
 
 ---
 
-## נקודות קצה זמינות של ה-API
+## נקודות קצה זמינות API
 
-| נקודת קצה                  | תיאור                         | שימושים                         |
-| -------------------------- | ----------------------------- | ------------------------------- |
-| `/v1/chat/completions`     | צ'אט רגיל (כל הספקים)         | כל הכלים המודרניים              |
-| `/v1/responses`            | Responses API (בפורמט OpenAI) | Codex, תהליכי עבודה סוכניתיים   |
-| `/v1/completions`          | השלמות טקסט מדור קודם         | כלים ישנים המשתמשים ב-`prompt:` |
-| `/v1/embeddings`           | הטמעות טקסט                   | RAG, חיפוש                      |
-| `/v1/images/generations`   | יצירת תמונות                  | GPT-Image, Flux וכו'            |
-| `/v1/audio/speech`         | המרת טקסט לדיבור              | ElevenLabs, OpenAI TTS          |
-| `/v1/audio/transcriptions` | המרת דיבור לטקסט              | Deepgram, AssemblyAI            |
+| נקודת קצה                  | תֵאוּר                     | השתמש עבור                        |
+| -------------------------- | -------------------------- | --------------------------------- |
+| `/v1/chat/completions`     | צ'אט רגיל (כל הספקים)      | כל הכלים המודרניים                |
+| `/v1/responses`            | תגובות API (פורמט OpenAI ) | Codex, זרימות עבודה סוכניות       |
+| `/v1/completions`          | השלמות טקסט מדור קודם      | כלים ישנים יותר באמצעות `prompt:` |
+| `/v1/embeddings`           | הטמעות טקסט                | RAG, חפש                          |
+| `/v1/images/generations`   | יצירת תמונות               | GPT-Image, Flux וכו'.             |
+| `/v1/audio/speech`         | טקסט לדיבור                | ElevenLabs, OpenAI TTS            |
+| `/v1/audio/transcriptions` | דיבור לטקסט                | דיפגרם, AssemblyAI                |
 
-דוגמאות מוכנות להדבקה עם כתובת URL של OmniRoute הכוללת אסימון:
+דוגמאות מוכנות להדבקה עם OmniRoute URL אסימון:
 
 ```txt
-דוגמת אסימון: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-בסיס OpenAI רגיל: http://localhost:20128/v1
-מודלים של VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-צ'אט של VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-תגובות של VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-תגיות Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-צ'אט של Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

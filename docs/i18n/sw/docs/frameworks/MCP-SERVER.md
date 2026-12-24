@@ -4,9 +4,9 @@
 
 ---
 
-> Seva ya Itifaki ya Muktadha wa Muundo yenye zana 110 kwenye uelekezaji, akiba, mbano, kumbukumbu, ujuzi, proksi, bwawa, Rada na shughuli za chanzo cha muktadha.
+> Seva ya Itifaki ya Muktadha wa Muundo yenye zana 129 kwenye uelekezaji, akiba, mbano, kumbukumbu, ujuzi, proksi, bwawa, Rada na shughuli za chanzo cha muktadha.
 >
-> Source of truth: `open-sse/mcp-server/server.ts` computes **110 unique tools** with `countUniqueMcpTools()`: 45 canonical definitions (including the six CCR lifecycle tools, the agent-skills trio, `omniroute_radar_catalog`, and `omniroute_x_search`), plus memory (3), skills (4), GitHub skills (3), pool (6), gamification (8), plugins (8), Notion (6), Obsidian (22), local corpus (3), and two RTK-only compression tools.
+> Chanzo cha ukweli: `open-sse/mcp-server/server.ts` huhesabu majina tofauti ya zana na `countUniqueMcpTools()`. Inaunganisha ufafanuzi wa kisheria katika `schemas/tools.ts` na kumbukumbu, ujuzi, ujuzi wa wakala, ujuzi wa GitHub, bwawa, uboreshaji, programu-jalizi, Notion, Obsidian, moduli za ndani, mbano na moduli za Rosebud. Zana iliyofafanuliwa katika zaidi ya moduli moja huhesabiwa mara moja. Kwa nambari ya sasa, endesha `npm run facts -- --key=code.mcpTools` kutoka kwa chanzo cha malipo.
 
 ## Ufungaji
 
@@ -50,6 +50,8 @@ Seva ya MCP inafichua usafirishaji tatu, zote zikisaidiwa na kiwanda kimoja `cre
 Usafiri wa HTTP amilifu (`sse` au `streamable-http`) huchaguliwa na mpangilio wa `mcpTransport`. Kubadilisha usafirishaji hufunga vipindi vilivyopo kwenye usafiri mwingine.
 
 ### Ufikiaji wa mbali (kuzuia upeo wa kupita)
+
+[Kipengee cha Rosebud na zana za mchezo](../providers/ROSEBUD.md) zinahitaji kitambulisho cha usimamizi na mpigaji simu wa ndani au LAN. Vizuizi vya uunganisho muhimu API pia vinatumika.
 
 `/api/mcp/*` iko katika daraja la LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Mlinzi wa njia hutambua kurudi nyuma na wenzao wanaoaminika wa LAN ya faragha. Wateja wengine wanaweza kufikia usafirishaji wakati `/api/mcp/` bypass iliyosanidiwa imewashwa na wanawasilisha `Authorization: Bearer <api-key>` na `mcp:connect`, `manage` au `admin`. Kipindi cha dashibodi kilichoidhinishwa kinaweza kutosheleza njia hii ya kukwepa.
 
@@ -237,7 +239,7 @@ Tazama [AGENT-SKILLS.md](./AGENT-SKILLS.md) kwa katalogi kamili na jinsi mawakal
 
 ## Mifumo Husika (v3.8.0)
 
-Hesabu ya zana ya MCP hapo juu (zana 110 za kipekee, zilizokokotwa na `countUniqueMcpTools()`) hudungwa kimakusudi ili kutekeleza shughuli routing/cache/compression/memory/skills/proxy/context-source. Mifumo miwili ya karibu husafirishwa pamoja na seva MCP katika v3.8.0 na imeandikwa kando:
+Hesabu ya zana ya MCP hapo juu (iliyohesabiwa na `countUniqueMcpTools()`) inaangaziwa kwa makusudi ili kutekeleza shughuli routing/cache/compression/memory/skills/proxy/context-source. Miundo miwili iliyo karibu husafirishwa kando ya seva MCP katika v3.8.0 na imeandikwa kando:
 
 ### Mawakala wa Wingu
 
@@ -424,7 +426,7 @@ Zana ya MCP, haraka na sajili za rasilimali zinaweza kubana maelezo kwa wakati w
 
 Mfinyazo wa maelezo hupunguza metadata ya kila chombo;** kupunguzwa kwa kardinali ya zana** huenda hatua moja zaidi kwa kupunguza _zana ngapi_ zinatangazwa hata kidogo. Kutangaza zana chache katika faili ya maelezo `tools/list` hupunguza gharama ya tokeni ya kila ombi ambalo muundo wa mteja hulipa kwa katalogi ya zana (minyano ya "safu 5"). Utekelezaji ni kichujio safi, kisicho na uraia katika `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), kilichounganishwa kwenye kitanzi cha usajili katika `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Jijumuishe, imezimwa kwa chaguomsingi.** Kichujio hufanya kazi tu wakati angalau moja ya vigezo viwili vya mazingira imewekwa; bila seti yoyote, zana zote 110 zinatangazwa bila kubadilika.
+**Jijumuishe, imezimwa kwa chaguomsingi.** Kichujio hufanya kazi tu wakati angalau moja ya vigezo viwili vya mazingira imewekwa; bila seti yoyote, zana zote 129 zinatangazwa bila kubadilika.
 
 | Inaweza kubadilika | Hali                                                                                                              |
 | :----------------- | :---------------------------------------------------------------------------------------------------------------- |

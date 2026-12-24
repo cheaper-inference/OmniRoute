@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Kiekvienas priima `--remote <url> --api-key <key>` (konfigūruoti vietinį įrankį prieš nuotolinį OmniRoute), `--dry-run` (peržiūra be rašymo) ir `--port`. Įrankiai be automatinio modelio atradimo (Cline, Kilo , Roo , Goose , Aider , Qwen, 5dive, WhyCodes) naudoja `--model <id>` (ir `--yes` neinteraktyviems važiavimams). `setup-5dive` yra vienas receptas, kuris neįrašo po `$HOME`: jis sukonfigūruoja 5dive agentų parką įrašydamas root priklausantį autentifikavimo profilį parko priegloboje, todėl jis iš naujo vykdo per `sudo` ir neturi savo nuotolinio režimo. Norėdami paleisti CLI su įvestu tinkamu env ir visai neparašyta konfigūracija, naudokite bendrąją `omniroute run <target>` paleidimo priemonę (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes – taikiniai ir slapyvardžiai kilę iš `bin/cli/cli-manifest.mjs`); pasenusios kiekvienam įrankiui skirtos paleidimo priemonės `omniroute launch` (Claude Code) ir `omniroute launch-codex` (Codex) išlieka prieinamos. Gemini CLI yra tik paleidimas: tai `omniroute run` taikinys, bet neturi `setup-*`/`configure` recepto.
+Kiekvienas priima `--remote <url> --api-key <key>` (konfigūruoti vietinį įrankį prieš nuotolinį OmniRoute), `--dry-run` (peržiūra be rašymo) ir `--port`. Įrankiai be automatinio modelio atradimo (Cline, Kilo , Roo , Goose , Aider , Qwen, 5dive, WhyCodes) naudoja `--model <id>` (ir `--yes` neinteraktyviems važiavimams). `setup-5dive` yra vienas receptas, kuris neįrašo po `$HOME`: jis sukonfigūruoja 5dive agentų parką įrašydamas root priklausantį autentifikavimo profilį parko priegloboje, todėl jis iš naujo vykdo per `sudo` ir neturi savo nuotolinio režimo. Norėdami paleisti CLI su įterptu tinkamu env ir visai neparašyta konfigūracija, naudokite bendrąją `omniroute run <target>` paleidimo priemonę (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes, omp — taikiniai ir slapyvardžiai gaunami iš `bin/cli/cli-manifest.mjs`); pasenusios kiekvienam įrankiui skirtos paleidimo priemonės `omniroute launch` (Claude Code ) ir `omniroute launch-codex` (Codex) lieka prieinamos. Gemini CLI yra tik paleidžiamas: tai `omniroute run` taikinys, bet neturi `setup-*`/`configure` recepto.
 
-> **Visa nuoroda:** pagrindinė lentelė – tai, ką rašo kiekviena komanda, kiekviena vėliavėlė, vietinis ir nuotolinis ir kurie įrankiai nori `/v1` priesagos – yra** [CLI integracijos](../guides/CLI-INTEGRATIONS.md)** .
+> **Visa nuoroda:** pagrindinė lentelė — ką rašo kiekviena komanda, kiekviena vėliavėlė, vietinis ir nuotolinis ir kuriuose įrankiuose reikia `/v1` priesagos —** [CLI integracijos](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Paleisti juos konteineryje
 
-`setup-*` komanda, vykdoma OmniRoute konteineryje, įrašo į konteinerio pagrindinį puslapį, kurio joks pagrindinis CLI neskaito ir kuris išnyksta kartu su konteineriu. OmniRoute aptinka tai ir išeina iš `2` su instrukcijomis, o ne rašydamas. Du palaikomi būdai – įdiekite CLI pagrindiniame kompiuteryje ir `omniroute connect` prie talpyklos arba prijunkite konfigūracijos katalogus ir nustatykite `CLI_CONFIG_HOME` (sukurti `host` profilį). Kiekviena `setup-*` komanda, taip pat `omniroute configure` ir `omniroute config set`, priima `--allow-container-write` kai konfigūruojate konteinerio CLIs ką jūs iš tikrųjų turėjote omenyje; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` tą patį daro serveriui. Žr. [Docker vadovą → Pagrindinio kompiuterio CLI įrankių konfigūravimas](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+`setup-*` komanda, vykdoma OmniRoute konteineryje, įrašo į konteinerio pagrindinį puslapį, kurio joks pagrindinis CLI neskaito ir kuris išnyksta kartu su konteineriu. OmniRoute aptinka tai ir išeina iš `2` su instrukcijomis, o ne rašydamas. Du palaikomi būdai — įdiegti CLI pagrindiniame kompiuteryje ir `omniroute connect` prie konteinerio arba susieti konfigūracijos dirsus ir nustatyti `CLI_CONFIG_HOME` (sukurti `host` profilį). Kiekviena `setup-*` komanda, taip pat `omniroute configure` ir `omniroute config set`, priima `--allow-container-write` konfigūruojant konteinerio CLIs, ką iš tikrųjų turėjote omenyje; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` tą patį daro serveriui. Žr. [Docker vadovą → Pagrindinio kompiuterio CLI įrankių konfigūravimas](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Prietaisų skydelis** taikyti galinį tašką** (`POST /api/cli-tools/apply`) užtikrina tą pačią apsaugą: konteineryje atsako įrašas, kurio taikinys nėra susietas.**`422`** su `containerEphemeralTarget: true`, saugios klaidos tekstas ir – įrankiams su pagrindinio kompiuterio receptu (claude, codex, opencode, cline, kilo, tęsti) – `hostSetupCommand` (pvz., `omniroute setup-opencode`), kuris paleidžiamas pagrindiniame kompiuteryje; nieko nerasoma. `dryRun: true` toliau dirba konteinerio režimu ir grąžina redaguotą peržiūros + tikslinį kelią neliesdamas disko. Peržiūros turinys nėra kredencialų konfigūracija, skirta kopijuoti ar importuoti. Taikykite su originaliomis tool/base URL/API key/model įvestimis pagrindiniame kompiuteryje arba naudokite nurodytą pagrindinio kompiuterio sąrankos komandą. Žr. [CLI konfigūracijos saugumą](../security/CLI-CONFIGURATION.md), kad gautumėte peržiūros antraštę ir užklausą dėl sutarties. Toks elgesys yra tyčinis ir `tests/unit/api/cli-tools/apply-container-guard.test.ts` apsaugotas nuo regresijos – niekada „nepataisykite“ 422 pašalindami apsaugą.
+Prietaisų skydelis** taikyti galinį tašką** (`POST /api/cli-tools/apply`) užtikrina tą pačią apsaugą: konteineryje atsako įrašas, kurio taikinys nėra susietas.**`422`** su `containerEphemeralTarget: true`, saugios klaidos tekstas ir — įrankiams su pagrindinio kompiuterio receptu (claude, codex, opencode, cline, kilo, tęsti) — a `hostSetupCommand` (pvz., `omniroute setup-opencode`), kad būtų paleistas pagrindiniame kompiuteryje; nieko nerasoma. `dryRun: true` toliau dirba konteinerio režimu ir nepaliesdamas disko pateikia redaguotą peržiūros + tikslinį kelią. Peržiūros turinys nėra kredencialų konfigūracija, kurią galima kopijuoti ar importuoti. Taikykite su originaliomis tool/base URL/API key/model įvestimis pagrindiniame kompiuteryje arba naudokite nurodytą pagrindinio kompiuterio sąrankos komandą. Žr. [CLI konfigūracijos saugumą](../security/CLI-CONFIGURATION.md), kad gautumėte peržiūros antraštę ir užklausą dėl sutarties. Šis elgesys yra tyčinis ir apsaugotas nuo regresijos, `tests/unit/api/cli-tools/apply-container-guard.test.ts` — niekada „nepataisykite“ 422 pašalindami apsaugą.
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -446,9 +449,67 @@ EOF
 
 ---
 
+#### O mano Pi (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) yra terminalo kodavimo agentas, nuskaitantis pasirinktinius su OpenAI suderinamus teikėjus iš `~/.omp/agent/models.yml`. Automatizuotas receptas yra `omniroute setup-omp` (taip pat pasiekiamas kaip `omniroute configure omp`, kuris pirmiausia prideda vaidmens modelio rinkiklį). Jis įrašo du failus po `~/.omp/agent/`:
+
+- `models.yml` — `providers.omniroute` blokas su `api: openai-completions`, `baseUrl` įskaitant `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (aplinkos kintamasis NAME — rakto reikšmė niekada nepatenka į diską) ir struktūrine aptikimo konfigūracija, todėl katalogo modeliai rodomi automatiškai. Esami teikėjai išsaugomi, senas `models.json` perkeliamas į `models.yml` (niekada neblokuojamas), o neanalizuojamas `models.yml` atmetamas, o ne perrašomas.
+- `config.yml` — pasirenkamas `modelRoles` sujungimas. Rašomi tik jūsų pasirinkti vaidmenys; nepasirinkti vaidmenys ir nesusiję nustatymų klavišai lieka nepaliesti.
+
+**Įdiegti** (pasirinkite vieną; oficialūs metodai iš [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Dešimt vaidmenų ir kiekvieno prisegimo būdas (reikšmės yra `omniroute/<id>` su pasirenkama `:thinking` priesaga; `@alias` nuorodos priimamos ir cituojamos YAML):
+
+| Vaidmuo   | Prisekite jį su                          |
+| --------- | ---------------------------------------- |
+| `default` | `--model <id>` (arba `--role default=…`) |
+| `smol`    | `--role smol=<id>`                       |
+| `slow`    | `--role slow=<id>`                       |
+| `vision`  | `--role vision=<id>`                     |
+| `plan`    | `--role plan=<id>`                       |
+| `memory`  | `--role memory=<id>`                     |
+| `commit`  | `--role commit=<id>`                     |
+| `tiny`    | `--role tiny=<id>`                       |
+| `task`    | `--role task=<id>`                       |
+| `advisor` | `--role advisor=<id>`                    |
+
+`--roles-all` vienu veiksmu priskiria `--model` pasirinkimą kiekvienam vaidmeniui. `--dry-run` peržiūri abu failus neįrašydamas; `models.yml` (ir `config.yml` kai į jį sujungiami vaidmenys) atsarginė kopija su laiko žyma įrašoma prieš kiekvieną perrašymą (`--no-backup` atsisako).
+
+**Patvirtinti:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Testas:** `omp -p "reply with the single word OK"` (arba `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` jei paleidimas be įrašo prieš išmetamą izoliuotą OMP būstą).
+
+**Trikčių šalinimas:**
+
+- **Tylus atsarginis variantas:** jei `models.yml` neteisingas, omp išlaiko savo integruotus teikėjus be klaidos — paleisti `omp models omniroute`; tuščias sąrašas reiškia, kad OmniRoute teikėjas nebuvo įkeltas. Iš naujo paleiskite `omniroute setup-omp` remontui.
+- `omniroute run omp` nerašo nieko patvaraus: jis materializuoja laikiną izoliuotą OMP home (pašalinamas išeinant) ir pašalina prieštaraujančius `OPENAI_*` / `ANTHROPIC_*` kintamuosius iš vaiko aplinkos.
+- **Ką mato om:** atradimas atspindi OmniRoute `/v1/models` vienas su vienu, todėl `/model` rinkiklis išvardija kiekvieną modelį, kurį serveris išvardija — įskaitant image/no-auth katalogus ir kombinuotus slapyvardžius. Kombinacijos ir teikėjai, kurių kataloge nėra `max_output_tokens` (pvz. `grok-cli`), rodomi numatytieji omp maksimalaus išnaudojimo ir mąstymo lygių nustatymai. Susiaurinkite sąrašą naudodami `omp models find <pattern>` ir PIN vaidmenis; kuruojamas `models:` nepaisymas vienam teikėjui vis tiek yra gerbiamas, jei jį pridedate ranka.
+
+---
+
 #### Pi kodavimo agentas
 
-Įdiekite oficialų Pi kodavimo agento paketą su `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi skaito pasirinktinius teikėjus iš `~/.pi/agent/models.json`; nustatykite `PI_CODING_AGENT_DIR`, kad perkeltumėte visą agento katalogą. Prietaisų skydelis seka tą nepaisymą. Pi neatranda modelių iš pasirinktinių galinių taškų, todėl OmniRoute įrašo pasirinktą modelį į `models[]` naudodamas Pi `openai-completions` API ir OmniRoute su OpenAI suderinamą `/v1` galinį tašką.
+Įdiekite oficialų Pi kodavimo agento paketą su `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi skaito pasirinktinius teikėjus iš `~/.pi/agent/models.json`; nustatykite `PI_CODING_AGENT_DIR`, kad perkeltumėte visą agento katalogą. Prietaisų skydelis seka tą nepaisymą. Pi neatranda modelių iš pasirinktinių galinių taškų, todėl OmniRoute įrašo pasirinktą modelį į `models[]` naudodamas Pi `openai-completions` API ir OmniRoute OpenAI suderinamą `/v1` galinį tašką.
 
 Į**CLI Tools → Pi** , pasirinkite galinį tašką, API raktą ir modelį, peržiūrėkite teikėjo peržiūrą, tada pritaikykite. Peržiūra yra teikėjo fragmentas: sujunkite `providers.omniroute` su esamu `models.json`, kai konfigūruojate Pi rankiniu būdu, kad kiti teikėjai ir nustatymai liktų nepakitę.
 
@@ -538,14 +599,14 @@ Po redagavimo paleiskite VS kodą iš naujo.
 
 #### VS Code Insiders (`chatLanguageModels.json`)
 
-Naudokite tai, kai VS Code Insiders sukonfigūruotas pasirinktiniams galutinio taško modeliams ir norite, kad OmniRoute veiktų be pasirinktinio antraštės lauko.
+Naudokite tai, kai VS Code Insiders sukonfigūruotas pasirinktiniams galinių taškų modeliams ir norite, kad OmniRoute veiktų be tinkinto antraštės lauko.
 
 **Rekomenduojama vieta:**
 
 - Linux: `~/.config/Code - Insiders/User/chatLanguageModels.json`
 - Windows: `%APPDATA%/Code - Insiders/User/chatLanguageModels.json`
 
-**Tokenizuoto OmniRoute slapyvardžio naudojimo pavyzdys:**
+**Tokenizuoto OmniRoute slapyvardžio pavyzdys:**
 
 ```json
 [
@@ -570,8 +631,8 @@ Naudokite tai, kai VS Code Insiders sukonfigūruotas pasirinktiniams galutinio t
 **Pastabos:**
 
 - Pakeiskite `sk-your-omniroute-key` API raktu, sukurtu OmniRoute.
-- `url` laukas turi būti nukreiptas į `/api/v1/vscode/{token}/chat/completions`.
-- `modelsUrl` laukas turi būti nukreiptas į `/api/v1/vscode/{token}/models`.
+- `url` laukas turėtų būti nukreiptas į `/api/v1/vscode/{token}/chat/completions`.
+- `modelsUrl` laukas turėtų būti nukreiptas į `/api/v1/vscode/{token}/models`.
 - Pirmenybę teikite įprastam `/v1` + nešiklio antraštės srautui, kai klientas palaiko pasirinktines antraštes.
 - URL įterptieji prieigos raktai yra suderinamumo atsarginė priemonė ir gali būti rodoma redaktoriaus žurnaluose arba tarpinio serverio istorijoje.
 
@@ -592,196 +653,178 @@ Dėl**Kiro IDE** darbalaukio programą, naudokite MITM galinį tašką, kurį ro
 
 ---
 
-## 10. Vidinė OmniRoute CLI
+## 10. Vidinis OmniRoute CLI
 
-`omniroute` vykdomasis failas suteikia komandas serverio gyvavimo ciklui, konfigūravimui, diagnostikai ir teikėjų valdymui. Įėjimo taškas: `bin/omniroute.mjs`.
+`omniroute` dvejetainis failas teikia komandas serverio gyvavimo ciklui, sąrankai, diagnostikai ir teikėjo valdymui. Įėjimo taškas: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Paleisti serverį (numatytasis prievadas 20128)
-omniroute setup                        # Interaktyvus sąrankos vediklis
-omniroute doctor                       # Patikrinti konfigūraciją, DB, prievadus ir vykdymo aplinką
-omniroute providers list               # Sukonfigūruoti teikėjų ryšiai
-omniroute providers test-all           # Išbandyti kiekvieną aktyvų ryšį
-omniroute reset-password               # Iš naujo nustatyti administratoriaus slaptažodį
-omniroute logs                         # Srautiniu būdu rodyti užklausų žurnalus
-omniroute health                       # Išsami būklė (grandinės pertraukikliai, podėlis, atmintis)
-omniroute --version                    # Parodyti versiją
-omniroute --help                       # Parodyti visas komandas
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### Sąranka ir inicijavimas
 
 ```bash
-omniroute setup                        # Interaktyvus sąrankos vediklis
-omniroute setup --non-interactive      # CI / automatizavimo režimas (skaito aplinkos kintamuosius ir parinktis)
-omniroute setup --password '<value>'   # Tiesiogiai nustatyti administratoriaus slaptažodį
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Vienu veiksmu pridėti ir išbandyti teikėją
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Atpažįstami neinteraktyvios sąrankos aplinkos kintamieji:
+Atpažinti aplinkos kintamieji neinteraktyviajai sąrankai:
 
-| Kintamasis          | Paskirtis                                                           |
+| Var                 | Tikslas                                                             |
 | ------------------- | ------------------------------------------------------------------- |
 | `OMNIROUTE_API_KEY` | Teikėjo API raktas (susietas su `--api-key` per Commander `.env()`) |
-| `DATA_DIR`          | Pakeisti numatytąjį OmniRoute duomenų katalogą                      |
+| `DATA_DIR`          | Nepaisyti OmniRoute duomenų katalogo                                |
 
-Visos kitos neinteraktyvios įvestys perduodamos kaip parinktys, o ne aplinkos kintamieji:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(žr. pirmiau pateiktas `omniroute setup` parinktis).
+Visos kitos neinteraktyvios įvestys perduodamos kaip vėliavėlės, o ne aplinkos kintamieji: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (žr. `omniroute setup` parinktis aukščiau).
 
 ### Diagnostika
 
 ```bash
-omniroute doctor                       # Patikrinti konfigūraciją, DB, prievadus, vykdymo aplinką, atmintį ir veikimą
-omniroute doctor --json                # Mašinoms nuskaitomas JSON
-omniroute doctor --no-liveness         # Praleisti HTTP būklės patikrą
-omniroute doctor --host 0.0.0.0        # Pakeisti veikimo patikros pagrindinį kompiuterį
-omniroute doctor --liveness-url <url>  # Pakeisti visą būklės galinio taško URL
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Diagnostikos komanda atlieka šias patikras: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` ir `Server liveness`. Jei kurios nors patikros rezultatas yra `fail`, programa baigiama su nenuliniu išėjimo kodu.
+Gydytojas atlieka šiuos patikrinimus: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` ir `Server liveness`. Jis išeina ne lygus nuliui, jei kuris nors patikrinimas yra `fail`.
 
-### Teikėjų valdymas
+### Teikėjo valdymas
 
 ```bash
-omniroute providers available                       # OmniRoute teikėjų katalogas
-omniroute providers available --search openai       # Filtruoti katalogą pagal ID / pavadinimą / alternatyvų pavadinimą / kategoriją
-omniroute providers available --category api-key    # Filtruoti pagal kategoriją (api-key, oauth, free, ...)
-omniroute providers available --json                # Mašinoms nuskaitomas JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Sukonfigūruoti teikėjų ryšiai
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Išbandyti vieną sukonfigūruotą ryšį
-omniroute providers test-all                        # Išbandyti kiekvieną aktyvų ryšį
-omniroute providers validate                        # Tik vietinis struktūros tikrinimas
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Esamas OAuth procesas
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` pirmiausia naudoja API, todėl veikia su
-aktyviu vietiniu arba nuotoliniu kontekstu. Prisijungimo duomenims įvesti reikėtų naudoti
-`--credential-stdin` arba `--credential-env`; `--dry-run --json` pateikia tik
-užmaskuotą informaciją apie buvimą ir struktūrą. `providers available` skaito OmniRoute katalogą;
-`providers list/test/test-all/validate` išlaiko vietinę SQLite veikseną ir
-nereikalauja veikiančio serverio.
+`providers add/import/auth/edit/remove` pirmiausia yra API, todėl veikia prieš aktyvų vietinį ar nuotolinį kontekstą. Kredencialų įvestis turėtų būti naudojama `--credential-stdin` arba `--credential-env`; `--dry-run --json` praneša tik redaguotus presence/shape. `providers available` skaito OmniRoute katalogą; `providers list/test/test-all/validate` išlaiko savo vietinį SQLite elgesį ir nereikalauja, kad serveris veiktų.
 
-Pasirinktiniam su OpenAI arba Anthropic suderinamam mazgui prisijungimo duomenis susiekite su
-mazgo ID, kurį grąžino `omniroute nodes add`, naudodami `omniroute keys add "$NODE_ID" --stdin`.
-Tam būtinas veikiantis serveris ir aktyvaus konteksto valdymo autentifikavimas.
-CLI naudoja `POST /api/providers`, kuris patikrina mazgą ir nukopijuoja jo galinio taško
-nustatymus į ryšį. Jei mazgo nėra, nepavyksta autorizavimas arba serveris
-nepasiekiamas, grąžinama klaida nesukuriant atsarginių vietinių prisijungimo duomenų.
+Jei norite pasirinkti tinkintą su „OpenAI“ arba „Anthropic“ suderinamą mazgą, prijunkite kredencialus prie mazgo ID, kurį grąžino `omniroute nodes add`, naudodami `omniroute keys add "$NODE_ID" --stdin`. Tam reikalingas veikiantis serveris ir valdymo autentifikavimas aktyviam kontekstui. CLI naudoja `POST /api/providers`, kuris patvirtina mazgą ir nukopijuoja jo galutinio taško nustatymus į ryšį. Trūkstamas mazgas, prieigos klaida arba nepasiekiamas serveris pateikia klaidą nesukūrę vietinio atsarginio kredencialo.
 
-`nodes add --base-url` nustato mazgo galinį tašką; jis skiriasi nuo serverio adreso,
-nurodyto `OMNIROUTE_BASE_URL`. OpenAPI failams naudokite
-`omniroute openapi dump --format json --out ./openapi.json`; visuotinė parinktis `--output`
-nustato CLI išvesties formatavimą, o ne paskirties failo pavadinimą.
+`nodes add --base-url` nustato mazgo galinį tašką; jis skiriasi nuo serverio adreso `OMNIROUTE_BASE_URL`. OpenAPI failams naudokite `omniroute openapi dump --format json --out ./openapi.json`; visuotinis `--output` pasirenka CLI ekrano formatavimą, o ne paskirties failo pavadinimą.
 
 ### Atkūrimas ir nustatymas iš naujo
 
 ```bash
-omniroute reset-password                # Iš naujo nustatyti administratoriaus slaptažodį (taip pat: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Parodyti įspėjimą ir bandomąjį užšifruotų prisijungimo duomenų nustatymą iš naujo
-omniroute reset-encrypted-columns --force  # Iš tikrųjų nustatyti užšifruotų SQLite prisijungimo duomenų reikšmę į null
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Prisijungimo duomenų eksportavimas (⚠ elkitės atsargiai)
+### Credential Export (⚠ rankena atsargiai)
 
 ```bash
-omniroute auth export                                 # Parodyti įspėjimą ir patvirtinimo užklausą — be prieigos prie DB
-omniroute auth export --force                          # Eksportuoti VISŲ ryšių IŠŠIFRUOTUS prisijungimo duomenis į standartinę išvestį JSON formatu
-omniroute auth export --force --id <id>                 # Eksportuoti tik atitinkantį ryšį
-omniroute auth export --force --format env               # Išvesti OMNIROUTE_<PROVIDER>_<FIELD>=<value> eilutes
-omniroute auth export --force --out creds.json           # Įrašyti į failą (sukuriamą su 0600 leidimais)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` veikia **tik lokaliai** (tiesiogiai skaito SQLite, nenaudoja HTTP maršruto) ir sąmoningai išveda į ekraną arba įrašo
-**atvirojo teksto** `apiKey`/`accessToken`/`refreshToken`/`idToken` reikšmes — tai funkcija, o ne
-klaida. Be `--force` niekas neskaitoma iš duomenų bazės ir niekas neiššifruojama. Prieš išvedant bet kokį atvirąjį tekstą, stderr
-visada parodoma įspėjamoji juosta. Būtina nustatyti `STORAGE_ENCRYPTION_KEY`.
-Jei lauko nepavyksta iššifruoti (pasenęs raktas, sugadintas šifruotas tekstas), pateikiama
-`<field>DecryptFailed: true`, užuot nutraukus visą eksportavimą ar atskleidus susijusią klaidą.
+`auth export` yra** tik vietinis** (tiesioginis SQLite skaitymas, be HTTP maršruto) ir tyčia prints/writes** paprastas tekstas** `apiKey`/`accessToken`/`refreshToken`/`idToken` reiškia — tai yra funkcija, o ne klaida. Iš duomenų bazės nieko neskaitoma ir nieko neiššifruojama, be `--force`. Stderr įspėjamoji reklamjuostė visada išspausdinama prieš išleidžiant bet kokį paprastą tekstą. Reikia nustatyti `STORAGE_ENCRYPTION_KEY`. Laukas, kurio nepavyksta iššifruoti (pasenęs raktas, sugadintas šifro tekstas), pranešama kaip `<field>DecryptFailed: true` užuot nutraukus visą eksportavimą arba nutekėjus pagrindinei klaidai.
 
-### Kitos antrinės komandos
+### Kitos subkomandos
 
-Jei nenurodyta kitaip, jos veikia, kai paleistas OmniRoute serveris:
+Tai reiškia, kad veikia OmniRoute serveris, jei nenurodyta kitaip:
 
 ```bash
-omniroute status                       # Išsami vykdymo būsenos informacija
-omniroute logs                         # Srautiniai užklausų žurnalai (--json, --search, --follow)
-omniroute config list                  # Rodyti sukonfigūruotus CLI įrankius
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Pateikti galimus teikėjus (komandos providers list alternatyva)
-omniroute provider add                 # Užregistruoti OmniRoute kaip įrankio teikėją
-omniroute keys add | list | remove     # Tvarkyti API raktus
-omniroute models [provider]            # Pateikti modelius (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Sukurti konfigūracijos ir DB momentinę kopiją
-omniroute restore                      # Atkurti iš ankstesnės momentinės kopijos
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Išsami sistemos būklė (grandinės pertraukikliai, podėlis, atmintis)
-omniroute quota                        # Teikėjo kvotos naudojimas
-omniroute cache                        # Podėlio būsena
-omniroute cache clear                  # Išvalyti semantinį ir parašų podėlius
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP serverio būsena / paleidimas iš naujo
-omniroute a2a status | card            # A2A serverio būsena / agento kortelė
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Tvarkyti tunelius (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Peržiūrėti / nustatyti aplinkos kintamuosius (laikinai)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Teikėjo ryšio veikimo patikra
-omniroute update                       # Patikrinti, ar yra naujinių
-omniroute completion                   # Generuoti apvalkalo užbaigimo scenarijų
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Bendrosios parinktys
+### Bendros vėliavos
 
-| Parinktis           | Aprašas                                                            |
-| ------------------- | ------------------------------------------------------------------ |
-| `--no-open`         | Paleidžiant automatiškai neatverti naršyklės                       |
-| `--port <n>`        | Pakeisti API prievadą (numatytasis — 20128)                        |
-| `--mcp`             | Vykdyti kaip MCP serverį per stdio (IDE aplinkoms)                 |
-| `--non-interactive` | CI režimas (be raginimų; skaito iš aplinkos kintamųjų / parinkčių) |
-| `--json`            | Kompiuterio skaitoma JSON išvestis (doctor, providers ir kt.)      |
-| `--help`, `-h`      | Rodyti konkrečios komandos žinyną                                  |
-| `--version`, `-v`   | Išvesti įdiegtą versiją                                            |
+| Vėliava             | Aprašymas                                                            |
+| ------------------- | -------------------------------------------------------------------- |
+| `--no-open`         | Neatidarykite naršyklės automatiškai paleidus                        |
+| `--port <n>`        | Nepaisyti API prievado (numatytasis 20128)                           |
+| `--mcp`             | Paleisti kaip MCP serverį per stdio (skirta IDEs)                    |
+| `--non-interactive` | CI režimas (be raginimų; nuskaito iš env/flags)                      |
+| `--json`            | Mašininiu būdu nuskaitoma JSON išvestis (gydytojas, tiekėjai ir kt.) |
+| `--help`, `-h`      | Rodyti konkrečios komandos pagalbą                                   |
+| `--version`, `-v`   | Atsispausdinkite įdiegtą versiją                                     |
 
 ---
 
-## Galimi API galiniai taškai
+## Galimi API galutiniai taškai
 
-| Galinis taškas             | Aprašymas                             | Kam naudoti                                   |
-| -------------------------- | ------------------------------------- | --------------------------------------------- |
-| `/v1/chat/completions`     | Standartinis pokalbis (visi teikėjai) | Visiems šiuolaikiniams įrankiams              |
-| `/v1/responses`            | Atsakymų API (OpenAI formatas)        | Codex, agentinėms darbo eigoms                |
-| `/v1/completions`          | Pasenęs teksto užbaigimas             | Senesniems įrankiams, naudojantiems `prompt:` |
-| `/v1/embeddings`           | Teksto vektoriniai atvaizdai          | RAG, paieškai                                 |
-| `/v1/images/generations`   | Vaizdų generavimas                    | GPT-Image, Flux ir kt.                        |
-| `/v1/audio/speech`         | Teksto vertimas į kalbą               | ElevenLabs, OpenAI TTS                        |
-| `/v1/audio/transcriptions` | Kalbos vertimas į tekstą              | Deepgram, AssemblyAI                          |
+| Galutinis taškas           | Aprašymas                             | Naudoti                              |
+| -------------------------- | ------------------------------------- | ------------------------------------ |
+| `/v1/chat/completions`     | Standartinis pokalbis (visi teikėjai) | Visi modernūs įrankiai               |
+| `/v1/responses`            | Atsakymai API (OpenAI formatas)       | Codex, agentų darbo eigos            |
+| `/v1/completions`          | Senas teksto užbaigimas               | Senesni įrankiai naudojant `prompt:` |
+| `/v1/embeddings`           | Teksto įterpimai                      | RAG, paieška                         |
+| `/v1/images/generations`   | Vaizdo generavimas                    | GPT vaizdas, srautas ir kt.          |
+| `/v1/audio/speech`         | Tekstas į kalbą                       | ElevenLabs, OpenAI TTS               |
+| `/v1/audio/transcriptions` | Iš kalbos į tekstą                    | Deepgram, AssemblyAI                 |
 
-Paruošti įklijuoti pavyzdžiai su prieigos raktu papildytu OmniRoute URL:
+Paruošti įklijuoti pavyzdžiai su tokenizuotu OmniRoute URL:
 
 ```txt
-Prieigos rakto pavyzdys: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Standartinis OpenAI pagrindinis adresas: http://localhost:20128/v1
-VS Code modeliai: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code pokalbiai: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code atsakymai: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama žymos: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama pokalbiai: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

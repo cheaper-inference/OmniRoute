@@ -21,43 +21,43 @@ OmniRoute esošā izvietošanas arhitektūra jau ir kompakta un pārbaudīta:
 
 Abi šeit aprakstītie profili ir **horizontālās mērogošanas iespējas izvietojumiem, kas sasniedz SQLite ierobežojumus**, nevis migrācijas. Abi pēc noklusējuma ir izslēgti.
 
-## Abi profili
+## Divi profili
 
-### `memory` — Qdrant vektoru atmiņas blakusserviss
+### `memory` — Qdrant Vector atmiņas blakusvāģis
 
-**Kad to ieslēgt:**
+**Kad ieslēgt:**
 
-- > 1M iegulumu vienā izvietojumā (sqlite-vec sāk palēnināties lielā mērogā).
-- Vairāku repliku izvietojums, kam nepieciešams kopīgs vektoru stāvoklis starp `omniroute-1/2/3`.
-- Jums jau ir ārējs Qdrant klasteris (Qdrant Cloud, lokālajā infrastruktūrā).
-
-**Ko tas pievieno:**
-
-| Serviss  | Attēls                  | Porti       | Piezīmes                                                 |
-| -------- | ----------------------- | ----------- | -------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW indekss; pastāvīgais sējums `omniroute_qdrant_data` |
-
-**Aktivizēšana:** iestatījumu lietotāja saskarnē pārslēdziet `qdrantEnabled = true` **vai** iestatiet vides mainīgo `QDRANT_HOST=qdrant`. Prioritātes noteikumus (iestatījumu tabula → vides mainīgais → noklusējuma vērtība) skatiet failā [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts).
-
-**Vides mainīgie:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (skatiet `.env.example` 1672.–1683. rindu).
-
-### `bifrost` — Bifrost 1. līmeņa maršrutētāja blakusserviss
-
-**Kad to ieslēgt:**
-
-- Jūs darbināt ≥3 `omniroute` replikas un vēlaties centralizēt pakalpojumu sniedzēju rotāciju vienā Go procesā.
-- Jūs vēlaties vienotu audita un žurnālu saskarni visu repliku pieprasījumiem augšupējiem pakalpojumu sniedzējiem.
-- Jūs vēlaties horizontāli mērogot 1. līmeņa maršrutēšanas slāni neatkarīgi no OmniRoute replikām.
+- > 1 M iegulšana vienā izvietošanā (sqlite-vec mērogā sāk palēnināties).
+- Vairāku reprodukciju izvietošana, kurai nepieciešams kopīgs vektora stāvoklis visā `omniroute-1/2/3`.
+- Jums jau ir ārējs Qdrant klasteris (Qdrant Cloud, on-prem).
 
 **Ko tas pievieno:**
 
-| Serviss   | Attēls                            | Porti  | Piezīmes                                                                                      |
-| --------- | --------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go valodā veidots 1. līmeņa maršrutētājs; pastāvīgais žurnālu sējums `omniroute_bifrost_logs` |
+| Serviss  | Attēls                  | Ostas       | Piezīmes                                              |
+| -------- | ----------------------- | ----------- | ----------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indekss; noturīgs apjoms `omniroute_qdrant_data` |
 
-**Aktivizēšana:** failā `.env.example` iestatiet `BIFROST_BASE_URL=http://bifrost:8080`. Esošais blakusservisa starpniekservera maršruts failā [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (pievienots PR #4381) to automātiski izmantos.
+**Aktivizēšana:** apvērst `qdrantEnabled = true` sadaļā Iestatījumi UI** vai** iestatīt `QDRANT_HOST=qdrant` env. Skatiet [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts), lai uzzinātu par prioritātes noteikumiem (iestatījumu tabula → env var → noklusējuma).
 
-**Vides mainīgie:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (skatiet `.env.example` 1685.–1695. rindu).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (sk. `.env.example` rindiņas 1672-1683).
+
+### `bifrost` — Bifrost Tier-1 maršrutētāja blakusvāģis
+
+**Kad ieslēgt:**
+
+- Jūs izmantojat ≥ 3 `omniroute` kopijas un vēlaties, lai pakalpojumu sniedzēju rotācija būtu centralizēta vienā Go procesā.
+- Jūs vēlaties vienu audit/logging virsmu augšpus pakalpojumu sniedzēju pieprasījumiem visās replikās.
+- Jūs vēlaties Tier-1 maršrutēšanas slāņa horizontālo mērogošanu neatkarīgi no OmniRoute replikām.
+
+**Ko tas pievieno:**
+
+| Serviss   | Attēls                            | Ostas  | Piezīmes                                                                         |
+| --------- | --------------------------------- | ------ | -------------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-bāzēts Tier-1 maršrutētājs; pastāvīgs žurnālu apjoms `omniroute_bifrost_logs` |
+
+**Aktivizēšana:** iestatiet `BIFROST_BASE_URL=http://bifrost:8080` `.env.example`. Esošais blakusvāģa starpniekservera maršruts pie [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (pievienots PR #4381) to paņems automātiski.
+
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (sk. `.env.example` rindiņas 1685-1695).
 
 ## Ko šis PR nepārprotami NEDARA
 

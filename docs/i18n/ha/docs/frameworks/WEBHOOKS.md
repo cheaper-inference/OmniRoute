@@ -23,12 +23,36 @@ Nau'in `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) yana bayyana abu
 | `proxy.pool.exhausted`    | An keɓe kowane memba na keɓan wurin wurin wakilta                                                                      |
 | `provider.reset_redeemed` | Sake saitin banki da aka yi amfani da shi ta atomatik ya fanshi ƙimar sake saiti ko sake saitin zaman mako-mako Claude |
 | `provider.exhausted`      | Kowane asusu na mai badawa yana sanyaya (akalla sau ɗaya kowane mai bayarwa kowane minti 10)                           |
+| `connection.auth_failed`  | Asusu ɗaya ya gaza tantancewa ko yana buƙatar sake tabbatarwa (ana buƙatar biyan kuɗi bayyane)                         |
 | `token.refresh_failed`    | Warkar da alamar OAuth ta kasa don haɗin mai bayarwa (ana buƙatar biyan kuɗi bayyane)                                  |
 | `test.ping`               | Lamarin da aka yi amfani da shi ta hanyar ƙarshen gwajin                                                               |
 
 Biyan kuɗi suna karɓar `"*"` don daidaitattun abubuwan da suka faru. Ƙara `"token.refresh_failed"` a sarari don karɓar faɗakarwar wartsakewa OAuth, gami da lokacin biyan kuɗi tare da `"*"`. Fadakarwa na wartsake suna ɗaukar mai bayarwa, haɗin ID da ƙayyadaddun ƙayyadaddun `refresh_failed`. An keɓe takaddun shaida da cikakkun bayanan kuskure.
 
 > Lura: mai aikawa API yana da waya, amma wuraren samarwa don wasu abubuwan da ba na `test.ping` ba har yanzu suna sauka. Bincika `grep dispatchEvent` don ganin waɗanne hanyoyi a halin yanzu ke kiran mai aikawa a cikin sakin ku.
+
+### `connection.auth_failed`
+
+Suna sunan asusu ɗaya (haɗin) na tafkin mai bada da ya gaza tantancewa, don haka ma'aikaci ya koyi game da soke shiga yayin da na'ura mai ba da hanya tsakanin hanyoyin sadarwa ke ci gaba da yiwa abokan ciniki hidima daga sauran asusun. Majiyoyi biyu sun aiko da shi:
+
+- `stage: "request"`: buƙatun kai tsaye ya sami hukunci 401/403 auth na wannan asusun kuma na'ura mai ba da hanya tsakanin hanyoyin sadarwa ya ci gaba. Aƙalla sau ɗaya a cikin asusun kowane minti 10. Buƙatar wadda alamar ta sami wartsake cikin lokaci kuma wanda sake gwadawa ya yi nasara ba ya aika da komai.
+- `needsReauth: true`: Matsayin asusun ya koma `expired` (alamar wartsakewa da aka ƙi, alamar refresh ta ɓace, shiga da aka soke). An aika sau ɗaya a kowane episode, ba a taɓa cirewa ba; `stage` shine `"request"` lokacin da buƙatun kai tsaye yayi fakin asusu da `"refresh"` don wartsakewa da duba lafiya. Ba a bayar da rahoton mai bada ritaya ba.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` shine sunan nunin haɗin, ko imel ɗin sa wanda aka rufe. `code` gajeriyar lambar inji ce (lambar kuskure na sama ko ajin kuskuren OmniRoute); an jefar da rubutu kyauta. Nauyin kuɗin da ake biya baya ɗaukar alamu, alamun wartsakewa ko ƙungiyoyin mayar da martani.
+
+Kamar `token.refresh_failed`, wannan taron ba a rufe shi ta hanyar biyan kuɗin `*` : ƙugiya ta yanar gizo tana karɓar sa ne kawai idan jerin abubuwan da suka faru suna `connection.auth_failed`.
 
 ## Gine-gine
 

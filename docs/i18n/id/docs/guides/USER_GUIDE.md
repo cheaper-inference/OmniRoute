@@ -431,7 +431,7 @@ Saat Anda tidak lagi memerlukan OmniRoute, kami menyediakan dua skrip cepat untu
 
 | Memerintah               | Tindakan                                                                                      |
 | ------------------------ | --------------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | Menghapus aplikasi sistem tapi** menyimpan DB dan konfigurasi Anda** di `~/.omniroute`.       |
+| `npm run uninstall`      | Menghapus aplikasi sistem tetapi** menyimpan DB dan konfigurasi Anda** di `~/.omniroute`.     |
 | `npm run uninstall:full` | Menghapus aplikasi AND secara permanen** menghapus semua konfigurasi, kunci, dan database** . |
 
 > Catatan: Untuk menjalankan perintah ini, navigasikan ke folder proyek OmniRoute (jika Anda mengkloningnya) dan jalankan. Alternatifnya, jika diinstal secara global, Anda cukup menjalankan `npm uninstall -g omniroute`.
@@ -606,28 +606,29 @@ post_install() {
 
 ### Variabel Lingkungan
 
-| Variabel                                | Bawaan                     | Keterangan                                                                                                                                                                              |
-| --------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(dibuat secara otomatis)_ | rahasia penandatanganan JWT — dibuat secara otomatis saat pertama kali dijalankan dan dipertahankan hingga `server.env`; atur secara eksplisit ketika direktori data bersifat sementara |
-| `INITIAL_PASSWORD`                      | _(tidak disetel)_          | Kata sandi masuk pertama. pemasangan npm/source dimulai dengan `CHANGEME`: ganti. Tidak disetel: wizard orientasi                                                                       |
-| `DATA_DIR`                              | `~/.omniroute`             | Direktori data (db, penggunaan, log)                                                                                                                                                    |
-| `PORT`                                  | kerangka default           | Port layanan (`20128` dalam contoh)                                                                                                                                                     |
-| `HOSTNAME`                              | kerangka default           | Ikat host (Docker default ke `0.0.0.0`)                                                                                                                                                 |
-| `NODE_ENV`                              | default waktu proses       | Tetapkan `production` untuk diterapkan                                                                                                                                                  |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`   | Basis publik URL muncul ke dasbor dan diekspos ke server (menggantikan `BASE_URL` lama)                                                                                                 |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`    | Basis titik akhir sinkronisasi cloud URL (menggantikan `CLOUD_URL` lama)                                                                                                                |
-| `API_KEY_SECRET`                        | _(dibuat secara otomatis)_ | rahasia HMAC untuk kunci API yang dihasilkan — dibuat secara otomatis saat pertama kali dijalankan dan dipertahankan hingga `server.env`                                                |
-| `REQUIRE_API_KEY`                       | `false`                    | Terapkan kunci pembawa API di `/v1/*`                                                                                                                                                   |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                    | Izinkan pengguna dasbor yang diautentikasi untuk mengungkapkan seluruh nilai kunci API yang tersimpan sesuai permintaan                                                                 |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                       | Irama penyegaran sisi server untuk data Batas Penyedia yang di-cache; tombol penyegaran UI masih memicu sinkronisasi manual                                                             |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                    | Nonaktifkan snapshot SQLite otomatis sebelum writes/import/restore; pencadangan manual masih berfungsi                                                                                  |
-| `APP_LOG_TO_FILE`                       | `true`                     | Mengaktifkan keluaran log aplikasi dan audit ke disk                                                                                                                                    |
-| `AUTH_COOKIE_SECURE`                    | `false`                    | Paksa cookie autentikasi `Secure` (di belakang proksi terbalik HTTPS )                                                                                                                  |
-| `CLOUDFLARED_BIN`                       | tidak disetel              | Gunakan biner `cloudflared` yang ada alih-alih unduhan terkelola                                                                                                                        |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                    | Transportasi untuk Terowongan Cepat yang dikelola (`http2`, `quic`, atau `auto`)                                                                                                        |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                      | batas tumpukan Node.js di MB                                                                                                                                                            |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                       | Entri cache prompt maksimal                                                                                                                                                             |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                      | Entri cache semantik maksimal                                                                                                                                                           |
+| Variabel                                       | Bawaan                                                | Keterangan                                                                                                                                                                              |
+| ---------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(dibuat secara otomatis)_                            | rahasia penandatanganan JWT — dibuat secara otomatis saat pertama kali dijalankan dan dipertahankan hingga `server.env`; atur secara eksplisit ketika direktori data bersifat sementara |
+| `INITIAL_PASSWORD`                             | _(tidak disetel)_                                     | Kata sandi masuk pertama. Kosong di `.env.example`, jadi instalasi npm/source dimulai tanpa satu dan wizard orientasi memintanya                                                        |
+| `DATA_DIR`                                     | `~/.omniroute`                                        | Direktori data (db, penggunaan, log)                                                                                                                                                    |
+| `PORT`                                         | kerangka default                                      | Port layanan (`20128` dalam contoh)                                                                                                                                                     |
+| `HOSTNAME`                                     | kerangka default                                      | Ikat host (Docker default ke `0.0.0.0`)                                                                                                                                                 |
+| `NODE_ENV`                                     | default waktu proses                                  | Tetapkan `production` untuk diterapkan                                                                                                                                                  |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                              | Basis publik URL muncul ke dasbor dan diekspos ke server (menggantikan `BASE_URL` lama)                                                                                                 |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                               | Basis titik akhir sinkronisasi cloud URL (menggantikan `CLOUD_URL` lama)                                                                                                                |
+| `API_KEY_SECRET`                               | _(dibuat secara otomatis)_                            | rahasia HMAC untuk kunci API yang dihasilkan — dibuat secara otomatis saat pertama kali dijalankan dan dipertahankan hingga `server.env`                                                |
+| `REQUIRE_API_KEY`                              | `false`                                               | Terapkan kunci pembawa API di `/v1/*`                                                                                                                                                   |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                               | Izinkan pengguna dasbor yang diautentikasi untuk mengungkapkan seluruh nilai kunci API yang tersimpan sesuai permintaan                                                                 |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                  | Irama penyegaran sisi server untuk data Batas Penyedia yang di-cache; tombol penyegaran UI masih memicu sinkronisasi manual                                                             |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(mengikuti `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Irama penyegaran sisi server untuk data Batas Penyedia yang di-cache pada koneksi kunci API (non-OAuth); unset mengikuti interval OAuth                                                 |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                               | Nonaktifkan snapshot SQLite otomatis sebelum writes/import/restore; pencadangan manual masih berfungsi                                                                                  |
+| `APP_LOG_TO_FILE`                              | `true`                                                | Mengaktifkan keluaran log aplikasi dan audit ke disk                                                                                                                                    |
+| `AUTH_COOKIE_SECURE`                           | `false`                                               | Paksa cookie autentikasi `Secure` (di belakang proksi terbalik HTTPS )                                                                                                                  |
+| `CLOUDFLARED_BIN`                              | tidak disetel                                         | Gunakan biner `cloudflared` yang ada alih-alih unduhan terkelola                                                                                                                        |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                               | Transportasi untuk Terowongan Cepat yang dikelola (`http2`, `quic`, atau `auto`)                                                                                                        |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                 | batas tumpukan Node.js di MB                                                                                                                                                            |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                  | Entri cache prompt maksimal                                                                                                                                                             |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                 | Entri cache semantik maksimal                                                                                                                                                           |
 
 Untuk referensi variabel lingkungan selengkapnya, lihat [README](../README.md).
 
@@ -664,7 +665,7 @@ Untuk referensi variabel lingkungan selengkapnya, lihat [README](../README.md).
 
 **xAI (`xai/`)** — Grok asli: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — yang dihosting di UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral menghentikan Codestral pada 31-12-2026; OmniRoute menolaknya dengan 410 sejak tanggal tersebut)
+**Mistral (`mistral/`)** — yang dihosting di UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (pensiun 30-04-2027; gunakan `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral menghentikan Codestral pada 31-12-2026; OmniRoute menolaknya dengan 410 sejak tanggal tersebut)
 
 **Kebingungan (`pplx/`)** — Pencarian ditambah: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -732,6 +733,12 @@ Catatan:
 - penyedia OpenRouter dan OpenAI/Anthropic-compatible dikelola dari** Model yang Tersedia** hanya. Penambahan, impor, dan sinkronisasi otomatis secara manual semuanya berada dalam daftar model tersedia yang sama, sehingga tidak ada bagian Model Kustom terpisah untuk penyedia tersebut.
 - Itu** Model Khusus** bagian ini ditujukan bagi penyedia yang tidak mengekspos impor model tersedia yang dikelola.
 
+### Anthropic bawaan dengan titik akhir Pesan khusus
+
+Untuk mengirim bawaan**Anthropic** Koneksi kunci API melalui gateway, edit koneksi, pilih** Lanjutan: ganti URL dasar** , dan masukkan titik akhir Pesan gateway yang lengkap, misalnya `https://gateway.example/v1/messages?deployment=blue`. OmniRoute menggunakan URL itu untuk permintaan dan untuk pemeriksaan koneksi. Ia menambahkan `beta=true` hanya ketika kueri tidak memiliki parameter `beta` dan membiarkan sisa kueri seperti yang tertulis, sehingga URL yang ditandatangani tetap berfungsi. URL yang tidak diuraikan, atau yang bukan `http` atau `https`, gagal dalam permintaan alih-alih kembali ke `api.anthropic.com`.
+
+Titik akhir hanya berlaku untuk kunci API. Token Claude OAuth `sk-ant-oat…`) pada koneksi ini mempertahankan titik akhir Anthropic sendiri. Token pengaturan milik penyedia Kode Claude, lihat [Kode Claude dengan token `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
 ### Penyedia Kustom yang Kompatibel dengan OpenAI
 
 Gateway apa pun yang menggunakan OpenAI API (proxy yang dihosting sendiri, vLLM, agregator pihak ketiga) dapat ditambahkan sebagai node penyedianya sendiri:
@@ -761,10 +768,12 @@ Kunci-kunci ini masuk ke `providerSpecificData` koneksi (misalnya melalui `PUT /
 
 - `toolNameMaxLength` (integer, 1–1024) — untuk koneksi yang kompatibel dengan format obrolan OpenAI yang gatewaynya menolak nama alat yang panjang. Nama yang lebih panjang dikirim sebagai alias pendek dan dikembalikan sebagai respons. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go dan Muse Code sudah memiliki nama alias lebih dari 64 karakter tanpa pengaturan. Nilai koneksi menggantikan default Azure OpenAI / Azure AI Foundry (koneksi Azure di belakang gateway yang lebih ketat) dan menetapkan batas untuk node kustom yang kompatibel; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go dan Muse Code menjaga batas registrinya dan mengabaikannya.
 - `quotaEndpoint` — titik akhir quota/credits gateway, baca untuk strip kuota dasbor dan perutean sadar kuota. Bekerja pada koneksi yang kompatibel dengan OpenAI dan Anthropic; bentuk lengkapnya didokumentasikan di `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: setel ke `"openai-format"` untuk menyimpan penanda `cache_control` klien dalam permintaan format OpenAI, untuk upstream yang menerimanya seperti LiteLLM atau proxy yang kompatibel dengan Anthropic. Ini dinonaktifkan secara default. Koneksi yang kompatibel dengan OpenAI juga memilikinya di dasbor** Melewati kontrol cache** dalam dialog Tambah dan Edit koneksi. Pilihan itu saja tidak cukup. Dengan** Kontrol Cache Klien** pada otomatis (default), penanda disimpan hanya untuk permintaan Kode Claude, dan hanya jika koneksi juga menyetel `cache.supportsPromptCaching` ke `true`, seperti pada contoh di bawah. Untuk menyimpannya untuk setiap klien, pilihlah** Selalu Pertahankan** alih-alih. `PUT` menggantikan seluruh objek `cache`, jadi kirimkan kedua kunci.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -853,11 +862,11 @@ Mengembalikan model yang dikelompokkan berdasarkan penyedia dengan tipe (`chat`,
 - Terkelola Quick Tunnels default ke HTTP/2 transport untuk menghindari peringatan buffer QUIC UDP yang berisik dalam wadah yang dibatasi
 - Tetapkan `CLOUDFLARED_PROTOCOL=quic` atau `auto` jika Anda ingin mengganti pilihan transportasi terkelola
 - Setel `CLOUDFLARED_BIN` jika Anda lebih suka menggunakan biner `cloudflared` yang sudah diinstal sebelumnya daripada unduhan terkelola
-- panel Cloudflare Quick Tunnel, Tailscale Funnel, dan ngrok Tunnel dapat ditampilkan atau disembunyikan** Pengaturan → Penampilan** . Menyembunyikan panel tidak menghentikan terowongan yang sedang berjalan.
+- Cloudflare Quick Tunnel, Tailscale Funnel, dan ngrok Tunnel panel dapat ditampilkan atau disembunyikan** Pengaturan → Penampilan** . Menyembunyikan panel tidak menghentikan terowongan yang sedang berjalan.
 
 ### LLM Gateway Intelligence (Fase 9)
 
-- **Cache Semantik** — Auto-cache non-streaming, suhu = 0 tanggapan (bypass dengan `X-OmniRoute-No-Cache: true`)
+- **Cache Semantik** — Cache otomatis non-streaming, suhu = 0 tanggapan (bypass dengan `X-OmniRoute-No-Cache: true`)
 - **Minta Idempotensi** — Menghapus duplikat permintaan dalam waktu 5 detik melalui header `Idempotency-Key` atau `X-Request-Id`
 - **Pelacakan Kemajuan** — Ikut serta acara SSE `event: progress` melalui header `X-OmniRoute-Progress: true`
 
@@ -892,7 +901,7 @@ Konfigurasikan melalui** Dasbor → Pengaturan → Perutean** . Dasbor memaparka
 | ------------------------------ | ------------------------------------------------------------------------------------------------------- |
 | **Isi Dulu**                   | Menggunakan akun dalam urutan prioritas akun utama — menangani semua permintaan hingga tidak tersedia   |
 | **Usul**                       | Menggilir semua akun dengan batas melekat yang dapat dikonfigurasi (default: 3 panggilan per akun)      |
-| **P2C (Kekuatan Dua Pilihan)** | Pilih 2 akun acak dan arahkan ke akun yang lebih sehat, isi saldo — dengan kesadaran akan kesehatan     |
+| **P2C (Kekuatan Dua Pilihan)** | Memilih 2 akun acak dan rute ke yang lebih sehat memuat saldo — dengan kesadaran akan kesehatan         |
 | **Acak**                       | Memilih akun secara acak untuk setiap permintaan menggunakan pengacakan Fisher-Yates                    |
 | **Paling Sedikit Digunakan**   | Merutekan ke akun dengan stempel waktu `lastUsedAt` terlama, mendistribusikan lalu lintas secara merata |
 | **Biaya Dioptimalkan**         | Merutekan ke akun dengan nilai prioritas terendah, mengoptimalkan penyedia berbiaya terendah            |
@@ -918,7 +927,7 @@ Untuk afinitas sesi eksternal (misalnya, agen Claude Code/Codex di belakang prok
 X-Session-Id: your-session-key
 ```
 
-OmniRoute juga menerima `x_session_id` dan mengembalikan kunci sesi efektif di `X-OmniRoute-Session-Id`.
+OmniRoute juga menerima `x_session_id` dan mengembalikan kunci sesi yang efektif di `X-OmniRoute-Session-Id`.
 
 Jika Anda menggunakan Nginx dan mengirim header berbentuk garis bawah, aktifkan:
 
@@ -1024,7 +1033,6 @@ OmniRoute menerapkan ketahanan tingkat penyedia dengan lima komponen:
    - **Pendinginan Dasar** — Jendela cooldown default untuk kegagalan upstream yang dapat dicoba lagi
    - **Gunakan Petunjuk Coba Ulang Hulu** — Menghormati `Retry-After` resmi atau petunjuk pengaturan ulang bila diberikan
    - **Langkah Mundur Maks** — Tingkat backoff eksponensial maksimum untuk kegagalan berulang
-
 3. **Pemutus Arus Penyedia** — Melacak kegagalan penyedia end-to-end, menandai penyedia terdegradasi pada ambang peringatan yang dikonfigurasi, dan membuka pemutus ketika ambang kegagalan yang dikonfigurasi tercapai:
    - **Ambang Batas Degradasi** — Kegagalan penyedia berturut-turut sebelum memasuki `DEGRADED`
    - **Ambang Kegagalan** — Kegagalan penyedia berturut-turut sebelum memasuki `OPEN`
@@ -1151,7 +1159,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **Teks-ke-Ucapan (`POST /v1/audio/speech`)** penyedia:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI mematikan model ucapannya pada 06-01-2027)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` (murai TTS)
@@ -1208,19 +1216,19 @@ Akses melalui** Dasbor → Kesehatan** . Ikhtisar kesehatan sistem real-time den
 
 ---
 
-## 🤖 Perutean Otomatis (Tanpa konfigurasi)
+## 🤖 Perutean Otomatis (Konfigurasi Nol)
 
-OmniRoute dilengkapi dengan **perute otomatis berbasis skor** yang memilih model terbaik untuk setiap permintaan di seluruh penyedia yang terhubung — tanpa perlu memelihara kombo. Cukup kirim permintaan dengan salah satu prefiks `auto/*`, lalu OmniRoute akan menyusun kombo virtual secara dinamis dengan menilai kandidat berdasarkan latensi, biaya, tingkat keberhasilan, kesesuaian konteks, kecocokan model untuk tugas tersebut, kegagalan terbaru, kuota, dan status circuit breaker.
+OmniRoute dikirimkan dengan a** router otomatis berbasis skor** yang memilih model terbaik untuk setiap permintaan di setiap penyedia yang terhubung — tidak ada kombo yang harus dipertahankan. Cukup kirimkan permintaan dengan salah satu awalan `auto/*` dan OmniRoute akan menyusun kombo virtual dengan cepat, menilai kandidat berdasarkan latensi, biaya, tingkat keberhasilan, kesesuaian konteks, kesesuaian model untuk tugas, kegagalan terkini, kuota, dan status pemutus sirkuit.
 
-| Prefiks        | Dioptimalkan untuk                                                                                                                |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`         | Default seimbang (latensi × biaya × tingkat keberhasilan)                                                                         |
-| `auto/coding`  | Tugas pemrograman: mengutamakan Claude, GPT-5, GLM, Kimi, Qwen Coder, coder DeepSeek                                              |
-| `auto/cheap`   | $/token terendah, menerima latensi yang lebih tinggi                                                                              |
-| `auto/fast`    | Latensi terendah, mengabaikan biaya                                                                                               |
-| `auto/offline` | Penyedia lokal saja (Ollama, vLLM, llama.cpp) — berguna untuk lingkungan yang terisolasi                                          |
-| `auto/smart`   | Mengutamakan kualitas penalaran (Opus, GPT-5 xhigh, R1, penalaran GLM 5.1)                                                        |
-| `auto/lkgp`    | "Penyedia Terakhir yang Diketahui Berfungsi" — tetap menggunakan penyedia terakhir yang berhasil, lalu beralih ke aturan cadangan |
+| Awalan         | Mengoptimalkan untuk                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Default seimbang (latensi biaya × tingkat keberhasilan × )                                                                                              |
+| `auto/coding`  | Tugas pengkodean: lebih menyukai Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                                                                  |
+| `auto/cheap`   | $/token terendah, menerima latensi lebih tinggi                                                                                                         |
+| `auto/fast`    | Latensi terendah, mengabaikan biaya                                                                                                                     |
+| `auto/offline` | Mendukung kuota dan ruang kepala batas tarif (paket `offline-friendly` ). Bukan hanya lokal: permintaan tetap ditujukan ke penyedia Anda yang terhubung |
+| `auto/smart`   | Kualitas penalaran pertama (penalaran Opus, GPT-5 xhigh, R1, GLM 5.1)                                                                                   |
+| `auto/lkgp`    | "Penyedia Baik yang Terakhir Diketahui" — menyematkan ke penyedia terakhir yang berhasil, lalu kembali ke aturan                                        |
 
 Contoh:
 
@@ -1235,7 +1243,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Perute otomatis dijelaskan secara lengkap dalam [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — termasuk cara menyesuaikan bobot penilaian, memasukkan penyedia ke daftar hitam, dan memeriksa keputusan perutean di **Dasbor → Auto Combo**.
+Router otomatis dijelaskan sepenuhnya di [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — termasuk cara menyetel bobot penilaian, penyedia daftar hitam, dan memeriksa keputusan perutean di** Dasbor → Kombo Otomatis** .
 
 ---
 

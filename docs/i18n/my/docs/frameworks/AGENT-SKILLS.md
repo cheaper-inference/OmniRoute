@@ -143,66 +143,66 @@ Protocol အသေးစိတ်အချက်အလက်များအတ�
 
 ---
 
-## ကတ်တလောက် — Skill ID 45 ခု
+## Catalog — 45 Skill IDs
 
-### API Skill များ (23)
+### API ကျွမ်းကျင်မှု (၂၃)၊
 
-| ID                     | နယ်ပယ်          | ဝင်ပေါက်                                          |
-| :--------------------- | :-------------- | :------------------------------------------------ |
-| `omni-auth`            | auth            | စစ်မှန်ကြောင်းအတည်ပြုမှု + session စီမံခန့်ခွဲမှု |
-| `omni-providers`       | providers       | Provider ချိတ်ဆက်မှု စီမံခန့်ခွဲခြင်း             |
-| `omni-models`          | models          | Model ကတ်တလောက်နှင့် လုပ်ဆောင်နိုင်စွမ်းများ      |
-| `omni-combos-routing`  | combos-routing  | Combo routing မဟာဗျူဟာများ                        |
-| `omni-api-keys`        | api-keys        | API key စီမံခန့်ခွဲခြင်း                          |
-| `omni-usage-logs`      | usage-logs      | အသုံးပြုမှုနှင့် ကုန်ကျစရိတ် log များ             |
-| `omni-budget`          | budget          | ဘတ်ဂျက် ကာကွယ်ထိန်းချုပ်မှုများ                   |
-| `omni-settings`        | settings        | ကမ္ဘာလုံးဆိုင်ရာ setting များ                     |
-| `omni-proxies`         | proxies         | Proxy pool စီမံခန့်ခွဲခြင်း                       |
-| `omni-cache`           | cache           | Semantic + prompt cache                           |
-| `omni-compression`     | compression     | Context ချုံ့သိပ်ရေး engine များ                  |
-| `omni-context-rtk`     | context-rtk     | RTK ချုံ့သိပ်ခြင်း                                |
-| `omni-resilience`      | resilience      | Circuit breaker များ + cooldown များ              |
-| `omni-cli-tools`       | cli-tools       | CLI tool များအတွက် REST proxy                     |
-| `omni-tunnels`         | tunnels         | Tunnel စီမံခန့်ခွဲခြင်း                           |
-| `omni-sync-cloud`      | sync-cloud      | Cloud synchronization                             |
-| `omni-db-backups`      | db-backups      | Database အရန်သိမ်းဆည်းမှုများ                     |
-| `omni-webhooks`        | webhooks        | Webhook event ဖြန့်ဝေပေးသည့်စနစ်                  |
-| `omni-mcp`             | mcp             | MCP server (tool 110 ခု၊ transport 3 မျိုး)       |
-| `omni-agents-a2a`      | agents-a2a      | A2A agent protocol                                |
-| `omni-version-manager` | version-manager | Version နှင့် update စီမံခန့်ခွဲမှု               |
-| `omni-inference`       | inference       | တိုက်ရိုက် inference / completion များ            |
+| ID                     | ဧရိယာ                   | ဝင်ခွင့်အမှတ်                            |
+| :--------------------- | :---------------------- | :--------------------------------------- |
+| `omni-auth`            | အထောက်အထား              | Auth + စက်ရှင်စီမံခန့်ခွဲမှု             |
+| `omni-providers`       | ပံ့ပိုးပေးသူများ        | ပံ့ပိုးသူချိတ်ဆက်မှုစီမံခန့်ခွဲမှု       |
+| `omni-models`          | မော်ဒယ်များ             | မော်ဒယ်ကက်တလောက်နှင့် စွမ်းဆောင်ရည်များ  |
+| `omni-combos-routing`  | combo-routing           | ပေါင်းစပ်လမ်းကြောင်း ဗျူဟာများ           |
+| `omni-api-keys`        | api-သော့များ            | API သော့စီမံခန့်ခွဲမှု                   |
+| `omni-usage-logs`      | အသုံးပြုမှုမှတ်တမ်းများ | အသုံးပြုမှုနှင့် ကုန်ကျစရိတ်မှတ်တမ်းများ |
+| `omni-budget`          | ဘတ်ဂျက်                 | ဘတ်ဂျက်စောင့်                            |
+| `omni-settings`        | ဆက်တင်များ              | ကမ္ဘာလုံးဆိုင်ရာ ဆက်တင်များ              |
+| `omni-proxies`         | proxy များ              | Proxy pool စီမံခန့်ခွဲမှု                |
+| `omni-cache`           | ကက်ရှ်                  | Semantic + prompt cache                  |
+| `omni-compression`     | ချုံ့                   | Context compression အင်ဂျင်များ          |
+| `omni-context-rtk`     | context-rtk             | RTK ချုံ့                                |
+| `omni-resilience`      | ခံနိုင်ရည်ရှိသည်။       | circuit breakers + cooldowns             |
+| `omni-cli-tools`       | cli-tools များ          | CLI tools REST ပရောက်စီ                  |
+| `omni-tunnels`         | ဥမင်များ                | ဥမင်လိုဏ်ခေါင်းစီမံခန့်ခွဲမှု            |
+| `omni-sync-cloud`      | sync-cloud              | Cloud ချိန်ကိုက်မှု                      |
+| `omni-db-backups`      | db-အရန်သိမ်းဆည်းမှုများ | ဒေတာဘေ့စ်အရန်များ                        |
+| `omni-webhooks`        | webhooks                | Webhook ဖြစ်ရပ် dispatcher               |
+| `omni-mcp`             | mcp                     | MCP ဆာဗာ (ကိရိယာ ၁၁၀၊ ပို့ဆောင်မှု ၃ ခု) |
+| `omni-agents-a2a`      | agents-a2a              | A2A အေးဂျင့်ပရိုတိုကော                   |
+| `omni-version-manager` | ဗားရှင်းမန်နေဂျာ        | ဗားရှင်းနှင့် အပ်ဒိတ်စီမံခန့်ခွဲမှု      |
+| `omni-inference`       | အနုမာန                  | တိုက်ရိုက် အနုမာန/ ပြည့်စုံခြင်း။        |
 
-### CLI Skill များ (21)
+### CLI ကျွမ်းကျင်မှု (၂၁)၊
 
-| ID                    | နယ်ပယ်             | CLI Command Root        |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | ဧရိယာ                         | CLI Command Root        |
+| :-------------------- | :---------------------------- | :---------------------- |
+| `cli-serve`           | cli-serve                     | `omniroute serve`       |
+| `cli-health`          | cli-ကျန်းမာရေး                | `omniroute health`      |
+| `cli-providers`       | ဆေးခန်းပံ့ပိုးပေးသူများ       | `omniroute providers`   |
+| `cli-keys`            | cli-keys များ                 | `omniroute keys`        |
+| `cli-models`          | cli-မော်ဒယ်များ               | `omniroute models`      |
+| `cli-chat`            | cli-chat                      | `omniroute chat`        |
+| `cli-routing`         | cli-routing                   | `omniroute combo`       |
+| `cli-resilience`      | cli-resilience                | `omniroute resilience`  |
+| `cli-compression`     | cli-compression               | `omniroute compression` |
+| `cli-contexts`        | cli-contexts                  | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-ကုန်ကျစရိတ်-အသုံးပြုမှု   | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                       | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                       | `omniroute a2a`         |
+| `cli-tunnel`          | cli-tunnel                    | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync               | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit              | `omniroute policy`      |
+| `cli-batches`         | cli-batches                   | `omniroute batches`     |
+| `cli-eval`            | cli-eval                      | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-ကျွမ်းကျင်မှုများ | `omniroute plugin`      |
+| `cli-setup`           | cli-setup                     | `omniroute setup`       |
+| `cli-skill-collector` | cli-setup                     | `omniroute skills`      |
 
-### Configuration လုပ်ငန်းစဉ် (1)
+### ဖွဲ့စည်းမှုလုပ်ငန်းအသွားအလာ (၁)၊
 
-| ID                 | နယ်ပယ်           | စတင်ဝင်ရောက်ရာနေရာ                       |
-| :----------------- | :--------------- | :--------------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI ဖွဲ့စည်းသတ်မှတ်မှု လုပ်ငန်းစဉ် |
+| ID                 | ဧရိယာ            | ဝင်ခွင့်အမှတ်                         |
+| :----------------- | :--------------- | :------------------------------------ |
+| `config-codex-cli` | config-codex-cli | Codex CLI ဖွဲ့စည်းမှုလုပ်ငန်းအသွားအလာ |
 
 ---
 

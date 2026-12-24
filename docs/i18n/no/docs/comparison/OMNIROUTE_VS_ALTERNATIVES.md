@@ -11,7 +11,7 @@ Objektiv funksjonssammenligning kontra populære AI -rutere med åpen kildekode.
 | Trekk                                                  |                OmniRoute 3.8                 |     LiteLLM 1.x     | OpenRouter (SaaS) | Portnøkkel |
 | ------------------------------------------------------ | :------------------------------------------: | :-----------------: | :---------------: | :--------: |
 | **Leverandører**                                       |                   **329**                    |        ~100         |        ~50        |    ~30     |
-| **Tilbydere med gratis tilgang**                       |          **50 med gratis tilgang**           |         n/a         |   gjennomføring   |    n/a     |
+| **Tilbydere med gratis tilgang**                       |          **78 med gratis tilgang**           |         n/a         |   gjennomføring   |    n/a     |
 | **Selvvertskapende**                                   |                      ✅                      |         ✅          |        ❌         |  ⚠ betalt  |
 | **OAuth katalogoppføringer**                           |                    **23**                    |       delvis        |        ❌         |     ❌     |
 | **Auto-reserve-kombinasjoner**                         |              **22 strategier**               | prioriteringsbasert |    nivåbasert     |   vektet   |
@@ -38,7 +38,7 @@ Objektiv funksjonssammenligning kontra populære AI -rutere med åpen kildekode.
 
 ## Når skal du velge OmniRoute
 
-- Du selv vert og ønsker** maksimal leverandørdekning** (541 tilbydere, 50 med gratis tilgang)
+- Du selv vert og ønsker** maksimal leverandørdekning** (541 tilbydere, 78 med gratis tilgang)
 - Du trenger en** innebygd MCP server** (LLM verktøy, minne, ferdigheter eksponert som verktøy)
 - Du trenger**A2A -protokollen** for agent-til-agent arbeidsflyter
 - Du vil** fingeravtrykk stealth** (JA3/JA4) for å unngå deteksjon av oppstrøms CAPTCHAs

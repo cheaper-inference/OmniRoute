@@ -174,9 +174,22 @@ curl -X POST http://localhost:20128/api/combos/duplicate \
   -d '{}'
 ```
 
+### GET /api/combos/reorder
+
+GET combos › reorder
+
+Returns the revision of the stored combo order. Send it back as revision on the POST request that saves a new order.
+
+```bash
+curl http://localhost:20128/api/combos/reorder \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
 ### POST /api/combos/reorder
 
 POST combos › reorder
+
+Saves a new combo order and returns it with its revision. When the request carries the revision it last read and the stored order has changed since, the route answers 409 with the current revision and saves nothing. Omitting the revision keeps the old behaviour.
 
 ```bash
 curl -X POST http://localhost:20128/api/combos/reorder \
