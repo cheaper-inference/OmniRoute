@@ -79,11 +79,15 @@ async function sentMessages(...args: Parameters<typeof sentBody>): Promise<Messa
 
 const assistantTurns = (messages: Message[]) => messages.filter((m) => m.role === "assistant");
 
-for (const provider of ["kimi", "moonshot"]) {
-  test(`${provider}: a reasoning-only turn reaches the upstream with a blank string`, async () => {
+for (const [provider, model] of [
+  ["kimi", "kimi-k3"],
+  ["kimi", "kimi-k2.6"],
+  ["moonshot", "kimi-k3"],
+]) {
+  test(`${provider}/${model}: a reasoning-only turn reaches the upstream with a blank string`, async () => {
     const messages = await sentMessages(
       provider,
-      "kimi-k3",
+      model,
       between({ content: "", reasoning_content: THOUGHT })
     );
 
@@ -114,6 +118,21 @@ test("content without visible text is sent as a blank string, never as an empty 
   }
 });
 
+// Moonshot reads `reasoning` as an alias and answers 400 "duplicate field" when both are present.
+test("a kept turn carries its reasoning in one field only", async () => {
+  const [turn] = assistantTurns(
+    await sentMessages(
+      "kimi",
+      "kimi-k3",
+      between({ content: "", reasoning: THOUGHT, reasoning_content: THOUGHT })
+    )
+  );
+  assert.ok(turn);
+  assert.equal(turn.content, "");
+  assert.equal(turn.reasoning_content, THOUGHT);
+  assert.equal("reasoning" in turn, false);
+});
+
 test("a Claude Messages client gets the same result", async () => {
   const [turn] = assistantTurns(
     await sentMessages(
@@ -141,15 +160,20 @@ test("a turn with nothing real to replay is still dropped", async () => {
   }
 });
 
-test("a reasoning-only turn at the end of the history is still dropped", async () => {
-  const messages = await sentMessages("kimi", "kimi-k3", [
-    { role: "user", content: "question" },
-    { role: "assistant", content: "", reasoning_content: THOUGHT },
-  ]);
-  assert.deepEqual(
-    messages.map((m) => m.role),
-    ["user"]
-  );
+test("the history never ends in a reasoning-only turn", async () => {
+  const turn = { role: "assistant", content: "", reasoning_content: THOUGHT };
+  const orphanResult = { role: "tool", tool_call_id: "call_gone", content: "found" };
+  for (const tail of [[turn], [turn, turn], [turn, orphanResult]]) {
+    const messages = await sentMessages("kimi", "kimi-k3", [
+      { role: "user", content: "question" },
+      ...tail,
+    ]);
+    assert.deepEqual(
+      messages.map((m) => m.role),
+      ["user"],
+      JSON.stringify(tail.map((m) => m.role))
+    );
+  }
 });
 
 test("other targets send the same bytes as a history without the turn", async () => {

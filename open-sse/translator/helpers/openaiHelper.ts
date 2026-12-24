@@ -303,9 +303,13 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
   // An empty text part is rejected where a blank string next to real reasoning is accepted.
   const isKeptReasoningOnlyTurn = (msg) =>
     opts.keepReasoningOnlyTurns === true && isReasoningOnlyTurn(msg);
-  body.messages = body.messages.map((msg) =>
-    isKeptReasoningOnlyTurn(msg) ? { ...msg, content: "" } : msg
-  );
+  body.messages = body.messages.map((msg) => {
+    if (!isKeptReasoningOnlyTurn(msg)) return msg;
+    const kept = { ...msg, content: "" };
+    // Moonshot reads `reasoning` as an alias of `reasoning_content` and rejects a turn with both.
+    delete kept.reasoning;
+    return kept;
+  });
 
   // Filter out messages with only empty text (but NEVER filter tool messages)
   body.messages = body.messages.filter((msg) => {

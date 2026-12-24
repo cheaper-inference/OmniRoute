@@ -1242,12 +1242,12 @@ export function fixToolPairs(
     }
   }
 
-  const isKeptReasoningOnlyTurn = (msg: Record<string, unknown>, idx: number) =>
-    options.keepReasoningOnlyTurns === true && !isLastMessage(idx) && isReasoningOnlyTurn(msg);
+  const isKeptReasoningOnlyTurn = (msg: Record<string, unknown>) =>
+    options.keepReasoningOnlyTurns === true && isReasoningOnlyTurn(msg);
 
   // Pass 4: Filter user/tool messages to remove tool_result without tool_use
-  return filteredMessages
-    .map((msg, idx) => {
+  const repaired = filteredMessages
+    .map((msg) => {
       if (msg.role === "tool" && msg.tool_call_id) {
         if (!toolCallIds.has(msg.tool_call_id)) return null;
       }
@@ -1270,7 +1270,7 @@ export function fixToolPairs(
             ? msg.content.trim().length > 0
             : Array.isArray(msg.content) && msg.content.length > 0;
         const hasToolCalls = Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0;
-        if (!hasContent && !hasToolCalls && !isKeptReasoningOnlyTurn(msg, idx)) {
+        if (!hasContent && !hasToolCalls && !isKeptReasoningOnlyTurn(msg)) {
           return null;
         }
       }
@@ -1278,6 +1278,14 @@ export function fixToolPairs(
       return msg;
     })
     .filter(Boolean) as Record<string, unknown>[];
+  return options.keepReasoningOnlyTurns ? withoutTrailingReasoningOnlyTurns(repaired) : repaired;
+}
+
+/** Runs after the repair, which can leave a kept turn at the end of the history. */
+function withoutTrailingReasoningOnlyTurns(messages: Record<string, unknown>[]) {
+  let end = messages.length;
+  while (end > 0 && isReasoningOnlyTurn(messages[end - 1])) end--;
+  return messages.slice(0, end);
 }
 
 /**
