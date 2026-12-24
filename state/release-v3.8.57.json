@@ -3,58 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b9",
+    "batchId": "b10",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b9-f21a9d09578b",
-    "candidateSha": "f21a9d09578b758720b4d6e5bb90af3981416bd8",
-    "baseSha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
-    "treeSha": "3c1e8aa42a70fd32fdd807bcf5f3e97d9fd334e8",
+    "candidateRef": "omni-queue/release-v3.8.57/b10-52f165f4d008",
+    "candidateSha": "52f165f4d008adc0db27239e01516b86ac111821",
+    "baseSha": "f21a9d09578b758720b4d6e5bb90af3981416bd8",
+    "treeSha": "296e7c071106b88bb6fccf1c6a8fbd25ebc846b5",
     "prs": [
       {
-        "n": 24000,
-        "head": "e515d90b0f485a3824a9831fecec4a81f85d6d77",
-        "title": "fix(settings): purge expired logs by the retention saved in the dashboard",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T18:14:53Z"
-      },
-      {
-        "n": 23999,
-        "head": "f3291f734a2226276cf2e9bd17435d9226269ce4",
-        "title": "fix(dashboard): line up the switches of the Modality Bridge settings",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T18:15:27Z"
-      },
-      {
-        "n": 23952,
-        "head": "5312e75cb971f075e75626b28c398be40cbd5322",
-        "title": "fix(bedrock): declare a placeholder tool when history holds tool blocks",
+        "n": 23928,
+        "head": "29d8cdb287f32a787b46f9f0c35df6f21e68fc60",
+        "title": "fix(oauth): keep the granted scopes when a Claude browser login is exported",
         "author": "serenity-X",
-        "labeledAt": "2026-12-24T18:16:28Z"
-      },
-      {
-        "n": 23954,
-        "head": "3f440b0caf5560668e3b7498875ef7d769119468",
-        "title": "fix(bedrock): mark DeepSeek R1 as a model without tool calling",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-24T18:17:13Z"
-      },
-      {
-        "n": 23951,
-        "head": "00f428b929b20141bdd0227a852d3ec6533f98da",
-        "title": "fix(credential-health): make global interval 0 disable background sweeps",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-24T18:18:05Z"
-      },
-      {
-        "n": 23969,
-        "head": "37cf232744d3a7d8020f41e07ac72a5d4fb62784",
-        "title": "test(resilience): answer every pipelined command in the fake Redis (Node 26 nightly)",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-24T18:18:53Z"
+        "labeledAt": "2026-12-24T18:19:59Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-24T18:25:48.484Z",
+    "stage": "testing",
+    "startedAt": "2026-12-24T18:44:12.340Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "9be4a7db2124d138ec73051ddee96c16168cf017",
@@ -100,11 +65,59 @@
         "title": "fix(bedrock): send visible text for an empty turn or tool result",
         "author": "serenity-X",
         "labeledAt": "2026-12-24T18:14:16Z"
+      },
+      {
+        "n": 24000,
+        "head": "e515d90b0f485a3824a9831fecec4a81f85d6d77",
+        "title": "fix(settings): purge expired logs by the retention saved in the dashboard",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-24T18:14:53Z"
+      },
+      {
+        "n": 23999,
+        "head": "f3291f734a2226276cf2e9bd17435d9226269ce4",
+        "title": "fix(dashboard): line up the switches of the Modality Bridge settings",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-24T18:15:27Z"
+      },
+      {
+        "n": 23952,
+        "head": "5312e75cb971f075e75626b28c398be40cbd5322",
+        "title": "fix(bedrock): declare a placeholder tool when history holds tool blocks",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-24T18:16:28Z"
+      },
+      {
+        "n": 23954,
+        "head": "3f440b0caf5560668e3b7498875ef7d769119468",
+        "title": "fix(bedrock): mark DeepSeek R1 as a model without tool calling",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-24T18:17:13Z"
+      },
+      {
+        "n": 23951,
+        "head": "00f428b929b20141bdd0227a852d3ec6533f98da",
+        "title": "fix(credential-health): make global interval 0 disable background sweeps",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-24T18:18:05Z"
+      },
+      {
+        "n": 23969,
+        "head": "37cf232744d3a7d8020f41e07ac72a5d4fb62784",
+        "title": "test(resilience): answer every pipelined command in the fake Redis (Node 26 nightly)",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-24T18:18:53Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f21a9d09578b758720b4d6e5bb90af3981416bd8",
+      "ref": "omni-queue/release-v3.8.57/b9-f21a9d09578b",
+      "status": "green",
+      "startedAt": "2026-12-24T18:25:48.484Z",
+      "signatures": []
+    },
     {
       "baseSha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
       "ref": "omni-queue/release-v3.8.57/b8-fa54a80a7b96",
@@ -168,8 +181,8 @@
   "counters": {
     "batchSeq": 10,
     "ciRuns": 10,
-    "landedPrs": 10,
-    "landedBatches": 8,
+    "landedPrs": 16,
+    "landedBatches": 9,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
@@ -617,119 +630,40 @@
       ],
       "sha": "f21a9d09578b758720b4d6e5bb90af3981416bd8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51647625086"
-    }
-  ],
-  "updatedAt": "2026-12-24T18:53:40.356Z",
-  "lastFullReadAt": "2026-12-24T18:43:37.064Z",
-  "stack": [
+    },
     {
-      "batchId": "b10",
-      "candidateRef": "omni-queue/release-v3.8.57/b10-52f165f4d008",
-      "candidateSha": "52f165f4d008adc0db27239e01516b86ac111821",
-      "baseSha": "f21a9d09578b758720b4d6e5bb90af3981416bd8",
-      "compareSha": "9be4a7db2124d138ec73051ddee96c16168cf017",
-      "treeSha": "296e7c071106b88bb6fccf1c6a8fbd25ebc846b5",
+      "at": "2026-12-24T18:53:42.445Z",
+      "type": "land-blessed",
+      "batchId": "b9",
       "prs": [
-        {
-          "n": 23928,
-          "head": "29d8cdb287f32a787b46f9f0c35df6f21e68fc60",
-          "title": "fix(oauth): keep the granted scopes when a Claude browser login is exported",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-24T18:19:59Z"
-        }
+        24000,
+        23999,
+        23952,
+        23954,
+        23951,
+        23969
       ],
-      "chainPrs": [
-        {
-          "n": 23992,
-          "head": "bd3b4468b2adc995ecccd829d0c0f0d542fa2af4",
-          "title": "feat(pii): support explicit bounded custom pattern admission",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-24T17:28:43Z"
-        },
-        {
-          "n": 23985,
-          "head": "36294c64e6b1357cdfa210fa37843283ea1a57c9",
-          "title": "fix(cli): print startup notices on stderr",
-          "author": "adityabrabb",
-          "labeledAt": "2026-12-24T17:29:16Z"
-        },
-        {
-          "n": 23983,
-          "head": "94f46494d17f6b90b07496a9c64da9d9e8eddce4",
-          "title": "fix(dashboard): show the cache-read percentage in request logs again",
-          "author": "b3nw",
-          "labeledAt": "2026-12-24T17:29:49Z"
-        },
-        {
-          "n": 24010,
-          "head": "9e48a797f4868b4cfe3d989d6ef75fbbe5b18a4c",
-          "title": "fix(ci): explain failed DigitalOcean smoke tests and stop false green reruns",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-24T17:45:42Z"
-        },
-        {
-          "n": 23941,
-          "head": "bd8e3e46a67d833e81d978abd5a9e909062634b7",
-          "title": "fix(executors): retry once without stream_options or cache_control when a gateway refuses it",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-24T17:46:16Z"
-        },
-        {
-          "n": 23950,
-          "head": "48e225a15c92cd70c3b7a1700c44cc6a065acf23",
-          "title": "fix(bedrock): send visible text for an empty turn or tool result",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-24T18:14:16Z"
-        },
-        {
-          "n": 24000,
-          "head": "e515d90b0f485a3824a9831fecec4a81f85d6d77",
-          "title": "fix(settings): purge expired logs by the retention saved in the dashboard",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-24T18:14:53Z"
-        },
-        {
-          "n": 23999,
-          "head": "f3291f734a2226276cf2e9bd17435d9226269ce4",
-          "title": "fix(dashboard): line up the switches of the Modality Bridge settings",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-24T18:15:27Z"
-        },
-        {
-          "n": 23952,
-          "head": "5312e75cb971f075e75626b28c398be40cbd5322",
-          "title": "fix(bedrock): declare a placeholder tool when history holds tool blocks",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-24T18:16:28Z"
-        },
-        {
-          "n": 23954,
-          "head": "3f440b0caf5560668e3b7498875ef7d769119468",
-          "title": "fix(bedrock): mark DeepSeek R1 as a model without tool calling",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-24T18:17:13Z"
-        },
-        {
-          "n": 23951,
-          "head": "00f428b929b20141bdd0227a852d3ec6533f98da",
-          "title": "fix(credential-health): make global interval 0 disable background sweeps",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-24T18:18:05Z"
-        },
-        {
-          "n": 23969,
-          "head": "37cf232744d3a7d8020f41e07ac72a5d4fb62784",
-          "title": "test(resilience): answer every pipelined command in the fake Redis (Node 26 nightly)",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-24T18:18:53Z"
-        }
+      "sha": "f21a9d09578b758720b4d6e5bb90af3981416bd8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51647625086"
+    },
+    {
+      "at": "2026-12-24T18:53:45.124Z",
+      "type": "landed",
+      "batchId": "b9",
+      "prs": [
+        24000,
+        23999,
+        23952,
+        23954,
+        23951,
+        23969
       ],
-      "startedAt": "2026-12-24T18:44:12.340Z",
-      "status": "testing"
+      "sha": "f21a9d09578b758720b4d6e5bb90af3981416bd8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51647625086"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T18:53:40.356Z"
-  }
+  "updatedAt": "2026-12-24T18:54:05.052Z",
+  "lastFullReadAt": "2026-12-24T18:54:00.836Z",
+  "batchWindow": 7
 }
