@@ -15,22 +15,22 @@ type TokenLog = {
   };
   usageEvidence?: UsageEvidence | null;
 };
-/** Cache reads as a share of input, or null when either count is missing or unknown. */
-function cacheReadPercentage({ tokens, usageEvidence }: TokenLog): number | null {
-  if (!(Number(tokens?.in) > 0 && Number(tokens?.cacheRead) > 0)) return null;
-  if (usageEvidence?.input.source === "unknown" || usageEvidence?.cacheRead.source === "unknown")
-    return null;
-  return formatCachePercentage(tokens?.in, tokens?.cacheRead);
+/** Adds the share of input to a cache read; two reported counts leave the source to the tooltip. */
+function withCacheReadPercentage({ tokens, usageEvidence }: TokenLog, sourced: string): string {
+  const input = tokens?.in ?? 0;
+  const cacheRead = tokens?.cacheRead ?? 0;
+  const sources = [usageEvidence?.input.source, usageEvidence?.cacheRead.source];
+  if (input <= 0 || cacheRead <= 0 || sources.includes("unknown")) return sourced;
+  const percentage = formatCachePercentage(input, cacheRead);
+  return sources.every((source) => source === "reported")
+    ? `${cacheRead.toLocaleString()} (${percentage}%)`
+    : `${sourced} · ${percentage}%`;
 }
 /** One evidence label per counter; wire placeholders never imply a cache miss. */
 export default function RequestLogTokens({ log }: { log: TokenLog }) {
   const t = useTranslations("common.usageEvidence");
   const cache = useTranslations("cache");
   const detail = useTranslations("requestLogger.detail");
-  const percentage = cacheReadPercentage(log);
-  const measured =
-    log.usageEvidence?.input.source === "reported" &&
-    log.usageEvidence.cacheRead.source === "reported";
   const counters = [
     {
       short: "TI",
@@ -65,15 +65,8 @@ export default function RequestLogTokens({ log }: { log: TokenLog }) {
     <>
       {counters.map((counter, index) => {
         const sourced = formatUsageCounter(counter.value, counter.evidence, t);
-        let value = sourced;
-        let title = counter.label;
-        if (counter.short === "CR" && percentage !== null) {
-          // Two reported counts need no label in the cell; the tooltip keeps the source.
-          value = measured
-            ? `${counter.value?.toLocaleString()} (${percentage}%)`
-            : `${sourced} · ${percentage}%`;
-          title = `${counter.label}: ${sourced}`;
-        }
+        const value = counter.short === "CR" ? withCacheReadPercentage(log, sourced) : sourced;
+        const title = value === sourced ? counter.label : `${counter.label}: ${sourced}`;
         return (
           <Fragment key={counter.short}>
             {index > 0 && (
