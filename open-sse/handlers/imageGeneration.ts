@@ -1623,9 +1623,14 @@ async function handleOpenAIImageGeneration({
   const requestBody = JSON.stringify(upstreamBody);
   // #16260 — the deadline always covers the body read (existing budget). The per-connection
   // timeout and caller cancellation (499) only apply with IMAGE_GENERATION_LONG_JOBS on.
-  const fetchOptions = longJobs
-    ? { signal, timeoutMs: longJobs.resolveTimeoutMs(credentials?.providerSpecificData) }
-    : { timeoutMs: getConfiguredTimeout() };
+  const fetchOptions = {
+    ...(longJobs
+      ? { signal, timeoutMs: longJobs.resolveTimeoutMs(credentials?.providerSpecificData) }
+      : { timeoutMs: getConfiguredTimeout() }),
+    ...(providerConfig.format === "agnes-image" && logPath === "/v1/images/edits"
+      ? { noReplay: true }
+      : {}),
+  };
   const outputFetchOptions =
     typeof upstreamBody.output_format === "string" &&
     providerConfig.format !== "xai-image" &&

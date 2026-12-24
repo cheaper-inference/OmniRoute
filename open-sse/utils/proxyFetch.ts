@@ -40,6 +40,7 @@ type TlsFingerprintStore = { used: boolean; provider?: string | null; sessionSco
 type PatchState = {
   originalFetch: typeof globalThis.fetch;
   proxyContext: AsyncLocalStorage<unknown>;
+  requiredProxyContext?: AsyncLocalStorage<boolean>;
   tlsFingerprintContext?: AsyncLocalStorage<TlsFingerprintStore>;
   isPatched: boolean;
 };
@@ -64,6 +65,8 @@ function getPatchState(): PatchState {
 }
 
 const patchState = getPatchState();
+patchState.requiredProxyContext ??= new AsyncLocalStorage<boolean>();
+const requiredProxyContext = patchState.requiredProxyContext;
 patchState.tlsFingerprintContext ??= new AsyncLocalStorage<TlsFingerprintStore>();
 const originalFetch = patchState.originalFetch;
 const originalFetchWithDispatcher = originalFetch as FetchWithDispatcher;
@@ -78,12 +81,19 @@ export function resolveProxyForRequest(targetUrl) {
     target = null;
   }
 
-  // Always bypass proxy for local/LAN addresses and operator-listed provider-node hosts
-  if (target && isDirectBypassHost(target.hostname)) {
+  const contextProxy = proxyContext.getStore();
+  const localTarget = target && isDirectBypassHost(target.hostname);
+  if (requiredProxyContext.getStore()) {
+    if (localTarget) throw new Error("Required proxy cannot route local targets");
+    const proxyUrl = proxyConfigToUrl(contextProxy);
+    if (!proxyUrl) throw new Error("Required proxy context unavailable");
+    return { source: "context", proxyUrl };
+  }
+  // Legacy contexts bypass proxy for local/LAN and operator-listed provider-node hosts.
+  if (localTarget) {
     return { source: "direct", proxyUrl: null };
   }
 
-  const contextProxy = proxyContext.getStore();
   if (contextProxy === DIRECT_PROXY_CONTEXT) {
     return { source: "direct", proxyUrl: null };
   }
@@ -106,7 +116,11 @@ export function resolveProxyForRequest(targetUrl) {
 export async function runWithProxyContext(
   proxyConfig,
   fn,
-  opts?: { directFallbackOnUnreachable?: boolean; noFastFail?: boolean }
+  opts?: {
+    directFallbackOnUnreachable?: boolean;
+    noFastFail?: boolean;
+    requireAssignedProxy?: boolean;
+  }
 ) {
   if (typeof fn !== "function") {
     throw new TypeError("runWithProxyContext requires a callback function");
@@ -121,9 +135,15 @@ export async function runWithProxyContext(
 
   const resolvedProxyUrl = effectiveProxyConfig ? proxyConfigToUrl(effectiveProxyConfig) : null;
 
+  const requireAssignedProxy =
+    opts?.requireAssignedProxy === true || requiredProxyContext.getStore() === true;
+  if (requireAssignedProxy && !resolvedProxyUrl)
+    throw new Error("Required proxy context unavailable");
+
   // The caller must opt in, and the runtime feature flag must also be enabled.
   // This fallback changes egress IP, so upgrades must not silently turn it on.
   const directFallbackOnUnreachable =
+    !requireAssignedProxy &&
     opts?.directFallbackOnUnreachable === true &&
     isRegisteredFeatureFlagEnabled("OMNIROUTE_CONTROL_PLANE_PROXY_DIRECT_FALLBACK");
   // Keep an explicit direct sentinel so resolveProxyForRequest cannot re-read
@@ -216,7 +236,9 @@ export async function runWithProxyContext(
       if (sink) sink.proxy = effectiveProxyConfig;
     }
 
-    const requestPromise = Promise.resolve().then(() => fn());
+    const requestPromise = Promise.resolve().then(() =>
+      requiredProxyContext.run(requireAssignedProxy, () => fn())
+    );
     if (!unreachableProbe) return requestPromise;
 
     // #9100: non-blocking fast-fail — race the background probe against the

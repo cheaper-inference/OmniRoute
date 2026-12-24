@@ -738,11 +738,18 @@ export async function resolveAssignedConnectionProxy(
   apiKeyId?: string,
   comboId?: string | null
 ): Promise<ProxyValue> {
-  const { proxy } = await resolveProxyForConnection(connectionId, apiKeyId, undefined, {
-    strictPerKeyProxy: true,
+  const strict = comboId !== undefined || Boolean(apiKeyId);
+  const resolution = await resolveProxyForConnection(connectionId, apiKeyId, undefined, {
+    strictPerKeyProxy: strict,
     comboId,
   });
-  if (!proxy && hasBlockingProxyAssignment(connectionId, undefined, comboId)) {
+  const { proxy } = resolution;
+  const directBy = "directBy" in resolution ? resolution.directBy : undefined;
+  if (
+    !proxy &&
+    (!strict || !directBy) &&
+    hasBlockingProxyAssignment(connectionId, undefined, comboId, strict)
+  ) {
     throw new Error("The assigned proxy is unavailable");
   }
   return proxy;
@@ -825,7 +832,8 @@ export async function resolveProxyForConnection(
   options?: { sessionKey?: string | null; strictPerKeyProxy?: boolean; comboId?: string | null }
 ) {
   const sessionKey = options?.sessionKey ?? null;
-  const strictPerKeyProxy = Boolean(apiKeyId) && options?.strictPerKeyProxy === true;
+  const strictAssigned = options?.strictPerKeyProxy === true;
+  const strictPerKeyProxy = Boolean(apiKeyId) && strictAssigned;
   const scopedCombo = options?.comboId !== undefined;
   const legacyCacheKey = providerId
     ? `${connectionId}:${apiKeyId || ""}:${providerId}`
@@ -844,7 +852,7 @@ export async function resolveProxyForConnection(
   syncRotatingEgressExemptions();
   // Required key bindings must be read fresh after a key edit: a cached prior
   // egress is not proof that the currently assigned key proxy is still valid.
-  const cached = strictPerKeyProxy || scopedCombo ? undefined : proxyResolutionCache.get(cacheKey);
+  const cached = strictAssigned || scopedCombo ? undefined : proxyResolutionCache.get(cacheKey);
   if (
     cached &&
     cached.generation === stamp.generation &&
@@ -866,7 +874,7 @@ export async function resolveProxyForConnection(
       globalProxyEnabled = JSON.parse(proxyEnabledRow.value) !== false;
     }
   } catch {
-    if (strictPerKeyProxy) throw new Error("The global proxy policy is unavailable");
+    if (strictAssigned) throw new Error("The global proxy policy is unavailable");
     // Default to true on read error for legacy callers.
   }
 
@@ -892,7 +900,7 @@ export async function resolveProxyForConnection(
       "SELECT provider, proxy_enabled, per_key_proxy_enabled FROM provider_connections WHERE id = ?"
     )
     .get(connectionId);
-  if (!row && strictPerKeyProxy) throw new Error("The connection proxy policy is unavailable");
+  if (!row && strictAssigned) throw new Error("The connection proxy policy is unavailable");
   if (row) {
     connectionRecord = toRecord(row);
     connectionProvider =

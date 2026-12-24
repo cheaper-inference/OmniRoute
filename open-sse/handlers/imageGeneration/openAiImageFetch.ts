@@ -1,3 +1,4 @@
+import { PROXY_FETCH_NO_REPLAY } from "../../utils/proxyFetchTransportSupport.ts";
 import { normalizeImageOutput } from "./outputFormat.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
 import { parseUpstreamError, sanitizeErrorMessage } from "../../utils/error.ts";
@@ -16,6 +17,8 @@ type ImageFetchFailure = Extract<ImageEndpointResult, { success: false }>;
 export type ImageFetchOptions = {
   /** Deadline for the whole exchange — response headers AND body read. Always set by the caller. */
   timeoutMs: number;
+  /** Committed paid requests must not replay after an ambiguous transport failure. */
+  noReplay?: boolean;
   /**
    * Container the caller asked for explicitly via `output_format`. Only then is the response
    * labelled with the detected `mime_type`/`output_format`; otherwise it passes through as-is.
@@ -154,6 +157,7 @@ export async function fetchImageEndpoint(
       method: "POST",
       headers,
       body,
+      ...(options.noReplay ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
       ...(fetchSignal ? { signal: fetchSignal } : {}),
     });
     const result = await readImageResponse(response, provider, log, options.requestedOutputFormat);

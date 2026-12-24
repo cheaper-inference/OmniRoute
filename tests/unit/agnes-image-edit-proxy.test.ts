@@ -580,3 +580,203 @@ test("Agnes edit without a selected connection ID cannot bypass proxy validation
   assert.equal(result.submissionState, "not-submitted");
   assert.equal(fetch.mock.callCount(), 0);
 });
+
+for (const combo of [false, true]) {
+  const name = `agnes-${combo ? "combo" : "direct"}-guard-query-fail`;
+  test(`${name}: unavailable final guard fails closed`, async (t) => {
+    const { request } = await scopedAgnesCaller(name, combo ? `${name}-model` : AGNES_MODEL);
+    const db = getDbInstance();
+    const prepare = db.prepare.bind(db);
+    t.mock.method(db, "prepare", (sql: string) => {
+      if (
+        sql.includes("SELECT 1 FROM proxy_assignments a") &&
+        sql.includes("OR (a.scope = 'combo'")
+      )
+        throw new Error("synthetic guard lookup failure");
+      return prepare(sql);
+    });
+    const fetch = t.mock.method(globalThis, "fetch", async () =>
+      Response.json({ created: 123, data: [{ b64_json: "must-not-dispatch" }] })
+    );
+    const response = await POST(request);
+    assert.equal(response.status, 503);
+    assert.equal(fetch.mock.callCount(), 0);
+    assert.ok(!(await response.text()).includes("synthetic guard lookup failure"));
+  });
+}
+
+for (const combo of [false, true]) {
+  for (const env of ["NO_PROXY", "OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS"] as const) {
+    const name = `agnes-${combo ? "combo" : "direct"}-${env}`;
+    test(`${name}: required proxy cannot be bypassed by ${env}`, async (t) => {
+      const { connection, request } = await scopedAgnesCaller(
+        name,
+        combo ? `${name}-model` : AGNES_MODEL
+      );
+      const port = await proxyListener(t);
+      await createProxyAndAssign(
+        { name: `${name}-proxy`, type: "http", host: "127.0.0.1", port },
+        { scope: "account", scopeId: connection.id }
+      );
+      const previous = process.env[env];
+      process.env[env] = env === "NO_PROXY" ? "apihub.agnes-ai.com" : "agnes-sidecar";
+      t.after(() => {
+        if (previous === undefined) delete process.env[env];
+        else process.env[env] = previous;
+      });
+      const routes: unknown[] = [];
+      const fetch = t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+        routes.push(resolveProxyForRequest(String(input)));
+        return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+      });
+      const { runWithProxyContext } = await import("../../open-sse/utils/proxyFetch.ts");
+      await runWithProxyContext(
+        `http://127.0.0.1:${port}`,
+        () => {
+          assert.deepEqual(
+            resolveProxyForRequest(
+              env === "NO_PROXY"
+                ? "https://apihub.agnes-ai.com/v1/images/generations"
+                : "http://agnes-sidecar"
+            ),
+            { source: "direct", proxyUrl: null }
+          );
+        },
+        { noFastFail: true }
+      );
+      await runWithProxyContext(
+        `http://127.0.0.1:${port}`,
+        () => {
+          if (env === "NO_PROXY") {
+            assert.deepEqual(
+              resolveProxyForRequest("https://apihub.agnes-ai.com/v1/images/generations"),
+              { source: "context", proxyUrl: `http://127.0.0.1:${port}` }
+            );
+          } else {
+            assert.throws(
+              () => resolveProxyForRequest("http://agnes-sidecar"),
+              /cannot route local targets/
+            );
+            assert.throws(
+              () => resolveProxyForRequest("http://127.0.0.1"),
+              /cannot route local targets/
+            );
+          }
+        },
+        { noFastFail: true, requireAssignedProxy: true }
+      );
+      const response = await POST(request);
+      assert.equal(response.status, 200);
+      assert.equal(fetch.mock.callCount(), 1);
+      assert.deepEqual(routes, [{ source: "context", proxyUrl: `http://127.0.0.1:${port}` }]);
+    });
+  }
+}
+
+for (const assigned of [false, true]) {
+  for (const combo of [false, true]) {
+    const name = `agnes-${assigned ? "proxy" : "unassigned"}-${combo ? "combo" : "direct"}-no-replay`;
+    test(`${name}: committed JSON POST is not replayed after ambiguous socket failure`, async (t) => {
+      const { connection, request } = await scopedAgnesCaller(
+        name,
+        combo ? `${name}-model` : AGNES_MODEL
+      );
+      if (assigned) {
+        const port = await proxyListener(t);
+        await createProxyAndAssign(
+          { name: `${name}-proxy`, type: "http", host: "127.0.0.1", port },
+          { scope: "account", scopeId: connection.id }
+        );
+      }
+      const previous = process.env.PROXY_STRICT_POST_REPLAY_ENABLED;
+      process.env.PROXY_STRICT_POST_REPLAY_ENABLED = "false";
+      t.after(() => {
+        if (previous === undefined) delete process.env.PROXY_STRICT_POST_REPLAY_ENABLED;
+        else process.env.PROXY_STRICT_POST_REPLAY_ENABLED = previous;
+      });
+      const { proxyFetch } = await import("../../open-sse/utils/proxyFetch.ts");
+      let attempts = 0;
+      let nativeAttempts = 0;
+      t.mock.method(globalThis, "fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+        proxyFetch(input, init, {
+          undiciFetch: async () => {
+            attempts++;
+            throw Object.assign(new TypeError("fetch failed"), {
+              cause: Object.assign(new Error("socket closed"), { code: "UND_ERR_SOCKET" }),
+            });
+          },
+          nativeFetch: async () => {
+            nativeAttempts++;
+            return Response.json({ created: 123, data: [{ b64_json: "unexpected-replay" }] });
+          },
+        })
+      );
+      const response = await POST(request);
+      assert.equal(response.status, 502);
+      assert.equal(attempts, 1);
+      assert.equal(nativeAttempts, 0);
+    });
+  }
+}
+
+for (const combo of [false, true]) {
+  const name = `agnes-${combo ? "combo" : "direct"}-dangling-proxy`;
+  test(`${name}: missing registry row cannot turn assignment into direct egress`, async (t) => {
+    const { connection, request } = await scopedAgnesCaller(
+      name,
+      combo ? `${name}-model` : AGNES_MODEL
+    );
+    const db = getDbInstance();
+    // Simulate historical DB inconsistency, not the normal force-delete API.
+    const foreignKeys = db.pragma("foreign_keys", { simple: true });
+    db.pragma("foreign_keys = OFF");
+    try {
+      db.prepare(
+        `INSERT INTO proxy_assignments (proxy_id, scope, scope_id, position, created_at, updated_at)
+        VALUES (?, 'account', ?, 0, datetime('now'), datetime('now'))`
+      ).run(`${name}-missing`, connection.id);
+    } finally {
+      db.pragma(`foreign_keys = ${foreignKeys ? "ON" : "OFF"}`);
+    }
+    t.after(() =>
+      db.prepare("DELETE FROM proxy_assignments WHERE proxy_id = ?").run(`${name}-missing`)
+    );
+    const fetch = t.mock.method(globalThis, "fetch", async () =>
+      Response.json({ created: 123, data: [{ b64_json: "must-not-dispatch" }] })
+    );
+    const response = await POST(request);
+    assert.equal(response.status, 503);
+    assert.equal(fetch.mock.callCount(), 0);
+  });
+}
+
+test("strict guard policy reads refuse errors but legacy guard behavior is unchanged", async (t) => {
+  const connection = await createProviderConnection({
+    provider: "anthropic",
+    authType: "apikey",
+    name: "strict-guard-read-error",
+    apiKey: "synthetic-guard-key",
+    isActive: true,
+    testStatus: "active",
+  });
+  const { hasBlockingProxyAssignment } = await import("../../src/lib/db/proxies/guards.ts");
+  const db = getDbInstance();
+  const prepare = db.prepare.bind(db);
+  t.mock.method(db, "prepare", (sql: string) => {
+    if (sql.includes("namespace = 'settings' AND key = 'proxyEnabled'")) {
+      throw new Error("synthetic guard policy unavailable");
+    }
+    return prepare(sql);
+  });
+  assert.throws(
+    () => hasBlockingProxyAssignment(connection.id, undefined, null, true),
+    /synthetic guard policy unavailable/
+  );
+  assert.equal(hasBlockingProxyAssignment(connection.id, undefined, null), false);
+  const { resolveAssignedConnectionProxy } = await import("../../src/lib/db/settings.ts");
+  assert.equal(await resolveAssignedConnectionProxy(connection.id), null);
+  await assert.rejects(
+    () => resolveAssignedConnectionProxy(connection.id, undefined, null),
+    /global proxy policy is unavailable/
+  );
+});

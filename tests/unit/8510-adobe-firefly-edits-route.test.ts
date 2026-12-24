@@ -393,3 +393,80 @@ test("Firefly edit combo skips a variant that would drop references on the same 
   assert.equal(submissions[0].modelVersion, "nano-banana-2");
   assert.equal(submissions[0].referenceBlobs.length, 2);
 });
+
+for (const upstreamStatus of [200, 422]) {
+  test(`Agnes-backed Firefly combo skips only local capability rejection; submitted ${upstreamStatus} is final`, async () => {
+    await seedAdobeFireflyConnection();
+    await providersDb.createProviderConnection({
+      provider: "agnes",
+      authType: "apikey",
+      name: "agnes-firefly-backup",
+      apiKey: "agnes-test-fixture",
+      isActive: true,
+      testStatus: "active",
+    });
+    await combosDb.createCombo({
+      name: "firefly-then-agnes-edit-refs",
+      models: [
+        "adobe-firefly/seedream-seedream-v4",
+        "adobe-firefly/gemini-flash-nano-banana-2",
+        "agnes/agnes-image-2.5-flash",
+      ],
+      strategy: "priority",
+    });
+    const urls: string[] = [];
+    const submissions: Array<{ modelVersion: string; referenceBlobs: Array<unknown> }> = [];
+    let uploads = 0;
+    globalThis.fetch = async (url, init) => {
+      const address = String(url);
+      urls.push(address);
+      if (address === ADOBE_FIREFLY_IMAGE_UPLOAD_URL) {
+        uploads += 1;
+        return Response.json({ images: [{ id: `reference-${uploads}` }] });
+      }
+      if (address === ADOBE_FIREFLY_IMAGE_SUBMIT_URL) {
+        submissions.push(JSON.parse(String(init?.body)));
+        if (upstreamStatus === 422) {
+          return Response.json(
+            {
+              error: {
+                code: "unsupported_reference_count",
+                message: "Selected Adobe Firefly model cannot use all supplied edit images",
+              },
+            },
+            { status: 422 }
+          );
+        }
+        return Response.json({ links: { result: "https://poll.example/job/agnes-backed-combo" } });
+      }
+      assert.equal(address, "https://poll.example/job/agnes-backed-combo");
+      return Response.json({
+        status: "COMPLETED",
+        outputs: [{ image: { presignedUrl: "https://cdn.example/agnes-backed-combo.png" } }],
+      });
+    };
+    const makeRequest = (model: string) =>
+      new Request("http://localhost/api/v1/images/edits", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ model, prompt: "combine both references", images: [REF_A, REF_B] }),
+      });
+    const direct = await imageEditRoute.POST(makeRequest("adobe-firefly/seedream-seedream-v4"));
+    assert.equal(direct.status, 422);
+    const directBody = (await direct.json()) as ErrorResponseBody & { submissionState?: unknown };
+    assert.equal(directBody.error.code, "unsupported_reference_count");
+    assert.equal(directBody.submissionState, undefined, "private submission marker must not leak");
+    assert.deepEqual(urls, [], "unsupported local provider cannot upload or generate");
+    const combo = await imageEditRoute.POST(makeRequest("firefly-then-agnes-edit-refs"));
+    assert.equal(combo.status, upstreamStatus, await combo.text());
+    assert.equal(uploads, 2);
+    assert.equal(submissions.length, 1, "one and only one generation submission");
+    assert.equal(submissions[0].modelVersion, "nano-banana-2");
+    assert.equal(submissions[0].referenceBlobs.length, 2);
+    assert.equal(
+      urls.some((url) => url.includes("agnes-ai.com")),
+      false,
+      "actual upstream 422 must not replay even with matching diagnostic"
+    );
+  });
+}

@@ -133,7 +133,7 @@ export async function dispatchAgnesEdit(
         dispatchStarted = true;
         return editImage();
       },
-      { noFastFail: true }
+      { noFastFail: true, requireAssignedProxy: Boolean(proxy) }
     );
   } catch {
     log.debug("PROXY", "Agnes image edit proxy error");

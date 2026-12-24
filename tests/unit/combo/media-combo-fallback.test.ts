@@ -508,6 +508,23 @@ for (const [name, failure, count, expected] of [
     "success",
   ],
   ["unproven proxy 503", { status: 503, error: "Assigned proxy unavailable" }, 1, "terminal"],
+  [
+    "local unsupported reference count",
+    {
+      status: 422,
+      error: "Unsupported reference count",
+      submissionState: "not-submitted" as const,
+    },
+    1,
+    "success",
+  ],
+  ["unproven upstream 422", { status: 422, error: "Unsupported reference count" }, 1, "terminal"],
+  [
+    "marked 422 with policy refusal",
+    { status: 422, error: "Safety policy refusal", submissionState: "not-submitted" as const },
+    1,
+    "terminal",
+  ],
   ["unknown 400", { status: 400, error: "Codex paid plan required" }, 1, "terminal"],
   [
     "unknown multi-slot quota",

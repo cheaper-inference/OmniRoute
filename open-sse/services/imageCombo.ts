@@ -123,8 +123,10 @@ function isQuotaOnlyFallbackTerminal(
   >
 ): boolean {
   if (!opts.quotaOnlyFallback) return false;
+  // A model-capability 422 is also safe only when the adapter explicitly
+  // proved it rejected before upload or generation; an upstream 422 is not.
   const localRejection =
-    (result.status === 400 || result.status === 503) && result.submissionState === "not-submitted";
+    [400, 422, 503].includes(result.status ?? 0) && result.submissionState === "not-submitted";
   if (!localRejection && (result.status !== 429 || result.submissionState === "ambiguous"))
     return true;
   // Multi-slot failures without a definitive result may have discarded a paid success.
