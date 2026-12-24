@@ -23,41 +23,41 @@
 
 ## دو پروفایل
 
-### `memory` — سرویس جانبی حافظهٔ برداری Qdrant
+### `memory` — Qdrant وکتور حافظه جانبی
 
-**چه زمانی فعال شود:**
+**زمان ورق زدن:**
 
-- بیش از ۱ میلیون embedding در هر استقرار (sqlite-vec در مقیاس بالا شروع به کند شدن میکند).
-- استقرار چندنمونهای که به وضعیت برداری مشترک میان `omniroute-1/2/3` نیاز دارد.
-- از قبل یک کلاستر خارجی Qdrant دارید (Qdrant Cloud یا درونسازمانی).
+- > 1M جاسازی در هر استقرار (sqlite-vec در مقیاس شروع به کند شدن می کند).
+- استقرار چند کپی که نیاز به حالت برداری مشترک در سراسر `omniroute-1/2/3` دارد.
+- شما از قبل یک خوشه Qdrant خارجی دارید (Qdrant Cloud، on-prem).
 
-**چه چیزی اضافه میکند:**
+**آنچه اضافه می کند:**
 
-| سرویس    | ایمیج                   | پورتها      | توضیحات                                            |
-| -------- | ----------------------- | ----------- | -------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | ایندکس HNSW؛ والیوم پایدار `omniroute_qdrant_data` |
+| خدمات    | تصویر                   | پورت ها     | یادداشت ها                                      |
+| -------- | ----------------------- | ----------- | ----------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | شاخص HNSW ; حجم ماندگار `omniroute_qdrant_data` |
 
-**فعالسازی:** در رابط کاربری تنظیمات، `qdrantEnabled = true` را فعال کنید **یا** متغیر محیطی `QDRANT_HOST=qdrant` را تنظیم کنید. برای قواعد اولویتبندی (جدول تنظیمات ← متغیر محیطی ← مقدار پیشفرض)، به [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) مراجعه کنید.
+**فعال سازی:** `qdrantEnabled = true` در تنظیمات UI تلنگر بزنید** یا** مجموعه `QDRANT_HOST=qdrant` env. برای قوانین اولویت به [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) مراجعه کنید (جدول تنظیمات → env var → پیشفرض).
 
-**متغیرهای محیطی:** `QDRANT_HOST`، `QDRANT_PORT`، `QDRANT_API_KEY`، `QDRANT_COLLECTION`، `QDRANT_VECTOR_SIZE`، `QDRANT_HNSW_EF_CONSTRUCT` (نگاه کنید به خطوط 1672-1683 در `.env.example`).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (به خطوط `.env.example` 1672-1683 مراجعه کنید).
 
-### `bifrost` — سرویس جانبی مسیریاب سطح ۱ Bifrost
+### `bifrost` — Bifrost Tier-1 روتر سایدکار
 
-**چه زمانی فعال شود:**
+**زمان ورق زدن:**
 
-- حداقل ۳ نمونهٔ `omniroute` را اجرا میکنید و میخواهید چرخش ارائهدهندگان در یک پردازش Go متمرکز شود.
-- یک سطح واحد برای ممیزی/ثبت درخواستهای ارائهدهندگان بالادستی در تمام نمونهها میخواهید.
-- میخواهید لایهٔ مسیریابی سطح ۱ را مستقل از نمونههای OmniRoute بهصورت افقی مقیاس دهید.
+- شما نسخههای ≥ 3 `omniroute` را اجرا میکنید و میخواهید چرخش ارائهدهنده در یک فرآیند Go متمرکز شود.
+- شما یک سطح audit/logging را برای درخواستهای ارائهدهنده بالادستی در همه نسخهها میخواهید.
+- شما می خواهید مقیاس افقی لایه مسیریابی Tier-1 مستقل از کپی های OmniRoute باشد.
 
-**چه چیزی اضافه میکند:**
+**آنچه اضافه می کند:**
 
-| سرویس     | ایمیج                             | پورتها | توضیحات                                                                 |
-| --------- | --------------------------------- | ------ | ----------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | مسیریاب سطح ۱ مبتنی بر Go؛ والیوم پایدار لاگها `omniroute_bifrost_logs` |
+| خدمات     | تصویر                             | پورت ها | یادداشت ها                                                          |
+| --------- | --------------------------------- | ------- | ------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | روتر Tier-1 مبتنی بر Go; حجم لاگ های مداوم `omniroute_bifrost_logs` |
 
-**فعالسازی:** مقدار `BIFROST_BASE_URL=http://bifrost:8080` را در `.env.example` تنظیم کنید. مسیر پراکسی جانبی موجود در [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (اضافهشده در PR #4381) آن را بهطور خودکار دریافت خواهد کرد.
+**فعال سازی:** تنظیم `BIFROST_BASE_URL=http://bifrost:8080` در `.env.example`. مسیر پراکسی sidecar موجود در [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (اضافه شده در PR #4381) این مورد را به طور خودکار انتخاب می کند.
 
-**متغیرهای محیطی:** `BIFROST_BASE_URL`، `BIFROST_API_KEY`، `BIFROST_STREAMING_ENABLED`، `BIFROST_TIMEOUT_MS` (نگاه کنید به خطوط 1685-1695 در `.env.example`).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (به خطوط `.env.example` 1685-1695 مراجعه کنید).
 
 ## کارهایی که این PR صراحتاً انجام **نمیدهد**
 

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import fs from "node:fs";
 import os from "node:os";
-import { createRequire } from "node:module";
+import childProcess from "node:child_process";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -81,6 +82,37 @@ test("aborting copy preparation never reports a scrubbed file", async () => {
   }
 });
 
+test("a second worker error is handled and does not stop the child again", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "export-errors-"));
+  const file = path.join(dir, "copy.sqlite");
+  const realFork = childProcess.fork;
+  const children: childProcess.ChildProcess[] = [];
+  t.mock.method(console, "error", () => {});
+  const forkMock = t.mock.method(childProcess, "fork", (...args: Parameters<typeof realFork>) => {
+    const child = realFork(...args);
+    children.push(child);
+    return child;
+  });
+  syncBuiltinESMExports();
+  try {
+    seedApiKeys(file);
+    const rejected = assert.rejects(scrubSystemApiKeySecretsInCopy(file), {
+      message: "Database export copy preparation failed",
+    });
+    assert.equal(children.length, 1);
+    const [child] = children;
+    const kill = t.mock.method(child, "kill");
+    child.emit("error", new Error("first worker error"));
+    assert.doesNotThrow(() => child.emit("error", new Error("second worker error")));
+    await rejected;
+    assert.equal(kill.mock.callCount(), 1);
+  } finally {
+    forkMock.mock.restore();
+    syncBuiltinESMExports();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 function seedApiKeys(file: string): void {
   const db = new DatabaseSync(file);
   try {
@@ -143,3 +175,55 @@ test("sql.js export resolves a relative WASM override from the server directory"
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// The trigger makes the worker's UPDATE fail with a message that must stay in the child.
+for (const [driver, blocked, sqliteCode] of [
+  ["better-sqlite3", [], "SQLITE_CONSTRAINT_TRIGGER"],
+  ["node:sqlite", ["better-sqlite3"], 1811],
+] as const) {
+  test(`a SQLite failure on ${driver} logs only its code`, async (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "export-sqlite-code-"));
+    const file = path.join(dir, "copy.sqlite");
+    const originalOptions = process.env.NODE_OPTIONS;
+    const errorLog = t.mock.method(console, "error", () => {});
+    try {
+      seedApiKeys(file);
+      const db = new DatabaseSync(file);
+      try {
+        db.exec(
+          "CREATE TRIGGER refuse BEFORE UPDATE ON api_keys BEGIN SELECT RAISE(ABORT, 'private detail'); END"
+        );
+      } finally {
+        db.close();
+      }
+      const preload = `import { registerHooks } from 'node:module';
+        registerHooks({ resolve(id, ctx, next) {
+          if (${JSON.stringify(blocked)}.includes(id)) throw Error('driver blocked');
+          return next(id, ctx);
+        } });`;
+      const url = `data:text/javascript;base64,${Buffer.from(preload).toString("base64")}`;
+      process.env.NODE_OPTIONS = `${originalOptions ?? ""} --import=${url}`.trim();
+      await assert.rejects(scrubSystemApiKeySecretsInCopy(file), {
+        message: "Database export copy preparation failed",
+      });
+      assert.deepEqual(
+        errorLog.mock.calls.map((call) => call.arguments),
+        [
+          [
+            "[db-export] export copy worker failed",
+            {
+              reason: "worker exited without confirming scrub",
+              code: 1,
+              signal: null,
+              sqliteCode,
+            },
+          ],
+        ]
+      );
+    } finally {
+      if (originalOptions === undefined) delete process.env.NODE_OPTIONS;
+      else process.env.NODE_OPTIONS = originalOptions;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+}

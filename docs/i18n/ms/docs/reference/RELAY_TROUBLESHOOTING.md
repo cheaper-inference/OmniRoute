@@ -4,7 +4,21 @@
 
 ---
 
-Relay (Vercel, Deno, Cloudflare) menamatkan sambungan huluan pada bahagian belakang tanpa pelayan supaya OmniRoute boleh menyalurkan trafik keluar dari rantau yang stabil sambil memastikan kunci API penyedia kekal di sisi pelayan. Dokumen ini merangkumi dua mod kegagalan yang dihadapi oleh pengendali dalam persekitaran pengeluaran serta laluan pemulihan yang disediakan oleh OmniRoute untuk setiap satunya.
+Geganti (Vercel, Deno, Cloudflare) menamatkan sambungan huluan pada bahagian belakang tanpa pelayan supaya OmniRoute boleh keluar dari kawasan yang stabil sambil mengekalkan bahagian pelayan kunci API pembekal. Dokumen ini merangkumi pengesahan kelayakan tempatan, diagnosis cabaran Cloudflare langsung dan laluan pemulihan.
+
+## Semak baris yang dipilih dahulu
+
+Dalam** Tetapan → Proxy Pool** , cari titik akhir yang digunakan oleh tugasan anda dan klik** Ujian** (`POST /api/settings/proxy/test` dengan `proxyId`). Apabila `proxyId` disediakan, siasatan menyelesaikan hos yang disimpan, jenis dan kelayakan sisi pelayan bersama-sama daripada pangkalan data dan bukannya membiarkan medan yang dibekalkan pemanggil mengatasi destinasi.
+
+| Mencari                                 | Maksud / `authStatus`                                                                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pengesahan tiada atau bertopeng         | Kosongkan atau disunting (`***`) nilai — `authStatus: "missing"` sebelum menghubungi geganti.                                                     |
+| Tidak boleh menyahsulit secara setempat | `relayAuthEnc` yang disimpan tidak boleh dinyahsulit dengan `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` sebelum menghubungi geganti. |
+| Relay menolak kelayakannya              | Cloudflare Worker menolak cabaran langsung tanpa sasaran (`x-omniroute-relay-check`) dengan `401` — `authStatus: "rejected"`.                     |
+| Relay menerima kelayakannya             | Cloudflare Pekerja melepasi cabaran langsung (`204`) — `authStatus: "accepted"` (401/403 datang daripada dasar pengehosan atau huluan).           |
+| Asal 401 atau 403 tidak diketahui       | Tiada bukti cabaran dikembalikan (cth. Pekerja yang lebih tua, Deno, Vercel) — `authStatus: "unknown"`.                                           |
+
+Cloudflare Workers yang dikemas kini mengikat rahsia geganti melalui `OMNIROUTE_RELAY_AUTH` pengikat `secret_text` Worker dan bukannya membenamkan token di dalam badan skrip yang dimuat naik dan menjawab siasatan `GET` tanpa sasaran langsung yang membawa `x-omniroute-relay-check`.
 
 ## Cara pengesahan relay disimpan
 
@@ -16,34 +30,29 @@ Apabila anda menggunakan relay daripada **Tetapan → Kumpulan Proksi → Gunaka
 
 Pada masa permintaan, `extractRelayAuth(notes)` mengembalikan apa-apa bentuk yang tersedia, jadi relay terus berfungsi selepas dimulakan semula.
 
-## Mod kegagalan 1 — token tidak boleh dinyahsulit selepas penggiliran kunci
+## Mod kegagalan 1 — token tidak boleh disulitkan selepas putaran kunci
 
-**Gejala:** relay yang berfungsi sebelum ini kini mengembalikan ralat huluan `401`/pengesahan selepas penggiliran persekitaran atau pengurus rahsia bagi `STORAGE_ENCRYPTION_KEY`. Gumpalan `relayAuthEnc` yang disimpan tidak lagi boleh dinyahsulit, jadi `extractRelayAuth` mengembalikan rentetan kosong dan relay tidak menghantar pengesahan.
+**simptom:** geganti yang sebelum ini berfungsi kini mengembalikan ralat `401`/auth huluan selepas pusingan persekitaran atau pengurus rahsia `STORAGE_ENCRYPTION_KEY`. Gumpalan `relayAuthEnc` yang disimpan tidak boleh dinyahsulit lagi, jadi `extractRelayAuth` mengembalikan rentetan kosong dan geganti tidak menghantar pengesahan.
 
-**Pemulihan — baiki di tempat asal (tanpa penggunaan semula):**
+**Pembaikan — pemulihan di tempat (tiada penempatan semula):**
 
-1. Buka **Tetapan → Kumpulan Proksi**.
-2. Baris relay yang pengesahannya tiada memaparkan lencana kuning `pengesahan tiada` dan butang **Baiki**.
-3. Klik **Baiki**. OmniRoute memanggil
-   `POST /api/settings/proxies/[id]/repair-relay`, yang:
-   - menyahsulit `relayAuthEnc` dengan kunci **semasa**,
-   - menulis semula teks biasa `relayAuth` ke dalam `notes`,
-   - mengembalikan `{ repaired: true, mode: "recovered" }`.
+1. Buka** Tetapan → Proxy Pool** .
+2. Baris geganti yang tiada pengesahan menunjukkan lencana `auth missing` kuning dan a** baiki** butang.
+3. klik** baiki** . OmniRoute memanggil `POST /api/settings/proxies/[id]/repair-relay` untuk menyemak kebolehbacaan setempat:
+   - jika teks biasa yang boleh dibaca atau bukti kelayakan yang disulitkan wujud, ia mengembalikan `200 { repaired: false, mode: "noop" }` tanpa mengubah nota tersimpan;
+   - jika bukti kelayakan tiada atau tidak boleh disulitkan (`STORAGE_ENCRYPTION_KEY` tidak sepadan atau hilang), ia mengembalikan `409` dengan `error.details.mode: "redeploy"` dan `error.details.authState` supaya pemulihan boleh menggunakan semula secara eksplisit.
 
-Relay kembali beroperasi tanpa perlu memasukkan semula sebarang kelayakan penggunaan.
+Ini hanya berfungsi jika `STORAGE_ENCRYPTION_KEY` semasa masih boleh menyahsulit gumpalan. Jika anda memutarkan kunci** tanpa** penghijrahan, gumpalan tidak dapat dipulihkan.
 
-Ini hanya berfungsi jika `STORAGE_ENCRYPTION_KEY` semasa masih boleh menyahsulit gumpalan tersebut. Jika anda menggilirkan kunci **tanpa** migrasi, gumpalan itu tidak boleh dipulihkan.
+## Mod kegagalan 2 — token tidak boleh dipulihkan (kunci diputar jauh)
 
-## Mod kegagalan 2 — token tidak boleh dipulihkan (kunci telah digilirkan)
+**simptom:** anda klik** baiki** dan mendapat `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-**Gejala:** anda mengklik **Baiki** dan menerima
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+**Atur semula — pemulihan:**
 
-**Pemulihan — gunakan semula:**
+Token yang disimpan tidak boleh dipulihkan dengan kunci semasa. Letakkan semula geganti daripada modal yang sama yang anda gunakan pada asalnya (** Pasang Geganti** menu → Vercel / Deno / Cloudflare). Aliran penggunaan menulis token baharu (disulitkan dengan kunci semasa) dan lencana `auth missing` baris dikosongkan.
 
-Token yang disimpan tidak boleh dipulihkan dengan kunci semasa. Gunakan semula relay daripada modal yang sama yang anda gunakan pada asalnya (menu **Gunakan Relay** → Vercel / Deno / Cloudflare). Aliran penggunaan menulis token baharu (disulitkan dengan kunci semasa) dan lencana `pengesahan tiada` pada baris tersebut akan hilang.
-
-Dalam UI, butang **Baiki** itu sendiri mencetuskan modal penggunaan semula apabila token tidak boleh dipulihkan, jadi anda tidak perlu mencarinya secara manual.
+Dalam UI, yang** baiki** butang itu sendiri mencetuskan modal penempatan semula apabila token tidak dapat dipulihkan, jadi anda tidak perlu memburunya secara manual.
 
 ## Mod kegagalan 3 — relay boleh dicapai tetapi tidak sihat
 
@@ -58,10 +67,10 @@ Semak pengepala kesedaran relay yang dikembalikan oleh prob ujian automatik Omni
 
 Kadar `x-relay-fallback` yang tinggi dengan `relayAlive` yang rendah bermakna bahagian belakang sidecar tidak sihat dan anda perlu sama ada membaikinya atau menukar strategi bahagian belakang relay kepada `ts` (lihat `RELAY_BACKEND_STRATEGY.md`).
 
-## Rujukan API
+## rujukan API
 
-| Kaedah | Laluan                                    | Kandungan               | Berjaya                                                                                                                                           | Gagal                                                                                             |
-| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` apabila diterbitkan semula; `200 { repaired: false, mode: "noop" }` apabila teks biasa sudah tersedia | `409 { mode: "redeploy" }` tidak boleh dipulihkan; `400` bukan jenis relay; `404` tidak ditemukan |
+| Kaedah | Laluan                                    | Badan                   | Kejayaan                                                                                                                | Kegagalan                                                                                                                 |
+| ------ | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` apabila teks biasa atau pengesahan yang disulitkan boleh dibaca secara setempat | `409 { mode: "redeploy", details: { authState } }` tidak dapat dipulihkan; `400` bukan jenis geganti; `404` tidak ditemui |
 
-Laluan senarai `GET /api/settings/proxies` melampirkan `relayInfo: { isRelay, authMissing, repairMode }` tanpa rahsia pada setiap item supaya papan pemuka boleh memaparkan kemudahan pembaikan tanpa mendedahkan token.
+Laluan senarai `GET /api/settings/proxies` melampirkan `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` tanpa rahsia pada setiap item supaya papan pemuka boleh memberikan kemampuan pembaikan dan mengedit nota pengguna tanpa mendedahkan token.

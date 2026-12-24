@@ -488,6 +488,8 @@ codex debug models --bundled       # 번들 모델 카탈로그를 JSON으로 �
 
 > Codex 전용 `codexSessionAffinityTtlMs` 에서 #7274 로 이름이 변경되었습니다. 레거시 키는 여전히 읽기 전용 별칭으로 허용됩니다. 새로운 구성은 `sessionAffinityTtlMs` 사용해야 합니다. 이제 선호도가 적용됩니다.** 어느** 공급자는 TTL `0` 보다 높으면 Codex — 뿐만 아니라 [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → 세션 선호도를 참조하세요.
 
+> **Qoder 및 기타 제공업체.** 설정은 전역적이며 핀은 공급자별로 유지되므로 `0` 위의 TTL 도 한 세션에 대해 하나의 Qoder 계정을 유지합니다. OmniRoute 세션 헤더(`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), 본문(`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) 또는 첫 번째 사용자 메시지의 해시에서 세션 키를 가져옵니다. `0` (기본값)에서 TTL 사용하면 콤보가 각 턴을 다른 Qoder 계정으로 보낼 수 있으며 다른 계정으로 이동하는 턴은 첫 번째 계정의 프롬프트 캐시를 잃습니다. PAT 전송에서 OmniRoute 각 요청에 대해 새로운 `qodercli` 프로세스를 시작하므로 Affinity는 계정을 유지하지만 Qoder 클라이언트 세션은 유지하지 않습니다. [공급자 가이드의 Qoder](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport) 참조하세요.
+
 **0에 머물면 무엇이 깨지는가?**
 
 Every turn of a multi-turn Codex conversation is routed independently by the active combo strategy and can land on a **different account per turn**. That breaks upstream session / prompt-cache continuity. OmniRoute only consults Codex session headers (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) and body fields such as `prompt_cache_key` / `session_id` when the TTL is greater than `0` (`extractSessionAffinityKey` in `src/sse/services/auth.ts`).
@@ -554,7 +556,7 @@ FETCH_BODY_TIMEOUT_MS=0
 | 손잡이                   | 배송 기본값     | 이 가이드에서 변경사항이 있나요?                                                                      |
 | ------------------------ | --------------- | ----------------------------------------------------------------------------------------------------- |
 | `sessionAffinityTtlMs`   | `0` (꺼짐)      | **아니요** — 계속 옵트인 상태로 유지됩니다(로드 밸런싱 대 연속성, 토론 #5718 참조).                   |
-| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10분) | **아니요** — 일반 트래픽의 경우 10분 동안 유지됩니다. 긴 Codex 연산자는 이를 올리거나 비활성화합니다. |
+| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10분) | **아니요** 일반 트래픽의 경우 — 10분 동안 유지됩니다. 긴 Codex 연산자는 이를 높이거나 비활성화합니다. |
 
 전역적으로 기본값을 바꾸면 Codex 뿐만 아니라 인스턴스의 모든 클라이언트에 대한 동작이 변경됩니다. 손잡이를 문서화하십시오. 명시적인 운영자 결정이 달리 명시될 때까지 기본값을 그대로 둡니다.
 

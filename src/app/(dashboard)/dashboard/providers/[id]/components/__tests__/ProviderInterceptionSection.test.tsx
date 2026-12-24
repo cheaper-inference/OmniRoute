@@ -11,9 +11,10 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProviderInterceptionSection from "../ProviderInterceptionSection";
 
-// Stable references: the component's load effect depends on `t` and `notify`,
-// so a mock returning a fresh closure/object on every render would re-fire the
-// effect after every setState (an infinite loop) instead of running once.
+// Stable references: the component's load effect depends on `t` and on the store's
+// `error` action, so a mock returning a fresh closure on every render would re-fire the
+// effect after every setState (an infinite loop) instead of running once. The real store
+// is covered in tests/unit/provider-interception-card-default-20121.test.tsx.
 const stableTranslate = (key: string, values?: Record<string, string>) =>
   values ? `${key}:${JSON.stringify(values)}` : key;
 vi.mock("next-intl", () => ({
@@ -23,7 +24,7 @@ vi.mock("next-intl", () => ({
 const notifyError = vi.fn();
 const stableNotify = { error: notifyError, success: vi.fn() };
 vi.mock("@/store/notificationStore", () => ({
-  useNotificationStore: () => stableNotify,
+  useNotificationStore: <T,>(selector: (state: typeof stableNotify) => T) => selector(stableNotify),
 }));
 
 const cleanups: Array<() => void> = [];
@@ -68,7 +69,7 @@ describe("ProviderInterceptionSection (#12072)", () => {
         Promise.resolve({
           ok: false,
           status: 500,
-          json: () => Promise.reject(new SyntaxError('Unexpected token \'I\', "Internal S"...')),
+          json: () => Promise.reject(new SyntaxError("Unexpected token 'I', \"Internal S\"...")),
         } as unknown as Response)
       )
     );

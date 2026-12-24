@@ -608,28 +608,29 @@ post_install() {
 
 ### Varijable okruženja
 
-| Varijabilna                             | Default                   | Opis                                                                                                                                                         |
-| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `JWT_SECRET`                            | _(automatski generirano)_ | tajna potpisivanja JWT — se automatski generira pri prvom pokretanju i ostaje na `server.env`; eksplicitno ga postavite kada je direktorij podataka efemeran |
-| `INITIAL_PASSWORD`                      | _(nepostavljeno)_         | Lozinka za prvu prijavu. Instalacije npm/source počinju sa `CHANGEME`: zamijenite ga. Poništeno: čarobnjak za uključivanje                                   |
-| `DATA_DIR`                              | `~/.omniroute`            | Direktorij podataka (db, upotreba, logovi)                                                                                                                   |
-| `PORT`                                  | framework default         | Servisni port (`20128` u primjerima)                                                                                                                         |
-| `HOSTNAME`                              | framework default         | Povežite host (Docker je zadano na `0.0.0.0`)                                                                                                                |
-| `NODE_ENV`                              | runtime default           | Postavite `production` za implementaciju                                                                                                                     |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`  | Javna baza URL pojavila se na kontrolnoj tabli i izložena serveru (zamjenjuje naslijeđeni `BASE_URL`)                                                        |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`   | Baza krajnje tačke sinhronizacije u oblaku URL (zamjenjuje naslijeđeni `CLOUD_URL`)                                                                          |
-| `API_KEY_SECRET`                        | _(automatski generirano)_ | HMAC tajna za generirane API ključeve — automatski generirana pri prvom pokretanju i uporna na `server.env`                                                  |
-| `REQUIRE_API_KEY`                       | `false`                   | Nametnuti API ključ nosioca na `/v1/*`                                                                                                                       |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                   | Dozvolite autentificiranim korisnicima kontrolne ploče da otkriju pune pohranjene vrijednosti API ključeva na zahtjev                                        |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                      | Kadenca osvježavanja na strani servera za keširane podatke o ograničenjima dobavljača; UI gumbi za osvježavanje i dalje pokreću ručnu sinhronizaciju         |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                   | Onemogući automatske SQLite snimke prije writes/import/restore; ručne sigurnosne kopije i dalje rade                                                         |
-| `APP_LOG_TO_FILE`                       | `true`                    | Omogućuje izlaz dnevnika aplikacija i revizije na disk                                                                                                       |
-| `AUTH_COOKIE_SECURE`                    | `false`                   | Force `Secure` auth cookie (iza HTTPS obrnutog proxyja)                                                                                                      |
-| `CLOUDFLARED_BIN`                       | unset                     | Koristite postojeću `cloudflared` binarnu datoteku umjesto upravljanog preuzimanja                                                                           |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                   | Transport za upravljane brze tunele (`http2`, `quic` ili `auto`)                                                                                             |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                     | Node.js ograničenje gomile u MB                                                                                                                              |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                      | Maksimalni broj brzih unosa u keš memoriju                                                                                                                   |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                     | Maksimalni unos semantičke keš memorije                                                                                                                      |
+| Varijabilna                                    | Default                                           | Opis                                                                                                                                                         |
+| ---------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `JWT_SECRET`                                   | _(automatski generirano)_                         | tajna potpisivanja JWT — se automatski generira pri prvom pokretanju i ostaje na `server.env`; eksplicitno ga postavite kada je direktorij podataka efemeran |
+| `INITIAL_PASSWORD`                             | _(nepostavljeno)_                                 | Lozinka za prvu prijavu. Prazno u `.env.example`, tako da npm/source instalacije počinju bez njega i čarobnjak za uključivanje to traži                      |
+| `DATA_DIR`                                     | `~/.omniroute`                                    | Direktorij podataka (db, upotreba, logovi)                                                                                                                   |
+| `PORT`                                         | framework default                                 | Servisni port (`20128` u primjerima)                                                                                                                         |
+| `HOSTNAME`                                     | framework default                                 | Povežite host (Docker je zadano na `0.0.0.0`)                                                                                                                |
+| `NODE_ENV`                                     | runtime default                                   | Postavite `production` za implementaciju                                                                                                                     |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                          | Javna baza URL pojavila se na kontrolnoj tabli i izložena serveru (zamjenjuje naslijeđeni `BASE_URL`)                                                        |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                           | Baza krajnje tačke sinhronizacije u oblaku URL (zamjenjuje naslijeđeni `CLOUD_URL`)                                                                          |
+| `API_KEY_SECRET`                               | _(automatski generirano)_                         | HMAC tajna za generirane API ključeve — automatski generirana pri prvom pokretanju i uporna na `server.env`                                                  |
+| `REQUIRE_API_KEY`                              | `false`                                           | Nametnuti API ključ nosioca na `/v1/*`                                                                                                                       |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                           | Dozvolite autentificiranim korisnicima kontrolne ploče da otkriju pune pohranjene vrijednosti API ključeva na zahtjev                                        |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                              | Kadenca osvježavanja na strani servera za keširane podatke o ograničenjima dobavljača; UI gumbi za osvježavanje i dalje pokreću ručnu sinhronizaciju         |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(prati `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Kadenca osvježavanja na strani servera za keširane Provider Ograničava podatke na vezama API ključa (ne-OAuth); unset prati OAuth interval                   |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                           | Onemogući automatske SQLite snimke prije writes/import/restore; ručne sigurnosne kopije i dalje rade                                                         |
+| `APP_LOG_TO_FILE`                              | `true`                                            | Omogućuje izlaz dnevnika aplikacija i revizije na disk                                                                                                       |
+| `AUTH_COOKIE_SECURE`                           | `false`                                           | Force `Secure` auth cookie (iza HTTPS obrnutog proxyja)                                                                                                      |
+| `CLOUDFLARED_BIN`                              | unset                                             | Koristite postojeću `cloudflared` binarnu datoteku umjesto upravljanog preuzimanja                                                                           |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                           | Transport za upravljane brze tunele (`http2`, `quic` ili `auto`)                                                                                             |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                             | Node.js ograničenje gomile u MB                                                                                                                              |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                              | Maksimalni broj brzih unosa u keš memoriju                                                                                                                   |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                             | Maksimalni unos semantičke keš memorije                                                                                                                      |
 
 Za punu referencu varijable okruženja, pogledajte [README](../README.md).
 
@@ -666,7 +667,7 @@ Za punu referencu varijable okruženja, pogledajte [README](../README.md).
 
 **xAI (`xai/`)** — Grok izvorni: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — hostiran u EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral povlači Codestral 31.12.2026; OmniRoute ga odbija sa 410 od tog datuma)
+**Mistral (`mistral/`)** — u EU-u: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (povlači se 2027-04-30; koristite `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral povlači Codestral 2026-12-31; OmniRoute ga odbija sa 410 od tog datuma)
 
 **zbunjenost (`pplx/`)** — Prošireno pretraživanje: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -734,6 +735,12 @@ napomene:
 - OpenRouter i OpenAI/Anthropic-compatible provajderima se upravlja iz** Dostupni modeli** samo. Ručno dodavanje, uvoz i automatska sinhronizacija se nalaze na istoj listi dostupnih modela, tako da ne postoji poseban odjeljak prilagođenih modela za te dobavljače.
 - The** Custom Models** odjeljak je namijenjen dobavljačima koji ne izlažu upravljani uvoz dostupnih modela.
 
+### Ugrađeni Anthropic sa prilagođenom krajnjom točkom Messages
+
+Za slanje ugrađenog**Anthropic** Povezivanje s API ključem preko gatewaya, uredite vezu, odaberite** Napredno: nadjačavanje baze URL** , i unesite kompletnu krajnju tačku gatewaya Messages, na primjer `https://gateway.example/v1/messages?deployment=blue`. OmniRoute koristi taj URL za zahtjeve i za provjeru veze. Dodaje `beta=true` samo kada upit nema `beta` parametar i ostavlja ostatak upita onako kako je napisan, tako da potpisani URL nastavlja raditi. URL koji ne analizira, ili koji nije `http` ili `https`, ne ispunjava zahtjev umjesto da se vraća na `api.anthropic.com`.
+
+Krajnja tačka se odnosi samo na API ključeve. Claude OAuth token (`sk-ant-oat…`) na ovoj vezi čuva Anthropic ovu vlastitu krajnju točku. Tokeni za postavljanje pripadaju dobavljaču Claude koda, pogledajte [Claude kod sa `claude setup-token` tokenom](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
 ### Prilagođeni OpenAI-kompatibilni dobavljači
 
 Bilo koji gateway koji govori OpenAI API (samo-hostovani proxy, vLLM, agregator treće strane) može se dodati kao vlastiti čvor dobavljača:
@@ -763,10 +770,12 @@ Ovi ključevi idu u `providerSpecificData` veze (na primjer preko `PUT /api/prov
 
 - `toolNameMaxLength` (cijeli broj, 1–1024) — za veze kompatibilne sa OpenAI formatom za ćaskanje čiji gateway odbija dugačka imena alata. Duža imena se šalju kao kratki aliasi i vraćaju se u odgovoru. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go i Muse Code već imaju alias imena preko 64 znaka bez podešavanja. Vrijednost veze zamjenjuje zadanu vrijednost Azure OpenAI / Azure AI Foundry (Azure veza iza strožeg gatewaya) i postavlja ograničenje za prilagođeni kompatibilni čvor; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go i Muse Code zadržavaju svoje ograničenje registra i ignoriraju ga.
 - `quotaEndpoint` — quota/credits krajnja tačka gateway-a, pročitajte za traku kvota na kontrolnoj tabli i rutiranje s obzirom na kvote. Radi na OpenAI- i Anthropic-kompatibilnim vezama; puni oblik je dokumentiran u `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: postavite ga na `"openai-format"` kako biste zadržali klijentske `cache_control` markere u zahtjevima u OpenAI formatu, za upstreamove koji ih prihvaćaju, kao što su LiteLLM ili proksi kompatibilni s Anthropic. Podrazumevano je isključeno. OpenAI kompatibilne veze takođe ga imaju na kontrolnoj tabli, kao** Prolaz kontrole predmemorije** u dijalozima za dodavanje i uređivanje veze. Ta opcija nije dovoljna sama po sebi. With** Kontrola predmemorije klijenta** na automatskom (podrazumevano), markeri se čuvaju samo za zahteve Claude koda i samo kada veza takođe postavi `cache.supportsPromptCaching` na `true`, kao u primeru ispod. Da ih zadržite za svakog klijenta, izaberite** Always Preserve** umjesto toga. `PUT` zamjenjuje cijeli `cache` objekat, pa pošaljite oba ključa.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -779,7 +788,7 @@ Ovi ključevi idu u `providerSpecificData` veze (na primjer preko `PUT /api/prov
 
 ### Lanac OmniRoute Peers
 
-Drugi OmniRoute gateway se može dodati kao a** Prilagođeni OpenAI-kompatibilan** provajdera. Koristite `/v1` bazu URL i namjenski API ključ sa najmanjim privilegijama koje je izdao taj ravnopravni partner.
+Drugi OmniRoute gateway se može dodati kao a** Prilagođeni OpenAI-kompatibilan** provajdera. Koristite `/v1` bazu URL i namjenski API ključ s najmanjim privilegijama koje je izdao taj ravnopravni partner.
 
 Za recipročne ili višestruke lance, omogućite opt-in zaštitu petlje na svakom pristupniku:
 
@@ -797,7 +806,7 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-`X-OmniRoute-Peer-Trace` zaglavlje primaju samo zahtjevi poslani na eksplicitno dozvoljenu listu ravnopravnih URL. Gateway odbija ponovljenu instancu ID ili iscrpljeni budžet skoka sa HTTP `508 Loop Detected`; obični uzvodni provajderi ne primaju metapodatke ravnopravnih korisnika.
+`X-OmniRoute-Peer-Trace` zaglavlje primaju samo zahtjevi poslani na eksplicitno dozvoljenu listu ravnopravnih URL. Gateway odbija ponovljene instance ID ili iscrpljeni budžet skoka sa HTTP `508 Loop Detected`; obični upstream provajderi ne primaju metapodatke istovrsnih uređaja.
 
 Povezivanje ravnopravnih lanaca nije replikacija baze podataka ili prelazak na grešku hosta. Svaki gateway čuva nezavisno SQLite stanje, keš memorije, brojače brzine i sesije. Koristite provjereni obrnuti proxy ili prelazak na grešku klijenta za dostupnost active/passive ili active/active i nikada ne montirajte jednu SQLite bazu podataka u više pokrenutih OmniRoute instanci.
 
@@ -896,7 +905,7 @@ Konfigurišite putem** Dashboard → Settings → Routing** . Kontrolna tabla pr
 | **Round Robin**          | Kruži kroz sve račune s podesivim ljepljivim ograničenjem (zadano: 3 poziva po računu)              |
 | **P2C (Moć dva izbora)** | Bira 2 nasumična računa i puteve do zdravijeg — balansira opterećenje sa svijesti o zdravlju        |
 | **Slučajno**             | Nasumično odabire račun za svaki zahtjev koristeći Fisher-Yates nasumično                           |
-| **Najmanje korišteno**   | Rute do računa s najstarijom `lastUsedAt` vremenskom oznakom, ravnomjerno raspoređujući promet      |
+| **Najmanje korišteno**   | Ruti na račun s najstarijom `lastUsedAt` vremenskom oznakom, ravnomjerno raspodjeljujući promet     |
 | **Optimizirana cijena**  | Ruti na račun s najnižom vrijednošću prioriteta, optimizirajući za dobavljače s najnižim troškovima |
 
 **Napredne kombinovane i automatske strategije** (podesivo po kombinaciji ili preko `auto/*` prefiksa — vidi [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
@@ -1026,8 +1035,7 @@ OmniRoute implementira otpornost na nivou provajdera sa pet komponenti:
    - **Base Cooldown** — Podrazumevani prozor hlađenja za kvarove koji se mogu ponoviti uzvodno
    - **Koristite upstream Retry Hints** — Poštuje autoritativni `Retry-After` ili savjete za resetiranje kada su dostupni
    - **Max Backoff Steps** — Maksimalni eksponencijalni nivo odustajanja za ponovljene kvarove
-
-3. **Provajderski prekidač** — Prati kvarove provajdera od kraja do kraja, označava provajdera koji je degradiran na konfigurisanom pragu upozorenja i otvara prekidač kada se dostigne konfigurisani prag greške:
+3. **Provajderski prekidač** — Prati kvarove provajdera od kraja do kraja, označava provajdera koji je degradiran na konfiguriranom pragu upozorenja i otvara prekidač kada se dostigne konfigurirani prag kvara:
    - **Prag degradacije** — Uzastopni kvarovi provajdera prije ulaska `DEGRADED`
    - **Prag neuspjeha** — Uzastopni kvarovi provajdera prije ulaska `OPEN`
    - **Reset Timeout** — Vremenski okvir prije nego se provajder ponovo testira
@@ -1055,7 +1063,7 @@ Upravljajte sigurnosnim kopijama baze podataka u** Dashboard → Settings → Sy
 | Akcija                   | Opis                                                                                                                                                             |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Izvezi bazu podataka** | Preuzima trenutnu SQLite bazu podataka kao `.sqlite` datoteku                                                                                                    |
-| **Izvezi sve (.tar.gz)** | Preuzima potpunu arhivu sigurnosne kopije uključujući: bazu podataka, postavke, kombinacije, veze provajdera (bez akreditiva), API ključne metapodatke           |
+| **Izvezi sve (.tar.gz)** | Preuzima potpunu arhivu sigurnosne kopije uključujući: bazu podataka, postavke, kombinacije, veze provajdera (bez vjerodajnica), API ključne metapodatke         |
 | **Uvoz baze podataka**   | Otpremite `.sqlite` datoteku da zamijenite trenutnu bazu podataka. Sigurnosna kopija prije uvoza se automatski kreira osim ako `DISABLE_SQLITE_AUTO_BACKUP=true` |
 
 ```bash
@@ -1084,7 +1092,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 ### Postavke Kontrolna tabla
 
-Stranica postavki je organizirana u** 7 tabs** za jednostavnu navigaciju:
+Stranica postavki je organizirana u** 7 tabs** za laku navigaciju:
 
 | Tab           | Sadržaj                                                                                                                                                                                      |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1153,7 +1161,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **Pretvaranje teksta u govor (`POST /v1/audio/speech`)** provajderi:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI gasi svoje modele govora 06.01.2027.)
 - `hyperbolic/`
 - `deepgram/` (aura)
 - `nvidia/` (svraka TTS)
@@ -1179,7 +1187,7 @@ Konfigurirajte balansiranje po kombinaciji** Kontrolna ploča → Combos → Cre
 | Strategija                 | Opis                                                                      |
 | -------------------------- | ------------------------------------------------------------------------- |
 | **Round-Robin**            | Uzastopno se rotira kroz modele                                           |
-| **Prioritet**              | Uvijek isprobava prvi model; vraća se samo zbog greške                    |
+| **Prioritet**              | Uvijek isprobava prvi model; vraća se samo u slučaju greške               |
 | **Slučajno**               | Bira nasumični model iz kombinacije za svaki zahtjev                      |
 | **Weighted**               | Rute proporcionalno zasnovane na dodijeljenim težinama po modelu          |
 | **Najmanje korišteni**     | Rute do modela s najmanje nedavnih zahtjeva (koristi kombiniranu metriku) |
@@ -1187,7 +1195,7 @@ Konfigurirajte balansiranje po kombinaciji** Kontrolna ploča → Combos → Cre
 
 Mogu se postaviti zadane globalne kombinacije** Kontrolna tabla → Settings → Routing → Combo Defaults** . Kombinovana ciljana vremenska ograničenja nasljeđuju trenutno vremensko ograničenje zahtjeva prema zadanim postavkama. Koristi** Ciljno vremensko ograničenje (sekunde)** na zadanim kombinacijama ili pojedinačnoj kombinaciji samo kada bi kraće ograničenje po cilju trebalo pokrenuti brži povratak.
 
-Kombinovane optimizacije sa nultom kašnjenjem su uključene. Odlazi** Optimizacije bez kašnjenja** onemogućeno da bi se spriječilo da ove funkcije kašnjenja trkaju rezervne ciljeve, preskaču ciljeve na osnovu TTFT historije ili komprimiraju rezervne zahtjeve; omogućavajući ga, omogućava konfigurisano hedžing, prediktivno preskakanje TTFT -a i proaktivnu rezervnu kompresiju za trgovinu routing/request vernošću za manje kašnjenje repa.
+Kombinovane optimizacije sa nultom kašnjenjem su uključene. Odlazi** Optimizacije bez kašnjenja** onemogućeno da bi se spriječilo da ove funkcije kašnjenja trkaju rezervne ciljeve, preskaču ciljeve na osnovu TTFT historije ili komprimiraju rezervne zahtjeve; omogućavajući ga, omogućava konfigurisano hedžing, prediktivno TTFT -a i proaktivnu rezervnu kompresiju za trgovinu routing/request vernosti za manje kašnjenje repa.
 
 Onemogući** Međuspremnik tokena za obrazloženje** kada upstream provajderi zahtijevaju stroga `max_tokens` / `maxOutputTokens` ograničenja. Kada je omogućeno, kombinovano usmjeravanje samo dodaje prostor za razmišljanje modela za modele s poznatim izlaznim ograničenjem i ostavlja ograničenje tokena klijenta nepromijenjenim kada bi vrijednost sigurnog međuspremnika premašila to ograničenje. Ako je klijentsko ograničenje već iznad poznatog ograničenja, OmniRoute ga spušta do tog ograničenja prije slanja upstream zahtjeva.
 
@@ -1210,21 +1218,21 @@ Pristup preko** Kontrolna tabla → Health** . Pregled stanja sistema u realnom 
 
 ---
 
-## 🤖 Auto-Routing (Zero-config)
+## 🤖 automatsko usmjeravanje (nulta konfiguracija)
 
-OmniRoute dolazi sa **score-driven auto-routerom** koji bira najbolji model za svaki zahtjev kroz sve povezane provajdere — bez potrebe za održavanjem kombinacija. Jednostavno pošaljite zahtjev sa jednim od `auto/*` prefiksa i OmniRoute će u hodu sastaviti virtuelnu kombinaciju, ocjenjujući kandidate na osnovu latencije, troška, stope uspjeha, uklapanja konteksta, prikladnosti modela za zadatak, nedavnih neuspjeha, kvote i stanja circuit-breaker-a.
+OmniRoute se isporučuje sa a** auto-ruter vođen rezultatom** koji bira najbolji model za svaki zahtjev preko svakog povezanog provajdera — nema kombinacije za održavanje. Samo pošaljite zahtjev s jednim od `auto/*` prefiksa i OmniRoute će sastaviti virtualnu kombinaciju u hodu, bodujući kandidate na osnovu kašnjenja, cijene, stope uspjeha, uklapanja u kontekst, prikladnosti modela za zadatak, nedavnih kvarova, kvote i stanja prekidača.
 
-| Prefiks        | Optimizira za                                                                                       |
-| -------------- | --------------------------------------------------------------------------------------------------- |
-| `auto`         | Balansirani default (latencija × trošak × stopa uspjeha)                                            |
-| `auto/coding`  | Zadaci kodiranja: preferira Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                   |
-| `auto/cheap`   | Najniži $/token, prihvata veću latenciju                                                            |
-| `auto/fast`    | Najniža latencija, ignoriše trošak                                                                  |
-| `auto/offline` | Isključivo lokalni provajderi (Ollama, vLLM, llama.cpp) — korisno za air-gapped postavke            |
-| `auto/smart`   | Prvenstveno kvalitet razmišljanja (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                        |
-| `auto/lkgp`    | "Last Known Good Provider" — fiksira na posljednjeg uspješnog provajdera, zatim se vraća na pravila |
+| Prefiks        | Optimizira za                                                                                                                       |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Uravnoteženo zadano (stopa uspješnosti kašnjenja × cijene × )                                                                       |
+| `auto/coding`  | Zadaci kodiranja: preferira Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek                                                          |
+| `auto/cheap`   | Najniži $/token, prihvata veće kašnjenje                                                                                            |
+| `auto/fast`    | Najmanje kašnjenje, zanemaruje troškove                                                                                             |
+| `auto/offline` | Favorizira kvotu i ograničenje brzine (`offline-friendly` pack). Ne samo lokalno: zahtjevi i dalje idu vašim povezanim provajderima |
+| `auto/smart`   | Kvaliteta rasuđivanja prvo (Opus, GPT-5 xhigh, R1, GLM 5.1 rezonovanje)                                                             |
+| `auto/lkgp`    | "Posljednji poznati dobar provajder" — prikvači posljednjeg uspješnog provajdera, a zatim se vraća na pravila                       |
 
-Primjer:
+primjer:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -1237,7 +1245,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Auto-router je detaljno opisan u [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — uključujući način podešavanja težina ocjenjivanja, crnu listu provajdera i pregled odluka o rutiranju u **Dashboard → Auto Combo**.
+Automatski usmjerivač je u potpunosti opisan u [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — uključujući kako podesiti težine bodova, crne liste provajdera i provjeriti odluke o usmjeravanju u** Kontrolna tabla → Auto Combo** .
 
 ---
 
@@ -1388,7 +1396,7 @@ omniroute --mcp                    # Start MCP server over stdio
 omniroute --port 3000              # Start the server on a custom port
 ```
 
-Savjet: uparite `omniroute doctor --json` sa svojim alatom za nadzor da biste upozorili na pokvarenu lokalnu instalaciju. `doctor` ne testira veze provajdera; koristite `omniroute providers test <id>` za to.
+Savjet: uparite `omniroute doctor --json` sa svojim alatom za praćenje kako biste upozorili na pokvarenu lokalnu instalaciju. `doctor` ne testira veze provajdera; koristite `omniroute providers test <id>` za to.
 
 ---
 

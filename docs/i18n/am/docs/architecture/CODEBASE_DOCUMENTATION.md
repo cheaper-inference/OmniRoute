@@ -202,11 +202,11 @@ src/app/api/services/
     └── logs/route.ts       GET  — SSE log tail (shared by all services)
 ```
 
-ተዛማጅ ዳሽቦርድ UI `src/app/(dashboard)/dashboard/providers/services/` — ባለ ሁለት ትር ገጽ (CLIProxyAPI + 9ራውተር)። የተገላቢጦሽ ፕሮክሲ ለ9ራውተር የተከተተ UI `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
+ተዛማጅ ዳሽቦርድ UI: `src/app/(dashboard)/dashboard/providers/services/` — ባለ ሁለት ትር ገጽ (CLIProxyAPI + 9ራውተር)። የተገላቢጦሽ ፕሮክሲ ለ9ራውተር የተከተተ UI `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
 
 ጥልቅ-ዳይቭ `docs/frameworks/EMBEDDED-SERVICES.md`
 
-#### 3.1.3 `src/app/api/v1/` — OpenAI-ተኳሃኝ የሕዝብ API
+#### 3.1.3 `src/app/api/v1/` — OpenAI-ተኳሃኝ የህዝብ API
 
 ```
 v1/
@@ -249,7 +249,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ### 3.2 `src/lib/` — ኮር ቤተ-መጻሕፍት
 
-በእነዚህ ሞጁሎች ሁል ጊዜ ውሂብን፣ ማመሳሰልን፣ OAuth፣ ችሎታን፣ ማህደረ ትውስታን ወዘተ አስመጣ። ሠንጠረዡ ትክክለኛዎቹን ማውጫዎች እና ታዋቂ የሆኑ ከፍተኛ ደረጃ ፋይሎችን ይመድባል።
+በእነዚህ ሞጁሎች ሁል ጊዜ ውሂብን፣ ማመሳሰልን፣ OAuth፣ ችሎታን፣ ማህደረ ትውስታን ወዘተ አስመጣ። ሠንጠረዡ ትክክለኛዎቹን ማውጫዎች እና ታዋቂ ከፍተኛ ደረጃ ፋይሎችን ይመድባል።
 
 | ሞጁል               | ዓላማ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -282,11 +282,11 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `services/`       | የተከተተ አገልግሎት ማዕቀፍ `ServiceSupervisor.ts` (አጠቃላይ የሕፃን ሂደት ተቆጣጣሪ ከኦፕሬሽን መቆለፊያ ጋር፣ የቀለበት ቋት፣ የጤና አረጋጋጭ)፣ `bootstrap.ts` (የሂደት ደረጃ ምዝገባ እና ራስ-ጀምር)፣ `registry.ts` (የመሳሪያ → ተቆጣጣሪ ካርታ)፣ `apiKey.ts` (AES-256-GCM ቁልፍ ማከማቻ)፣ `modelSync.ts` (በየጊዜው የሞዴል ማመሳሰል)፣ `ringBuffer.ts` (5 MB ክብ ሎግ ቋት)፣ `healthCheck.ts` (HTTP ክብ ሎግ ቋት)፣ `types.ts`( `embedWsProxy.ts` WebSocket ፕሮክሲ)፣ `installers/{ninerouter,cliproxy}.ts`. `docs/frameworks/EMBEDDED-SERVICES.md` ይመልከቱ                                                                                                           |
 | `agentSkills/`    | የወኪል ችሎታ ካታሎግ + ጄኔሬተር `catalog.ts` AgentSkillSchemagetCatalog/getSkillById/filterCatalog/computeCoverage)፣ `generator.ts` (generateAgentSkills → `skills/{id}/SKILL.md` GeneratorReport) `cliRegistryParser.ts` `openapiParser.ts` ( REST CLI SkillMarkdown ከ OpenAPI bin/cli-registry `types.ts` SkillCoverageAgentSkill `schemas.ts` SkillCoverageSchemaListQuerySchemaGenerateBodySchemaZod በ REST መስመሮች (`/api/agent-skills/*`)፣ MCP መሳሪያዎች (`omniroute_agent_skills_*`) እና A2A ችሎታ `list-capabilities` የሚበላ። [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) ተመልከት. |
-| `skills/`         | የክህሎት ማዕቀፍ `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                    |
+| `skills/`         | የክህሎት ማዕቀፍ `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `spend/`          | `batchWriter.ts` (ከኋላ ቋት ጻፍ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `sync/`           | `bundle.ts`፣ `tokens.ts` (ክላውድ ማመሳሰል)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `system/`         | የስርዓት ደረጃ ረዳቶች                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `translator/`     | ከፍተኛ ደረጃ ተርጓሚ ሙጫ (ወኪሎች ወደ `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `translator/`     | ከፍተኛ-ደረጃ ተርጓሚ ሙጫ (ወኪሎች ወደ `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `usage/`          | የአጠቃቀም አካውንቲንግ `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                             |
 | `versionManager/` | + ሥሪት አንጸባራቂን በራስ-አዘምን                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `ws/`             | WebSocket ድልድይ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -316,17 +316,17 @@ Route → CORS preflight → Zod body validation → optional auth
 
 የጎራ ሞጁሎች (እያንዳንዱ አንድ ወይም ብዙ ሠንጠረዦች አሉት) `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts` `compressionCombos.ts` `proxies.ts` `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts` `webhooks.ts` `files.ts`, `creditBalance.ts` `upstreamProxy.ts` `databaseSettings.ts` `syncTokens.ts` `detailedLogs.ts` `stats.ts` `domainState.ts` `secrets.ts` `encryption.ts` `readCache.ts` `evals.ts` `models.ts` `migrationRunner.ts` `tierConfig.ts` `modelComboMappings.ts` `sessionAccountAffinity.ts` `oneproxy.ts` `reasoningCache.ts` `prompts.ts` `registeredKeys.ts` `providers.ts` `settings.ts` `providerLimits.ts` `stateReset.ts` `jsonMigration.ts` `versionManager.ts` `quotaSnapshots.ts` `healthCheck.ts`
 
-`migrations/` 168 እትም የሆኑ `.sql` ፋይሎችን ይይዛል (idempotent, transactional) እና በ `migrationRunner.ts` ሲነሳ ይፈጸማል.
+`migrations/` 168 ስሪት የሆኑ `.sql` ፋይሎችን (idempotent, transactional) ይይዛል እና በ `migrationRunner.ts` ቡት ላይ ይፈጸማል.
 
-በመላ ፍልሰቶች ላይ የተፈጠሩ ሰንጠረዦች (123 ድምር)፦
+በፍልሰቶቹ ላይ የተፈጠሩ ሰንጠረዦች (በአጠቃላይ 123)፦
 
 `a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history` `domain_fallback_chains` `domain_lockout_state`, `eval_cases`, `eval_runs`, `mcp_tool_audit` `upstream_proxy_config` `eval_suites` `tier_config` `files` `usage_history` `hourly_usage_summary` `request_detail_logs` `provider_connections` `routing_decisions` `provider_key_limits` `semantic_cache` `proxy_assignments` `skill_executions` `proxy_logs` `sync_tokens` `proxy_registry` `skills` `quota_snapshots`, `reasoning_cache` `webhooks` `registered_keys` `tier_assignments` `provider_nodes` `key_value` `model_combo_mappings` FTS5 ትውስታ `version_manager` `session_account_affinity` `memories`
 
 ### 3.3 `src/domain/` — የጎራ ንብርብር
 
-የጎራ አገልግሎቶች እና የግምገማ ኮንትራቶች። አንዳንድ ሞጁሎች በቀጥታ የጥያቄ መንገድ ይባላሉ; ሌሎች ደግሞ ራሳቸውን የቻሉ ኮንትራቶች ይቀራሉ። ይህ አጠቃላይ ማውጫ ከ I/O ነፃ ነው ወይም እያንዳንዱን ሞጁል መለወጥ የምርት መስመር ላይ ተጽዕኖ ያሳድራል ብለው አያስቡ።
+የጎራ አገልግሎቶች እና የግምገማ ኮንትራቶች። አንዳንድ ሞጁሎች በቀጥታ የጥያቄ መንገድ ይባላሉ; ሌሎች ደግሞ ራሳቸውን የቻሉ ኮንትራቶች ይቀራሉ። ይህ አጠቃላይ ማውጫ ከ I/O የጸዳ ነው ወይም እያንዳንዱን ሞጁል መቀየር የምርት መስመር ላይ ተጽዕኖ ያሳድራል ብለው አያስቡ።
 
-የቀጥታ የፖሊሲ ገጽታዎች `src/shared/utils/apiKeyPolicy.ts` እና `src/sse/handlers/chat/resolvedModelPolicy.ts` ናቸው። የቀጥታ ጥምር አያያዝ እና የዒላማ አፈታት `open-sse/services/combo.ts` ይጠቀሙ። የተሞከሩት `policyEngine.ts` እና `comboResolver.ts` ኮንትራቶች፣ከ `src/lib/container.ts` ጋር፣የተፈተሸው የውይይት መጠይቅ መንገድ መስመር አይደለም። የማዘዋወር ለውጥ ሲያቅዱ ከነዚያ ንቁ ቦታዎች ይለዩዋቸው።
+የቀጥታ የፖሊሲ ገጽታዎች `src/shared/utils/apiKeyPolicy.ts` እና `src/sse/handlers/chat/resolvedModelPolicy.ts` ናቸው። የቀጥታ ጥምር አያያዝ እና የዒላማ አፈታት `open-sse/services/combo.ts` ይጠቀሙ። የተሞከሩት `policyEngine.ts` እና `comboResolver.ts` ኮንትራቶች፣ከ `src/lib/container.ts` ጋር፣የተፈተሸው የውይይት መጠይቅ መንገድ መስመር አይደለም። የማዘዋወር ለውጥ ሲያቅዱ ከነዚያ ንቁ ንጣፎች ይለዩዋቸው።
 
 | ፋይል                                        | ዓላማ                            |
 | ------------------------------------------ | ------------------------------ |
@@ -334,7 +334,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `fallbackPolicy.ts`                        | የመውደቅ ውሳኔ ዛፍ                   |
 | `costRules.ts`                             | የወጪ ስሌት ደንቦች                   |
 | `lockoutPolicy.ts`                         | የሞዴል መቆለፊያ ውሳኔዎች               |
-| `tagRouter.ts`                             | መለያ ላይ የተመሠረተ ማዘዋወር            |
+| `tagRouter.ts`                             | መለያ-ተኮር ማዘዋወር                  |
 | `comboResolver.ts`                         | የተያዘ ጥምር ምርጫ ውል                |
 | `connectionModelRules.ts`                  | በግንኙነት ሞዴል ማጣሪያዎች              |
 | `modelAvailability.ts`                     | የሞዴል ተገኝነት ማረጋገጫ               |
@@ -394,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -423,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (shared identity helper) and `index.ts` (registry).
 
-> ማሳሰቢያ፡ እዚህ ያልተዘረዘሩ አቅራቢዎች አጠቃላይ የOpenAI-ተኳሃኝ ፈጻሚን በመጠቀም በ `default.ts` ያገለግላሉ። የሙሉ አቅራቢ ካታሎግ (540 አቅራቢዎች) በ `src/shared/constants/providers.ts` ውስጥ ይኖራሉ።
+> ማሳሰቢያ፡ እዚህ ያልተዘረዘሩ አቅራቢዎች አጠቃላይ የOpenAI-ተኳሃኝ ፈጻሚን በመጠቀም በ `default.ts` ያገለግላሉ። የሙሉ አቅራቢ ካታሎግ (541 አቅራቢዎች) በ `src/shared/constants/providers.ts` ውስጥ ይኖራሉ።
 
 ### 4.3 `open-sse/translator/`
 
@@ -461,9 +461,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 ልዩ መሳሪያዎች** ባለገመድ በ `server.ts` (45 ቀኖናዊ በ `schemas/tools.ts` + ማህደረ ትውስታ፣ ችሎታዎች፣ GitHub-ችሎታ፣ ፑል፣ gamification፣ ተሰኪ፣ Notion፣ Obsidian፣ የአካባቢ-ኮርፐስ እና የማመቂያ ሞጁሎች — ህብረት በ `countUniqueMcpTools` ተቆጥሯል።
+- **መሳሪያዎች** ባለገመድ በ `server.ts`: ቀኖናዊው ስብስብ በ `schemas/tools.ts` እና ማህደረ ትውስታ፣ ችሎታዎች፣ ወኪል-ችሎታዎች፣ GitHub-ችሎታ፣ ፑል፣ gamification፣ ተሰኪ፣ Notion፣ Obsidian፣ አካባቢያዊ-ኮርፐስ፣ መጭመቂያ እና Rosebud ሞጁሎች። `countUniqueMcpTools` የእያንዳንዱን መሳሪያ ስም አንድ ጊዜ ይቆጥራል።
 - **3 ማጓጓዣዎች** : stdio, HTTP Streamable, SSE.
-- **33 ወሰኖች** በ `src/shared/constants/mcpScopes.ts` ውስጥ በ runtime — ቤዝ ዝርዝር ውስጥ ተፈጻሚነት ያለው ፣ ሙሉ ስብስብ በእያንዳንዱ የመሳሪያ ሞጁል የታወጀው የቦታዎች ህብረት ነው።
+- **ወሰኖች** በሥራ ሰዓት ተፈጻሚነት ያለው፡ የመሠረት ዝርዝሩ `src/shared/constants/mcpScopes.ts` ውስጥ ነው፣ እና ሙሉው ስብስብ በእያንዳንዱ መሣሪያ ሞጁል የታወጀው የቦታዎች አንድነት ነው።
 - የኦዲት ሰንጠረዥ `mcp_tool_audit` (በ `audit.ts` ተሞልቷል)።
 - ፋይሎች `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus tests under `__tests__/`.
 - ለሙሉ መሳሪያ ካታሎግ [MCP-SERVER.md](../frameworks/MCP-SERVER.md) ይመልከቱ።

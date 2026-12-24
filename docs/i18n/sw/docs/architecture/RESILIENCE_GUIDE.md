@@ -103,7 +103,7 @@ Chini ya kizingiti mtoaji yuko** sivyo** kuchukuliwa baridi; mafanikio husafisha
 
 **Vituo vya kutiririsha vilivyomo havifurahishi akaunti.** Wakati msimamizi wa duka la yaliyomo (`open-sse/utils/streamHandler.ts`) anapoachana na mtiririko ambao haukutuma matokeo ya kifani kwa wakati, `markAccountUnavailable()` hurekodi hitilafu kwenye muunganisho lakini haifanyi hali tulivu: duka ni la ombi hilo, mara nyingi ni zamu ya muda mrefu ya hoja bila matokeo bado. Waendeshaji wanaweza kuchagua kuingia tena kwa kutumia `resilienceSettings.streamStallCooldown.enabled` (chaguo-msingi `false`).
 
-**Ishara ya kusubiri ya kuchagua kuingia kwa uteuzi wa akaunti `p2c`.** Kila jaribio linalotumwa hurekodi muda wake hadi baiti ya kwanza na matokeo kwa kila muunganisho (na kwa mtindo wa + wa muunganisho) katika kidirisha cha kumbukumbu: sampuli 20 za mwisho ndani ya dakika 15 (`open-sse/services/connectionLatencyTracker.ts`, iliyorekodiwa kutoka `safeLogEvents()` katika `src/sse/handlers/chatHelpers.ts`). Wakati `resilienceSettings.p2cLatency.weight` iko juu ya `0` (masafa 0-20, chaguo-msingi `0` = imezimwa), `compareP2CConnections()` katika `src/sse/services/auth.ts` huongeza hadi pointi `weight` kwa kila mgombea wa jozi. Nusu ya hiyo inatokana na muda wa kusubiri kama uwiano kwa mgombeaji mwenye kasi zaidi (mara mbili ya polepole huchukua nusu kamili) na nusu kutoka kwa kiwango cha makosa ya kusonga mbele. Neno hilo hutumika tu wakati watahiniwa wote wawili wana angalau sampuli 3, kwa hivyo akaunti mpya haziadhibiwi, na kiwango chake kinasalia chini ya adhabu zilizozuiliwa na ambazo zimekamilika kwa kiasi. Haiongezi mzunguko wake mwenyewe: akaunti zinazoshindwa bado zinashughulikiwa na upunguzaji baridi, kufunga nje na tabaka za kivunja. Weka na `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Ishara ya kusubiri ya kuchagua kuingia kwa uteuzi wa akaunti `p2c`.** Kila jaribio linalotumwa hurekodi muda wake hadi baiti ya kwanza na matokeo kwa kila muunganisho (na kwa mtindo wa + wa muunganisho) katika kidirisha cha kumbukumbu: sampuli 20 za mwisho ndani ya dakika 15 (`open-sse/services/connectionLatencyTracker.ts`, iliyorekodiwa kutoka `safeLogEvents()` katika `src/sse/handlers/chatHelpers.ts`). Wakati `resilienceSettings.p2cLatency.weight` iko juu ya `0` (masafa 0-20, chaguo-msingi `0` = imezimwa), `compareP2CConnections()` katika `src/sse/services/auth.ts` huongeza hadi pointi `weight` kwa kila mgombea wa jozi. Nusu ya hiyo inatokana na muda wa kusubiri kama uwiano kwa mgombeaji mwenye kasi zaidi (mara mbili ya polepole huchukua nusu kamili) na nusu kutoka kwa kiwango cha makosa ya kusonga mbele. Neno hilo hutumika tu wakati watahiniwa wote wawili wana angalau sampuli 3, kwa hivyo akaunti mpya haziadhibiwi, na kiwango chake kinasalia chini ya adhabu zilizozuiliwa na ambazo zimekamilika kwa kiasi. Sheria hiyo inamaanisha kuwa akaunti polepole huweka uhusiano wa kushinda dhidi ya ile ambayo haijawahi kujaribiwa, kwa hivyo isiyojaribiwa haipati sampuli zake za kwanza. `p2cLatency.oneSidedFloorMs` (aina ya 0-600000, chaguo-msingi `0` = imezimwa) hujijumuisha katika ulinganisho wa upande mmoja: wakati mgombea mmoja tu ana sampuli 3, inachukua adhabu ya kusubiri ikiwa TTFB yake ya wastani iko juu ya sakafu, ikipimwa dhidi ya sakafu (mara mbili sakafu inachukua nusu kamili), pamoja na nusu yake ya kiwango cha makosa. Mgombea ambaye hajajaribiwa kamwe haadhibiwi. Haiongezi mzunguko wake mwenyewe: akaunti zinazoshindwa bado zinashughulikiwa na upunguzaji baridi, kufunga nje na tabaka za kivunja. Iweke na `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, au `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` ili kuongeza sakafu ya upande mmoja.
 
 **Muafaka wa hoja huanzisha upya bajeti ya kusimamisha maudhui.** Muundo wa hoja unaweza kufikiria kwa dakika chache kabla ya tokeni yake ya kwanza inayoonekana: Claude hutiririsha fremu za `thinking_delta` ambazo maandishi yake ya kufikiri yanaweza kuwa tupu, na Majibu API hutiririsha kipengele kimoja baada ya kingine. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) inatambua fremu hizi, na walinzi huanza upya bajeti yake kwa kila moja badala ya kughairi zamu. Bado si pato la mfano, kwa hivyo zamu inayoishia na kusababu pekee bado inaripotiwa kuwa tupu, na zamu ambayo inasimamisha hoja na kutuma mapigo ya moyo pekee bado inawashinda walinzi.
 
@@ -118,6 +118,16 @@ fremu za Kiro `reasoningContentEvent` binary zilizo na sahihi isiyo tupu huhifad
 Haya yanaendelea hadi kitambulisho kibadilike au opereta aviweke upya. Usifute hali ya mwisho na hali ya utulivu ya muda mfupi.
 
 **Ahueni ya uvivu:** wakati `rateLimitedUntil` imepita, muunganisho unastahiki tena. Inapotumiwa kwa mafanikio, `clearAccountError()` hufuta sehemu zote za makosa.
+
+### Chaguo la kutoka kwa kupoeza kwa muunganisho (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` huweka muunganisho kuendeshwa kupitia kila kushindwa kwa muda mfupi. Kosa bado limerekodiwa (`lastError`, `errorCode`), lakini:
+
+- upoa unaoendelea haushiki kamwe: `buildMergedConnectionUpdate()` katika `src/lib/db/providers.ts` hudondosha `rateLimitedUntil` ya baadaye, `testStatus` ya muda mfupi (`unavailable` / `rate_limited`) na `backoffLevel` kupitia `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), mwandishi yeyote aliyezitoa; `setConnectionRateLimitUntil()` ni hakuna-op;
+- kuwezesha bendera husafisha kile kilichokuwa tayari kikiendelea, na `clearCoolingForOptedOutConnections()` hufagia safu mlalo kama hizo mwanzoni;
+- mifano ya kufungia nje (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex child (codex/spark) cooldowns, kikatiza saketi iliyopitisha muunganisho, kifuatiliaji baridi cha muunganisho mseto, kizuizi cha semaphore ya akaunti na mkondo wa juu wa msimamizi wa kikomo husitisha `isConnectionCoolingDisabled()` zote zilizosomwa (`src/lib/db/providers/rateLimit.ts` 2 sqh).
+
+Majimbo ya vituo (`banned`, `expired`, `credits_exhausted`, `deactivated`) bado huondoa muunganisho, na vivyo hivyo Claude "huzuia matumizi ya ziada" hulinda (`lastErrorSource: "extra_usage"`), ambayo ni sera ya waendeshaji badala ya kupoeza. Taratibu za mpana wa mtoaji (kivunja saketi cha mtoaji, dirisha la upunguzaji wa mtoa huduma) haziathiriwi.
 
 ### Claude OAuth ukuta wa matumizi: njia ya kipaumbele cha chini + kikao-kikomo cha kuweka upya
 
@@ -204,6 +214,18 @@ Walinzi wa kurudi nyuma: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/b
 Kabla ya #7274, `resolveSessionAffinityTtlMs()` iliyopewa dhamana ngumu kwa `0` kwa kila mtoaji isipokuwa `codex`, kwa hivyo mpangilio wa TTL (na vichwa vya kikao) haukuwa na athari mahali pengine popote ingawa utaratibu wa kubandika na uchimbaji wa kichwa tayari ulikuwa mtoa huduma-agnostic. Marekebisho yaliondoa kurudi kwa mapema; TTL sasa inatumika sawasawa kwa kila mtoaji mara moja iliyowekwa juu ya kimataifa `0`.
 
 Vijajuu vitatu vya mshikamano wa kipindi havipelekwi kamwe watekelezaji wa — wa juu hutengeneza vichwa vyao vya juu kutoka mwanzo badala ya kupitisha vichwa vya mteja, kwa hivyo hii husalia kuwa kitambulisho cha uunganisho wa ndani pekee.
+
+### Kushindwa baada ya kitambulisho kubatilishwa (`revokedCredentialFailover`)
+
+**Upeo:** ombi moja la mteja (kila lengo la ombi la mchanganyiko linashiriki). Jijumuishe; haipo au `any-account` huweka kushindwa kwa chaguo-msingi.
+
+**Kusudi:** akaunti inapojibu kwa kubatilisha darasa la 401 (`token_invalidated`, `token_revoked`, tokeni ya kuonyesha upya iliyokataliwa, akaunti iliyozimwa), kipanga njia chaguo-msingi hurejesha ombi kwenye akaunti inayofuata. Kwa viti vya OAuth vinavyoshiriki nafasi ya kazi moja ya juu (kwa mfano viti kadhaa vya ChatGPT Business/Team ), hiyo inarudia mazungumzo ambayo yalianza kwenye kiti kilichobatilishwa kwenye kiti cha ndugu cha nafasi sawa ya kazi. Waendeshaji ambao wangependa kuwasilisha 401 wanaweza kupunguza au kuzima kushindwa huko.
+
+- Mpangilio: `revokedCredentialFailover: { mode, providers }` — `mode` ni `any-account` (chaguo-msingi), `other-workspace` (ruka akaunti zilizo na `providerSpecificData.workspaceId` sawa, thamani Codex hutuma kama `chatgpt-account-id`) au `none` (hakuna akaunti nyingine ya mtoa huduma; mteja hupata 401). `providers` inabatilisha `mode` kwa kila kitambulisho cha mtoa huduma. Schema: `src/shared/validation/settingsSchemas.ts`; azimio: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Utekelezaji: `src/sse/handlers/chat/revokedCredentialFailover.ts` (kiainishaji na ulinzi wa ombi), iliyounganishwa kwenye `handleSingleModelChat` katika `src/sse/handlers/chat.ts`. Lengo la mchanganyiko wa vizuizi vya walinzi hujibiwa ndani ya nchi na `revoked_credential_failover_blocked`, msimbo wa ombi, kwa hivyo akaunti ambayo haikupigwa haijapunguzwa.
+- Ni walioshindwa katika ombi pekee ndio hubadilika. Akaunti iliyobatilishwa bado ina alama ya `markAccountUnavailable` na njia ya kuonyesha upya kama hapo awali, na ombi la baadaye linaelekezwa kwa kawaida. Akaunti zisizo na kitambulisho cha nafasi ya kazi hazichukuliwi kamwe kama kushiriki moja; tumia `none` wakati hiyo inaruhusiwa sana.
+
+Mlinzi wa kurudi nyuma: `tests/unit/revoked-credential-failover.test.ts`.
 
 ### Ukodishaji wa kipekee wa muunganisho wa kipindi kinachodhibitiwa
 
@@ -326,6 +348,25 @@ Kwenye target ya combo iliyofanikiwa, `open-sse/services/combo.ts` huita `decayM
 kabisa. Kinyume chake, `recordModelLockoutFailure()` huongeza idadi (na kuongeza cooldown)
 kwenye hitilafu zinazotokea ndani ya dirisha la kuongeza. Urejeshaji huu wa success-decay
 unaongezwa juu ya kuisha kwa timer ya kawaida — njia yoyote kati ya hizo inaweza kuwezesha tena modeli.
+
+### Cooldown ya Muundo wa Ufunguo Mtambuka (chagua kuingia, imezimwa kwa chaguomsingi)
+
+**Upeo:** mfano wa + wa mtoaji, katika kila connection/key ya mtoaji huyo.
+
+**Kusudi:** zuia kukatika kwa mkondo kwa muda mfupi kutoka kwa kuzidishwa na saizi ya kidimbwi cha ufunguo. Wakati funguo kadhaa tofauti za mtoaji hujibu modeli sawa na hitilafu ya muda mfupi ya seva, kuzungusha funguo zilizobaki huwaka tu kila jaribio la kutofaulu sawa. Mara mlinzi anaposafiri hupoza modeli kwenye funguo za ALL kwa muda mfupi ili kuelekeza maendeleo kwa modeli ya ndugu au lengo mara moja; miundo mingine kwenye mtoa huduma huyohuyo husalia ikistahiki.
+
+**Utekelezaji:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), iliyorekodiwa kutoka `markAccountUnavailable()` katika `src/sse/services/auth.ts`, iliyoshauriwa na `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` katika `open-sse/services/accountFallback.ts`, na kusafishwa na `clearModelLock()`, `decayModelFailureCount()` (majibu ya kiafya) na `clearAllModelLockouts()`. `scanTransientModelLock()` na msaidizi wa upunguzaji wa mseto huainisha sababu `cross_key_model_cooldown` kuwa ya muda mfupi kwa kusubiri kwa muda mfupi wa kujaribu tena kuchana.
+
+**Vigezo:**
+
+- Imezimwa isipokuwa `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (chaguo-msingi `false`).
+- Safari tu baada ya >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` ( `2` chaguomsingi)** tofauti** `connectionId` s inashindwa `(provider, model)` sawa na hadhi ya kufuzu ndani ya `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (chaguo-msingi `120000`).
+- Ufunguo mmoja ukishindwa mara kwa mara hauwahi safari; dirisha la kushindwa huweka upya wakati baridi inaposafiri.
+- `429` haihesabiwi kamwe, hata ikiwa imeorodheshwa; misimbo ya muda mfupi tu ya 5xx inakubaliwa (chaguo-msingi `502,503,504`).
+- Muda wa kutuliza ni `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` ( `45000` chaguomsingi); expiry ni mvivu na failures/entries stale hukatwa kwenye kusoma na kuandika, na ramani iliyo na mipaka ili hali haiwezi kuvuja kumbukumbu.
+- Kichujio cha mtoa huduma cha hiari: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (vitambulisho vya kisheria vilivyotenganishwa kwa koma, = watoa huduma wote hawajawekwa).
+
+Mlinzi wa kurudi nyuma: `tests/unit/cross-key-model-cooldown.test.ts`.
 
 **Hali:** vizuizi vinashikiliwa **katika kumbukumbu** (kwa kila mchakato, `Map`s za
 `ModelLockoutEntry` zenye funguo za `provider:connectionId:model`, na kufuli za upeo kamili zenye
@@ -479,7 +520,7 @@ injini ya fallback ingeainisha hali hiyo kama `AUTH_ERROR` badala ya tukio la qu
 
 **Utekelezaji:**
 
-- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — orodha ya sheria kwa kila provider (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), inayolinganishwa kupitia `applyStatusRestatement()`.
+- Kilinganishi cha + cha Usajili: `open-sse/config/upstreamStatusRestatement.ts` — orodha ya sheria kwa kila mtoaji (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), inayolingana kupitia `applyStatusRestatement()`.
 - Mahali pa kuita: sehemu ya `providerFailure:` katika `open-sse/handlers/chatCore.ts`
   (karibu na mstari wa 3654), mara tu baada ya `parseUpstreamError()` kuchanganua
   jibu la upstream lenye hali ya HTTP ya hitilafu (`!providerResponse.ok`), na kabla ya
@@ -537,23 +578,8 @@ inayojirekebisha, (scope `"connection"`, reason `quota_exhausted`, kamwe si
 `permanent`, kamwe si `creditsExhausted` — kinga dhidi ya sheria ya baadaye
 inayooanisha scope `"connection"` na hali ya kudumu ya akaunti). Watumiaji wawili huiita:
 
-- **Uendelezaji wa hali** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  badala ya kuingia kwenye tawi la kufungia nje la mtoa huduma wa passthrough **kwa kila modeli** (agentrouter ni `passthroughModels: true` → `hasPerModelQuota()` hurudisha `true`), inaweka **kipindi cha muda cha kupooza muunganisho** —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, kamwe si hali ya mwisho
-  (`credits_exhausted`/`banned`/`expired`) — hivyo muunganisho hujirejesha baada ya kipindi cha kupoa kuisha badala ya kuhitaji uwekaji upya wa kitambulisho kwa mkono.
-  Hairuhusiwi kwa miunganisho yenye `disableCooling: true` (#2997): kujiondoa huko
-  huangukia kwenye kufungia nje kwa kila modeli badala yake (ni maelewano yaliyoandikwa —
-  tazama maoni ya msimbo yaliyo juu ya tawi hilo).
-- **Uelekezaji wa mchanganyiko ndani ya ombi lilelile** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): ulinzi huo huo huweka
-  muunganisho kwenye seti ya kumbukumbu ya muda `exhaustedConnections`, yenye ufunguo
-  `${provider}:${connectionId}`. Hii huruka tu lengwa lililosalia la SAME-REQUEST ambalo _lenyewe tayari lina `connectionId` hiyo halisi_ kwenye kitu chake cha target
-  (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` kabla ya utafutaji wa `exhaustedConnections`) — mchanganyiko wa kawaida wa orodha ya modeli, ambapo malengwa ndugu hayana `connectionId` iliyobandikwa kwenye kitu chao cha target na moja hutatuliwa tu kwa kila dispatch kutoka kwenye kichwa cha jibu cha `X-OmniRoute-Selected-Connection-Id`, kamwe haufikii ulinganifu huo wa ufunguo. Kwa hali hiyo ya kawaida, ulinzi halisi dhidi ya hatua iliyosalia kutumia tena akaunti iliyomalizika muda huo SI hii Set — ni safu ya uendelezaji wa hali iliyo hapo juu (yaani `rateLimitedUntil` ya muunganisho sasa iko wakati ujao) pamoja na ulinzi huu huo kukandamiza `transientRateLimitedProviders` kwa hitilafu hiyo (tazama "Muundo wa hatua mbili" na maoni ya msimbo kwenye tawi la
-  `isAgentrouterConnectionQuotaScope` katika `targetExhaustion.ts`): Set hiyo ikiwa haijawekwa alama, `allowRateLimitedConnection` ya kulazimisha kuruhusu katika `combo.ts`
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) HAITAANZA kufanya kazi kwa malengwa yaliyosalia ya mtoa huduma, hivyo kichujio cha uteuzi wa kitambulisho cha kuingia cha `rateLimitedUntil`
-  (`src/sse/services/auth.ts:1238`) hutekelezwa kawaida na hatua iliyosalia huchagua ama muunganisho mwingine wa agentrouter ambao bado unastahiki au hushindwa kwa kutopatikana kwa vitambulisho — hailazimishi njia yake kurudi kwenye muunganisho ambao tawi hili limeupooza hivi punde.
+- **Kudumu** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): badala ya kuangukia kwenye mtoaji-njia** kwa kila mfano** tawi la kufunga ( wakala ni `passthroughModels: true` → `hasPerModelQuota()` inarudisha `true`), inatumika** kupoza kwa muunganisho wa muda** — `testStatus: "unavailable"` + `rateLimitedUntil`, kamwe hali ya mwisho (`credits_exhausted`/`banned`/`expired`) — kwa hivyo muunganisho hujirekebisha yenyewe mara tu ubaridi unapokwisha badala ya kuhitaji uwekaji upya wa kitambulisho mwenyewe. Imerukwa kwa miunganisho na `disableCooling: true` (#2997): kujiondoa huko pia kunaruka kufuli kwa kila mtindo, kwa hivyo muunganisho ubaki kuwa wa kupitika (ona "Opt-out ya upozeshaji kwa muunganisho" hapa chini).
+- **Uelekezaji wa ombi sawa** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): mlinzi sawa hutia alama muunganisho kwenye seti ya kumbukumbu `exhaustedConnections`, iliyo na `${provider}:${connectionId}`. Hii inaruka tu shabaha iliyosalia ya SAME-REQUEST ambayo _yenyewe tayari ina `connectionId`_ halisi kwenye kitu kinacholengwa (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` kabla ya utafutaji wa `exhaustedConnections` ) — mchanganyiko wa orodha ya modeli, ambapo shabaha za ndugu hazina `connectionId` zilizobandikwa zao wenyewe na moja husuluhishwa kutoka kwa `X-OmniRoute-Selected-Connection-Id` kichwa, jibu haliwezi kusuluhishwa tu kutoka kwa kichwa. mechi muhimu. Kwa kesi hiyo ya kawaida, ulinzi wa kweli dhidi ya mguu uliobaki kutumia tena akaunti iliyochoka ni NOT hii Set — ni safu ya kudumu hapo juu ( `rateLimitedUntil` ya unganisho iko katika siku zijazo) pamoja na mlinzi huyu huyo anayekandamiza `transientRateLimitedProviders` kwa kutofaulu (tazama "muundo wa hatua mbili" na maoni ya kificho kwenye tawi hilo la `isAgentrouterConnectionQuotaScope` `targetExhaustion.ts` `combo.ts`'s `allowRateLimitedConnection` force-allow (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) NOT inaingia kwa miguu iliyosalia ya mtoa huduma, kwa hivyo kichujio cha `rateLimitedUntil` cha uteuzi wa sifa (`src/sse/services/auth.ts:1238`) kinaheshimiwa kwa kawaida na mguu uliosalia unaweza kuchagua muunganisho tofauti, ambao bado unastahiki wakala au inashindikana bila vitambulisho — kurudisha nyuma tawi hili kwa nguvu.
 
 ### Muundo wa hatua mbili: kurudia hali, kisha kuainisha
 
@@ -644,44 +670,20 @@ wigo wa kuongeza kanuni ya mtoa huduma mmoja.
 
 Hakuna mabadiliko yanayohitajika katika `chatCore.ts`, `classifyError`, au combo.
 
-#### Kufunga kwa makundi ya egress (#10880)
+#### Kufuli yenye ndoo inayotoka (#10880)
 
-Watoa huduma walio katika `EGRESS_BUCKETED_LOCK_PROVIDERS` (familia ya
-opencode) huchukuliwa kuwa upstream iliyopangwa kwa makundi ya IP (ngazi ya
-opencode ya bure imepangwa kwa IP, si kwa akaunti — angalia #9611): hali ya 429
-iliyoainishwa kama `quota_exhausted` **au** `rate_limit_exceeded` huweka cooldown
-kwa kila connection ya familia iliyoruhusiwa ambayo IP yake ya mwisho inayojulikana
-ya egress inalingana na ile ya connection iliyoshindwa, kabla ya mzunguko kujaribu
-hizo
-— hivyo kuepuka miito ya upstream N-1 ambayo imehakikishwa kushindwa (muundo sawa
-na #10460/#10525). `rate_limit_exceeded` imejumuishwa kimakusudi: katika njia ya
-`markAccountUnavailable`, kanuni mahususi za opencode hazilingani kamwe (hakuna
-headers/body inayokabidhiwa kwa `checkFallbackError`, opencode haipo katika
-`FULL_TEXT_RULE_PROVIDERS`), kwa hiyo 429 ambayo mwili wake una maandishi ya quota
-ya usajili ("monthly usage limit reached") huainishwa kama `quota_exhausted` na
-fallback ya maandishi ya quota
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; cooldown ya saa 1) kabla
-ya kufikiwa kwa kanuni ya `status_429` — ilhali 429 isiyo na maandishi ya quota
-(kupunguza kasi kwa kawaida) huainishwa kupitia kanuni ya `status_429` kama
-`rate_limit_exceeded` na bado huweka cooldown kwa familia ya IP. Kwa mtoa huduma
-aliyeruhusiwa, kikomo cha kasi kilichopangwa kwa IP ni ishara sawa na quota
-iliyoisha. Vizuizi vya kweli:
+Watoa huduma katika `EGRESS_BUCKETED_LOCK_PROVIDERS` (familia ya msimbo huria) wanachukuliwa kama ndoo ya IP juu ya mkondo (idara isiyolipishwa ya msimbo wazi imewekewa ndoo ya IP, sio ya akaunti — tazama #9611): a status-429 iliyoainishwa `quota_exhausted`** au** `rate_limit_exceeded` hupunguza kila muunganisho wa kifamilia ulioruhusiwa ambao mwisho wake IP unaojulikana unalingana na muunganisho ulioshindwa, kabla ya mzunguko unaweza kuzijaribu — kuepuka simu za juu za mkondo zilizohakikishwa N-1 zilizohakikishwa (umbo sawa na #10460/#10525). `rate_limit_exceeded` imejumuishwa kimakusudi: kwenye njia ya `markAccountUnavailable` kanuni mahususi za opencode hazilingani (hakuna headers/body iliyokabidhiwa `checkFallbackError`, opencode haiko katika `FULL_TEXT_RULE_PROVIDERS`), kwa hivyo 429 ambayo mwili wake hubeba maandishi ya kiwango cha usajili ("kikomo cha matumizi ya kila mwezi kufikiwa") huainishwa `quota_exhausted` kwa nukuu ya nukuu `accountFallback.ts` `buildSubscriptionQuotaFallback`; sheria ya `status_429` inawahi kufikiwa — huku 429 isiyo na upendeleo (kikomo cha viwango vya kawaida) ikiainisha kupitia sheria ya `status_429` kama `rate_limit_exceeded` na bado inapunguza familia IP. Kwa mtoa huduma aliyeorodheshwa kikomo cha kiwango cha IP-bucketed ni ishara sawa na mgao uliokwisha. Vikomo vya uaminifu:
 
-- **Jitihada bora**: lock hutatua `egress_ip` ya mwisho inayojulikana ya connection
-  kutoka `proxy_logs` (dirisha la 24h, kwa usawazishaji, bila kashe). Kashe ikiwa tupu
-  (`egress_ip` haijawahi kuchunguzwa) au hakuna safu → connection inayoshindikana bado
-  hupozwa na branch (hurekodiwa kama leo), ni kwamba sibling pekee ndiye hafungiwi.
-- **Kamwe si ya kudumu**: cooldown ni dirisha la quota linalohuishwa upya
-  (`testStatus: "unavailable"`); hali ya kudumu haitolewi kamwe kutokana na ishara ya kiwango cha IP. Connections za `disableCooling`
-  huruka branch kabisa.
-- **Kiwango cha lock hubadilika kwa familia iliyo kwenye allowlist**: huu ni mabadiliko ya scope, si uboreshaji wa sibling pekee. opencode ni provider wa `passthroughModels`, kwa hiyo kabla ya branch hii 429 ilisababisha kufungwa kwa kiwango cha MODEL; sasa husababisha cooldown ya connection — ikiwemo kwa operator anayeendesha connection moja bila sibling kabisa. Hiki ndicho kiwango ambacho jedwali la sheria la opencode tayari linatangaza kuwa sahihi (`scope: "connection"`,
-  `providerErrorRules.ts`), lakini hakijawahi kuheshimiwa kwa sababu opencode haipo kwenye `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Branch huandika yenyewe cooldown ya connection inayoshindikana pamoja na `backoffLevel`, ikiiga branch ya agentrouter yenye scope ya connection, kisha hurudi — block ya kila model na njia ya jumla iliyo hapa chini hazifikiwi kamwe.
-- **Combo imejumuishwa**: kama branch ya agentrouter, scope inapuuza kwa makusudi kushushwa kwa `persistUnavailableState`/`isCombo` ambako caller wa combo hutumia kwa 429. Kufungwa kwa kila model si aina dhaifu ya scope hii; ni kipimo kisicho sahihi: hakisemi chochote kuhusu IP iliyokwisha quota, kwa hiyo mzunguko wa combo ungeendelea kutumia call moja iliyohakikishwa kushindikana kwa kila sibling.
-- **Usalama wa sibling**: sibling ambayo tayari iko katika hali ya kudumu (banned/credits_exhausted) au tayari iko kwenye cooldown ndefu zaidi haibadilishwi kamwe.
-- **Allowlist ya kipekee**: kupanua `EGRESS_BUCKETED_LOCK_PROVIDERS` ni uamuzi wa wazi wa owner; hakuna wiring ya jumla (pattern #10334/#10419). Query ya sibling hufunga allowlist hiyo hiyo badala ya kuirudia kama SQL literal, kwa hiyo kuipanua hubaki mabadiliko ya mstari mmoja.
-- **Mzunguko wa Egress IP, pande zote mbili**: dirisha la lookup (24h) ni pana zaidi kuliko TTL ya kashe ya egress-IP (dakika 5), kwa hiyo “IP ya mwisho inayojulikana” ni historia, si hali ya sasa. Ikiwa proxy ya connection ilizunguka ndani ya dirisha hilo, lock inaweza **kukosa** IP iliyoshirikiwa kwa kweli (IP iliyorekodiwa ni mpya na haijaisha quota) — na kwa ulinganifu inaweza **kupooza sibling ambayo tangu wakati huo imezunguka na kuondoka** kwenye IP iliyoisha quota. Hali ya pili hugharimu sibling hiyo dirisha moja la cooldown; zote mbili zinakubalika kama mipaka ya jitihada bora ya lookup inayotegemea historia.
-- **Gharama**: scans mbili zenye mipaka za `proxy_logs` (zilizochujwa kwa dirisha kupitia `idx_pl_timestamp`), tu wakati wa 429. Hakuna index mpya (migration 134
-  YAGNI). Imepimwa kwenye nakala ya DB yenye trafiki halisi ya ukubwa wa wastani; instance yenye throughput kubwa huhifadhi kwa uwiano rows nyingi zaidi katika dirisha hilohilo.
+- **Juhudi bora** : kufuli hutatua `egress_ip` ya mwisho inayojulikana ya muunganisho kutoka `proxy_logs` (dirisha la saa 24, linalolingana, hakuna kache). Cache baridi (egress IP haijawahi kuchunguzwa) au hakuna safu → muunganisho unaoshindwa bado umepozwa na tawi (iliyorekodiwa kama leo), hakuna ndugu aliyefungwa.
+- **Usiwahi terminal** : kupoeza ni dirisha la upendeleo linalofanya upya (`testStatus: "unavailable"`); hali ya kudumu haipatikani kamwe kutoka kwa ishara ya kiwango cha IP. miunganisho `disableCooling` inaruka tawi kabisa.
+- **Funga mabadiliko ya uzito kwa familia iliyoorodheshwa** : haya ni mabadiliko ya upeo, sio tu uboreshaji wa ndugu. opencode ni mtoa huduma wa `passthroughModels`, kwa hivyo kabla ya tawi hili 429 ilizalisha kufuli kwa kila MODEL; sasa inatoa — ya upunguzaji wa muunganisho ikijumuisha kwa mwendeshaji anayeendesha muunganisho mmoja bila ndugu hata kidogo. Huo ni uzito ambao jedwali la sheria ya opencode tayari limetangaza kuwa sahihi (`scope: "connection"`, `providerErrorRules.ts`), ambalo halijawahi kuheshimiwa hadi sasa kwa sababu opencode haiko ndani `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Tawi huandika ubaridi wa muunganisho unaoshindwa + `backoffLevel` yenyewe, ikiakisi tawi la wakala wa uunganisho, na kurudisha — kizuizi cha kila-modeli na njia ya jumla hapa chini haifikiwi kamwe.
+- **Combo pamoja** : kama tawi la wakala, upeo hupuuza kimakusudi upunguzaji wa kiwango cha `persistUnavailableState`/`isCombo` mpigaji simu combo hutumika kwa 429. Kufungia kwa kwa kila mfano sio aina dhaifu ya upeo huu, ni kitengo kisicho sahihi: haisemi chochote kuhusu IP iliyochoka, kwa hivyo mzunguko wa mchanganyiko ungeendelea kuwasha simu moja ambayo haikuhakikishwa kwa kila ndugu.
+- **Usalama wa ndugu** : ndugu ambaye tayari ni wa mwisho (banned/credits_exhausted) au ambaye tayari yuko katika hali tulivu ya muda mrefu haibadilishwi.
+- **Orodha ya ruhusa ya kipekee** : kupanua `EGRESS_BUCKETED_LOCK_PROVIDERS` ni uamuzi wa wazi wa mmiliki; hakuna wiring ya jumla (muundo #10334/#10419). Hoja ya ndugu hufunga orodha hiyo hiyo ya vibali badala ya kuirudia kama SQL halisi, kwa hivyo kuipanua kunasalia kuwa badiliko la mstari mmoja.
+- **Egress IP mzunguko, pande zote mbili** : dirisha la kuangalia (saa 24) ni pana zaidi kuliko kache ya egress-IP TTL (dakika 5), kwa hivyo " IP inayojulikana mwisho" ni historia, sio hali ya sasa. Ikiwa seva mbadala ya muunganisho itazungushwa ndani ya dirisha, kufuli inaweza** miss** IP iliyoshirikiwa kikweli ( IP iliyorekodiwa ni mpya, isiyoisha) — na kwa ulinganifu inaweza** tuliza ndugu ambaye tangu wakati huo amezunguka** kutoka kwa IP iliyochoka. Kesi ya pili inagharimu kwamba kaka dirisha moja la baridi; zote mbili zinakubaliwa na mipaka ya juhudi bora zaidi ya uchunguzi wa msingi wa historia.
+- **Gharama** : skana mbili zenye mipaka ya `proxy_logs` (dirisha-iliyochujwa kupitia `idx_pl_timestamp`), tu kwa mzunguko wa 429. Hakuna faharasa mpya (uhamiaji 134 YAGNI). Imepimwa kwa nakala DB trafiki halisi ya ukubwa wa wastani; mfano wa matokeo ya juu hushikilia safu mlalo sawia zaidi kwenye dirisha moja.
+
+---
 
 ## Vipengele vingine vya Ustahimilivu
 
@@ -689,7 +691,7 @@ iliyoisha. Vizuizi vya kweli:
 - **Weka upya-kufahamu uelekezaji** (v3.8.0) — inatanguliza miunganisho kwa muda wa kuweka upya kiasi.
 - **Uharibifu wa hali ya usuli** — Majibu API `background: true` yameharibika ili kusawazishwa na onyo.
 - **Utambuzi wa kikomo cha zana zinazobadilika** — huzuia watoa huduma wakati kikomo cha kuhesabu zana kinapofika.
-- **Kurudi nyuma kwa dharura** — kudhibitiwa na `OMNIROUTE_EMERGENCY_FALLBACK`; waendeshaji wanaweza kuibatilisha kutoka kwa ukurasa wa Bendera za Vipengee bila kuwasha upya.
+- **Kurudi nyuma kwa dharura** — kudhibitiwa na `OMNIROUTE_EMERGENCY_FALLBACK`; waendeshaji wanaweza kuibatilisha kutoka kwa ukurasa wa Bendera za Vipengee bila kuwasha upya. Vilengo vya mchanganyiko na uchunguzi wa kiotomatiki (jaribio la akaunti ya dashibodi, jaribio la moja kwa moja la mchanganyiko, tathmini) kamwe hazichukui, kwa hivyo jaribio huripoti hitilafu ya akaunti iliyojaribiwa yenyewe.
 
 ---
 
@@ -697,7 +699,10 @@ iliyoisha. Vizuizi vya kweli:
 
 Kikatiza saketi cha mtoa huduma, upunguzaji kasi wa muunganisho, na kufunga nje kwa mfano vyote huendeshwa ndani ya lango. Ikiwa mteja hawezi kufikia lango, anapata hitilafu ya uunganisho. OmniRoute haiwezi kukatiza kushindwa huko. Mteja anaamua kama atajaribu tena na ni ujumbe gani wa kuonyesha.
 
-OmniRoute kwa sasa haitoi urejesho wa upande wa mteja na haifafanui sera yake. Sanidi njia yoyote mbadala katika mteja au mbele ya lango.
+OmniRoute hushindwa haraka na husafirisha mrejesho wa moja kwa moja wa upande wa mteja. Kutuma maombi moja kwa moja kwa mtoa huduma huku lango likiwa chini kunaweza kuruka bajeti, sera muhimu, kanuni za ulinzi na kumbukumbu za maombi, na kutatoza akaunti ya mtoa huduma ya mtumiaji bila taarifa. Ili kutumia mteja bila OmniRoute, ibadilishe kwa uwazi:
+
+- `omniroute config disconnect claude` (au `codex`) inaelekeza mteja kwa mtoaji wake mwenyewe. Inafanya kazi na lango lililosimamishwa: huhariri faili ya usanidi ya mteja pekee na hutumia tena chelezo ndani `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (au `codex`) inaelekeza mteja nyuma kwa OmniRoute na mipangilio iliyohifadhiwa wakati imeunganishwa.
 
 - `GET /api/health` hukagua uhai bila uthibitishaji.
 - `GET /api/health/ping` hukagua utayari, ikijumuisha kama hifadhidata inajibu.

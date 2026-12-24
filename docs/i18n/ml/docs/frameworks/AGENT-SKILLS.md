@@ -143,66 +143,66 @@ A2A സ്കിൽ `list-capabilities`, 45 സ്കില്ലുകളുള
 
 ---
 
-## കാറ്റലോഗ് — 45 സ്കിൽ ID-കൾ
+## കാറ്റലോഗ് — 45 സ്കിൽ IDs
 
-### API സ്കില്ലുകൾ (23)
+### API കഴിവുകൾ (23)
 
-| ID                     | മേഖല            | എൻട്രി പോയിന്റ്                              |
-| :--------------------- | :-------------- | :------------------------------------------- |
-| `omni-auth`            | auth            | പ്രാമാണീകരണവും സെഷൻ മാനേജ്മെന്റും            |
-| `omni-providers`       | providers       | പ്രൊവൈഡർ കണക്ഷൻ മാനേജ്മെന്റ്                 |
-| `omni-models`          | models          | മോഡൽ കാറ്റലോഗും ശേഷികളും                     |
-| `omni-combos-routing`  | combos-routing  | കോംബോ റൂട്ടിങ് തന്ത്രങ്ങൾ                    |
-| `omni-api-keys`        | api-keys        | API കീ മാനേജ്മെന്റ്                          |
-| `omni-usage-logs`      | usage-logs      | ഉപയോഗത്തിന്റെയും ചെലവിന്റെയും ലോഗുകൾ         |
-| `omni-budget`          | budget          | ബജറ്റ് സംരക്ഷണങ്ങൾ                           |
-| `omni-settings`        | settings        | ഗ്ലോബൽ ക്രമീകരണങ്ങൾ                          |
-| `omni-proxies`         | proxies         | പ്രോക്സി പൂൾ മാനേജ്മെന്റ്                    |
-| `omni-cache`           | cache           | സെമാന്റിക് + പ്രോംപ്റ്റ് കാഷ്                |
-| `omni-compression`     | compression     | കോൺടെക്സ്റ്റ് കംപ്രഷൻ എൻജിനുകൾ               |
-| `omni-context-rtk`     | context-rtk     | RTK കംപ്രഷൻ                                  |
-| `omni-resilience`      | resilience      | സർക്യൂട്ട് ബ്രേക്കറുകൾ + കൂൾഡൗണുകൾ           |
-| `omni-cli-tools`       | cli-tools       | CLI ടൂളുകളുടെ REST പ്രോക്സി                  |
-| `omni-tunnels`         | tunnels         | ടണൽ മാനേജ്മെന്റ്                             |
-| `omni-sync-cloud`      | sync-cloud      | ക്ലൗഡ് സമന്വയം                               |
-| `omni-db-backups`      | db-backups      | ഡാറ്റാബേസ് ബാക്കപ്പുകൾ                       |
-| `omni-webhooks`        | webhooks        | വെബ്ഹുക്ക് ഇവന്റ് ഡിസ്പാച്ചർ                 |
-| `omni-mcp`             | mcp             | MCP സെർവർ (110 ടൂളുകൾ, 3 ട്രാൻസ്പോർട്ടുകൾ)   |
-| `omni-agents-a2a`      | agents-a2a      | A2A ഏജന്റ് പ്രോട്ടോക്കോൾ                     |
-| `omni-version-manager` | version-manager | പതിപ്പിന്റെയും അപ്ഡേറ്റിന്റെയും മാനേജ്മെന്റ് |
-| `omni-inference`       | inference       | നേരിട്ടുള്ള ഇൻഫറൻസ് / കംപ്ലീഷനുകൾ            |
+| ID                     | ഏരിയ               | എൻട്രി പോയിൻ്റ്                            |
+| :--------------------- | :----------------- | :----------------------------------------- |
+| `omni-auth`            | auth               | Auth + സെഷൻ മാനേജ്മെൻ്റ്                   |
+| `omni-providers`       | ദാതാക്കൾ           | ദാതാവിൻ്റെ കണക്ഷൻ മാനേജ്മെൻ്റ്             |
+| `omni-models`          | മോഡലുകൾ            | മോഡൽ കാറ്റലോഗും കഴിവുകളും                  |
+| `omni-combos-routing`  | കോമ്പോസ്-റൂട്ടിംഗ് | കോംബോ റൂട്ടിംഗ് തന്ത്രങ്ങൾ                 |
+| `omni-api-keys`        | api-കീകൾ           | API കീ മാനേജ്മെൻ്റ്                        |
+| `omni-usage-logs`      | ഉപയോഗരേഖകൾ         | ഉപയോഗവും ചെലവും ലോഗുകൾ                     |
+| `omni-budget`          | ബജറ്റ്             | ബജറ്റ് ഗാർഡുകൾ                             |
+| `omni-settings`        | ക്രമീകരണങ്ങൾ       | ആഗോള ക്രമീകരണങ്ങൾ                          |
+| `omni-proxies`         | പ്രോക്സികൾ         | പ്രോക്സി പൂൾ മാനേജ്മെൻ്റ്                  |
+| `omni-cache`           | കാഷെ               | സെമാൻ്റിക് + പ്രോംപ്റ്റ് കാഷെ              |
+| `omni-compression`     | കംപ്രഷൻ            | സന്ദർഭ കംപ്രഷൻ എഞ്ചിനുകൾ                   |
+| `omni-context-rtk`     | സന്ദർഭം-rtk        | RTK കംപ്രഷൻ                                |
+| `omni-resilience`      | പ്രതിരോധശേഷി       | സർക്യൂട്ട് ബ്രേക്കറുകൾ + കൂൾഡൗണുകൾ         |
+| `omni-cli-tools`       | cli-ടൂളുകൾ         | CLI ടൂളുകൾ REST പ്രോക്സി                   |
+| `omni-tunnels`         | തുരങ്കങ്ങൾ         | ടണൽ മാനേജ്മെൻ്റ്                           |
+| `omni-sync-cloud`      | സമന്വയം-മേഘം       | ക്ലൗഡ് സമന്വയം                             |
+| `omni-db-backups`      | db-ബാക്കപ്പുകൾ     | ഡാറ്റാബേസ് ബാക്കപ്പുകൾ                     |
+| `omni-webhooks`        | വെബ്ഹൂക്കുകൾ       | Webhook ഇവൻ്റ് ഡിസ്പാച്ചർ                  |
+| `omni-mcp`             | mcp                | MCP സെർവർ (110 ടൂളുകൾ, 3 ട്രാൻസ്പോർട്ടുകൾ) |
+| `omni-agents-a2a`      | agents-a2a         | A2A ഏജൻ്റ് പ്രോട്ടോക്കോൾ                   |
+| `omni-version-manager` | പതിപ്പ് മാനേജർ     | പതിപ്പും അപ്ഡേറ്റ് മാനേജ്മെൻ്റും           |
+| `omni-inference`       | അനുമാനം            | നേരിട്ടുള്ള അനുമാനം / പൂർത്തീകരണം          |
 
-### CLI സ്കില്ലുകൾ (21)
+### CLI കഴിവുകൾ (21)
 
-| ID                    | മേഖല               | CLI കമാൻഡ് റൂട്ട്       |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | ഏരിയ                | CLI കമാൻഡ് റൂട്ട്       |
+| :-------------------- | :------------------ | :---------------------- |
+| `cli-serve`           | cli-serve           | `omniroute serve`       |
+| `cli-health`          | ക്ലി-ആരോഗ്യം        | `omniroute health`      |
+| `cli-providers`       | ക്ലി-ദാതാക്കൾ       | `omniroute providers`   |
+| `cli-keys`            | ക്ലി-കീകൾ           | `omniroute keys`        |
+| `cli-models`          | ക്ലി മോഡലുകൾ        | `omniroute models`      |
+| `cli-chat`            | ക്ലി-ചാറ്റ്         | `omniroute chat`        |
+| `cli-routing`         | ക്ലൈ-റൂട്ടിംഗ്      | `omniroute combo`       |
+| `cli-resilience`      | ക്ലൈ-റെസിലൻസ്       | `omniroute resilience`  |
+| `cli-compression`     | ക്ലി-കംപ്രഷൻ        | `omniroute compression` |
+| `cli-contexts`        | ക്ലി-സന്ദർഭങ്ങൾ     | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-cost-ഉപയോഗം     | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp             | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a             | `omniroute a2a`         |
+| `cli-tunnel`          | ക്ലി-ടണൽ            | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync     | `omniroute backup`      |
+| `cli-policy-audit`    | ക്ലൈ-പോളിസി-ഓഡിറ്റ് | `omniroute policy`      |
+| `cli-batches`         | ക്ലി ബാച്ചുകൾ       | `omniroute batches`     |
+| `cli-eval`            | cli-eval            | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills  | `omniroute plugin`      |
+| `cli-setup`           | ക്ലി-സെറ്റപ്പ്      | `omniroute setup`       |
+| `cli-skill-collector` | ക്ലി-സെറ്റപ്പ്      | `omniroute skills`      |
 
 ### കോൺഫിഗറേഷൻ വർക്ക്ഫ്ലോ (1)
 
-| ID                 | മേഖല             | പ്രവേശന ബിന്ദു               |
-| :----------------- | :--------------- | :--------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI കോൺഫിഗറേഷൻ പ്രവാഹം |
+| ID                 | ഏരിയ             | എൻട്രി പോയിൻ്റ്                 |
+| :----------------- | :--------------- | :------------------------------ |
+| `config-codex-cli` | config-codex-cli | Codex CLI കോൺഫിഗറേഷൻ വർക്ക്ഫ്ലോ |
 
 ---
 

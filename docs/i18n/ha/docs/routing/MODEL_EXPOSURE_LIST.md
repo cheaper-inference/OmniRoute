@@ -51,13 +51,21 @@ Kamar lissafin da ke sama, kawai yana canza talla:
 
 ## Lean catalog (`leanCatalog`)
 
-Zaɓuɓɓuka na uku na boolean, `false` ta tsohuwa, don abokan ciniki waɗanda suka shaƙe kan dogon jerin `/v1/models` cike da bambance-bambancen roba (#9418, #13562). Sauya ɗaya ya shafi, ga jerin jama'a kawai:
+Zaɓuɓɓuka Boolean, `false` ta tsohuwa, ga abokan ciniki waɗanda suka shaƙe kan dogon jerin `/v1/models` cike da bambance-bambancen roba (#9418, #13562). Sauya ɗaya ya shafi, ga jerin jama'a kawai:
 
 - `hideAutoCombos` — ba a tallata abubuwan haɗin `auto/*` da aka gina a ciki;
 - `hideNoThinkVariants` — ba a tallata `no-think/*` ;
 - babu bambance-bambancen ƙoƙari-suffix (`-low` / `-medium` / `-high`), tasiri iri ɗaya kamar `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
-- Canonical prefixes kawai — kowane samfuri an jera shi sau ɗaya a ƙarƙashin ainihin mai ba da id ɗinsa maimakon sau biyu (alias + canonical). Tambayar `?prefix=alias|canonical|dual` bayyananne har yanzu tana nasara.
+- Canonical prefixes kawai — kowane samfuri an jera shi sau ɗaya a ƙarƙashin ainihin mai ba da id ɗinsa maimakon sau biyu (alias + canonical). Tambayar `?prefix=alias|canonical|dual` bayyananne har yanzu tana yin nasara.
 
 Naku combos zauna a cikin jerin. Juya shi a ciki** Saitunan → Rarraba → Model API jeri** , ko da `PATCH /api/settings {"leanCatalog": true}`.
 
 Kamar sauran jerin abubuwan da ke wannan shafin yana canza tallace-tallace kawai: kowane ɓoye id har yanzu yana tafiya lokacin da aka aiko shi a sarari, kuma kundin dashboard (`GET /api/models/catalog`) ba a taƙaita shi ba.
+
+## Mai bayarwa a cikin sunayen ƙirar (`catalogProviderInName`)
+
+Shigar boolean, `false` ta tsohuwa, ga abokan ciniki waɗanda kawai ke nuna `name` na samfuri don haka ba za su iya gaya wa mai ba da layin layi zuwa (#20369, #4516). Lokacin da ya kasance `true`, kowane layi na mai bada `name` a cikin jerin jama'a yana ƙarewa da ` · <Provider>`, misali `Claude Haiku 5.5 · OpenRouter`. Wannan lakabin yana buƙatar kunna tutar `MODEL_CATALOG_INCLUDE_NAMES`, wanda shine tsoho. Lokacin da aka kashe wannan tuta, jeri yana cire `name` daga kowane jere, don haka karimin ba ya bayyana ko da `catalogProviderInName` gaskiya ne.
+
+Juya shi a ciki** Saitunan → Rarraba → Model API jeri** , ko da `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Saitin yana canza sunaye nuni yayin adana samfurin IDs, kewayawa da matattarar kasida. Ana iya kunna shi ba tare da `leanCatalog`.

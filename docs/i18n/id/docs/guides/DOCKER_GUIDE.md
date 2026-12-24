@@ -229,34 +229,34 @@ Variabel lingkungan terkait:
 docker compose up -d --scale redis=0
 ```
 
-## Compose Produksi
+## Komposisi Produksi
 
-Untuk snapshot produksi terisolasi yang berjalan berdampingan dengan lingkungan pengembangan, gunakan `docker-compose.prod.yml`.
+Untuk snapshot produksi terisolasi yang berjalan bersama dev, gunakan `docker-compose.prod.yml`.
 
-| Detail                 | Nilai                                                                                               |
-| ---------------------- | --------------------------------------------------------------------------------------------------- |
-| File                   | `docker-compose.prod.yml`                                                                           |
-| Port dashboard default | `PROD_DASHBOARD_PORT=20130` (dipetakan ke `${DASHBOARD_PORT:-20128}` internal)                      |
-| Port API default       | `PROD_API_PORT=20131`                                                                               |
-| Image                  | `omniroute:prod` (dibuat dari target `runner-cli`)                                                  |
-| Container Redis        | `omniroute-redis-prod` (`redis:8.6.2`, volume khusus `redis-prod-data`)                             |
-| Volume data            | `omniroute-prod-data` (bernama, dipertahankan saat pembuatan ulang)                                 |
-| Pemeriksaan kesehatan  | `node healthcheck.mjs` + `redis-cli ping`, dengan `depends_on` yang bergantung pada kesehatan Redis |
+| Detil                 | Nilai                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| Mengajukan            | `docker-compose.prod.yml`                                                                    |
+| Port dasbor bawaan    | `PROD_DASHBOARD_PORT=20130` (dipetakan ke internal `${DASHBOARD_PORT:-20128}`)               |
+| Pelabuhan API bawaan  | `PROD_API_PORT=20131`                                                                        |
+| Gambar                | `omniroute:prod` (dibangun dari target `runner-cli` )                                        |
+| wadah Redis           | `omniroute-redis-prod` (`redis:8.8.5`, volume `redis-prod-data` khusus)                      |
+| Volume datanya        | `omniroute-prod-data` (dinamai, bertahan selama pembangunan kembali)                         |
+| Pemeriksaan kesehatan | `node healthcheck.mjs` + `redis-cli ping`, dengan `depends_on` berpagar pada kesehatan Redis |
 
 Cara menggunakan:
 
 ```bash
-# Buat dan mulai stack produksi
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Pantau log secara langsung
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Hentikan stack (pertahankan volume)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stack produksi berjalan secara paralel dengan compose pengembangan (nama container, port, dan volume yang berbeda), sehingga Anda dapat terus melakukan iterasi secara lokal saat produksi tetap berjalan.
+Tumpukan prod berjalan secara paralel dengan penulisan dev (nama kontainer, port, dan volume yang berbeda), sehingga Anda dapat terus melakukan iterasi secara lokal sementara produksi tetap berjalan.
 
 ## Tahapan Dockerfile
 
@@ -459,10 +459,10 @@ Panel tunnel endpoint (Cloudflare, Tailscale, ngrok) dapat ditampilkan atau dise
 
 ## Tag Gambar
 
-| Gambar                       | Menandai | Ukuran  | Keterangan                                                     |
-| ---------------------------- | -------- | ------- | -------------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | Paling tinggi** diterbitkan** SemVer stabil (bukan git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Sematkan tag kelas ini untuk GitOps                            |
+| Gambar                       | Menandai | Ukuran              | Keterangan                                                     |
+| ---------------------------- | -------- | ------------------- | -------------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB dikompresi | Paling tinggi** diterbitkan** SemVer stabil (bukan git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB dikompresi | Sematkan tag kelas ini untuk GitOps                            |
 
 Gambar yang sama dipublikasikan ke tiga repositori, dengan intisari per-arsitektur yang sama: `cheaperinference/omniroute` (Docker Hub, organisasi Inferensi Lebih Murah, mulai versi 3.8.53 dan seterusnya), `ghcr.io/cheaper-inference/omniroute` dan warisan `diegosouzapw/omniroute`, yang menyimpan riwayat penarikannya dan masih menerima setiap rilis. Penerapan `diegosouzapw/omniroute` yang ada terus diperbarui; mengganti nama gambar adalah opsional. Saluran pra-rilis `:next` / `:next-web` di bawah ini dipublikasikan hanya untuk `diegosouzapw/omniroute` dan GHCR.
 
@@ -532,7 +532,7 @@ docker compose up -d
 
 Build cabang rilis tidak akan pernah bisa memindahkan `latest`; hanya versi semantik stabil yang memenuhi syarat yang dapat mempromosikan penunjuk stabil. Gambar `next` mempertahankan pemeriksaan gambar rilis dan memblokir gerbang kerentanan KRITIS.
 
-**`latest` bukan jaminan mata uang untuk git.** Perbaikan yang digabungkan pada `main` atau pada cabang `release/v*` yang aktif adalah** bukan** di `:latest` hingga gambar SemVer stabil diterbitkan dan tugas publikasi mempromosikan `:latest` (intisari yang sama seperti SemVer). Jika `latest` terlihat terhenti sementara GitHub sudah menunjukkan perbaikan, tarik `:next` untuk menguji cabang rilis atau tunggu tag SemVer.
+**`latest` bukan jaminan mata uang untuk git.** Perbaikan yang digabungkan pada `main` atau pada cabang `release/v*` yang aktif adalah** bukan** dalam `:latest` hingga gambar SemVer stabil diterbitkan dan tugas publikasi mempromosikan `:latest` (intisari yang sama seperti SemVer). Jika `latest` terlihat terhenti sementara GitHub sudah menunjukkan perbaikan, tarik `:next` untuk menguji cabang rilis atau tunggu tag SemVer.
 
 | Anda ingin                                                                | Menggunakan                              |
 | ------------------------------------------------------------------------- | ---------------------------------------- |
