@@ -127,6 +127,11 @@
       "status": 400,
       "throws": true
     },
+    "serply-search": {
+      "message": "Provider \"serply-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "serpsearch-search": {
       "message": "Provider \"serpsearch-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,

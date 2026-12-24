@@ -76,6 +76,15 @@ const WAVE: MediaWaveExpectation[] = [
     quota: { amount: 0, unit: "queries", period: "month" },
     keyless: false,
   },
+  {
+    id: "serply-search",
+    alias: "serply-search",
+    collection: "SEARCH_PROVIDERS",
+    endpoints: { webSearch: { url: "https://api.serply.io/v1/search/", authHeader: "x-api-key" } },
+    hasFree: true,
+    quota: { amount: 0, unit: "queries", period: "month" },
+    keyless: false,
+  },
 ];
 const WAVE_MONTHLY_QUERIES = 1_000 + 200;
 
@@ -470,6 +479,30 @@ test("the serpbase key check reads the balance and rejects a 200 body that repor
   assert.equal(await check({ status: 1001 }), false);
   // No balance or too many requests still proves the key.
   assert.equal(await check({ status: 1020 }), true);
+});
+
+test("serply caps the page at ten and starts at the offset", async (t) => {
+  const { status, data, url, init, headers } = await search(
+    t,
+    "serply-search",
+    () =>
+      Response.json({
+        results: [{ title: "First", link: "https://example.com/1", description: "One" }],
+      }),
+    { offset: 7, max_results: 40, country: "br" }
+  );
+  assert.equal(status, 200, JSON.stringify(data));
+  assert.deepEqual(found(data), [["First", "https://example.com/1", "One"]]);
+  assert.equal(data.usage.search_cost_usd, 0.002);
+  assert.equal(url.origin + url.pathname, "https://api.serply.io/v1/search/");
+  assert.deepEqual(Object.fromEntries(url.searchParams), {
+    q: t.name,
+    num: "10",
+    start: "7",
+    gl: "br",
+  });
+  assert.equal(init.redirect, "error");
+  assert.equal(headers.get("X-Api-Key"), keyFor("serply-search"));
 });
 
 for (const { id } of WAVE) {

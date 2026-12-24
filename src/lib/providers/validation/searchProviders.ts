@@ -356,6 +356,10 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
     url: "https://api.serpbase.dev/account/credits",
     init: { method: "GET", headers: { Accept: "application/json", "X-API-Key": apiKey } },
   }),
+  "serply-search": (apiKey) => ({
+    url: "https://api.serply.io/v1/search/?q=test&num=1",
+    init: { method: "GET", headers: { Accept: "application/json", "X-Api-Key": apiKey } },
+  }),
   // ── Web-fetch providers (#4401) ──
   // firecrawl / jina-reader were added as webFetch-kind providers in #2645 with their
   // own executors but no validator, so the dashboard "Validate" step returned

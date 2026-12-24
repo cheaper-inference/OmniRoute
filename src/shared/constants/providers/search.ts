@@ -365,4 +365,18 @@ export const SEARCH_PROVIDERS = {
     authHint: "API key from the SerpBase dashboard",
     serviceKinds: ["webSearch"],
   },
+  "serply-search": {
+    id: "serply-search",
+    alias: "serply-search",
+    name: "Serply",
+    icon: "travel_explore",
+    color: "#1D4ED8",
+    textIcon: "SY",
+    website: "https://serply.io",
+    hasFree: true,
+    // https://serply.io/pricing
+    freeNote: "2,500 one-time credits, with no card, to use in the first 30 days.",
+    authHint: "API key from the Serply dashboard",
+    serviceKinds: ["webSearch"],
+  },
 };

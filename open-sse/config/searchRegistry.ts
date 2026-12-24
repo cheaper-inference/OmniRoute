@@ -716,6 +716,25 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,
   },
+
+  "serply-search": {
+    id: "serply-search",
+    name: "Serply",
+    baseUrl: "https://api.serply.io/v1/search/",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // https://serply.io/pricing: the smallest pack is $5 for 2,500 credits, one per search.
+    costPerQuery: 0.002,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 10,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
 };
 
 /** Summarize published recurring search quotas, excluding the unmetered sentinel. */
