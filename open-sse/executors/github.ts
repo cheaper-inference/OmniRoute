@@ -57,6 +57,21 @@ export interface RefreshedCopilotCredentials {
 
 type GithubExecutorConfig = ProviderConfig & Record<string, unknown>;
 
+/** The refresh result replaces the stored object, so it carries the other settings too. */
+function withCopilotToken(
+  settings: Record<string, unknown> | null | undefined,
+  copilot: { token: string; expiresAt: number }
+): Record<string, unknown> {
+  const next: Record<string, unknown> = {
+    ...settings,
+    copilotToken: copilot.token,
+    copilotTokenExpiresAt: copilot.expiresAt,
+  };
+  // Added for one request (chatCore/executionCredentials.ts). Stored, it would pin every route.
+  delete next.targetFormat;
+  return next;
+}
+
 /** Outcome of a Copilot `/auto` model selection (see ./github/autoModel.ts). */
 export type CopilotAutoResolution =
   | { ok: true; decision: CopilotAutoDecision; cached: boolean }
@@ -633,10 +648,7 @@ export class GithubExecutor extends BaseExecutor {
             ...githubTokens,
             copilotToken: copilotResult.token,
             copilotTokenExpiresAt: copilotResult.expiresAt,
-            providerSpecificData: {
-              copilotToken: copilotResult.token,
-              copilotTokenExpiresAt: copilotResult.expiresAt,
-            },
+            providerSpecificData: withCopilotToken(credentials.providerSpecificData, copilotResult),
           };
         }
         return githubTokens;
@@ -649,10 +661,7 @@ export class GithubExecutor extends BaseExecutor {
         refreshToken: credentials.refreshToken,
         copilotToken: copilotResult.token,
         copilotTokenExpiresAt: copilotResult.expiresAt,
-        providerSpecificData: {
-          copilotToken: copilotResult.token,
-          copilotTokenExpiresAt: copilotResult.expiresAt,
-        },
+        providerSpecificData: withCopilotToken(credentials.providerSpecificData, copilotResult),
       };
     }
 
