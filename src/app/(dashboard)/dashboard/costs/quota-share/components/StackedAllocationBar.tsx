@@ -38,6 +38,18 @@ export default function StackedAllocationBar({
     }
   }
 
+  const segments = allocations.map((alloc, i) => {
+    const keyUsage = perKeyMap[alloc.apiKeyId];
+    return {
+      alloc,
+      color: getSeriesColor(i),
+      label: keyLabels[alloc.apiKeyId] ?? alloc.apiKeyId,
+      consumedPercent:
+        keyUsage && keyUsage.fairShare > 0
+          ? Math.round((keyUsage.consumed / keyUsage.fairShare) * 100)
+          : null,
+    };
+  });
   const allocatedTotal = allocations.reduce((sum, alloc) => sum + (alloc.weight || 0), 0);
 
   return (
@@ -53,19 +65,10 @@ export default function StackedAllocationBar({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.min(Math.max(allocatedTotal, 0), 100)}
-        aria-valuetext={allocations
-          .map((alloc) => `${keyLabels[alloc.apiKeyId] ?? alloc.apiKeyId}: ${alloc.weight}%`)
-          .join(", ")}
+        aria-valuetext={segments.map(({ label, alloc }) => `${label}: ${alloc.weight}%`).join(", ")}
         className="flex h-3 rounded overflow-hidden w-full mb-2"
       >
-        {allocations.map((alloc, i) => {
-          const color = getSeriesColor(i);
-          const keyUsage = perKeyMap[alloc.apiKeyId];
-          let consumedPercent: number | null = null;
-          if (keyUsage && keyUsage.fairShare > 0) {
-            consumedPercent = Math.round((keyUsage.consumed / keyUsage.fairShare) * 100);
-          }
-          const label = keyLabels[alloc.apiKeyId] ?? alloc.apiKeyId;
+        {segments.map(({ alloc, color, label, consumedPercent }) => {
           const tooltipText =
             consumedPercent !== null
               ? `${label}: ${alloc.weight}% (${t("usedSuffix", { percent: consumedPercent })})`
@@ -83,14 +86,7 @@ export default function StackedAllocationBar({
 
       {/* Labels */}
       <div className="flex flex-wrap gap-x-3 gap-y-1">
-        {allocations.map((alloc, i) => {
-          const color = getSeriesColor(i);
-          const keyUsage = perKeyMap[alloc.apiKeyId];
-          let consumedPercent: number | null = null;
-          if (keyUsage && keyUsage.fairShare > 0) {
-            consumedPercent = Math.round((keyUsage.consumed / keyUsage.fairShare) * 100);
-          }
-          const label = keyLabels[alloc.apiKeyId] ?? alloc.apiKeyId;
+        {segments.map(({ alloc, color, label, consumedPercent }) => {
           return (
             <span key={alloc.apiKeyId} className="flex items-center gap-1 text-3xs text-text-muted">
               <span
