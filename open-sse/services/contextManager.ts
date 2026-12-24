@@ -14,6 +14,7 @@ import { parseModel } from "./model.ts";
 import { claudeModelRejectsAssistantPrefill } from "./assistantPrefillError.ts";
 import { isRegistryPassthroughProvider } from "./passthroughRegistry.ts";
 import { encodedStringLength, jsonLength } from "../utils/jsonSize.ts";
+import { isReasoningOnlyTurn } from "../utils/reasoningOnlyTurn.ts";
 
 // Default token limits per provider (fallbacks when not in registry)
 const DEFAULT_LIMITS: Record<string, number> = {
@@ -1165,8 +1166,14 @@ export function purifyHistory(
  *   - Claude: "tool_result message must be preceded by a tool_use message"
  *   - OpenAI: "Invalid message format"
  *   - Gemini: "Function response without function call"
+ *
+ * Assistant turns left without content and tool calls are dropped. With
+ * `keepReasoningOnlyTurns`, one that holds real reasoning stays, unless it ends the history.
  */
-export function fixToolPairs(messages: Record<string, unknown>[]) {
+export function fixToolPairs(
+  messages: Record<string, unknown>[],
+  options: { keepReasoningOnlyTurns?: boolean } = {}
+) {
   // Pass 1: Collect all tool_result IDs from user/tool messages
   const toolResultIds = new Set();
   for (const msg of messages) {
@@ -1235,9 +1242,12 @@ export function fixToolPairs(messages: Record<string, unknown>[]) {
     }
   }
 
+  const isKeptReasoningOnlyTurn = (msg: Record<string, unknown>, idx: number) =>
+    options.keepReasoningOnlyTurns === true && !isLastMessage(idx) && isReasoningOnlyTurn(msg);
+
   // Pass 4: Filter user/tool messages to remove tool_result without tool_use
   return filteredMessages
-    .map((msg) => {
+    .map((msg, idx) => {
       if (msg.role === "tool" && msg.tool_call_id) {
         if (!toolCallIds.has(msg.tool_call_id)) return null;
       }
@@ -1260,7 +1270,7 @@ export function fixToolPairs(messages: Record<string, unknown>[]) {
             ? msg.content.trim().length > 0
             : Array.isArray(msg.content) && msg.content.length > 0;
         const hasToolCalls = Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0;
-        if (!hasContent && !hasToolCalls) {
+        if (!hasContent && !hasToolCalls && !isKeptReasoningOnlyTurn(msg, idx)) {
           return null;
         }
       }
