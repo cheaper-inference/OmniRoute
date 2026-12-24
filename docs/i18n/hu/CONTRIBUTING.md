@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-A telepítéshez használjon saját függőségi fával rendelkező pénztárat. CI npm verziójának megfeleltetéséhez használja a tűt [config/ci/toolchain.json](config/ci/toolchain.json) ben.
+A telepítéshez használjon saját függőségi fával rendelkező pénztárat. CI npm verziójának megfeleltetéséhez használja a tűt [config/ci/toolchain.json](../../../config/ci/toolchain.json) ben.
 
 `setup:dev` előkészíti a zárolt Bun végrehajtható fájlt, ellenőrzi a telepített natív futtatókörnyezeteket, szinkronizálja `.env`, és telepíti a Husky hook-okat. Az integrációs csomag helyi futtatása előtt készítse elő a OpenCode végrehajtható fájlt.
 
@@ -43,13 +43,13 @@ Futtassa `npm run env:sync` a `.env` sablonból való létrehozásához, vagy hi
 
 A fejlesztés legfontosabb változói:
 
-| Változó                | Alapértelmezett fejlesztés | Leírás                     |
-| ---------------------- | -------------------------- | -------------------------- |
-| `PORT`                 | `20128`                    | Szerver port               |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`   | Alap URL a frontendhez     |
-| `JWT_SECRET`           | (indításkor generálva)     | JWT aláírási titok         |
-| `INITIAL_PASSWORD`     | `CHANGEME`                 | Első bejelentkezési jelszó |
-| `APP_LOG_LEVEL`        | `info`                     | Napló bőbeszédűségi szint  |
+| Változó                | Alapértelmezett fejlesztés | Leírás                                                                                                                                          |
+| ---------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                    | Szerver port                                                                                                                                    |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`   | Alap URL a frontendhez                                                                                                                          |
+| `JWT_SECRET`           | (indításkor generálva)     | JWT aláírási titok                                                                                                                              |
+| `INITIAL_PASSWORD`     | _(unset)_                  | Opcionális első rendszerindítási jelszó; hagyja beállítatlanul a bevezető varázslót (egyszeri rendszerindítási token a naplókban, off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                     | Napló bőbeszédűségi szint                                                                                                                       |
 
 ### Irányítópult beállításai
 
@@ -82,15 +82,15 @@ npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-A közreműködői build csak fordítási ellenőrzést hajt végre: nem állítja össze az önálló terjesztést, és nem épít fel opcionális natív csomagolási eszközöket. Használja a szokásos éles buildet, ha ellenőriznie kell a szállítható csomagot.
+A közreműködői build csak fordítási ellenőrzést hajt végre: nem állítja össze az önálló terjesztést, és nem épít fel opcionális natív csomagolási eszközöket. Használja a normál éles buildet, ha ellenőriznie kell a szállítható csomagot.
 
 ### Kimeneti elrendezés létrehozása
 
-| Címtár    | Tartalom                                                                    | Lánctalpas |
-| --------- | --------------------------------------------------------------------------- | ---------- |
-| `src/`    | Alkalmazás forrása (TypeScript / TSX)                                       | Igen       |
-| `.build/` | Köztes — `next build` kimenet (gitignored, `distDir = .build/next`)         | Nem        |
-| `dist/`   | `assembleStandalone` által összeállított — szállítható köteg (gitignorálva) | Nem        |
+| Címtár    | Tartalom                                                                      | Lánctalpas |
+| --------- | ----------------------------------------------------------------------------- | ---------- |
+| `src/`    | Alkalmazás forrása (TypeScript / TSX)                                         | Igen       |
+| `.build/` | Köztes — `next build` kimenet (gitignored, `distDir = .build/next`)           | Nem        |
+| `dist/`   | `assembleStandalone` által összeállított, szállítható — csomag (gitignorálva) | Nem        |
 
 Az építési folyamat egyetlen lépésben történik:
 
@@ -101,7 +101,7 @@ npm run build
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-Ezenkívül `npm run build:release` először mindkét könyvtárat megtisztítja, és `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kiírja telepítési integritás-őrzőként.
+`npm run build:release` emellett először mindkét könyvtárat megtisztítja, és `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kiírja telepítési integritás-őrzőként.
 
 `npm run build:contributor` csak a háttérben használható felépítési profilt használja. Ideiglenesen leállítja az irányítópult UI fájljait építés közben, megtartja API útvonalkezelőket, és visszaállítja az eredeti fájlokat a felépítés után. Használja `npm run build` az irányítópultot érintő UI módosításokhoz vagy a teljes kiadás érvényesítéséhez; a közreműködői profil nem helyettesíti a kiadás buildjét.
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Fedezeti megjegyzések:
 
 - `npm run test:coverage` törli `coverage/` t a `c8` futtatása előtt. Méri a fő egység tesztkészletének forráslefedettségét, nem tartalmazza `tests/**` és tartalmazza `open-sse/**`.
-- A lehívási kérelmeknek a lefedettségi kaput a helyén kell tartani** 60%+** statements/lines/functions/branches
+- `--check-coverage` jelzői 60%-os statements/lines/functions/branches. érvényesítenek. Ez [`AGENTS.md`](../../../AGENTS.md) 9. kemény szabályának abszolút alsó szintje, nem pedig az a sáv, amely a húzási kérést dönti el.
+- A blokkoló sáv a lefedettségi racsnis: a `coverage.*` mutató [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), a CI alapján megítélve** Lefedettség** ellenőrzés. Az aktuális értékeket abból a fájlból olvassa be, ne egy doc-ból: a kiadás `npm run quality:ratchet -- --update`-vel szigorítja őket. A 60%-os padlón áthaladó futás még mindig tönkreteheti a racsnit.
+- Egy tipikus fejlesztőgépen előfordulhat, hogy a monolit `npm run test:coverage` nem fejeződik be. Az egész programcsomag több tíz gigabájt nyers V8-as lefedettséget ír, és `c8` a futás végén az egészet hajtogatja. CI nem így futtatja. Minden egységszilánk összehajtja a saját lefedettségét, és a Lefedettség feladat egyetlen jelentésbe egyesíti a szilánk eredményeit ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), "Egységlefedettség: szilánkonként egyesítve" és "A lefedettségi racsnis `test-coverage`-ben fut" szakaszok).
+- A lehívási kérés eredményének elolvasásához nyissa meg azt** Lefedettség** ellenőrzés. A munka összefoglalója tartalmazza a lefedettségi jelentést és a racsnis eredményt, a `coverage-report` műtermék pedig `coverage-summary.json` és `coverage-report.md` értékeket tartalmazza. A feladat csak akkor fut le, ha minden egységszilánk futott és átment. Vázlatos lehívási kérelemnél a CI úgy minősíti, hogy nincs kódmódosítás, vagy egy piros szilánk után,** Lefedettség** kihagyottként jelenik meg, összefoglalás vagy műtermék nélkül. Egy nem vázlatos lekérési kérelemnél, amely megváltoztatja a kódot, és ennek a lerakatnak egy ágából lett megnyitva, a**PR Coverage Comment** állás megjegyzésként teszi közzé a jelentést. Amikor a Lefedettség nem futott, a megjegyzés szerint a lefedettség műterméke nem volt elérhető.
 - Ha egy PR megváltoztatja a gyártási kódot `src/`, `open-sse/`, `electron/` vagy `bin/` fájlokban, akkor ugyanabban a PR ben automatikus teszteket kell hozzáadnia vagy frissítenie.
 - `npm run coverage:report` kinyomtatja a részletes, fájlonkénti jelentést a legutóbbi lefedettségről
 - `npm run test:coverage:legacy` megőrzi a régebbi mérőszámot a történelmi összehasonlításhoz
@@ -219,7 +222,7 @@ Fedezeti megjegyzések:
 
 ### Pull Request Requirements
 
-A PR megnyitása előtt használja a [Hozzájárulás Golden Path funkcióját](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) a módosított hurok futtatásához. A teljes egységcsomag (4 CI szilánk), Vitest, a** 60%+** a lefedettség kapuja, és a termelési build a CI felelőssége. A — helyi futtatása nem ad olyan jelet, amelyet a PR ellenőrzések még nem adnak, és kisebb gépeken telítheti a gazdagépet (#8084):
+A PR megnyitása előtt használja a [Hozzájárulás Golden Path funkcióját](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) a módosított hurok futtatásához. A CI felelőssége a teljes egységcsomag ( CI-ben feldarabolva, lásd: [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, a lefedettségi padló és a racsnis (lásd fent a PR Lefedettségi megjegyzések #8084), valamint a termelési build a — felelőssége
 
 - Futtassa a módosítást lefedő tesztfájlokat: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Fuss `npm run lint`
@@ -421,7 +424,7 @@ Adja hozzá a modelldefiníciókat az `open-sse/config/providerRegistry.ts` fáj
 - [ ] A hibaválaszok `buildErrorBody()` / `sanitizeErrorMessage()` keresztül haladnak — nincs nyers veremnyom a választestekben (lásd: [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] A shell parancsok (`exec` / `spawn`) a futásidejű értékeket `env` keresztül adják át , nem karakterlánc interpoláción keresztül
 - [ ] Minden bemenet Zod sémákkal érvényesítve
-- [ ] Változásnapló** töredék** hozzáadva `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` alatt a felhasználót érintő változtatásokhoz (lásd [`changelog.d/README.md`](./changelog.d/README.md) ) — do** nem** `CHANGELOG.md` közvetlen szerkesztése; A töredékek a kiadás időpontjában összegyűlnek, és soha nem ütköznek PRs között
+- [ ] Változásnapló** töredék** hozzáadva `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` alatt a felhasználót érintő változtatásokhoz (lásd [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** nem** `CHANGELOG.md` közvetlen szerkesztése; A töredékek a kiadás időpontjában összegyűlnek, és soha nem ütköznek PRs között
 - [ ] Dokumentáció frissítve (ha van)
 - [ ] Nem nyitottak meg új CodeQL / Secret-Scanning riasztásokat, és nem utasítottak el egyet sem a megfelelő `docs/security/` dokumentumra hivatkozó technikai indoklással
 - [ ] Útvonalak , amelyek gyermekfolyamatokat (`/api/mcp/`, `/api/cli-tools/runtime/`) hoznak létre , amelyek `isLocalOnlyPath()` ként vannak besorolva `src/server/authz/routeGuard.ts` — ben lásd [#15 kemény szabályt](docs/security/ROUTE_GUARD_TIERS.md)

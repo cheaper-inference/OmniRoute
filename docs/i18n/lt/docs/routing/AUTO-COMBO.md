@@ -271,54 +271,51 @@ gaunami pirmieji stebėjimai.
 
 ## Režimų paketai
 
-6 iš anksto apibrėžti svorių profiliai faile `open-sse/services/autoCombo/modePacks.ts`. Kiekvienas paketas visiškai pakeičia numatytuosius svorius, kad atranka būtų nukreipta į vieną tikslą. Kiekvieno paketo svorių suma jau yra `1.0` (spausdinant keturių dešimtainių skaitmenų tikslumu — `0.9999`), todėl, kai paketas aktyvus, `normalizeScoringWeights()` neturi ko reikšmingai koreguoti — suapvalinus vertintojas taiko toliau pateiktas reikšmes.
+6 iš anksto nustatyti svorio profiliai `open-sse/services/autoCombo/modePacks.ts`. Kiekviena pakuotė pakeičia numatytuosius svorius, kad pasirinkimas būtų nukreiptas į vieną tikslą. Kiekvienos pakuotės suma jau yra `1.0` (`0.9999` atspausdinta keturių skaičių po kablelio tikslumu), todėl `normalizeScoringWeights()` neturi nieko prasmingo taisyti, kai paketas yra aktyvus — toliau pateiktos vertės, apvalinant, yra tos, kurias taiko taškų skaičiuotojas.
 
-| Veiksnys              | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| faktorius             | laivas greitai | sutaupyti  | pirmiausia kokybė | neprisijungus | pirmiausia patikimumas | chaoso režimas |
+| :-------------------- | :------------- | :--------- | :---------------- | :------------ | :--------------------- | :------------- |
+| `quota`               | 0.1133         | 0.1133     | 0.0752            | **0.3324**    | 0.1133                 | 0.0376         |
+| `health`              | 0.2667         | 0.1810     | 0.1714            | 0.2667        | **0.3524**             | **0.4000**     |
+| `costInv`             | 0.0276         | **0.3324** | 0.0276            | 0.0752        | 0.0181                 | 0.0140         |
+| `latencyInv`          | **0.3048**     | 0.0476     | 0.0476            | 0.0476        | 0.0476                 | 0.0186         |
+| `taskFit`             | 0.0952         | 0.0952     | **0.3524**        | 0.0000        | 0.0952                 | 0.1905         |
+| `stability`           | 0.0000         | 0.0476     | 0.1429            | 0.0952        | 0.1905                 | 0.1714         |
+| `tierPriority`        | 0.0376         | 0.0376     | 0.0276            | 0.0376        | 0.0276                 | 0.0040         |
+| `tierAffinity`        | 0.0000         | 0.0000     | 0.0000            | 0.0000        | 0.0000                 | 0.0000         |
+| `specificityMatch`    | 0.0000         | 0.0000     | 0.0000            | 0.0000        | 0.0000                 | 0.0000         |
+| `contextAffinity`     | 0.0095         | 0.0000     | 0.0000            | 0.0000        | 0.0000                 | 0.0186         |
+| `sessionAvailability` | 0.0476         | 0.0476     | 0.0476            | 0.0476        | 0.0476                 | 0.0476         |
+| `resetWindowAffinity` | 0.0000         | 0.0000     | 0.0000            | 0.0000        | 0.0000                 | 0.0000         |
+| `connectionDensity`   | 0.0476         | 0.0476     | 0.0476            | 0.0476        | 0.0476                 | 0.0476         |
+| `quality`             | 0.02           | 0.02       | **0.03**          | 0.02          | 0.02                   | 0.02           |
+| `reliability`         | 0.03           | 0.03       | 0.03              | 0.03          | **0.04**               | 0.03           |
 
 Pastabos:
 
-- **Paketai apima `quality` ir `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) ir visiškai pakeičia svorių žemėlapį (`weights = pack`, tai nėra suliejimas). `DEFAULT_WEIGHTS` apima `quality 0.03 / reliability 0`; pasirinkus `balanced`/`default`, šios numatytosios reikšmės išlieka, o pasirinkus paketą naudojamos pirmiau pateiktos jo reikšmės. Šaltame telkinyje (kai dar nėra stebėjimų, todėl `quality 0.5`, o `reliability 1`) šie du veiksniai prideda `+0.04`, naudojant bendrąjį paketą (`0.03 + 0.01`), `+0.045`, naudojant `quality-first`, ir `+0.05`, naudojant `reliability-first`.
-- `tierAffinity`, `specificityMatch` ir `resetWindowAffinity` kiekviename pakete yra aiškiai nustatyti į `0`.
-- Trumpa kiekvieno paketo prioritetų apžvalga:
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667 (mažos delsos, tinkamai veikiantys ryšiai)
-  - **cost-saver** → costInv 0.3324 (laimi pigiausi prieigos raktai)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03, didžiausia reikšmė iš visų paketų (geriausias užduočiai skirtas modelis, nuoseklus veikimas)
-  - **offline-friendly** → quota 0.3324 + health 0.2667 (didžiausia galima atsarga, neatsižvelgiant į spartą ar kainą)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04, didžiausia reikšmė iš visų paketų (mažiausiai netikėtumų)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905 (svorių paketas, kurį `auto/chaos` priskiria savo skydelio nariams; lygiagretus išskleidimas šių svorių neskaito ir tai nėra trikčių įterpimo profilis, žr. [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out))
+- **Pakuotėse yra `quality` ir `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) ir pakeiskite svorio žemėlapį didmeninė prekyba (`weights = pack`, o ne sujungimas). `DEFAULT_WEIGHTS` neša `quality 0.03 / reliability 0`; pasirinkus `balanced`/`default` išsaugomi šie numatytieji nustatymai, o pasirinkus paketą naudojamos aukščiau nurodytos paketo reikšmės. Šaltame baseine (pastebėjimų dar nėra, todėl `quality 0.5` ir `reliability 1`) šie du veiksniai prideda `+0.04` po bendruoju paketu (`0.03 + 0.01`), `+0.045` prie `quality-first` ir `+0.05` prie `reliability-first`.
+- `tierAffinity`, `specificityMatch` ir `resetWindowAffinity` yra aiškiai `0` kiekvienoje pakuotėje.
+- Kiekvienos pakuotės akcentas iš pirmo žvilgsnio:
+  - **laivas greitai** → latencyInv 0,3048 + Health 0,2667 (maža delsa, sveiki ryšiai)
+  - **sutaupyti** → costInv 0,3324 (laimi pigiausi žetonai)
+  - **pirmiausia kokybė** → taskFit 0,3524 + stabilumas 0,1429 + kokybė 0,03, aukščiausia iš visų paketų (geriausias užduoties modelis, nuoseklus)
+  - **neprisijungus** → kvota 0,3324 + sveikata 0,2667 (maksimalus aukštis, neatsižvelgiant į speed/cost)
+  - **pirmiausia patikimumas** → sveikata 0,3524 + stabilumas 0,1905 + patikimumas 0,04, didžiausias iš visų paketų (mažai staigmenų)
+  - **chaoso režimas** → health 0,4000 + taskFit 0,1905 (svorio paketas `auto/chaos` priskiria savo skydelio nariams; lygiagretus ventiliatoriaus išėjimas neskaito šių svorių, ir tai nėra gedimo įpurškimo profilis, žr. [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) )
 
-### Kiekvienos užklausos valdikliai (antraštės) — #6023 / #6024 / #6025 / #3470
+### Užklausų valdikliai (antraštės) — #6023 / #6024 / #6025 / #3470
 
-`auto` derinį galima valdyti **kiekvienai užklausai atskirai** naudojant tris antraštes ir nekeičiant
-išsaugotos derinio konfigūracijos. Jos taikomos tik `auto` strategijai ir tik tai užklausai,
-kurioje jos pateiktos; kai antraštės nėra, naudojamos išsaugotos derinio `modePack`/`budgetCap`/`budgetFallback`
-reikšmės.
+Galima vairuoti `auto` kombinezoną** pagal prašymą** per tris antraštes, nekeičiant kombinacijos saugomos konfigūracijos. Jie taikomi tik `auto` strategijai ir tik užklausai, kuri juos atlieka; kombinacijos išsaugotos `modePack`/`budgetCap`/`budgetFallback` naudojamos, kai antraštės nėra.
 
-| Antraštė                      | Priimamos reikšmės                                                                                                                                                                                                         | Poveikis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-Mode`            | iš anksto nustatytas pseudonimas (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) arba neapdorotas paketo pavadinimas (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Šiai užklausai pakeičia vertinimo svorius. `balanced`/`default` priverstinai taiko numatytuosius svorius (be paketo). Nežinomos reikšmės ignoruojamos (konfigūracija išsaugoma).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Budget`          | teigiamas skaičius (didžiausia USD suma vienai užklausai)                                                                                                                                                                  | Griežta išlaidų riba: kandidatai, kurių apskaičiuotos išlaidos ją viršija, prieš atranką atmetami. Kas nutinka, kai ją viršija **visi** kandidatai, nustatoma toliau aprašyta antrašte `X-OmniRoute-Budget-Fallback`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `X-OmniRoute-Budget-Fallback` | `cheapest` (numatytoji reikšmė, pseudonimai: `cheapest-viable`, `soft`) arba `strict` (pseudonimai: `block`, `hard`)                                                                                                       | `cheapest`: pasirenkamas visame sąraše pigiausias kandidatas, nors jis vis tiek viršija ribą (ankstesnė elgsena). `strict`: atsisakoma pasirinkti — užklausa nedelsiant nutraukiama pateikiant `HTTP 402`, užuot nepastebimai viršijus biudžetą. Nežinomos reikšmės ignoruojamos.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Effort`          | `auto` (kitos reikšmės rezervuotos)                                                                                                                                                                                        | Adaptyvus mąstymo biudžetas: kai užklausoje nėra **jokio** jokios formos samprotavimo lauko (`reasoning_effort`, `reasoning`, `thinking`), šliuzas nustato `auto` kaip `low` / `medium` / `high`, remdamasis deterministiniais užklausos struktūros signalais (paskutinio naudotojo pranešimo ilgiu, konteksto dydžiu iki paskutinio naudotojo pranešimo, ankstesniais įrankių rezultatais, įrankių ciklo gyliu). Signalų aprėptis ribojama dabartiniu veiksmu — viskas po paskutinio naudotojo pranešimo ignoruojama — todėl kiekvienai įrankių ciklo užklausai nustatomas tas pats lygis (būsenos nekintantis fiksavimas kiekvienam veiksmui, be sesijos būsenos ir be lygio didinimo ciklo viduryje, kuris pažeistų aukštesniojo lygmens raginimų podėlio prefiksus). Aiškiai nurodytas kliento samprotavimo laukas visada turi pirmenybę. Taikoma užklausoms, kurių aukštesniojo lygmens nukreipimas nustato OpenAI Chat Completions formatą (`targetFormat === FORMATS.OPENAI`) — `reasoning_effort` yra OpenAI formato laukas, todėl antraštė neturi jokio poveikio Claude arba Gemini skirtai užklausai (žr. `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). |
+| Antraštė                      | Priima                                                                                                                                                                                                                     | Efektas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-Mode`            | iš anksto nustatytas slapyvardis (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) arba neapdorotas paketo pavadinimas (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Nepaiso šios užklausos įvertinimo svorių. `balanced`/`default` priverčia numatytuosius svorius (be pakuotės). Nežinomos reikšmės ignoruojamos (konfigūracija išsaugota).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Budget`          | teigiamas skaičius (maks. USD užklausoje)                                                                                                                                                                                  | Griežtos kaštų ribos: kandidatai, kurių numatomos išlaidos ją viršija, prieš atranką išfiltruojami. Kas atsitinka, kai** kas** kandidatas viršija jį kontroliuoja `X-OmniRoute-Budget-Fallback` žemiau.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (numatytasis, slapyvardžiai: `cheapest-viable`, `soft`) arba `strict` (slapyvardžiai: `block`, `hard`)                                                                                                          | `cheapest`: grįžta prie pigiausio kandidato pasaulyje, nors jis vis tiek viršija ribą (senas elgesys). `strict`: atsisako pasirinkti — užklausa greitai žlunga naudojant `HTTP 402` o ne tyliai išleidžiant. Nežinomos reikšmės ignoruojamos.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Effort`          | `auto` (kitos vertės rezervuotos)                                                                                                                                                                                          | Naudojant OpenAI pokalbių užbaigimo tikslus, šliuzas išskiria `auto` į `low`, `medium` arba `high` nuo paskutinio vartotojo pranešimo, konteksto ilgio ir įrankio rezultatų, gautų prieš dabartinį posūkį. Ji ignoruoja įvykius po paskutinio vartotojo pranešimo, kad įrankio ciklo pastangos būtų stabilios. Aiškūs kliento valdikliai turi pirmenybę. `reasoning` objektas, kuriame yra tik loginis `exclude` valdo matomumą, todėl kiekvienas kombinuotas taikinys vis tiek gali panaudoti savo pastangas. Vartai išsaugo `exclude` ir prideda `reasoning.effort` prie objektų, kurie priima tą objektą. Antraštė neturi įtakos Claude arba Gemini tikslams (žr. `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). Pavyzdžiui, naudojant `reasoning: {"exclude": true}` `-medium` pagrindinis ir `-xhigh` atsarginis variantas reikalauja paslėptų argumentų, tačiau naudojami skirtingi pastangų lygiai. Siunčiant `reasoning: {"exclude": true, "effort": "low"}` išlaikomas `low` abiem bandymais. Vien tik matomumo vėliavėlė niekada neparenka prašymo prisitaikyti. |
 
 ```bash
-# Priverstinai naudoti sparčiausią profilį, apriboti šios užklausos kainą iki $0.05 ir griežtai blokuoti, užuot viršijus biudžetą
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -327,73 +324,85 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-Nustatymas yra grynoji funkcija (`open-sse/services/autoCombo/requestControls.ts`);
-nustatytos reikšmės perduodamos esamoms variklio `config.modePack` / `config.budgetCap` /
-`config.budgetFallback` įvestims. Derinyje išsaugota `config.budgetFallback` („strict“ |
-„cheapest“) nustato nuolatinę politiką; antraštė ją pakeičia vienai užklausai.
+Rezoliucija yra gryna funkcija (`open-sse/services/autoCombo/requestControls.ts`); išspręstos reikšmės maitina esamus variklio `config.modePack` / `config.budgetCap` / `config.budgetFallback` įėjimus. Kombinuotėje saugomas `config.budgetFallback` („griežtas“ | „pigiausias“) nustato nuolatinę politiką; antraštė nepaiso vienos užklausos.
 
-## Visos maršrutizavimo strategijos
+Naudojant nedidelį biudžetą, pirminiam pasirinkimui ir pakartotiniam bandymui naudojamas tas pats tinkamų modelių rinkinys, neatsižvelgiant į maršrutizatoriaus strategiją. Jei tinka bent vienas modelis, nepavykęs bandymas nepatenka į modelius, kurių numatoma kaina viršija lubas. Jei nė vienas iš pradinių kandidatų netinka, pradinėje pakartotinio bandymo eilėje lieka tik mažiausio įvertinimo modelis (-iai). Kitu atveju tinkamas tos pačios šeimos atkūrimas vis tiek gali naudoti brolį ir seserį, kuris nėra įtrauktas į derinį, bet tik su žinomu įvertinimu neviršijant viršutinės ribos (arba ne didesnis už mažiausią įvertinimą, kai taikomas švelnus atsarginis režimas). Esant griežtam biudžetui, susigrąžinimo sąmata taip pat turi būti žinoma neviršijant lubų.
 
-„OmniRoute“ derinių modulis palaiko **22 maršrutizavimo strategijas** (apibrėžtas faile `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Pats „Auto Combo“ modulis pasiekiamas naudojant `auto` strategiją; kitos strategijos galimos išsaugotiems deriniams.
+## Visos maršruto strategijos
 
-| Strategy            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Pirmojo tikslo sutvarkytas sąrašas su aiškiai nustatytu prioritetu                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `weighted`          | Proporcingas atsitiktinis parinkimas kiekvienai užklausai pagal tikslo svorį; kiti tikslai tampa atsarginiais (žr. toliau)                                                                                                                                                                                                                                                                                                                                                     |
-| `round-robin`       | Eiliškumas cikliškai pereina per tikslus lipniuose paketuose (pagal numatytuosius nustatymus – 3 sėkmingos užklausos vienam tikslui; žr. toliau)                                                                                                                                                                                                                                                                                                                               |
-| `context-relay`     | Prioritetinė tvarka ir perdavimo santrauka, kai pokalbis pereina į kitą paskyrą                                                                                                                                                                                                                                                                                                                                                                                                |
-| `fill-first`        | Užpildo kiekvieno tikslo kvotą prieš pereidamas prie kito                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `p2c`               | Parenka du tikslus ir teikia pirmenybę sveikesniam bei greitesniam                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `random`            | Kiekvienai užklausai atliekamas naujas Fisherio–Yateso maišymas; nuoseklios užklausos gali prasidėti tuo pačiu tikslu                                                                                                                                                                                                                                                                                                                                                          |
-| `least-used`        | Parenka tikslą, kuriam šiame derinyje užregistruota mažiausiai užklausų (pagal modelį ir paskyrą)                                                                                                                                                                                                                                                                                                                                                                              |
-| `cost-optimized`    | Pirmiausia bando kataloge nurodytą mažiausią įvesties žetono kainą; nežinomos kainos perkeliamos į galą (tai nėra galutinė užklausos kaina)                                                                                                                                                                                                                                                                                                                                    |
-| `reset-aware` ⭐    | Įvertina likusią sesijos ir savaitės kvotą bei atkūrimo skubumą; beveik lygiaverčiai tikslai rotuojami                                                                                                                                                                                                                                                                                                                                                                         |
-| `reset-window`      | Teikia pirmenybę tikslams, kurių kvotos laikotarpis baigsis greičiausiai                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `expiry-first`      | Pirmiausia naudoja paskyrą, kurios kvota kitu atveju liktų nepanaudota — pirmiausia pasirenkama paskyra, turinti daugiausia likučio ir artimiausią atkūrimo terminą                                                                                                                                                                                                                                                                                                            |
-| `headroom`          | Parenka tikslą, turintį daugiausia likusios kvotos                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `quota-weighted`    | Paskirsto užklausas pagal kvotos prieinamumą ir vykdomų užklausų apkrovą; išsaugo sesijos susiejimą                                                                                                                                                                                                                                                                                                                                                                            |
-| `strict-random`     | Maišoma kaladė kiekvienai kombinacijai: kiekvienas taikinys panaudojamas vieną kartą prieš maišant iš naujo; paskutinis vieno ciklo taikinys niekada nepradeda kito                                                                                                                                                                                                                                                                                                            |
-| `auto`              | Naudoti „Auto Combo“ vertinimą (16 veiksnių) — **rekomenduojama**                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `lkgp`              | Paskutinis žinomas geras kelias (pririšama prie paskutinio sėkmingo teikėjo, tada grįžtama prie taisyklių)                                                                                                                                                                                                                                                                                                                                                                     |
-| `context-optimized` | Pirmiausia bandyti didžiausią žinomą konteksto langą (išspręstos modelio galimybių ribos)                                                                                                                                                                                                                                                                                                                                                                                      |
-| `cache-optimized`   | Teikti pirmenybę tinkamam ryšiui, kuris, tikėtina, talpykloje turi užklausos priešdėlį (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                                                               |
-| `fusion` 🧬         | Lygiagrečiai išsiųsti užklausas modeli ų skydeliui, tada teisėjui susintetinti vieną atsakymą (žr. toliau)                                                                                                                                                                                                                                                                                                                                                                     |
-| `pipeline`          | Vykdyti taikinius nuosekliai, kiekvieno žingsnio išvestį perduodant kaip kito žingsnio įvestį; grąžinamas tik galutinis atsakymas (#6396)                                                                                                                                                                                                                                                                                                                                      |
-| `jev`               | Naudotojo surikiuotas nuostatų sąrašas; „TypeSafe Jev“ nustato, kurie įrašai bus vykdomi pagal šią užklausą. Laimėtojas pateikiamas pirmas, kiti priimti taikiniai išlaiko jūsų tvarką. Pasirenkama ir mokama funkcija: iškviečiama tik tada, kai įjungta `COMBO_JEV_STRATEGY_ENABLED` (pagal numatytuosius nustatymus išjungta); kiekvieno iškvietimo metu į api.typesafe.ai siunčiama riboto dydžio ištrauka. Jei funkcija nepasiekiama, grįžtama prie jūsų tvarkos (#15276) |
+OmniRoute kombinuoto variklio atramos** 22 maršruto parinkimo strategijos** (deklaruojama `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Pats „Auto Combo“ variklis veikia pagal `auto` strategiją; kiti galimi nuolatiniams deriniams.
 
-⭐ = Nauja v3.8.0 · 🧬 = Nauja v3.8.36
+| strategija          | Aprašymas                                                                                                                                                                                                                                                                                                                                                                                                           |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `priority`          | Pirmas tikslinis užsakytas sąrašas su aiškiu prioritetu                                                                                                                                                                                                                                                                                                                                                             |
+| `weighted`          | Proporcingas atsitiktinis burtų traukimas pagal užklausą pagal tikslinį svorį; kiti tikslai tampa atsarginiais (žr. toliau)                                                                                                                                                                                                                                                                                         |
+| `round-robin`       | Pereikite per taikinius iš eilės, lipniomis grupėmis (pagal numatytuosius nustatymus 3 sėkmingi taikiniai; žr. toliau)                                                                                                                                                                                                                                                                                              |
+| `context-relay`     | Prioritetinė tvarka ir perdavimo suvestinė, kai pokalbis perkeliamas į kitą paskyrą                                                                                                                                                                                                                                                                                                                                 |
+| `fill-first`        | Prieš pereidami prie kito, užpildykite kiekvieno taikinio kvotą                                                                                                                                                                                                                                                                                                                                                     |
+| `p2c`               | Išbandykite du taikinius ir rinkitės sveikesnį, greitesnį                                                                                                                                                                                                                                                                                                                                                           |
+| `random`            | Fresh Fisher-Yates shuffle pagal užsakymą; iš eilės užklausos gali prasidėti nuo to paties tikslo                                                                                                                                                                                                                                                                                                                   |
+| `least-used`        | Pasirinkite tikslą su mažiausiai įrašytų užklausų šiame derinyje (vienai modelio + paskyrai)                                                                                                                                                                                                                                                                                                                        |
+| `cost-optimized`    | Pirmiausia išbandykite mažiausią katalogo įvesties žetono kainą; nežinomos kainos galioja paskutinės (ne galutinė užklausos kaina)                                                                                                                                                                                                                                                                                  |
+| `reset-aware` ⭐    | Užbaikite likusią sesiją ir savaitės kvotą bei skubos atstatymą; šalia kaklaraiščiai sukasi                                                                                                                                                                                                                                                                                                                         |
+| `reset-window`      | Pirmenybę teikite taikiniams, kurių kvotos langas nustatomas iš naujo greičiau                                                                                                                                                                                                                                                                                                                                      |
+| `expiry-first`      | Išleiskite sąskaitą, kurios kvota kitu atveju pasibaigtų nepanaudota pirmiausia — didžiausias likutis su artimiausiu iš naujo nustatytu terminu eina pirmas                                                                                                                                                                                                                                                         |
+| `headroom`          | Pasirinkite taikinį su daugiausiai likusių kvotų                                                                                                                                                                                                                                                                                                                                                                    |
+| `quota-weighted`    | Paskirstyti užklausas pagal kvotų prieinamumą ir apkrovą skrydžio metu; išsaugoti seanso giminingumą                                                                                                                                                                                                                                                                                                                |
+| `strict-random`     | Sumaišytas kaladės derinys: kiekvienas taikinys naudojamas vieną kartą prieš permaišant; paskutinis iš vieno ciklo niekada nepradeda kito                                                                                                                                                                                                                                                                           |
+| `auto`              | Naudokite automatinio derinimo (16 koeficientų) —** rekomenduojama**                                                                                                                                                                                                                                                                                                                                                |
+| `lkgp`              | Paskutinis žinomas geras kelias (smeigtukai prie paskutinio sėkmingo teikėjo, tada grįžta prie taisyklių)                                                                                                                                                                                                                                                                                                           |
+| `context-optimized` | Pirmiausia išbandykite didžiausią žinomą konteksto langą (išspręstos modelio galimybių ribos)                                                                                                                                                                                                                                                                                                                       |
+| `cache-optimized`   | Pirmenybę teikite tinkamam ryšiui, kuriame greičiausiai bus raginimo priešdėlis talpykloje (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                |
+| `fusion` 🧬         | Lygiagrečiai pasinerkite į modelių grupę, tada per teisėją susintetinkite vieną atsakymą (žr. toliau)                                                                                                                                                                                                                                                                                                               |
+| `pipeline`          | Vykdykite taikinius nuosekliai, įvesdami kiekvieno žingsnio išvestį į kito žingsnio įvestį; grąžinamas tik galutinis atsakymas (#6396)                                                                                                                                                                                                                                                                              |
+| `jev`               | Vartotojo reitinguotų pirmenybių sąrašas; TypeSafe Jev pripažįsta, kurie įrašai atitinka šią užklausą. Nugalėtojas pirmas, kiti priimti taikiniai išlaiko jūsų užsakymą. Pasirinkimas ir mokamas: skambinama tik tada, kai įjungtas `COMBO_JEV_STRATEGY_ENABLED` (numatytasis išjungtas); kiekvienas skambutis siunčia ribotą ištrauką adresu api.typesafe.ai. Grįžta į jūsų užsakymą, kai jo nepasiekiama (#15276) |
 
-Strategija `jev` atlieka mokamus „TypeSafe“ iškvietimus tik tada, kai įjungta `COMBO_JEV_STRATEGY_ENABLED`.
-Vien tik išsaugotas „TypeSafe“ raktas jos neįjungia. Kai vėliava išjungta, kombinacija išlaiko
-operatoriaus tvarką neatlikdama šio iškvietimo (`open-sse/services/combo/jevAsk.ts`).
+⭐ = Nauja 3.8.0 versijoje · 🧬 = Nauja v3.8.36
+
+`jev` strategija moka mokamus TypeSafe skambučius tik tada, kai įjungtas `COMBO_JEV_STRATEGY_ENABLED`. Vien tik išsaugotas TypeSafe raktas jo neįgalina. Kai vėliavėlė išjungta, kombinacija išlaiko operatoriaus įsakymą be skambučio (`open-sse/services/combo/jevAsk.ts`).
+
+### Prioritetinė tvarka ir užklausų suderinamumas
+
+`priority` prasideda kombinacijoje išsaugota tvarka. Tai yra pradinė padėtis, o ne pažadas, kad kiekvienai užklausai bus bandoma pirmą kartą sukonfigūruoti taikinį.
+
+Pavyzdžiui, trumpa užklausa gali išlaikyti išsaugotą užsakymą, o ilga užklausa pirmiausia gali išbandyti žemesnio reitingo modelį. Jei apskaičiuota, kad užklausa viršija žinomą taikinio konteksto ribą ir lieka keli kandidatai, suderinamumo filtras gali reklamuoti taikinius, kurie atrodo tinkami. Į sąmatą gali būti įtrauktas ir įvesties, ir prašomas išvesties biudžetas. Reklamuojami tikslai išsaugo savo išsaugotą tvarką, o objektai su per mažo dydžio arba nežinomu konteksto langu seka juos, taip pat išsaugota tvarka. Per mažo dydžio arba nežinomo konteksto langas savaime nėra griežta išimtis. Vienu atveju derinimo taikiniai vis dar perskirstomi: kai įvertinimas viršija rankinio konteksto nepaisymą, bet ne daugiau nei penkis kartus, pirmiausia eina derinimo tikslai su išsaugotu nepaisymu, tada rankinio nepaisymo tikslas, tada derinimo tikslai, kurių riba pateikiama tik iš katalogo. Išsaugotas nepaisymas gali atsirasti dėl automatinio modelio aptikimo ir operatoriaus redagavimo.
+
+Kombinuota parinktis `demoteZeroOutputHeadroom`, pagal numatytuosius nustatymus išjungta, taip pat leidžia prašomai išvestiei pakeisti tvarką. Kai jis įjungtas, kai užklausoje prašoma pagrįsti, o samprotavimo tikslo žinomos išvesties ribos yra lygios `max_tokens`, prieš prasidedant atsakymui bandomi vėlesni tikslai su žinoma didesne riba. Įjunkite jį išplėstiniuose kombinacijos nustatymuose ("Pirmiausia išbandykite modelius su daugiau išvesties vietos") arba nustatykite kombinacijos `config`. Pasaulinis derinys yra numatytieji, o teikėjas nepaiso jo atsisakymo.
+
+Ši parinktis keičia tik tvarką. Jis niekada nekelia kliento `max_tokens`, todėl savaime siunčia tą pačią vertę į taikinį su didesnėmis lubomis (`open-sse/services/reasoningTokenBuffer.ts`). Didesnės lubos naudojamos dviem atvejais:
+
+- OpenAI formato užklausa nukreipiama į Claude formato taikinį su skaitmeniniu mąstymo biudžetu. Vertėjas prideda tą biudžetą prie `max_tokens` iki tikslo lubų (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
+- `OMNIROUTE_REASONING_MIN_BUDGET` nustatytas virš prašomos vertės. Tada OmniRoute pakelia `max_tokens` į tą aukštą, iki tikslo lubų.
+
+Keturi dalykai riboja pokyčius:
+
+- Tikslas, nustatytas žengti į priekį tik išnaudojus kvotą, išlaiko savo vietą, ir joks vėlesnis tikslas nejuda į priekį.
+- `weighted` kombinacijoje taikinys, kurio žingsnis turi `0` svorį, niekada nejuda į priekį. Tai lieka atsarga.
+- Tikslas su nežinomu konteksto langu niekada nepraleidžia to, kuris, kaip žinoma, tinka.
+- `outputLimitAdvisory: true` išlaiko išsaugotą tvarką.
+
+Parinktis neturi jokios įtakos `round-robin`, `jev`, `fusion` ir `pipeline` deriniuose. Ji taip pat nepertvarko kombinacijos, kuri vykdo įdėtą kombinaciją su `nestedComboMode: "execute"` įrašų; įdėtas derinys atitinka savo nustatymus. Tokiose strategijose kaip `cost-optimized`, `least-used` ir `random` greitosios talpyklos giminingumas veikia vėliau ir vėl gali pertvarkyti taikinius.
+
+Atskirai, jei įgalinta `evalRouting`, tinkami naujausi vertinimo rezultatai gali pertvarkyti taikinius prieš paleidžiant suderinamumo filtrą.
+
+Tirdami eilės pakeitimą, palyginkite bandomus tikrosios užklausos tikslus su išsaugotu sąrašu. Patikrinkite, ar nėra „eval“ pagrįsto maršruto parinkimo, taip pat taikinių konteksto langus ir nepaisymus. `Trying model N/M` žurnale pateikiama padėtis užklausos bandymo eilėje, o ne sukonfigūruotas lizdas. MCP įrankis `omniroute_simulate_route` praneša apie atsarginį medį iš sukonfigūruoto sąrašo. Jis priima sąnaudų skaičiavimo prieigos raktą, o ne užklausos turinį, ir nevykdo tiesioginio užklausos suderinamumo filtro. Todėl trumpas zondas arba modeliavimas gali rodyti kitokią tvarką nei ilga užklausa.
 
 ### `weighted` semantika
 
-`weighted` yra **proporcingas atsitiktinis pasirinkimas kiekvienai užklausai**
-(`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), o ne išlyginimo mechanizmas:
+`weighted` yra a** proporcinis atsitiktinis burtų traukimas pagal užklausą** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), o ne ekvalaizeris:
 
-- Kiekvienai užklausai su tikimybe `weight / totalWeight` pasirenkamas **vienas** žingsnis; likę žingsniai
-  surikiuojami mažėjančia svorio tvarka ir sudaro atsarginę tos užklausos grandinę.
-- Žingsnis, kurio svoris yra `0` (arba jo nėra), **niekada nepasirenkamas**, kol bet kurio kito žingsnio
-  svoris yra > 0 — jis gali būti naudojamas tik kaip atsarginis po to, kai pasirinktas žingsnis nepavyksta. Tik tada, kai **visi**
-  svoriai yra 0, pasirinkimas tampa tolygus.
-- Žingsniai, kurių visi taikiniai nepasiekiami — teikėjo grandinės pertraukiklis `OPEN`, ryšio
-  atvėsimo laikotarpis, modelio blokavimas — pašalinami iš pasirinkimo prieš jam įvykstant
-  (`open-sse/services/combo/targetResolution.ts`), todėl vienas sveikas žingsnis gali laikinai laimėti kiekvieną užklausą.
-- `stickyWeightedLimit` (kombinacijos konfigūracija, numatytoji reikšmė `1` = išjungta) pririša pasirinktą žingsnį nustatytam iš eilės einančių sėkmingų vykdymų skaičiui, prieš pasirenkant iš naujo.
+- Kiekvienas prašymas pritraukia** vienas** žingsnis su tikimybe `weight / totalWeight`; likę žingsniai yra išdėstyti mažėjančiu svoriu kaip tos užklausos atsargine grandine.
+- Žingsnis, kurio svoris yra `0` (arba jo nėra), yra** niekada nenupieštas** nors bet kurio kito žingsnio svoris yra > 0 — jis gali būti naudojamas tik kaip atsarginė priemonė, kai nubrėžtas žingsnis nepavyksta. Tik kai** visi** svoriai yra 0 ar pasirinkimas tampa vienodas.
+- Veiksmai, kurių tikslai yra nepasiekiami — teikėjo grandinės pertraukiklis `OPEN`, ryšio atšalimas, modelio blokavimas — pašalinami iš burtų traukimo prieš tai įvykstant (`open-sse/services/combo/targetResolution.ts`), todėl vienas sveikas veiksmas gali laikinai laimėti kiekvieną užklausą.
+- `stickyWeightedLimit` (kombinuota konfigūracija, numatytoji `1` = išjungta) prisega nubrėžtą žingsnį daugeliui sėkmingų iš eilės prieš piešimą iš naujo.
 
-Griežtai rotacijai naudokite `round-robin`; vienodi `weighted` svoriai užtikrina statistinį, bet ne griežtą balansą.
+Griežtai sukimui naudokite `round-robin`; vienodi `weighted` svoriai suteikia statistinį — ne griežtą — balansą.
 
-### Agentinis pipeline režimas
+### Agento dujotiekio režimas
 
-`pipeline` kombinacija, turinti bent du modelius, gali pasirinktinai naudoti planuotojo / vykdytojo maršrutizavimą su
-`config.agenticOrchestration.enabled`. Pirmasis taikinys atsakingas už planavimą ir galutinius atsakymus;
-antrasis taikinys generuoja klientui būdingus įrankių iškvietimus. „OmniRoute“ aptinka įrankio rezultato tęsinius iš užklausos protokolo,
-klausia planuotojo, ar reikia dar vieno įrankio etapo, ir dinamiškai nustato, ar galutinis žingsnis, matomas klientui,
-bus vykdytojas, ar planuotojas.
+`pipeline` derinys su mažiausiai dviem modeliais gali pasirinkti planner/executor maršrutą su `config.agenticOrchestration.enabled`. Pirmajam taikiniui priklauso planavimas ir galutiniai atsakymai; antrasis tikslas siunčia kliento įrankio iškvietimus. OmniRoute aptinka įrankio rezultatų tęsinius iš užklausos protokolo, klausia planuotojo, ar reikalingas kitas įrankio ciklas, ir dinamiškai paverčia vykdytoją arba planuotoją galutiniu klientui skirtu žingsniu.
 
-Pasirinktinė `config.agenticOrchestration.contextCompaction` prieš kiekvieną planuotojo arba vykdytojo išsiuntimą taiko atskirą
-naudingosios informacijos biudžetą. Įjunkite ją aiškiai:
+Neprivaloma `config.agenticOrchestration.contextCompaction` taiko atskirą naudingosios apkrovos biudžetą prieš kiekvieną planuotojo ar vykdytojo išsiuntimą. Aiškiai įjunkite:
 
 ```json
 {
@@ -405,25 +414,11 @@ naudingosios informacijos biudžetą. Įjunkite ją aiškiai:
 }
 ```
 
-Tai yra operatoriaus pasirinkti serializuoto JSON simbolių biudžetai, o ne žetonų konteksto langai ar garantuotos aukštesnio lygio sistemos ribos. Tikslūs modelių ID pakeičia numatytąją reikšmę.
-Viršijus ribą, glaudinant pašalinami identiški įrankių aprašai, per dideli įrankių įrodymai sutrumpinami naudojant santrauką, o senos užbaigtos istorijos grupės pašalinamos siekiant tikslinio santykio. Išsaugomos sistemos / kūrėjo instrukcijos, naujausia naudotojo užklausa, paskutinis įrankio etapas, įskaitant lygiagrečius iškvietimus / rezultatus, ir pagrindinė „Gemini“ maršrutizavimo instrukcija.
-Aukščiausio lygio instrukcijos ir įrankių nustatymai išsaugomi. Praleidimo žymeklis nurodo pašalintą istoriją; tai yra deterministinis sutrumpinimas, o ne semantinė santrauka. Jei pririštas kontekstas vis dar viršija biudžetą, užklausa grąžina 413 prieš susisiekdama su modeliu.
-Kai glaudinimas išjungtas arba riba neviršyta, užklausa perduodama nepakeista.
+Tai yra nuoseklūs JSON simbolių biudžetai, kuriuos pasirenka operatorius, o ne prieigos rakto konteksto langai arba garantuoti viršutiniai apribojimai. Tikslus modelis IDs nepaiso numatytojo. Virš slenksčio sutankinimas pašalina identiškus įrankių apibrėžimus, apkarpo pernelyg didelius įrankio įrodymus su santrauka ir pašalina senas išsamias istorijos grupes, kad būtų pasiektas tikslinis santykis. Jame išsaugomos system/developer instrukcijos, naujausia vartotojo užklausa, paskutinis įrankio ciklas, įskaitant lygiagrečią calls/results, ir Gemini pagrindinė maršruto parinkimo instrukcija. Išsaugomos aukščiausio lygio instrukcijos ir įrankių nustatymai. Praleidimo žymeklis įrašo pašalintą istoriją; tai deterministinis apipjaustymas, o ne semantinė santrauka. Jei prisegtas kontekstas vis tiek viršija biudžetą, užklausa grąžina 413 prieš susisiekiant su modeliu. Kai sutankinimas išjungtas arba žemiau slenksčio, užklausa perduodama nepakitusi.
 
-Tęsiant po įrankio rezultato, OmniRoute taip pat sustabdo vykdymą, kai du iš eilės
-užbaigti raundai pakartoja tuos pačius įrankių iškvietimus su nepakitusiais rezultatais arba kai
-visi aiškiai pažymėti rezultatai dviejuose iš eilės raunduose buvo nesėkmingi. Pasikeitę rezultatai
-leidžia pakartotinius iškvietimus (pavyzdžiui, apklausą). Apsauga nustatoma iš naujo gavus naują
-naudotojo užklausą, lygiagrečiai vykdomus iškvietimus sugrupuoja į vieną raundą ir palaiko
-Anthropic, Chat Completions, Responses bei Gemini istorijas. Planavimo komponentas gauna priežastį
-ir pateikia galutinį atsakymą, net jei paprašo dar vieno įrankių raundo.
+Tęsiant įrankio rezultatą, OmniRoute taip pat sustabdo vykdymą, kai du iš eilės užbaigti raundai kartoja tuos pačius įrankio iškvietimus nepakitę rezultato arba kai kiekvienas aiškiai pažymėtas rezultatas per du raundus iš eilės nepavyko. Pasikeitę rezultatai leidžia pakartotinai skambinti (pavyzdžiui, apklausa). Apsauga iš naujo nustatoma pagal naują vartotojo užklausą, sugrupuoja lygiagrečius skambučius į vieną raundą ir palaiko Anthropic, pokalbių užbaigimus, atsakymus ir Gemini istorijas. Planuotojas gauna priežastį ir jam priklauso galutinis atsakymas, net jei jis prašo kito įrankio etapo.
 
-Papildomi modeliai po antrojo taikinio yra išdėstyti kaip vykdytojo atsarginiai variantai. Nesėkmingas
-HTTP atsakas arba transporto išimtis pereina prie kito vykdytojo, perduodant tą patį planavimo
-sprendimą ir savuosius įrankius, tačiau naudojant to vykdytojo žingsnio raginimą ir išspręstą
-prisijungimą. Pirmasis sėkmingas atsakas grąžinamas nepakeistas, įskaitant SSE srautinį perdavimą;
-nesėkmių, įvykusių jau prasidėjus sėkmingam srautui, čia pakartoti negalima. Jei visi vykdytojai
-nesėkmingi, grąžinama paskutinė nesėkmė. Kliento nutraukimas sustabdo siuntimą.
+Papildomi modeliai po antrojo tikslo yra užsakomos vykdytojo atsarginės kopijos. Nesėkmingas HTTP atsakymas arba transportavimo išimtis perduodama kitam vykdytojui, turinčiam tą patį planuotojo sprendimą ir vietinius įrankius, tačiau paties vykdytojo veiksmų raginimas ir išspręstas ryšys. Pirmasis sėkmingas atsakymas grąžinamas nepakeistas, įskaitant SSE srautinį perdavimą; gedimų po sėkmingo srauto pradžios čia negalima bandyti iš naujo. Jei nepavyksta visiems vykdytojams, grąžinamas paskutinis gedimas. Klientas nutraukia siuntimo sustabdymą.
 
 ```json
 {
@@ -435,73 +430,27 @@ nesėkmingi, grąžinama paskutinė nesėkmė. Kliento nutraukimas sustabdo siun
 }
 ```
 
-Vykdytojas viename atsake gali pateikti kelis nepriklausomus iškvietimus. Priklausomi iškvietimai
-apdorojami vėlesniuose kliento įrankio rezultato etapuose, o planavimo komponentas peržiūri kiekvieną
-rezultatą. `maxToolRounds` numatytoji reikšmė yra `8`, priimamos reikšmės nuo `1` iki `32`; ją
-pasiekus planavimo komponentas turi pateikti geriausią galimą galutinį atsakymą. Vidiniai planavimo
-komponento sprendimai buferizuojami, o pasirinktas klientui skirtas atsakas išsaugo pradinę
-srautinio perdavimo nuostatą.
+Vykdytojas vienu atsakymu gali išsiųsti kelis nepriklausomus skambučius. Priklausomi skambučiai tvarkomi vėlesniais kliento įrankio rezultato posūkiais, planuotojui peržiūrint kiekvieną rezultatą. `maxToolRounds` pagal nutylėjimą yra `8` ir priima `1`–`32`; pasiekęs planuotojas turi pateikti geriausią galimą galutinį atsakymą. Vidiniai planuotojo sprendimai saugomi buferyje, o pasirinktas kliento atsakymas išsaugo pirminę srautinio perdavimo nuostatas.
 
-### `round-robin` prisegtas paketas ir paskyrų išplėtimas
+### `round-robin` lipnus paketas ir paskyros išplėtimas
 
-Round-robin veikia paketais, o ne po vieną užklausą kiekvienam žingsniui:
+Apklausa vykdoma grupėmis, o ne viena užklausa per žingsnį:
 
-- `stickyRoundRobinLimit` (kombinacijos konfigūracija, tada `comboStickyRoundRobinLimit`, tada
-  `settings.stickyRoundRobinLimit`, numatytoji reikšmė **3**) išlaiko tą patį taikinį nurodytą
-  iš eilės einančių sėkmių skaičių prieš pereinant prie kito. Nustatykite kombinacijos
-  perrašą į `1`, jei norite keisti taikinį po kiekvienos užklausos. Kombinacijos redaktorius
-  rodo efektyvią reikšmę ir jos šaltinio lygmenį.
-- `connectionAwareExpansion` (kombinacijos konfigūracija, tada nuostatos, numatytoji reikšmė
-  **false**) prieš rotaciją išplečia kiekvieną teikėjo lygmens žingsnį į atskirų paskyrų taikinius.
-  B grupės strategijos (priority, weighted, round-robin, random, p2c, least-used, cost-optimized, lkgp,
-  fill-first, strict-random, context-optimized, cache-optimized, context-relay, fusion,
-  pipeline, jev) išlaiko teikėjo lygmens vaizdą, kol ši parinktis neįjungta. Kombinacijos
-  redaktorius pateikia paveldėti / įjungta / išjungta; paveldėjimas naudoja visuotinę numatytąją
-  reikšmę (išjungta).
-- Spartinančiosios raginimo talpyklos lokalumo maršrutizavimas
-  (`promptCacheAffinityEnabled`, numatytoji reikšmė **true**) pertvarko prisegtus prisijungimus,
-  kad sutampantys talpyklos raktai liktų vienoje paskyroje. Jis turi pirmenybę prieš round-robin
-  ir weighted rotaciją tarp prisegtų kiekvienos paskyros žingsnių. Jei reikia griežtos rotacijos,
-  išjunkite jį per Settings → Combo defaults. Atskiro kombinacijos perrašo nėra.
+- `stickyRoundRobinLimit` (kombinuota konfigūracija, tada `comboStickyRoundRobinLimit`, tada `settings.stickyRoundRobinLimit`, numatytoji** 3** ) išlaiko tą patį tikslą daugeliui sėkmingų iš eilės prieš pakeitimą. Nustatykite kombinuotąjį nepaisymą į `1`, kad pasuktumėte vieną užklausą. Kombinuotasis redaktorius rodo efektyvią vertę ir iš kurio sluoksnio ji atsirado.
+- `connectionAwareExpansion` (kombinuota konfigūracija, tada nustatymai, numatytoji** klaidinga** ) išplečia kiekvieną teikėjo lygio veiksmą į kiekvienos paskyros tikslus prieš rotaciją. B grupės strategijos (prioritetinis, svertinis, apvalus, atsitiktinis, p2c, mažiausiai naudojamas, optimizuotas sąnaudas, lkgp, užpildymas pirmiausia, griežtas atsitiktinis, optimizuotas pagal kontekstą, optimizuotas talpykloje, konteksto perdavimas, suliejimas, vamzdynas, jev) išlaiko tiekėjo lygio rodinį, kol jis neįjungtas. Kombinuotas redaktorius atskleidžia paveldėti / įjungti / išjungti; paveldėti naudoja visuotinę numatytąją reikšmę (išjungta).
+- Greitosios talpyklos vietovės maršruto parinkimas (`promptCacheAffinityEnabled`, numatytasis** tiesa** ) pertvarko prisegtus ryšius, kad atitiktų talpyklos raktai liktų vienoje paskyroje. Ji turi viršenybę prieš apvalų ir svertinį sukimąsi per prisegtus paskyros veiksmus. Išjunkite jį skiltyje Nustatymai → Combo numatytieji nustatymai, jei reikia griežto pasukimo. Nėra derinio nepaisymo.
 
-Norėdami atlikti kelių paskyrų rotaciją vienam modeliui, rinkitės **vieną dinaminės paskyros
-žingsnį** (tuščias `connectionId`, visas telkinys) su lipnumo riba `1`, o ne tris prisegtus
-`connectionId`. Prisegti žingsniai kartu su afinitetu susitelkia toje pačioje paskyroje, net kai
-RR skaitiklis didėja.
+Pirmenybė teikiama kelių paskyrų rotacijai viename modelyje** vienas dinaminės paskyros veiksmas** (tuščias `connectionId`, visas baseinas) su lipnios ribos `1`, o ne trimis prisegtais `connectionId` s. Prisegti žingsniai ir giminingumas susitraukia į tą pačią paskyrą, net kai RR skaitiklis juda į priekį.
 
-### Mąstymo sulaikymas (pasirenkamas)
+### Motyvavimo sulaikymas (pasirinkimas)
 
-Pagal numatytuosius nustatymus kombinacija įsipareigoja srautiniam taikiniui tą akimirką, kai
-pirmasis jo įvykis perduoda mąstymą. Taikinys, kuris kurį laiką mąsto, o vėliau nutraukiamas,
-jau būna įsipareigojęs srautui, todėl kombinacija negali tvarkingai pereiti prie atsarginio taikinio.
-Šis sulaikymas pašalina tą spragą kombinacijoms, kurios jo paprašo:
+Pagal numatytuosius nustatymus kombinacija įpareigoja srautinio perdavimo tikslą tą akimirką, kai pirmasis jo įvykis pateikia pagrindimą. Taikinys, kuris kurį laiką svarsto, o po to yra nutraukiamas, jau yra nukreipęs srautą, todėl derinys negali visiškai sugesti. Sulaikymas panaikina tą spragą deriniams, kurie to prašo:
 
-- Reikalinga funkcijos vėliavėlė `COMBO_REASONING_HOLDBACK_ENABLED` (numatytoji reikšmė
-  **off**) ir `retainReasoningBeforeAnswer: true` pačios kombinacijos konfigūracijoje.
-  Settings → Combo defaults niekada jos nesuteikia.
-- Apimtis: srautinis, vieno pasirinkimo Chat Completions prašymas su paprasta tekstine istorija
-  (be įrankių, įrankių rezultatų ar medijos), be susietos sesijos arba prisegto modelio ir su
-  nuosekliu siuntimu (be lygiagretaus bandymo, be apsaugoto prioritetinio taikinio). Visais kitais
-  atvejais išlieka dabartinė elgsena. Tai vykdoma kiekvieno taikinio pirmojo išvesties vartų
-  viduje, todėl taip pat reikalinga didesnė nei `0` kiekvieno taikinio skirto laiko pabaiga:
-  išjungus skirtą laiką, sulaikymas netaikomas (mąstymas srautu perduodamas kaip įprasta), o
-  vykdytojas registruoja įspėjimą, kuriame nurodomas taikinys.
-- Kol taikinys siunčia tik mąstymą, vaidmens įvykius arba komentarus, srautas sulaikomas.
-  Pirmasis atsakymo ženklas, įrankio iškvietimas, atsisakymas, baigimo priežastis arba
-  neatpažintas kadras įsipareigoja jį perduoti, o kiekvienas sulaikytas baitas klientą pasiekia
-  vieną kartą ir ta pačia tvarka. Sulaikoma ne daugiau kaip **64 KiB**, o likęs taikinio
-  pirmosios išvesties biudžetas vis dar taikomas.
-- Jei taikinys nutraukiamas, baigiasi skirtas laikas arba mąstydamas viršija ribą, kombinacija
-  pereina prie kito taikinio. Tik nutraukimas arba skirto laiko pabaiga palieka juodraštį;
-  perpildymas jo niekada neperduoda. Juodraštis perduodamas tik taikiniui, kurio teikėjas yra
-  įtrauktas į kombinacijos `reasoningCheckpointProviders`; jis pateikiamas kaip nepatikimi JSON
-  duomenys pradiniame sisteminiame pranešime, pašalinus kredencialus primenančias eilutes.
-  Neįtrauktam taikiniui arba užklausai, kuri galėtų iškviesti įrankius, perduodamas pradinis turinys.
-  Pasirašytas, užšifruotas arba paslėptas mąstymas niekada neįtraukiamas į juodraštį.
-- Juodraštis saugomas atmintyje tik užklausos metu. Jis niekada neregistruojamas, o siuntimas,
-  kuriuo jis perduodamas, apdorojamas kaip užklausa be žurnalų: joks iškvietimo žurnalas,
-  konvejerio fiksavimas ar išsaugota užklausos naudingoji apkrova neišlaiko turinio, kuriuo jis
-  perduodamas (naudojimo skaitikliai ir rezultatai vis tiek registruojami).
+- Tam reikia funkcijos vėliavėlės `COMBO_REASONING_HOLDBACK_ENABLED` (numatytasis** išjungti** ) ir `retainReasoningBeforeAnswer: true` derinyje** savo** konfig. Nustatymai → Combo numatytieji niekada to nesuteikia.
+- Taikymo sritis: srautinio perdavimo, vieno pasirinkimo pokalbių užbaigimo užklausa su paprasto teksto istorija (be įrankių, įrankių rezultatų ar medijos), be susieto seanso ar prisegto modelio ir nuosekliu siuntimu (be apsidraudimo, be apsaugoto prioriteto tikslo). Visa kita išlaiko šiandieninį elgesį. Jis veikia kiekvieno tikslo pirmojo išvesties vartuose, todėl jam taip pat reikalingas vieno tikslo skirtasis laikas, viršijantis `0`: išjungus skirtąjį laiką, sulaikymas netaikomas (protavimo srautai vyksta kaip įprasta), o bėgikas registruoja įspėjimą, įvardijantį tikslą.
+- Nors taikinys siunčia tik samprotavimus, vaidmenų įvykius ar komentarus, srautas sulaikomas. Pirmasis atsakymo raktas, įrankio iškvietimas, atsisakymas, pabaigos priežastis ar neatpažintas kadras jį įpareigoja ir kiekvienas laikomas baitas pasiekia klientą vieną kartą, eilės tvarka. Daugiausia** 64 KiB** sulaikomas, o likęs tikslo pirmojo rezultato biudžetas vis dar taikomas.
+- Jei taikinys nupjaunamas, pasibaigia laikas arba viršija ribą samprotaujant, derinys pereina prie kito tikslo. Tas pats atsitinka, kai posūkis uždaromas ties išvesties riba (`finish_reason` `length`, arba neapdorotas `max_tokens`) tik samprotavus: niekas iš to tikslo nepasiekia kliento, o kai vėlesnis taikinys neatsako, kombinacija grąžina apibendrintą `502` klaidą. Tik nukirpus arba pasibaigus skirtasis laikas palieka juodraštį; perpildymas ir išėjimo riba niekada neperkeliama. Juodraštis persiunčiamas tik į taikinį, kurio teikėjas yra nurodytas kombinacijos `reasoningCheckpointProviders`, cituojamas kaip nepatikimi JSON duomenys pagrindiniame sistemos pranešime su redukuotomis kredencialų formos eilutėmis. Sąraše nenurodytas tikslas arba užklausa, kuri gali iškviesti įrankius, gauna pradinį turinį. Pasirašyti, užšifruoti ar paslėpti samprotavimai niekada nėra juodraščio dalis.
+- Juodraštis išlieka atmintyje tik dėl prašymo. Jis niekada neregistruojamas, o siuntimas, kuris jį persiunčia, tvarkomas kaip užklausa neregistruoti: nėra skambučių žurnalo, konvejerio fiksavimo ar išsaugotos užklausos naudingoji apkrova išlaiko turinį, kuris jį nešioja (naudojimo skaitikliai ir rezultatai vis tiek įrašomi).
 
 ```json
 {
@@ -515,20 +464,15 @@ jau būna įsipareigojęs srautui, todėl kombinacija negali tvarkingai pereiti 
 }
 ```
 
-### Nutraukto srauto tęsimas (pasirenkamas)
+### Atnaujinamas srautas (pasirinkite)
 
-Pirmiau aprašytas sulaikymas apdoroja nutraukimą mąstymo metu. Nutraukimas po to, kai dalis atsakymo
-pasiekė klientą, yra kitas atvejis: kombinacija gali tęsti jį naudodama kitą taikinį.
+Aukščiau esantis sulaikymas apdoroja pjūvį samprotavimo metu. Iškirpimas po to, kai dalis atsakymo pasiekė klientą, yra kitoks atvejis: derinys gali jį atnaujinti kitame taikinyje.
 
-- Reikalinga funkcijos vėliavėlė `COMBO_STREAM_CHECKPOINT_ENABLED` (numatytoji reikšmė – **išjungta**),
-  `resumeStreamFromCheckpoint: true` combo **nuosavoje** konfigūracijoje ir netuščias
-  `reasoningCheckpointProviders`; perimti gali tik vėlesnis išvardyto teikėjo tikslas.
-  `retainReasoningBeforeAnswer` nereikalinga.
-- Apimtis tokia pati kaip sulaikymo mechanizmo (srautinis perdavimas, „Chat Completions“ su vienu pasirinkimu, paprasto teksto istorija, nesusieta sesija ir neprisekto modelio, nuoseklusis išsiuntimas).
-- Vienas pakeitimas vienam nukirtimui, priimamas pagal įprastus vartus ir naudojantis viena `maxGlobalAttempts` vieta. Jis turi pakartoti tikslią inkarinę žymą iš perduoto teksto; tada klientas gauna tik tai, kas eina po jos. Jei atitinkančios inkarinės žymos nėra arba įvyksta bet kokia klaida, klientas išlaiko savo priešdėlį ir gauna pradinę klaidą.
+- Tam reikia funkcijos vėliavėlės `COMBO_STREAM_CHECKPOINT_ENABLED` (numatytasis** išjungti** ), `resumeStreamFromCheckpoint: true` kombinacijoje** savo** config ir netuščias `reasoningCheckpointProviders`; tik vėlesnis sąraše esančio teikėjo tikslas gali perimti. Tam nereikia `retainReasoningBeforeAnswer`.
+- Taikymo sritis yra tokia pati kaip ir sulaikymo (srautinis perdavimas, pokalbių užbaigimas vienu pasirinkimu, paprasto teksto istorija, be susieto seanso ar prisegto modelio, nuoseklus siuntimas).
+- Vienas pakeitimas per pjūvį, leidžiamas per įprastus vartus, naudojant vieną `maxGlobalAttempts` plyšį. Jis turi tiksliai atkartoti pateikto teksto inkarą; tada klientas gauna tik tai, kas seka. Be atitinkamo inkaro arba bet kokio gedimo atveju klientas išlaiko savo priešdėlį ir gauna pradinį gedimą.
 
-Išsami informacija, apribojimai ir pirmenybė prieš tęsinį tam pačiam tikslui:
-[`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+Išsami informacija, ribos ir pirmenybė prieš tą patį tikslą tęsinį: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
 
 ```json
 {
@@ -613,19 +557,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 Tada iškvieskite jį kaip bet kurį kitą derinį: `{"model":"fusion-panel","messages":[...]}`.
 
-## Virtuali „Auto-Combo“ gamykla
+## Virtuali automatinio kombinavimo gamykla
 
-„Auto Combo“ varikliui nereikia iš anksto apibrėžtų kombinacijų. Vietoje to `open-sse/services/autoCombo/virtualFactory.ts` dinamiškai kuria kandidatus:
+„Auto Combo“ varikliui nereikia iš anksto nustatytų kombinacijų. Vietoj to, `open-sse/services/autoCombo/virtualFactory.ts` kuria kandidatus skrydžio metu:
 
-1. Gauna `getProviderConnections({ isActive: true })` (visus įjungtus ryšius)
-2. Atrenka ryšius su galiojančiais prisijungimo duomenimis (API raktu arba nepasibaigusio galiojimo „OAuth“ prieigos raktu, naudojant `hasUsableOAuthToken()`)
-3. Sutikrina juos su `getProviderRegistry()`, kad nustatytų modelių pasiekiamumą ir kainodarą
-4. Kiekvienai sekai `(provider, model, connection)` sukuria `VirtualAutoComboCandidate`
-5. Kaip siuntimo tikslą pasirenka `connection.defaultModel` (arba pirmąjį registro modelį)
-6. Įvertina kiekvieną kandidatą naudodama 16 veiksnių `scorePool()` ir varianto svorių rinkinį
-7. Grąžina gautą atmintyje laikomą `AutoComboConfig`, skirtą `handleComboChat()` — jis niekada neišsaugomas DB
+1. Ištraukia `getProviderConnections({ isActive: true })` (visos įjungtos jungtys)
+2. Filtruoja tuos, kurie turi galiojančius kredencialus (raktas API arba nepasibaigęs OAuth prieigos raktas per `hasUsableOAuthToken()`)
+3. Kryžminės nuorodos su `getProviderRegistry()` dėl modelio prieinamumo + kainodaros
+4. Kiekvienai kortelei `(provider, model, connection)` sukuria `VirtualAutoComboCandidate`
+5. Pasirenka `connection.defaultModel` (arba pirmąjį registro modelį) kaip išsiuntimo tikslą
+6. Įvertina kiekvieną kandidatą naudodamas 16 koeficientų `scorePool()` ir varianto svorio paketą
+7. Grąžina gautą atmintyje esantį `AutoComboConfig` `handleComboChat()` — niekada nepaliko į DB
 
-Tai reiškia, kad **pridėjus naują teikėją su įjungtu `auto/*`, kandidatų telkinys automatiškai išplečiamas** — kombinacijos nereikia redaguoti rankiniu būdu. Virtuali kombinacija atkuriama kiekvienai užklausai, todėl naujai pridėti arba vėl tinkamai veikiantys ryšiai panaudojami iš karto.
+Tai reiškia** pridėjus naują teikėją su įjungtu `auto/*` kandidatų grupė automatiškai išplečiama** — nereikia rankinio kombinuoto redagavimo. Virtualus derinys atkuriamas pagal užklausą, todėl naujai pridėti arba naujai sveiki ryšiai paimami nedelsiant.
+
+Kandidatas į kūrėją pakartotinai naudoja dekoduotas sinchronizuotas ir tinkintas katalogo eilutes tik tada, kai dabartinė SQLite reikšmė nepakeičiama. Jis neįtraukia į talpyklą kandidatų telkinių, todėl katalogo redagavimas ir pašalinimas atsispindi kitoje versijoje.
 
 ## Savaiminis atkūrimas
 
@@ -640,13 +586,13 @@ Tai reiškia, kad **pridėjus naują teikėją su įjungtu `auto/*`, kandidatų 
 
 ## API
 
-**Nėra specialaus `POST /api/combos/auto` endpoint'o** — „Auto-Combo“ naudojamas dviem būdais:
+Yra** nėra specialaus `POST /api/combos/auto` galutinio taško** — Auto-Combo naudojamas dviem būdais:
 
-1. **Be konfigūracijos (rekomenduojama):** Siųskite bet kurią pokalbio užbaigimo užklausą su `model: "auto"` arba `model: "auto/<variant>"`. Virtuali gamykla sukuria kombinaciją kiekvienai užklausai — nereikia nei išsaugojimo, nei API iškvietimų.
+1. **Nulinė konfigūracija (rekomenduojama):** Siųskite bet kokį pokalbio užbaigimo prašymą naudodami `model: "auto"` arba `model: "auto/<variant>"`. Virtuali gamykla sukuria kombinaciją pagal užklausą — be atkaklumo, nereikia API skambučių.
 
-2. **Išsaugota kombinacija su `strategy: "auto"`:** Sukurkite įprastą kombinaciją per `POST /api/combos` ir nustatykite `strategy: "auto"` bei `config.auto.weights` / `config.auto.candidatePool`. Naudojamas tas pats vertinimo mechanizmas; kombinacija išsaugoma `combos` ir gali būti pakartotinai naudojama pagal ID.
+2. **Išlikęs derinys su `strategy: "auto"`:** Sukurkite įprastą kombinaciją naudodami `POST /api/combos` ir nustatykite `strategy: "auto"` plius `config.auto.weights` / `config.auto.candidatePool`. Naudojamas tas pats taškų skaičiavimo variklis; kombinacija saugoma `combos` ir pakartotinai naudojama ID.
 
-Aptikimui `GET /api/combos/auto` pateikia kiekvieną variantą su išspręstu kandidatų telkiniu bei `context_length` / `max_output_tokens` — tai yra MAX reikšmė visame kandidatų telkinio langų rinkinyje. Klientai (pvz., opencode įskiepis) privalo skelbti šias reikšmes, o ne `0`: nulinis kontekstas visiškai išjungia opencode automatinį konteksto mažinimą, todėl sesijos gali augti tol, kol šliuzo istorijos išvalymas sunaikina kontekstą. MAX reikšmę skelbti saugu, nes automatinės kombinacijos konteksto išankstinis filtras nukreipia per dideles užklausas kandidatams su dideliais langais.
+Kad būtų galima atrasti, `GET /api/combos/auto` pateikia visų variantų sąrašą su išspręstu kandidatų telkiniu ir `context_length` / `max_output_tokens` — MAX per kandidatų telkinio langus. Klientai (pvz., atvirojo kodo įskiepis) turi reklamuoti šias reikšmes, o ne `0`: nulinis kontekstas visiškai išjungia atvirojo kodo automatinį sutankinimą, leidžiant seansams augti, kol šliuzo istorijos išvalymas sunaikins kontekstą. MAX yra saugu reklamuoti, nes automatinio derinimo konteksto išankstinis filtras nukreipia dideles užklausas į didelio lango kandidatus.
 
 ```bash
 # Zero-config usage (no combo creation)
@@ -663,30 +609,24 @@ curl -X POST http://localhost:20128/api/combos \
 
 ### Automatinio maršrutizatoriaus strategijos
 
-Išsaugotos `strategy: "auto"` kombinacijos gali nustatyti `config.routerStrategy` (arba senąją
-`config.auto.routerStrategy`) į vieną iš šių reikšmių:
+Išlikę `strategy: "auto"` deriniai gali nustatyti `config.routerStrategy` (arba senąjį `config.auto.routerStrategy`) į vieną iš:
 
-- `rules` — numatytasis svoriais pagrįstas vertinimas
-- `score` — parenka kandidatą, kurio sukonfigūruotas svertinis balas yra didžiausias. Esant visiškai lygybei, išsaugoma sukonfigūruota kandidatų tvarka; esamas `explorationRate` atrenka kandidatą iš viso reitinguoto telkinio.
-- `cost` / `eco` — pigiausias sveikas teikėjas
+- `rules` — numatytasis svertinis balas
+- `score` — pasirenka aukščiausią sukonfigūruotą svertinį balą. Tikslūs ryšiai išsaugo sukonfigūruotą kandidatų tvarką; esamus `explorationRate` pavyzdžius iš viso reitinguoto fondo.
+- `cost` / `eco` — pigiausias sveikas tiekėjas
 - `latency` / `fast` — mažiausia p95 delsa su patikimumo bauda
-- `sla-aware` / `sla` — teikia pirmenybę kandidatams, atitinkantiems p95 delsos, klaidų dažnio ir pasirenkamus sąnaudų SLO
-- `lkgp` — pirmiausia naudoja paskutinį žinomą gerą teikėją
-- `nadir` — klausia [Nadir](https://getnadir.com) sprendimų API, kuriam telkinio modeliui reikia pateikti užklausą; pasirenkama funkcija, nesėkmės atveju grįžtama prie `rules`
-- `decision` — klausia sukonfigūruoto sprendimų priėmėjo (TypeSafe System One, jūsų sprendimų URL arba vieno iš pačios kombinacijos modelių), kuris telkinio modelis tinka užklausai; funkcija apsaugota pagal numatytąją reikšmę išjungta `COMBO_DECISION_ROUTER_ENABLED` vėliavėle, nesėkmės atveju grįžtama prie `rules`
+- `sla-aware` / `sla` — teikia pirmenybę kandidatams, kurie atitinka p95 delsą, klaidų dažnį ir pasirenkamą kainą SLOs
+- `lkgp` — paskutinis žinomas geras teikėjas pirmasis
+- `nadir` — paklausti [Nadiro](https://getnadir.com) sprendimo API kurio modelio baseine reikia greitai; pasirinkti, nepavyksta atidaryti `rules`
+- `decision` — paklauskite sukonfigūruoto sprendžiančiojo (TypeSafe System One, jūsų paties sprendimo URL arba vieno iš kombinuotųjų modelių), kuris modelis telkinyje atitinka užklausą; už numatytosios išjungtos `COMBO_DECISION_ROUTER_ENABLED` vėliavėlės, nepavyksta atidaryti `rules`
 
-### Išsamiau apie maršrutizatoriaus strategijas
+### Išsamios maršrutizatoriaus strategijos
 
-Automatinės kombinacijos mechanizmas pateikia 7 prijungiamas **RouterStrategy** realizacijas,
-kurias galite pakeisti per `config.routerStrategy` (arba senąją `config.auto.routerStrategy`).
-Kiekviena strategija iš kandidatų telkinio parenka vieną teikėją pagal `RoutingContext`
-(užduoties tipą, įrankių / vaizdo požymius, numatomą žetonų skaičių, pasirenkamą SLA politiką ir pasirenkamą paskutinį žinomą gerą teikėją).
+Automatinis kombinuotas variklis atskleidžia 7 prijungiamas**RouterStrategy** diegimai, kuriuos galite keisti naudodami `config.routerStrategy` (arba senąjį `config.auto.routerStrategy`). Kiekviena strategija pasirenka vieną tiekėją iš kandidatų rinkinio, kuriam suteikiamas `RoutingContext` (užduoties tipas, tool/vision užuominos, prieigos rakto įvertinimas, pasirenkama SLA politika, pasirenkamas paskutinis žinomas geras teikėjas).
 
-#### 1. `rules` (numatytoji) — 16 veiksnių svertinis vertinimas
+#### 1. `rules` (numatytasis) — 16 koeficientų svertinis balas
 
-Apgaubia esamą vertinimo mechanizmą. Pašalina `OPEN` grandinės pertraukiklio būsenos
-kandidatus, tada paleidžia `scorePool()` su esamu užduoties tipu ir `getTaskFitness()`,
-parinkdama aukščiausią balą surinkusį teikėją.
+Apima esamą taškų skaičiavimo variklį. Išfiltruoja `OPEN` grandinės pertraukiklio kandidatus, tada paleidžia `scorePool()` su dabartiniu užduoties tipu ir `getTaskFitness()`, pasirinkdamas daugiausiai taškų surinkusį teikėją.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -706,16 +646,15 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Kada naudoti**: numatytoji strategija. Naudokite, kai norite subalansuoto kompromiso tarp visų signalų.
+**Kada naudoti** : Numatytasis. Naudokite, kai norite subalansuoto visų signalų kompromiso.
 
-**Alternatyvus pavadinimas**: `rules` (alternatyvaus pavadinimo nėra)
+**Pseudonimas** : `rules` (be slapyvardžio)
 
 ---
 
-#### 2. `cost` / `eco` — pigiausias sveikas teikėjas
+#### 2. `cost` / `eco` — pigiausias sveikas tiekėjas
 
-Surikiuoja kandidatų telkinį pagal `costPer1MTokens` didėjimo tvarka ir parenka pigiausią.
-Pirmiausia pašalina `OPEN` būsenos kandidatus.
+Surūšiuoja kandidatų grupę pagal `costPer1MTokens` (didėjimo tvarka) ir pasirenka pigiausią. Pirmiausia išfiltruoja `OPEN` kandidatus.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -730,16 +669,15 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Kada naudoti**: sąnaudoms jautriems darbo krūviams, paketiniam apdorojimui arba foninėms užduotims.
+**Kada naudoti** : Išlaidoms jautrūs darbo krūviai, paketinis apdorojimas arba foninės užduotys.
 
-**Alternatyvūs pavadinimai**: `cost`, `eco`
+**Pseudonimai** : `cost`, `eco`
 
 ---
 
 #### 3. `latency` / `fast` — mažiausia p95 delsa su patikimumo bauda
 
-Rikiuoja pagal `p95LatencyMs + (errorRate * 1000)`. Klaidos dažnio bauda užtikrina,
-kad nepatikimi teikėjai būtų reitinguojami žemiau, net jei jų vardinė delsa yra maža.
+Rūšiuoja pagal `p95LatencyMs + (errorRate * 1000)`. Bauda už klaidų lygį užtikrina, kad nepatikimi paslaugų teikėjai būtų reitinguojami žemesnėje pozicijoje, net jei jų nominalus delsimas yra mažas.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -756,27 +694,25 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Kada naudoti**: delsai jautriems darbo krūviams, pavyzdžiui, realiojo laiko pokalbiams, automatinio užbaigimo funkcijai arba interaktyviems programavimo asistentams.
+**Kada naudoti** : delsai jautrūs darbo krūviai, pvz., pokalbiai realiuoju laiku, automatinis užbaigimas arba interaktyvūs kodavimo asistentai.
 
-**Alternatyvūs pavadinimai**: `latency`, `fast`
+**Pseudonimai** : `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — delsos, klaidų ir sąnaudų SLO atitiktis
+#### 4. `sla-aware` / `sla` — latency/error/cost SLO atitiktis
 
-Įvertina kiekvieną kandidatą pagal tai, kaip gerai jis atitinka sukonfigūruotą SLO politiką:
+Įvertina kiekvieną kandidatą pagal tai, kaip jis atitinka sukonfigūruotą SLO politiką:
 
-| Veiksnys          | Svoris | Formulė                                                    |
-| ----------------- | ------ | ---------------------------------------------------------- |
-| Vėlinimo įvertis  | 35%    | `threshold / max(value, ε)`                                |
-| Klaidų įvertis    | 35%    | `threshold / max(value, ε)`                                |
-| Sveikatos įvertis | 15%    | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)          |
-| Kainos įvertis    | 10%    | `threshold / max(value, ε)` arba atvirkščiai normalizuotas |
-| Stabilumo įvertis | 5%     | atvirkščiai normalizuotas vėlinimo standartinis nuokrypis  |
+| faktorius        | Svoris | Formulė                                                     |
+| ---------------- | ------ | ----------------------------------------------------------- |
+| Latencijos balas | 35%    | `threshold / max(value, ε)`                                 |
+| Klaidos balas    | 35%    | `threshold / max(value, ε)`                                 |
+| Sveikatos balas  | 15%    | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)           |
+| Kainos balas     | 10%    | `threshold / max(value, ε)` arba atvirkštinis normalizuotas |
+| Stabilumo balas  | 5%     | atvirkštinė normalizuota delsa stddev                       |
 
-Kai `hardConstraints: true`, kandidatai pirmiausia rikiuojami pagal **pažeidimo įvertį**
-(kiek jie viršija bet kurį SLO), o tada pagal sudėtinį įvertį. Kitu atveju naudojamas tik
-sudėtinis įvertis.
+Kai `hardConstraints: true`, kandidatai pirmiausia rūšiuojami pagal** pažeidimo balas** (kiek jie viršija bet kurį SLO), tada pagal sudėtinį balą. Kitu atveju tai tik sudėtinis balas.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -785,12 +721,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... įvertina kiekvieną kandidatą pagal politiką: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... scores each candidate against policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**SLA laukai** (nustatomi derinio konfigūracijoje):
+**SLA laukai** (nustatyta kombinuotoje konfigūracijoje):
 
 ```json
 {
@@ -805,18 +741,15 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Kada naudoti**: gamybinėms apkrovoms, kurioms taikomi griežti vėlinimo, klaidų dažnio
-arba kainos biudžetai.
+**Kada naudoti** : gamybos darbo krūviai su griežtu delsos, klaidų lygio ar išlaidų biudžetu.
 
-**Pseudonimai**: `sla-aware`, `sla`
+**Pseudonimai** : `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — pirmiausia naudoti paskutinį žinomą gerą teikėją
+#### 5. `lkgp` — paskutinis žinomas geras teikėjas pirmas
 
-Pirmiausia bando naudoti **paskutinį žinomą gerą teikėją** (jei jis nustatytas), o tada
-pereina prie `rules` strategijos. Naudinga sesijos lipnumui — tas pats teikėjas aptarnauja
-tolesnes užklausas pokalbyje.
+Bando** paskutinis žinomas geras teikėjas** (jei nustatyta) pirmiausia, tada grįžta prie `rules` strategijos. Naudinga seanso klampumui — tas pats teikėjas tvarko tolesnius pokalbio užklausas.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -837,28 +770,21 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // Grįžti prie rules strategijos
+    // Fallback to rules strategy
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**Kada naudoti**: kelių veiksmų pokalbiams, kai norite, kad tolesnes užklausas aptarnautų
-tas pats teikėjas (pvz., dėl spartinančiosios talpyklos, konteksto tęstinumo arba kainos
-nuoseklumo).
+**Kada naudoti** : kelių pokalbių pokalbiai, kai norite, kad tas pats teikėjas tvarkytų paskesnes užklausas (pvz., dėl talpyklos saugojimo, konteksto tęstinumo ar kainų nuoseklumo).
 
-**Pseudonimas**: `lkgp` (pseudonimo nėra)
+**Pseudonimas** : `lkgp` (be slapyvardžio)
 
 ---
 
-#### 6. `nadir` — į užklausą atsižvelgiantis modelio pasirinkimas naudojant Nadir
+#### 6. `nadir` — greitas modelio pasirinkimas per Nadir
 
-Kiekviena pirmiau aprašyta strategija rikiuoja kandidatus pagal savo telemetriją; nė viena
-iš jų neperskaito užklausos. `nadir` siunčia paskutinį naudotojo pranešimą ir telkinio
-modelių ID į [Nadir](https://getnadir.com) sprendimų API (`POST /v1/bucket`) ir nukreipia
-į modelį, kurį Nadir pasirenka iš šio sąrašo (`simple` → pigiausias galintis modelis,
-`complex` → pažangiausias modelis). Ryšį, aptarnaujantį tą modelį, vis tiek parenka
-`rules`, todėl kvotą, būseną ir kainą toliau lemia tai, kuri paskyra naudojama.
+Kiekviena aukščiau nurodyta strategija reitinguoja kandidatus pagal jų pačių telemetriją; nė vienas iš jų neskaito prašymo. `nadir` siunčia paskutinį vartotojo posūkį ir telkinio modelio ID į [Nadiro](https://getnadir.com) sprendimą API (`POST /v1/bucket`) ir nukreipia į modelį, kurį Nadiras pasirenka iš to meniu (`simple` → pigiausias tinkamas modelis, `complex` → pasienio modelis). Tą modelį aptarnaujantį ryšį vis dar pasirenka `rules`, todėl kvota, sveikata ir kaina sprendžia, kuri paskyra.
 
 ```json
 {
@@ -874,47 +800,27 @@ modelių ID į [Nadir](https://getnadir.com) sprendimų API (`POST /v1/bucket`) 
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` ir `OMNIROUTE_NADIR_BASE_URL` yra aplinkos kintamųjų atsarginės
-reikšmės šioms dviem eilutėms. `baseUrl` reikalingas tik naudojant savarankiškai
-patalpintą Nadir (leidžiamas galinis `/v1`). Iškvietimai be rakto patenka į Nadir
-anoniminį lygį, kuriame užklausų dažnis ribojamas pagal IP. Naudojant raktą
-([sukurkite jį](https://app.getnadir.com/dashboard/api-keys)), kiekvienas sprendimas
-registruojamas jūsų Nadir valdymo skydelyje. Visa sąranka ir patikra:
-[getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+`OMNIROUTE_NADIR_API_KEY` ir `OMNIROUTE_NADIR_BASE_URL` yra dviejų eilučių env atsarginės dalys. `baseUrl` reikalingas tik savarankiškai priglobtam Nadirui (toleruojamas galinis `/v1` ). Berakčiai skambučiai patenka į Nadiro anoniminę pakopą, kuri yra ribojama už IP. Naudojant raktą ( [sukurti vieną](https://app.getnadir.com/dashboard/api-keys) ), kiekvienas sprendimas registruojamas jūsų Nadir prietaisų skydelyje ir laikomas Nadiro užklausa: pirmieji 50 per mėnesį yra nemokami, tada kiekvienas ima mokestį už užklausą iš išankstinio mokėjimo balanso ( [dabartinė kaina](https://getnadir.com/pricing) ). Esant tuščiam balansui Nadiras atsako į HTTP 402, žurnalo eilutėje nurodoma `balance_empty` priežastis, o kombinuoti maršrutai su `rules` kol papildysite. Visas sąranka ir patikrinimas: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
-Kas perduodama iš sistemos: paskutinio naudotojo pranešimo tekstas (pirmieji 16 tūkst.
-simbolių), kandidatų modelių ID ir kanalo žyma `source: "omniroute"`. Sistemos
-užklausa, istorija, įrankiai ir antraštės neperduodami.
+Kas palieka laukelį: paskutinio vartotojo pranešimo tekstas (pirmieji 16 000 simbolių), kandidato modelio ID ir `source: "omniroute"` kanalo žyma. Nėra sistemos raginimo, istorijos, įrankių ar antraščių.
 
-Gedimų atveju strategija veikia pagal principą „leisti tęsti“: dėl skirtojo laiko pabaigos
-(numatytoji reikšmė — 2000 ms), ne 2xx atsako, nepasiekiamo pagrindinio kompiuterio,
-netinkamai suformuoto atsako arba pasirinkimo, kurio nėra telkinyje, grąžinamas `rules`
-sprendimas, o priežios pradžioje pridedama `NadirStrategy: fallback (…)`. Po nesėkmingo
-iškvietimo strategija 30 sek. nebesijungia prie tinklo, todėl sutrikimo atveju vienas
-skirtojo laiko tarpas patiriamas kas 30 sek., o ne per kiekvieną užklausą. Maršrutizavimo
-įvykiai nurodo `strategy: "nadir"` tik tada, kai pasirinkimą iš tikrųjų atliko Nadir.
+Gedimo elgesys yra nesėkmingas: skirtasis laikas (numatytasis 2000 ms), non-2xx, nepasiekiamas pagrindinis kompiuteris, netinkamai suformuotas atsakas arba pasirinkimas už telkinio ribų, sprendžia `rules` sprendimą, o priežastis nurodoma `NadirStrategy: fallback (…)`. Po nesėkmingo skambučio strategija praleidžia tinklą 30 s, todėl dingimas kainuoja vieną skirtąjį laiką per 30 s, o ne vieną užklausą; po 401, 402 arba 403 (blogas raktas arba tuščias likutis) laukia 5 minutes. Maršruto įvykiai praneša `strategy: "nadir"` tik tada, kai Nadiras iš tikrųjų padarė pasirinkimą.
 
-**Kada naudoti**: nevienodo sudėtingumo srautui telkinyje, apimančiame skirtingus modelių
-lygius (mažą, vidutinį ir pažangiausią modelį), kai būtent nuolatinį pažangiausio modelio
-naudojimą norite sumažinti dėl kainos.
+**Kada naudoti** : mišraus sunkumo eismas baseine, apimančiame modelių pakopas (mažą, vidutinį ir pasienio modelį), kur visada pasienyje yra išlaidos, kurias norite sumažinti.
 
-**Pseudonimas**: `nadir` (pseudonimo nėra)
+**Pseudonimas** : `nadir` (be slapyvardžio)
 
 ---
 
-#### 7. `decision` — prijungiamas sprendimų priėmėjas pasirenka modelį
+#### 7. `decision` — prijungiamas sprendėjas pasirenka modelį
 
-`decision` klausia **sprendimų priėmėjo**, kuris telkinio modelis tinka užklausai, tada
-apriboja telkinį iki to modelio ir leidžia `rules` pasirinkti ryšį (kvota, būsena ir kaina
-vis dar lemia paskyrą). Sprendimų priėmėjas nustatomas derinio sprendimo bloke —
-`config.decision`, kai maršrutizatoriaus parinktys yra `config` viršuje (taip įrašo
-valdymo skydelis), arba `config.auto.decision`, šalia `config.auto.routerStrategy`:
+`decision` klausia a** sprendėjas** kuris modelis telkinyje atitinka užklausą, tada susiaurina telkinį iki to modelio ir leidžia `rules` pasirinkti ryšį (kvota, sveikata ir kaina vis tiek pasirenka paskyrą). Sprendimas nustatomas derinio sprendimo bloke — `config.decision` kai maršruto parinktuvo rankenėlės yra `config` viršuje (ką rašo prietaisų skydelis), arba `config.auto.decision` šalia `config.auto.routerStrategy`:
 
-| `decider`     | Kas atsako                                                                                                                         | Reikia                                   |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), numatytasis modelis `jev-latest`                                | `typesafe` ryšio arba aplinkos rakto     |
-| `http`        | jūsų nuosavo sprendėjo adresu `baseUrl`: `wire: "systemone"` (`{baseUrl}/v1/systemone`) arba `"openai-chat"` (pokalbių užbaigimai) | `baseUrl` + `model`; raktas pasirenkamas |
-| `combo-model` | vienas iš jūsų teikėjo modelių, iškviečiamas procese kaip suliejimo teisėjas                                                       | `model` kaip `provider/model` (be combo) |
+| `decider`     | Kas atsako                                                                                                                 | Poreikiai                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), numatytasis modelis `jev-latest`                        | `typesafe` jungtis arba env klavišas       |
+| `http`        | jūsų pačių sprendimas `baseUrl`: `wire: "systemone"` (`{baseUrl}/v1/systemone`) arba `"openai-chat"` (pokalbių užbaigimai) | `baseUrl` + `model`; raktas neprivalomas   |
+| `combo-model` | vienas iš jūsų teikėjo modelių, iškviestas kaip sintezės teisėjas                                                          | `model` kaip `provider/model` (be derinio) |
 
 ```json
 {
@@ -929,70 +835,40 @@ valdymo skydelis), arba `config.auto.decision`, šalia `config.auto.routerStrate
       "connectionId": "<stored connection id>",
       "timeoutMs": 2000,
       "minConfidence": 0.6,
-      "descriptions": { "gpt-4o-mini": "Greiti juodraščiai ir trumpi atsakymai" }
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
     }
   }
 }
 ```
 
-Laukai (įrašant ir dar kartą užklausos metu tikrinami pagal griežtą schemą):
+Laukai (patvirtinti pagal griežtą schemą išsaugant ir dar kartą paprašius):
 
 - `decider` — `systemone`, `http` arba `combo-model`.
-- `model` — TypeSafe modelis, sprendimo modelis jūsų URL arba `provider/model` formato
-  `combo-model` iškvietimo modelis (iki 200 simbolių).
-- `baseUrl` — tik `http`: `http(s)` URL iki 500 simbolių, be kredencialų,
-  užklausos parametrų ar fragmento. URL, nukreipiantis į šį OmniRoute (su loopback + `PORT`), atmetamas.
-- `wire` — tik `http`: `systemone` (numatytoji reikšmė) arba `openai-chat`.
-- `connectionId` — saugomas ryšys, kurio raktas naudojamas (tik iškviečiančio API
-  rakto leidžiamuose ryšiuose). Jei jo nėra, `systemone` skaito `typesafe` ryšį,
-  o kiekvienas tinklo sprendėjas grįžta prie `OMNIROUTE_DECISION_API_KEY`. Lauko
-  `apiKey` nėra: raktas combo niekada nesaugomas.
-- `timeoutMs` — sveikasis skaičius, 100–5000, numatytoji reikšmė 2000.
-- `minConfidence` — 0–1; mažesnio pasitikėjimo atsakymas grįžta prie `rules` (sprendėjas,
-  kuris nepraneša apie pasitikėjimą, laikomas turinčiu 0).
-- `descriptions` — iki 50 įrašų (raktas iki 300, tekstas iki 1000 simbolių), susietų
-  su modelio ID arba `provider/model`; nenustatytiems įrašams sugeneruojamas kainos
-  reitingo aprašymas.
+- `model` — TypeSafe modelis, sprendimo modelis jūsų URL arba kombinuoto modelio iškvietimo `provider/model` (iki 200 simbolių).
+- `baseUrl` — tik `http` : `http(s)` URL iki 500 simbolių, be kredencialų, užklausos ar fragmento. URL nukreipiantis į šį OmniRoute (atgalinis + `PORT`), atmetamas.
+- `wire` — tik `http` : `systemone` (numatytasis) arba `openai-chat`.
+- `connectionId` — saugomas ryšys, kurio raktas naudojamas (tik skambinamojo API klavišo leidžiamų jungčių viduje). Be jo `systemone` nuskaito `typesafe` ryšį ir kiekvienas tinklo sprendėjas grįžta į `OMNIROUTE_DECISION_API_KEY`. Nėra `apiKey` lauko: raktas niekada nėra saugomas kombinacijoje.
+- `timeoutMs` — sveikasis skaičius, 100–5000, numatytoji 2000.
+- `minConfidence` — 0–1; mažesnio pasitikėjimo atsakymas grįžta į `rules` (sprendėjas, kuris praneša, kad nepasitiki, skaičiuojamas kaip 0).
+- `descriptions` — iki 50 įrašų (raktas iki 300, tekstas iki 1000 simbolių), pažymėtas modelio ID arba `provider/model`; nenustatyti įrašai gauna sugeneruotą išlaidų rango aprašymą.
 
-**Vėliavėlė.** `COMBO_DECISION_ROUTER_ENABLED` (numatytoji reikšmė `false`) įjungia arba
-išjungia kiekvieną sprendėją. Kai ji išjungta, `decision` combo neskaito kredencialų,
-nevykdo iškvietimo ir nukreipia naudodamas `rules`; žurnale nurodoma
-`fallback (disabled)`. Vien saugomas raktas jos neįjungia. Combo be sprendimo
-bloko visiškai nepaveikiami.
+**Vėliava.** `COMBO_DECISION_ROUTER_ENABLED` (numatytasis `false`) užkerta kiekvieną sprendimą. Kol jis išjungtas, `decision` derinys neskaito kredencialų, neskambina ir nukreipia su `rules`; žurnale sakoma `fallback (disabled)`. Vien tik saugomas raktas jo neįsijungia. Kombinacijos be sprendimų bloko visiškai neturi įtakos.
 
-**Kas palieka sistemą.** Tik paskutinio naudotojo pranešimo tekstas (iki 8000 simbolių;
-„chat“/Claude atveju `messages` arba „Responses“ `input`) ir modelių ID meniu su jų
-aprašymais. Niekada neperduodžiama sistemos užklausa, „Responses“ `instructions`,
-įrankiai, istorija, antraštės ar paskyros duomenys. Tinklo iškvietimai vykdomi per
-teikėjo išsiunčiamų užklausų apsaugą, be pakartotinių bandymų, peradresavimų ir su
-64 KB atsakymo riba. `combo-model` iškvietimas nevykdo srautinio perdavimo, nenaudoja
-įrankių, naudoja `temperature: 0` ir 256 žetonų biudžetą; sprendimas, pradėtas
-sprendimo iškvietimo viduje, atmetamas.
+**Kas palieka dėžutę.** Tik paskutinio vartotojo pranešimo tekstas (iki 8000 simbolių; chat/Claude `messages` arba Responses `input`) ir modelių id meniu su jų aprašymais. Niekada sistema neprašo, atsakymai `instructions`, įrankiai, istorija, antraštės ar paskyros duomenys. Tinklo skambučiai vyksta per teikėjo išsiunčiamąją apsaugą be jokių bandymų, peradresavimų ir 64 KB atsako ribos. `combo-model` skambutis netransliuojamas, be įrankių, `temperature: 0`, kurio biudžetas yra 256 žetonai; atmetamas sprendimas, priimtas priimant sprendimą.
 
-**Klaidų elgsena** yra atvira: bet kokia klaida išsprendžiama naudojant `rules` sprendimą,
-o priežastis nurodoma kaip `decision(<decider>): fallback (<reason>)`, kur `<reason>` yra
-viena iš reikšmių: `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`,
-`invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`,
-`low_confidence`, `single_option` arba `no_user_text`. Po skirtojo laiko pabaigos, HTTP
-klaidos arba tinklo klaidos galinis taškas praleidžiamas 30 sek. Sėkmingo pasirinkimo
-atveju nurodoma `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`.
-Žurnale neatsiranda URL, raktas, užklausa ar aukštesnio lygio atsakymo turinys.
+**Nesėkmės elgesys** yra nesėkmingas: bet `cooldown` gedimas pašalinamas iki `rules` sprendimo, o priežastis `recursion` `decision(<decider>): fallback (<reason>)`, o `<reason>` yra vienas iš `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `network_error`, `low_confidence`, `single_option` `no_user_text` Po skirtojo laiko, HTTP klaidos arba tinklo klaidos galutinis taškas praleidžiamas 30 s. Sėkmingas pasirinkimas skaito `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Joks URL, raktas, raginimas ar prieš srovę korpusas nepasiekia žurnalo.
 
-Combo kūrimo priemonė rodo šiuos laukus, kai maršrutizatoriaus strategija yra `decision`,
-sugeneruotus aprašymus pateikdama kaip vietos rezervavimo tekstą, ir mygtuką
-**Test decision**, kuris vieną kartą iškviečia `POST /api/combos/decision-preview` su
-neišsaugotais nustatymais (ta pati vėliavėlė).
+Kombinacijų kūrimo priemonė rodo šiuos laukus, kai maršrutizatoriaus strategija yra `decision`, o sugeneruoti aprašai yra vietos rezervavimo ženklai ir** Bandomasis sprendimas** mygtukas, kuris vieną kartą iškviečia `POST /api/combos/decision-preview` su neišsaugotais nustatymais (ta pati vėliavėlė).
 
-**Kada naudoti**: įvairaus sudėtingumo srautui, kai norite, kad lygį kiekvienai užklausai
-parinktų jūsų pasirinktas klasifikatorius, o ne konkrečiai Nadir.
+**Kada naudoti** : mišraus sunkumo srautas, kai norite, kad pakopą pagal užklausą pasirinktų jūsų pasirinktas klasifikatorius, o ne konkrečiai Nadiras.
 
-**Pseudonimas**: `decision` (pseudonimo nėra)
+**Pseudonimas** : `decision` (be slapyvardžio)
 
 ---
 
-### Tinkintos maršrutizatoriaus strategijos
+### Individualizuotos maršrutizatoriaus strategijos
 
-Savo `RouterStrategy` realizaciją galite užregistruoti naudodami viešąją API:
+Galite užregistruoti savo `RouterStrategy` įgyvendinimą per viešą API:
 
 ```ts
 import {
@@ -1002,10 +878,10 @@ import {
 
 class MyCustomStrategy implements RouterStrategy {
   readonly name = "my-custom";
-  readonly description = "Mano tinkinta maršrutizavimo strategija";
+  readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // Jūsų maršrutizavimo logika
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -1020,7 +896,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-Tada naudokite ją:
+Tada naudokite:
 
 ```json
 {
@@ -1035,17 +911,17 @@ Tada naudokite ją:
 
 ### Maršrutizatoriaus strategijos pasirinkimo vadovas
 
-| Naudojimo atvejis          | Strategija  | Priežastis                                  |
-| -------------------------- | ----------- | ------------------------------------------- |
-| Subalansuotas darbo krūvis | `rules`     | Numatytoji — atsižvelgia į visus veiksnius  |
-| Sumažinti kainą            | `cost`      | Visada pasirenka pigiausią                  |
-| Sumažinti delsą            | `latency`   | Pasirenka greičiausią patikimą teikėją      |
-| Griežti SLO                | `sla-aware` | Filtruoja pagal p95 / klaidų / kainos ribas |
-| Kelių pranešimų pokalbis   | `lkgp`      | Seanso pastovumas                           |
-| Įvairus sudėtingumas       | `nadir`     | Pasirenka modelio lygį pagal užklausą       |
-| Savitas klasifikatorius    | `decision`  | Jūsų sprendėjas pasirenka modelį            |
+| Naudojimo atvejis          | strategija  | Priežastis                                 |
+| -------------------------- | ----------- | ------------------------------------------ |
+| Subalansuotas darbo krūvis | `rules`     | Numatytoji — atsižvelgia į visus veiksnius |
+| Sumažinti išlaidas         | `cost`      | Visada renkasi pigiausią                   |
+| Sumažinkite delsą          | `latency`   | Renkasi greičiausią patikimą tiekėją       |
+| Griežtas SLOs              | `sla-aware` | Filtrai pagal p95/error/cost slenksčius    |
+| Keli pokalbiai             | `lkgp`      | Sesijos lipnumas                           |
+| Mišrus sunkumas            | `nadir`     | Pagal raginimą parenka modelio pakopą      |
+| Nuosavas klasifikatorius   | `decision`  | Jūsų sprendėjas pasirenka modelį           |
 
-SLA-aware laukai:
+SLA žinomi laukai:
 
 ```json
 {

@@ -21,6 +21,9 @@ const accountFallback = await import("../../open-sse/services/accountFallback.ts
 const REAL_NAME_403 = "403 Aliyun account is not real-name verified";
 const BIND_ACCOUNT_403 = "403 Please bind your Alibaba Cloud account";
 const MODEL_ACCESS_403 = '{"error":{"message":"无权访问模型 Qwen/Qwen3-235B"}}';
+// The same two account states in Chinese.
+const REAL_NAME_403_ZH = "请先通过实名认证";
+const BIND_ACCOUNT_403_ZH = "请先绑定阿里云账号";
 
 async function resetStorage() {
   core.resetDbInstance();
@@ -64,10 +67,7 @@ test("real-name verification 403 cools the connection and locks no model", async
   assert.ok(after.rateLimitedUntil, "connection must be cooled down, not stay active");
 
   // No model lockout: every model of this account is equally blocked.
-  assert.equal(
-    accountFallback.getModelLockoutInfo("modelscope", connId, "Qwen/Qwen3-235B"),
-    null
-  );
+  assert.equal(accountFallback.getModelLockoutInfo("modelscope", connId, "Qwen/Qwen3-235B"), null);
   assert.equal(accountFallback.getModelLockoutInfo("modelscope", connId, "Qwen/Qwen3-32B"), null);
 });
 
@@ -88,11 +88,36 @@ test("unbound Alibaba Cloud account 403 cools the connection and locks no model"
   const after = await providersDb.getProviderConnectionById(connId);
   assert.match(after.lastError, /bind your Alibaba Cloud account/i);
   assert.ok(after.rateLimitedUntil, "connection must be cooled down, not stay active");
-  assert.equal(
-    accountFallback.getModelLockoutInfo("modelscope", connId, "Qwen/Qwen3-235B"),
-    null
-  );
+  assert.equal(accountFallback.getModelLockoutInfo("modelscope", connId, "Qwen/Qwen3-235B"), null);
 });
+
+for (const [state, body, reason] of [
+  ["real-name verification", REAL_NAME_403_ZH, /实名认证/],
+  ["unbound Alibaba Cloud account", BIND_ACCOUNT_403_ZH, /绑定阿里云/],
+] as const) {
+  test(`${state} 403 in Chinese cools the connection and locks no model`, async () => {
+    await resetStorage();
+    const conn = await seedModelScope();
+    const connId = (conn as Record<string, unknown>).id as string;
+
+    const result = await auth.markAccountUnavailable(
+      connId,
+      403,
+      body,
+      "modelscope",
+      "Qwen/Qwen3-235B"
+    );
+
+    assert.equal(result.shouldFallback, true);
+    const after = await providersDb.getProviderConnectionById(connId);
+    assert.match(after.lastError, reason);
+    assert.ok(after.rateLimitedUntil, "connection must be cooled down, not stay active");
+    assert.equal(
+      accountFallback.getModelLockoutInfo("modelscope", connId, "Qwen/Qwen3-235B"),
+      null
+    );
+  });
+}
 
 test("a genuine model-access 403 on the same connection keeps the per-model lockout", async () => {
   await resetStorage();

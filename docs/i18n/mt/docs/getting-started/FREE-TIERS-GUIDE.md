@@ -25,18 +25,17 @@ OmniRoute **jiġbor flimkien** il-konnessjonijiet ikkonfigurati f’endpoint wie
 
 Dawn il-fornituri għandhom mogħdija ta' aċċess ħieles rikorrenti, mingħajr ċavetta jew bla limitu fil-katalgu awditjat. “Mhux limitu” tfisser l-ebda token cap ippubblikat; limiti tar-rata, tal-konkorrenza, tal-kont, reġjonali u tal-politika xorta jistgħu japplikaw:
 
-| Fornitur              | Mudelli                                                                                              | Kwota                                                                                                                                  | Kif Tqabbad                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| **Kiro AI**           | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, u oħrajn                                                | Il-katalgu awditjat jistma ġabra ta' kull xahar kondiviża ta' 25K token                                                                | OAuth/account flow; ToS immarka `avoid` fil-katalgu                                    |
-| **Pollinazzjonijiet** | Sett kurrenti tal-mudell bla ċavetta; xi mudelli preċedenti ma jitkomplewx jew huma meħtieġa ċavetta | Bla ċavetta; ebda token cap ippubblikat                                                                                                | L-ebda kredenzjali tal-fornitur għall-mudelli bla ċavetta                              |
-| **Logfare**           | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, u aktar                                 | Ċavetta API b'xejn (l-ebda limiti tar-rata, l-ebda karta);** kull talba hija illoggjata** għar-riċerka (opt out at logfare.ai/consent) | Instant key at logfare.ai/register; ToS/privacy fi logfare.ai/tos u logfare.ai/privacy |
-| **Cloudflare AI**     | Ħaddiema AI katalogu                                                                                 | Stimi tal-grupp awditjat ~ 23M tokens/month minn unitajiet tal-użu ppubblikati (katalgu awditjat 2026-11-23)                           | kont Cloudflare u kredenzjali API                                                      |
-| **Gemini**            | Gemini Familja Flash                                                                                 | Limiti tar-rata project/model varjabbli; l-ebda għotja fissa fix-xahar ta' token ma hija inkluża fit-titlu                             | Google AI Studio API key; iċċekkja l-limiti attivi tal-proġett                         |
-| **Groq**              | Llama, GPT-OSS, u Qwen                                                                               | Stimi tal-grupp awditjat ~ 24M tokens/month (4 limiti għal kull mudell, katalogu awditjat 2026-11-23)                                  | Groq API key; limiti tar-rata japplikaw                                                |
+| Fornitur              | Mudelli                                                                                              | Kwota                                                                                                        | Kif Tqabbad                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| **Kiro AI**           | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, u oħrajn                                                | Il-katalgu awditjat jistma ġabra ta' kull xahar kondiviża ta' 25K token                                      | OAuth/account flow; ToS immarka `avoid` fil-katalgu            |
+| **Pollinazzjonijiet** | Sett kurrenti tal-mudell bla ċavetta; xi mudelli preċedenti ma jitkomplewx jew huma meħtieġa ċavetta | Bla ċavetta; ebda token cap ippubblikat                                                                      | L-ebda kredenzjali tal-fornitur għall-mudelli bla ċavetta      |
+| **Cloudflare AI**     | Ħaddiema AI katalgu                                                                                  | Stimi tal-grupp awditjat ~ 23M tokens/month minn unitajiet tal-użu ppubblikati (katalgu awditjat 2026-11-23) | kont Cloudflare u kredenzjali API                              |
+| **Gemini**            | Gemini Familja Flash                                                                                 | Limiti tar-rata project/model varjabbli; l-ebda għotja fissa fix-xahar ta' token ma hija inkluża fit-titlu   | Google AI Studio API key; iċċekkja l-limiti attivi tal-proġett |
+| **Groq**              | Llama, GPT-OSS, u Qwen                                                                               | Stimi tal-grupp awditjat ~ 24M tokens/month (4 limiti għal kull mudell, katalogu awditjat 2026-11-23)        | Groq API key; limiti tar-rata japplikaw                        |
 
 ### Għotjiet ta' Signup u Krediti Speċifiċi għall-Fornitur
 
-Dawn il-fornituri joffru għotjiet ta' reġistrazzjoni jew krediti promozzjonali, soġġetti għar-regoli ta' eliġibilità tagħhom. Kif ivverifikat fl-2026-10-08, [l-ipprezzar Cerebras](https://www.cerebras.ai/pricing) jeħtieġ metodu ta' ħlas għal kreditu ta' $5 ta' darba li jiskadi wara 30 jum; mhix kwota token rikorrenti. [Il-limiti tar-rata Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) ivarjaw skont il-proġett, il-mudell u l-livell, u għalhekk ma jiġux konvertiti f’għotja ta’ token garantita ta’ kull xahar.
+Dawn il-fornituri joffru għotjiet ta' reġistrazzjoni jew krediti promozzjonali, soġġetti għar-regoli ta' eliġibilità tagħhom. Kif ivverifikat fl-2026-10-08, [l-ipprezzar Cerebras](https://www.cerebras.ai/pricing) jeħtieġ metodu ta' ħlas għal kreditu ta' $5 ta' darba li jiskadi wara 30 jum; mhijiex kwota token rikorrenti. [Il-limiti tar-rata Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) ivarjaw skont il-proġett, il-mudell u l-livell, u għalhekk ma jiġux konvertiti f’għotja ta’ token garantita ta’ kull xahar.
 
 | Fornitur      | Krediti Ħieles                                                                            | Mudelli                    | Kif tikseb                                                                |
 | ------------- | ----------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------- |
@@ -47,7 +46,7 @@ Dawn il-fornituri joffru għotjiet ta' reġistrazzjoni jew krediti promozzjonali
 
 ### Aċċess Limitat ieħor
 
-Dawn il-fornituri għandhom** saffi b'xejn** b'limiti speċifiċi:
+Dawn il-fornituri għandhom** saffi ħielsa** b'limiti speċifiċi:
 
 | Fornitur                      | Limitu Ħieles                                                                                  | Mudelli                          | Aħjar Għal |
 | ----------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------- | ---------- |
@@ -159,8 +158,8 @@ Il-katalgu ħaj, deduplikat mill-pool bħalissa jirrapporta:
 
 | Metriku                                     |            Valur attwali awditjat | Interpretazzjoni                                                         |
 | ------------------------------------------- | --------------------------------: | ------------------------------------------------------------------------ |
-| Għotja kwantifikata rikorrenti              |    **~ 111M b'xejn tokens/month** | Pools maqsuma magħduda darba; jeskludi fornituri mhux limitati mis-somma |
-| L-ewwel xahar b'għotjiet ta' reġistrazzjoni | **~ 111M fl-ewwel xahar tieghek** | Total rikorrenti flimkien ma' krediti ta' darba u rikorrenti             |
+| Għotja kwantifikata rikorrenti              |    **~ 135M b'xejn tokens/month** | Pools maqsuma magħduda darba; jeskludi fornituri mhux limitati mis-somma |
+| L-ewwel xahar b'għotjiet ta' reġistrazzjoni | **~ 266M fl-ewwel xahar tieghek** | Total rikorrenti flimkien ma' krediti ta' darba u rikorrenti             |
 
 Dawn huma stimi mal-katalgu kollu fuq kontijiet eliġibbli separati, mhux allowance fornuta minn OmniRoute jew tbassir għal installazzjoni ġdida. Il-kapaċità użabbli tiegħek tiddependi fuq il-fornituri li tikkonnettja u l-kundizzjonijiet attwali tagħhom. Il-valuri huma kkalkulati minn `open-sse/config/freeModelCatalog.ts`; ara r [-Referenza tal-Livelli Ħieles](../reference/FREE_TIERS.md) għad-deduplikazzjoni tal-pool, bnadar ToS, entrati li ma tkomplewx, u metodoloġija ta' reġistrazzjoni ta' kreditu.
 

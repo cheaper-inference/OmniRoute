@@ -132,34 +132,34 @@ OmniRoute תומך בהגדרת Proxy בארבעה **תחומים בלתי תל�
 
 ---
 
-## מרשם Proxy‏ (CRUD)
+## רישום פרוקסי (CRUD)
 
-מרשם ה-Proxy הוא טבלת SQLite‏ (`proxy_registry`) המאחסנת את כל שרתי ה-Proxy שלכם. לכל Proxy יש:
+רישום ה-proxy הוא טבלת SQLite (`proxy_registry`) המאחסנת את כל ה-proxies שלך. לכל פרוקסי יש:
 
-| שדה        | סוג      | תיאור                               |
-| ---------- | -------- | ----------------------------------- |
-| `id`       | UUID     | מזהה ייחודי                         |
-| `name`     | מחרוזת   | תווית קריאה לבני אדם                |
-| `type`     | מחרוזת   | פרוטוקול: `http`, `https`, `socks5` |
-| `host`     | מחרוזת   | שם המארח או כתובת ה-IP של ה-Proxy   |
-| `port`     | מספר שלם | מספר היציאה                         |
-| `username` | מחרוזת   | שם משתמש לאימות (מוצפן במנוחה)      |
-| `password` | מחרוזת   | סיסמת אימות (מוצפנת במנוחה)         |
-| `region`   | מחרוזת   | תווית אזור גאוגרפי                  |
-| `notes`    | מחרוזת   | הערות בטקסט חופשי                   |
-| `status`   | מחרוזת   | `active` או `inactive`              |
-| `source`   | מחרוזת   | `manual` או `oneproxy`              |
+| שָׂדֶה     | סוּג           | תֵאוּר                              |
+| ---------- | -------------- | ----------------------------------- |
+| `id`       | UUID           | מזהה ייחודי                         |
+| `name`     | חוּט           | תווית קריא לאדם                     |
+| `type`     | חוּט           | פרוטוקול: `http`, `https`, `socks5` |
+| `host`     | חוּט           | שם מארח פרוקסי או IP                |
+| `port`     | מִספָּר שָׁלֵם | מספר יציאה                          |
+| `username` | חוּט           | שם משתמש אישור (מוצפן במצב מנוחה)   |
+| `password` | חוּט           | סיסמת אימות (מוצפנת במצב מנוחה)     |
+| `region`   | חוּט           | תווית אזור גיאוגרפי                 |
+| `notes`    | חוּט           | הערות בטקסט חופשי                   |
+| `status`   | חוּט           | `active` או `inactive`              |
+| `source`   | חוּט           | `manual` או `oneproxy`              |
 
-### יצירת Proxy
+### יצירת פרוקסי
 
-**דרך לוח הבקרה:**
+**דרך לוח המחוונים:**
 
-1. עברו אל **הגדרות → Proxy**
-2. לחצו על **הוספת Proxy**
-3. מלאו את הסוג, המארח, היציאה ופרטי האימות האופציונליים
-4. שמרו
+1. עבור אל** הגדרות → Proxy**
+2. נְקִישָׁה** הוסף פרוקסי**
+3. מלא את הסוג, המארח, היציאה ואישורי האימות האופציונליים
+4. לְהַצִיל
 
-**דרך ה-API:**
+**דרך API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### עדכון Proxy
+### עדכון פרוקסי
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,56 +187,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **הערה:** פרטי האימות נשמרים אלא אם שולחים במפורש ערכים חלופיים שאינם ריקים. שליחת מחרוזות ריקות עבור `username`/`password` תשאיר את הערכים המאוחסנים ללא שינוי.
+עבור HTTP, HTTPS ו- SOCKS5, השמט `username` ו- `password` כדי לשמור אישורים מאוחסנים. מחרוזת ריקה מפורשת מנקה את השדה הזה.
 
-### מחיקת Proxy
+### עריכת ממסר
+
+עבור Cloudflare, Vercel ו-Deno, שנה את המארח רק לנקודת קצה מהימנה עבור אותו ממסר. OmniRoute שולח את האישור של הממסר הזה למארח המוגדר. עריכות רגילות משמרות אותו, כולל הייצוג המוצפן שלו. לוח המחוונים עורך את הערות המפעיל בנפרד. הערות ריקות או ריקות מנקות רק את הטקסט הזה. המגבלה של 1,000 תווים כוללת כל מטא נתונים פרטיים. כדי להחליף קצה אחורי, צור ערך נפרד.
+
+### מחיקת פרוקסי
 
 ```bash
-# נכשל אם ה-Proxy מוקצה לתחום כלשהו
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# מחיקה כפויה (מסירה גם את ההקצאות)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### הצגת שרתי Proxy
+### פרוקסי רישום
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### הקצאת שרתי Proxy לתחומים
+### הקצאת פרוקסי להיקפים
 
 ```bash
-# הקצאה לתחום הגלובלי
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# הקצאה לספק מסוים
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# הקצאה לחיבור/מפתח מסוים
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### פתרון ה-Proxy האפקטיבי
+### פתרון פרוקסי יעיל
 
-בדקו באיזה Proxy ייעשה שימוש עבור חיבור נתון:
+בדוק באיזה פרוקסי ישמש עבור חיבור נתון:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-מחזיר את ה-Proxy שנבחר יחד עם הרמה שלו (`account`, `provider` או `global`) והמקור.
+מחזיר את ה-proxy שנפתר עם הרמה שלו (`account`, `provider` או `global`) והמקור שלו.
 
-### הקצאה מרוכזת
+### הקצאת כמות גדולה
 
-הקצו Proxy אחד למספר ספקים או חיבורים בבת אחת:
+הקצה פרוקסי אחד למספר ספקים או חיבורים בו-זמנית:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### ייבוא/ייצוא
+### Import/Export
 
-שרתי Proxy נכללים במערכת **גיבוי/שחזור**. בעת ייצוא תצורת OmniRoute שלכם:
+פרוקסי כלולים ב-**Backup/Restore** מַעֲרֶכֶת. כאשר אתה מייצא את תצורת OmniRoute שלך:
 
-1. עברו אל **לוח הבקרה → הגדרות → גיבוי**
-2. לחצו על **ייצוא** — מרשם ה-Proxy וההקצאות נכללים
-3. כדי לשחזר, לחצו על **ייבוא** והעלו את קובץ הגיבוי
+1. עבור אל** לוח המחוונים → הגדרות → גיבוי**
+2. נְקִישָׁה** יְצוּא** הרישום והמשימות — פרוקסי כלולים
+3. כדי לשחזר, לחץ** יְבוּא** ולהעלות את קובץ הגיבוי
 
-מרשם ה-Proxy תומך גם ב-**upsert לפי host+port** — אם מייבאים Proxy שכבר קיים (אותם מארח ויציאה), הוא מתעדכן במקום ליצור כפילות.
+גם רישום ה-proxy תומך** להעלות על ידי מארח יציאת +** — אם אתה מייבא פרוקסי שכבר קיים (אותו מארח ויציאה), הוא מתעדכן במקום ליצור כפיל.
 
-### מיגרציה ממערכת קודמת
+### הגירה מדור קודם
 
-אם הגדרתם שרתי proxy בגרסה ישנה יותר (לפני ה־registry), OmniRoute מעביר אותם אוטומטית:
+אם הגדרתם פרוקסי בגרסה ישנה יותר (טרום רישום), OmniRoute מעבירה אותם אוטומטית:
 
 ```
-מאגר key_value מדור קודם → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-פעולה זו מתבצעת פעם אחת, בהפעלה הראשונה לאחר השדרוג. השתמשו ב־`migrateLegacyProxyConfigToRegistry({ force: true })` כדי להריץ אותה מחדש.
+זה קורה פעם אחת באתחול הראשון לאחר השדרוג. השתמש `migrateLegacyProxyConfigToRegistry({ force: true })` כדי להפעיל מחדש.
 
 ---
 

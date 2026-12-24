@@ -40,6 +40,7 @@ import {
 } from "../services/learnedThinkingCaps.ts";
 import { applyFingerprint, isCliCompatEnabled, stripInternalBodyFields } from "../config/cliFingerprints.ts"; // prettier-ignore
 import { getThinkingBudgetConfig, ThinkingMode } from "../services/thinkingBudget.ts";
+import { normalizeClaudeDisabledThinkingEffort } from "../services/claudeAdaptiveThinking.ts";
 import {
   recordFreeWindowAttempt,
   correctFromRateLimitHeaders,
@@ -60,6 +61,7 @@ import {
   INTRA_RETRY_MAX_HINT_MS,
   readRateLimitRetryHintMs,
   shouldSkipIntraRetryFor429,
+  upstreamDeclinesRetry,
 } from "./rateLimitIntraRetry.ts";
 import type { PoolConfig } from "../services/sessionPool/types.ts";
 import type { Session } from "../services/sessionPool/session.ts";
@@ -282,6 +284,9 @@ export type ExecuteInput = {
   ) => Promise<void> | void;
   /** When true, skip the intra-URL 429 retry in execute() so the caller handles fallback. */
   skipUpstreamRetry?: boolean;
+  /** Antigravity only: another account can take this request, so a 503 is returned at
+   * once (the caller fails over) instead of being retried on this account. */
+  accountFailoverAvailable?: boolean;
   /** Custom OpenAI-compatible node: transport recovery resends only a pre-send failure. */
   nonReplayableRequest?: boolean;
   /** In-process capability; never accepted from an HTTP body or client header. */
@@ -366,6 +371,8 @@ export type ExecutorExecuteResult =
       headers?: Record<string, string>;
       transformedBody?: unknown;
       transport?: string;
+      /** Internal slot selected on the credentials used to build the sending headers. */
+      selectedApiKeySlot?: string;
       /** Wire model id actually sent upstream (from the serialized body). */
       model?: unknown;
       /**
@@ -997,6 +1004,7 @@ export class BaseExecutor {
         undefined,
         body
       );
+      const selectedApiKeySlot = requestCredentials?.providerSpecificData?.selectedKeyId;
       const sanitizeAnthropicApiKeyIdentity = isOfficialAnthropicApiKeyRequest(
         this.provider,
         url,
@@ -1091,7 +1099,7 @@ export class BaseExecutor {
 
       // Re-synchronize skills beta with the finalized transformed body (#14200):
       syncSkillsBeta(headers, this.provider, transformedBody, usesClaudeCodeProtocol);
-      if (this.provider === "codex") {
+      if (this.provider === "codex" || this.provider === "chatgpt") {
         applyCodexCacheSessionHeader(headers, transformedBody, requestCredentials);
       }
 
@@ -1241,7 +1249,7 @@ export class BaseExecutor {
           //   x-omniroute-effort:   low | medium | high | xhigh | max | off
           //   x-omniroute-thinking: adaptive | off
           // A header value applies only when the corresponding body field is
-          // not already set; "off" force-strips the field.
+          // not already set; "off" force-strips the field, except a disabled thinking object.
           const headerEffort = (
             clientHeaders?.["x-omniroute-effort"] ?? clientHeaders?.["X-OmniRoute-Effort"]
           )
@@ -1287,18 +1295,21 @@ export class BaseExecutor {
               ((tb.tool_choice as Record<string, unknown>).type === "any" ||
                 (tb.tool_choice as Record<string, unknown>).type === "tool"));
           const effThinking = toolChoiceForced ? "off" : headerThinking;
+          const thinkingOff = (tb.thinking as { type?: unknown } | null)?.type === "disabled";
           if (effThinking === "adaptive") {
             if (tb.thinking === undefined) {
               tb.thinking = { type: "adaptive" };
               appliedThinking = "adaptive";
             }
-            if (tb.context_management === undefined) {
+            // Anthropic answers 400 to clear_thinking edits while thinking is off.
+            if (tb.context_management === undefined && !thinkingOff) {
               tb.context_management = {
                 edits: [{ type: "clear_thinking_20251015", keep: "all" }],
               };
             }
           } else if (effThinking === "off") {
-            delete tb.thinking;
+            // Without the disabled object, a model that reasons by default would reason.
+            if (toolChoiceForced || !thinkingOff) delete tb.thinking;
             delete tb.context_management;
             appliedThinking = "off";
           } else if (!effThinking && !headerEffort && isClaudeCodeClient) {
@@ -1353,6 +1364,9 @@ export class BaseExecutor {
               };
             }
           }
+
+          // The effort header can add xhigh or max, which some models reject beside disabled thinking.
+          Object.assign(tb, normalizeClaudeDisabledThinkingEffort(tb, model, this.provider));
 
           finalizeClaudeThinkingOptions(
             tb,
@@ -1752,8 +1766,6 @@ export class BaseExecutor {
           headers: finalHeaders,
           body: bodyString,
           ...(nonReplayableRequest ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
-          // A followed 307/308 would re-send the chat body, even to an http:// target.
-          ...(this.provider === "infomaniak" ? { redirect: "error" as const } : {}),
         };
 
         // OpenRouter `:free`-variant local window (#6842): record every dispatch
@@ -2065,6 +2077,7 @@ export class BaseExecutor {
           !skipUpstreamRetry &&
           response.status === HTTP_STATUS.RATE_LIMITED &&
           (retryAttemptsByUrl[urlIndex] ?? 0) < BaseExecutor.RETRY_CONFIG.maxAttempts &&
+          !upstreamDeclinesRetry(response) &&
           !(await shouldSkipIntraRetryFor429(response))
         ) {
           retryAttemptsByUrl[urlIndex] = (retryAttemptsByUrl[urlIndex] ?? 0) + 1;
@@ -2094,7 +2107,11 @@ export class BaseExecutor {
           log?.warn?.("AUTH", `401 on ${logUrl} - API key may be invalid`);
         }
 
-        if (!skipUpstreamRetry && this.shouldRetry(response.status, urlIndex)) {
+        if (
+          !skipUpstreamRetry &&
+          !upstreamDeclinesRetry(response) &&
+          this.shouldRetry(response.status, urlIndex)
+        ) {
           log?.debug?.("RETRY", `${response.status} on ${logUrl}, trying fallback ${urlIndex + 1}`);
           lastStatus = response.status;
           continue;
@@ -2131,6 +2148,7 @@ export class BaseExecutor {
           url,
           headers: finalHeaders,
           transformedBody: serializedBody,
+          ...(typeof selectedApiKeySlot === "string" ? { selectedApiKeySlot } : {}),
           model: (serializedBody as Record<string, unknown> | null)?.model,
         };
       } catch (error) {

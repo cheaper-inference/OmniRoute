@@ -120,7 +120,7 @@ function selectComboScope(combos: JsonRecord[], comboId?: string) {
     : undefined;
   return {
     targetCombo,
-    scopedCombos: targetCombo ? [targetCombo] : combos.filter((combo) => combo.enabled !== false),
+    scopedCombos: targetCombo ? [targetCombo] : combos.filter((combo) => combo.isActive !== false),
   };
 }
 

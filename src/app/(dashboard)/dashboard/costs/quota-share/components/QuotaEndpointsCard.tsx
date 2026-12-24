@@ -53,7 +53,7 @@ interface ApiKey {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PREVIEW_MODELS_BY_PROVIDER: Record<string, string[]> = {
-  openai: ["gpt-4o", "gpt-4o-mini", "o3", "gpt-4-turbo"],
+  openai: ["gpt-6-luna"],
   anthropic: ["claude-opus-4-5", "claude-sonnet-4-5", "claude-haiku-3-5"],
   gemini: ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.0-flash"],
   cx: ["gpt-5.4-mini", "gpt-5.4", "o3"],

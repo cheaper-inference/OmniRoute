@@ -120,24 +120,23 @@ kvotama kao i bilo kojeg drugog pružatelja.
 
 ---
 
-## Pojedinosti mrežnog profila
+## Detalji slike žice
 
-Za referencu, most kompatibilan s cc-om šalje sljedeće pri svakom uzvodnom
-zahtjevu (pogledajte `open-sse/services/claudeCodeCompatible.ts`):
+Za referencu, cc-kompatibilni most šalje sljedeće na svaki uzlazni zahtjev (pogledajte `open-sse/services/claudeCodeCompatible.ts`):
 
-| Zaglavlje                                         | Vrijednost                                                                                                       |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                   | `Bearer <api-key>`                                                                                               |
-| `User-Agent`                                      | `claude-cli/2.1.280 (external, sdk-cli)`                                                                         |
-| `anthropic-version`                               | `2023-06-01`                                                                                                     |
-| `anthropic-beta`                                  | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                         |
-| Beta prekidač za redigiranje razmišljanja po vezi | Dodaje `redact-thinking-2026-02-12` za uzvodne sustave koji izričito zahtijevaju redigirane tokove razmišljanja  |
-| Prekidač za sažeto razmišljanje po vezi           | Dodaje `display: "summarized"` zahtjevima za razmišljanje CC Compatible koji još nemaju postavljen način prikaza |
-| `anthropic-dangerous-direct-browser-access`       | `true`                                                                                                           |
-| `x-app`                                           | `cli`                                                                                                            |
-| `X-Stainless-*`                                   | Razna zaglavlja Stainless SDK-a (jezik, verzija paketa, OS, arhitektura itd.)                                    |
+| Zaglavlje                                                           | Vrijednost                                                                                                      |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                                     | `Bearer <api-key>`                                                                                              |
+| `User-Agent`                                                        | `claude-cli/2.1.347 (external, sdk-cli)`                                                                        |
+| `anthropic-version`                                                 | `2023-06-01`                                                                                                    |
+| `anthropic-beta`                                                    | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                        |
+| Prebacivanje beta verzije razmišljanja o redigiranju po povezivanju | Dodaje `redact-thinking-2026-02-12` za uzvodne tokove koji posebno zahtijevaju redigirane tokove razmišljanja   |
+| Prekidač sažetog razmišljanja po vezi                               | Dodaje `display: "summarized"` u CC kompatibilne zahtjeve za razmišljanje koji još nisu postavili način prikaza |
+| `anthropic-dangerous-direct-browser-access`                         | `true`                                                                                                          |
+| `x-app`                                                             | `cli`                                                                                                           |
+| `X-Stainless-*`                                                     | Razna SDK zaglavlja od nehrđajućeg čelika (lang, verzija paketa, OS, arch, itd.)                                |
 
-To omogućuje zahtjevima da prođu uzvodni WAF / popis dopuštenih klijenata.
+To je ono što omogućuje zahtjevima da prođu uzvodnu WAF / listu dopuštenih klijenata.
 
 ---
 

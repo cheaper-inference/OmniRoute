@@ -143,62 +143,62 @@ A2A सिप `list-capabilities` ले पूर्ण 45-सिप क्य�
 
 ---
 
-## क्याटलग — 45 सिप ID हरू
+## क्याटलग — 45 Skill IDs
 
-### API सिपहरू (23)
+### API कौशल (23)
 
-| ID                     | क्षेत्र         | प्रवेश बिन्दु                               |
-| :--------------------- | :-------------- | :------------------------------------------ |
-| `omni-auth`            | auth            | प्रमाणीकरण + सत्र व्यवस्थापन                |
-| `omni-providers`       | providers       | प्रदायक जडान व्यवस्थापन                     |
-| `omni-models`          | models          | मोडेल क्याटलग र क्षमताहरू                   |
-| `omni-combos-routing`  | combos-routing  | कम्बो राउटिङ रणनीतिहरू                      |
-| `omni-api-keys`        | api-keys        | API कुञ्जी व्यवस्थापन                       |
-| `omni-usage-logs`      | usage-logs      | प्रयोग र लागत लगहरू                         |
-| `omni-budget`          | budget          | बजेट सुरक्षा सीमाहरू                        |
-| `omni-settings`        | settings        | विश्वव्यापी सेटिङहरू                        |
-| `omni-proxies`         | proxies         | प्रोक्सी पूल व्यवस्थापन                     |
-| `omni-cache`           | cache           | सिमान्टिक + प्रम्प्ट क्यास                  |
-| `omni-compression`     | compression     | कन्टेक्स्ट कम्प्रेसन इन्जिनहरू              |
-| `omni-context-rtk`     | context-rtk     | RTK कम्प्रेसन                               |
-| `omni-resilience`      | resilience      | सर्किट ब्रेकरहरू + कूलडाउनहरू               |
-| `omni-cli-tools`       | cli-tools       | CLI उपकरणहरूको REST प्रोक्सी                |
-| `omni-tunnels`         | tunnels         | टनेल व्यवस्थापन                             |
-| `omni-sync-cloud`      | sync-cloud      | क्लाउड सिङ्क                                |
-| `omni-db-backups`      | db-backups      | डेटाबेस ब्याकअपहरू                          |
-| `omni-webhooks`        | webhooks        | वेबहुक घटना डिस्प्याचर                      |
-| `omni-mcp`             | mcp             | MCP सर्भर (110 उपकरणहरू, 3 ट्रान्सपोर्टहरू) |
-| `omni-agents-a2a`      | agents-a2a      | A2A एजेन्ट प्रोटोकल                         |
-| `omni-version-manager` | version-manager | संस्करण र अद्यावधिक व्यवस्थापन              |
-| `omni-inference`       | inference       | प्रत्यक्ष इन्फरेन्स / कम्प्लिसनहरू          |
+| ID                     | क्षेत्र          | प्रवेश बिन्दु                    |
+| :--------------------- | :--------------- | :------------------------------- |
+| `omni-auth`            | प्रमाणीकरण       | + सत्र व्यवस्थापन                |
+| `omni-providers`       | प्रदायकहरू       | प्रदायक जडान व्यवस्थापन          |
+| `omni-models`          | मोडेलहरू         | मोडेल सूची र क्षमताहरू           |
+| `omni-combos-routing`  | combos-routing   | कम्बो मार्ग रणनीतिहरू            |
+| `omni-api-keys`        | api-कुञ्जीहरू    | API प्रमुख व्यवस्थापन            |
+| `omni-usage-logs`      | उपयोग-लगहरू      | उपयोग र लागत लगहरू               |
+| `omni-budget`          | बजेट             | बजेट गार्डहरू                    |
+| `omni-settings`        | सेटिङहरू         | ग्लोबल सेटिङहरू                  |
+| `omni-proxies`         | प्रोक्सीहरू      | प्रोक्सी पूल व्यवस्थापन          |
+| `omni-cache`           | क्यास            | सिमेन्टिक + प्रम्प्ट क्यास       |
+| `omni-compression`     | सङ्कुचन          | सन्दर्भ कम्प्रेसन इन्जिनहरू      |
+| `omni-context-rtk`     | सन्दर्भ-rtk      | RTK कम्प्रेसन                    |
+| `omni-resilience`      | लचिलोपन          | सर्किट ब्रेकरहरू + कूलडाउनहरू    |
+| `omni-cli-tools`       | cli-उपकरणहरू     | CLI उपकरण REST प्रोक्सी          |
+| `omni-tunnels`         | सुरुङहरू         | सुरुङ व्यवस्थापन                 |
+| `omni-sync-cloud`      | सिंक-क्लाउड      | क्लाउड सिंक                      |
+| `omni-db-backups`      | db-ब्याकअपहरू    | डाटाबेस ब्याकअप                  |
+| `omni-webhooks`        | वेबहुकहरू        | Webhook घटना प्रेषक              |
+| `omni-mcp`             | mcp              | MCP सर्भर (110 उपकरण, 3 यातायात) |
+| `omni-agents-a2a`      | agents-a2a       | A2A एजेन्ट प्रोटोकल              |
+| `omni-version-manager` | संस्करण-प्रबन्धक | संस्करण र अद्यावधिक व्यवस्थापन   |
+| `omni-inference`       | अनुमान           | प्रत्यक्ष अनुमान / पूर्णता       |
 
-### CLI सिपहरू (21)
+### CLI कौशल (21)
 
-| ID                    | क्षेत्र            | CLI कमाण्ड रुट          |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | क्षेत्र           | CLI आदेश रूट            |
+| :-------------------- | :---------------- | :---------------------- |
+| `cli-serve`           | cli-सेवा          | `omniroute serve`       |
+| `cli-health`          | cli-स्वास्थ्य     | `omniroute health`      |
+| `cli-providers`       | cli-प्रदायकहरू    | `omniroute providers`   |
+| `cli-keys`            | cli-कुञ्जीहरू     | `omniroute keys`        |
+| `cli-models`          | cli-मोडेलहरू      | `omniroute models`      |
+| `cli-chat`            | cli-chat          | `omniroute chat`        |
+| `cli-routing`         | क्लाइ-राउटिंग     | `omniroute combo`       |
+| `cli-resilience`      | cli-लचकता         | `omniroute resilience`  |
+| `cli-compression`     | cli-संकुचन        | `omniroute compression` |
+| `cli-contexts`        | cli-सन्दर्भहरू    | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-लागत-उपयोग    | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp           | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a           | `omniroute a2a`         |
+| `cli-tunnel`          | cli-टनेल          | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-ब्याकअप-सिंक  | `omniroute backup`      |
+| `cli-policy-audit`    | cli-नीति-अडिट     | `omniroute policy`      |
+| `cli-batches`         | cli-ब्याचहरू      | `omniroute batches`     |
+| `cli-eval`            | cli-eval          | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins- कौशल | `omniroute plugin`      |
+| `cli-setup`           | cli-सेटअप         | `omniroute setup`       |
+| `cli-skill-collector` | cli-सेटअप         | `omniroute skills`      |
 
-### कन्फिगरेसन कार्यप्रवाह (1)
+### कन्फिगरेसन कार्यप्रवाह (१)
 
 | ID                 | क्षेत्र          | प्रवेश बिन्दु                    |
 | :----------------- | :--------------- | :------------------------------- |

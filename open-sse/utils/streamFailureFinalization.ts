@@ -7,6 +7,12 @@ import {
 
 import { HTTP_STATUS } from "../config/constants.ts";
 import { buildErrorBody } from "./error.ts";
+import {
+  MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+  MalformedToolCallArgumentsError,
+} from "../handlers/chatCore/malformedToolCallArguments.ts";
 import { sanitizeErrorMessage } from "./errorSanitization.ts";
 import type { StreamFailurePayload } from "./streamErrorFormat.ts";
 import type { PartialStreamUsage } from "./streamPartialUsage.ts";
@@ -402,6 +408,19 @@ export function createStreamFailureFinalizers({
   const onPipelineStreamError: PipelineStreamErrorHandler = ({ error, message, statusCode }) => {
     if (pipelineStreamFailureFinalized) return true;
     pipelineStreamFailureFinalized = true;
+
+    // A tool call the executor could not turn into an object ends a finished reply, not a
+    // broken connection: report the request-scoped code the non-streaming path uses, so the
+    // caller's failure hook leaves the connection alone. The message is fixed (no upstream text).
+    if (error instanceof MalformedToolCallArgumentsError) {
+      handleStreamFailure({
+        status: HTTP_STATUS.BAD_GATEWAY,
+        message: MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+        code: MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+        type: MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+      });
+      return true;
+    }
 
     const normalizedMessage = message || "Upstream stream error";
     const { status, code, type } = resolvePipelineStreamStatus(

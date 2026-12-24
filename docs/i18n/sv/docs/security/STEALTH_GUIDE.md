@@ -123,9 +123,9 @@ Tillämpas på: `system` block, alla `messages[].content`, och `tools[].descript
 
 För Anthropic -reläer från tredje part som endast accepterar "riktig Claude -kod"-trafik:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` som standard
 - Omkopplaren "Aktivera redact-thinking beta" per anslutning lägger till `redact-thinking-2026-02-12` när en CC -kompatibel uppströms specifikt kräver redigerade tankeströmmar
 - Omkopplaren "Aktivera summerad tänkande" per anslutning lagrar `providerSpecificData.requestDefaults.summarizeThinking` och lägger till `display: "summarized"` till CC Kompatibla tankeförfrågningar som inte redan har ställt in ett visningsläge
@@ -150,7 +150,7 @@ Strips rostfria SDK -markörer (`x-stainless-lang`, `x-stainless-package-version
 
 ### ⚠️ Risk: `ANTIGRAVITY_CREDITS=always` (hot spot för kontoförbud)
 
-`ANTIGRAVITY_CREDITS=always` (konsumeras av `open-sse/executors/antigravity.ts`) rutter** varje** begära genom Antigravity AI Credit Overages (betalda Google krediter) istället för att låta Google:s fria kvoter gate saker. Detta är dokumenterat som en funktion, men det är det** den enskilt vanligaste ToS-överträdelserapporten vi ser** — flera Google Ultra-konton har förbjudits med `403 / "service disabled for ToS violation" / insufficient_quota` efter att ha körts i några timmar med `=always`.
+`ANTIGRAVITY_CREDITS=always` (konsumeras av `open-sse/executors/antigravity.ts`) rutter** varje** begär genom Antigravity AI Credit Overages (betalda Google krediter) istället för att låta Google:s fria kvoter gate saker. Detta är dokumenterat som en funktion, men det är det** den enskilt vanligaste ToS-överträdelserapporten vi ser** — flera Google Ultra-konton har förbjudits med `403 / "service disabled for ToS violation" / insufficient_quota` efter att ha körts i några timmar med `=always`.
 
 Uppströmstillämpningen är på**Google sida** , inget OmniRoute kan förhindra. Env var-namnet och de befintliga dokumenten får det att låta som en säker ratt att vända på; det är det inte.
 
@@ -197,6 +197,30 @@ Beröringspunkter:
 - `open-sse/executors/antigravity.ts` — läser `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — legitimation VVS
 - Ursprunglig incidentrapport: Diskussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Valfri Go TLS sidvagn för `cli` -profilen
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` -funktionsflaggan (standard `false`) skickar de utgående HTTP förfrågningarna från `cli` -klientprofilen för `antigravity` och `agy` leverantörerna genom en liten Go-hjälpare, så TLS handslaget och HTTP/1.1 inramningen kommer från Gos standardbibliotek, som de gör för Antigravity CLI själv. Andra kundprofiler och andra leverantörer använder det aldrig. Det skickades i #21477 som en opt-in-transport (supportrecension: #22565), och det ändrar inte kontorisknoterna ovan.
+
+**Stödda miljöer**
+
+- Hjälparen är en separat binär som är byggd från `open-sse/native/antigravity-go-tls/` med Go 1.22 eller senare, för byggvärdens plattform när det är Linux, macOS eller Windows på x64 eller arm64. `npm run build` bygger det när `go` är på PATH och kopierar det till det fristående paketet; utan Go loggar byggnaden `Antigravity Go TLS sidecar skipped` och fortsätter. I en källutcheckning bygger `npm run build:native:antigravity-go-tls` den på plats.
+- Vid uppstart letar OmniRoute efter `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` på Windows) under approten: projektroten satt i `next.config.mjs`, eller katalogen för `server.js` i den fristående builden.
+- Bilder byggda från förvaret `Dockerfile` innehåller inte hjälparen, eftersom byggstadiet inte har någon Go-verktygskedja. Där har flaggan ingen effekt.
+
+**Kända begränsningar**
+
+- Hjälparen startar först när servern startar, så att slå på flaggan behöver en omstart.
+- Om binären saknas, inte rapporterar redo inom 5 sekunder, eller avslutas senare, använder förfrågningar den vanliga `fetch` sökvägen. OmniRoute startar inte om hjälparen förrän servern startar om.
+- En begäran använder också den vanliga `fetch` sökvägen när den går genom en reläproxy eller en proxy vars schema inte är `http`, `https`, `socks5` eller `socks5h`, när kroppen är en stream eller `FormData`, eller när den behöver en anpassad dispatcher eller DNS pinning.
+- En begäran faller tillbaka till `fetch` standardsökvägen när den aldrig nådde hjälparen, eller när hjälparen rapporterar ett fel som visar att ingenting har skickats uppströms: anslutning nekad, värd inte hittad, ett avvisat TLS -certifikat, en oanvändbar proxyinställning eller begäran om metadata som den inte kan läsa. En begäran som uppringaren avbröt, en destination blockerad av den utgående vakten och en omdirigering som begäran inte tillåter misslyckas istället. Efter alla andra fel, inklusive timeouts, försöks endast `GET`, `HEAD` och `OPTIONS` -förfrågningar igen; alla andra förfrågningar, såsom en chatt `POST`, misslyckas istället för att skickas två gånger.
+- Hjälparen lyssnar bara på `127.0.0.1`, på en port som OS tilldelar, och accepterar endast förfrågningar som bär token OmniRoute skickar till den vid start.
+
+Beröringspunkter:
+
+- `open-sse/utils/antigravityGoFetch.ts` — som begär använder hjälparen, och reservreglerna
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binär sökning och start
+- `scripts/build/build-antigravity-go-tls.mjs` — den valfria konstruktionen
 
 ---
 
@@ -267,14 +291,16 @@ Alla MITM-slutpunkter kräver hanteringsautentisering (`requireCliToolsAuth`). S
 
 | Variabel            | Standard                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(avstängd; se notering nedan)_               |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Konsumeras av `open-sse/executors/base.ts::buildHeaders()` via dynamisk uppslagning.** Bump dessa när leverantörer släpper nya CLI -versioner** — inaktuella UA -strängar börjar bli avvisade som föråldrade klienter.
+
+Kiro bygger sin identitet i `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId en hash för kontoidentifieraren) och tillämpar `KIRO_USER_AGENT` i `open-sse/executors/kiro.ts` endast när den namnger en Kiro IDE version som är nyare än stiftet. För att följa en Kiro version-golvbump, ställ in `KIRO_IDE_VERSION` istället.
 
 ## Växlar för CLI-kompatibilitetsläge (`.env.example` avsnitt 13)
 

@@ -15,210 +15,156 @@
 
 ---
 
-## Gate 清單與執行設定檔
+## 門庫存和執行情況
 
-### 候選項目納入
+### 考生錄取
 
-CI 和 Quality Gates 工作流程各自會產生穩定的判定結果：`Gate / CI` 和
-`Gate / Quality`。其版本化的納入政策會將每個上游工作列舉為必要或建議。適用的必要工作必須成功：遺失、
-已取消、已跳過、待處理和未知結果都無法建立 PASS。有效的僅文件或僅目錄分類可以使程式碼 lane 不適用；
-沒有程式碼的 PR 必須改由 `test-doc-pinned` 工作（條件 `pr-without-code`）負責；草稿 PR 不會被接受為候選項目。
-`hotfix` 標籤不會免除證據要求。
+CI和 Quality Gates 工作流程各自發出穩定的結論： `Gate / CI`和`Gate / Quality`。他們的版本化准入政策根據需要或建議列舉了每個上游工作。適用的所需作業必須成功：遺失、取消、跳過、待處理和未知結果無法建立PASS。有效的僅文件或僅目錄分類可能會使代碼通道不適用；沒有代碼的PR則欠`test-doc-pinned`工作（條件`pr-without-code`）； PR草案不是被接受的候選者。 `hotfix`標籤並不放棄證據。
 
-兩個工作流程都涵蓋合併至 main/release 分支的 PR、推送至 `main`、手動分派和 merge-group 事件。
-推送、分派和 merge-group 會執行完整選取。推送至 `release/**` 不會啟動它們（2026-10-18）：每項變更
-已在其 PR 上執行過矩陣，而合併後的組合則由 Release-Green 負責（`docs/ops/RUNNER_BOX.md` → Hosted lane）。
-Fork 和 merge group 對於原本會選取 self-hosted runner 的工作會使用 hosted runner；在推出前必須驗證
-hosted 容量充足。
+兩個工作流程都涵蓋PRs到main/release分支、推送到`main`、手動調度和合併組事件。推送、調度和合併組運行完整選擇。推送到`release/**`不會啟動它們（2026-10-18）：每個更改都已經在其PR上運行了矩陣，並且合併的組合是 Release-Green 的工作（`docs/ops/RUNNER_BOX.md` →託管通道）。分叉和合併群組使用託管運行器來執行作業，否則會選擇自託管運行器；在推出之前必須驗證足夠的託管容量。
 
-一般 PR 會執行快速選取。納入政策中的 `full-code` lanes（套件成品、Electron smoke、Bun SQLite、
-生態系統和通訊協定用戶端）只會在 Mergify queue 草稿或完整執行時執行：
-`gh workflow run ci.yml --ref <branch>`。整合測試套件（`test-integration`，兩個 shard）已於 2026-11-28
-離開這些 lanes，並會在每個準備就緒的程式碼 PR 上執行：當它只在 omni-queue 批次中執行時，單獨破壞
-整合測試的 PR 會呈現綠色，而在批次中則呈現紅色。
+普通的PR運行快速選擇。准入策略的`full-code`通道（包工件、 Electron Smoke、 Bun SQLite、生態系統和協定用戶端）僅在 Mergify 佇列草稿或完整運行上運行： `gh workflow run ci.yml --ref <branch>`。整合套件（`test-integration`，兩個分片）於 2026 年 11 月 28 日離開這些通道，並在每個就緒程式碼PR上運行：雖然它僅在全隊列批次中運行，但破壞整合測試的PR本身是綠色的，在批次中是紅色的。
 
-瀏覽器 E2E（`test-e2e`，九個 shard，條件 `e2e-surface`）已於 2026-11-29 因相同原因離開這些 lanes：
-#21442 變更了儀表板 modal，在其自身的 CI 中跳過 E2E，卻在 omni-queue 批次中讓一個規格失敗。完整執行
-仍會對每個包含非僅測試程式碼差異的 diff 執行它。當 diff 觸及 E2E surface 時，準備就緒的 PR 會執行它，
-而 `Gate / CI` 也會要求它；其他 PR 則跳過它。該 surface 是單一分類器輸出 `e2eSurface`
-（`scripts/quality/classify-pr-changes.mjs` 中的 `touchesE2eSurface()`），並由工作本身的
-`if` 和納入條件共同讀取。它會讀取 PR 在基底 tip 之上所變更的內容：執行所 checkout 的合併提交檔案，
-並與其第一個父提交比較（`scripts/quality/pr-merge-files.mjs`，透過 `--e2e-surface-from` 傳入）。
-其他旗標會讀取 `base.sha..head.sha`，而在 PR 落後其基底時，該 diff 也會反向列出分支點之後基底所變更的內容
-（#21344，落後 103 個提交：相對於 8 個檔案的 333 個檔案）。當無法讀取合併提交的清單時，
-`e2eSurface` 會是 `true`。該 surface 包括：
+瀏覽器E2E （`test-e2e`、九個分片、條件`e2e-surface`）出於同樣的原因將它們保留在 2026 年 11 月 29 日： #21442更改了儀表板模式，在其自己的CI上跳過了E2E並在全隊列批處理中失敗了規範。完整運行仍然會針對每個差異運行它，並且程式碼不僅僅是測試。當 diff 觸及E2E表面時，準備好的PR會運行它，並且`Gate / CI`需要它；其他PRs略過。表面是一個分類器輸出`e2eSurface` （ `scripts/quality/classify-pr-changes.mjs`中的`touchesE2eSurface()` ），由作業的`if`和存取條件讀取。它讀取PR在基本提示之上更改的內容：運行檢查的合併提交的文件，針對其第一個父級（`scripts/quality/pr-merge-files.mjs`，透過`--e2e-surface-from`傳遞）。其他標誌讀取`base.sha..head.sha`，並且在其基礎後面的PR上， diff 還列出了自分支點以來基礎發生的更改（#21344，後面有 103 個提交：333 個文件與 8 個文件相比）。當無法讀取合併提交的清單時， `e2eSurface`為`true`。表面：
 
-- 介面：`ui` 變更網域（`src/app/(dashboard)/**` 和
-  `src/shared/components/**`）、`src/app/**` 中排除 `src/app/api/**` 和 route handlers 後的其餘部分
-  （儀表板外的頁面、layouts、`globals.css`、錯誤頁面），以及 vendor 提供的 kit `packages/ui-kit/**`；
-  在每種情況下都排除其中的測試和文件；
-- 每個頁面都會經過的項目：`src/proxy.ts` 和 `src/server/authz/**`（authz
-  pipeline 決定每個頁面的存取權限，包括前往 `/login` 的方式）、`next.config.*`、
-  `postcss.config.*`、`package-lock.json`（`next`、`react` 或 `@playwright/test` 的升級會變更應用程式
-  或套件本身的 runner）、`src/i18n/request.ts` 和 `src/i18n/routeNamespaces.generated.json`，
-  並排除其中的測試和文件；
-- 套件本身的檔案：`tests/e2e/**`，但排除其中的 `*.test.*` 檔案（`ecosystem`、
-  `protocol-clients` 和 `system-failover` 屬於其他工作；Playwright 的 `testMatch` 是
-  `**/*.spec.ts`，因此計入的是規格以及它們所匯入的旁邊模組）、
-  `playwright.config.*`、`scripts/quality/balance-e2e-shards.mjs`、
-  `config/quality/e2e-timings.json` 和 `scripts/dev/run-next-playwright.mjs`（Playwright 啟動的伺服器）。
+- 介面： `ui`更改域（`src/app/(dashboard)/**`和`src/shared/components/**`）、沒有`src/app/api/**`且沒有路由處理程序的`src/app/**`的其餘部分（儀表板外部的頁面、佈局、 `globals.css`、錯誤頁面）以及供應的套件`packages/ui-kit/**`，在每種情況下都沒有測試和文件；
+- 每個頁面經過的條目： `src/proxy.ts`和`src/server/authz/**` （authz 管道決定對每個頁面的訪問，包括`/login`的方式）， `next.config.*`， `postcss.config.*`， `package-lock.json` （ `next`， `react`或`@playwright/test`的碰撞改變應用程式或套件自己的運行器）， `src/i18n/request.ts`和`src/i18n/routeNamespaces.generated.json`，沒有他們的測試和文件；
+- 套件自己的檔案： `tests/e2e/**`沒有`*.test.*`檔案（`ecosystem`、 `protocol-clients`和`system-failover`屬於其他作業； Playwright的`testMatch`是`**/*.spec.ts`，所以重要的是它們導入的規格和模組）、 `playwright.config.*`、 `scripts/quality/balance-e2e-shards.mjs`、 `config/quality/e2e-timings.json`和`scripts/dev/run-next-playwright.mjs` （伺服器Playwright啟動）。
 
-刻意排除的項目，因此這類 PR 仍會先在 omni-queue 批次中符合 E2E 規格：
+故意省略，因此這樣的PR在全隊列批次中仍然首先滿足E2E規範：
 
-- 單獨的 `package.json`：其 scripts 經常變更，但不會變更應用程式（相依套件升級也會變更
-  `package-lock.json`，而該檔案會計入）；
-- `public/**`：伺服器照原樣提供的靜態檔案；
-- `src/i18n/messages/**`：僅目錄 diff 不屬於程式碼，因此 E2E 工作所需的建置不會為此執行，
-  而翻譯批次屬於發行流程；
-- 這些路徑之外的共用 hooks 和 stores：沒有 import graph 就無法以路徑前綴界定它們；
-- 後端程式碼：`src/app/api/**` 以及 `src/app/**` 下其他位置的所有 Next route handler
-  （`route.ts`、`.tsx`、`.js`、`.mjs`），例如 `src/app/a2a/route.ts`
-  和 `src/app/healthz/route.ts`。`src/app/(dashboard)/**` 下的 handler 仍屬於
-  `ui` 網域。
+- 僅`package.json` ：它的腳本經常更改，並且不會更改應用程式（依賴項也會更改`package-lock.json`，這很重要）；
+- `public/**`：伺服器原樣提供的靜態檔案；
+- `src/i18n/messages/**`：僅限目錄的 diff 不是程式碼，因此E2E作業所需的建置不會為其執行，且翻譯 wave 屬於發布版；
+- 這些路徑之外的共享鉤子和儲存：沒有路徑前綴在沒有導入圖的情況下分隔它們；
+- 後端程式碼： `src/app/api/**`和`src/app/**`下其他地方的每個 Next 路由處理程序（`route.ts`、 `.tsx`、 `.js`、 `.mjs`），例如`src/app/a2a/route.ts`和`src/app/healthz/route.ts`。 `src/app/(dashboard)/**`下的處理程序保留在`ui`域中。
 
-自此條件起，除了位於該 surface 上的功能 PR 外，以下 PR 必須在 `Gate / CI` 之前完成九個 shard：
+PRs欠`Gate / CI`之前的九個分片，因為這種情況，除了表面上的特徵PRs之外：
 
-- 發行 PR 合併至 `main`，一旦離開草稿狀態：其合併提交承載整個週期；
-- 同步回推 PR（將 `main` 合併至下一個 `release/vX.Y.Z`），其合併帶入介面檔案或上述項目之一；
-- 來自 `chore/derived-refresh` 的機器人 PR，當它變更 `config/quality/e2e-timings.json` 時。
+- 一旦離開草稿，將PR發佈到`main`：其合併提交承載整個週期；
+- 同步回PRs （`main`進入下一個`release/vX.Y.Z`），其合併帶來一個介面檔案或上述條目之一；
+- 當機器人PR改為`chore/derived-refresh`時`config/quality/e2e-timings.json`。
 
-每份 JSON 收據都會識別已 checkout 的 SHA、工作流程執行和嘗試次數。
-CLI 會拒絕 checkout/event SHA 不相符的情況。工作流程測試會將政策成員資格綁定至判定工作的 `needs` 清單，
-因此新增或移除的 lane 不會靜默消失。這些收據涵蓋其自身的工作流程，不涵蓋發布、部署或現有建議掃描器的
-內部作業。在分支規則中啟用兩個檢查名稱是另一項管理變更；加入這些工作本身不會保護分支。
+每張JSON收據都標識已簽出的SHA、工作流程運作和嘗試。 CLI拒絕checkout/event SHA不符。工作流程測試將策略成員資格綁定到判定作業的`needs`列表，因此新的或刪除的通道不會悄無聲息地消失。這些收據涵蓋了它們自己的工作流程，而不是發布、部署或現有諮詢掃描器的內部結構。啟動分支規則中的兩個檢查名稱是一項單獨的管理變更；添加這些工作本身並不能保護分支機構。
 
-### 合併佇列
+### 合併隊列
 
-> **2026-11-19：Mergify 合併佇列已停用**（擁有者決策）。`.mergify.yml` 不再定義佇列，並拒絕會合併或重寫提取要求的 Mergify 命令。發布 PR 會依據儲存庫規則集「Require green gates on the active release」手動合併（`Gate / CI` + `Gate / Quality`），直到 omni-queue 以即時模式執行；之後則透過 omni-queue 合併（[OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)）。下方所述的 Mergify 草稿處理工作流程仍位於 `ci.yml` 和 `quality.yml` 中，但現在不再開啟任何 Mergify 草稿。
+> **2026-11-19：Mergify 合併隊列退役**（所有者的決定）。 `.mergify.yml`不再定義佇列並拒絕合併或重寫拉取請求的 Mergify 指令。版本PRs在儲存庫規則集「活動版本上需要綠色閘門」(`Gate / CI` + `Gate / Quality`) 下手動合併，直到全佇列在即時模式下運行，然後透過全佇列 ( [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ) 進行合併。以下所述的 Mergify 草稿的工作流程處理仍在`ci.yml`和`quality.yml`中，但不再開啟 Mergify 草稿。
 
-`queue` 標籤會將 PR 傳送至 Mergify 佇列（`.mergify.yml`）。Mergify 會在 `mergify/merge-queue/` 分支上開啟草稿 PR，CI 會在該處執行完整的選取流程，而原始 PR 則會在 `Gate / CI`、`Gate / Quality` 與 `Merge integrity (changelog + generated skills)` 通過後合併。
+`queue`標籤將PR傳送到 Mergify 佇列 (`.mergify.yml`)。 Mergify 在`mergify/merge-queue/`分支上開啟草稿PR ， CI在那裡運行完整選擇，並且當`Gate / CI`、 `Gate / Quality`和`Merge integrity (changelog + generated skills)`通過時原始PR合併。
 
-取消佇列後，推送不一定會讓 PR 重新進入佇列。在該 PR 上留言 `@mergifyio queue`。
+出隊後，推播並不總是將PR重新排隊。評論`@mergifyio queue`吧。
 
-### PR 標題／內文編輯與重新指定目標
+### PR title/body編輯與重定向
 
-`ci.yml`、`quality.yml` 和 `api-route-typecheck.yml` 會監聽 `pull_request` 的 `edited` 事件；GitHub 會因兩種不同情況傳送此事件：
+`ci.yml`、 `quality.yml`和`api-route-typecheck.yml`監聽`pull_request` `edited`事件， GitHub傳送此事件有兩個不同的目的：
 
-- **基底變更**（重新指定目標，如每次發布凍結時）。事件會包含 `changes.base`。執行會在共用並行群組中，完全如同 `synchronize` 一樣，針對新的基底驗證 head，因此會取消舊基底上的過時執行。
-- **標題或內文編輯**（`changes.title` 或 `changes.body`，不含 `changes.base`）。機器人會對每個提取要求進行多次此類操作：Mergify 將其佇列摘要寫入草稿，CodeRabbit 寫入其摘要，Blacksmith 應用程式寫入其頁尾。此類執行會採用自己的並行群組（`-metadata-edit-<run_id>`），因此無法取消同一 head 上的實際執行，且每個工作都會被略過，包括 `Merge integrity`。執行最後以 `skipped` 結束。
+- **基礎變化**（重新定位，就像每次發布凍結時一樣）。活動攜帶`changes.base`.該運行在新基礎上驗證頭部，就像在共享並發組中的`synchronize`一樣，因此它取消了舊基礎上的陳舊運行。
+- **標題或正文編輯**（`changes.title`或`changes.body`，無`changes.base`）。機器人針對每個拉取請求發出多個請求：Mergify 將其隊列摘要寫入其草稿， CodeRabbit其摘要寫入，Blacksmith 應用程式將其頁腳寫入。這樣的運行有自己的並發組（`-metadata-edit-<run_id>`），因此它無法取消同一頭上的實際運行，並且會跳過每個作業，包括`Merge integrity` 。運行結束`skipped`。
 
-未指定任何變更的 `edited` 事件會執行所有內容。
+沒有命名任何更改的`edited`事件將運行所有內容。
 
-略過的工作會以尚未評估的 `name:` 運算式命名，因此每個檢查會被消費者依名稱讀取的工作（`Gate / CI`、`Gate / Quality`、`Merge integrity (changelog + generated skills)`、`API Route Typecheck`）都有運算式名稱。編輯執行中被略過的工作隨後不會取得必要名稱，而實際執行的檢查則仍是分支規則、Mergify 和 omni-queue 所使用之該分支名稱中最新的檢查。若具有必要名稱的檢查被略過，分支規則會將其讀為通過，而 Mergify 會將其讀為失敗；這曾在一次執行中使 #18961 退出佇列（2026-11-04）。omni-queue 不允許結論為 `skipped` 的執行取代該 head 上的實際執行（[`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)）。此合約由 `tests/unit/ci-mergify-candidate.test.mjs` 和 `tests/unit/merge-queue/workflows.test.mjs` 固定。
+跳過的作業由其未計算的`name:`表達式命名，因此使用者按名稱（`Gate / CI`、 `Gate / Quality`、 `Merge integrity (changelog + generated skills)`、 `API Route Typecheck`）讀取其檢查的每個作業都有一個表達式名稱。編輯執行的跳過作業永遠不會採用所需的名稱，並且實際執行的檢查保留分支規則、合併和全佇列的最新名稱。跳過的具有所需名稱的檢查將被讀取為已傳遞給分支規則，並且無法合併，從而使#18961在其中之一 (2026-11-04) 上出列。全方位佇列不會讓結束`skipped`運行取代該頭上的實際運行（ [`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired) ）。該合約由`tests/unit/ci-mergify-candidate.test.mjs`和`tests/unit/merge-queue/workflows.test.mjs`固定。
 
-### 驗收縮減器中保留的證據
+### 在接受減速器中保留證據
 
-`scripts/quality/validate-release-acceptance.mjs` 會縮減所提供的計畫及其資訊清單；它不會證明該計畫涵蓋完整的發布流程。其報告會明確設定 `releaseAcceptance: false`，即使該計畫為 `VERIFIED` 亦然。`release-acceptance.yml` 工作流程仍使用陰影測試固定資料，而非實際的建置、套件、啟動或推廣收據。
+`scripts/quality/validate-release-acceptance.mjs`減少提供的計劃及其清單；它沒有確定該計劃涵蓋完整的發布管道。它的報告明確設定了`releaseAcceptance: false`，即使該計劃是`VERIFIED`。 `release-acceptance.yml`工作流程仍然使用影子裝置，而不是真正的建造、打包、啟動或升級收據。
 
-CLI 要求使用 `--evidence-root` 來驗證保留的證據。檔案會解析為 `<evidence-root>/<artifact_id>/<member>`，並以 SHA-256 雜湊。沒有證據的 PASS 記錄、遺失或變更的檔案、不安全的路徑或符號連結都會阻止驗證。遺失檔案不等同於空白的成功記錄。現有的 SHA／執行／嘗試檢查仍彼此獨立：相符的位元組無法挽救過期的收據。檔案完整性並不代表執行真實性或成品推廣已完成。
+CLI要求`--evidence-root`驗證保留的證據。檔案解析為`<evidence-root>/<artifact_id>/<member>`並散列為SHA-256。沒有證據的PASS記錄、遺失或更改的檔案、不安全的路徑或符號連結都會阻止驗證。遺失的檔案並不等於空的成功日誌。現有的SHA/run/attempt檢查保持獨立：匹配的位元組無法挽救陳舊的收據。文件完整性並不是執行真實性或工件升級的證明。
 
-### 靜態掃描清單
+### 靜態掃描庫存
 
-版本控制中的 npm 別名清單與靜態掃描成員資格位於 `config/quality/gate-manifest.json`。執行 `npm run check:gate-manifest`，以根據 `package.json` 驗證指令碼名稱與精確命令；新增、移除與命令漂移都會使本機 hook 以及 CI 中的變更分類工作失敗。別名不是工作流程工作、矩陣執行個體或測試案例：不得將這些數量視為可互換。
+版本化的 npm-alias 庫存和靜態掃描成員資格位於`config/quality/gate-manifest.json`。執行`npm run check:gate-manifest`以驗證腳本名稱和針對`package.json`的確切命令；新增、刪除和命令漂移都會使本機掛鉤和CI中的變更分類作業失敗。別名不是工作流程作業、矩陣實例或測試案例：這些計數不得以可互換的形式呈現。
 
-使用 `npm run quality:scan -- --list` 或 `npm run quality:scan:fast -- --list`，即可在不執行的情況下檢視選取的別名。執行器會呼叫 npm 進入點，因此會保留其執行環境（包括設定使用時的 Bun）。資訊清單會將這些設定檔之外的別名記錄為分開呼叫，而維護命令則禁止出現在唯讀掃描設定檔中。
+使用`npm run quality:scan -- --list`或`npm run quality:scan:fast -- --list`檢查選定的別名而不執行它們。運行程序呼叫 npm 入口點，因此其運行時（包括配置的Bun ）被保留。清單將這些設定檔之外的別名記錄為單獨呼叫的，並且在唯讀掃描設定檔中禁止維護命令。
 
-這些設定檔只涵蓋靜態掃描。它們不會認證產品測試、涵蓋率、套件化、外部檢查或候選版本的完整發布驗收。工作流程准入會使用連結的 `config/quality/admission-policy.json` 與 `scripts/quality/admission-verdict.mjs`。發布觀察器設定檔仍然分開；請獨立檢查其適用的檢查與收據。完整觀察器的靜態命令宣告於 `config/quality/release-green-static-profile.json` 中，包括 `audit:deps`、突變測試選取與翻譯檢查。載入器會根據 package.json 及建模的 CI/Quality 宣告驗證 npm 命令；它會拒絕漂移，而不是將 shell token 作為引數執行。必要的掃描器 SKIP／INCOMPLETE 輸出無法建立 PASS。該設定檔會記錄其外部排除項目，且不會取代託管涵蓋率、測試矩陣、套件或部署證據。下方的文字清單是參考資料，不能證明某個閘門確實執行過。
+這些設定檔僅涵蓋靜態掃描。他們不證明產品測試、覆蓋範圍、包裝、外部檢查或候選者的完全發布驗收。工作流程准入使用連結的`config/quality/admission-policy.json`和`scripts/quality/admission-verdict.mjs`。發布觀察者資料保持獨立；獨立檢查其適用的支票和收據。完整觀察者的靜態命令在`config/quality/release-green-static-profile.json`中聲明，包括`audit:deps`、突變測試選擇和翻譯檢查。載入程式根據package.json和建模CI/Quality聲明驗證 npm 命令；它拒絕漂移，而不是將 shell 標記作為參數執行。所需的掃描器SKIP/INCOMPLETE輸出無法建立PASS。此設定檔記錄其外部排除，並且不會取代託管覆蓋範圍、測試矩陣、套件或部署證據。以下的散文清單僅供參考，並不是門實際運作的證據。
 
-指令碼位於 `scripts/check/`（政策閘門）和 `scripts/quality/`（遞增引擎）下。CI 的真實來源是 `.github/workflows/ci.yml`。
+腳本位於`scripts/check/` （策略門）和`scripts/quality/` （棘輪引擎）下。 CI的事實來源是`.github/workflows/ci.yml`。
 
-### 發布 PR 快速路徑（`quality.yml`）
+### 發布PR快速路徑 (`quality.yml`)
 
-`.github/workflows/quality.yml` 補充 main/release PR、推送至 `main`、手動派送和合併群組的 CI。PR 會使用路徑篩選的快速檢查。永久停用的重複建置已移除；實際的建置／封裝／啟動檢查仍保留在 CI 中。
-單元測試套件和 vitest 僅在 CI 中執行（`Unit Tests (N/16)` 和 `Vitest`）。
+`.github/workflows/quality.yml`補充了main/release PRs上的CI ，推送到`main`、調度和合併組。 PRs使用路徑過濾的快速檢查。永久禁用的重複建置已被刪除；真正的build/package/boot檢查保留在CI中。單元套件和 vitest 僅在CI （`Unit Tests (N/16)`和`Vitest`）中運行。
 
-| 工作                                             | 範圍                                                                                                       | 阻擋         |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------ |
-| `Docs Gates (fast-path)`                         | 文件／程式碼 PR；API 文件參照和 docs-all                                                                   | 是           |
-| `Fast Quality Gates`                             | 程式碼 PR；ci.yml 中沒有任何工作執行的靜態檢查、新程式碼遞進檢查、TS7 遞進檢查、遺漏的同層測試（提供建議） | 是           |
-| `Impacted unit tests (TIA shadow)`               | 程式碼 PR；變更所影響的單元測試，作為 #8084 的佐證（位於 `Gate / Quality` 之外）                           | 否           |
-| `Merge integrity (changelog + generated skills)` | 非草稿 PR；變更日誌和產生的技能同步                                                                        | 是，包括分支 |
+| 工作                                             | 範圍                                                                                    | 阻塞           |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- | -------------- |
+| `Docs Gates (fast-path)`                         | Docs/code PRs; API文件參考與文件全部                                                    | 是的           |
+| `Fast Quality Gates`                             | 程式碼PRs；靜態檢查沒有ci.yml作業運行、新程式碼棘輪、 TS7棘輪、被遺忘的同級測試（建議） | 是的           |
+| `Impacted unit tests (TIA shadow)`               | 代碼PRs；該單元測試變更影響，作為#8084的證據（在`Gate / Quality`之外）                  | 不             |
+| `Merge integrity (changelog + generated skills)` | 非草稿PRs；變更日誌和產生的技能同步                                                     | 是的，包括叉子 |
 
-#### 遺漏的同層測試報告
+#### 忘記兄弟姐妹測試報告
 
-`npm run check:forgotten-sibling-tests` 會作為 `Fast Quality Gates` 的建議步驟執行，並重複使用測試影響對應表背後的匯入解析器。
-對於每個變更的正式環境模組，它會在候選測試不存在於提取要求差異中時，報告具決定性的
-`changed module/symbol -> static consumer -> candidate sibling test` 鏈結。Markdown 摘要和 JSON 結果會保留為
-`forgotten-sibling-tests` 工作流程成品，以便在任何阻擋式上線前進行校準。
+`npm run check:forgotten-sibling-tests`作為`Fast Quality Gates`的諮詢步驟運行，並重複使用測試影響圖背後的導入解析器。對於每個變更的生產模組，當拉取請求差異中缺少候選測試時，它會報告確定性`changed module/symbol -> static consumer -> candidate sibling test`鏈。 Markdown 摘要和JSON結果將保留為`forgotten-sibling-tests`工作流程工件，以便在任何阻止推出之前進行校準。
 
-Barrel 重新匯出和動態匯入僅供解析診斷使用；它們絕不會建立阻擋性發現。已審查的例外位於
-`config/quality/forgotten-sibling-allowlist.json`。每個項目都必須指定消費者和候選測試、提供具體理由，
-並連結至 GitHub issue 或 pull request。格式錯誤的項目會以失敗關閉。例外無法抑制已刪除的候選測試或新增
-`.skip`／`.todo` 的差異；斷言弱化和其他遮蔽行為仍由獨立且具阻擋性的
-`check:test-masking` 閘門負責。
+桶再導出和動態導入僅用於分辨率診斷；他們絕不會造成阻礙性的發現。在`config/quality/forgotten-sibling-allowlist.json`中查看異常。每個條目必須命名消費者和候選測試，給出具體的理由，並連結GitHub問題或拉取請求。格式錯誤的條目無法關閉。異常無法抑制已刪除的候選測試或添加`.skip`/`.todo`的差異；斷言弱化和其他屏蔽仍然由獨立阻塞的`check:test-masking`門擁有。
 
-### 工作：`lint`
+### 職位： `lint`
 
-會在納入的 PR 對 `main` 或 `release/**` 進行程式碼變更時執行。失敗時會阻擋合併。
+運行以將PRs中的程式碼變更為`main`或`release/**`。失敗時區塊合併。
 
-| Script (`npm run ...`)            | 驗證                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | 阻擋                                    |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| `check:node-runtime`              | Node.js 版本位於支援範圍內                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 是                                      |
-| `check:cycles`                    | 所有 `src/` + `open-sse/` 中的循環匯入（基於 AST，已解析 tsconfig `paths`）。只要存在任何循環，Bare 就會退出並回傳 1（自 #15281 起採取失敗關閉策略），並列出 SCC。`check:cycles:ratchet`（CI 執行的項目）會在計數超過 `quality-baseline.json` 中的 `metrics.cycles` 上限時阻擋——目前為 14，`direction: down`，因此只能下降（#15159 G-01/G-02）                                                                                                                                                                                                                                                                                                                                                                                                                                             | 是（ratchet）                           |
-| `check:boundary`                  | `open-sse → src` 耦合：從引擎匯入應用程式的檔案對檔案唯一匯入（`scripts/quality/measure-boundary.mjs`；邊緣清單是 v4 核心／模組拆分修正待辦事項）。Bare = 僅提供建議性報告（與 `quality:boundary` 相同）。`check:boundary:ratchet`（CI 執行的項目，也包含在 `quality.yml` fast-gates ratchet 迴圈中）會在計數超過 `quality-baseline.json` 中的 `metrics.boundaryOpenSseToSrc` 上限時阻擋——初始值設為測得的 771，`direction: down`；`--update` 只能降低該值；PR 上以基準相對值計算（`--base-ref`，請參閱下方）                                                                                                                                                                                                                                                                              | 是（ratchet）                           |
-| `check:route-validation:t06`      | 所有路由上均存在 Zod 結構描述（Tier 6 原則）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | 是                                      |
-| `check:any-budget:t11`            | `@ts-expect-error // any` 計數不得超過預算（第 11 層 catraca）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | 是                                      |
-| `check:provider-consistency`      | `providers.ts` 中的每個 provider 都有相符的 `providerRegistry.ts` 項目（反之亦然，且須在允許清單內）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | 是                                      |
-| `check:model-lifecycle`           | 三個手動維護的路由表與已提交的生命週期快照 (#11503) 保持一致：`FITNESS_TABLE`（`taskFitness.ts`）不會為 `REGISTRY` 能夠路由的任何已退役 id 評分；每個 `BUILT_IN_ALIASES` 目標都存在於 `REGISTRY` 中，且不在已退役 id 快照中；`REGISTRY` 中仍存在的每個已退役 id 都會被轉送，或列於 `allowedRetiredInCatalog` 中；此外，`DEFAULT_DEGRADATION_MAP` 的任何來源或目標都不會出現在該快照中。這無法證明模型目前由運作中的上游服務提供。離線執行 — 會比對 `config/quality/model-lifecycle.json`，該檔案由手動執行 `npm run quality:refresh-model-lifecycle` 更新（需要網路；未接入 CI）。`allowedRetiredInCatalog` 是一個逐步清除的棘輪機制：只有在有追蹤 issue 的情況下才能新增項目。                                                                                                            | 是                                      |
-| `check:fetch-targets`             | 用戶端 `src/` 中的每個 `fetch("/api/...")` 都會解析至實際存在的 `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 是                                      |
-| `check:deps`                      | 儲存庫中每個 `package.json` 內所有可透過 `npm install` 安裝的相依套件，都必須列於 `dependency-allowlist.json` 中；新的未鎖定版本或仿冒套件會被標記                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 是                                      |
-| `audit:deps`                      | 對五個獨立的鎖定檔（根目錄、Electron、OpenCode 外掛程式 v1/v2 及 provider）執行 npm audit。高風險和重大風險的公告會阻擋變更這些根目錄之 `package.json` 或 `package-lock.json` 的提取要求，以及所有非 PR 執行（nightly Release-Green 會開啟 base-red）；其他提取要求則會收到警告。`config/quality/dependency-audit-exceptions.json` 中經過審查且具有到期日的例外（與 `check:vuln-ratchet` 共用）可涵蓋開發專用套件列出的非重大公告；請參閱下方的「相依套件公告例外」。缺少或失敗的稽核會被視為未完成，並會阻擋流程。系統會保留各範圍的鎖定雜湊值與報告。                                                                                                                                                                                                                                    | 是                                      |
-| `check:lockfile`                  | `package-lock.json` 完整性 — https 登錄、完整性雜湊、無主機覆寫                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 是                                      |
-| `check:licenses`                  | 生產環境相依性的 SPDX 授權允許清單                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 是                                      |
-| `check:tracked-artifacts`         | 無建置產物／已提交的 `node_modules` 符號連結（也會在 husky pre-commit 中執行；pre-push 刻意保持精簡 — #6716）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 是                                      |
-| `check:ai-attribution`            | PR 提交、標題或本文中不得有 AI／機器人 `Co-Authored-By` 尾註或 AI 產生頁尾 — 硬性規則 #16（位於 `quality.yml` 中 PR→`release/**` 的快速閘門迴圈內 — 讀取事件 payload，非 PR 時不執行 — 以及 `ci.yml` lint 中僅限 PR、針對 PR→`main` 的步驟；也包含 husky `commit-msg` hook；允許人類共同作者；#14436）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `check:vitest-exclusions`         | 每個 Vitest 排除項目都必須指定追蹤 issue，並出現在 `config/quality/vitest-exclusions.json` 中（#13204）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | 是                                      |
-| `check:file-size`                 | 來源檔案（`src/`、`open-sse/`、`electron/`、`bin/` 中的 `.ts`／`.tsx`）必須維持在 `cap` 以內，測試檔案（`*.test.ts(x)`）必須維持在 `testCap` 以內；在 `file-size-baseline.json`（`frozen`／`testFrozen`）中凍結的檔案不得增長至超過其記錄的大小                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 是                                      |
-| `check:error-helper`              | executor/handler 中的錯誤回應使用 `buildErrorBody()` / `sanitizeErrorMessage()`（Hard Rule #12）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | 是                                      |
-| `check:migration-numbering`       | Migration 檔案名稱：舊有的 `001`–`241` 系列已凍結，新檔案則使用 `YYYYMMDDHHMMSS_<description>.sql`。相較於 PR 基準版本，它會拒絕遭移除的 migration、沒有相容性項目的重新命名 migration，以及順序錯誤或經編輯且其最終 schema 不具交換性的 migration。當 commit 將 `src/lib/db/migrations/` 下的檔案加入暫存區時，也會在 husky pre-commit hook 中執行（僅檢查名稱、重複項目與已凍結系列；與基準版本的比較仍在 CI 中執行 — #20578）                                                                                                                                                                                                                                                                                                                                                           |
-| `check:public-creds`              | `publicCreds.ts` 以外不得有字面值 OAuth `client_id`/`client_secret` 或 Firebase Web 金鑰（Hard Rule #11）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 是                                      |
-| `check:db-rules`                  | `src/lib/db/` 模組以外不得使用原始 SQL；不得從 `localDb.ts` 進行 barrel-import（Hard Rules #2/#5）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 是                                      |
-| `check:known-symbols`             | 註冊於 dispatch table 中的 provider executor、路由策略與 translator 必須與磁碟上的檔案相符 — 不得有孤立或未宣告的符號                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 是                                      |
-| `check:route-guard-membership`    | 每個會產生子程序的路由都必須透過 `isLocalOnlyPath()` 進行分類（Hard Rules #15/#17）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 是                                      |
-| `check:test-discovery`            | 儲存庫中的每個 `*.test.ts` / `*.spec.ts` 檔案，至少會由一個測試執行器收集（棘輪機制：`test-discovery-baseline.json` 中的孤立清單只能縮減）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 是                                      |
-| `check:test-tla-order`            | `tests/unit` 下沒有任何 `node:test` 檔案在註冊測試、執行頂層 `await` 後又註冊更多測試（#18045；棘輪機制：`test-tla-order-allowlist.json` 只能縮減）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 是                                      |
-| `check:agent-skills-sync`         | 產生的 agent-skills 成品與其來源目錄一致（沒有偏差）。發布模式會檢查每個技能；功能 PR（`pr` 模式）只會檢查其產生文字有被編輯的技能 — 請參閱[產生的檔案與衍生基準（於發布時寫入）](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `check:provider-asset-provenance` | Provider 標誌／資產都附有已記錄的來源資訊                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `lint:json`                       | JSON 設定檔可剖析，並符合儲存庫的 lint 規則                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `typecheck:core`                  | TypeScript 編譯無錯誤（僅提供建議性警告）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 是                                      |
-| `typecheck:noimplicit:core`       | 嚴格的 `noImplicitAny` — 面向未來；許多既有呼叫位置仍需要加上註解                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | **建議性**（`continue-on-error: true`） |
-| `check:dashboard-typecheck`       | 將 `tsc` 限定於 `src/app/(dashboard)/**`（#7033）— `typecheck:core` 精選的 27 個檔案允許清單不包含任何 dashboard TSX，而 `next build` 也完全不會對其進行類型檢查（`next.config.mjs` 設定了 `ignoreBuildErrors: true`），因此其中孤立識別碼的回歸問題（#6625/#6909）對 CI 不可見。與每個檔案／每個 TS 程式碼的凍結計數基準（`config/quality/dashboard-typecheck-baseline.json`，採用與 `check:known-symbols` 相同的過時基準強制模式）進行差異比較 — 只有超出基準計數的全新錯誤會使閘門失敗；修復既有錯誤後，使用 `--update` 逐步降低基準。                                                                                                                                                                                                                                                  | 是                                      |
-| `check:build-typecheck`           | 對 `tsconfig.build.json`（`src`、`open-sse`、`packages`、`bin`、`scripts`、`electron/**/*.d.ts`）執行整個應用程式的正式環境類型檢查；`typecheck:core` 的 27 個檔案允許清單和 dashboard 閘門未涵蓋此範圍。與 `config/quality/build-typecheck-baseline.json` 進行差異比較；新增或增加的每個（檔案、程式碼）計數會使檢查失敗，較低的計數則要求你逐步調整基準。當執行結果包含新增或增加的配對時，`--update` 會拒絕執行，除非傳入 `--force-regressions`；當新出現的檔案被靜默處理時也會拒絕執行，除非傳入 `--force-nocheck`。因此，為了取得綠燈而擴大基準，以及授予永久性的靜默處理，是兩個分開且刻意的操作。單獨使用 `--force` 會被拒絕。它也會針對 `config/quality/ts-nocheck-baseline.json` 掃描建置範圍內的 `@ts-nocheck`，因為使用它的檔案完全不會回報診斷資訊，否則將對所有閘門都不可見。 | 是                                      |
+| 腳本（`npm run ...`）             | 驗證                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 阻塞                                |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `check:node-runtime`              | Node.js版本在支援範圍內                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 是的                                |
+| `check:cycles`                    | 跨所有`src/` + `open-sse/`的循環導入（基於 AST，tsconfig `paths`已解決）。只要存在任何循環（自#15281以來失敗關閉），Bare 就會退出 1 並列出SCCs。 `check:cycles:ratchet` （ CI運行的）當計數超過`quality-baseline.json` —中的`metrics.cycles`上限時阻塞，當前為14， `direction: down`，因此它只能下降（#15159 G-01/G-02）                                                                                                                                                                                                                                                                                                                                                                     | 是（棘輪）                          |
+| `check:boundary`                  | `open-sse → src` coupling: unique file-to-file imports from the engine into the app (`scripts/quality/measure-boundary.mjs`; the edge list is the v4 core/module-split remediation backlog). Bare = advisory report (same as `quality:boundary`). `check:boundary:ratchet` (what CI runs, also in the `quality.yml` fast-gates ratchet loop) blocks when the count exceeds the `metrics.boundaryOpenSseToSrc` ceiling in `quality-baseline.json` — seeded at the measured 771, `direction: down`; `--update` only lowers it; base-relative on PRs (`--base-ref`, see below)                                                                                                                  | 是（棘輪）                          |
+| `check:route-validation:t06`      | 所有路由上都存在Zod架構（第 6 層策略）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | 是的                                |
+| `check:any-budget:t11`            | `@ts-expect-error // any`數量不超過預算（Tier 11 catraca）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 是的                                |
+| `check:provider-consistency`      | `providers.ts`中的每個提供者在`providerRegistry.ts`中都有一個匹配的條目（反之亦然，在允許清單中）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 是的                                |
+| `check:model-lifecycle`           | 三個手動維護的路由表與簽入的生命週期快照（#11503）保持一致： `FITNESS_TABLE` （`taskFitness.ts`）沒有獲得`REGISTRY`可以路由的退休ID；每個`BUILT_IN_ALIASES`目標都存在於`REGISTRY`中，但不存在於退休 ID 快照中； `REGISTRY`中的每個已退休ID 都會轉送或列在`allowedRetiredInCatalog`中出現在`DEFAULT_DEGRADATION_MAP` IDiq這並不能證明模型目前由即時上游提供服務。離線—與`config/quality/model-lifecycle.json`進行比較，使用`npm run quality:refresh-model-lifecycle`手動刷新（網路；未連接到CI）。 `allowedRetiredInCatalog`是燃盡棘輪：僅添加具有追蹤問題的條目。                                                                                                                            | 是的                                |
+| `check:fetch-targets`             | 客戶端`src/`中的每個`fetch("/api/...")`都會解析為真正的`route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 是的                                |
+| `check:deps`                      | 儲存庫中每個`package.json`的所有`npm install` -able依賴項都在`dependency-allowlist.json`中；新的未固定或已標記的包裹                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 是的                                |
+| `audit:deps`                      | 對所有五個獨立鎖定檔案（root、 Electron、 OpenCode插件v1/v2和提供者）進行 npm 審核。高級別和關鍵建議會阻止更改這些根的`package.json`或`package-lock.json`的拉取請求，以及每次非 PR 運行（每晚發布綠色開啟基紅色）；其他拉取請求會收到警告。 `config/quality/dependency-audit-exceptions.json`中經過審查的過期異常（與`check:vuln-ratchet`共享）可以涵蓋僅開發包的列出的非關鍵建議；請參閱下面的「依賴項建議例外」。缺失或失敗的審計是INCOMPLETE和 block。保留每個範圍的鎖哈希值和報告。                                                                                                                                                                                                      | 是的                                |
+| `check:lockfile`                  | 每個追蹤的`package-lock.json` （root、 Electron和OpenCode軟體包）的完整性— https 登錄、完整性雜湊、無主機覆蓋                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 是的                                |
+| `check:licenses`                  | 生產依賴項的SPDX許可證白名單                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 是的                                |
+| `check:tracked-artifacts`         | 沒有建立工件/提交的`node_modules`符號連結（也在 husky 預提交中運行；預推送有意為輕— #6716）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 是的                                |
+| `check:ai-attribution`            | PR提交、標題或正文中沒有AI/bot `Co-Authored-By`預告片或 AI 生成頁腳—硬規則#16 （在PR→ `release/**` — `quality.yml`快速門循環#14436讀取事件負載， PRs →— `commit-msg`操作和`ci.yml` lint 中`main`人類PR                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `check:vitest-exclusions`         | 每個Vitest排除都會命名一個追蹤問題並出現在`config/quality/vitest-exclusions.json` (#13204) 中                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 是的                                |
+| `check:file-size`                 | 來源檔案（ `src/`、 `open-sse/`、 `electron/`、 `bin/`中的`.ts`/`.tsx` ）保留在`cap`中，測試檔案（`*.test.ts(x)`）保留在`testCap`中；凍結在`file-size-baseline.json` (`frozen` / `testFrozen`) 中的檔案不得超過其記錄的大小                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 是的                                |
+| `check:error-helper`              | executors/handlers中的錯誤回應使用`buildErrorBody()` / `sanitizeErrorMessage()` （硬規則#12）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 是的                                |
+| `check:migration-numbering`       | 移轉檔名：舊的`001`–`241`系列被凍結，新檔為`YYYYMMDDHHMMSS_<description>.sql`。針對PR基礎，它拒絕已刪除的遷移、沒有相容性條目的重新命名遷移，以及最終架構無法交換的無序或已編輯的遷移。當提交在`src/lib/db/migrations/`下暫存檔案時，也會在 husky 預提交掛鉤中運行（僅限名稱、重複項和凍結系列；與基礎的比較保留在CI — #20578中）                                                                                                                                                                                                                                                                                                                                                            |
+| `check:public-creds`              | `publicCreds.ts`之外沒有文字OAuth `client_id`/`client_secret`或 Firebase Web 金鑰（硬規則#11）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | 是的                                |
+| `check:db-rules`                  | `src/lib/db/`模組之外沒有原始SQL ；沒有從`localDb.ts`進口桶（硬規則#2/#5）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 是的                                |
+| `check:known-symbols`             | 在其調度表中註冊的提供者執行程式、路由策略和轉換器與磁碟上的檔案—沒有孤立或未聲明的符號                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 是的                                |
+| `check:route-guard-membership`    | 每個生成子程序的路由都依`isLocalOnlyPath()`分類（硬規則#15/#17）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | 是的                                |
+| `check:test-discovery`            | 儲存庫中的每個`*.test.ts` / `*.spec.ts`檔案都由至少一個測試運行程式收集（棘輪： `test-discovery-baseline.json`中的孤兒清單只能縮小）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 是的                                |
+| `check:test-tla-order`            | `tests/unit`下沒有`node:test`檔案註冊測試，命中頂級`await`，然後註冊更多（#18045；棘輪： `test-tla-order-allowlist.json`只能收縮）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | 是的                                |
+| `check:agent-skills-sync`         | 產生的代理技能工件與其來源目錄相符（無偏差）。釋放模式檢查每項技能；功能PR （`pr`模式）僅檢查其編輯生成文本的技能—請參閱[生成的文件和派生基線](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `check:provider-asset-provenance` | 提供者logos/assets帶有記錄的出處條目                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `lint:json`                       | JSON設定檔解析並滿足 repo lint 規則                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `typecheck:core`                  | TypeScript編譯沒有錯誤（僅建議警告）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 是的                                |
+| `typecheck:noimplicit:core`       | 嚴格`noImplicitAny` —前瞻性；許多預先存在的呼叫站點仍然需要註釋                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | **諮詢**(`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc`範圍為`src/app/(dashboard)/**` (#7033) — `typecheck:core`的策劃的 27 個文件允許列表不包括任何儀表板TSX，並且`next build`也從不對其進行類型檢查（`next.config.mjs`設置`ignoreBuildErrors: true`），因此那裡的孤立標識符（#6625/#6909）對CI是不可見的。與凍結的per-file/per-TS-code計數基線不同（`config/quality/dashboard-typecheck-baseline.json`，與`check:known-symbols`相同的過時執行模式） —只有超出基線計數的NEW錯誤才會通過閘；當預先存在的錯誤被修復時，使用`--update`逐步降低。                                                                                                                                                                                                 | 是的                                |
+| `check:build-typecheck`           | 對`tsconfig.build.json` （`src`、 `open-sse`、 `packages`、 `bin`、 `scripts`、 `electron/**/*.d.ts`）進行整個應用程式生產類型檢查，表面`typecheck:core`的 27 個檔案白名單和儀表板門不包括在內。與`config/quality/build-typecheck-baseline.json`不同；新的或增加的每個（檔案、代碼）計數失敗，較低的計數要求您進行棘輪調整。當運行包含新的或提升的對時， `--update`會拒絕，除非通過`--force-regressions` ，並且拒絕新的靜默文件，除非通過`--force-nocheck` ，因此加寬基線以變為綠色並授予永久靜默是兩個單獨的故意行為。裸露的`--force`被拒絕。也根據`config/quality/ts-nocheck-baseline.json`掃描`@ts-nocheck`的構建範圍，因為使用它的文件根本不報告任何診斷信息，否則對每個門都是不可見的。 | 是的                                |
 
-#### 兩個類型檢查程式的回答不同
+#### 兩個類型檢查程序的答案不同
 
-`typecheck:core` 和 `check:build-typecheck` 會在不同選項下編譯不同的程式，
-同一個檔案可能在其中一個程式中沒有問題，在另一個程式中卻充滿錯誤。
+`typecheck:core`和`check:build-typecheck`在不同的選項下編譯不同的程序，同一個檔案可以在一個中是乾淨的，而在另一個中則充滿錯誤。
 
-`tsconfig.build.json` 設定 `"strict": false`，因此 `noImplicitAny` 已關閉。核心
-設定會使用更嚴格的選項編譯精選的 27 個檔案允許清單，並遵循每個項目的匯入圖，
-因此從未出現在建置程式中的檔案仍會在此處接受檢查。
+`tsconfig.build.json`設定`"strict": false`，因此`noImplicitAny`關閉。核心配置使用更嚴格的選項編譯一個包含 27 個檔案的允許列表，並遵循每個條目的導入圖，因此從未出現在建置程式中的檔案仍會在那裡進行檢查。
 
-在判斷檔案是否已完成類型化時，這項結果很重要：`check:build-typecheck` 下的**零個診斷
-不代表零個**。從 26 個檔案移除 `@ts-nocheck` 後，其中 23 個在建置程式中沒有問題；
-其中 16 個在嚴格的程式中出現了約 120 個隱含 any 錯誤。在宣稱檔案乾淨之前，請同時檢查兩者。
+在判斷文件是否輸入時，結果很重要：** `check:build-typecheck`下的零診斷並不意味著零**。從 26 個檔案中剝離`@ts-nocheck`顯示其中 23 個檔案在建置程式中是乾淨的；其中 16 個出現了大約 120 個隱含的嚴格錯誤。在呼叫文件清理之前檢查兩者。
 
-### 工作：`quality-gate`
+### 職位： `quality-gate`
 
-在 `lint` 之後執行（它會讀取 lint 工作的 ESLint 報告），與單元測試分片和
-`test-coverage` 並行執行：它不會等待覆蓋率檢查。失敗時會阻止合併。
+在`lint`之後運行（它讀取 lint 作業的ESLint報告），與單元分片和`test-coverage`並行：它不等待覆蓋。失敗時區塊合併。
 
-| 指令                         | 驗證                                                                                                                                       | 阻擋                    |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| `quality:collect`            | 產生 `quality-metrics.json`（來自 lint 工作報告的 ESLint 警告／錯誤計數、OpenAPI 與 i18n UI 涵蓋率；此工作不包含涵蓋率報告）               | 是（位於 ratchet 上游） |
-| `quality:ratchet`            | `quality-baseline.json` 中除了 `coverage.*` 以外的每個指標都未發生回退（`--allow-missing --except coverage.`；ESLint 警告數 ≤ 基準）       | 是                      |
-| `check:duplication`          | 程式碼重複率（jscpd@4）不超過 `quality-baseline.json` 中的基準                                                                             | 是                      |
-| `check:complexity`           | 檔案層級的循環複雜度不超過上限（核心 ESLint `complexity` + `max-lines-per-function`）                                                      | 是                      |
-| `check:cognitive-complexity` | 認知複雜度 ratchet（`eslint-plugin-sonarjs`）——獨立的 ESLint 通過；CI 會將兩者合併為單一 `check:complexity-ratchets` 步驟                  | 是                      |
-| `check:dead-code`            | 未使用的匯出／檔案 ratchet（knip）相較於基準沒有回退                                                                                       | 是                      |
-| `check:compression-budget`   | 壓縮基準測試預算——每個引擎的 token 節省量下限不得回退                                                                                      | 是                      |
-| `check:type-coverage`        | 類型覆蓋率 ratchet（`type-coverage`）沒有回退；大致上涵蓋 `typecheck:noimplicit:core`                                                      | 是                      |
-| `check:codeql-ratchet`       | 開啟的 CodeQL 警示數沒有增加（透過 `gh api` 讀取；沒有權杖時會正常略過）——重新整理週期與手動觸發方式：請參閱下方的「CodeQL ratchet」       | 是                      |
-| `check:type-scale-ratchet`   | Kit 類型比例：`src/` 中小於 12 px 的尺寸與 `font-bold` 只能減少（`typeScaleSubFloorSizes`、`typeScaleFontBold`）；也套用於 pre-commit hook | 是                      |
+| 腳本                         | 驗證                                                                                                                              | 阻塞           |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `quality:collect`            | 發出`quality-metrics.json` （ESLint warning/error從 lint 作業報告、 OpenAPI和 i18n UI覆蓋率中計數；此作業中沒有覆蓋率報告）       | 是（棘輪上游） |
+| `quality:ratchet`            | `quality-baseline.json`中除`coverage.*`之外的每個指標均未回歸（`--allow-missing --except coverage.`； ESLint警告≤基線）           | 是的           |
+| `check:duplication`          | 程式碼重複 (jscpd@4) 不超過`quality-baseline.json`中的基線                                                                        | 是的           |
+| `check:complexity`           | 檔案級圈複雜度不超過上限（核心ESLint `complexity` + `max-lines-per-function`）                                                    | 是的           |
+| `check:cognitive-complexity` | 認知複雜度棘輪 (`eslint-plugin-sonarjs`) —單獨ESLint通行證； CI將兩者合併為單一`check:complexity-ratchets`步驟運行                | 是的           |
+| `check:dead-code`            | 未使用的匯出/文件棘輪（刀）與基線相比不會回歸                                                                                     | 是的           |
+| `check:compression-budget`   | 壓縮基準預算—每引擎代幣節省下限不得回歸                                                                                           | 是的           |
+| `check:type-coverage`        | 百分比型棘輪 (`type-coverage`) 不會回歸；很大程度包含`typecheck:noimplicit:core`                                                  | 是的           |
+| `check:codeql-ratchet`       | 打開CodeQL警報計數不會回歸（透過`gh api`讀取；無需令牌即可優雅跳過） —刷新節奏和手動觸發：請參閱下面的“CodeQL棘輪”                | 是的           |
+| `check:type-scale-ratchet`   | 套件類型比例：12 px 以下的尺寸和`src/`中的`font-bold`只會下降（`typeScaleSubFloorSizes`、 `typeScaleFontBold`）；也在預提交掛鉤中 | 是的           |
 
-#### 涵蓋率 ratchet 在 `test-coverage` 中執行
+#### `test-coverage`中的覆蓋範圍棘輪運行
 
-`quality-baseline.json` 的 `coverage.*` 指標不會在 `quality-gate` 中判定。`test-coverage` 工作（「涵蓋率」）會在建置合併報告（`coverage/coverage-summary.json`）的步驟之後立即自行判定這些指標：
+`quality-baseline.json`的`coverage.*`指標不在`quality-gate`中判斷。 `test-coverage`作業（「覆蓋率」）在建構合併報告（`coverage/coverage-summary.json`）的步驟之後自行判斷它們：
 
 ```bash
 node scripts/quality/collect-metrics.mjs --only coverage.
@@ -226,202 +172,117 @@ node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary covera
 node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
 ```
 
-- `--only <prefix>` 會保留名稱以該前綴開頭的指標，`--except <prefix>`
-  會保留其他所有指標（`scripts/quality/lib/metric-filter.mjs`）。使用 `--only coverage.`
-  時，收集器只會讀取涵蓋率摘要，不會讀取其他內容：不執行 ESLint 掃描，也不讀取 lint
-  成品，因此 `test-coverage` 不依賴 `lint`。
-- `test-coverage` 中的執行是嚴格的：不含 `--allow-missing`，因此基準中的 `coverage.*` 指標若報告未包含，
-  工作就會失敗。若篩選器未選取任何基準指標（前綴拼寫錯誤），會以 2 結束，而不是以零個指標通過。
-- 基準中的每個指標都會由兩個工作中的其中一個且僅一個進行判定；
-  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` 會讀取基準與 `ci.yml`，
-  並在兩個切片重疊或遺漏指標時失敗。
+- `--only <prefix>`保留名稱以前綴開頭的指標， `--except <prefix>`保留所有其他指標 (`scripts/quality/lib/metric-filter.mjs`)。使用`--only coverage.`收集器讀取覆蓋率摘要，而不讀取其他內容：沒有ESLint walk 也沒有 lint 工件，因此`test-coverage`不依賴`lint`。
+- `test-coverage`中的運行是嚴格的：它沒有`--allow-missing`，因此報告未攜帶的基線的`coverage.*`指標會使作業失敗。不選擇任何基準指標（前綴中的拼字錯誤）的篩選器會退出 2，而不是透過零指標。
+- 基線的每個指標都由兩個作業之一來判斷； `tests/unit/build/quality-ratchet-coverage-split.test.mjs`讀取基線和`ci.yml` ，並且當兩個切片重疊或遺漏度量時失敗。
 
-為何要拆分：`quality-gate` 過去必須等待 `test-coverage`，只是為了讀取涵蓋率摘要，這使整個工作位於 CI 關鍵路徑的末端；而其 `--allow-missing`
-會將缺少涵蓋率報告的情況轉為略過涵蓋率 ratchet。現在，無論單元測試分片或涵蓋率工作實際發生什麼情況，deterministic ratchet 都會執行。涵蓋率回退會使
-`test-coverage` 工作（檢查「涵蓋率」）失敗，不再是「品質 Ratchet」。
+為什麼拆分： `quality-gate`過去只是等待`test-coverage`來讀取覆蓋率摘要，這將整個工作置於CI關鍵路徑的末尾，而它的`--allow-missing`將缺失的覆蓋率報告變成了跳過的覆蓋率棘輪。現在，無論單元分片或覆蓋作業發生什麼情況，確定性棘輪都會運作。覆蓋率回歸使`test-coverage`作業失敗（檢查「覆蓋率」），不再是「品質棘輪」。
 
-#### 單元測試涵蓋率：按分片合併
+#### 單位覆蓋範圍：以分片合併
 
-每個 `test-unit` 分片會折疊自己的原始 V8 涵蓋率，而 `test-coverage` 會將 16 個結果折疊成決定判定結果的報告。在每個事件上（提取要求、推送、全域佇列候選項、`merge_group`、調度）：
+每個`test-unit`分片都會折疊自己的原始 V8 覆蓋範圍， `test-coverage`將 16 個結果折疊到決定的報告中。對於每個事件（拉取請求、推送、全隊列候選、 `merge_group`、調度）：
 
-- 每個分片都會以原始 V8 涵蓋率執行測試套件，將其封裝（`prepare-v8-coverage.mjs pack`），
-  將封裝後的成品折疊成一個部分彙總（`prepare-v8-coverage.mjs merge-shard`，
-  使用 `prepare` 採用的納入、驗證與折疊流程），並將其上傳為
-  `coverage-partial-<attempt>-<shard>`。該部分彙總會攜帶其折疊來源的封裝後原始資訊清單
-  （`pack-manifest.json`，逐位元組相同）。成功的分片不會上傳其他內容；失敗的分片仍會將其原始檔案上傳為
-  `failed-unit-coverage-<attempt>-<shard>`；
-- `test-coverage` 會使用 `select-v8-coverage.mjs <receipt> 16 partial` 選取每個分片的產生者（該分片最新的執行嘗試、
-  已成功完成封裝、合併與上傳步驟：原始成品遵循的規則，並受其自身的收據政策
-  `v8-shard-partial-provenance-v1` 約束），依成品 ID 下載這 16 個部分彙總，將其折疊
-  （`prepare-v8-coverage.mjs combine`），並使用上述的門檻與涵蓋率 ratchet 產生 c8 報告。
+- 每個分片都以原始 V8 覆蓋率運行該套件，將其密封（`prepare-v8-coverage.mjs pack`），將密封的工件折疊成一個部分聚合（`prepare-v8-coverage.mjs merge-shard`，包含准入、驗證和`prepare`使用的折疊）並將其上傳為`coverage-partial-<attempt>-<shard>`。此部分包含折疊後的密封原始清單（`pack-manifest.json`，逐字節）。綠色碎片不上傳任何其他內容；紅色碎片仍將其原始文件上傳為`failed-unit-coverage-<attempt>-<shard>`；
+- `test-coverage`使用`select-v8-coverage.mjs <receipt> 16 partial`選擇每個分片的生產者（分片的最新嘗試，成功，完成了打包、合併和上傳步驟：原始工件遵循的規則，根據其自己的接收策略`v8-shard-partial-provenance-v1`），透過覆蓋 id 下載這 16 個部分，折疊它們（`prepare-v8-coverage.mjs combine`）並使用上面的閾值和工件範圍呈現 c8 報告。
 
-它採取失敗即關閉的策略。當 partial 遺失、屬於另一個 attempt、run 或 candidate、遭到修改（其 packed 或 raw 雜湊值改變）、是以 partial 名稱命名的 raw artifact、不是 receipt 所選出的 partial、在不同於其他 partial 的 checkout 根目錄下合併，或宣告的 raw inputs、bytes 或 candidate sources 不同於其攜帶的 sealed manifest 時，`combine` 會在 c8 執行前停止工作。`prepare` 和 `merge-shard` 會拒絕以 raw artifact 名稱命名的 partial，而且每個預期的 shard 都必須帶有 instrumented coverage。針對 sealed manifest 的檢查是宣告式的：它證明 partial 與其攜帶的 manifest 彼此一致，而不是證明 partial 是由那些 raw 檔案折疊而成，因此，以相符 manifest 偽造並重新封存的 partial 仍會通過，就像先前偽造的 raw artifact 也能通過一樣。`tests/unit/build/v8-shard-partials.test.mjs` 和
-`tests/unit/build/v8-partial-selection.test.mjs` 固定了這些拒絕行為；
-`tests/unit/build/ci-coverage-per-shard.test.mjs` 固定了工作流程，並端到端執行其步驟。
+關閉失敗。當以下情況發生時， `combine`在 c8 運行之前停止作業：部分遺失、另一次嘗試、運行或候選、被更改（其打包或原始雜湊）、是部分名稱下的原始工件、不是收據選擇的、與其他部分合併在另一個結帳根下、或聲明原始輸入、位元組或候選來源（除了它所攜帶的密封清單之外）。 `prepare`和`merge-shard`拒絕原始工件名稱下的部分，每個預期的分片必須帶來偵測覆蓋。對密封清單的檢查是聲明性的：它證明部分和它所攜帶的清單一致，而不是部分是從那些原始文件折疊而來的，因此用匹配的清單再次偽造和密封的部分通過，就像之前通過的偽造的原始工件一樣。 `tests/unit/build/v8-shard-partials.test.mjs`和`tests/unit/build/v8-partial-selection.test.mjs`固定拒絕； `tests/unit/build/ci-coverage-per-shard.test.mjs`固定工作流程並端對端執行其步驟。
 
-在實際執行（46251359087 和 46277472990）中測得：partial 的大小為 25–29 MB，而該 shard 的 raw artifact 大小為 2.6–2.8 GB。每個 shard 多執行 40–70 秒：`merge-shard` 需要
-55–90 秒，而它所取代的 raw upload 需要 15–26 秒。包含合併在內測得的最慢 shard 執行了 27.8 分鐘，比 `test-unit` 在（每個事件上的）35 分鐘限制少約 7 分鐘。合併步驟有兩層上限，因此如果合併卡住，該步驟會失敗，而 shard 仍會保留其 raw 檔案：命令在工作執行器的 shell 中以 `timeout --kill-after=30s 300` 執行，而步驟的 6 分鐘 `timeout-minutes` 仍作為 runner agent 的最後防線。當 candidate b156 的 shard 3 卡住時，單靠 agent 的上限並未觸發（job 142010779551 在 30 分鐘後達到工作限制而取消）。每個 V8 isolate 的 heap 為 2048 MB：主執行緒與最多 4 個驗證執行緒都會維持在 runner 的 16 GB 記憶體內；此前每個執行緒允許 8192 MB，總計可達 40 GB。節省的時間會在 `test-coverage` 中取回：它不再下載 raw artifacts（126–259 秒；改為下載 211 MB 的 partials，而非 21.8 GB），不再先釋放 runner 磁碟空間（52–147 秒；託管 runner 在該步驟執行前有 87 GB 可用空間），也不再執行 raw fold；過去這些操作使 Merge + report + gate 需要 711–764 秒，而 `combine` 只需要 26–29 秒。
+在實際運行中測量（46251359087 和 46277472990）：部分權重為 25-29 MB ，其中分片的原始工件權重為 2.6-2.8 GB。分片的運行時間要長 40-70 秒： `merge-shard`需要 55-90 秒，而它所取代的原始上傳則需要 15-26 秒。透過內部合併測量的最慢分片花費了 27.8 分鐘，大約比`test-unit`限制 35（每個事件）低 7 分鐘。合併步驟有兩個上限，因此掛起的合併會使該步驟失敗，並且分片仍然保留其原始檔案：該命令在作業 shell 內的`timeout --kill-after=30s 300`下運行，並且該步驟的 6 分鐘`timeout-minutes`保留作為運行程式代理的後備程式。當候選人 b156 的分片 3 掛起時（作業 142010779551，30 分鐘後在作業限制處取消），僅代理的上限沒有觸發。每個 V8 隔離的堆為 2048 MB ：主執行緒和最多 4 個驗證執行緒保留在執行程式的 16 GB內，其中 8192 MB每個允許 40 GB。 `test-coverage`時間又回來了：它不再下載原始工件（126-259 s；211 MB部分而不是 21.8 GB），不再首先釋放運行器磁碟（52-147 s + `combine`運行器在+步驟運行之前有 87 GB 26-29 秒。
 
-**數據中的一項變化。** 每個 shard 的 fold 在每個函式的每個 offset 上，其 execution count 都與所有 raw input 的完整 fold 一致（該次執行比較了 87,079 個函式，沒有任何函式的 count 不同）；statements、lines 和 functions 也都一致。它不會以相同方式處理相鄰範圍的巢狀關係：合併函式庫會在每個步驟將 count 相等的相鄰範圍合併，因此巢狀關係取決於 samples 相遇的順序，而 c8 會對每個範圍計算一個 branch。在那次執行中，每個 shard 的 fold 多計算了 1,360 個 covered branches，總 branches 也多了 1,359 個：84.86% 變成 84.93%（+0.07 個百分點）。這是方法的一次性變化，而非雜訊：在 159 個 raw files 的樣本中，將完整 fold 的相同 inputs 重新排序，其 branch count 最多只變動 5（10,838 個中）。Coverage ratchet 不會因此移動：`coverage.branches`（基準為 65.08，方向為 up）只會在數值下降時失敗，而 `--require-tighten` 在 `_policy.requireTighten` 為 `false` 時僅具建議性（velocity 階段）。基準會由 release 重新測量，絕不會由這項變更測量。
+**數字上有一處變化。**每個分片的折疊與每個函數的每個偏移處的執行計數上的每個原始輸入的完整折疊一致（在該運行中比較了 87,079 個函數，沒有一個具有不同的計數），等等語句、行和函數，它們是相同的。它對於如何嵌套相鄰範圍並不一致：合併庫在每一步都會連接相等計數的相鄰範圍，因此嵌套取決於樣本相遇的順序，並且 c8 對每個範圍計算一個分支。在那次運行中，每個分片折疊計數增加了 1,360 個覆蓋分支，總共增加了 1,359 個分支：84.86% 變為 84.93%（+ 0.07 點）。這是該方法的一次性轉變，而不是噪音：在 159 個原始檔案的樣本上，對完整折疊的相同輸入重新排序最多將其分支計數移動到 10,838 個中的 5 個。因此，覆蓋棘輪不會移動： `coverage.branches` （基線 65.08，方向向上）僅在下降時失敗， `--require-tighten`是建議性的，而`_policy.requireTighten`是`false` （速度階段）。基線是透過發布重新測量的，而不是透過此變更重新測量的。
 
-**如何決定切換。** 在切換之前，每個 shard 的合併會在 pull request 上以 shadow 模式執行，並與完整 fold 並行；`scripts/ci/compare-v8-coverage-shadow.mjs` 會比較兩者（artifact `coverage-shadow-compare`，保留 14 天）。其 `acceptable` 還要求 branch totals 維持在測得的順序雜訊範圍內（reference 的 0.05%），但上述巢狀差異按其定義必然會超出該範圍，因此切換的判準是 `equivalent`：相同的 inputs、scripts、functions 和 source maps，每個 offset 上的 count 相同，且 statements、lines 和 functions 相同。完整 fold
-（`prepare`；當未指定 kind 時，`select-v8-coverage.mjs` 仍會提供它）和比較流程仍保留供本機使用：以兩種方式折疊相同的 sealed raw artifacts 並進行比較。
+**如何決定切換。**在切換之前，每個分片的合併在拉取請求的陰影中運行，緊鄰完整折疊，並且`scripts/ci/compare-v8-coverage-shadow.mjs`比較了兩者（工件`coverage-shadow-compare`，保留了 14 天）。它的`acceptable`也要求分支總數保持在測量的階次雜訊（參考的 0.05%）範圍內，上面的巢狀差異透過構造超出了該範圍，因此切換的標準是`equivalent`：相同的輸入、腳本、函數和來源映射，每個偏移處的相同計數，以及語句、行和函數相同。完整折疊（`prepare`，當沒有命名任何種類時`select-v8-coverage.mjs`仍然服務）和比較保留供本地使用：以兩種方式折疊相同的密封原始工件並進行比較。
 
-**已知限制。** Partial 不帶有 transform 證據，因此 `combine` 無法將某個 shard 對 source 的 layout 投射到另一個 shard：它會預先拒絕在不同 checkout 根目錄下合併的 partial（`partial-checkout-roots-differ`）。託管 runner 都會在同一路徑下 checkout，因此其中的 shard 不會有所差異。將 pull request 的 test shards 傳送到 self-hosted slots 的 repository variable（自 2026-10-28 起關閉）會讓它們在不同路徑下執行：啟用後，每個這類 pull request 的 Coverage job 都會因該拒絕而失敗，直到 partial 帶有這項證據為止（`docs/ops/RUNNER_BOX.md`）。
+**已知極限。**部分不攜帶轉換證據，因此`combine`無法將一個分片的來源佈局投影到另一個分片上：它拒絕預先在不同的簽出根 (`partial-checkout-roots-differ`) 下合併部分。託管跑者在一條路徑下簽出，因此那裡的分片永遠不會不同。將拉取請求的測試分片傳送至自寄存槽的儲存庫變數（自 2026 年 10 月 28 日起關閉）在不同的路徑下執行它們：開啟後，每個此類拉取請求的覆蓋作業都會因拒絕而失敗，直到部分部分攜帶該證據 (`docs/ops/RUNNER_BOX.md`)。
 
-已知有一種情況會改變 execution counts：攜帶 count 的函式層級 sample（沒有 block detail）。V8 只會在函式從未執行時回報沒有 block detail 的函式，而在 171,000 個實際函式 samples 中沒有任何一個帶有 count；增量合併會保留前兩個此類 samples 的 count，因此結果會取決於哪些 samples 先相遇。
+已知一種情況會更改執行計數：帶有計數的函數級樣本（無塊詳細資訊）。 V8 僅在從未運行過的情況下報告沒有區塊詳細資訊的函數，並且在 171,000 個實際函數樣本中沒有出現任何帶有計數的函數；增量合併將保留前兩個此類樣本的計數，因此結果將取決於哪個樣本首先滿足。
 
-### 工作：`quality-extended`
+### 職位： `quality-extended`
 
-混合工作，沒有工作層級的 `continue-on-error`：傳入 `--ratchet` 的步驟若相對於 `quality-baseline.json` 出現測得的回歸，就會使工作失敗。只有 `check:circular-deps` 和 scanner install 步驟具有建議性（步驟層級的 `continue-on-error: true`）。外部 scanners 會透過 `gh release download` 安裝；缺少 gitleaks 時，`check:secrets` 會自行略過（exit 0），而當測量結果缺失時，`check:vuln-ratchet`、`check:workflows` 和 `check:openapi-breaking` 會採取失敗即關閉的策略。
+混合作業，沒有作業等級`continue-on-error`：透過`--ratchet`的步驟在測量迴歸與`quality-baseline.json`上失敗。只有`check:circular-deps`和掃描器安裝步驟是建議性的（步驟等級`continue-on-error: true`）。外部掃描器透過`gh release download`安裝；當 gitleaks 不存在時， `check:secrets`會自跳過（退出 0），而`check:vuln-ratchet`、 `check:workflows`和`check:openapi-breaking`當測量缺失時會失敗關閉。
 
-| Script                   | Validates                                                                                                                                                                  | Blocking                              |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `check:circular-deps`    | 無循環相依性（dpdm）                                                                                                                                                       | **建議性**                            |
-| `check:bundle-size`      | Bundle 大小不得超過上限；無法測量的大小也會導致失敗                                                                                                                        | **使用 --ratchet 時阻擋**             |
-| `check:secrets`          | 秘密掃描（gitleaks）— 若二進位檔不存在則跳過                                                                                                                               | **使用 --ratchet 時阻擋**             |
-| `check:vuln-ratchet`     | 相依性漏洞（osv-scanner）不得惡化 — 若未測量，`--ratchet` 會以 INCOMPLETE 失敗（退出碼 2）                                                                                 | **使用 --ratchet 時阻擋**             |
-| `check:workflows`        | 工作流程 lint（actionlint + zizmor）；缺少或損壞的掃描器、無效的報告，或缺少 ratchet 基準線時會失敗並標記為 INCOMPLETE。有效發現項目則遵循所選的嚴格／建議性／ratchet 政策 | 必須執行；CI 中 zizmor ratchet 會阻擋 |
-| `check:openapi-breaking` | 針對固定事件提交的公開 API 契約（PR merge-base、push 前一個提交、merge-group 基底；排程／手動 checkout 使用第一個父提交）；必要的測量若失敗則視為失敗                      | **使用 --ratchet 時阻擋**             |
+| 腳本                     | 驗證                                                                                                                                                    | 阻塞                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `check:circular-deps`    | 無迴圈依賴 (dpdm)                                                                                                                                       | **諮詢**                        |
+| `check:bundle-size`      | 捆紮尺寸不超過上限；無法測量的尺寸也會失敗                                                                                                              | **使用--ratchet進行阻止**       |
+| `check:secrets`          | 如果二進位檔案不存在，秘密掃描 (gitleaks) —會跳過                                                                                                       | **使用--ratchet進行阻止**       |
+| `check:vuln-ratchet`     | 依賴項漏洞（osv-scanner）不會回歸—如果未測量， `--ratchet`會像INCOMPLETE一樣失敗（退出 2）                                                              | **使用--ratchet進行阻止**       |
+| `check:workflows`        | 工作流程 lint (actionlint + zizmor)； missing/broken掃描器、無效報告或缺少棘輪基線會失敗，如INCOMPLETE。有效的結果遵循選定的strict/advisory/ratchet政策 | 需要執行; zizmor 棘輪在CI中阻塞 |
+| `check:openapi-breaking` | 針對固定事件提交的公共API合約（PR merge-base、push before、merge-group base； scheduled/manual checkout 第一個父級）；所需測量失敗關閉                  | **使用--ratchet進行阻止**       |
 
-### 工作：`docs-sync-strict`
+### 職位： `docs-sync-strict`
 
-在納入 `main` 或 `release/**` 的 PR 中，若有文件或程式碼變更則執行。失敗時阻擋合併。  
-`quality.yml` 中的 `docs-gates` 工作也會針對這些變更執行 `check:docs-all`。
+運行已承認的PRs到`main`或`release/**`中的文件或程式碼變更。失敗時區塊合併。 `quality.yml`中的`docs-gates`作業也會針對這些變更執行`check:docs-all` 。
 
-| Script                         | Validates                                                                                                                          | Blocking                   |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `check:docs-all`               | 依序執行以下 6 個子閘道的中繼閘道                                                                                                  | 是                         |
-| ↳ `check:docs-sync`            | CHANGELOG 與 OpenAPI 版本一致性、PR 編輯根目錄時的嚴格 `llm.txt` 鏡像，以及 release 模式下的完整鏡像檢查                           | 是                         |
-| ↳ `check:docs-counts`          | 內文中的計數（提供者數量、遷移數量等）。兩種模式：功能 PR 使用 `pr`，其他情況使用 `release` — 請參閱下方的「衍生值」               | 是                         |
-| ↳ `check:env-doc-sync`         | `.env.example` 中的每個環境變數都記錄在文件表格中，反之亦然                                                                        | 是                         |
-| ↳ `check:deprecated-versions`  | 標記明確歸因於 OmniRoute 的版本（3.6.x 及更早版本）。忽略日期。                                                                    | 僅使用 `--strict` 時       |
-| ↳ `check:doc-links`            | 文件中的內部 Markdown 連結解析為實際檔案（`[text]`／`(path)` 形式）                                                                | 是                         |
-| ↳ `check:fabricated-docs`      | 文件中引用的路由、環境變數、CLI 命令、hook 名稱及檔案路徑都存在於程式碼庫中。使用 `--strict` 時為硬性閘道；未使用旗標時則軟失敗。  | 是（CI 中透過 `--strict`） |
-| `check:cli-i18n`               | CLI `t()` 索引鍵存在於 `bin/cli/locales/en.json` 中（兩種模式）；僅在 release 模式下檢查 pt-BR／zh-CN／zh-TW 與 `en.json` 的一致性 | 是                         |
-| `check:openapi-coverage`       | OpenAPI 規格至少涵蓋實際路由的 ratchet 下限                                                                                        | 是                         |
-| `check:openapi-security-tiers` | `openapi.yaml` 中的安全層級註解與 `routeGuard.ts` 分類一致                                                                         | **建議性**                 |
-| `check:openapi-routes`         | `openapi.yaml` 中的每個路徑都解析為實際的 `route.ts`（防止幻覺）                                                                   | 是                         |
-| `check:docs-symbols`           | `docs/**/*.md` 中的每個 `/api/...` 參照都解析為實際的 `route.ts`（防止幻覺）                                                       | 是                         |
-| `i18n translation drift`       | `docs/i18n/**` 鏡像與 `.i18n-state.json` 的差異 — PR 上為建議性（鏡像由翻譯波次更新），push 與每晚執行時則為嚴格檢查               | PR 上為 **建議性**         |
+| 腳本                           | 驗證                                                                                                             | 阻塞                        |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `check:docs-all`               | 依序運行下面 6 個子門的元門                                                                                      | 是的                        |
+| ↳ `check:docs-sync`            | CHANGELOG和OpenAPI版本一致性， PR編輯根時嚴格`llm.txt`鏡像，release模式下全鏡像檢查                              | 是的                        |
+| ↳ `check:docs-counts`          | 散文中的計數（提供者計數、遷移計數等）。兩種模式： `pr`功能PRs， `release`其他地方—請參閱下面的“派生值”          | 是的                        |
+| ↳ `check:env-doc-sync`         | `.env.example`中的每個環境變數都會記錄在文件表中，反之亦然                                                       | 是的                        |
+| ↳ `check:deprecated-versions`  | 標記明確歸屬於OmniRoute版本（3.6.x 及更早版本）。忽略日期。                                                      | 僅限`--strict`              |
+| ↳ `check:doc-links`            | 文件中的內部降價連結解析為真實文件（`[text]`/`(path)`形式）                                                      | 是的                        |
+| ↳ `check:fabricated-docs`      | 文件中引用的路由、環境變數、 CLI命令、掛鉤名稱和檔案路徑存在於程式碼庫中。通過`--strict`硬門；沒有標誌的軟故障。 | 是（透過CI中的`--strict` ） |
+| `check:cli-i18n`               | CLI `t()`密鑰存在於`bin/cli/locales/en.json` （兩種模式）；pt-BR / zh-CN / zh-TW 僅在發布模式下與`en.json`同等   | 是的                        |
+| `check:openapi-coverage`       | OpenAPI規範至少涵蓋真實路線的棘輪地板                                                                            | 是的                        |
+| `check:openapi-security-tiers` | `openapi.yaml`中的安全層註釋與`routeGuard.ts`分類一致                                                            | **阻塞（單向）**            |
+| `check:openapi-routes`         | `openapi.yaml`中的每條路徑都會解析為真正的`route.ts` （反幻覺）                                                  | 是的                        |
+| `check:docs-symbols`           | `docs/**/*.md`中的每個`/api/...`引用都會解析為真正的`route.ts` （反幻覺）                                        | 是的                        |
+| `i18n translation drift`       | `docs/i18n/**`鏡像 vs `.i18n-state.json` —關於PRs的諮詢（鏡像透過翻譯波刷新），嚴格推送和每晚                    | **諮詢**上PRs               |
 
-#### 翻譯鏡像是衍生檔案（PR 模式與 release 模式）
+#### 翻譯鏡像是衍生檔（PR模式與release模式）
 
-翻譯波次（`docs/i18n-*` / `chore/i18n-*`，包括排程的
-`i18n-mirror-refresh.yml`）以及發布重新整理會重寫已翻譯的鏡像與 `.i18n-state.json`。
-變更根目錄 `llm.txt` 的功能 PR 也會提交其機械複本。鏡像閘道會透過
-`scripts/check/lib/gateMode.mjs`，依照以下順序解析其模式：`--mode=pr|release`、
-`OMNIROUTE_GATE_MODE`，接著是 Actions 事件。本機執行預設為 `release`。
+翻譯wave（`docs/i18n-*` / `chore/i18n-*`，包括預定的`i18n-mirror-refresh.yml`）和發布刷新重寫翻譯鏡像和`.i18n-state.json`。更改根`llm.txt`的功能PRs也會提交其機械副本。鏡像閘透過`scripts/check/lib/gateMode.mjs`以以下順序解析其模式： `--mode=pr|release`、 `OMNIROUTE_GATE_MODE`，然後是 Actions 事件。本地運行預設為`release`。
 
-- `check:docs-sync` 會在 release 模式中執行所有檢查。PR 模式會檢查 package.json/OpenAPI
-  版本、根目錄 CHANGELOG 標題與已被取代的文件。在 `config/quality/derived-paths/*.json` 中
-  宣告為翻譯撰稿者的 head 分支會嚴格執行兩個鏡像檢查。修改 `llm.txt` 或其複本的 PR 會執行
-  嚴格的 `llm.txt` 檢查，而修改已翻譯 CHANGELOG 鏡像的 PR 會執行嚴格的 CHANGELOG 檢查。
-  兩個文件工作都會使用 Actions PR merge commit 的第一個父提交作為差異基準。當 PR 變更根目錄
-  `llm.txt` 時，請執行 `node scripts/i18n/sync-llm-mirrors.mjs`，並將其輸出與根目錄變更一併
-  提交。對於其他 PR，當每個鏡像都存在、保留其 `---` 分隔符，且包含根目錄內文或多數鏡像共用的
-  內文時，一致性檢查會容許繼承的 `llm.txt` 漂移。
-- `check:pr-derived-paths` 允許在根目錄 `llm.txt` 變更旁加入這些機械複本，前提是已提交的複本
-  符合從基準版本產生的複製器輸出，包括其地區設定標頭。其他翻譯則遵循現有的衍生族群規則。
-- 預提交 hook 會執行 `check-docs-sync.mjs --mode=pr`，因為單純的本機執行預設為 release
-  模式；在該模式中，從基準繼承而來的過期鏡像會阻擋後續每次提交，直到翻譯波次執行為止。相同規則
-  也適用於 Husky hook 執行的任何具模式感知能力的閘道：hook 傳入 `--mode=pr`，而 release
-  模式的執行則提供嚴格判定。
-- 鏡像內容單元測試（`tests/_helpers/mirrorFreshness.ts`：`cycle-docs-mirror-contract`、
-  `resilience-pre-dispatch-docs-mirrors`、`cli-env-quality-docs-mirrors`、
-  `docs/*-locales`）——release 模式會確認每個地區設定。PR 模式只會確認依據
-  `.i18n-state.json` 與英文來源保持最新的鏡像（整個檔案的雜湊，或測試固定之區段所記錄的區段
-  雜湊），並附上原因略過過期鏡像。`target_hash` 來源檢查在兩種模式中都會針對每個地區設定執行。
-  新鮮度以每個 `## ` 區段為單位，單元 `run-translation.mjs` 會計算雜湊；較長的區段（此檔案的
-  閘道清單約佔一半）表示其中任何編輯都會使那些鏡像過期，而其 PR 模式判定會略過它們，直到下一
-  個波次為止。若英文來源不再包含某個錨點，則會回退至整個檔案的比較。
-- `i18n translation drift` —— PR 上為建議性檢查，在推送、 nightly 與發布截點上為嚴格檢查，
-  因此過期鏡像無法在發布中出貨。
+- `check:docs-sync`在發布模式下執行每個檢查。 PR模式檢查package.json/OpenAPI版本、根CHANGELOG標題和取代的文件。在`config/quality/derived-paths/*.json`中聲明為翻譯編寫器的頭分支嚴格執行兩個鏡像檢查。編輯`llm.txt`或其副本的PR執行嚴格的`llm.txt`檢查，編輯翻譯的CHANGELOG鏡像的PR運行嚴格的CHANGELOG檢查。兩個文件作業都使用 Actions PR合併提交的第一個父級作為 diff 基礎。當PR更改根`llm.txt`時，執行`node scripts/i18n/sync-llm-mirrors.mjs`並提交根更改的輸出。對於其他PRs一致性檢查在每個鏡像都存在時容忍繼承的`llm.txt`漂移，保留其`---`分隔符並攜帶根主體或大多數鏡像共享的主體。
+- 當提交的副本與基本版本的複印機輸出（包括其區域設定標頭）相符時，`check:pr-derived-paths`允許這些機械副本與根`llm.txt`更改一起進行。其他翻譯遵循現有的派生族規則。
+- 預先提交掛鉤運行`check-docs-sync.mjs --mode=pr`因為普通本地運行預設為發布模式，其中從基礎繼承的陳舊鏡像將阻止每個後續提交，直到轉換波運行。相同的規則適用於 Husky 鉤子運行的任何模式感知門，鉤子傳遞`--mode=pr`和釋放模式運行提供嚴格的判決。
+- 鏡像內容單元測試（`tests/_helpers/mirrorFreshness.ts`： `cycle-docs-mirror-contract`、 `resilience-pre-dispatch-docs-mirrors`、 `cli-env-quality-docs-mirrors`、 `docs/*-locales`） —發布模式斷言每個區域設定。 PR模式根據`.i18n-state.json` （整個文件哈希，或測試引腳的部分記錄的部分哈希）僅斷言英文源當前的鏡像，並有理由跳過過時的鏡像。 `target_hash`來源檢查在兩種模式下針對每個區域設定運作。新鮮度是每個`## `部分，單位`run-translation.mjs`哈希值；較長的部分（該文件的門庫存大約是其中的一半）意味著其中的任何編輯都會使這些鏡像變得陳舊，並且它們的 PR 模式斷言會跳過，直到下一波。英文來源不再包含的錨點會退回到整個文件比較。
+- `i18n translation drift` —關於PRs諮詢，嚴格控制推送、夜間和發布削減，因此過時的鏡像無法在發布中發布。
 
-`scripts/i18n/sync-llm-mirrors.mjs`（也以 `syncLlmMirrors()` 匯出，支援 `--dry-run`）
-會在變更其來源的 PR 中重寫 `llm.txt` 鏡像。發布重新整理、翻譯波次與排程的
-`i18n-mirror-refresh.yml` 也會執行它。排程重新整理會透過 dry run 偵測繼承的漂移，並在
-`check:docs-all` 之前同步複本。
+`scripts/i18n/sync-llm-mirrors.mjs` （也匯出為`syncLlmMirrors()`，帶有`--dry-run`）重寫PR中的`llm.txt`鏡像，從而更改其來源。發布刷新、翻譯波和預定的`i18n-mirror-refresh.yml`也運行它。計劃的刷新通過試運行檢測繼承的漂移，並在`check:docs-all`之前同步副本。
 
-`docs/diagrams/` 下的十二個 README SVG 是產生的（`scripts/docs/gen-readme-<name>.mjs`；
-`npm run docs:readme-diagrams` 會重新產生全部檔案）。每個檔案都有一個位元組比較單元測試
-（`tests/unit/docs/readme-*-svg.test.ts`，工作 `test-unit`），在 release 模式中，若提交的檔案
-已過期便會失敗；在 PR 中，`check:generated-artifacts` 會判定 PR 編輯的 SVG，而基準版本的漂移
-會留給發布重新整理（請參閱[產生的檔案與發布時寫入的衍生基準](#generated-files-and-derived-baselines-written-at-release)）——
-同時 `check:docs-counts` 會從其 `<text>` 節點讀取標準數字——這就是為什麼外框化步驟會將每個
-外框化字串都以不可見的 `<text>` 保留在檔案中。SVG 標準數字檢查會讀取
-`SVG_DIAGRAM_FILES`（`scripts/check/check-docs-counts-sync.mjs`）中列出的檔案：
-`docs/diagrams/readme-hero.svg`、`free-tier-budget.svg`、`promise-pillars.svg`、
-`comparison-table.svg`、`cli-terminal.svg`、`tier-cascade.svg`，以及
-`public/images/tier-flow-dark.svg` 與 `tier-flow-light.svg`；free-forever、catalog-entry、
-recurring-pool 與 scoring-factors 宣稱也會讀取 `promise-pillars.svg`、
-`free-tier-budget.svg` 與 `strategies-grid.svg`。這些產生器繪製的數量（提供者總數、MCP 工具、
-路由策略、free-forever 提供者等）來自事實快照 `docs/reference/derived-facts.json`，透過
-`scripts/docs/readmeFacts.mjs` 取得，而不是來自常值，因此在任何分支上重新產生圖表都會重現
-已提交的檔案。`free-tier-budget.svg` 會從相同快照（`code.freeTierBudget`，即 facts probe
-記錄的目錄摘要）繪製其列，因此對 `FREE_MODEL_BUDGETS` 的變更會在下一次重新整理時抵達卡片，
-而不會使 CI 變紅。
+`docs/diagrams/`下的 12 個README SVGs已產生（`scripts/docs/gen-readme-<name>.mjs`； `npm run docs:readme-diagrams`重新產生所有這些）。每個都有一個位元組比較單元測試（`tests/unit/docs/readme-*-svg.test.ts`、 job `test-unit`），當提交的文件在發布模式下過時時，該測試會失敗；在PR中， `check:generated-artifacts`判斷PR編輯的SVG ，並且基礎的漂移留給發布刷新（請—[生成的文件和派生基線](#generated-files-and-derived-baselines-written-at-release)`<text>` — `check:docs-counts` `<text>`。 SVG規範數字檢查讀取`SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`) 中列出的檔案： `docs/diagrams/readme-hero.svg`、 `free-tier-budget.svg`、 `promise-pillars.svg`、 `comparison-table.svg`、 `cli-terminal.svg`、 `tier-cascade.svg`，以及`public/images/tier-flow-dark.svg`和`tier-flow-light.svg`；永久免費、目錄條目、循環池和評分因素聲明也為`promise-pillars.svg`、 `free-tier-budget.svg`和`strategies-grid.svg`。這些生成器繪製的計數（提供程式總數、 MCP工具、路由策略、永久免費提供者等）來自`docs/reference/derived-facts.json`到`scripts/docs/readmeFacts.mjs`的事實快照，而不是來自文字，因此在任何分支上重新產生圖表都會重現提交的檔案。 `free-tier-budget.svg`從同一快照（`code.freeTierBudget`，事實探測記錄的目錄摘要）中提取行，因此對`FREE_MODEL_BUDGETS`的更改會在下次刷新時到達卡，而不是將CI變成紅色。
 
-### 衍生值：`pr` 與 `release` 閘道模式
+### 派生值： `pr`和`release`閘模式
 
-功能 PR 絕不會寫入依賴其基準狀態的值：提供者、遷移、MCP 工具與策略數量、README SVG 數字、
-facts 快照。其中一個步驟會重新計算所有這些值，即由發布流程與 nightly 衍生重新整理 PR 執行的
-`npm run release:refresh-derived`。因此，**在發布之間，基準版本刻意落後於即時程式碼**，而若閘道
-或測試將樹狀目錄與即時程式碼比較，則在某個同儕新增提供者後的每個 PR 都會變紅。判定衍生值的
-閘道因此會在兩種模式之一中執行，模式由 `scripts/check/lib/gateMode.mjs` 解析（採用第一個符合項）：
+功能PR永遠不會寫入取決於其基礎狀態的值：提供者、遷移、MCP 工具和策略計數、 README SVG數字、事實快照。一步重新計算所有`npm run release:refresh-derived`，由發布版本和每晚派生刷新PR運行。所以**在版本之間，基礎設計位於即時程式碼後面**，並且在同級添加提供者後，將樹與實時代碼進行比較的門或測試將在每個PR上顯示為紅色。因此，判斷派生值的閘門以兩種模式之一運行，由`scripts/check/lib/gateMode.mjs`解析（第一個匹配獲勝）：
 
-1. 命令列中的 `--mode=pr|release`；
-2. `OMNIROUTE_GATE_MODE` 環境變數（`pr` 或 `release`）；
-3. 根據 GitHub Actions 事件自動判定：其 head 並非 `release/v*` 的 `pull_request`、`merge_group`，或推送至 `omni-queue/**` → `pr`；其他所有情況（推送、排程、dispatch、發布 PR `release/v* → main`、任何本機執行）→ `release`。
+1. `--mode=pr|release`在命令列上；
+2. `OMNIROUTE_GATE_MODE`環境變數（`pr`或`release`）；
+3. 自動，來自GitHub Actions 事件：頭部不是`release/v*`、 `merge_group`或`omni-queue/**` → `pr`的`pull_request` ；其他一切（推送、調度、調度、發布PR `release/v* → main`、任何本地運行） → `release`。
 
-`check:docs-counts`（`scripts/check/check-docs-counts-sync.mjs`）在各模式中的失敗條件：
+`check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) 在每種模式下會失敗：
 
-| 模式      | 失敗條件                                                                                                                                                                                                                                                                                    | 需要即時事實 |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `release` | 每項檢查都會與從樹狀結構收集的事實進行嚴格相等比對（閘門一直以來的行為）：過時的計數、版本、涵蓋率下限或 SVG 數字都屬於 STRICT 漂移                                                                                                                                                         | 是           |
-| `pr`      | 僅檢查變更所造成的內容，使用相同的宣告擷取器，與 PR 基準進行差異比對：(1) 對於該檢查和檔案，基準中不存在的受管理值（「PR 編輯了受管理數字——請將該行還原為基準文字」）；(2) 基準包含但 head 遺失的必要宣告。不需要事實的內容不變量會如同 release 模式執行；僅限 release 的檢查則會列出並跳過 | 否           |
+| 模式      | 失敗                                                                                                                                                                                                                           | 需要活生生的事實 |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| `release` | 每次檢查，嚴格平等地對待從樹中收集的事實（門始終具有的行為）：過時的計數、版本、覆蓋範圍或SVG編號是STRICT漂移                                                                                                                  | 是的             |
+| `pr`      | 只有所做的更改與具有相同聲明提取器的PR基礎不同：(1) 該檢查和文件的基礎中不存在託管值（“PR編輯了託管數字—將行恢復到基礎文本”）； (2) 底座承載和頭部損失的要求索賠。不需要事實的內容不變量在發布模式下運行；列出並跳過僅發布檢查 | 不               |
 
-代理程式指示檔完全不包含任何衍生計數：`AGENTS.md`、`llm.txt`（及其
-`docs/i18n/*/llm.txt` 副本）、bs `AGENTS.md` 分支、
-`open-sse/services/AGENTS.md`、`src/shared/constants/agentSkills.ts`、
-`skills/README.md` 以及每個 `skills/*/SKILL.md` 都會指向來源（例如
-`src/shared/constants/routingStrategies.ts` 中的 `ROUTING_STRATEGY_VALUES`），並改為指向
-`npm run facts`。因此，不變量「No derived counts (agent-instruction file …)」在兩種模式中都會因其中存在計數而失敗（提供者、遷移、MCP 工具與範圍、路由策略、評分因素、模式套件），如此一來發布重新整理就不必改寫指示檔。
+代理指令文件攜帶**不**派生計數： `AGENTS.md`、 `llm.txt` （及其`docs/i18n/*/llm.txt`副本）、bs `AGENTS.md`分支、 `open-sse/services/AGENTS.md`、 `src/shared/constants/agentSkills.ts`、 `skills/README.md`和每個`skills/*/SKILL.md`都指向來源（例如`src/shared/constants/routingStrategies.ts`中的`ROUTING_STRATEGY_VALUES` ）並指向`npm run facts` 。在兩種模式下，不變的「無派生計數（代理指令檔…）」都會導致計數失敗（提供者、遷移、 MCP工具和範圍、路由策略、評分因素、模式包），因此發布刷新永遠不必重寫指令檔。
 
-在 `pr` 模式中，寫入器分支可以編輯受管理值：`chore/derived-*`（夜間重新整理
-PR）、`release/v*`，以及翻譯批次 `docs/i18n-*` 和 `chore/i18n-*`
-（`scripts/check/lib/derivedClaimsDiff.mjs`）。佇列批次（`merge_group`、Mergify 草稿、
-`omni-queue/**`）不會再次進行判定：它們只是彙總閘門已逐一判定過的 PR。
+在`pr`模式下，編寫者分支可以編輯託管值： `chore/derived-*` （夜間刷新PR）、 `release/v*`以及平移波`docs/i18n-*`和`chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`)。佇列批次（`merge_group`、 Mergify Drafts 、 `omni-queue/**`）不會再判斷：它們將PRs與已經判斷的門一一求和。
 
-結束代碼：`0` 表示乾淨 · `1` 表示 STRICT 漂移（或使用 `--strict` 時的軟性漂移）或受管理值違規 · `2` 表示基礎設施問題——無法收集程式碼事實（tsx 探測失敗或逾時；逾時設定為 `OMNIROUTE_FACTS_TIMEOUT_MS`，預設為 600000 ms），或在 CI 中無法解析 PR 差異基準。結束代碼 2 絕不代表文件發生偏差：請重新執行工作或修正環境。
+退出代碼： `0` clean · `1` STRICT漂移（或使用`--strict`進行軟漂移）或託管值違規 · `2`基礎設施—無法收集代碼事實（tsx 探測失敗或超時；超時為`OMNIROUTE_FACTS_TIMEOUT_MS`，預設為 600000 毫秒），或在CI中，無法解析PR diffhiffh。退出 2 絕不是文件分歧：重新運行作業或修復環境。
 
-各模式的執行位置：
+每種模式運作的位置：
 
-| 位置                                                                                       | 模式                                                                                                                                                                               |
-| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 功能 PR — `ci.yml` 工作 `docs-sync-strict`、`quality.yml` 步驟「Docs accuracy」            | `pr`（自動）；工作會將基底傳入 `BASE_SHA`，並使用 `fetch-depth: 2` 取出                                                                                                            |
-| `merge_group`、`omni-queue/**` 候選項目、合併佇列的完整閘道清單                            | `pr`                                                                                                                                                                               |
-| 發行 PR（`release/v* → main`）、推送、排程與手動執行                                       | `release`                                                                                                                                                                          |
-| Release-Green（`scripts/quality/validate-release-green.mjs`）                              | HARD 項目以 `OMNIROUTE_GATE_MODE=pr` 執行（「基底是否造成問題？」）；DRIFT 項目 `derived-refresh` 執行 `npm run release:refresh-derived -- --check`（嚴格檢視，絕不開啟 base-red） |
-| Release（`/generate-release` 階段 0a 與 1；技能連接是由個別擁有者核准的變更）              | `npm run release:refresh-derived` 會寫入衍生檔案；接著發行 PR 自身的檢查會以 `release` 模式執行                                                                                    |
-| `nightly-derived-refresh.yml`（每日、最高的 `release/vX.Y.Z`，在 release-freeze 期間跳過） | `npm run release:refresh-derived -- --profile=nightly`；有差異時會從 `chore/derived-refresh` 保持一個 PR 開啟；絕不合併                                                            |
+| 在哪裡                                                                         | 模式                                                                                                                                                                       |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 功能PR — `ci.yml`作業`docs-sync-strict`、 `quality.yml`步驟“文件準確性”        | `pr` （自動）；此作業將基礎作為`BASE_SHA`傳遞並使用`fetch-depth: 2`進行檢查                                                                                                |
+| `merge_group`、 `omni-queue/**`候選人、合併列車的完整登機口列表                | `pr`                                                                                                                                                                       |
+| 發布PR (`release/v* → main`)、推送、計劃和手動運行                             | `release`                                                                                                                                                                  |
+| 發布-綠色 (`scripts/quality/validate-release-green.mjs`)                       | HARD專案與`OMNIROUTE_GATE_MODE=pr`一起運作（「底座壞了嗎？」）； DRIFT項`derived-refresh`運行`npm run release:refresh-derived -- --check` （嚴格來看，永遠不會打開基紅色） |
+| 發布（`/generate-release`階段 0a 和 1；技能連接是單獨的所有者批准的更改）      | `npm run release:refresh-derived`寫入派生檔案；發布PR自己的檢查然後在`release`模式下執行                                                                                   |
+| `nightly-derived-refresh.yml` （每日，最高`release/vX.Y.Z`，在釋放凍結下跳過） | `npm run release:refresh-derived -- --profile=nightly`;在差異上，它使ONE PR從`chore/derived-refresh`保持開啟狀態；從不合併                                                 |
 
-其背後的命令：
+背後的命令：
 
-- `npm run facts` 會以 JSON 列印每個衍生數字（`scripts/release/facts.mjs`）。
-  `--key=code.mcpTools` 會列印一個值，`--snapshot` 會讀取已提交的快照，而不是即時樹狀目錄。無法收集 facts 時退出碼為 2。
-- `npm run release:refresh-derived`（`scripts/release/refresh-derived.mjs`）會依以下順序，在單次執行中重新計算衍生檔案（供 `--only=` 使用的步驟 ID）：`provider-reference`
-  （`docs/reference/PROVIDER_REFERENCE.md`）、`facts`（快照）、`docker-pulls`、`numbers`
-  （將 counts gate 的重寫計畫套用至文件，接著同步至其 `docs/i18n/` 鏡像）、
-  `readme-diagrams`、`skills`（產生的 `SKILL.md`）、`e2e-timings`（在樹狀目錄包含
-  `syncE2eTimings` 前跳過）、`ui-keys`（刪除 `en.json` 移除的鍵，並使用
-  `--rewritten-since=<ref>` — 預設為 `origin/main` — 重新佇列自上次發行後重寫的英文值；這些值會在同一次執行中，透過環境或 `.env` 中設定的後端（只讀取 `OMNIROUTE_TRANSLATION_*` 這些鍵）或 Google 引擎進行翻譯。沒有後端時，絕不會寫入 `__MISSING__` 標記：發行設定檔會失敗，nightly 會跳過這些鍵，而 `--allow-untranslated` 則會刻意寫入這些標記）、`llm-mirrors` 與 `verify-generated`（寫入後，release 模式中的 `check:generated-artifacts`
-  與 `check:agent-skills-sync` 必須通過；在 `--check` 中，以及 `--only`
-  排除該步驟時跳過；失敗時退出碼為 2）。`changelog` 步驟為選擇性啟用（僅限 release 設定檔使用 `--with-changelog`）。`--profile=nightly`
-  絕不處理版本聲明。使用 `-- --check` 時不會寫入任何內容；任何檔案將會變更或受管理的值需要手動編輯時，退出碼為 1（兩者都會列出）；基礎設施失敗時退出碼為 2。`--json` 會以 JSON 列印結果。`docker-pulls` 步驟會加總 Docker Hub 上 `diegosouzapw/omniroute` 與 `cheaperinference/omniroute` 的拉取次數，並將格式化的徽章寫入 `docs/badges/docker-pulls.json`。在 `--check` 中會跳過此步驟；若 Docker Hub 請求失敗，重新整理仍會保留現有的徽章檔案。
-- `docs/reference/derived-facts.json` 是上次重新整理所使用 facts 的快照。只有重新整理程序會寫入它。README SVG 產生器會讀取它，而 PR 時的單元測試會以它比較已提交的文件與產生檔案 — 絕不使用即時程式碼。測試套件唯一的即時比較是 `tests/unit/check-docs-counts-sync.test.ts` 中的「發行重新整理會關閉循環」：使用即時 facts 時，將重新整理的重寫計畫套用至記憶體後，不會留下任何未回報的 STRICT 漂移，且重新規劃不會造成任何變更。
+- `npm run facts`將每個派生數字印為JSON (`scripts/release/facts.mjs`)。 `--key=code.mcpTools`列印一個值， `--snapshot`讀取已提交的快照而不是即時樹。當無法收集到事實時，退出2。
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) 一次重新計算派生文件，按以下順序（ `--only=`的步驟 ID）： `provider-reference` (`docs/reference/PROVIDER_REFERENCE.md`)、 `facts` （快照）、 `docker-pulls`、 `numbers` （應用於文件的計數門重寫計劃，然後傳送到它們的`docs/i18n/`鏡像）、 `readme-diagrams` `skills`應用於文件`SKILL.md`計數門重寫計劃，然後傳送到它們的zqi `syncE2eTimings`）、 `e2e-timings` `ui-keys` （修剪`en.json`刪除的鍵，並且使用`--rewritten-since=<ref>` —預設`origin/main` —重新排隊自上次發布以來重寫的英文值；這些值由環境中或`.env` （`OMNIROUTE_TRANSLATION_*`，僅讀取這些鍵）或Google引擎中配置的`check:agent-skills-sync` `__MISSING__` `llm-mirrors` `--allow-untranslated` `check:generated-artifacts` `verify-generated` `--check`跳過，當`--only`忽略它時；失敗是退出 2）。 `changelog`步驟是選擇加入的（`--with-changelog`，僅發布設定檔）。 `--profile=nightly`從不觸及版本聲明。使用`-- --check` ，當任何文件發生變更或託管值需要手動編輯（列出兩者）時，它不會寫入任何內容並退出 1；基礎設施故障時退出 2。 `--json`將結果印為JSON。 `docker-pulls`步驟將Docker Hub 上的`diegosouzapw/omniroute`和`cheaperinference/omniroute`的拉取計數相加，並將格式化的徽章寫入`docs/badges/docker-pulls.json`。在`--check`中會跳過該步驟，如果Docker Hub 請求失敗，則刷新將繼續，並且任何現有徽章檔案保持不變。
+- `docs/reference/derived-facts.json`是上次刷新所使用的事實的快照。只有刷新才會寫它。 README SVG產生器讀取它，PR-time 單元測試將提交的文件和生成的文件與它進行比較— never 與實時代碼。此套件的單一即時比較是`tests/unit/check-docs-counts-sync.test.ts`中的「發布刷新關閉循環」：根據即時事實，應用於記憶體中的刷新重寫計畫不會留下任何未報告的STRICT漂移，並且重新規劃不會改變任何內容。
 
-若要在本機重現（本機執行預設為 `release`）：
+要在本地重現（本地運行預設為`release`）：
 
 ```bash
 npm run check:docs-counts                                       # release: strict, live facts
@@ -430,227 +291,166 @@ OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.j
 npm run release:refresh-derived -- --check                       # what the release would rewrite
 ```
 
-若沒有可解析的基底（沒有 `BASE_SHA`/`BASE_REF`，且沒有本機的 `origin/release/v<version>`），本機
-`pr` 執行會列印警告並跳過差異，而不是失敗。
+如果沒有可解析的基礎（沒有`BASE_SHA`/`BASE_REF`，沒有本地`origin/release/v<version>`），本地`pr`運行會列印警告並跳過差異而不是失敗。
 
-### 工作：`i18n-ui-coverage`
+### 職位： `i18n-ui-coverage`
 
-| Script                            | 驗證內容                                                                                                                                                            | 阻擋                    |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `check-ui-keys-coverage` (inline) | UI i18n 金鑰涵蓋率 ≥ 65%                                                                                                                                            | 是（兩種模式）          |
-| `check:ui-icu`                    | 每個 UI 目錄中的每則訊息都能以 `IntlMessageFormat` 編譯                                                                                                             | 是（兩種模式）          |
-| `check-ui-value-drift` (inline)   | 重寫的英文 **值** 不會留下過時的翻譯                                                                                                                                | 是（僅限 release 模式） |
-| `check-new-key-coverage` (inline) | 每個 **新增**的英文金鑰都已翻譯至每個語系 — `__MISSING__:` 標記會被拒絕                                                                                             | 是（僅限 release 模式） |
-| `check-key-completeness` (inline) | 每個 UI 目錄（以及使用 `--catalog=cli` 時的每個 CLI 目錄）都具備與其 `en.json` 完全相同的金鑰集合；在 `pr` 模式中，每個 PR 變更的目錄都會與合併基準中的自身版本比對 | 是（兩種模式）          |
-| `check-translation-ratio`         | 每個語系的實際翻譯比例（與英文相同／佔位符／缺少的項目在允許清單之外）不得超過 `config/quality/i18n-translation-baseline.json` + 寬限值                             | 是（僅限 release 模式） |
+| 腳本                              | 驗證                                                                                                                                                                                     | 阻塞               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `check-ui-keys-coverage` （內聯） | UI i18n 金鑰覆蓋率為≥ 65%                                                                                                                                                                | 是（兩種模式）     |
+| `check:ui-icu`                    | 每個UI目錄的每個訊息都用`IntlMessageFormat`編譯                                                                                                                                          | 是（兩種模式）     |
+| `check-ui-value-drift` （內聯）   | 重寫的英語**價值**不留下過時的翻譯                                                                                                                                                       | 是（僅限發布模式） |
+| `check-new-key-coverage` （內聯） | 一個**新的**英文密鑰在每個語言環境中都被翻譯— `__MISSING__:`標記被拒絕                                                                                                                   | 是（僅限發布模式） |
+| `check-key-completeness` （內聯） | Every UI catalog (and, with `--catalog=cli`, every CLI catalog) carries exactly the key set of its `en.json`; in `pr` mode, each catalog the PR changed against itself at the merge base | 是（兩種模式）     |
+| `check-translation-ratio`         | 每個語言環境的實際翻譯比例（與英語相同/佔位符/允許列表之外的缺失部分）不超過`config/quality/i18n-translation-baseline.json` + slack                                                      | 是（僅限發布模式） |
 
-需要 `fetch-depth: 0` — 值漂移閘門會將 `en.json` 與合併基準進行差異比較。
+需要`fetch-depth: 0` —值漂移閘門將`en.json`與合併基礎進行比較。
 
-**兩種模式（自 2026-11-13 起）。** 功能 PR 會在 `en.json`（以及
-`bin/cli/locales/en.json`）中新增或重寫金鑰，且不會變更其他語系；`check:pr-derived-paths`（工作
-`pr-test-policy`，系列 `config/quality/derived-paths/translation.json`）會使變更其他語系的功能 PR
-失敗。其他語系會由 `release:refresh-derived` 每個版本完成一次更新；此命令會呼叫
-`scripts/i18n/sync-ui-keys.mjs` 中的 `syncUiKeys()`（新增缺少的金鑰、刪除已移除的金鑰、以
-`rewrittenSinceRef` 標記英文已重寫的翻譯、進行翻譯），或透過翻譯批次完成。
-閘門會從 `scripts/check/lib/gateMode.mjs` 讀取模式：在 `pr` 模式（功能 PR、
-`merge_group`、`omni-queue/**`）中，上述 release 模式閘門會印出 `SKIP reason=pr-mode` 並以
-0 結束；在 `release` 模式（版本 PR、推送至 `main`、`workflow_dispatch`、本機執行）中，閘門會如
-往常般嚴格執行，而在版本 PR 上，具差異感知能力的閘門會取得 `BASE_REF=origin/main`，因此
-會判定本週期新增或重寫的每個金鑰。使用 `--mode=pr` 可在本機預覽功能 PR 的判定結果。
+**兩種模式（自2026年11月13日起）。**功能PR添加或重写`en.json` （和`bin/cli/locales/en.json`）中的键，并且不涉及其他语言环境； `check:pr-derived-paths` （工作`pr-test-policy`、家庭`config/quality/derived-paths/translation.json`）无法满足PR的功能。其他语言环境在每个版本中由`release:refresh-derived`完成一次，它在`scripts/i18n/sync-ui-keys.mjs`中调用`syncUiKeys()` （添加缺失的键、修剪掉的键、用`rewrittenSinceRef`标记重写的英语的翻译、翻译），或通过翻译 Wave 完成一次。门从`scripts/check/lib/gateMode.mjs`读取模式：在`pr`模式（功能PRs、 `merge_group`、 `omni-queue/**`）中，上面的释放模式门打印`SKIP reason=pr-mode`并退出 0；在`release`模式下（发布PR，推送到`main`， `workflow_dispatch`，本地运行），它们像以前一样严格，并且在发布PR上，差异感知者得到`BASE_REF=origin/main`，因此它们判断循环添加或重写的每个键。使用`--mode=pr`在本地預覽功能 PR 判決。
 
-在 `pr` 模式中仍變更語系目錄的 PR（翻譯批次、版本更新、僅翻譯修正）不會被跳過：
-`check-key-completeness` 會將每個變更的目錄與合併基準中的相同目錄進行判定
-（`scripts/i18n/lib/touched-catalogs.mjs`），若目錄遺失金鑰、包含 `en.json` 沒有的金鑰、
-將實際翻譯變成 `__MISSING__:` 標記或英文文字，或某個 PR 未變更的英文字串其值不再插入
-相同的佔位符／標籤，就會失敗。PR 中新增的目錄必須包含完整的 `en.json` 金鑰集合。這涵蓋了
-PR 所變更目錄中，比例閘門與 CLI 奇偶一致性閘門會檢查的內容。
+不会跳过在`pr`模式下仍然更改语言环境目录的PR （翻译波、发布刷新、仅翻译修复）： `check-key-completeness`会根据合并基础 (`scripts/i18n/lib/touched-catalogs.mjs`) 上的同一目录来判断它更改的每个目录，并在目录丢失的键、 `en.json`缺少的键、真正的翻译变成`__MISSING__:`标记或英文文本、或者不再插入PR未触及的英文字串的placeholders/tags的值上失败。 PR中新的目錄必須攜帶整個`en.json`密鑰集。對於PR涉及的目錄，這涵蓋了比率和 CLI 奇偶校驗門將看到的內容。
 
-語系奇偶一致性單元測試（`cli-i18n-catalog`、`i18n-pt-br`、`i18n-vi-completeness`、
-`i18n-placeholder-parity`）會透過 `tests/_helpers/localeParityMode.ts` 遵循相同模式：在
-`pr` 模式中，它們會跳過金鑰奇偶一致性判定，並將英文自合併基準以來已變更之金鑰的佔位符
-奇偶一致性留給版本更新處理（若單元測試工作使用的淺層簽出無法讀取合併基準，則會涵蓋每個
-金鑰）。該 helper 是唯一獲核准的依模式條件跳過方式：
-`check:test-masking` 會計算 `.skip(` 與 `{ skip: true }`，但不會計算它所回傳的計算結果
-`{ skip: "<reason>" }`，因此 `tests/unit/locale-parity-mode.test.ts` 會固定允許使用它的
-測試清單 — 新增項目必須以審查過的方式編輯該清單。
+语言环境奇偶校验单元测试（`cli-i18n-catalog`、 `i18n-pt-br`、 `i18n-vi-completeness`、 `i18n-placeholder-parity`）通过`tests/_helpers/localeParityMode.ts`遵循相同的模式：在`pr`模式下，它们跳过键奇偶校验断言，并让发布刷新其英语自合并基础以来发生变化的键的占位符奇偶校验（单元测试作业的浅签出无法读取时的每个键）。那個幫手就是**僅有的**sanctioned mode-conditional skip: `check:test-masking` counts `.skip(` and `{ skip: true }` but not the computed `{ skip: "<reason>" }` it returns, so `tests/unit/locale-parity-mode.test.ts` pins the list of tests allowed to use it — adding one is a reviewed edit to that list.
 
-#### `check-ui-value-drift` — 過時翻譯閘門
+#### `check-ui-value-drift` —陳舊翻譯門
 
-捕捉其他閘門在結構上無法察覺的唯一 i18n 回歸：英文值被重寫，而從先前英文衍生的翻譯
-仍停留在原處，導致非英文使用者持續看到措辭肯定、如今卻已錯誤的內容。
+Catches the one i18n regression the other gates structurally cannot see: an English value is rewritten and the translations derived from the _previous_ English stay behind, so non-English users keep reading confidently-worded, now-wrong copy.
 
-此功能已正式上線。`oauthModal.googleOAuthWarning` 在 Antigravity 登入 helper
-合併時被重寫（#5203）；**43 個語系中有 39 個**仍保留著告訴操作人員「複製完整 URL 並貼到下方」
-的文字 — 但該流程無法在該提供者上完成。直到 #8463 才被發現，原因如下：
+這是真的出貨了。當Antigravity登入助手登陸（#5203）時， `oauthModal.googleOAuthWarning`被重寫；** 43 語言環境中的 39 個**保留文字告訴操作員「複製完整的URL並將其貼到下面」 —是該提供者無法完成的流程。直到#8463才注意到它，因為：
 
-- `sync-ui-keys` 只會回填**不存在**的金鑰，絕不會處理已**過時**的金鑰；
-- `check-ui-keys-coverage` 計算的是金鑰的_存在性_，因此過時的翻譯仍會被視為已涵蓋；
-- `check-translation-drift` 追蹤的是 `docs/i18n/<locale>/**.md` 文件鏡像 —
-  它從不讀取 `src/i18n/messages/*.json`。它會在工作 `docs-sync-strict` 中執行：
-  PR 上提供建議、推送與每晚執行時嚴格檢查；翻譯批次會更新鏡像，而不是功能 PR。
+- `sync-ui-keys`僅回填以下鍵**缺席的**，從來沒有那些**陳舊**;
+- `check-ui-keys-coverage`計算密鑰_存在_，因此過時的翻譯分數被覆蓋；
+- `check-translation-drift`追蹤`docs/i18n/<locale>/**.md`文件鏡像—它從不讀取`src/i18n/messages/*.json`。它在作業`docs-sync-strict`中運行：對PRs進行諮詢，對推送和每晚嚴格；平移波刷新了鏡子，而不是特徵PR。
 
-**具差異感知，而非以基準線為依據。** 它會比較合併基準點中的 `en.json` 與
-工作樹；對於每個英文值有所變更的鍵，任何仍保留未更新翻譯的 locale 都會被視為過時。這會刻意**凍結既有債務**——差異無法揭示長期存在的翻譯源自哪個舊英文，因此閘門只會判斷目前變更觸及的部分。另一種方式（按鍵建立雜湊基準）會耗用約 600 KB 的產生檔案，是現有最大基準檔的 3 倍，並且每個 i18n PR 都會造成變動。
+**差異感知，不支持基線。**它將合併基礎上的`en.json`與工作樹進行比較；對於每個英文值變化的鍵，任何仍保留未更改翻譯的語言環境都是陳舊的。這是故意的**凍結先前存在的債務**— a diff 無法揭示長期翻譯來自哪個古英語，因此門僅判斷當前變更涉及的內容。另一種方法（每個鍵的哈希基線）將花費~ 600 KB產生的文件，3 ×最大的現有基線，在每個 i18n PR上攪拌。
 
-有兩種方式可以滿足要求：
+滿足它的方法有兩種：
 
 1. 更新受影響的翻譯，或
-2. 將其設為 `__MISSING__:<new english>`——執行階段接著會提供修正後的英文
-   （`src/i18n/request.ts::deepMergeFallback`、#7258），並將該鍵排入翻譯佇列。
+2. 將它們設定為`__MISSING__:<new english>` —運行時然後提供修正的英文（`src/i18n/request.ts::deepMergeFallback`、 #7258）和用於翻譯的金鑰佇列。
 
-如果字串的**意義**有所變更，請優先**重新命名鍵**：新鍵無法繼承過時的翻譯。#8463 採用的就是這種模式。
+如果字串的**意義**改變了，更喜歡**重新命名密鑰**：新密鑰無法繼承過時的翻譯。這就是#8463使用的模式。
 
 ```bash
-npm run i18n:check-value-drift          # 嚴格模式（CI 執行的內容）
-npm run i18n:check-value-drift:warn     # 僅回報
+npm run i18n:check-value-drift          # strict (what CI runs)
+npm run i18n:check-value-drift:warn     # report only
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-當無法讀取基準目錄（沒有基準 ref 的淺層複製）時，會以 `SKIP reason=base-unresolved` 結束並回傳 0，與 `check-openapi-breaking` 的行為一致。僅限發布模式：功能 PR 會重寫英文並停在此處；發布更新則會標記其留下的翻譯（`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`，使用相同的 `findStaleTranslations`）。
+當無法讀取基本目錄時使用`SKIP reason=base-unresolved`退出 0（沒有基本引用的淺克隆），鏡像`check-openapi-breaking`。僅發布模式： PR重寫英文並停在那裡；版本刷新標記了它留下的翻譯（`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`，相同的`findStaleTranslations`）。
 
-### 工作：`i18n`
+### 職位： `i18n`
 
-完整的 i18n 驗證矩陣（每個 locale 一個工作）。整個工作僅供參考。
+完整的 i18n 驗證矩陣（每個區域一項作業）。整個工作都是諮詢性的。
 
-| 指令                            | 驗證內容                 | 是否阻擋                                               |
-| ------------------------------- | ------------------------ | ------------------------------------------------------ |
-| `validate_translation.py quick` | 每個 locale 的翻譯完整性 | **僅供參考**（整個工作設定 `continue-on-error: true`） |
+| 腳本                            | 驗證                     | 阻塞                                          |
+| ------------------------------- | ------------------------ | --------------------------------------------- |
+| `validate_translation.py quick` | 每個語言環境的翻譯完整性 | **諮詢**（`continue-on-error: true`整個工作） |
 
-### 工作：`pr-test-policy`
+### 職位： `pr-test-policy`
 
-僅在提取要求上執行。
+僅在拉取請求上運行。
 
-| 指令                   | 驗證內容                                                                                             | 是否阻擋 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------- | -------- |
-| `check:pr-test-policy` | 變更 `src/`、`open-sse/`、`electron/` 或 `bin/` 中生產程式碼的 PR，必須包含或更新測試（硬性規則 #8） | 是       |
-| `check:test-masking`   | 變更後的測試檔案不會減少淨斷言數量，也不會加入 `assert.ok(true)` 恆真式                              | 是       |
-| `check:pr-evidence`    | PR 內文引用變更的測試／VPS 證據（透過搜尋 PR 文字將硬性規則 #18 機械化——不穩健，請參閱待辦事項）     | 是       |
+| 腳本                   | 驗證                                                                                              | 阻塞 |
+| ---------------------- | ------------------------------------------------------------------------------------------------- | ---- |
+| `check:pr-test-policy` | 更改`src/`、 `open-sse/`、 `electron/`或`bin/`中的生產代碼的PRs必須包含或更新測試（硬規則#8）     | 是的 |
+| `check:test-masking`   | 更改的測試文件不會減少淨斷言計數或添加`assert.ok(true)`同義反复                                   | 是的 |
+| `check:pr-evidence`    | PR主體引用了test/VPS變更證據（透過 greping PR散文—脆弱化來機械化 Hard Rule #18 ，請參閱 Backlog） | 是的 |
 
-### 工作：`test-vitest`
+### 職位： `test-vitest`
 
-在 `build` 後執行。失敗時會阻擋合併。
+在`build`之後運行。失敗時區塊合併。
 
-| 測試套件         | 驗證內容                                                 | 是否阻擋                                                              |
-| ---------------- | -------------------------------------------------------- | --------------------------------------------------------------------- |
-| `test:vitest`    | MCP 伺服器（110 個工具）、autoCombo、快取——vitest 執行器 | 是                                                                    |
-| `test:vitest:ui` | UI 元件測試——vitest 執行器                               | **會阻擋**——`vitest.config.ts` 明確排除既有失敗；新的失敗會使工作失敗 |
+| 套房             | 驗證                                                     | 阻塞                                                                        |
+| ---------------- | -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `test:vitest`    | MCP伺服器（110 個工具）、 autoCombo、快取— vitest runner | 是的                                                                        |
+| `test:vitest:ui` | UI元件測試— vitest runner                                | **阻塞**—預先存在的故障在`vitest.config.ts`中被明確排除；新的失敗使工作失敗 |
 
-### 工作：`test-doc-pinned`
+### 職位： `test-doc-pinned`
 
-在沒有變更程式碼、文件或訊息目錄的提取要求上執行
-（`code != 'true'` 且 `docs == 'true'` 或 `i18n == 'true'`）。失敗時會阻擋合併
-（核准條件為 `pr-without-code`，與該工作的 `if` 條件一致）。
+在拉取請求上運行，無需更改文件或訊息目錄的程式碼（`code != 'true'`和`docs == 'true'`或`i18n == 'true'`）。失敗時阻止合併（准入條件`pr-without-code`，它鏡像作業的`if`）。
 
-這類 PR 會略過單元測試、Vitest 與整合測試工作，但有些測試會以檔案形式讀取文件或
-目錄（`AGENTS.md`、`docs/ops/OMNI_QUEUE.md`、`docs/openapi.yaml`、
-`src/i18n/messages/en.json`）。在 2026-11-28 之前，這些測試只在 omni-queue 批次中執行；當
-文件 PR 使其中一項測試失敗時，會導致整個批次變紅。
+這樣的PR會跳過單元、 Vitest和整合作業，但某些測試將文件或目錄讀取為檔案（`AGENTS.md`、 `docs/ops/OMNI_QUEUE.md`、 `docs/openapi.yaml`、 `src/i18n/messages/en.json`）。直到 2026 年 11 月 28 日，它們僅在全隊列批次中運行，其中破壞一個的 docs PR將整個批次變成紅色。
 
-| 指令                                          | 功能                                                                                                                       |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/quality/select-doc-pinned-tests.mjs` | 列出提及變更文件或目錄的受追蹤測試檔案，或列出包含該文件的目錄                                                             |
-| `scripts/quality/run-doc-pinned-tests.mjs`    | 使用從 `package.json` 讀取的 `test:unit:ci:shard`、`test:integration:ci`、`test:vitest` 和 `test:vitest:ui` 指令執行該清單 |
+| 腳本                                          | 做                                                                                                                     |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | 列出命名已更改文件或目錄或包含它的目錄的追蹤測試文件                                                                   |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | 使用`test:unit:ci:shard`、 `test:integration:ci`、 `test:vitest`和`test:vitest:ui`指令運行該列表，從`package.json`讀取 |
 
-變更檔案會從提取要求的合併提交中讀取，將第一個父提交與合併提交進行比較
-（`git diff --name-only --no-renames HEAD^1 HEAD`）：也就是 PR 在基準尖端之上所變更的內容，
-並包含重新命名的兩個路徑。此工作不會命名任何事件 SHA，也不會取得任何內容；如果
-簽出不是雙父合併提交，便會失敗。
+更改的檔案是從拉取請求的合併提交中讀取的，第一個父級針對合併（`git diff --name-only --no-renames HEAD^1 HEAD`）： PR在基本提示之上更改的內容，以及重命名的兩個路徑。該作業不會命名任何事件SHA且不會取得任何內容，如果簽出不是雙父合併，則作業會失敗。
 
-測試可以透過路徑常值、匯入（相對路徑，或透過 `@/` 與
-`@omniroute/open-sse/` 別名），或帶有插值的範本來命名檔案；其中靜態目錄會被計入
-（`docs/i18n/${locale}/...` 會命名 `docs/i18n`）。會追蹤一層輔助程式：若
-`tests/` 或 `scripts/` 下的非測試模組命名了變更檔案，則所有匯入該模組或命名其路徑的
-測試都會被固定選取。選取機制會傾向於多執行測試。若某個檔案沒有任何測試套件會收集
-（例如 e2e 規格、子套件測試），該檔案會列在工作摘要中，但不會執行。
+測試透過路徑文字、導入（相對或透過`@/`和`@omniroute/open-sse/`別名）或透過插值模板來命名文件，其靜態目錄計數（`docs/i18n/${locale}/...`名稱`docs/i18n`）。遵循一級幫助程序： `tests/`或`scripts/`下的非測試模組，用於命名更改的文件，並固定導入它或命名其路徑的每個測試。這種選擇在運行測試方面是錯誤的。此作業沒有套件收集的文件（e2e 規格、子包的測試）會在作業摘要中列出，並且不會運行。
 
-空的選取會在任何安裝之前結束工作。有程式碼變更時，該工作會略過：單元測試、Vitest 和整合測試工作會執行每項測試。
+空選擇會在安裝前結束作業。使用 diff 中的程式碼，作業會跳過：單元、 Vitest和整合作業來執行每個測試。
 
-選取機制仍然無法看見以下內容，因此這些內容仍只會在批次中執行：
+選擇仍然看不到什麼，因此仍然僅在批次中運行：
 
-- 透過兩個或更多輔助模組（輔助模組的輔助模組）才能到達的文件；
-- 測試所產生的指令碼讀取的文件，但未以常值指定該指令碼的路徑，或測試所匯入的 `src/` 或 `open-sse/` 下的模組。
+- 透過兩個或多個幫助器模組（幫助器的幫助器）到達的文件；
+- 由測試產生的腳本讀取的文件，而不將腳本的路徑命名為文字，或由測試導入的`src/`或`open-sse/`下的模組讀取。
 
-### 每晚工作流程（排程、參考性）
+### 每晚工作流程（預定、建議）
 
-這些工作會依據 cron 排程（以及 `workflow_dispatch`）執行，絕不會在 PR 上執行。全部皆為參考性工作。
+它們按照 cron 計劃（和`workflow_dispatch`）運行，而不是在PRs上運行。一切都是諮詢性的。
 
-| 工作流程               | 驗證                                                                                                                                      | 阻斷性     |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `nightly-property`     | 使用隨機種子與高執行次數的 fast-check 屬性測試                                                                                            | **參考性** |
-| `nightly-resilience`   | 堆積成長閘門、混沌故障注入、k6 負載／浸泡測試                                                                                             | **參考性** |
-| `nightly-llm-security` | promptfoo 注入防護（阻擋模式）及 garak 探測（沒有提供者密鑰時跳過）                                                                       | **參考性** |
-| `nightly-schemathesis` | 使用 `docs/openapi.yaml`，針對執行中的 OmniRoute 進行 OpenAPI 契約模糊測試（schemathesis）——呈現規格違規／未處理的 500 錯誤（階段 8 B.4） | **參考性** |
-| `nightly-mutation`     | 快速單元測試階段的 Stryker 變異測試分數——存活的變異體會呈現不夠嚴謹的 assert                                                              | **參考性** |
-| `nightly-compat`       | 支援的 `engines.node` 範圍之間的 Node 引擎相容性矩陣                                                                                      | **參考性** |
+| 工作流程               | 驗證                                                                                                                                                | 阻塞     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `nightly-property`     | 使用隨機種子+高運行次數進行快速檢查屬性測試                                                                                                         | **諮詢** |
+| `nightly-resilience`   | 堆增長門、混沌故障注入、k6 load/soak                                                                                                                | **諮詢** |
+| `nightly-llm-security` | Promptfoo 注入防護（區塊模式） + garak 探針（在沒有提供者機密的情況下跳過）                                                                         | **諮詢** |
+| `nightly-schemathesis` | OpenAPI contract fuzzing (schemathesis) against a live OmniRoute using `docs/openapi.yaml` — surfaces spec violations / unhandled 500s (Fase 8 B.4) | **諮詢** |
+| `nightly-mutation`     | Stryker 突變測試分數超過快速單位通道—倖存突變體表面弱斷言                                                                                           | **諮詢** |
+| `nightly-compat`       | 支援的`engines.node`範圍內的節點引擎相容性矩陣                                                                                                      | **諮詢** |
 
-效能基準（堆積、TTFB、建置時間）會予以記錄，但不會作為閘門：請參閱 [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md)（`npm run perf:lts-baseline`）。
+性能基線（堆、 TTFB、建造時間）被記錄，而不是門控：請參閱[`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`)。
 
 ---
 
-## Velocity 階段（2026-08-30 → v4.0 LTS）：所有基準線放寬 20%
+## Velocity階段（2026-08-30 → v4.0 LTS）：每個基線放鬆20%
 
-擁有者決策（2026-08-30）：在 v4.0 模組化完成前，交付速度比維持債務上限更重要。所有**數值型**調整基準線都在一次可稽核的操作中放寬 20%，並在 `config/quality/quality-baseline.json` 中宣告此階段：
+所有者決定（2026-08-30）：在 v4.0 模組化之前，運輸速度比持有債務額度更重要。每一個**數位**棘輪基線在一次可審計的過程中放寬了 20%，並且該階段在`config/quality/quality-baseline.json`中聲明：
 
 ```json
 "_policy": { "phase": "velocity", "since": "2026-08-30", "until": "4.0.0",
              "relaxPct": 20, "requireTighten": false }
 ```
 
-| 變更內容                                                                                                                                             | 位置                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `metrics.*.value` — 越低越佳的計數 ×1.2，越高越佳的百分比 ÷1.2（保留 60 的涵蓋率下限，`eslintErrors` 維持 0，`eslintWarnings` 為凍結抑制計數的 20%） | `quality-baseline.json`（`_relax_velocity_2026_08_30` 註記列出每個變更的前值 → 後值）                  |
-| `count` ×1.2 / `percentage` ×1.2                                                                                                                     | `complexity-baseline.json`、`duplication-baseline.json`                                                |
-| `cap`、`testCap`、每個 `frozen[*]` / `testFrozen[*]` 的行數上限 ×1.2                                                                                 | `file-size-baseline.json`                                                                              |
-| 每個檔案／每個 TS 程式碼的計數 ×1.2                                                                                                                  | `api-typecheck-baseline.json`、`dashboard-typecheck-baseline.json`、`open-sse-typecheck-baseline.json` |
-| `THRESHOLD` 36 → 30                                                                                                                                  | `scripts/check/check-openapi-coverage.mjs`                                                             |
-| 當 `_policy.requireTighten === false` 時，`--require-tighten` 改為提供建議                                                                           | `scripts/quality/check-quality-ratchet.mjs`                                                            |
-| nightly `bank-ratchet-shrinks` 暫停（它會儲存測得的縮減並抵銷預留空間）                                                                              | `.github/workflows/nightly-release-green.yml`                                                          |
+| 發生了什麼變化                                                                                                                               | 在哪裡                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `metrics.*.value` —計數越低越好× 1.2，百分比越高越好÷ 1.2（覆蓋範圍保持 60， `eslintErrors`保持 0， `eslintWarnings` 0 →凍結抑制計數的 20%） | `quality-baseline.json` （`_relax_velocity_2026_08_30`註釋列出了→之前的每一個之後）                    |
+| `count` ×1.2 / `percentage` ×1.2                                                                                                             | `complexity-baseline.json`, `duplication-baseline.json`                                                |
+| `cap`、 `testCap`、每`frozen[*]` / `testFrozen[*]`線上限× 1.2                                                                                | `file-size-baseline.json`                                                                              |
+| 每個檔案/每個 TS 代碼計數× 1.2                                                                                                               | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json` |
+| `THRESHOLD` 36 → 30                                                                                                                          | `scripts/check/check-openapi-coverage.mjs`                                                             |
+| `--require-tighten`成為顧問，而`_policy.requireTighten === false`                                                                            | `scripts/quality/check-quality-ratchet.mjs`                                                            |
+| 每晚`bank-ratchet-shrinks`暫停（它將儲存測量的收縮並撤消淨空）                                                                               | `.github/workflows/nightly-release-green.yml`                                                          |
 
-允許清單（`eslint-suppressions.json`、`test-masking-allowlist.json`、`test-discovery-baseline.json`、…）**不是**預算，因此未予變更。通過／失敗政策閘門（秘密、SQL 規則、文件／環境合約、i18n 同步性、單元測試）維持不變 — 紅色測試仍然是紅色測試。
+允許列表（`eslint-suppressions.json`、 `test-masking-allowlist.json`、 `test-discovery-baseline.json`等）是**不是**預算並沒有受到影響。 Pass/fail策略門（秘密、 SQL規則、 docs/env合約、i18n 奇偶校驗、單元測試）未更改—紅色測試仍然是紅色測試。
 
-**工具**
+**工裝**
 
-- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — 一次性放寬操作（`scripts/quality/relax-baselines.mjs`）；拒絕以相同註記執行兩次。
-- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` — 以 CI 的方式測量每個數值閘門，並輸出各閘門剩餘的預留空間（`scripts/quality/baseline-headroom.mjs`）。每晚的 `baseline-headroom` 工作會將表格發佈在工作流程執行摘要中，並將其 JSON／Markdown 報告以上傳至 `baseline-headroom-<run_id>`，保留 90 天。警告與嚴重列會標示距離上限 10% 以內或已超過上限的閘門。請將這些報告視為預算即將耗盡的早期警告；檢查有問題閘門的 `_rebaseline_*` 註記。此工作不再建立或更新永久議題；#12149 保留較早的報告歷史。
+- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` —一次性鬆弛 (`scripts/quality/relax-baselines.mjs`)；拒絕用同一個音符跑兩次。
+- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` —依照CI方式測量每個數位閘，並列印每個閘的剩餘空間 (`scripts/quality/baseline-headroom.mjs`)。每晚`baseline-headroom`作業在工作流程執行摘要中發布表，並將其JSON/Markdown報告上傳為`baseline-headroom-<run_id>`，保留 90 天。警告行和關鍵行標識在其上限 10% 以內或已超過上限的門。審查這些報告，將其作為預算消耗的預警；檢查有問題的門的`_rebaseline_*`註釋。此作業不再建立或更新永久性問題； #12149保留較早的報告歷史。
 
-**新程式碼模式（Clean-as-You-Code）— 自 2026-08-30 起，僅限 PR 快速路徑**
+**新程式碼模式（Clean-as-You-Code） —自 2026 年 8 月 30 日起，僅PR快速路徑**
 
-在 `pull_request` 事件中，`quality.yml` 會將 `--base-ref <PR base SHA>` 傳給 `check:file-size`、`check:complexity-ratchets` 和 `check:dead-code`。對於 `check:complexity-ratchets` 和 `check:dead-code`，閘門會將 HEAD 與合併基準進行比較，且**僅限於 PR 修改過的檔案**（`scripts/check/newCodeMode.mjs`：合併基準會具體化到一次性的 `git worktree` 中，ESLint／knip 會在該處及 HEAD 上執行，並比較每個檔案的計數）：
+在`pull_request`事件中， `quality.yml`將`--base-ref <PR base SHA>`傳遞給`check:file-size`、 `check:complexity-ratchets`和`check:dead-code`。對於`check:complexity-ratchets`和`check:dead-code`門將HEAD與合併基進行比較**僅限於PR觸及的文件**（`scripts/check/newCodeMode.mjs`：合併基礎在一次性`git worktree`中具體化， ESLint/knip在那裡運行，並且在HEAD上，每個檔案的計數有所不同）：
 
-- **阻擋** — PR 在其修改的檔案中新增圈複雜度／認知複雜度違規或無效匯出（記錄中會出現 `complexityNewCode=`、`cognitiveComplexityNewCode=`、`deadExportsNewCode=`）；
-- **提供建議** — 全域總數與凍結基準線的比較。繼承的漂移不會使無辜的 PR 變紅；漂移會在版本發佈協調時重新凍結，並由預留空間工作加以監控。
+- **阻塞**— PR在其更改的檔案中加入了cyclomatic/cognitive違規或死導出（日誌中的`complexityNewCode=`、 `cognitiveComplexityNewCode=`、 `deadExportsNewCode=` ）；
+- **諮詢**—全域總數與凍結基線。繼承的漂移永遠不會紅一個無辜的PR;漂移在發布協調時被重新凍結，並由淨空作業監視。
 
-`check:file-size` 會依自身規則使用基準參照（`scripts/check/check-file-size.mjs`、#8522）：它會檢查樹狀結構中的每個原始碼與測試檔案，透過 `git show` 讀取每個檔案在 PR 基準版本的行數，且只有當檔案成長超過其基準線上限（`frozen`／`testFrozen`，或基準線之外檔案的 `cap`／`testCap`）與其基準版本大小兩者中較大者時，才會使檔案失敗。因此，在基準版本上已經漂移的檔案不會使無辜的 PR 變紅。
+`check:file-size`根據自己的條件使用基準引用（`scripts/check/check-file-size.mjs`、 #8522）：它檢查樹中的每個源文件和測試文件，使用`git show`讀取PR基準處的每個文件的行計數，並且僅當文件增長超過其基準上限（`frozen` / `testFrozen`，或`cap` / `testCap`對於基準線之外的文件及其基準大小的結果會失敗。因此，已經在基地漂流的文件永遠不會紅了無辜的PR。
 
-`check:boundary:ratchet` 對其單一數值套用相同規則
-(`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`)：在 PR 事件中，
-`quality.yml` 的快速閘門與 `ci.yml` 的 lint 工作都會傳入 PR 基底 SHA，基底提交會從
-`git archive` 匯出內容進行測量，而 PR 僅在其 `open-sse → src` 邊數超過
-`metrics.boundaryOpenSseToSrc` 與基底計數兩者中較大者時失敗。基底超過上限的漂移會被回報
-（`base drift herdado`），但絕不會讓原本無辜的 PR 失敗；push → main 維持絕對上限，而
-無法解析的基底 SHA 則會在發出警告後回退至該上限。
+`check:boundary:ratchet`相同的規則應用於其單一數字 (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`)：在PR事件中， `quality.yml`快速門和`ci.yml` lint 作業都會傳遞PR基礎SHA，基礎提交是從`git archive`導出測量的，並且PR僅當其`open-sse → src`邊緣計數超過`metrics.boundaryOpenSseToSrc`和基礎計數中的較大者時才會失敗。報告了上限以上的基礎漂移（`base drift herdado`），但從未紅過無辜的PR； Push → main 保持絕對上限，無法解析的基礎SHA會回退到它並發出警告。在相對失敗的情況下，門會在判決之前列出最多 10 個在基礎中作為`[boundary] new edge: <from> → <to>`缺失的導入邊，並報告它遺漏了多少條。在GitHub操作中，每個列出的邊緣也會產生一個錯誤註釋，當其路徑符合 200 個字元的顯示限制且不包含舊版`##[`工作流程標記時，該註釋會連結到匯入檔案。
 
-一個 omni-queue 候選項目（推送至 `omni-queue/**`，請參閱
-[OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)）會獲得與 pull request 相同的處理方式：
-兩個工作流程都會將候選基底（`needs.changes.outputs.candidateBase`）作為 `--base-ref`
-傳入，而 `check:ts7-diagnostics-ratchet` 也會針對它執行。對於兩個新程式碼閘門，比較基底
-就是該 SHA 本身，而不是頂端 merge 提交的第一個父提交，因此批次中的每個 pull request
-都會受到評估。
+全隊列候選者（推送到`omni-queue/**`，請參閱[OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ）獲得與拉取請求相同的處理：兩個工作流程都將候選者基礎（`needs.changes.outputs.candidateBase`）作為`--base-ref`傳遞，並且`check:ts7-diagnostics-ratchet`也針對它運行。對於兩個新程式碼閘，比較基礎是SHA本身，而不是頂部合併提交的第一個父級，因此批次的每個拉取請求都會被判斷。
 
-`workflow_dispatch` 執行、release-green sweep 與 nightly headroom 工作都沒有 PR 基底，
-因此維持絕對（全域）比較。目前覆蓋率、重複程式碼與類型覆蓋率仍維持全域（這些工具
-無法以低成本產生逐檔差異）——候選項目將採用相同處理方式。
+`workflow_dispatch`運行、release-green 掃描和 nightly headroom 作業沒有PR基礎並保持絕對（全域）比較。目前，覆蓋率、重複和類型覆蓋率保持全域（他們的工具不會廉價地產生每個文件的差異） —候選者進行相同的處理。
 
-**在 v4.0 完成階段（LTS = 比之前更嚴格，而非「恢復正常」）**
+**在 v4.0 階段結束（LTS =比以前更緊，而不是「恢復正常」）**
 
-1. 在純粹的 `release/v4.0.0` 頂端執行 `npm run quality:headroom --json` 以保留紀錄，接著
-   執行 `npm run quality:ratchet -- --update`、`check:file-size --update`、
-   `check:complexity-ratchets --update`、`check:dead-code --update`，以及每個 typecheck 閘門的
-   `--update`——每個基準都會降至測量值。
-2. 從 `quality-baseline.json` 刪除 `_policy`（重新啟用 `--require-tighten` 與 nightly
-   banking），並在 `check-openapi-coverage.mjs` 中還原 `THRESHOLD = 36`（或更高）。
-3. 在模組化帶來改善的部分，進一步收緊至低於測量值的門檻：檔案大小的 `cap` 恢復為 1000
-   （或 800）、覆蓋率下限提高 5，以及模組化套件的 dead exports 設為 0。
+1. 在純`release/v4.0.0`提示： `npm run quality:headroom --json`為記錄，然後`npm run quality:ratchet -- --update`、 `check:file-size --update`、 `check:complexity-ratchets --update`、 `check:dead-code --update`，每個類型檢查門的`--update` —每個基線都會下降到測量值。
+2. 從`quality-baseline.json`刪除`_policy` （重新裝備`--require-tighten`和夜間銀行業務），在`check-openapi-coverage.mjs`中恢復`THRESHOLD = 36` （或更高版本）。
+3. 在模組化獲得回報的情況下收緊超出測量值：檔案大小`cap`回到 1000（或 800），覆蓋範圍+ 5，模組化包的死出口 0。
 
 ## Ratchet 基準線 (`quality-baseline.json`)
 

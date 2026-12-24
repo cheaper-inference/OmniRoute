@@ -97,6 +97,7 @@ for (const { provider, liveUrl, source = "api", advertisedProvider = provider } 
       apiKey: "sweep-key",
     });
 
+    const modelId = provider === "wandb" ? "publisher/new-model" : `${provider}-live-a`;
     let fetched = false;
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async (url) => {
@@ -104,7 +105,7 @@ for (const { provider, liveUrl, source = "api", advertisedProvider = provider } 
         fetched = true;
         return Response.json({
           object: "list",
-          data: [{ id: `${provider}-live-a` }, { id: `${provider}-live-b` }],
+          data: [{ id: modelId }, { id: `${provider}-live-b` }],
         });
       }
       // Bogus probe variants (…/v1/v1/models, …/chat/completions/models) → 404.
@@ -127,7 +128,7 @@ for (const { provider, liveUrl, source = "api", advertisedProvider = provider } 
       );
       const ids = body.models.map((m) => m.id);
       assert.ok(
-        ids.includes(`${provider}-live-a`) && ids.includes(`${provider}-live-b`),
+        ids.includes(modelId) && ids.includes(`${provider}-live-b`),
         `live models missing from catalog: ${ids.join(",")}`
       );
     } finally {

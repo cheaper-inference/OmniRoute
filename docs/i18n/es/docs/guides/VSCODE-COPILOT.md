@@ -12,7 +12,7 @@
 | **Instalar (Abrir VSX)**  | [Abrir VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — requiere un proveedor de modelo de idioma compatible y chat APIs |
 | **Fuente / problemas**    | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                      |
 | **Requiere**              | Código VS 1.104 + (1.122 + para usarlo sin un inicio de sesión GitHub o un plan Copilot )                                               |
-| **Lanzamiento actual**    | OmniCopilot v1.5.3 en ambas tiendas (lanzado el 29 de noviembre de 2026)                                                                |
+| **Lanzamiento actual**    | OmniCopilot v1.5.5 en ambas tiendas (lanzado el 13 de diciembre de 2026)                                                                |
 
 Guardar instantánea en** 2026-12-02 (13:25 UTC)** , versión actual:** 54,469 instalaciones de Marketplace** y** 23,856 descargas de Open VSX** . Estas son métricas de tienda diferentes, no un recuento de usuarios combinado. Fuentes: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) y [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

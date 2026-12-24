@@ -51,11 +51,8 @@ const SUMS = [
   "tokens_input",
   "tokens_output",
   "tokens_total",
-  "tokens_cache_read",
   "tokens_cache_creation",
   "tokens_reasoning",
-  "cached_input_tokens",
-  "known_fresh_input",
   "cached_input_unknown_requests",
   "estimated_requests",
   "unknown_evidence_requests",
@@ -63,11 +60,20 @@ const SUMS = [
   "reported_cost",
   "cost_tokens_input",
   "cost_tokens_output",
-  "cost_tokens_cache_read",
   "cost_tokens_cache_creation",
   "cost_tokens_reasoning",
   "latency_ms",
   "latency_count",
+];
+
+// Validated cache counters are exact within the safe integer range. Keep any
+// overflow as a REAL for the downstream range checks instead of throwing when
+// node:sqlite reads a wide INTEGER or SQLite exhausts its integer accumulator.
+const CACHE_COUNTER_SUMS = [
+  "tokens_cache_read",
+  "cached_input_tokens",
+  "known_fresh_input",
+  "cost_tokens_cache_read",
 ];
 
 const COLUMNS = [
@@ -78,7 +84,17 @@ const COLUMNS = [
   "timestamp",
   "label_rank_key",
   ...SUMS,
+  ...CACHE_COUNTER_SUMS,
 ];
+
+// The raw readers revalidate tokens_cache_read as a SQLite INTEGER. Bound and
+// restore its type at insertion, not before JavaScript binds the value again.
+// The separate cached_input_tokens column keeps overflow for the evidence reader.
+function rollupInsertValue(column: string): string {
+  if (column !== "tokens_cache_read") return `@${column}`;
+  return `CASE WHEN @tokens_cache_read <= ${Number.MAX_SAFE_INTEGER}
+    THEN CAST(@tokens_cache_read AS INTEGER) END`;
+}
 
 let nextRollupId = 0;
 
@@ -111,7 +127,8 @@ function groupRows(
         MIN(first_timestamp) as first_timestamp,
         MAX(timestamp) as timestamp,
         MAX(CASE WHEN ${LEGACY_LABEL_ROW} THEN label_rank_key END) as label_rank_key,
-        ${SUMS.map((column) => `SUM(${column}) as ${column}`).join(",\n        ")}
+        ${SUMS.map((column) => `SUM(${column}) as ${column}`).join(",\n        ")},
+        ${CACHE_COUNTER_SUMS.map((column) => `SUM(CAST(${column} AS REAL)) as ${column}`).join(",\n        ")}
       ${from}
       GROUP BY ${date}, ${KEYS.map(([, expression]) => expression).join(", ")}
     `
@@ -164,7 +181,7 @@ export function materializeAnalyticsRollup(
   db.exec(`CREATE TEMP TABLE ${name} (${COLUMNS.join(", ")})`);
   try {
     const insert = db.prepare(
-      `INSERT INTO ${table} (${COLUMNS.join(", ")}) VALUES (${COLUMNS.map((c) => `@${c}`).join(", ")})`
+      `INSERT INTO ${table} (${COLUMNS.join(", ")}) VALUES (${COLUMNS.map(rollupInsertValue).join(", ")})`
     );
     db.transaction(() => {
       for (const row of unified) insert.run({ ...row, in_unified: 1 });
