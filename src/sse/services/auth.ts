@@ -180,6 +180,7 @@ import {
   isModelUnsupported401,
   isRequestLargerThanRateLimit,
 } from "@omniroute/open-sse/services/accountFallback/perModelFailureScope.ts";
+import { isChatGPTSubscriptionSharingQuota } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/accountFallback/postOutputFailureStreak.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
@@ -266,6 +267,7 @@ import {
   applySessionAffinityPin,
   formatSessionKeyForLog,
   isForcedConnectionMissingFromPool,
+  isPauseBlocking,
   resolveForcedConnectionForCredentialPool,
   resolveSessionAffinityTtlMs,
   selectSessionAffinityConnection,
@@ -1574,6 +1576,7 @@ export async function getProviderCredentials(
         excludedConnectionIds,
         connections,
         allowRateLimitedConnections,
+        allowSuppressedConnections,
         bypassQuotaPolicy,
         isQuotaExhausted: (connectionId) => {
           if (bypassQuotaPolicy || ignoreCachedQuotaExhaustion) return false;
@@ -1833,7 +1836,7 @@ export async function getProviderCredentials(
           connectionFilterStatus.set(c.id, "verificationRequired");
           return false;
         }
-        if (!allowRateLimitedConnections && isAccountUnavailable(c.rateLimitedUntil)) {
+        if (isPauseBlocking(c, allowRateLimitedConnections)) {
           connectionFilterStatus.set(c.id, "rateLimited");
           return false;
         }
@@ -3462,7 +3465,8 @@ export async function markAccountUnavailable(
           (conn?.providerSpecificData as Record<string, unknown> | undefined)?.passthroughModels as
             boolean | undefined,
           status,
-          errorText
+          errorText,
+          options.structuredError ?? null
         ) &&
         !(await shouldIsolateProbeFailures())
           ? checkFallbackError(
@@ -4029,7 +4033,14 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
     }
     if (
-      (hasPerModelFailureScope(provider, model, connectionPassthroughModels, status, errorText) ||
+      (hasPerModelFailureScope(
+        provider,
+        model,
+        connectionPassthroughModels,
+        status,
+        errorText,
+        options.structuredError ?? null
+      ) ||
         isModelScopedClaudeQuota) &&
       provider &&
       provider !== "codex" &&
@@ -4476,7 +4487,16 @@ export async function markAccountUnavailable(
       lastErrorAt: new Date().toISOString(),
       backoffLevel: newBackoffLevel ?? backoffLevel,
     };
-    const persistUnavailableState = options.persistUnavailableState !== false;
+    const persistUnavailableState =
+      options.persistUnavailableState !== false ||
+      // #23854: an account-wide ChatGPT Subscription Sharing quota refusal is
+      // not a transient combo failure; persist the connection cooldown even
+      // when the combo caller defers other 429s to its own model lockouts.
+      isChatGPTSubscriptionSharingQuota(provider, status, errorText, {
+        code: options.structuredError?.code,
+        type: options.structuredError?.type,
+        upstreamBody: options.upstreamErrorBody,
+      });
 
     if (!persistUnavailableState && !terminalStatus) {
       // Terminal account failures must persist even when a combo owns transient cooldowns.
