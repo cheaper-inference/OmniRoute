@@ -24,7 +24,9 @@ function editorChatRoutes(): string[] {
     .map((file) => path.join("vscode", file).split(path.sep).join("/"))
     .filter((file) => file.endsWith("/route.ts"))
     .filter((file) => !METADATA_ROUTES.some((pattern) => pattern.test(file)))
-    .filter((file) => /export (?:async function|const) POST\b/.test(read(file)));
+    .filter((file) =>
+      /export (?:async function|function|const) POST\b|export \{[^}]*\bPOST\b/.test(read(file))
+    );
 }
 
 function read(file: string): string {
