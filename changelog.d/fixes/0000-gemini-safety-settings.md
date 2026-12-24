@@ -1,1 +1,1 @@
-- Gemini-format requests (`/v1beta`) keep their `safetySettings` on Gemini, Vertex and Antigravity targets.
+- Gemini-format requests (`/v1beta`) keep their `safetySettings` on Gemini, Vertex and Antigravity targets. The response cache keeps requests with other settings apart.
