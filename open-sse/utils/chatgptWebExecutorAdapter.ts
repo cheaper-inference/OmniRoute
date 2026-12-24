@@ -38,7 +38,11 @@ const MAX_CONFIGURABLE_PROMPT_CHARS = 200_000;
 const SYSTEM_PROMPT_BUDGET_CHARS = 4_000;
 const TOOL_SYSTEM_PROMPT_BUDGET_CHARS = 1_600;
 const MAX_SCALED_SYSTEM_PROMPT_BUDGET_CHARS = 12_000;
+// Share of the limit the tool list is sure of when the messages to protect need more than the rest.
 const TOOL_PROMPT_BUDGET_RATIO = 0.45;
+// How far the tool list goes down to leave room for the protected messages. An original request
+// also keeps this much before the earlier steps of the turn take space.
+const MIN_SHARE_CHARS = 4_000;
 const FIRST_PARTY_COOKIE_HOSTS = ["chatgpt.com", "openai.com"] as const;
 const DEFAULT_CHATGPT_WEB_TURN_TIMEOUT_MS = 180_000;
 // Measured live: an ordinary text turn on a Free Luna account takes 49-86s, so a
@@ -275,13 +279,14 @@ function toolChoiceInstruction(value: unknown): string {
   if (value === "required" || value === "any") {
     return "A client tool is required for this turn. Emit exactly one valid <tool> block before any final answer.";
   }
-  if (isRecord(value) && value.type === "function") {
-    const fn = isRecord(value.function) ? value.function : value;
-    if (typeof fn.name === "string" && fn.name) {
-      return `This turn must invoke the client tool named ${JSON.stringify(fn.name)}.`;
-    }
-  }
-  return "";
+  const name = requiredToolName(value);
+  return name ? `This turn must invoke the client tool named ${JSON.stringify(name)}.` : "";
+}
+
+function requiredToolName(toolChoice: unknown): string | undefined {
+  if (!isRecord(toolChoice) || toolChoice.type !== "function") return undefined;
+  const fn = isRecord(toolChoice.function) ? toolChoice.function : toolChoice;
+  return typeof fn.name === "string" && fn.name ? fn.name : undefined;
 }
 
 function hasExplicitClientToolIntent(messages: Array<{ role: string; text: string }>): boolean {
@@ -304,6 +309,13 @@ function clampText(text: string, budget: number): string {
 }
 
 const COMPACTION_NOTE_RESERVE_CHARS = 180;
+const ORIGINAL_REQUEST_LABEL = "[Original request]\n";
+// Of the space still free, what the next group of protected messages is sure of, then the one after.
+const NEXT_GROUP_SHARES = [0.3, 0.13];
+// A shorter piece of a protected message says nothing: the message is left out instead.
+const MIN_PIECE_CHARS = 60;
+// A longer tool call (a file being written, for instance) counts as history, not as protected.
+const SHORT_TOOL_CALL_CHARS = 1_000;
 
 function renderTranscriptMessage({ role, text }: { role: string; text: string }): string {
   return `${role[0].toUpperCase()}${role.slice(1)}:\n${text}`;
@@ -324,19 +336,142 @@ function summarizeOmittedRoles(
     .join(", ");
 }
 
-function pinTranscriptAnchor(
+/**
+ * The user texts around the person's latest request. Clients send hook output and other context as
+ * user messages too, before or after the request, so the whole row of user messages counts. A row
+ * right after a tool result holds reminders, not the request. Without another one, the last row.
+ */
+function latestRequestTexts(
   messages: Array<{ role: string; text: string }>,
-  index: number,
-  cap: number,
-  prefix: string,
-  blocks: Array<{ index: number; text: string }>,
-  included: Set<number>
-): { used: number; clamped: boolean } {
-  const raw = renderTranscriptMessage(messages[index]);
-  const text = raw.length > cap ? clampText(raw, cap) : raw;
-  blocks.push({ index, text: `${prefix}${text}` });
-  included.add(index);
-  return { used: text.length + prefix.length, clamped: text !== raw };
+  userTexts: number[]
+): number[] {
+  const rowStart: number[] = [];
+  messages.forEach(({ role }, index) => {
+    const continues = role === "user" && messages[index - 1]?.role === "user";
+    rowStart[index] = continues ? rowStart[index - 1] : index;
+  });
+  const requests = userTexts.filter((index) => messages[rowStart[index] - 1]?.role !== "tool");
+  const latest = requests.at(-1) ?? userTexts.at(-1) ?? -1;
+  const row = userTexts.filter((index) => rowStart[index] === rowStart[latest]);
+  // Of a long row, the first text and the three newest.
+  return row.length > 4 ? [row[0], ...row.slice(-3)] : row;
+}
+
+/** The latest request with its row. In a row over half the limit, the longest text gives way. */
+function firstProtected(
+  messages: Array<{ role: string; text: string }>,
+  row: number[],
+  promptBudget: number
+): number[] {
+  if (row.length < 2 || protectedChars(messages, row) <= promptBudget / 2) return row;
+  const size = (index: number) => messages[index].text.length;
+  const longest = row.reduce((best, index) => (size(index) > size(best) ? index : best));
+  return row.filter((index) => index !== longest);
+}
+
+/** Where the step in progress starts: after the last reply, or at it when it is a short tool call. */
+function currentStepStart(messages: Array<{ role: string; text: string }>): number {
+  const last = messages.length - 1;
+  const reply = messages.map(({ role }) => role).lastIndexOf("assistant");
+  if (reply < 0 || reply === last) return last;
+  const shortCall =
+    messages[reply + 1].role === "tool" && messages[reply].text.length <= SHORT_TOOL_CALL_CHARS;
+  return shortCall ? reply : reply + 1;
+}
+
+/**
+ * Messages every compaction protects, in three groups, most protected first: the person's latest
+ * request; the newest user texts after it and the step in progress (tool results, the images and
+ * reminders that come with them); the original request.
+ */
+function protectedGroups(
+  messages: Array<{ role: string; text: string }>,
+  promptBudget: number
+): number[][] {
+  const userTexts = messages.flatMap(({ role, text }, index) =>
+    role === "user" && text.trim() ? [index] : []
+  );
+  const row = latestRequestTexts(messages, userTexts);
+  const lastOfRow = row.at(-1) ?? -1;
+  const step = messages
+    .map((_, index) => index)
+    .slice(currentStepStart(messages))
+    .filter((index) => index > lastOfRow || messages[index].role !== "user");
+  const seen = new Set([-1]);
+  return [
+    firstProtected(messages, row, promptBudget),
+    // A request typed over a tool result looks like a reminder, so the six newest texts stay.
+    [...row, ...userTexts.filter((index) => index > lastOfRow).slice(-6), ...step],
+    [originalRequestIndex(messages)],
+  ].map((group) => group.filter((index) => !seen.has(index) && Boolean(seen.add(index))));
+}
+
+function originalRequestIndex(messages: Array<{ role: string; text: string }>): number {
+  return messages.findIndex(({ role }) => role === "user");
+}
+
+/** The original request is labelled, unless it is also the last message. */
+function protectedLabel(messages: Array<{ role: string; text: string }>, index: number): string {
+  const labelled = index === originalRequestIndex(messages) && index !== messages.length - 1;
+  return labelled ? ORIGINAL_REQUEST_LABEL : "";
+}
+
+/** Size of whole protected messages, with their labels and separators. */
+function protectedChars(messages: Array<{ role: string; text: string }>, group: number[]): number {
+  return group.reduce(
+    (sum, index) =>
+      sum +
+      renderTranscriptMessage(messages[index]).length +
+      protectedLabel(messages, index).length +
+      2,
+    0
+  );
+}
+
+/** Splits `budget` evenly; what a short message does not need goes to the longer ones. */
+function fairCaps(sizes: number[], budget: number): number[] {
+  const caps: number[] = [];
+  let left = budget;
+  let pending = sizes.length;
+  const shortestFirst = sizes.map((_, index) => index).sort((a, b) => sizes[a] - sizes[b]);
+  for (const index of shortestFirst) {
+    caps[index] = Math.min(sizes[index], Math.floor(left / pending));
+    left -= caps[index];
+    pending -= 1;
+  }
+  return caps;
+}
+
+/** One request on its own is sent as it is, without a role label or a compaction note. */
+function isLoneRequest(messages: Array<{ role: string; text: string }>): boolean {
+  return messages.length === 1 && ["user", "tool"].includes(messages[0].role);
+}
+
+/**
+ * Space that keeps the protected messages and the earlier steps of this turn whole, or the whole
+ * conversation when that is smaller. With `shares`, only the first group (the latest request and
+ * its row) is counted whole and the other protected messages up to their share.
+ */
+function transcriptNeed(
+  messages: Array<{ role: string; text: string }>,
+  promptBudget: number,
+  shares?: number[]
+): number {
+  if (isLoneRequest(messages)) return messages[0].text.length;
+  const fullChars = messages.map(renderTranscriptMessage).join("\n\n").length;
+  const groups = protectedGroups(messages, promptBudget);
+  if (!shares) {
+    // The earlier steps of this turn come before a longer tool list.
+    const known = new Set(groups.flat());
+    const turn = messages.map((_, index) => index).slice((groups[0][0] ?? -1) + 1);
+    groups.push(turn.filter((index) => !known.has(index)));
+  }
+  const needed = groups.reduce((sum, group, position) => {
+    const max = shares && position > 0 ? Math.floor(promptBudget * shares[position - 1]) : Infinity;
+    return sum + Math.min(protectedChars(messages, group), max);
+  }, COMPACTION_NOTE_RESERVE_CHARS);
+  const least = Math.min(MIN_SHARE_CHARS, Math.floor(promptBudget / 2));
+  return Math.min(fullChars, Math.max(needed, least));
 }
 
 function insertCompactionNote(
@@ -344,7 +479,8 @@ function insertCompactionNote(
   blocks: Array<{ index: number; text: string }>,
   included: Set<number>,
   pinnedIndex: number,
-  pinnedSeparately: boolean
+  pinnedSeparately: boolean,
+  pinnedWhole: boolean
 ): void {
   const dropped = messages.length - included.size;
   if (dropped <= 0) return;
@@ -352,7 +488,7 @@ function insertCompactionNote(
   const insertAt = pinnedSeparately
     ? blocks.findIndex((entry) => entry.index === pinnedIndex) + 1
     : 0;
-  const preservedNote = pinnedSeparately ? " The original request above is preserved." : "";
+  const preservedNote = pinnedWhole ? " The original request above is preserved." : "";
   blocks.splice(insertAt, 0, {
     index: -1,
     text: `[Earlier conversation compacted: ${dropped} message(s) omitted (${roles}).${preservedNote}]`,
@@ -366,69 +502,72 @@ function insertCompactionNote(
  */
 function compactTranscript(
   messages: Array<{ role: string; text: string }>,
-  budget: number
+  budget: number,
+  promptBudget: number
 ): { transcript: string; compacted: boolean } {
   const plain = messages.map(renderTranscriptMessage).join("\n\n");
   // Fast path: nothing to compact, so leave the transcript byte-identical to the original
   // flattening (callers and tests rely on that exact shape).
   if (plain.length <= budget) return { transcript: plain, compacted: false };
 
-  const effectiveBudget = Math.max(2_000, budget - COMPACTION_NOTE_RESERVE_CHARS);
   const included = new Set<number>();
   const blocks: Array<{ index: number; text: string }> = [];
-  let used = 0;
-  let clampedBlock = false;
-
-  const latestIndex = messages.length - 1;
-  const pinnedIndex = messages.findIndex(({ role }) => role === "user");
-  const hasSeparatePinned = pinnedIndex !== -1 && pinnedIndex !== latestIndex;
-  const pinnedMaxCap = Math.max(1_000, Math.floor(effectiveBudget * 0.3));
-  const pinnedReserve = hasSeparatePinned
-    ? Math.min(renderTranscriptMessage(messages[pinnedIndex]).length + 20, pinnedMaxCap)
-    : 0;
-
-  if (latestIndex >= 0) {
-    const res = pinTranscriptAnchor(
-      messages,
-      latestIndex,
-      Math.max(2_000, effectiveBudget - pinnedReserve),
-      "",
-      blocks,
-      included
-    );
-    used += res.used;
-    clampedBlock ||= res.clamped;
-  }
-
-  let pinnedSeparately = false;
-  if (hasSeparatePinned) {
-    const res = pinTranscriptAnchor(
-      messages,
-      pinnedIndex,
-      pinnedMaxCap,
-      "[Original request]\n",
-      blocks,
-      included
-    );
-    used += res.used;
-    clampedBlock ||= res.clamped;
-    pinnedSeparately = true;
-  }
-
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    if (included.has(index)) continue;
-    const block = renderTranscriptMessage(messages[index]);
-    if (used + block.length + 2 > effectiveBudget) continue;
-    blocks.push({ index, text: block });
+  let left = budget - COMPACTION_NOTE_RESERVE_CHARS;
+  const add = (index: number, text: string) => {
+    blocks.push({ index, text });
     included.add(index);
-    used += block.length + 2;
-  }
-  blocks.sort((a, b) => a.index - b.index);
-  insertCompactionNote(messages, blocks, included, pinnedIndex, pinnedSeparately);
-  return {
-    transcript: blocks.map(({ text }) => text).join("\n\n"),
-    compacted: included.size < messages.length || clampedBlock,
+    left -= text.length + 2;
   };
+
+  const groups = protectedGroups(messages, promptBudget);
+  /** What the groups after `position` are sure of. */
+  const keptAfter = (position: number) =>
+    groups.slice(position + 1).reduce((sum, group, distance) => {
+      const share = Math.floor(left * NEXT_GROUP_SHARES[distance]);
+      return sum + Math.min(protectedChars(messages, group), share);
+    }, 0);
+  const pinnedIndex = originalRequestIndex(messages);
+  let pinnedWhole = false;
+  const protect = (position: number) => {
+    const group = groups[position];
+    const sizes = group.map((index) => protectedChars(messages, [index]));
+    const caps = fairCaps(sizes, left - keptAfter(position));
+    group.forEach((index, entry) => {
+      const whole = caps[entry] === sizes[entry];
+      if (index === pinnedIndex) pinnedWhole = whole;
+      if (!whole && caps[entry] < MIN_PIECE_CHARS) return;
+      const label = protectedLabel(messages, index);
+      const raw = renderTranscriptMessage(messages[index]);
+      add(index, `${label}${clampText(raw, caps[entry] - label.length - 2)}`);
+    });
+  };
+  /** Adds the messages from `from` on that fit whole, newest first, leaving `kept` free. */
+  const addWhole = (from: number, kept: number) => {
+    for (let index = messages.length - 1; index >= from; index -= 1) {
+      const block = renderTranscriptMessage(messages[index]);
+      if (!included.has(index) && block.length + 2 <= left - kept) add(index, block);
+    }
+  };
+
+  protect(0);
+  protect(1);
+  // The earlier steps of this turn matter more than the end of a long original request.
+  const originalKept = Math.min(protectedChars(messages, groups[2]), MIN_SHARE_CHARS);
+  addWhole((groups[0][0] ?? -1) + 1, Math.max(keptAfter(1), originalKept));
+  protect(2);
+  addWhole(0, 0);
+
+  blocks.sort((a, b) => a.index - b.index);
+  const pinnedSeparately = included.has(pinnedIndex) && pinnedIndex !== messages.length - 1;
+  insertCompactionNote(
+    messages,
+    blocks,
+    included,
+    pinnedIndex,
+    pinnedSeparately,
+    pinnedSeparately && pinnedWhole
+  );
+  return { transcript: blocks.map(({ text }) => text).join("\n\n"), compacted: true };
 }
 
 /** Flattens one OpenAI chat message (text, assistant tool requests, tool results) to prompt text. */
@@ -461,28 +600,66 @@ function normalizePromptMessage(value: unknown): { role: string; text: string } 
   return { role: value.role, text: [toolResult || text, toolCalls].filter(Boolean).join("\n") };
 }
 
-function budgetToolPrompt(
+/**
+ * The tool list with the longest descriptions that fit. Past the last limit it has no descriptions,
+ * and definitions are left out whole only when it still does not fit.
+ */
+function fitToolPrompt(
   tools: unknown[],
-  fullTranscriptChars: number,
-  tailFixedChars: number,
-  maxPromptChars: number
-): { toolPrompt: string; toolCompacted: boolean } {
-  const fullToolPrompt = serializeToolsToPrompt(tools, { descriptionMaxChars: 360 });
-  if (fullTranscriptChars + fullToolPrompt.length + tailFixedChars + 8 <= maxPromptChars) {
-    return { toolPrompt: fullToolPrompt, toolCompacted: false };
+  budget: number,
+  requiredTool: string | undefined,
+  descriptionLimits: number[]
+): string {
+  for (const descriptionMaxChars of descriptionLimits) {
+    const prompt = serializeToolsToPrompt(tools, { descriptionMaxChars });
+    if (prompt.length <= budget) return prompt;
   }
-  // The ratio keeps room for a long conversation; a short one leaves more than that free.
-  const toolPromptBudget = Math.max(
-    Math.floor(maxPromptChars * TOOL_PROMPT_BUDGET_RATIO),
-    maxPromptChars - fullTranscriptChars - tailFixedChars - 8
-  );
-  if (fullToolPrompt.length <= toolPromptBudget) {
-    return { toolPrompt: fullToolPrompt, toolCompacted: false };
-  }
-  const tighter = serializeToolsToPrompt(tools, { descriptionMaxChars: 60 });
-  const bounded =
-    tighter.length <= toolPromptBudget ? tighter : clampText(tighter, toolPromptBudget);
-  return { toolPrompt: bounded, toolCompacted: true };
+  return serializeToolsToPrompt(tools, {
+    descriptionMaxChars: 0,
+    maxChars: budget,
+    requiredTool,
+  });
+}
+
+/**
+ * Splits `room` between the conversation and the tool list. The protected messages and the earlier
+ * steps of this turn come first, then the tool list, then the rest of the history. When the first
+ * two do not fit together, the list is sure of at most TOOL_PROMPT_BUDGET_RATIO of the limit. It
+ * goes down to MIN_SHARE_CHARS to make room for the whole latest request and for the share of the
+ * other protected messages.
+ */
+function fitConversationAndTools(
+  messages: Array<{ role: string; text: string }>,
+  tools: unknown[],
+  room: number,
+  promptBudget: number,
+  requiredTool: string | undefined
+): { transcript: string; toolPrompt: string; compacted: boolean } {
+  const alone = isLoneRequest(messages);
+  const need = transcriptNeed(messages, promptBudget);
+  const full = serializeToolsToPrompt(tools, { descriptionMaxChars: 360 });
+  const besideLatest = room - transcriptNeed(messages, promptBudget, NEXT_GROUP_SHARES);
+  const ratio = Math.floor(promptBudget * TOOL_PROMPT_BUDGET_RATIO);
+  const share = Math.max(room - need, Math.min(ratio, Math.max(besideLatest, MIN_SHARE_CHARS)));
+  // A list over its ratio starts with short descriptions, so that long ones do not take the place
+  // of older messages. It gets them back below when there is space left.
+  const planned =
+    full.length <= Math.min(room - need, ratio)
+      ? full
+      : fitToolPrompt(tools, share, requiredTool, [60]);
+  const transcriptBudget = room - planned.length;
+  const { transcript, compacted } = alone
+    ? {
+        transcript: clampText(messages[0].text, transcriptBudget),
+        compacted: need > transcriptBudget,
+      }
+    : compactTranscript(messages, transcriptBudget, promptBudget);
+  // Whole messages rarely fill their space to the end: the tool list takes what they left.
+  const toolPrompt =
+    planned === full
+      ? full
+      : fitToolPrompt(tools, room - transcript.length, requiredTool, [360, 60]);
+  return { transcript, toolPrompt, compacted: compacted || toolPrompt !== full };
 }
 
 /**
@@ -510,6 +687,11 @@ function trimSystemMessages(
     messages: normalized,
     trimmed: normalized.some(({ text }, i) => text !== messages[i].text),
   };
+}
+
+/** Size of the non-empty blocks once appended to the prompt, blank lines included. */
+function blockChars(blocks: string[]): number {
+  return blocks.filter(Boolean).reduce((sum, block) => sum + block.length + 2, 0);
 }
 
 /** `reserveChars` is the space the caller needs for text it appends to the finished prompt. */
@@ -546,44 +728,26 @@ function buildPrompt(
     hasExplicitClientToolIntent(messages)
       ? "The user's request explicitly requires workspace action. This turn MUST emit exactly one valid <tool> block for the next required client tool call before any prose. Do not claim that an action was completed; emit the tool call now."
       : "");
-  const userMessages = messages.filter(({ role }) => role === "user" || role === "tool");
-  const singleUserOnly = userMessages.length === 1 && messages.length === 1;
-  const fullTranscriptChars = singleUserOnly
-    ? userMessages[0].text.length
-    : messages.map(renderTranscriptMessage).join("\n\n").length;
-  const tailFixedChars = [continuationCheckpoint, forcedToolInstruction]
-    .filter(Boolean)
-    .join("\n\n").length;
-  const { toolPrompt, toolCompacted } = budgetToolPrompt(
-    tools,
-    fullTranscriptChars,
-    tailFixedChars,
-    promptBudget
-  );
-
-  let transcript: string;
-  let compacted = toolCompacted || trimmed;
-  if (singleUserOnly) {
-    transcript = userMessages[0].text;
-    // A lone message is not compacted, so the clamp below would silently cut its middle.
-    // The reserve is left out: a message accepted on the first attempt must not fail the retry.
-    if (transcript.length > maxPromptChars) {
-      throw new Error(
-        `ChatGPT Web clean-room adapter prompt is too large (${transcript.length} chars, limit ${maxPromptChars})`
-      );
-    }
-  } else {
-    const fixedChars = [toolPrompt, continuationCheckpoint, forcedToolInstruction]
-      .filter(Boolean)
-      .join("\n\n").length;
-    const multi = compactTranscript(messages, Math.max(4_000, promptBudget - fixedChars - 8));
-    transcript = multi.transcript;
-    compacted ||= multi.compacted;
+  // A lone message is not compacted: refuse one that cannot fit instead of cutting most of it.
+  // The reserve is left out: a message accepted on the first attempt must not fail the retry.
+  if (isLoneRequest(messages) && messages[0].text.length > maxPromptChars) {
+    throw new Error(
+      `ChatGPT Web clean-room adapter prompt is too large (${messages[0].text.length} chars, limit ${maxPromptChars})`
+    );
   }
+  // What is left for the conversation and the tool list, with the blank line between them.
+  const room = promptBudget - blockChars([continuationCheckpoint, forcedToolInstruction]) - 2;
+  const { transcript, toolPrompt, compacted } = fitConversationAndTools(
+    messages,
+    tools,
+    room,
+    promptBudget,
+    requiredToolName(body.tool_choice)
+  );
   const promptWithTools = [transcript, toolPrompt, continuationCheckpoint, forcedToolInstruction]
     .filter(Boolean)
     .join("\n\n");
-  return finalizePrompt(promptWithTools, compacted, promptBudget);
+  return finalizePrompt(promptWithTools, compacted || trimmed, promptBudget);
 }
 
 function finalizePrompt(

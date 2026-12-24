@@ -1194,7 +1194,7 @@ describe("ChatGPT Web clean-room executor response adapter", () => {
     }));
   const countCompleteTools = (prompt: string, tools: ReturnType<typeof budgetTools>) =>
     tools.filter(({ function: fn }) => {
-      const start = prompt.indexOf(`\n- ${fn.name}:`);
+      const start = prompt.search(new RegExp(`\\n- ${fn.name}[:\\n]`));
       if (start < 0) return false;
       const next = prompt.indexOf("\n- budget_tool_", start + 1);
       const entry = prompt.slice(start, next < 0 ? undefined : next);
