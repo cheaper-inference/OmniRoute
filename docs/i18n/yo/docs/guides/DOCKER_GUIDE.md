@@ -229,34 +229,34 @@ A kò dámọ̀ràn **pípa Redis** (olùdínwọ̀n ìwọ̀n lílò yóò sọ
 docker compose up -d --scale redis=0
 ```
 
-## Production Compose
+## Ṣiṣejade Ṣiṣejade
 
-Fún snapshot production tí a yà sọ́tọ̀, tí yóò máa ṣiṣẹ́ lẹ́gbẹ̀ẹ́ dev, lo `docker-compose.prod.yml`.
+Fun aworan iṣelọpọ ti o ya sọtọ ti n ṣiṣẹ lẹgbẹẹ dev, lo `docker-compose.prod.yml`.
 
-| Àlàyé                | Iye                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------ |
-| Fáìlì                | `docker-compose.prod.yml`                                                            |
-| Port dashboard àkọ́kọ́ | `PROD_DASHBOARD_PORT=20130` (tí a tọ́ka sí `${DASHBOARD_PORT:-20128}` inú)            |
-| Port API àkọ́kọ́       | `PROD_API_PORT=20131`                                                                |
-| Image                | `omniroute:prod` (tí a kọ láti target `runner-cli`)                                  |
-| Container Redis      | `omniroute-redis-prod` (`redis:8.6.2`, volume `redis-prod-data` àdáni)               |
-| Volume data          | `omniroute-prod-data` (tí a fún ní orúkọ, tí ó sì dúró láàárín àwọn àtúnkọ́)          |
-| Àwọn àyẹ̀wò ìlera     | `node healthcheck.mjs` + `redis-cli ping`, pẹ̀lú `depends_on` tí ìlera Redis ń ṣàkóso |
+| Ẹ̀kúnrẹ́rẹ́                | Iye                                                                                 |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| Faili                   | `docker-compose.prod.yml`                                                           |
+| Aiyipada Dasibodu ibudo | `PROD_DASHBOARD_PORT=20130` (a ya aworan si `${DASHBOARD_PORT:-20128}` inu)         |
+| Ibudo API aiyipada      | `PROD_API_PORT=20131`                                                               |
+| Aworan                  | `omniroute:prod` (ti a ṣe lati ibi-afẹde `runner-cli` )                             |
+| Redis eiyan             | `omniroute-redis-prod` (`redis:8.8.5`, iwọn didun `redis-prod-data` igbẹhin)        |
+| Iwọn data               | `omniroute-prod-data` (ti a npè ni, tẹsiwaju kọja awọn atunṣe)                      |
+| Awọn ayẹwo ilera        | `node healthcheck.mjs` + `redis-cli ping`, pẹlu `depends_on` gated lori Redis ilera |
 
-Bí a ṣe ń lò ó:
+Bi o ṣe le lo:
 
 ```bash
-# Kọ́ stack production náà kí o sì bẹ̀rẹ̀ rẹ̀
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Ṣàn àwọn log
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Dá a dúró (pa àwọn volume mọ́)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stack prod náà ń ṣiṣẹ́ ní ìṣọ̀kan pẹ̀lú compose dev (àwọn orúkọ container, port, àti volume wọn yàtọ̀), nítorí náà o lè máa bá ìmúdójúìwọ̀n agbègbè lọ nígbà tí production ṣì ń ṣiṣẹ́.
+Akopọ prod n ṣiṣẹ ni afiwe pẹlu dev compose (awọn orukọ apoti oriṣiriṣi, awọn ebute oko oju omi, ati awọn iwọn didun), nitorinaa o le tẹsiwaju aṣetunṣe ni agbegbe lakoko ti iṣelọpọ duro.
 
 ## Awọn ipele Dockerfile
 
@@ -459,10 +459,10 @@ A lè fi àwọn paneli tunnel endpoint (Cloudflare, Tailscale, ngrok) hàn tàb
 
 ## Aworan Tags
 
-| Aworan                       | Tag      | Iwọn    | Apejuwe                                                         |
-| ---------------------------- | -------- | ------- | --------------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | Ti o ga julọ** atejade** SemVer iduroṣinṣin (kii ṣe git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Pin kilasi tag yii fun GitOps                                   |
+| Aworan                       | Tag      | Iwọn                            | Apejuwe                                                         |
+| ---------------------------- | -------- | ------------------------------- | --------------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB fisinuirindigbindigbin | Ti o ga julọ** atejade** SemVer iduroṣinṣin (kii ṣe git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB fisinuirindigbindigbin | Pin kilasi tag yii fun GitOps                                   |
 
 Awọn aworan kanna ni a tẹjade si awọn ibi-ipamọ mẹta, pẹlu awọn idawọle ti ile-iṣọkan kanna: `cheaperinference/omniroute` (Docker Hub, agbari Inference ti o din owo, lati 3.8.53 lori), `ghcr.io/cheaper-inference/omniroute` ati ogún `diegosouzapw/omniroute`, eyiti o tọju itan-akọọlẹ fa rẹ ati tun gba gbogbo idasilẹ. Awọn imuṣiṣẹ `diegosouzapw/omniroute` ti o wa tẹlẹ tọju imudojuiwọn; yiyipada orukọ aworan jẹ iyan. ikanni itusilẹ ṣaaju `:next` / `:next-web` ni isalẹ jẹ atẹjade si `diegosouzapw/omniroute` ati GHCR nikan.
 
@@ -472,12 +472,12 @@ Afihan ọpọlọpọ-Syeed: `linux/amd64` + `linux/arm64` abinibi (Apple Silic
 
 OmniRoute ṣe atẹjade awọn ikanni Docker lọtọ fun awọn idasilẹ iduroṣinṣin, idanwo-itusilẹ ti nṣiṣe lọwọ, ati awọn kikọ idagbasoke.
 
-| ikanni                          | Orisun                                      | Iyipada                     | Iṣeduro lilo                                                                                                                        |
-| ------------------------------- | ------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Signed/versioned silẹ                       | Aileyipada                  | Awọn imuṣiṣẹ iṣelọpọ ti o pin idasilẹ gangan                                                                                        |
-| `:latest` / `:latest-web`       | Ti o ga julọ** atejade** SemVer idurosinsin | Atọka iduroṣinṣin mutable   | Tẹle awọn idasilẹ iduroṣinṣin** lẹhin** a SemVer atejade ise — ṣe** kii ṣe** orin `main` tabi awọn iṣẹ `release/v*` ti a ko tu silẹ |
-| `:next` / `:next-web`           | Ẹka `release/v*` aiyipada lọwọlọwọ          | Atọka itusilẹ to ṣee yipada | Awọn atunṣe idanwo ti o ti de lori ẹka itusilẹ ti nṣiṣe lọwọ ṣugbọn ko tii wa ni idasilẹ iduroṣinṣin                                |
-| `:main` / `:main-web`           | ẹka `main`                                  | Atọka idagbasoke iyipada    | Idagbasoke ati idanwo iṣọpọ nikan                                                                                                   |
+| ikanni                          | Orisun                                      | Iyipada                      | Iṣeduro lilo                                                                                                                        |
+| ------------------------------- | ------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | Signed/versioned silẹ                       | Aileyipada                   | Awọn imuṣiṣẹ iṣelọpọ ti o pin idasilẹ gangan                                                                                        |
+| `:latest` / `:latest-web`       | Ti o ga julọ** atejade** SemVer idurosinsin | Atọka iduroṣinṣin mutable    | Tẹle awọn idasilẹ iduroṣinṣin** lẹhin** a SemVer atejade ise — ṣe** kii ṣe** orin `main` tabi awọn iṣẹ `release/v*` ti a ko tu silẹ |
+| `:next` / `:next-web`           | Ẹka `release/v*` aiyipada lọwọlọwọ          | Atọka itusilẹ ti o le yipada | Awọn atunṣe idanwo ti o ti de lori ẹka itusilẹ ti nṣiṣe lọwọ ṣugbọn ko tii wa ni idasilẹ iduroṣinṣin                                |
+| `:main` / `:main-web`           | ẹka `main`                                  | Atọka idagbasoke iyipada     | Idagbasoke ati idanwo iṣọpọ nikan                                                                                                   |
 
 #### Awọn olupese aaye ayelujara: awọn aworan `-web`
 
@@ -516,14 +516,14 @@ docker compose up -d
 
 #### Ailewu ati rollback
 
-`next` jẹ ikanni itusilẹ lilefoofo loju omi. O le yipada lori eyikeyi titari si ẹka idasilẹ ti nṣiṣe lọwọ ati pe o jẹ** ko ṣe atilẹyin fun lilo iṣelọpọ** . Pin ohun kikọ silẹ aworan lakoko ti o n ṣe iṣiro kikọ kan pato:
+`next` jẹ ikanni itusilẹ to leefofo loju omi. O le yipada lori eyikeyi titari si ẹka idasilẹ ti nṣiṣe lọwọ ati pe o jẹ** ko ṣe atilẹyin fun lilo iṣelọpọ** . Pin ohun kikọ silẹ aworan lakoko ti o n ṣe iṣiro kikọ kan pato:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Ṣaaju idanwo, ṣe afẹyinti iwọn didun data OmniRoute tabi ilana data ti a fi dipọ. Lati yi pada, mu pada ẹya iduro ti o ti lo tẹlẹ tabi daajẹ ki o tun ṣe eiyan naa:
+Ṣaaju idanwo, ṣe afẹyinti iwọn didun data OmniRoute tabi itọsọna data ti a fi dipọ. Lati yi pada, mu pada ẹya iduro ti o ti lo tẹlẹ tabi daajẹ ki o tun ṣe eiyan naa:
 
 ```bash
 docker pull cheaperinference/omniroute:<stable-version>
