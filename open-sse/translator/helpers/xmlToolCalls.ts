@@ -284,6 +284,16 @@ function holdCandidate(state: XmlInvokeState, candidate: ToolCallCandidate, rest
   }
 }
 
+/** Take the text held from earlier chunks. */
+function takeBuffer(state: XmlInvokeState): string {
+  const held = state._xmlInvokeBuffer ?? "";
+  // The progress belongs to the held call; without one there is nothing to continue.
+  if (!held) state._openCallProgress = undefined;
+  state._xmlInvokeBuffer = "";
+  state._openCallTail = undefined;
+  return held;
+}
+
 /** Text before a candidate. Whitespace between the tags of a wrapping envelope is markup. */
 function takeText(text: string, state: XmlInvokeState): string {
   if (!state._xmlEnvelopeOpen) return text;
@@ -316,14 +326,11 @@ export function extractXmlInvokeBlocks(
   toolCalls: XmlToolCall[];
 } {
   const toolCalls: XmlToolCall[] = [];
-  let remaining = (state._xmlInvokeBuffer || "") + text;
   if (staysOpen(state, text)) {
-    state._xmlInvokeBuffer = remaining;
+    state._xmlInvokeBuffer += text;
     return { cleaned: "", toolCalls };
   }
-  if (!state._xmlInvokeBuffer) state._openCallProgress = undefined;
-  state._xmlInvokeBuffer = "";
-  state._openCallTail = undefined;
+  let remaining = takeBuffer(state) + text;
   let cleaned = "";
   if (acceptToolName) state._markdownCode ??= createMarkdownCodeState();
   const keepText = (kept: string): void => {
