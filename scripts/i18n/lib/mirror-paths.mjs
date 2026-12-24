@@ -10,6 +10,7 @@
 // for a reference that is broken in the source too.
 //
 // Fenced code blocks and inline code spans are literals and are never touched.
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
@@ -28,6 +29,20 @@ const INLINE_CODE = /(`+)(?:(?!\n[ \t]*\n)[\s\S])*?\1/g;
  */
 export function rebasesMirrorOf(sourceRel) {
   return !sourceRel.includes("/");
+}
+
+/** Every `docs/i18n/<locale>/<file>.md` on disk: the mirrors of root-level markdown sources. */
+export function rootLevelMirrors(root) {
+  const base = path.join(root, "docs", "i18n");
+  if (!existsSync(base)) return [];
+  return readdirSync(base, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .flatMap((d) =>
+      readdirSync(path.join(base, d.name), { withFileTypes: true })
+        .filter((f) => f.isFile() && f.name.endsWith(".md"))
+        .map((f) => `docs/i18n/${d.name}/${f.name}`)
+    )
+    .sort();
 }
 
 /** True for a path-only reference: no scheme, not protocol- or root-relative, not a bare anchor. */
