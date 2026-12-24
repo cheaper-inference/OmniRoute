@@ -10,7 +10,7 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ## 개발 설정
 
-### 전제 조건
+### 전제조건
 
 - **Node.js** `>=22.22.2 <23` 또는 `>=24.0.0 <27` (권장: 24 LTS)
 - **npm** 10 +
@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-설치를 위해 자체 종속성 트리가 있는 체크아웃을 사용하세요. CI 의 npm 버전을 일치시키려면 [config/ci/toolchain.json](config/ci/toolchain.json) 의 핀을 사용하세요.
+설치를 위해 자체 종속성 트리가 있는 체크아웃을 사용하세요. CI 의 npm 버전을 일치시키려면 [config/ci/toolchain.json](../../../config/ci/toolchain.json) 의 핀을 사용하세요.
 
 `setup:dev` 잠긴 Bun 실행 파일을 준비하고, 설치된 기본 런타임을 확인하고, `.env` 동기화하고, Husky 후크를 설치합니다. 통합 제품군을 로컬로 실행하기 전에 OpenCode 실행 파일을 준비하십시오.
 
@@ -43,13 +43,13 @@ npm run test:integration
 
 개발을 위한 주요 변수:
 
-| 변하기 쉬운            | 개발 기본값              | 설명                    |
-| ---------------------- | ------------------------ | ----------------------- |
-| `PORT`                 | `20128`                  | 서버 포트               |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | 프론트엔드용 기본 URL   |
-| `JWT_SECRET`           | (시작 시 생성됨)         | JWT 서명 비밀           |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | 첫 번째 로그인 비밀번호 |
-| `APP_LOG_LEVEL`        | `info`                   | 로그 상세 수준          |
+| 변하기 쉬운            | 개발 기본값              | 설명                                                                                                                 |
+| ---------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | 서버 포트                                                                                                            |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | 프론트엔드용 기본 URL                                                                                                |
+| `JWT_SECRET`           | (시작 시 생성됨)         | JWT 서명 비밀                                                                                                        |
+| `INITIAL_PASSWORD`     | _(설정되지 않음)_        | 선택적인 최초 부팅 비밀번호; 온보딩 마법사를 설정하지 않은 상태로 둡니다(로그 오프 루프백의 일회성 부트스트랩 토큰). |
+| `APP_LOG_LEVEL`        | `info`                   | 로그 상세 수준                                                                                                       |
 
 ### 대시보드 설정
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 적용 범위 참고사항:
 
 - `npm run test:coverage` `c8` 실행하기 전에 `coverage/` 지웁니다. 이는 기본 단위 테스트 모음에 대한 소스 범위를 측정하고 `tests/**` 제외하며 `open-sse/**` 포함합니다.
-- 풀 요청은 적용 범위 게이트를 다음과 같이 유지해야 합니다.** 60%+** statements/lines/functions/branches
+- `--check-coverage` 플래그는 60%를 시행합니다. statements/lines/functions/branches. 이는 풀 요청을 결정하는 기준이 아니라 [`AGENTS.md`](../../../AGENTS.md) 의 하드 규칙 9의 절대 바닥입니다.
+- 차단 막대는 적용 범위 래칫입니다. CI 에 의해 판단되는 [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) 의 `coverage.*` 측정항목입니다.** 적용 범위** 확인하다. 문서가 아닌 해당 파일에서 현재 값을 읽습니다. 릴리스에서는 `npm run quality:ratchet -- --update` 로 값을 강화합니다. 60% 바닥을 통과하는 실행은 여전히 래칫에 실패할 수 있습니다.
+- 일반적인 개발 시스템에서는 모놀리식 `npm run test:coverage` 완료되지 않을 수 있습니다. 전체 제품군은 수십 기가바이트의 원시 V8 적용 범위를 작성하고 `c8` 실행이 끝나면 이를 모두 접습니다. CI 그런 식으로 실행하지 않습니다. 각 유닛 샤드는 자체 적용 범위를 접고 적용 범위 작업은 샤드 결과를 하나의 보고서( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), "유닛 적용 범위: 샤드당 병합" 및 " 적용 범위 래칫 실행 in `test-coverage`" 섹션)로 결합합니다.
+- 풀 리퀘스트를 결정한 결과를 읽으려면** 적용 범위** 확인하다. 작업 요약에는 적용 범위 보고서와 래칫 결과가 포함되며, `coverage-report` 아티팩트는 `coverage-summary.json` 및 `coverage-report.md` 보유합니다. 작업은 모든 단위 샤드가 실행되고 통과된 경우에만 실행됩니다. 풀 요청 초안에서 CI 는 코드 변경 사항이 없는 것으로 분류하거나 빨간색 샤드 이후에** 적용 범위** 요약이나 아티팩트 없이 건너뛴 것으로 표시됩니다. 코드를 변경하고 이 저장소의 분기에서 열린 비초안 풀 요청에서**PR 적용 범위 설명** Job은 보고서를 댓글로 게시합니다. Coverage가 실행되지 않은 경우 해당 주석에는 Coverage Artifact를 사용할 수 없다고 표시됩니다.
 - PR `src/`, `open-sse/`, `electron/` 또는 `bin/` 의 프로덕션 코드를 변경하는 경우 동일한 PR 에서 자동화된 테스트를 추가하거나 업데이트해야 합니다.
 - `npm run coverage:report` 최신 적용 범위 실행에서 자세한 파일별 보고서를 인쇄합니다.
 - `npm run test:coverage:legacy` 과거 비교를 위해 이전 측정항목을 유지합니다.
@@ -219,14 +222,14 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ### 풀 리퀘스트 요구 사항
 
-PR 열기 전에 [Contribution Golden Path를](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) 사용하여 변경한 내용에 대해 집중 루프를 실행하세요. 전체 유닛 제품군(4 CI 샤드), Vitest,** 60%+** 커버리지 게이트 및 프로덕션 빌드는 CI 의 책임입니다 — 를 로컬에서 실행하면 PR 검사가 아직 제공하지 않은 신호가 추가되지 않으며 더 작은 시스템에서는 호스트(#8084)가 포화될 수 있습니다.
+PR 열기 전에 [Contribution Golden Path를](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) 사용하여 변경한 내용에 대해 집중 루프를 실행하세요. 전체 유닛 제품군( CI 에서 샤딩됨, [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) 참조), Vitest, 적용 범위 플로어 및 래칫(위의 " 적용 범위 참고 사항" 참조) 및 프로덕션 빌드는 CI 의 책임입니다 — 를 로컬에서 실행하면 PR 검사가 아직 제공하지 않은 신호가 추가되지 않으며, 더 작은 시스템에서는 호스트(#8084)를 포화시킬 수 있습니다.
 
 - 변경사항을 적용하는 테스트 파일을 실행하십시오: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - `npm run lint` 실행
 - 프로덕션 코드가 변경될 때마다 동일한 PR 에 자동화된 테스트를 포함하거나 업데이트합니다.
 - `node:test` 파일에서 첫 번째 `test()` / `describe()` 앞에 모든 최상위 `await` (예: `await import(...)`)를 배치합니다. `--test-force-exit` 아래에 등록된 테스트는 자동으로 실행될 수 없습니다(#18045, `npm run check:test-tla-order` 에 의해 시행됨).
 - 프로덕션 코드가 변경되면 PR 설명에 변경되거나 추가된 테스트 파일을 포함합니다.
-- CI 에서 프로젝트 비밀이 구성된 경우 PR 에서 SonarQube 결과를 확인하세요.
+- 프로젝트 비밀이 CI 에 구성되면 PR 에서 SonarQube 결과를 확인하세요.
 
 현재 테스트 상태:** 122개의 단위 테스트 파일** 피복:
 
@@ -419,7 +422,7 @@ handler/executor 내부에서 클라이언트에 전달되는 오류 메시지�
 - [ ] 오류 응답은 `buildErrorBody()` / `sanitizeErrorMessage()`를 통해 처리 — 응답 본문에 원시 스택 트레이스 포함 금지(참조: [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] 셸 명령어(`exec` / `spawn`)는 문자열 보간이 아닌 `env`를 통해 런타임 값을 전달
 - [ ] 모든 입력을 Zod 스키마로 검증
-- [ ] 사용자에게 영향을 주는 변경 사항의 경우 `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` 아래에 변경 로그 **조각** 추가(참조: [`changelog.d/README.md`](./changelog.d/README.md)) — `CHANGELOG.md`를 직접 편집하지 말 것. 조각은 릴리스 시점에 통합되며 PR 간 충돌이 발생하지 않음
+- [ ] 사용자에게 영향을 주는 변경 사항의 경우 `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` 아래에 변경 로그 **조각** 추가(참조: [`changelog.d/README.md`](../../../changelog.d/README.md)) — `CHANGELOG.md`를 직접 편집하지 말 것. 조각은 릴리스 시점에 통합되며 PR 간 충돌이 발생하지 않음
 - [ ] 문서 업데이트(해당하는 경우)
 - [ ] 새로운 CodeQL / Secret-Scanning 경고가 생성되지 않았거나, 각 경고를 관련 `docs/security/` 문서를 참조한 기술적 근거와 함께 해제
 - [ ] 하위 프로세스를 생성하는 라우트(`/api/mcp/`, `/api/cli-tools/runtime/`)를 `src/server/authz/routeGuard.ts`에서 `isLocalOnlyPath()`로 분류 — [엄격 규칙 #15](docs/security/ROUTE_GUARD_TIERS.md) 참조

@@ -1,1 +1,0 @@
-- **fix(reasoning):** a `force` + `none` reasoning-routing rule now turns thinking off on Command Code models that support it (`xiaomi/mimo-v2.6-flash`, `tencent/hy4-flash`) by sending `reasoning_effort: "off"`; other Command Code models still get `low` ([#22991](https://github.com/cheaper-inference/OmniRoute/pull/22991)) — thanks @abhisheksharma2411

@@ -143,66 +143,66 @@ Féach [A2A-SERVER.md](./A2A-SERVER.md) le haghaidh sonraí an phrótacail.
 
 ---
 
-## Catalóg — 45 ID Scile
+## Catalóg — 45 Scil IDs
 
 ### Scileanna API (23)
 
-| ID                     | Réimse          | Pointe Iontrála                            |
-| :--------------------- | :-------------- | :----------------------------------------- |
-| `omni-auth`            | auth            | Bainistíocht fíordheimhnithe + seisiúin    |
-| `omni-providers`       | providers       | Bainistíocht nasc soláthraithe             |
-| `omni-models`          | models          | Catalóg samhlacha agus cumais              |
-| `omni-combos-routing`  | combos-routing  | Straitéisí ródaithe teaglamaí              |
-| `omni-api-keys`        | api-keys        | Bainistíocht eochracha API                 |
-| `omni-usage-logs`      | usage-logs      | Logaí úsáide agus costais                  |
-| `omni-budget`          | budget          | Cosaintí buiséid                           |
-| `omni-settings`        | settings        | Socruithe domhanda                         |
-| `omni-proxies`         | proxies         | Bainistíocht linn seachfhreastalaithe      |
-| `omni-cache`           | cache           | Taisce shéimeantach + leid                 |
-| `omni-compression`     | compression     | Innill chomhbhrú comhthéacs                |
-| `omni-context-rtk`     | context-rtk     | Comhbhrú RTK                               |
-| `omni-resilience`      | resilience      | Scoradáin chiorcaid + tréimhsí fuaraithe   |
-| `omni-cli-tools`       | cli-tools       | Seachfhreastalaí REST d’uirlisí CLI        |
-| `omni-tunnels`         | tunnels         | Bainistíocht tollán                        |
-| `omni-sync-cloud`      | sync-cloud      | Sioncronú néil                             |
-| `omni-db-backups`      | db-backups      | Cúltacaí bunachair sonraí                  |
-| `omni-webhooks`        | webhooks        | Seoltóir teagmhas webhook                  |
-| `omni-mcp`             | mcp             | Freastalaí MCP (110 uirlis, 3 iompar)      |
-| `omni-agents-a2a`      | agents-a2a      | Prótacal gníomhaire A2A                    |
-| `omni-version-manager` | version-manager | Bainistíocht leaganacha agus nuashonruithe |
-| `omni-inference`       | inference       | Tátal díreach / comhlánuithe               |
+| ID                     | Achar              | Pointe Iontrála                        |
+| :--------------------- | :----------------- | :------------------------------------- |
+| `omni-auth`            | údar               | Auth + bainistíochta seisiúin          |
+| `omni-providers`       | soláthraithe       | Bainistíocht nasc soláthraí            |
+| `omni-models`          | samhlacha          | Catalóg múnla agus cumais              |
+| `omni-combos-routing`  | combos-ródú        | Straitéisí ródaithe teaglama           |
+| `omni-api-keys`        | api-eochracha      | API bainistíochta eochair              |
+| `omni-usage-logs`      | logaí úsáide       | Logaí úsáide agus costais              |
+| `omni-budget`          | buiséad            | Gardaí buiséid                         |
+| `omni-settings`        | socruithe          | Socruithe domhanda                     |
+| `omni-proxies`         | seachfhreastalaí   | Bainistíocht linn seachfhreastalaí     |
+| `omni-cache`           | taisce             | Taisce pras shéimeantach +             |
+| `omni-compression`     | comhbhrú           | Innill comhbhrú comhthéacs             |
+| `omni-context-rtk`     | comhthéacs-rtk     | comhbhrú RTK                           |
+| `omni-resilience`      | athléimneacht      | Scoradáin chiorcaid + cooldowns        |
+| `omni-cli-tools`       | cli-uirlisí        | uirlisí CLI REST seachfhreastalaí      |
+| `omni-tunnels`         | tolláin            | Bainistíocht tolláin                   |
+| `omni-sync-cloud`      | sionc-scamall      | Sioncronú scamall                      |
+| `omni-db-backups`      | db-chúltaca        | Cúltaca bunachar sonraí                |
+| `omni-webhooks`        | cuaillí gréasáin   | Seoltóir imeachtaí webook              |
+| `omni-mcp`             | mcp                | freastalaí MCP (110 uirlis, 3 iompar)  |
+| `omni-agents-a2a`      | agents-a2a         | Prótacal gníomhaire A2A                |
+| `omni-version-manager` | bainisteoir leagan | Bainistíocht leagan agus nuashonraithe |
+| `omni-inference`       | tátal              | Tátail dhíreach / críochnú             |
 
 ### Scileanna CLI (21)
 
-| ID                    | Réimse             | Fréamh Ordaithe CLI     |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Achar                 | CLI Fréamh Ordú         |
+| :-------------------- | :-------------------- | :---------------------- |
+| `cli-serve`           | cli-freastal          | `omniroute serve`       |
+| `cli-health`          | cli-shláinte          | `omniroute health`      |
+| `cli-providers`       | cli-sholáthraithe     | `omniroute providers`   |
+| `cli-keys`            | cli-eochracha         | `omniroute keys`        |
+| `cli-models`          | cli-samhlacha         | `omniroute models`      |
+| `cli-chat`            | cli-comhrá            | `omniroute chat`        |
+| `cli-routing`         | cli-ródú              | `omniroute combo`       |
+| `cli-resilience`      | cli-athléimneacht     | `omniroute resilience`  |
+| `cli-compression`     | cli-comhbhrú          | `omniroute compression` |
+| `cli-contexts`        | cli-chomhthéacsanna   | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-costas-úsáid      | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp               | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a               | `omniroute a2a`         |
+| `cli-tunnel`          | cli-tollán            | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync       | `omniroute backup`      |
+| `cli-policy-audit`    | cli-beartas-iniúchadh | `omniroute policy`      |
+| `cli-batches`         | cli-bhaisc            | `omniroute batches`     |
+| `cli-eval`            | cli-eval              | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-scileanna | `omniroute plugin`      |
+| `cli-setup`           | cli-socrú             | `omniroute setup`       |
+| `cli-skill-collector` | cli-socrú             | `omniroute skills`      |
 
 ### Sreabhadh oibre cumraíochta (1)
 
-| ID                 | Réimse           | Pointe Iontrála                       |
+| ID                 | Achar            | Pointe Iontrála                       |
 | :----------------- | :--------------- | :------------------------------------ |
-| `config-codex-cli` | config-codex-cli | Sreabhadh oibre cumraíochta Codex CLI |
+| `config-codex-cli` | config-codex-cli | sreabhadh oibre cumraíochta Codex CLI |
 
 ---
 

@@ -1,1 +1,0 @@
-- **fix(responses):** Post-keepalive Responses failures now emit a terminal `response.failed` event instead of a bare `error` frame, so Codex no longer treats them as transport disconnects and replays the turn

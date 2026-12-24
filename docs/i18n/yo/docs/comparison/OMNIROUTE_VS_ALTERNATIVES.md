@@ -11,7 +11,7 @@ Ifiwera ẹya ara ẹrọ pẹlu awọn olulana AI ìmọ-orisun olokiki.
 | Ẹya ara ẹrọ                                            |                OmniRoute 3.8                | LiteLLM 1.x | OpenRouter (SaaS) | Portkey  |
 | ------------------------------------------------------ | :-----------------------------------------: | :---------: | :---------------: | :------: |
 | **Awọn olupese**                                       |                   **329**                   |    ~100     |        ~50        |   ~30    |
-| **Awọn olupese pẹlu wiwọle ọfẹ**                       |           **50 pẹlu free wiwọle**           |     n/a     |      irekọja      |   n/a    |
+| **Awọn olupese pẹlu wiwọle ọfẹ**                       |           **78 pẹlu free wiwọle**           |     n/a     |      irekọja      |   n/a    |
 | **Ti ara ẹni alejo gbigba**                            |                     ✅                      |     ✅      |        ❌         |  ⚠ san   |
 | **OAuth katalogi awọn titẹ sii**                       |                   **23**                    |   apa kan   |        ❌         |    ❌    |
 | **Aifọwọyi-fallback combos**                           |                **22 ogbon**                 | ayo-orisun  |   ipele-orisun    |  òṣuwọn  |
@@ -38,7 +38,7 @@ Ifiwera ẹya ara ẹrọ pẹlu awọn olulana AI ìmọ-orisun olokiki.
 
 ## Nigbati lati yan OmniRoute
 
-- O ara-ogun ati ki o fẹ** o pọju agbegbe olupese** (awọn olupese 541, 50 pẹlu wiwọle ọfẹ)
+- O ara-ogun ati ki o fẹ** o pọju agbegbe olupese** (Awọn olupese 541, 78 pẹlu wiwọle ọfẹ)
 - O nilo a** olupin MCP ti a ṣe sinu** (awọn irinṣẹ LLM, iranti, awọn ọgbọn ti a fi han bi awọn irinṣẹ)
 - O nilo**A2A Ilana** fun aṣoju-si-aṣoju workflows
 - O fẹ** lilọ ni ifura ika** (JA3/JA4) lati yago fun wiwa nipasẹ CAPTCHAs oke
