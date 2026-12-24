@@ -90,7 +90,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 
 ### `claudeCodeCCH.ts` (تجزئة محتوى العميل)
 
-التحقق من سلامة جانب الخادم من حساب Claude Code الرسمي CLI عبر عمليات إعادة تنفيذ Bun/Zig. OmniRoute باستخدام `xxhash-wasm`:
+تحقق من سلامة جانب الخادم من حساب Claude Code الرسمي CLI عبر عمليات إعادة تنفيذ Bun/Zig. OmniRoute باستخدام `xxhash-wasm`:
 
 1. تسلسل النص باستخدام العنصر النائب `cch=00000;`
 2. أنشئ عرض التجزئة باستخدام بديلين للنص العادي، بهذا الترتيب (`hashView()`):
@@ -107,7 +107,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 
 ### `claudeCodeObfuscation.ts`
 
-إدراج Unicode** نجار العرض صفر** (`U+200D`) بعد الحرف الأول من أسماء العملاء "الحساسة" حتى لا تتمكن عوامل التصفية الأولية من استيعابها. قائمة الكلمات الافتراضية:
+إدراج Unicode** نجار العرض صفر** (`U+200D`) بعد الحرف الأول من أسماء العملاء "الحساسة" لذلك لا يمكن لمرشحات المنبع أن تلتقطها. قائمة الكلمات الافتراضية:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
@@ -120,9 +120,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 بالنسبة لمرحلات Anthropic التابعة لجهات خارجية والتي تقبل فقط حركة مرور "رمز Claude الحقيقي":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` بشكل افتراضي
 - يضيف مفتاح التبديل "تمكين الإصدار التجريبي من التفكير المنقح" `redact-thinking-2026-02-12` عندما يتطلب المنبع المتوافق مع CC على وجه التحديد تدفقات تفكير منقحة
 - يقوم "تمكين عرض التفكير الملخص" لكل اتصال بتبديل تخزين `providerSpecificData.requestDefaults.summarizeThinking` وإضافة `display: "summarized"` إلى طلبات التفكير المتوافقة CC التي لم تقم بالفعل بتعيين وضع عرض
@@ -195,6 +195,30 @@ Please submit an appeal to continue using this product.
 - `src/lib/oauth/providers/antigravity.ts` — السباكة الاعتماد
 - تقرير الحادث الأصلي: مناقشة [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
+### اختياري Go TLS Sidecar لملف تعريف `cli`
+
+ترسل علامة ميزة `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (الافتراضي `false`) طلبات HTTP الصادرة لملف تعريف عميل `cli` لموفري `antigravity` و `agy` من خلال مساعد Go صغير، وبالتالي فإن مصافحة TLS وتأطير HTTP/1.1 تأتي من مكتبة Go القياسية، كما هو الحال مع Antigravity CLI نفسه. لا تستخدمه ملفات تعريف العملاء الأخرى والموفرين الآخرين أبدًا. يتم شحنه بطريقة #21477 كوسيلة نقل اختيارية (مراجعة الدعم: #22565)، ولا يغير ملاحظات مخاطر الحساب أعلاه.
+
+**البيئات المدعومة**
+
+- المساعد عبارة عن ثنائي منفصل تم إنشاؤه من `open-sse/native/antigravity-go-tls/` مع Go 1.22 أو أحدث، لمنصة مضيف البناء عندما يكون Linux أو macOS أو Windows على x64 أوarm64. يقوم `npm run build` ببنائه عندما يكون `go` موجودًا على PATH وينسخه في الحزمة المستقلة؛ بدون Go، يسجل البناء `Antigravity Go TLS sidecar skipped` ويستمر. في عملية الخروج من المصدر، يقوم `npm run build:native:antigravity-go-tls` ببنائه في مكانه.
+- عند بدء التشغيل، يبحث OmniRoute عن `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) ضمن جذر التطبيق: مجموعة جذر المشروع في `next.config.mjs`، أو دليل `server.js` في البناء المستقل.
+- الصور التي تم إنشاؤها من مستودع `Dockerfile` لا تحتوي على المساعد، لأن مرحلة البناء لا تحتوي على سلسلة أدوات Go. هناك العلم ليس له أي تأثير.
+
+**القيود المعروفة**
+
+- يبدأ المساعد فقط عند تشغيل الخادم، لذلك يحتاج تشغيل العلامة إلى إعادة التشغيل.
+- إذا كان الملف الثنائي مفقودًا، أو لم يتم الإبلاغ عن جاهزيته خلال 5 ثوانٍ، أو تم الخروج لاحقًا، فستستخدم الطلبات مسار `fetch` القياسي. لا يقوم OmniRoute بإعادة تشغيل المساعد حتى يتم إعادة تشغيل الخادم.
+- يستخدم الطلب أيضًا مسار `fetch` القياسي عندما يمر عبر وكيل ترحيل أو وكيل ليس مخططه `http` أو `https` أو `socks5` أو `socks5h`، عندما يكون نصه عبارة عن دفق أو `FormData`، أو عندما يحتاج إلى مرسل مخصص أو تثبيت DNS.
+- يعود الطلب إلى مسار `fetch` القياسي عندما لا يصل مطلقًا إلى المساعد، أو عندما يبلغ المساعد عن خطأ يوضح أنه لم يتم إرسال أي شيء إلى المنبع: تم رفض الاتصال، أو لم يتم العثور على المضيف، أو شهادة TLS مرفوضة، أو إعداد وكيل غير قابل للاستخدام، أو بيانات تعريف الطلب التي لا يمكن قراءتها. طلب تم إلغاؤه من قبل المتصل، وحظر الوجهة بواسطة الحارس الصادر، وإعادة توجيه الطلب لا يسمح بالفشل بدلاً من ذلك. بعد أي خطأ آخر، بما في ذلك المهلات، تتم إعادة محاولة طلبات `GET` و `HEAD` و `OPTIONS` فقط؛ أي طلب آخر، مثل دردشة `POST`، يفشل بدلاً من إرساله مرتين.
+- يستمع المساعد فقط إلى `127.0.0.1`، على المنفذ الذي يعينه OS ، ويقبل فقط الطلبات التي تحمل الرمز المميز OmniRoute الذي يمرر إليه عند بدء التشغيل.
+
+نقاط اللمس:
+
+- `open-sse/utils/antigravityGoFetch.ts` — الذي يطلب استخدام المساعد والقواعد الاحتياطية
+- `open-sse/utils/antigravityGoTlsStartup.ts` — البحث الثنائي وبدء التشغيل
+- `scripts/build/build-antigravity-go-tls.mjs` — البناء الاختياري
+
 ---
 
 ## سجل بصمات CLI — `open-sse/config/cliFingerprints.ts`
@@ -266,14 +290,16 @@ interface CliFingerprint {
 
 | عامل                | تقصير                                         |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(غير محدد؛ انظر الملاحظة أدناه)_             |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 يتم استهلاكها بواسطة `open-sse/executors/base.ts::buildHeaders()` عبر البحث الديناميكي.** ارتد هذه عندما يقوم مقدمو الخدمة بإصدار إصدارات CLI جديدة** يبدأ رفض سلاسل — UA لا معنى لها كعملاء قديمين.
+
+Kiro builds its identity in `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, the machineId a hash of the account identifier) and applies `KIRO_USER_AGENT` in `open-sse/executors/kiro.ts` only when it names a Kiro IDE version newer than the pin. To follow a Kiro version-floor bump, set `KIRO_IDE_VERSION` instead.
 
 ## مفاتيح تبديل وضع توافق CLI (القسم 13 من `.env.example`)
 

@@ -47,96 +47,75 @@ OmniRoute tidak pernah mendelegasikan keputusan: adaptor mengunci gerbang model 
 paket yang paling ketat, sehingga pengaturan lingkungan host hanya dapat mempersempit daftar
 izin, tidak pernah memperluasnya melewati tanda terima yang diukur OmniRoute.
 
-## Registri Engine
+## Registri Mesin
 
-Registri berada di `open-sse/services/compression/engines/registry.ts`. Engine menyediakan kontrak
-bersama:
+Registri tinggal di `open-sse/services/compression/engines/registry.ts`. Mesin memaparkan kontrak bersama:
 
-- `id`: id engine stabil seperti `caveman` atau `rtk`
-- `apply(text, config)`: jalur eksekusi lama yang digunakan oleh pipeline bertumpuk
-- `compress(input, config)`: jalur eksekusi utama yang mengembalikan teks + statistik
-- `getConfigSchema()`: mengembalikan struktur mirip JSON Schema dari konfigurasi yang valid
+- `id`: id mesin stabil seperti `caveman` atau `rtk`
+- `apply(text, config)`: jalur eksekusi lama yang digunakan oleh saluran pipa bertumpuk
+- `compress(input, config)`: jalur eksekusi utama yang mengembalikan teks statistik +
+- `getConfigSchema()`: mengembalikan bentuk konfigurasi valid seperti Skema JSON
 - `validateConfig(config)`: mengembalikan `{ valid, errors[] }`
 
-Pendaftaran menggunakan `registerCompressionEngine(engine)` (atau `registerEngine` untuk kasus lanjutan),
-yang memanggil `assertValidEngine()` dan `validateConfig(defaultConfig)` sebelum menerimanya.
-Gunakan `unregisterCompressionEngine(id)` untuk menghapus engine saat runtime.
+Pendaftaran menggunakan `registerCompressionEngine(engine)` (atau `registerEngine` untuk kasus tingkat lanjut), yang memanggil `assertValidEngine()` dan `validateConfig(defaultConfig)` sebelum menerima. Gunakan `unregisterCompressionEngine(id)` untuk melepas mesin saat runtime.
 
-`strategySelector.ts` mendaftarkan engine bawaan sebelum kompresi dijalankan. Hal ini memungkinkan pratinjau,
-kompresi runtime, mode bertumpuk, pengujian, dan engine mendatang menggunakan jalur eksekusi yang sama.
+`strategySelector.ts` mendaftarkan mesin bawaan sebelum kompresi dijalankan. Hal ini memungkinkan pratinjau, kompresi waktu proses, mode bertumpuk, pengujian, dan mesin masa depan menggunakan jalur eksekusi yang sama.
 
-### Kompresi deskripsi MCP (terkait)
+### kompresi deskripsi MCP (terkait)
 
-Registri terpisah mengompresi metadata deskripsi alat MCP pada tingkat registri — lihat
-`open-sse/mcp-server/descriptionCompressor.ts` dan [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Registri ini menggunakan kembali
-aturan Caveman, tetapi beroperasi pada metadata alat, bukan payload permintaan.
+Registri terpisah memampatkan metadata deskripsi alat MCP di tingkat registri — lihat `open-sse/mcp-server/descriptionCompressor.ts` dan [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Ini menggunakan kembali aturan Caveman tetapi beroperasi pada metadata alat, bukan muatan permintaan.
 
-### Engine bawaan tambahan
+### Mesin bawaan tambahan
 
-Selain Caveman, RTK, dan LLMLingua-2, registri menyediakan beberapa engine lossless /
-struktural khusus (digunakan oleh pipeline bertumpuk, playground, dan pengujian):
+Di luar Caveman, RTK, dan LLMLingua-2, registri mengirimkan beberapa mesin lossless/struktural khusus (digunakan oleh saluran pipa bertumpuk, taman bermain, dan pengujian):
 
-| Engine        | Id              | Fungsinya                                                                                                                                                                            |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): mengganti blok teks berurutan yang besar dengan referensi berbasis konten, sehingga blok yang berulang/besar dikirim sekali dan selanjutnya dirujuk. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): pemadatan tabular lossless untuk payload array JSON homogen menjadi bentuk kolumnar `[N rows]`.                                                              |
-| ionizer       | `ionizer`       | Pengambilan sampel baris awal/tengah/akhir untuk blok homogen yang sangat besar, dengan menyimpan bagian tengah yang dihilangkan sebagai referensi berbasis konten CCR.              |
-| session-dedup | `session-dedup` | Deduplikasi lintas giliran berbasis konten (terinspirasi TokenMizer): menghilangkan teks yang telah terlihat pada giliran sebelumnya dalam sesi yang sama.                           |
+| Mesin             | Pengenal         | Apa fungsinya                                                                                                                                                                                             |
+| ----------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR               | `ccr`            | Content-Compress-Retrieve (H4): menggantikan blok teks besar yang bersebelahan dengan referensi yang ditujukan pada konten, sehingga blok repeated/large dikirim satu kali dan direferensikan setelahnya. |
+| ruang kepala      | `headroom`       | SmartCrusher (H3 + N5): pemadatan tabel lossless dari muatan array JSON homogen ke dalam bentuk `[N rows]` kolom.                                                                                         |
+| pengion           | `ionizer`        | pengambilan sampel baris Head/middle/tail untuk blok homogen yang sangat besar, menyimpan bagian tengah yang tereliminasi sebagai referensi alamat konten CCR.                                            |
+| sesi-dedup        | `session-dedup`  | Deduplikasi lintas putaran yang ditujukan pada konten (terinspirasi oleh TokenMizer): menghilangkan teks yang sudah terlihat di putaran sebelumnya pada sesi yang sama.                                   |
+| siklus hidup baca | `read-lifecycle` | Ikut serta, default nonaktif. Meruntuhkan hasil alat Baca menjadi rintisan pendek setelah Read/Write menyentuh jalur yang sama. Lossy dan semantik: ia menulis ulang pesan yang sudah dikirim sebelumnya. |
 
-**Instruksi protokol pengambilan CCR (#8033):** saat pertama kali CCR mengganti ≥1 blok dalam suatu
-permintaan, engine menambahkan satu pesan `system` idempoten di awal (diawali dengan
-sentinel `[CCR protocol]`) yang mengajarkan kontrak penanda → alat kepada pemanggil: arti
-penanda `[CCR retrieve hash=<24hex> chars=N]`, bahwa hash harus disalin apa adanya
-(semua 24 karakter heksadesimal — hash yang salah disalin kemungkinan menjadi penyebab kegagalan
-"blok tidak ditemukan"), dan bahwa penanda `[dedup:ref sha=...]` berarti "lihat kembali riwayat", bukan "panggil
-alat". Catatan tersebut disisipkan **hanya ketika `tools[]` yang diumumkan pemanggil membuktikan bahwa pemanggil benar-benar dapat
-mengakses `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` dalam
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — pemanggil biasa yang kompatibel dengan
-OpenAI tanpa alat tersebut tidak pernah menerima instruksi untuk memanggil sesuatu yang
-tidak dapat diaksesnya. Idempotensi diberlakukan dengan memindai riwayat pesan untuk mencari sentinel
-sebelum penyisipan, sehingga permintaan multi-giliran (yang memutar ulang pesan sebelumnya) tidak menumpuk
-catatan sekali per giliran.
+**instruksi protokol pengambilan CCR (#8033):** pertama kali CCR menggantikan blok ≥ 1 dalam sebuah permintaan, mesin menambahkan satu pesan `system` idempoten (dimulai dengan penjaga `[CCR protocol]` ) yang mengajari pemanggil kontrak alat penanda → : apa arti penanda `[CCR retrieve hash=<24hex> chars=N]`, bahwa hash harus disalin kata demi kata (semua 24 karakter hex hash — yang salah disalin kemungkinan besar menyebabkan kesalahan "blok tidak ditemukan"), dan bahwa penanda `[dedup:ref sha=...]` berarti "lihat kembali ke dalam history", bukan "panggil alat". Catatan itu disuntikkan** hanya jika `tools[]` yang diiklankan penelepon membuktikan bahwa ia benar-benar dapat mencapai `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — penelepon biasa yang kompatibel dengan OpenAI tanpa alat itu tidak akan pernah menerima instruksi untuk memanggil sesuatu yang tidak dapat dijangkau. Idempotensi diterapkan dengan memindai riwayat pesan untuk sentinel sebelum melakukan injeksi, sehingga permintaan multi-turn (yang memutar ulang pesan sebelumnya) tidak menumpuk catatan satu kali per giliran.
 
-## Caveman
+### Relevansi
 
-Mode Caveman berfokus pada pemadatan semantik prosa normal:
+Pengaturan langkah `compressToolResults` dinonaktifkan secara default. Keikutsertaan yang hilang ini memberi skor pada obrolan OpenAI hanya teks dan hasil alat Anthropic minimal 1.000 karakter dibandingkan giliran pengguna terakhir dengan teks. Itu menjaga hasil yang ditandai sebagai kesalahan dan keluaran yang tampak seperti kode sumber tetap utuh. Baris kosong, judul penurunan harga, kode sebaris, blok kode berpagar, dan baris dengan angka, jalur, URLs, awalan kesalahan, bingkai tumpukan, atau pasangan `key=value` dipertahankan di luar anggaran karakter.
 
-- mempertahankan blok kode, URL, JSON, jalur, dan data terstruktur
-- menghapus kata-kata pengisi, ungkapan keraguan, konteks berulang, dan frasa penghubung yang bertele-tele
-- mendukung paket aturan berkas yang mengenali bahasa di `open-sse/services/compression/rules/`
-- tetap tersedia melalui mode lama `standard`, `aggressive`, dan `ultra`
+## Manusia gua
 
-Tampilan dasbornya berada di `Dashboard -> Context & Cache -> Caveman`.
+Mode manusia gua berfokus pada kondensasi semantik dari prosa normal:
 
-Proyek hulu Caveman melaporkan token keluaran `~75%` lebih sedikit, penghematan keluaran rata-rata `65%` dalam tolok ukur
-dengan rentang `22-87%`, serta alat kompresi masukan sebesar `~46%`. OmniRoute menggunakan angka sisi masukan Caveman
-saat mendokumentasikan penghematan prompt/konteks bertumpuk; mode keluaran Caveman tetap merupakan fitur
-perilaku respons yang terpisah.
+- mempertahankan blok kode berpagar, URLs, JSON, jalur, dan data terstruktur; kode multi-baris tanpa pagar dilindungi hanya jika sebagian besar barisnya terlihat seperti kode (`caveman.ts:241`)
+- menghilangkan pengisi, lindung nilai, konteks berulang, dan frasa penghubung verbose
+- mendukung paket aturan file yang sadar bahasa di `open-sse/services/compression/rules/`
+- tetap tersedia melalui mode `standard`, `aggressive`, dan `ultra` lama
+
+Permukaan dasbornya `Dashboard -> Context & Cache -> Caveman`.
+
+Laporan hulu Caveman `~75%` lebih sedikit token keluaran, penghematan keluaran rata-rata `65%` dalam tolok ukur dengan rentang `22-87%`, dan alat kompresi masukan `~46%`. OmniRoute menggunakan nomor sisi input Caveman saat mendokumentasikan tumpukan simpanan prompt/context ; Mode keluaran manusia gua tetap menjadi fitur perilaku respons yang terpisah.
 
 ## RTK
 
-Mode RTK berfokus pada keluaran perintah dan alat:
+mode RTK berfokus pada keluaran perintah dan alat:
 
-- mendeteksi kelas keluaran seperti `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  pengujian Cargo/Go, build TypeScript/Vite/Webpack, ESLint, audit/instalasi npm, log Docker,
-  `find`/`grep` shell, stack trace, dan log generik
-- menerapkan 49 filter JSON dari `open-sse/services/compression/engines/rtk/filters/`
-- mendukung pipeline deklaratif bergaya RTK: penghapusan ANSI, penggantian, penghentian singkat berdasarkan kecocokan keluaran,
-  penghapusan/penyimpanan baris, pemotongan per baris, pemotongan bagian awal/akhir/jumlah baris maksimum, dan fallback saat kosong
-- mendukung filter proyek berbasis kepercayaan di `.rtk/filters.json` dan filter global di
-  `DATA_DIR/rtk/filters.json`
-- menghapus urutan ANSI, derau progres, baris berulang, dan teks standar yang tidak membantu
-- mempertahankan kegagalan yang dapat ditindaklanjuti, peringatan, ringkasan, berkas yang berubah, dan konteks bagian akhir
-- dapat secara opsional menyimpan keluaran mentah yang telah disunting untuk pemulihan/debugging melalui rute pengelolaan
-  terautentikasi
+- mendeteksi kelas keluaran seperti `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go tes, TypeScript/Vite/Webpack build, ESLint, npm audit/installs, Docker logs, shell `find`/`grep`, stack trace, dan generic logs
+- menerapkan filter JSON bawaan dari `open-sse/services/compression/engines/rtk/filters/` (jalankan `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` untuk penghitungan)
+- mendukung pipeline deklaratif gaya RTK: ANSI stripping, replace, match-output short-circle, strip/keep line, per-line truncation, head/tail/max-line truncation, dan on-empty fallback
+- mendukung filter proyek yang terjaga keamanannya di `.rtk/filters.json` dan filter global di `DATA_DIR/rtk/filters.json`
+- menghapus urutan ANSI, kebisingan kemajuan, garis berulang, dan boilerplate yang tidak membantu
+- mempertahankan kegagalan, peringatan, ringkasan, file yang diubah, dan konteks ekor yang dapat ditindaklanjuti
+- mempertahankan garis hasil yang dijalankan (`VET_OK`, `exit code 0`, `SUCCESS`, penanda `[rtk:...]` sendiri) melalui tahapan garis: hanya diagnostik gaya `error`/`fail` yang dilindungi sebelumnya, jadi daftar penyertaan yang cocok dengan satu baris `warning:` menghapus satu-satunya bukti bahwa proses tersebut berhasil
+- menjalankan tahapan penghapusan baris filter (`includePatterns` / `dropPatterns` / `collapsePatterns`) hanya ketika perintah dikonfirmasi (kepercayaan detektor `>= 0.5`, atau pola perintah filter itu sendiri cocok), karena pemilihan filter juga kembali ke regex konten dan satu konten yang mengenai adalah keyakinan `0.25`: `cat README.md` muncul kembali sebagai dua baris `* bullet` yang cocok dengan filter `git-branch`
+- menghilangkan hasil alat yang menggabungkan beberapa file per file (`--- path ---`, `=== path ===`, `<file path=...>`), sehingga file di tengah tetap mempertahankan header dan kontennya alih-alih menghilang di balik satu potongan head/tail seluruh gumpalan
+- secara opsional dapat mempertahankan keluaran mentah yang telah disunting untuk recovery/debugging melalui rute manajemen yang diautentikasi
 
-Tampilan dasbornya berada di `Dashboard -> Context & Cache -> RTK`.
+Permukaan dasbornya `Dashboard -> Context & Cache -> RTK`.
 
-Detail operasional untuk filter khusus, kepercayaan, verifikasi, dan pemulihan keluaran mentah tersedia di
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Detail operasional untuk filter khusus, kepercayaan, verifikasi, dan pemulihan keluaran mentah ada di [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Proyek hulu RTK melaporkan penghematan `60-90%` untuk kompresi keluaran perintah. Contoh dalam README-nya menunjukkan
-sesi Claude Code selama 30 menit berkurang dari `~118,000` token menjadi `~23,900`, atau menghemat `79.7%`.
+RTK upstream melaporkan penghematan `60-90%` untuk kompresi keluaran perintah. Contoh README -nya menunjukkan sesi Kode Claude selama 30 menit yang beralih dari token `~118,000` ke `~23,900`, atau `79.7%` disimpan.
 
 ## LLMLingua-2 (Pemangkasan Semantik)
 
