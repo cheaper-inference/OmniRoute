@@ -104,20 +104,20 @@ Indizes werden für `timestamp`, `action`, `actor`, `resource_type`, `status` un
 
 ## Aufbewahrung und Bereinigung
 
-Es werden zwei separate Aufbewahrungszeiträume berücksichtigt:
+Es werden zwei separate Aufbewahrungsfenster berücksichtigt:
 
-| Umgebungsvariable           | Standard | Gilt für                                                          |
+| Umgebungsvar                | Standard | Gilt für                                                          |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Zeilenbegrenzung für `call_logs`                                  |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Zeilenbegrenzung für `proxy_logs`                                 |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Reihenkappenverkleidung für `call_logs`                           |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Reihenkappenverkleidung für `proxy_logs`                          |
 
-`cleanupExpiredLogs()` führt die Aufbewahrungsbereinigung aus. Die Funktion wird beim Serverstart von `src/instrumentation-node.ts` aufgerufen. Bei jedem Durchlauf wird ein `compliance.cleanup`-Audit-Ereignis mit der Anzahl der gelöschten Einträge pro Tabelle protokolliert. Das Kürzen der Proxy-/Aufrufprotokolle erfolgt stapelweise (`BATCH_SIZE = 5000`), um lange Schreibsperren zu vermeiden.
+`cleanupExpiredLogs()` führt den Retention Pass aus. Es wird nach dem Serverstart von `src/instrumentation-node.ts` ohne Warten geplant, sodass der Start nicht darauf wartet, dass ein großer abgelaufener `usage_history` Rückstand zusammengerollt und gelöscht wird. Der Durchlauf läuft einen UTC Tag pro Anweisung im Hintergrund und gibt zwischen den Tagen nach (das Rollup und Löschen jedes Tages wird weiterhin synchron auf SQLite ausgeführt), und der geplante Aufbewahrungsdurchlauf wird dahinter serialisiert, anstatt sich zu überlappen. Bei jedem Lauf wird ein `compliance.cleanup` Überwachungsereignis mit den Löschzahlen pro Tabelle protokolliert, und der Nutzungsverlaufsdurchlauf protokolliert eine Fortschrittszeile pro gelöschtem Tag. Das Trimmen des Proxy-Protokolls erfolgt stapelweise (`BATCH_SIZE = 5000`), um lange Schreibsperren zu vermeiden. Abgelaufene `call_logs` Zeilen und Zeilen über der `call_logs` Obergrenze werden jeweils 500 Mal gelöscht. Nach jedem dieser Stapel geht der Durchgang in die Ereignisschleife über, sodass zwischendurch Anfragen bedient werden.
 
-Die manuelle Bereinigung des Anfrageverlaufs erfolgt unabhängig von der Aufbewahrungsbereinigung. Die Seite „Anfrageprotokolle“ ruft `POST /api/settings/purge-request-history` auf, wodurch `call_logs`, ältere `request_detail_logs` sowie lokale Anfrageartefakte unter `${DATA_DIR}/call_logs/` gelöscht werden.
+Die manuelle Bereinigung des Anforderungsverlaufs erfolgt unabhängig von der Aufbewahrung. Die Seite „Anforderungsprotokolle“ ruft `POST /api/settings/purge-request-history` auf, wodurch `call_logs`, Legacy `request_detail_logs` und lokale Anforderungsartefakte unter `${DATA_DIR}/call_logs/` gelöscht werden.
 
-Die Standardwerte sind in `src/lib/logEnv.ts` definiert (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Standardwerte werden in `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) definiert.
 
 ## `noLog` -Opt-Out (pro API -Schlüssel)
 

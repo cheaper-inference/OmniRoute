@@ -74,44 +74,38 @@ Monitoraġġ
 
 ---
 
-## Attività u Reġistru tal-Awditjar
+## Attività vs Awditjar Log
 
 Dawn it-tnejn issa huma distinti:
 
-| Dimensjoni             | Attività (`/dashboard/activity`)                                      | Reġistru tal-Awditjar (`/dashboard/audit`) |
-| ---------------------- | --------------------------------------------------------------------- | ------------------------------------------ |
-| **Għan**               | Feed ta' avvenimenti għall-utent ("x'ġara dan l-aħħar")               | Reġistru ta' konformità / sigurtà          |
-| **Sors tad-data**      | `GET /api/compliance/audit-log?level=high`                            | `GET /api/compliance/audit-log?level=all`  |
-| **Format**             | Kronoloġija, miġbura skont il-jum, verbi li jinqraw faċilment + ikoni | Tabella densa b'paġnazzjoni, 50/paġna      |
-| **Filtri**             | Kategorija tat-tip ta' avveniment                                     | Azzjoni, severità, attur, medda ta' dati   |
-| **Esportazzjoni**      | Mhux disponibbli                                                      | Esportazzjoni JSON                         |
-| **Filtru tal-attur**   | Mhux applikabbli                                                      | Jista' jiġi ffiltrat skont l-attur         |
-| **Avvenimenti murija** | Azzjonijiet ta' livell għoli biss (lista permessa)                    | L-avvenimenti kollha tal-awditjar          |
+| Dimensjoni             | Attività (`/dashboard/activity`)                                          | Log tal-Verifika (`/dashboard/audit`)     |
+| ---------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
+| **Għan**               | Feed tal-avveniment li jiffaċċja l-utent ("dak li ġara reċentement")      | Konformità / log tas-sigurtà              |
+| **Sors tad-dejta**     | `GET /api/compliance/audit-log?level=high`                                | `GET /api/compliance/audit-log?level=all` |
+| **Format**             | Timeline, miġbura skond il-ġurnata, verbi li jinqraw mill-bniedem + ikoni | Tabella densa paginaged, 50/page          |
+| **Filtri**             | Kategorija tat-tip ta' avveniment                                         | Azzjoni, severità, attur, firxa tad-data  |
+| **Esportazzjoni**      | Mhux disponibbli                                                          | JSON esportazzjoni                        |
+| **Filtru tal-attur**   | Mhux applikabbli                                                          | Iffiltrabbli mill-attur                   |
+| **Avvenimenti murija** | Azzjonijiet ta' livell għoli biss (lista permessa)                        | L-avvenimenti kollha tal-awditjar         |
 
-### Lista permessa ta' Azzjonijiet ta' Livell Għoli
+### Lista ta' permessi ta' Azzjonijiet ta' Livell Għoli
 
-Iddefinita f'`src/lib/audit/highLevelActions.ts`. Tikkontrolla liema avvenimenti jidhru fil-
-feed tal-Attività. Il-lista permessa tinkludi:
+Defined in `src/lib/audit/highLevelActions.ts`. Jikkontrolla liema avvenimenti jidhru fl-Attività feed. Il-lista ta' permessi tinkludi:
 
-- Avvenimenti taż-żieda/tneħħija/ittestjar ta' fornitur
-- Ħolqien/aġġornament/tħassir ta' kombinazzjoni
-- Ċiklu tal-ħajja taċ-ċavetta tal-API (ħolqien, revoka, rotazzjoni)
-- Ilħuq tal-limitu tal-baġit
-- Login/logout tal-awtentikazzjoni
-- Ħolqien ta' sessjoni ta' aġent tal-cloud
-- Reġistrazzjoni ta' għodda MCP
-- Ħolqien/tħassir ta' webhook
-- Bidliet fil-pool/pjan tal-kwota (azzjonijiet `quota.*`, Grupp B)
-- Avvenimenti tal-pjattaforma (aġġornament, deployment)
-- Installazzjoni/tneħħija ta' ħila
+- Kredenzjali tal-fornitur maħluqa, applikati, aġġornati, revokati, importati jew esportati, u tentattivi SSRF imblukkati
+- ċwievet API maħluqa, riġenerati, imħassra, ipprojbiti, mhux ipprojbiti, attivati jew diżattivati, u bidliet fl-ambitu
+- Combos li tilfu jew għadhom jużaw mudell li ħallew il-katalgu tal-fornitur, misjuba mis-sinkronizzazzjoni tal-mudell. Il-ħolqien, l-editjar u t-tħassir ta' combo ma jirreġistra l-ebda avveniment
+- Id-dħul tal-password, l-aktar tentattivi falluti u l-logout. L-avvenimenti `auth.passkey.*`, `auth.mfa.*` u `cli.connect.*` jinsabu biss fir-Reġistru tal-Verifika
+- Aġġornamenti tas-settings, inklużi dawk li fallew
+- Webhook create/update/delete
+- Il-ġabra tal-kwoti, il-pjan u l-bidliet fil-maħżen ( azzjonijiet `quota.*`, Grupp B)
+- Sinkronizzar tokens maħluqa jew revokati, u tiżvela ta 'ċavetta API tas-servizz
 
-Avvenimenti li mhumiex f'din il-lista jidhru biss fir-Reġistru tal-Awditjar.
+Avvenimenti li mhumiex f'din il-lista jidhru biss fil-Log tal-Verifika.
 
 ### Żieda ta' azzjoni ġdida ta' livell għoli
 
-Editja `src/lib/audit/highLevelActions.ts` u żid is-sekwenza tal-azzjoni ma'
-`HIGH_LEVEL_ACTIONS`. Dan jeħtieġ PR (il-lista hija kodiċi, mhux konfigurabbli mid-DB).
-L-ikona korrispondenti tista' tiżdied ma' `src/lib/audit/activityIcons.ts`.
+Editja `src/lib/audit/highLevelActions.ts` u żid is-sekwenza ta' azzjoni ma' `HIGH_LEVEL_ACTIONS`. Dan jeħtieġ PR (il-lista hija kodiċi, mhux konfigurabbli mid-DB). L-ikona korrispondenti tista' tiġi miżjuda ma' `src/lib/audit/activityIcons.ts`.
 
 ---
 

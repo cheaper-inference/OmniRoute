@@ -31,7 +31,7 @@ Fordi `codex-app-server` aldri spiller et token på nytt, har den ikke forbehold
                              read by the sidecar's codex app-server)
 ```
 
-- Sidevognen lytter** bare** på det interne compose-nettverket (`ws://codex-app-server:1456`) bak et kapasitetstoken. Det er det** aldri** publisert til verten eller internett.
+- Sidevognen lytter** bare** på det interne komponeringsnettverket (`ws://codex-app-server:1456`) bak et kapasitetstoken. Det er det** aldri** publisert til verten eller internett.
 - Sidevognen bruker `omniroute:cli-no-docker`, bygget fra `runner-cli-no-docker` målet, som inkluderer Codex CLI.
 
 ## 2. Start den
@@ -51,21 +51,43 @@ er nødvendig.
 
 1. I dashbordet legger du til en tilkobling for**OpenAI Codex (App-server)** . Ingen API nøkkel eller token er nødvendig (det er en no-auth-leverandør — sidevognen eier auth).
 2. Hvis sidevognens Codex CLI er** ikke logget på ennå** , rapporterer tilkoblingshelsesjekken _"kjører, men ikke pålogget"_ (ikke en rød autentiseringsfeil). Bruk** Logg på med ChatGPT** : dette kjører standard Codex device-OAuth i nettleseren din og skriver deretter `~/.codex/auth.json` inn i det delte volumet via** Bruk autentisering** (den samme påloggingen tjener både `codex` og `codex-app-server` leverandørene).
-3. Når du er logget på, blir helsesjekken grønn (den bekrefter både `/readyz`** og** `account/read` — dvs. opp _og_ autentisert) og slår arbeid.
+3. Kjør tilkoblingstesten etter pålogging. Det krever at `/readyz` returnerer HTTP 200 og OmniRoute sin WebSocket transport for å være tilgjengelig. Den sonderer `account/read` og rapporterer et påloggingskrav hvis CLI er kjent for å være logget ut. En inkonklusive kontoprobe kan fortsatt la testen være grønn.
 
 Dashbordet klipper aldri en sunn eksisterende `~/.codex/auth.json` — det skriver bare når filen mangler eller dens token er foreldet (en sikkerhetskopi tas alltid).
 
-## 4. Distribusjonsscenarioer
+### Kontobruk og kreditter
 
-- **Operatør med en allerede autentisert Codex CLI** — monter vertens
-  `~/.codex` i sidevognen (`codex-appserver-home`), og hopp over
-  innloggingstrinnet.
-- **Offentlig bruker uten codex installert lokalt** — irrelevant: Sidevognen har
-  CLI-en. Brukeren autentiserer seg bare gjennom kontrollpanelet.
-- **OmniRoute direkte på maskinvaren (ingen sidevogn, codex på verten)** — pek
-  `OMNIROUTE_CODEX_APPSERVER_WS` mot din egen `codex app-server`, og sørg for at
-  codex på verten er logget inn. Hintet «codex er ikke installert» vises hvis den
-  binære filen mangler.
+Åpne** Bruk → leverandørgrenser** for å se den påloggede Codex App Server-kontoens bruksvinduer, innbetalt kredittsaldo og banktilbakestillingskreditter når gitt av Codex. Dette fungerer også for Codex tilkoblinger som er eksplisitt konfigurert til å bruke App Server-transporten. Logg på dashbordet, og velg og bekreft en bankkreditt i kredittvelgeren for å tilbakestille App Server-kontoens bruksgrenser. API -klienter trenger en administrasjonslegitimasjon for å liste eller løse inn bankkreditter. Appserverversjoner eller kontoer som utelater tilbakestillingskredittdetaljer kan vise en telling uten å tilby en tilbakestilling.
+
+En bekreftet tilbakestilling sletter ikke OmniRoute lokale kvoteavkjøling for tilkoblingen som standard: nedkjølingen løper til slutten. Slå på `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` -funksjonsflagget for å fjerne det, og tilkoblingens Codex -kvotefamiliemodell låses, så snart en ny lesing fra den samme daemonen og kontoen rapporterer at vanlig bruk er tillatt igjen.
+
+### Vedvarende modus
+
+Send `persistent_mode: true` (eller `reasoning.effort: "persistent"`) til `POST /v1/responses` for å la en sving gå i opptil 24 timer. App-serveren må kjøre Codex CLI 0.178.0 eller nyere, være pålogget og liste `persistent` blant modellens støttede innsats. Ellers mislykkes forespørselen med en `persistent_*` feilkode før svingen starter.
+
+På en ikke-streaming-forespørsel, legg til `background: true` for å få tilbake en svar-ID mens turen fortsetter å kjøre. Bruk den ID-en til å lese statusen, avbryte svingen eller styre den. Se [Bakgrunn og vedvarende svar](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
+## 4. Implementeringsscenarier
+
+- **Operatør med en allerede autentisert Codex CLI** — monter verten `~/.codex` i sidevognen (`codex-appserver-home`) og hopp over påloggingstrinnet.
+- **Offentlig bruker, ingen kodeks installert lokalt** — irrelevant: sidevognen har CLI. Brukeren autentiserer kun gjennom dashbordet.
+- **Bare-metal OmniRoute (ingen sidevogn, vertskodeks)** — pek `OMNIROUTE_CODEX_APPSERVER_WS` på din egen `codex app-server` og sørg for at vertskodeksen er pålogget; hintet "kodeks ikke installert" vises hvis binæren mangler.
+
+### Gjenopprett når en nyere modell feiler
+
+Identifiser først transporten på den berørte forbindelsen. En lokal Codex CLI konfigurert til å sende forespørsler til OmniRoute er en** klient** ; sjekk versjonen på maskinen der du starter den. `codex-app-server` leverandøren (eller en `codex` tilkobling som bruker app-server-transporten) bruker i stedet CLI bak den konfigurerte app-serveren URL. Sjekk at kjøretiden, ikke en annen `codex` på arbeidsstasjonen eller i OmniRoute -appbeholderen. En vanlig `codex` tilkobling som bruker HTTP eller Responses WebSocket bruker ikke en vert CLI for oppstrømsforespørsler.
+
+- **Sendt Compose sidevogn:** fra Compose-prosjektkatalogen, sjekk CLI installert i sidevognen:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Din egen app-server:** kjøre `codex --version` på verten sin under samme bruker og miljø som lanserer tjenesten. Hvis startkommandoen bruker en eksplisitt kjørbar bane, kjør den kjørbare med `--version` i stedet.
+
+Hvis du bekrefter at kjøretiden er utdatert, oppdater den gjennom den eksisterende installasjonsmetoden. Den leverte sidevognen arver den nøyaktige `@openai/codex` pinnen fra [Dockerfile](../../Dockerfile), så gjenoppbygging av den samme kilden beholder den samme CLI versjonen. Gjenskap sidevognen fra et kompatibelt bilde som allerede inneholder den nyere CLI, eller bygg om fra kilden med en nyere pin før du gjenskaper den. For en vertsinstallasjon, start app-servertjenesten på nytt etter oppdatering av den kjørbare filen. Sjekk versjonen på nytt, test den samme OmniRoute tilkoblingen og prøv den samme modellen på nytt.
+
+En grønn tilkoblingstest bekrefter beredskap, ikke nødvendigvis pålogging eller modelltilgang. Hvis den samme modellen fortsatt mislykkes, kontroller at CLI er pålogget og at modellen er tilgjengelig for den forbindelsen og kontoen før du antar at CLI er utdatert.
 
 ## 5. Privatnett-/UDP-utgående trafikk (operatørtillegg, medfølger ikke)
 

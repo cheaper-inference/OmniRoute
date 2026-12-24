@@ -15,32 +15,14 @@ tiedostossa [`FREE_TIERS.md`](FREE_TIERS.md) (”Poistettu / ei ilmaistasoa”),
 palauttaa, jos palvelukin palaa. Alla olevat kohteet voidaan palauttaa vain pyynnössä nimetyn
 operaattorin kirjallisella luvalla, ja kyseiseen lupaan on lisättävä linkki kohteen yhteyteen.
 
-## Käytäntö
+## politiikka
 
-1. **Palvelun operaattorin poistopyyntöä noudatetaan, siitä ei neuvotella.** OmniRoute ei ole
-   sidoksissa mihinkään ulkopuoliseen palveluun. Kun palvelun operaattori pyytää integraation
-   poistamista, se poistetaan riippumatta siitä, käyttikö integraatio virallista APIa vai ei.
-2. **”Poistettu” tarkoittaa kaikkia OmniRouten hallitsemia pintoja.** Suorittaja, rekisterimerkintä,
-   palveluntarjoajan tunniste ja alias, malliluettelo, päätepisteet, ympäristömuuttujat, kuvake,
-   hallintapaneelin kortit, generoitu palveluntarjoajaviite, `FREE_TIERS.md`, ympäristöviite,
-   README-tiedoston lukumäärät, `llm.txt`-peilit, erilliset testit ja golden snapshot -vedokset,
-   koodikommentit, CHANGELOG-luettelokohdat (kirjatulla täsmäytyksellä, katso
-   `config/release/changelog-reconciliations.json`), GitHub Releases -julkaisutiedot, wiki sekä
-   GitHub-ongelmat, -keskustelut ja -vetopyynnöt, joiden aiheena kyseinen palveluntarjoaja oli
-   (ongelmat ja keskustelut poistetaan; vetopyynnöt nimetään uudelleen, niiden kuvaus korvataan
-   ja keskusteluketju lukitaan, koska GitHub ei voi poistaa vetopyyntöjä).
-3. **Älä koskaan palauta tällä sivulla olevaa kohdetta ilman kirjallista lupaa.** Tämä kattaa
-   tunnisteen tai aliaksen lisäämisen takaisin mihin tahansa palveluntarjoajaluetteloon,
-   verkkotunnusten lisäämisen suorittajaan, sen ”palauttavan” osallistujan PR:n hyväksymisen,
-   sen lisäämisen ilmaisten mallien luetteloon tai manuaalisen OmniRouten kautta käyttämisen
-   dokumentoinnin. Sulje tällaiset PR:t ja ongelmat ja lisää linkki tälle sivulle.
-4. **Pidä merkintä mahdollisimman suppeana.** Kirjaa vain tiedot, joita tarkastaja tarvitsee
-   palautuksen tunnistamiseen: tunnisteet, verkkotunnukset, päivämäärät ja poiston toteuttanut
-   vetopyyntö. Älä kuvaile integraation toimintaa.
-5. **Regressiosuoja on `tests/unit/removed-providers-blocklist.test.ts`.** Se epäonnistuu, jos
-   jokin alla oleva tunniste tai verkkotunnus ilmestyy uudelleen palveluntarjoajaluetteloihin,
-   suorittajakarttaan tai palveluntarjoajarekisterin lähteisiin. Lisää uudet tunnisteet kyseiseen
-   testiin samassa PR:ssä, jossa lisäät rivin tänne.
+1. **Palveluoperaattorin poistopyyntö kunnioitetaan, ei neuvotella.** OmniRoute ei ole sidoksissa mihinkään alkupään palveluun. Kun palvelun operaattori pyytää integroinnin menemään, se menee, käytettiinkö integraatiossa virallista API tä vai ei.
+2. **"Poistettu" tarkoittaa jokaisen pinnan OmniRoute -säätimiä.** Suoritin, rekisterimerkintä, palveluntarjoajan tunnus ja alias, malliluettelo, päätepisteet, ympäristömuuttujat, kuvake, kojelautakortit, luotu palveluntarjoajan viite, `FREE_TIERS.md`, ympäristöviite, README -määrät, `llm.txt` -peilit, omistetut testit ja kultaiset tilannevedokset, koodikommentit, CHANGELOG -luoteja, katso `config/release/changelog-reconciliations.json`-ledit, katso GitHub -ledit Julkaisee muistiinpanot, wikin ja GitHub ongelmat, keskustelut ja vetopyynnöt, joiden aihe oli tuo palveluntarjoaja (ongelmat ja keskustelut poistettu; vetopyynnöt nimettiin uudelleen, niiden kuvaus korvattiin ja lanka lukittu, koska GitHub ei voi poistaa vetopyyntöjä).
+3. **Älä koskaan lisää tälle sivulle merkintää uudelleen ilman kirjallista lupaa.** Tähän sisältyy tunnuksen tai aliaksen lisääminen takaisin mihin tahansa palveluntarjoajan luetteloon, verkkotunnusten lisääminen toteuttajalle, sen "palauttavan" avustajan PR hyväksyminen, sen lisääminen ilmaiseen malliluetteloon tai manuaalisen tavan dokumentoiminen sen saavuttamiseksi OmniRoute kautta. Sulje tällainen PRs ja ongelmat linkillä tälle sivulle.
+4. **Pidä sisääntulo minimiin.** Tallenna vain se, mitä tarkistaja tarvitsee tunnistaakseen uudelleen käyttöönoton: tunnisteet, verkkotunnukset, päivämäärät ja poiston tehnyt vetopyyntö. Älä kuvaile, kuinka integrointi toimi.
+5. **Regression vartija on `tests/unit/removed-providers-blocklist.test.ts`.** Se epäonnistuu, kun mikä tahansa alla oleva tunniste tai verkkotunnus näkyy uudelleen palveluntarjoajan luetteloissa, suorittajakartassa tai palveluntarjoajan rekisterilähteissä. Lisää uudet tunnisteet kyseiseen testiin samassa PR ssä, joka lisää tähän rivin.
+6. **Poistetun palvelun omaan viralliseen asiakasohjelmaan tai sivustoon osoittaminen ei ole uudelleenkäyttöönotto.** Muistiinpano voi kertoa käyttäjille, että poistettu palvelu tarjoaa jotain oman virallisen asiakkaansa sisällä, esimerkiksi tiedottava Tutka tarjoaa korttia, jos siinä sanotaan, että OmniRoute ei reititä sitä ja linkittää vain operaattorin viralliselle sivulle. Muistiinpano ei saa sisältää palveluntarjoajan tunnusta, aliasta tai API verkkotunnusta alla olevasta rekisteristä, se pysyy poissa kaikista tunnuksista ja kokonaissummasta, eikä se saa kuvata tapaa päästä palveluun OmniRoute kautta.
 
 ## Rekisteröidy
 
@@ -51,6 +33,8 @@ operaattorin kirjallisella luvalla, ja kyseiseen lupaan on lisättävä linkki k
 | 2026-09-21       | `gemini-business`        | `gembiz` | `business.gemini.google`                                                  | Projektin omistajan päätös (ongelma [#14217](https://github.com/cheaper-inference/OmniRoute/issues/14217) )                                                          | [#14467](https://github.com/cheaper-inference/OmniRoute/pull/14467) | Evästepohjainen verkkopalveluntarjoaja. Google poisti `BardFrontendService/StreamGenerate` -päätepisteen, johon toimeenpanija oli kohdistanut; korvausta (`biz-discoveryengine.googleapis.com` `widgetStreamAssist`, Bearer JWT bootstrapped from `__Secure-C_SES`/`csesidx`) ei voida rakentaa tai validoida ilman live Gemini Enterprise/Workspace -tiliä, jota projektilla ei ole. Eläkkeellä mieluummin kuin uudelleenkirjoitettu vahvistamaton. |
 | 2026-09-21       | `suno`                   | `suno`   | `studio-api.suno.ai`, `studio-api-prod.suno.com`                          | Projektin omistajan päätös (`#14224`)                                                                                                                                | [#14468](https://github.com/cheaper-inference/OmniRoute/pull/14468) | Evästeiden todennustarjoaja, ei operaattorin poisto. `studio-api.suno.ai` keskeytettiin (503); live-isäntä vaatii Clerk JWT -vaihdon sekä maksullisen hCaptcha-ratkaisuriippuvuuden, jota OmniRoute ei halunnut lisätä yhdelle musiikin tarjoajalle. `kie/suno-v4.0` ja `kie/suno-v3.5` (kie.ai-hosted) eivät vaikuta, ja niitä tuetaan edelleen.                                                                                                    |
 | 2026-10-10       | `opencode`               | `oc`     | `opencode.ai/zen/v1` (ilmainen taso; isäntä jaettu `opencode-zen` kanssa) | Ennaltaehkäisevä poistaminen (projektin omistajan päätös), OpenCode operaattorin julkisen poistopyynnön kunnioittaminen ylävirran 9-reititinprojektille (2026-09-19) | [#16310](https://github.com/cheaper-inference/OmniRoute/pull/16310) | Vain avaimeton "OpenCode Free" -palveluntarjoaja poistetaan. Todennettu `opencode-zen` ja `opencode-go`, kaikki Zen-luettelomallit ja niiden pyyntösopimukset, OpenCode -asiakasintegraatiot ja `@omniroute/opencode-plugin*` säilyvät. Migration `207_remove_opencode_free_provider.sql` siirtää vanhat yhteydet, joissa on API -avain Zeniin ja puhdistaa avaimettomat asetukset.                                                                  |
+| 2026-12-18       | `tencent-aistudio-web`   | `tasw`   | `aistudio.tencent.ai`                                                     | Projektin omistajan päätös (ongelma [#21021](https://github.com/cheaper-inference/OmniRoute/issues/21021) )                                                          | [#23599](https://github.com/cheaper-inference/OmniRoute/pull/23599) | Evästepohjainen verkkopalveluntarjoaja, ei operaattorin poisto. Keskustelupäätepiste, jonka toteuttaja on kohdistanut `aistudio.tencent.ai` vastaa HTTP 405:een HTML sivulla, eikä projektilla ole tiliä korvaavan henkilön etsimiseen ja vahvistamiseen. Eläkkeellä mieluummin kuin uudelleenkirjoitettu vahvistamaton.                                                                                                                             |
+| 2026-12-21       | `tinycms-web`            | `tcw`    | `gov.freegpt.win`, `site.tinycms.xyz`                                     | Projektin omistajan päätös (ongelma [#23000](https://github.com/cheaper-inference/OmniRoute/issues/23000) )                                                          | [#23716](https://github.com/cheaper-inference/OmniRoute/pull/23716) | Verkkopalveluntarjoaja, ei operaattorin poisto. Ylävirta siirtyi uuteen pyynnön allekirjoitusjärjestelmään ja hylkää kaikki suorittajan lähettämät pyynnöt, eikä projektilla ole tiliä korvaavan osan rakentamiseen ja vahvistamiseen. Eläkkeellä mieluummin kuin uudelleenkirjoitettu vahvistamaton. Migration `20261221123643_retire_tinycms_web.sql` poistaa tallennetut yhteydet käytöstä poistamatta niitä.                                     |
 
 ## merkinnän lisääminen
 

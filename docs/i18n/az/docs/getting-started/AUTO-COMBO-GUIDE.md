@@ -164,38 +164,38 @@ Bu, OmniRoute-a istifadə qaydalarınız üçün hansı provayderlərin daha yax
 
 ---
 
-## Tez-Tez Verilən Suallar
+## Ümumi suallar
 
-### "Həmişə ən bahalı modeli seçəcək?"
+### "O, həmişə ən bahalı modeli seçəcəkmi?"
 
-**Xeyr.** Defolt olaraq xərc balın yalnız 15%-ni təşkil edir. Ucuz, sürətli və sağlam provayder bahalı provayderi üstələyə bilər. Xərci daha çox prioritetləşdirmək istəyirsinizsə, `auto/cheap` istifadə edin.
+**yox.** Qiymət standart olaraq balın yalnız 15%-ni təşkil edir. Ucuz, sürətli, sağlam bir provayder bahalı olanı məğlub edə bilər. Xərcləri daha da prioritetləşdirmək istəyirsinizsə, `auto/cheap` istifadə edin.
 
-### "Provayder fəaliyyətini dayandırarsa nə baş verəcək?"
+### "Bəs provayder işdən çıxarsa?"
 
-OmniRoute onu avtomatik keçir və növbəti provayderi sınayır. Provayder davamlı olaraq uğursuz olarsa, müvəqqəti olaraq (5-30 dəqiqəlik) kənarlaşdırılır. Heç nə etməyinizə ehtiyac yoxdur.
+OmniRoute avtomatik olaraq onu atlayır və növbətisini sınayır. Provayder uğursuzluğa davam edərsə, o, müvəqqəti olaraq (5-30 dəqiqə) xaric edilir. Heç bir şey etmək lazım deyil.
 
-### "Hansı provayderin istifadə edildiyini görə bilərəm?"
+### "Hansı provayderdən istifadə edildiyini görə bilərəm?"
 
-Cavab başlıqlarını yoxlayın — OmniRoute hər cavabda istifadə olunan provayderi və modeli göstərir.
+Cavab başlıqlarını yoxlayın — OmniRoute hər bir cavabda istifadə olunan provayder və modeli ehtiva edir.
 
 ### "İstifadəmdən öyrənirmi?"
 
-Bəli! Qiymətləndirmə sistemi zaman keçdikcə daha yaxşı qərarlar vermək üçün tarixi məlumatlardan (gecikmə, xəta nisbətləri, uğur nisbətləri) istifadə edir.
+Bəli! Qiymətləndirmə sistemi zamanla daha yaxşı qərarlar qəbul etmək üçün tarixi məlumatlardan (gecikmə, səhv dərəcələri, müvəffəqiyyət dərəcələri) istifadə edir.
 
-### "`auto` ilə `auto/smart` arasında hansı fərq var?"
+### " `auto` ilə `auto/smart` arasındakı fərq nədir?"
 
-- `auto` — Balanslaşdırılmış, 5% araşdırma
-- `auto/smart` — Keyfiyyət prioritetlidir (`auto/coding` ilə eyni çəkilər), 10% araşdırma
+- `auto` — Balanslaşdırılmış, 5% kəşfiyyat
+- `auto/smart` — Keyfiyyət birinci ( `auto/coding` ilə eyni çəkilər), 10% kəşfiyyat
 
-Ən yaxşı keyfiyyəti istəyirsinizsə və vaxtaşırı araşdırmanın aparılması sizin üçün məqbuldursa, `auto/smart` istifadə edin.
+Ən yaxşı keyfiyyəti istədiyiniz zaman `auto/smart` istifadə edin və təsadüfi kəşfiyyata ehtiyacınız var.
 
-### "Konkret provayderin istifadəsini məcbur edə bilərəm?"
+### "Mən konkret provayderi məcbur edə bilərəmmi?"
 
-Bəli! `auto` əvəzinə `priority` strategiyalı kombinasiyadan istifadə edin, sonra kombinasiyanın **dəqiq adını** `model` sahəsi kimi göndərin (məsələn, `model: "my-combo"` — `auto` deyil). Ətraflı məlumat üçün [Texniki İstinada](../routing/AUTO-COMBO.md) baxın.
+Bəli! `auto` əvəzinə `priority` strategiyası ilə kombin istifadə edin, sonra komboları göndərin** dəqiq ad** `model` sahəsi kimi (məsələn `model: "my-combo"` — `auto` deyil). Saxlanılan sifariş başlanğıc nöqtəsidir; [sorğu uyğunluğu](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) hansı hədəfin ilk sınaqdan keçirildiyini dəyişə bilər.
 
-### "Bu, növbəli seçimdən nə ilə fərqlənir?"
+### "Bu, dairəvi sistemdən nə ilə fərqlənir?"
 
-Növbəli seçim provayderlər arasında ardıcıllıqla keçid edir. Auto-combo **hər bir provayderi qiymətləndirir** və ən yaxşısını seçir. O, daha ağıllıdır — işləkliyi, sürəti, xərci və keyfiyyəti nəzərə alır.
+Sıra ilə provayderlər arasında dövrə vurur. Avtomatik kombi** hər bir provayderi qiymətləndirir** və ən yaxşısını seçir. Sağlamlığı, sürəti, dəyəri və keyfiyyəti nəzərə — daha ağıllıdır.
 
 ---
 

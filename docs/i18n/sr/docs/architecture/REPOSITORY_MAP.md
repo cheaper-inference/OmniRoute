@@ -483,15 +483,14 @@ scripts/
 | `i18n.json` / `i18n-schema.json`         | Подржани локалитети (извор броја језика) и њихова шема                                                                                |
 | `payloadRules.json`                      | Правила упстреам корисног оптерећења (`open-sse/services/payloadRules.ts`)                                                            |
 | `cli-tools-manifest.json`                | Манифест интеграбилних CLI алата (`bin/cli/cli-manifest.mjs`)                                                                         |
-| `alibaba-free-tier-allowlist.json`       | листа дозвољених модела Alibaba слободног нивоа                                                                                       |
+| `alibaba-free-tier-allowlist.json`       | Alibaba листа дозвољених модела слободног нивоа                                                                                       |
 | `ci/toolchain.json`                      | CI тоолцхаин верзије                                                                                                                  |
-| `quality/quality-baseline.json`          | Мултиметричка основна линија са затезањем (покривеност, упозорења, дуплирање,…)                                                       |
+| `quality/quality-baseline.json`          | Мултиметричка основна линија (покриће, упозорења, дуплирање,…)                                                                        |
 | `quality/*-baseline.json`                | Замрзнуте основне линије за појединачне капије (сложеност, дуплирање, величина датотеке, делови за проверу типа, откривање тестова,…) |
 | `quality/*-allowlist.json`               | Листе дозвољених излаза (зависности, лиценце, AI атрибуција, заборављени тестови,…)                                                   |
 | `quality/eslint-suppressions.json`       | Замрзнуте ESLint потискивања које примењује `npm run lint`                                                                            |
 | `quality/gate-manifest.json`             | `scripts/quality/gate-manifest.mjs` је проверио манифест капије                                                                       |
 | `quality/vitest-exclusions.json`         | Карантински инвентар за `vitest.quarantine.config.ts`                                                                                 |
-| `quality/skill-templates/`               | Канонске SKILL.md шаблоне проверио је `scripts/quality/check-skill-contract.mjs`                                                      |
 | `quality/release-acceptance.schema.json` | Шема доказа о ослобађању и прихватању — види [QUALITY_EVIDENCE_CONTRACT.мд](QUALITY_EVIDENCE_CONTRACT.md)                             |
 | `release/`                               | Усклађивање дневника промена и изворни манифест врек-јс, инвентар лиценце и обавештења                                                |
 

@@ -478,22 +478,21 @@ Darvoza inventarizatsiyasi va siyosatlari: [QUALITY_GATES.md](QUALITY_GATES.md).
 
 ## `config/` — versiyali konfiguratsiya va darvoza holati
 
-| Yo'l                                     | Maqsad                                                                                                                                  |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | Qo'llab-quvvatlanadigan tillar (mahalliy tillar sonining manbai) va ularning sxemasi                                                    |
-| `payloadRules.json`                      | Yuqori oqim qoidalari (`open-sse/services/payloadRules.ts`)                                                                             |
-| `cli-tools-manifest.json`                | Integral CLI vositalarining manifest (`bin/cli/cli-manifest.mjs`)                                                                       |
-| `alibaba-free-tier-allowlist.json`       | Alibaba bepul darajali model ruxsat etilgan ro'yxat                                                                                     |
-| `ci/toolchain.json`                      | CI asboblar zanjiri versiyalari                                                                                                         |
-| `quality/quality-baseline.json`          | Ko'p metrik ratchet bazaviy chiziq (qoplama, ogohlantirishlar, takrorlash, ...)                                                         |
-| `quality/*-baseline.json`                | Alohida eshiklar uchun muzlatilgan asosiy chiziqlar (murakkablik, takrorlash, fayl hajmi, matn terish bo'limlari, test kashfiyoti, ...) |
-| `quality/*-allowlist.json`               | Gate ruxsat berilgan roʻyxatlar (qaramliklar, litsenziyalar, AI attributsiyasi, unutilgan aka-uka testlari, …)                          |
-| `quality/eslint-suppressions.json`       | `npm run lint` tomonidan qo'llaniladigan muzlatilgan ESLint bostirishlari                                                               |
-| `quality/gate-manifest.json`             | Darvoza manifesti `scripts/quality/gate-manifest.mjs` tomonidan tekshirildi                                                             |
-| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` uchun karantin inventarizatsiyasi                                                                         |
-| `quality/skill-templates/`               | Kanonik SKILL.md shablonlari `scripts/quality/check-skill-contract.mjs` tomonidan tekshiriladi                                          |
-| `quality/release-acceptance.schema.json` | Chiqarish-qabul qilish dalillar sxemasi — qarang [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                           |
-| `release/`                               | Changelog solishtirishlari va wreq-js mahalliy manifestlari, litsenziya inventarlari va bildirishnomalari                               |
+| Yo'l                                     | Maqsad                                                                                                                                             |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | Qo'llab-quvvatlanadigan tillar (mahalliy tillar sonining manbai) va ularning sxemasi                                                               |
+| `payloadRules.json`                      | Yuqori oqim qoidalari (`open-sse/services/payloadRules.ts`)                                                                                        |
+| `cli-tools-manifest.json`                | Integral CLI vositalarining manifest (`bin/cli/cli-manifest.mjs`)                                                                                  |
+| `alibaba-free-tier-allowlist.json`       | Alibaba bepul darajali model ruxsat etilgan ro'yxat                                                                                                |
+| `ci/toolchain.json`                      | CI asboblar zanjiri versiyalari                                                                                                                    |
+| `quality/quality-baseline.json`          | Ko'p metrik ratchet bazaviy chiziq (qoplama, ogohlantirishlar, takrorlash, ...)                                                                    |
+| `quality/*-baseline.json`                | Alohida eshiklar uchun muzlatilgan asosiy chiziqlar (murakkablik, takrorlash, fayl hajmi, matn turini tekshirish bo'laklari, test kashfiyoti, ...) |
+| `quality/*-allowlist.json`               | Gate ruxsat berilgan roʻyxatlar (qaramliklar, litsenziyalar, AI attributsiyasi, unutilgan aka-uka testlari, …)                                     |
+| `quality/eslint-suppressions.json`       | Muzlatilgan ESLint bostirishlar `npm run lint` tomonidan qo'llaniladi                                                                              |
+| `quality/gate-manifest.json`             | Darvoza manifesti `scripts/quality/gate-manifest.mjs` tomonidan tekshirildi                                                                        |
+| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` uchun karantin inventarizatsiyasi                                                                                    |
+| `quality/release-acceptance.schema.json` | Chiqarish-qabul qilish dalillar sxemasi — qarang [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                      |
+| `release/`                               | Changelog solishtirishlari va wreq-js mahalliy manifestlari, litsenziya inventarlari va bildirishnomalari                                          |
 
 ## `changelog.d/` — changelog parchalari
 

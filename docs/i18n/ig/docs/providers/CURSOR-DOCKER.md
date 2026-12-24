@@ -84,15 +84,9 @@ Window na-enwekarị **Mkpokọta**, **Auto + Composer**, na **API**. Ọ bụr�
 oke ndị ahụ dị ka ha tọgbọ chakoo, mee **Jiri Cursor Banye** ọzọ ma ọ bụ bubata token ọzọ
 (mbubata IDE naanịzi adịghị mkpa).
 
-## Turn tọgbọ chakoo / ojiji agwụla
+## Ihe efu tụgharịrị / enweghị ojiji
 
-Mgbe Cursor nabatara Run mana ọ naghị eweghachi ederede assistant ọ bụla (nke a na-emekarị
-mgbe ojiji premium gwụsịrị), OmniRoute na-egosi **429** bara uru (ihe ngosi quota) ma ọ bụ
-**502** nwere nduzi — ọ bụghị naanị “Provider weghachiri ọdịnaya tọgbọ chakoo”. A na-ekewa
-ọdịda streaming dịka `not_found: AI Model Not Found` (window ojiji agwụla) dịka
-**Oke ọsọ Cursor / ojiji agafeela**, ma ozi ahụ na-anọgide site na pipeline SSE
-(guard empty-stream a na-ekekọrịta anaghị edochi njehie e zigalarị). Lelee Oke Provider,
-nwalee model **`auto`**, ma ọ bụ bulie oke plan Cursor.
+Mgbe Cursor nabatara ọsọ mana ọ weghachighị ederede enyemaka (nke a na-ahụkarị mgbe ike gwụla iji ya eme ihe, ma ọ bụ atụmatụ ahụ agụnyeghị ihe nlereanya), OmniRoute na-ebuli ihe omume.** 429** (ntụgharị aka) ma ọ bụ a** 404** site na ntuzi aka — abụghị ihe efu "Onye na-eweta weghachiri ọdịnaya efu". 404 bụ nke etinyere na njikọ ahụ na ihe nlereanya (mkpọchi ihe atụ dị mkpụmkpụ), yabụ ụdị Cursor ndị ọzọ na-aga n'ihu na onye na-agbaji sekit adịghị emebi. A na-ekewa ọdịda ọdịda dị ka `not_found: AI Model Not Found` (window ojiji agwụla) dị ka** Oke Cursor / ojiji gafere** ma dowe ozi ahụ site na pipeline SSE (onye nche iyi efu na-ekekọrịta anaghị edegharị njehie ewepụtaralarị). Lelee oke ndị na-eweta, nwaa ụdị**`auto`** , ma ọ bụ welie oke atụmatụ Cursor.
 
 ## Ụdị client (headless)
 

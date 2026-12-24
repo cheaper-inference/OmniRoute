@@ -8,7 +8,7 @@
 
 OmniRoute espone un framework di competenze estensibile che consente ai modelli linguistici (e agli operatori) di comporre funzionalità riutilizzabili — da letture di file system e richieste HTTP all'esecuzione di codice in modalità sandbox e competenze di mercato curate.
 
-Una competenza è un'unità di lavoro con versione e definita da uno schema. OmniRoute può inserire competenze come definizioni di strumenti nelle richieste in uscita, intercettare le chiamate di strumenti in ritorno dal modello, eseguire il gestore corrispondente e restituire il risultato al modello in modo che la conversazione possa continuare. Il modello non vede mai l'implementazione — ma solo l'interfaccia dello strumento.
+Una competenza è un'unità di lavoro con versione e definita da uno schema. OmniRoute può inserire competenze come definizioni di strumenti nelle richieste in uscita, intercettare le chiamate di strumenti di ritorno dal modello, eseguire il gestore corrispondente e, su richieste non in streaming con il ciclo di strumenti di proprietà del server attivato, restituire il risultato al modello in modo che la conversazione possa continuare (vedere [Streaming e ciclo di strumenti di proprietà del server](#streaming-and-the-server-owned-tool-loop) ). Il modello non vede mai l'implementazione — ma solo l'interfaccia dello strumento.
 
 ---
 
@@ -36,41 +36,42 @@ Per il catalogo delle competenze dell'agente, il generatore, gli strumenti MCP e
 
 ## Concetti
 
-### Fonti delle skill
+### Fonti di abilità
 
-Nello stesso registro coesistono tre fonti di skill:
+Tre fonti di competenze coesistono nello stesso registro:
 
-1. **Skill integrate** (`src/lib/skills/builtins.ts`) — incluse con OmniRoute. Coprono i casi più comuni:
-   - `file_read`, `file_write` — spazio di lavoro in sandbox per chiave API in `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — HTTP in uscita tramite `safeOutboundFetch` con `guard: "public-only"`
-   - `web_search` — provider di ricerca sostituibile con caching (`executeWebSearch`)
-   - `eval_code` — esecuzione di `node` o `python` in una sandbox Docker
-   - `execute_command` — comando shell eseguito in una sandbox Docker
-   - `browser` — struttura di base supportata da Playwright, disabilitata per impostazione predefinita (`builtin/browser.ts`)
-2. **SkillsMP** (il Marketplace di OmniRoute) — recuperate da `https://skillsmp.com/api/v1/skills/search`. Richiede `skillsmpApiKey` nelle Impostazioni.
-3. **SkillsSH** (catalogo della community `skills.sh`) — recuperate da `https://skills.sh/api/search`. Non richiede autenticazione; il contenuto SKILL.md viene scaricato direttamente dai file raw di GitHub.
+1. **Competenze integrate** (`src/lib/skills/builtins.ts`) — fornito con OmniRoute. Coprire i casi comuni:
+   - `file_read`, `file_write` — area di lavoro sandbox per chiave API in `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — HTTP in uscita attraverso `safeOutboundFetch` con `guard: "public-only"`
+   - `web_search` — provider di ricerca collegabile con memorizzazione nella cache (`executeWebSearch`)
+   - `eval_code` — Esecuzione `node` o `python` in modalità sandbox Docker
+   - `execute_command` — Comando shell in modalità sandbox Docker
+2. **SkillsMP** (il mercato OmniRoute ) — recuperato da `https://skillsmp.com/api/v1/skills/search`. Richiede `skillsmpApiKey` in Impostazioni.
+3. **SkillsSH** (catalogo della comunità `skills.sh` ) — recuperato da `https://skills.sh/api/search`. Nessuna autenticazione necessaria; contenuto SKILL.md estratto da GitHub grezzo.
 
-Un singolo "provider attivo" determina da quale catalogo la dashboard esegue le installazioni (`src/lib/skills/providerSettings.ts`). È possibile modificarlo in **Impostazioni → Memoria e skill**. Valore predefinito: `skillsmp`.
+Un singolo "provider attivo" controlla da quale catalogo viene installata la dashboard (`src/lib/skills/providerSettings.ts`). Passalo sotto** Impostazioni → Memoria e competenze** . Predefinito: `skillsmp`.
 
-### Identità delle skill
+### Identità di abilità
 
-Le skill sono identificate da `name@version` nel registro in memoria (`src/lib/skills/registry.ts`). La versione deve rispettare il formato semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` supporta i vincoli `^`, `~`, `>`, `>=`, `<`, `<=`, `==` e le corrispondenze esatte.
+Le competenze vengono digitate da `name@version` nel registro in memoria (`src/lib/skills/registry.ts`). La versione deve essere semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` comprende `^`, `~`, `>`, `>=`, `<`, `<=`, `==` e i vincoli di corrispondenza esatta.
 
-### Modalità delle skill
+### Modalità abilità
 
-Ogni skill dispone di una modalità runtime che determina quando viene inserita:
+Ogni abilità ha una modalità di runtime che controlla quando viene iniettata:
 
-| Modalità | Comportamento                                                                                                            |
-| -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `on`     | Sempre inserita come definizione di strumento                                                                            |
-| `off`    | Mai inserita, mai eseguibile                                                                                             |
-| `auto`   | Valutata rispetto alla richiesta in ingresso; inserita solo se il punteggio è ≥ `AUTO_MIN_SCORE` (valore predefinito: 3) |
+| Modalità | Comportamento                                                                                         |
+| -------- | ----------------------------------------------------------------------------------------------------- |
+| `on`     | Sempre inserito come definizione dello strumento                                                      |
+| `off`    | Mai iniettato, mai eseguibile                                                                         |
+| `auto`   | Segnato rispetto alla richiesta in arrivo; iniettato solo se punteggio ≥ `AUTO_MIN_SCORE` (default 3) |
 
-`auto` è il valore predefinito per le skill installate dal marketplace. `enabled=true` e `mode="off"` insieme significano "registrata ma inattiva": modificare `enabled` tramite la colonna legacy aggiorna anche `mode`, affinché i percorsi di codice meno recenti rimangano coerenti (`src/app/api/skills/[id]/route.ts`).
+`auto` è l'impostazione predefinita per le competenze installate sul marketplace. `enabled=true` e `mode="off"` insieme significano "registrato ma inattivo" — attivando `enabled` tramite la colonna legacy aumenta anche `mode` in modo che i percorsi di codice più vecchi rimangano coerenti (`src/app/api/skills/[id]/route.ts`).
+
+Le competenze vengono inserite solo nelle richieste che OmniRoute esegue non in streaming, quindi una richiesta con `"stream": true` normalmente non ne ottiene nessuna, qualunque sia la modalità. Consulta [Streaming e il ciclo degli strumenti di proprietà del server](#streaming-and-the-server-owned-tool-loop).
 
 ### Stato (esecuzioni)
 
-Le esecuzioni delle skill vengono registrate nella tabella `skill_executions` con i seguenti stati (`src/lib/skills/types.ts`):
+Le esecuzioni delle abilità vengono tracciate nella tabella `skill_executions` con i seguenti stati (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -84,44 +85,55 @@ enum SkillStatus {
 
 ### Cache del registro
 
-`SkillRegistry` è un singleton con una cache TTL di 60 secondi (`registry.ts:14`). `loadFromDatabase()` è idempotente ed elimina le chiamate simultanee duplicate tramite `pendingLoad`. Qualsiasi operazione di scrittura (`register`/`unregister`/`unregisterById`) invalida la cache. È possibile cercare le versioni tramite `getSkillVersions(name)` e `resolveVersion(name, constraint)`.
+`SkillRegistry` è un singleton con una cache TTL di 60 secondi (`registry.ts:14`). `loadFromDatabase()` è idempotente e deduplica le chiamate simultanee tramite `pendingLoad`. Qualsiasi scrittura (`register`/`unregister`/`unregisterById`) invalida la cache. Cerca le versioni tramite `getSkillVersions(name)` e `resolveVersion(name, constraint)`.
 
-### Inserimento in base al provider
+### Iniezione consapevole del provider
 
-`injectSkills()` in `src/lib/skills/injection.ts` è il punto di ingresso che converte le skill registrate in definizioni di strumenti specifiche per il provider:
+`injectSkills()` in `src/lib/skills/injection.ts` è il punto di ingresso che trasforma le competenze registrate in definizioni di strumenti specifici del fornitore:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Il nome dello strumento viene codificato come `name@version`, in modo che il gestore possa selezionare la versione corretta quando il modello lo richiama.
+Il nome dello strumento è codificato come `name@version` in modo che il gestore possa scegliere la versione corretta quando il modello la richiama.
 
-### Punteggio AUTO
+### AUTO Punteggio
 
-Quando `mode="auto"`, ogni skill candidata viene valutata rispetto al contesto della richiesta (`scoreAutoSkill()` in `injection.ts`):
+Quando `mode="auto"`, a ciascuna abilità del candidato viene assegnato un punteggio rispetto al contesto della richiesta (`scoreAutoSkill()` in `injection.ts`):
 
-| Segnale                                                                    | Punti        |
-| -------------------------------------------------------------------------- | ------------ |
-| Il nome della skill appare testualmente nel contesto                       | +6           |
-| Ogni token del nome corrisponde a un token del contesto                    | +2           |
-| Ogni sottostringa dei tag corrisponde al contesto                          | +3           |
-| Ogni token della descrizione corrisponde al contesto                       | +1           |
-| Il motivo in background corrisponde a un token del nome                    | +2 per token |
-| Il motivo in background corrisponde a un tag                               | +2 per token |
-| L'indicazione del provider nei tag corrisponde al provider della richiesta | +2 / −2      |
+| Segnale                                                                      | Punti           |
+| ---------------------------------------------------------------------------- | --------------- |
+| Il nome della competenza appare letterale nel contesto                       | +6              |
+| Ogni token del nome corrisponde a un token del contesto                      | +2              |
+| Ogni sottostringa del tag corrisponde al contesto                            | +3              |
+| Ogni token di descrizione corrisponde al contesto                            | +1              |
+| Il motivo dello sfondo corrisponde a un token del nome                       | + 2 per gettone |
+| Il motivo dello sfondo corrisponde a un tag                                  | + 2 per gettone |
+| Il suggerimento del provider nei tag corrisponde al provider della richiesta | +2 / −2         |
 
-Vengono inserite le prime `AUTO_MAX_SKILLS = 5` skill con `score >= AUTO_MIN_SCORE = 3`. Le parità vengono risolte in base a `installCount` (decrescente), quindi al nome in ordine alfabetico (`injection.ts:225-235`).
+Vengono iniettate le migliori abilità `AUTO_MAX_SKILLS = 5` con `score >= AUTO_MIN_SCORE = 3`. I legami di parità vengono risolti da `installCount` (desc), quindi dal nome alfabetico (`injection.ts:225-235`).
 
-### Intercettazione delle chiamate agli strumenti
+### Intercettazione delle chiamate degli strumenti
 
-`handleToolCallExecution()` in `src/lib/skills/interception.ts` viene invocato dal gestore della chat dopo che il provider upstream restituisce una risposta contenente una chiamata a uno strumento:
+`handleToolCallExecution()` in `src/lib/skills/interception.ts` viene invocato dal gestore della chat dopo che l'upstream restituisce una risposta di chiamata allo strumento:
 
-1. `extractToolCalls()` legge i formati specifici del provider (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Gli alias degli strumenti integrati (ad es. `omniroute_web_search` → `web_search`) vengono risolti per primi. I gestori integrati vengono eseguiti inline.
-3. Tutto il resto viene instradato tramite `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. I risultati vengono reinseriti nella risposta — elementi `tool_results`, `function_call_output` o blocchi Anthropic `tool_result`, a seconda dei casi.
+1. `extractToolCalls()` legge forme specifiche del provider (OpenAI `tool_calls` / Risposte `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Gli alias degli strumenti integrati (ad esempio `omniroute_web_search` → `web_search`) vengono risolti per primi. I gestori incorporati vengono eseguiti in linea.
+3. Qualsiasi altra cosa passa attraverso `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. I risultati vengono reinseriti nella risposta: un array `tool_results` nei Completamenti chat, elementi `function_call_output` nelle Risposte API e blocchi di testo semplice dell'assistente nei Messaggi Anthropic, perché Anthropic accetta i blocchi `tool_result` solo nei messaggi degli utenti. L'eccezione è `omniroute_web_search`, che diventa una coppia `server_tool_use` + `web_search_tool_result`.
 
-`customSkillExecutionEnabled` nel contesto di esecuzione può essere impostato su `false` per consentire esclusivamente l'intercettazione integrata (utilizzato dai percorsi di richiesta che disabilitano esplicitamente i gestori definiti dall'utente).
+`customSkillExecutionEnabled` nel contesto di esecuzione può essere impostato su `false` per consentire solo l'intercettazione incorporata (utilizzata dai percorsi di richiesta che disabilitano esplicitamente i gestori definiti dall'utente).
+
+### Streaming e il ciclo degli strumenti di proprietà del server
+
+Le competenze e gli strumenti di memoria integrati vengono inseriti solo nelle richieste che OmniRoute esegue non in streaming (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute intercetta le chiamate agli strumenti solo sul percorso non di streaming e un client di streaming esegue i propri strumenti da solo, quindi una richiesta con `"stream": true` non riceve strumenti inseriti e non gli viene mai consegnato uno strumento che non ha dichiarato. L'eccezione è un client API di risposte in streaming, o un client Claude instradato a Cursor, che dichiara uno strumento `web_search` OmniRoute sostituisce con il proprio fallback: OmniRoute esegue quella richiesta non in streaming e riproduce la risposta finale come SSE (`open-sse/handlers/chatCore.ts`), quindi segue le regole di non streaming riportate di seguito. Un agente di streaming che necessita di competenze o memoria può invece chiamarli tramite MCP, con gli strumenti `omniroute_skills_*` (vedi [Strumenti MCP](#mcp-tools) ) e gli strumenti `omniroute_memory_*`.
+
+Su una richiesta non in streaming, ciò che accade dopo che il modello chiama una competenza inserita dipende dal flag della funzionalità `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), che è disattivato per impostazione predefinita:
+
+- **Flag disattivato (impostazione predefinita).** OmniRoute esegue l'abilità e aggiunge il risultato alla risposta, come descritto in [Intercettazione chiamata strumento](#tool-call-interception), ma non chiama nuovamente il modello, quindi il modello non vede mai il risultato. Nei completamenti chat la risposta termina comunque con la chiamata allo strumento del modello (`finish_reason: "tool_calls"`) e riporta l'output in `tool_results`. Per continuare, il cliente deve inviare lui stesso il risultato.
+- **Bandiera accesa.** Per i completamenti chat (`/v1/chat/completions`) e i messaggi Anthropic (`/v1/messages`), OmniRoute invia i risultati delle competenze al modello e restituisce la risposta successiva del modello (`src/lib/skills/serverOwnedToolLoop.ts`). Effettua al massimo 3 chiamate di follow-up (`MAX_FOLLOW_UPS`) entro un budget di 120 secondi (`LOOP_BUDGET_MS`). Il ciclo si interrompe presto e la risposta porta con sé i risultati delle competenze raccolti fino a quel momento, quando il modello chiama anche uno strumento dichiarato dal cliente, quando l'output dello strumento raggiunge il limite di dimensione o quando il conteggio dei follow-up o il budget temporale si esaurisce.
+
+Il ciclo viene eseguito solo per questi due APIs. Non viene mai eseguito per richieste di streaming o per le risposte API (`/v1/responses`), qualunque sia il flag (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). L'esecuzione su richieste di streaming viene tracciata in [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ Immagini consentite per impostazione predefinita: `alpine:3.20`, `node:22-alpine
 
 ---
 
-## Esecutore ibrido (anteprima)
-
-`src/lib/skills/hybrid.ts` definisce un `HybridExecutor` che decide, per ogni chiamata, tra l'esecuzione `direct` (nel processo) e `sandbox`, con un percorso di nuovo tentativo `autoUpgrade` in caso di errori di timeout o memoria. Le implementazioni integrate `directExecutor` / `sandboxRunner` sono stub (`executeDirect`, `executeInSandbox` restituiscono oggetti segnaposto): considera questo modulo come un contratto in fase di sviluppo. L'esecuzione effettiva continua a passare attraverso `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Archiviazione
 
 Lo schema è definito in due migrazioni:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-La stringa `handlerCode` è a** ricerca del nome del gestore** — codice non eseguibile. L'esecutore lo mappa tramite `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Le installazioni del Marketplace memorizzano il testo SKILL.md in questo campo come documentazione e instradano l'esecuzione tramite chiamate agli strumenti generati dal modello. La fonte arbitraria fornita dall'utente non viene valutata.
+La stringa `handlerCode` è a** ricerca del nome del gestore** — codice non eseguibile. L'esecutore lo mappa tramite `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Le installazioni del Marketplace memorizzano invece il testo `SKILL.md` in questo campo: quando il modello richiama tale strumento, OmniRoute restituisce quel testo come risultato dello strumento, fino a 32.000 caratteri e con un avviso quando è stato troncato. La fonte arbitraria fornita dall'utente non viene valutata e non viene eseguito alcun codice da un mercato.
 
 ---
 
@@ -257,20 +263,14 @@ Consulta [MCP-SERVER.md](./MCP-SERVER.md) per la configurazione del trasporto e 
 
 ---
 
-## Integrazione A2A
+## Aggiunta di una nuova abilità incorporata
 
-`src/lib/skills/a2a.ts` esporta il descrittore della skill A2A `memory_aware_routing` e una funzione helper `registerA2ASkill(registry)`. Le skill A2A personalizzate si trovano in `src/lib/a2a/skills/` e vengono inoltrate tramite `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Consulta [A2A-SERVER.md](./A2A-SERVER.md) per il ciclo di vita completo delle attività.
-
----
-
-## Aggiunta di una nuova skill integrata
-
-1. **Definisci l'handler** in `src/lib/skills/builtins.ts` (o in un file adiacente all'interno di `src/lib/skills/builtin/`). Firma: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Percorso del codice in sandbox?** Chiama `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Usa `normalizeImage()` rispetto all'elenco consentito.
-3. **Percorso del filesystem?** Passalo sempre attraverso `resolveWorkspacePath(input, context)` prima di accedere al disco.
-4. **Chiamata di rete?** Usa `safeOutboundFetch` con `guard: "public-only"`; sanitizza gli header tramite `sanitizeHeaders()`.
-5. **Registra** aggiungendo la voce a `builtinSkills` (oppure chiamando una funzione nello stile di `registerBrowserSkill(executor)` all'avvio).
-6. **Collega gli alias degli strumenti integrati** (facoltativo) in `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) se il modello upstream emette un nome diverso.
+1. **Definire il gestore** `src/lib/skills/builtins.ts`. Firma: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Percorso del codice in modalità sandbox?** Chiama `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Utilizza `normalizeImage()` contro la lista consentita.
+3. **Percorso del file system?** Passare sempre dalla `resolveWorkspacePath(input, context)` prima di toccare il disco.
+4. **Chiamata in rete?** Usa `safeOutboundFetch` con `guard: "public-only"`; disinfettare le intestazioni tramite `sanitizeHeaders()`.
+5. **Registro** aggiungendo la voce a `builtinSkills`.
+6. **Collegare gli alias degli strumenti incorporati** (facoltativo) in `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) se il modello upstream emette un nome diverso.
 7. **Test** in `src/lib/skills/__tests__/` (Vitest).
 
 ---
@@ -297,44 +297,43 @@ Consulta [MCP-SERVER.md](./MCP-SERVER.md) per la configurazione del trasporto e 
 
 ---
 
-## Ciclo di esecuzione (v3.8.16+)
+## Ciclo di vita di esecuzione (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) è un **singleton** che gestisce ogni invocazione delle skill. Comprenderne il ciclo di vita è fondamentale per eseguire il debug di timeout, tentativi ripetuti e stato dell'esecuzione.
+Lo `SkillExecutor` (`src/lib/skills/executor.ts`) è a** singleton** che gestisce ogni invocazione di abilità. Comprenderne il ciclo di vita è fondamentale per eseguire il debug di timeout, tentativi e stato di esecuzione.
 
 ### Il ciclo di vita in 5 fasi
 
 ```
-   execute() chiamato
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← in coda, non ancora avviato (riga DB creata)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ avvio dell'handler
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← handler invocato con timeout
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (nessun altro percorso — terminato dal processo padre)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Riga DB aggiornata con stato, output, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Configurazione predefinita
 
-| Impostazione | Valore predefinito | Configurabile tramite                |
-| ------------ | ------------------ | ------------------------------------ |
-| `timeout`    | `30000` (30s)      | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`                | `skillExecutor.setMaxRetries(count)` |
+| Collocamento | Predefinito        | Configurabile tramite          |
+| ------------ | ------------------ | ------------------------------ |
+| `timeout`    | `30000` (anni '30) | `skillExecutor.setTimeout(ms)` |
 
-> **Importante**: l'executor è un singleton — chiamare `setTimeout()` influisce globalmente su tutte le invocazioni successive. I timeout specifici per singola skill non sono attualmente supportati; se sono necessari timeout diversi per ciascuna skill, avvia processi separati oppure crea un fork dell'executor.
+> **Importante** : L'esecutore è un singleton — che chiama `setTimeout()` e influisce su tutte le successive invocazioni a livello globale. I timeout per specialità non sono attualmente supportati; se hai bisogno di timeout diversi per abilità, invia processi separati o esegui il fork dell'esecutore.
 
 ### Valori di stato
 
@@ -342,48 +341,45 @@ Da `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // In coda, non ancora avviato
-  RUNNING = "running", // Handler invocato
-  SUCCESS = "success", // L'handler ha restituito un output valido
-  ERROR = "error", // L'handler ha generato un'eccezione
-  TIMEOUT = "timeout", // Ha superato il timeout dell'executor
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Nota**: lo stato `TIMEOUT` è definito nell'enum, ma **non viene effettivamente scritto nel DB** dall'attuale implementazione dell'executor — i timeout vengono riportati come `ERROR` con il messaggio `"Skill execution timed out"`. L'enum di stato è riservato per utilizzi futuri.
+> **Nota** : Lo stato `TIMEOUT` è definito nell'enumerazione ma lo è** non effettivamente scritto su DB** dall'attuale implementazione dell'esecutore i timeout — vengono visualizzati come `ERROR` con il messaggio `"Skill execution timed out"`. L'enumerazione status è riservata per uso futuro.
 
 ### Ispezione delle esecuzioni
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Ottiene un'esecuzione specifica tramite ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Elenca le esecuzioni recenti per una chiave API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Conta il numero totale di esecuzioni
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Comportamento dei tentativi ripetuti
+### Riprova il comportamento
 
-L'impostazione `maxRetries` viene memorizzata, ma **non è attualmente utilizzata** dal metodo `execute()` dell'executor, che esegue un solo tentativo. Il valore `maxRetries` è esposto per implementazioni future e per gli hook che devono leggerlo.
+L'esecutore non riprova. Il suo metodo `execute()` effettua un singolo tentativo. `maxRetries` è ancora un campo della configurazione della skill (`SkillConfigSchema` in `src/lib/skills/schemas.ts`, default `3`), ma l'esecutore non lo legge.
 
-Per il momento, i tentativi ripetuti devono essere implementati all'interno dell'handler della skill stessa. Le skill
-integrate vengono registrate nell'executor (ad es. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` in `src/lib/skills/builtin/`); qualsiasi handler
-registrato può includere il proprio ciclo di tentativi:
+Per ora, i nuovi tentativi devono essere implementati all'interno dello stesso gestore delle abilità. Le competenze integrate vengono registrate a carico dell'esecutore (es. `registerBuiltinSkills(executor)`); qualunque gestore tu registri può eseguire il wrap del proprio ciclo di tentativi:
 
 ```ts
-// all'interno dell'handler di una skill
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ documento; non esiste una soglia decimale in stile `0.6` né alcun sistema di pu
 
 ---
 
-## Catalogo delle skill integrate
+## Catalogo delle competenze integrato
 
-OmniRoute include un insieme selezionato di skill integrate in `src/lib/skills/builtin/`. Le più comuni sono:
-
-### Skill di automazione del browser
-
-La skill del browser (`src/lib/skills/builtin/browser.ts`) fornisce l'automazione headless del browser tramite Playwright/Puppeteer. **È implementata, ma non è inclusa nel catalogo predefinito delle skill**: per utilizzarla, installa separatamente il plugin dell'estensione del browser.
-
-```ts
-// Abilita nella configurazione
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Richiedi sempre un'invocazione esplicita
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s per il caricamento delle pagine
-  maxRetries: 1,
-};
-```
+OmniRoute viene fornito con un set curato di competenze integrate (`src/lib/skills/builtins.ts`). I più comuni:
 
 ### Altre categorie integrate
 
-| Categoria         | Skill                                         | Modalità |
-| ----------------- | --------------------------------------------- | -------- |
-| I/O dei file      | `file_read`, `file_write`                     | AUTO     |
-| HTTP              | `http_request`                                | AUTO     |
-| Ricerca           | `web_search`                                  | AUTO     |
-| Esecuzione codice | `eval_code` (JavaScript/Python in sandbox)    | HYBRID   |
-| Sistema           | `execute_command` (esecuzione CLI in sandbox) | MANUAL   |
+| Categoria   | Competenze                                             | Modalità |
+| ----------- | ------------------------------------------------------ | -------- |
+| File I/O    | `file_read`, `file_write`                              | AUTO     |
+| HTTP        | `http_request`                                         | AUTO     |
+| Ricerca     | `web_search`                                           | AUTO     |
+| Codice Esec | `eval_code` ( JavaScript/Python in modalità sandbox)   | HYBRID   |
+| Sistema     | `execute_command` (esecuzione CLI in modalità sandbox) | MANUAL   |
 
-### Aggiunta di una skill personalizzata
+### Aggiunta di un'abilità personalizzata
 
-Consulta [SDK dei plugin e integrazione delle skill](./PLUGIN_SDK.md) per scoprire come aggiungere una skill personalizzata tramite il sistema di plugin.
+Consulta l' [integrazione del plugin SDK e delle competenze](./PLUGIN_SDK.md) per sapere come aggiungere una competenza personalizzata tramite il sistema di plugin.
 
 ---
 

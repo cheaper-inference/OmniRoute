@@ -4,11 +4,21 @@
 
 ---
 
-Przekaźniki (Vercel, Deno, Cloudflare) kończą połączenie z dostawcą na
-backendzie serverless, dzięki czemu OmniRoute może kierować ruch wychodzący ze
-stabilnego regionu, jednocześnie przechowując klucz API dostawcy po stronie
-serwera. Ten dokument opisuje dwa tryby awarii występujące w środowisku
-produkcyjnym oraz dostarczane przez OmniRoute sposoby ich usuwania.
+Przekaźniki (Vercel, Deno, Cloudflare) kończą połączenie nadrzędne na backendie bezserwerowym, dzięki czemu OmniRoute może wyjść ze stabilnego regionu, zachowując klucz API dostawcy po stronie serwera. Ten dokument obejmuje lokalną weryfikację poświadczeń, bezpośrednią diagnostykę wyzwań Cloudflare i ścieżki odzyskiwania.
+
+## Najpierw sprawdź wybrany wiersz
+
+W** Ustawienia → Pula proxy** , znajdź punkt końcowy używany przez Twoje zadanie i kliknij** Test** (`POST /api/settings/proxy/test` z `proxyId`). Gdy podano `proxyId`, sonda rozpoznaje zapisany host, typ i poświadczenia po stronie serwera razem z bazy danych, zamiast pozwalać, aby pola dostarczone przez osobę wywołującą zastąpiły miejsce docelowe.
+
+| Odkrycie                                  | Znaczenie / `authStatus`                                                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Brak autoryzacji lub jest ona zamaskowana | Pusta lub zredagowana (`***`) wartość — `authStatus: "missing"` przed kontaktem z przekaźnikiem.                                                                   |
+| Nie można odszyfrować lokalnie            | Przechowywanego `relayAuthEnc` nie można odszyfrować za pomocą `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` przed skontaktowaniem się z przekaźnikiem. |
+| Relay odrzucił jego referencje            | Cloudflare Pracownik odrzucił bezpośrednie wyzwanie bez celu (`x-omniroute-relay-check`) za pomocą `401` — `authStatus: "rejected"`.                               |
+| Relay przyjął jego referencje             | Cloudflare Pracownik przeszedł bezpośrednie wyzwanie (`204`) — `authStatus: "accepted"` (401/403 pochodzi z polityki hostingowej lub od źródła).                   |
+| Nieznane pochodzenie 401 lub 403          | Nie zwrócono żadnego dowodu wyzwania (np. starszy pracownik, Deno, Vercel) — `authStatus: "unknown"`.                                                              |
+
+Zaktualizowane procesy robocze Cloudflare wiążą sekret przekaźnika poprzez wiązanie pracownika `secret_text` `OMNIROUTE_RELAY_AUTH` zamiast osadzać token w przesłanej treści skryptu i odpowiadają na bezpośrednią sondę `GET` pozbawioną celu, przenoszącą `x-omniroute-relay-check`.
 
 ## Jak przechowywane jest uwierzytelnianie przekaźnika
 
@@ -23,31 +33,19 @@ proces wdrażania zapisuje token uwierzytelniający przekaźnika w polu JSON
 Podczas obsługi żądania funkcja `extractRelayAuth(notes)` zwraca dostępną
 postać tokenu, dzięki czemu przekaźnik działa również po ponownym uruchomieniu.
 
-## Tryb awarii 1 — token niemożliwy do odszyfrowania po rotacji klucza
+## Tryb awarii 1 nieodszyfrowany token — po obróceniu klucza
 
-**Objaw:** przekaźniki, które wcześniej działały, zwracają teraz błędy
-`401`/uwierzytelniania od dostawcy po rotacji zmiennej
-`STORAGE_ENCRYPTION_KEY` w środowisku lub menedżerze sekretów. Zapisanego bloku
-`relayAuthEnc` nie można już odszyfrować, dlatego `extractRelayAuth` zwraca
-pusty ciąg, a przekaźnik nie wysyła danych uwierzytelniających.
+**Objaw:** przekaźniki, które wcześniej działały, teraz zwracają błędy `401`/auth po zmianie środowiska lub menedżera sekretów `STORAGE_ENCRYPTION_KEY`. Przechowywanego obiektu blob `relayAuthEnc` nie można już odszyfrować, więc `extractRelayAuth` zwraca pusty ciąg znaków, a przekaźnik nie wysyła żadnego uwierzytelnienia.
 
-**Rozwiązanie — naprawa w miejscu (bez ponownego wdrażania):**
+**Naprawa odzyskiwania — na miejscu (bez ponownego wdrożenia):**
 
-1. Otwórz **Settings → Proxy Pool**.
-2. Wiersze przekaźników bez danych uwierzytelniających zawierają żółtą etykietę
-   `auth missing` oraz przycisk **Repair**.
-3. Kliknij **Repair**. OmniRoute wywoła
-   `POST /api/settings/proxies/[id]/repair-relay`, co spowoduje:
-   - odszyfrowanie `relayAuthEnc` przy użyciu **bieżącego** klucza,
-   - ponowne zapisanie `relayAuth` jako zwykłego tekstu w `notes`,
-   - zwrócenie `{ repaired: true, mode: "recovered" }`.
+1. Otwarte** Ustawienia → Pula proxy** .
+2. Wiersze przekaźników, których brakuje uwierzytelnienia, są oznaczone żółtą plakietką `auth missing` i a** Naprawa** przycisk.
+3. Trzask** Naprawa** . OmniRoute wywołuje `POST /api/settings/proxies/[id]/repair-relay`, aby sprawdzić lokalną czytelność:
+   - jeśli istnieje czytelny tekst jawny lub zaszyfrowane dane uwierzytelniające, zwraca `200 { repaired: false, mode: "noop" }` bez mutowania przechowywanych notatek;
+   - jeśli brakuje poświadczeń lub nie można ich odszyfrować (niezgodność lub utrata `STORAGE_ENCRYPTION_KEY` ), zwraca `409` z `error.details.mode: "redeploy"` i `error.details.authState`, aby odzyskiwanie mogło zostać ponownie wdrożone jawnie.
 
-Przekaźnik wznawia obsługę żądań bez konieczności ponownego wprowadzania
-danych uwierzytelniających wdrożenia.
-
-To rozwiązanie działa tylko wtedy, gdy bieżący `STORAGE_ENCRYPTION_KEY` nadal
-może odszyfrować blok. Jeśli klucz został obrócony **bez** migracji, bloku nie
-można odzyskać.
+Działa to tylko wtedy, gdy bieżący `STORAGE_ENCRYPTION_KEY` nadal może odszyfrować obiekt BLOB. Jeśli obróciłeś klucz** bez** migracji, obiektu BLOB nie da się odzyskać.
 
 ## Tryb awarii 2 — token niemożliwy do odzyskania (stary klucz został zastąpiony)
 
@@ -85,12 +83,10 @@ Wysoki odsetek `x-relay-fallback` przy niskiej wartości `relayAlive` oznacza,
 że backend sidecar działa nieprawidłowo. Należy go naprawić albo zmienić
 strategię backendu przekaźnika na `ts` (zobacz `RELAY_BACKEND_STRATEGY.md`).
 
-## Dokumentacja API
+## odniesienie API
 
-| Metoda | Ścieżka                                   | Treść                   | Powodzenie                                                                                                                                | Niepowodzenie                                                                                                    |
-| ------ | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` po ponownym uzyskaniu; `200 { repaired: false, mode: "noop" }`, gdy zwykły tekst już istnieje | `409 { mode: "redeploy" }` — brak możliwości odzyskania; `400` — typ inny niż przekaźnik; `404` — nie znaleziono |
+| Metoda | Ścieżka                                   | Ciało                   | Sukces                                                                                                             | Awaria                                                                                                                       |
+| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` gdy lokalnie można odczytać zwykły tekst lub zaszyfrowane uwierzytelnienie | `409 { mode: "redeploy", details: { authState } }` nie do odzyskania; `400` nie jest typem przekaźnika; Nie znaleziono `404` |
 
-Trasa listy `GET /api/settings/proxies` dołącza do każdego elementu pozbawiony
-sekretów obiekt `relayInfo: { isRelay, authMissing, repairMode }`, dzięki czemu
-panel może wyświetlić opcję naprawy bez ujawniania tokenu.
+Lista tras `GET /api/settings/proxies` dołącza wolny od tajemnic `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` do każdego elementu, dzięki czemu pulpit nawigacyjny może renderować afordancje napraw i edytować notatki użytkownika bez ujawniania tokena.
