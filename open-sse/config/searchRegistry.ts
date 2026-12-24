@@ -735,6 +735,25 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,
   },
+
+  fastcrw: {
+    id: "fastcrw",
+    name: "fastCRW",
+    baseUrl: "https://api.fastcrw.com/v1/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // https://fastcrw.com/pricing: a search costs 2 credits, at $0.0026 each on the entry plan.
+    costPerQuery: 0.0052,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
 };
 
 /** Summarize published recurring search quotas, excluding the unmetered sentinel. */

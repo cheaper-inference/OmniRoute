@@ -1973,6 +1973,19 @@
         "url": "https://serply.io/terms",
         "checkedAt": "2026-12-24"
       }
+    },
+    {
+      "providerId": "fastcrw",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.fastcrw.com/credit-costs",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "The FREE plan gives 1000 free credits once, for the lifetime of the account, not monthly, and they never reset: 500 at signup and up to 500 more from onboarding tasks.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://fastcrw.com/terms",
+        "checkedAt": "2026-12-24"
+      }
     }
   ],
   "contributorPending": [
@@ -12644,6 +12657,38 @@
           },
           "source": "official-doc",
           "sourceUrl": "https://serply.io/docs/resources/google-search",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "fastcrw": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://fastcrw.com/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastcrw.com/api-reference/search",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastcrw.com/api-reference/search",
           "checkedAt": "2026-12-24"
         }
       ],

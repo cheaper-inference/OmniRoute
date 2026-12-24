@@ -52,6 +52,11 @@
       "status": 400,
       "throws": true
     },
+    "fastcrw": {
+      "message": "Provider \"fastcrw\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "firecrawl": {
       "message": "Provider \"firecrawl\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,

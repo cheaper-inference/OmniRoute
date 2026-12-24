@@ -360,6 +360,14 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
     url: "https://api.serply.io/v1/search/?q=test&num=1",
     init: { method: "GET", headers: { Accept: "application/json", "X-Api-Key": apiKey } },
   }),
+  fastcrw: (apiKey) => ({
+    url: "https://api.fastcrw.com/v1/search",
+    init: {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ query: "test", limit: 1 }),
+    },
+  }),
   // ── Web-fetch providers (#4401) ──
   // firecrawl / jina-reader were added as webFetch-kind providers in #2645 with their
   // own executors but no validator, so the dashboard "Validate" step returned

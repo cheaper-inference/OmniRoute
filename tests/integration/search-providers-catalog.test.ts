@@ -48,13 +48,13 @@ const route = await import("../../src/app/api/search/providers/route.ts");
 // Constants
 // ---------------------------------------------------------------------------
 
-// 32 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
+// 33 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
 // firecrawl, google-pse, linkup, searchapi, youcom, searxng, ollama, zai, jina-search,
 // anysearch-search, context7 (#11140), duckduckgo-free, x-search, xquik-search,
 // parallel-search, kimi-search, keenable-search, codex-search, aimlapi-search,
 // desearch-search (#22502), serpsearch-search, outcrawl, wikipedia-search,
-// serpbase-search, serply-search.
-const EXPECTED_SEARCH_COUNT = 32;
+// serpbase-search, serply-search, fastcrw.
+const EXPECTED_SEARCH_COUNT = 33;
 const EXPECTED_FETCH_COUNT = 10;
 const EXPECTED_TOTAL = EXPECTED_SEARCH_COUNT + EXPECTED_FETCH_COUNT;
 

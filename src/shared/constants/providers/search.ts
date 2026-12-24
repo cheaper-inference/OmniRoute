@@ -379,4 +379,19 @@ export const SEARCH_PROVIDERS = {
     authHint: "API key from the Serply dashboard",
     serviceKinds: ["webSearch"],
   },
+  fastcrw: {
+    id: "fastcrw",
+    alias: "fastcrw",
+    name: "fastCRW",
+    icon: "travel_explore",
+    color: "#EA580C",
+    textIcon: "FC",
+    website: "https://fastcrw.com",
+    hasFree: true,
+    // https://docs.fastcrw.com/credit-costs
+    freeNote:
+      "Up to 1,000 one-time credits, with no card: 500 at signup and the rest from onboarding tasks. A search costs 2 credits.",
+    authHint: "API key from the fastCRW dashboard",
+    serviceKinds: ["webSearch"],
+  },
 };

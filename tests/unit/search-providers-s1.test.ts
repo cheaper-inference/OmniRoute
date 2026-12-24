@@ -85,6 +85,15 @@ const WAVE: MediaWaveExpectation[] = [
     quota: { amount: 0, unit: "queries", period: "month" },
     keyless: false,
   },
+  {
+    id: "fastcrw",
+    alias: "fastcrw",
+    collection: "SEARCH_PROVIDERS",
+    endpoints: { webSearch: { url: "https://api.fastcrw.com/v1/search", authHeader: "bearer" } },
+    hasFree: true,
+    quota: { amount: 0, unit: "queries", period: "month" },
+    keyless: false,
+  },
 ];
 const WAVE_MONTHLY_QUERIES = 1_000 + 200;
 
@@ -503,6 +512,46 @@ test("serply caps the page at ten and starts at the offset", async (t) => {
   });
   assert.equal(init.redirect, "error");
   assert.equal(headers.get("X-Api-Key"), keyFor("serply-search"));
+});
+
+test("fastcrw sends the domains to include and drops the excluded ones itself", async (t) => {
+  const { status, data, url, init, headers } = await search(
+    t,
+    "fastcrw",
+    () =>
+      Response.json({
+        success: true,
+        data: [
+          { title: "First", url: "https://example.com/1", snippet: "One" },
+          { title: "Excluded", url: "https://ads.example.com/2", snippet: "" },
+        ],
+      }),
+    {
+      language: "pt",
+      time_range: "month",
+      filters: { include_domains: ["example.com"], exclude_domains: ["ads.example.com"] },
+    }
+  );
+  assert.equal(status, 200, JSON.stringify(data));
+  assert.deepEqual(found(data), [["First", "https://example.com/1", "One"]]);
+  assert.equal(data.usage.search_cost_usd, 0.0052);
+  assert.equal(url.href, "https://api.fastcrw.com/v1/search");
+  assert.equal(init.redirect, "error");
+  assert.equal(headers.get("Authorization"), `Bearer ${keyFor("fastcrw")}`);
+  assert.deepEqual(JSON.parse(String(init.body)), {
+    query: t.name,
+    limit: 5,
+    lang: "pt",
+    tbs: "qdr:m",
+    includeDomains: ["example.com"],
+  });
+});
+
+test("a fastcrw body without success is an error, not an empty page", async (t) => {
+  const { status } = await search(t, "fastcrw", () =>
+    Response.json({ success: false, error: "blocked" })
+  );
+  assert.equal(status, 502);
 });
 
 for (const { id } of WAVE) {
