@@ -218,3 +218,103 @@ test("#12547 generations combo still surfaces missing credentials for image targ
   // Image-capable targets were found (so NOT the filtering error); the failure is credentials.
   assert.ok(!JSON.stringify(body).includes("No images-capable targets"));
 });
+
+const AGNES_MODEL = "agnes/agnes-image-2.5-flash";
+const REF_B = dataUrlPng([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 2]);
+async function seedAgnesConnection() {
+  await providersDb.createProviderConnection({
+    provider: "agnes",
+    authType: "apikey",
+    name: "agnes-edit-test",
+    apiKey: "test-agnes-only",
+    isActive: true,
+    testStatus: "active",
+  });
+}
+function captureAgnesRequests() {
+  const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+    return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+  };
+  return calls;
+}
+test("Agnes edit accepts two multipart references and requests inline output", async () => {
+  await seedAgnesConnection();
+  const calls = captureAgnesRequests();
+  const form = new FormData();
+  form.set("model", AGNES_MODEL);
+  form.set("prompt", "Combine both references");
+  for (const ref of [REF_A, REF_B]) {
+    form.append(
+      "image[]",
+      new Blob([Buffer.from(ref.split(",")[1], "base64")], { type: "image/png" }),
+      "source.png"
+    );
+  }
+  const response = await imageEditRoute.POST(
+    new Request("http://localhost/v1/images/edits", { method: "POST", body: form })
+  );
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /apihub\.agnes-ai\.com\/v1\/images\/generations$/);
+  assert.deepEqual(calls[0].body.extra_body, {
+    image: [REF_A, REF_B],
+    response_format: "b64_json",
+  });
+  assert.equal(calls[0].body.return_base64, true);
+});
+test("Agnes backup runs through the actual edit combo after skipped Codex credentials", async () => {
+  await seedAgnesConnection();
+  await combosDb.createCombo({
+    name: "agnes-edit-backup-test",
+    strategy: "priority",
+    models: ["codex/gpt-image-2.6-sunburst", AGNES_MODEL],
+  });
+  const calls = captureAgnesRequests();
+  const response = await imageEditRoute.POST(editRequest("agnes-edit-backup-test", [REF_A, REF_B]));
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 1);
+  assert.deepEqual((calls[0].body.extra_body as { image: string[] }).image, [REF_A, REF_B]);
+});
+test("Agnes rejects masks rather than silently dropping them", async () => {
+  await seedAgnesConnection();
+  const calls = captureAgnesRequests();
+  const form = new FormData();
+  form.set("model", AGNES_MODEL);
+  form.set("prompt", "Edit only selected area");
+  const file = new Blob([Buffer.from(REF_A.split(",")[1], "base64")], { type: "image/png" });
+  form.set("image", file, "source.png");
+  form.set("mask", file, "mask.png");
+  const response = await imageEditRoute.POST(
+    new Request("http://localhost/v1/images/edits", { method: "POST", body: form })
+  );
+  assert.equal(response.status, 400);
+  assert.equal(calls.length, 0);
+  assert.match(JSON.stringify(await response.json()), /mask/i);
+});
+test("Agnes fallback generation sets inline response flags for an ordinary client", async () => {
+  await seedAgnesConnection();
+  await combosDb.createCombo({
+    name: "agnes-generation-backup-test",
+    strategy: "priority",
+    models: [AGNES_MODEL],
+  });
+  const calls = captureAgnesRequests();
+  const response = await executeImageCombo(
+    "agnes-generation-backup-test",
+    { model: "agnes-generation-backup-test", prompt: "A square", size: "1024x1024" },
+    {
+      request: new Request("http://localhost/v1/images/generations", { method: "POST" }),
+      policy: { apiKeyInfo: { id: "k", name: "k" } },
+    },
+    Date.now(),
+    createLog() as never
+  );
+  assert.equal(response.status, 200);
+  assert.equal(calls[0].body.return_base64, true);
+  assert.equal(
+    (calls[0].body.extra_body as { response_format: string }).response_format,
+    "b64_json"
+  );
+});

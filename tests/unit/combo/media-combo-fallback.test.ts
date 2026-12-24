@@ -222,3 +222,33 @@ test("isTerminalMediaFailure only continues on target-local status with a distin
     false
   );
 });
+
+for (const [status, error, expected] of [
+  [400, "Image edit failed", "terminal"],
+  [403, "moderation_blocked", "terminal"],
+  [429, "safety system refused", "terminal"],
+  [502, "ResponseAborted", "terminal"],
+  [429, "usage_limit_reached", "success"],
+] as const) {
+  test("Agnes quota-only combo: " + status + " " + error, async () => {
+    let calls = 0;
+    const result = await runImageComboTargets(
+      [{ modelStr: "codex/primary" }, { modelStr: "agnes/agnes-image-2.5-flash" }],
+      {
+        quotaOnlyFallback: true,
+        resolveProvider: (target) => ({
+          provider: target.modelStr.split("/")[0],
+          model: target.modelStr.split("/")[1],
+        }),
+        resolveCredentials: async () => ({ connectionId: "test" }),
+        isRateLimited: () => false,
+        dispatch: async () =>
+          ++calls === 1
+            ? { success: false, status, error }
+            : { success: true, data: { data: [{ b64_json: "image" }] } },
+      }
+    );
+    assert.equal(result.outcome, expected);
+    assert.equal(calls, expected === "terminal" ? 1 : 2);
+  });
+}
