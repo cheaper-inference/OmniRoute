@@ -1,1 +1,0 @@
-- **fix(env):** the server now starts with `OMNIROUTE_DISABLE_BACKGROUND_SERVICES=1`, the value in the VM deployment guide. The start check accepts the same on/off words as the background-service switch.
