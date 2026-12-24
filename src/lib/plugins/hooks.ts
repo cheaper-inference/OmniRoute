@@ -245,6 +245,7 @@ export interface PluginContext {
 const CREDENTIAL_HEADER_NAMES: ReadonlySet<string> = new Set([
   "authorization",
   "x-api-key",
+  "x-goog-api-key",
   "proxy-authorization",
   // The dashboard session token travels in a cookie.
   "cookie",

@@ -51,18 +51,23 @@ Kama orodha zilizo hapo juu, inabadilisha tu tangazo:
 - orodha ya dashibodi (`GET /api/models/catalog`, inayotumiwa na wachukuaji wa mfano) haijapunguzwa;
 - haijaakisiwa katika madimbwi ya wagombea wa `auto/*`, kwa hivyo mchanganyiko wa `auto/*` huweka kundi lao kamili.
 
-## Lean catalog (`leanCatalog`)
+## Katalogi konda (`leanCatalog`)
 
-Chaguo la tatu la boolean la hiari, `false` kwa chaguo-msingi, kwa wateja wanaoshindwa kuchakata orodha ndefu ya `/v1/models` iliyojaa vibadala vya sanisi (#9418, #13562). Swichi moja inatumika, kwa uorodheshaji wa umma pekee:
+boolean ya kuchagua kuingia, `false` kwa chaguo-msingi, kwa wateja wanaosonga kwenye orodha ndefu ya `/v1/models` iliyojaa vibadala vya sintetiki (#9418, #13562). Swichi moja inatumika, kwa uorodheshaji wa umma pekee:
 
-- `hideAutoCombos` — michanganyiko iliyojengewa ndani ya `auto/*` haitangazwi;
-- `hideNoThinkVariants` — nakala za `no-think/*` hazitangazwi;
-- hakuna vibadala vyenye kiambishi cha kiwango cha kufikiri (`-low` / `-medium` / `-high`), athari sawa na
-  `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
-- viambishi awali vya kanoni pekee — kila modeli huorodheshwa mara moja chini ya kitambulisho chake halisi cha mtoa huduma badala ya
-  mara mbili (lakabu + kanoni). Hoja ya wazi ya `?prefix=alias|canonical|dual` bado ina kipaumbele.
+- `hideAutoCombos` — michanganyiko ya `auto/*` iliyojengewa ndani haijatangazwa;
+- `hideNoThinkVariants` — vioo vya `no-think/*` havitangazwi;
+- hakuna viambishi vya kiambishi cha juhudi (`-low` / `-medium` / `-high`), athari sawa na `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- viambishi awali vya kisheria tu — kila modeli imeorodheshwa mara moja chini ya kitambulisho chake halisi cha mtoa huduma badala ya mara mbili (pak + kisheria). Hoja ya wazi `?prefix=alias|canonical|dual` bado itashinda.
 
-Michanganyiko yako mwenyewe inasalia kwenye orodha. Iwashe katika **Settings → Routing → Models API listing**, au kwa
-`PATCH /api/settings {"leanCatalog": true}`.
+Mchanganyiko wako mwenyewe hubaki kwenye orodha. Igeuze** Mipangilio → Uelekezaji wa Miundo ya → API uorodheshaji** , au na `PATCH /api/settings {"leanCatalog": true}`.
 
-Kama ilivyo kwa orodha nyingine kwenye ukurasa huu, inabadilisha tu utangazaji: kila kitambulisho kilichofichwa bado huelekezwa kinapotumwa wazi, na katalogi ya dashibodi (`GET /api/models/catalog`) haipunguzwi.
+Kama orodha zingine kwenye ukurasa huu inabadilisha tangazo pekee: kila kitambulisho kilichofichwa bado kinapitia kinapotumwa kwa uwazi, na katalogi ya dashibodi (`GET /api/models/catalog`) haijapunguzwa.
+
+## Mtoa huduma katika majina ya mifano (`catalogProviderInName`)
+
+boolean ya kujijumuisha, `false` kwa chaguo-msingi, kwa wateja wanaoonyesha `name` ya kielelezo pekee na kwa hivyo haiwezi kujua ni mtoa huduma gani ambaye njia za safu mlalo kwenda (#20369, #4516). Inapokuwa `true`, `name` ya kila safu ya mtoa huduma katika orodha ya umma huishia na ` · <Provider>`, kwa mfano `Claude Haiku 5.5 · OpenRouter`. Lebo hii inahitaji bendera `MODEL_CATALOG_INCLUDE_NAMES` kuwezeshwa, ambayo ndiyo chaguomsingi yake. Bendera hiyo inapozimwa, uorodheshaji huondoa `name` kutoka kwa kila safu, kwa hivyo kiambishi tamati hakionekani hata wakati `catalogProviderInName` ni kweli.
+
+Igeuze** Mipangilio → Uelekezaji wa Miundo ya → API uorodheshaji** , au na `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Mpangilio hubadilisha majina ya onyesho huku ukihifadhi modeli IDs, uelekezaji na vichujio vya katalogi. Inaweza kuwezeshwa kwa kujitegemea `leanCatalog`.

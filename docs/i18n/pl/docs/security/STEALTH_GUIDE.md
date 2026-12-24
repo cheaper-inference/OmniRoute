@@ -118,9 +118,9 @@ Dotyczy: bloków `system`, wszystkich `messages[].content` i `tools[].descriptio
 
 W przypadku przekaźników Anthropic innych firm, które akceptują tylko ruch „prawdziwego kodu Claude ”:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - domyślnie `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - Przełącznik „Włącz myślenie w wersji beta” dla każdego połączenia dodaje `redact-thinking-2026-02-12` gdy źródło danych zgodne CC szczególnie wymaga zredagowanych strumieni myślenia
 - Przełącznik „Włącz wyświetlanie podsumowania myślenia” dla każdego połączenia przechowuje `providerSpecificData.requestDefaults.summarizeThinking` i dodaje `display: "summarized"` do CC Zgodne żądania myślenia, które nie ustawiły jeszcze trybu wyświetlania
@@ -149,7 +149,7 @@ trasy `ANTIGRAVITY_CREDITS=always` (zużywane przez `open-sse/executors/antigrav
 
 Egzekwowanie uprawnień nadrzędnych jest włączone** stronie Google** , nie jest niczym, czemu OmniRoute może zapobiec. Nazwa env var i istniejące dokumenty sprawiają, że brzmi to jak bezpieczne pokrętło do przekręcenia; tak nie jest.
 
-**Dlaczego powoduje to bardziej agresywne wykrywanie nadużyć niż korzystanie wyłącznie z poziomu bezpłatnego:**
+**Dlaczego powoduje to bardziej agresywne wykrywanie nadużyć niż użycie wyłącznie bezpłatnego poziomu:**
 
 - Utrzymujące się automatyczne wydatki na pojedynczym koncie Google są oznaczane inaczej niż w przypadku bezpłatnego poziomu liczby trafień i zatrzymań.
 - Nadwyżki kredytów nie mają górnego limitu stawek, więc źle skonfigurowany klient może przepalić kilkaset USD w ciągu kilku minut i wyglądać jak odsprzedaż klucza API lub ruch botów.
@@ -192,6 +192,30 @@ Punkty dotykowe:
 - `open-sse/executors/antigravity.ts` — czyta `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — poświadczenie hydrauliki
 - Oryginalny raport z incydentu: Dyskusja [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Opcjonalny wózek boczny Go TLS dla profilu `cli`
+
+Flaga funkcji `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (domyślna `false`) wysyła wychodzące żądania HTTP profilu klienta `cli` dostawców `antigravity` i `agy` za pośrednictwem małego pomocnika Go, więc uzgadnianie TLS i ramkowanie HTTP/1.1 pochodzą ze standardowej biblioteki Go, tak samo jak w przypadku samego Antigravity CLI. Inne profile klientów i inni dostawcy nigdy z niego nie korzystają. Został dostarczony w #21477 jako transport opcjonalny (recenzja wsparcia: #22565) i nie zmienia to powyższych uwag dotyczących ryzyka konta.
+
+**Obsługiwane środowiska**
+
+- Pomocnik jest oddzielnym plikiem binarnym zbudowanym z `open-sse/native/antigravity-go-tls/` w wersji Go 1.22 lub nowszej, dla platformy hosta kompilacji, gdy jest to Linux, macOS lub Windows na x64 lub arm64. `npm run build` buduje go, gdy `go` jest na PATH i kopiuje go do samodzielnego pakietu; bez Go kompilacja rejestruje `Antigravity Go TLS sidecar skipped` i kontynuuje. W kasie źródłowej `npm run build:native:antigravity-go-tls` buduje ją na miejscu.
+- Podczas uruchamiania OmniRoute szuka `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` na Windows) w katalogu głównym aplikacji: katalog główny projektu ustawiony w `next.config.mjs` lub katalog `server.js` w samodzielnej kompilacji.
+- Obrazy zbudowane z repozytorium `Dockerfile` nie zawierają pomocnika, ponieważ etap kompilacji nie ma zestawu narzędzi Go. Tam flaga nie ma żadnego efektu.
+
+**Znane ograniczenia**
+
+- Pomocnik uruchamia się dopiero po uruchomieniu serwera, więc włączenie flagi wymaga ponownego uruchomienia.
+- Jeśli brakuje pliku binarnego, nie zgłosi on gotowości w ciągu 5 sekund lub zakończy działanie później, żądania korzystają ze standardowej ścieżki `fetch`. OmniRoute nie zrestartuje pomocnika, dopóki serwer nie zostanie zrestartowany.
+- Żądanie używa również standardowej ścieżki `fetch`, gdy przechodzi przez proxy przekazujące lub proxy, którego schemat nie jest `http`, `https`, `socks5` lub `socks5h`, gdy jego treścią jest strumień lub `FormData` lub gdy potrzebuje niestandardowego modułu rozsyłającego lub przypinania DNS.
+- Żądanie wraca do standardowej ścieżki `fetch`, jeśli nigdy nie dotarło do pomocnika lub gdy pomocnik zgłosi błąd wskazujący, że nic nie zostało wysłane w górę: odmowa połączenia, nie znaleziono hosta, odrzucony certyfikat TLS, bezużyteczne ustawienie proxy lub metadane żądania, których nie można odczytać. Żądanie anulowane przez osobę dzwoniącą, miejsce docelowe zablokowane przez strażnika wychodzącego i przekierowanie, na które żądanie nie pozwala, zamiast tego kończy się niepowodzeniem. Po jakimkolwiek innym błędzie, łącznie z przekroczeniem limitu czasu, ponawiane są tylko żądania `GET`, `HEAD` i `OPTIONS` ; każde inne żądanie, takie jak czat `POST`, kończy się niepowodzeniem, zamiast zostać wysłane dwukrotnie.
+- Pomocnik nasłuchuje tylko na `127.0.0.1`, na porcie przypisanym przez OS i akceptuje tylko żądania, które niosą ze sobą token przekazany mu przez OmniRoute podczas uruchamiania.
+
+Punkty dotykowe:
+
+- `open-sse/utils/antigravityGoFetch.ts` — które żądania korzystają z pomocnika i reguł awaryjnych
+- `open-sse/utils/antigravityGoTlsStartup.ts` — wyszukiwanie binarne i uruchamianie
+- `scripts/build/build-antigravity-go-tls.mjs` — opcjonalna kompilacja
 
 ---
 
@@ -264,14 +288,16 @@ Wszystkie endpointy MITM wymagają management auth (`requireCliToolsAuth`). Has�
 
 | Zmienny             | Domyślny                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(nieuzbrojony; patrz uwaga poniżej)_         |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Używane przez `open-sse/executors/base.ts::buildHeaders()` poprzez wyszukiwanie dynamiczne.** Podbijaj je, gdy dostawcy wypuszczą nowe wersje CLI** — nieaktualne ciągi UA zaczynają być odrzucane jako nieaktualni klienci.
+
+Kiro buduje swoją tożsamość w `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId skrót identyfikatora konta) i stosuje `KIRO_USER_AGENT` w `open-sse/executors/kiro.ts` tylko wtedy, gdy nazywa wersję Kiro IDE nowszą niż pin. Aby podążać za nierównością podłogi w wersji Kiro, zamiast tego ustaw `KIRO_IDE_VERSION`.
 
 ## Przełączniki trybu zgodności CLI (sekcja 13 pliku `.env.example`)
 

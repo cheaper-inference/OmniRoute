@@ -1,1 +1,0 @@
-- **fix(mitm):** The per-host MITM leaf key (`server.key`) is now written owner-only (`0600`) in a `0700` directory, and a key left by an older version is tightened to `0600` the next time the certificate is generated. The certificate file mode is unchanged. ([#22911](https://github.com/cheaper-inference/OmniRoute/pull/22911))

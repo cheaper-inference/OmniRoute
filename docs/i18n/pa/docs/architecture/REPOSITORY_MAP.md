@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | `npm run lint` ਦੁਆਰਾ ਲਾਗੂ ਕੀਤੇ ਫ੍ਰੀਜ਼ ਕੀਤੇ ESLint ਦਮਨ                                               |
 | `quality/gate-manifest.json`             | `scripts/quality/gate-manifest.mjs` ਦੁਆਰਾ ਗੇਟ ਮੈਨੀਫੈਸਟ ਦੀ ਜਾਂਚ ਕੀਤੀ ਗਈ                              |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` ਲਈ ਕੁਆਰੰਟੀਨ ਵਸਤੂ ਸੂਚੀ                                                 |
-| `quality/skill-templates/`               | ਕੈਨੋਨੀਕਲ SKILL.md ਟੈਂਪਲੇਟਾਂ ਦੀ ਜਾਂਚ `scripts/quality/check-skill-contract.mjs` ਦੁਆਰਾ ਕੀਤੀ ਗਈ        |
 | `quality/release-acceptance.schema.json` | ਰੀਲੀਜ਼-ਸਵੀਕ੍ਰਿਤੀ ਸਬੂਤ ਸਕੀਮਾ — ਦੇਖੋ [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)     |
 | `release/`                               | ਚੇਂਜਲੌਗ ਮੇਲ-ਮਿਲਾਪ ਅਤੇ wreq-js ਨੇਟਿਵ ਮੈਨੀਫੈਸਟ, ਲਾਇਸੈਂਸ ਵਸਤੂ ਸੂਚੀ ਅਤੇ ਨੋਟਿਸ                           |
 

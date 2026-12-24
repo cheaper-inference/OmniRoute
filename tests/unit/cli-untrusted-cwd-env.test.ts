@@ -856,7 +856,7 @@ test("a working directory name with escape sequences is escaped in every env mes
       stderr.includes(`LC_MESSAGES in "${dirs.tmp}/repo${shown}/.env" is ignored, "`),
       stderr
     );
-    assert.ok(stdout.includes(`Loaded env from "`) && stdout.includes(shown), stdout);
+    assert.ok(stderr.includes(`Loaded env from "`) && stderr.includes(shown), stderr);
   } finally {
     rm(dirs.tmp);
   }

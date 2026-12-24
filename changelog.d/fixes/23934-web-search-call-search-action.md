@@ -1,1 +1,0 @@
-- **fix(responses):** a web search that OmniRoute runs for a Responses client is now reported with the official `search` action, so Codex keeps the query in its history instead of sending back an action the API refuses (#23881)

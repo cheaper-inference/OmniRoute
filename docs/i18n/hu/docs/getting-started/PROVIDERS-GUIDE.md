@@ -26,6 +26,23 @@ Gondoljon a szolgáltatóra úgy, mint egy **mobilszolgáltatóra**. Ahogyan a t
 Az általános beállítási utasításokat, korlátozásokat, hibaelhárítási lépéseket és szolgáltatóspecifikus hitelesítési útmutatást lásd a **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** dokumentumban.
 ---
 
+## Kimi API kompatibilitás
+
+A Moonshot Open Platform API a ID szolgáltatót és `kimi` modellelőtagot használja, például `kimi/k3`. A meglévő `moonshot/...` kérések továbbra is működnek. Kimi Code, Kimi Code API-kulcs és Kimi Web különálló integráció marad.
+
+Kimi Code és Kimi Code API-kulcs kapcsolatok is használhatják Kimi Responses végpontját. Szerkessze a kapcsolatot és állítsa be**API protokoll** hogy** Válaszokkal kompatibilis** . A választás nélküli kapcsolatok megtartják a jelenlegi protokolljukat.
+
+Frissítéskor a migrációs `20261115232030_canonical_kimi_provider` megőrzi a kapcsolat IDs, a hitelesítő adatokat és az egyéni alap URLs miközben egyesíti a mentett API szolgáltatói beállításokat, az útválasztási célokat, a hozzáférési szabályokat és a szolgáltatói költségvetéseket. A korábbi használat és a hívásnaplók megtartják a rögzített neveket. Az explicit Kimi beállítások megnyerik a szokásos konfliktusokat; A kézi modell felülírásai megtartják az elsőbbséget. A szolgáltatói token-költségkeretek megtartják az elköltött felhasználást és a szigorúbb engedélyezett felső határt. A modell jogkivonat-házirendek egymástól függetlenül tárolják a pontos hatókör-karakterláncokat, IDs, caps-okat, ütemezéseket, számlálókat és alaphelyzetbe állítási naplókat. Nem kompatibilis engedélyezett szolgáltatói alaphelyzetbe állítási ütemezések, ütköző aktív Kimi kvótaablakok vagy a Káosz-választó ütközése, amely kibővítené a fiókválasztást, leállítja az áttelepítést; oldja meg ezeket az ütközéseket, mielőtt újra próbálkozna a frissítéssel. Az olvashatatlan örökölt JSON megmarad. A `kimi` vagy `moonshot` nevű tárolt Chaos-felülbírálás akkor is leállítja az áttelepítést, ha a ID kapcsolat megegyezik ezzel a névvel, és egy másik frissítés előtti kapcsolat ugyanazt a nyers szolgáltatónevet használja, beleértve a letiltott felülírásokat és az inaktív kapcsolatokat is; nevezze át az ütköző kapcsolatot, vagy oldja meg a felülírást, mielőtt újra próbálkozna.
+
+A modellfelderítés a kiválasztott kapcsolat alap URL használja, beleértve CN végpontokat. Mind a stream, mind a nonstream kliensek upstream SSE használnak; a nonstream ügyfelek pufferelt JSON kapnak.
+
+## Az előtag által használt szolgáltatók
+
+Ezek a szolgáltatók API kulcsos kapcsolatot használnak, és csevegési modelljeikhez a szolgáltatói előtag szükséges:
+
+- **LunaRoute** (`lunaroute/` vagy `lr/`) magában foglalja a csevegést, a válaszokat, az üzeneteket, a beágyazásokat, az átsorolást, a hang átírását, a képgenerálást és a képszerkesztést egy gombbal. Például `lunaroute/glm-5.3-flash` a `/v1/chat/completions`-n működik. A képszerkesztés legfeljebb 4 referenciaképet fogad el. Döntési modelljei [a Typed Decisions (Típusolt döntések)](../reference/API_REFERENCE.md#typed-decisions) alatt találhatók.
+- **ScaleDown** (`scaledown/`) `scaledown/summarize` és `scaledown/extract` kínálja `/v1/chat/completions`.
+
 ## Gyors kezdés: Az első szolgáltató csatlakoztatása
 
 ### Opcionális kezdeti beállítás ingyenes szolgáltatókhoz

@@ -12,7 +12,7 @@
 | **Install (ava VSX)**    | [Avatud VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — nõuab ühilduvat keelemudeli pakkujat ja vestlust APIs |
 | **Allikas / probleemid** | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                            |
 | **Nõuab**                | VS kood 1.104 + (1.122 +, et seda kasutada ilma GitHub sisselogimise või Copilot plaanita)                                    |
-| **Praegune väljalase**   | OmniCopilot v1.5.3 mõlemas poes (välja antud 2026-11-29)                                                                      |
+| **Praegune väljalase**   | OmniCopilot v1.5.5 mõlemas poes (välja antud 2026-12-13)                                                                      |
 
 Salvesta hetktõmmis** 2026-12-02 (13:25 UTC)** , praegune väljalase:** 54 469 Marketplace'i installi** ja** 23 856 avatud VSX allalaadimist** . Need on erinevad poemõõdikud, mitte kombineeritud kasutajate arv. Allikad: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ja [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

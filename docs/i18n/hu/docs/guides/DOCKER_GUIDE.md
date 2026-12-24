@@ -42,7 +42,7 @@ docker run -d \
   cheaperinference/omniroute:latest
 ```
 
-## Környezetfájllal
+## Környezeti fájllal
 
 ```bash
 # Copy and edit .env first
@@ -230,34 +230,34 @@ A **Redis letiltása** nem ajánlott (a sebességkorlátozó a memórián belül
 docker compose up -d --scale redis=0
 ```
 
-## Éles környezethez készült Compose
+## Gyártás Összeállítás
 
-A fejlesztői környezet mellett futó, elkülönített éles pillanatképhez használja a `docker-compose.prod.yml` fájlt.
+A fejlesztő mellett futó izolált éles pillanatképhez használja `docker-compose.prod.yml`.
 
-| Részlet                             | Érték                                                                              |
-| ----------------------------------- | ---------------------------------------------------------------------------------- |
-| Fájl                                | `docker-compose.prod.yml`                                                          |
-| Irányítópult alapértelmezett portja | `PROD_DASHBOARD_PORT=20130` (a belső `${DASHBOARD_PORT:-20128}` portra leképezve)  |
-| API alapértelmezett portja          | `PROD_API_PORT=20131`                                                              |
-| Lemezkép                            | `omniroute:prod` (a `runner-cli` célból összeállítva)                              |
-| Redis-konténer                      | `omniroute-redis-prod` (`redis:8.6.2`, dedikált `redis-prod-data` kötet)           |
-| Adatkötet                           | `omniroute-prod-data` (elnevezett, újraépítések között megőrzött)                  |
-| Állapot-ellenőrzések                | `node healthcheck.mjs` + `redis-cli ping`, a `depends_on` a Redis állapotától függ |
+| Részlet                        | Érték                                                                              |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| Fájl                           | `docker-compose.prod.yml`                                                          |
+| Alapértelmezett műszerfal port | `PROD_DASHBOARD_PORT=20130` (belső `${DASHBOARD_PORT:-20128}` re leképezve)        |
+| Alapértelmezett API port       | `PROD_API_PORT=20131`                                                              |
+| Kép                            | `omniroute:prod` ( `runner-cli` célból épült)                                      |
+| Redis konténer                 | `omniroute-redis-prod` (`redis:8.8.5`, dedikált `redis-prod-data` hangerő)         |
+| Adatmennyiség                  | `omniroute-prod-data` (elnevezett, az átépítéseken át megmaradt)                   |
+| Egészségügyi ellenőrzések      | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` kapuval a Redis egészségre |
 
-Használat:
+Hogyan kell használni:
 
 ```bash
-# Az éles környezet összeállítása és elindítása
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Naplók folyamatos megjelenítése
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Leállítás és eltávolítás (a kötetek megtartásával)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Az éles környezet a fejlesztői compose-környezettel párhuzamosan fut (eltérő konténernevekkel, portokkal és kötetekkel), így helyben folytathatja a fejlesztést, miközben az éles környezet működésben marad.
+A prod verem párhuzamosan fut a fejlesztői összeállítással (különböző konténernevek, portok és kötetek), így folytathatja a helyi iterációt, miközben a termelés fenn áll.
 
 ## Dockerfile szakaszai
 
@@ -460,10 +460,10 @@ A végpontok alagútpaneljei (Cloudflare, Tailscale, ngrok) megjeleníthetők va
 
 ## Képcímkék
 
-| Kép                          | Címke    | Méret    | Leírás                                                   |
-| ---------------------------- | -------- | -------- | -------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250 MB | Legmagasabb** közzétett** stabil SemVer (nem git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB | Rögzítse ezt a címkét GitOps hoz                         |
+| Kép                          | Címke    | Méret              | Leírás                                                   |
+| ---------------------------- | -------- | ------------------ | -------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB tömörítve | Legmagasabb** közzétett** stabil SemVer (nem git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB tömörítve | Rögzítse ezt a címkét GitOps hoz                         |
 
 Ugyanazokat a képeket három tárhelyen teszik közzé, ugyanazokkal az architektúránkénti kivonatokkal: `cheaperinference/omniroute` (Docker Hub, a Cheaper Inference szervezet, 3.8.53-tól), `ghcr.io/cheaper-inference/omniroute` és a legacy `diegosouzapw/omniroute`, amely megőrzi lehívási előzményeit, és továbbra is megkap minden kiadást. A meglévő `diegosouzapw/omniroute` telepítések folyamatosan frissülnek; a kép nevének váltása nem kötelező. Az alábbi `:next` / `:next-web` kiadás előtti csatorna csak `diegosouzapw/omniroute` és GHCR számára érhető el.
 
@@ -473,7 +473,7 @@ Többplatformos jegyzék: `linux/amd64` + `linux/arm64` natív (Apple Silicon, A
 
 OmniRoute különálló Docker csatornákat tesz közzé a stabil kiadásokhoz, az aktív kiadási ág teszteléséhez és a fejlesztési buildekhez.
 
-| Csatorna                        | Forrás                                    | Változékonyság                     | Javasolt felhasználás                                                                                                                       |
+| Csatorna                        | Forrás                                    | Változékonyság                     | Javasolt használat                                                                                                                          |
 | ------------------------------- | ----------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `:<version>` / `:<version>-web` | Signed/versioned kiadás                   | Változhatatlan                     | Pontos kiadást rögzítő éles telepítések                                                                                                     |
 | `:latest` / `:latest-web`       | Legmagasabb** közzétett** stabil SemVer   | Változtatható stabil mutató        | Stabil kiadásokat követ** után** egy SemVer közzétételi feladatot — végez** nem** nyomon követi `main` vagy a kiadatlan `release/v*` commit |
@@ -533,7 +533,7 @@ docker compose up -d
 
 Egy kiadási elágazású build soha nem mozgathatja `latest`; csak egy alkalmas stabil szemantikai verzió támogathatja a stabil mutatót. A `next` lemezképek megtartják a kiadási kép ellenőrzését és a CRITICAL sebezhetőségi kapu blokkolását.
 
-**`latest` nem devizagarancia a git számára.** `main` vagy az aktív `release/v*` ág egyesített javításai a következők** nem** `:latest` ben mindaddig, amíg egy stabil SemVer kép meg nem jelenik, és a közzétételi feladat előlépteti `:latest` (ugyanaz a kivonat, mint a SemVer). Ha `latest` lefagyottnak tűnik, miközben GitHub már mutatja a javítást, húzza meg `:next` a kiadási ág teszteléséhez, vagy várja meg a SemVer címkét.
+**`latest` nem devizagarancia a git számára.** `main` vagy az aktív `release/v*` ág egyesített javításai a következők** nem** `:latest` ben mindaddig, amíg egy stabil SemVer kép nem jelenik meg, és a közzétételi feladat előlépteti `:latest` (ugyanaz a kivonat, mint a SemVer). Ha `latest` lefagyottnak tűnik, miközben GitHub már mutatja a javítást, húzza meg `:next` a kiadási ág teszteléséhez, vagy várja meg a SemVer címkét.
 
 | Azt akarod                                                                   | Használat                                |
 | ---------------------------------------------------------------------------- | ---------------------------------------- |

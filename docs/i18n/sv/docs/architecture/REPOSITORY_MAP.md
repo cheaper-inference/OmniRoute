@@ -491,7 +491,6 @@ Gateinventering och policyer: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Frysta ESLint -undertryckningar tillämpas av `npm run lint`                                                          |
 | `quality/gate-manifest.json`             | Gatemanifest kontrollerat av `scripts/quality/gate-manifest.mjs`                                                     |
 | `quality/vitest-exclusions.json`         | Karantäninventering för `vitest.quarantine.config.ts`                                                                |
-| `quality/skill-templates/`               | Kanoniska SKILL.md mallar kontrolleras av `scripts/quality/check-skill-contract.mjs`                                 |
 | `quality/release-acceptance.schema.json` | Bevisschema för release-acceptans — se [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                  |
 | `release/`                               | Ändringsloggavstämningar och wreq-js inbyggda manifest, licensinventering och meddelanden                            |
 

@@ -21,43 +21,43 @@
 
 Àwọn profile méjèèjì níbí jẹ́ **àwọn àṣàyàn ìfẹ̀síwájú fún àwọn ìmúlò tí ó dé ààlà SQLite** — wọn kì í ṣe ìṣíkiri. Wọ́n jẹ́ pípà ní àìyípadà.
 
-## Àwọn profile méjèèjì
+## Awọn profaili meji
 
-### `memory` — Sidecar Iranti Vector Qdrant
+### `memory` — Qdrant Vector Memory Sidecar
 
-**Ìgbà tí ó yẹ kí o tan-an:**
+**Nigbawo lati tan:**
 
-- > 1M embeddings fún ìmúlò kọ̀ọ̀kan (sqlite-vec bẹ̀rẹ̀ sí í lọra ní ìwọ̀n ńlá).
-- Ìmúlò replica-púpọ̀ tí ó nílò ipò vector tí a pín láàárín `omniroute-1/2/3`.
-- O ti ní cluster Qdrant ti òde tẹ́lẹ̀ (Qdrant Cloud, on-prem).
+- awọn ifibọ > 1M fun imuṣiṣẹ (sqlite-vec bẹrẹ lati fa fifalẹ ni iwọn).
+- Imuṣiṣẹpọ ajọra-pupọ ti o nilo ipinlẹ fekito pinpin kọja `omniroute-1/2/3`.
+- O ti ni iṣupọ Qdrant ita (Qdrant Cloud, on-prem).
 
-**Ohun tí ó ń ṣàfikún:**
+**Ohun ti o ṣe afikun:**
 
-| Iṣẹ́      | Image                   | Àwọn port   | Àwọn àkíyèsí                                    |
-| -------- | ----------------------- | ----------- | ----------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | Atọ́ka HNSW; volume pípẹ́ `omniroute_qdrant_data` |
+| Iṣẹ      | Aworan                  | Awọn ibudo  | Awọn akọsilẹ                                            |
+| -------- | ----------------------- | ----------- | ------------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | atọka HNSW ; jubẹẹlo iwọn didun `omniroute_qdrant_data` |
 
-**Ìmúṣiṣẹ́:** yí `qdrantEnabled = true` padà nínú UI Settings **tàbí** ṣètò env `QDRANT_HOST=qdrant`. Wo [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) fún àwọn òfin àṣáájú (tábìlì ètò → env var → àìyípadà).
+**Muu ṣiṣẹ:** isipade `qdrantEnabled = true` ninu awọn Eto UI** tabi** ṣeto `QDRANT_HOST=qdrant` env. Wo [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) fun awọn ofin iṣaaju (tabili awọn eto → env var → aiyipada).
 
-**Àwọn env var:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (wo àwọn ìlà 1672-1683 nínú `.env.example`).
+**Ilana:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (wo awọn ila `.env.example` 1672-1683).
 
-### `bifrost` — Sidecar Router Tier-1 Bifrost
+### `bifrost` — Bifrost Tier-1 olulana Sidecar
 
-**Ìgbà tí ó yẹ kí o tan-an:**
+**Nigbawo lati tan:**
 
-- O ń ṣiṣẹ́ àwọn replica `omniroute` ≥3, o sì fẹ́ kí a ṣe àárín gbùngbùn fún yíyí provider nínú process Go kan ṣoṣo.
-- O fẹ́ ojú-ọ̀nà audit/ìforúkọsílẹ̀ kan ṣoṣo fún àwọn ìbéèrè sí upstream-provider láti gbogbo replica.
-- O fẹ́ ìfẹ̀síwájú petele ti ipele routing Tier-1 láìdá lórí àwọn replica OmniRoute.
+- O ṣiṣe awọn ẹda ≥ 3 `omniroute` ati pe o fẹ yiyi olupese si aarin ni ilana Go kan.
+- O fẹ aaye audit/logging kan fun awọn ibeere olupese ni oke kọja gbogbo awọn ẹda.
+- O fẹ iwọn petele ti Layer afisona Tier-1 ominira ti awọn ẹda OmniRoute.
 
-**Ohun tí ó ń ṣàfikún:**
+**Ohun ti o ṣe afikun:**
 
-| Iṣẹ́       | Image                             | Àwọn port | Àwọn àkíyèsí                                                          |
-| --------- | --------------------------------- | --------- | --------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`    | Router Tier-1 tó dá lórí Go; volume log pípẹ́ `omniroute_bifrost_logs` |
+| Iṣẹ       | Aworan                            | Awọn ibudo | Awọn akọsilẹ                                                                 |
+| --------- | --------------------------------- | ---------- | ---------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`     | Lọ-orisun Tier-1 olulana; jubẹẹlo àkọọlẹ iwọn didun `omniroute_bifrost_logs` |
 
-**Ìmúṣiṣẹ́:** ṣètò `BIFROST_BASE_URL=http://bifrost:8080` nínú `.env.example`. Ọ̀nà proxy sidecar tó wà tẹ́lẹ̀ ní [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (tí a ṣàfikún nínú PR #4381) yóò gbé èyí láìfọwọ́ṣe.
+**Muu ṣiṣẹ:** ṣeto `BIFROST_BASE_URL=http://bifrost:8080` ni `.env.example`. Ọna aṣoju ẹgbẹ ti o wa tẹlẹ ni [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (fikun ni PR #4381) yoo gbe eyi soke laifọwọyi.
 
-**Àwọn env var:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (wo àwọn ìlà 1685-1695 nínú `.env.example`).
+**Ilana:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (wo awọn ila `.env.example` 1685-1695).
 
 ## Ohun tí PR yìí kò ṣe ní pàtó
 

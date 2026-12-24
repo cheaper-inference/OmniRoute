@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | `npm run lint` ଦ୍ୱାରା ପ୍ରୟୋଗ ହୋଇଥିବା ଫ୍ରୋଜେନ୍ ESLint ଦମନ।                                               |
 | `quality/gate-manifest.json`             | `scripts/quality/gate-manifest.mjs` ଦ୍ୱାରା ଗେଟ୍ ମନିଫେଷ୍ଟ୍ ଯାଞ୍ଚ କରାଯାଇଛି।                               |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` ପାଇଁ କ୍ୱାଣ୍ଟିନ୍ ଭଣ୍ଡାର।                                                   |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` ଦ୍ୱାରା ଯାଞ୍ଚ ହୋଇଥିବା କାନୋନିକାଲ୍ SKILL.md ଟେମ୍ପଲେଟଗୁଡିକ।      |
 | `quality/release-acceptance.schema.json` | ପ୍ରକାଶନ-ଗ୍ରହଣ ପ୍ରମାଣ ସ୍କିମା — [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md) ଦେଖନ୍ତୁ।     |
 | `release/`                               | ଚାଙ୍ଗେଲୋଗ୍ ପୁନ iliation ନିର୍ମାଣ ଏବଂ wreq-js ଦେଶୀ ମନିଫେଷ୍ଟ୍, ଲାଇସେନ୍ସ ତାଲିକା ଏବଂ ବିଜ୍ଞପ୍ତି।              |
 

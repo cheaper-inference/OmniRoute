@@ -1,4 +1,5 @@
 import { sanitizeVscodeRequest } from "@/app/api/v1/vscode/contextSanitizer";
+import { findPathKeySegment, redactPathKey } from "./pathKey";
 
 // Path-token endpoints carry the API key in the URL (by design, for Ollama/VS Code clients that
 // cannot send an Authorization header). URLs leak via access logs, proxies, and browser history,
@@ -23,27 +24,28 @@ function warnTokenInUrlOnce() {
 
 function inferTokenFromVscodePath(request: Request) {
   try {
-    const url = new URL(request.url, "http://localhost");
-    const segments = url.pathname
-      .split("/")
-      .map((segment) => segment.trim())
-      .filter(Boolean);
-
-    const vscodeIndex = segments.indexOf("vscode");
-    if (vscodeIndex === -1) return null;
-
-    const candidate = segments[vscodeIndex + 1];
-    if (!candidate || candidate === "raw" || candidate === "combos") {
-      const nestedCandidate = segments[vscodeIndex + 2];
-      return nestedCandidate ? decodeURIComponent(nestedCandidate) : null;
-    }
-
-    return decodeURIComponent(candidate);
+    const segments = new URL(request.url, "http://localhost").pathname.split("/");
+    const keyAt = findPathKeySegment(segments);
+    return keyAt === -1 ? null : decodeURIComponent(segments[keyAt].trim());
   } catch {
     return null;
   }
 }
 
+/** The request URL with the key segment replaced; everything else stays as the client sent it. */
+function urlWithoutPathKey(requestUrl: string): string {
+  const url = new URL(requestUrl, "http://localhost");
+  const pathname = redactPathKey(url.pathname);
+  if (pathname === url.pathname) return requestUrl;
+  url.pathname = pathname;
+  return url.toString();
+}
+
+/**
+ * Moves the key of a path-token request to the headers and takes it out of the URL, so the request
+ * log and the usage history record a path without it. A route that has to hand the client its own
+ * endpoint URLs back must build them from the original request.
+ */
 export function withPathTokenApiKey(request: Request, token?: string) {
   const resolvedToken = token || inferTokenFromVscodePath(request);
   if (!resolvedToken) return request;
@@ -58,6 +60,10 @@ export function withPathTokenApiKey(request: Request, token?: string) {
 
   if (!headers.has("authorization")) {
     headers.set("authorization", `Bearer ${resolvedToken}`);
+  } else if (!headers.has("x-goog-api-key")) {
+    // The client sent an Authorization of its own (VS Code Copilot does). The path key used to be
+    // read from the URL after every header; this is the last header read, so the order holds.
+    headers.set("x-goog-api-key", resolvedToken);
   }
 
   const method = request.method;
@@ -71,7 +77,7 @@ export function withPathTokenApiKey(request: Request, token?: string) {
     init.duplex = "half";
   }
 
-  return new Request(request.url, init);
+  return new Request(urlWithoutPathKey(request.url), init);
 }
 
 export async function withSanitizedPathTokenApiKey(request: Request, token?: string) {

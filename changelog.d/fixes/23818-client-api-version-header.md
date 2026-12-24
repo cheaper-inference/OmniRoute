@@ -1,1 +1,0 @@
-- **fix(api):** the answer to every client API request that is authorized with a valid credential, or admitted on an instance that does not require an API key, carries `X-OmniRoute-Version`, including the token-count and model-list routes and a stream that opens before the upstream answers; the API reference now says when `X-OmniRoute-Decision` is absent (#23818)

@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Gbogbo ise agbese ofin gbe ni [`AGENTS.md`](AGENTS.md)** — orisun otitọ kanṣoṣo fun gbogbo oluranlọwọ AI ; gbe wọle loke tẹlẹ èyà o. Maṣe tun fi awọn ofin ise agbese kun nibi. Ohun gbogbo ti o wa ni isalẹ n kan ONLY si Claude Code — awọn isọdọtun iṣẹ ṣiṣe ti awọn ofin ti ṣe alaye tẹlẹ ni `AGENTS.md`.
-
-## Worktree ipinya — Claude Code pato
-
-- Jẹrisi ẹka ipilẹ pẹlu oniṣẹ nipasẹ `AskUserQuestion` (Hard Rule #19) ayafi ti wọn ba sọ fun ọ tẹlẹ.
-- Ṣẹda igi iṣẹ pẹlu `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (o balẹ labẹ `.claude/worktrees/`, awọn ọna asopọ lile `node_modules` ati awọn ẹda `.husky/_`), lẹhinna pe `EnterWorktree` pẹlu `path` rẹ. Nigbagbogbo kọja ipilẹ: laisi rẹ iwe afọwọkọ n yan `release/*` ti o ga julọ, eyiti o le ma jẹ ọkan ti oniṣẹ jẹrisi. Igi iṣẹ kan ti `EnterWorktree` ṣẹda funrararẹ ko ni awọn ọna asopọ lile tabi awọn ìkọ, nitorina ko si ẹnu-ọna iṣaaju-ifaramọ ti n ṣiṣẹ ninu rẹ.
+Awọn ofin ti o pin nipasẹ gbogbo awọn oluranlọwọ wa ni [AGENTS.md](../../../AGENTS.md). Gbe wọle loke èyà wọn.
 
 ## Subagents ati git
 
-Gbogbo subagent ti o fọwọkan git (Ọpa Aṣoju tabi iwe afọwọkọ Iṣiṣẹ) gba Ofin Lile #22 a's `git stash` ban verbatim ni kiakia — iwifun ti o gbasilẹ ti isẹlẹ isẹlẹ naa wa nipasẹ abẹlẹ kan.
-
-## Gbimọ onisebaye — superpowers ona dojuiwọn
-
-Awọn ọgbọn Superpowers n kede awọn aseku labẹ `docs/superpowers/plans/`, `docs/superpowers/specs/` ati `docs/research/`. Tun ọkọọkan kọ si `_tasks/` rẹ deede ni `AGENTS.md` → "Igbero & Awọn Iṣẹ iṣe Iwadi" ṣaaju ki o to kọ, ki o si ṣe pẹlu `git -C _tasks …`, kii ṣe ni repo akọkọ.
-
-## Yiyọ awọn faili — `_artifacts/`, kii ṣe `/tmp`
-
-Ise agbese yii dojukọ scratchpad igba ijanu (`/tmp/claude-*/…`). Kọ awọn faili igba diẹ — okeere, awọn zips ti ipilẹṣẹ, awọn abajade agbedemeji ọkan-pipa — si `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: ọna gitignored root `_*`, nitorinaa oniṣẹ wa ati paarẹ gbogbo ibere ni aaye kan. Awọn ero ti o tọ, awọn alaye lẹkunrẹrẹ, iwadii ati awọn piparẹ ọwọ lọ si `_tasks/` dipo (Ofin Lile #23).
-
-## Ipilẹ pupa
-
-Lati fa ipo pupa ti o ṣajọpọ (ipilẹ tip + red PRs), lo ọgbọn `/sweep-reds`.
+Nigbati o ba fun Git iṣẹ si onibajẹ kan, ṣafikun ninu awọn ilana rẹ idinamọ `git stash` lati ofin lile #22a.

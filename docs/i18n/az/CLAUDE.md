@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Bütün layihə qaydaları [`AGENTS.md`](AGENTS.md) -da yaşayır** — hər AI köməkçisi üçün yeganə həqiqət mənbəyi; yuxarıdakı idxal artıq onu yükləyir. Layihə qaydalarını bura yenidən əlavə etməyin. Aşağıdakı hər şey artıq `AGENTS.md` — Claude ONLY aiddir.
-
-## İş ağacı izolyasiyası — Claude Kodunun xüsusiyyətləri
-
-- Əgər onlar sizə deməsələr, `AskUserQuestion` (Hard Rule #19) vasitəsilə operatorla baza filialını təsdiqləyin.
-- `scripts/dev/new-worktree.sh <branch> <confirmed-base>` ilə iş ağacını yaradın ( `.claude/worktrees/` altına enir, `node_modules` bərk bağlayır və `.husky/_` kopyalayır), sonra `path` ilə `EnterWorktree` çağırın. Həmişə bazanı keçin: onsuz skript operatorun təsdiq etdiyi ən yüksək `release/*` seçir. `EnterWorktree` öz-özünə yaratdığı iş ağacının nə sərt keçidləri, nə də qarmaqları var, ona görə də onun içərisində heç bir əvvəlcədən icra qapısı işləmir.
+Bütün ianəçilər tərəfindən paylaşılan qaydalar [AGENTS.md](../../../AGENTS.md) dadır. Yuxarıdakı idxal onları yükləyir.
 
 ## Subagentlər və git
 
-Every subagent that touches git (Agent tool or Workflow script) gets Hard Rule #22a's `git stash` ban verbatim in its prompt — the recorded recurrence of the stash incident came through a subagent.
-
-## Planlaşdırma artefaktları — supergüclərin yolunu ləğv edir
-
-Supergüclər bacarıqları `docs/superpowers/plans/`, `docs/superpowers/specs/` və `docs/research/` altında defoltları elan edir . Yazmadan əvvəl hər birini `AGENTS.md` → "Planlaşdırma və Tədqiqat Artefaktları" ilə öz `_tasks/` ekvivalentinə yenidən yazın və bunu heç vaxt əsas repoda deyil, `git -C _tasks …` ilə yerinə yetirin.
-
-## Scratch faylları — `_artifacts/`, `/tmp` deyil
-
-Bu layihə qoşqunun seans skreçpadını (`/tmp/claude-*/…`) ləğv edir. Müvəqqəti faylları yazın — ixracı, yaradılan ziplər, birdəfəlik ara çıxışlar — to `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: gitignored root `_*` yolu, beləliklə operator bütün cızıqları bir yerdə tapıb silir. Davamlı planlar, spesifikasiyalar, tədqiqatlar və təhvil-təslimlər əvəzinə `_tasks/` -ə keçir (Hard Rule #23).
-
-## Qırmızı baza
-
-Yığılmış qırmızı vəziyyəti boşaltmaq üçün (əsas uc + qırmızı PRs) `/sweep-reds` bacarığından istifadə edin.
+Git işini subagentə verdiyiniz zaman onun təlimatlarına `git stash` nın sərt qaydadan #22a qadağasını daxil edin.

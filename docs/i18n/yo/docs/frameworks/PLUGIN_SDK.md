@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Abajade kio kan jẹ alemo pẹlu aaye ti o wa titi. `stream` nigbagbogbo tọju iye ti ibeere ti o gba pẹlu, nitorinaa kio ko le yipada ipe laarin ṣiṣanwọle ati ti kii ṣe ṣiṣanwọle. Ìkọ kan ti o yipada `model` jẹ ayẹwo lẹẹkansii lodi si awọn ofin awoṣe bọtini API : awoṣe ti bọtini le lo ni a lo, ati pe awoṣe kan le ma lo ohun amorindun ti ibeere naa pẹlu aami 403 `plugin_block` (laini log `plugin_body_patch_denied` ṣe igbasilẹ rẹ). Ibere ti ko si bọtini API, tabi bọtini kan ti ko si ofin awoṣe, ko ni ihamọ. Awọn ifiranṣẹ ati awọn aaye iṣapẹẹrẹ le tun yipada.
+
 ### `addMetadata(metadata): PluginResult`
 
 So metadata si ipo ibeere.
@@ -164,9 +166,9 @@ Itọsọna data itanna jẹ `plugin-data/<plugin-name>` lẹgbẹẹ gbongbo it
 
 Titan asia lori awọn afikun fifọ ti o ka awọn faili ni ita itọsọna tiwọn (fun apẹẹrẹ module ti o yanju lati ọdọ obi `node_modules`), kọ nibikibi ṣugbọn ilana data wọn, tabi awọn ilana spawn laisi ikede `exec`. Paapaa pẹlu asia lori ohun itanna ntọju iraye si nẹtiwọọki ati ṣiṣe bi olumulo OmniRoute, nitorinaa fi sori ẹrọ awọn afikun nikan ti orisun ti o gbẹkẹle.
 
-## Schema Ìṣètò
+## Iṣeto atunto
 
-Ṣàlàyé àwọn ìṣètò tí a lè túnṣe nínú `configSchema`:
+Ṣe alaye awọn eto atunto ni `configSchema`:
 
 ```json
 {
@@ -179,11 +181,15 @@ Titan asia lori awọn afikun fifọ ti o ka awọn faili ni ita itọsọna tiw
 }
 ```
 
-Àwọn irú pápá: `string`, `number`, `boolean`, `select`
+Awọn iru aaye: `string`, `number`, `boolean`, `select`
 
-Àwọn àṣàyàn pápá: `default`, `min`, `max`, `enum`, `description`
+Awọn aṣayan aaye: `default`, `min`, `max`, `enum`, `description`
 
-Àwọn iye ìṣètò ni a ń tọ́jú sínú database, a sì lè ráyè sí wọn nípasẹ̀ ojú-ewé ìṣètò dashboard.
+Awọn iye atunto wa ni iduro ninu aaye data ati wiwọle nipasẹ oju-iwe atunto dasibodu.
+
+Ohun itanna ti a fi sori ẹrọ disiki gba atunto tirẹ bi `ctx.config` lori gbogbo kio: awọn aiyipada `configSchema` ti o bori nipasẹ awọn iye ti o fipamọ, ka ni akoko ipe. `onResponse` a npe ni `(ctx, response)` ati `onError` `(ctx, error)`, pelu `error` din si `{ name, message }`; awọn iye mejeeji tun wa bi `ctx.response` ati `ctx.error`.
+
+Ohun ti `onRequest` kọwe si `ctx.metadata`, pada tabi rara, han si `onResponse` ati `onError` ti ibeere alabara kanna, pẹlu igbiyanju ikuna ti o fo `onRequest`. Iṣẹlẹ-ipari ṣiṣan naa ko ni metadata: ṣe atunṣe nipasẹ `requestId`.
 
 ## Àwọn Ìṣẹ̀lẹ̀ Tí A Kọ́ Sínú Ètò
 

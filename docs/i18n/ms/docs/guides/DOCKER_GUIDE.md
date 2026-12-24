@@ -229,34 +229,34 @@ Pemboleh ubah persekitaran berkaitan:
 docker compose up -d --scale redis=0
 ```
 
-## Compose Produksi
+## Karang Pengeluaran
 
-Untuk petikan produksi terpencil yang berjalan bersama persekitaran pembangunan, gunakan `docker-compose.prod.yml`.
+Untuk syot kilat pengeluaran terpencil yang berjalan bersama dev, gunakan `docker-compose.prod.yml`.
 
-| Butiran                 | Nilai                                                                                          |
-| ----------------------- | ---------------------------------------------------------------------------------------------- |
-| Fail                    | `docker-compose.prod.yml`                                                                      |
-| Port papan pemuka lalai | `PROD_DASHBOARD_PORT=20130` (dipetakan kepada `${DASHBOARD_PORT:-20128}` dalaman)              |
-| Port API lalai          | `PROD_API_PORT=20131`                                                                          |
-| Imej                    | `omniroute:prod` (dibina daripada sasaran `runner-cli`)                                        |
-| Bekas Redis             | `omniroute-redis-prod` (`redis:8.6.2`, volum `redis-prod-data` khusus)                         |
-| Volum data              | `omniroute-prod-data` (bernama, dikekalkan merentas binaan semula)                             |
-| Semakan kesihatan       | `node healthcheck.mjs` + `redis-cli ping`, dengan `depends_on` bergantung pada kesihatan Redis |
+| Perincian               | Nilai                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| Fail                    | `docker-compose.prod.yml`                                                                    |
+| Port papan pemuka lalai | `PROD_DASHBOARD_PORT=20130` (dipetakan ke `${DASHBOARD_PORT:-20128}` dalaman )               |
+| Port API lalai          | `PROD_API_PORT=20131`                                                                        |
+| Imej                    | `omniroute:prod` (dibina daripada sasaran `runner-cli` )                                     |
+| bekas Redis             | `omniroute-redis-prod` (`redis:8.8.5`, volum `redis-prod-data` khusus)                       |
+| Jumlah data             | `omniroute-prod-data` (bernama, berterusan merentasi binaan semula)                          |
+| Pemeriksaan kesihatan   | `node healthcheck.mjs` + `redis-cli ping`, dengan `depends_on` berpagar pada kesihatan Redis |
 
-Cara penggunaan:
+cara menggunakan:
 
 ```bash
-# Bina & mulakan tindanan produksi
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Strim log
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Hentikan tindanan (kekalkan volum)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Tindanan produksi berjalan selari dengan compose pembangunan (nama bekas, port dan volum yang berbeza), jadi anda boleh terus membuat perubahan secara setempat sementara produksi kekal berjalan.
+Timbunan prod berjalan selari dengan karang dev (nama bekas, port dan jilid yang berbeza), jadi anda boleh terus mengulang secara tempatan sementara pengeluaran kekal.
 
 ## Peringkat Dockerfile
 
@@ -459,10 +459,10 @@ Panel terowong titik akhir (Cloudflare, Tailscale, ngrok) boleh dipaparkan atau 
 
 ## Tag Imej
 
-| Imej                         | Tag      | Saiz    | Penerangan                                                 |
-| ---------------------------- | -------- | ------- | ---------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | Tertinggi** diterbitkan** SemVer stabil (bukan git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Sematkan kelas teg ini untuk GitOps                        |
+| Imej                         | Tag      | Saiz                 | Penerangan                                                 |
+| ---------------------------- | -------- | -------------------- | ---------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB dimampatkan | Tertinggi** diterbitkan** SemVer stabil (bukan git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB dimampatkan | Sematkan kelas teg ini untuk GitOps                        |
 
 Imej yang sama diterbitkan ke tiga repositori, dengan ringkasan setiap seni bina yang sama: `cheaperinference/omniroute` (Docker Hub, organisasi Inferens Lebih Murah, dari 3.8.53 pada), `ghcr.io/cheaper-inference/omniroute` dan `diegosouzapw/omniroute` warisan , yang mengekalkan sejarah tarikannya dan masih menerima setiap keluaran. Arahan `diegosouzapw/omniroute` sedia ada terus dikemas kini; menukar nama imej adalah pilihan. Saluran prakeluaran `:next` / `:next-web` di bawah diterbitkan kepada `diegosouzapw/omniroute` dan GHCR sahaja.
 
@@ -472,12 +472,12 @@ Manifes berbilang platform: `linux/amd64` + `linux/arm64` asli (Apple Silicon, A
 
 OmniRoute menerbitkan saluran Docker yang berasingan untuk keluaran stabil, ujian cawangan keluaran aktif dan binaan pembangunan.
 
-| Saluran                         | Sumber                                  | Kebolehubahan                    | Penggunaan yang disyorkan                                                                                                              |
-| ------------------------------- | --------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Signed/versioned lepaskan               | tidak boleh ubah                 | Penggunaan pengeluaran yang menyematkan keluaran tepat                                                                                 |
-| `:latest` / `:latest-web`       | Tertinggi** diterbitkan** stabil SemVer | Penunjuk stabil boleh ubah       | Mengikut keluaran stabil** selepas** a SemVer publish job — does** bukan** jejak `main` atau `release/v*` yang belum dikeluarkan komit |
-| `:next` / `:next-web`           | Cawangan `release/v*` lalai semasa      | Penunjuk pra-keluaran boleh ubah | Ujian pembetulan yang telah mendarat pada cawangan keluaran aktif tetapi belum lagi dalam keluaran stabil                              |
-| `:main` / `:main-web`           | cawangan `main`                         | Penunjuk pembangunan boleh ubah  | Ujian pembangunan dan integrasi sahaja                                                                                                 |
+| Saluran                         | Sumber                                  | Kebolehubahan                    | Penggunaan yang disyorkan                                                                                                               |
+| ------------------------------- | --------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | Signed/versioned lepaskan               | tidak boleh ubah                 | Penggunaan pengeluaran yang menyematkan keluaran tepat                                                                                  |
+| `:latest` / `:latest-web`       | Tertinggi** diterbitkan** stabil SemVer | Penunjuk stabil boleh ubah       | Mengikuti keluaran stabil** selepas** a SemVer publish job — does** bukan** jejak `main` atau `release/v*` yang belum dikeluarkan komit |
+| `:next` / `:next-web`           | Cawangan `release/v*` lalai semasa      | Penunjuk pra-keluaran boleh ubah | Ujian pembetulan yang telah mendarat pada cawangan keluaran aktif tetapi belum lagi dalam keluaran stabil                               |
+| `:main` / `:main-web`           | cawangan `main`                         | Penunjuk pembangunan boleh ubah  | Ujian pembangunan dan integrasi sahaja                                                                                                  |
 
 #### Penyedia sesi web: imej `-web`
 

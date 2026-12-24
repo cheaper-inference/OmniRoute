@@ -207,40 +207,41 @@ Gbogbo awọn wọnyi nilo auth iṣakoso (loopback/JWT, nipasẹ `requireManage
 
 ## CLI
 
-CLI OmniRoute ń pèsè àwọn àṣẹ fún iye owó, lílò, àti ìdíyelé (tí a forúkọsílẹ̀ nínú
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRoute's CLI ṣe afihan idiyele, lilo, ati awọn aṣẹ idiyele (ti forukọsilẹ ni [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Ìròyìn iye owó tí a ṣàkójọpọ̀ láti `/api/usage/analytics`.
+Iroyin iye owo ti a ṣajọpọ lati `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # ọjọ́ 30 tó kọjá, tí a pín sí ẹgbẹ́ gẹ́gẹ́ bí olupèsè
-omniroute cost --period 7d              # ọjọ́ 7 tó kọjá
-omniroute cost --group-by model         # pín sí ẹgbẹ́ gẹ́gẹ́ bí provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Àwọn ọ̀wọ̀n: ẹgbẹ́, àwọn ìbéèrè, àwọn token àbáwọlé/àbájáde, iye owó (USD), àti % àpapọ̀. A máa
-tẹ ìlà àpapọ̀ gbogbo jáde ní ìparí (a kò ní fi hàn pẹ̀lú `--quiet` tàbí `--output json`).
+Awọn ọwọn: ẹgbẹ, awọn ibeere, awọn ami in/out, iye owo (USD), ati% ti lapapọ. Laini lapapọ nla ti wa ni titẹ ni ipari (ti tẹmọlẹ pẹlu `--quiet` tabi `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # àkótán iye owó fún olupèsè kọ̀ọ̀kan
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Àwọn ìnáwó ààlà
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Ṣiṣe `omniroute usage agy` sori ẹrọ nibiti o ti wọle si Antigravity CLI. O dari [ijabọ ipin abinibi](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) lati `agy usage`. Mejeeji `--json` ati `--output json` da esi JSON abinibi pada. Iroyin naa jẹ ti akọọlẹ ti o wọle si CLI agbegbe yẹn. Fun awọn iwọntunwọnsi kirẹditi ti o ra, ṣii [panẹli `/credits`](https://antigravity.google/docs/cli/commands/credits/) abinibi . Kirẹditi lilo ni ijade ni. Mu [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) ṣiṣẹ ninu awọn eto Antigravity CLI fun akọọlẹ ti ara ẹni ti o yẹ lati na awọn kirẹditi lẹhin ipin eto rẹ ti pari.
 
 ### `omniroute pricing`
 
@@ -253,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` ń ka `GET /api/pricing/defaults`. Láti ṣàtúnṣe àwọn iye owó model
-> kọ̀ọ̀kan dípò bẹ́ẹ̀, lo ojú-ewé dashboard **Pricing** tàbí `PATCH /api/pricing`.
+> `pricing defaults show` ka `GET /api/pricing/defaults`. Lati ṣatunkọ awọn idiyele awoṣe kọọkan dipo, lo awọn** Ifowoleri** oju-iwe dasibodu tabi `PATCH /api/pricing`.
 
 ---
 

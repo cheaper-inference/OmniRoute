@@ -4,21 +4,13 @@
 
 ---
 
-> **Izvor istine:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Granica dokaza za hostovanu uslugu:** pravila na strani servera opisana ovdje provjerena su
-> 2026-09-01. protiv namjerno privatnog Radar servera na tačnoj reviziji
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Ta implementacija nije distribuirana u
-> ovom OSS repozitoriju; dostupnost hostovane usluge ostaje zasebno operativno stanje.
+> **Izvor istine:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Granica dokaza hostovane usluge:** Pravila na strani servera koja su ovdje opisana verificirana su 18. 12. 2026 u odnosu na namjerno privatni Radar server u tačnoj reviziji `main@13c768c1649439566a4979a67dc0b388df09d224`. Ta implementacija nije distribuirana u ovom OSS spremištu; hostovana dostupnost ostaje zasebno operativno stanje.
+>
+> **Javna stranica:** [radar.omniroute.online](https://radar.omniroute.online/) prikazuje katalog uživo na engleskom jeziku, s punom tablicom na [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). Portugalska stranica je [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar je **opcionalni dodatak** koji prekriva osnovu izdanja (`FREE_MODEL_BUDGETS` u
-`open-sse/config/freeModelCatalog.data.ts`) potpisanim, svježe kuriranim katalogom
-besplatnih modela. Postoji zato što se stanje na tržištu besplatnih nivoa mijenja
-brže od ritma izdanja — pružaoci dodaju, smanjuju ili ukidaju besplatne kvote između
-izdanja, a osnovni katalog može se osvježiti samo kada izađe nova verzija.
+Radar je an** opcioni dodatak** koji prekriva potpisani, svježe kurirani katalog besplatnih modela na vrhu osnovne linije izdanja (`FREE_MODEL_BUDGETS` u `open-sse/config/freeModelCatalog.data.ts`). Postoji jer se pejzaž slobodnog nivoa kreće brže nego što — provajderi dodaju, smanjuju ili ukidaju slobodne kvote između izdanja, a osnovni katalog se može osvježiti samo kada se isporuči nova verzija.
 
-Katalog izdanja dostupan je bez GitHub zvjezdice. Radar osvježava ograničenja i
-status u trenutku čitanja i može dodati novootkrivene modele između izdanja.
-Operateri mogu lokalno sakriti i vratiti modele. Pogledajte [Pravila spajanja preklopa u trenutku čitanja](#read-time-overlay-merge-rules).
+Katalog izdanja dostupan je bez GitHub zvjezdice. Radar osvježava ograničenja i status u vrijeme čitanja i može dodati novootkrivene modele između izdanja. Operateri mogu lokalno sakriti i vratiti modele. Pogledajte [pravila spajanja preklapanja vremena čitanja](#read-time-overlay-merge-rules).
 
 ---
 
@@ -181,174 +173,158 @@ Koristite HTTPS URL tunela ili tailneta bez vjerodajnica. Obični HTTP prihvata 
 
 ## Sigurnosni model
 
-### Ed25519 potpis nad tačnim bajtovima
+### Potpis Ed25519 preko tačnih bajtova
 
-Sadržaj feeda potpisan je pomoću Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) provjerava potpis nad **tačnim bajtovima odgovora**
-primljenim putem mreže — sadržaj se nikada ponovo ne serijalizira prije provjere, tako da ponovno
-kodiranje bajt po bajt ne može neprimjetno poništiti ili zaobići provjeru potpisa.
-Neuspjela provjera (`invalid_signature`) prekida sinhronizaciju prije nego što se sadržaj uopće
-obradi ili kešira.
+Korisno opterećenje feeda je potpisano sa Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) provjerava potpis preko** tačni bajtovi odgovora** primljeno preko žice — korisni teret se nikada ne serializira prije verifikacije, tako da bajt za bajt ponovno kodiranje ne može tiho poništiti ili zaobići provjeru potpisa. Neuspjeh verifikacije (`invalid_signature`) prekida sinhronizaciju prije nego što se korisni teret ikada analizira ili kešira.
 
-### Fiksirani javni ključ + rotacija
+### Zakačena rotacija javnog ključa +
 
-Javni ključevi za provjeru fiksirani su u `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Ključ koji danas potpisuje nalazi se prvi, a rezervni ključ
-za korištenje bez mreže već je fiksiran iza njega, tako da rotacija ne čeka izdavanje nove
-verzije klijenta. Feed se provjerava kada bilo koji fiksirani ključ prihvati njegov potpis.
-Prilikom rotacije, novi ključ za potpisivanje premješta se na početak, a stari ostaje dok
-svaki keširani feed ne bude ponovo potpisan. `RADAR_FEED_PUBKEY` zamjenjuje cijeli
-niz, tako da fork ne nasljeđuje rezervni ključ.
+Javni ključevi za provjeru su zakačeni u `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Ključ koji se danas potpisuje dolazi prvi, a iza njega je već zakačen offline rezervni ključ, tako da rotacija ne čeka na oslobađanje klijenta. Feed potvrđuje kada bilo koji zakačeni ključ prihvati njegov potpis. Prilikom rotacije, novi ključ za potpisivanje se pomiče naprijed, a stari ostaje sve dok svaki keširani feed ne bude ponovo potpisan. `RADAR_FEED_PUBKEY` zamjenjuje cijeli niz, tako da fork ne nasljeđuje rezervni ključ.
 
-### Nadjačavanja okruženja pogodna za forkove
+### Fork-friendly env nadjačava
 
-Dvije varijable okruženja omogućavaju forkovima i korisnicima koji sami hostuju uslugu da
-usmjere klijent na vlastiti feed umjesto na zadanu uslugu OmniRoute — pogledajte
-[Kako samostalno hostovati feed](#how-to-self-host-a-feed) u nastavku:
+Dva env vars-a omogućavaju viljuškama i self-hosterima da usmjere klijenta na njihov vlastiti feed umjesto na zadanu uslugu OmniRoute — pogledajte [Kako samostalno hostirati feed](#how-to-self-host-a-feed) u nastavku:
 
-| Varijabla           | Svrha                                                                                                     |
-| ------------------- | --------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Nadjačava osnovni URL feeda (zadano `https://radar.omniroute.online`).                                    |
-| `RADAR_FEED_PUBKEY` | Nadjačava fiksirani javni ključ (base64-DER SPKI ili PEM), zamjenjujući ugrađeni niz ovim jednim ključem. |
+| Var                 | Svrha                                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Nadjačava bazu feeda URL (zadano `https://radar.omniroute.online`).                                      |
+| `RADAR_FEED_PUBKEY` | Nadjačava zakačeni javni ključ (base64-DER SPKI ili PEM), zamjenjujući ugrađeni niz ovim jednim ključem. |
 
-### Granica verzije
+### Verzija kat
 
-`syncRadar()` odbija preuzeti feed čiji `version` nije strogo noviji od trenutno
-keširane verzije (`compareVersions()`, poređenje u obliku `YYYY.MM.DD.n` razdvojeno tačkama) —
-`{ status: "stale" }`. Time se kompromitovanoj ili pogrešno konfiguriranoj krajnjoj tački
-feeda onemogućava vraćanje klijenta na stariji sadržaj s drugačijim potpisom.
+`syncRadar()` uspoređuje potpisani `version` preuzetog kataloga sa keširanom verzijom. `compareVersions()` čita `YYYY.MM.DD.n` jednu po jednu numeričku komponentu. Viša verzija zamjenjuje keš memoriju. Starija ili jednaka verzija vraća `{ status: "stale" }` i keširani korisni teret ostaje. To sprječava kompromitovanu ili pogrešno konfiguriranu krajnju točku feeda od vraćanja klijenta na stariji korisni teret. Jednaka verzija koja se služi sa istim nivoom i dalje obnavlja `fetchedAt`.
 
-### Dva datuma i zašto se oba čuvaju
+Dva slučaja kompatibilnosti zamjenjuju predmemoriju na ili ispod poda:
 
-Keširani feed sadrži dva različita datuma, a njihovo miješanje upravo je razlog zbog kojeg se
-oba čuvaju:
+- Katalog koji služi kao `community` zamjenjuje keširani `live` katalog, čak i kada je njegova verzija starija.
+- Katalog sheme v2 zamjenjuje keširani katalog sheme v1 istom verzijom i serviranim slojem.
 
-| Polje         | Dolazi iz                     | Odgovara na pitanje                                            |
-| ------------- | ----------------------------- | -------------------------------------------------------------- |
-| `generatedAt` | potpisano tijelo feeda        | koliko su stari **podaci**                                     |
-| `fetchedAt`   | sat ovog instaliranog sistema | kada je ovo instalirano okruženje posljednji put potvrdilo keš |
+### Dva datuma, i zašto se oba čuvaju
 
-Feed preuzet prije nekoliko minuta može sadržavati podatke stare sedmicama, pa `fetchedAt`
-sam po sebi ne može operateru reći da li je sloj svježiji od osnovne vrijednosti na kojoj
-počiva. Oba se trajno čuvaju u `radar_feed_cache`, vraćaju putem
-`getRadarCatalog().meta` i zasebno prikazuju u `GET /api/radar/status`. Red koji je keširan
-prije nego što je kolona `generated_at` postojala (migracija 163) čita se kao `null` —
-nepoznato ostaje nepoznato umjesto da se koristi vrijeme preuzimanja. `radar_referrals_cache`
-čuva vlastiti `generated_at` još od migracije 142.
+Keširani feed nosi dva različita datuma, a zbuniti ih je cijela poenta čuvanja oba:
 
-Gornja granica verzije poredi `version`, a ne bilo koji od ta dva datuma.
+| Polje         | Dolazi iz              | Odgovori                                                      |
+| ------------- | ---------------------- | ------------------------------------------------------------- |
+| `generatedAt` | potpisano tijelo hrane | koliko godina je** podaci** je                                |
+| `fetchedAt`   | sat ove instalacije    | kada je ova instalacija posljednji put potvrdila keš memoriju |
 
-Kontrolna tabla prikazuje `Last fetched`. Keš ponuda i Intel keš čuvaju samo
-`fetchedAt`, pa njihovi zapisi u `GET /api/radar/status` izostavljaju `generatedAt`.
+Feed preuzet prije nekoliko minuta može nositi brojke stare sedmice, tako da sam `fetchedAt` ne može reći operateru da li je preklapanje svježije od osnovne linije na kojoj se nalazi. Oba se zadržavaju u `radar_feed_cache`, vraćaju ih `getRadarCatalog().meta`, a zasebno prijavljuju `GET /api/radar/status`. Red keširan prije nego što je `generated_at` stupac postojao (migracija 163) čita se kao `null` — nepoznato ostaje nepoznato umjesto da posuđuje vrijeme preuzimanja. `radar_referrals_cache` je zadržao svoj vlastiti `generated_at` od migracije 142.
 
-### Provjera sheme
+Verzija iznad upoređuje `version`, a ne bilo koji datum.
 
-Preuzeti bajtovi obrađuju se i provjeravaju u odnosu na `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, Zod shema) **nakon** provjere potpisa. Nepodudaranje sheme
-vraća `{ status: "invalid_schema" }`, a keš ostaje nepromijenjen. Keširani sadržaj preventivno
-se ponovo provjerava pri svakom čitanju (`getRadarCatalog()`) — oštećeni ili ručno izmijenjeni
-red keša vraća se na osnovni sadržaj umjesto da bude poslužen.
+Kontrolna tabla prikazuje `Last fetched`. Ponude i Intel keš memorije pohranjuju samo `fetchedAt`, tako da njihovi unosi u `GET /api/radar/status` izostavljaju `generatedAt`.
+
+### Validacija šeme
+
+Preuzeti bajtovi se analiziraju i provjeravaju u odnosu na `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, Zod shema)** poslije** overa potpisa. Nepodudaranje šeme vraća `{ status: "invalid_schema" }` i keš memorija ostaje netaknuta. Keširani korisni teret se ponovo odbrambeno potvrđuje pri svakom čitanju (`getRadarCatalog()`) — oštećeni ili ručno uređivani red keš memorije padne na osnovnu liniju umjesto da bude opslužen.
 
 ### Ograničenje veličine odgovora (10 MB)
 
-`syncRadar()` primjenjuje **čvrsto ograničenje od 10 MB** na tijelo odgovora feeda — potpisani
-feed je JSON dokument veličine reda KB, pa sve iznad ove granice ukazuje na pogrešno
-konfiguriran ili zlonamjeran `RADAR_FEED_URL` (ili na nadređenu uslugu koja poslužuje
-beskoristan sadržaj), a ne na legitimni katalog.
-Primjena ograničenja odvija se u dva sloja:
+`syncRadar()` sprovodi a** 10 MB tvrdi poklopac** na tijelu odgovora feeda — potpisani feed je JSON dokument skale KB, tako da sve što je iza ovoga ukazuje na pogrešno konfiguriran ili neprijateljski `RADAR_FEED_URL` (ili uzvodno servirajuće smeće), a ne na legitimni katalog. Sprovođenje je dvoslojno:
 
-1. Prethodna provjera `Content-Length` preskače čitanje tijela u potpunosti kada zaglavlje
-   već navodi vrijednost iznad ograničenja.
-2. Provjera tekućeg zbira tokom čitanja tijela primjenjuje ograničenje čak i kada
-   `Content-Length` nedostaje ili navodi manju stvarnu veličinu — zaglavlju se nikada ne
-   vjeruje samostalno. Spajanje prikupljenih dijelova čuva tačne bajtove potrebne za provjeru
-   Ed25519 potpisa koja slijedi.
+1. `Content-Length` provjera prije pregleda preskače čitanje tijela u cijelosti kada zaglavlje već deklarira vrijednost iznad ograničenja.
+2. Potpuna provjera tijekom čitanja tijela nameće ograničenje čak i kada `Content-Length` nema ili podcjenjuje stvarnu veličinu — zaglavlju nikada nije vjerodostojno. Povezivanje akumuliranih komada čuva tačne bajtove potrebne za naknadnu provjeru potpisa Ed25519.
 
-Prekoračenje ograničenja vraća `{ status: "too_large" }` i ostavlja keš nepromijenjenim,
-slijedeći isti nedestruktivni obrazac kao i svaki drugi neuspjeh sinhronizacije
-(`invalid_signature`, `invalid_schema`, `stale`).
+Prekoračenje ograničenja vraća `{ status: "too_large" }` i ostavlja keš memoriju netaknutom, slijedeći isti nedestruktivni obrazac kao i svaki drugi neuspjeh sinhronizacije (`invalid_signature`, `invalid_schema`, `stale`).
+
+---
+
+## Ugovor o hostingu i hrani
+
+Zvanični Radar domaćin je statična stranica. Objavljuje potpisane JSON datoteke i ne donosi odluku po zahtjevu o njihovom sadržaju. OmniRoute provjerava potpis Ed25519 preko tačnih bajtova odgovora prije nego što analizira ili kešira feed. Pogledajte [Sigurnosni model](#security-model).
+
+Domaćin feeda odgovara na ove zahtjeve. Potreban je samo katalog.
+
+| Zahtjev                     | Šta OmniRoute čita                                                |
+| --------------------------- | ----------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Potpisani katalog besplatnih modela.                              |
+| `GET /v1/referrals/latest`  | Potpisani linkovi preporuke.                                      |
+| `GET /v1/promotions/latest` | Potpisane promocije.                                              |
+| `GET /v1/offers/latest`     | Potpisano naslijeđe nudi feed.                                    |
+| `GET /v1/intel/latest`      | Potpisani Intel feed.                                             |
+| `GET /health`               | Status zvjezdane kapije u `starGate`. Ovaj odgovor nije potpisan. |
+
+Ugovor koristi tri zaglavlja.
+
+| Header                       | Smjer              | Ugovor                                                                              |
+| ---------------------------- | ------------------ | ----------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Odgovor            | Base64 Ed25519 potpis točnih bajtova tijela, na svakom potpisanom feedu.            |
+| `x-omniroute-feed-tier`      | Odgovor            | Oznaka kompatibilnosti. Pogledajte [Nivoi](#tiers-community-and-live).              |
+| `x-omniroute-radar-schema`   | Zahtjev za katalog | OmniRoute šalje `2`. Zvanični domaćin služi istu šemu v2 datoteku sa ili bez njega. |
+
+### Verzije i ritam objavljivanja
+
+Zvanični izdavač katalog `version` izvodi iz UTC minuta objavljivanja. Format je `YYYY.MM.DD.n`, gdje je `n` 100 plus minute protekle od ponoći UTC. Kasniji minut daje višu verziju, tako da svaka publikacija prolazi [nivo verzije](#version-floor) čak i kada se kataloški podaci nisu promijenili. Zvanični domaćin objavljuje najmanje jednom dnevno.
+
+Nakon opt-in, OmniRoute provjerava starost svojih keša svaki sat. On preuzima katalog, stare ponude i Intel ponovo nakon 24 sata. Preporuke i promocije imaju rok od šest sati.
+
+### Dodatna kataloška polja
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` i `priceReference` su izborni dodaci katalogu. Ako jedan od njih ne prođe validaciju, klijent ga tretira kao odsutan i i dalje prihvata feed. `priceReference` je objekat sa dva pozitivna broja, `yearlyUsd` i `lifetimeUsd`, i `checkedAt` datumom u `YYYY-MM-DD` formatu.
+
+### Redovi sa kapijama
+
+Zvanični izdavač daje kataloški red koji navodi `gates` a `budget.kind` od `rate_only`, koji ne nosi mjesečnu alokaciju. Kada je zatvorena kvota poznata, red je nosi zasebno u `gatedTokensPerMonth`, sa opcionim `gatedPoolId`. OmniRoute koristi taj iznos samo kada red ima kapiju koja nije `new-accounts-only`.
 
 ---
 
 ## Nivoi: `community` i `live`
 
-Šema kataloga prihvata `community` i `live`. Stariji izvori i dalje mogu posluživati
-`community` snimak. Kada je provođenje zvjezdica aktivno, zahtjev za live izvor
-mora sadržavati važeću propusnicu. Ako servis odbije zahtjev zbog nedostatka važeće
-propusnice, sinhronizacija može vratiti `star_required` i zadržati postojeću keširanu
-vrijednost.
+Statički host objavljuje jednu potpisanu datoteku po feedu. Svaki klijent koji može preuzeti feed prima isti sadržaj. Nivo je oznaka kompatibilnosti. Domaćin šalje `community` sa katalogom i preporukama, a `live` sa promocijama, naslijeđenim ponudama i Intelom. Šema kataloga i dalje prihvaća obje vrijednosti.
 
-### Kako OmniRoute čita posluženi nivo
+Sa aktivnom provođenjem zvjezdica, zahtjev za zvjezdani feed treba važeću propusnicu. Ako usluga odbije zahtjev zbog nedostatka važeće propusnice, sinhronizacija može vratiti `star_required` i zadržati postojeću keš memoriju.
 
-`syncRadar()` prihvata `community` ili `live` iz zaglavlja odgovora
-`x-omniroute-feed-tier`. Ako zaglavlje nedostaje ili nije važeće, koristi polje
-`tier` iz potpisanog tijela. OmniRoute kešira razriješenu vrijednost i prikazuje je na kontrolnoj tabli.
+### Kako OmniRoute čita servirani nivo
 
-## Otključavanje zvjezdicom
+Servisirani nivo dolazi iz `x-omniroute-feed-tier` zaglavlja odgovora. Na službenom hostu, potpisano tijelo kataloga kaže `live`, a zaglavlje kaže `community`. OmniRoute vjeruje zaglavlju.
 
-Feed `GET /health` prijavljuje `starGate` s vrijednostima `mode` (`off` ili `enforce`) i
-`enforceAfter` (vremenska oznaka ili `null`). Kapija je trenutno `off`. Pristup se mijenja
-samo kada feed server postavi `mode` na `enforce` i kada se dosegne vremenska oznaka
-`enforceAfter`. Kada je `enforceAfter` postavljen na `null`, provođenje počinje odmah.
+Za katalog i preporuke, `parseServedTierHeader()` prihvata `community` ili `live`. Ako zaglavlje nedostaje ili je nevažeće, čitač kataloga koristi `tier` polje potpisanog tijela, a čitač referala koristi `community`. OmniRoute kešira riješenu vrijednost i prikazuje je na kontrolnoj tabli.
 
-Kada provođenje počne, ažuriranja kataloga uživo, promocije, ponude i Intel
-zahtijevaju zvjezdicu na [OmniRoute GitHub repozitoriju](https://github.com/cheaper-inference/OmniRoute).
-Javne stranice, ukupni iznosi kataloga i metodologija, preporuke i stanje feeda
-dostupni su bez zvjezdice. Katalog izdanja također ostaje dostupan. Usmjeravanje,
-`/v1/models` i `auto` koriste katalog izdanja.
+Promocije zahtijevaju `live` u zaglavlju i vraćaju `wrong_tier` za bilo koju drugu vrijednost. Naslijeđene ponude i Intel ne čitaju zaglavlje. Oni pohranjuju `live` kada prihvate potpisani feed.
 
-### Autorizacija i provjera
+---
 
-1. Odaberite **Otključaj putem GitHuba** na nadzornoj ploči Radar ili Free Tiers kada se
-   pojavi kartica za otključavanje. U terminalu pokrenite `omniroute radar star`.
-2. Unesite prikazani kod na [github.com/login/device](https://github.com/login/device)
-   i autorizujte uređaj. GitHub tok uređaja ne zahtijeva OAuth opsege.
-3. OmniRoute šalje token serveru Radar feeda. Radar provjerava vašu zvjezdicu i vraća
-   potpisanu propusnicu. Nadzorna ploča ponovo pokušava sinhronizaciju kada provjera
-   uspije i sinhronizacija je omogućena. Ako Radar ne može pronaći zvjezdicu, označite
-   repozitorij zvjezdicom i odaberite **Provjeri ponovo** ili upotrijebite
-   `--recheck` za ponovnu upotrebu pohranjenog tokena.
+## Star unlock
 
-OmniRoute poziva `POST https://github.com/login/device/code` kako bi zatražio kod i
-`POST https://github.com/login/oauth/access_token` za provjeru tokena. Radar
-provjeru zvjezdice repozitorija obavlja na svom feed serveru. Tokom sinhronizacije,
-OmniRoute pokušava obnoviti propusnicu kada se približi njen istek ili nakon što feed
-prijavi da je istekla.
+`GET /health` feed-a prijavljuje `starGate` sa `mode` (`off` ili `enforce`) i `enforceAfter` (vremenska oznaka ili `null`). Pristup se mijenja samo kada server feeda postavi `mode` na `enforce` i bilo koja `enforceAfter` vremenska oznaka je dostignuta. Sa `enforceAfter` postavljenim na `null`, primjena počinje odmah.
 
-### Pohrana i uklanjanje
+Kada provedba počne, ažuriranja kataloga uživo, promocije, ponude i Intel zahtijevaju zvjezdicu na [OmniRoute GitHub spremištu](https://github.com/cheaper-inference/OmniRoute). Javne stranice, ukupni katalozi i metodologija, preporuke i zdravlje hrane su otvoreni bez zvjezdice. Katalog izdanja također ostaje dostupan. Usmjeravanje, `/v1/models` i `auto` koriste katalog izdanja.
 
-OmniRoute pohranjuje propusnicu, GitHub token, prijavu i istek propusnice u lokalnu
-SQLite tabelu `radar_settings`. Šifrira propusnicu i token pri pohrani kada je
-konfigurisan `STORAGE_ENCRYPTION_KEY`. Bez tog ključa pohranjuje ih kao običan tekst.
-Feed server ne pohranjuje token ni propusnicu.
+### Ovlastiti i provjeriti
 
-Za uklanjanje autorizacije pokrenite `omniroute radar star --forget` ili pošaljite
-autentifikovani `DELETE /api/radar/star` nadzornoj ploči. Obje radnje brišu pohranjenu
-propusnicu i token, zajedno s prijavom i istekom propusnice. Isključivanje Radar
-sinhronizacije također ih briše.
+1. Odaberite** Otključajte pomoću GitHub** na kontrolnoj tabli Radar ili Free Tiers kada se pojavi kartica za otključavanje. U terminalu pokrenite `omniroute radar star`.
+2. Unesite prikazani kod na [github.com/login/device](https://github.com/login/device) i autorizirajte uređaj. Tok GitHub uređaja ne zahtijeva OAuth opsege.
+3. OmniRoute šalje token na Radar feed server. Radar provjerava vašu zvijezdu i vraća potpisanu propusnicu. Kontrolna tabla ponovo pokušava sinhronizaciju kada provjera uspije i sinhronizacija je omogućena. Ako Radar ne može pronaći zvijezdu, označite spremište zvjezdicom i odaberite** Provjerite ponovo** ili koristite `--recheck` za ponovno korištenje pohranjenog tokena.
+
+OmniRoute poziva `POST https://github.com/login/device/code` da zatraži kod i `POST https://github.com/login/oauth/access_token` da anketira token. Radar upravlja provjerom zvijezde spremišta na svom feed serveru. Tokom sinhronizacije, OmniRoute pokušava obnoviti propusnicu blizu isteka ili nakon što feed prijavi da je istekao.
+
+### Čuvanje i uklanjanje
+
+OmniRoute pohranjuje propusnicu, GitHub token, prijavu i istek propusnice u lokalnu SQLite `radar_settings` tablicu. Šifruje prolaz i token u mirovanju kada je `STORAGE_ENCRYPTION_KEY` konfigurisan. Bez tog ključa, pohranjuje ih kao otvoreni tekst. Server feeda ne zadržava token ili prolaz.
+
+Da biste uklonili autorizaciju, pokrenite `omniroute radar star --forget` ili pošaljite autentificirani `DELETE /api/radar/star` na kontrolnu ploču. Oba brišu pohranjenu propusnicu i token, zajedno sa prijavom i istekom propusnice. Isključivanje radarske sinhronizacije također ih briše.
 
 ### CLI opcije
 
-| Opcija      | Ponašanje                                                 |
-| ----------- | --------------------------------------------------------- |
-| `--status`  | Prikaži trenutni status otključavanja.                    |
-| `--forget`  | Obriši lokalnu autorizaciju.                              |
-| `--recheck` | Ponovo provjeri zvjezdicu pomoću pohranjenog tokena.      |
-| `--json`    | Zapiši rezultat kao JSON. Pošalji upit uređaja na stderr. |
+| Opcija      | Ponašanje                                                       |
+| ----------- | --------------------------------------------------------------- |
+| `--status`  | Prikaži trenutni status otključavanja.                          |
+| `--forget`  | Obrišite lokalno ovlaštenje.                                    |
+| `--recheck` | Ponovo potvrdite zvjezdicu s pohranjenim tokenom.               |
+| `--json`    | Zapišite rezultat kao JSON. Pošaljite prompt uređaja na stderr. |
 
-Koristite jednu od opcija `--status`, `--forget` ili `--recheck` po pozivu.
-`--json` se može kombinovati s bilo kojom od njih.
+Koristite jedan od `--status`, `--forget` ili `--recheck` po pozivanju. `--json` se može kombinovati sa bilo kojim od njih.
 
-### Lokalne rute nadzorne ploče
+### Lokalne rute na kontrolnoj tabli
 
-Ove rute zahtijevaju autentifikaciju i omogućenu zastavicu `RADAR_ENABLED`.
+Ove rute zahtijevaju autentifikaciju i omogućenu `RADAR_ENABLED` zastavicu.
 
-| Metoda   | Ruta                      | Ponašanje                                            |
-| -------- | ------------------------- | ---------------------------------------------------- |
-| `POST`   | `/api/radar/star/start`   | Pokreni autorizaciju uređaja i vrati korisnički kod. |
-| `POST`   | `/api/radar/star/poll`    | Provjeri autorizaciju i verifikuj zvjezdicu.         |
-| `POST`   | `/api/radar/star/recheck` | Verifikuj zvjezdicu pomoću sačuvanog tokena.         |
-| `DELETE` | `/api/radar/star`         | Obriši sačuvanu autorizaciju.                        |
+| Metoda   | Ruta                      | Ponašanje                                                |
+| -------- | ------------------------- | -------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Pokrenite autorizaciju uređaja i vratite korisnički kod. |
+| `POST`   | `/api/radar/star/poll`    | Anketirajte za autorizaciju i potvrdite zvjezdicu.       |
+| `POST`   | `/api/radar/star/recheck` | Potvrdite zvjezdicu koristeći sačuvani token.            |
+| `DELETE` | `/api/radar/star`         | Obrišite sačuvanu autorizaciju.                          |
 
 ---
 
@@ -417,358 +393,180 @@ Svaki spojeni unos sadrži polje `origin` koje UI prikazuje kao bedž:
 - `"local"` — operator ima najmanje jedan lokalni override na ovom unosu (lokalni
   overridei uvijek imaju prednost nad feedom prema pravilu 1, bez obzira na ono što feed navodi).
 
-## Lokalne površine — nikada proxy za feedove
+## Lokalne površine — nikada nisu feed proxy
 
-Lokalne porodice Radar ruta u nastavku podržavaju UI ispod `src/app/api/radar/`:
+Lokalne porodice Radar rute ispod UI pod `src/app/api/radar/`:
 
-| Ruta                                  | Metoda | Namjena                                                                                                                            |
-| ------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`                  | GET    | Vraća objedinjeni katalog (`getRadarCatalog()`) iz lokalnog keša.                                                                  |
-| `/api/radar/sync`                     | POST   | Pokreće `syncRadar()` na strani servera; vraća rezultirajući status.                                                               |
-| `/api/radar/settings`                 | GET    | Vraća `{ optIn }`.                                                                                                                 |
-| `/api/radar/settings`                 | POST   | Postavlja uključivanje iz `{ optIn: boolean }`.                                                                                    |
-| `/api/radar/referrals`                | GET    | Vraća `{ fixed, campaigns, tier }` iz lokalnog keša — pogledajte [Referalni linkovi](#referral-links-free-credits) u nastavku.     |
-| `/api/radar/promotions`               | GET    | Vraća `{ promotions, meta }` iz lokalnog keša promocija.                                                                           |
-| `/api/radar/promotions/sync`          | POST   | Pokreće `syncRadarPromotions()` na strani servera kada je uključeno.                                                               |
-| `/api/radar/promotions/{id}/feedback` | POST   | Šalje anonimno glasanje `works` ili `ended` kada je uključena Radar sinhronizacija.                                                |
-| `/api/radar/offers`                   | GET    | Vraća aktivne unose iz keša naslijeđenih ponuda.                                                                                   |
-| `/api/radar/offers/sync`              | POST   | Pokreće `syncRadarOffers()` na strani servera kada je uključeno.                                                                   |
-| `/api/radar/intel`                    | GET    | Vraća verifikovani lokalni Intel i njegove metapodatke keša.                                                                       |
-| `/api/radar/intel/sync`               | POST   | Pokreće `syncRadarIntel()` na strani servera kada je uključeno.                                                                    |
-| `/api/radar/status`                   | GET    | Vraća status samo za čitanje lokalnih postavki/keša za katalog, preporuke, ponude i Intel, bez tajni.                              |
-| `/api/radar/sync-all`                 | POST   | Pokreće sinhronizaciju na strani servera za katalog, preporuke, naslijeđene ponude, promocije i Intel. Vraća status za svaki feed. |
-| `/api/radar/local-model-state`        | GET    | Navodi trajno sačuvane zamjene i tombstone zapise za kontrole uređivanja/vraćanja.                                                 |
-| `/api/radar/local-model-state`        | PATCH  | Postavlja ili uklanja validirana polja zamjene `displayName`/`enabled`.                                                            |
-| `/api/radar/local-model-state`        | PUT    | Kreira ili uklanja tombstone sa `{ provider, modelId, tombstoned }`.                                                               |
-| `/api/radar/local-model-state`        | DELETE | Uklanja polja zamjene koja se mogu uređivati, uz očuvanje eventualnog tombstone zapisa.                                            |
+| Ruta                                  | Metoda | Svrha                                                                                                                        |
+| ------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Vraća spojeni katalog (`getRadarCatalog()`) iz lokalne predmemorije.                                                         |
+| `/api/radar/sync`                     | POST   | Okida `syncRadar()` na strani servera; vraća rezultujući status.                                                             |
+| `/api/radar/settings`                 | GET    | Vraća `{ optIn }`.                                                                                                           |
+| `/api/radar/settings`                 | POST   | Postavlja opt-in iz `{ optIn: boolean }`.                                                                                    |
+| `/api/radar/referrals`                | GET    | Vraća `{ fixed, campaigns, tier }` iz lokalne keš memorije — vidi [linkove preporuke](#referral-links-free-credits) ispod.   |
+| `/api/radar/promotions`               | GET    | Vraća `{ promotions, meta }` iz lokalne predmemorije promocija.                                                              |
+| `/api/radar/promotions/sync`          | POST   | Pokreće `syncRadarPromotions()` server na strani kada je uključen.                                                           |
+| `/api/radar/promotions/{id}/feedback` | POST   | Šalje anonimno `works` ili `ended` glasanje kada je uključeno u radar sinhronizaciju.                                        |
+| `/api/radar/offers`                   | GET    | Vraća aktivne unose iz predmemorije naslijeđenih ponuda.                                                                     |
+| `/api/radar/offers/sync`              | POST   | Pokreće `syncRadarOffers()` server na strani kada je uključen.                                                               |
+| `/api/radar/intel`                    | GET    | Vraća potvrđeni lokalni Intel i njegove metapodatke iz keša.                                                                 |
+| `/api/radar/intel/sync`               | POST   | Aktivira `syncRadarIntel()` serversku stranu kada je uključeno.                                                              |
+| `/api/radar/status`                   | GET    | Vraća lokalni settings/cache status samo za čitanje za katalog, preporuke, ponude i Intel, bez tajni.                        |
+| `/api/radar/sync-all`                 | POST   | Pokreće sinhronizaciju na strani servera za katalog, preporuke, stare ponude, promocije i Intel. Vraća status za svaki feed. |
+| `/api/radar/local-model-state`        | GET    | Liste postojanih nadjačavanja i nadgrobnih spomenika za edit/restore kontrole.                                               |
+| `/api/radar/local-model-state`        | PATCH  | Postavlja ili briše validirana polja za poništavanje `displayName`/`enabled`.                                                |
+| `/api/radar/local-model-state`        | PUT    | Kreira ili uklanja nadgrobni spomenik sa `{ provider, modelId, tombstoned }`.                                                |
+| `/api/radar/local-model-state`        | DELETE | Briše polja za poništavanje koja se mogu uređivati uz očuvanje nadgrobnih spomenika.                                         |
 
-Pregledač komunicira s lokalnim OmniRoute serverom. Preuzimanja feedova izvršavaju se na strani servera u
-`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` i
-`intelSync.ts`.
+Pretraživač razgovara sa lokalnim OmniRoute serverom. Preuzimanja feedova se pokreću na strani servera u `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` i `intelSync.ts`.
 
-Sve Radar krajnje tačke vraćaju `404` kada je `RADAR_ENABLED` isključen (pogledajte
-[Zastavica](#flag-radar_enabled-default-off) iznad), a greške ruta usmjeravaju kroz
-`buildErrorBody()`/`sanitizeErrorMessage()` u skladu s pravilom za sanitizaciju grešaka na nivou cijelog repozitorija
-(`docs/security/ERROR_SANITIZATION.md`).
+Sve Radar krajnje tačke vraćaju `404` kada je `RADAR_ENABLED` isključen (pogledajte [Oznaku](#flag-radar_enabled-default-off) iznad), i usmjeravaju odgovore na greške kroz `buildErrorBody()`/`sanitizeErrorMessage()` prema pravilu za sanaciju grešaka u cijelom repo-u (`docs/security/ERROR_SANITIZATION.md`).
 
 ### Autentifikacija
 
-Sve Radar krajnje tačke zahtijevaju autentifikaciju putem `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — kolačić sesije kontrolne table ili API ključ ograničen na upravljanje, ista zaštita koja štiti ostatak putanje `/api/settings/*`. Provjera da li je zastavica isključena, koja vraća `404`, uvijek se izvršava **prije** provjere autentifikacije, tako da instalacija s isključenim `RADAR_ENABLED`
-ostaje identična na nivou bajtova (nema upita za autentifikaciju samo da bi se saznalo da površina ne postoji);
-kada je zastavica uključena, neautentifikovani zahtjev dobija `401` prije bilo kakvog čitanja ili upisa u bazu podataka.
+Sve Radar krajnje tačke zahtijevaju autentifikaciju putem `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — kolačića sesije nadzorne ploče ili API ključa s opsegom upravljanja, iste kapije koja štiti ostatak `/api/settings/*`. Provjera zastavice `404` uvijek se pokreće** prije** provjera autentifikacije, tako da instalacija sa isključenim `RADAR_ENABLED` ostaje identična bajtovima (bez auth prompta samo da bi saznali da površina ne postoji); jednom kada je zastavica uključena, neautorizovani zahtev dobija `401` pre bilo kakvog DB čitanja ili pisanja.
 
-`GET /api/free-tier/summary` pruža katalog besplatnog nivoa koji koristi kontrolna tabla.
-Trenutni Radar sloj dostupan je svakom pozivaocu. Katalog izdanja služi kao rezervna opcija
-kada trenutni sloj nije dostupan.
-Postojeći ukupni iznosi i `perModel` poštuju `?excludeTosAvoid=1`. Korištenje instance
-i preostali tokeni dostupni su samo uz autentifikaciju.
+`GET /api/free-tier/summary` služi besplatnom katalogu koji koristi kontrolna tabla. Trenutni radarski prekrivač dostupan je svakom pozivaocu. Katalog izdanja služi kao rezerva kada trenutno preklapanje nije dostupno. Postojeći iznosi i `perModel` poštuju `?excludeTosAvoid=1`. Upotreba instance i preostali tokeni dostupni su samo uz autentifikaciju.
 
-- `source` daje `kind` kataloga (`release` ili `radar`), `version`,
-  `generatedAt` i `servedAt` u UTC-u. Za izdanje je `version` `null`, a
-  `generatedAt` je datum uređivanja kataloga izdanja.
-- `realTokens` broji kvalificirane tokene koji se periodično obnavljaju, pri čemu
-  se svaka zajednička kvota broji jednom, isključujući stavke ToS-a s oznakom
-  `avoid`. `socialGatedTokens` prikazuje zaseban ukupan broj tokena iza društvenih
-  prepreka. Obje vrijednosti koriste posluženi katalog i primjenjuju javna pravila
-  za naslovne vrijednosti bez obzira na filter upita.
-- `rowSum` sadrži metodu `row-sum-v1`, `liveTokens`, `retiredTokens`,
-  `totalTokens` i `retiredShare`. Zbraja periodične kvote red po red, uključujući
-  kvalificirane ponude kojima je istekao rok. `rowSumSource` identificira izvor
-  podataka ili izračun izdanja. Nedostajući ili nepodržani metod izvora podataka
-  koristi izračun izdanja. Klijenti trebaju prikazati zbir redova pored vrijednosti
-  `realTokens` samo kada se `rowSumSource` podudara sa `source.kind`.
-- `priceReference` je `{ yearlyUsd, lifetimeUsd, checkedAt }` kada posluženi Radar
-  izvor podataka uključuje važeću referencu. U suprotnom je `null`. `checkedAt`
-  koristi format `YYYY-MM-DD`.
-- Svaki red `perModel` uključuje `inRelease` za članstvo u isporučenom katalogu
-  besplatnih modela i `routable` za članstvo pružatelja u lokalnom registru.
-- `activePromotions` prikazuje `{ tokens, count, nextExpiry, asOf }` iz lokalne
-  predmemorije promocija. Vrijednost je `null` kada je Radar onemogućen ili
-  predmemorija nije dostupna. Pravila kvalificiranosti navedena su pod
-  [Promocije](#promotions).
+- `source` daje kataloški `kind` (`release` ili `radar`), `version`, `generatedAt` i `servedAt` u UTC. Za izdanje, `version` je `null`, a `generatedAt` je datum pripreme kataloga izdanja.
+- `realTokens` broji prihvatljive ponavljajuće tokene sa svakom zajedničkom kvotom koja se broji jednom, isključujući ToS-`avoid` unose. `socialGatedTokens` izvještava o odvojenom ukupnom iznosu iza društvenih kapija. I jedan i drugi koriste servirani katalog i primjenjuju javna pravila naslova bez obzira na filter upita.
+- `rowSum` sadrži metodu `row-sum-v1`, `liveTokens`, `retiredTokens`, `totalTokens` i `retiredShare`. Dodaje ponavljajuće kvote red po red, uključujući prihvatljive završene ponude. `rowSumSource` identifikuje izračun unosa ili oslobađanja. Metoda unosa koja nedostaje ili nije podržana koristi izračunavanje oslobađanja. Klijenti bi trebali prikazati zbir reda uz `realTokens` samo kada `rowSumSource` odgovara `source.kind`.
+- `priceReference` je `{ yearlyUsd, lifetimeUsd, checkedAt }` kada servirani radarski feed uključuje valjanu referencu. Inače je `null`. `checkedAt` koristi `YYYY-MM-DD`.
+- Svaki `perModel` red uključuje `inRelease` za članstvo u isporučenom katalogu besplatnih modela i `routable` za članstvo dobavljača u lokalnom registru.
+- `activePromotions` prijavljuje `{ tokens, count, nextExpiry, asOf }` iz lokalne predmemorije promocija. `null` je kada je radar onemogućen ili keš nije dostupan. Pravila podobnosti su navedena pod [Promocijama](#promotions).
 
-### Kako poslati prijedlog promocije
+### Kako poslati potencijalnog klijenta za promociju
 
-Koristite [obrazac za prijedloge Radar promocija na GitHubu](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
-da biste nas obavijestili o ponudi pružatelja. Unesite naziv pružatelja, poveznicu na
-ponudu na njegovoj vlastitoj stranici i navedite šta ponuda uključuje. Ako pružatelj
-nema stranicu ponude, navedite poveznicu na njegovu početnu stranicu i u detaljima
-objasnite gdje ste vidjeli ponudu.
+Upotrijebite [Radar promotivni obrazac na GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml) da nam kažete o ponudi provajdera. Unesite naziv provajdera, link ponude na vlastitoj web stranici i šta ponuda uključuje. Ako provajder nema stranicu ponude, povežite se na njegovu početnu stranicu i u detaljima objasnite gdje ste vidjeli ponudu.
 
-Dodajte datum završetka ako ga znate, mjesto na kojem ste vidjeli ponudu i zasebnu
-izvornu poveznicu ako je imate. Potvrdite obje izjave. Polje za nagradu nije obavezno.
-Polja za referalnu poveznicu i uslove referalnog programa također su opcionalna i javna.
+Dodajte krajnji datum ako ga znate, gdje ste vidjeli ponudu i zaseban izvorni link ako ga imate. Ispunite obje potvrde. Polje za potvrdu nagrade nije obavezno. Polja vezana za preporuke i termini programa preporuke su opciona i javna.
 
-Osoba provjerava svaki prijedlog prije nego što se bilo koja ponuda objavi.
+Osoba provjerava svaki potencijalni potencijal prije objavljivanja bilo koje ponude.
 
-### Pravila kluba ponuda
+### Ponude klupske politike
 
-1. Objava je prijedlog, a ne dokaz. Provjeravamo svaku ponudu prije nego što je
-   stavimo na listu. Ako je pronađemo na vlastitoj stranici pružatelja, dobija oznaku
-   „Verificirano” i datum naše provjere. Ako je tamo ne možemo pronaći, i dalje može
-   biti stavljena na listu, uz oznaku da nije verificirana.
-2. Šta prihvatamo: kredite za registraciju, kredite koji se periodično obnavljaju,
-   promocije ograničenog trajanja, modele koji su besplatni ograničeno vrijeme,
-   bonuse iz službenog referalnog programa pružatelja i ponude koje smo sami
-   dogovorili.
-3. Šta nikada ne prihvatamo: kodove trećih strana, dijeljene ključeve, skraćene
-   poveznice, poveznice izvan domene pružatelja, trikove s više naloga, zaobilaženje
-   pravila naplate, ponude „povežite svoj novčanik” i bilo šta što zahtijeva softver
-   treće strane. Samo stvarne ponude. Bez trikova.
-4. Neke poveznice su referalne poveznice. Većina je naših. Ako predložite ponudu
-   koju odobrimo i uz nju pošaljete vlastitu referalnu poveznicu, prikazat ćemo vašu
-   poveznicu uz tu ponudu 7 dana, pod uslovom da pravila programa dopuštaju javno
-   objavljivanje. Nakon toga ponuda se vraća na našu poveznicu ili službenu stranicu.
-   Svaka referalna poveznica uz dugme ima oznaku „Referalna poveznica”, a pored nje
-   se nalazi službena poveznica. Navodimo samo referalne programe čija pravila
-   dopuštaju javno objavljivanje.
-5. Promocije ne mijenjaju naše brojke besplatnih tokena. Dok je promocija aktivna,
-   prikazuje se kao označat dodatak povrh službene brojke i nestaje kada promocija
-   završi. U taj dodatak računaju se samo promocije koje pružatelj navodi u tokenima.
-   Krediti u dolarima ostaju izraženi u dolarima.
-6. Botovi samo pronalaze ponude. Osoba odobrava svaku ponudu, jednu po jednu. Bot
-   uklanja ponudu samo kada istekne ili kada je stranica koju smo provjerili
-   nedostupna dva puta zaredom.
-7. Prema zadanim postavkama ne čuvamo ime, korisničko ime ni tekst osobe koja je
-   poslala prijedlog. Želite nagradu? Označite polje u obrascu za prijedlog, dodajte
-   svoju referalnu poveznicu ili učinite oboje. Prva osoba koja pošalje ponudu za
-   koju se ispostavi da je važeća dobija nagradu kada ponuda postane aktivna.
-   Referalna poveznica koju pošaljete ostaje uz ponudu 7 dana (pogledajte tačku 4),
-   a sve što program isplaćuje za registracije putem nje ide vama. Oba referalna
-   polja su javna, kao i ostatak prijave.
-8. Svako može označiti ponudu kao „Radi” ili „Završena”. Broj glasova prikazuje se
-   na kartici i počinje iznova svaki put kada ponovo provjerimo ponudu. Tri ili više
-   glasova „Završena”, ako ih je više od glasova „Radi”, premještaju ponudu na
-   početak naših provjera i dodaju napomenu „Provjeravamo”. Glasovi nikada ne
-   uklanjaju ponudu. Ne čuvamo podatke o tome ko je glasao. Glas zadržava samo
-   izmiješani ID, a ograničenje protiv zloupotrebe čuva izmiješani oblik vaše
-   IP adrese 10 minuta.
+1. Post je trag, a ne dokaz. Provjeravamo svaku ponudu prije nego što dođe na listu. Ako ga pronađemo na vlastitoj web stranici provajdera, dobiva značku "Verificirano" i datum kada smo provjerili. Ako ga tamo ne možemo pronaći, on i dalje može ići na listu, označen kao neprovjeren.
+2. Šta ulazi: krediti za registraciju, periodični krediti, vremenski ograničene promocije, modeli koji su besplatni ograničeno vrijeme, bonusi iz službenog programa preporuka dobavljača i ponude koje smo sami dogovorili.
+3. Ono što nikad ne ulazi: kodovi trećih strana, dijeljeni ključevi, skraćeni linkovi, veze izvan domene provajdera, trikovi sa više naloga, rupe u naplati, ponude „poveži svoj novčanik“ i sve što treba softver treće strane. Samo stvarne ponude. Nema trikova.
+4. Neki linkovi su linkovi za preporuke. Većina je naša. Ako predložite ponudu koju odobravamo i pošaljete vašu vlastitu vezu za preporuku s njom, prikazujemo vašu vezu na toj ponudi 7 dana, sve dok uslovi programa dozvoljavaju javno objavljivanje. Nakon toga, ponuda se vraća na naš link ili na zvaničnu stranicu. Na svakom linku za preporuke piše "Link za preporuku" pored dugmeta, sa zvaničnim linkom pored njega. Mi navodimo samo programe preporuka čiji uslovi dozvoljavaju javno objavljivanje.
+5. Promocije ne mijenjaju naše brojeve besplatnih tokena. Dok je promocija aktivna, ona se pojavljuje kao označena ekstra na vrhu zvaničnog broja i nestaje kada se promocija završi. Samo promocije koje provajder navodi u tokenima računaju se u taj dodatak. Dolarski krediti ostaju u dolarima.
+6. Botovi pronalaze samo ponude. Osoba odobrava svaku, jednu po jednu. Bot odbija ponudu samo kada istekne ili kada stranica koju smo provjerili padne dva puta zaredom.
+7. Podrazumevano ne čuvamo ime, oznaku ili tekst onoga ko je poslao potencijalnog klijenta. Želiš nagradu? Označite polje u obrascu za potencijalne klijente, dodajte svoj link za preporuku ili oboje. Prva osoba koja pošalje ponudu za koju se ispostavi da je važeća dobija nagradu kada ponuda postane aktivna. Preporučni link koji pošaljete ostaje u ponudi 7 dana (pogledajte tačku 4), a sve što program plati za prijave preko njega ide vama. Oba polja preporuke su javna, kao i ostatak izdanja.
+8. Svako može označiti ponudu "Radi" ili "Završeno". Brojevi se pojavljuju na kartici i poništavaju kada se ponuda promijeni ili je član tima ponovo odobri. Tri ili više glasova "Završeno", više od "Radova", premjestite ponudu na početak naših čekova i dodajte napomenu "Provjeravamo". Glasovi nikada ne odbijaju ponudu. Ne čuvamo ko je glasao. Glasanje zadržava samo šifrovanu ID, a ograničenje protiv zloupotrebe zadržava kodirani oblik vaše IP adrese 10 minuta.
+
+---
 
 ## Promocije
 
-Otvorite **Promocije** u Radaru da biste vidjeli ponude iz potpisanog feeda
-`GET /v1/promotions/latest`. Stranica kontrolne ploče je `/dashboard/radar/offers`.
-Skriva stavke kada dostignu vrijeme završetka i prikazuje datume početka i završetka
-kada ih feed dostavi.
+Otvori** Promocije** u Radaru da vidite ponude sa potpisanog `GET /v1/promotions/latest` feeda. Stranica kontrolne table je `/dashboard/radar/offers`. Sakriva unose u vreme njihovog završetka i prikazuje datume početka i završetka kada ih feed snabdeva.
 
-Svaka kartica navodi uslove, uključujući ograničenja kao što su obavezna kartica ili broj
-telefona. Ponude dostupne samo unutar alata pružaoca usluge imaju oznaku
-**Samo unutar alata**. Kartice prikazuju **Potvrđeno na stranici pružaoca** ili
-**Nije potvrđeno** na osnovu vrijednosti `verified`.
-Datum provjere prikazuje se zasebno nakon **Provjereno na stranici pružaoca dana** ili
-**Ručno provjereno dana**, zavisno od načina provjere.
-Krediti navedeni u dolarima prikazuju se u dolarima.
-Kada kartica ima referalni link, **Referalni link** se prikazuje pored opcije **Registruj se**.
-Link **Zvanična stranica (bez referala)** nalazi se pored njega.
+Svaka kartica navodi uslove, uključujući kapije kao što su potrebna kartica ili broj telefona. Ponude dostupne samo unutar alata provajdera nose** Samo unutar alata** značka. Karte pokazuju** Provjereno na stranici provajdera** ili** Nije potvrđeno** na osnovu `verified`. Datum provjere se pojavljuje zasebno nakon** Provjereno na stranici provajdera na** ili** Ručno uključeno** , u zavisnosti od metode provjere. Krediti izraženi u dolarima prikazani su u dolarima. Kada kartica ima link preporuke,** Referal link** pojavljuje se pored** Prijavite se** . The** Zvanična stranica (bez preporuke)** link se nalazi pored njega.
 
-Preglednik čita `GET /api/radar/promotions` da bi učitao lokalnu keš memoriju. Može zatražiti
-osvježavanje putem `POST /api/radar/promotions/sync`. `syncRadarPromotions()` preuzima
-feed nakon uključivanja i provjerava potpis prije raščlanjivanja i keširanja sadržaja.
-Satni planer osvježava keš promocija kada je star najmanje šest sati.
-Ista verzija feeda ažurira vrijeme preuzimanja. Neuspješno osvježavanje ostavlja keš dostupnim.
+Pretraživač čita `GET /api/radar/promotions` da učita lokalnu keš memoriju. Može zatražiti osvježavanje putem `POST /api/radar/promotions/sync`. `syncRadarPromotions()` preuzima feed nakon opt-in i provjerava potpis prije raščlanjivanja i keširanja korisnog opterećenja. Planer po satu osvježava keš promocija nakon što je star najmanje šest sati. Jednaka verzija feeda ažurira vrijeme preuzimanja. Neuspješno osvježavanje ostavlja keš memoriju dostupnim.
 
-`GET /api/free-tier/summary` zasebno broji aktivne promocije u `activePromotions`.
-Ponuda ispunjava uslove ako je počela, ima budući datum završetka, pruža API tokene i nema
-ograničenja. Zbir obuhvata dnevne, mjesečne i jednokratne količine tokena. Dnevne količine
-računaju se za 30 dana. Za svakog pružaoca, zbir uzima najveću količinu koja ispunjava uslove.
-Oba statusa provjere mogu ispunjavati uslove. Periodični iznos, `rowSum` i
-`socialGatedTokens` izračunavaju se iz kataloga besplatnog nivoa.
+`GET /api/free-tier/summary` posebno broji aktivne promocije u `activePromotions`. Ponuda se kvalifikuje ako je započela, ima budući datum završetka, pruža API tokene i nema kapije. Suma prihvata dnevne, mjesečne i jednokratne tokene iznose. Dnevne količine koriste 30 dana. Za svakog provajdera, suma uzima najveći prihvatljivi iznos. Obje države verifikacije se mogu kvalificirati. Ponavljajuća cifra, `rowSum` i `socialGatedTokens` se izračunavaju iz slobodnog kataloga.
+
+Ponude koriste vlastiti potpisani artefakt, `GET /v1/offers/latest` i zasebnu keš memoriju. `syncRadarOffers()` preuzima feed kada je oznaka funkcije omogućena i operater se uključio. Nakon prekida, feed također zahtijeva važeću Radar pass.
+
+---
 
 ## Radar Intel, značka podrške i CLI
 
-Intel je potpisani artefakt na `GET /v1/intel/latest`. Zatvoreni `RadarIntelFeedSchema` prihvata
-samo ELO rangiranja u vlasništvu Radara koja je izveo privatni kustos na osnovu potvrđenih poređenja, kao i činjenične
-razlike u starosti/broju kataloga izvedene iz potpisanih snimaka kataloga. Metodologija je fiksirana na početnoj
-ocjeni 1000 i K=32. Prazno rangiranje je važeće kada nijedno poređenje nije potvrđeno; klijent ga nikada ne
-generiše.
+Intel je potpisani artefakt u `GET /v1/intel/latest`. Zatvoreni `RadarIntelFeedSchema` prihvata samo ELO rangiranje u vlasništvu Radara koje je izveo privatni kustos iz potvrđenih poređenja i činjenične kataloške age/count delte izvedene iz potpisanih snimaka kataloga. Metodologija je fiksirana na početni rejting 1000 i K = 32. Prazan rang je važeći kada nije potvrđeno poređenje; klijent ga nikada ne sintetiše.
 
-`syncRadarIntel()` preuzima javni feed nakon uključivanja i provjerava tačne bajtove odgovora pomoću Ed25519 prije validacije sheme. Novija verzija zamjenjuje
-lokalni snimak, a verzija koja je jednaka ažurira samo vrijeme preuzimanja. Uzvodni
-`404` vraća `{ status: "unpublished" }` i briše Intel predmemoriju. Druge HTTP greške
-zadržavaju predmemoriju. Glavna stranica Radara prikazuje Intel vezu kada lokalni status
-prijavi dostupnu predmemoriju. Direktno otvaranje `/dashboard/radar/intel` prikazuje prazno stanje kada nijedan snimak nije dostupan.
+`syncRadarIntel()` preuzima feed nakon opt-in i provjerava tačne bajtove odgovora sa Ed25519 prije validacije sheme. Nakon prekida, feed također zahtijeva važeći prolaz radara. Novija verzija zamjenjuje lokalni snimak, a jednaka verzija ažurira samo vrijeme preuzimanja. Uzvodni `404` vraća `{ status: "unpublished" }` i briše Intel keš memoriju. Druge HTTP greške čuvaju keš memoriju. Glavna stranica radara prikazuje Intel vezu kada lokalni status prijavi dostupnu keš memoriju. Otvaranje `/dashboard/radar/intel` direktno pokazuje prazno stanje kada snimak nije dostupan.
 
-Značka `radar-supporter` prepoznaje rane podržavaoce Radara. Postojeće nagrade
-ostaju zabilježene. Radar sinhronizacija više ne dodjeljuje značku.
+`radar-supporter` značka prepoznaje prve pristalice Radara. Postojeće nagrade ostaju zabilježene. Radarska sinhronizacija više ne izdaje značku.
 
-CLI izlaže `omniroute radar status` i `omniroute radar sync`. Obje naredbe komuniciraju s lokalnim OmniRoute API-jem. `status` čita `GET /api/radar/status`. `sync` šalje
-jedan `POST /api/radar/sync-all` i ispisuje rezultat za svaki feed.
+CLI izlaže `omniroute radar status` i `omniroute radar sync`. Oba komuniciraju s lokalnim OmniRoute API. `status` čita `GET /api/radar/status`. `sync` šalje jedan `POST /api/radar/sync-all` i ispisuje rezultat za svaki feed.
 
 ---
 
 ## Linkovi za preporuke (besplatni krediti)
 
-Radar sinhronizuje linkove za preporuke iz samostalnog feeda `GET /v1/referrals/latest` prema
-vlastitom rasporedu. Feed je otvoren bez GitHub zvjezdice.
+Radar sinkronizira referentne veze iz samostalnog `GET /v1/referrals/latest` feed-a prema vlastitom rasporedu. Feed je otvoren bez GitHub zvjezdice.
 
 ```ts
-// Tijelo odgovora za GET /v1/referrals/latest (potpisano Ed25519 ključem, isti fiksirani ključ kao
-// za katalog feed):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministički: max(updatedAt) kroz linkove preporuka,
-                                  // tako da dva identična zahtjeva proizvode potpuno
-                                  // iste potpisane bajtove/potpis
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
     fixed: RadarReferralWithDisclosure[],
     campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferralWithDisclosure proširuje RadarReferral opcionalnim poljima za objavljivanje.
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Tijelo ne sadrži polje `tier`. Zaglavlje odgovora `x-omniroute-feed-tier` predstavlja
-izvor za posluženi nivo
-(`referralsSync.ts::syncRadarReferrals`); nedostajuće/neprepoznato zaglavlje prelazi na
-`"community"`, pretpostavku s najmanjim privilegijama. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) validira cijelo tijelo. Obje liste koriste
-`RadarReferralWithDisclosureSchema`, koji proširuje `RadarReferralSchema` opcionalnim
-poljima `officialUrl`, `userBenefit`, `projectBenefit` i `termsUrl`. Parser ignoriše
-neispravno opcionalno polje i zadržava ostatak unosa. Svaki URL preporuke mora koristiti HTTPS.
+Telo ne nosi `tier` polje. Zaglavlje `x-omniroute-feed-tier` odgovora je izvor za servirani nivo (`referralsSync.ts::syncRadarReferrals`); absent/unrecognized zaglavlje degradira na `"community"`, pretpostavku s najmanje privilegije. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) potvrđuje cijelo tijelo. Obje liste koriste `RadarReferralWithDisclosureSchema`, koji proširuje `RadarReferralSchema` sa opcionim poljima `officialUrl`, `userBenefit`, `projectBenefit` i `termsUrl`. Parser zanemaruje pogrešno oblikovano opciono polje i zadržava ostatak unosa. Svaka preporuka URL mora koristiti HTTPS.
 
-STARO polje `referrals` ugrađeno u katalog na `RadarFeedSchema` (`feedSchema.ts`) zadržava se
-radi kompatibilnosti unazad s već keširanim feedovima kataloga, ali `getRadarReferrals()`
-više ga ne čita — pogledajte [Pristupnik](#accessor) u nastavku.
+Polje OLD ugrađeno u katalog `referrals` na `RadarFeedSchema` (`feedSchema.ts`) čuva se za usporedbu unazad sa već keširanim kataloškim feedovima, ali `getRadarReferrals()` ga više ne čita — vidi [Accessor](#accessor) ispod.
 
-### Sinhronizacija
+### Sync
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) je JEDINI modul koji
-pristupa mreži radi preporuka i tačno preslikava ugovor funkcije `syncRadar()`: zastavica isključena
-→ `disabled`; opt-in false → `opt_out`; preuzima `${RADAR_FEED_URL}/v1/referrals/latest`
-(ista preusmjerenja `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` za fork kao i kod kataloga), provjerava
-Ed25519 potpis nad tačnim bajtovima odgovora (`verifyFeedBytes`), validira prema
-`RadarReferralsFeedSchema` i kešira u tabelu `radar_referrals_cache`
-(migracija `142_radar_referrals_cache.sql`) — tabelu potpuno odvojenu od kataloškog
-`radar_feed_cache`. Ograničenje odgovora od 10 MB i donja granica `generatedAt` odbijaju
-dolazni feed stariji od keširanog, štiteći od ponovne reprodukcije starijeg potpisanog
-artefakta. Jednaka vremenska oznaka se prihvata: server namjerno daje varijantama preporuka
-community i live istu determinističku vrijednost `generatedAt`, tako da se potpisani sadržaj
-i posluženi nivo mogu promijeniti bez promjene osnovnog skupa linkova. Nikada ne baca izuzetak
-— uvijek vraća objekt statusa; greške nikada ne sadrže stack trace
-u `reason`.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) obrađuje mrežne zahtjeve za preporuke. Vraća `disabled` kada je zastavica isključena i `opt_out` kada je sinhronizacija isključena. On preuzima `${RADAR_FEED_URL}/v1/referrals/latest` koristeći iste `RADAR_FEED_URL` i `RADAR_FEED_PUBKEY` fork nadjašnjenja kao i katalog. Feed preporuka ostaje otvoren bez Radar prolaza. Klijent verifikuje potpis Ed25519 preko tačnih bajtova odgovora (`verifyFeedBytes`), proverava feed u odnosu na `RadarReferralsFeedSchema` i kešira ga u `radar_referrals_cache` tabeli (migracija `142_radar_referrals_cache.sql`), odvojeno od `radar_feed_cache`. Kapac odgovora od 10 MB i `generatedAt` pod odbijaju dolazni feed stariji od keširanog, štiteći od ponovnog reprodukcije starijeg potpisanog artefakta. Prihvaća se jednaka vremenska oznaka: službeni domaćin objavljuje jednu datoteku preporuke po publikaciji, koja se poslužuje sa `community` nivoom i obilježena je `generatedAt` te publikacije, tako da ponovno preuzimanje iste publikacije vraća istu vremensku oznaku. Nikada ne baca — uvijek vraća statusni objekt; greške nikada ne nose trag steka u `reason`.
 
-Dva okidača održavaju keš preporuka ažurnim, oba nezavisno od vlastite 24-satne kadence kataloga:
+Dva okidača održavaju toplinu predmemorije preporuka, oba neovisna o 24-časovnoj kadenciji kataloga:
 
-- **Sinhronizacija pri čitanju** — nakon uključivanja opt-ina, `GET /api/radar/referrals` poziva
-  `syncRadarReferrals()` inline kad god keš nedostaje ili je star najmanje
-  `REFERRALS_STALE_MS` (6 h, `shouldSyncReferralsOnRead()`), prije posluživanja odgovora. To
-  omogućava da fiksni linkovi budu „uvijek ažurni“ pri narednom učitavanju kontrolne table,
-  bez čekanja na pozadinski tajmer.
-- **Bočna sinhronizacija planera** — `radarSchedulerTick()` (`scheduler.ts`) nezavisno
-  procjenjuje zastarjelost preporuka pri istom satu korištenom za katalog i poziva
-  `syncRadarReferrals()` kada je potrebno. Ovo se izvršava bez obzira na to da li je sam katalog
-  bio predviđen za taj takt i nikada ne utiče na oblik `RadarTickResult` (samo najbolji pokušaj
-  bočnog efekta, greška se zanemaruje).
+- **Sync-on-read** — nakon opt-in, `GET /api/radar/referrals` poziva `syncRadarReferrals()` inline kad god nedostaje keš memorija ili je barem `REFERRALS_STALE_MS` star (6h, `shouldSyncReferralsOnRead()`), prije posluživanja odgovora. To je ono što čini fiksne veze "uvijek aktuelnim" za sljedeće učitavanje kontrolne ploče, bez čekanja na pozadinski tajmer.
+- **Bočna sinhronizacija planera** — `radarSchedulerTick()` (`scheduler.ts`) nezavisno procjenjuje zastarjelost referala na istom satu koji se koristi za katalog, pozivajući `syncRadarReferrals()` kada dospijeva. Ovo radi bez obzira na to da li je sam katalog nastao zbog toga, i nikada ne utiče na oblik `RadarTickResult`(samo nuspojava najboljeg truda, progutana u slučaju greške).
 
-### Pristupnik
+### Accessor
 
-`src/lib/radar/index.ts` izvozi dva pristupnika samo za čitanje. Vraćaju prazne rezultate
-kada je zastavica isključena, sinhronizacija nema saglasnost ili keš nedostaje ili nije važeći.
+`src/lib/radar/index.ts` izvozi dva pristupa samo za čitanje. Vraćaju prazne rezultate kada je zastavica isključena, sinhronizacija nema saglasnost ili keš memorija nedostaje ili je nevažeća.
 
-- `getRadarReferrals()` čita fiksne linkove i kampanje iz `radar_referrals_cache`
-  i validira ih pomoću `RadarReferralsFeedSchema`. `filterLiveCampaigns()` zadržava
-  kampanje bez datuma završetka i one čiji je `validUntil` u budućnosti. Kampanja se uklanja
-  iz odgovora u trenutku završetka.
-- `getDefaultReferralFor(provider)` → `fixed` preporuka s `isDefault: true` za tog
-  provajdera ili `null`. Gleda samo `fixed` — kampanja se nikada ne koristi kao
-  „podrazumijevani“ link provajdera.
+- `getRadarReferrals()` čita fiksne veze i kampanje iz `radar_referrals_cache` i potvrđuje ih pomoću `RadarReferralsFeedSchema`. `filterLiveCampaigns()` čuva kampanje bez datuma završetka i one čiji je `validUntil` u budućnosti. Kampanja ispada iz odgovora u vrijeme završetka.
+- `getDefaultReferralFor(provider)` → `fixed` preporuka sa `isDefault: true` za tog provajdera, ili `null`. Gleda samo `fixed` — kampanja se nikada ne koristi kao "podrazumevana" veza dobavljača.
 
-Pravo pravilo za to „koja je preporuka podrazumijevana za provajdera“ nalazi se u
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`), maloj čistoj funkciji **bez
-DB importa** — bezbjedno ju je importovati u komponentu `"use client"`. `getRadarReferrals`/
-`getDefaultReferralFor` (u `index.ts`) uključuju `@/lib/db/radar` i zato ostaju
-samo na serveru; kontrolna tabla provajdera direktno importuje `referrals.ts` umjesto
-`index.ts` (pogledajte u nastavku) kako bi izbjegla uključivanje `better-sqlite3` u preglednik.
+Stvarno pravilo "koja preporuka je zadana za dobavljača" živi u `findDefaultReferral()` (`src/lib/radar/referrals.ts`), maloj čistoj funkciji sa** nema DB uvoza** — je sigurno uvoziti u `"use client"` komponentu. `getRadarReferrals`/ `getDefaultReferralFor` (u `index.ts`) uvlači `@/lib/db/radar` i stoga ostaje samo server; kontrolna tabla provajdera direktno uvozi `referrals.ts` umesto `index.ts` (pogledajte dole) kako bi se izbeglo povezivanje `better-sqlite3` u pretraživač.
 
 ### `GET /api/radar/referrals`
 
-Slijedi potpuno isti redoslijed provjera kao svaka druga Radar ruta: `RADAR_ENABLED` isključena →
-`404` (provjerava se prva, identična inercija bajt po bajt); nije autentifikovan → `401`; u suprotnom
-pokreće sinhronizaciju pri čitanju (pogledajte iznad) kada je keš zastario, a zatim vraća
-`200` sa `{ fixed, campaigns, tier }` — `tier` dolazi direktno iz (moguće upravo osvježenog)
-reda keša i isključivo je informativan. Nikada ne prosljeđuje feed direktno s servera — vlastiti
-izvor rute ne sadrži poziv `fetch(`;
-mreža se koristi isključivo unutar `syncRadarReferrals()`, prema istom principu lokalnog keša
-kao kod `/api/radar/catalog`.
+Prati potpuno isti redosled kapije kao i svaka druga ruta radara: `RADAR_ENABLED` off → `404` (provjereno prvo, bajt-identična inercija); neautentificiran → `401`; inače pokreće sinhronizaciju pri čitanju (vidi gore) kada je zastario, tada `200` sa `{ fixed, campaigns, tier }` — `tier` dolazi direktno iz (vjerovatno upravo osvježenog) reda keša i čisto je informativnog karaktera. Nikada ne proksi server feeda direktno — vlastiti izvor rute ne sadrži `fetch(` poziv; mreža se dešava samo unutar `syncRadarReferrals()`, isti princip samo lokalnog keša kao i `/api/radar/catalog`.
 
-### Interfejs kontrolne table — kartica „Besplatni krediti“ na `/dashboard/radar`
+### Kontrolna tabla UI — Kartica "Besplatni krediti" na `/dashboard/radar`
 
-Ponovno koristi postojeću Radar stranicu (`src/app/(dashboard)/dashboard/radar/page.tsx`) kao
-drugu karticu umjesto nove rute — manja površina za rutiranje/i18n za funkcionalnost koja je
-varijacija podataka koje stranica već preuzima. Nakon uključivanja opt-ina, traka kartica nudi
-**Katalog** (postojeća tabela) i **Besplatni krediti**:
+Ponovo koristi postojeću stranicu radara (`src/app/(dashboard)/dashboard/radar/page.tsx`) kao drugu karticu umjesto nove rute — manje površine routing/i18n za funkciju koja je varijacija podataka koje stranica već preuzima. Jednom kada se uključite, traka kartica nudi** Katalog** (postojeća tabela) i** Besplatni krediti** :
 
-- Kartice čiji `requiredAction` počinje s `Referral link · Prefer no referral?` prikazuju
-  **Referalni link** pored opcije **Registracija**, uz **Službena stranica (bez preporuke)**.
-  Službeni link je primaran kada `userBenefit` nije prisutan ili je `null`. Uslovi
-  programa imaju vlastiti link kada je dostupan.
-- Kartice čija radnja počinje s `No referral ·` prikazuju samo službeni link. Naslijeđene
-  kartice prikazuju svoje postojeće upute i link **Preuzmi kredite**.
-- Kampanje prikazuju datum završetka kada je dostupan. Linkovi se otvaraju u novoj kartici uz `noopener noreferrer`.
+- Pokazuju se karte čije `requiredAction` počinje sa `Referral link · Prefer no referral?`** Referal link** pored** Prijavite se** , sa** Zvanična stranica (bez preporuke)** pored njega. Zvanična veza je primarna kada je `userBenefit` odsutan ili `null`. Uslovi programa imaju svoj link kada su dostupni.
+- Karte čija akcija počinje sa `No referral ·` pokazuju samo službeni link. Naslijeđene kartice prikazuju njihova postojeća uputstva i a** Potražite kredite** link.
+- Kampanje prikazuju datum završetka kada je prisutan. Linkovi se otvaraju u novoj kartici sa `noopener noreferrer`.
 
 ### Zaglavlje provajdera
 
-Naziv provajdera vodi na službenu web-stranicu. Kada je preporuka dostupna,
-`ReferralDisclosure` prikazuje **Referalni link** pored opcije **Registracija**. Službena stranica
-je primarna radnja. Uslovi programa imaju vlastiti link kada je dostupan.
+Naziv provajdera vodi do službene web stranice. Kada je preporuka dostupna, `ReferralDisclosure` prikazuje** Referal link** pored** Prijavite se** . Službena stranica je primarna akcija. Uslovi programa imaju svoj link kada su dostupni.
 
-`ProviderDetailPageClient` čita fiksnu listu iz `GET /api/radar/referrals`.
-Radar unos obezbjeđuje linkove u zaglavlju kada je njegova vrsta `fixo`, `isDefault` je true,
-`referralDisclosureOf(requiredAction)` vraća `"referral"`, a `officialUrl` je prisutan.
-Njegov službeni URL i preporuka imaju prednost nad linkovima iz kataloga.
+`ProviderDetailPageClient` čita fiksnu listu iz `GET /api/radar/referrals`. Radar unos daje veze zaglavlja kada je njegova vrsta `fixo`, `isDefault` je istina, `referralDisclosureOf(requiredAction)` vraća `"referral"` i `officialUrl` je prisutan. Njegov službeni URL i preporuka imaju prednost u odnosu na kataloške veze.
 
-Ako nijedan Radar unos ne ispunjava uslove, `resolveProviderHeaderLinks()` koristi
-`website` iz kataloga i opcionalni `referral`. Ovo obuhvata onemogućen Radar, sinhronizaciju
-bez pristanka, prazan keš i provajdera bez zadane preporuke.
-Naslijeđeni linkovi sponzora koriste URL iz kataloga.
+Ako nijedan radarski unos nije kvalificiran, `resolveProviderHeaderLinks()` koristi katalog `website` i opcijski `referral`. Ovo pokriva onemogućen radar, sinhronizaciju bez pristanka, praznu keš memoriju i provajdera bez zadane preporuke. Naslijeđene sponzorske veze koriste katalog URL.
 
-`ProviderSchema` provjerava opcionalno polje `referral` u konstantama provajdera:
+`ProviderSchema` potvrđuje opciono `referral` polje na konstantama dobavljača:
 
-- `url` je HTTPS URL preporuke.
-- `userBenefitKey` je ključ u engleskim porukama korisničkog interfejsa ili `null`.
-- `termsUrl` je obavezni HTTPS URL za uslove programa.
+- `url` je HTTPS preporuka URL.
+- `userBenefitKey` je ključ u engleskim UI porukama ili `null`.
+- `termsUrl` je traženi HTTPS URL za termine programa.
 
-## Kako samostalno hostovati feed
+---
 
-Fork ili samostalni hoster koji želi potpunu kontrolu nad katalogom može pokrenuti vlastiti
-feed servis bez izmjena klijentskog koda:
+## Kako sami hostovati feed
 
-1. Poslužite endpoint `GET /v1/catalog/latest` koji vraća JSON tijelo koje zadovoljava
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — najviši nivo mora sadržavati `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` i `totals`. Poštujte `x-omniroute-radar-schema: 2`; server kompatibilan s
-   tranzicijom treba zahtjeve bez ovog zaglavlja usmjeriti na zasebno potpisan v1 artefakt.
-2. Potpišite tačne bajtove odgovora parom Ed25519 ključeva i vratite base64
-   potpis u zaglavlju odgovora `x-omniroute-feed-signature`.
-3. Postavite `RADAR_FEED_URL` na novi osnovni URL, a `RADAR_FEED_PUBKEY` na odgovarajući
-   javni ključ (base64-DER SPKI ili PEM) — pogledajte
-   [referencu varijabli okruženja](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Kada su Radar ekrani omogućeni, uključite se putem `POST /api/radar/settings` (`{ optIn: true }`).
+Fork ili self-hoster koji želi potpunu kontrolu nad katalogom može objaviti vlastiti feed bez dodirivanja klijentskog koda. Bilo koji statički host koji postavlja zaglavlja odgovora po putanji može ga poslužiti.
 
-Nisu potrebne nikakve druge izmjene koda — `verifyFeedBytes()` automatski preuzima zamjenu
-(`getFeedPublicKeys()` u `src/lib/radar/pinnedKeys.ts`), a poređenje verzija,
-validacija sheme i pravila spajanja primjenjuju se identično na samostalno hostovani feed.
+1. Napravite JSON katalog koji zadovoljava `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) sa `schemaVersion: 2`. Dajte svakom novom snimku veći `version` od prethodnog. Vidi [Verzija sprat](#version-floor).
+2. Potpišite tačne bajtove datoteke sa Ed25519 parom ključeva. Poslužite datoteku na `GET /v1/catalog/latest` sa base64 potpisom u `x-omniroute-feed-signature` zaglavlju odgovora. Objavite datoteku i njen potpis zajedno, jer OmniRoute odbija tijelo koje ne odgovara njegovom potpisu. Postavite `x-omniroute-feed-tier` na `community`. Bez tog zaglavlja, OmniRoute koristi polje `tier` potpisanog tijela. OmniRoute šalje `x-omniroute-radar-schema: 2` sa kataloškim zahtjevom, a statički domaćin ga može zanemariti.
+3. Postavite `RADAR_FEED_URL` na novu bazu URL i `RADAR_FEED_PUBKEY` na odgovarajući javni ključ (base64-DER SPKI ili PEM) — pogledajte [referencu env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Kada su radarski ekrani omogućeni, uključite se putem `POST /api/radar/settings` (`{ optIn: true }`).
 
-Referalni linkovi (pogledajte [Referalni linkovi (besplatni krediti)](#referral-links-free-credits)
-iznad) zaseban su, opcionalni artefakt: fork koji poslužuje samo `/v1/catalog/latest`
-i dalje u potpunosti radi — `syncRadarReferrals()` prelazi u stanje `{ status: "error" }` nakon
-`404` odgovora sa `/v1/referrals/latest`, a keš jednostavno ostaje prazan, tako da
-`GET /api/radar/referrals` i dalje vraća `{ fixed: [], campaigns: [], tier: null }`
-umjesto da ostatak stranice prestane raditi. Da biste ponudili i referalne linkove, poslužite
-`GET /v1/referrals/latest` koji zadovoljava `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) i potpišite ga istim Ed25519 parom ključeva kao
-katalog feed.
+Nisu potrebne nikakve druge promjene koda — `verifyFeedBytes()` automatski preuzima zamjenu (`getFeedPublicKeys()` u `src/lib/radar/pinnedKeys.ts`), a poređenje verzija, provjera valjanosti šeme i pravila spajanja identično se primjenjuju na feed koji se hostuje.
 
-Promocije koriste opcionalni artefakt `GET /v1/promotions/latest`. Poslužite oblik koji
-prihvata `parseRadarPromotionsFeed()` u `src/lib/radar/promotionsSchema.ts`.
-Postavite zaglavlje odgovora `x-omniroute-feed-tier` na `live` i potpišite tačne bajtove
-istim ključem.
+Referalne veze (pogledajte [Referalne veze (besplatni krediti)](#referral-links-free-credits) iznad) su poseban, opcioni artefakt: viljuška koja služi samo `/v1/catalog/latest` i dalje radi u potpunosti — `syncRadarReferrals()` degradira se na `{ status: "error" }` na `404` iz `/v1/referrals/latest` a i keš jednostavno ostaje prazan, tako da `GET /api/radar/referrals` nastavlja vraćati `{ fixed: [], campaigns: [], tier: null }` umjesto da ne uspijeva ostatku stranice. Da biste također ponudili linkove za preporuke, poslužite `GET /v1/referrals/latest` koji zadovoljava `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) i potpišite ga istim parom ključeva Ed25519 kao i kataloški feed.
 
-Intel je opcionalan na isti način. Samostalni hoster može poslužiti `GET /v1/intel/latest` koristeći
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) i potpisati tačne bajtove
-zajedničkim Ed25519 ključem. `404` odgovor s ovog endpointa briše lokalni Intel keš.
+Promocije koriste opcionalni `GET /v1/promotions/latest` artefakt. Poslužite oblik koji prihvaća `parseRadarPromotionsFeed()` u `src/lib/radar/promotionsSchema.ts`. Postavite `x-omniroute-feed-tier` zaglavlje odgovora na `live` i potpišite tačne bajtove istim ključem.
+
+Intel je opcioni na isti način. Samostalni hoster može poslužiti `GET /v1/intel/latest` koristeći `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) i potpisati tačne bajtove sa zajedničkim ključem Ed25519. `404` sa ove krajnje tačke briše lokalnu Intel keš memoriju.
 
 ---
 

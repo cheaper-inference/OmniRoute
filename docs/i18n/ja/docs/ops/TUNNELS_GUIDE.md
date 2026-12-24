@@ -115,47 +115,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` は **`@ngrok/ngrok` SDK** を使用します（プロセス内で実行され、CLI サブプロセスは使用しません）。ビルド済みバイナリがないプラットフォームでも起動時にアプリが動作不能にならないよう、ネイティブモジュールは初回起動時に遅延インポートされます。
+`src/lib/ngrokTunnel.ts`**`@ngrok/ngrok` SDK** (プロセス内、 CLIサブプロセスなし)。ネイティブ モジュールは初回起動時に遅延してインポートされるため、事前に構築されたバイナリのないプラットフォームでは起動時にアプリが中断されません。
 
 ### 前提条件
 
-1. <https://ngrok.com> でアカウントを作成します。
-2. ngrok ダッシュボードから authtoken をコピーします。
-3. 次のいずれかの方法で指定します。
+1. <https://ngrok.com>にサインアップしてください。
+2. ngrokダッシュボードから認証トークンをコピーします。
+3. 次のいずれかの方法で提供してください。
    - `.env`: `NGROK_AUTHTOKEN=<token>`、または
-   - ダッシュボード: **Settings → Tunnels → ngrok**、または
-   - REST ボディ（1 回限り）: `{"action":"enable","authToken":"<token>"}`。
+   - ダッシュボード:**設定→トンネル→ ngrok** 、 または
+   - RESTボディ (ワンショット): `{"action":"enable","authToken":"<token>"}`、このマシンまたはそのローカル ネットワークからのみ受け入れられます (ループバックまたはプライベートLAN、リバース プロキシを経由することはありません)。リモート ダッシュボードは、サーバーの`NGROK_AUTHTOKEN`とのトンネルを有効にします。
 
-いずれも設定されていない場合、ステータスは `phase: "needs_auth"` を返します。
+どちらも設定されていない場合、ステータスは`phase: "needs_auth"`を返します。
 
-### REST による有効化 / 無効化
+### REST経由で有効/無効にする
 
 ```bash
-# 有効化（環境変数の NGROK_AUTHTOKEN を使用）
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# インラインのトークンを使用して有効化
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# ステータス
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# 無効化
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-レスポンスには、割り当てられた `publicUrl`（例:
-`https://abcd-1234.ngrok-free.app`）が含まれます。カスタムドメイン、リージョン、およびポリシールールは ngrok ダッシュボードで設定する必要があります。OmniRoute 自体はローカルのターゲット URL を SDK に転送するだけです。
+応答には、割り当てられた`publicUrl` (例: `https://abcd-1234.ngrok-free.app`) が含まれます。カスタム ドメイン、リージョン、およびポリシー ルールは、 ngrokダッシュボードで構成する必要があります。 — OmniRoute自体は、ローカル ターゲットURL SDKに転送するだけです。
 
 ## 3. Tailscale Funnel
 
@@ -206,24 +205,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ---------------------------------- |
 | `TAILSCALE_BIN` | `tailscale` バイナリのパスを上書き |
 
-## エンドポイント一覧
+## エンドポイントの概要
 
-| エンドポイント                        | メソッド | ボディ                              | 認証   |
-| ------------------------------------- | -------- | ----------------------------------- | ------ |
-| `/api/tunnels/cloudflared`            | `GET`    | —                                   | 管理者 |
-| `/api/tunnels/cloudflared`            | `POST`   | `{action: "enable" \| "disable"}`   | 管理者 |
-| `/api/tunnels/ngrok`                  | `GET`    | —                                   | 管理者 |
-| `/api/tunnels/ngrok`                  | `POST`   | `{action, authToken?}`              | 管理者 |
-| `/api/tunnels/tailscale`              | `GET`    | —                                   | 管理者 |
-| `/api/tunnels/tailscale/check`        | `GET`    | —                                   | 管理者 |
-| `/api/tunnels/tailscale/install`      | `POST`   | `{sudoPassword?}` (SSE)             | 管理者 |
-| `/api/tunnels/tailscale/start-daemon` | `POST`   | `{sudoPassword?}`                   | 管理者 |
-| `/api/tunnels/tailscale/login`        | `POST`   | `{hostname?}`                       | 管理者 |
-| `/api/tunnels/tailscale/enable`       | `POST`   | `{sudoPassword?, hostname?, port?}` | 管理者 |
-| `/api/tunnels/tailscale/disable`      | `POST`   | `{sudoPassword?}`                   | 管理者 |
+| 終点                                  | 方法   | 体                                  | 認証 |
+| ------------------------------------- | ------ | ----------------------------------- | ---- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | 管理 |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | 管理 |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | 管理 |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | 管理 |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | 管理 |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | 管理 |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | 管理 |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | 管理 |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | 管理 |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | 管理 |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | 管理 |
 
-一元化された `/api/settings/tunnels` エンドポイントはありません。各バックエンドは
-それぞれ独立しています。
+There is no central `/api/settings/tunnels` endpoint — each backend is independent.
+
+The ngrok `POST` accepts an `authToken` in the body only from loopback or the private LAN; a remote caller gets `403` and enables the tunnel with the server's `NGROK_AUTHTOKEN`.
 
 ## OAuth コールバックに関する考慮事項
 
@@ -264,36 +264,27 @@ OmniRoute はそれぞれを個別に追跡します。
 
 ## トラブルシューティング
 
-### 「cloudflared バイナリが見つかりません」
+### 「クラウドフレアバイナリが見つかりません」
 
-OmniRoute は初回使用時に自動インストールを試みます。インストールがブロックされる場合
-（ネットワークが制限されている、GitHub にアクセスできないなど）は、
-<https://github.com/cloudflare/cloudflared/releases> から `cloudflared` を
-手動でダウンロードし、`CLOUDFLARED_BIN=/path/to/cloudflared` を設定してください。
+OmniRoute 、最初の使用時に自動インストールを試みます。インストールがブロックされている場合 (ネットワークが制限されており、 GitHubアクセスがない場合)、次から`cloudflared`手動でダウンロードします。
+<https://github.com/cloudflare/cloudflared/releases>とセット
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### 「ngrok: authtoken が必要です」
+### 「ngrok: 認証トークンが必要です」
 
-`phase: "needs_auth"` は、authtoken が見つからなかったことを意味します。
-`.env` に `NGROK_AUTHTOKEN` を設定するか、ダッシュボードから設定するか、
-有効化用 POST リクエストのボディに `authToken` を渡してください。
+`phase: "needs_auth"`認証トークンが見つからなかったことを意味します。 `.env`に`NGROK_AUTHTOKEN`設定するか、ダッシュボード経由で構成するか、このマシンまたはそのローカル ネットワークから、enable POST本体で`authToken`を渡します。
 
-### 「tailscale: funnel が有効になっていません」
+### 「テールスケール: ファネルが有効になっていません」
 
-有効化レスポンスに `funnelNotEnabled: true` が含まれている場合、使用中の
-tailnet では Funnel が無効になっています。返された `enableUrl`（または管理コンソールの
-機能ページ）を開き、Funnel を有効にしてください。
+有効化応答に`funnelNotEnabled: true`が含まれる場合、テールネットのファンネルは無効になります。返された`enableUrl` (または管理コンソールの機能ページ) を開き、ファネルをオンに切り替えます。
 
-### トンネル URL の変更によって OAuth が機能しなくなる
+### トンネルURL OAuthを破る変更
 
-予約済みドメインを使用する ngrok または Tailscale Funnel（どちらもノードごとに
-安定した URL）を使用してください。Cloudflare Quick Tunnel は仕様上、一時的な
-ものであるため、長期間使用する OAuth コールバックには推奨されません。
+予約済みドメインまたはTailscaleファネルでngrok使用します (どちらもノードごとに安定しています)。 Cloudflareクイック トンネルは設計上一時的であるため、存続期間の長いOAuthコールバックには推奨されません。
 
-### Linux/macOS で Tailscale のアクセス許可が拒否される
+### Linux/macOSでTailscaleに対するアクセス許可が拒否されました
 
-`tailscaled` には root 権限が必要です。該当する POST エンドポイントに
-`sudoPassword` を指定するか、デーモンを自分で起動してください
-（`sudo systemctl start tailscaled`）。
+`tailscaled` rootが必要です。関連するPOSTエンドポイントに`sudoPassword`提供するか、デーモンを自分で実行します (`sudo systemctl start tailscaled`)。
 
 ## 関連項目
 

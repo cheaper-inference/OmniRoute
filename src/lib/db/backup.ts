@@ -16,6 +16,7 @@ import {
   DATA_DIR,
 } from "./core";
 import { listBackupIds, resolveBackupFile, verifyContentAddressedSnapshot } from "./backupPaths";
+import { waitForDbFileUsers } from "./dbFileUsers";
 import { chmodQuiet, DB_SECRET_DIR_MODE, DB_SECRET_FILE_MODE } from "./filePermissions";
 import { resetAllDbModuleState } from "./stateReset";
 import {
@@ -736,6 +737,10 @@ async function restoreDbBackupFromDisk(backupId: string, options: RestoreDbBacku
         `Run with the matching STORAGE_ENCRYPTION_KEY, or restore with allowKeyMismatch for a key rotation.`
     );
   }
+
+  // The swap waits for other readers too. Wait here first: requests are still served meanwhile, and
+  // what they write must be in the safety copy.
+  await waitForDbFileUsers();
 
   // Force pre-restore backup (bypass throttle) and await so the DB is not closed while backup runs.
   // This copy is mandatory, not routine: DISABLE_SQLITE_AUTO_BACKUP and the dashboard toggle

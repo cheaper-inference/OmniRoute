@@ -229,34 +229,34 @@ OmniRoute מסתמך על Redis עבור מגביל הקצב המבוזר והמ
 docker compose up -d --scale redis=0
 ```
 
-## Compose לסביבת ייצור
+## הפקה חיבור
 
-כדי להפעיל תמונת מצב מבודדת של סביבת הייצור לצד סביבת הפיתוח, השתמשו ב-`docker-compose.prod.yml`.
+לתמונת מצב ייצור מבודדת הפועלת לצד ה-dev, השתמש `docker-compose.prod.yml`.
 
-| פרט                           | ערך                                                                              |
-| ----------------------------- | -------------------------------------------------------------------------------- |
-| קובץ                          | `docker-compose.prod.yml`                                                        |
-| פורט ברירת המחדל של לוח הבקרה | `PROD_DASHBOARD_PORT=20130` (ממופה אל `${DASHBOARD_PORT:-20128}` הפנימי)         |
-| פורט ברירת המחדל של ה-API     | `PROD_API_PORT=20131`                                                            |
-| תמונה                         | `omniroute:prod` (נבנית מהיעד `runner-cli`)                                      |
-| קונטיינר Redis                | `omniroute-redis-prod` (`redis:8.6.2`, אמצעי אחסון ייעודי `redis-prod-data`)     |
-| אמצעי אחסון לנתונים           | `omniroute-prod-data` (בעל שם, נשמר בין בניות מחדש)                              |
-| בדיקות תקינות                 | `node healthcheck.mjs` + `redis-cli ping`, כאשר `depends_on` מותנה בתקינות Redis |
+| פְּרָט                            | עֵרֶך                                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------- |
+| קוֹבֶץ                            | `docker-compose.prod.yml`                                                        |
+| יציאת ברירת המחדל של לוח המחוונים | `PROD_DASHBOARD_PORT=20130` (ממוה ל- `${DASHBOARD_PORT:-20128}` פנימי)           |
+| ברירת המחדל של יציאת API          | `PROD_API_PORT=20131`                                                            |
+| תְמוּנָה                          | `omniroute:prod` (נבנה מ- `runner-cli` target)                                   |
+| Redis                             | `omniroute-redis-prod` (`redis:8.8.5`, נפח `redis-prod-data` ייעודי)             |
+| נפח נתונים                        | `omniroute-prod-data` (שם, נמשך לאורך כל הבנייה מחדש)                            |
+| בדיקות בריאות                     | `node healthcheck.mjs` + `redis-cli ping`, עם `depends_on` gated on Redis health |
 
-אופן השימוש:
+כיצד להשתמש:
 
 ```bash
-# בנייה והפעלה של מערך הייצור
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# הזרמת יומנים
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# פירוק המערך (תוך שמירת אמצעי האחסון)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-מערך הייצור פועל במקביל ל-Compose של סביבת הפיתוח (עם שמות קונטיינרים, פורטים ואמצעי אחסון שונים), כך שתוכלו להמשיך לעבוד מקומית בזמן שסביבת הייצור נשארת פעילה.
+ערימת ה-Prod פועלת במקביל ל-dev compose (שמות מיכלים, יציאות ונפחים שונים), כך שתוכל להמשיך לבצע איטרציה מקומית בזמן שהייצור נשאר.
 
 ## Dockerfile Stages
 
@@ -459,14 +459,14 @@ Caddy מגדיר את כותרות ההעברה הסטנדרטיות עבור ה
 
 ## תגיות תמונה
 
-| תְמוּנָה                     | תָג      | גוֹדֶל  | תֵאוּר                                              |
-| ---------------------------- | -------- | ------- | --------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | הֲכִי גָבוֹהַ** פורסם** SemVer יציב (לא git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | הצמד מחלקה זו של תג עבור GitOps                     |
+| תְמוּנָה                     | תָג      | גוֹדֶל        | תֵאוּר                                              |
+| ---------------------------- | -------- | ------------- | --------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB דחוס | הֲכִי גָבוֹהַ** פורסם** SemVer יציב (לא git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB דחוס | הצמד מחלקה זו של תג עבור GitOps                     |
 
 אותן תמונות מתפרסמות בשלושה מאגרים, עם אותם תקצירים לכל ארכיטקטורה: `cheaperinference/omniroute` (Docker Hub, ארגון Cheaper Inference, מ-3.8.53 ואילך), `ghcr.io/cheaper-inference/omniroute` וה- `diegosouzapw/omniroute` מדור קודם, ששומר על היסטוריית המשיכה שלו ועדיין מקבל כל מהדורה. פריסות `diegosouzapw/omniroute` קיימות ממשיכות להתעדכן; החלפת שם התמונה היא אופציונלית. ערוץ `:next` / `:next-web` לפני ההפצה למטה מפורסם ל- `diegosouzapw/omniroute` ו- GHCR בלבד.
 
-מניפסט ריבוי פלטפורמות: `linux/amd64` + `linux/arm64` native (Apple Silicon, AWS Graviton, Raspberry Pi). Docker בוחר את הארכיטקטורה המתאימה באופן אוטומטי; העבר `--platform linux/amd64` אם אתה צריך לכפות אמולציית AMD64 על מארחי ARM.
+מניפסט מרובה פלטפורמות: `linux/amd64` + `linux/arm64` native (Apple Silicon, AWS Graviton, Raspberry Pi). Docker בוחר את הארכיטקטורה המתאימה באופן אוטומטי; העבר `--platform linux/amd64` אם אתה צריך לכפות אמולציית AMD64 על מארחי ARM.
 
 ### שחרור ערוצים
 
@@ -475,7 +475,7 @@ OmniRoute מפרסמת ערוצי Docker נפרדים עבור מהדורות י
 | עָרוּץ                          | מָקוֹר                                | השתנות                       | שימוש מומלץ                                                                                                              |
 | ------------------------------- | ------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `:<version>` / `:<version>-web` | שחרור Signed/versioned                | בלתי ניתן לשינוי             | פריסות ייצור שמצמידות גרסה מדויקת                                                                                        |
-| `:latest` / `:latest-web`       | הֲכִי גָבוֹהַ** פורסם** SemVer יציב   | מצביע יציב משתנה             | עוקב אחר מהדורות יציבות** לְאַחַר** עבודה SemVer לפרסם — עושה** לֹא** עקוב אחר `main` או commits `release/v*` שלא פורסמו |
+| `:latest` / `:latest-web`       | הֲכִי גָבוֹהַ** פורסם** SemVer יציב   | מצביע יציב ניתן לשינוי       | עוקב אחר מהדורות יציבות** לְאַחַר** עבודה SemVer לפרסם — עושה** לֹא** עקוב אחר `main` או commits `release/v*` שלא פורסמו |
 | `:next` / `:next-web`           | ברירת המחדל הנוכחית סניף `release/v*` | מצביע טרום שחרור ניתן לשינוי | תיקוני בדיקה שנחתו על ענף השחרור הפעיל אך עדיין אינם במהדורה יציבה                                                       |
 | `:main` / `:main-web`           | סניף `main`                           | מצביע פיתוח ניתן לשינוי      | בדיקות פיתוח ואינטגרציה בלבד                                                                                             |
 

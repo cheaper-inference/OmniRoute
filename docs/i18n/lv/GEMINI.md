@@ -4,15 +4,9 @@
 
 ---
 
-> **Vienīgais patiesais avots:** visi projekta noteikumi MI asistentiem atrodas
-> [`AGENTS.md`](AGENTS.md). Pirms jebkādu izmaiņu veikšanas izlasiet to pilnībā — tajā ir 23
-> stingrie noteikumi, kvalitātes pārbaudes, koda konvencijas, failu izvietošanas / repozitorija
-> saknes tīrības noteikumi, repozitorija karte un vietējās izstrādes piekļuves piezīmes, kas
-> iepriekš atradās šajā failā.
+> Pirms izmaiņu veikšanas izlasiet [AGENTS.md](../../../AGENTS.md). Tajā ir ietverti noteikumi, kas ir kopīgi visiem līdzstrādniekiem: 23 stingri noteikumi, kvalitātes vārti, koda konvencijas, katra faila atrašanās vieta, repozitorija karte un piekļuve vietējai attīstības videi.
 
-Ar Gemini saistītas piezīmes:
+Piezīmes, kas attiecas tikai uz Gemini:
 
-- Prasmes tiek aktivizētas, izmantojot rīku `activate_skill` (prasmju metadati tiek ielādēti sesijas sākumā,
-  bet pilnais saturs tiek aktivizēts pēc pieprasījuma).
-- Pašlaik nav citu tikai Gemini paredzētu noteikumu. Nepievienojiet projekta noteikumus šeit no jauna —
-  tā vietā rediģējiet `AGENTS.md`, lai visi asistenti redzētu vienus un tos pašus norādījumus.
+- Prasmes tiek aktivizētas ar rīku `activate_skill` (prasmju metadati tiek ielādēti, kad sākas sesija, un pilns saturs tiek aktivizēts pēc pieprasījuma).
+- Mūsdienās nav citu noteikumu, kas attiektos tikai uz Gemini. Nepievienojiet šim failam projekta noteikumus vēlreiz. Tā vietā rediģējiet failu `AGENTS.md`, lai katrs palīgs redzētu vienus un tos pašus norādījumus.

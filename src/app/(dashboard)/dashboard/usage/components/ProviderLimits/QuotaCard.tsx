@@ -25,6 +25,7 @@ import QuotaCardExpanded from "./parts/QuotaCardExpanded";
 import { useQuotaClock } from "./useQuotaClock";
 import ProviderUsdCostModal from "./ProviderUsdCostModal";
 import type { CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
+import { getQuotaCheckOptOutState } from "@/lib/providers/quotaPreflightOptOut";
 
 const STATUS_BORDER: Record<CardStatus, string> = {
   critical: "var(--color-error)",
@@ -147,9 +148,13 @@ export default function QuotaCard({
   );
 
   const hasOverrides = hasQuotaCutoffOverrides(connection);
+  const quotaOptOut = useMemo(
+    () => getQuotaCheckOptOutState(connection.providerSpecificData),
+    [connection.providerSpecificData]
+  );
   const hasStaleData = !!quota?.stale;
   const displayRefreshedAt = quota?.stale?.since || refreshedAt;
-  const canEditCutoff = computeCanEditCutoff(quotas);
+  const canEditCutoff = computeCanEditCutoff(quotas) || quotaOptOut.hasAnyOptOut;
   const canRedeemResetCredit = computeCanRedeemResetCredit(connection.provider, quotas, {
     raw: quota?.raw,
     authType: connection.authType,
@@ -209,6 +214,8 @@ export default function QuotaCard({
           onShowQuota={onShowQuota}
           canEditCutoff={canEditCutoff}
           hasCutoffOverrides={hasOverrides}
+          quotaPreflightDisabled={quotaOptOut.quotaPreflightDisabled}
+          limitPolicyDisabled={quotaOptOut.limitPolicyDisabled}
           canRedeemResetCredit={canRedeemResetCredit}
           redeemingResetCredit={redeemingResetCredit}
           loadingResetCredits={loadingResetCredits}

@@ -229,34 +229,34 @@ Povezane varijable okruženja:
 docker compose up -d --scale redis=0
 ```
 
-## Produkcijski Compose
+## Production Compose
 
-Za izolovanu produkcijsku instancu koja se izvršava paralelno s razvojnim okruženjem koristite `docker-compose.prod.yml`.
+Za izolirani proizvodni snimak koji radi uz dev, koristite `docker-compose.prod.yml`.
 
-| Detalj                      | Vrijednost                                                                          |
-| --------------------------- | ----------------------------------------------------------------------------------- |
-| Datoteka                    | `docker-compose.prod.yml`                                                           |
-| Zadani port kontrolne ploče | `PROD_DASHBOARD_PORT=20130` (mapiran na interni `${DASHBOARD_PORT:-20128}`)         |
-| Zadani API port             | `PROD_API_PORT=20131`                                                               |
-| Slika                       | `omniroute:prod` (izgrađena iz cilja `runner-cli`)                                  |
-| Redis kontejner             | `omniroute-redis-prod` (`redis:8.6.2`, namjenski volumen `redis-prod-data`)         |
-| Volumen podataka            | `omniroute-prod-data` (imenovan, zadržava se nakon ponovnih izgradnji)              |
-| Provjere ispravnosti        | `node healthcheck.mjs` + `redis-cli ping`, uz `depends_on` uslovljen stanjem Redisa |
+| Detalj                          | Vrijednost                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| File                            | `docker-compose.prod.yml`                                                          |
+| Zadani port na kontrolnoj tabli | `PROD_DASHBOARD_PORT=20130` (mapirano na interni `${DASHBOARD_PORT:-20128}`)       |
+| Zadani API port                 | `PROD_API_PORT=20131`                                                              |
+| Slika                           | `omniroute:prod` (izgrađen od `runner-cli` mete)                                   |
+| Redis kontejner                 | `omniroute-redis-prod` (`redis:8.8.5`, namjenski `redis-prod-data` volumen)        |
+| Obim podataka                   | `omniroute-prod-data` (nazvan, opstao tokom rekonstrukcije)                        |
+| Zdravstveni pregledi            | `node healthcheck.mjs` + `redis-cli ping`, sa `depends_on` gated na Redis zdravlje |
 
-Način korištenja:
+Kako koristiti:
 
 ```bash
-# Izgradite i pokrenite produkcijski skup servisa
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Pratite zapise u stvarnom vremenu
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Zaustavite i uklonite skup servisa (zadržite volumene)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produkcijski skup servisa izvršava se paralelno s razvojnim compose okruženjem (različiti nazivi kontejnera, portovi i volumeni), tako da možete nastaviti s lokalnim razvojem dok produkcija ostaje pokrenuta.
+prod stack radi paralelno sa dev compose (različiti nazivi kontejnera, portovi i volumeni), tako da možete nastaviti iterirati lokalno dok proizvodnja traje.
 
 ## Dockerfile Stages
 
@@ -459,10 +459,10 @@ Paneli tunela krajnje tačke (Cloudflare, Tailscale, ngrok) mogu se prikazati il
 
 ## Image Tags
 
-| Slika                        | Tag      | Veličina | Opis                                                   |
-| ---------------------------- | -------- | -------- | ------------------------------------------------------ |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB  | Najviša** objavljeno** stabilan SemVer (ne git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB  | Zakačite ovu klasu oznaka za GitOps                    |
+| Slika                        | Tag      | Veličina             | Opis                                                   |
+| ---------------------------- | -------- | -------------------- | ------------------------------------------------------ |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB komprimiran | Najviša** objavljeno** stabilan SemVer (ne git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB komprimiran | Zakačite ovu klasu oznaka za GitOps                    |
 
 Iste slike se objavljuju u tri repozitorijuma, sa istim pregledima po arhitekturi: `cheaperinference/omniroute` (Docker Hub, Cheaper Inference organizacija, od 3.8.53 nadalje), `ghcr.io/cheaper-inference/omniroute` i naslijeđeni `diegosouzapw/omniroute`, koji čuva svoju povijest povlačenja i još uvijek prima svako izdanje. Postojeće `diegosouzapw/omniroute` implementacije se stalno ažuriraju; mijenjanje naziva slike je opciono. `:next` / `:next-web` kanal prije izdanja ispod je objavljen samo za `diegosouzapw/omniroute` i GHCR.
 
@@ -481,7 +481,7 @@ OmniRoute objavljuje zasebne Docker kanale za stabilna izdanja, aktivno testiran
 
 #### Pružaoci web sesija: `-web` slike
 
-Svaki kanal iznad se udvostručuje kao `-web` oznaka (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), izgrađena od `runner-web` faze — iste slike plus Playwright i Chromium pretraživač. Obična slika se šalje** bez** Chromium; `gemini-web`, `claude-web` i `claude-turnstile` trebaju.
+Svaki kanal iznad se udvostručuje kao `-web` oznaka (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), izgrađena od `runner-web` faze — iste slike plus Playwright i Chromium pretraživač. Obična slika se šalje** bez** hrom; `gemini-web`, `claude-web` i `claude-turnstile` trebaju.
 
 Greška je odgođena, a ne vrijeme pokretanja: ti provajderi navode svoje modele i prikazuju se kao povezani na kontrolnoj tabli, a samo prvi zahtjev ne uspijeva sa
 
@@ -523,7 +523,7 @@ docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Prije testiranja, napravite sigurnosnu kopiju volumena podataka OmniRoute ili direktorija podataka montiranog na vezanje. Da biste vratili nazad, vratite prethodno korištenu stabilnu verziju ili pregledajte i ponovno kreirajte spremnik:
+Prije testiranja, napravite sigurnosnu kopiju volumena podataka OmniRoute ili direktorija podataka montiranog na vezanje. Za povratak, vratite prethodno korištenu stabilnu verziju ili sažeti i ponovno kreirajte spremnik:
 
 ```bash
 docker pull cheaperinference/omniroute:<stable-version>
@@ -532,7 +532,7 @@ docker compose up -d
 
 Izgradnja grane izdanja nikada ne može pomjeriti `latest`; samo prihvatljiva stabilna semantička verzija može promovirati stabilni pokazivač. `next` slike zadržavaju inspekciju slike oslobađanja i blokiraju kapiju KRITIČNE ranjivosti.
 
-**`latest` nije valutna garancija za git.** Spojeni popravci na `main` ili na aktivnoj `release/v*` grani su** ne** u `:latest` dok se ne objavi stabilna SemVer slika i posao objavljivanja promovira `:latest` (isti sažetak kao i SemVer). Ako `latest` izgleda zamrznuto dok GitHub već pokazuje popravak, povucite `:next` da testirate granu za oslobađanje ili sačekajte SemVer oznaku.
+**`latest` nije valutna garancija za git.** Spojeni popravci na `main` ili na aktivnoj `release/v*` grani su** ne** u `:latest` dok se ne objavi stabilna SemVer slika i posao objavljivanja promovira `:latest` (isti sažetak kao i SemVer). Ako `latest` izgleda zamrznuto dok GitHub već pokazuje popravak, povucite `:next` da testirate granu oslobađanja ili pričekajte SemVer oznaku.
 
 | Ti želiš                                                                  | Koristi                               |
 | ------------------------------------------------------------------------- | ------------------------------------- |

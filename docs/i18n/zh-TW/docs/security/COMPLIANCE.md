@@ -98,22 +98,22 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 系統會在 `timestamp`、`action`、`actor`、`resource_type`、`status` 和 `request_id` 上建立索引。舊版資料庫中缺少的欄位會視需要透過 `ALTER TABLE` 新增。
 
-## 保留與清理
+## 保留和清理
 
-系統會遵循兩個獨立的保留期限：
+有兩個單獨的保留視窗：
 
-| 環境變數                    | 預設值   | 適用範圍                                                          |
+| 環境變數                    | 預設     | 適用於                                                            |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`、`mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`、`call_logs`、`proxy_logs`、`request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` 的資料列數上限修剪                                    |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` 的資料列數上限修剪                                   |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs`的行帽裝飾                                             |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs`的行帽裝飾                                            |
 
-`cleanupExpiredLogs()` 會執行保留期限清理作業。伺服器啟動時，會從 `src/instrumentation-node.ts` 呼叫此函式。每次執行都會記錄一個 `compliance.cleanup` 稽核事件，其中包含各資料表的刪除筆數。Proxy/呼叫記錄的修剪會分批進行（`BATCH_SIZE = 5000`），以避免長時間的寫入鎖定。
+`cleanupExpiredLogs()`運行保留通行證。它是在伺服器從`src/instrumentation-node.ts`啟動後安排的，無需等待，因此啟動不會等待大量過期的`usage_history`積壓被匯總和刪除。該傳遞在每個語句UTC天的後台運行，並在幾天之間產生（每天的匯總和刪除仍然在SQLite上同步執行），並且計劃的保留傳遞在其後面序列化而不是重疊。每次執行都會記錄一個`compliance.cleanup`審核事件以及每個表的刪除計數，並且使用歷史記錄會在每個刪除的日子記錄一個進度行。代理日誌修剪是批量的（`BATCH_SIZE = 5000`）以避免長時間寫入鎖定。過期的`call_logs`行和超過`call_logs`上限的行一次刪除 500 個。在每個批次之後，傳遞都會產生事件循環，因此請求會在批次之間處理。
 
-手動清理請求歷程的作業與保留期限清理分開進行。「請求記錄」頁面會呼叫 `POST /api/settings/purge-request-history`，刪除 `call_logs`、舊版 `request_detail_logs`，以及 `${DATA_DIR}/call_logs/` 下的本機請求成品檔案。
+手動請求歷史記錄清理與保留是分開的。請求日誌頁面呼叫`POST /api/settings/purge-request-history`，這會刪除`call_logs`、舊版`request_detail_logs`和`${DATA_DIR}/call_logs/`下的本機請求工件。
 
-預設值定義於 `src/lib/logEnv.ts`（`DEFAULT_APP_LOG_RETENTION_DAYS = 7`、`DEFAULT_CALL_LOG_RETENTION_DAYS = 7`）。
+預設值在`src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) 中定義。
 
 ## `noLog`選擇退出（每個API金鑰）
 

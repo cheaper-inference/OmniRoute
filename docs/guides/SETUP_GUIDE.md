@@ -165,6 +165,10 @@ Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
 Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
+The request log and the usage history store these paths with `[redacted]` in place of the key. A
+reverse proxy or an access log in front of OmniRoute still sees the full URL, so prefer the
+`Authorization` header whenever the editor can send it.
+
 Works with Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, and OpenAI-compatible SDKs.
 
 #### Auto-configure with `setup-*`

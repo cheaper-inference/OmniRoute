@@ -13,7 +13,7 @@ import { getDbInstance } from "./core";
 import { backupDbFile } from "./backup";
 import { registerDbStateResetter } from "./stateReset";
 import { invalidateReasoningRoutingRuleCache } from "./reasoningRoutingRules";
-import { getKeyGroupsForApiKey, checkKeyModelAccess } from "./apiKeyGroups";
+import { getKeyGroupsForApiKey, checkKeyModelAccess, keyHasGroupModelRules } from "./apiKeyGroups";
 import { deleteOverridesForKey } from "./budgetRules";
 import { sqliteBudgetCounterStore } from "./budgetCounters";
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
@@ -1994,6 +1994,31 @@ export async function isModelAllowedForKeyInfo(
   const id = modelId ? stripNoThinkingAlias(modelId) : null;
   if (!id) return false;
   return (await evaluateModelAccess(keyInfo, { modelId: id }, MODEL_ACCESS_LOOKUPS)).allowed;
+}
+
+/**
+ * Whether the key's groups admit a model, apart from the key's own lists. A key whose groups
+ * carry no model rule passes. Any evaluation failure denies.
+ */
+export async function isModelAllowedByKeyGroups(
+  keyId: string | null | undefined,
+  modelId: string | null | undefined,
+  resolvedModelId?: string | null
+): Promise<boolean> {
+  if (!keyId) return true;
+  const target = modelId ? stripNoThinkingAlias(modelId) : null;
+  if (!target) return false;
+  try {
+    if (!keyHasGroupModelRules(keyId)) return true;
+    const { allowed } = await evaluateModelAccess(
+      { id: keyId, modelAccessMode: "all" },
+      { modelId: target, resolvedModelId },
+      MODEL_ACCESS_LOOKUPS
+    );
+    return allowed;
+  } catch {
+    return false;
+  }
 }
 
 /**

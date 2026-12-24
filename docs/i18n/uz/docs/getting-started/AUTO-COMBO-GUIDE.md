@@ -164,38 +164,38 @@ Bu OmniRoute tizimiga foydalanish uslubingiz uchun qaysi provayderlar eng yaxshi
 
 ---
 
-## Koʻp beriladigan savollar
+## Umumiy savollar
 
 ### "U har doim eng qimmat modelni tanlaydimi?"
 
-**Yoʻq.** Standart holatda narx umumiy ballning atigi 15% ini tashkil qiladi. Arzon, tez va barqaror provayder qimmat provayderdan ustun kelishi mumkin. Narxni yanada ustuvor qilishni istasangiz, `auto/cheap` dan foydalaning.
+**Yo'q.** Narx sukut bo'yicha ballning atigi 15% ni tashkil qiladi. Arzon, tez va sog'lom provayder qimmatni engishi mumkin. Xarajatlarni yanada ustun qo'ymoqchi bo'lsangiz `auto/cheap` foydalaning.
 
-### "Provayder ishlamay qolsa nima boʻladi?"
+### "Agar provayder ishlamay qolsa-chi?"
 
-OmniRoute uni avtomatik ravishda oʻtkazib yuboradi va keyingisini sinab koʻradi. Agar provayder qayta-qayta ishlamay qolsa, u vaqtincha (5–30 daqiqaga) chiqarib tashlanadi. Hech narsa qilishingiz shart emas.
+OmniRoute avtomatik ravishda uni o'tkazib yuboradi va keyingisini sinab ko'radi. Agar provayder ishlamay qolsa, u vaqtinchalik (5-30 daqiqa) chiqarib tashlanadi. Hech narsa qilishingiz shart emas.
 
-### "Qaysi provayder ishlatilganini koʻra olamanmi?"
+### "Qaysi provayder ishlatilganligini ko'ra olamanmi?"
 
-Javob sarlavhalarini tekshiring — OmniRoute har bir javobda foydalanilgan provayder va modelni koʻrsatadi.
+Javob sarlavhalarini tekshiring — OmniRoute har bir javobda ishlatiladigan provayder va modelni o'z ichiga oladi.
 
-### "U mening foydalanishimdan oʻrganadimi?"
+### "U mening foydalanishimdan o'rganadimi?"
 
-Ha! Baholash tizimi vaqt oʻtishi bilan yaxshiroq qarorlar qabul qilish uchun tarixiy maʼlumotlardan (kechikish, xatoliklar va muvaffaqiyat koʻrsatkichlari) foydalanadi.
+Ha! Skorlash tizimi vaqt o'tishi bilan yaxshiroq qarorlar qabul qilish uchun tarixiy ma'lumotlardan (kechikish, xatolik darajasi, muvaffaqiyat stavkalari) foydalanadi.
 
-### "`auto` va `auto/smart` oʻrtasidagi farq nima?"
+### " `auto` va `auto/smart` o'rtasidagi farq nima?"
 
-- `auto` — Muvozanatli, 5% sinab koʻrish
-- `auto/smart` — Sifat birinchi oʻrinda (`auto/coding` bilan bir xil vaznlar), 10% sinab koʻrish
+- `auto` — Balanslangan, 5% razvedka
+- `auto/smart` — Sifat-birinchi ( `auto/coding` bilan bir xil og'irliklar), 10% tadqiqot
 
-Eng yaxshi sifatni istasangiz va vaqti-vaqti bilan boshqa variantlar sinab koʻrilishiga qarshi boʻlmasangiz, `auto/smart` dan foydalaning.
+Agar siz eng yaxshi sifatni xohlasangiz va vaqti-vaqti bilan o'rgansangiz, `auto/smart` foydalaning.
 
-### "Muayyan provayderdan foydalanishni majburlashim mumkinmi?"
+### "Muayyan provayderni majburlashim mumkinmi?"
 
-Ha! `auto` oʻrniga `priority` strategiyasiga ega kombinatsiyadan foydalaning, soʻng kombinatsiyaning **aniq nomini** `model` maydoni sifatida yuboring (masalan, `model: "my-combo"` — `auto` emas). Batafsil maʼlumot uchun [Texnik maʼlumotnoma](../routing/AUTO-COMBO.md) bilan tanishing.
+Ha! `auto` o'rniga `priority` strategiyasi bilan kombinatsiyadan foydalaning, so'ngra kombinatsiyani yuboring** aniq ism** `model` maydoni sifatida (masalan, `model: "my-combo"` — `auto` emas). Saqlangan buyurtma boshlang'ich nuqtasidir; [so'rov muvofiqligi](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) qaysi maqsad birinchi bo'lib sinab ko'rilishini o'zgartirishi mumkin.
 
-### "Bu round-robin usulidan nimasi bilan farq qiladi?"
+### "Bu raund-robindan nimasi bilan farq qiladi?"
 
-Round-robin provayderlarni navbatma-navbat tartib bilan almashtiradi. Auto-combo esa **har bir provayderni baholaydi** va eng yaxshisini tanlaydi. U aqlliroq — provayderning holati, tezligi, narxi va sifatini hisobga oladi.
+Provayderlar bo'ylab ketma-ket aylanishlar. Avtomatik kombinatsiya** har bir provayderga ball beradi** va eng yaxshisini tanlaydi. Bu sog'liq, tezlik, narx va sifatni hisobga olgan — aqlliroq.
 
 ---
 

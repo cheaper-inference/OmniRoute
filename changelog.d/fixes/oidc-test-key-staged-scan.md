@@ -1,1 +1,0 @@
-- **fix(security):** build the synthetic `STORAGE_ENCRYPTION_KEY` in `tests/unit/oidc-inference-auth.test.ts` (from #20296) from parts, so the staged secret scan no longer blocks a branch that merges the base

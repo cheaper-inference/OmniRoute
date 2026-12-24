@@ -21,20 +21,27 @@ const ACCOUNT_RESOLVED_FLASH_IDS: ReadonlyMap<string, string> = new Map([
   ),
 ]);
 
+/** Fresh discovered model IDs for one active Antigravity connection, or an empty set. */
+export async function getFreshAccountModelIds(connectionId?: string): Promise<ReadonlySet<string>> {
+  if (!connectionId) return new Set();
+  try {
+    return new Set(
+      (await getFreshAntigravityModelsForConnection(connectionId)).map((entry) => entry.id)
+    );
+  } catch {
+    // An unavailable DB must retain the existing static-catalog fallback.
+    return new Set();
+  }
+}
+
 /** First id the account lists, in order: the requested id, its static alias, then `-tiered`. */
 async function resolveAccountModel(model: string, connectionId?: string): Promise<string | null> {
   const tieredId = ACCOUNT_RESOLVED_FLASH_IDS.get(model);
   if (!connectionId || !tieredId) return null;
-  try {
-    const listed = new Set(
-      (await getFreshAntigravityModelsForConnection(connectionId)).map((entry) => entry.id)
-    );
-    const candidates = [model, resolveAntigravityModelId(model), tieredId];
-    return candidates.find((id) => listed.has(id)) ?? null;
-  } catch {
-    // An unavailable DB must retain the existing MITM/static fallback.
-  }
-  return null;
+  const listed = await getFreshAccountModelIds(connectionId);
+  if (listed.size === 0) return null;
+  const candidates = [model, resolveAntigravityModelId(model), tieredId];
+  return candidates.find((id) => listed.has(id)) ?? null;
 }
 
 /**

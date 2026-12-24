@@ -331,8 +331,8 @@ candidate, `merge_group`, a dispatch):
   `coverage-partial-<attempt>-<shard>`. The partial carries the sealed raw manifest it was folded
   from (`pack-manifest.json`, byte for byte). A green shard uploads nothing else; a red shard
   still uploads its raw files as `failed-unit-coverage-<attempt>-<shard>`;
-- `test-coverage` picks the producer of each shard with `select-v8-coverage.mjs <receipt> 16
-partial` (the latest attempt of the shard, successful, with its packaging, merge and upload
+- `test-coverage` picks the producer of each shard with
+  `select-v8-coverage.mjs <receipt> 16 partial` (the latest attempt of the shard, successful, with its packaging, merge and upload
   steps done: the rule the raw artifacts followed, under its own receipt policy
   `v8-shard-partial-provenance-v1`), downloads those 16 partials by artifact id, folds them
   (`prepare-v8-coverage.mjs combine`) and renders the c8 report with the thresholds and the

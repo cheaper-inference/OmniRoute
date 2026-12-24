@@ -100,9 +100,23 @@ Na-agba otu query/URL gafee ruo** Ndị na-enye 4 n'otu n'otu** (D22):
 
 ## Katalọgụ onye na-eweta
 
-`ProviderCatalog.tsx` na-ekpughere ndepụta ndị na-eweta ihe zuru oke site na `GET /api/search/providers` (gbatịpụrụ na F4 iji tinye ndị na-eweta):
+### DeepSeek ma weta
 
-| `kind` | `"search"` (ndị na-enye 24) ma ọ bụ `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, ọ bụla nchọ-nyocha, myirịta-nyocha, mmasị-nchọ) |
+Nke**DeepSeek Chọọ** kaadị bụ n'okpuru** Chọọ ndị na-eweta** na `/dashboard/providers`, nwere ma Chọọ na ike weta. Ọ na-eji ngwaọrụ DeepSeek kwụ ọtọ APIs, na-adabereghị na ụdị nkata DeepSeek. Tinye igodo API DeepSeek na `deepseek-search`, ma ọ bụ hapụ ụzọ ọchụchọ wee nwetaghachi njikọ nkata `deepseek` na-arụ ọrụ. Mmachibido njikọ igodo API ka na-emetụta ọdịda ahụ.
+
+`POST /v1/search` na-eji naanị DeepSeek Chọọ mgbe arịrịọ akpọrọ ya. Arịrịọ na-enweghị `provider` na-aga n'ihu ịhọrọ n'etiti ndị na-eweta ọchụchọ, ọbụlagodi mgbe njikọ DeepSeek na-arụ ọrụ.
+
+Jiri `provider: "deepseek-search"` jiri `POST /v1/search` ma ọ bụ `POST /v1/web/fetch` (dịkwa site na ngwa webụ MCP dị adị). Ọchụchọ na-anabatakwa arịrịọ a na-akpọ `deepseek`. Ọchụchọ na-akwado rịzọlt webụ, 1–50, yana ajụjụ nke mkpụrụedemede Unicode 1–128 gụnyere nzacha. `domain_filter`, `language`, na day/week/month/year `time_range` maapụ maka ndị na-arụ ọrụ ajụjụ. A na-echekwa ndị ọrụ ajụjụ dị ugbu a. `provider_options` na-akwado `need_content`, `ori_question`, na IP dabeere `localization`; `content_options.full_page` na-emekwa ka `need_content`.
+
+Mba, nkwụghachi ụgwọ pagination, awa elekere, na `content_options.max_characters` ka a jụrụ ajụ kama ileghara ya anya. Fetch na-anabata HTTP(S) URLs na-enweghị nzere agbakwunyere, na-eweghachi naanị Markdown, okpu weghachitere ọdịnaya na mkpụrụedemede 100,000, na anaghị akwado ịdị omimi iri ma ọ bụ ichere ndị ahọpụtara. Edoziri ebe ngwụcha abụọ a na-atụgharị ma nwee nkwarụ iji chekwa igodo API.
+
+Arịrịọ elu ọ bụla na-aga nke ọma na-efu efu** $0.00075** , n'adabereghị na ọnụọgụ nsonaazụ. Nsonaazụ ọchụchọ efu na ọdịda efu efu; Ọzịza ọchụchọ echekwara anaghị eme oku elu elu ọzọ. Nke a bụ ọnụahịa API kwụ ọtọ: na-enyocha ihe nlereanya a na-aga site na ngwaọrụ akụkụ nkesa nke DeepSeek anaghị akwụ ụgwọ kwa arịrịọ (naanị ihe ngosi ụdị bụ). Hụ [akwụkwọ ntuziaka Chọọ & Weta](https://api-docs.deepseek.com/guides/search/).
+
+### Nzaghachi katalọgụ
+
+`ProviderCatalog.tsx` na-ekpughere ndepụta ndị na-eweta ihe zuru oke site na `GET /api/search/providers` (gbatịpụrụ na F4 iji tinye ndị na-eweta ihe):
+
+| `kind` | `"search"` (ndị na-enye 24) ma ọ bụ `"fetch"` (firecrawl, jina-reader, search tavily-search, tinyfish, nimble-search, any search-search, parallel-search, deepable-search) |
 
 Ọnọdụ bụ** ewepụtara n'oge arịrịọ** site na ịlele ma nzere dị yana ma igodo niile adịla jụụ ugbu a.
 

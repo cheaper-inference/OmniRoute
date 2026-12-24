@@ -822,10 +822,19 @@ These keys go in a connection's `providerSpecificData` (for example via
 - `quotaEndpoint` — the gateway's quota/credits endpoint, read for the dashboard quota strip and
   quota-aware routing. Works on both OpenAI- and Anthropic-compatible connections; the full shape
   is documented in `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: set it to `"openai-format"` to keep client `cache_control`
+  markers in OpenAI-format requests, for upstreams that accept them such as LiteLLM or
+  Anthropic-compatible proxies. It is off by default. OpenAI-compatible connections also have it in
+  the dashboard, as **Cache control passthrough** in the Add and Edit connection dialogs. That
+  option is not enough on its own. With **Client Cache Control** on automatic (the default), markers
+  are kept only for Claude Code requests, and only when the connection also sets
+  `cache.supportsPromptCaching` to `true`, as in the example below. To keep them for every client,
+  choose **Always Preserve** instead. `PUT` replaces the whole `cache` object, so send both keys.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
