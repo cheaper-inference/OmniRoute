@@ -1,0 +1,1 @@
+- Codex app-server: a reply now holds only the events of its own thread. Text, completion, errors and tool calls of another thread are ignored.
