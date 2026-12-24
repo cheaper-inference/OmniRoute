@@ -29,6 +29,7 @@
 
 import fs from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
+import os from "node:os";
 import path from "node:path";
 
 import { isMainModule } from "../lib/is-main-module.mjs";
@@ -41,9 +42,10 @@ const STAGED = process.argv.includes("--staged");
 const GITLEAKS_CONFIG = path.join(ROOT, ".gitleaks.toml");
 const BASELINE_PATH = path.join(ROOT, "config/quality/quality-baseline.json");
 
-// The bounded CI scan covers source, deployment and configuration directories.
-// A full directory walk reads node_modules before applying path allowlists and
-// has timed out in CI. The staged scan below covers the index across all paths.
+// The bounded CI scan covers source, deployment, configuration, docs and test
+// directories. A full directory walk reads node_modules before applying path
+// allowlists and has timed out in CI. The staged scan below covers the index
+// across all paths.
 export const SECRET_SCAN_DIRS = [
   "src",
   "open-sse",
@@ -59,7 +61,45 @@ export const SECRET_SCAN_DIRS = [
   "contrib",
   "examples",
   "skills",
+  "tests",
+  "docs",
 ];
+
+// Tracked files at the repository root are not a directory scan target (`.` would
+// walk node_modules again). They are copied into a temporary directory and scanned
+// there, so the report's File paths stay relative to the repository root.
+export const ROOT_TRACKED_FILES_LOCATION = "root-tracked-files";
+
+export const SECRET_SCAN_LOCATIONS = Object.freeze([
+  ...SECRET_SCAN_DIRS,
+  ROOT_TRACKED_FILES_LOCATION,
+]);
+
+/**
+ * Lists tracked files whose path has no directory component (repository root).
+ * Returns an empty list outside a Git checkout or when git cannot read the index.
+ *
+ * @param {string} root
+ * @returns {string[]}
+ */
+export function listTrackedRootFiles(root = ROOT) {
+  const result = spawnSync("git", ["ls-files", "-z"], {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  if (result.status !== 0 || typeof result.stdout !== "string") return [];
+  return result.stdout
+    .split("\0")
+    .filter((file) => file && !file.includes("/") && !file.includes("\\"))
+    .filter((file) => {
+      try {
+        return fs.statSync(path.join(root, file)).isFile();
+      } catch {
+        return false;
+      }
+    });
+}
 
 // Gitleaks can exit 1 for operational errors. Reserve a distinct code for findings.
 const STAGED_FINDINGS_EXIT_CODE = 99;
@@ -246,12 +286,12 @@ const formatSeconds = (ms) => `${Math.round(ms / 1000)} s`;
  *
  * @returns {{ stdout?: string, err?: any }}
  */
-export function runGitleaksDir(gitleaksBin, args, dir, timeoutMs) {
+export function runGitleaksDir(gitleaksBin, args, dir, timeoutMs, cwd = ROOT) {
   const attempt = () => {
     try {
       return {
         stdout: execFileSync(gitleaksBin, args, {
-          cwd: ROOT,
+          cwd,
           encoding: "utf8",
           maxBuffer: 32 * 1024 * 1024,
           timeout: timeoutMs,
@@ -281,6 +321,81 @@ function reportInfraTimeout(dir, timeoutMs, err) {
 }
 
 // ---------------------------------------------------------------------------
+// Directory scan targets
+// ---------------------------------------------------------------------------
+
+function gitleaksDirArgs(target) {
+  const args = [
+    "dir",
+    target,
+    "--redact=100",
+    "--report-format",
+    "json",
+    "--report-path",
+    "-", // output para stdout
+    "--no-banner",
+  ];
+  if (fs.existsSync(GITLEAKS_CONFIG)) {
+    args.push("--config", GITLEAKS_CONFIG);
+  }
+  return args;
+}
+
+function scanTargets(gitleaksBin, targets, dirTimeoutMs, gitleaksJson) {
+  for (const target of targets) {
+    const args = gitleaksDirArgs(target.path);
+    const { stdout: scanStdout, err } = runGitleaksDir(
+      gitleaksBin,
+      args,
+      target.label,
+      dirTimeoutMs,
+      target.cwd
+    );
+    let stdout = scanStdout ?? "";
+    if (err) {
+      // exit 1 com stdout = findings encontrados (comportamento esperado do gitleaks)
+      stdout = err.stdout ? String(err.stdout) : "";
+      const stderr = err.stderr ? String(err.stderr) : "";
+
+      if (isTimeoutError(err)) {
+        // Both attempts hit the limit: the scan never finished. Fail closed, as before,
+        // and say it is an infrastructure timeout rather than a finding.
+        reportInfraTimeout(target.label, dirTimeoutMs, err);
+        return 2;
+      } else if (err.status === 1 && stdout.trim()) {
+        // Normal: gitleaks achou findings neste dir e saiu com exit 1
+      } else if (!stdout.trim()) {
+        process.stderr.write(
+          `[check-secrets] ERRO ao executar gitleaks em '${target.label}': ${err.message}\n`
+        );
+        if (stderr) process.stderr.write(`[check-secrets] stderr: ${stderr.slice(0, 500)}\n`);
+        return 2;
+      }
+    }
+
+    if (!stdout.trim() || stdout.trim() === "null") {
+      continue; // sem findings neste dir
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(stdout.trim());
+    } catch (parseErr) {
+      process.stderr.write(
+        `[check-secrets] ERRO ao parsear JSON do gitleaks em '${target.label}': ${parseErr.message}\n`
+      );
+      process.stderr.write(
+        `[check-secrets] stdout (primeiros 500 chars): ${stdout.slice(0, 500)}\n`
+      );
+      return 2;
+    }
+    if (Array.isArray(parsed)) {
+      gitleaksJson.push(...parsed);
+    }
+  }
+  return 0;
+}
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 
@@ -305,8 +420,32 @@ function main() {
 
   // Resolver os diretórios de fonte que realmente existem (robusto se um sumir).
   const scanDirs = SECRET_SCAN_DIRS.filter((d) => fs.existsSync(path.join(ROOT, d)));
+  const rootFiles = listTrackedRootFiles();
 
-  if (scanDirs.length === 0) {
+  const targets = scanDirs.map((dir) => ({ path: dir, label: dir, cwd: ROOT }));
+  let rootScanDir = null;
+  if (rootFiles.length > 0) {
+    rootScanDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-secret-root-"));
+    try {
+      for (const file of rootFiles) {
+        fs.copyFileSync(path.join(ROOT, file), path.join(rootScanDir, file));
+      }
+    } catch (copyErr) {
+      fs.rmSync(rootScanDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      process.stderr.write(
+        `[check-secrets] ERRO ao preparar a varredura da raiz: ${copyErr.message}\n`
+      );
+      process.exitCode = 2;
+      return;
+    }
+    targets.push({
+      path: ".",
+      label: ROOT_TRACKED_FILES_LOCATION,
+      cwd: rootScanDir,
+    });
+  }
+
+  if (targets.length === 0) {
     // Nenhum dir de fonte encontrado — nada a escanear (advisory, sai 0).
     console.log("secretFindings=0");
     if (!QUIET) {
@@ -317,8 +456,13 @@ function main() {
   }
 
   if (!QUIET) {
+    const descriptions = targets.map((target) =>
+      target.label === ROOT_TRACKED_FILES_LOCATION
+        ? `${target.label} (${rootFiles.length} arquivos)`
+        : target.label
+    );
     process.stderr.write(
-      `[check-secrets] Rodando gitleaks dir <dir> --report-format json para: ${scanDirs.join(", ")} ...\n`
+      `[check-secrets] Rodando gitleaks dir <dir> --report-format json para: ${descriptions.join(", ")} ...\n`
     );
   }
 
@@ -329,62 +473,17 @@ function main() {
   // separada e concatenamos os findings.
   const gitleaksJson = [];
   const dirTimeoutMs = resolveDirTimeoutMs();
-  for (const dir of scanDirs) {
-    const args = [
-      "dir",
-      dir,
-      "--redact=100",
-      "--report-format",
-      "json",
-      "--report-path",
-      "-", // output para stdout
-      "--no-banner",
-    ];
-    if (fs.existsSync(GITLEAKS_CONFIG)) {
-      args.push("--config", GITLEAKS_CONFIG);
+  let scanStatus = 0;
+  try {
+    scanStatus = scanTargets(gitleaksBin, targets, dirTimeoutMs, gitleaksJson);
+  } finally {
+    if (rootScanDir) {
+      fs.rmSync(rootScanDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
-
-    const { stdout: scanStdout, err } = runGitleaksDir(gitleaksBin, args, dir, dirTimeoutMs);
-    let stdout = scanStdout ?? "";
-    if (err) {
-      // exit 1 com stdout = findings encontrados (comportamento esperado do gitleaks)
-      stdout = err.stdout ? String(err.stdout) : "";
-      const stderr = err.stderr ? String(err.stderr) : "";
-
-      if (isTimeoutError(err)) {
-        // Both attempts hit the limit: the scan never finished. Fail closed, as before,
-        // and say it is an infrastructure timeout rather than a finding.
-        reportInfraTimeout(dir, dirTimeoutMs, err);
-        process.exit(2);
-      } else if (err.status === 1 && stdout.trim()) {
-        // Normal: gitleaks achou findings neste dir e saiu com exit 1
-      } else if (!stdout.trim()) {
-        process.stderr.write(
-          `[check-secrets] ERRO ao executar gitleaks em '${dir}': ${err.message}\n`
-        );
-        if (stderr) process.stderr.write(`[check-secrets] stderr: ${stderr.slice(0, 500)}\n`);
-        process.exit(2);
-      }
-    }
-
-    if (!stdout.trim() || stdout.trim() === "null") {
-      continue; // sem findings neste dir
-    }
-    let parsed;
-    try {
-      parsed = JSON.parse(stdout.trim());
-    } catch (parseErr) {
-      process.stderr.write(
-        `[check-secrets] ERRO ao parsear JSON do gitleaks em '${dir}': ${parseErr.message}\n`
-      );
-      process.stderr.write(
-        `[check-secrets] stdout (primeiros 500 chars): ${stdout.slice(0, 500)}\n`
-      );
-      process.exit(2);
-    }
-    if (Array.isArray(parsed)) {
-      gitleaksJson.push(...parsed);
-    }
+  }
+  if (scanStatus !== 0) {
+    process.exitCode = scanStatus;
+    return;
   }
 
   if (PRINT_JSON) {

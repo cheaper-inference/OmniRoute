@@ -1,0 +1,1 @@
+- **chore(ci):** Extend the CI secret scan to `tests/`, `docs/` and tracked root files, allowlisting known fake fixture values individually and documenting the Git-history scan decision.
