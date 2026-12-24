@@ -1048,6 +1048,10 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
         `last=${JSON.stringify(lastState)} returnedLen=${last.trim().length} ` +
         `deep=${JSON.stringify(deep)}`
     );
+    // Part of an answer must not be returned as if it were all of it.
+    if (this.answerStream?.isOpen()) {
+      throw new Error("ChatGPT Web answer stream did not finish in time");
+    }
     return last.trim() ? last.trim() : null;
   }
 
