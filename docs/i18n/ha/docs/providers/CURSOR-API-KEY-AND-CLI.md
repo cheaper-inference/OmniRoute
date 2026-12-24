@@ -76,37 +76,35 @@ Wannan ba ya sauya daidaita matakin ƙoƙari ga hanyoyin Claude kai tsaye, masu 
 ko Vertex. Samuwa har yanzu yana dogara da catalog da entitlement na asusun Cursor
 da aka zaɓa.
 
-## Isar da Cursor CLI kai tsaye
+## Alamar amfani da alamun cache
 
-Hanya: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. An yi rajistar prefix ɗin `/api/cursor-cli/` a cikin
-`src/shared/constants/publicApiRoutes.ts` saboda handler ɗin yana aiwatar da
-tabbatar da kansa:
+Cursor yana ba da rahoton ainihin ƙididdiga masu ƙididdigewa, karanta cache da cache yana rubutawa kawai a cikin sabuntawar `turn_ended` wanda ke rufe juyi, kuma wannan sabuntawa ya cika duka gudu. Yanki wanda ya dakata akan `tool_calls` kuma ya dawo akan rafi guda ba shi da irin wannan sabuntawa, don haka OmniRoute yayi kiyasin amfaninsa: `usage.estimated` shine `true`, ana ƙididdige saurin daga buƙatun, kuma `prompt_tokens_details.cached_tokens` shine faɗakarwar ɓangaren da ya gabata, wanda aka rufe a wannan sashe na faɗakarwa (yankin farko ya ba da rahoton ba a ɓoye alamun). An kiyasta ɓangaren ƙarshe na jujjuyawar da aka ci gaba kamar haka: yana watsi da jimlar gudu ta Cursor kuma yana ba da rahoton saƙonsa (`buildCursorUsage` a `open-sse/executors/cursor.ts`). Jimlar gudu ya rage abin da sassan farko suka ruwaito shine ragowar lissafin kuɗi, ba girman girman wannan ɓangaren ba, kuma abokan ciniki suna girman mahallin su daga `prompt_tokens`. Yi maganin `cached_tokens` akan sashe da `estimated: true` a matsayin kiyasi, ba kamar yadda Cursor ya kasance ba.
 
-| Hanya                                                                                                                         | Tabbatarwar da ake tsammani daga CLI | Abin da OmniRoute ke yi                                                                                                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                            | `Bearer <OmniRoute API key>`         | Yana tabbatar da maɓallin, yana ƙirƙirar JWT na HS256 mai tsawon awa 1 (wanda aka sanya wa hannu da `JWT_SECRET`) sannan ya mayar da shi                                                                  |
-| kowace wata hanya (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`                  | Yana tabbatar da mai bayarwa/masu sauraro/lokacin ƙarewa, yana zaɓar haɗin `cursor-api` mai aiki, yana musanya header na Authorization da token ɗin Cursor da aka musanya sannan ya watsa amsar zuwa baya |
+## Cursor CLI passthrough
 
-CLI yana warware `exp` daga duk token ɗin da ya karɓa, don haka ba shi token
-marar bayyana bayani yana sa ya sake musanya kafin kusan kowace buƙata; JWT ɗin
-da aka ƙirƙira yana hana hakan. Amsar 401 daga OmniRoute tana sa CLI ya sake musanya.
+Hanyar: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. An yi rajistar prefix `/api/cursor-cli/` a cikin `src/shared/constants/publicApiRoutes.ts` saboda mai sarrafa yana aiwatar da amincinsa:
 
-### Saitawa
+| Hanya                                                                                                                   | Auth ana tsammanin daga CLI  | Me OmniRoute ke yi                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /auth/exchange_user_api_key`                                                                                      | `Bearer <OmniRoute API key>` | Yana tabbatar da maɓallin, mints a 1h HS256 JWT ( sa hannu tare da `JWT_SECRET`) kuma ya mayar da shi.                                                                   |
+| kowace hanya (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`,…) | `Bearer <that JWT>`          | Yana tabbatar da issuer/audience/expiry, ya zaɓi haɗin `cursor-api` mai aiki, yana musanya taken izini don alamar Cursor da aka yi musanya sannan ya sake mayar da amsa. |
 
-1. Ƙirƙiri maɓallin API na OmniRoute (Dashboard → Maɓallan API) da kuma haɗin
-   `cursor-api`.
-2. Umurci CLI ya yi amfani da HTTP/1.1 don rafin agent. A cikin
-   `~/.cursor/cli-config.json`:
+`/aiserver.v1.*`, `/agent.v1.*` da `/v1/traces` kawai ake turawa. Duk wata hanya ta amsa 404 kuma ba a taɓa aika zuwa Cursor. An zaɓi haɗin daga haɗin `cursor-api` ana ba da izinin maɓallin OmniRoute API don amfani da shi (jerin `allowedConnections` ɗin sa, kamar na hira); maɓalli ba tare da lissafin ba zai iya amfani da ɗayansu.
+
+CLI yana yanke `exp` daga duk wata alama da aka samu, don haka mika masa alamar da ba ta dace ba ya sa ta sake musanya kafin kusan kowace bukata; JWT da aka minted ya guje wa hakan. A 401 daga OmniRoute ya sake yin musayar CLI.
+
+### Saita
+
+1. Ƙirƙiri maɓallin OmniRoute API (Dashboard → API keys) da haɗin `cursor-api`.
+2. Faɗa wa CLI don amfani da HTTP/1.1 don rafin wakili. a `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Idan babu wannan, CLI zai buɗe zagayen agent ta HTTP/2 zuwa host na agent
-   da aka saita daban, kuma RPC na control-plane kawai za su bi ta endpoint ɗin.
+   Ba tare da wannan ba CLI yana buɗe wakilin yana jujjuya HTTP/2 zuwa mai masaukin wakilin da aka tsara daban kuma kawai RPCs -jirgin sama ya bi ta wurin ƙarshe.
 
-3. Gudanar da CLI ta OmniRoute:
+3. Guda CLI da OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -114,19 +112,19 @@ da aka ƙirƙira yana hana hakan. Amsar 401 daga OmniRoute tana sa CLI ya sake m
    agent -p --trust "Reply with exactly OK"
    ```
 
-Kowane mataki yana bayyana a cikin Logs tare da provider `cursor-api`, nau'in buƙata
-`cursor-cli`, hanya `/api/cursor-cli/<rpc>`, kuma ana danganta shi da maɓallin API na
-OmniRoute da haɗin da ya sarrafa shi.
+Kowane hop ƙasa a cikin Logs azaman mai bada `cursor-api`, buƙatun nau'in `cursor-cli`, hanyar `/api/cursor-cli/<rpc>`, wanda aka danganta ga maɓallin OmniRoute API da haɗin da ya yi amfani da shi.
 
-### Yanayin gazawa
+### Hanyoyin gazawa
 
-| Yanayi                                                         | Amsa ga CLI                                        |
-| -------------------------------------------------------------- | -------------------------------------------------- |
-| Maɓallin OmniRoute da ba a sani ba kuma `REQUIRE_API_KEY=true` | 401 `unauthenticated` yayin musanya                |
-| `REQUIRE_API_KEY=false`                                        | zaman marar suna (yana kwaikwayon halayen `/v1/*`) |
-| JWT na zaman da ya ƙare / na waje / wanda aka sauya            | 401, CLI zai sake musanya                          |
-| An soke maɓallin API na OmniRoute bayan musanya                | 401 a RPC na gaba                                  |
-| Babu haɗin `cursor-api` mai aiki                               | 503 `unavailable`                                  |
-| Cursor ya ƙi maɓallin haɗin                                    | 401 `unauthenticated`, an share zaman da aka adana |
-| Ba za a iya isa ga upstream ba                                 | 502 `unavailable` (saƙon da aka tace)              |
-| Ba a saita `JWT_SECRET` ba                                     | 503 yayin musanya                                  |
+| Halin da ake ciki                                         | Martani ga CLI                                         |
+| --------------------------------------------------------- | ------------------------------------------------------ |
+| Maɓallin OmniRoute da `REQUIRE_API_KEY=true` ba a sani ba | 401 `unauthenticated` a musayar                        |
+| `REQUIRE_API_KEY=false`                                   | zaman da ba a sani ba ( madubi `/v1/*` hali)           |
+| Zaman JWT ya ƙare / na waje / maras kyau                  | 401, da CLI sake musanya                               |
+| maɓallin OmniRoute API ya soke bayan musayar              | 401 a RPC ta gaba                                      |
+| Babu haɗin `cursor-api` mai aiki                          | 503 `unavailable`                                      |
+| Maɓalli da aka yarda kawai wasu haɗin gwiwa               | 403 `permission_denied`                                |
+| Hanyar waje da prefixes da aka tura                       | 404 `unimplemented`                                    |
+| Cursor ya ƙi maɓallin haɗin                               | 401 `unauthenticated`, cache zaman ya bar baya da kura |
+| Ba za a iya kaiwa sama ba                                 | 502 `unavailable` (saƙo mai tsafta)                    |
+| `JWT_SECRET` unset                                        | 503 a kan musayar jari                                 |

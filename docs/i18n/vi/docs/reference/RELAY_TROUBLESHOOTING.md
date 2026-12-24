@@ -4,11 +4,21 @@
 
 ---
 
-Các relay (Vercel, Deno, Cloudflare) chấm dứt kết nối upstream trên một
-backend serverless để OmniRoute có thể gửi lưu lượng đi từ một khu vực ổn định, đồng thời giữ
-khóa API của nhà cung cấp ở phía máy chủ. Tài liệu này trình bày hai chế độ lỗi
-mà các đơn vị vận hành gặp phải trong môi trường production và các phương án khôi phục mà OmniRoute cung cấp cho
-từng trường hợp.
+Rơle (Vercel, Deno, Cloudflare) chấm dứt kết nối ngược dòng trên một chương trình phụ trợ không có máy chủ để OmniRoute có thể thoát ra khỏi một khu vực ổn định trong khi vẫn giữ khóa API của nhà cung cấp phía máy chủ. Tài liệu này bao gồm xác minh thông tin xác thực cục bộ, chẩn đoán thử thách Cloudflare trực tiếp và đường dẫn khôi phục.
+
+## Kiểm tra hàng đã chọn trước
+
+TRONG** Cài đặt Nhóm proxy →** , tìm điểm cuối được bài tập của bạn sử dụng và nhấp vào** Bài kiểm tra** (`POST /api/settings/proxy/test` với `proxyId`). Khi `proxyId` được cung cấp, đầu dò sẽ phân giải thông tin đăng nhập máy chủ, loại và thông tin xác thực phía máy chủ đã lưu từ cơ sở dữ liệu thay vì để các trường do người gọi cung cấp ghi đè đích.
+
+| Tìm kiếm                                    | Ý nghĩa / `authStatus`                                                                                                                       |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Xác thực bị thiếu hoặc bị che giấu          | Giá trị trống hoặc được xử lý lại (`***`) — `authStatus: "missing"` trước khi tiếp xúc với rơle.                                             |
+| Không thể giải mã cục bộ                    | `relayAuthEnc` được lưu trữ không thể được giải mã bằng `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` trước khi liên hệ với rơle. |
+| Rơle từ chối thông tin xác thực của nó      | Cloudflare Worker đã từ chối thử thách trực tiếp, không có mục tiêu (`x-omniroute-relay-check`) với `401` — `authStatus: "rejected"`.        |
+| Rơle đã chấp nhận thông tin xác thực của nó | Cloudflare Worker đã vượt qua thử thách trực tiếp (`204`) — `authStatus: "accepted"` (401/403 đến từ chính sách lưu trữ hoặc ngược dòng).    |
+| Nguồn gốc không xác định của 401 hoặc 403   | Không có bằng chứng thách thức nào được trả lại (ví dụ: Công nhân cũ, Deno, Vercel) — `authStatus: "unknown"`.                               |
+
+Công nhân Cloudflare đã cập nhật liên kết bí mật chuyển tiếp thông qua liên kết `OMNIROUTE_RELAY_AUTH` của Công nhân `secret_text` thay vì nhúng mã thông báo bên trong nội dung tập lệnh đã tải lên và trả lời đầu dò `GET` không có mục tiêu trực tiếp mang `x-omniroute-relay-check`.
 
 ## Cách lưu trữ thông tin xác thực relay
 
@@ -22,29 +32,19 @@ quy trình triển khai sẽ lưu token xác thực của relay trong trường 
 Tại thời điểm xử lý yêu cầu, `extractRelayAuth(notes)` trả về dạng hiện có,
 nhờ đó relay tiếp tục hoạt động sau khi khởi động lại.
 
-## Chế độ lỗi 1 — không thể giải mã token sau khi xoay vòng khóa
+## Chế độ lỗi 1 mã thông báo không thể mã hóa — sau khi xoay khóa
 
-**Triệu chứng:** các relay trước đây hoạt động bình thường giờ trả về lỗi upstream `401`/xác thực
-sau khi xoay vòng `STORAGE_ENCRYPTION_KEY` trong môi trường hoặc trình quản lý bí mật.
-Blob `relayAuthEnc` đã lưu không thể giải mã được nữa, vì vậy
-`extractRelayAuth` trả về chuỗi rỗng và relay không gửi thông tin xác thực.
+**Triệu chứng:** các rơle trước đây đã hoạt động hiện trả về lỗi `401`/auth ngược dòng sau khi xoay vòng môi trường hoặc trình quản lý bí mật của `STORAGE_ENCRYPTION_KEY`. Blob `relayAuthEnc` được lưu trữ không còn có thể được giải mã, do đó `extractRelayAuth` trả về chuỗi trống và rơle không gửi xác thực.
 
-**Khôi phục — sửa chữa tại chỗ (không cần triển khai lại):**
+**Phục hồi — sửa chữa tại chỗ (không triển khai lại):**
 
-1. Mở **Settings → Proxy Pool**.
-2. Các hàng relay thiếu thông tin xác thực sẽ hiển thị huy hiệu `auth missing` màu vàng và nút
-   **Repair**.
-3. Nhấp vào **Repair**. OmniRoute gọi
-   `POST /api/settings/proxies/[id]/repair-relay`, thao tác này:
-   - giải mã `relayAuthEnc` bằng khóa **hiện tại**,
-   - ghi lại `relayAuth` dạng văn bản thuần vào `notes`,
-   - trả về `{ repaired: true, mode: "recovered" }`.
+1. Mở** Cài đặt Nhóm proxy →** .
+2. Các hàng chuyển tiếp bị thiếu xác thực sẽ hiển thị huy hiệu `auth missing` màu vàng và một** Sửa** cái nút.
+3. nhấp chuột** Sửa** . OmniRoute gọi `POST /api/settings/proxies/[id]/repair-relay` để kiểm tra khả năng đọc cục bộ:
+   - nếu tồn tại văn bản gốc hoặc thông tin xác thực được mã hóa có thể đọc được, nó sẽ trả về `200 { repaired: false, mode: "noop" }` mà không làm thay đổi các ghi chú được lưu trữ;
+   - nếu thông tin xác thực bị thiếu hoặc không thể mã hóa được (`STORAGE_ENCRYPTION_KEY` không khớp hoặc mất), nó sẽ trả về `409` với `error.details.mode: "redeploy"` và `error.details.authState` để quá trình khôi phục có thể triển khai lại một cách rõ ràng.
 
-Relay tiếp tục phục vụ mà không cần nhập lại bất kỳ thông tin đăng nhập triển khai nào.
-
-Cách này chỉ hoạt động nếu `STORAGE_ENCRYPTION_KEY` hiện tại vẫn có thể giải mã
-blob. Nếu bạn đã xoay vòng khóa **mà không** thực hiện di chuyển dữ liệu, blob sẽ
-không thể khôi phục được.
+Điều này chỉ hoạt động nếu `STORAGE_ENCRYPTION_KEY` hiện tại vẫn có thể giải mã blob. Nếu bạn xoay phím** không có** di chuyển, blob không thể phục hồi được.
 
 ## Chế độ lỗi 2 — token không thể khôi phục (khóa cũ đã bị thay thế)
 
@@ -79,12 +79,10 @@ Tỷ lệ `x-relay-fallback` cao cùng với `relayAlive` thấp có nghĩa là 
 sidecar không ổn định và bạn nên sửa backend đó hoặc chuyển chiến lược backend relay
 sang `ts` (xem `RELAY_BACKEND_STRATEGY.md`).
 
-## Tham chiếu API
+## tài liệu tham khảo API
 
-| Phương thức | Đường dẫn                                 | Nội dung                | Thành công                                                                                                                         | Thất bại                                                                                          |
-| ----------- | ----------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `POST`      | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` khi được tạo lại; `200 { repaired: false, mode: "noop" }` khi văn bản thuần đã tồn tại | `409 { mode: "redeploy" }` không thể khôi phục; `400` không phải loại relay; `404` không tìm thấy |
+| Phương pháp | Con đường                                 | Thân hình               | Thành công                                                                                               | Sự thất bại                                                                                                                            |
+| ----------- | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`      | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` khi văn bản gốc hoặc xác thực được mã hóa có thể đọc được cục bộ | `409 { mode: "redeploy", details: { authState } }` không thể phục hồi được; `400` không phải là loại chuyển tiếp; không tìm thấy `404` |
 
-Route danh sách `GET /api/settings/proxies` đính kèm một đối tượng không chứa bí mật
-`relayInfo: { isRelay, authMissing, repairMode }` vào từng mục để dashboard
-có thể hiển thị tùy chọn sửa chữa mà không bao giờ làm lộ token.
+Lộ trình danh sách `GET /api/settings/proxies` đính kèm `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` không có bí mật vào từng mục để bảng điều khiển có thể hiển thị khả năng chi trả sửa chữa và chỉnh sửa ghi chú của người dùng mà không làm lộ mã thông báo.

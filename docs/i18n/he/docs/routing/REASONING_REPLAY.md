@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 לכידה מתרחשת ב- `open-sse/handlers/chatCore.ts` (שני אתרים, בשני אתרי הקריאה של `cacheReasoningFromAssistantMessage` ). השידור החוזר מתרחש ב- `open-sse/translator/index.ts` לאחר כפיית הסכמה אך לפני השליחה.
 
-ערכי כלים-קריאה מאוחסנים תחת `buildToolCallCacheKey()`, תקציר של היקף הבקשה ומזהה הקריאה לכלי, כך שאותו מזהה המשמש מפתח API אחר או סשן אחר אינו בוחר את הערך. ההיקף מגיע מ- `buildReasoningCacheScope()`: מזהה מפתח API, בתוספת מפתח ההפעלה כאשר לבקשה יש אחד. עמודת `tool_call_id` ולוח המחוונים מציגים אפוא תקציר זה עבור ערכים אלה.
+ערכי קריאת כלי מאוחסנים תחת `buildToolCallCacheKey()`, תקציר של היקף הבקשה, הספק והמודל ומזהה הקריאה של הכלי, כך שאותו מזהה המשמש מפתח API, הפעלה או יעד אחר אינו בוחר או מחליף את הערך. ההיקף מגיע מ- `buildReasoningCacheScope()`: מזהה מפתח API, בתוספת מפתח ההפעלה כאשר לבקשה יש אחד. עמודת `tool_call_id` ולוח המחוונים מציגים אפוא תקציר זה עבור ערכים אלה. לכידה והפעלה חוזרת שניהם משתמשים בזהות provider/model המבוקשת, לפני כינויים של מחזור חיים או נורמליזציה של וריאציות מאמץ משנים את המודל במעלה הזרם, כך ששני הצדדים מפתחים ומאמתים את אותה ערך.
 
-סיבובי עוזר רגילים (ללא כלים) מקודדים בצורה שונה: `buildAssistantMessageCacheKey()` מעכל את היקף הפגישה בתוספת התמלול המנורמל בפורמט OpenAI עד לאותו תור, מכיוון ש- DeepSeek דורש את ההיגיון של _כל_ תור קודם ברגע `tools` קיים. עבור יעדי Responses-API (לדוגמה `opencode-go/deepseek-v4-flash`, מנותב ל- `/responses`) הגוף במעלה הזרם נושא `input`, לא `messages`, אז `translateRequest()` (`open-sse/translator/index.ts`) מדווח על תמליל הציר שהוא עיכל באמצעות אפשרות התקשרות חוזרת ואתרי הלכידה מעכלים את אותו תמליל. אישור ההשמעה החוזר של Responses פועל על ציר OpenAI עבור כל פורמט מקור, כך שגם לקוחות Anthropic Messages (Claude → OpenAI → Responses) מושמעים מחדש.
+סיבובי עוזר רגילים (ללא כלים) מסומנים בצורה שונה: `buildAssistantMessageCacheKey()` מעכל את היקף הפגישה, הספק והמודל, בתוספת התמליל המנורמל בפורמט OpenAI עד לאותו תור, מכיוון ש- DeepSeek דורש את ההיגיון של _כל_ פנייה קודמת ברגע ש- `tools` קיים. עבור יעדי Responses-API (לדוגמה `opencode-go/deepseek-v4-flash`, מנותב ל- `/responses`) הגוף במעלה הזרם נושא `input`, לא `messages`, אז `translateRequest()` (`open-sse/translator/index.ts`) מדווח על תמליל הציר שהוא עיכל באמצעות אפשרות התקשרות חוזרת ואתרי הלכידה מעכלים את אותו תמליל. אישור ההשמעה החוזר של Responses פועל על ציר OpenAI עבור כל פורמט מקור, כך שגם לקוחות Anthropic Messages (Claude → OpenAI → Responses) מושמעים מחדש.
 
 ## אחסון — זיכרון היברידי + SQLite
 
@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 - **ניקוי:** `cleanupReasoningCache()` מנקה ערכי זיכרון שפג תוקפם ומפעיל `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. עובדי בדיקת בריאות מתקשרים לזה מדי פעם.
 - **התאוששות מהתרסקות:** לאחר הפעלה מחדש, הזיכרון ריק אך ה- DB עדיין מכיל ערכים שטרם פג. החיפוש הראשון עבור `tool_call_id` נתון הוא פגע DB ; חיפושים הבאים הם להיטי זיכרון.
+- **הערת שדרוג:** ערכים שנמשכו לפני שינוי מרחב השמות provider/model משתמשים בתקציר הקודם ואינם תואמים עוד; הם נשארים ב- SQLite עד TTL של ה-2 שעות שלהם יפוג ולאחר מכן הם מנוקים.
 - **אין נימוקים, אין מטמון:** `cacheReasoningFromAssistantMessage` מחזירה `0` כאשר להודעת המסייע אין שדה `reasoning_content` / `reasoning`, כך שתגובות שאינן חושבות עולות דבר.
 - **גם הכתיבה סגורה:** שני אתרי השיחות ב- `chatCore.ts` (לא סטרימינג וסטרימינג) קוראים `cacheReasoningFromAssistantMessage()` רק כאשר `requiresReasoningReplay(provider, model)` הוא `true` — אותו ערך הבדיקה בצד הקריאה. התקנות שלעולם לא נוגעות בספק החוזר מפסיקות לשלם עבור הכתיבה, עדכון האינדקס וה- try/catch על כל תגובה נושאת היגיון.
 - **ספקים לא קפדניים:** כאשר `requiresReasoningReplay` הוא `false` ופורמט היעד הוא OpenAI, המתרגם** רצועות** כל שדה `reasoning_content` מהודעות יוצאות — OpenAI השלמת צ'אט אינו מקבל זאת.

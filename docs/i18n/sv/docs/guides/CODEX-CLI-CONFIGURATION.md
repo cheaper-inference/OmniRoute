@@ -492,6 +492,8 @@ Relaterade diskussioner: [#7126](https://github.com/cheaper-inference/OmniRoute/
 
 > Omdöpt i #7274 från Codex-only `codexSessionAffinityTtlMs`. Den äldre nyckeln accepteras fortfarande som ett skrivskyddat alias; nya konfigurationer bör använda `sessionAffinityTtlMs`. Affinitet gäller nu** några** leverantör när TTL är över `0`, inte bara Codex — se [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Sessionsaffinitet.
 
+> **Qoder och andra leverantörer.** Inställningen är global och stiftet hålls per leverantör, så en TTL ovanför `0` håller också ett Qoder konto för en session. OmniRoute tar sessionsnyckeln från en sessionshuvud (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), från kroppen (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), eller från en hash av det första användarmeddelandet. Med TTL på `0` (standard) kan en kombination skicka varje tur till ett annat Qoder konto, och en tur som flyttas till ett annat konto förlorar promptcachen för det första. På PAT -transporten startar OmniRoute en ny `qodercli` -process för varje begäran, så affinitet behåller kontot men inte en Qoder klientsession. Se [Qoder i leverantörsguiden](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+
 **Vad går sönder när den stannar på 0**
 
 Varje sväng i en Codex konversation med flera svängar dirigeras oberoende av den aktiva kombinationsstrategin och kan landa på en** olika konto per tur** . Det bryter uppströms session / prompt-cache-kontinuitet. OmniRoute konsulterar endast Codex -sessionsrubriker (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) och kroppsfält som `prompt_cache_key` / `session_id` när TTL är större än `0` (`extractSessionAffinityKey` i `src/sse/services/auth.ts`).
@@ -518,7 +520,7 @@ Ett Codex resonemang / verktygsväng som förblir tyst i mer än 10 minuter med*
 
 Kritisk detalj: OmniRoute syntetiska SSE** hjärtslag återställs inte** den vilande klockan. Endast en riktig uppströms kroppsbit uppdaterar `lastChunkTime`. En tyst modell som fortfarande "tänker" ser identisk ut med en avstannad uppströms ur vakthundens synvinkel.
 
-Relaterad Undici-kroppsinaktivitet: `FETCH_BODY_TIMEOUT_MS` (ställer också in på samma 10-minutersbaslinje; `0` inaktiverar den). För streaming täcker `FETCH_TIMEOUT_MS` endast anslutningsinställningar / första rubriker — när strömmen är aktiv, styrs stalls av `STREAM_IDLE_TIMEOUT_MS` och `FETCH_BODY_TIMEOUT_MS`.
+Relaterad Undici-kroppsinaktivitet: `FETCH_BODY_TIMEOUT_MS` (ställer också in som standard på samma 10-minutersbaslinje; `0` inaktiverar den). För streaming täcker `FETCH_TIMEOUT_MS` endast anslutningsinställningar / första rubriker — när strömmen är aktiv styrs stalls av `STREAM_IDLE_TIMEOUT_MS` och `FETCH_BODY_TIMEOUT_MS`.
 
 **Rekommenderas för en enskild uppgift på flera timmar**
 
@@ -560,7 +562,7 @@ FETCH_BODY_TIMEOUT_MS=0
 | `sessionAffinityTtlMs`   | `0` (av)          | **Inga** — förblir opt-in (lastbalansering kontra kontinuitet; se diskussion #5718)                  |
 | `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min) | **Inga** — återstår 10 minuter för allmän trafik; långa Codex operatorer höjer eller inaktiverar den |
 
-Att vända på antingen standard globalt skulle ändra beteendet för varje klient i en instans, inte bara Codex. Dokumentera knopparna; lämna standardinställningarna i fred tills ett uttryckligt operatörsbeslut säger något annat.
+Att vända antingen standard globalt skulle ändra beteendet för varje klient i en instans, inte bara Codex. Dokumentera knopparna; lämna standardinställningarna i fred tills ett uttryckligt operatörsbeslut säger något annat.
 
 ### Diagnostisera tomgångsskärningar
 
@@ -570,7 +572,7 @@ När den lediga vakthunden skjuter loggar OmniRoute en linje formad som:
 [STREAM] Idle timeout: no data from codex for 600000ms (model: cx/gpt-5.5)
 ```
 
-Grep för `Idle timeout: no data from` (eller koden `stream_idle_timeout` / felnamn `StreamIdleTimeoutError`). Providersegmentet är vilken OmniRoute som helst som används för den begäran (`codex`, en annan provider-id eller `provider` om okänd) — det är inte alltid den bokstavliga strängen `codex`.
+Grep för `Idle timeout: no data from` (eller koden `stream_idle_timeout` / felnamn `StreamIdleTimeoutError`). Providersegmentet är vilken OmniRoute som helst som används för den begäran (`codex`, en annan leverantörs-id eller `provider` om okänd) — det är inte alltid den bokstavliga strängen `codex`.
 
 ---
 

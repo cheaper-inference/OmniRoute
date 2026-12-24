@@ -82,44 +82,38 @@ Monitoring
 
 ---
 
-## Activity vs Audit Log
+## Aktywność a dziennik audytu
 
-Te dwa elementy są teraz rozdzielone:
+Te dwa są teraz różne:
 
-| Wymiar                   | Activity (`/dashboard/activity`)                             | Audit Log (`/dashboard/audit`)            |
-| ------------------------ | ------------------------------------------------------------ | ----------------------------------------- |
-| **Cel**                  | Feed zdarzeń dla użytkownika („co się ostatnio działo”)      | Dziennik compliance / security            |
-| **Źródło danych**        | `GET /api/compliance/audit-log?level=high`                   | `GET /api/compliance/audit-log?level=all` |
-| **Format**               | Oś czasu, grupowana według dnia, czytelne czasowniki + ikony | Gęsta tabela stronicowana, 50/stronę      |
-| **Filtry**               | Kategoria typu zdarzenia                                     | Action, severity, actor, zakres dat       |
-| **Eksport**              | Niedostępny                                                  | Eksport JSON                              |
-| **Filtr actora**         | Nie dotyczy                                                  | Filtrowalny według actora                 |
-| **Pokazywane zdarzenia** | Tylko akcje wysokopoziomowe (allowlist)                      | Wszystkie zdarzenia audytu                |
+| Wymiar                  | Aktywność (`/dashboard/activity`)                                            | Dziennik audytu (`/dashboard/audit`)      |
+| ----------------------- | ---------------------------------------------------------------------------- | ----------------------------------------- |
+| **Zamiar**              | Kanał wydarzeń dostępny dla użytkownika („co się ostatnio wydarzyło”)        | Dziennik zgodności/bezpieczeństwa         |
+| **Źródło danych**       | `GET /api/compliance/audit-log?level=high`                                   | `GET /api/compliance/audit-log?level=all` |
+| **Format**              | Oś czasu pogrupowana według dnia, czytelne dla człowieka ikony + czasowników | Gęsty, stronicowany stół, 50/page         |
+| **Filtry**              | Kategoria typu zdarzenia                                                     | Działanie, dotkliwość, aktor, zakres dat  |
+| **Eksport**             | Niedostępne                                                                  | eksport JSON                              |
+| **Filtr aktora**        | Nie dotyczy                                                                  | Możliwość filtrowania według aktora       |
+| **Pokazane wydarzenia** | Tylko działania wysokiego poziomu (lista dozwolonych)                        | Wszystkie zdarzenia audytu                |
 
-### Allowlista akcji wysokopoziomowych
+### Lista dozwolonych działań wysokiego poziomu
 
-Zdefiniowana w `src/lib/audit/highLevelActions.ts`. Kontroluje, które zdarzenia
-pojawiają się w feedzie Activity. Allowlista obejmuje:
+Zdefiniowane w `src/lib/audit/highLevelActions.ts`. Kontroluje, które zdarzenia pojawiają się w kanale aktywności. Lista dozwolonych obejmuje:
 
-- Zdarzenia provider add/remove/test
-- Combo create/update/delete
-- Cykl życia klucza API (create, revoke, rotate)
-- Osiągnięcie progu budżetu
-- Auth login/logout
-- Tworzenie sesji cloud agent
-- Rejestracja narzędzia MCP
-- Webhook create/delete
-- Zmiany puli/planu quota (`quota.*` actions, Group B)
-- Zdarzenia platformy (update, deploy)
-- Skill install/remove
+- Utworzono, zastosowano, zaktualizowano, unieważniono, zaimportowano lub wyeksportowano dane uwierzytelniające dostawcy oraz zablokowano próby SSRF
+- klucze API utworzone, zregenerowane, usunięte, zbanowane, odblokowane, aktywowane lub dezaktywowane oraz zmiany zakresu
+- Kombinacje, które utraciły lub nadal korzystają z modelu, który opuścił katalog dostawcy, znalezione podczas synchronizacji modelu. Tworzenie, edytowanie i usuwanie kombinacji nie powoduje żadnych zdarzeń
+- Logowania za pomocą hasła, większość nieudanych prób i wylogowań. Zdarzenia `auth.passkey.*`, `auth.mfa.*` i `cli.connect.*` znajdują się tylko w dzienniku audytu
+- Aktualizacje ustawień, w tym te, które zakończyły się niepowodzeniem
+- Webhook create/update/delete
+- Pula kwot, planowanie i przechowywanie zmian (działania `quota.*`, grupa B)
+- Synchronizuj tokeny utworzone lub unieważnione oraz ujawnia klucz usługi API
 
-Zdarzenia spoza tej listy pojawiają się tylko w Audit Log.
+Zdarzenia, których nie ma na tej liście, pojawiają się tylko w Dzienniku audytu.
 
-### Dodawanie nowej akcji wysokopoziomowej
+### Dodanie nowej akcji wysokiego poziomu
 
-Edytuj `src/lib/audit/highLevelActions.ts` i dodaj ciąg akcji do
-`HIGH_LEVEL_ACTIONS`. Wymaga to PR (lista jest w kodzie, nie konfigurowalna w DB).
-Odpowiednią ikonę można dodać w `src/lib/audit/activityIcons.ts`.
+Edytuj `src/lib/audit/highLevelActions.ts` i dodaj ciąg akcji do `HIGH_LEVEL_ACTIONS`. Wymaga to PR (lista jest kodem, a nie konfigurowalnym przez DB). Odpowiednią ikonę można dodać do `src/lib/audit/activityIcons.ts`.
 
 ---
 

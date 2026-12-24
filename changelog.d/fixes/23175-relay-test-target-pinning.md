@@ -1,1 +1,0 @@
-- **fix(proxy):** pin `POST /api/settings/proxy/test` to the saved `proxyId` destination, reject unusable local relay tokens early, bind Cloudflare Worker auth via `OMNIROUTE_RELAY_AUTH` secret binding, and run a target-free `x-omniroute-relay-check` challenge probe on 401/403 responses (#23175)
