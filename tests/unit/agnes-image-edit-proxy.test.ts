@@ -780,3 +780,92 @@ test("strict guard policy reads refuse errors but legacy guard behavior is uncha
     /global proxy policy is unavailable/
   );
 });
+
+for (const scope of ["account", "provider", "global"] as const) {
+  for (const combo of [false, true]) {
+    const name = `agnes-${scope}-pool-${combo ? "combo" : "direct"}`;
+    test(`${name}: unusable assigned pool cannot fall through to a different proxy`, async (t) => {
+      const { connection, request } = await scopedAgnesCaller(
+        name,
+        combo ? `${name}-model` : AGNES_MODEL
+      );
+      const pool = await createProxyAndAssign(
+        { name: `${name}-dead`, type: "http", host: "127.0.0.1", port: await proxyListener(t) },
+        {
+          scope,
+          scopeId: scope === "account" ? connection.id : scope === "provider" ? "agnes" : null,
+        }
+      );
+      await updateProxy(pool.proxy.id, { status: "inactive" });
+      const port = await proxyListener(t);
+      let cleanup: () => Promise<unknown>;
+      if (scope === "global") {
+        await setProxyForLevel("global", null, { type: "http", host: "127.0.0.1", port });
+        cleanup = async () => setProxyForLevel("global", null, null);
+      } else {
+        const lower = await createProxyAndAssign(
+          { name: `${name}-global`, type: "http", host: "127.0.0.1", port },
+          { scope: "global", scopeId: null }
+        );
+        cleanup = async () => deleteProxyById(lower.proxy.id, { force: true });
+      }
+      t.after(async () => {
+        await cleanup();
+        await deleteProxyById(pool.proxy.id, { force: true });
+      });
+      const { resolveAssignedConnectionProxy } = await import("../../src/lib/db/settings.ts");
+      const legacy = await resolveAssignedConnectionProxy(connection.id);
+      assert.ok(legacy, "legacy resolver continues looking for a proxy");
+      const fetch = t.mock.method(globalThis, "fetch", async () =>
+        Response.json({ created: 123, data: [{ b64_json: "must-not-dispatch" }] })
+      );
+      const response = await POST(request);
+      assert.equal(response.status, 503);
+      assert.equal(fetch.mock.callCount(), 0);
+    });
+  }
+}
+
+test("required proxy transport rejects direct contexts and explicit dispatcher, preserving ordinary proxy callers", async (t) => {
+  const { proxyFetch, runWithProxyContext, runWithDirectFetchContext } =
+    await import("../../open-sse/utils/proxyFetch.ts");
+  const port = await proxyListener(t);
+  const proxy = `http://127.0.0.1:${port}`;
+  const target = "https://apihub.agnes-ai.com/v1/images/generations";
+  const deps = { undiciFetch: t.mock.fn(async () => new Response("mock")) };
+  // Explicit dispatchers must be refused before the injected transport is invoked.
+  await assert.rejects(
+    () =>
+      runWithProxyContext(
+        proxy,
+        () => proxyFetch(target, { dispatcher: {} } as RequestInit, deps),
+        { noFastFail: true, requireAssignedProxy: true }
+      ),
+    /required proxy/i
+  );
+  assert.equal(deps.undiciFetch.mock.callCount(), 0);
+  // Direct context must be refused before its callback runs, preventing a native fetch.
+  await assert.rejects(
+    () =>
+      runWithProxyContext(
+        proxy,
+        () =>
+          runWithDirectFetchContext(() => {
+            throw new Error("direct callback unexpectedly ran");
+          }),
+        { noFastFail: true, requireAssignedProxy: true }
+      ),
+    /required proxy/i
+  );
+  const legacy = await runWithProxyContext(
+    proxy,
+    () => proxyFetch(target, { dispatcher: {} } as RequestInit, deps),
+    { noFastFail: true }
+  );
+  assert.equal(await legacy.text(), "mock");
+  assert.equal(deps.undiciFetch.mock.callCount(), 1);
+  assert.equal(
+    runWithDirectFetchContext(() => "legacy direct"),
+    "legacy direct"
+  );
+});

@@ -239,6 +239,8 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
         // A proven local proxy lookup rejection is account-specific, like a
         // pre-dispatch validation 400; keep the actual returned 503 unchanged.
         status: status === 503 && result.submissionState === "not-submitted" ? 400 : status,
+        allowExplicitConnectionSets:
+          opts.quotaOnlyFallback && status === 503 && result.submissionState === "not-submitted",
         provider,
         credentials,
         target,

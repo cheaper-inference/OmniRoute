@@ -289,6 +289,7 @@ export function runCommittedWithProxyContext(proxyConfig, fn) {
 
 /** Run a request with an explicit direct-egress sentinel, bypassing proxy env/context lookup. */
 export function runWithDirectFetchContext<T>(fn: () => T): T {
+  if (requiredProxyContext.getStore()) throw new Error("Required proxy cannot use direct context");
   return proxyContext.run(DIRECT_PROXY_CONTEXT, fn);
 }
 
@@ -329,6 +330,12 @@ function patchedFetchUnrecorded(
   options: FetchWithDispatcherOptions = {},
   deps: ProxyFetchDeps = {}
 ) {
+  if (
+    requiredProxyContext.getStore() &&
+    (proxyContext.getStore() === DIRECT_PROXY_CONTEXT || options?.dispatcher)
+  ) {
+    throw new Error("Required proxy cannot use an alternate dispatcher");
+  }
   // Preserve upstream header cleanup before every extracted transport path.
   const cleanHeaders = options?.headers ? sanitizeHeaderValues(options.headers) : undefined;
   if (cleanHeaders !== options?.headers) options = { ...options, headers: cleanHeaders };

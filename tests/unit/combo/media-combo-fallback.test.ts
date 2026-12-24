@@ -573,3 +573,172 @@ for (const [name, failure, count, expected] of [
     assert.deepEqual(dispatched, expected === "success" ? ["codex", "openai"] : ["codex"]);
   });
 }
+
+for (const [label, primaryPin, current, backup, failure, expected, strict] of [
+  [
+    "exclusive account allowlist",
+    "a",
+    "a",
+    { modelStr: "agnes/backup", allowedConnectionIds: ["b", "c"] },
+    "local",
+    "success",
+    true,
+  ],
+  [
+    "overlapping account allowlist",
+    "a",
+    "a",
+    { modelStr: "agnes/backup", allowedConnectionIds: ["a", "b"] },
+    "local",
+    "terminal",
+    true,
+  ],
+  [
+    "empty account allowlist",
+    "a",
+    "a",
+    { modelStr: "agnes/backup", allowedConnectionIds: [] },
+    "local",
+    "terminal",
+    true,
+  ],
+  ["unpinned target", "a", "a", { modelStr: "agnes/backup" }, "local", "terminal", true],
+  [
+    "same explicit pin overrides disjoint allowlist",
+    "a",
+    "a",
+    { modelStr: "agnes/backup", connectionId: "a", allowedConnectionIds: ["b"] },
+    "local",
+    "terminal",
+    true,
+  ],
+  [
+    "distinct explicit pin overrides overlapping allowlist",
+    "a",
+    "a",
+    { modelStr: "agnes/backup", connectionId: "b", allowedConnectionIds: ["a"] },
+    "local",
+    "success",
+    true,
+  ],
+  [
+    "actual selected credential overrides target pin",
+    "stale",
+    "a",
+    { modelStr: "agnes/backup", allowedConnectionIds: ["a"] },
+    "local",
+    "terminal",
+    true,
+  ],
+  [
+    "actual selected credential permits a different account",
+    "stale",
+    "a",
+    { modelStr: "agnes/backup", allowedConnectionIds: ["stale"] },
+    "local",
+    "success",
+    true,
+  ],
+  [
+    "unknown credential cannot prove distinct account",
+    "a",
+    undefined,
+    { modelStr: "agnes/backup", allowedConnectionIds: ["b"] },
+    "local",
+    "terminal",
+    true,
+  ],
+  [
+    "distinct provider remains eligible",
+    "a",
+    undefined,
+    { modelStr: "codex/backup" },
+    "local",
+    "success",
+    true,
+  ],
+  [
+    "unknown upstream proxy 503 remains terminal",
+    "a",
+    "a",
+    { modelStr: "agnes/backup", allowedConnectionIds: ["b"] },
+    "unknown",
+    "terminal",
+    true,
+  ],
+  [
+    "ambiguous proxy 503 remains terminal",
+    "a",
+    "a",
+    { modelStr: "agnes/backup", allowedConnectionIds: ["b"] },
+    "ambiguous",
+    "terminal",
+    true,
+  ],
+  [
+    "policy evidence remains terminal",
+    "a",
+    "a",
+    { modelStr: "agnes/backup", allowedConnectionIds: ["b"] },
+    "policy",
+    "terminal",
+    true,
+  ],
+  [
+    "legacy unmarked 503 behavior unchanged",
+    "a",
+    "a",
+    { modelStr: "agnes/backup", allowedConnectionIds: ["b"] },
+    "unknown",
+    "success",
+    false,
+  ],
+] as const) {
+  test(`Agnes predispatch proxy fallback: ${label}`, async () => {
+    const dispatched: string[] = [];
+    const result = await runImageComboTargets(
+      [
+        { modelStr: "agnes/primary", connectionId: primaryPin },
+        {
+          ...backup,
+          allowedConnectionIds:
+            "allowedConnectionIds" in backup ? [...backup.allowedConnectionIds] : undefined,
+        },
+      ],
+      {
+        quotaOnlyFallback: strict,
+        resolveProvider: (target) => ({
+          provider: target.modelStr.split("/")[0],
+          model: target.modelStr.split("/")[1],
+        }),
+        resolveCredentials: async (_provider, target) => ({
+          connectionId:
+            target.modelStr === "agnes/primary" ? current : pinnedConnectionIds(target)?.[0],
+        }),
+        isRateLimited: () => false,
+        dispatch: async ({ target }) => {
+          dispatched.push(target.modelStr);
+          return target.modelStr === "agnes/primary"
+            ? {
+                success: false,
+                status: 503,
+                error:
+                  failure === "policy" ? "Safety policy refusal" : "Assigned proxy unavailable",
+                submissionState:
+                  failure === "unknown"
+                    ? undefined
+                    : failure === "ambiguous"
+                      ? "ambiguous"
+                      : "not-submitted",
+              }
+            : { success: true, data: {} };
+        },
+      }
+    );
+    assert.equal(result.outcome, expected);
+    assert.deepEqual(
+      dispatched,
+      expected === "success" ? ["agnes/primary", backup.modelStr] : ["agnes/primary"]
+    );
+  });
+}

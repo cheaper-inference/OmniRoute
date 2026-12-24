@@ -804,6 +804,25 @@ function resolveApiKeyProxy(
   }
 }
 
+/** Strictly selected registry tiers cannot degrade to a lower-priority egress. */
+async function resolveScopedRegistryProxy(
+  db: ReturnType<typeof getDbInstance>,
+  scope: "account" | "provider" | "combo" | "global",
+  scopeId: string | null,
+  sessionKey: string | null,
+  strict: boolean
+) {
+  const registry = await resolveProxyForScopeFromRegistry(scope, scopeId, { sessionKey });
+  if (registry?.proxy || !strict) return registry;
+  const assignment = db
+    .prepare(
+      "SELECT 1 FROM proxy_assignments WHERE scope = ? AND (? = 'global' OR scope_id = ?) LIMIT 1"
+    )
+    .get(scope, scope, scopeId);
+  if (assignment) throw new Error("The assigned proxy pool is unavailable");
+  return registry;
+}
+
 /** Resolve only the requested combo's registry/legacy egress, never an unrelated combo. */
 async function resolveRequestedComboProxy(
   db: ReturnType<typeof getDbInstance>,
@@ -811,14 +830,8 @@ async function resolveRequestedComboProxy(
   combos: ProxyConfig["combos"],
   sessionKey: string | null
 ): Promise<ProxyResolutionResult | null> {
-  const registry = await resolveProxyForScopeFromRegistry("combo", comboId, { sessionKey });
+  const registry = await resolveScopedRegistryProxy(db, "combo", comboId, sessionKey, true);
   if (registry?.proxy) return registry;
-  // An explicitly assigned but unusable registry pool is not permission to use
-  // a stale legacy mapping or any other egress.
-  const assignment = db
-    .prepare("SELECT 1 FROM proxy_assignments WHERE scope = 'combo' AND scope_id = ? LIMIT 1")
-    .get(comboId);
-  if (assignment) throw new Error("The requested combo proxy is unavailable");
   if (combos?.[comboId]) {
     return { proxy: withFamilyDefault(combos[comboId]), level: "combo", levelId: comboId };
   }
@@ -962,9 +975,13 @@ export async function resolveProxyForConnection(
   }
 
   // Step 3: Account-level registry
-  const registryAccount = await resolveProxyForScopeFromRegistry("account", connectionId, {
+  const registryAccount = await resolveScopedRegistryProxy(
+    db,
+    "account",
+    connectionId,
     sessionKey,
-  });
+    strictAssigned
+  );
   if (registryAccount?.proxy) {
     cacheProxyResolution(cacheKey, stamp, registryAccount);
     return registryAccount;
@@ -985,10 +1002,12 @@ export async function resolveProxyForConnection(
   if (connectionRecord) {
     // Step 6: Provider-level registry (only if proxy_enabled)
     if (connectionProvider && connectionProxyEnabled) {
-      const registryProvider = await resolveProxyForScopeFromRegistry(
+      const registryProvider = await resolveScopedRegistryProxy(
+        db,
         "provider",
         connectionProvider,
-        { sessionKey }
+        sessionKey,
+        strictAssigned
       );
       if (registryProvider?.proxy) {
         cacheProxyResolution(cacheKey, stamp, registryProvider);
@@ -1076,7 +1095,13 @@ export async function resolveProxyForConnection(
   }
 
   // Step 9: Global registry
-  const registryGlobal = await resolveProxyForScopeFromRegistry("global", null, { sessionKey });
+  const registryGlobal = await resolveScopedRegistryProxy(
+    db,
+    "global",
+    null,
+    sessionKey,
+    strictAssigned
+  );
   if (registryGlobal?.proxy) {
     cacheProxyResolution(cacheKey, stamp, registryGlobal);
     return registryGlobal;
