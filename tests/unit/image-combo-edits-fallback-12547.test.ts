@@ -290,6 +290,21 @@ for (const scenario of [
     expectedStatus: 200,
   },
   {
+    name: "generic resource exhaustion",
+    error: { status: "RESOURCE_EXHAUSTED", message: "Malformed system payload" },
+    expectedStatus: 429,
+  },
+  {
+    name: "resource exhaustion with explicit quota evidence",
+    error: { status: "RESOURCE_EXHAUSTED", message: "Individual quota reached" },
+    expectedStatus: 200,
+  },
+  {
+    name: "generic quota mention without exhaustion",
+    error: { status: "RESOURCE_EXHAUSTED", message: "Quota is not the reason" },
+    expectedStatus: 429,
+  },
+  {
     name: "policy refusal with quota wording",
     error: { code: "content_policy_violation", type: "quota_exceeded", message: "Quota exceeded" },
     expectedStatus: 429,

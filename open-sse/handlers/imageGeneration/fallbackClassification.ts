@@ -7,9 +7,12 @@ const QUOTA_CODES = new Set([
   "quota_exhausted",
   "rate_limit_error",
   "rate_limit_exceeded",
-  "resource_exhausted",
   "usage_limit_reached",
 ]);
+
+/** RESOURCE_EXHAUSTED alone can mean capacity or malformed input, not a rejected quota. */
+export const IMAGE_QUOTA_REJECTION =
+  /rate.?limit|usage.?limit|too many requests|insufficient[ _-]+quota|quota[ _-]+(?:has[ _-]+been[ _-]+)?(?:reached|exceed(?:ed)?|exhaust(?:ed|ion)?|deplet(?:ed|ion)?|limit[ _-]+(?:reached|exceeded))/i;
 
 export const IMAGE_POLICY_REFUSAL =
   /moderation|safety|policy.?violation|content.?policy|content.?filter|unsafe|cyber.?policy|guardrail/i;

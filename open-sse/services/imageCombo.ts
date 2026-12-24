@@ -25,6 +25,7 @@ import {
 } from "@omniroute/open-sse/services/comboKeyScope.ts";
 import {
   IMAGE_POLICY_REFUSAL,
+  IMAGE_QUOTA_REJECTION,
   imageFallbackClassification,
 } from "@omniroute/open-sse/handlers/imageGeneration/fallbackClassification.ts";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
@@ -124,10 +125,7 @@ function isQuotaOnlyFallbackTerminal(result: ImageComboDispatchResult): boolean 
   // Only inspect retained diagnostic fields, never request metadata or raw JSON.
   const reason = [error.code, error.type, error.message].join(" ");
   if (IMAGE_POLICY_REFUSAL.test(reason)) return true;
-  return (
-    privateClassification !== "quota" &&
-    !/rate.?limit|quota|usage.?limit|too many requests/i.test(reason)
-  );
+  return privateClassification !== "quota" && !IMAGE_QUOTA_REJECTION.test(reason);
 }
 
 /**
