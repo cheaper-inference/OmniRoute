@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Rezultatul unui cârlig este un plasture cu un domeniu fix. `stream` păstrează întotdeauna valoarea cu care a fost admisă cererea, astfel încât un hook nu poate comuta un apel între streaming și non-stream. Un cârlig care modifică `model` este verificat din nou în raport cu regulile modelului cheii API : se aplică un model pe care cheia îl poate folosi, iar un model pe care cheia nu îl poate utiliza blochează cererea cu eticheta 403 `plugin_block` (linia de jurnal `plugin_body_patch_denied` o înregistrează). O solicitare fără cheie API sau o cheie fără regulă model nu este restricționată. Mesajele și câmpurile de eșantionare pot fi încă modificate.
+
 ### `addMetadata(metadata): PluginResult`
 
 Atașați metadate la contextul solicitării.
@@ -171,7 +173,7 @@ Definiți setările configurabile în `configSchema`:
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Cheie API externă" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -181,9 +183,13 @@ Definiți setările configurabile în `configSchema`:
 
 Tipuri de câmpuri: `string`, `number`, `boolean`, `select`
 
-Opțiuni pentru câmpuri: `default`, `min`, `max`, `enum`, `description`
+Opțiuni de câmp: `default`, `min`, `max`, `enum`, `description`
 
-Valorile de configurare sunt stocate în baza de date și sunt accesibile prin pagina de configurare a panoului de control.
+Valorile de configurare sunt păstrate în baza de date și sunt accesibile prin pagina de configurare a tabloului de bord.
+
+Un plugin instalat pe disc primește propria configurație ca `ctx.config` pe fiecare cârlig: valorile implicite `configSchema` sunt suprascrise de valorile salvate, citite la momentul apelului. `onResponse` se numește `(ctx, response)` și `onError` ca `(ctx, error)`, cu `error` redus la `{ name, message }`; ambele valori sunt disponibile și ca `ctx.response` și `ctx.error`.
+
+Ceea ce scrie `onRequest` în `ctx.metadata`, returnat sau nu, este vizibil pentru `onResponse` și `onError` din aceeași cerere client, inclusiv o încercare de failover care omite `onRequest`. Evenimentul de finalizare a fluxului nu conține metadate: corelați-l cu `requestId`.
 
 ## Evenimente încorporate
 

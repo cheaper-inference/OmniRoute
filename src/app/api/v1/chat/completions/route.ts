@@ -244,7 +244,8 @@ export async function POST(request) {
             const keyPolicy = await enforceApiKeyPolicy(
               request,
               typeof parsedBody.model === "string" ? parsedBody.model : null,
-              { directModelDispatch: true }
+              // The divert answers with the requested model, never a combo.
+              { directModelDispatch: true, comboRouting: "none" }
             );
             if (keyPolicy.rejection) {
               return finishAdmission(keyPolicy.rejection);

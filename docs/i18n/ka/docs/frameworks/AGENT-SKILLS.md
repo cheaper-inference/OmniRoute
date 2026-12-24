@@ -143,66 +143,66 @@ A2A უნარი `list-capabilities` აბრუნებს 45-ვე უ�
 
 ---
 
-## კატალოგი — 45 უნარის ID
+## კატალოგი — 45 უნარი IDs
 
 ### API უნარები (23)
 
-| ID                     | სფერო           | შესასვლელი წერტილი                          |
-| :--------------------- | :-------------- | :------------------------------------------ |
-| `omni-auth`            | auth            | ავთენტიფიკაციისა და სესიების მართვა         |
-| `omni-providers`       | providers       | პროვაიდერებთან კავშირების მართვა            |
-| `omni-models`          | models          | მოდელების კატალოგი და შესაძლებლობები        |
-| `omni-combos-routing`  | combos-routing  | კომბინირებული მარშრუტიზაციის სტრატეგიები    |
-| `omni-api-keys`        | api-keys        | API გასაღებების მართვა                      |
-| `omni-usage-logs`      | usage-logs      | გამოყენებისა და ხარჯების ჟურნალები          |
-| `omni-budget`          | budget          | ბიუჯეტის დამცავი მექანიზმები                |
-| `omni-settings`        | settings        | გლობალური პარამეტრები                       |
-| `omni-proxies`         | proxies         | პროქსი-პულის მართვა                         |
-| `omni-cache`           | cache           | სემანტიკური და მოთხოვნების ქეში             |
-| `omni-compression`     | compression     | კონტექსტის შეკუმშვის ძრავები                |
-| `omni-context-rtk`     | context-rtk     | RTK შეკუმშვა                                |
-| `omni-resilience`      | resilience      | წრედის ამომრთველები და მოცდის პერიოდები     |
-| `omni-cli-tools`       | cli-tools       | CLI ინსტრუმენტების REST პროქსი              |
-| `omni-tunnels`         | tunnels         | გვირაბების მართვა                           |
-| `omni-sync-cloud`      | sync-cloud      | ღრუბელთან სინქრონიზაცია                     |
-| `omni-db-backups`      | db-backups      | მონაცემთა ბაზის სარეზერვო ასლები            |
-| `omni-webhooks`        | webhooks        | Webhook მოვლენების დისპეტჩერი               |
-| `omni-mcp`             | mcp             | MCP სერვერი (110 ინსტრუმენტი, 3 ტრანსპორტი) |
-| `omni-agents-a2a`      | agents-a2a      | A2A აგენტის პროტოკოლი                       |
-| `omni-version-manager` | version-manager | ვერსიებისა და განახლებების მართვა           |
-| `omni-inference`       | inference       | პირდაპირი ინფერენსი / დასრულებები           |
+| ID                     | ფართობი                     | შესვლის წერტილი                             |
+| :--------------------- | :-------------------------- | :------------------------------------------ |
+| `omni-auth`            | ავტორიზაცია                 | Auth + სესიის მენეჯმენტი                    |
+| `omni-providers`       | პროვაიდერები                | პროვაიდერის კავშირის მართვა                 |
+| `omni-models`          | მოდელები                    | მოდელის კატალოგი და შესაძლებლობები          |
+| `omni-combos-routing`  | კომბინირებული მარშრუტიზაცია | კომბინირებული მარშრუტიზაციის სტრატეგიები    |
+| `omni-api-keys`        | api- გასაღებები             | API გასაღების მენეჯმენტი                    |
+| `omni-usage-logs`      | მოხმარების ჟურნალები        | გამოყენების და ხარჯების ჟურნალი             |
+| `omni-budget`          | ბიუჯეტი                     | ბიუჯეტის მცველები                           |
+| `omni-settings`        | პარამეტრები                 | გლობალური პარამეტრები                       |
+| `omni-proxies`         | მარიონეტები                 | პროქსი აუზის მენეჯმენტი                     |
+| `omni-cache`           | ქეში                        | სემანტიკური + სწრაფი ქეში                   |
+| `omni-compression`     | შეკუმშვა                    | კონტექსტური შეკუმშვის ძრავები               |
+| `omni-context-rtk`     | კონტექსტი-rtk               | RTK შეკუმშვა                                |
+| `omni-resilience`      | გამძლეობა                   | ამომრთველები + გაგრილდება                   |
+| `omni-cli-tools`       | კლი-ინსტრუმენტები           | CLI ინსტრუმენტები REST პროქსი               |
+| `omni-tunnels`         | გვირაბები                   | გვირაბის მართვა                             |
+| `omni-sync-cloud`      | სინქრონიზაცია-ღრუბელი       | ღრუბლოვანი სინქრონიზაცია                    |
+| `omni-db-backups`      | db- სარეზერვო ასლები        | მონაცემთა ბაზის სარეზერვო ასლები            |
+| `omni-webhooks`        | ვებჰუკები                   | Webhook ღონისძიების დისპეჩერი               |
+| `omni-mcp`             | mcp                         | MCP სერვერი (110 ინსტრუმენტი, 3 ტრანსპორტი) |
+| `omni-agents-a2a`      | agents-a2a                  | A2A აგენტის პროტოკოლი                       |
+| `omni-version-manager` | ვერსია-მენეჯერი             | ვერსიისა და განახლების მენეჯმენტი           |
+| `omni-inference`       | დასკვნა                     | პირდაპირი დასკვნა / დასრულებები             |
 
-### CLI უნარები (21)
+### CLI Skills (21)
 
-| ID                    | სფერო              | CLI ბრძანების ფესვი     |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | ფართობი             | CLI Command Root        |
+| :-------------------- | :------------------ | :---------------------- |
+| `cli-serve`           | კლი-სერვისი         | `omniroute serve`       |
+| `cli-health`          | კლი-ჯანმრთელობა     | `omniroute health`      |
+| `cli-providers`       | კლი-პროვაიდერები    | `omniroute providers`   |
+| `cli-keys`            | cli-keys            | `omniroute keys`        |
+| `cli-models`          | კლი-მოდელები        | `omniroute models`      |
+| `cli-chat`            | კლი-ჩატი            | `omniroute chat`        |
+| `cli-routing`         | cli-routing         | `omniroute combo`       |
+| `cli-resilience`      | კლი-გამძლეობა       | `omniroute resilience`  |
+| `cli-compression`     | cli- შეკუმშვა       | `omniroute compression` |
+| `cli-contexts`        | cli-კონტექსტები     | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-cost-usage      | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp             | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a             | `omniroute a2a`         |
+| `cli-tunnel`          | კლი-გვირაბი         | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync     | `omniroute backup`      |
+| `cli-policy-audit`    | კლი-პოლიტიკა-აუდიტი | `omniroute policy`      |
+| `cli-batches`         | cli-batches         | `omniroute batches`     |
+| `cli-eval`            | კლი-ევალი           | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-უნარები | `omniroute plugin`      |
+| `cli-setup`           | cli-setup           | `omniroute setup`       |
+| `cli-skill-collector` | cli-setup           | `omniroute skills`      |
 
 ### კონფიგურაციის სამუშაო პროცესი (1)
 
-| ID                 | სფერო            | შესვლის წერტილი                            |
-| :----------------- | :--------------- | :----------------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI-ის კონფიგურაციის სამუშაო პროცესი |
+| ID                 | ფართობი          | შესვლის წერტილი                         |
+| :----------------- | :--------------- | :-------------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI კონფიგურაციის სამუშაო პროცესი |
 
 ---
 

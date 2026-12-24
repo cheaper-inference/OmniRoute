@@ -4,7 +4,21 @@
 
 ---
 
-Relay'ler (Vercel, Deno, Cloudflare), sunucusuz bir arka uçta üst akış bağlantısını sonlandırır; böylece OmniRoute, sağlayıcı API anahtarını sunucu tarafında tutarken kararlı bir bölgeden çıkış yapabilir. Bu belge, operatörlerin üretimde karşılaştığı iki hata modunu ve OmniRoute'un her biri için sunduğu kurtarma yollarını ele almaktadır.
+Röleler (Vercel, Deno, Cloudflare), sunucusuz bir arka uçta yukarı akış bağlantısını sonlandırır, böylece OmniRoute sağlayıcının API anahtarını sunucu tarafında tutarken kararlı bir bölgeden çıkış yapabilir. Bu belge, yerel kimlik bilgileri doğrulamasını, doğrudan Cloudflare sorunu teşhisini ve kurtarma yollarını kapsar.
+
+## Önce seçilen satırı kontrol edin
+
+İçinde** Ayarlar → Proxy Havuzu** ödeviniz tarafından kullanılan uç noktayı bulun ve tıklayın** Test** (`POST /api/settings/proxy/test` ile `proxyId`). `proxyId` sağlandığında, araştırma, arayan tarafından sağlanan alanların hedefi geçersiz kılmasına izin vermek yerine kayıtlı ana bilgisayarı, türü ve sunucu tarafı kimlik bilgilerini veritabanından birlikte çözer.
+
+| Bulma                                     | anlam / `authStatus`                                                                                                                          |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kimlik doğrulaması eksik veya maskelenmiş | Röleyle temasa geçmeden önce boş veya çıkarılmış (`***`) değeri — `authStatus: "missing"`.                                                    |
+| Yerel olarak şifre çözülemiyor            | Depolanan `relayAuthEnc`, röleyle iletişime geçmeden `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` ile çözülemez.                  |
+| Röle kimlik bilgilerini reddetti          | Cloudflare İşçisi doğrudan, hedefsiz mücadeleyi (`x-omniroute-relay-check`) `401` — `authStatus: "rejected"` ile reddetti.                    |
+| Röle kimlik bilgilerini kabul etti        | Cloudflare Worker doğrudan mücadeleyi geçti (`204`) — `authStatus: "accepted"` (401/403 barındırma politikasından veya yukarı akıştan geldi). |
+| 401 veya 403'ün bilinmeyen kökeni         | Hiçbir itiraz kanıtı döndürülmedi (örneğin, daha yaşlı İşçi, Deno, Vercel) — `authStatus: "unknown"`.                                         |
+
+Güncellenen Cloudflare Çalışanları, belirteci yüklenen komut dosyası gövdesinin içine gömmek yerine, Worker `secret_text` bağlaması `OMNIROUTE_RELAY_AUTH` aracılığıyla aktarma sırrını bağlar ve `x-omniroute-relay-check` taşıyan doğrudan hedefsiz bir `GET` araştırmasına yanıt verir.
 
 ## Relay kimlik doğrulamasının saklanma biçimi
 
@@ -16,28 +30,19 @@ Relay'ler (Vercel, Deno, Cloudflare), sunucusuz bir arka uçta üst akış bağl
 
 İstek sırasında `extractRelayAuth(notes)`, mevcut olan biçimi döndürür; böylece relay yeniden başlatmalar sonrasında çalışmaya devam eder.
 
-## Hata modu 1 — anahtar rotasyonu sonrasında şifresi çözülemeyen belirteç
+## Anahtar rotasyonundan sonra hata modu 1 — şifresi çözülemeyen jeton
 
-**Belirti:** daha önce çalışan relay'ler, ortamda veya gizli bilgi yöneticisinde yapılan
-`STORAGE_ENCRYPTION_KEY` rotasyonundan sonra üst akıştan `401`/kimlik doğrulama
-hataları döndürmeye başlar. Saklanan `relayAuthEnc` verisinin şifresi artık
-çözülemediğinden `extractRelayAuth` boş bir dize döndürür ve relay hiçbir
-kimlik doğrulama bilgisi göndermez.
+**Belirti:** daha önce çalışan röleler artık `STORAGE_ENCRYPTION_KEY` bir ortam veya gizli yönetici dönüşünden sonra yukarı akış `401`/auth hatalarını döndürüyor. Saklanan `relayAuthEnc` blobunun şifresi artık çözülemez, bu nedenle `extractRelayAuth` boş dizeyi döndürür ve röle kimlik doğrulaması göndermez.
 
-**Kurtarma — yerinde onarım (yeniden dağıtım gerekmez):**
+**Kurtarma — onarımı tamamlandı (yeniden dağıtım yok):**
 
-1. **Settings → Proxy Pool** bölümünü açın.
-2. Kimlik doğrulama bilgisi eksik olan relay satırlarında sarı bir `auth missing` rozeti ve
-   **Repair** düğmesi gösterilir.
-3. **Repair** düğmesine tıklayın. OmniRoute,
-   `POST /api/settings/proxies/[id]/repair-relay` çağrısını yapar; bu çağrı:
-   - `relayAuthEnc` verisinin şifresini **geçerli** anahtarla çözer,
-   - düz metin `relayAuth` değerini yeniden `notes` içine yazar,
-   - `{ repaired: true, mode: "recovered" }` döndürür.
+1. Açık** Ayarlar → Proxy Havuzu** .
+2. Kimlik doğrulaması eksik olan aktarma satırlarında sarı bir `auth missing` rozeti ve** Tamirat** düğme.
+3. Tıklamak** Tamirat** . OmniRoute yerel okunabilirliği kontrol etmek için `POST /api/settings/proxies/[id]/repair-relay` çağırır:
+   - okunabilir bir düz metin veya şifrelenmiş kimlik bilgisi mevcutsa, saklanan notları değiştirmeden `200 { repaired: false, mode: "noop" }` döndürür;
+   - kimlik bilgisi eksik veya şifresi çözülemiyorsa (`STORAGE_ENCRYPTION_KEY` uyumsuzluğu veya kaybı), `error.details.mode: "redeploy"` ve `error.details.authState` ile birlikte `409` döndürür, böylece kurtarma açıkça yeniden konuşlandırılabilir.
 
-Relay, herhangi bir dağıtım kimlik bilgisini yeniden girmeye gerek kalmadan hizmet vermeye devam eder.
-
-Bu işlem yalnızca geçerli `STORAGE_ENCRYPTION_KEY`, verinin şifresini hâlâ çözebiliyorsa çalışır. Anahtarı bir geçiş işlemi **olmadan** döndürdüyseniz veri kurtarılamaz.
+Bu yalnızca mevcut `STORAGE_ENCRYPTION_KEY` hâlâ blobun şifresini çözebilmesi durumunda işe yarar. Anahtarı döndürdüyseniz** olmadan** bir geçiş olduğunda blob kurtarılamaz.
 
 ## Hata modu 2 — kurtarılamayan belirteç (eski anahtar artık mevcut değil)
 
@@ -74,10 +79,8 @@ stratejisini `ts` olarak değiştirmelisiniz (`RELAY_BACKEND_STRATEGY.md` belges
 
 ## API referansı
 
-| Yöntem | Yol                                       | Gövde                   | Başarı                                                                                                                               | Hata                                                                                   |
-| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | Yeniden türetildiğinde `200 { repaired: true, mode: "recovered" }`; düz metin zaten mevcutsa `200 { repaired: false, mode: "noop" }` | Kurtarılamazsa `409 { mode: "redeploy" }`; relay türü değilse `400`; bulunamazsa `404` |
+| Yöntem | Yol                                       | Vücut                   | Başarı                                                                                                       | Arıza                                                                                                              |
+| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | düz metin veya şifreli kimlik doğrulama yerel olarak okunabildiğinde `200 { repaired: false, mode: "noop" }` | `409 { mode: "redeploy", details: { authState } }` kurtarılamaz; `400` bir aktarma türü değildir; `404` bulunamadı |
 
-Liste rotası `GET /api/settings/proxies`, her öğeye gizli bilgi içermeyen bir
-`relayInfo: { isRelay, authMissing, repairMode }` ekler; böylece pano, belirteci hiçbir zaman
-ifşa etmeden onarım seçeneğini görüntüleyebilir.
+Liste rotası `GET /api/settings/proxies` her bir öğeye gizli olmayan bir `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` ekler, böylece kontrol paneli, belirteci açığa çıkarmadan onarım olanaklarını sağlayabilir ve kullanıcı notlarını düzenleyebilir.

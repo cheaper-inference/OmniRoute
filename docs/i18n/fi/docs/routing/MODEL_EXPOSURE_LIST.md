@@ -51,7 +51,7 @@ Kuten yllä olevat luettelot, se muuttaa vain mainoksia:
 
 ## Kevyt luettelo (`leanCatalog`)
 
-Kolmas opt-in boolean, oletuksena `false` asiakkaille, jotka tukehtuvat pitkälle `/v1/models` listalle, joka on täynnä synteettisiä muunnelmia (#9418, #13562). Yksi kytkin koskee vain julkista listausta:
+Opt-in boolean, oletuksena `false` asiakkaille, jotka tukehtuvat pitkälle `/v1/models` listalle, joka on täynnä synteettisiä muunnelmia (#9418, #13562). Yksi kytkin koskee vain julkista listausta:
 
 - `hideAutoCombos` — sisäänrakennettuja `auto/*` -komboja ei mainosteta;
 - `hideNoThinkVariants` — `no-think/*` peilejä ei mainosteta;
@@ -60,4 +60,12 @@ Kolmas opt-in boolean, oletuksena `false` asiakkaille, jotka tukehtuvat pitkäll
 
 Omat kombosi pysyvät luettelossa. Ota se käyttöön** Asetukset → Reititys → Mallit API listaus** , tai `PATCH /api/settings {"leanCatalog": true}` llä.
 
-Kuten muut tämän sivun luettelot, se muuttaa vain mainoksia: jokainen piilotettu tunnus reititetään edelleen, kun se lähetetään eksplisiittisesti, eikä kojelaudan luetteloa (`GET /api/models/catalog`) kavenneta.
+Kuten muut tämän sivun luettelot, se muuttaa vain mainoksia: jokainen piilotettu tunnus reititetään edelleen, kun se lähetetään erikseen, eikä kojelaudan luetteloa (`GET /api/models/catalog`) kavenneta.
+
+## Tarjoaja mallin nimissä (`catalogProviderInName`)
+
+Opt-in boolean, oletuksena `false` asiakkaille, jotka näyttävät vain mallin `name` eivätkä siten voi kertoa, mille palveluntarjoajalle rivi reitittää (#20369, #4516). Kun se on `true`, jokaisen toimittajarivin `name` julkisessa listauksessa päättyy ` · <Provider>`, esimerkiksi `Claude Haiku 5.5 · OpenRouter`. Tämä tarra vaatii, että `MODEL_CATALOG_INCLUDE_NAMES` lippu on otettava käyttöön, mikä on oletusarvo. Kun tämä lippu on poistettu käytöstä, listaus poistaa `name` jokaiselta riviltä, joten pääte ei näy, vaikka `catalogProviderInName` on tosi.
+
+Ota se käyttöön** Asetukset → Reititys → Mallit API listaus** , tai `PATCH /api/settings {"catalogProviderInName": true}` llä.
+
+Asetus muuttaa näyttönimiä säilyttäen samalla mallin IDs, reitityksen ja luettelosuodattimet. Se voidaan ottaa käyttöön `leanCatalog` riippumatta.

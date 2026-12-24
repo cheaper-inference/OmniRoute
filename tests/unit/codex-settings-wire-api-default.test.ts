@@ -69,10 +69,18 @@ test("POST resolves the Codex wire API before URL normalization and TOML generat
       expectedWireApi: "responses",
     },
     {
-      name: "explicit chat remains chat",
+      // Codex CLI 0.174 refuses wire_api = "chat" at config load, so old dashboards that still send
+      // it get the same file as a "responses" request.
+      name: "explicit chat is written as responses",
       body: { baseUrl: "http://localhost:20128/api/v1", wireApi: "chat" },
       expectedBaseUrl: "http://localhost:20128/v1",
-      expectedWireApi: "chat",
+      expectedWireApi: "responses",
+    },
+    {
+      name: "explicit chat gets the responses base URL normalization",
+      body: { baseUrl: "http://localhost:20128/api/v1/responses", wireApi: "chat" },
+      expectedBaseUrl: "http://localhost:20128/v1",
+      expectedWireApi: "responses",
     },
   ] as const;
 
@@ -87,4 +95,20 @@ test("POST resolves the Codex wire API before URL normalization and TOML generat
       assert.match(config, new RegExp(`^wire_api = "${testCase.expectedWireApi}"$`, "m"));
     });
   }
+});
+
+test("Apply repairs an existing config that holds wire_api = chat", async () => {
+  await fs.rm(TEST_HOME, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  await fs.mkdir(path.dirname(CONFIG_PATH), { recursive: true });
+  await fs.writeFile(
+    CONFIG_PATH,
+    '[model_providers.omniroute]\nbase_url = "http://localhost:20128/v1"\nwire_api = "chat"\n'
+  );
+
+  const response = await post({ baseUrl: "http://localhost:20128/v1" });
+  assert.equal(response.status, 200);
+
+  const config = await fs.readFile(CONFIG_PATH, "utf8");
+  assert.match(config, /^wire_api = "responses"$/m);
+  assert.doesNotMatch(config, /wire_api = "chat"/);
 });

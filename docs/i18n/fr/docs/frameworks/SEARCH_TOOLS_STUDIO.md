@@ -100,6 +100,20 @@ Exécute le même query/URL jusqu'à** 4 prestataires en parallèle** (D22) :
 
 ## Catalogue des fournisseurs
 
+### DeepSeek Rechercher et récupérer
+
+Le**DeepSeek Rechercher** la carte appartient à** Fournisseurs de recherche** sur `/dashboard/providers`, avec des capacités de recherche et de récupération. Il utilise les outils DeepSeek autonomes APIs, indépendamment du modèle de chat DeepSeek. Ajoutez une clé DeepSeek API à `deepseek-search` ou laissez les itinéraires de recherche et de récupération réutiliser une connexion de discussion `deepseek` active. Les restrictions de connexion par clé API s'appliquent toujours à cette solution de secours.
+
+`POST /v1/search` utilise uniquement DeepSeek Search lorsque la requête le nomme. Une requête sans `provider` continue de choisir parmi les autres moteurs de recherche, même lorsqu'une connexion DeepSeek est active.
+
+Utilisez `provider: "deepseek-search"` avec `POST /v1/search` ou `POST /v1/web/fetch` (également disponible via les outils Web MCP existants). La recherche accepte également l'alias de demande `deepseek`. La recherche prend en charge les résultats Web, 1 à 50 résultats et les requêtes de 1 à 128 caractères Unicode, filtres compris. `domain_filter`, `language` et day/week/month/year `time_range` mappent aux opérateurs de requête. Les opérateurs de requête existants sont conservés. `provider_options` prend en charge `need_content`, `ori_question` et `localization` basé sur IP ; `content_options.full_page` active également `need_content`.
+
+Le pays, le décalage de pagination, les plages horaires et `content_options.max_characters` sont rejetés plutôt qu'ignorés silencieusement. Fetch accepte HTTP(S) URLs sans informations d'identification intégrées, renvoie uniquement Markdown, limite le contenu renvoyé à 100 000 caractères et ne prend pas en charge la profondeur d'analyse ni l'attente des sélecteurs. Les deux points de terminaison en amont sont corrigés et les redirections sont désactivées pour protéger la clé API.
+
+Chaque requête amont non vide réussie coûte** 0,00075 $** , indépendant du nombre de résultats. Les résultats de recherche vides et les échecs ne coûtent rien ; les réponses de recherche mises en cache n'effectuent pas d'autre appel en amont. Il s'agit d'une tarification API autonome : les recherches exécutées par le modèle via les outils côté serveur de DeepSeek ne sont pas facturées par requête (seuls les jetons de modèle le sont). Consultez le [guide officiel de recherche et récupération](https://api-docs.deepseek.com/guides/search/).
+
+### Réponse du catalogue
+
 `ProviderCatalog.tsx` expose la liste complète des fournisseurs de `GET /api/search/providers` (étendue en F4 pour inclure les fournisseurs de récupération) :
 
 | `kind` | `"search"` (24 fournisseurs) ou `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, Keeable-search) |

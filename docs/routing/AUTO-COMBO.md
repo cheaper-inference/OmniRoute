@@ -409,6 +409,37 @@ targets with a stored override go first, then that manual-override target, then 
 fitting targets whose limit comes only from the catalog. A stored override may come from
 automatic model discovery as well as an operator edit.
 
+The combo option `demoteZeroOutputHeadroom`, off by default, lets the requested output change
+the order too. With it on, when a request asks for reasoning and a reasoning target's known
+output ceiling equals `max_tokens`, the later targets with a known larger ceiling are tried
+before it, because reasoning can use the whole budget before the answer starts. Turn it on
+in the combo's advanced settings ("Try models with more output room first") or set it in the
+combo's `config`. The global combo defaults and the provider overrides refuse it.
+
+The option only changes the order. It never raises the client's `max_tokens`, so by itself it
+sends the same value to the target with the larger ceiling
+(`open-sse/services/reasoningTokenBuffer.ts`). The larger ceiling is used in two cases:
+
+- An OpenAI-format request goes to a Claude-format target with a numeric thinking budget. The
+  translator adds that budget to `max_tokens`, up to the target's ceiling
+  (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
+- `OMNIROUTE_REASONING_MIN_BUDGET` is set above the requested value. OmniRoute then raises
+  `max_tokens` to that floor, up to the target's ceiling.
+
+Four things limit the change:
+
+- A target set to advance only on quota exhaustion keeps its place, and no later target
+  moves ahead of it.
+- In a `weighted` combo, a target whose step has weight `0` never moves ahead. It stays a
+  fallback.
+- A target with an unknown context window never passes one that is known to fit.
+- `outputLimitAdvisory: true` keeps the saved order.
+
+The option has no effect in `round-robin`, `jev`, `fusion` and `pipeline` combos. It also does
+not reorder the entries of a combo that runs a nested combo with `nestedComboMode: "execute"`;
+the nested combo follows its own setting. In strategies such as `cost-optimized`, `least-used`
+and `random`, prompt-cache affinity runs later and can reorder the targets again.
+
 Separately, if `evalRouting` is enabled, eligible recent evaluation results can reorder
 targets before the compatibility filter runs.
 
@@ -549,7 +580,10 @@ combo cannot fail over cleanly. The holdback closes that gap for combos that ask
   every held byte reaches the client once, in order. At most **64 KiB** is held, and the
   target's remaining first-output budget still applies.
 - If the target is cut, times out or exceeds the cap while reasoning, the combo moves to the
-  next target. Only a cut or timeout leaves a draft; overflow never forwards one. The draft
+  next target. The same happens when the turn closes on the output limit (`finish_reason`
+  `length`, or a raw `max_tokens`) after reasoning only: nothing of that target reaches the
+  client, and when no later target answers the combo returns its aggregated `502` error.
+  Only a cut or timeout leaves a draft; overflow and the output limit never forward one. The draft
   is forwarded only to a target whose provider is listed in the combo's
   `reasoningCheckpointProviders`, quoted as untrusted JSON data in a leading system message
   with credential-shaped strings redacted. A target that is not listed, or a request that
@@ -945,7 +979,11 @@ health and cost keep deciding which account.
 strings. `baseUrl` is only needed for a self-hosted Nadir (a trailing `/v1` is tolerated).
 Keyless calls land on Nadir's anonymous tier, which is rate-limited per IP. With a key
 ([create one](https://app.getnadir.com/dashboard/api-keys)), each decision is
-logged to your Nadir dashboard. Full setup and verification:
+logged to your Nadir dashboard and counts as a Nadir request: the first 50 a month are
+free, then each draws a per-request fee from a prepaid balance
+([current price](https://getnadir.com/pricing)). On an empty balance Nadir answers
+HTTP 402, the log line carries its `balance_empty` reason, and the combo routes with
+`rules` until you top up. Full setup and verification:
 [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
 What leaves the box: the last user message's text (first 16k characters), the candidate
@@ -956,7 +994,7 @@ Failure behavior is fail-open: a timeout (default 2000 ms), a non-2xx, an unreac
 host, a malformed response or a selection outside the pool resolves to the `rules`
 decision and the reason is prefixed `NadirStrategy: fallback (…)`. After a failed call the
 strategy skips the network for 30 s, so an outage costs one timeout per 30 s rather than
-one per request. Routing events report `strategy: "nadir"` only when Nadir actually made
+one per request; after a 401, 402 or 403 (bad key or empty balance) it waits 5 minutes. Routing events report `strategy: "nadir"` only when Nadir actually made
 the choice.
 
 **When to use**: mixed-difficulty traffic on a pool that spans model tiers (a small, a mid

@@ -836,8 +836,8 @@ event.
 **Implementation:**
 
 - Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — a
-  per-provider list of rules (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), matched via `applyStatusRestatement()`.
+  per-provider list of rules (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`),
+  matched via `applyStatusRestatement()`.
 - Call site: the `providerFailure:` block in `open-sse/handlers/chatCore.ts`
   (around line 3654), right after `parseUpstreamError()` parses an upstream
   response with an error HTTP status (`!providerResponse.ok`), and before any
@@ -912,8 +912,8 @@ never `creditsExhausted` — a defense against a future rule pairing scope
   `${provider}:${connectionId}`. This only skips a remaining SAME-REQUEST
   target that _itself already carries that exact `connectionId`_ on its own
   target object (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` before the `exhaustedConnections` lookup) — a plain
+  `open-sse/services/combo/comboPredicates.ts`,
+  `if (provider && connectionId)` before the `exhaustedConnections` lookup) — a plain
   model-list combo, where sibling targets carry no pinned `connectionId` of
   their own and one is only resolved per-dispatch from the response's
   `X-OmniRoute-Selected-Connection-Id` header, never hits that key match. For
@@ -1117,7 +1117,7 @@ rate limit is the same signal as an exhausted quota. Honest limits:
 - **Reset-aware routing** (v3.8.0) — prioritizes connections by quota reset time.
 - **Background mode degradation** — Responses API `background: true` degraded to sync with warning.
 - **Dynamic tool limit detection** — backs off providers when tool count limits hit.
-- **Emergency fallback** — controlled by `OMNIROUTE_EMERGENCY_FALLBACK`; operators can override it from the Feature Flags page without a restart.
+- **Emergency fallback** — controlled by `OMNIROUTE_EMERGENCY_FALLBACK`; operators can override it from the Feature Flags page without a restart. Combo targets and automated probes (the dashboard account test, the combo live test, assessments) never take it, so a test reports the tested account's own error.
 
 ---
 

@@ -143,66 +143,66 @@ Podrobnosti o protokolu najdete v souboru [A2A-SERVER.md](./A2A-SERVER.md).
 
 ---
 
-## Katalog — 45 ID dovedností
+## Katalog — 45 Skill IDs
 
-### Dovednosti API (23)
+### dovednosti API (23)
 
-| ID                     | Oblast          | Vstupní bod                            |
-| :--------------------- | :-------------- | :------------------------------------- |
-| `omni-auth`            | auth            | Správa ověřování + relací              |
-| `omni-providers`       | providers       | Správa připojení poskytovatelů         |
-| `omni-models`          | models          | Katalog modelů a jejich funkce         |
-| `omni-combos-routing`  | combos-routing  | Strategie kombinovaného směrování      |
-| `omni-api-keys`        | api-keys        | Správa klíčů API                       |
-| `omni-usage-logs`      | usage-logs      | Protokoly využití a nákladů            |
-| `omni-budget`          | budget          | Ochranné limity rozpočtu               |
-| `omni-settings`        | settings        | Globální nastavení                     |
-| `omni-proxies`         | proxies         | Správa fondu proxy serverů             |
-| `omni-cache`           | cache           | Sémantická mezipaměť + mezipaměť výzev |
-| `omni-compression`     | compression     | Moduly komprese kontextu               |
-| `omni-context-rtk`     | context-rtk     | Komprese RTK                           |
-| `omni-resilience`      | resilience      | Jističe + doby čekání                  |
-| `omni-cli-tools`       | cli-tools       | REST proxy nástrojů CLI                |
-| `omni-tunnels`         | tunnels         | Správa tunelů                          |
-| `omni-sync-cloud`      | sync-cloud      | Synchronizace s cloudem                |
-| `omni-db-backups`      | db-backups      | Zálohy databáze                        |
-| `omni-webhooks`        | webhooks        | Dispečer událostí webhooků             |
-| `omni-mcp`             | mcp             | Server MCP (110 nástrojů, 3 přenosy)   |
-| `omni-agents-a2a`      | agents-a2a      | Protokol agentů A2A                    |
-| `omni-version-manager` | version-manager | Správa verzí a aktualizací             |
-| `omni-inference`       | inference       | Přímé odvozování / dokončování         |
+| ID                     | Plocha               | Vstupní bod                             |
+| :--------------------- | :------------------- | :-------------------------------------- |
+| `omni-auth`            | auth                 | Správa relace auth +                    |
+| `omni-providers`       | poskytovatelé        | Správa připojení poskytovatele          |
+| `omni-models`          | modely               | Katalog modelu a schopnosti             |
+| `omni-combos-routing`  | komba-směrování      | Kombinované směrovací strategie         |
+| `omni-api-keys`        | api-keys             | správa klíčů API                        |
+| `omni-usage-logs`      | protokoly použití    | Záznamy o použití a nákladech           |
+| `omni-budget`          | rozpočet             | Strážci rozpočtu                        |
+| `omni-settings`        | nastavení            | Globální nastavení                      |
+| `omni-proxies`         | proxy                | Správa proxy bazénu                     |
+| `omni-cache`           | cache                | Sémantická mezipaměť výzvy +            |
+| `omni-compression`     | komprese             | Kontextové kompresní motory             |
+| `omni-context-rtk`     | kontext-rtk          | RTK komprese                            |
+| `omni-resilience`      | odolnost             | Jističe + cooldowny                     |
+| `omni-cli-tools`       | cli-tools            | nástroje CLI REST proxy                 |
+| `omni-tunnels`         | tunely               | Správa tunelů                           |
+| `omni-sync-cloud`      | synchronizační cloud | Cloudová synchronizace                  |
+| `omni-db-backups`      | db-backups           | Zálohy databáze                         |
+| `omni-webhooks`        | webhooky             | Dispečer událostí webhooku              |
+| `omni-mcp`             | mcp                  | MCP server (110 nástrojů, 3 transporty) |
+| `omni-agents-a2a`      | agents-a2a           | protokol agenta A2A                     |
+| `omni-version-manager` | správce verzí        | Správa verzí a aktualizací              |
+| `omni-inference`       | odvození             | Přímé vyvození / dokončení              |
 
-### Dovednosti CLI (21)
+### dovednosti CLI (21)
 
-| ID                    | Oblast             | Kořenový příkaz CLI     |
+| ID                    | Plocha             | Kořen příkazu CLI       |
 | :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
+| `cli-serve`           | cli-server         | `omniroute serve`       |
+| `cli-health`          | cli-zdraví         | `omniroute health`      |
+| `cli-providers`       | cli-poskytovatelé  | `omniroute providers`   |
+| `cli-keys`            | klikací klávesy    | `omniroute keys`        |
+| `cli-models`          | cli-modely         | `omniroute models`      |
 | `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
+| `cli-routing`         | cli-routing        | `omniroute combo`       |
+| `cli-resilience`      | cli-odolnost       | `omniroute resilience`  |
+| `cli-compression`     | cli-komprese       | `omniroute compression` |
+| `cli-contexts`        | cli-kontexty       | `omniroute contexts`    |
 | `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
 | `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
+| `cli-tunnel`          | cli-tunel          | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-dávky          | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
+| `cli-setup`           | cli-nastavení      | `omniroute setup`       |
+| `cli-skill-collector` | cli-nastavení      | `omniroute skills`      |
 
 ### Pracovní postup konfigurace (1)
 
-| ID                 | Oblast           | Vstupní bod                           |
-| :----------------- | :--------------- | :------------------------------------ |
-| `config-codex-cli` | config-codex-cli | Pracovní postup konfigurace Codex CLI |
+| ID                 | Plocha           | Vstupní bod                            |
+| :----------------- | :--------------- | :------------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI konfigurační pracovní postup |
 
 ---
 

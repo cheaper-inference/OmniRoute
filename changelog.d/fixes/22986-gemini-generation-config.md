@@ -1,1 +1,0 @@
-- **fix(api):** the Gemini `/v1beta` ingress honors `stopSequences`, `responseMimeType`/`responseSchema`, `candidateCount`, penalties, `seed` and `toolConfig.functionCallingConfig`, and returns one candidate per choice (KEA-10845, KEA-10846, KEA-10849, KEA-10850) ([#22986](https://github.com/cheaper-inference/OmniRoute/pull/22986))

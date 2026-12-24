@@ -249,6 +249,7 @@ export function createStreamController({
   model,
   connectionId,
   pendingRequestId = null,
+  finalizePendingRow,
   clientResponseFormat,
   clientAbortSignal,
   allowCompletedToolHandoffGrace = false,
@@ -274,6 +275,8 @@ export function createStreamController({
     );
   };
 
+  // With the caller's once-only release (finalizePendingRow), a release by the caller and this one
+  // never lower the counter twice for the same row.
   const clearPendingRequest = (error?: unknown) => {
     if (pendingRequestCleared) return;
     if (
@@ -288,14 +291,16 @@ export function createStreamController({
     pendingRequestCleared = true;
     if (!model && !provider && !connectionId) return;
     try {
-      trackPendingRequest(
-        model || "",
-        provider || "",
-        connectionId ?? null,
-        false,
-        undefined,
-        pendingRequestId ?? undefined
-      );
+      if (finalizePendingRow) finalizePendingRow();
+      else
+        trackPendingRequest(
+          model || "",
+          provider || "",
+          connectionId ?? null,
+          false,
+          undefined,
+          pendingRequestId ?? undefined
+        );
     } catch (e) {
       console.error(
         `[${getTimeString()}] [streamHandler] trackPendingRequest decrement failed — counter may drift`,

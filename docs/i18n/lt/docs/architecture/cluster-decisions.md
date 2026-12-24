@@ -23,41 +23,41 @@ Abu šie profiliai yra **mastelio didinimo parinktys diegimams, pasiekusiems SQL
 
 ## Du profiliai
 
-### `memory` — Qdrant vektorinės atminties pagalbinė paslauga
+### `memory` — Qdrant vektorinės atminties šoninė priekaba
 
-**Kada įjungti:**
+**Kada apversti:**
 
-- Daugiau nei 1 mln. įterpinių viename diegime (esant tokiam mastui sqlite-vec pradeda lėtėti).
-- Kelių replikų diegimui reikia bendros vektorių būsenos tarp `omniroute-1/2/3`.
-- Jau turite išorinį Qdrant klasterį („Qdrant Cloud“ arba vietinį).
+- > 1M įterpimai per diegimą (sqlite-vec pradeda lėtėti).
+- Kelių kopijų diegimas, kuriam reikia bendros vektorinės būsenos visoje `omniroute-1/2/3`.
+- Jau turite išorinį Qdrant klasterį (Qdrant Cloud, on-prem).
 
-**Kas pridedama:**
+**Ką prideda:**
 
-| Paslauga | Atvaizdis               | Prievadai   | Pastabos                                                |
-| -------- | ----------------------- | ----------- | ------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW indeksas; nuolatinis tomas `omniroute_qdrant_data` |
+| Aptarnavimas | Vaizdas                 | Uostai      | Pastabos                                                |
+| ------------ | ----------------------- | ----------- | ------------------------------------------------------- |
+| `qdrant`     | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeksas; nuolatinis tūris `omniroute_qdrant_data` |
 
-**Aktyvinimas:** Nustatymų naudotojo sąsajoje įjunkite `qdrantEnabled = true` **arba** nustatykite aplinkos kintamąjį `QDRANT_HOST=qdrant`. Pirmenybės taisykles (nustatymų lentelė → aplinkos kintamasis → numatytoji reikšmė) rasite faile [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts).
+**Aktyvinimas:** apversti `qdrantEnabled = true` nustatymuose UI** arba** nustatyti `QDRANT_HOST=qdrant` env. Žr. [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) pirmumo taisykles (nustatymų lentelė → env var → pagal nutylėjimą).
 
-**Aplinkos kintamieji:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (žr. `.env.example` 1672–1683 eilutes).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (žr. `.env.example` eilutes 1672–1683).
 
-### `bifrost` — Bifrost 1 lygio maršruto parinktuvo pagalbinė paslauga
+### `bifrost` — Bifrost Tier-1 maršrutizatoriaus šoninė priekaba
 
-**Kada įjungti:**
+**Kada apversti:**
 
-- Naudojate ≥3 `omniroute` replikas ir norite centralizuoti paslaugų teikėjų rotaciją viename Go procese.
-- Norite vienos audito ir žurnalų sąsajos aukštesnio lygmens paslaugų teikėjų užklausoms iš visų replikų.
-- Norite horizontaliai plėsti 1 lygio maršruto parinkimo sluoksnį nepriklausomai nuo „OmniRoute“ replikų.
+- Paleidžiate ≥ 3 `omniroute` kopijas ir norite, kad tiekėjų rotacija būtų centralizuota viename „Go“ procese.
+- Norite turėti vieną audit/logging paviršių tiekėjų užklausoms visose kopijose.
+- Norite horizontalaus Tier-1 maršruto parinkimo sluoksnio mastelio keitimo nepriklausomai nuo OmniRoute kopijų.
 
-**Kas pridedama:**
+**Ką prideda:**
 
-| Paslauga  | Atvaizdis                         | Prievadai | Pastabos                                                                                     |
-| --------- | --------------------------------- | --------- | -------------------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`    | Go pagrįstas 1 lygio maršruto parinktuvas; nuolatinis žurnalų tomas `omniroute_bifrost_logs` |
+| Aptarnavimas | Vaizdas                           | Uostai | Pastabos                                                                                             |
+| ------------ | --------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
+| `bifrost`    | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go pagrindu veikiantis Tier-1 maršrutizatorius; nuolatiniai žurnalų apimtis `omniroute_bifrost_logs` |
 
-**Aktyvinimas:** faile `.env.example` nustatykite `BIFROST_BASE_URL=http://bifrost:8080`. Esamas pagalbinio tarpinio serverio maršrutas faile [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (pridėtas PR #4381) automatiškai naudos šią reikšmę.
+**Aktyvinimas:** nustatyti `BIFROST_BASE_URL=http://bifrost:8080` į `.env.example`. Esamas šalutinio priekabos tarpinio serverio maršrutas [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (pridėtas į PR #4381) jį paims automatiškai.
 
-**Aplinkos kintamieji:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (žr. `.env.example` 1685–1695 eilutes).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (žr. `.env.example` eilutes 1685-1695).
 
 ## Ko šis PR aiškiai NEDARO
 

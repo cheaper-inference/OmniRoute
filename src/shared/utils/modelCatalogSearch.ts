@@ -69,6 +69,11 @@ function getModelCatalogSourceSearchText(source?: string | null): string {
   }
 }
 
+// Space, dot and hyphen count as one separator when comparing a query with a model.
+function collapseSeparators(value: string): string {
+  return value.replace(/[ .-]+/g, " ");
+}
+
 export function matchesModelCatalogQuery(query: string, target: ModelCatalogTarget): boolean {
   const normalizedQuery = normalizeText(query);
   if (!normalizedQuery) return true;
@@ -80,5 +85,11 @@ export function matchesModelCatalogQuery(query: string, target: ModelCatalogTarg
     getModelCatalogSourceSearchText(target.source),
   ].filter(Boolean);
 
-  return haystacks.some((value) => value.includes(normalizedQuery));
+  if (haystacks.some((value) => value.includes(normalizedQuery))) return true;
+
+  // A query made only of separators ("-", ".") keeps the exact-substring behavior above.
+  const separatorQuery = collapseSeparators(normalizedQuery);
+  if (!separatorQuery.trim()) return false;
+
+  return haystacks.some((value) => collapseSeparators(value).includes(separatorQuery));
 }
