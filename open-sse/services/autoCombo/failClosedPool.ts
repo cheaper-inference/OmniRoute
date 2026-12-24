@@ -14,6 +14,13 @@ export function allowsUnfilteredAutoPool(spec?: AutoComboSpec): boolean {
   return flag === "true" || flag === "1";
 }
 
+/** True when the route must be refused: nobody serves it, and nobody else may take its place. */
+export function isEmptyClosedRoute(
+  route: { models?: unknown[]; autoConfig?: { failClosedWhenEmpty?: boolean } } | null | undefined
+): boolean {
+  return route?.autoConfig?.failClosedWhenEmpty === true && !route.models?.length;
+}
+
 /**
  * A constrained virtual pool is final even when it has no targets. Otherwise the
  * auto strategy treats it as unconfigured and expands to the active catalog.

@@ -36,7 +36,7 @@ const USAGE_FETCHER_PROVIDER_SET = new Set<string>(USAGE_FETCHER_PROVIDERS);
 /** Default cache TTL, reused verbatim from the already-shipped
  * `settings.autoRefreshProviderQuotaInterval` (180s default,
  * `src/lib/db/settings.ts`) instead of inventing a new number. */
-const FALLBACK_TTL_MS = 180_000;
+export const FALLBACK_TTL_MS = 180_000;
 
 /** Cold-cache thundering-herd guard: after a process restart every candidate
  * in a pool build is a simultaneous cache miss, which without a cap would
@@ -61,11 +61,16 @@ interface CacheEntry {
   fetchedAtMs: number;
 }
 
+export interface FreeAccessKey {
+  provider: string;
+  connectionId: string;
+}
+
 // Keyed by `${provider}::${connectionId}` — module-level, process-lifetime
 // cache. Cleared per-entry by `invalidateFreeAccessState`, on a failed
 // refresh, or by the periodic sweep below; never wholesale.
 const cache = new Map<string, CacheEntry>();
-const inFlight = new Set<string>();
+const inFlight = new Map<string, Promise<void>>();
 let resolveCallCount = 0;
 
 function cacheKey(provider: string, connectionId: string): string {
@@ -202,11 +207,7 @@ export function extractOverageState(provider: string, usage: unknown): FreeAcces
   }
 }
 
-async function refresh(provider: string, connectionId: string): Promise<void> {
-  const key = cacheKey(provider, connectionId);
-  if (inFlight.has(key)) return;
-  if (inFlight.size >= MAX_CONCURRENT_REFRESHES) return; // thundering-herd guard — see const doc above
-  inFlight.add(key);
+async function readUsage(key: string, { provider, connectionId }: FreeAccessKey): Promise<void> {
   try {
     const connections = await getCachedProviderConnections();
     const connection = connections.find(
@@ -251,9 +252,66 @@ async function refresh(provider: string, connectionId: string): Promise<void> {
       provider,
       err: err instanceof Error ? err.message : String(err),
     });
-  } finally {
-    inFlight.delete(key);
   }
+}
+
+/** Reads one account's quota into the cache, or joins the read of it that is already running. */
+function refresh(account: FreeAccessKey): Promise<void> {
+  const key = cacheKey(account.provider, account.connectionId);
+  let read = inFlight.get(key);
+  if (!read) {
+    read = readUsage(key, account).finally(() => inFlight.delete(key));
+    inFlight.set(key, read);
+  }
+  return read;
+}
+
+/**
+ * Reads the quota of these accounts, a few at a time, until `enough` says so, every read ended
+ * or the time is up. A read still running by then ends on its own and serves a later request.
+ */
+export function readFreeAccessStates(
+  accounts: readonly FreeAccessKey[],
+  enough: () => boolean,
+  timeoutMs: number
+): Promise<void> {
+  return new Promise((resolve) => {
+    const queue = [...accounts];
+    const stop = () => {
+      queue.length = 0;
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(stop, timeoutMs);
+    const work = async () => {
+      while (!enough()) {
+        const account = queue.shift();
+        if (!account) return;
+        await refresh(account);
+      }
+      stop();
+    };
+    void Promise.all(Array.from({ length: MAX_CONCURRENT_REFRESHES }, work)).then(stop);
+  });
+}
+
+export function hasQuotaReader(provider: string): boolean {
+  return USAGE_FETCHER_PROVIDER_SET.has(provider as UsageFetcherProvider);
+}
+
+/** The reading `resolveFreeAccessState` would return right now, without starting a new one. */
+export function peekFreeAccessState(
+  provider: string,
+  connectionId: string
+): FreeAccessState | undefined {
+  const entry = cache.get(cacheKey(provider, connectionId));
+  // Subscription-first routing (decision 3): an entry whose own `resetAt` has
+  // already passed describes a quota window that no longer exists, so it is
+  // stale REGARDLESS of its age. Without this, a plan that refilled at
+  // midnight keeps reading EXHAUSTED until the TTL happens to lapse, and
+  // routing stays on paid rungs for no reason. See `subscriptionLadder.ts`.
+  if (!entry || isStateStaleForReset(entry.state)) return undefined;
+  return Date.now() - entry.fetchedAtMs <= ttlMs() ? entry.state : undefined;
 }
 
 /**
@@ -269,22 +327,15 @@ export function resolveFreeAccessState(
   connectionId: string | undefined
 ): FreeAccessState | undefined {
   sweepIfDue();
-  if (!USAGE_FETCHER_PROVIDER_SET.has(provider as UsageFetcherProvider)) return undefined;
+  if (!hasQuotaReader(provider)) return undefined;
   if (!connectionId) return undefined;
 
-  const key = cacheKey(provider, connectionId);
-  const entry = cache.get(key);
-  // Subscription-first routing (decision 3): an entry whose own `resetAt` has
-  // already passed describes a quota window that no longer exists, so it is
-  // stale REGARDLESS of its age. Without this, a plan that refilled at
-  // midnight keeps reading EXHAUSTED until the TTL happens to lapse, and
-  // routing stays on paid rungs for no reason. See `subscriptionLadder.ts`.
-  const resetElapsed = entry !== undefined && isStateStaleForReset(entry.state);
-  const fresh = entry && !resetElapsed && Date.now() - entry.fetchedAtMs <= ttlMs();
-  if (!fresh) {
-    void refresh(provider, connectionId);
+  const state = peekFreeAccessState(provider, connectionId);
+  // Past the cap this account waits for a later read — see MAX_CONCURRENT_REFRESHES.
+  if (!state && inFlight.size < MAX_CONCURRENT_REFRESHES) {
+    void refresh({ provider, connectionId });
   }
-  return fresh ? entry.state : undefined;
+  return state;
 }
 
 /** Called by `accountFallback.ts` the moment a 402/403/quota-exhausted

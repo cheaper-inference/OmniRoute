@@ -18,7 +18,6 @@ import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/desi
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import { hasUsableWebSessionCredential } from "@/shared/providers/webSessionCredentials";
-import { toNumber } from "../../utils/numeric.ts";
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import { getTokenLimit } from "../contextManager";
@@ -49,6 +48,7 @@ import {
   failClosedAutoConfig,
   resolveAutoPoolFilter,
 } from "./failClosedPool";
+import { explainEmptyPool, type EmptyPoolReason } from "./emptyPoolReason";
 import {
   filterSubscriptionOnlyCandidates,
   orderPoolByRung,
@@ -60,6 +60,7 @@ import {
   filterStrictZeroCostCandidatesWithDiagnosis,
   filterTosAvoidCandidates,
   findBudgetEntry,
+  strictZeroCostThresholds,
 } from "./strictZeroCostFilter";
 import { resolveFreeAccessState } from "./freeAccessQuota";
 import { canRenewOAuthToken, isOAuthTokenExpired } from "./oauthCredential";
@@ -73,6 +74,7 @@ import {
   filterResilienceBlockedCandidates,
   buildConnectionResilienceMap,
   SYNTHETIC_NOAUTH_CONNECTION_ID as RESILIENCE_NOAUTH_CONNECTION_ID,
+  type ConnectionResilienceView,
 } from "./resilienceCandidateFilter";
 import type { ChaosTuning } from "./chaosEngine";
 import {
@@ -155,9 +157,11 @@ export interface VirtualAutoComboCandidate {
   freeAccessExclusion?: import("./strictZeroCostFilter").StrictZeroCostExclusionReason | null;
 }
 
-type VirtualAutoCombo = AutoComboConfig & {
+export type VirtualAutoCombo = AutoComboConfig & {
   strategy: "auto";
   traceInvocationId?: string;
+  /** Set only when nobody serves the route. */
+  explainEmpty?: () => EmptyPoolReason;
   models: Array<{
     id: string;
     kind: "model";
@@ -215,6 +219,13 @@ export interface PreparedVirtualAutoComboInputs {
   readonly authTypeByConnectionId?: ReadonlyMap<string, string | null>;
   /** Operator settings for the subscription ladder; absent = feature off. */
   readonly subscriptionLadder?: SubscriptionLadderSettings;
+  /** What an empty route needs to say why: both pools before any filter, and what filtered them. */
+  readonly emptyPoolFacts?: {
+    readonly regular: readonly VirtualAutoComboCandidate[];
+    readonly family: readonly VirtualAutoComboCandidate[];
+    readonly connectionsById: Map<string, ConnectionResilienceView>;
+    readonly settings: Record<string, unknown>;
+  };
 }
 
 /**
@@ -772,18 +783,19 @@ export async function prepareVirtualAutoComboInputs(
   ]);
 
   const connectedProviders = new Set(validConnections.map((conn) => conn.provider));
-  const buildPreparedPool = (bypassNoAuthAllowlist: boolean) => {
-    let pool = [
-      ...candidatePool,
-      ...getNoAuthCandidates(
-        connectedProviders,
-        blockedProviders,
-        disabledNoAuthProviders,
-        noAuthProviderSpecificData,
-        hiddenModelsMap,
-        bypassNoAuthAllowlist
-      ),
-    ];
+  const connectedPool = (bypassNoAuthAllowlist: boolean): VirtualAutoComboCandidate[] => [
+    ...candidatePool,
+    ...getNoAuthCandidates(
+      connectedProviders,
+      blockedProviders,
+      disabledNoAuthProviders,
+      noAuthProviderSpecificData,
+      hiddenModelsMap,
+      bypassNoAuthAllowlist
+    ),
+  ];
+  const buildPreparedPool = (connected: VirtualAutoComboCandidate[]) => {
+    let pool = connected;
 
     const traceInvocationId = options.traceInvocationId;
     recordAutoCandidatePool(traceInvocationId, pool);
@@ -827,13 +839,7 @@ export async function prepareVirtualAutoComboInputs(
     // per-candidate: `resolveFreeAccessState` here is a raw pass-through of the real
     // per-(provider,connectionId) resolver; the filter itself decides which connection(s)
     // on each candidate to check and rewrites `allowedConnectionIds` to the SAFE subset.
-    const strictZeroCostThresholds = {
-      // 1 percentage point of headroom, not 0: `freeAccessQuota.ts` reports
-      // remaining allowance as a percentage, and a raw ">0" comparison would
-      // let a reading of e.g. 0.3% (rounding noise, not real headroom) pass.
-      minRemainingAllowance: 1,
-      maxStateAgeMs: toNumber(settings.autoRefreshProviderQuotaInterval, 180) * 1000,
-    };
+    const strictThresholds = strictZeroCostThresholds(settings);
     const strictZeroCostOn = settings.freeAccessPolicy === "strict";
     const strictOptions = {
       // The read-only candidate inspector (#9133) must be able to see what the
@@ -841,7 +847,7 @@ export async function prepareVirtualAutoComboInputs(
       // already honours through `skip`. Dispatch (`skip === false`) is unaffected.
       enabled: strictZeroCostOn && !skip,
       resolveFreeAccessState,
-      ...strictZeroCostThresholds,
+      ...strictThresholds,
     };
     const strict = filterStrictZeroCostCandidatesWithDiagnosis(
       pool,
@@ -868,7 +874,7 @@ export async function prepareVirtualAutoComboInputs(
           candidate,
           findBudgetEntry(candidate),
           resolveFreeAccessState,
-          strictZeroCostThresholds
+          strictThresholds
         );
         return {
           ...candidate,
@@ -884,9 +890,15 @@ export async function prepareVirtualAutoComboInputs(
     return pool;
   };
 
-  const regularCandidates = buildPreparedPool(false);
-  // #6453/#8183: family selectors bypass the reliability-curated no-auth allowlist.
-  const familyCandidates = buildPreparedPool(true);
+  const emptyPoolFacts = {
+    regular: connectedPool(false),
+    // #6453/#8183: family selectors bypass the reliability-curated no-auth allowlist.
+    family: connectedPool(true),
+    connectionsById,
+    settings,
+  };
+  const regularCandidates = buildPreparedPool(emptyPoolFacts.regular);
+  const familyCandidates = buildPreparedPool(emptyPoolFacts.family);
   // Subscription-first routing inputs, captured from the connection read above
   // so no later stage has to touch the DB again.
   const authTypeByConnectionId = new Map<string, string | null>();
@@ -895,7 +907,13 @@ export async function prepareVirtualAutoComboInputs(
   }
   const subscriptionLadder = readSubscriptionLadderSettings(settings);
   if (!options.includeResolvedCapabilities) {
-    return { regularCandidates, familyCandidates, authTypeByConnectionId, subscriptionLadder };
+    return {
+      regularCandidates,
+      familyCandidates,
+      authTypeByConnectionId,
+      subscriptionLadder,
+      emptyPoolFacts,
+    };
   }
 
   // One uninterrupted bulk read of all three capability tables for this prepare only.
@@ -911,6 +929,7 @@ export async function prepareVirtualAutoComboInputs(
     familyCandidates: await attachPreparedCapabilityValues(familyCandidates, capabilityState),
     authTypeByConnectionId,
     subscriptionLadder,
+    emptyPoolFacts,
   };
 }
 
@@ -992,14 +1011,15 @@ function clonePreparedCandidates(
  * #7819 (Level 2): per-API-key candidate exclusions. Fail-open — an absent
  * apiKeyId/autoChannel (every caller before #7819) or a DB lookup failure
  * both leave the pool untouched, so default (unconfigured) routing stays
- * byte-identical to pre-#7819 behavior. Mutates `candidatePool` in place.
+ * byte-identical to pre-#7819 behavior. Mutates `candidatePool` in place
+ * and returns the accounts the key excluded.
  */
 async function applyCandidateOverrides(
   candidatePool: VirtualAutoComboCandidate[],
   apiKeyId?: string,
   autoChannel?: string,
   traceInvocationId?: string
-): Promise<void> {
+): Promise<Set<string>> {
   let excludedConnectionIds: Set<string> = new Set();
   if (apiKeyId && autoChannel) {
     try {
@@ -1009,7 +1029,7 @@ async function applyCandidateOverrides(
     }
   }
   const overrideFilteredPool = filterExcludedCandidates(candidatePool, excludedConnectionIds);
-  if (overrideFilteredPool === candidatePool) return;
+  if (overrideFilteredPool === candidatePool) return excludedConnectionIds;
   recordAutoDroppedCandidates(
     traceInvocationId,
     candidatePool,
@@ -1019,6 +1039,7 @@ async function applyCandidateOverrides(
   );
   candidatePool.length = 0;
   candidatePool.push(...overrideFilteredPool);
+  return excludedConnectionIds;
 }
 
 /**
@@ -1075,6 +1096,16 @@ function narrowPoolByCategoryTier(
   return [];
 }
 
+function narrowByPlan(
+  pool: VirtualAutoComboCandidate[],
+  tier: "subscription" | "thrifty",
+  options: LadderOptions
+): VirtualAutoComboCandidate[] {
+  return tier === "subscription"
+    ? filterSubscriptionOnlyCandidates(pool, options)
+    : orderPoolByRung(pool, options);
+}
+
 /**
  * Subscription-first routing (`auto/subscription`, `auto/thrifty`). Applied
  * AFTER the category/tier narrowing above because, unlike every other tier,
@@ -1088,12 +1119,8 @@ function applySubscriptionLadder(
   effectivePool: VirtualAutoComboCandidate[],
   traceInvocationId?: string
 ): VirtualAutoComboCandidate[] {
-  const ladderOptions = buildLadderOptions(prepared, tier);
   const beforeCount = effectivePool.length;
-  const ordered =
-    tier === "subscription"
-      ? filterSubscriptionOnlyCandidates(effectivePool, ladderOptions)
-      : orderPoolByRung(effectivePool, ladderOptions);
+  const ordered = narrowByPlan(effectivePool, tier, buildLadderOptions(prepared, tier));
   recordAutoDroppedCandidates(
     tier === "subscription" ? traceInvocationId : undefined,
     effectivePool,
@@ -1125,18 +1152,59 @@ export async function selectVirtualAutoCandidatePool(
 ): Promise<{
   candidatePool: VirtualAutoComboCandidate[];
   effectivePool: VirtualAutoComboCandidate[];
+  excludedConnectionIds: Set<string>;
 }> {
   const candidatePool = clonePreparedCandidates(
     spec?.family ? prepared.familyCandidates : prepared.regularCandidates
   );
-  await applyCandidateOverrides(candidatePool, apiKeyId, autoChannel, traceInvocationId);
-  if (candidatePool.length === 0) return { candidatePool, effectivePool: candidatePool };
+  const excludedConnectionIds = await applyCandidateOverrides(
+    candidatePool,
+    apiKeyId,
+    autoChannel,
+    traceInvocationId
+  );
+  if (candidatePool.length === 0) {
+    return { candidatePool, effectivePool: candidatePool, excludedConnectionIds };
+  }
 
   let effectivePool = narrowPoolByCategoryTier(candidatePool, spec, traceInvocationId);
   if (spec?.tier === "subscription" || spec?.tier === "thrifty") {
     effectivePool = applySubscriptionLadder(prepared, spec.tier, effectivePool, traceInvocationId);
   }
-  return { candidatePool, effectivePool };
+  return { candidatePool, effectivePool, excludedConnectionIds };
+}
+
+/**
+ * Lets an empty route say why it is empty. A listing builds dozens of empty routes and never
+ * asks, so the answer is worked out only when somebody does.
+ */
+function whyEmpty(
+  prepared: PreparedVirtualAutoComboInputs,
+  spec: AutoComboSpec | undefined,
+  effectivePool: VirtualAutoComboCandidate[],
+  excludedConnectionIds: Set<string>
+): Pick<VirtualAutoCombo, "explainEmpty"> {
+  const facts = prepared.emptyPoolFacts;
+  if (effectivePool.length > 0 || !facts) return {};
+  const tier = spec?.tier;
+  return {
+    explainEmpty: () =>
+      explainEmptyPool<VirtualAutoComboCandidate>({
+        candidates: spec?.family ? facts.family : facts.regular,
+        matchesRoute: allowsUnfilteredAutoPool(spec) ? null : resolveAutoPoolFilter(spec),
+        byPlan:
+          tier === "subscription" || tier === "thrifty"
+            ? (pool, readQuota) =>
+                narrowByPlan(pool, tier, {
+                  ...buildLadderOptions(prepared, tier),
+                  resolveFreeAccessState: readQuota,
+                })
+            : null,
+        connectionsById: facts.connectionsById,
+        settings: facts.settings,
+        excludedConnectionIds,
+      }),
+  };
 }
 
 export async function createVirtualAutoComboFromPrepared(
@@ -1147,13 +1215,9 @@ export async function createVirtualAutoComboFromPrepared(
   autoChannel?: string,
   traceInvocationId?: string
 ): Promise<VirtualAutoCombo> {
-  const { candidatePool, effectivePool } = await selectVirtualAutoCandidatePool(
-    prepared,
-    spec,
-    apiKeyId,
-    autoChannel,
-    traceInvocationId
-  );
+  const { candidatePool, effectivePool, excludedConnectionIds } =
+    await selectVirtualAutoCandidatePool(prepared, spec, apiKeyId, autoChannel, traceInvocationId);
+  const emptyRoute = whyEmpty(prepared, spec, effectivePool, excludedConnectionIds);
   if (candidatePool.length === 0) {
     log.warn("AUTO", "No connected providers with valid credentials for virtual auto-combo");
     const emptyPool: string[] = [];
@@ -1178,6 +1242,7 @@ export async function createVirtualAutoComboFromPrepared(
       config: { auto: autoConfig },
       advertisedContextLength: null,
       advertisedMaxOutputTokens: null,
+      ...emptyRoute,
     };
   }
 
@@ -1326,6 +1391,7 @@ export async function createVirtualAutoComboFromPrepared(
     },
     advertisedContextLength: advertisedLimits.contextLength,
     advertisedMaxOutputTokens: advertisedLimits.maxOutputTokens,
+    ...emptyRoute,
   };
 }
 

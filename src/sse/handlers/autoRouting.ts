@@ -15,15 +15,21 @@ import {
   isValidModelFamily,
   type ModelFamily,
 } from "@omniroute/open-sse/services/autoCombo/modelFamily.ts";
+import { isEmptyClosedRoute } from "@omniroute/open-sse/services/autoCombo/failClosedPool.ts";
+import type { VirtualAutoCombo } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { isAutoRequestResolvedCapabilitiesEnabled } from "@/shared/utils/featureFlags";
 import {
   createInvocationId,
+  restartAutoEvaluationTrace,
   startAutoEvaluationTrace,
   startComboTrace,
 } from "@omniroute/open-sse/services/combo/decisionTrace.ts";
 import * as log from "../utils/logger";
+
+/** How long a request waits for the quota reading that decides whether its route has anyone. */
+const QUOTA_READ_WAIT_MS = 2_500;
 
 export type AutoRoutingState = {
   model: string;
@@ -134,6 +140,42 @@ export function unknownAutoComboResponse(model: string): Response {
   );
 }
 
+/**
+ * Builds the pool of an `auto` route. When only a missing quota reading leaves a closed route
+ * empty, the reading is made and the pool is built once more. Throws when it cannot be built.
+ */
+export async function buildAutoRoute(
+  state: AutoRoutingState,
+  apiKeyId?: string,
+  traceInvocationId?: string
+): Promise<VirtualAutoCombo> {
+  const { createVirtualAutoCombo: createVirtual } =
+    await import("@omniroute/open-sse/services/autoCombo/virtualFactory.ts");
+  const build = () =>
+    createVirtual(
+      state.variant,
+      state.spec,
+      // #7819 (Level 2): scope candidate exclusions to this API key + the
+      // requested auto channel (e.g. "auto/best-coding"). Omitted for any
+      // caller that doesn't pass apiKeyId — routing stays unfiltered.
+      apiKeyId,
+      state.model,
+      traceInvocationId,
+      // #16419 opt-in: resolved capabilities also feed the snapshot weights.
+      isAutoRequestResolvedCapabilitiesEnabled()
+    );
+
+  const route = await build();
+  const reason = isEmptyClosedRoute(route) ? route.explainEmpty?.() : undefined;
+  if (!reason || reason.unreadQuota.length === 0) return route;
+
+  const { readFreeAccessStates } =
+    await import("@omniroute/open-sse/services/autoCombo/freeAccessQuota.ts");
+  await readFreeAccessStates(reason.unreadQuota, reason.hasQuota, QUOTA_READ_WAIT_MS);
+  if (traceInvocationId) restartAutoEvaluationTrace(traceInvocationId);
+  return build();
+}
+
 export async function createVirtualAutoCombo(
   state: AutoRoutingState,
   combo: any,
@@ -143,23 +185,10 @@ export async function createVirtualAutoCombo(
   if (!state.recognizedBuiltInAuto) return combo ?? unknownAutoComboResponse(state.model);
 
   try {
-    const { createVirtualAutoCombo: createVirtual } =
-      await import("@omniroute/open-sse/services/autoCombo/virtualFactory.ts");
-    // #7819 (Level 2): scope candidate exclusions to this API key + the
-    // requested auto channel (e.g. "auto/best-coding"). Omitted for any
-    // caller that doesn't pass apiKeyId — routing stays unfiltered.
     const invocationId = createInvocationId();
     startComboTrace(invocationId, { strategy: "auto", comboName: state.model });
     startAutoEvaluationTrace(invocationId);
-    const virtualCombo = await createVirtual(
-      state.variant,
-      state.spec,
-      apiKeyId,
-      state.model,
-      invocationId,
-      // #16419 opt-in: resolved capabilities also feed the snapshot weights.
-      isAutoRequestResolvedCapabilitiesEnabled()
-    );
+    const virtualCombo = await buildAutoRoute(state, apiKeyId, invocationId);
     virtualCombo.name = state.model;
     virtualCombo.id = state.model;
     virtualCombo.traceInvocationId = invocationId;
