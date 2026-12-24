@@ -396,6 +396,59 @@ test("combo keeps cx/gpt-6.1-sol as an image target (#18687)", async () => {
   }
 });
 
+test("existing generation combo with an Agnes tail keeps distinct non-Agnes account recovery", async () => {
+  for (const provider of ["openai", "codex"]) {
+    await createProviderConnection({
+      provider,
+      authType: "apikey",
+      apiKey: `${provider}-test-token`,
+      name: `${provider}-generation-combo`,
+      isActive: true,
+      testStatus: "active",
+      providerSpecificData: {},
+    });
+  }
+  await createCombo({
+    name: "generation-recovery",
+    strategy: "priority",
+    models: ["openai/gpt-image-2", "codex/gpt-6.1-sol", "agnes/agnes-image-2.5-flash"],
+  });
+  const calls: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const target = String(url);
+    if (target.includes("api.openai.com")) {
+      calls.push("openai");
+      return Response.json(
+        { error: { code: "invalid_api_key", message: "Invalid API key" } },
+        { status: 401 }
+      );
+    }
+    assert.match(target, /chatgpt\.com|chat\.openai\.com/);
+    calls.push("codex");
+    return new Response(
+      buildCodexSSE([
+        { type: "image_generation_call", id: "recovery", status: "completed", result: "c29s" },
+      ]),
+      { status: 200, headers: { "content-type": "text/event-stream" } }
+    );
+  };
+  try {
+    const response = await executeImageCombo(
+      "generation-recovery",
+      { model: "generation-recovery", prompt: "a red apple" },
+      createMockAuth(),
+      Date.now(),
+      createLog()
+    );
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.deepEqual(calls, ["openai", "codex"]);
+    assert.equal((await response.json()).data[0].b64_json, "c29s");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Parallel fan-out — a slow failing first target must not block a healthy one
 // ---------------------------------------------------------------------------

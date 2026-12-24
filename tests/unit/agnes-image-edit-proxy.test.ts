@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:net";
+import dns from "node:dns/promises";
 import test, { type TestContext } from "node:test";
 
 assert.ok(process.env.DATA_DIR, "Set DATA_DIR to an isolated temp directory");
@@ -14,11 +15,13 @@ const { createProviderConnection, updateProviderConnection } =
 const { createProxy, createProxyAndAssign, deleteProxyById, updateProxy } =
   await import("../../src/lib/db/proxies.ts");
 const { createApiKey, updateApiKeyPermissions } = await import("../../src/lib/db/apiKeys.ts");
-const { createCombo } = await import("../../src/lib/db/combos.ts");
+const { createCombo, getComboByName } = await import("../../src/lib/db/combos.ts");
 const { resolveProxyForRequest } = await import("../../open-sse/utils/proxyFetch.ts");
 const { __setProxyHealthTcpCheckForTesting, invalidateProxyHealth } =
   await import("../../src/lib/proxyHealth.ts");
 const { POST } = await import("../../src/app/api/v1/images/edits/route.ts");
+const { setProxyForLevel } = await import("../../src/lib/db/settings.ts");
+const { dispatchAgnesEdit } = await import("../../src/app/api/v1/images/edits/agnesEdit.ts");
 
 const AGNES_MODEL = "agnes/agnes-image-2.5-flash";
 const PRIVATE_PROMPT = "synthetic private edit prompt";
@@ -437,4 +440,143 @@ test("a warm keyed-proxy cache cannot bypass a newly assigned missing proxy", as
   const next = await POST(nextRequest);
   assert.equal(next.status, 503);
   assert.equal(fetch.mock.callCount(), 1, "stale prior egress must not dispatch again");
+});
+
+for (const mode of [
+  "active",
+  "inactive",
+  "unassigned",
+  "direct",
+  "account override",
+  "inactive with legacy",
+  "legacy only",
+] as const) {
+  const name = `agnes-combo-proxy-scope-${mode.replace(" ", "-")}`;
+  test(`${name}: only the requested combo's egress may be selected`, async (t) => {
+    const otherCombo = await createCombo({
+      name: `${name}-other`,
+      strategy: "priority",
+      models: [AGNES_MODEL],
+    });
+    assert.ok(otherCombo.id);
+    const otherPort = await proxyListener(t);
+    await createProxyAndAssign(
+      { name: `${name}-other-proxy`, type: "http", host: "127.0.0.1", port: otherPort },
+      { scope: "combo", scopeId: otherCombo.id }
+    );
+    const model = mode === "direct" ? AGNES_MODEL : `${name}-requested`;
+    const { connection, request } = await scopedAgnesCaller(name, model);
+    let expectedProxyUrl: string | null = null;
+    if (
+      mode === "active" ||
+      mode === "inactive" ||
+      mode === "account override" ||
+      mode === "inactive with legacy"
+    ) {
+      const requested = await getComboByName(model);
+      assert.ok(requested?.id);
+      const port = await proxyListener(t);
+      expectedProxyUrl = `http://127.0.0.1:${port}`;
+      const { proxy } = await createProxyAndAssign(
+        { name: `${name}-requested-proxy`, type: "http", host: "127.0.0.1", port },
+        { scope: "combo", scopeId: requested.id }
+      );
+      if (mode !== "active") await updateProxy(proxy.id, { status: "inactive" });
+    }
+    if (mode === "inactive with legacy" || mode === "legacy only") {
+      const requested = await getComboByName(model);
+      assert.ok(requested?.id);
+      const port = await proxyListener(t);
+      await setProxyForLevel("combo", requested.id, { type: "http", host: "127.0.0.1", port });
+      expectedProxyUrl = `http://127.0.0.1:${port}`;
+    }
+    if (mode === "account override") {
+      const accountPort = await proxyListener(t);
+      await createProxyAndAssign(
+        { name: `${name}-account-proxy`, type: "http", host: "127.0.0.1", port: accountPort },
+        { scope: "account", scopeId: connection.id }
+      );
+      expectedProxyUrl = `http://127.0.0.1:${accountPort}`;
+    }
+    const calls: Array<{ source: string; proxyUrl: string | null }> = [];
+    const fetch = t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      assert.equal(url, "https://apihub.agnes-ai.com/v1/images/generations");
+      calls.push(resolveProxyForRequest(url));
+      return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+    });
+    const response = await POST(request);
+    if (mode === "inactive" || mode === "inactive with legacy") {
+      assert.equal(response.status, 503);
+      assert.equal(fetch.mock.callCount(), 0);
+      return;
+    }
+    assert.equal(response.status, 200);
+    assert.equal(fetch.mock.callCount(), 1);
+    if (expectedProxyUrl) {
+      assert.deepEqual(calls, [{ source: "context", proxyUrl: expectedProxyUrl }]);
+    } else {
+      assert.notEqual(calls[0]?.source, "context", "must not use a different combo's proxy");
+    }
+  });
+}
+
+test("known proxy family mismatch before callback permits one independent backup", async (t) => {
+  const name = "agnes-proxy-family-fail";
+  const backup = await createProviderConnection({
+    provider: "openrouter",
+    authType: "apikey",
+    name: `${name}-backup`,
+    apiKey: `${name}-key`,
+    isActive: true,
+    testStatus: "active",
+  });
+  const { connection, request } = await scopedAgnesCaller(name, `${name}-combo`, {
+    model: "openrouter/google/gemini-3.1-flash-image-preview",
+    connectionId: backup.id,
+  });
+  const hostname = "agnes-family-mismatch.test";
+  await createProxyAndAssign(
+    { name: `${name}-proxy`, type: "http", host: hostname, port: 8080, family: "ipv6" },
+    { scope: "account", scopeId: connection.id }
+  );
+  const lookup = t.mock.method(dns, "lookup", async (host: string) => {
+    assert.equal(host, hostname);
+    return [{ address: "192.0.2.1", family: 4 }];
+  });
+  const calls: string[] = [];
+  const fetch = t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+    const url = String(input);
+    calls.push(url);
+    assert.equal(url, "https://openrouter.ai/api/v1/images");
+    return Response.json({ created: 123, data: [{ b64_json: "backup-image" }] });
+  });
+  const response = await POST(request);
+  assert.equal(lookup.mock.callCount(), 1);
+  assert.equal(response.status, 200);
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.deepEqual(calls, ["https://openrouter.ai/api/v1/images"]);
+  assert.equal((await response.json()).data[0].b64_json, "backup-image");
+});
+
+test("Agnes edit without a selected connection ID cannot bypass proxy validation", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ created: 123, data: [{ b64_json: "must-not-dispatch" }] })
+  );
+  const result = await dispatchAgnesEdit(
+    AGNES_MODEL,
+    { apiKey: "fixture-without-connection" },
+    {
+      prompt: PRIVATE_PROMPT,
+      size: "1024x1024",
+      responseFormat: null,
+      images: [{ bytes: Buffer.from(REF.split(",")[1], "base64"), mime: "image/png" }],
+      hasMask: false,
+      request: new Request("http://localhost/v1/images/edits", { method: "POST" }),
+    }
+  );
+  assert.equal(result.success, false);
+  assert.equal(result.status, 503);
+  assert.equal(result.submissionState, "not-submitted");
+  assert.equal(fetch.mock.callCount(), 0);
 });

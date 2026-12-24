@@ -47,7 +47,8 @@ export function agnesEditValidationError(
 function agnesNestedInlineFlag(value: unknown): boolean | null | undefined {
   if (value === "true") return true;
   if (value === "false") return false;
-  return typeof value === "boolean" || value === null ? value : undefined;
+  if (value === null) return null;
+  return typeof value === "boolean" ? value : undefined;
 }
 
 /** Only native output controls are allowed: never forward extra references or other request fields. */
@@ -92,7 +93,8 @@ export async function dispatchAgnesEdit(
   modelStr: string,
   credentials: unknown,
   ctx: AgnesEditInput,
-  apiKeyId?: string
+  apiKeyId?: string,
+  comboId: string | null = null
 ): Promise<ImageComboDispatchResult> {
   const editImage = async () =>
     (await handleImageGeneration({
@@ -105,10 +107,12 @@ export async function dispatchAgnesEdit(
       logPath: "/v1/images/edits",
     })) as ImageComboDispatchResult;
   const connectionId = (credentials as { connectionId?: unknown } | null)?.connectionId;
-  if (typeof connectionId !== "string") return editImage();
   let proxy: Awaited<ReturnType<typeof resolveAssignedConnectionProxy>>;
   try {
-    proxy = await resolveAssignedConnectionProxy(connectionId, apiKeyId);
+    if (typeof connectionId !== "string" || !connectionId.trim()) {
+      throw new Error("Missing Agnes edit connection");
+    }
+    proxy = await resolveAssignedConnectionProxy(connectionId, apiKeyId, comboId);
   } catch {
     // This refusal happened before any provider I/O. An independent combo target can run.
     log.debug("PROXY", "Agnes image edit proxy lookup error");
@@ -119,12 +123,27 @@ export async function dispatchAgnesEdit(
       submissionState: "not-submitted",
     };
   }
+  let dispatchStarted = false;
   try {
     // A committed edit may already be billed. Do not let an independent TCP probe
     // discard its real response; assignment and transport still fail closed.
-    return await runWithProxyContext(proxy, editImage, { noFastFail: true });
+    return await runWithProxyContext(
+      proxy,
+      () => {
+        dispatchStarted = true;
+        return editImage();
+      },
+      { noFastFail: true }
+    );
   } catch {
     log.debug("PROXY", "Agnes image edit proxy error");
-    return { success: false, status: 503, error: "Agnes image edit proxy error" };
+    // A family pre-check can reject before the callback runs; after entry, the
+    // provider may have accepted the request and a replay is not safe.
+    return {
+      success: false,
+      status: 503,
+      error: "Agnes image edit proxy error",
+      ...(dispatchStarted ? {} : { submissionState: "not-submitted" as const }),
+    };
   }
 }

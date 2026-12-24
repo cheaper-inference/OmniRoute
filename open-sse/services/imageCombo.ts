@@ -397,9 +397,9 @@ export async function executeImageCombo(
   //    loop; generation only injects its own dispatch (handleImageGeneration) so
   //    /v1/images/edits can reuse the exact same iteration semantics (#12547).
   const run = await runImageComboTargets(imageTargets, {
-    quotaOnlyFallback: imageTargets.some(
-      (target) => parseImageModel(target.modelStr).provider === "agnes"
-    ),
+    // Agnes was already a generation target before native reference edits.
+    // Keep generation recovery unchanged; the quota-only gate is opt-in for
+    // edit plans that introduce a newly reachable Agnes reference target.
     resolveProvider: (target) => parseImageModel(target.modelStr),
     requestedImageCount: resolveRequestedImageCount(body.n),
     resolveCredentials: (provider, target) =>

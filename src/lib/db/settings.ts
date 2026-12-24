@@ -735,12 +735,14 @@ function isCachedPoolMemberDue(
 /** Resolve the connection's proxy and reject when an unavailable assignment blocks direct egress. */
 export async function resolveAssignedConnectionProxy(
   connectionId: string,
-  apiKeyId?: string
+  apiKeyId?: string,
+  comboId?: string | null
 ): Promise<ProxyValue> {
   const { proxy } = await resolveProxyForConnection(connectionId, apiKeyId, undefined, {
     strictPerKeyProxy: true,
+    comboId,
   });
-  if (!proxy && hasBlockingProxyAssignment(connectionId)) {
+  if (!proxy && hasBlockingProxyAssignment(connectionId, undefined, comboId)) {
     throw new Error("The assigned proxy is unavailable");
   }
   return proxy;
@@ -795,19 +797,44 @@ function resolveApiKeyProxy(
   }
 }
 
+/** Resolve only the requested combo's registry/legacy egress, never an unrelated combo. */
+async function resolveRequestedComboProxy(
+  db: ReturnType<typeof getDbInstance>,
+  comboId: string,
+  combos: ProxyConfig["combos"],
+  sessionKey: string | null
+): Promise<ProxyResolutionResult | null> {
+  const registry = await resolveProxyForScopeFromRegistry("combo", comboId, { sessionKey });
+  if (registry?.proxy) return registry;
+  // An explicitly assigned but unusable registry pool is not permission to use
+  // a stale legacy mapping or any other egress.
+  const assignment = db
+    .prepare("SELECT 1 FROM proxy_assignments WHERE scope = 'combo' AND scope_id = ? LIMIT 1")
+    .get(comboId);
+  if (assignment) throw new Error("The requested combo proxy is unavailable");
+  if (combos?.[comboId]) {
+    return { proxy: withFamilyDefault(combos[comboId]), level: "combo", levelId: comboId };
+  }
+  return null;
+}
+
 export async function resolveProxyForConnection(
   connectionId: string,
   apiKeyId?: string,
   providerId?: string,
-  options?: { sessionKey?: string | null; strictPerKeyProxy?: boolean }
+  options?: { sessionKey?: string | null; strictPerKeyProxy?: boolean; comboId?: string | null }
 ) {
   const sessionKey = options?.sessionKey ?? null;
   const strictPerKeyProxy = Boolean(apiKeyId) && options?.strictPerKeyProxy === true;
-  const cacheKey = providerId
+  const scopedCombo = options?.comboId !== undefined;
+  const legacyCacheKey = providerId
     ? `${connectionId}:${apiKeyId || ""}:${providerId}`
     : apiKeyId
       ? `${connectionId}:${apiKeyId}`
       : connectionId;
+  const cacheKey = scopedCombo
+    ? JSON.stringify(["scoped-combo", connectionId, apiKeyId, providerId, options?.comboId])
+    : legacyCacheKey;
   const stamp: ProxyResolutionStamp = {
     generation: proxyConfigGeneration,
     registryGeneration: getProxyRegistryGeneration(),
@@ -817,7 +844,7 @@ export async function resolveProxyForConnection(
   syncRotatingEgressExemptions();
   // Required key bindings must be read fresh after a key edit: a cached prior
   // egress is not proof that the currently assigned key proxy is still valid.
-  const cached = strictPerKeyProxy ? undefined : proxyResolutionCache.get(cacheKey);
+  const cached = strictPerKeyProxy || scopedCombo ? undefined : proxyResolutionCache.get(cacheKey);
   if (
     cached &&
     cached.generation === stamp.generation &&
@@ -968,7 +995,15 @@ export async function resolveProxyForConnection(
     // registry write path and this read path had diverged, leaving combo-level
     // proxy assignment completely inert). Fall back to the legacy in-memory
     // combos map for any pre-existing legacy data.
-    if (connectionProvider && connectionProxyEnabled) {
+    if (scopedCombo) {
+      const requested = options?.comboId
+        ? await resolveRequestedComboProxy(db, options.comboId, config.combos, sessionKey)
+        : null;
+      if (requested) {
+        cacheProxyResolution(cacheKey, stamp, requested);
+        return requested;
+      }
+    } else if (connectionProvider && connectionProxyEnabled) {
       const combos = db.prepare("SELECT id, data FROM combos").all();
       for (const comboRow of combos) {
         const comboRecord = toRecord(comboRow);

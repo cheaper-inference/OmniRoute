@@ -424,6 +424,7 @@ async function dispatchImageEditTarget(
   target: EditComboTarget,
   credentials: unknown,
   ctx: ImageEditContext,
+  comboId: string | null,
   openAIMask?: Buffer
 ): Promise<ImageComboDispatchResult> {
   const { parsed, providerConfig, resolvedModel: modelStr } = target;
@@ -433,7 +434,8 @@ async function dispatchImageEditTarget(
       modelStr,
       credentials,
       ctx,
-      ctx.accounting.apiKeyInfo?.id ?? undefined
+      ctx.accounting.apiKeyInfo?.id ?? undefined,
+      comboId
     );
   }
 
@@ -895,7 +897,8 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
           credentials,
           projected.combo.strategy || "priority"
         ),
-        () => dispatchImageEditTarget(target, credentials, ctx, openAIMask)
+        () =>
+          dispatchImageEditTarget(target, credentials, ctx, projected.combo.id ?? null, openAIMask)
       ),
     onSuccess: async (credentials) => {
       await clearRecoveredProviderState(credentials as never);
