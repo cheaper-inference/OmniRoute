@@ -678,6 +678,16 @@
       "addedBullets": [
         "- **fix(sse):** stop injecting `outputDimensionality` into Gemini embedding requests sent to the OpenAI-compatible endpoint — sized requests failed with a 400 \"Unknown name outputDimensionality\"; `dimensions` is now forwarded untouched, the combo-level override still works and the native `embedContent` path keeps mapping it through `geminiRequestExtras` ([#17208](https://github.com/diegosouzapw/OmniRoute/pull/17208), fixes [#17158](https://github.com/diegosouzapw/OmniRoute/issues/17158)) — thanks @rafacpti23 / @PrinceThummar011"
       ]
+    },
+    {
+      "id": "release-v3.8.56-into-main",
+      "reason": "Release pull request release/v3.8.56 -> main: one bullet of the released [3.8.55] section stays out by maintainer decision of 2026-12-06, which also took it out of the published release notes. Every other change is additive.",
+      "baseChangelogSha256": "7df8dad8fc0a51a2407a12d92aff85c8d1572b7c16005defc46858104d79eeb4",
+      "resultChangelogSha256": "5baab5ed879a9e8e0f5e62eee67e70a48c03798fddc5c63c3a90a4ffbbe91cd4",
+      "removedBullets": [
+        "- **docs(providers):** the Free Tiers Guide maps the dsh \"Our Free Model\" plugin's two lanes to existing providers: Kilo's keyless free pool through `kilo-gateway` (`kg/kilo-auto/free`), and OpenCode's key-free offer, which OmniRoute does not provide as free access. A unit test pins the facts the section states ([#20545](https://github.com/cheaper-inference/OmniRoute/pull/20545), closes #16923)"
+      ],
+      "addedBullets": []
     }
   ]
 }
