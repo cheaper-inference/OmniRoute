@@ -22,15 +22,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { pipeline } from "node:stream/promises";
 import { DATA_DIR } from "@/lib/db/core";
 import { upsertVersionManagerTool } from "@/lib/db/versionManager";
-import { getTargetPlatform, buildExtractZipCommand } from "@/lib/versionManager/binaryManager.ts";
+import { getTargetPlatform } from "@/lib/versionManager/binaryManager.ts";
+import { extractTarGzSafely, extractZipSafely } from "@/lib/versionManager/archiveSafety.ts";
 import { InstallError } from "./utils";
-
-const execFileAsync = promisify(execFile);
 
 export const SINGBOX_DEFAULT_PORT = 20140;
 export const SINGBOX_INSTALL_DIR = path.join(DATA_DIR, "services", "singbox");
@@ -208,10 +205,9 @@ async function extractArchive(
   platform: string
 ): Promise<void> {
   if (platform === "windows") {
-    const { command, args } = buildExtractZipCommand("win32", archivePath, destDir);
-    await execFileAsync(command, args);
+    await extractZipSafely(archivePath, destDir, "win32");
   } else {
-    await execFileAsync("tar", ["xzf", archivePath, "-C", destDir]);
+    await extractTarGzSafely(archivePath, destDir);
   }
 }
 
@@ -219,6 +215,8 @@ async function extractArchive(
  * Downloads the pinned sing-box release, verifies its SHA256 against
  * {@link SINGBOX_CHECKSUMS}, extracts it and returns the path to the real
  * `sing-box`/`sing-box.exe` binary inside the extracted archive.
+ * `workDir` must be a fresh staging folder: extraction and its link sweep
+ * cover the whole folder (#23705).
  */
 async function downloadRealBinary(
   version: string,
@@ -261,8 +259,12 @@ async function downloadRealBinary(
   }
 
   const extractDir = path.join(workDir, `sing-box-${version}-${platform}-${arch}`);
-  fs.rmSync(extractDir, { recursive: true, force: true });
-  await extractArchive(archivePath, workDir, platform);
+  try {
+    await extractArchive(archivePath, workDir, platform);
+  } catch (error) {
+    fs.rmSync(archivePath, { force: true });
+    throw error;
+  }
   fs.unlinkSync(archivePath);
 
   const binName = platform === "windows" ? "sing-box.exe" : "sing-box";
@@ -300,11 +302,18 @@ export async function installWithChecksums(
   const installDir = getSingboxInstallDir();
   fs.mkdirSync(installDir, { recursive: true });
 
-  const downloadedBinary = await downloadRealBinary(resolvedVersion, installDir, checksums);
+  // #23705: download and extract in a fresh folder, then move only the binary out.
+  // The archive checks and the cleanup never see what the operator keeps in the
+  // install directory (config.json may be a link to another volume).
+  const stagingDir = fs.mkdtempSync(path.join(installDir, ".sing-box-staging-"));
   const binPath = getBinPath();
-  fs.copyFileSync(downloadedBinary, binPath);
+  try {
+    const downloadedBinary = await downloadRealBinary(resolvedVersion, stagingDir, checksums);
+    fs.renameSync(downloadedBinary, binPath);
+  } finally {
+    fs.rmSync(stagingDir, { recursive: true, force: true });
+  }
   fs.chmodSync(binPath, 0o755);
-  fs.rmSync(path.dirname(downloadedBinary), { recursive: true, force: true });
 
   const configPath = getConfigPath();
   if (!fs.existsSync(configPath)) {

@@ -478,22 +478,21 @@ scripts/
 
 ## `config/` — વર્ઝન્ડ કન્ફિગરેશન અને ગેટ સ્ટેટ
 
-| પાથ                                      | હેતુ                                                                                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | સમર્થિત લોકેલ (લોકેલ ગણતરીનો સ્ત્રોત) અને તેમની સ્કીમા                                                |
-| `payloadRules.json`                      | અપસ્ટ્રીમ પેલોડ નિયમો (`open-sse/services/payloadRules.ts`)                                           |
-| `cli-tools-manifest.json`                | ઇન્ટિગ્રેબલ CLI ટૂલ્સનું મેનિફેસ્ટ (`bin/cli/cli-manifest.mjs`)                                       |
-| `alibaba-free-tier-allowlist.json`       | Alibaba ફ્રી-ટાયર મોડલ મંજૂર સૂચિ                                                                     |
-| `ci/toolchain.json`                      | CI ટૂલચેન સંસ્કરણો                                                                                    |
-| `quality/quality-baseline.json`          | મલ્ટી-મેટ્રિક રેચેટ બેઝલાઇન (કવરેજ, ચેતવણીઓ, ડુપ્લિકેશન, …)                                           |
-| `quality/*-baseline.json`                | વ્યક્તિગત દરવાજા માટે સ્થિર આધારરેખાઓ (જટિલતા, ડુપ્લિકેશન, ફાઇલ કદ, ટાઇપચેક સ્લાઇસેસ, પરીક્ષણ શોધ, …) |
-| `quality/*-allowlist.json`               | ગેટ મંજૂર સૂચિઓ (નિર્ભરતા, લાઇસન્સ, AI એટ્રિબ્યુશન, ભૂલી ગયેલા ભાઈ-બહેન પરીક્ષણો, …)                  |
-| `quality/eslint-suppressions.json`       | `npm run lint` દ્વારા લાગુ કરાયેલ સ્થિર ESLint સપ્રેશન                                                |
-| `quality/gate-manifest.json`             | ગેટ મેનિફેસ્ટ `scripts/quality/gate-manifest.mjs` દ્વારા ચકાસાયેલ                                     |
-| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` માટે સંસર્ગનિષેધ ઇન્વેન્ટરી                                             |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` દ્વારા ચકાસાયેલ પ્રમાણભૂત SKILL.md નમૂનાઓ                  |
-| `quality/release-acceptance.schema.json` | રીલીઝ-સ્વીકૃતિ પુરાવા સ્કીમા — જુઓ [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)       |
-| `release/`                               | ચેન્જલોગ સમાધાન અને wreq-js નેટીવ મેનિફેસ્ટ, લાઇસન્સ ઇન્વેન્ટરી અને સૂચનાઓ                            |
+| પાથ                                      | હેતુ                                                                                                     |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | સમર્થિત લોકેલ (લોકેલ ગણતરીનો સ્ત્રોત) અને તેમની સ્કીમા                                                   |
+| `payloadRules.json`                      | અપસ્ટ્રીમ પેલોડ નિયમો (`open-sse/services/payloadRules.ts`)                                              |
+| `cli-tools-manifest.json`                | ઇન્ટિગ્રેબલ CLI ટૂલ્સનું મેનિફેસ્ટ (`bin/cli/cli-manifest.mjs`)                                          |
+| `alibaba-free-tier-allowlist.json`       | Alibaba ફ્રી-ટાયર મોડલ મંજૂર સૂચિ                                                                        |
+| `ci/toolchain.json`                      | CI ટૂલચેન સંસ્કરણો                                                                                       |
+| `quality/quality-baseline.json`          | મલ્ટી-મેટ્રિક રેચેટ બેઝલાઇન (કવરેજ, ચેતવણીઓ, ડુપ્લિકેશન, …)                                              |
+| `quality/*-baseline.json`                | વ્યક્તિગત દરવાજા માટે સ્થિર બેઝલાઇન્સ (જટિલતા, ડુપ્લિકેશન, ફાઇલનું કદ, ટાઇપચેક સ્લાઇસેસ, પરીક્ષણ શોધ, …) |
+| `quality/*-allowlist.json`               | ગેટ મંજૂર સૂચિઓ (નિર્ભરતા, લાઇસન્સ, AI એટ્રિબ્યુશન, ભૂલી ગયેલા ભાઈ-બહેન પરીક્ષણો, …)                     |
+| `quality/eslint-suppressions.json`       | `npm run lint` દ્વારા લાગુ કરાયેલ સ્થિર ESLint સપ્રેશન                                                   |
+| `quality/gate-manifest.json`             | ગેટ મેનિફેસ્ટ `scripts/quality/gate-manifest.mjs` દ્વારા ચકાસાયેલ                                        |
+| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` માટે સંસર્ગનિષેધ ઇન્વેન્ટરી                                                |
+| `quality/release-acceptance.schema.json` | રીલીઝ-સ્વીકૃતિ પુરાવા સ્કીમા — જુઓ [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)          |
+| `release/`                               | ચેન્જલોગ સમાધાન અને wreq-js નેટીવ મેનિફેસ્ટ, લાઇસન્સ ઇન્વેન્ટરી અને સૂચનાઓ                               |
 
 ## `changelog.d/` — ચેન્જલોગ ટુકડાઓ
 

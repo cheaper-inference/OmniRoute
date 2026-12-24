@@ -1,1 +1,0 @@
-- **fix(routing):** a bare model id no longer infers a provider whose catalog marks that id `requiresProviderPrefix`, even when the provider's synced live model list contains it; `<provider>/<id>` routing is unchanged.

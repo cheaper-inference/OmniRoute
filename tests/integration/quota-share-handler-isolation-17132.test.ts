@@ -207,7 +207,8 @@ test("a real closed quota schedule preserves its Retry-After through handleChat"
   const { connection, a, pool } = await fixture();
   schedules.replaceSchedules(pool.id, [
     {
-      days: [(new Date().getUTCDay() + 1) % 7],
+      // Two days ahead, so the window is still closed if midnight UTC passes during the test.
+      days: [(new Date().getUTCDay() + 2) % 7],
       startMinute: 0,
       endMinute: 1440,
       timezone: "UTC",
@@ -218,26 +219,30 @@ test("a real closed quota schedule preserves its Retry-After through handleChat"
       enabled: true,
     },
   ]);
-  const decision = await enforceQuotaShare({
-    apiKeyId: a.id,
-    connectionId: connection.id,
-    provider: "claude",
-    model: MODEL,
-    estimatedCost: {},
-  });
-  assert.equal(decision.kind, "block");
-  if (decision.kind !== "block") return;
-  assert.ok(decision.retryAfterSeconds && decision.retryAfterSeconds > 0);
+  const scheduleWait = async () => {
+    const decision = await enforceQuotaShare({
+      apiKeyId: a.id,
+      connectionId: connection.id,
+      provider: "claude",
+      model: MODEL,
+      estimatedCost: {},
+    });
+    assert.equal(decision.kind, "block");
+    const seconds = decision.kind === "block" ? decision.retryAfterSeconds : undefined;
+    assert.ok(seconds && seconds > 0);
+    return seconds;
+  };
+  const waitBefore = await scheduleWait();
   const before = await health(connection.id);
   const response = await request(a.key, connection.id, `claude/${MODEL}`);
+  const waitAfter = await scheduleWait();
   assert.equal(response.status, 429);
   assert.match(await response.text(), /outside its permitted quota window/);
   const retryAfter = Number(response.headers.get("retry-after"));
-  assert.ok(retryAfter > 0 && retryAfter <= decision.retryAfterSeconds);
-  assert.ok(
-    decision.retryAfterSeconds - retryAfter < 30,
-    "seconds must not be multiplied by 1000 on the wire"
-  );
+  // The wait is counted in whole minutes, so it drops by 60 when the clock turns a minute.
+  // Reading it on both sides of the request bounds the header without a time tolerance.
+  assert.ok(retryAfter <= waitBefore, `Retry-After ${retryAfter} is above ${waitBefore} seconds`);
+  assert.ok(retryAfter >= waitAfter, `Retry-After ${retryAfter} is below ${waitAfter} seconds`);
   assert.deepEqual(dispatchedModels, []);
   assert.deepEqual(await health(connection.id), before);
 });

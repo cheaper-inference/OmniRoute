@@ -102,15 +102,15 @@ hz 10                                # default; 100 for latency‑sensitive
 activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**Afvejning for `maxmemory-policy allkeys-lru`:** Auth-cacheposter kan blive smidt ud under hukommelsestryk. Dette er sikkert — `setCachedApiKey` genudfyldes altid ved miss, og SQLite tilbagefaldet er autoritativt. Hastighedsbegrænsende Lua-script skaber små nøgler, der er kortvarige ved design.
+**Afvejning for `maxmemory-policy allkeys-lru`:** Auth-cacheposter kan blive smidt ud under hukommelsestryk. Dette er sikkert — `setCachedApiKey` genudfyldes altid ved miss, og SQLite faldbacken er autoritativ. Hastighedsbegrænsende Lua-script skaber små nøgler, der er kortvarige ved design.
 
 ### 3. Docker Compose Settings
 
-Prod compose (`docker-compose.prod.yml`) bruger `redis:8.6.2-alpine`. Tilføje:
+Prod compose (`docker-compose.prod.yml`) bruger `redis:8.8.5-alpine`. Tilføje:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite fallback                             |
 | `src/lib/quota/redisQuotaStore.ts` | Separat Redis klient for valgfri kvotebutik                    |
 | `src/lib/quota/storeFactory.ts`    | Skifter mellem `sqlite` og `redis` kvotedrivere                |
-| `docker-compose.prod.yml`          | Prod Redis container (billede `redis:8.6.2-alpine`)            |
+| `docker-compose.prod.yml`          | Prod Redis container (billede `redis:8.8.5-alpine`)            |
 | `.env.example`                     | Redis env vars dokumentation                                   |
 | `src/app/api/local/redis/`         | API ruter til dev container orkestrering                       |
 | `bin/cli/commands/redis.mjs`       | CLI kommandoer til dev container orkestrering                  |

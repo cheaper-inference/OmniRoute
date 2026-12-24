@@ -4,49 +4,27 @@
 
 ---
 
-`devin-cli-agentic` 讓真正的 Claude Code 執行階段使用 OmniRoute 的本機 Anthropic
-Messages 端點，同時由官方 Devin CLI 透過 ACP stdio 提供模型回應。它不會修改現有的
-Anthropic、Claude OAuth、Claude Web 或 `devin-cli` 提供者。
+`devin-cli-agentic`讓真正的Claude程式碼運行時使用OmniRoute的本地Anthropic訊息端點，而官方Devin CLI透過ACP stdio 提供模型回應。它不會修改現有的Anthropic、 Claude OAuth、 Claude Web 或`devin-cli`提供者。
 
-對於由用戶端擁有的工具呼叫，請透過 `devin-cli-agentic`（別名 `dva`）路由；這是支援
-工具、採用 Claude 格式的提供者。舊版 `devin-cli`（`dv`）ACP 執行器僅支援文字：
-它執行 Devin 不使用工具的 summarizer，且無法傳回工具呼叫。其模型中繼資料已據此標記，
-因此需要工具的組合路由會避開它。
+對於用戶端擁有的工具呼叫，請透過`devin-cli-agentic` （別名`dva`）（支援 Claude 格式的工具的提供者）進行路由。舊版`devin-cli` (`dv`) ACP執行器是純文字的：它運行Devin的無工具摘要器，並且無法傳回工具呼叫。它的模型元資料被相應地標記，因此需要工具的組合路由將避免它。
 
-> **目前狀態：已固定至 Claude Code `2.1.258`；最後記錄的離線與即時驗證是在
-> `2.1.220` 上進行。** `2.1.220` 固定版本已透過 Devin CLI `3000.2.17` 和模型
-> `swe-1-7-lightning` 完成三個隔離情境；該次最終即時執行驗證了由用戶端擁有的 `Read`、
-> `Edit` 和 `Bash` 回合、成功的 `npm test` 結果、專案命令與技能探索、僅限 Devin 的
-> 路由，以及零 Claude 對外連線。之後固定版本已提升至 `2.1.258`
-> （OmniRoute 的 Claude 身分所模擬的 CLI 世代，也是第一個原生隨附
-> Fable 5.1 層級的版本線）。在新固定版本上，已於固定的基礎映像中驗證安裝層與
-> `claude --version`，且橋接器單元測試套件、`compose config` 和靜態隔離證明皆已通過
-> ——但尚未重新執行離線模擬情境與即時三情境套件。在以此固定版本使用橋接器之前，
-> 請重新執行它們（請參閱「更新固定工具」）。
+> **目前狀態：固定Claude代碼`2.1.337`和Devin CLI `3000.16.16`；離線和即時驗證最後記錄在`2.1.220`上。** `2.1.220` pin 透過Devin CLI `3000.2.17`和 model `swe-1-7-lightning`完成了三個孤立的場景；最終的即時運行證明了客戶擁有的`Read`、 `Edit`和`Bash`輪次、成功的`npm test`結果、專案命令和技能發現、僅限 Devin 的路由以及零Claude出口。然後將引腳提升到`2.1.258` ，然後使用Devin CLI `3000.16.16`和 Node `26.15.1`提升到`2.1.337` 。早期對固定基礎映像 (linux/arm64) 的本機驗證涵蓋了工具安裝層、 Devin存檔校驗和、 `claude --version` / `devin --version`和`compose config`； Node `26.15.1`上的驗證仍在等待中。自`2.1.220`以來，離線模擬場景和即時三場景套件尚未重新運行。在依賴具有這些引腳的橋之前重新運行它們（請參閱“更新固定工具”）。
 
-## 架構
+## 建築學
 
 ```text
-Claude Code 2.1.258（隔離的非 root Linux 容器）
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic（Claude 格式、無驗證提供者）
-  -> devin acp --agent-type summarizer（官方 ACP stdio，不使用 Devin 工具）
-  -> 專用 devin-auth 磁碟區中的 Devin 帳戶
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-官方 CLI 的預設 ACP 代理程式可以執行自己的工具，因此此橋接器不使用它。它會啟動固定的
-`summarizer` ACP 代理程式；其官方 CLI 模式不含工具，並將序列化的 Anthropic 請求
-封裝為執行追蹤。當需要另一個由 Claude 擁有的動作時，回應必須恰好包含一個用戶端工具
-封套。任何 ACP `tool_call` 或 `tool_call_update` 都會在回應可被報告為成功之前遭到拒絕。
+官方CLI的預設ACP代理可以執行自己的工具，因此此橋不使用它。它啟動固定的`summarizer` ACP代理，其官方CLI模式沒有工具，並將序列化的Anthropic請求建構為執行追蹤。當需要另一項 Claude 擁有的操作時，回應必須恰好包含一個客戶端工具信封。在將回應報告為成功之前，任何ACP `tool_call`或`tool_call_update`都會被拒絕。
 
-`open-sse/executors/devin-agentic/serializer.ts` 中的序列化器會保留 `system`、
-`text`、`tool_use`、`tool_result`、`thinking`、`redacted_thinking`、`tool_choice`，
-以及 Claude Code 提供的工具。影像與未知區塊會明確失敗。大型工具結果會使用可見的截斷標記。
+`open-sse/executors/devin-agentic/serializer.ts`中的序列化器保留了`system`、 `text`、 `tool_use`、 `tool_result`、 `thinking`、 `redacted_thinking`、 `tool_choice`、 Claude程式碼提供的工具。影像和未知區塊明確失敗。大型工具結果使用可見的截斷標記。
 
-剖析器在每個模型回合中接受一個獨立的 `<tool>{...}</tool>` 封套。它會根據請求的工具
-清單檢查名稱、依照該工具的 JSON Schema 驗證引數、拒絕混合的敘述與動作，並允許一次
-受限的修復。接著，Claude Code 會在本機執行產生的 Anthropic `tool_use`，並透過
-OmniRoute 將 `tool_result` 傳回。
+解析器每輪模型接受一個獨立的`<tool>{...}</tool>`信封。它根據請求的工具清單檢查名稱，根據該工具的JSON架構驗證參數，拒絕混合narrative/actions並允許一次有界修復。 Claude程式碼然後在本地執行產生的Anthropic `tool_use`並透過OmniRoute將`tool_result`發回。
 
 ## 自動路由
 
@@ -172,13 +150,9 @@ Claude 串流事件，而非信任文字陳述。其三種情境會證明：
 
 ## 限制
 
-- 橋接器依賴固定的無工具 `summarizer` 角色，因為 Devin CLI `3000.2.17`
-  並未公開中性的無工具 ACP 代理程式。配接器會補償摘要形式的中間回應，
-  但一次有界限的修復仍可能明確失敗。
-- 即時 ACP 呼叫可能會傳回暫時性的 `502`/`504` 回應。測試工具會將各情境錯開執行；
-  持續失敗時仍會採取失敗關閉策略，且絕不選擇其他提供者。
-- ACP 上下文會從每個 Anthropic 請求重新建構；不存在處理程序／工作階段親和性。
-- 每個模型回應支援一次工具呼叫；平行呼叫會遭到拒絕。
-- 明確不支援圖片。視覺、思考輸出、投入程度控制及 1M 上下文視窗均不會對外宣告。
-- SSE 使用有效的 Anthropic 生命週期事件，但會在收集完有界限的 ACP 輪次後才發出；
-  ACP 區塊不會以增量方式轉送。
+- 該橋依賴固定的無工具`summarizer`角色，因為Devin CLI （在`3000.2.17`上檢查）不會公開中立的無工具ACP代理。適配器補償了摘要形狀的中間回應，但一種有界修復仍然可能會明確失敗。
+- 即時ACP呼叫可以傳回瞬態`502`/`504`回應。線束空間場景；持久性故障保持故障關閉狀態，並且永遠不會選擇另一個提供者。
+- ACP上下文是根據每個Anthropic請求重建的；沒有process/session親和力。
+- 每個模型回應支援一次工具呼叫；並行呼叫被拒絕。
+- 明確不支援圖像。願景、思維輸出、努力控制和 1M 上下文視窗都沒有宣傳。
+- SSE使用有效的Anthropic生命週期事件，但在收集有界ACP回合後發出； ACP區塊不會增量轉送。

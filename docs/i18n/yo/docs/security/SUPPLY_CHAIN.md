@@ -10,7 +10,7 @@ OmniRoute ṣe atẹjade npm + Docker artifacts. Awọn ẹnu-bode wọnyi n pes
 | ------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------- | -------------------------------------------------------- |
 | SLSA provenance (npm)     | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                              | nikan ti o ba ti jade kuna | baaji npmjs / `npm audit signatures`                     |
 | SBOM npm                  | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                              | nikan ti iran ba kuna      | Tu dukia + artifact silẹ                                 |
-| aworan SBOM               | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (dapọ)                    | imọran                     | CycloneDX artifact                                       |
+| aworan SBOM               | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (dapọ)                    | imọran                     | CycloneDX run artifact                                   |
 | SBOM image ẹrí            | BuildKit nipasẹ `docker/build-push-action` (`sbom: generator=…`, syft scanner pinned) | `docker-publish.yml` (kọ, gbogbo awọn iyatọ 4) | nikan ti o ba kọ kuna      | SPDX SBOM so mọ aworan atọka ninu awọn iforukọsilẹ       |
 | Ijẹrisi aworan Provenance | BuildKit nipasẹ `docker/build-push-action` (`provenance: mode=max`)                   | `docker-publish.yml` (kọ, gbogbo awọn iyatọ 4) | nikan ti o ba kọ kuna      | SLSA provenance so si aworan atọka ninu awọn iforukọsilẹ |
 | Trivy CVE (SARIF)         | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (dapọ)                    | imọran                     | SARIF (HIGH+CRITICAL) →                                  |
@@ -24,7 +24,7 @@ Aworan CVE ratchet nlo** meji igbesẹ** ni `docker-publish.yml`: igbesẹ SARIF
 
 ## Ijẹrisi awọn ijẹrisi aworan
 
-SPDX SBOM ti o jẹri ni wiwa ipele aworan ipari, eyiti o jẹ aiyipada BuildKit. Iṣẹ `merge` naa tun nlo `anchore/sbom-action` lati ṣe atẹjade CycloneDX SBOM ti o ni ibamu gẹgẹbi iṣẹ ọna ṣiṣe ṣiṣiṣẹ fun awọn ẹya miiran yatọ si `main`.
+SPDX SBOM ti o jẹri ni wiwa ipele aworan ipari, eyiti o jẹ aiyipada BuildKit. Iṣẹ `merge` naa tun nlo `anchore/sbom-action` lati ṣe atẹjade CycloneDX SBOM ti o ni ibamu gẹgẹbi iṣẹ ọna ṣiṣe ṣiṣiṣẹ fun awọn ẹya miiran yatọ si `main`. Ko somọ si itusilẹ GitHub : iṣẹ nikan ni `contents: read`, nitorina ikojọpọ idasilẹ iṣe naa ti wa ni pipa.
 
 Rọpo `<version>` pẹlu ẹya ti a tẹjade ti o pẹlu awọn ijẹrisi ati ṣiṣe awọn aṣẹ wọnyi.
 

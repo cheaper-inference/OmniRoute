@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Kanca natijasi belgilangan doiraga ega yamoqdir. `stream` har doim so'rov qabul qilingan qiymatni saqlaydi, shuning uchun kanca qo'ng'iroqni oqimli va oqimsiz o'rtasida almashtira olmaydi. `model` o'zgartiruvchi ilgak yana API kalitining model qoidalariga muvofiq tekshiriladi: kalit foydalanishi mumkin bo'lgan model qo'llaniladi va kalit ishlatmasligi mumkin bo'lgan model so'rovni 403 `plugin_block` belgisi bilan bloklaydi ( `plugin_body_patch_denied` jurnali uni qayd qiladi). API kaliti boʻlmagan soʻrov yoki model qoidasi boʻlmagan kalit cheklanmagan. Xabarlar va namuna olish joylari hali ham o'zgartirilishi mumkin.
+
 ### `addMetadata(metadata): PluginResult`
 
 Metamaʼlumotlarni soʻrov kontekstiga biriktiring.
@@ -166,12 +168,12 @@ Bayroqni yoqish o'z katalogidan tashqaridagi fayllarni o'qiydigan plaginlarni (m
 
 ## Konfiguratsiya sxemasi
 
-Sozlanadigan parametrlarni `configSchema` ichida belgilang:
+`configSchema` da konfiguratsiya qilinadigan sozlamalarni aniqlang:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Tashqi API kaliti" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -181,9 +183,13 @@ Sozlanadigan parametrlarni `configSchema` ichida belgilang:
 
 Maydon turlari: `string`, `number`, `boolean`, `select`
 
-Maydon parametrlari: `default`, `min`, `max`, `enum`, `description`
+Maydon variantlari: `default`, `min`, `max`, `enum`, `description`
 
-Konfiguratsiya qiymatlari ma’lumotlar bazasida saqlanadi va boshqaruv panelidagi konfiguratsiya sahifasi orqali foydalanish mumkin.
+Konfiguratsiya qiymatlari ma'lumotlar bazasida saqlanadi va asboblar panelini sozlash sahifasi orqali kirish mumkin.
+
+Diskda o'rnatilgan plagin har bir kancada `ctx.config` sifatida o'z konfiguratsiyasini oladi: `configSchema` standart sozlamalari saqlangan qiymatlar tomonidan bekor qilinadi, qo'ng'iroq vaqtida o'qiladi. `onResponse` `(ctx, response)` va `onError` `(ctx, error)` deb ataladi, `error` `{ name, message }` ga tushiriladi; ikkala qiymat ham `ctx.response` va `ctx.error` sifatida mavjud.
+
+`onRequest` `ctx.metadata` ga yozgan narsa, qaytarilgan yoki qaytarilmagan, xuddi shu mijoz so‘rovining `onResponse` va `onError` ga, jumladan, `onRequest` ni o‘tkazib yuboradigan o‘zgartirish urinishiga ko‘rinadi. Oqimni yakunlash hodisasi hech qanday metama'lumotga ega emas: uni `requestId` bilan bog'lang.
 
 ## Ichki hodisalar
 

@@ -27,6 +27,7 @@ import { translateNonStreamingClientResponse } from "./nonStreamingClientTransla
 import { parseNonStreamingResponseBody, isJsonRecord } from "./nonStreamingResponseParse.ts";
 import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts";
 import { restoreNonStreamingToolNames } from "./passthroughToolNames.ts";
+import { inheritApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
 import { extractUsageFromResponse } from "../usageExtractor.ts";
 import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
@@ -580,6 +581,7 @@ export async function runNonStreamingProviderLeg(
         // keyed on it must use that attempt's fence, not the invocation's original one.
         if (outcome.result.response && sanitized.response) {
           inheritCodexResponseFence(outcome.result.response, sanitized.response);
+          inheritApiKeyFailureFence(outcome.result.response, sanitized.response);
         }
         return {
           kind: "error",
