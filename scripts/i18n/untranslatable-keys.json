@@ -149,6 +149,7 @@
     "providers.messagesApi",
     "providers.messagesPath",
     "providers.millisecondsAbbr",
+    "providers.mistralVibeHomePlaceholder",
     "providers.modeTest",
     "providers.modelsPathPlaceholder",
     "providers.oauth2Label",

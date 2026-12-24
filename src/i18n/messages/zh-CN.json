@@ -3465,7 +3465,7 @@
     "ompRolesWillUpdate": "{count}角色将更新",
     "ompNoModels": "没有可用的OmniRoute模型可供选择。首先连接提供者。",
     "ompNotInstalled": "噢，我的 Pi 配置在{path}上找不到。",
-    "ompSaveDescription": "将 omniroute 提供商写入 ~/.omp/agent/models.yml，并在 ~/.omp/agent/config.yml 中仅写入 OmniRoute 拥有的 modelRoles 值（保留带时间戳的备份；无法解析的文件永远不会被覆盖）。指向其他提供商的角色保持不变。项目自己的 .omp/config.yml 在该项目内仍然会覆盖这些值。",
+    "ompSaveDescription": "将 omniroute 提供者写入 ~/.omp/agent/models.yml，并在 ~/.omp/agent/config.yml 中仅写入 OmniRoute 拥有的 modelRoles 值（保留带时间戳的备份；无法解析的文件永远不会被覆盖）。指向其他提供者的角色保持不变。项目自己的 .omp/config.yml 在该项目内仍然会覆盖这些值。",
     "title": "CLI 工具",
     "classifierCompatTitle": "自动权限分类器兼容性",
     "classifierCompatDescription": "使用合成的允许响应短路 Claude Code 的 <code>--permission-mode auto</code> 安全分类器，避免回退路由故障关闭。默认关闭。",
@@ -3832,7 +3832,7 @@
           },
           "3": {
             "title": "配置OmniRoute",
-            "desc": "运行：omniroute setup-omp — 将 omniroute 提供商写入 ~/.omp/agent/models.yml，并将模型角色写入 ~/.omp/agent/config.yml。"
+            "desc": "运行：omniroute setup-omp — 将 omniroute 提供者写入 ~/.omp/agent/models.yml，并将模型角色写入 ~/.omp/agent/config.yml。"
           },
           "4": {
             "title": "选择型号"
@@ -3846,8 +3846,8 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi 从 ~/.omp/agent/models.yml 读取自定义 OpenAI 兼容提供商。OmniRoute 将自己添加为支持自动发现的提供商 — 模型会自动出现在 omp 的 /model 菜单中。",
-          "1": "配置路径：~/.omp/agent/models.yml（提供商）和 ~/.omp/agent/config.yml（模型角色）。",
+          "0": "Oh My Pi 从 ~/.omp/agent/models.yml 读取自定义 OpenAI 兼容提供者。OmniRoute 将自己添加为支持自动发现的提供者 — 模型会自动出现在 omp 的 /model 菜单中。",
+          "1": "配置路径：~/.omp/agent/models.yml（提供者）和 ~/.omp/agent/config.yml（模型角色）。",
           "2": "omp 的 /model 选择器一对一地镜像OmniRoute的 /v1/models （包括组合和image/free-tier目录）。使用`omp models find PATTERN`缩小范围或使用`omniroute setup-omp --role ROLE=MODEL_ID`固定角色。"
         }
       },
@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "写提供者",
-            "desc": "运行 omniroute setup-crush。它会将一个名为 omniroute 的 openai-compat 提供商添加到 ~/.config/crush/crush.json，并保留文件的其余部分。然后启动 crush 并选择一个 OmniRoute 模型。"
+            "desc": "运行 omniroute setup-crush。它会将一个名为 omniroute 的 openai-compat 提供者添加到 ~/.config/crush/crush.json，并保留文件的其余部分。然后启动 crush 并选择一个 OmniRoute 模型。"
           }
         },
         "notes": {
