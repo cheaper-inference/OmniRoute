@@ -19,7 +19,7 @@ _Living section — reconciled 2026-12-24 from all cycle commits (`2d2ca257f9` �
 | 🚦 Pull requests landed by omni-queue | **1,309** |
 | 🔀 Pull requests landed by merge commit | **1** |
 | 🔀 Pull requests referenced | **1,314** |
-| 📋 Changelog entries | **1,425** |
+| 📋 Changelog entries | **1,427** |
 | 🙌 Contributors credited in entries | **211** |
 | 🤖 Automated dependency commits | 1 |
 
@@ -27,7 +27,7 @@ _Living section — reconciled 2026-12-24 from all cycle commits (`2d2ca257f9` �
 
 | Type | Count |
 | --- | ---: |
-| 🐛 Fixes | 1106 |
+| 🐛 Fixes | 1108 |
 | ✨ Features | 115 |
 | 📚 Docs | 60 |
 | 🧪 Tests | 51 |
@@ -144,7 +144,7 @@ _By commits in `2d2ca257f9..253d534ead`, author identities consolidated via the 
 - **feat(audio):** add Azure AI Speech as a text-to-speech provider with regional or custom resource endpoints, SSML-safe voice and speed handling, MP3/WAV/PCM/Opus output, connection validation, and `/v1/audio/speech` routing. ([#18786](https://github.com/cheaper-inference/OmniRoute/pull/18786)) — thanks @Federicomang
 - **feat(providers):** add bf16.ai as a prepaid OpenAI-compatible API-key gateway provider (Chat Completions, Responses, and Anthropic Messages alternate format). ([#22523](https://github.com/cheaper-inference/OmniRoute/pull/22523)) — thanks @FiendSaws
 - **feat(providers):** add BharatCode (bharatcode.ai) as an OpenAI-compatible API-key gateway provider (`bc_live_` Bearer keys) with `glm-5.3-flash` (262144 ctx) and `deepseek-v4.1-flash` (1000000 ctx) seeded and live discovery via `GET /api/model/v1/models`. ([#22528](https://github.com/cheaper-inference/OmniRoute/pull/22528)) — thanks @thenabbu
-- **feat(api):** Budget rules: spend caps per person, set on API-key groups (`daily`, `weekly`, `monthly` or `total`), with shared group pools, personal overrides (an amount, blocked, or no limit, with an optional end date) and a Costs → Budget rules page. People see their own allowance in `/v1/me/status`, for API keys and Entra SSO sign-ins (an SSO shadow key needs the `self:usage` scope, like any key). Opt-in: nothing changes until a rule exists, and `BUDGET_RULES_MODE=shadow` previews rules without blocking. Known limit: a key group with no allow rule refuses every model on direct chat. If you create a group only for a budget, add an allow rule for `*` to it with `POST /api/keys/groups/{id}/permissions`. ([#22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)) — thanks @BenjaminAronsson
+- **feat(api):** Budget rules: spend caps per person, set on API-key groups (`daily`, `weekly`, `monthly` or `total`), with shared group pools, personal overrides (an amount, blocked, or no limit, with an optional end date) and a Costs → Budget rules page. People see their own allowance in `/v1/me/status`, for API keys and Entra SSO sign-ins (an SSO shadow key needs the `self:usage` scope, like any key). Opt-in: nothing changes until a rule exists, and `BUDGET_RULES_MODE=shadow` previews rules without blocking. Known limit: on direct chat, a key whose groups have no allow rule is refused every model. If a key is only in budget groups, add an allow rule for `*` to one of them with `POST /api/keys/groups/{id}/permissions`. Do not add it if the group also has keys that another group limits to some models: allow rules from all groups add up, so `*` would open every model to them. ([#22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)) — thanks @BenjaminAronsson
 - **feat(webhooks):** a new `connection.auth_failed` webhook event names the account that failed authentication: a request-side 401/403 the router rotated away from (at most once per account every 10 minutes), or an account that now needs re-authentication (once per episode). A refresh that fixes the token in time sends nothing, and the payload carries no tokens or upstream bodies. Like `token.refresh_failed`, a webhook receives it only when it subscribes to it by name: `*` does not include it. ([#21131](https://github.com/cheaper-inference/OmniRoute/pull/21131)) — thanks @xiaoyaner0201
 - **feat(sse):** responses now carry `X-OmniRoute-Dropped-Fields` when OmniRoute removed request fields before retrying an upstream 400/422, listing the field names (never their values), on streaming and non-streaming responses ([#23134](https://github.com/cheaper-inference/OmniRoute/pull/23134))
 - **feat(electron):** Microsoft Store edition of the desktop app. `npm --prefix electron run build:win-store` packages an MSIX on Windows, and when the app runs from a Store package (or with `OMNIROUTE_STORE_EDITION=1`) it leaves updates to the Store and turns off the MITM and traffic-interception controls, managed tunnel binary downloads, embedded service installers and auto-start, and desktop autostart. ([#22349](https://github.com/cheaper-inference/OmniRoute/pull/22349))
@@ -1305,6 +1305,8 @@ _By commits in `2d2ca257f9..253d534ead`, author identities consolidated via the 
 - **fix(db):** handle repeated export worker errors and log the SQLite code ([#23840](https://github.com/cheaper-inference/OmniRoute/pull/23840))
 - **fix(ci):** stop two gates from stalling the release merge and failing main after it ([#23962](https://github.com/cheaper-inference/OmniRoute/pull/23962))
 - **fix(ci):** list sensitive-content findings as warnings on the release pull request ([#23972](https://github.com/cheaper-inference/OmniRoute/pull/23972))
+- **fix(api):** the model rules of a key's groups now apply on the embeddings, image, video, moderation, rerank and audio routes and to the targets of a combo. A key no longer reaches, through a combo or one of these routes, a model that its groups do not allow. A group with only deny rules allows no model: add allow rules to it to keep these requests working. A group with no model rules, such as one used only for a budget, is not affected
+- **fix(api):** the CLI tools key list now includes the value of a key under the same rule as the key reveal route
 
 ### 📝 Maintenance
 
