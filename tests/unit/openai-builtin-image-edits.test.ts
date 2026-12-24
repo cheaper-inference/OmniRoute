@@ -763,3 +763,23 @@ test("valid native OpenAI edit options still pass, and a blank output_format sta
   assert.equal(calls[1].form.has("output_format"), false);
   assert.equal(calls[1].form.has("frame_count"), false);
 });
+
+test("successful unassigned native OpenAI lookup still honors an operator environment proxy", async (t) => {
+  await seedConnection();
+  const env = ["HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy"] as const;
+  const previous = Object.fromEntries(env.map((key) => [key, process.env[key]]));
+  process.env.HTTPS_PROXY = "http://127.0.0.1:9";
+  delete process.env.https_proxy;
+  delete process.env.NO_PROXY;
+  delete process.env.no_proxy;
+  t.after(() => {
+    for (const key of env) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  });
+  const calls = mockUpstream(t);
+  await expectImage(jsonBody());
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].proxyUrl, "http://127.0.0.1:9");
+});

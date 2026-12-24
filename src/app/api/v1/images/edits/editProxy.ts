@@ -3,6 +3,8 @@ import {
   resolveProxyForConnection,
   type AssignedProxyDecision,
 } from "@/lib/db/settings";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import * as log from "@/sse/utils/logger";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import {
   runWithDirectFetchContext,
@@ -31,11 +33,15 @@ export async function runImageEditWithProxy<T>(
       // A paid edit may complete even when an independent reachability probe fails.
       { noFastFail: true, requireAssignedProxy: strict && Boolean(proxy), scopedProxyOnly: strict }
     )) as T;
-  } catch {
+  } catch (error) {
+    // The callback may have started paid work. Keep its failure terminal and don't
+    // expose arbitrary provider/processing detail to the client.
+    if (entered)
+      log.debug("IMAGE", `${errorLabel} execution error`, { detail: sanitizeErrorMessage(error) });
     return {
       success: false as const,
       status: HTTP_STATUS.SERVICE_UNAVAILABLE,
-      error: `${errorLabel} proxy error`,
+      error: `${errorLabel} ${entered ? "execution" : "proxy"} error`,
       ...(entered ? {} : { submissionState: "not-submitted" as const }),
     };
   }
@@ -71,6 +77,8 @@ export async function resolveAndRunImageEditWithProxy<T>(
       };
     }
   } catch {
+    // A thrown lookup cannot establish that an environment-only egress is authorized,
+    // even for legacy native edits. A successful null lookup still honors that policy.
     return {
       success: false as const,
       status: HTTP_STATUS.SERVICE_UNAVAILABLE,

@@ -1006,6 +1006,72 @@ test("edit proxy wrapper never marks exceptions after callback entry as not-subm
   assert.equal(entered, 1);
   assert.equal(result.status, 503);
   assert.equal(result.submissionState, undefined);
+  assert.equal(result.error, "Image edit execution error");
+});
+
+for (const explicitDirect of [false, true]) {
+  test(`strict=${!explicitDirect}: thrown edit error is not mislabeled or replayable`, async () => {
+    const { runImageEditWithProxy } =
+      await import("../../src/app/api/v1/images/edits/editProxy.ts");
+    let entered = 0;
+    const result = await runImageEditWithProxy(
+      null,
+      async () => {
+        entered++;
+        throw new Error("synthetic execution error; api_key=synthetic-secret");
+      },
+      !explicitDirect,
+      explicitDirect
+    );
+    assert.deepEqual(result, { success: false, status: 503, error: "Image edit execution error" });
+    assert.equal(entered, 1);
+  });
+}
+
+test("actual Agnes edit body failure after callback entry remains an edit error and never submits backup", async (t) => {
+  const name = "agnes-edit-exception-label";
+  const backup = await createProviderConnection({
+    provider: "openrouter",
+    authType: "apikey",
+    name: `${name}-backup`,
+    apiKey: `${name}-key`,
+    isActive: true,
+    testStatus: "active",
+  });
+  const { request } = await scopedAgnesCaller(name, `${name}-combo`, {
+    model: "openrouter/google/gemini-3.1-flash-image-preview",
+    connectionId: backup.id,
+  });
+  const bytes = Buffer.from(REF.split(",")[1], "base64");
+  const original = Buffer.prototype.toString;
+  let encodes = 0;
+  t.mock.method(
+    Buffer.prototype,
+    "toString",
+    function (this: Buffer, ...args: Parameters<Buffer["toString"]>) {
+      if (
+        args[0] === "base64" &&
+        this.length === bytes.length &&
+        this.equals(bytes) &&
+        new Error().stack?.includes("agnesEditBody")
+      ) {
+        // Only the real dispatch adapter's encoding fails, not request parsing.
+        encodes++;
+        throw new Error("synthetic edit processing failure; api_key=synthetic-secret");
+      }
+      return original.apply(this, args);
+    }
+  );
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ created: 123, data: [{ b64_json: "must-not-dispatch" }] })
+  );
+  const result = await POST(request);
+  assert.equal(encodes, 1);
+  assert.equal(result.status, 503);
+  assert.equal(fetch.mock.callCount(), 0);
+  const text = await result.text();
+  assert.match(text, /Agnes image edit execution error/);
+  assert.ok(!text.includes("synthetic-secret"));
 });
 
 for (const provider of ["codex", "openai"] as const) {
@@ -1115,6 +1181,14 @@ for (const provider of ["codex", "openai"] as const) {
               return original(...args);
             },
           };
+        });
+      }
+      if (direct) {
+        const previous = process.env.HTTPS_PROXY;
+        process.env.HTTPS_PROXY = `http://127.0.0.1:${await proxyListener(t)}`;
+        t.after(() => {
+          if (previous === undefined) delete process.env.HTTPS_PROXY;
+          else process.env.HTTPS_PROXY = previous;
         });
       }
       const primaryUrl =
