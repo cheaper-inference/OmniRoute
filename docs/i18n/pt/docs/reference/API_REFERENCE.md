@@ -461,7 +461,7 @@ Uma entrada transporta um objeto `pricing` quando OmniRoute conhece o preço do 
 - **Fornecedores com medição de crédito** (como Kiro) fatura por pedido em vez de por token. As suas entradas mantêm os campos per-1M numéricos que tinham antes e não carregam campos de string por token.
 - **Variantes** (IDs de esforço de raciocínio, aliases sem pensar, descoberta e espelhos de gateway) copiam o preço do modelo para o qual encaminham.
 - Os campos apenas carregam taxas básicas. As camadas de contexto longo (o campo numérico `long_context` ) e os multiplicadores da camada de serviço (por exemplo Codex fast ou flex) não alteram `prompt` ou `completion`.
-- O objeto é o mesmo para todos os estilos de autenticação, incluindo um pedido do estilo Antrópico com `x-api-key` e `anthropic-version` (a resposta mantém-se `{ "object": "list", "data": [...] }`). Implementação: `src/app/api/v1/models/catalogPricing.ts`.
+- O objeto é o mesmo para todos os estilos de autenticação, incluindo um pedido do estilo Anthropic com `x-api-key` e `anthropic-version` (a resposta mantém-se `{ "object": "list", "data": [...] }`). Implementação: `src/app/api/v1/models/catalogPricing.ts`.
 
 ### Prefixos de ID do modelo (`?prefix=`)
 
