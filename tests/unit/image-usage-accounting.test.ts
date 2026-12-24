@@ -272,6 +272,77 @@ test("/v1/images/edits records usage and call_logs against the key and the selec
   assert.equal(logs[0].connection_id, connection.id);
 });
 
+for (const combo of [false, true]) {
+  test(`keyed Agnes ${combo ? "combo" : "direct"} edit writes one correctly attributed call log`, async () => {
+    const model = "agnes-image-2.5-flash";
+    await updatePricing({ agnes: { [model]: IMAGE_PRICE } });
+    const connection = await seedConnection("agnes");
+    const key = await createLimitedKey(100);
+    const requestedModel = combo ? "agnes-edit-accounting-combo" : `agnes/${model}`;
+    if (combo) {
+      await combosDb.createCombo({
+        name: requestedModel,
+        strategy: "priority",
+        models: [`agnes/${model}`],
+      });
+    }
+    const hits = mockOpenAiCompatibleImageUpstream(
+      "https://apihub.agnes-ai.com/v1/images/generations"
+    );
+    const response = await imageEditRoute.POST(
+      new Request("http://localhost/api/v1/images/edits", {
+        method: "POST",
+        headers: { "content-type": "application/json", Authorization: `Bearer ${key.key}` },
+        body: JSON.stringify({
+          model: requestedModel,
+          prompt: "add a red hat",
+          images: [
+            `data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 1]).toString("base64")}`,
+          ],
+        }),
+      })
+    );
+    assert.equal(response.status, 200);
+    assert.equal(hits.length, 1);
+    const rows = usageRows();
+    assert.equal(rows.length, 1, "one usage row per edit");
+    assert.equal(rows[0].api_key_id, key.id);
+    assert.equal(rows[0].connection_id, connection.id);
+    assert.equal(rows[0].endpoint, "/v1/images/edits");
+    assert.equal((await spendOf(key.key)).weeklySpentUsd, EXPECTED_CALL_USD);
+    const logs = await callLogRows("/v1/images/");
+    assert.equal(
+      logs.length,
+      1,
+      "the native handler and accounting wrapper must not duplicate the log"
+    );
+    assert.equal(logs[0].path, "/v1/images/edits");
+    assert.equal(logs[0].api_key_id, key.id);
+    assert.equal(logs[0].connection_id, connection.id);
+  });
+}
+
+test("keyed Agnes generation retains the default generations call-log path", async () => {
+  const model = "agnes-image-2.5-flash";
+  await updatePricing({ agnes: { [model]: IMAGE_PRICE } });
+  const connection = await seedConnection("agnes");
+  const key = await createLimitedKey(100);
+  mockOpenAiCompatibleImageUpstream("https://apihub.agnes-ai.com/v1/images/generations");
+  const response = await imageRoute.POST(
+    new Request("http://localhost/api/v1/images/generations", {
+      method: "POST",
+      headers: { "content-type": "application/json", Authorization: `Bearer ${key.key}` },
+      body: JSON.stringify({ model: `agnes/${model}`, prompt: "draw a hat", size: "1024x1024" }),
+    })
+  );
+  assert.equal(response.status, 200);
+  const logs = await callLogRows("/v1/images/");
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0].path, "/v1/images/generations");
+  assert.equal(logs[0].api_key_id, key.id);
+  assert.equal(logs[0].connection_id, connection.id);
+});
+
 test("an image without usage or a tariff is counted without locking the limited key", async () => {
   // No pricing row for the model (the fresh-install default for most image
   // models) and no `usage` in the upstream body. The request counts as usage

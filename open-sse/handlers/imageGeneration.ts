@@ -60,6 +60,7 @@ import { sanitizeErrorMessage, sanitizeUpstreamDetails } from "../utils/error.ts
 import { isCodexImagesApiModel } from "../config/codexQuotaScopes.ts";
 
 import { hasRequestedOutputFormat, normalizeImageOutput } from "./imageGeneration/outputFormat.ts";
+import { rememberImageFallbackClassification } from "./imageGeneration/fallbackClassification.ts";
 import { prepareFalPreservedOutputOptions } from "./imageGeneration/providerOutputOptions.ts";
 import { handleSDWebUIImageGeneration } from "./imageGeneration/providers/sdWebUI.ts";
 import { handleHyperbolicImageGeneration } from "./imageGeneration/providers/hyperbolic.ts";
@@ -331,7 +332,9 @@ function parseJsonOrNull(value: string): unknown | null {
 export function sanitizeImageProviderError(errorText: string): unknown {
   const parsed = parseJsonOrNull(errorText);
   if (parsed !== null) {
-    return sanitizeUpstreamDetails(parsed) || sanitizeErrorMessage(errorText);
+    const sanitized = sanitizeUpstreamDetails(parsed) || sanitizeErrorMessage(errorText);
+    rememberImageFallbackClassification(parsed, sanitized);
+    return sanitized;
   }
   return sanitizeErrorMessage(errorText);
 }
@@ -432,6 +435,7 @@ const UNVALIDATED_N_FORMATS: ReadonlySet<string> = new Set(["segmind", "sdwebui"
  *   forwarded from `AUTHZ_HEADER_PEER_LOCALITY` (src/server/authz/headers.ts). Only consumed by
  *   spawn-capable providers (e.g. cursor-agent-image) to enforce Hard Rules #15/#17 without
  *   loopback-gating the whole route for every non-spawning image provider.
+ * @param {string} [options.logPath] - Public route for OpenAI-compatible image call logs; defaults to generations.
  * @param {Function|null} [options.rosebudImageHandler] - Rosebud runner injected by the route that
  *   serves it. The engine must not import the CLI or app state, so other callers get a 400.
  */
@@ -451,6 +455,7 @@ export async function handleImageGeneration({
   // established Fal request shape; a preparer selects the schema-driven native path.
   prepareFalInput = null,
   onCredentialsRefreshed = undefined,
+  logPath = "/v1/images/generations",
 }) {
   body = clampPollBody(body);
   // Retirement guards: the retired-provider sets hold bare provider ids only, so testing
@@ -559,6 +564,7 @@ export async function handleImageGeneration({
       log,
       signal,
       longJobs,
+      logPath,
     });
   }
 
@@ -1035,6 +1041,7 @@ export async function handleImageGeneration({
     log,
     signal,
     longJobs,
+    logPath,
   });
 }
 
@@ -1532,6 +1539,7 @@ async function handleOpenAIImageGeneration({
   log,
   signal,
   longJobs,
+  logPath,
 }) {
   const startTime = Date.now();
   body = normalizeOpenAIJpegAlias(provider, body);
@@ -1681,7 +1689,7 @@ async function handleOpenAIImageGeneration({
   // Save call log after result is determined
   saveCallLog({
     method: "POST",
-    path: "/v1/images/generations",
+    path: logPath,
     status: result.status || (result.success ? 200 : 502),
     model: `${provider}/${model}`,
     provider,

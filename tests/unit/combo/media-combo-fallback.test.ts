@@ -252,3 +252,60 @@ for (const [status, error, expected] of [
     assert.equal(calls, expected === "terminal" ? 1 : 2);
   });
 }
+
+for (const [label, failure, expected] of [
+  [
+    "nested quota code",
+    { status: 429, error: { error: { code: "usage_limit_reached", message: "Try again later" } } },
+    "success",
+  ],
+  [
+    "flat rate-limit type",
+    { status: 429, error: { type: "rate_limit_error", message: "Request rejected" } },
+    "success",
+  ],
+  [
+    "structured policy overrides quota",
+    { status: 429, error: { error: { code: "content_filter", message: "Rate limit reached" } } },
+    "terminal",
+  ],
+  [
+    "unknown 429",
+    { status: 429, error: { error: { code: "unknown_error", message: "Rejected" } } },
+    "terminal",
+  ],
+  [
+    "ambiguous quota",
+    { status: 429, error: { code: "usage_limit_reached" }, submissionState: "ambiguous" as const },
+    "terminal",
+  ],
+  [
+    "429 quota metadata only",
+    { status: 429, error: { code: "unknown_error", request: { prompt: "quota" } } },
+    "terminal",
+  ],
+] as const) {
+  test(`Agnes quota-only combo preserves ${label}`, async () => {
+    const dispatched: string[] = [];
+    const result = await runImageComboTargets(
+      [{ modelStr: "codex/primary" }, { modelStr: "agnes/agnes-image-2.5-flash" }],
+      {
+        quotaOnlyFallback: true,
+        resolveProvider: (target) => ({
+          provider: target.modelStr.split("/")[0],
+          model: target.modelStr.split("/")[1],
+        }),
+        resolveCredentials: async () => ({ connectionId: "test" }),
+        isRateLimited: () => false,
+        dispatch: async ({ provider }) => {
+          dispatched.push(provider);
+          return provider === "codex"
+            ? { success: false, ...failure }
+            : { success: true, data: { data: [{ b64_json: "image" }] } };
+        },
+      }
+    );
+    assert.equal(result.outcome, expected);
+    assert.deepEqual(dispatched, expected === "success" ? ["codex", "agnes"] : ["codex"]);
+  });
+}
