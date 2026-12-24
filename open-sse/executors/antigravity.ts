@@ -30,7 +30,7 @@ import {
 import { persistCreditBalance, getAllPersistedCreditBalances } from "@/lib/db/creditBalance";
 import { setConnectionRateLimitUntil } from "@/lib/db/providers";
 import { markAntigravityModelQuotaExhausted } from "../services/antigravityFamilyCooldown.ts";
-import { cleanModelName } from "./antigravity/modelResolution.ts";
+import { cleanModelName, getFreshAccountModelIds } from "./antigravity/modelResolution.ts";
 export { cleanModelName } from "./antigravity/modelResolution.ts";
 import { resolveAntigravityOutputCap } from "./antigravityOutputCap.ts";
 export { MAX_ANTIGRAVITY_OUTPUT_TOKENS } from "./antigravityOutputCap.ts";
@@ -44,6 +44,8 @@ import {
 } from "../services/antigravityProjectPersist.ts";
 import {
   getAntigravityModelFallbacks,
+  isAntigravityEffortTier,
+  isAntigravityEffortTierSelectionEnabled,
   selectAntigravityEffortTier,
 } from "../config/antigravityModelAliases.ts";
 import {
@@ -728,6 +730,9 @@ function resolveAntigravityFallbackChain(input: AntigravityExecuteInput, upstrea
 type AntigravityAttemptContext = {
   url: string;
   model: string;
+  /** Original translated reasoning_effort: lets a 404 discovery-sync retry re-resolve
+   * the account-catalog tier instead of falling back to the unsteered model. */
+  requestedEffort?: unknown;
   /** Pre-serialization headers (built by buildHeaders + mergeUpstreamExtraHeaders) — the
    * credits-retry re-serializes from these, NOT from `finalHeaders` (already fingerprinted). */
   headers: Record<string, string>;
@@ -1149,13 +1154,23 @@ export class AntigravityExecutor extends BaseExecutor {
     } = normalizedBody;
 
     const requestType = _requestType === "image_gen" ? "image_gen" : "agent";
+    // `stripCloudCodeThinkingConfig` deletes reasoning_effort for Claude/gpt-oss/tab
+    // models and specs without thinking, but the client still requested a tier: read
+    // the raw envelope effort so those families steer the same as Gemini ones.
+    const tierEffort = bodyRecord.reasoning_effort;
+    const accountModelIds =
+      isAntigravityEffortTierSelectionEnabled() &&
+      isAntigravityEffortTier(tierEffort) &&
+      credentials?.connectionId
+        ? await getFreshAccountModelIds(credentials.connectionId)
+        : undefined;
     const envelope: AntigravityRequestEnvelope = {
       project: projectId,
       requestId: identity.requestId,
       request: transformedRequest,
       // Opt-in tier steering: with ANTIGRAVITY_EFFORT_TIER_SELECTION the client's
-      // reasoning_effort (destructured above) picks the tier sibling when one exists.
-      model: selectAntigravityEffortTier(upstreamModel, _reasoningEffort),
+      // reasoning_effort picks the tier sibling when one exists.
+      model: selectAntigravityEffortTier(upstreamModel, tierEffort, accountModelIds),
       userAgent: getAntigravityEnvelopeUserAgent(credentials),
       requestType,
       ...stripAntigravityHarnessTelemetry(passthroughFields),
@@ -1670,6 +1685,7 @@ export class AntigravityExecutor extends BaseExecutor {
         const outcome = await this.runAntigravityAttempt({
           url,
           model,
+          requestedEffort: (body as Record<string, unknown> | null | undefined)?.reasoning_effort,
           headers,
           transformedBody,
           credentials,
@@ -1744,6 +1760,7 @@ export class AntigravityExecutor extends BaseExecutor {
     const {
       url,
       model,
+      requestedEffort,
       headers,
       transformedBody,
       credentials,
@@ -1771,7 +1788,8 @@ export class AntigravityExecutor extends BaseExecutor {
       retryAttemptsByUrl[urlIndex],
       physicalSendCounter,
       correlationId,
-      quotaAutoPing
+      quotaAutoPing,
+      requestedEffort
     );
 
     if (quotaAutoPing) return this.finishAntigravityAttempt(ctx, response, finalHeaders);
