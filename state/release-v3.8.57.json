@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b3",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b3-c3d6c9417d74",
+    "candidateSha": "c3d6c9417d741b0d2fedeb7c3a23ae3c4397c3ef",
+    "baseSha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
+    "treeSha": "7e4db7082b9314596fc0d17a2944eb5d299b102a",
+    "prs": [
+      {
+        "n": 23997,
+        "head": "16b05d0643fff7aee39e1b20356bad7ff6339b32",
+        "title": "fix(api): await route params and look up Agent Bridge agents by id",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-24T16:07:15Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-24T16:07:51.489Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
@@ -23,8 +43,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 2,
-    "ciRuns": 2,
+    "batchSeq": 3,
+    "ciRuns": 3,
     "landedPrs": 2,
     "landedBatches": 2,
     "redBatches": 0,
@@ -125,7 +145,23 @@
       ],
       "sha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51615136702"
+    },
+    {
+      "at": "2026-12-24T16:07:54.555Z",
+      "type": "batch-started",
+      "batchId": "b3",
+      "prs": [
+        23997
+      ],
+      "sha": "c3d6c9417d741b0d2fedeb7c3a23ae3c4397c3ef",
+      "detail": "1 PR(s) on 7d6fe892e6f1; window 6",
+      "labeledAt": {
+        "23997": "2026-12-24T16:07:15Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51621350541"
     }
   ],
-  "updatedAt": "2026-12-24T15:30:53.346Z"
+  "updatedAt": "2026-12-24T16:07:56.093Z"
 }
