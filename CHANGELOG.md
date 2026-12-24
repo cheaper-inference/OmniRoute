@@ -1389,6 +1389,7 @@ _By commits in `2d2ca257f9..253d534ead`, author identities consolidated via the 
 - **fix(db):** handle repeated export worker errors and log the SQLite code ([#23840](https://github.com/cheaper-inference/OmniRoute/pull/23840))
 - **fix(ci):** stop two gates from stalling the release merge and failing main after it ([#23962](https://github.com/cheaper-inference/OmniRoute/pull/23962))
 - **fix(ci):** list sensitive-content findings as warnings on the release pull request ([#23972](https://github.com/cheaper-inference/OmniRoute/pull/23972))
+- **fix(api):** the model rules of a key's groups now apply on the embeddings, image, video, moderation, rerank and audio routes and to the targets of a combo. A key no longer reaches, through a combo or one of these routes, a model that its groups do not allow. A group with only deny rules allows no model: add allow rules to it to keep these requests working. A group with no model rules, such as one used only for a budget, is not affected
 
 ### 📝 Maintenance
 
