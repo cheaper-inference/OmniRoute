@@ -1934,6 +1934,19 @@
         "url": "https://outcrawl.ai/legal/terms",
         "checkedAt": "2026-12-24"
       }
+    },
+    {
+      "providerId": "wikipedia-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "Unauthenticated bot requests with a compliant User-Agent header | 200",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+        "checkedAt": "2026-12-24"
+      }
     }
   ],
   "contributorPending": [
@@ -12509,6 +12522,38 @@
           },
           "source": "official-doc",
           "sourceUrl": "https://outcrawl.ai/docs/search/overview",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "wikipedia-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.mediawiki.org/wiki/API:Search",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.mediawiki.org/wiki/API:Search",
           "checkedAt": "2026-12-24"
         }
       ],

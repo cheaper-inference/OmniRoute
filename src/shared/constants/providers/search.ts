@@ -336,4 +336,19 @@ export const SEARCH_PROVIDERS = {
     authHint: "API key (ock_...) from the Outcrawl console",
     serviceKinds: ["webSearch"],
   },
+  "wikipedia-search": {
+    id: "wikipedia-search",
+    alias: "wikipedia-search",
+    name: "Wikipedia",
+    icon: "menu_book",
+    color: "#54595D",
+    textIcon: "W",
+    website: "https://www.wikipedia.org",
+    hasFree: true,
+    // https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits
+    freeNote: "Free, with no key and no monthly cap. Wikimedia limits requests per minute.",
+    authHint:
+      "No API key. Name it as the provider in /v1/search; the MCP tool needs a saved connection, which can stay without a key.",
+    serviceKinds: ["webSearch"],
+  },
 };

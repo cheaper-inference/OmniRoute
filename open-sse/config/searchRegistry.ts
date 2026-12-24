@@ -57,6 +57,11 @@ export interface SearchProviderConfig {
   primaryWhenConfigured?: boolean;
   disabled?: boolean;
   /**
+   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. For keyless
+   * providers, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
+   */
+  honorRetryAfter?: boolean;
+  /**
    * May a CALLER-supplied `provider_options.baseUrl` redirect this provider?
    *
    * Only ever true for a keyless, self-hosted provider. For anything with
@@ -669,6 +674,28 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     timeoutMs: 15_000,
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,
+  },
+
+  // The host is the edition of the request's language; baseUrl is the English default.
+  "wikipedia-search": {
+    id: "wikipedia-search",
+    name: "Wikipedia",
+    baseUrl: "https://en.wikipedia.org/w/api.php",
+    method: "GET",
+    authType: "none",
+    authHeader: "none",
+    costPerQuery: 0,
+    freeMonthlyQuota: 999_999,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 50,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fallbackOnly: true,
+    fixedBaseUrl: true,
+    // https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits
+    honorRetryAfter: true,
   },
 };
 

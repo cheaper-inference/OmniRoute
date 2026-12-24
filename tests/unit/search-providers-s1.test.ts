@@ -9,8 +9,20 @@ import { assertMediaWave, type MediaWaveExpectation } from "./_helpers/mediaProv
 const dataDir = mkdtempSync(join(tmpdir(), "omniroute-search-s1-"));
 process.env.DATA_DIR = dataDir;
 
-const { SEARCH_PROVIDERS: SEARCH_REGISTRY, summarizeSearchFreeQuotas } =
-  await import("../../open-sse/config/searchRegistry.ts");
+const {
+  SEARCH_PROVIDERS: SEARCH_REGISTRY,
+  autoSearchCandidates,
+  summarizeSearchFreeQuotas,
+} = await import("../../open-sse/config/searchRegistry.ts");
+const { buildWikipediaSearchRequest } =
+  await import("../../open-sse/handlers/search/wikipediaSearch.ts");
+const { noteRateLimit, remainingWaitMs } =
+  await import("../../open-sse/handlers/search/keylessBackoff.ts");
+const { orderAutoSearchFallbacks } =
+  await import("../../src/lib/search/codexSearchAutoFallback.ts");
+const { executeWebSearch } = await import("../../src/lib/search/executeWebSearch.ts");
+const { providerAllowsOptionalApiKey } = await import("../../src/shared/constants/providers.ts");
+const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { SEARCH_VALIDATOR_CONFIGS } =
   await import("../../src/lib/providers/validation/searchProviders.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
@@ -39,6 +51,16 @@ const WAVE: MediaWaveExpectation[] = [
     quota: { amount: 200, unit: "queries", period: "month" },
     keyless: false,
   },
+  {
+    id: "wikipedia-search",
+    alias: "wikipedia-search",
+    collection: "SEARCH_PROVIDERS",
+    endpoints: { webSearch: { url: "https://en.wikipedia.org/w/api.php", authHeader: "none" } },
+    hasFree: true,
+    // The no-quota sentinel, which the monthly total leaves out.
+    quota: { amount: 999_999, unit: "queries", period: "month" },
+    keyless: true,
+  },
 ];
 const WAVE_MONTHLY_QUERIES = 1_000 + 200;
 
@@ -52,7 +74,7 @@ test.after(async () => {
 
 const keyFor = (provider: string) => `<${provider}-key>`;
 
-for (const { id } of WAVE) {
+for (const { id } of WAVE.filter(({ keyless }) => !keyless)) {
   test.before(() =>
     createProviderConnection({
       provider: id,
@@ -69,7 +91,7 @@ for (const { id } of WAVE) {
 /** Runs one /v1/search call against a mocked upstream. The test name keeps the cache out. */
 async function search(
   t: TestContext,
-  provider: string,
+  provider: string | undefined,
   upstream: () => Response,
   body: Record<string, unknown> = {}
 ) {
@@ -81,12 +103,14 @@ async function search(
       body: JSON.stringify({ query: t.name, provider, ...body }),
     })
   );
-  const [input, init] = (fetchMock.mock.calls[0]?.arguments ?? []) as Parameters<typeof fetch>;
+  const calls = fetchMock.mock.calls.map((call) => call.arguments as Parameters<typeof fetch>);
+  const [input, init] = calls[0] ?? [];
   return {
     status: response.status,
     data: await response.json(),
-    calls: fetchMock.mock.callCount(),
-    url: new URL(String(input)),
+    calls: calls.length,
+    hosts: calls.map(([target]) => URL.parse(String(target))?.host ?? ""),
+    url: URL.parse(String(input)),
     init: init ?? {},
     headers: new Headers(init?.headers),
   };
@@ -224,6 +248,141 @@ test("the outcrawl key check reads the credit balance", () => {
   assert.equal(url, "https://api.outcrawl.ai/v1/credits");
   assert.equal(init.method, "GET");
   assert.equal(new Headers(init.headers).get("Authorization"), "Bearer probe-key");
+});
+
+const wikipedia = SEARCH_REGISTRY["wikipedia-search"];
+const wikipediaSite = { server: "https://en.wikipedia.org", articlepath: "/wiki/$1" };
+
+test("wikipedia answers an explicit call without a connection and links its articles", async (t) => {
+  const { status, data, url, init, headers } = await search(
+    t,
+    "wikipedia-search",
+    () =>
+      Response.json({
+        query: {
+          general: wikipediaSite,
+          search: [
+            {
+              title: "AC/DC às vezes?",
+              snippet: 'The <span class="searchmatch">band</span> &amp; its &quot;tour&quot;',
+            },
+            { title: "Web search engine", snippet: "" },
+            { snippet: "no title" },
+          ],
+        },
+      }),
+    { offset: 5, max_results: 3 }
+  );
+
+  assert.equal(status, 200, JSON.stringify(data));
+  assert.deepEqual(found(data), [
+    [
+      "AC/DC às vezes?",
+      "https://en.wikipedia.org/wiki/AC/DC_%C3%A0s_vezes%3F",
+      'The band & its "tour"',
+    ],
+    ["Web search engine", "https://en.wikipedia.org/wiki/Web_search_engine", ""],
+  ]);
+  assert.equal(data.usage.search_cost_usd, 0);
+  assert.equal(url.origin + url.pathname, "https://en.wikipedia.org/w/api.php");
+  assert.deepEqual(Object.fromEntries(url.searchParams), {
+    action: "query",
+    format: "json",
+    list: "search",
+    srsearch: t.name,
+    srlimit: "3",
+    sroffset: "5",
+    srprop: "snippet",
+    meta: "siteinfo",
+    siprop: "general",
+  });
+  assert.equal(init.redirect, "error");
+  assert.equal(headers.get("Authorization"), null);
+  // Wikimedia's policy: client name and version, then a contact address in parentheses.
+  assert.match(
+    String(headers.get("User-Agent")),
+    /^OmniRoute\/\d+\.\d+\.\d+\S* \(https:\/\/github\.com\/cheaper-inference\/OmniRoute\)$/
+  );
+});
+
+test("wikipedia language never reaches the host unvalidated", () => {
+  const hostFor = (language?: string) =>
+    new URL(buildWikipediaSearchRequest(wikipedia, { query: "q", maxResults: 5, language }).url)
+      .host;
+  for (const language of [undefined, "", "EN", "../", "evil.com/", "en.attacker", "en-.."]) {
+    assert.equal(hostFor(language), "en.wikipedia.org", String(language));
+  }
+  assert.equal(hostFor("pt"), "pt.wikipedia.org");
+  assert.equal(hostFor("pt-BR"), "pt.wikipedia.org");
+});
+
+test("wikipedia drops results when siteinfo names another host", async (t) => {
+  const { status, data } = await search(t, "wikipedia-search", () =>
+    Response.json({
+      query: {
+        general: { ...wikipediaSite, server: "https://en.wikipedia.org.example.com" },
+        search: [{ title: "Anything", snippet: "" }],
+      },
+    })
+  );
+  assert.equal(status, 200);
+  assert.deepEqual(data.results, []);
+});
+
+test("wikipedia never becomes the automatic pick or the first keyless fallback", async (t) => {
+  const ids = (providers: { id: string }[]) => providers.map(({ id }) => id);
+  assert.ok(!ids(autoSearchCandidates("web")).includes("wikipedia-search"));
+
+  const fallbacks = Object.values(SEARCH_REGISTRY).filter(
+    ({ fallbackOnly, searchTypes }) => fallbackOnly && searchTypes.includes("web")
+  );
+  assert.equal(
+    ids(orderAutoSearchFallbacks(fallbacks, (a, b) => a.costPerQuery - b.costPerQuery)).at(-1),
+    "wikipedia-search"
+  );
+
+  // With every keyed provider out, the call and its failover stay on the older keyless ones.
+  await updateSettings({ blockedProviders: ids(WAVE.filter(({ keyless }) => !keyless)) });
+  t.after(() => updateSettings({ blockedProviders: [] }));
+  const { hosts } = await search(t, undefined, () => new Response("down", { status: 500 }));
+  assert.ok(hosts.length > 0);
+  assert.ok(!hosts.some((host) => host.endsWith("wikipedia.org")), hosts.join());
+});
+
+test("the MCP path refuses wikipedia without a connection", async () => {
+  await assert.rejects(
+    executeWebSearch({ query: "mcp without a connection", provider: "wikipedia-search" }),
+    (error: Error & { status?: number }) => /not configured/.test(error.message)
+  );
+  // The dashboard can store that connection without a key.
+  assert.equal(providerAllowsOptionalApiKey("wikipedia-search"), true);
+});
+
+test("a 429 with Retry-After stops further wikipedia calls until it expires", async (t) => {
+  t.after(() => noteRateLimit("wikipedia-search", "0", 0));
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const limited = () =>
+    new Response("slow down", { status: 429, headers: { "Retry-After": "30" } });
+  const page = () => Response.json({ query: { general: wikipediaSite, search: [] } });
+
+  assert.equal((await search(t, "wikipedia-search", limited)).status, 429);
+  const waiting = await search(t, "wikipedia-search", page);
+  assert.equal(waiting.status, 429);
+  assert.equal(waiting.calls, 0);
+
+  t.mock.timers.setTime(Date.now() + 30_000);
+  const resumed = await search(t, "wikipedia-search", page);
+  assert.equal(resumed.status, 200, JSON.stringify(resumed.data));
+  assert.equal(resumed.calls, 1);
+});
+
+test("the keyless wait defaults to one minute and is capped at ten", () => {
+  noteRateLimit("wait-default", null, 1_000);
+  assert.equal(remainingWaitMs("wait-default", 1_000), 60_000);
+  assert.equal(remainingWaitMs("wait-default", 61_000), 0);
+  noteRateLimit("wait-long", "86400", 1_000);
+  assert.equal(remainingWaitMs("wait-long", 1_000), 600_000);
+  assert.equal(remainingWaitMs("never-limited"), 0);
 });
 
 // Last on purpose: a 500 cools the provider's connection down for the calls that follow.
