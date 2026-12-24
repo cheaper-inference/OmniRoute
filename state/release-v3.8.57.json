@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b2",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b2-7d6fe892e6f1",
+    "candidateSha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
+    "baseSha": "a99a59b189402b0e39f1ebb3b682764ff4c773e0",
+    "treeSha": "c6bf2d76a8fc70c7fe65023f6373c6df53a096f2",
+    "prs": [
+      {
+        "n": 23988,
+        "head": "742c4889bc43c809660097bd740ceb9263f7b7f7",
+        "title": "fix(routing): keep constrained auto pools closed when empty",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-24T15:02:28Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-24T15:03:32.912Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "a99a59b189402b0e39f1ebb3b682764ff4c773e0",
@@ -16,8 +36,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 1,
-    "ciRuns": 1,
+    "batchSeq": 2,
+    "ciRuns": 2,
     "landedPrs": 1,
     "landedBatches": 1,
     "redBatches": 0,
@@ -71,7 +91,23 @@
       ],
       "sha": "a99a59b189402b0e39f1ebb3b682764ff4c773e0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51589471587"
+    },
+    {
+      "at": "2026-12-24T15:03:36.660Z",
+      "type": "batch-started",
+      "batchId": "b2",
+      "prs": [
+        23988
+      ],
+      "sha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
+      "detail": "1 PR(s) on a99a59b18940; window 6",
+      "labeledAt": {
+        "23988": "2026-12-24T15:02:28Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51610464309"
     }
   ],
-  "updatedAt": "2026-12-24T12:57:00.009Z"
+  "updatedAt": "2026-12-24T15:03:38.240Z"
 }
