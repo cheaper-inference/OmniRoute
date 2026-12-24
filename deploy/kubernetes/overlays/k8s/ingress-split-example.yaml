@@ -9,10 +9,14 @@
 # resource, because the two need different authentication. Reported from a
 # production deployment in #12400.
 #
-# To use this, replace ingress.yaml in the overlay's `resources:` with this file
-# and set both hosts. The dashboard Ingress below assumes an external auth
-# provider (oauth2-proxy shown); drop those annotations if you front it another
-# way.
+# To use this, enable the ingress-nginx component, which also lets the controller
+# through the base's default-deny NetworkPolicy, add this file to the overlay's
+# `resources:`, delete the component's own Ingress with a patch, and set both
+# hosts. The guide has the full kustomization ("Exposing the dashboard
+# separately" in docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+#
+# The dashboard Ingress below assumes an external auth provider (oauth2-proxy
+# shown); drop those annotations if you front it another way.
 ---
 # API — no browser auth. Protect it with REQUIRE_API_KEY=true and the /v1 key.
 apiVersion: networking.k8s.io/v1

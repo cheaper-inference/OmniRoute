@@ -585,8 +585,9 @@ Full matrix: `CONTRIBUTING.md` → "Running Tests" and [COVERAGE_PLAN.md](../ops
 | Path                                               | Purpose                                                                                                      |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `deploy/helm/omniroute/`                           | Helm chart (`Chart.yaml`, `values.yaml`, templates for deployment, service, ingress, PVC, secret, configmap) |
-| `deploy/kubernetes/base/`                          | Kustomize base (namespace, deployment, service, PVC, configmap, `secret.example.yaml`)                       |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Cluster-specific overlays (ingress, storage class, resources, probes)                                        |
+| `deploy/kubernetes/base/`                          | Kustomize base (namespace, deployment, service, PVC, configmap, network policy, `secret.example.yaml`)       |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Cluster-specific overlays (storage class, resources, probes)                                                 |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress for ingress-nginx or Traefik, each with its NetworkPolicy allow rule                          |
 
 See [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
