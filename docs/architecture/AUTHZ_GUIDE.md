@@ -119,7 +119,8 @@ supplemented:
 - `POST /api/settings/import-json` skips that re-auth, so it drops every key in
   `IMPORT_STRIPPED_SETTINGS_KEYS` (same file) before writing: the password and
   `currentPassword`, every `SECURITY_IMPACTING_SETTINGS_KEYS` entry, and the
-  dashboard session state (`sessionsValidAfter`, `revokedDashboardSessions`).
+  dashboard session state (`sessionsValidAfter`, `oidcSessionsValidAfter`,
+  `revokedDashboardSessions`).
   Importing an older backup therefore cannot revive a session that a password
   change or a sign-out already ended.
 

@@ -29,8 +29,12 @@ const callback = await import("../../src/app/api/auth/oidc/callback/route.ts");
 const logout = await import("../../src/app/api/auth/logout/route.ts");
 const settingsRoute = await import("../../src/app/api/settings/route.ts");
 const { runAuthzPipeline } = await import("../../src/server/authz/pipeline.ts");
-const { mintDashboardSessionToken, getDashboardJwtSecret, verifyDashboardSessionToken } =
-  await import("../../src/shared/utils/dashboardSessionToken.ts");
+const {
+  OIDC_SESSIONS_VALID_AFTER_SETTING,
+  mintDashboardSessionToken,
+  getDashboardJwtSecret,
+  verifyDashboardSessionToken,
+} = await import("../../src/shared/utils/dashboardSessionToken.ts");
 
 const originalCallbackStore = callback.oidcCallbackInternals.getCookieStore;
 const originalLogoutStore = logout.logoutRouteInternals.getCookieStore;
@@ -517,8 +521,98 @@ for (const minutes of [0, 1440]) {
     assert.equal((await openPage(token)).status, 307);
     assert.equal(refreshes.length, 0);
     assert.equal(storedRows().includes("refreshToken"), false);
+
+    const entries = getAuditLog({ action: "auth.oidc.session_ended" });
+    assert.equal(entries.length, 1);
+    const metadata = entries[0].metadata as Record<string, unknown> | undefined;
+    assert.equal(metadata?.count, 1);
   });
 }
+
+test("raising the interval while a failed check is pending keeps the original deadline", async () => {
+  const token = await signedInSession();
+  onToken = () => ({ status: 503, body: {} });
+  assert.equal((await openPage(token)).status, 200);
+  const pinnedDeadline = grantOf(token)?.deadlineAt;
+  assert.ok(pinnedDeadline);
+
+  await updateSettings({ oidcSessionRevalidationMinutes: 1440 });
+  assert.equal(grantOf(token)?.deadlineAt, pinnedDeadline);
+  assert.ok(await isLive(token), "still inside the original grace period");
+
+  // Once the original deadline passes, the longer interval does not extend it.
+  assert.ok(sessions.updateOidcSessionGrant(jtiOf(token), { deadlineAt: Date.now() - 1 }));
+  assert.equal(await isLive(token), false);
+  onToken = async () => ({ body: { access_token: "a", id_token: await idToken() } });
+  assert.equal((await openPage(token)).status, 307);
+  assert.equal(refreshes.length, 1, "no refresh after the original deadline passed");
+  assert.equal(storedRows().includes("refreshToken"), false);
+});
+
+test("off, on, off: OIDC sessions opened before enabling revalidation stay ended", async () => {
+  await updateSettings(oidcSettings(0));
+  const { token } = await signIn();
+  const olderOidc = await new SignJWT({ authenticated: true, oidc: true })
+    .setProtectedHeader({ alg: "HS256" })
+    .setJti(crypto.randomUUID())
+    .setIssuedAt(Math.floor(Date.now() / 1000) - 60)
+    .setExpirationTime("30d")
+    .sign(getDashboardJwtSecret()!);
+  const passwordSession = await mintDashboardSessionToken(getDashboardJwtSecret()!);
+  assert.ok(await isLive(token));
+  assert.ok(await isLive(olderOidc));
+
+  const patchResponse = await settingsRoute.PATCH(
+    new Request("http://localhost/api/settings", {
+      method: "PATCH",
+      headers: { "content-type": "application/json", cookie: `auth_token=${passwordSession}` },
+      body: JSON.stringify({
+        currentPassword: "bootstrap-secret",
+        oidcSessionRevalidationMinutes: INTERVAL_MINUTES,
+      }),
+    })
+  );
+  assert.equal(patchResponse.status, 200);
+  assert.equal(OIDC_SESSIONS_VALID_AFTER_SETTING in (await patchResponse.json()), false);
+
+  const getResponse = await settingsRoute.GET(
+    new Request("http://localhost/api/settings", {
+      headers: { cookie: `auth_token=${passwordSession}` },
+    })
+  );
+  assert.equal(getResponse.status, 200);
+  assert.equal(OIDC_SESSIONS_VALID_AFTER_SETTING in (await getResponse.json()), false);
+
+  assert.equal(await isLive(token), false);
+  assert.equal(await isLive(olderOidc), false);
+  assert.ok(await isLive(passwordSession));
+
+  await updateSettings({ oidcSessionRevalidationMinutes: 0 });
+  assert.equal(await isLive(token), false);
+  assert.equal(await isLive(olderOidc), false);
+  assert.ok(await isLive(passwordSession));
+});
+
+test("on, off, on, off: a previously checked OIDC session stays ended after re-enabling", async () => {
+  await updateSettings(oidcSettings(INTERVAL_MINUTES));
+  const { token } = await signIn();
+  assert.ok(await isLive(token));
+
+  await updateSettings({ oidcSessionRevalidationMinutes: 0 });
+  assert.ok(await isLive(token));
+  assert.equal(storedRows().includes("refreshToken"), false);
+
+  await updateSettings({ oidcSessionRevalidationMinutes: INTERVAL_MINUTES });
+  assert.equal(await isLive(token), false);
+
+  await updateSettings({ oidcSessionRevalidationMinutes: 0 });
+  assert.equal(await isLive(token), false);
+
+  // A new sign-in afterwards still succeeds.
+  const { token: fresh } = await signIn();
+  assert.ok(fresh);
+  assert.ok(await isLive(fresh));
+});
 
 test("saving the same interval does not end an idle session", async () => {
   const token = await signedInSession();

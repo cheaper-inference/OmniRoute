@@ -14,10 +14,13 @@
  */
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import {
-  OIDC_REVALIDATION_GRACE_MS,
   OIDC_SESSION_CLAIM,
+  OIDC_SESSIONS_VALID_AFTER_SETTING,
   oidcRevalidationIntervalMs,
+  oidcSessionDeadlineAt,
 } from "./oidcSession";
+
+export { OIDC_SESSIONS_VALID_AFTER_SETTING };
 
 export const DASHBOARD_SESSION_COOKIE = "auth_token";
 export const DASHBOARD_SESSION_CLAIM = "authenticated";
@@ -86,7 +89,7 @@ export async function mintDashboardSessionToken(
   const jti = options.jti || crypto.randomUUID();
   const exp = now + dashboardSessionMaxAgeSeconds();
   const { reserveDashboardSessionExpiry } = await import("@/lib/db/dashboardSessions");
-  reserveDashboardSessionExpiry(jti, exp);
+  reserveDashboardSessionExpiry(jti, exp, { oidc: options.oidc === true });
   return new SignJWT(sessionClaims(options))
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt(refreshing ? options.iat : now)
@@ -147,9 +150,12 @@ async function oidcSessionStillValid(payload: JWTPayload): Promise<boolean> {
       (await getCachedSettings()) as Record<string, unknown>
     );
     if (intervalMs === 0) return true;
-    const { readOidcSessionCheckedAt } = await import("@/lib/db/dashboardSessions");
-    const checkedAt = payload.jti ? readOidcSessionCheckedAt(payload.jti) : null;
-    return checkedAt !== null && Date.now() < checkedAt + intervalMs + OIDC_REVALIDATION_GRACE_MS;
+    const { readOidcSessionFreshness } = await import("@/lib/db/dashboardSessions");
+    const freshness = payload.jti ? readOidcSessionFreshness(payload.jti) : null;
+    return (
+      freshness !== null &&
+      Date.now() < oidcSessionDeadlineAt(freshness.checkedAt, intervalMs, freshness.deadlineAt)
+    );
   } catch {
     return false;
   }
@@ -167,6 +173,15 @@ async function isDashboardSessionEnded(payload: JWTPayload, token: string): Prom
 
     const validAfter = settings[SESSIONS_VALID_AFTER_SETTING];
     if (typeof validAfter === "number" && (payload.iat ?? 0) < validAfter) return true;
+
+    const oidcValidAfter = settings[OIDC_SESSIONS_VALID_AFTER_SETTING];
+    if (
+      payload[OIDC_SESSION_CLAIM] === true &&
+      typeof oidcValidAfter === "number" &&
+      (payload.iat ?? 0) < oidcValidAfter
+    ) {
+      return true;
+    }
 
     const revoked = settings[REVOKED_SESSIONS_SETTING];
     if (

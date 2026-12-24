@@ -2,9 +2,9 @@ import type { JWTPayload } from "jose";
 import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { getDbInstance } from "./core";
 import {
-  OIDC_REVALIDATION_GRACE_MS,
   OIDC_REVALIDATION_SETTING,
   oidcRevalidationIntervalMs,
+  oidcSessionDeadlineAt,
 } from "@/shared/utils/oidcSession";
 import { decrypt, encrypt, looksEncrypted } from "./encryption";
 import type { SqliteAdapter } from "./adapters/types";
@@ -28,13 +28,17 @@ export type OidcSessionGrant = {
   /** Last successful check, and the earliest retry after a failed one (unix milliseconds). */
   checkedAt: number;
   retryAt?: number;
+  /** Final deadline frozen on a failed check so raising the interval cannot extend it. */
+  deadlineAt?: number;
   /** Failure reason recorded on retry so the end-of-grace audit keeps distinct causes. */
   retryReason?: string;
 };
 
 // The grant lives inside the session row on purpose: ending the session rewrites the row without
 // it, so the token cannot outlive a sign-out, and pruning removes both together.
-type Lifetime = { exp: number; revoked: boolean; oidc?: OidcSessionGrant };
+// `oidcSession` marks OIDC sessions even while revalidation is off so turning the mode on can
+// permanently revoke sessions issued in the same second as the cutoff.
+type Lifetime = { exp: number; revoked: boolean; oidcSession?: boolean; oidc?: OidcSessionGrant };
 
 function sessionKey(payload: JWTPayload, token: string): string {
   return typeof payload.jti === "string" && payload.jti.length > 0
@@ -83,14 +87,24 @@ export function isDashboardSessionRevoked(payload: JWTPayload, token: string): b
  * logout either sees this reservation or prevents it; no later cookie can outlive
  * its revocation. Individual rows avoid lost array updates and capacity eviction.
  */
-export function reserveDashboardSessionExpiry(jti: string, exp: number): void {
+export function reserveDashboardSessionExpiry(
+  jti: string,
+  exp: number,
+  options?: { oidc?: boolean }
+): void {
   const db = getDbInstance();
   db.immediate(() => {
     pruneExpired(db);
     const key = `jti:${jti}`;
     const current = read(db, key);
     if (current?.revoked) throw new Error("Dashboard session has ended");
-    write(db, key, { ...current, exp: Math.max(exp, current?.exp ?? 0), revoked: false });
+    const oidcSession = options?.oidc === true || current?.oidcSession === true;
+    write(db, key, {
+      ...current,
+      exp: Math.max(exp, current?.exp ?? 0),
+      revoked: false,
+      ...(oidcSession ? { oidcSession: true } : {}),
+    });
   });
   db.flush?.();
 }
@@ -120,11 +134,13 @@ export function readOidcSessionGrant(jti: string): OidcSessionGrant | null {
   return { ...record.oidc, refreshToken: decrypt(record.oidc.refreshToken) ?? null };
 }
 
-/** Last successful check time of a live OIDC session, without decrypting its refresh token. */
-export function readOidcSessionCheckedAt(jti: string): number | null {
+/** Last check time and optional pinned failure deadline, without decrypting the refresh token. */
+export function readOidcSessionFreshness(
+  jti: string
+): { checkedAt: number; deadlineAt?: number } | null {
   const record = read(getDbInstance(), `jti:${jti}`);
   if (!record?.oidc || record.revoked || !Number.isFinite(record.oidc.checkedAt)) return null;
-  return record.oidc.checkedAt;
+  return { checkedAt: record.oidc.checkedAt, deadlineAt: record.oidc.deadlineAt };
 }
 
 /**
@@ -158,34 +174,67 @@ function isRevalidationOn(db: SqliteAdapter): boolean {
   return storedRevalidationIntervalMs(db) > 0;
 }
 
+export type OidcIntervalTransition = {
+  /** True when the mode moved from off (0) to on (> 0). */
+  startedRevalidation: boolean;
+  /** Number of OIDC sessions revoked by this transition. */
+  endedCount: number;
+};
+
 /**
- * Before a new revalidation interval is stored: end every OIDC session already past its old
- * deadline and delete its refresh token. Otherwise turning the mode off, or lengthening the
- * interval, would make a lapsed session valid again without a new provider check.
+ * Reconcile live OIDC sessions before a new revalidation interval is stored:
+ * - Turning the mode on (`0 -> >0`) revokes existing OIDC sessions (alongside the settings cutoff).
+ * - Changing an active interval (`>0 -> other`) revokes sessions already past their old deadline
+ *   so turning the mode off or lengthening the interval cannot revive them without a check.
  */
 export function revokeLapsedOidcSessions(
   db: SqliteAdapter,
   nextIntervalMs: number,
   now = Date.now()
-): void {
+): OidcIntervalTransition {
   const intervalMs = storedRevalidationIntervalMs(db);
-  if (intervalMs === 0 || intervalMs === nextIntervalMs) return;
+  if (intervalMs === nextIntervalMs) return { startedRevalidation: false, endedCount: 0 };
+  if (intervalMs === 0) {
+    return { startedRevalidation: true, endedCount: revokeExistingOidcSessions(db) };
+  }
   const rows = db
     .prepare(
       "SELECT key FROM key_value WHERE namespace = ? AND json_extract(value, '$.oidc') IS NOT NULL"
     )
     .all(NAMESPACE) as { key: string }[];
+  let endedCount = 0;
   for (const row of rows) {
-    let record: Lifetime | null;
-    try {
-      record = read(db, row.key);
-    } catch {
-      continue;
-    }
+    const record = readQuietly(db, row.key);
     const grant = record?.oidc;
     if (!record || !grant || record.revoked || !Number.isFinite(grant.checkedAt)) continue;
-    if (now < grant.checkedAt + intervalMs + OIDC_REVALIDATION_GRACE_MS) continue;
+    if (now < oidcSessionDeadlineAt(grant.checkedAt, intervalMs, grant.deadlineAt)) continue;
     write(db, row.key, { exp: record.exp, revoked: true });
+    endedCount += 1;
+  }
+  return { startedRevalidation: false, endedCount };
+}
+
+function revokeExistingOidcSessions(db: SqliteAdapter): number {
+  const rows = db
+    .prepare(
+      "SELECT key FROM key_value WHERE namespace = ? AND (json_extract(value, '$.oidcSession') = 1 OR json_extract(value, '$.oidc') IS NOT NULL)"
+    )
+    .all(NAMESPACE) as { key: string }[];
+  let endedCount = 0;
+  for (const row of rows) {
+    const record = readQuietly(db, row.key);
+    if (!record || record.revoked) continue;
+    write(db, row.key, { exp: record.exp, revoked: true });
+    endedCount += 1;
+  }
+  return endedCount;
+}
+
+function readQuietly(db: SqliteAdapter, key: string): Lifetime | null {
+  try {
+    return read(db, key);
+  } catch {
+    return null;
   }
 }
 

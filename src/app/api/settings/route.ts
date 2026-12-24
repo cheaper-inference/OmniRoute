@@ -47,6 +47,7 @@ import { deriveSettingsAuditActor, emitSettingsFailureAudit } from "@/lib/api/se
 import { isAuthRequired } from "@/shared/utils/apiAuth";
 import {
   DASHBOARD_SESSION_COOKIE,
+  OIDC_SESSIONS_VALID_AFTER_SETTING,
   REVOKED_SESSIONS_SETTING,
   SESSIONS_VALID_AFTER_SETTING,
   dashboardSessionMaxAgeSeconds,
@@ -205,6 +206,7 @@ export async function GET(request: Request) {
     const {
       password,
       [SESSIONS_VALID_AFTER_SETTING]: _sessionsValidAfter,
+      [OIDC_SESSIONS_VALID_AFTER_SETTING]: _oidcSessionsValidAfter,
       [REVOKED_SESSIONS_SETTING]: _revokedSessions,
       ...safeSettings
     } = settings;
@@ -798,6 +800,7 @@ export async function PATCH(request: Request) {
     const {
       password,
       [SESSIONS_VALID_AFTER_SETTING]: _sessionsValidAfter,
+      [OIDC_SESSIONS_VALID_AFTER_SETTING]: _oidcSessionsValidAfter,
       [REVOKED_SESSIONS_SETTING]: _revokedSessions,
       // A JSON import can store an unknown setting named `ignoredKeys`. Only this request's
       // dropped keys may fill the response field.

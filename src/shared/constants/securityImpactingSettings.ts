@@ -83,13 +83,15 @@ export const SECURITY_IMPACTING_SETTINGS_KEYS = [
 
 /**
  * Dashboard session state written by the server, never by an operator: the cutoff a password
- * change sets (`SESSIONS_VALID_AFTER_SETTING`) and the ids of signed-out sessions
- * (`REVOKED_SESSIONS_SETTING`), both in `src/shared/utils/dashboardSessionToken.ts`. Kept as
+ * change sets (`SESSIONS_VALID_AFTER_SETTING`), the cutoff enabling OIDC revalidation sets
+ * (`OIDC_SESSIONS_VALID_AFTER_SETTING`), and the ids of signed-out sessions
+ * (`REVOKED_SESSIONS_SETTING`), all in `src/shared/utils/dashboardSessionToken.ts`. Kept as
  * literals so this constants module does not pull in `jose`; the names are pinned to those
  * constants by `tests/unit/settings-import-json-session-state.test.ts`.
  */
 export const DASHBOARD_SESSION_STATE_SETTINGS_KEYS = [
   "sessionsValidAfter",
+  "oidcSessionsValidAfter",
   "revokedDashboardSessions",
 ] as const;
 

@@ -17,9 +17,9 @@ import {
 import { getCachedSettings } from "@/lib/db/readCache";
 import { readSignedDashboardSessionToken } from "@/shared/utils/dashboardSessionToken";
 import {
-  OIDC_REVALIDATION_GRACE_MS,
   OIDC_SESSION_CLAIM,
   oidcRevalidationIntervalMs,
+  oidcSessionDeadlineAt,
 } from "@/shared/utils/oidcSession";
 import {
   discoverOidcEndpoints,
@@ -93,27 +93,39 @@ async function checkSession(
   const grant = readOidcSessionGrant(jti);
   if (!grant) return;
   const dueAt = grant.checkedAt + intervalMs;
-  const graceEndsAt = dueAt + OIDC_REVALIDATION_GRACE_MS;
+  const graceEndsAt = oidcSessionDeadlineAt(grant.checkedAt, intervalMs, grant.deadlineAt);
   const startedAt = Date.now();
-  if (startedAt < dueAt) return;
-  // retryAt means the last attempt failed. After the grace period such a session is over, even if
-  // the provider answers again. An idle session has no failed attempt and is checked as usual.
+  // retryAt means the last attempt failed. That deadline is final even if the interval is raised,
+  // and retries stay on the retry schedule until a check succeeds or the deadline passes.
   if (grant.retryAt !== undefined) {
     if (startedAt >= graceEndsAt) {
       return endSession(session, jti, token, unavailableEndReason(grant.retryReason));
     }
     if (startedAt < grant.retryAt) return;
+  } else if (startedAt < dueAt) {
+    return;
   }
 
   const result = await askProvider(jti, grant, readOidcDashboardConfig(settings));
   const now = Date.now();
   if (result.outcome === "valid") {
-    updateOidcSessionGrant(jti, { checkedAt: now, retryAt: undefined, retryReason: undefined });
+    updateOidcSessionGrant(jti, {
+      checkedAt: now,
+      retryAt: undefined,
+      retryReason: undefined,
+      deadlineAt: undefined,
+    });
   } else if (result.outcome === "ended") {
     endSession(session, jti, token, result.reason);
   } else if (now >= graceEndsAt) {
     endSession(session, jti, token, unavailableEndReason(result.reason));
-  } else if (updateOidcSessionGrant(jti, { retryAt: now + RETRY_MS, retryReason: result.reason })) {
+  } else if (
+    updateOidcSessionGrant(jti, {
+      retryAt: now + RETRY_MS,
+      retryReason: result.reason,
+      deadlineAt: graceEndsAt,
+    })
+  ) {
     console.warn(`[auth] OIDC session check got no decision (${result.reason}); will retry`);
   }
 }
