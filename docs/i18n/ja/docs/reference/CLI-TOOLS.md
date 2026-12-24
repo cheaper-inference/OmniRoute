@@ -800,14 +800,14 @@ omniroute completion                   # シェル補完を生成
 トークンを含む OmniRoute URL の、そのまま貼り付けて使用できる例：
 
 ```txt
-トークンの例: sk-a3ab3c080beaee3a-69f4a4-070d71af
+トークンの例: sk-your-omniroute-api-key
 
 標準 OpenAI ベース URL: http://localhost:20128/v1
-VS Code モデル: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code チャット: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code レスポンス: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama タグ: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama チャット: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+VS Code モデル: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code チャット: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code レスポンス: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama タグ: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama チャット: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---
