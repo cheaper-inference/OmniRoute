@@ -1,1 +1,0 @@
-- **fix(onboarding):** the first-run wizard can add Google AI again. It sent the provider id `google`, which the server refused with "Invalid provider"; it now sends `gemini`.
