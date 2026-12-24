@@ -1121,3 +1121,73 @@ test(
     });
   }
 );
+
+// Runs the full scan in a throwaway root with a fake gitleaks that finds nothing, so the exit
+// code depends only on whether the tracked root files could be listed.
+function scanRootWithEmptyGitleaks(prepare: (repo: string) => void) {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "secret-scan-root-"));
+  try {
+    const repo = path.join(work, "repo");
+    const binDir = path.join(work, "fake-bin");
+    fs.mkdirSync(path.join(repo, "src"), { recursive: true });
+    fs.mkdirSync(binDir);
+    fs.writeFileSync(path.join(binDir, "gitleaks"), "#!/bin/sh\nprintf '[]\\n'\n", {
+      mode: 0o755,
+    });
+    prepare(repo);
+    const result = spawnSync(process.execPath, [scanner, "--quiet"], {
+      cwd: repo,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: [binDir, process.env.PATH].join(path.delimiter),
+        GIT_CEILING_DIRECTORIES: fs.realpathSync(work),
+      },
+    });
+    assert.ifError(result.error);
+    return result;
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+}
+
+test(
+  "dir scan: a git ls-files failure inside a Git checkout fails the gate (exit 2, no count)",
+  { skip: process.platform === "win32" },
+  () => {
+    const breakages: Record<string, (repo: string) => void> = {
+      "unreadable index": (repo) => {
+        initScanRepo(repo);
+        writeStagedFixture(repo, "root-tracked.txt", "tracked root file\n");
+        fs.writeFileSync(path.join(repo, ".git", "index"), "not an index");
+      },
+      "checkout that git cannot open": (repo) => {
+        fs.writeFileSync(path.join(repo, ".git"), "gitdir: ./missing\n");
+      },
+    };
+    for (const [label, prepare] of Object.entries(breakages)) {
+      const result = scanRootWithEmptyGitleaks(prepare);
+      assert.equal(result.status, 2, `${label}: ${result.stderr}`);
+      assert.match(
+        result.stderr,
+        /ERRO ao listar os arquivos rastreados da raiz \(git ls-files\): \S/,
+        label
+      );
+      assert.doesNotMatch(result.stdout, /secretFindings=/, label);
+    }
+  }
+);
+
+test(
+  "dir scan: outside a Git checkout the root files are skipped with a warning (exit 0)",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = scanRootWithEmptyGitleaks(() => {});
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(
+      result.stderr,
+      /AVISO: fora de uma cópia do Git; varredura dos arquivos da raiz ignorada/
+    );
+    assert.match(result.stdout, /^secretFindings=0$/m);
+  }
+);

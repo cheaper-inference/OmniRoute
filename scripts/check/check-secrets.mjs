@@ -77,7 +77,10 @@ export const SECRET_SCAN_LOCATIONS = Object.freeze([
 
 /**
  * Lists tracked files whose path has no directory component (repository root).
- * Returns an empty list outside a Git checkout or when git cannot read the index.
+ * Outside a Git checkout there is no index to read: warns and returns an empty list.
+ * Inside one, a `git ls-files` failure throws, so the scan never passes with the root
+ * files unread. `.git` is looked up on disk because git itself can be what fails (missing
+ * binary, repository owned by another user); the scan runs from the repository root.
  *
  * @param {string} root
  * @returns {string[]}
@@ -88,7 +91,16 @@ export function listTrackedRootFiles(root = ROOT) {
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
   });
-  if (result.status !== 0 || typeof result.stdout !== "string") return [];
+  if (result.status !== 0 || typeof result.stdout !== "string") {
+    if (fs.existsSync(path.join(root, ".git"))) {
+      const detail = result.error?.message ?? String(result.stderr ?? "").trim();
+      throw new Error(detail.slice(0, 500) || `git exited with status ${result.status}`);
+    }
+    process.stderr.write(
+      "[check-secrets] AVISO: fora de uma cópia do Git; varredura dos arquivos da raiz ignorada.\n"
+    );
+    return [];
+  }
   return result.stdout
     .split("\0")
     .filter((file) => file && !file.includes("/") && !file.includes("\\"))
@@ -420,7 +432,16 @@ function main() {
 
   // Resolver os diretórios de fonte que realmente existem (robusto se um sumir).
   const scanDirs = SECRET_SCAN_DIRS.filter((d) => fs.existsSync(path.join(ROOT, d)));
-  const rootFiles = listTrackedRootFiles();
+  let rootFiles;
+  try {
+    rootFiles = listTrackedRootFiles();
+  } catch (listErr) {
+    process.stderr.write(
+      `[check-secrets] ERRO ao listar os arquivos rastreados da raiz (git ls-files): ${listErr.message}\n`
+    );
+    process.exitCode = 2;
+    return;
+  }
 
   const targets = scanDirs.map((dir) => ({ path: dir, label: dir, cwd: ROOT }));
   let rootScanDir = null;
