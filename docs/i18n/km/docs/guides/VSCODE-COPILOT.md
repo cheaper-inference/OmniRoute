@@ -12,9 +12,9 @@
 | **ដំឡើង (បើក VSX)**        | [បើក VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — តម្រូវឱ្យមានអ្នកផ្ដល់គំរូភាសាដែលត្រូវគ្នានិងការជជែក APIs |
 | **ប្រភព / បញ្ហា**          | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                            |
 | **ទាមទារ**                 | VS លេខកូដ 1.104 + (1.122 + ដើម្បីប្រើវាដោយគ្មានការចូល GitHub ឬគម្រោង Copilot )                                                |
-| **ការចេញផ្សាយបច្ចុប្បន្ន** | OmniCopilot v1.5.3 នៅលើហាងទាំងពីរ (ចេញផ្សាយ 2026-11-29)                                                                       |
+| **ការចេញផ្សាយបច្ចុប្បន្ន** | OmniCopilot v1.5.5 នៅលើហាងទាំងពីរ (ចេញផ្សាយ 2026-12-13)                                                                       |
 
-រក្សាទុករូបថតនៅលើ** 2026-12-02 (13:25 UTC)** ការចេញផ្សាយបច្ចុប្បន្ន៖** ការដំឡើង 54,469 ទីផ្សារ** និង** 23,856 បើកការទាញយក VSX** . ទាំងនេះគឺជារង្វាស់ហាងផ្សេងៗគ្នា មិនមែនជាចំនួនអ្នកប្រើប្រាស់រួមបញ្ចូលគ្នាទេ។ ប្រភព៖ [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) និង [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest) ។
+រក្សាទុករូបថតនៅលើ** 2026-12-02 (13:25 UTC)** ការចេញផ្សាយបច្ចុប្បន្ន៖** ការដំឡើង 54,469 Marketplace** និង** 23,856 បើកការទាញយក VSX** . ទាំងនេះគឺជារង្វាស់ហាងផ្សេងៗគ្នា មិនមែនជាចំនួនអ្នកប្រើប្រាស់រួមបញ្ចូលគ្នាទេ។ ប្រភព៖ [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) និង [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest) ។
 
 ភាពអាចរកបាននៃការបើក VSX មិនបង្កើតភាពឆបគ្នាជាមួយកម្មវិធីនិពន្ធនីមួយៗដោយប្រើបញ្ជីឈ្មោះនោះទេ។ ពិនិត្យការគាំទ្រការជជែក និងភាសាគំរូរបស់កម្មវិធីនិពន្ធ API ។
 

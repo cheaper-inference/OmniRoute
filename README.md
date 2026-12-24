@@ -10,7 +10,7 @@
 
 **~11.8B\* free tokens a month. 541 providers, 78 with free access. 311 distinct free models.**
 
-OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` API, along with your paid keys and any custom OpenAI-compatible or Anthropic endpoint endpoint. It picks a route for each request and moves to the next provider when one hits its limit. It tracks every quota, so you know what is left, and prompt compression makes each quota last longer. All of it is free and open source.
+OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` API, along with your paid keys and any custom OpenAI-compatible or Anthropic endpoint. It picks a route for each request and moves to the next provider when one hits its limit. It tracks every quota, so you know what is left, and prompt compression makes each quota last longer. All of it is free and open source.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
@@ -53,7 +53,7 @@ OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` AP
 
 > **Everything here is free. The live catalog asks for one GitHub star. Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live data.**
 > <br/>
-> <br/> Bring your own provider accounts.** These are third-party free tiers, not a token grant from OmniRoute. Sign up, get credentials where a provider asks for them, and connect the ones you can use. Each provider sets its own limits, availability and terms.
+> <br/> **Bring your own provider accounts.** These are third-party free tiers, not a token grant from OmniRoute. Sign up, get credentials where a provider asks for them, and connect the ones you can use. Each provider sets its own limits, availability and terms.
 > Animated summary of the live `/dashboard/free-tiers` page. How each figure is counted: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
 > <br/> <sub>Catalog last audited on 2026-12-16. The figures move both ways. A provider ends a free tier and the real number drops. A new one lands and it climbs. We publish what the catalog computes, never a rounded-up best case.</sub>
 
@@ -167,7 +167,7 @@ OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` AP
 
 ## The Gateway Keeps Growing
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="The OmniRoute release rail. Prepare window: v3.8.50 to v3.8.53 (registry, decomposition, headless mode) and v3.8.54 (release infrastructure, last prepare release). Validate window, fixes, docs, translations and provider updates only: v3.8.55 characterization tests and boundaries, v3.8.56 canary and performance baseline, v3.8.57 security and compliance sweep, v3.8.58 dry run of the 3.9.0 cut, v3.8.59 final freeze and GO/NO-GO. Then v3.9.0 LTS: the stable/v3 line, with v4 opening on develop. There is no v3.8.60."/>
+<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="The OmniRoute release rail. Prepare window: v3.8.50 to v3.8.53 (registry, decomposition, headless mode) and v3.8.54 (release infrastructure, last prepare release). Validate window, fixes first with improvements still landing: v3.8.55 characterization tests and boundaries, v3.8.56 canary and performance baseline, v3.8.57 security and compliance sweep, v3.8.58 dry run of the 3.9.0 cut, v3.8.59 final freeze and GO/NO-GO. Then v3.9.0 LTS: the stable/v3 line, with v4 opening on develop. There is no v3.8.60."/>
 
 <p align="center"><b><a href="ROADMAP.md">Roadmap</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Release strategy</a> · <a href="docs/ops/LTS_GO_NO_GO.md">LTS GO/NO-GO checklist</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS support window</a></p>
 
@@ -340,7 +340,7 @@ Banned, expired and out-of-credit connections are terminal states, not cooldowns
 
 ## What Sets OmniRoute Apart
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 541 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 129 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 541 providers, 140+ providers with a free offer, 22 routing strategies, 13-engine token compression, built-in MCP server with 129 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
 <sub>📊 Full methodology &amp; per-feature detail vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -494,19 +494,31 @@ The numbers above come from the catalog shipped with this release. Radar can sho
 
 ## What's New
 
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+Latest release. [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56).
+
+- **Budget rules.** Set spending caps per person on API-key groups, with shared pools and personal overrides. Nothing changes until you create a rule. [Budget Rules](docs/guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Claude 5.6 models.** Claude Opus 5.6 and Claude Sonnet 5.6 are available on Anthropic, Claude Code, Amazon Bedrock and Vertex AI. The default models stay the same. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **Persistent reasoning.** Opt in to Persistent mode on `/v1/responses` for the Codex app-server and OpenAI API-key connections, so one request can keep reasoning for up to 24 hours. Use streaming in this version. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi.** Set up and launch `omp` from the CLI, and pick a model for each of its roles in the dashboard. [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **Search and OCR.** Use the DeepSeek Search and Fetch APIs, or send documents to OCR.space, LlamaParse, Datalab, Unstructured and Nutrient. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **Speech and local models.** Text-to-speech adds Azure AI Speech, Vercel AI Gateway and local Ollama. Jan, KoboldCpp, GPT4All, SGLang and TabbyAPI join as local chat runtimes. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **Operations.** A webhook names the account that failed authentication. When the server is short on resources, background requests are refused before interactive ones. [Webhooks](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+`omniroute launch` for coding tools, cost and token limits per API key, optional passkey sign-in, an opt-in quota page for key holders, time-based combo schedules and a Radar that no longer needs a supporter key. [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55).
+
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-Latest release. [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
-
-- **Account routing.** Mark Auto combo accounts Preferred, Normal, Reserve or Excluded. Enable failover to a sibling account when the preferred one is slow to respond. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **New combo strategies.** `expiry-first` prioritizes quota near expiry. `jev` uses System One to pick a target and its fallbacks. [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **Combos by endpoint.** Set separate targets and strategies for chat, search and fetch, embeddings, rerank, images, video, music, OCR and audio. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **Agentic pipelines.** Repeated tool rounds with unchanged results or consecutive failures return control to the planner. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **API key controls.** Save reusable policies without secrets and set rolling five-hour spending limits per key. [Key Templates](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **Provider sign-in.** Use Sign in with ChatGPT for the public Responses API or sign in to Microsoft 365 Copilot with a work or school account. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **New providers.** Replicate adds chat, alongside new connectors for Cerebrium, Hetzner Inference and Grokified. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+Account preferences for Auto combos, the `expiry-first` and `jev` strategies, combos by endpoint, reusable API key policies and sign-in with ChatGPT or Microsoft 365 Copilot. [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
 
 <a id="v3853"></a>
 
@@ -1390,13 +1402,14 @@ Snapshot of 2026-12-23: **4,028 unique videos** (YouTube 2,528 · TikTok 825 · 
 
 <br/>
 <br/>
+
 ## Tech Stack
 
-What OmniRoute is built with, as declared in [`package.json`](package.json) on `release/v3.8.55`.
+What OmniRoute is built with, as declared in [`package.json`](package.json) on `release/v3.8.56`.
 
 <table>
   <tr><th align="left">Layer</th><th align="left">Technology</th></tr>
-  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x from 22.22.2, and 24.x to 26.x). Bun 1.4.2 is pinned only to run a few build scripts and a best-effort compatibility path; it is not a supported runtime</td></tr>
+  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x from 22.22.2, and 24.x to 26.x). Bun 1.4.5 is pinned only to run a few build scripts and a best-effort compatibility path; it is not a supported runtime</td></tr>
   <tr><td nowrap><b>Language</b></td><td>TypeScript 6 for the app and the streaming engine (<code>src/</code> and <code>open-sse/</code>); the <code>omniroute</code> CLI in <code>bin/</code> is ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, with the vendored Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
   <tr><td nowrap><b>Database</b></td><td>SQLite with WAL journaling through better-sqlite3, with a driver fallback chain — 178 modules in <code>src/lib/db/</code>, 281 migrations</td></tr>

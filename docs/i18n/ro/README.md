@@ -6,49 +6,146 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="Panoul de control OmniRoute" width="820"/>
-</picture>
-
-<br/>
-<br/>
+<a id="omniroute--the-free-ai-gateway"></a>
 
 # OmniRoute — Gateway-ul AI gratuit
 
 **Creat de [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nu te opri niciodată din programat. Fiecare instrument AI → 412 de furnizori — peste 130 cu o ofertă gratuită — printr-un singur endpoint. Claude Code, Codex, Cursor, Cline, Copilot și Antigravity către Claude / GPT / Gemini GRATUITE, cu fallback automat. Compresia combinată RTK + Caveman economisește 15–95% din tokenuri (~89% în medie) — nu atinge niciodată limitele. 412 de furnizori AI · peste 130 cu o ofertă gratuită · 22 de strategii de rutare · începi cu $0. ~11,7 miliarde de tokenuri gratuite pe lună, adunând fiecare rând din catalog, inclusiv ofertele încheiate; ~111 milioane pe lună dacă fiecare cotă partajată este contabilizată o singură dată."/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nu opri niciodată programarea. Fiecare instrument AI → 541 de furnizori — 140+ cu o ofertă gratuită — printr-un singur endpoint. Claude Code, Codex, Cursor, Cline, Copilot și Antigravity către Claude / GPT / Gemini GRATUITE, cu fallback automat. Compresia RTK + Caveman suprapusă economisește 15–95% din tokenuri (~89% în medie) — nu atinge niciodată limitele. 541 de furnizori AI · 140+ cu o ofertă gratuită · 22 de strategii de rutare · $0 pentru început. ~11,8B de tokenuri gratuite pe lună, însumând fiecare rând din catalog, inclusiv ofertele expirate"/>
+
+<br/>
+
+**~11,8B\* de tokenuri gratuite pe lună. 541 de furnizori, 78 cu acces gratuit. 311 de modele gratuite distincte.**
+
+OmniRoute pune nivelurile gratuite ale zecilor de furnizori AI în spatele unui singur API `/v1`, împreună cu cheile tale plătite și orice endpoint personalizat compatibil cu OpenAI sau Anthropic. Alege o rută pentru fiecare solicitare și trece la următorul furnizor când unul își atinge limita. Urmărește fiecare cotă, astfel încât să știi ce a mai rămas, iar compresia prompturilor face ca fiecare cotă să dureze mai mult. Totul este gratuit și open source.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../screenshots/MainOmniRoute-dark.png">
+  <img src="../../screenshots/MainOmniRoute.png" alt="Panoul de control OmniRoute" width="820"/>
+</picture>
+
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="../../../public/images/omniroute-video.jpg" alt="Urmărește videoclipul OmniRoute" width="820"/>
+</a>
+
+[![versiunea npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![descărcări npm pe lună](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![descărcări Docker](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![cea mai recentă versiune](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![descărcări ale artefactelor versiunilor](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Stele](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Licență: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](../../../LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="../../assets/badges/npm.svg" height="48" alt="Instalează OmniRoute cu npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="../../assets/badges/docker.svg" height="48" alt="Rulează OmniRoute cu Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/macos.svg" height="48" alt="Descarcă OmniRoute pentru macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/windows.svg" height="48" alt="Descarcă OmniRoute pentru Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/linux.svg" height="48" alt="Descarcă OmniRoute pentru Linux"/></a>
+</p>
+
+<br/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11,7 miliarde\* de tokenuri gratuite / lună în cadrul nivelurilor gratuite ale furnizorilor terți
+## ~11,8B\* de tokenuri gratuite / lună din nivelurile gratuite ale terților
+
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Cardul bugetului pentru nivelurile gratuite OmniRoute. ~11,8B de tokenuri gratuite pe lună, însumând fiecare rând din catalog, inclusiv ofertele expirate; ~135M pe lună dacă fiecare cotă partajată este numărată o singură dată. Până la ~266M în prima ta lună, cu credite de înscriere acordate o singură dată. 34 de grupuri cu o cotă publicată și 369 de rânduri din catalog cu acces gratuit printr-un singur endpoint, catalog auditat la 2026-12-16. Bara arată de unde provine cifra reală, cu câte un segment pentru fiecare grup. Creditele de înscriere și furnizorii gratuiți fără o limită de tokenuri sunt listați separat și nu sunt adăugați la aceasta. Tokenurile utilizate și rămase, în timp real, la /dashboard/free-tiers."/>
 
 </div>
 
-> **Totul de aici este gratuit. Fără paywall.**<br/>
-> ★ [Îți place? Acordă-ne o stea pe GitHub](https://github.com/cheaper-inference/OmniRoute)
-
-Alte cataloage cer între 19 USD pe an și 49 USD pentru acces pe viață la date actualizate. Aici totul este gratuit. <sub>Prețuri verificate la 2026-11-18.</sub>
-
-> **Folosește-ți propriile conturi de furnizor.** Acestea sunt niveluri gratuite oferite de terți, nu o alocare de tokenuri din partea OmniRoute. Înregistrează-te, obține datele de autentificare acolo unde un furnizor le solicită și conectează furnizorii pe care îi poți folosi. Fiecare furnizor își stabilește propriile limite, disponibilitate și condiții.
->
-> Combinarea manuală a nivelurilor gratuite înseamnă zeci de SDK-uri, zeci de limite de rată și nicio imagine clară asupra a ceea ce ți-a mai rămas. OmniRoute păstrează 296 de rânduri de catalog cu acces gratuit și calculează cifra reală din 26 de pool-uri cu o cotă publicată, fiecare pool partajat fiind contabilizat o singură dată. Cotele care se deschid doar după o verificare regională a identității (astăzi, ModelScope) sunt afișate separat, +~7 milioane după verificarea regională a identității, și nu sunt niciodată adăugate la cifra reală. Ceea ce rămâne apare pe panoul de control (`/dashboard/free-tiers`).
-
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Cardul de buget al nivelurilor gratuite OmniRoute. ~11,7 miliarde de tokenuri gratuite pe lună, adunând fiecare rând din catalog, inclusiv ofertele încheiate; ~111 milioane pe lună dacă fiecare cotă partajată este contabilizată o singură dată. 26 de pool-uri cu o cotă publicată și 296 de rânduri de catalog cu acces gratuit printr-un singur endpoint, catalog auditat la 2026-12-04. Bara arată de unde provine cifra reală, câte un segment pentru fiecare pool. Creditele de înscriere și furnizorii gratuiți fără o limită de tokenuri sunt listați separat și nu sunt niciodată adăugați la aceasta. Tokenurile utilizate și rămase în timp real pe /dashboard/free-tiers."/>
-
-<sub>\* Suma fiecărui rând din catalog, inclusiv ofertele încheiate, așa cum sunt contabilizate de cataloagele nivelurilor gratuite. Dacă fiecare cotă partajată este contabilizată o singură dată, un singur cont pentru fiecare furnizor ajunge astăzi la aproximativ ~111 milioane pe lună. [Cum calculăm →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
-
+> **Totul aici este gratuit. Catalogul live solicită o singură stea pe GitHub. Alte cataloage percep de la 19 USD pe an până la 49 USD pentru acces pe viață la date live.**
+> <br/>
+> <br/> **Folosește-ți propriile conturi de furnizor.** Acestea sunt niveluri gratuite oferite de terți, nu o alocare de tokenuri de la OmniRoute. Înscrie-te, obține acreditările acolo unde un furnizor le solicită și conectează-le pe cele pe care le poți utiliza. Fiecare furnizor își stabilește propriile limite, disponibilitate și condiții.
 > Rezumat animat al paginii live `/dashboard/free-tiers`. Cum este calculată fiecare cifră: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
->
-> <sub>Catalog auditat ultima dată la 2026-12-04. Cifrele se pot modifica în ambele direcții. Un furnizor încheie un nivel gratuit, iar numărul real scade. Apare unul nou, iar acesta crește. Publicăm ceea ce calculează catalogul, niciodată un caz ideal rotunjit în sus.</sub>
+> <br/> <sub>Catalogul a fost auditat ultima dată la 2026-12-16. Cifrele se modifică în ambele direcții. Un furnizor încheie un nivel gratuit, iar cifra reală scade. Apare unul nou, iar aceasta crește. Publicăm ceea ce calculează catalogul, niciodată un caz optim rotunjit în sus.</sub>
+
+<br/>
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 În 67 de limbi</b>
+  <br/><br/>
+  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engleză (en)" title="Engleză (en)"></a>
+  <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugheză — Brazilia (pt-BR)" title="Portugheză — Brazilia (pt-BR)"></a>
+  <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugheză (pt)" title="Portugheză (pt)"></a>
+  <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spaniolă (es)" title="Spaniolă (es)"></a>
+  <a href="../fr/README.md"><img src="../../assets/flags/fr.svg" width="30" alt="Franceză (fr)" title="Franceză (fr)"></a>
+  <a href="../it/README.md"><img src="../../assets/flags/it.svg" width="30" alt="Italiană (it)" title="Italiană (it)"></a>
+  <a href="../de/README.md"><img src="../../assets/flags/de.svg" width="30" alt="Germană (de)" title="Germană (de)"></a>
+  <a href="../nl/README.md"><img src="../../assets/flags/nl.svg" width="30" alt="Neerlandeză (nl)" title="Neerlandeză (nl)"></a>
+  <a href="../ru/README.md"><img src="../../assets/flags/ru.svg" width="30" alt="Rusă (ru)" title="Rusă (ru)"></a>
+  <a href="../uk-UA/README.md"><img src="../../assets/flags/ua.svg" width="30" alt="Ucraineană (uk-UA)" title="Ucraineană (uk-UA)"></a>
+  <a href="../pl/README.md"><img src="../../assets/flags/pl.svg" width="30" alt="Poloneză (pl)" title="Poloneză (pl)"></a>
+  <a href="../cs/README.md"><img src="../../assets/flags/cz.svg" width="30" alt="Cehă (cs)" title="Cehă (cs)"></a>
+  <a href="../sk/README.md"><img src="../../assets/flags/sk.svg" width="30" alt="Slovacă (sk)" title="Slovacă (sk)"></a>
+  <a href="README.md"><img src="../../assets/flags/ro.svg" width="30" alt="Română (ro)" title="Română (ro)"></a>
+  <a href="../hu/README.md"><img src="../../assets/flags/hu.svg" width="30" alt="Maghiară (hu)" title="Maghiară (hu)"></a>
+  <a href="../bg/README.md"><img src="../../assets/flags/bg.svg" width="30" alt="Bulgară (bg)" title="Bulgară (bg)"></a>
+  <a href="../da/README.md"><img src="../../assets/flags/dk.svg" width="30" alt="Daneză (da)" title="Daneză (da)"></a>
+  <a href="../fi/README.md"><img src="../../assets/flags/fi.svg" width="30" alt="Finlandeză (fi)" title="Finlandeză (fi)"></a>
+  <a href="../no/README.md"><img src="../../assets/flags/no.svg" width="30" alt="Norvegiană (no)" title="Norvegiană (no)"></a>
+  <a href="../sv/README.md"><img src="../../assets/flags/se.svg" width="30" alt="Suedeză (sv)" title="Suedeză (sv)"></a>
+  <a href="../zh-CN/README.md"><img src="../../assets/flags/cn.svg" width="30" alt="Chineză — simplificată (zh-CN)" title="Chineză — simplificată (zh-CN)"></a>
+  <a href="../zh-TW/README.md"><img src="../../assets/flags/tw.svg" width="30" alt="Chineză — tradițională (zh-TW)" title="Chineză — tradițională (zh-TW)"></a>
+  <a href="../ja/README.md"><img src="../../assets/flags/jp.svg" width="30" alt="Japoneză (ja)" title="Japoneză (ja)"></a>
+  <a href="../ko/README.md"><img src="../../assets/flags/kr.svg" width="30" alt="Coreeană (ko)" title="Coreeană (ko)"></a>
+  <a href="../th/README.md"><img src="../../assets/flags/th.svg" width="30" alt="Thailandeză (th)" title="Thailandeză (th)"></a>
+  <a href="../vi/README.md"><img src="../../assets/flags/vn.svg" width="30" alt="Vietnameză (vi)" title="Vietnameză (vi)"></a>
+  <a href="../id/README.md"><img src="../../assets/flags/id.svg" width="30" alt="Indoneziană (id)" title="Indoneziană (id)"></a>
+  <a href="../ms/README.md"><img src="../../assets/flags/my.svg" width="30" alt="Malaeză (ms)" title="Malaeză (ms)"></a>
+  <a href="../phi/README.md"><img src="../../assets/flags/ph.svg" width="30" alt="Filipineză (phi)" title="Filipineză (phi)"></a>
+  <a href="../hi/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Hindi (hi)" title="Hindi (hi)"></a>
+  <a href="../gu/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Gujarati (gu)" title="Gujarati (gu)"></a>
+  <a href="../mr/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Marathi (mr)" title="Marathi (mr)"></a>
+  <a href="../ta/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Tamilă (ta)" title="Tamilă (ta)"></a>
+  <a href="../te/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Telugu (te)" title="Telugu (te)"></a>
+  <a href="../bn/README.md"><img src="../../assets/flags/bd.svg" width="30" alt="Bengaleză (bn)" title="Bengaleză (bn)"></a>
+  <a href="../ur/README.md"><img src="../../assets/flags/pk.svg" width="30" alt="Urdu (ur)" title="Urdu (ur)"></a>
+  <a href="../fa/README.md"><img src="../../assets/flags/ir.svg" width="30" alt="Persană (fa)" title="Persană (fa)"></a>
+  <a href="../ar/README.md"><img src="../../assets/flags/sa.svg" width="30" alt="Arabă (ar)" title="Arabă (ar)"></a>
+  <a href="../he/README.md"><img src="../../assets/flags/il.svg" width="30" alt="Ebraică (he)" title="Ebraică (he)"></a>
+  <a href="../tr/README.md"><img src="../../assets/flags/tr.svg" width="30" alt="Turcă (tr)" title="Turcă (tr)"></a>
+  <a href="../az/README.md"><img src="../../assets/flags/az.svg" width="30" alt="Azeră (az)" title="Azeră (az)"></a>
+  <a href="../sw/README.md"><img src="../../assets/flags/tz.svg" width="30" alt="Swahili (sw)" title="Swahili (sw)"></a>
+  <a href="../el/README.md"><img src="../../assets/flags/gr.svg" width="30" alt="Greacă (el)" title="Greacă (el)"></a>
+  <a href="../hr/README.md"><img src="../../assets/flags/hr.svg" width="30" alt="Croată (hr)" title="Croată (hr)"></a>
+  <a href="../sr/README.md"><img src="../../assets/flags/rs.svg" width="30" alt="Sârbă (sr)" title="Sârbă (sr)"></a>
+  <a href="../lt/README.md"><img src="../../assets/flags/lt.svg" width="30" alt="Lituaniană (lt)" title="Lituaniană (lt)"></a>
+  <a href="../et/README.md"><img src="../../assets/flags/ee.svg" width="30" alt="Estonă (et)" title="Estonă (et)"></a>
+  <a href="../lv/README.md"><img src="../../assets/flags/lv.svg" width="30" alt="Letonă (lv)" title="Letonă (lv)"></a>
+  <a href="../sl/README.md"><img src="../../assets/flags/si.svg" width="30" alt="Slovenă (sl)" title="Slovenă (sl)"></a>
+  <a href="../mt/README.md"><img src="../../assets/flags/mt.svg" width="30" alt="Malteză (mt)" title="Malteză (mt)"></a>
+  <a href="../ga/README.md"><img src="../../assets/flags/ie.svg" width="30" alt="Irlandeză (ga)" title="Irlandeză (ga)"></a>
+  <a href="../kn/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Kannada (kn)" title="Kannada (kn)"></a>
+  <a href="../ml/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Malayalam (ml)" title="Malayalam (ml)"></a>
+  <a href="../or/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Odia (or)" title="Odia (or)"></a>
+  <a href="../pa/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Punjabi (pa)" title="Punjabi (pa)"></a>
+  <a href="../ne/README.md"><img src="../../assets/flags/np.svg" width="30" alt="Nepaleză (ne)" title="Nepaleză (ne)"></a>
+  <a href="../si/README.md"><img src="../../assets/flags/lk.svg" width="30" alt="Sinhala (si)" title="Sinhala (si)"></a>
+  <a href="../my/README.md"><img src="../../assets/flags/mm.svg" width="30" alt="Birmaneză (my)" title="Birmaneză (my)"></a>
+  <a href="../km/README.md"><img src="../../assets/flags/kh.svg" width="30" alt="Khmeră (km)" title="Khmeră (km)"></a>
+  <a href="../ha/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
+  <a href="../yo/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Yoruba (yo)" title="Yoruba (yo)"></a>
+  <a href="../ig/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
+  <a href="../am/README.md"><img src="../../assets/flags/et.svg" width="30" alt="Amharică (am)" title="Amharică (am)"></a>
+  <a href="../uz/README.md"><img src="../../assets/flags/uz.svg" width="30" alt="Uzbecă (uz)" title="Uzbecă (uz)"></a>
+  <a href="../ka/README.md"><img src="../../assets/flags/ge.svg" width="30" alt="Georgiană (ka)" title="Georgiană (ka)"></a>
+  <a href="../hy/README.md"><img src="../../assets/flags/am.svg" width="30" alt="Armeană (hy)" title="Armeană (hy)"></a>
+  <a href="../bs/README.md"><img src="../../assets/flags/ba.svg" width="30" alt="Bosniacă (bs)" title="Bosniacă (bs)"></a>
+</div>
 
 <br/>
 
 <div align="center">
+
+<a id="join-the-community"></a>
 
 ### Alătură-te comunității
 
@@ -78,41 +175,64 @@ Alte cataloage cer între 19 USD pe an și 49 USD pentru acces pe viață la dat
 
 <br/>
 
+<a id="the-gateway-keeps-growing"></a>
+
 ## Gateway-ul continuă să crească
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="Linia de lansări OmniRoute. Fereastra de pregătire: v3.8.50 până la v3.8.53 (registru, descompunere, mod headless) și v3.8.54 (infrastructura de lansare, ultima versiune de pregătire). În fereastra de validare sunt permise doar remedieri, documentație, traduceri și actualizări ale furnizorilor: v3.8.55 teste de caracterizare și limite, v3.8.56 canary și linie de bază pentru performanță, v3.8.57 verificare de securitate și conformitate, v3.8.58 simularea lansării versiunii 3.9.0, v3.8.59 înghețarea finală și GO/NO-GO. Apoi v3.9.0 LTS: linia stable/v3, cu v4 deschizându-se pe develop. Nu există v3.8.60."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="Etapele lansărilor OmniRoute. Fereastra de pregătire: v3.8.50 până la v3.8.53 (registru, descompunere, mod headless) și v3.8.54 (infrastructura lansării, ultima versiune de pregătire). Fereastra de validare, mai întâi remedierile, cu îmbunătățiri care continuă să fie adăugate: v3.8.55 teste de caracterizare și limite, v3.8.56 canary și bază de referință pentru performanță, v3.8.57 verificare de securitate și conformitate, v3.8.58 simularea lansării versiunii 3.9.0, v3.8.59 înghețare finală și GO/NO-GO. Apoi v3.9.0 LTS: linia stable/v3, cu v4 deschizându-se pe develop. Nu există v3.8.60."/>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><b>412</b><br/><sub>furnizori</sub></td>
-    <td align="center" width="25%"><b>1,614</b><br/><sub>ID-uri unice de modele de chat</sub></td>
-    <td align="center" width="25%"><b>130+</b><br/><sub>furnizori marcați cu o ofertă gratuită</sub></td>
-    <td align="center" width="25%"><b>22</b><br/><sub>strategii publice de rutare</sub></td>
-  </tr>
-  <tr>
-    <td colspan="4" align="center"><sub>Numărul de chat-uri măsurat în v3.8.55 (5 decembrie 2026): 1,614 ID-uri în 3,335 de perechi furnizor/model. Eticheta ofertei gratuite urmează auditului catalogului de mai jos.</sub></td>
-  </tr>
-</table>
+<p align="center"><b><a href="../../../ROADMAP.md">Planul de parcurs</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Strategia de lansare</a> · <a href="../../ops/LTS_GO_NO_GO.md">Lista de verificare LTS GO/NO-GO</a> · <a href="SECURITY.md#lts-support-window-v39x">Fereastra de asistență LTS</a></p>
 
-Totalurile furnizorilor și modelelor pentru v3.8.55 până la v3.8.59 sunt măsurate la lansarea fiecărei versiuni. Nu există obiective.
+<br/>
 
-<p align="center"><b><a href="ROADMAP.md">Planul de parcurs</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Strategia de lansare</a> · <a href="docs/ops/LTS_GO_NO_GO.md">Lista de verificare LTS GO/NO-GO</a> · <a href="SECURITY.md#lts-support-window-v39x">Fereastra de asistență LTS</a></p>
+<a id="first-run"></a>
+
+<a id="install-connect-a-provider-then-route-through-one-endpoint"></a>
+
+## Instalează, conectează un furnizor, apoi direcționează printr-un singur endpoint
+
+<img src="../../diagrams/works-zero-config.svg" width="100%" alt="Patru pași pentru utilizarea OmniRoute. Instalează cu npm install -g omniroute, rulează omniroute, conectează un furnizor și creează o cheie API în tabloul de bord, apoi apelează http://localhost:20128/v1 cu modelul auto."/>
+
+```bash
+# După conectarea unui furnizor, creează cheia OmniRoute în Dashboard → API Keys:
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
+```
+
+<sub>`auto` are nevoie de o rută eligibilă. O instalare nouă poate să nu aibă ținte eligibile fără cheie, iar un furnizor fără cheie poate respinge clienții terți. Furnizorii marcați cu `tos: avoid`, inclusiv Kiro, sunt excluși implicit din rutarea automată; conectarea unui cont nu suprascrie această setare. Consultă [Ghidul nivelurilor gratuite](docs/getting-started/FREE-TIERS-GUIDE.md) înainte de a alege un furnizor.</sub>
+
+<sub>Scripturi de pornire rapidă, gata de copiat și lipit, pentru **Python, Node.js, PHP și cURL**: [`examples/quickstart/`](../../../examples/quickstart/). Versiunea pas cu pas: [Pornire rapidă](#quick-start).</sub>
+
+<br/>
+
+<br/>
+
+<a id="the-promise"></a>
+
+# Promisiunea
+
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Un singur endpoint și 541 de furnizori. Fallback-ul automat menține rutarea cât timp este disponibilă o altă țintă sănătoasă. Șase piloni: fallback rezilient între 541 de furnizori · economii de până la 95% la tokenuri pentru sarcinile de lucru eligibile · $0 pentru început, cu peste 140 de furnizori care oferă o opțiune gratuită și 59 de furnizori gratuiți permanent, recurenți/fără cheie · 39 de integrări CLI/agent printr-o singură configurație · compatibilitate cu OpenAI, Claude, Gemini și Responses API la /v1 · controale pentru producție, inclusiv disjunctoare, stealth TLS, 129 de instrumente MCP, A2A, memorie, măsuri de protecție, evaluări și peste 65.000 de declarații statice de test în peste 9.500 de fișiere de test urmărite."/>
+
+<br/>
+<br/>
+
+<a id="why-omniroute"></a>
+
+# De ce OmniRoute?
+
+<img src="../../diagrams/why-pain-fix.svg" width="100%" alt="De ce OmniRoute — nu mai jongla cu 10 tablouri de bord, chei API expirate și facturi neașteptate. Zece probleme zilnice și soluțiile lor: cota expiră neutilizată → maximizează abonamentele; limite de rată în timpul programării → fallback automat pe 4 niveluri (Abonament → API → Ieftin → Gratuit); rezultatele instrumentelor consumă tokenuri → comprimare RTK + Caveman (15–95%); API-uri costisitoare → rutare optimizată pentru cost, care încearcă mai întâi prețurile mai mici pentru tokenurile de intrare; fiecare instrument are propria configurare → un singur endpoint, un singur tablou de bord; AI blocat → proxy pe 3 niveluri + disimulare TLS; chei expirate → reziliență pe 3 niveluri (întrerupătoare de circuit, perioadă de răcire pentru chei, blocarea modelelor); echipa partajează un singur abonament → grupuri de chei cu cote distribuite echitabil; prompturile trec prin cloud-ul cuiva → local-first, cu chei criptate AES-256-GCM; lipsa vizibilității asupra cheltuielilor → analize în timp real (utilizare, cotă, economii, latență p95)."/>
+
+<div align="center">
+
+<img src="../../diagrams/tier-cascade.svg" width="100%" alt="Fluxul unei solicitări OmniRoute: IDE-ul sau CLI-ul tău (Claude Code, Cursor, Cline…) apelează un singur endpoint local (http://localhost:20128/v1); Routerul inteligent OmniRoute (compresie RTK + Caveman, 22 de strategii de rutare, întrerupătoare de circuit, disimulare TLS, MCP, A2A, guardrails) poate face fallback între 4 niveluri de furnizori cât timp rămâne disponibilă o țintă eligibilă și funcțională — Nivelul 1 Abonament, Nivelul 2 Cheie API, Nivelul 3 Ieftin și Nivelul 4 Gratuit."/>
+
+</div>
 
 <br/>
 
 ## Disponibil
-
-<div align="center">
-
-[![versiunea npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![descărcări npm pe lună](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![cea mai recentă versiune](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![descărcări Docker](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![descărcări ale artefactelor versiunilor](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
-[![Licență: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
-
-</div>
 
 Fiecare secțiune a acestui README, grupată în funcție de ceea ce doriți să faceți.
 
@@ -131,202 +251,9 @@ Fiecare secțiune a acestui README, grupată în funcție de ceea ce doriți să
 | **Asistență și credite**     | [Asistență OmniRoute](#support-omniroute) · [Sponsori](#sponsors) · [Prieteni open source](#supported-by-our-open-source-friends) · [Licență](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Mulțumiri**                | [Prezentare generală](#acknowledgments) · [Origine și gateway](#lineage--gateway) · [Motoare de comprimare](#context--token-compression--engines) · [Formate compacte și instrumente adaptate codului](#compact-formats-token-research--code-aware-tooling) · [Memorie și RAG](#memory--rag) · [Inspectarea traficului și MITM](#traffic-inspection-mitm--transparent-proxy) · [Date despre modele, observabilitate și interfață](#model-data-observability--ui) · [Securitate](#security) · [Instrumente complementare](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
-<a id="languages"></a>
-
-<div align="center">
-  <b>🌐 În 67 de limbi</b>
-  <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="Engleză (en)" title="Engleză (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Portugheză — Brazilia (pt-BR)" title="Portugheză — Brazilia (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Portugheză (pt)" title="Portugheză (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Spaniolă (es)" title="Spaniolă (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Franceză (fr)" title="Franceză (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Italiană (it)" title="Italiană (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Germană (de)" title="Germană (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Neerlandeză (nl)" title="Neerlandeză (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Rusă (ru)" title="Rusă (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Ucraineană (uk-UA)" title="Ucraineană (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Poloneză (pl)" title="Poloneză (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Cehă (cs)" title="Cehă (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Slovacă (sk)" title="Slovacă (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Română (ro)" title="Română (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Maghiară (hu)" title="Maghiară (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Bulgară (bg)" title="Bulgară (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Daneză (da)" title="Daneză (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Finlandeză (fi)" title="Finlandeză (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Norvegiană (no)" title="Norvegiană (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Suedeză (sv)" title="Suedeză (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="Chineză — simplificată (zh-CN)" title="Chineză — simplificată (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="Chineză — tradițională (zh-TW)" title="Chineză — tradițională (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="Japoneză (ja)" title="Japoneză (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="Coreeană (ko)" title="Coreeană (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="Thailandeză (th)" title="Thailandeză (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Vietnameză (vi)" title="Vietnameză (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Indoneziană (id)" title="Indoneziană (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Malaeză (ms)" title="Malaeză (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Filipineză (phi)" title="Filipineză (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Hindi (hi)" title="Hindi (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Gujarati (gu)" title="Gujarati (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Marathi (mr)" title="Marathi (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Tamilă (ta)" title="Tamilă (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Telugu (te)" title="Telugu (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="Bengaleză (bn)" title="Bengaleză (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="Urdu (ur)" title="Urdu (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="Persană (fa)" title="Persană (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="Arabă (ar)" title="Arabă (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="Ebraică (he)" title="Ebraică (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Turcă (tr)" title="Turcă (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Azeră (az)" title="Azeră (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Swahili (sw)" title="Swahili (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Greacă (el)" title="Greacă (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Croată (hr)" title="Croată (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Sârbă (sr)" title="Sârbă (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Lituaniană (lt)" title="Lituaniană (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Estonă (et)" title="Estonă (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Letonă (lv)" title="Letonă (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Slovenă (sl)" title="Slovenă (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Malteză (mt)" title="Malteză (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Irlandeză (ga)" title="Irlandeză (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Kannada (kn)" title="Kannada (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Malayalam (ml)" title="Malayalam (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Odia (or)" title="Odia (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Punjabi (pa)" title="Punjabi (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="Nepaleză (ne)" title="Nepaleză (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="Sinhala (si)" title="Sinhala (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="Birmaneză (my)" title="Birmaneză (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="Khmeră (km)" title="Khmeră (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Yoruba (yo)" title="Yoruba (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="Amharică (am)" title="Amharică (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="Uzbecă (uz)" title="Uzbecă (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="Georgiană (ka)" title="Georgiană (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Armeană (hy)" title="Armeană (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bosniacă (bs)" title="Bosniacă (bs)"></a>
-</div>
-
-<br/>
 <br/>
 
-<a id="first-run"></a>
-
-## Instalează, conectează un furnizor, apoi direcționează printr-un singur endpoint
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Patru pași pentru utilizarea OmniRoute. Instalează cu npm install -g omniroute, rulează omniroute, conectează un furnizor și creează o cheie API în tabloul de bord, apoi apelează http://localhost:20128/v1 cu modelul auto."/>
-
-```bash
-# După conectarea unui furnizor, creează cheia OmniRoute în Dashboard → API Keys:
-curl http://localhost:20128/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
-```
-
-<sub>`auto` are nevoie de o rută eligibilă. O instalare nouă poate să nu aibă ținte eligibile fără cheie, iar un furnizor fără cheie poate respinge clienții terți. Furnizorii marcați cu `tos: avoid`, inclusiv Kiro, sunt excluși implicit din rutarea automată; conectarea unui cont nu suprascrie această setare. Consultă [Ghidul nivelurilor gratuite](docs/getting-started/FREE-TIERS-GUIDE.md) înainte de a alege un furnizor.</sub>
-
-<sub>Scripturi de pornire rapidă, gata de copiat și lipit, pentru **Python, Node.js, PHP și cURL**: [`examples/quickstart/`](examples/quickstart/). Versiunea pas cu pas: [Pornire rapidă](#quick-start).</sub>
-
-<br/>
-
-<br/>
-
-# Promisiunea
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Promisiunea — Un singur endpoint și 412 furnizori. Fallback-ul automat menține rutarea cât timp este disponibilă o altă țintă funcțională. Șase piloni: fallback rezilient între 412 furnizori · economii de până la 95% la tokenuri pentru sarcinile de lucru eligibile · începi de la 0 USD, cu peste 130 de furnizori care oferă o opțiune gratuită și 40 de furnizori gratuiți recurenți/fără cheie, disponibili pentru totdeauna · 39 de integrări CLI/agent printr-o singură configurație · compatibilitate cu API-urile OpenAI, Claude, Gemini și Responses la /v1 · controale pentru producție, inclusiv întrerupătoare de circuit, disimulare TLS, 110 instrumente MCP, A2A, memorie, guardrails, evaluări și peste 65.000 de declarații statice de testare în peste 9.500 de fișiere de testare urmărite."/>
-
-<br/>
-<br/>
-
-# De ce OmniRoute?
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="De ce OmniRoute — nu mai jongla cu 10 tablouri de bord, chei API expirate și facturi neașteptate. Zece probleme zilnice și soluțiile lor: cota expiră neutilizată → maximizează abonamentele; limite de rată în timpul programării → fallback automat pe 4 niveluri (Abonament → API → Ieftin → Gratuit); rezultatele instrumentelor consumă tokenuri → comprimare RTK + Caveman (15–95%); API-uri costisitoare → rutare optimizată pentru cost, care încearcă mai întâi prețurile mai mici pentru tokenurile de intrare; fiecare instrument are propria configurare → un singur endpoint, un singur tablou de bord; AI blocat → proxy pe 3 niveluri + disimulare TLS; chei expirate → reziliență pe 3 niveluri (întrerupătoare de circuit, perioadă de răcire pentru chei, blocarea modelelor); echipa partajează un singur abonament → grupuri de chei cu cote distribuite echitabil; prompturile trec prin cloud-ul cuiva → local-first, cu chei criptate AES-256-GCM; lipsa vizibilității asupra cheltuielilor → analize în timp real (utilizare, cotă, economii, latență p95)."/>
-
-<div align="center">
-
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Fluxul unei solicitări OmniRoute: IDE-ul sau CLI-ul tău (Claude Code, Cursor, Cline…) apelează un singur endpoint local (http://localhost:20128/v1); Routerul inteligent OmniRoute (compresie RTK + Caveman, 22 de strategii de rutare, întrerupătoare de circuit, disimulare TLS, MCP, A2A, guardrails) poate face fallback între 4 niveluri de furnizori cât timp rămâne disponibilă o țintă eligibilă și funcțională — Nivelul 1 Abonament, Nivelul 2 Cheie API, Nivelul 3 Ieftin și Nivelul 4 Gratuit."/>
-
-</div>
-
-<br/>
-
-<div align="center">
-
-## Susținut de prietenii noștri din Open Source
-
-</div>
-
-<p align="center">
-  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Inteligență Open Frontier · 2.8T parametri · context de 1M de tokeni"/>
-  </a>
-</p>
-
-> **Vrei să ni te alături ca prieten din Open Source?** Acestea sunt companiile care susțin open source și ajută la menținerea OmniRoute în mișcare — iar noi spunem public unde ajunge fiecare token pe care ni-l oferă. Contactează-ne: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
-
-<table>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="public/providers/kimi-logomark-dark.svg">
-          <img src="public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
-        </picture>
-      </a>
-      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Prieten fondator din Open Source"/>
-    </td>
-    <td>
-      Mulțumim <b>Kimi (Moonshot AI)</b>, prietenul nostru fondator din Open Source, pentru susținerea acestui proiect! Kimi este laboratorul de AI din spatele familiilor de modele cu greutăți deschise K2 și K3 — <b>Kimi K3</b> oferă o fereastră de context de 1M de tokeni, viziune nativă și programare la nivel de frontieră la o fracțiune din prețurile modelelor închise și funcționează direct cu Claude Code, Codex și fiecare instrument de programare oferit de OmniRoute.
-      <br/><br/>
-      <b>Ce face posibil sprijinul Kimi:</b> Creditele API Kimi susțin pipeline-ul de lansare validat de AI al OmniRoute — etapa de <i>validare a îmbinărilor bazată pe Kimi K3</i>, care verifică fiecare pull request înainte de publicare — precum și dezvoltarea de zi cu zi a funcționalităților. Suportul de primă clasă pentru Kimi este disponibil pe ambele rute: <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> direct (<code>kimi-k3</code>) și <a href="https://www.kimi.ai/code?aff=omniroute">planul de programare Kimi Code</a> (OAuth și cheie API). OmniRoute este, de asemenea, primul proiect brazilian open-source din programul de susținere Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Obține o cheie API Kimi cu 15% credite suplimentare →</b></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
-      </a>
-      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Prieten din Open Source"/>
-    </td>
-    <td>
-      Mulțumim <b>Cheaper Inference</b>, un prieten OmniRoute din Open Source, pentru susținerea acestui proiect! Cheaper Inference este un gateway clasificat după cost, care revinde 42 de modele de frontieră — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok și MiniMax — printr-un singur endpoint compatibil cu OpenAI, direcționând fiecare solicitare către cel mai ieftin furnizor eligibil fără a percepe vreodată mai mult decât prețul de listă al creatorului modelului.
-      <br/><br/>
-      <b>Suport de primă clasă în OmniRoute:</b> Chat Completions, endpoint-ul nativ <code>/v1/responses</code>, viziune, apelarea instrumentelor și 3 modele de imagini (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, accesibile ca <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Obține o cheie API →</b></a>
-    </td>
-  </tr>
-</table>
-
-<sub>Linkurile marcate cu <code>aff=omniroute</code> sunt linkuri de parteneriat. Acestea finanțează proiectul fără costuri suplimentare pentru tine.</sub>
-
-<br/>
-
-<details open>
-<summary><sub><b>🎟️ Promoții de afiliere</b> — cupoane gratuite la înscriere de la furnizori pe care nu îi sponsorizăm (fă clic pentru extindere)</sub></summary>
-
-<sub><i>Această secțiune este destinată exclusiv codurilor de recomandare/cupoanelor. Parteneriatele sponsorizate se află mai sus, în <b>🤝 Susținut de prietenii noștri din Open Source</b>. OmniRoute nu are nicio sponsorizare sau parteneriat cu furnizorii enumerați aici — acestea sunt cupoane publice pe care le poate folosi oricine.</i></sub>
-
-<table>
-  <tr>
-    <td align="center" width="120">
-      <a href="https://agentrouter.org/register?aff=70LM">
-        <img src="./public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
-      </a>
-      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
-    </td>
-    <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Link de recomandare (site oficial: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>credit zilnic de 25 $ la check-in</b>, iar înscrierile cu un cod de invitație primesc încă 50 $ (verificat la 2026-11-28; server gratuit, așteaptă-te la o latență mai mare — ideal pentru testare, nu pentru producție). Suport de primă clasă în OmniRoute începând cu <b>v3.8.50</b>: Chat Completions, formatul de comunicație compatibil cu Anthropic și calea compatibilă cu OpenAI. Lista publică de modele afișează în prezent <code>gpt-6.1-sol</code> și <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Înscrie-te →</a></b></sub>
-      <br/><br/>
-      <sub>⚠️ <i>Link de afiliere — OmniRoute nu are nicio sponsorizare sau parteneriat cu acest furnizor.</i></sub>
-    </td>
-  </tr>
-</table>
-
-<sub>Cunoști un alt furnizor cu un cupon generos gratuit la înscriere, de care să beneficieze utilizatorii OmniRoute? Deschide un issue și îl vom adăuga aici.</sub>
-
-</details>
-
-<br/>
+<a id="combos-the-flagship"></a>
 
 ## Combo-uri: produsul emblematic
 
@@ -334,6 +261,8 @@ curl http://localhost:20128/v1/chat/completions \
 2. **Salvează un combo pentru mai mult control.** Alege un nume, o listă de ținte și o strategie, apoi folosește numele respectiv ca model. Strategia stabilește ce țintă este încercată prima și cum sunt încercate celelalte.
 
 Un combo face rutarea automat între modele. Când se epuizează cota, apare o eroare a furnizorului sau modelul este blocat, încearcă următoarea țintă eligibilă și disponibilă.
+
+<a id="zero-config-just-use-auto"></a>
 
 ### Fără configurare: folosește pur și simplu `auto`
 
@@ -401,17 +330,19 @@ Strategiile de cotă utilizează date în timp real acolo unde furnizorii le rap
 
 Evaluatorul bazat pe 16 factori utilizează cota, starea, costul, latența, potrivirea cu sarcina, stabilitatea, prioritatea nivelului, afinitatea față de nivel, potrivirea specificității, afinitatea față de context, afinitatea față de cache, disponibilitatea sesiunii, afinitatea față de fereastra de resetare, densitatea conexiunilor, calitatea și fiabilitatea. Ponderile variază în funcție de profil. Afinitatea față de cache, afinitatea față de fereastra de resetare și fiabilitatea au implicit pondere zero. [Factori de evaluare](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Grilă animată care arată cum toate cele 22 de strategii publice de rutare combo OmniRoute selectează, ordonează sau înlănțuie ținte."/>
+<img src="../../diagrams/strategies-grid.svg" width="100%" alt="Grilă animată care arată cum toate cele 22 de strategii publice de rutare combo OmniRoute selectează, ordonează sau înlănțuie ținte."/>
 
 Într-un combo salvat cu `strategy: "auto"`, `config.routerStrategy` selectează `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` sau `decision`. [Strategii de rutare automată](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
 
-<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Opt strategii de rutare automată cu selecții exemplificative și aliasuri grupate. Nadir și decision revin la rules atunci când decidenții lor nu sunt disponibili."/>
+<img src="../../diagrams/auto-router-strategies.svg" width="100%" alt="Opt strategii de rutare automată cu selecții exemplificative și aliasuri grupate. Nadir și decision revin la rules atunci când decidenții lor nu sunt disponibili."/>
+
+<a id="resilience-is-built-in-3-independent-layers"></a>
 
 ### Reziliența este integrată: 3 niveluri independente
 
 Erorile sunt gestionate la trei niveluri, astfel încât un model problematic să nu-i afecteze întregul cont, iar un cont problematic să nu afecteze întregul furnizor.
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Reziliența OmniRoute: 3 niveluri independente cu auto-vindecare, nivelul potrivit pentru eroarea potrivită. Nivelul 1, întrerupătorul de circuit al furnizorului (întregul furnizor): se declanșează doar la 408/500/502/503/504, se deschide după 8 erori pentru furnizorii OAuth sau 12 pentru furnizorii cu cheie API, se resetează după 60 s sau 30 s într-o sondă HALF-OPEN, recuperare leneșă; cât timp este OPEN, combo redirecționează către următorul furnizor. Nivelul 2, perioada de răcire a conexiunii (o singură cheie sau un singur cont): baza este de 5 s pentru OAuth sau 3 s pentru cheie API, cu backoff exponențial și protecție împotriva suprasolicitării simultane, iar succesul șterge starea de eroare; o cheie aflată în răcire este omisă, în timp ce cheile surori continuă să servească. Nivelul 3, blocarea modelului (un singur model): erorile 429, 404 sau refuzurile de acces sunt gestionate per model și blochează doar modelul respectiv, niciodată întreaga conexiune. Stările terminale (banat, expirat, credite epuizate) așteaptă intervenția operatorului; acestea nu sunt perioade de răcire."/>
+<img src="../../diagrams/resilience-layers.svg" width="100%" alt="Reziliența OmniRoute: 3 niveluri independente cu auto-vindecare, nivelul potrivit pentru eroarea potrivită. Nivelul 1, întrerupătorul de circuit al furnizorului (întregul furnizor): se declanșează doar la 408/500/502/503/504, se deschide după 8 erori pentru furnizorii OAuth sau 12 pentru furnizorii cu cheie API, se resetează după 60 s sau 30 s într-o sondă HALF-OPEN, recuperare leneșă; cât timp este OPEN, combo redirecționează către următorul furnizor. Nivelul 2, perioada de răcire a conexiunii (o singură cheie sau un singur cont): baza este de 5 s pentru OAuth sau 3 s pentru cheie API, cu backoff exponențial și protecție împotriva suprasolicitării simultane, iar succesul șterge starea de eroare; o cheie aflată în răcire este omisă, în timp ce cheile surori continuă să servească. Nivelul 3, blocarea modelului (un singur model): erorile 429, 404 sau refuzurile de acces sunt gestionate per model și blochează doar modelul respectiv, niciodată întreaga conexiune. Stările terminale (banat, expirat, credite epuizate) așteaptă intervenția operatorului; acestea nu sunt perioade de răcire."/>
 
 #### Dacă un furnizor întreg nu este disponibil
 
@@ -431,16 +362,101 @@ Conexiunile banate, expirate și fără credite sunt stări terminale, nu perioa
 
 <br/>
 
+<a id="what-sets-omniroute-apart"></a>
+
 ## Ce diferențiază OmniRoute
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Ce diferențiază OmniRoute — o prezentare datată a funcționalităților comparativ cu 9router, OpenRouter, CLIProxyAPI și LiteLLM pentru 13 capabilități. OmniRoute: 412 furnizori, peste 130 de furnizori cu o ofertă gratuită, 22 de strategii de rutare, comprimarea tokenurilor prin 13 motoare, server MCP încorporat cu 110 instrumente, protocol pentru agenți A2A, memorie persistentă, mecanisme de protecție, agenți cloud, ascunderea amprentei TLS, Desktop/Termux/PWA și 67 de localizări i18n pentru interfața utilizator. OmniRoute este licențiat sub MIT și poate fi găzduit autonom. Capabilitățile și numărul furnizorilor concurenților se pot modifica; consultați metodologia din link."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ce diferențiază OmniRoute — O prezentare datată a funcționalităților, comparativ cu 9router, OpenRouter, CLIProxyAPI și LiteLLM, pentru 13 capabilități. OmniRoute: 541 de furnizori, peste 140 de furnizori cu o opțiune gratuită, 22 de strategii de rutare, compresie a tokenurilor prin 13 motoare, server MCP integrat cu 129 de instrumente, protocol pentru agenți A2A, memorie persistentă, măsuri de protecție, agenți cloud, stealth pentru amprenta TLS, Desktop/Termux/PWA și 67 de localizări i18n ale interfeței. OmniRoute este licențiat sub MIT și poate fi găzduit autonom. Capabilitățile și numărul furnizorilor concurenților se pot schimba; consultați metodologia asociată."/>
 
 <sub>📊 Metodologia completă și detalii pentru fiecare funcționalitate comparativ cu 9router, OpenRouter, CLIProxyAPI și LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
+<div align="center">
+
+<a id="supported-by-our-open-source-friends"></a>
+
+## Susținut de prietenii noștri din Open Source
+
+</div>
+
+<p align="center">
+  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+    <img src="../../../public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Inteligență Open Frontier · 2.8T parametri · context de 1M de tokeni"/>
+  </a>
+</p>
+
+> **Vrei să ni te alături ca prieten din Open Source?** Acestea sunt companiile care susțin open source și ajută la menținerea OmniRoute în mișcare — iar noi spunem public unde ajunge fiecare token pe care ni-l oferă. Contactează-ne: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+
+<table>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../../public/providers/kimi-logomark-dark.svg">
+          <img src="../../../public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
+        </picture>
+      </a>
+      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Prieten fondator din Open Source"/>
+    </td>
+    <td>
+      Mulțumim <b>Kimi (Moonshot AI)</b>, prietenul nostru fondator din Open Source, pentru susținerea acestui proiect! Kimi este laboratorul de AI din spatele familiilor de modele cu greutăți deschise K2 și K3 — <b>Kimi K3</b> oferă o fereastră de context de 1M de tokeni, viziune nativă și programare la nivel de frontieră la o fracțiune din prețurile modelelor închise și funcționează direct cu Claude Code, Codex și fiecare instrument de programare oferit de OmniRoute.
+      <br/><br/>
+      <b>Ce face posibil sprijinul Kimi:</b> Creditele API Kimi susțin pipeline-ul de lansare validat de AI al OmniRoute — etapa de <i>validare a îmbinărilor bazată pe Kimi K3</i>, care verifică fiecare pull request înainte de publicare — precum și dezvoltarea de zi cu zi a funcționalităților. Suportul de primă clasă pentru Kimi este disponibil pe ambele rute: <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> direct (<code>kimi-k3</code>) și <a href="https://www.kimi.ai/code?aff=omniroute">planul de programare Kimi Code</a> (OAuth și cheie API). OmniRoute este, de asemenea, primul proiect brazilian open-source din programul de susținere Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Obține o cheie API Kimi cu 15% credite suplimentare →</b></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://cheaperinference.com/?utm_source=omniroute">
+        <img src="../../../public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
+      </a>
+      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Prieten din Open Source"/>
+    </td>
+    <td>
+      Mulțumim <b>Cheaper Inference</b>, un prieten OmniRoute din Open Source, pentru susținerea acestui proiect! Cheaper Inference este un gateway clasificat după cost, care revinde 42 de modele de frontieră — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok și MiniMax — printr-un singur endpoint compatibil cu OpenAI, direcționând fiecare solicitare către cel mai ieftin furnizor eligibil fără a percepe vreodată mai mult decât prețul de listă al creatorului modelului.
+      <br/><br/>
+      <b>Suport de primă clasă în OmniRoute:</b> Chat Completions, endpoint-ul nativ <code>/v1/responses</code>, viziune, apelarea instrumentelor și 3 modele de imagini (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, accesibile ca <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Obține o cheie API →</b></a>
+    </td>
+  </tr>
+</table>
+
+<sub>Linkurile marcate cu <code>aff=omniroute</code> sunt linkuri de parteneriat. Acestea finanțează proiectul fără costuri suplimentare pentru tine.</sub>
+
+<br/>
+
+<details open>
+<summary><sub><b>🎟️ Promoții de afiliere</b> — cupoane gratuite la înscriere de la furnizori pe care nu îi sponsorizăm (fă clic pentru extindere)</sub></summary>
+
+<sub><i>Această secțiune este destinată exclusiv codurilor de recomandare/cupoanelor. Parteneriatele sponsorizate se află mai sus, în <b>🤝 Susținut de prietenii noștri din Open Source</b>. OmniRoute nu are nicio sponsorizare sau parteneriat cu furnizorii enumerați aici — acestea sunt cupoane publice pe care le poate folosi oricine.</i></sub>
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://agentrouter.org/register?aff=70LM">
+        <img src="../../../public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
+      </a>
+      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
+    </td>
+    <td>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Link de recomandare (site oficial: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>credit zilnic de 25 $ la check-in</b>, iar înscrierile cu un cod de invitație primesc încă 50 $ (verificat la 2026-11-28; server gratuit, așteaptă-te la o latență mai mare — ideal pentru testare, nu pentru producție). Suport de primă clasă în OmniRoute începând cu <b>v3.8.50</b>: Chat Completions, formatul de comunicație compatibil cu Anthropic și calea compatibilă cu OpenAI. Lista publică de modele afișează în prezent <code>gpt-6.1-sol</code> și <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Înscrie-te →</a></b></sub>
+      <br/><br/>
+      <sub>⚠️ <i>Link de afiliere — OmniRoute nu are nicio sponsorizare sau parteneriat cu acest furnizor.</i></sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Cunoști un alt furnizor cu un cupon generos gratuit la înscriere, de care să beneficieze utilizatorii OmniRoute? Deschide un issue și îl vom adăuga aici.</sub>
+
+</details>
+
+<br/>
+
 <a id="-support-omniroute"></a>
 <a id="support"></a>
+
+<a id="support-omniroute"></a>
 
 ## Susțineți OmniRoute
 
@@ -464,7 +480,7 @@ Companiile pot sponsoriza chiar astăzi dintr-un cont de organizație GitHub pri
 
 ### PIX (Brazilia)
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="Codul QR PIX pentru OmniRoute"/>
+<img src="../../assets/pix-qr.png" width="140" align="right" alt="Codul QR PIX pentru OmniRoute"/>
 
 Cheie (aleatorie): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -498,29 +514,43 @@ Ați găsit o eroare sau aveți sugestii? Deschideți o [discuție](https://gith
 
 ## OmniRoute Radar
 
-Radar este copia live, semnată, a catalogului pentru nivelul gratuit de mai sus și este gratuit pentru toată lumea. Nu există paywall și nici perioadă de așteptare. Este opțional și acceptă doar solicitări GET. Clientul OmniRoute nu trimite nimic către Radar: nici prompturi, trafic, configurații ale furnizorilor sau telemetrie de utilizare.
+Radar menține actualizat catalogul semnat al planurilor gratuite între versiuni. Catalogul Radar activ și clubul ofertelor sunt gratuite. În schimb, vă rugăm să acordați o stea pe GitHub. Sincronizarea este opțională. După activare, OmniRoute descarcă fluxurile semnate, iar serviciul de fluxuri vă vede adresa IP. OmniRoute trimite tokenul GitHub o singură dată pentru a verifica steaua acordată, apoi trimite un pass cu ID-ul de utilizator GitHub și numele de autentificare la fiecare sincronizare. Votarea pentru o promoție trimite un ID aleatoriu al instalării. Radar nu primește niciodată solicitări, răspunsuri, trafic de modele, acreditări ale furnizorilor sau configurația furnizorilor ([ce primește Radar](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
 
 Numerele de mai sus provin din catalogul inclus în această versiune. Radar poate afișa date mai noi între versiuni. În fiecare săptămână se adaugă oferte și promoții gratuite noi. Urmăriți cum crește numărul real pe Radar.
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[Deschideți pagina Radar →](https://radar.omniroute.online/)** · **[Cum funcționează Radar →](docs/frameworks/RADAR.md)**
 
 <br/>
 
+<a id="whats-new"></a>
+
 ## Noutăți
+
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+Cea mai recentă versiune. [Note de lansare](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56).
+
+- **Reguli de buget.** Setați limite de cheltuieli per persoană pentru grupurile de chei API, cu fonduri comune și suprascrieri personale. Nimic nu se schimbă până când nu creați o regulă. [Reguli de buget](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Modelele Claude 5.6.** Claude Opus 5.6 și Claude Sonnet 5.6 sunt disponibile pe Anthropic, Claude Code, Amazon Bedrock și Vertex AI. Modelele implicite rămân neschimbate. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **Raționament persistent.** Activați modul Persistent pentru conexiunile Codex app-server și OpenAI API-key pe `/v1/responses`, astfel încât o singură solicitare să poată continua raționamentul timp de până la 24 de ore. Utilizați transmiterea în flux în această versiune. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi.** Configurați și lansați `omp` din CLI și alegeți un model pentru fiecare dintre rolurile sale în tabloul de bord. [Integrări CLI](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **Căutare și OCR.** Utilizați API-urile DeepSeek Search și Fetch sau trimiteți documente către OCR.space, LlamaParse, Datalab, Unstructured și Nutrient. [Studio pentru instrumente de căutare](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **Vorbire și modele locale.** Conversia textului în vorbire adaugă Azure AI Speech, Vercel AI Gateway și Ollama local. Jan, KoboldCpp, GPT4All, SGLang și TabbyAPI se alătură ca motoare locale de chat. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **Operațiuni.** Un webhook identifică contul a cărui autentificare a eșuat. Când serverul are resurse insuficiente, solicitările de fundal sunt refuzate înaintea celor interactive. [Webhooks](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+`omniroute launch` pentru instrumente de programare, limite de cost și tokeni pentru fiecare cheie API, autentificare opțională cu passkey, o pagină de cote disponibilă opțional pentru deținătorii cheilor, programări combo bazate pe timp și un Radar care nu mai necesită o cheie de supporter. [Note de lansare](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55).
 
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-Cea mai recentă versiune. [Note de lansare](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
-
-- **Rutarea conturilor.** Marcați conturile combo Auto ca Preferat, Normal, Rezervă sau Exclus. Activați failover-ul către un cont asociat atunci când cel preferat răspunde lent. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **Strategii combo noi.** `expiry-first` acordă prioritate cotei care expiră în curând. `jev` folosește System One pentru a selecta o țintă și alternativele acesteia. [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **Combo-uri în funcție de endpoint.** Setați ținte și strategii separate pentru chat, căutare și preluare, embeddings, rerank, imagini, video, muzică, OCR și audio. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **Pipeline-uri agentice.** Rundele repetate de utilizare a instrumentelor cu rezultate neschimbate sau eșecuri consecutive returnează controlul planificatorului. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **Controale pentru cheile API.** Salvați politici reutilizabile fără secrete și setați limite de cheltuieli glisante de cinci ore pentru fiecare cheie. [Șabloane de chei](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **Autentificarea la furnizori.** Folosiți Sign in with ChatGPT pentru API-ul public Responses sau autentificați-vă la Microsoft 365 Copilot cu un cont de serviciu sau de școală. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **Furnizori noi.** Replicate adaugă chat, alături de conectori noi pentru Cerebrium, Hetzner Inference și Grokified. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+Preferințe de cont pentru combo-urile Auto, strategiile `expiry-first` și `jev`, combo-uri în funcție de endpoint, politici reutilizabile pentru cheile API și autentificare cu ChatGPT sau Microsoft 365 Copilot. [Note de lansare](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
 
 <a id="v3853"></a>
 
@@ -546,9 +576,11 @@ Rutare cu prioritate pentru abonamente, strategia `quota-weighted`, tabloul de b
 
 Modality Bridge, catalogul Radar opțional, delegarea flotelor OmniConductor și suport pentru conectarea aplicației desktop la un server aflat în execuție. [Note de lansare](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
 
-Consultați [CHANGELOG.md](CHANGELOG.md) pentru toate modificările și [ROADMAP.md](ROADMAP.md) pentru lucrările planificate.
+Consultați [CHANGELOG.md](CHANGELOG.md) pentru toate modificările și [ROADMAP.md](../../../ROADMAP.md) pentru lucrările planificate.
 
 <br/>
+
+<a id="compatible-clis--coding-agents"></a>
 
 ## CLI-uri și agenți de programare compatibili
 
@@ -560,14 +592,14 @@ Catalogul tabloului de bord listează **39 de integrări** (28 de instrumente de
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="../../../public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="../../../public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
     <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="../../assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="../../assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
     <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="../../assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
 
@@ -579,13 +611,14 @@ omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp      --model gemini/gemini-3.7-flash -- -p "reply OK"
 omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
 # Sau alege interactiv furnizorul și modelul și scrie configurația proprie a instrumentului:
-omniroute configure codex   # și: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
+omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive omp
 ```
 
-Fiecare comandă respectă contextul remote activ (`omniroute connect <host>`). `--dry-run` afișează mediul și argumentele exacte fără a executa nimic, iar `--api-key-env NAME` păstrează cheia în afara istoricului shell-ului. Qwen Code și Gemini CLI rulează într-un director home temporar, care este șters la ieșire. WhyCodes citește furnizorul numai din `config.toml`, așa că rulează `setup-whycodes` o dată înainte de `run whycodes`. → [Integrări CLI](docs/guides/CLI-INTEGRATIONS.md)
+Fiecare comandă respectă contextul remote activ (`omniroute connect <host>`). `--dry-run` afișează mediul și argumentele exacte fără a executa nimic, iar `--api-key-env NAME` menține cheia în afara istoricului shell-ului. Qwen Code, Gemini CLI și Oh My Pi rulează într-un director home temporar, șters la ieșire. WhyCodes își citește furnizorul doar din `config.toml`, așa că executați `setup-whycodes` o singură dată înainte de `run whycodes`. → [Integrări CLI](docs/guides/CLI-INTEGRATIONS.md)
 
 ### Dacă vrei ca OmniRoute să scrie configurația instrumentului
 
@@ -594,13 +627,13 @@ Fiecare comandă respectă contextul remote activ (`omniroute connect <host>`). 
 <table>
   <tr>
     <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
-    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="../../../public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="../../assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="../../assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="../../assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="../../assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="../../../public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
   </tr>
 </table>
 
@@ -629,32 +662,32 @@ Aceste intrări din catalog au un ghid dedicat fiecărui instrument în tabloul 
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="../../assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="../../../public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="../../assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="../../../public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
   </tr>
   <tr>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="../../assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="../../assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="../../assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
-    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="../../assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="../../assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="../../assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="../../assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="../../../public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="CLI personalizat"/><br/><sub><b>CLI personalizat</b></sub></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="../../assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="../../assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="../../assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/cli-generic.svg" width="40" height="40" alt="CLI personalizat"/><br/><sub><b>CLI personalizat</b></sub></td>
   </tr>
 </table>
 
@@ -669,14 +702,14 @@ Aceste instrumente nu acceptă un URL de bază personalizat. ZCode se conecteaz�
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="../../../public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
   </tr>
 </table>
 
@@ -686,8 +719,8 @@ deyin.ai și Zoo Code nu se află în catalog sau în manifestul CLI. Configura�
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="../../../public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="../../assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
   </tr>
 </table>
 
@@ -695,13 +728,15 @@ deyin.ai și Zoo Code nu se află în catalog sau în manifestul CLI. Configura�
 
 <a id="ai-providers"></a>
 
-## 412 furnizori AI, 50 cu acces gratuit
+## 541 furnizori AI, 78 cu acces gratuit
 
 Fiecare număr reprezintă ceva diferit. Niciunul nu este adăugat la altul.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Ce numără fiecare cifră. 412 furnizori înregistrați. Peste 130 marcați cu o ofertă gratuită. 50 cu acces gratuit: 47 cu o cheie API, 2 fără cheie, 1 printr-un cont de instrument și 0 printr-un chat web. 296 de rânduri de catalog cu acces gratuit, 262 de modele gratuite distincte, 40 de furnizori recurenți sau fără cheie și 26 de grupuri cu o cotă publicată. ~11,7 miliarde de tokeni gratuiți pe lună, însumând fiecare rând din catalog, inclusiv ofertele încheiate; ~111 milioane pe lună, numărând fiecare cotă partajată o singură dată."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Ce numără fiecare cifră. 541 de furnizori înregistrați. Peste 140 marcați cu o ofertă gratuită. 78 cu acces gratuit: 75 cu o cheie API, 1 fără cheie, 2 printr-un cont de instrument și 0 printr-un chat web. 369 de rânduri în catalog cu acces gratuit, 311 modele gratuite distincte, 40 de furnizori recurenți sau fără cheie și 34 de pool-uri cu o cotă publicată. ~11,8 miliarde de tokeni gratuiți pe lună, însumând fiecare rând din catalog, inclusiv ofertele încheiate; ~135 de milioane pe lună dacă fiecare cotă partajată este numărată o singură dată."/>
 
 <sub>Catalogul de chat: liste statice de modele de la 255 dintre furnizori, 3.335 de perechi furnizor/model, 1.614 ID-uri brute distincte de modele.</sub>
+
+<a id="every-major-lab--through-one-endpoint"></a>
 
 ### Fiecare laborator important — printr-un singur endpoint
 
@@ -734,9 +769,11 @@ Fiecare număr reprezintă ceva diferit. Niciunul nu este adăugat la altul.
   </tr>
 </table>
 
-<sub>18 dintre cei 412 furnizori înregistrați sunt afișați. Vezi-i pe toți în [Referința furnizorilor](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 dintre cei 541 furnizori înregistrați sunt afișați. Vezi-i pe toți în [Referința furnizorilor](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
+
+<a id="free-every-day-or-month"></a>
 
 ### Gratuit în fiecare zi sau lună
 
@@ -744,22 +781,24 @@ Acești furnizori oferă acces gratuit recurent sau fără cheie.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Recurent<br/>Kilo Auto Free, Tencent Hy3<br/>12 modele gratuite, fără limită de tokenuri publicată</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Recurent<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Aproximativ 200 de solicitări/zi</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Recurent<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Fără limită de tokenuri publicată</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Recurent<br/>ERNIE 4.0 8K<br/>Fără limită de tokenuri publicată</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Fără cheie<br/>24 de modele, fără cheie<br/>Accesul anonim este oferit în limita posibilităților</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Zilnic<br/>9 modele<br/>10K Neurons/zi</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Recurent<br/>Kilo Auto Free, Tencent Hy3<br/>12 modele gratuite, fără limită de tokenuri publicată</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Recurent<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Aproximativ 200 de solicitări/zi</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Recurent<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Fără limită de tokenuri publicată</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Recurent<br/>ERNIE 4.0 8K<br/>Fără limită de tokenuri publicată</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Fără cheie<br/>24 de modele, fără cheie<br/>Accesul anonim este oferit în limita posibilităților</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Zilnic<br/>9 modele<br/>10K Neurons/zi</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Recurent<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Aproximativ 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Zilnic<br/>modele <code>:free</code><br/>O alimentare unică de $10 crește limita la 1.000 de solicitări/zi</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Recurent<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Limitat în funcție de rată, fără limită de tokenuri publicată</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Zilnic<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Limită zilnică per model</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Lunar<br/>Familia Command A<br/>Aproximativ 800K tokenuri/lună</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Lunar<br/>morph-v3-large, morph-v3-fast<br/>200 de solicitări/lună</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Recurent<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Aproximativ 40 RPM</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Zilnic<br/>modele <code>:free</code><br/>O alimentare unică de $10 crește limita la 1.000 de solicitări/zi</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Recurent<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Limitat în funcție de rată, fără limită de tokenuri publicată</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Zilnic<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Limită zilnică per model</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Lunar<br/>Familia Command A<br/>Aproximativ 800K tokenuri/lună</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Lunar<br/>morph-v3-large, morph-v3-fast<br/>200 de solicitări/lună</sub></td>
   </tr>
 </table>
+
+<a id="trial-and-signup-credits"></a>
 
 ### Credite de încercare și la înregistrare
 
@@ -767,16 +806,18 @@ Aceste credite de încercare și la înregistrare sunt oferte unice care se epui
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Credit unic de $5, valabil 30 de zile. Cardul este obligatoriu.</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Credit unic de $5, valabil 30 de zile. Cardul este obligatoriu.</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Credite la înregistrare pentru 9 modele</sub></td>
     <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Modele de $0 listate de SiliconFlow<br/>Credit de $1, plus modele de $0 după verificarea identității</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M tokenuri la înregistrare, fără card</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Credit inițial de $1</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Credit de încercare de $1–5</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M tokenuri la înregistrare, fără card</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Credit inițial de $1</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Credit de încercare de $1–5</sub></td>
   </tr>
 </table>
 
 Limitele și eligibilitatea furnizorilor se schimbă; verifică furnizorul înainte de a te baza pe o cotă. Catalog complet → [Referință furnizori](docs/reference/PROVIDER_REFERENCE.md) · Limite, grupuri și calculele bugetului → [Niveluri gratuite](docs/reference/FREE_TIERS.md) · Utilizare live → <code>/dashboard/free-tiers</code>
+
+<a id="where-omniroute-runs"></a>
 
 ## Unde rulează OmniRoute
 
@@ -796,11 +837,12 @@ Limitele și eligibilitatea furnizorilor se schimbă; verifică furnizorul înai
   <tr><th align="left">Platformă</th><th align="left">Instalare</th><th align="left">Note</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS și Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> sau <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> și <code>linux/arm64</code>. Imaginile anterioare și canalul <code>next</code> rămân pe <code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> sau Quadlet</td><td align="left">Unități gata de utilizare în <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Server headless / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Doar API-ul, tabloul de bord este dezactivat. Pachet Compose consolidat în <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> sau Quadlet</td><td align="left">Unități gata de utilizare în <a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Server headless / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Doar API-ul, tabloul de bord este dezactivat. Pachet Compose consolidat în <a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
   <tr><td align="left" nowrap><b>Aplicație desktop (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Descarcă din Releases</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel și Apple Silicon), Linux <code>.AppImage</code> și <code>.deb</code> (x64 și arm64)</td></tr>
   <tr><td align="left" nowrap><b>Tavă de sistem din CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows și Linux cu interfață grafică. Meniul tăvii deschide tabloul de bord și jurnalele, activează sau dezactivează pornirea automată și oprește serverul</td></tr>
   <tr><td align="left" nowrap><b>Bara de meniu macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Aplicație creată de comunitate. Monitorizează și actualizează automat serverul. Apple Silicon, macOS 13+. <a href="#omniroutetray">Detalii mai jos</a></td></tr>
+  <tr><td align="left" nowrap><b>Tavă Linux (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">Instalați din propriul repository</a></td><td align="left">Aplicație a comunității. Widget pentru KDE Plasma 6, plus o tavă Qt pentru GNOME, XFCE și managerii de ferestre de tip tiling. Monitorizează serverul și afișează cotele și jurnalele. Testată de autorul său pe KDE Plasma 6</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Nu necesită root. Necesită Node 22.x sau 24.x+ și instrumente de compilare pentru module native. Dezactivează optimizarea bateriei pentru a-l menține în execuție</td></tr>
   <tr><td align="left" nowrap><b>Din codul sursă</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Modifică-l și contribuie</td></tr>
 </table>
@@ -819,13 +861,16 @@ Limitele și eligibilitatea furnizorilor se schimbă; verifică furnizorul înai
 
 ### Instantaneu al distribuției
 
-Colectat la 2026-12-04.
+Colectat la 2026-12-23.
 
 | Măsurătoare                                      |      Număr | Domeniu                                                                                                                  |
 | ------------------------------------------------ | ---------: | ------------------------------------------------------------------------------------------------------------------------ |
-| descărcări npm, ultimele 30 de zile              |   312,000+ | `omniroute`, cele 30 de zile anterioare datei colectării                                                                 |
-| extrageri Docker, ambele imagini                 | 2,284,000+ | `diegosouzapw/omniroute` și `cheaperinference/omniroute`, din februarie 2026                                             |
-| toate descărcările resurselor versiunilor GitHub |   668,000+ | instalatoare plus manifeste de actualizare, arhive sursă, SBOM-uri și pachete opționale                                  |
+| descărcări npm, ultimele 30 de zile              |   249,000+ | `omniroute`, cele 30 de zile anterioare datei colectării                                                                 |
+| extrageri Docker, ambele imagini                 | 2,688,000+ | `diegosouzapw/omniroute` și `cheaperinference/omniroute`, din februarie 2026                                             |
+| toate descărcările resurselor versiunilor GitHub |   775,000+ | instalatoare plus manifeste de actualizare, arhive sursă, SBOM-uri și pachete opționale                                  |
+| Membri Discord                                   |      2,572 | Membrii serverului Discord al proiectului                                                                                |
+| Membri Telegram                                  |      2,410 | Membrii grupului Telegram al proiectului                                                                                 |
+| Urmăritori WhatsApp                              |        379 | Urmăritorii canalului WhatsApp al proiectului                                                                            |
 | descărcări npm de la prima publicare             | 1,450,000+ | `omniroute`, 14 februarie – 15 noiembrie 2026                                                                            |
 | extrageri Docker, imagine istorică               |  2,167,893 | `diegosouzapw/omniroute`, februarie – 29 noiembrie 2026                                                                  |
 | extrageri Docker, imaginea organizației          |      7,906 | `cheaperinference/omniroute`, imaginea oficială, 16 – 29 noiembrie 2026                                                  |
@@ -834,13 +879,15 @@ Colectat la 2026-12-04.
 | OmniCopilot, Open VSX                            |    23,800+ | `downloadCount` Open VSX, la 2 decembrie 2026                                                                            |
 | descărcări DMG OmniRouteTray                     |     1,600+ | toate versiunile `zoispag/omniroute-tray`, la 16 noiembrie 2026                                                          |
 
-<sub>Colectorul actualizează zilnic primele trei rânduri, iar fiecare dintre rândurile rămase este un sondaj manual datat în celula Domeniu. Descărcările, instalările și extragerile nu reprezintă utilizatori unici, iar fiecare rând are propriul domeniu, astfel încât rândurile nu sunt adunate. Surse: API-ul de descărcări npm, API-ul Docker Hub, API-ul GitHub Releases, API-ul galeriei Visual Studio Marketplace, API-ul Open VSX. Insignele de mai sus se actualizează în timp real.</sub>
+<sub>Colectorul actualizează zilnic primele șase rânduri, iar fiecare rând rămas este un sondaj manual datat în celula Scope. Descărcările, instalările și pull-urile nu reprezintă utilizatori unici, iar membrii și urmăritorii sunt numărați per canal. Fiecare rând își păstrează propriul domeniu de aplicare, astfel încât rândurile nu sunt adunate. Surse: API-ul de descărcări npm, API-ul Docker Hub, API-ul GitHub Releases, numărul de membri din Discord, Telegram și WhatsApp, API-ul galeriei Visual Studio Marketplace, API-ul Open VSX. Insignele de mai sus se actualizează în timp real.</sub>
 
-<sub>Ghiduri: [Docker](docs/guides/DOCKER_GUIDE.md) · [Modul headless](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tavă în bara de meniu](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Ghiduri: [Docker](docs/guides/DOCKER_GUIDE.md) · [Modul headless](../../guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tavă în bara de meniu](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
+
+<a id="omnicopilot-omniroute-inside-vs-codes-native-copilot-chat"></a>
 
 ### OmniCopilot: OmniRoute în Copilot Chat nativ din VS Code
 
@@ -854,7 +901,7 @@ Instalați **OmniCopilot**, porniți serverul OmniRoute (extensia folosește imp
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ descărcări</td></tr>
 </table>
 
-<sub>Versiunea actuală în ambele magazine: <b>1.5.3</b> (publicată la 29 noiembrie 2026). Instalările Marketplace și descărcările Open VSX sunt valori diferite și nu sunt adunate. Un fork trebuie să implementeze API-ul furnizorului de chat al VS Code pentru ca modelele să apară.</sub>
+<sub>Lansarea curentă în ambele magazine: <b>1.5.5</b> (publicată pe 13 decembrie 2026). Instalările din Marketplace și descărcările Open VSX sunt metrici diferite și nu sunt adunate. Un fork trebuie să implementeze API-ul de furnizori de chat al VS Code pentru ca modelele să apară.</sub>
 
 <table>
   <tr><th align="left">Capacitate</th><th align="left">Ce obțineți</th></tr>
@@ -877,6 +924,8 @@ Instalați **OmniCopilot**, porniți serverul OmniRoute (extensia folosește imp
 <br/>
 
 <a id="omniroutetray"></a>
+
+<a id="omniroutetray-omniroute-in-the-macos-menu-bar"></a>
 
 ### OmniRouteTray: OmniRoute în bara de meniu macOS
 
@@ -901,9 +950,11 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <br/>
 
+<a id="private--local-first"></a>
+
 ## Privat și local mai întâi
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Privat și local mai întâi — gateway-ul și planul de control OmniRoute rulează pe mașina dvs. Prompturile sunt trimise furnizorului upstream selectat pentru fiecare solicitare; OmniRoute nu adaugă niciun hop găzduit de procesare a prompturilor, iar telemetria este dezactivată implicit. Credentialele sunt criptate în repaus cu AES-256-GCM; controalele includ limitarea domeniului cheilor API, filtrarea IP-urilor, limite de rată, protecții împotriva injecției de prompturi, eliminarea antetelor upstream, redactarea opțională a datelor cu caracter personal, erori sanitizate și un jurnal de audit SQLite local. OmniRoute este licențiat sub MIT și poate fi găzduit autonom."/>
+<img src="../../diagrams/privacy-local.svg" width="100%" alt="Privat și local în primul rând — gateway-ul și planul de control OmniRoute rulează pe mașina dumneavoastră. Prompturile sunt trimise furnizorului upstream selectat pentru fiecare solicitare; OmniRoute nu adaugă niciun hop găzduit de procesare a prompturilor, iar telemetria este dezactivată implicit; verificările implicite pentru actualizări și catalog sunt doar pentru citire. Acreditările sunt criptate în repaus cu AES-256-GCM atunci când STORAGE_ENCRYPTION_KEY este setată (CLI-ul, scripturile de pornire, imaginea Docker și aplicația desktop o generează la prima rulare); fără această cheie, ele sunt stocate în text simplu; controalele includ restricționarea cheilor API, filtrarea IP-urilor, limite de rată, protecții împotriva injectării de prompturi, eliminarea antetelor upstream, redactarea PII opțională, erori igienizate și un jurnal de audit SQLite local. OmniRoute este licențiat sub MIT și poate fi găzduit autonom."/>
 
 <sub>📖 [Autorizare](docs/architecture/AUTHZ_GUIDE.md) · [Măsuri de protecție](docs/security/GUARDRAILS.md) · [Conformitate](docs/security/COMPLIANCE.md)</sub>
 
@@ -912,9 +963,13 @@ brew install --cask zoispag/tap/omniroute-tray
 <a id="-full-cli--a2a--mcp"></a>
 <a id="cli-protocols"></a>
 
+<a id="full-cli-mcp-and-a2a"></a>
+
 ## CLI complet, MCP și A2A
 
-> OmniRoute include un client de linie de comandă cu **91 de comenzi și grupuri de comenzi de nivel superior** (754 de comenzi dacă sunt numărate și subcomenzile), un **server MCP cu 110 instrumente și 33 de domenii**, precum și un **agent A2A cu 6 competențe**. Scripturile, terminalele și agenții AI pot opera cu toții același gateway.
+> OmniRoute include un client de linie de comandă cu **91 de comenzi și grupuri de comenzi de nivel superior** (754 de comenzi dacă sunt numărate și subcomenzile), un **server MCP cu 129 instrumente și 34 de domenii**, precum și un **agent A2A cu 6 competențe**. Scripturile, terminalele și agenții AI pot opera cu toții același gateway.
+
+<a id="a-real-cli-not-just-start"></a>
 
 ### Un CLI real, nu doar `start`
 
@@ -927,6 +982,8 @@ omniroute doctor          # verifică configurația, baza de date, porturile, ru
 ```
 
 Indicatorul global `--output table|json|jsonl|csv` face aceleași comenzi utilizabile din scripturi și CI.
+
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
 
 ### Modul la distanță: CLI-ul pe laptopul dvs., OmniRoute pe un server
 
@@ -951,9 +1008,11 @@ Un host fără alte specificații primește `http://` și portul 20128; transmit
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Demonstrație animată în terminal a CLI-ului OmniRoute care rulează omniroute providers list, omniroute combo list și omniroute health cu date exemplificative, peste o succesiune a celor 91 de comenzi și grupuri de nivel superior: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate și altele."/>
+<img src="../../diagrams/cli-terminal.svg" width="50%" alt="Demonstrație animată în terminal a CLI-ului OmniRoute care rulează omniroute providers list, omniroute combo list și omniroute health cu date exemplificative, peste o succesiune a celor 91 de comenzi și grupuri de nivel superior: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate și altele."/>
 
 </div>
+
+<a id="connect-an-agent"></a>
 
 ### Conectați un agent
 
@@ -962,7 +1021,7 @@ Un agent sau propriul dvs. cod poate controla rutarea, furnizorii, combinațiile
 | Interfață                | Endpoint sau comandă       | Utilizați-o pentru                                                                               |
 | ------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------ |
 | MCP prin stdio           | `omniroute --mcp`          | Claude Desktop, Cursor și alți clienți MCP locali                                                |
-| MCP prin Streamable HTTP | `/api/mcp/stream`          | Clienți MCP la distanță: 110 instrumente, 33 de domenii, fiecare apel scris în jurnalul de audit |
+| MCP prin Streamable HTTP | `/api/mcp/stream`          | Clienți MCP la distanță: 129 instrumente, 34 de domenii, fiecare apel scris în jurnalul de audit |
 | MCP prin SSE             | `/api/mcp/sse`             | Clienți care utilizează în continuare transportul SSE                                            |
 | Descoperire A2A          | `/.well-known/agent.json`  | Fișa agentului: le comunică altor agenți ce poate face OmniRoute                                 |
 | Execuție A2A             | `POST /a2a`                | Sarcini JSON-RPC 2.0, sincrone sau transmise prin SSE, în cadrul celor 6 competențe              |
@@ -989,11 +1048,15 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 <br/>
 
+<a id="save-1595-tokens--automatically"></a>
+
 ## Economisiți 15–95% din tokenuri — automat
+
+<a id="how-it-works--pipeline-architecture--savings-math"></a>
 
 ### Cum funcționează — pipeline, arhitectură și calculul economiilor
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="Pipeline-ul de comprimare OmniRoute: o solicitare ilustrativă a clientului de 10.000 de tokenuri trece prin 13 motoare compozabile — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra și OmniGlyph — și poate ajunge la furnizor cu aproximativ 1.080 de tokenuri în exemplul stivuit documentat. Conținutul structurat este protejat prin mecanisme de protecție a păstrării și porți de fidelitate pentru fiecare pas; modurile explicite cu pierderi sau experimentale pot transforma conținutul eligibil."/>
+<img src="../../diagrams/compression-pipeline.svg" width="100%" alt="Pipeline-ul de comprimare OmniRoute: o solicitare ilustrativă a clientului de 10.000 de tokenuri trece prin 13 motoare compozabile — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra și OmniGlyph — și poate ajunge la furnizor cu aproximativ 1.080 de tokenuri în exemplul stivuit documentat. Conținutul structurat este protejat prin mecanisme de protecție a păstrării și porți de fidelitate pentru fiecare pas; modurile explicite cu pierderi sau experimentale pot transforma conținutul eligibil."/>
 
 Combinația stivuită implicită rulează `RTK → Caveman`. Când ambele acționează asupra aceleiași sarcini utile de instrument/context, economiile se cumulează:
 
@@ -1059,6 +1122,8 @@ Blocurile de cod, URL-urile și datele structurate sunt **întotdeauna păstrate
 
 <br/>
 
+<a id="beyond-the-engines--output-styles-the-adaptive-dial--per-request-control"></a>
+
 ### Dincolo de motoare — stiluri de ieșire, cadranul adaptiv și control per solicitare
 
 Modelează răspunsul, vizează fereastra de context a modelului sau alege un plan de comprimare pentru fiecare solicitare.
@@ -1105,9 +1170,9 @@ Instrumentul de evaluare opt-in (`npm run eval:compression`) compară fidelitate
 
 # Pornire rapidă
 
-<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="Pornirea rapidă OmniRoute în șase pași. Verifică cu node --version dacă ai Node.js 22.22.2 sau o versiune ulterioară din seria 22.x ori versiunea 24.x, 25.x sau 26.x. Rulează npm install -g omniroute, apoi omniroute. Deschide tabloul de bord la http://localhost:20128, setează o parolă și conectează un furnizor. În API Keys, creează o cheie OmniRoute și salveaz-o atunci când este afișată. Trimite o solicitare POST către /v1/chat/completions cu modelul auto. GET /v1/models listează ce poate accesa cheia ta. Rulează omniroute configure codex sau omniroute run claude --model auto pentru a conecta instrumentul de programare.">
+<img src="../../diagrams/quick-start-steps.svg" width="100%" alt="Pornirea rapidă OmniRoute în șase pași. Verifică cu node --version dacă ai Node.js 22.22.2 sau o versiune ulterioară din seria 22.x ori versiunea 24.x, 25.x sau 26.x. Rulează npm install -g omniroute, apoi omniroute. Deschide tabloul de bord la http://localhost:20128, setează o parolă și conectează un furnizor. În API Keys, creează o cheie OmniRoute și salveaz-o atunci când este afișată. Trimite o solicitare POST către /v1/chat/completions cu modelul auto. GET /v1/models listează ce poate accesa cheia ta. Rulează omniroute configure codex sau omniroute run claude --model auto pentru a conecta instrumentul de programare.">
 
-<sub>Intervalul Node.js provine din <code>engines.node</code> din <a href="package.json">package.json</a>. Fără o parolă pentru tabloul de bord, nu poți adăuga furnizori în timpul configurării. Configurarea manuală a instrumentului: <a href="docs/guides/CLI-INTEGRATIONS.md">Integrări CLI</a>.</sub>
+<sub>Intervalul Node.js provine din <code>engines.node</code> din <a href="../../../package.json">package.json</a>. Fără o parolă pentru tabloul de bord, nu poți adăuga furnizori în timpul configurării. Configurarea manuală a instrumentului: <a href="docs/guides/CLI-INTEGRATIONS.md">Integrări CLI</a>.</sub>
 
 **Prima solicitare**
 
@@ -1185,6 +1250,8 @@ Folosiți-le numai pentru clienții care nu pot atașa `Authorization: Bearer ..
 <br/>
 
 <br/>
+
+<a id="more-install-methods--docker-source-pnpm-arch"></a>
 
 ## Mai multe metode de instalare — Docker, cod sursă, pnpm, Arch
 
@@ -1278,9 +1345,9 @@ podman compose --profile base up -d --build
 ```
 
 Pe macOS sau Windows, Podman folosește o mașină Podman la distanță: omiteți `podman unshare` și
-urmați [instrucțiunile privind directorul de date specifice topologiei](contrib/podman/README.md#data-directory-permissions-by-topology).
+urmați [instrucțiunile privind directorul de date specifice topologiei](../../../contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Ghid Podman](contrib/podman/README.md) — build-uri Compose, Podman Machine și
+📖 [Ghid Podman](../../../contrib/podman/README.md) — build-uri Compose, Podman Machine și
 configurarea Linux/systemd Quadlet.
 
 **Dezvoltare locală**
@@ -1295,7 +1362,11 @@ același proces pe un singur port, astfel că momentan nu există un pachet sepa
 
 <br/>
 
+<a id="omniroute-in-action"></a>
+
 # OmniRoute în acțiune
+
+<a id="video-guides"></a>
 
 ## Ghiduri video
 
@@ -1357,12 +1428,12 @@ Titlurile și descrierile creatorilor le aparțin. Unele promit mai mult decât 
 
 | <img width="2000" height="0" alt=""> Platformă | Videoclipuri | Vizualizări cunoscute |
 | ---------------------------------------------- | -----------: | --------------------: |
-| YouTube                                        |        2,221 |            15,629,909 |
-| Instagram                                      |          613 |            17,481,636 |
-| TikTok                                         |          687 |            11,554,438 |
-| **Total**                                      |    **3,521** |        **44,665,983** |
+| YouTube                                        |        2,528 |            17,527,377 |
+| Instagram                                      |          675 |            18,210,203 |
+| TikTok                                         |          825 |            13,668,846 |
+| **Total**                                      |    **4,028** |        **49,406,426** |
 
-Instantaneu din 2026-12-04: **3,521 de videoclipuri unice** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 de vizualizări cunoscute**, **2,129 de canale și profiluri**. Duplicatele sunt reunite după URL-ul canonic, păstrând cel mai mare număr; videoclipurile fără un număr de vizualizări nu sunt încă numărate. Momentele colectării variază în funcție de platformă.
+Instantaneu din 2026-12-23: **4,028 de videoclipuri unice** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 de vizualizări cunoscute**, **2,481 de canale și profiluri**. Duplicatele sunt reunite după URL-ul canonic, păstrând cel mai mare număr; videoclipurile fără un număr de vizualizări nu sunt încă numărate. Momentele colectării variază în funcție de platformă.
 
 ### Dacă ați realizat un videoclip
 
@@ -1373,6 +1444,8 @@ Instantaneu din 2026-12-04: **3,521 de videoclipuri unice** (YouTube 2,221 · Ti
 <br/>
 
 <div align="center">
+
+<a id="community--help"></a>
 
 # Comunitate și ajutor
 
@@ -1400,19 +1473,21 @@ Instantaneu din 2026-12-04: **3,521 de videoclipuri unice** (YouTube 2,221 · Ti
 <br/>
 <br/>
 
+<a id="tech-stack"></a>
+
 ## Stiva tehnologică
 
-Cu ce este construit OmniRoute, conform declarațiilor din [`package.json`](package.json) de pe `release/v3.8.55`.
+Cu ce este construit OmniRoute, conform declarațiilor din [`package.json`](../../../package.json) de pe `release/v3.8.56`.
 
 <table>
   <tr><th align="left">Strat</th><th align="left">Tehnologie</th></tr>
-  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x de la 22.22.2 și 24.x până la 26.x). Bun 1.4.2 este fixat doar pentru rularea câtorva scripturi de compilare și a unei căi de compatibilitate cu eforturi rezonabile; nu este un runtime acceptat</td></tr>
+  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x de la 22.22.2 și 24.x până la 26.x). Bun 1.4.5 este fixat doar pentru rularea câtorva scripturi de compilare și a unei căi de compatibilitate cu eforturi rezonabile; nu este un runtime acceptat</td></tr>
   <tr><td nowrap><b>Limbaj</b></td><td>TypeScript 6 pentru aplicație și motorul de streaming (<code>src/</code> și <code>open-sse/</code>); CLI-ul <code>omniroute</code> din <code>bin/</code> este JavaScript în module ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, împreună cu Keak CI UI Kit inclus în proiect (<code>packages/ui-kit</code>)</td></tr>
   <tr><td nowrap><b>Bază de date</b></td><td>SQLite cu jurnalizare WAL prin better-sqlite3, cu un lanț de rezervă pentru drivere — 178 de module în <code>src/lib/db/</code>, 281 de migrări</td></tr>
   <tr><td nowrap><b>Memorie</b></td><td>Căutare full-text SQLite FTS5 + reprezentări vectoriale cu cuantizare int8 și degradare tipizată; Qdrant opțional</td></tr>
   <tr><td nowrap><b>Schematizări</b></td><td>Zod 4 — contracte API și validarea intrărilor/ieșirilor instrumentelor MCP</td></tr>
-  <tr><td nowrap><b>Protocoale</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 instrumente) + A2A v0.3 (JSON-RPC 2.0 + SSE), cu compatibilitate pentru clienții A2A v1.0</td></tr>
+  <tr><td nowrap><b>Protocoale</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 instrumente) + A2A v0.3 (JSON-RPC 2.0 + SSE), cu compatibilitate pentru clienții A2A v1.0</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + punte WebSocket (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Compresie</b></td><td>15 motoare încorporate, inclusiv RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT în mod implicit), headroom și OmniGlyph</td></tr>
   <tr><td nowrap><b>Autentificare &amp; securitate</b></td><td>OAuth 2.0 (PKCE) + JWT + chei API + autentificare MCP cu domeniu de aplicare · conectare opțională prin Entra ID, OIDC și TOTP · AES-256-GCM pentru datele inactive · DOMPurify</td></tr>
@@ -1427,13 +1502,15 @@ Cu ce este construit OmniRoute, conform declarațiilor din [`package.json`](pack
 
 <br/>
 
+<a id="documentation"></a>
+
 ## Documentație
 
-Fiecare fișier Markdown din [`docs/`](docs/) din afara traducerilor este inclus mai jos, împreună cu documentele aflate în alte locuri din repository (ghidul pentru contribuții, jurnalul modificărilor, fișierele README ale pachetelor și fișierul OpenAPI). Indexul care permite căutarea este [`docs/README.md`](docs/README.md). Traducerile în 66 de limbi se află în [`docs/i18n/`](docs/i18n/README.md).
+Fiecare fișier Markdown din [`docs/`](docs/) din afara traducerilor este inclus mai jos, împreună cu documentele aflate în alte locuri din repository (ghidul pentru contribuții, jurnalul modificărilor, fișierele README ale pachetelor și fișierul OpenAPI). Indexul care permite căutarea este [`docs/README.md`](../../README.md). Traducerile în 66 de limbi se află în [`docs/i18n/`](../README.md).
 
 | Dacă…                                                               | <img width="2000" height="0" alt=""> Citiți mai întâi                 | Apoi consultați                    |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------- |
-| sunteți nou în OmniRoute                                            | [Indexul documentației](docs/README.md)                               | [13 documente](#docs-start)        |
+| sunteți nou în OmniRoute                                            | [Indexul documentației](../../README.md)                              | [13 documente](#docs-start)        |
 | implementați sau operați un server                                  | [Ghidul Docker](docs/guides/DOCKER_GUIDE.md)                          | [24 de documente](#docs-deploy)    |
 | doriți să controlați modul în care sunt direcționate solicitările   | [Motorul Auto-Combo](docs/routing/AUTO-COMBO.md)                      | [20 de documente](#docs-routing)   |
 | doriți să urmăriți cheltuielile și cota                             | [Urmărirea costurilor și cheltuielilor](docs/guides/COST_TRACKING.md) | [10 documente](#docs-usage)        |
@@ -1446,9 +1523,11 @@ Fiecare fișier Markdown din [`docs/`](docs/) din afara traducerilor este inclus
 | verificați securitatea                                              | [Politica de securitate](SECURITY.md)                                 | [17 documente](#docs-security)     |
 | doriți să înțelegeți codul                                          | [Arhitectura](docs/architecture/ARCHITECTURE.md)                      | [10 documente](#docs-internals)    |
 | doriți să contribuiți                                               | [Contribuții](CONTRIBUTING.md)                                        | [25 de documente](#docs-project)   |
-| căutați note despre resurse                                         | [Pictogramele steagurilor](docs/assets/flags/README.md)               | [1 document](#docs-records)        |
+| căutați note despre resurse                                         | [Pictogramele steagurilor](../../assets/flags/README.md)              | [1 document](#docs-records)        |
 
 <a id="docs-start"></a>
+
+<a id="if-you-are-new-to-omniroute"></a>
 
 ### Dacă sunteți nou în OmniRoute
 
@@ -1456,13 +1535,13 @@ Instalați, conectați un prim furnizor și aflați cum funcționează tabloul d
 
 | Document                                                                  | <img width="2000" height="0" alt=""> La ce întrebare răspunde                                                        | Fișier                                     |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Indexul documentației](docs/README.md)                                   | Index navigabil al întregului set de documentație, grupat după intenție                                              | `docs/README.md`                           |
+| [Indexul documentației](../../README.md)                                  | Index navigabil al întregului set de documentație, grupat după intenție                                              | `docs/README.md`                           |
 | [Ghidul de pornire rapidă](docs/getting-started/QUICK-START.md)           | Instalați, conectați un furnizor eligibil și configurați IDE-ul să utilizeze OmniRoute                               | `docs/getting-started/QUICK-START.md`      |
 | [Ghidul furnizorilor](docs/getting-started/PROVIDERS-GUIDE.md)            | Ce este un furnizor și cum conectați modele AI la OmniRoute                                                          | `docs/getting-started/PROVIDERS-GUIDE.md`  |
 | [Ghidul nivelurilor gratuite](docs/getting-started/FREE-TIERS-GUIDE.md)   | Cum funcționează accesul gratuit oferit de furnizori și cum să îl combinați în mod responsabil                       | `docs/getting-started/FREE-TIERS-GUIDE.md` |
 | [Ghidul Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)             | Introducere pentru începători în utilizarea OmniRoute pentru alegerea modelului la fiecare solicitare                | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
 | [Furnizori prin cookie-uri web](docs/getting-started/WEB-COOKIE-GUIDE.md) | Utilizați un serviciu AI prin sesiunea existentă a browserului în locul unei chei API                                | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Ghidul de găzduire proprie](docs/getting-started/SELF_HOST_GUIDE.md)     | Implementare cu găzduire proprie în cinci minute, folosind Docker Compose                                            | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Ghidul de găzduire proprie](../../getting-started/SELF_HOST_GUIDE.md)    | Implementare cu găzduire proprie în cinci minute, folosind Docker Compose                                            | `docs/getting-started/SELF_HOST_GUIDE.md`  |
 | [Ghidul utilizatorului](docs/guides/USER_GUIDE.md)                        | Furnizori, combinații, integrare CLI și implementare                                                                 | `docs/guides/USER_GUIDE.md`                |
 | [Ghidul de configurare](docs/guides/SETUP_GUIDE.md)                       | Toate metodele de instalare, configurarea instrumentelor CLI, configurarea MCP/A2A și ajustarea timpilor de expirare | `docs/guides/SETUP_GUIDE.md`               |
 | [Galeria de funcționalități](docs/guides/FEATURES.md)                     | Tur vizual al fiecărei secțiuni a tabloului de bord                                                                  | `docs/guides/FEATURES.md`                  |
@@ -1472,38 +1551,42 @@ Instalați, conectați un prim furnizor și aflați cum funcționează tabloul d
 
 <a id="docs-deploy"></a>
 
+<a id="if-you-are-deploying-or-operating-a-server"></a>
+
 ### Dacă implementați sau operați un server
 
 Rulează OmniRoute pe un laptop, VPS, platformă de containere sau telefon și configurează-l. Subiect: **Instalare, implementare și configurare**.
 
-| <img width="2000" height="0" alt=""> Document                              | La ce răspunde                                                                                   | Fișier                                    |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| [Ghid Docker](docs/guides/DOCKER_GUIDE.md)                                 | Rularea Docker, profilurile Compose, HTTPS Caddy, tunelurile și etichetele imaginilor            | `docs/guides/DOCKER_GUIDE.md`             |
-| [Ghid Podman](contrib/podman/README.md)                                    | Integrarea Podman compose și Quadlet cu systemd, observații despre SELinux                       | `contrib/podman/README.md`                |
-| [Pachet Linux VPS fără interfață](contrib/vps/README.md)                   | Rularea imaginii de server publicate pe un VPS Linux fără aplicația desktop                      | `contrib/vps/README.md`                   |
-| [Ajutoare pentru Windows](contrib/windows/README.md)                       | Scripturi executate prin dublu clic pentru rularea OmniRoute dintr-un checkout sursă Windows     | `contrib/windows/README.md`               |
-| [Implementare VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                         | Implementare VM + nginx + Cloudflare, de la un capăt la altul                                    | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Implementare Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                 | Implementare pe Fly.io cu stocare persistentă                                                    | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Implementare Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)         | Suprapuneri Kustomize pentru k3s și k8s, plus un chart Helm                                      | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Mod fără interfață](docs/guides/HEADLESS.md)                              | Rularea doar a proxy-ului `/v1/*` fără tabloul de bord                                           | `docs/guides/HEADLESS.md`                 |
-| [Ghid pentru aplicația desktop Electron](docs/guides/ELECTRON_GUIDE.md)    | Aplicația desktop pentru Windows, macOS și Linux                                                 | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Sursa aplicației Electron](electron/README.md)                            | Cum este construit și împachetat wrapperul desktop                                               | `electron/README.md`                      |
-| [Ghid Termux](docs/guides/TERMUX_GUIDE.md)                                 | Rularea OmniRoute ca server fără interfață pe Android                                            | `docs/guides/TERMUX_GUIDE.md`             |
-| [Ghid PWA](docs/guides/PWA_GUIDE.md)                                       | Instalarea tabloului de bord ca Progressive Web App                                              | `docs/guides/PWA_GUIDE.md`                |
-| [Ollama local + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)                | OmniRoute în Docker cu Ollama rulat pe gazdă                                                     | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)                  | Utilizarea Docker Model Runner ca furnizor local                                                 | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Container pentru autentificarea în browser](docker/vnc-browser/README.md) | Browser izolat pentru furnizorii care necesită o autentificare web interactivă                   | `docker/vnc-browser/README.md`            |
-| [Mod la distanță](docs/guides/REMOTE-MODE.md)                              | Controlarea unui OmniRoute la distanță din CLI-ul laptopului, cu tokenuri cu domeniu de aplicare | `docs/guides/REMOTE-MODE.md`              |
-| [Ghid pentru tuneluri](docs/ops/TUNNELS_GUIDE.md)                          | Expunerea publică a serverului local prin tuneluri                                               | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Configurarea Redis pentru producție](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Redis opțional pentru cache-uri, afinitate și configurări cu mai multe instanțe                  | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Ghid pentru baza de date](docs/ops/DATABASE_GUIDE.md)                     | Schema, migrările și operațiunile bazei de date                                                  | `docs/ops/DATABASE_GUIDE.md`              |
-| [Runtime SQLite](docs/ops/SQLITE_RUNTIME.md)                               | Cum este rezolvat driverul SQLite la pornire                                                     | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Variabile de mediu](docs/reference/ENVIRONMENT.md)                        | Fiecare variabilă `.env` și valoarea sa implicită                                                | `docs/reference/ENVIRONMENT.md`           |
-| [Indicatori de funcționalități](docs/reference/FEATURE_FLAGS.md)           | Comutatoarele de runtime și modul de modificare a acestora                                       | `docs/reference/FEATURE_FLAGS.md`         |
-| [Autentificarea pentru gestionare](docs/guides/MANAGEMENT-AUTH.md)         | Cele patru familii de credențiale care pot autoriza rutele de gestionare                         | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [Ghid i18n](docs/guides/I18N.md)                                           | Suport pentru 67 de limbi, fluxul de lucru pentru traduceri și RTL                               | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> Document                                       | La ce răspunde                                                                                   | Fișier                                    |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| [Ghid Docker](docs/guides/DOCKER_GUIDE.md)                                          | Rularea Docker, profilurile Compose, HTTPS Caddy, tunelurile și etichetele imaginilor            | `docs/guides/DOCKER_GUIDE.md`             |
+| [Ghid Podman](../../../contrib/podman/README.md)                                    | Integrarea Podman compose și Quadlet cu systemd, observații despre SELinux                       | `contrib/podman/README.md`                |
+| [Pachet Linux VPS fără interfață](../../../contrib/vps/README.md)                   | Rularea imaginii de server publicate pe un VPS Linux fără aplicația desktop                      | `contrib/vps/README.md`                   |
+| [Ajutoare pentru Windows](../../../contrib/windows/README.md)                       | Scripturi executate prin dublu clic pentru rularea OmniRoute dintr-un checkout sursă Windows     | `contrib/windows/README.md`               |
+| [Implementare VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                                  | Implementare VM + nginx + Cloudflare, de la un capăt la altul                                    | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Implementare Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                          | Implementare pe Fly.io cu stocare persistentă                                                    | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Implementare Kubernetes](../../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)                 | Suprapuneri Kustomize pentru k3s și k8s, plus un chart Helm                                      | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Mod fără interfață](../../guides/HEADLESS.md)                                      | Rularea doar a proxy-ului `/v1/*` fără tabloul de bord                                           | `docs/guides/HEADLESS.md`                 |
+| [Ghid pentru aplicația desktop Electron](docs/guides/ELECTRON_GUIDE.md)             | Aplicația desktop pentru Windows, macOS și Linux                                                 | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Sursa aplicației Electron](../../../electron/README.md)                            | Cum este construit și împachetat wrapperul desktop                                               | `electron/README.md`                      |
+| [Ghid Termux](docs/guides/TERMUX_GUIDE.md)                                          | Rularea OmniRoute ca server fără interfață pe Android                                            | `docs/guides/TERMUX_GUIDE.md`             |
+| [Ghid PWA](docs/guides/PWA_GUIDE.md)                                                | Instalarea tabloului de bord ca Progressive Web App                                              | `docs/guides/PWA_GUIDE.md`                |
+| [Ollama local + Docker](../../guides/LOCAL_OLLAMA_DOCKER.md)                        | OmniRoute în Docker cu Ollama rulat pe gazdă                                                     | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](../../guides/DOCKER_MODEL_RUNNER.md)                          | Utilizarea Docker Model Runner ca furnizor local                                                 | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Container pentru autentificarea în browser](../../../docker/vnc-browser/README.md) | Browser izolat pentru furnizorii care necesită o autentificare web interactivă                   | `docker/vnc-browser/README.md`            |
+| [Mod la distanță](docs/guides/REMOTE-MODE.md)                                       | Controlarea unui OmniRoute la distanță din CLI-ul laptopului, cu tokenuri cu domeniu de aplicare | `docs/guides/REMOTE-MODE.md`              |
+| [Ghid pentru tuneluri](docs/ops/TUNNELS_GUIDE.md)                                   | Expunerea publică a serverului local prin tuneluri                                               | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Configurarea Redis pentru producție](docs/ops/REDIS_PRODUCTION_CONFIG.md)          | Redis opțional pentru cache-uri, afinitate și configurări cu mai multe instanțe                  | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Ghid pentru baza de date](docs/ops/DATABASE_GUIDE.md)                              | Schema, migrările și operațiunile bazei de date                                                  | `docs/ops/DATABASE_GUIDE.md`              |
+| [Runtime SQLite](docs/ops/SQLITE_RUNTIME.md)                                        | Cum este rezolvat driverul SQLite la pornire                                                     | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Variabile de mediu](docs/reference/ENVIRONMENT.md)                                 | Fiecare variabilă `.env` și valoarea sa implicită                                                | `docs/reference/ENVIRONMENT.md`           |
+| [Indicatori de funcționalități](docs/reference/FEATURE_FLAGS.md)                    | Comutatoarele de runtime și modul de modificare a acestora                                       | `docs/reference/FEATURE_FLAGS.md`         |
+| [Autentificarea pentru gestionare](docs/guides/MANAGEMENT-AUTH.md)                  | Cele patru familii de credențiale care pot autoriza rutele de gestionare                         | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [Ghid i18n](docs/guides/I18N.md)                                                    | Suport pentru 67 de limbi, fluxul de lucru pentru traduceri și RTL                               | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
+
+<a id="if-you-want-to-control-how-requests-are-routed"></a>
 
 ### Dacă vrei să controlezi modul în care sunt rutate solicitările
 
@@ -1515,14 +1598,14 @@ Combinații, strategii, mecanisme de fallback și cele trei mecanisme de rezilie
 | [Rutare bazată pe abonament](docs/routing/SUBSCRIPTION_LADDER.md)                                 | Preferă conexiunile incluse în plan înaintea celor plătite                               | `docs/routing/SUBSCRIPTION_LADDER.md`           |
 | [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                              | Refuză orice țintă care nu este verificabil gratuită                                     | `docs/routing/STRICT_ZERO_COST.md`              |
 | [Motor de partajare a cotelor](docs/routing/QUOTA_SHARE.md)                                       | Împarte cota bazată pe timp a unui cont partajat între chei                              | `docs/routing/QUOTA_SHARE.md`                   |
-| [Preferința conexiunii pentru cheia API](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)           | Direcționează fiecare proiect către propriul cont principal, cu rezervă                  | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Preferința conexiunii pentru cheia API](../../routing/API_KEY_CONNECTION_PREFERENCE.md)          | Direcționează fiecare proiect către propriul cont principal, cu rezervă                  | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
 | [Listă de permisiuni/interdicții pentru expunerea modelelor](docs/routing/MODEL_EXPOSURE_LIST.md) | Selectează modelele pe care `/v1/models` le promovează                                   | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Inteligența modelelor](docs/routing/MODEL_INTELLIGENCE.md)                                       | Semnal de calitate ELO provenit de la comunitate, utilizat de rutare                     | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Inteligența modelelor](../../routing/MODEL_INTELLIGENCE.md)                                      | Semnal de calitate ELO provenit de la comunitate, utilizat de rutare                     | `docs/routing/MODEL_INTELLIGENCE.md`            |
 | [Rutare în funcție de raționament](docs/routing/REASONING_ROUTING.md)                             | Reguli care direcționează în funcție de necesitățile de raționament                      | `docs/routing/REASONING_ROUTING.md`             |
 | [Redare repetată a raționamentului](docs/routing/REASONING_REPLAY.md)                             | Redă conținutul raționamentului către furnizorii care îl cer la următoarele interacțiuni | `docs/routing/REASONING_REPLAY.md`              |
-| [Rutare deterministă](docs/routing/DETERMINISTIC_ROUTING.md)                                      | Strategii deterministe pentru punctul de intrare găzduit local                           | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Punct de intrare OpenAI găzduit local](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)                 | Direcționează `/v1/chat/completions` către propriile servere compatibile cu OpenAI       | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Interacțiuni goale valide](docs/routing/EMPTY_TURNS.md)                                          | Cum sunt păstrate interacțiunile asistentului fără text vizibil                          | `docs/routing/EMPTY_TURNS.md`                   |
+| [Rutare deterministă](../../routing/DETERMINISTIC_ROUTING.md)                                     | Strategii deterministe pentru punctul de intrare găzduit local                           | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Punct de intrare OpenAI găzduit local](../../routing/SELF_HOSTED_OPENAI_ENTRY.md)                | Direcționează `/v1/chat/completions` către propriile servere compatibile cu OpenAI       | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Interacțiuni goale valide](../../routing/EMPTY_TURNS.md)                                         | Cum sunt păstrate interacțiunile asistentului fără text vizibil                          | `docs/routing/EMPTY_TURNS.md`                   |
 | [Modul haos](docs/guides/CHAOS-MODE.md)                                                           | Trimite aceeași sarcină către mai mulți furnizori simultan                               | `docs/guides/CHAOS-MODE.md`                     |
 | [Bugetul de gândire](docs/guides/THINKING_BUDGET.md)                                              | Rescrie parametrii de gândire și raționament ai clientului în drum către furnizori       | `docs/guides/THINKING_BUDGET.md`                |
 | [Ghid de reziliență](docs/architecture/RESILIENCE_GUIDE.md)                                       | Întrerupător de circuit, perioadă de răcire a conexiunii și blocarea modelului           | `docs/architecture/RESILIENCE_GUIDE.md`         |
@@ -1534,6 +1617,8 @@ Combinații, strategii, mecanisme de fallback și cele trei mecanisme de rezilie
 
 <a id="docs-usage"></a>
 
+<a id="if-you-want-to-track-spend-and-quota"></a>
+
 ### Dacă vrei să urmărești cheltuielile și cota
 
 Estimarea costurilor, urmărirea cotelor, bugetele echipei și datele despre nivelul gratuit. Subiect: **Utilizare, cotă și cost**.
@@ -1542,58 +1627,62 @@ Estimarea costurilor, urmărirea cotelor, bugetele echipei și datele despre niv
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------ |
 | [Urmărirea costurilor și cheltuielilor](docs/guides/COST_TRACKING.md)                | Cum sunt estimate, înregistrate și raportate costurile solicitărilor            | `docs/guides/COST_TRACKING.md`             |
 | [Utilizare, cotă și cheltuieli](docs/guides/USAGE_QUOTA_GUIDE.md)                    | Analize privind utilizarea, carduri pentru cote și limite per cheie             | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Centre de cost ale echipei](docs/guides/TEAM_COST_CENTERS.md)                       | Gruparea cheilor sub un singur proprietar de facturare, cu bugete comune        | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Șabloane de chei](docs/guides/KEY-TEMPLATES.md)                                     | Instantanee reutilizabile, fără secrete, ale setărilor cheilor API              | `docs/guides/KEY-TEMPLATES.md`             |
-| [Raportarea intrărilor din cache](docs/ops/CACHED_INPUT_REPORTING.md)                | Cum sunt afișate tokenurile citite din cache în analize                         | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Centre de cost ale echipei](../../guides/TEAM_COST_CENTERS.md)                      | Gruparea cheilor sub un singur proprietar de facturare, cu bugete comune        | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Șabloane de chei](../../guides/KEY-TEMPLATES.md)                                    | Instantanee reutilizabile, fără secrete, ale setărilor cheilor API              | `docs/guides/KEY-TEMPLATES.md`             |
+| [Raportarea intrărilor din cache](../../ops/CACHED_INPUT_REPORTING.md)               | Cum sunt afișate tokenurile citite din cache în analize                         | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetria cotelor](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                              | Telemetria cotelor furnizorilor comparativ cu evidența contabilă                | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Niveluri gratuite și bugetul tokenurilor gratuite](docs/reference/FREE_TIERS.md)    | 26 de grupuri cu o cotă publicată și 296 de rânduri de catalog cu acces gratuit | `docs/reference/FREE_TIERS.md`             |
+| [Niveluri gratuite și bugetul tokenurilor gratuite](docs/reference/FREE_TIERS.md)    | 34 de grupuri cu o cotă publicată și 369 de rânduri de catalog cu acces gratuit | `docs/reference/FREE_TIERS.md`             |
 | [Clasamentele furnizorilor gratuiți](docs/guides/FREE_PROVIDER_RANKINGS.md)          | Clasamente ELO Arena și fiabilitatea traficului real pentru furnizorii gratuiți | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitorizare și observabilitate](docs/ops/MONITORING_GUIDE.md)                      | Endpointuri de sănătate, metrici și jurnale                                     | `docs/ops/MONITORING_GUIDE.md`             |
 | [Navigarea pentru monitorizare și costuri](docs/architecture/MONITORING_SECTIONS.md) | Structura paginilor de monitorizare și costuri                                  | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
+<a id="if-you-are-connecting-a-specific-provider"></a>
+
 ### Dacă vă conectați la un anumit furnizor
 
 Catalogul furnizorilor, împreună cu ghiduri pentru furnizorii care necesită o configurare specială. Subiect: **Furnizori**.
 
-| <img width="2000" height="0" alt=""> Document                                                 | La ce răspunde                                                                          | Fișier                                             |
-| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Referință furnizori](docs/reference/PROVIDER_REFERENCE.md)                                   | Catalog generat al tuturor furnizorilor înregistrați                                    | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Furnizori eliminați](docs/reference/REMOVED_PROVIDERS.md)                                    | Furnizori eliminați la cererea operatorului lor                                         | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Manifestul pluginului de furnizori](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)              | Manifest al capabilităților furnizorilor, compatibil cu JSON                            | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                                          | Oferă modele Claude printr-un cont Claude Code                                          | `docs/providers/CLAUDE_CODE.md`                    |
-| [Token de configurare Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)                 | Conectare cu un token `claude setup-token`                                              | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                                    | Solicitări în format OpenAI printr-o sesiune autentificată claude.ai                    | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                          | Intermediază sesiunile Codex Responses prin ChatGPT Web                                 | `docs/providers/CHATGPT_WEB.md`                    |
-| [Profil CDP persistent ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)                | Reutilizează un profil persistent Chrome DevTools                                       | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Furnizor Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)                         | Cele două modalități de a utiliza OpenAI Codex prin OmniRoute                           | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                            | Furnizor Copilot experimental și limitările politicii sale                              | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                                       | Solicitări în format OpenAI prin Microsoft 365 Copilot                                  | `docs/providers/COPILOT-M365.md`                   |
-| [Cheia API și CLI Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)                           | Utilizează Cursor prin OmniRoute fără o sesiune IDE                                     | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor în Docker](docs/providers/CURSOR-DOCKER.md)                                           | Configurarea furnizorului Cursor atunci când OmniRoute rulează într-un container        | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Generarea de imagini în Cursor](docs/providers/CURSOR_IMAGE.md)                              | Imagini din planul Cursor la `/v1/images/generations`                                   | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed în Docker](docs/providers/ZED-DOCKER.md)                                                 | Importul contului Zed atunci când OmniRoute rulează într-un container                   | `docs/providers/ZED-DOCKER.md`                     |
-| [Inițiere Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                                 | Conectează conturi Google One AI (Antigravity)                                          | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Configurare Kiro](docs/guides/KIRO_SETUP.md)                                                 | Adaugă conturi Kiro (asistent de programare găzduit de AWS)                             | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                                  | Configurează releul AgentRouter compatibil cu Anthropic                                 | `docs/providers/AGENTROUTER.md`                    |
-| [Familiile Alibaba și Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)                 | Cum sunt împărțite familiile de furnizori Alibaba și Qwen                               | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                            | Direcționează traficul prin endpointurile Azure, LMSYS și Perplexity ale ChatPlayground | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                                  | Gateway compatibil cu OpenAI, găzduit extern                                            | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                                | Direcționează conversațiile prin gateway-ul abonamentului MiniMax gestionat             | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate și Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                               | Furnizori de conversații adăugați din directorul Free-LLM                               | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Media OAuth Grok Build](docs/providers/grok-cli-media.md)                                    | Imagini, videoclipuri și vorbire printr-o conexiune Grok Build                          | `docs/providers/grok-cli-media.md`                 |
-| [Generarea de imagini Grok](docs/guides/GROK_IMAGES.md)                                       | Imagini Grok la `/v1/images/generations`                                                | `docs/guides/GROK_IMAGES.md`                       |
-| [Intrare de imagini ZCode](docs/ops/ZCODE_IMAGES.md)                                          | Blocuri native de imagini pentru executorul ZCode                                       | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Punte de legătură Devin Claude](docs/DEVIN_CLAUDE_BRIDGE.md)                                 | Rulează runtime-ul real Claude Code prin endpointul Anthropic al OmniRoute              | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [API-uri native fal](docs/integrations/FAL_NATIVE.md)                                         | API-uri de modele multimodale fal activate opțional                                     | `docs/integrations/FAL_NATIVE.md`                  |
-| [Noduri API JSON personalizate](docs/guides/CUSTOM_JSON_API.md)                               | Conectează endpointuri JSON care nu folosesc formatul OpenAI                            | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Importă furnizori din CSV sau JSON](docs/providers/CSV-IMPORT.md)                            | Creează mai multe conexiuni cu chei API dintr-un singur fișier                          | `docs/providers/CSV-IMPORT.md`                     |
-| [Extensie pentru sincronizarea sesiunilor din browser](docs/guides/SESSION-SYNC-EXTENSION.md) | Menține sincronizate sesiunile furnizorilor web                                         | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Sursa extensiei pentru sincronizarea sesiunilor](contrib/session-sync/README.md)             | Extensie Chrome și punte loopback care sincronizează cookie-urile sesiunilor            | `contrib/session-sync/README.md`                   |
-| [Validează un model personalizat](docs/guides/MODEL-VALIDATION.md)                            | `omniroute models test-add` înainte de a adăuga un model                                | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> Document                                                  | La ce răspunde                                                                          | Fișier                                             |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Referință furnizori](docs/reference/PROVIDER_REFERENCE.md)                                    | Catalog generat al tuturor furnizorilor înregistrați                                    | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Furnizori eliminați](docs/reference/REMOVED_PROVIDERS.md)                                     | Furnizori eliminați la cererea operatorului lor                                         | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Manifestul pluginului de furnizori](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)               | Manifest al capabilităților furnizorilor, compatibil cu JSON                            | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](../../providers/CLAUDE_CODE.md)                                          | Oferă modele Claude printr-un cont Claude Code                                          | `docs/providers/CLAUDE_CODE.md`                    |
+| [Token de configurare Claude Code](../../providers/CLAUDE_CODE_SETUP_TOKEN.md)                 | Conectare cu un token `claude setup-token`                                              | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                                     | Solicitări în format OpenAI printr-o sesiune autentificată claude.ai                    | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                           | Intermediază sesiunile Codex Responses prin ChatGPT Web                                 | `docs/providers/CHATGPT_WEB.md`                    |
+| [Profil CDP persistent ChatGPT Web](../../guides/CHATGPT-WEB-PERSISTENT-CDP.md)                | Reutilizează un profil persistent Chrome DevTools                                       | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Furnizor Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)                          | Cele două modalități de a utiliza OpenAI Codex prin OmniRoute                           | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](../../providers/GITHUB-COPILOT.md)                                            | Furnizor Copilot experimental și limitările politicii sale                              | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                                        | Solicitări în format OpenAI prin Microsoft 365 Copilot                                  | `docs/providers/COPILOT-M365.md`                   |
+| [Cheia API și CLI Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)                            | Utilizează Cursor prin OmniRoute fără o sesiune IDE                                     | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor în Docker](docs/providers/CURSOR-DOCKER.md)                                            | Configurarea furnizorului Cursor atunci când OmniRoute rulează într-un container        | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Generarea de imagini în Cursor](docs/providers/CURSOR_IMAGE.md)                               | Imagini din planul Cursor la `/v1/images/generations`                                   | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed în Docker](docs/providers/ZED-DOCKER.md)                                                  | Importul contului Zed atunci când OmniRoute rulează într-un container                   | `docs/providers/ZED-DOCKER.md`                     |
+| [Inițiere Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                                  | Conectează conturi Google One AI (Antigravity)                                          | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Configurare Kiro](docs/guides/KIRO_SETUP.md)                                                  | Adaugă conturi Kiro (asistent de programare găzduit de AWS)                             | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                                   | Configurează releul AgentRouter compatibil cu Anthropic                                 | `docs/providers/AGENTROUTER.md`                    |
+| [Familiile Alibaba și Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)                  | Cum sunt împărțite familiile de furnizori Alibaba și Qwen                               | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](../../providers/CHATPLAYGROUND.md)                                            | Direcționează traficul prin endpointurile Azure, LMSYS și Perplexity ale ChatPlayground | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](../../providers/DEMON_ROUTE.md)                                                  | Gateway compatibil cu OpenAI, găzduit extern                                            | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](../../providers/MINIMAX_CODE.md)                                                | Direcționează conversațiile prin gateway-ul abonamentului MiniMax gestionat             | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate și Cerebrium](../../providers/REPLICATE-CEREBRIUM.md)                               | Furnizori de conversații adăugați din directorul Free-LLM                               | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Media OAuth Grok Build](../../providers/grok-cli-media.md)                                    | Imagini, videoclipuri și vorbire printr-o conexiune Grok Build                          | `docs/providers/grok-cli-media.md`                 |
+| [Generarea de imagini Grok](../../guides/GROK_IMAGES.md)                                       | Imagini Grok la `/v1/images/generations`                                                | `docs/guides/GROK_IMAGES.md`                       |
+| [Intrare de imagini ZCode](../../ops/ZCODE_IMAGES.md)                                          | Blocuri native de imagini pentru executorul ZCode                                       | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Punte de legătură Devin Claude](docs/DEVIN_CLAUDE_BRIDGE.md)                                  | Rulează runtime-ul real Claude Code prin endpointul Anthropic al OmniRoute              | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [API-uri native fal](../../integrations/FAL_NATIVE.md)                                         | API-uri de modele multimodale fal activate opțional                                     | `docs/integrations/FAL_NATIVE.md`                  |
+| [Noduri API JSON personalizate](docs/guides/CUSTOM_JSON_API.md)                                | Conectează endpointuri JSON care nu folosesc formatul OpenAI                            | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Importă furnizori din CSV sau JSON](docs/providers/CSV-IMPORT.md)                             | Creează mai multe conexiuni cu chei API dintr-un singur fișier                          | `docs/providers/CSV-IMPORT.md`                     |
+| [Extensie pentru sincronizarea sesiunilor din browser](../../guides/SESSION-SYNC-EXTENSION.md) | Menține sincronizate sesiunile furnizorilor web                                         | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Sursa extensiei pentru sincronizarea sesiunilor](../../../contrib/session-sync/README.md)     | Extensie Chrome și punte loopback care sincronizează cookie-urile sesiunilor            | `contrib/session-sync/README.md`                   |
+| [Validează un model personalizat](../../guides/MODEL-VALIDATION.md)                            | `omniroute models test-add` înainte de a adăuga un model                                | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
+
+<a id="if-you-want-to-save-tokens-or-add-context"></a>
 
 ### Dacă vrei să economisești tokeni sau să adaugi context
 
@@ -1615,31 +1704,35 @@ Motoare de comprimare a prompturilor, surse de context și memorie persistentă.
 
 <a id="docs-cli"></a>
 
+<a id="if-you-use-a-coding-tool-or-the-omniroute-cli"></a>
+
 ### Dacă folosești un instrument de programare sau CLI-ul omniroute
 
 Configurează CLI-uri și editoare pentru programare și folosește comanda `omniroute`. Subiect: **Instrumente CLI și agenți de programare**.
 
-| <img width="2000" height="0" alt=""> Document                                | La ce răspunde                                                                              | Fișier                                        |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| [Integrări CLI](docs/guides/CLI-INTEGRATIONS.md)                             | `setup-*`, `configure` și `run` pentru fiecare instrument acceptat                          | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [Referință pentru instrumentele CLI](docs/reference/CLI-TOOLS.md)            | Note de configurare pentru fiecare instrument, pentru CLI-urile și editoarele de programare | `docs/reference/CLI-TOOLS.md`                 |
-| [Configurarea Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)         | Direcționează Claude Code către un OmniRoute local sau la distanță                          | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Configurarea Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)             | Utilizează Codex CLI cu OmniRoute ca backend                                                | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [Integrarea OpenCode](docs/frameworks/OPENCODE.md)                           | Cum citește OpenCode catalogul OmniRoute                                                    | `docs/frameworks/OPENCODE.md`                 |
-| [Pluginul OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)                    | Instalează și configurează `@omniroute/opencode-plugin-v2`                                  | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [pachetul opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)       | README-ul pachetului pentru pluginul OpenCode v2                                            | `@omniroute/opencode-plugin-v2/README.md`     |
-| [pachetul opencode-plugin](@omniroute/opencode-plugin/README.md)             | README-ul pachetului pentru pluginul OpenCode v1                                            | `@omniroute/opencode-plugin/README.md`        |
-| [pachetul opencode-provider](@omniroute/opencode-provider/README.md)         | Generator de configurare moștenit pentru OpenCode                                           | `@omniroute/opencode-provider/README.md`      |
-| [Identitatea sesiunii OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Cum sunt păstrate ID-urile conversațiilor OpenCode între mesaje                             | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)          | Modelele OmniRoute în selectorul nativ Copilot Chat din VS Code                             | `docs/guides/VSCODE-COPILOT.md`               |
-| [Companion CLI](docs/guides/CLI-COMPANION.md)                                | Companion pentru tabloul de bord CLI, destinat exclusiv copierii                            | `docs/guides/CLI-COMPANION.md`                |
-| [Catalogul de modele CLI](docs/guides/CLI-MANUAL-MODELS.md)                  | Citește catalogul și gestionează metadatele manuale ale modelelor din CLI                   | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [Contractele de lansare CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)            | Manifest comun pentru ID-urile CLI, lansare și configurare                                  | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [Testele smoke CLI](docs/guides/CLI-SMOKE-TESTS.md)                          | Harness izolat pentru CLI-urile de programare instalate                                     | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [Previzualizările configurării CLI](docs/security/CLI-CONFIGURATION.md)      | Cum sunt autorizate previzualizările și scrierile configurației                             | `docs/security/CLI-CONFIGURATION.md`          |
-| [Tokenul CLI pentru ID-ul mașinii](docs/security/CLI_TOKEN.md)               | Cum se autentifică comenzile CLI la API-ul local de administrare                            | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> Document                                   | La ce răspunde                                                                              | Fișier                                        |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| [Integrări CLI](docs/guides/CLI-INTEGRATIONS.md)                                | `setup-*`, `configure` și `run` pentru fiecare instrument acceptat                          | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [Referință pentru instrumentele CLI](docs/reference/CLI-TOOLS.md)               | Note de configurare pentru fiecare instrument, pentru CLI-urile și editoarele de programare | `docs/reference/CLI-TOOLS.md`                 |
+| [Configurarea Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)            | Direcționează Claude Code către un OmniRoute local sau la distanță                          | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Configurarea Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)                | Utilizează Codex CLI cu OmniRoute ca backend                                                | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [Integrarea OpenCode](docs/frameworks/OPENCODE.md)                              | Cum citește OpenCode catalogul OmniRoute                                                    | `docs/frameworks/OPENCODE.md`                 |
+| [Pluginul OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)                       | Instalează și configurează `@omniroute/opencode-plugin-v2`                                  | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [pachetul opencode-plugin-v2](../../../@omniroute/opencode-plugin-v2/README.md) | README-ul pachetului pentru pluginul OpenCode v2                                            | `@omniroute/opencode-plugin-v2/README.md`     |
+| [pachetul opencode-plugin](../../../@omniroute/opencode-plugin/README.md)       | README-ul pachetului pentru pluginul OpenCode v1                                            | `@omniroute/opencode-plugin/README.md`        |
+| [pachetul opencode-provider](../../../@omniroute/opencode-provider/README.md)   | Generator de configurare moștenit pentru OpenCode                                           | `@omniroute/opencode-provider/README.md`      |
+| [Identitatea sesiunii OpenCode](../../reference/OPENCODE-SESSION-IDENTITY.md)   | Cum sunt păstrate ID-urile conversațiilor OpenCode între mesaje                             | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)             | Modelele OmniRoute în selectorul nativ Copilot Chat din VS Code                             | `docs/guides/VSCODE-COPILOT.md`               |
+| [Companion CLI](../../guides/CLI-COMPANION.md)                                  | Companion pentru tabloul de bord CLI, destinat exclusiv copierii                            | `docs/guides/CLI-COMPANION.md`                |
+| [Catalogul de modele CLI](../../guides/CLI-MANUAL-MODELS.md)                    | Citește catalogul și gestionează metadatele manuale ale modelelor din CLI                   | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [Contractele de lansare CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)               | Manifest comun pentru ID-urile CLI, lansare și configurare                                  | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [Testele smoke CLI](../../guides/CLI-SMOKE-TESTS.md)                            | Harness izolat pentru CLI-urile de programare instalate                                     | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [Previzualizările configurării CLI](../../security/CLI-CONFIGURATION.md)        | Cum sunt autorizate previzualizările și scrierile configurației                             | `docs/security/CLI-CONFIGURATION.md`          |
+| [Tokenul CLI pentru ID-ul mașinii](docs/security/CLI_TOKEN.md)                  | Cum se autentifică comenzile CLI la API-ul local de administrare                            | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
+
+<a id="if-you-are-building-against-the-api"></a>
 
 ### Dacă dezvoltați folosind API-ul
 
@@ -1648,18 +1741,18 @@ API HTTP, OpenAPI, MCP, A2A, ACP și agenți cloud. Subiect: **API-uri și proto
 | <img width="2000" height="0" alt=""> Documentație                              | Ce informații oferă                                                       | Fișier                                     |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------ |
 | [Referință API](docs/reference/API_REFERENCE.md)                               | Suprafața publică `/v1` și cele mai utilizate endpointuri de administrare | `docs/reference/API_REFERENCE.md`          |
-| [Specificație OpenAPI](docs/openapi.yaml)                                      | Specificație OpenAPI 3.1 care poate fi citită automat                     | `docs/openapi.yaml`                        |
-| [Compatibilitate OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)               | API-ul client în stil OpenAI la `/v1`                                     | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Specificație OpenAPI](../../openapi.yaml)                                     | Specificație OpenAPI 3.1 care poate fi citită automat                     | `docs/openapi.yaml`                        |
+| [Compatibilitate OpenAI](../../reference/OPENAI_COMPATIBILITY.md)              | API-ul client în stil OpenAI la `/v1`                                     | `docs/reference/OPENAI_COMPATIBILITY.md`   |
 | [Ghid de operare Embeddings](docs/reference/EMBEDDINGS.md)                     | Note pentru operatori despre `POST /v1/embeddings`                        | `docs/reference/EMBEDDINGS.md`             |
-| [Exemple de cod pentru pornire rapidă](examples/quickstart/README.md)          | Scripturi Python, Node.js, PHP și cURL gata de copiat și lipit            | `examples/quickstart/README.md`            |
+| [Exemple de cod pentru pornire rapidă](../../../examples/quickstart/README.md) | Scripturi Python, Node.js, PHP și cURL gata de copiat și lipit            | `examples/quickstart/README.md`            |
 | [Strategia backendului Relay](docs/reference/RELAY_BACKEND_STRATEGY.md)        | Cele trei moduri Relay pentru `/api/v1/relay/chat/completions`            | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Depanarea Relay](docs/reference/RELAY_TROUBLESHOOTING.md)                     | Probleme Relay în Vercel, Deno și Cloudflare                              | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Ghidul MCP Server](docs/frameworks/MCP-SERVER.md)                             | Instalare, transporturi și referința celor 110 instrumente                | `docs/frameworks/MCP-SERVER.md`            |
-| [README MCP Server](open-sse/mcp-server/README.md)                             | 110 instrumente MCP, configurații IDE, clienți Python/TS/Go               | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                          | Integrarea serverului MCP pentru conversia documentelor în Markdown       | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Indexul integrărilor](docs/integrations/README.md)                            | Servicii și instrumente externe care se integrează cu OmniRoute           | `docs/integrations/README.md`              |
+| [Ghidul MCP Server](docs/frameworks/MCP-SERVER.md)                             | Instalare, transporturi și referința celor 129 instrumente                | `docs/frameworks/MCP-SERVER.md`            |
+| [README server MCP](../../../open-sse/mcp-server/README.md)                    | Instrumente MCP, configurații IDE, clienți Python/TS/Go                   | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                         | Integrarea serverului MCP pentru conversia documentelor în Markdown       | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Indexul integrărilor](../../integrations/README.md)                           | Servicii și instrumente externe care se integrează cu OmniRoute           | `docs/integrations/README.md`              |
 | [Ghidul A2A Server](docs/frameworks/A2A-SERVER.md)                             | Fișa agentului, sarcini, abilități și streaming                           | `docs/frameworks/A2A-SERVER.md`            |
-| [README A2A Server](src/lib/a2a/README.md)                                     | Protocolul JSON-RPC 2.0, abilități și gestionarea sarcinilor              | `src/lib/a2a/README.md`                    |
+| [README A2A Server](../../../src/lib/a2a/README.md)                            | Protocolul JSON-RPC 2.0, abilități și gestionarea sarcinilor              | `src/lib/a2a/README.md`                    |
 | [Ghidul protocoalelor pentru agenți](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | Când să folosești A2A, ACP sau agenți cloud                               | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
 | [ACP](docs/frameworks/ACP.md)                                                  | Registrul Agent Client Protocol și lansatoarele CLI                       | `docs/frameworks/ACP.md`                   |
 | [Agenți cloud](docs/frameworks/CLOUD_AGENT.md)                                 | Orchestrarea Codex Cloud, Cursor, Devin și Jules                          | `docs/frameworks/CLOUD_AGENT.md`           |
@@ -1667,71 +1760,79 @@ API HTTP, OpenAPI, MCP, A2A, ACP și agenți cloud. Subiect: **API-uri și proto
 
 <a id="docs-extend"></a>
 
+<a id="if-you-want-to-extend-omniroute-or-watch-its-traffic"></a>
+
 ### Dacă vrei să extinzi OmniRoute sau să-i monitorizezi traficul
 
 Pluginuri, abilități, servicii încorporate, webhookuri, exporturi și studiouri. Subiect: **Extindere și observare**.
 
-| <img width="2000" height="0" alt=""> Document                     | La ce răspunde                                                          | Fișier                                   |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------- |
-| [Piața de pluginuri](docs/frameworks/PLUGIN_MARKETPLACE.md)       | Pluginuri de server autonome și modul de instalare a acestora           | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [Sistemul de pluginuri CLI](docs/frameworks/PLUGINS.md)           | Extinderea CLI-ului `omniroute` cu pluginuri `omniroute-cmd-*`          | `docs/frameworks/PLUGINS.md`             |
-| [SDK pentru pluginuri](docs/frameworks/PLUGIN_SDK.md)             | Referința API pentru pluginuri                                          | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Exemplu de plugin Langfuse](examples/plugins/langfuse/README.md) | Emiterea de trasări Langfuse pentru fiecare completare rutată           | `examples/plugins/langfuse/README.md`    |
-| [Framework Skills](docs/frameworks/SKILLS.md)                     | Capacități reutilizabile pentru modele și operatori                     | `docs/frameworks/SKILLS.md`              |
-| [Catalogul Agent Skills](docs/frameworks/AGENT-SKILLS.md)         | Fișiere SKILL.md care îi învață pe agenți să folosească OmniRoute       | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Servicii încorporate](docs/frameworks/EMBEDDED-SERVICES.md)      | Instrumente sidecar pe care OmniRoute le instalează și le supraveghează | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Backend-uri de rutare](docs/architecture/ROUTER_BACKENDS.md)     | Contractul pentru backend-uri native, Bifrost, CLIProxy și altele       | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhook-uri](docs/frameworks/WEBHOOKS.md)                        | Webhook-uri HTTP pentru evenimentele platformei                         | `docs/frameworks/WEBHOOKS.md`            |
-| [Exportul jurnalelor](docs/frameworks/LOG-EXPORT.md)              | Export continuu al jurnalelor apelurilor către depozite de analiză      | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evaluări](docs/frameworks/EVALS.md)                              | Evaluarea rutării și a calității modelelor                              | `docs/frameworks/EVALS.md`               |
-| [Inspectorul traficului](docs/frameworks/TRAFFIC_INSPECTOR.md)    | Instrument de depanare a traficului HTTPS, conștient de LLM-uri         | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)         | Playground-ul tabloului de bord                                         | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)     | Furnizori de căutare și preluare web într-un singur studio              | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                 | Suprapunere cu catalogul opțional de modele gratuite semnate            | `docs/frameworks/RADAR.md`               |
-| [Gamificare](docs/frameworks/GAMIFICATION.md)                     | XP local, serii de activitate și clasamente                             | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> Document                              | La ce răspunde                                                          | Fișier                                   |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------- |
+| [Piața de pluginuri](docs/frameworks/PLUGIN_MARKETPLACE.md)                | Pluginuri de server autonome și modul de instalare a acestora           | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [Sistemul de pluginuri CLI](docs/frameworks/PLUGINS.md)                    | Extinderea CLI-ului `omniroute` cu pluginuri `omniroute-cmd-*`          | `docs/frameworks/PLUGINS.md`             |
+| [SDK pentru pluginuri](docs/frameworks/PLUGIN_SDK.md)                      | Referința API pentru pluginuri                                          | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Exemplu de plugin Langfuse](../../../examples/plugins/langfuse/README.md) | Emiterea de trasări Langfuse pentru fiecare completare rutată           | `examples/plugins/langfuse/README.md`    |
+| [Framework Skills](docs/frameworks/SKILLS.md)                              | Capacități reutilizabile pentru modele și operatori                     | `docs/frameworks/SKILLS.md`              |
+| [Catalogul Agent Skills](docs/frameworks/AGENT-SKILLS.md)                  | Fișiere SKILL.md care îi învață pe agenți să folosească OmniRoute       | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Servicii încorporate](docs/frameworks/EMBEDDED-SERVICES.md)               | Instrumente sidecar pe care OmniRoute le instalează și le supraveghează | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Backend-uri de rutare](docs/architecture/ROUTER_BACKENDS.md)              | Contractul pentru backend-uri native, Bifrost, CLIProxy și altele       | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhook-uri](docs/frameworks/WEBHOOKS.md)                                 | Webhook-uri HTTP pentru evenimentele platformei                         | `docs/frameworks/WEBHOOKS.md`            |
+| [Exportul jurnalelor](docs/frameworks/LOG-EXPORT.md)                       | Export continuu al jurnalelor apelurilor către depozite de analiză      | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evaluări](docs/frameworks/EVALS.md)                                       | Evaluarea rutării și a calității modelelor                              | `docs/frameworks/EVALS.md`               |
+| [Inspectorul traficului](docs/frameworks/TRAFFIC_INSPECTOR.md)             | Instrument de depanare a traficului HTTPS, conștient de LLM-uri         | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)                  | Playground-ul tabloului de bord                                         | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)              | Furnizori de căutare și preluare web într-un singur studio              | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                          | Suprapunere cu catalogul opțional de modele gratuite semnate            | `docs/frameworks/RADAR.md`               |
+| [Gamificare](docs/frameworks/GAMIFICATION.md)                              | XP local, serii de activitate și clasamente                             | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
+
+<a id="if-you-route-upstream-traffic-through-proxies"></a>
 
 ### Dacă rutezi traficul din amonte prin proxy-uri
 
 Proxy-uri de ieșire, grupuri de proxy-uri și controale de egress. Subiect: **Proxy-uri și rețea**.
 
-| <img width="2000" height="0" alt=""> Document                              | La ce răspunde                                                    | Fișier                               |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------ |
-| [Ghidul proxy-urilor](docs/ops/PROXY_GUIDE.md)                             | Proxy-uri HTTP, HTTPS și SOCKS5 pentru traficul din amonte        | `docs/ops/PROXY_GUIDE.md`            |
-| [Importul în masă al proxy-urilor denumite](docs/ops/PROXY_BULK_IMPORT.md) | Lipirea simultană a mai multor proxy-uri denumite                 | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Traficul util prin proxy](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)              | Contoare ale datelor încărcate și descărcate pentru fiecare proxy | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Configurarea locală a proxy-core](docs/routing/PROXY_CORE_CONFIG.md)      | Generarea unei configurații locale pentru core dintr-un abonament | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [API pentru proxy-uri gratuite](docs/reference/FREE_PROXIES_API.md)        | Grupul de proxy-uri gratuite selectate și API-ul acestuia         | `docs/reference/FREE_PROXIES_API.md` |
-| [Politica familiei IP pentru egress](docs/security/EGRESS_POLICY.md)       | Forțarea IPv4 sau IPv6 pentru fiecare proxy                       | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> Document                               | La ce răspunde                                                    | Fișier                               |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------ |
+| [Ghidul proxy-urilor](docs/ops/PROXY_GUIDE.md)                              | Proxy-uri HTTP, HTTPS și SOCKS5 pentru traficul din amonte        | `docs/ops/PROXY_GUIDE.md`            |
+| [Importul în masă al proxy-urilor denumite](../../ops/PROXY_BULK_IMPORT.md) | Lipirea simultană a mai multor proxy-uri denumite                 | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Traficul util prin proxy](../../ops/PROXY_PAYLOAD_TRAFFIC.md)              | Contoare ale datelor încărcate și descărcate pentru fiecare proxy | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Configurarea locală a proxy-core](../../routing/PROXY_CORE_CONFIG.md)      | Generarea unei configurații locale pentru core dintr-un abonament | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [API pentru proxy-uri gratuite](docs/reference/FREE_PROXIES_API.md)         | Grupul de proxy-uri gratuite selectate și API-ul acestuia         | `docs/reference/FREE_PROXIES_API.md` |
+| [Politica familiei IP pentru egress](docs/security/EGRESS_POLICY.md)        | Forțarea IPv4 sau IPv6 pentru fiecare proxy                       | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
+
+<a id="if-you-are-reviewing-security"></a>
 
 ### Dacă verifici securitatea
 
 Autentificare, măsuri de protecție, consolidare și lanțul de aprovizionare. Subiect: **Securitate și conformitate**.
 
-| <img width="2000" height="0" alt=""> Document                                        | La ce răspunde                                                            | Fișier                                    |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ----------------------------------------- |
-| [Politica de securitate](SECURITY.md)                                                | Raportarea vulnerabilităților și versiunile acceptate                     | `SECURITY.md`                             |
-| [Măsuri de protecție](docs/security/GUARDRAILS.md)                                   | PII, injecția de prompturi și măsurile de protecție pentru modalități     | `docs/security/GUARDRAILS.md`             |
-| [Postura de autentificare pentru inferență](docs/security/INFERENCE_AUTH_POSTURE.md) | Cum sunt protejate `/v1/models` și endpointurile de inferență             | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Ghid de autorizare](docs/architecture/AUTHZ_GUIDE.md)                               | Pipeline de autorizare conștient de rute, cu refuz implicit               | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Nivelurile de protecție a rutelor](docs/security/ROUTE_GUARD_TIERS.md)              | Cele trei niveluri de protecție pentru rutele de administrare             | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [SSO Entra ID](docs/security/ENTRA_SSO.md)                                           | Tokenuri Microsoft Entra ID pentru API-ul clientului                      | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                                        | Originile browserului care pot citi răspunsuri                            | `docs/security/CORS.md`                   |
-| [Conformitate și audit](docs/security/COMPLIANCE.md)                                 | Înregistrări de audit pentru acțiunile administrative și ale furnizorilor | `docs/security/COMPLIANCE.md`             |
-| [Ghid Stealth](docs/security/STEALTH_GUIDE.md)                                       | Gestionarea amprentelor TLS și ale antetelor                              | `docs/security/STEALTH_GUIDE.md`          |
-| [Decriptarea MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)                      | Capturare transparentă pentru CLI-uri care ignoră setările proxy          | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Detectarea banărilor](docs/security/BAN_DETECTION.md)                               | Detectarea banării conturilor din erorile upstream                        | `docs/security/BAN_DETECTION.md`          |
-| [WAF AgentRouter](docs/security/AGENTROUTER_WAF.md)                                  | Filtrul de conținut bazat pe cuvinte-cheie de pe upstream-ul agentrouter  | `docs/security/AGENTROUTER_WAF.md`        |
-| [Sanitizarea erorilor](docs/security/ERROR_SANITIZATION.md)                          | Menținerea stack trace-urilor în afara răspunsurilor                      | `docs/security/ERROR_SANITIZATION.md`     |
-| [Credentiale publice](docs/security/PUBLIC_CREDS.md)                                 | Cum sunt încorporate valorile OAuth publice upstream                      | `docs/security/PUBLIC_CREDS.md`           |
-| [Lanțul de aprovizionare](docs/security/SUPPLY_CHAIN.md)                             | Proveniența și verificările de integritate pentru npm și Docker           | `docs/security/SUPPLY_CHAIN.md`           |
-| [Constatări Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)                        | Atestarea responsabilului pentru constatările lanțului de aprovizionare   | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [Linia de bază de securitate LTS](docs/security/LTS_SECURITY_BASELINE.md)            | Pregătirea de securitate pentru linia LTS v3.9.x                          | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> Document                                         | La ce răspunde                                                            | Fișier                                    |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
+| [Politica de securitate](SECURITY.md)                                                 | Raportarea vulnerabilităților și versiunile acceptate                     | `SECURITY.md`                             |
+| [Măsuri de protecție](docs/security/GUARDRAILS.md)                                    | PII, injecția de prompturi și măsurile de protecție pentru modalități     | `docs/security/GUARDRAILS.md`             |
+| [Postura de autentificare pentru inferență](../../security/INFERENCE_AUTH_POSTURE.md) | Cum sunt protejate `/v1/models` și endpointurile de inferență             | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Ghid de autorizare](docs/architecture/AUTHZ_GUIDE.md)                                | Pipeline de autorizare conștient de rute, cu refuz implicit               | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Nivelurile de protecție a rutelor](docs/security/ROUTE_GUARD_TIERS.md)               | Cele trei niveluri de protecție pentru rutele de administrare             | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [SSO Entra ID](../../security/ENTRA_SSO.md)                                           | Tokenuri Microsoft Entra ID pentru API-ul clientului                      | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                                         | Originile browserului care pot citi răspunsuri                            | `docs/security/CORS.md`                   |
+| [Conformitate și audit](docs/security/COMPLIANCE.md)                                  | Înregistrări de audit pentru acțiunile administrative și ale furnizorilor | `docs/security/COMPLIANCE.md`             |
+| [Ghid Stealth](docs/security/STEALTH_GUIDE.md)                                        | Gestionarea amprentelor TLS și ale antetelor                              | `docs/security/STEALTH_GUIDE.md`          |
+| [Decriptarea MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)                       | Capturare transparentă pentru CLI-uri care ignoră setările proxy          | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Detectarea banărilor](docs/security/BAN_DETECTION.md)                                | Detectarea banării conturilor din erorile upstream                        | `docs/security/BAN_DETECTION.md`          |
+| [WAF AgentRouter](docs/security/AGENTROUTER_WAF.md)                                   | Filtrul de conținut bazat pe cuvinte-cheie de pe upstream-ul agentrouter  | `docs/security/AGENTROUTER_WAF.md`        |
+| [Sanitizarea erorilor](docs/security/ERROR_SANITIZATION.md)                           | Menținerea stack trace-urilor în afara răspunsurilor                      | `docs/security/ERROR_SANITIZATION.md`     |
+| [Credentiale publice](docs/security/PUBLIC_CREDS.md)                                  | Cum sunt încorporate valorile OAuth publice upstream                      | `docs/security/PUBLIC_CREDS.md`           |
+| [Lanțul de aprovizionare](docs/security/SUPPLY_CHAIN.md)                              | Proveniența și verificările de integritate pentru npm și Docker           | `docs/security/SUPPLY_CHAIN.md`           |
+| [Constatări Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)                         | Atestarea responsabilului pentru constatările lanțului de aprovizionare   | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [Linia de bază de securitate LTS](../../security/LTS_SECURITY_BASELINE.md)            | Pregătirea de securitate pentru linia LTS v3.9.x                          | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
+
+<a id="if-you-want-to-understand-the-code"></a>
 
 ### Dacă vrei să înțelegi codul
 
@@ -1743,56 +1844,60 @@ Cum este asamblat sistemul și cum poate fi modificat. Subiect: **Arhitectură �
 | [Documentația bazei de cod](docs/architecture/CODEBASE_DOCUMENTATION.md)              | Prezentare a elementelor existente în repository               | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
 | [Harta repository-ului](docs/architecture/REPOSITORY_MAP.md)                          | Unde se află fiecare parte a codului                           | `docs/architecture/REPOSITORY_MAP.md`               |
 | [Arhitectura open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                      | Spațiul de lucru al motorului de streaming                     | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Scenarii de modificare](docs/architecture/MODIFICATION_SCENARIOS.md)                 | Rețete pas cu pas pentru modificări uzuale                     | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Scenarii de modificare](../../architecture/MODIFICATION_SCENARIOS.md)                | Rețete pas cu pas pentru modificări uzuale                     | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
 | [Sistemul de design](docs/architecture/DESIGN_SYSTEM.md)                              | Identitatea vizuală și kitul UI inclus                         | `docs/architecture/DESIGN_SYSTEM.md`                |
 | [ADR privind limita persistenței](docs/architecture/persistence-backend-boundary.md)  | Persistență conectabilă în spatele `src/lib/db/`               | `docs/architecture/persistence-backend-boundary.md` |
 | [Decizii privind clusterul](docs/architecture/cluster-decisions.md)                   | Propunere pentru profiluri sidecar opționale                   | `docs/architecture/cluster-decisions.md`            |
 | [OmniRoute comparativ cu alternativele](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Comparație a funcționalităților cu alte routere open-source    | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Diagrame](docs/diagrams/README.md)                                                   | Sursele Mermaid și fișierele SVG exportate                     | `docs/diagrams/README.md`                           |
+| [Diagrame](../../diagrams/README.md)                                                  | Sursele Mermaid și fișierele SVG exportate                     | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### Dacă vrei să contribui
 
 Cum ajunge activitatea în proiect și cum sunt pregătite lansările. Subiect: **Contribuții, calitate și lansări**.
 
-| <img width="2000" height="0" alt=""> Document                                      | La ce răspunde                                                      | Fișier                                           |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------ |
-| [Contribuții](CONTRIBUTING.md)                                                     | Configurarea și orientările pentru dezvoltare                       | `CONTRIBUTING.md`                                |
-| [Cod de conduită](CODE_OF_CONDUCT.md)                                              | Pactul contribuitorilor                                             | `CODE_OF_CONDUCT.md`                             |
-| [Jurnalul modificărilor](CHANGELOG.md)                                             | Istoricul lansărilor pentru fiecare versiune                        | `CHANGELOG.md`                                   |
-| [Foaia de parcurs](ROADMAP.md)                                                     | Etapele planificate până la v3.9.0 LTS și ulterior                  | `ROADMAP.md`                                     |
-| [Mediul de dezvoltare](docs/DEVELOPER-ENVIRONMENT.md)                              | Comportamentul local al `.env` și secretele în timpul dezvoltării   | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Calea de aur a contribuției](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                | Cel mai mic ciclu de dezvoltare fiabil pentru un PR                 | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Modelul de ramificare și lansare](docs/ops/BRANCHING_MODEL.md)                    | Unde sunt direcționate PR-urile și ce înseamnă `main` și etichetele | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Izolarea worktree-urilor](docs/ops/WORKTREE_ISOLATION.md)                         | Câte un worktree și o ramură pentru fiecare sarcină                 | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Reguli stricte](docs/ops/HARD_RULES_DETAIL.md)                                    | Textul complet și justificarea regulilor stricte ale proiectului    | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Protecția ramurii main](docs/ops/BRANCH_PROTECTION_MAIN.md)                       | Setările de protecție necesare                                      | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                               | Coada proprie de îmbinare a proiectului                             | `docs/ops/OMNI_QUEUE.md`                         |
-| [Ghidul procedural al trenului de îmbinare](docs/ops/MERGE_TRAIN.md)               | Coada de îmbinare și procedura manuală a trenului de îmbinare       | `docs/ops/MERGE_TRAIN.md`                        |
-| [Coada de integrare Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)                    | Regula de înscriere opțională în coadă pentru integrări precompuse  | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Porți de calitate](docs/architecture/QUALITY_GATES.md)                            | Fiecare poartă de calitate CI                                       | `docs/architecture/QUALITY_GATES.md`             |
-| [Ghidul porților de calitate](docs/ops/QUALITY_GATE_PLAYBOOK.md)                   | Ghid de evaluare și reproducere pentru sistemul de porți            | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Contractul dovezilor de calitate](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Formatul versionat al raportului de acceptare a lansării            | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Planul de acoperire](docs/ops/COVERAGE_PLAN.md)                                   | Strategia de acoperire a testelor                                   | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Avertismente de compilare](docs/ops/BUILD_WARNINGS.md)                            | Avertismentele de compilare așteptate și depanarea Bun              | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Lista de verificare a lansării](docs/ops/RELEASE_CHECKLIST.md)                    | Pașii de validare anteriori lansării                                | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                         | Menținerea cozii și a ramurii de lansare într-o stare verde         | `docs/ops/RELEASE_GREEN.md`                      |
-| [Strategia de lansare](docs/ops/RELEASE_STRATEGY.md)                               | Linia LTS, canalele și etichetele                                   | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                     | Lista de verificare a deciziei responsabilului la sfârșitul v3.8.59 | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Linia de bază a performanței](docs/ops/PERF_BASELINE.md)                          | Linie de bază reproductibilă a performanței pentru linia LTS        | `docs/ops/PERF_BASELINE.md`                      |
-| [Suita de omologare](docs/ops/HOMOLOGATION.md)                                     | Validarea E2E într-un mediu real                                    | `docs/ops/HOMOLOGATION.md`                       |
-| [Operațiunile runner box-ului](docs/ops/RUNNER_BOX.md)                             | Operațiunile runner-ului CI găzduit autonom                         | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> Document                                       | La ce răspunde                                                      | Fișier                                           |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------ |
+| [Contribuții](CONTRIBUTING.md)                                                      | Configurarea și orientările pentru dezvoltare                       | `CONTRIBUTING.md`                                |
+| [Cod de conduită](CODE_OF_CONDUCT.md)                                               | Pactul contribuitorilor                                             | `CODE_OF_CONDUCT.md`                             |
+| [Jurnalul modificărilor](CHANGELOG.md)                                              | Istoricul lansărilor pentru fiecare versiune                        | `CHANGELOG.md`                                   |
+| [Foaia de parcurs](../../../ROADMAP.md)                                             | Etapele planificate până la v3.9.0 LTS și ulterior                  | `ROADMAP.md`                                     |
+| [Mediul de dezvoltare](docs/DEVELOPER-ENVIRONMENT.md)                               | Comportamentul local al `.env` și secretele în timpul dezvoltării   | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Calea de aur a contribuției](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                 | Cel mai mic ciclu de dezvoltare fiabil pentru un PR                 | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Modelul de ramificare și lansare](docs/ops/BRANCHING_MODEL.md)                     | Unde sunt direcționate PR-urile și ce înseamnă `main` și etichetele | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Izolarea worktree-urilor](../../ops/WORKTREE_ISOLATION.md)                         | Câte un worktree și o ramură pentru fiecare sarcină                 | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Reguli stricte](../../ops/HARD_RULES_DETAIL.md)                                    | Textul complet și justificarea regulilor stricte ale proiectului    | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Protecția ramurii main](docs/ops/BRANCH_PROTECTION_MAIN.md)                        | Setările de protecție necesare                                      | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](../../ops/OMNI_QUEUE.md)                                               | Coada proprie de îmbinare a proiectului                             | `docs/ops/OMNI_QUEUE.md`                         |
+| [Ghidul procedural al trenului de îmbinare](docs/ops/MERGE_TRAIN.md)                | Coada de îmbinare și procedura manuală a trenului de îmbinare       | `docs/ops/MERGE_TRAIN.md`                        |
+| [Coada de integrare Relay](../../ops/RELAY_INTEGRATION_QUEUE.md)                    | Regula de înscriere opțională în coadă pentru integrări precompuse  | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Porți de calitate](docs/architecture/QUALITY_GATES.md)                             | Fiecare poartă de calitate CI                                       | `docs/architecture/QUALITY_GATES.md`             |
+| [Ghidul porților de calitate](docs/ops/QUALITY_GATE_PLAYBOOK.md)                    | Ghid de evaluare și reproducere pentru sistemul de porți            | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Contractul dovezilor de calitate](../../architecture/QUALITY_EVIDENCE_CONTRACT.md) | Formatul versionat al raportului de acceptare a lansării            | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Planul de acoperire](docs/ops/COVERAGE_PLAN.md)                                    | Strategia de acoperire a testelor                                   | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Avertismente de compilare](../../ops/BUILD_WARNINGS.md)                            | Avertismentele de compilare așteptate și depanarea Bun              | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Lista de verificare a lansării](docs/ops/RELEASE_CHECKLIST.md)                     | Pașii de validare anteriori lansării                                | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                          | Menținerea cozii și a ramurii de lansare într-o stare verde         | `docs/ops/RELEASE_GREEN.md`                      |
+| [Strategia de lansare](../../ops/RELEASE_STRATEGY.md)                               | Linia LTS, canalele și etichetele                                   | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](../../ops/LTS_GO_NO_GO.md)                                     | Lista de verificare a deciziei responsabilului la sfârșitul v3.8.59 | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Linia de bază a performanței](../../ops/PERF_BASELINE.md)                          | Linie de bază reproductibilă a performanței pentru linia LTS        | `docs/ops/PERF_BASELINE.md`                      |
+| [Suita de omologare](docs/ops/HOMOLOGATION.md)                                      | Validarea E2E într-un mediu real                                    | `docs/ops/HOMOLOGATION.md`                       |
+| [Operațiunile runner box-ului](docs/ops/RUNNER_BOX.md)                              | Operațiunile runner-ului CI găzduit autonom                         | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
+
+<a id="if-you-are-looking-for-asset-notes"></a>
 
 ### Dacă sunteți în căutarea notelor despre resurse
 
 Note despre resursele de imagine păstrate în `docs/`. Subiect: **Înregistrări de lucru**.
 
-| Document                                                  | <img width="2000" height="0" alt=""> La ce răspunde | Fișier                        |
-| --------------------------------------------------------- | --------------------------------------------------- | ----------------------------- |
-| [Pictograme pentru steaguri](docs/assets/flags/README.md) | Steagurile țărilor utilizate de selectorul de limbă | `docs/assets/flags/README.md` |
+| Document                                                   | <img width="2000" height="0" alt=""> La ce răspunde | Fișier                        |
+| ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------- |
+| [Pictograme pentru steaguri](../../assets/flags/README.md) | Steagurile țărilor utilizate de selectorul de limbă | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1800,9 +1905,13 @@ Note despre resursele de imagine păstrate în `docs/`. Subiect: **Înregistrăr
 
 <div align="center">
 
+<a id="top-contributors"></a>
+
 # Contribuitori principali
 
 > OmniRoute este modelat de o comunitate open-source pasionată. Aceste persoane au adus contribuții excepționale care influențează direct calitatea, stabilitatea și aria de acoperire a proiectului. **Vă mulțumim.**
+
+<a id="external-contributors-by-merged-pull-requests"></a>
 
 ### Contributori externi în funcție de pull request-urile îmbinate
 
@@ -1831,6 +1940,8 @@ Note despre resursele de imagine păstrate în `docs/`. Subiect: **Înregistrăr
 </table>
 
 <sub>Recensământ realizat la 2026-11-16 15:55:12 UTC pe <code>release/v3.8.54</code> și reverificat pentru îmbinările ulterioare la 2026-11-17 00:12 UTC. Recensământul GitHub GraphQL paginat conține 10,685 de PR-uri îmbinate: 4,399 de proprietarul depozitului, 249 de Dependabot, 6 de alți boți/aplicații și <b>6,031 de PR-uri externe de la 922 de contributori distincți</b>. „Liniile modificate” reprezintă adunarea adăugirilor și ștergerilor raportate de GitHub, citită la 2026-11-17 pentru fiecare PR inclus în acest tabel, și cuprinde fișiere generate, fișiere de blocare, cataloage, traduceri și documentație; este un indicator al modificărilor, nu al LOC scrise de autori. 46 dintre cele 2,716 PR-uri din acest tabel raportează diferențe GitHub de peste 500,000 de linii (de exemplu #13399, o singură adăugare de furnizor, listează 2,347 de fișiere modificate), ceea ce umflă mai multe totaluri de mai sus. Egalitățile sunt clasate împreună.</sub>
+
+<a id="github-attributed-commits"></a>
 
 ### Commit-uri atribuite GitHub-ului
 
@@ -1979,6 +2090,8 @@ Note despre resursele de imagine păstrate în `docs/`. Subiect: **Înregistrăr
 
 <br/>
 
+<a id="sponsors"></a>
+
 ## Sponsori
 
 <div align="center">
@@ -2100,6 +2213,8 @@ Mulțumiri din inimă persoanelor care finanțează OmniRoute din propriul buzun
 
 <div align="center">
 
+<a id="1200-contributors"></a>
+
 ## Peste 1.200 de contribuitori
 
 </div>
@@ -2107,6 +2222,8 @@ Mulțumiri din inimă persoanelor care finanțează OmniRoute din propriul buzun
 [![Contributors](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
 <sub>Auditat la 2026-11-17 la commitul <code>release/v3.8.54</code> <code>a9539085bd</code> (13.520 de commituri, istoric complet): <b>1.317 identități Git umane normalizate</b> — 943 apar ca autori ai commiturilor (inclusiv maintainerul), iar 374 apar doar în trailere explicite <code>Co-authored-by</code>. Recensământul aplică <code>.mailmap</code>, compară adresele de e-mail fără a ține cont de litere mari și mici, asociază adresele GitHub noreply numerice și simple doar atunci când codifică același identificator, exclude 138 de identități de bot/agent/serviciu/placeholder și valorile trailerelor care nu sunt adrese de e-mail și nu combină adresele de e-mail obișnuite doar pentru că numele afișate coincid. Cifra anterioară (1.074 la <code>1c7135e0fb</code>) a fost măsurată pe un istoric care conținea doar 7.972 din cele 12.041 de commituri ale acelui commit; reluarea acestei metode pe istoricul complet al <code>1c7135e0fb</code> oferă 1.235, astfel că creșterea de atunci provine de la contribuitori noi, nu de la o metodă mai permisivă. Imaginea de mai sus este generată din API-ul GitHub Contributors (944 de identități) și afișează mai puține fețe decât recensământul Git.</sub>
+
+<a id="how-to-contribute"></a>
 
 ### Cum să contribui
 
@@ -2119,6 +2236,8 @@ Mulțumiri din inimă persoanelor care finanțează OmniRoute din propriul buzun
 
 Consultă [CONTRIBUTING.md](CONTRIBUTING.md) pentru instrucțiuni detaliate.
 
+<a id="releasing-a-new-version"></a>
+
 ### Lansarea unei versiuni noi
 
 ```bash
@@ -2130,6 +2249,8 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 <br/>
 
 <div align="center">
+
+<a id="stars"></a>
 
 ## Stele
 
@@ -2160,11 +2281,15 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
+<a id="acknowledgments"></a>
+
 ## Mulțumiri
 
 OmniRoute se sprijină pe umerii unor giganți. A început ca un fork al **[9router](https://github.com/decolua/9router)** și ca un port TypeScript al proiectului Go **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** — iar de acolo, fiecare subsistem de mai jos a fost inspirat de un proiect open-source care a ajuns primul acolo. Fiecare a modelat o componentă concretă a OmniRoute. Acesta este modul nostru de a le mulțumi tuturor. 🙏
 
 > ⭐ numărul de stele verificat folosind API-ul REST al GitHub pe 16 noiembrie 2026 — mergeți și acordați-le acestor proiecte o stea. Numerele reprezintă un instantaneu exact la data respectivă și se vor schimba în mod natural. GrokBridge a returnat HTTP 404 la acea dată; atribuirea sa este păstrată.
+
+<a id="lineage--gateway"></a>
 
 ### Genealogie și gateway
 
@@ -2186,6 +2311,8 @@ OmniRoute se sprijină pe umerii unor giganți. A început ca un fork al **[9rou
   <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>Implementarea originală Grok Web a fost consultată pentru designul upstream HTTP/browser; calea sa HTTP directă derivă din GrokProxy, astfel că nu este revendicată nicio portare independentă de cod.</td></tr>
 </table>
 
+<a id="context--token-compression--engines"></a>
+
 ### Context și comprimarea tokenurilor — motoare
 
 <table>
@@ -2199,6 +2326,8 @@ OmniRoute se sprijină pe umerii unor giganți. A început ca un fork al **[9rou
   <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>Abilitatea virală de programare YAGNI a „dezvoltatorului senior leneș” — a inspirat stilul nostru de ieșire <b>mai puțin cod</b>: orientarea către cea mai mică modificare funcțională, care reduce codul _generat_ (echivalentul pe axa ieșirii al prozei concise Caveman).</td></tr>
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>Stilul său de răspuns orientat spre acțiune și adaptat persoanelor cu ADHD a fost preluat în stilul de ieșire concis al OmniRoute în cinci limbi.</td></tr>
 </table>
+
+<a id="compact-formats-token-research--code-aware-tooling"></a>
 
 ### Formate compacte, cercetarea tokenurilor și instrumente care țin cont de cod
 
@@ -2219,6 +2348,8 @@ OmniRoute se sprijină pe umerii unor giganți. A început ca un fork al **[9rou
   <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>Set de instrumente pentru API-ul compilatorului TypeScript — a inspirat eliminarea comentariilor pe baza analizorului sintactic, care păstrează literalii șir, șablon și expresie regulată.</td></tr>
 </table>
 
+<a id="memory--rag"></a>
+
 ### Memorie și RAG
 
 <table>
@@ -2228,6 +2359,8 @@ OmniRoute se sprijină pe umerii unor giganți. A început ca un fork al **[9rou
   <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>Taxonomia ProblemMap cu 16 moduri recurente de eșec RAG/LLM — vocabularul comun din ghidul nostru de depanare.</td></tr>
 </table>
 
+<a id="traffic-inspection-mitm--transparent-proxy"></a>
+
 ### Inspectarea traficului, MITM și proxy transparent
 
 <table>
@@ -2235,6 +2368,8 @@ OmniRoute se sprijină pe umerii unor giganți. A început ca un fork al **[9rou
   <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>Interceptarea/analiza MITM a traficului dintre asistenții de programare și LLM a contribuit la definirea cerințelor inițiale pentru Traffic Inspector. Patru module derivate anterior — îmbinarea SSE, normalizarea conversațiilor, mascarea secretelor și sanitizarea antetelor — au fost înlocuite cu implementări independente, dezvoltate în clean room pe baza standardelor publice ale protocoalelor. Cele două suprafețe de redirecționare a gazdei (<code>passthrough.ts</code> și <code>_internal/bypass.cjs</code>) rămân implementări interne OmniRoute, clasificate independent; acestea nu au fost rescrise ca parte a înlocuirii respective.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Rutarea transparentă a proxy-ului pentru fiecare proces — ne-a inspirat demontarea MITM sigură în caz de blocare, timpii de expirare pentru socket-uri inactive, atribuirea proceselor prin <code>/proc</code> și capturarea TPROXY.</td></tr>
 </table>
+
+<a id="model-data-observability--ui"></a>
 
 ### Date despre modele, observabilitate și interfață
 
@@ -2249,12 +2384,16 @@ OmniRoute se sprijină pe umerii unor giganți. A început ca un fork al **[9rou
   <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Oferă steagurile SVG licențiate MIT utilizate de selectorul de limbă din README.</td></tr>
 </table>
 
+<a id="security"></a>
+
 ### Securitate
 
 <table>
   <tr><th align="left">Proiect</th><th align="center">⭐</th><th align="left">Cum a inspirat OmniRoute</th></tr>
   <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>O listă selectată de biblioteci sigure în mod implicit, care ne ghidează alegerile de securitate (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
+
+<a id="complementary-tools"></a>
 
 ### Instrumente complementare
 
@@ -2267,9 +2406,11 @@ OmniRoute se sprijină pe umerii unor giganți. A început ca un fork al **[9rou
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>A identificat suprafața cotei Grok Build; OmniRoute a verificat apoi și a corectat independent formatul wire activ.</td></tr>
 </table>
 
+<a id="license"></a>
+
 ## Licență
 
-Licență MIT - consultați [LICENSE](LICENSE) pentru detalii.
+Licență MIT - consultați [LICENSE](../../../LICENSE) pentru detalii.
 
 ---
 

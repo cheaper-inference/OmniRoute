@@ -6,49 +6,146 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="Dasibodu OmniRoute" width="820"/>
-</picture>
-
-<br/>
-<br/>
+<a id="omniroute--the-free-ai-gateway"></a>
 
 # OmniRoute — Ẹnubodè AI Ọ̀fẹ́
 
 **Èdá [Diego Souza](https://github.com/diegosouzapw) ló dá a**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Má ṣe dá kóòdù dúró. Gbogbo irinṣẹ́ AI → àwọn olupèsè 412 — 130+ nínú wọn ní ìpèsè ọ̀fẹ́ — nípasẹ̀ endpoint kan. Claude Code, Codex, Cursor, Cline, Copilot àti Antigravity sínú Claude / GPT / Gemini Ọ̀fẹ́ pẹ̀lú ìpadà-ṣiṣẹ́ aládàáṣiṣẹ́. Ìkópọ̀ RTK + Caveman máa ń dín àwọn token kù ní 15–95% (~89% ní àárín) — kò sí ìgbà tí a ó dé ààlà. Àwọn olupèsè AI 412 · 130+ nínú wọn ní ìpèsè ọ̀fẹ́ · àwọn ọgbọ́n ìtọ́sọ́nà 22 · $0 láti bẹ̀rẹ̀. ~11.7B token ọ̀fẹ́ lóṣù kan nípa kíkó gbogbo ìlà katalogi jọ, pẹ̀lú àwọn ìpèsè tí ó ti parí; ~111M lóṣù kan nígbà tí a bá ka quota pínpín kọ̀ọ̀kan lẹ́ẹ̀kan ṣoṣo."/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Má ṣe dá kóòdù dúró láé. Gbogbo irinṣẹ AI → àwọn olupese 541 — 140+ tí ó ní ìfilọ́ ọ̀fẹ́ — nípasẹ̀ endpoint kan. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity sínú Claude / GPT / Gemini Ọ̀fẹ́ pẹ̀lú auto-fallback. Àkójọpọ̀ RTK + Caveman dín kómpírẹ́ṣọ̀n kù, ó sì ń fi 15–95% àwọn token pamọ́ (~89% ní ìpíndọ́gba) — má ṣe dé ààlà láé. Àwọn olupese AI 541 · 140+ tí ó ní ìfilọ́ ọ̀fẹ́ · àwọn ọgbọ́n routing 22 · $0 láti bẹ̀rẹ̀. ~11.8B token ọ̀fẹ́ lóṣù kan, tí gbogbo ìlà katalogi kọọkan kó jọ, pẹ̀lú àwọn ìfilọ́ tí ó ti parí"/>
+
+<br/>
+
+**~11.8B\* token ọ̀fẹ́ lóṣù kan. Àwọn olupese 541, 78 tí ó ní àyè ọ̀fẹ́. Àwọn model ọ̀fẹ́ ọ̀tọ̀ọ̀tọ̀ 311.**
+
+OmniRoute ń fi àwọn free tier ti ọ̀pọ̀lọpọ̀ olupese AI sílẹ̀ lẹ́yìn API `/v1` kan ṣoṣo, pẹ̀lú àwọn bọtìnì tí o san fún àti endpoint OpenAI-compatible tàbí Anthropic àṣà rẹ. Ó yan route kan fún ìbéèrè kọ̀ọ̀kan, ó sì lọ sí olupese tó kàn nígbà tí ọ̀kan bá dé ààlà rẹ̀. Ó ń tọpinpin gbogbo quota, kí o lè mọ ohun tó ṣẹ́kù, àti pé prompt compression ń jẹ́ kí quota kọ̀ọ̀kan pẹ́ síi. Gbogbo rẹ̀ jẹ́ ọ̀fẹ́ àti open source.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../screenshots/MainOmniRoute-dark.png">
+  <img src="../../screenshots/MainOmniRoute.png" alt="Dasibodu OmniRoute" width="820"/>
+</picture>
+
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="../../../public/images/omniroute-video.jpg" alt="Wo Fídíò OmniRoute" width="820"/>
+</a>
+
+[![ẹ̀dà npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![àwọn ìgbà tí a gbà npm lóṣù](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![àwọn ìfa Docker](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![ìtújáde tuntun](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![àwọn ìgbàsílẹ̀ dukia ìtújáde](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Àwọn ìràwọ̀](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Ìwé-àṣẹ: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](../../../LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="../../assets/badges/npm.svg" height="48" alt="Fi OmniRoute sílò pẹ̀lú npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="../../assets/badges/docker.svg" height="48" alt="Ṣe OmniRoute ṣiṣẹ́ pẹ̀lú Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/macos.svg" height="48" alt="Gba OmniRoute fún macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/windows.svg" height="48" alt="Gba OmniRoute fún Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/linux.svg" height="48" alt="Gba OmniRoute fún Linux"/></a>
+</p>
+
+<br/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11.7B\* Token Ọ̀fẹ́ / Oṣù Kọjá Àwọn Ipele Ọ̀fẹ́ Ẹni-Kẹta
+## ~11.8B\* Token Ọ̀fẹ́ / Oṣù Kọjá Àwọn Ipele Ọ̀fẹ́ Ẹni-Kẹta
+
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Káàdì isuna free-tier OmniRoute. ~11.8B token ọ̀fẹ́ lóṣù kan, tí gbogbo ìlà katalogi kọọkan kó jọ, pẹ̀lú àwọn ìfilọ́ tí ó ti parí; ~135M lóṣù kan tí a bá ka quota tí a pín sílẹ̀ kọ̀ọ̀kan lẹ́ẹ̀kan ṣoṣo. Títí dé ~266M ní oṣù àkọ́kọ́ rẹ pẹ̀lú àwọn kírẹ́dítì ìforúkọsílẹ̀ lẹ́ẹ̀kan ṣoṣo. Àwọn pool 34 pẹ̀lú quota tí a tẹ̀jáde àti àwọn ìlà katalogi 369 tí ó ní àyè ọ̀fẹ́ lẹ́yìn endpoint kan, a ṣàyẹ̀wò katalogi náà ní 2026-12-16. Pẹpẹ náà ń fi ibi tí nọ́mbà gidi ti wá hàn, apá kan fún pool kọ̀ọ̀kan. A ṣe àkọsílẹ̀ àwọn kírẹ́dítì ìforúkọsílẹ̀ àti àwọn olupese ọ̀fẹ́ tí kò ní ààlà token lọ́tọ̀, a kò sì kó wọn sínú rẹ̀ láé. Àwọn token tí a ti lò àti èyí tó ṣẹ́kù nígbà gidi wà lórí /dashboard/free-tiers."/>
 
 </div>
 
-> **Ohun gbogbo nínú rẹ̀ jẹ́ ọ̀fẹ́. Kò sí paywall.**<br/>
-> ★ [Ṣé o fẹ́ràn rẹ̀? Fún wa ní Star lórí GitHub](https://github.com/cheaper-inference/OmniRoute)
-
-Àwọn katalogi mìíràn ń gba owó láti US$ 19 lọ́dọọdún títí dé US$ 49 fún ìráyè ayérayé sí dátà alààyè. Níbí, ohun gbogbo jẹ́ ọ̀fẹ́. <sub>A ṣàyẹ̀wò iye owó ní 2026-11-18.</sub>
-
-> **Mú àwọn àkáǹtì olupèsè tirẹ wá.** Àwọn wọ̀nyí jẹ́ ipele ọ̀fẹ́ ẹni-kẹta, kì í ṣe ìfúnni token láti ọ̀dọ̀ OmniRoute. Ṣẹ̀dá àkáǹtì, gba àwọn ẹ̀rí ìwọlé níbi tí olupèsè bá béèrè fún wọn, kí o sì so àwọn tí o lè lò pọ̀. Olupèsè kọ̀ọ̀kan ló ń ṣètò àwọn ààlà, ìwàl उपलब्ध àti àwọn àdéhùn tirẹ̀.
->
-> Kíkó àwọn ipele ọ̀fẹ́ jọ pẹ̀lú ọwọ́ túmọ̀ sí pé SDK púpọ̀, ààlà ìwọ̀n púpọ̀ àti pé kò sí ìmọ̀ kedere nípa iye tí ó kù fún ọ. OmniRoute ń tọ́jú ìlà katalogi 296 tí ó ní ìráyè ọ̀fẹ́, ó sì ń ṣe ìṣirò iye gidi láti inú adágún 26 tí quota tí a tẹ̀ jáde wà fún, tí a sì ka adágún pínpín kọ̀ọ̀kan lẹ́ẹ̀kan ṣoṣo. Àwọn quota tí ń ṣí lẹ́yìn ìṣàyẹ̀wò ìdánimọ̀ agbègbè nìkan (lónìí, ModelScope) ni a fi hàn lọ́tọ̀, +~7M lẹ́yìn ìdánimọ̀ agbègbè, a kò sì fi wọ́n kún iye gidi. Ohun tó kù máa ń hàn lórí dasibodu (`/dashboard/free-tiers`).
-
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Káàdì isuna ipele ọ̀fẹ́ OmniRoute. ~11.7B token ọ̀fẹ́ lóṣù kan nípa kíkó gbogbo ìlà katalogi jọ, pẹ̀lú àwọn ìpèsè tí ó ti parí; ~111M lóṣù kan nígbà tí a bá ka quota pínpín kọ̀ọ̀kan lẹ́ẹ̀kan ṣoṣo. Adágún 26 tí quota tí a tẹ̀ jáde wà fún àti ìlà katalogi 296 tí ó ní ìráyè ọ̀fẹ́ nípasẹ̀ endpoint kan, a ṣàyẹ̀wò katalogi ní 2026-12-04. Àpá náà ń fi ibi tí iye gidi ti wá hàn, pẹ̀lú apá kan fún adágún kọ̀ọ̀kan. Àwọn kírẹ́dì ìforúkọsílẹ̀ àti àwọn olupèsè ọ̀fẹ́ tí kò ní ààlà token ni a ṣe àkọsílẹ̀ lọ́tọ̀, a kò sì fi wọ́n kún un. Àwọn token tí a ti lò àti tí ó kù lórí /dashboard/free-tiers."/>
-
-<sub>\* Àpapọ̀ gbogbo ìlà inú katalogi, pẹ̀lú àwọn ìpèsè tí ó ti parí, gẹ́gẹ́ bí àwọn katalogi ipele-ọ̀fẹ́ ṣe ń kà á. Nígbà tí a bá ka quota pínpín kọ̀ọ̀kan lẹ́ẹ̀kan ṣoṣo, àkáǹtì kan fún olupèsè kọ̀ọ̀kan lè dé nǹkan bí ~111M lóṣù kan lónìí. [Bí a ṣe ń kà á →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
-
+> **Ohun gbogbo nibi jẹ́ ọ̀fẹ́. Katalogi alààyè béèrè fún irawọ̀ GitHub kan. Àwọn katalogi mìíràn gba owó láti US$ 19 lọ́dún kan sí US$ 49 fún àyè ìgbà ayérayé sí dátà alààyè.**
+> <br/>
+> <br/> **Mú àwọn àkọọ́lẹ̀ olupese tirẹ wá.** Àwọn free tier wọ̀nyí jẹ́ ti ẹ̀lòmíràn, kì í ṣe ẹ̀bùn token láti ọ̀dọ̀ OmniRoute. Forúkọsílẹ̀, gba àwọn ẹ̀rí ìwọlé níbi tí olupese bá béèrè fún wọn, kí o sì so àwọn tí o lè lò pọ̀. Olupese kọ̀ọ̀kan ló ń pinnu àwọn ààlà, wíwà àti àwọn ìlànà tirẹ̀.
 > Àkótán alààyè tí a ṣe lórí ojú-ìwé `/dashboard/free-tiers`. Bí a ṣe ń kà iye kọ̀ọ̀kan: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
->
-> <sub>A ṣàyẹ̀wò katalogi gbẹ̀yìn ní 2026-12-04. Àwọn iye náà lè lọ sókè tàbí sọ̀kalẹ̀. Olupèsè kan parí ipele ọ̀fẹ́, iye gidi sì dín kù. Ẹlòmíràn tuntun dé, ó sì ń pọ̀ sí i. A ń tẹ ohun tí katalogi ṣe ìṣirò jáde, kì í ṣe àkópọ̀ ọ̀ràn tó dára jù tí a yí ká sí iye tó ga.</sub>
+> <br/> <sub>A ṣàyẹ̀wò katalogi náà gbẹ̀yìn ní 2026-12-16. Àwọn nọ́mbà náà lè lọ sókè tàbí sísàlẹ̀. Olupese kan lè dá free tier dúró, nọ́mbà gidi sì dín kù. Tí tuntun bá dé, ó máa gòkè. A ń tẹ ohun tí katalogi bá ṣe ìṣirò jáde, kì í ṣe àkàlù ọ̀ràn tó dára jù lọ.</sub>
+
+<br/>
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 Ní àwọn èdè 67</b>
+  <br/><br/>
+  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Gẹ̀ẹ́sì (en)" title="Gẹ̀ẹ́sì (en)"></a>
+  <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Pọ́rtúgà — Brazil (pt-BR)" title="Pọ́rtúgà — Brazil (pt-BR)"></a>
+  <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Pọ́rtúgà (pt)" title="Pọ́rtúgà (pt)"></a>
+  <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Sípáníì (es)" title="Sípáníì (es)"></a>
+  <a href="../fr/README.md"><img src="../../assets/flags/fr.svg" width="30" alt="Faranṣé (fr)" title="Faranṣé (fr)"></a>
+  <a href="../it/README.md"><img src="../../assets/flags/it.svg" width="30" alt="Ítálì (it)" title="Ítálì (it)"></a>
+  <a href="../de/README.md"><img src="../../assets/flags/de.svg" width="30" alt="Jámánì (de)" title="Jámánì (de)"></a>
+  <a href="../nl/README.md"><img src="../../assets/flags/nl.svg" width="30" alt="Dọ́ọ́ṣì (nl)" title="Dọ́ọ́ṣì (nl)"></a>
+  <a href="../ru/README.md"><img src="../../assets/flags/ru.svg" width="30" alt="Rọ́ṣíà (ru)" title="Rọ́ṣíà (ru)"></a>
+  <a href="../uk-UA/README.md"><img src="../../assets/flags/ua.svg" width="30" alt="Úkraí́nì (uk-UA)" title="Úkraí́nì (uk-UA)"></a>
+  <a href="../pl/README.md"><img src="../../assets/flags/pl.svg" width="30" alt="Pólándì (pl)" title="Pólándì (pl)"></a>
+  <a href="../cs/README.md"><img src="../../assets/flags/cz.svg" width="30" alt="Cẹ́ẹ̀ṣì (cs)" title="Cẹ́ẹ̀ṣì (cs)"></a>
+  <a href="../sk/README.md"><img src="../../assets/flags/sk.svg" width="30" alt="Slofákì (sk)" title="Slofákì (sk)"></a>
+  <a href="../ro/README.md"><img src="../../assets/flags/ro.svg" width="30" alt="Rómáníà (ro)" title="Rómáníà (ro)"></a>
+  <a href="../hu/README.md"><img src="../../assets/flags/hu.svg" width="30" alt="Húngárì (hu)" title="Húngárì (hu)"></a>
+  <a href="../bg/README.md"><img src="../../assets/flags/bg.svg" width="30" alt="Bọ́lógárì (bg)" title="Bọ́lógárì (bg)"></a>
+  <a href="../da/README.md"><img src="../../assets/flags/dk.svg" width="30" alt="Dáníṣì (da)" title="Dáníṣì (da)"></a>
+  <a href="../fi/README.md"><img src="../../assets/flags/fi.svg" width="30" alt="Fínlándì (fi)" title="Fínlándì (fi)"></a>
+  <a href="../no/README.md"><img src="../../assets/flags/no.svg" width="30" alt="Nọ́wégíà (no)" title="Nọ́wégíà (no)"></a>
+  <a href="../sv/README.md"><img src="../../assets/flags/se.svg" width="30" alt="Swídísì (sv)" title="Swídísì (sv)"></a>
+  <a href="../zh-CN/README.md"><img src="../../assets/flags/cn.svg" width="30" alt="Ṣáínà — Àrọ̀pò (zh-CN)" title="Ṣáínà — Àrọ̀pò (zh-CN)"></a>
+  <a href="../zh-TW/README.md"><img src="../../assets/flags/tw.svg" width="30" alt="Ṣáínà — Àtẹ̀yìnwá (zh-TW)" title="Ṣáínà — Àtẹ̀yìnwá (zh-TW)"></a>
+  <a href="../ja/README.md"><img src="../../assets/flags/jp.svg" width="30" alt="Jápánì (ja)" title="Jápánì (ja)"></a>
+  <a href="../ko/README.md"><img src="../../assets/flags/kr.svg" width="30" alt="Kóríà (ko)" title="Kóríà (ko)"></a>
+  <a href="../th/README.md"><img src="../../assets/flags/th.svg" width="30" alt="Táì (th)" title="Táì (th)"></a>
+  <a href="../vi/README.md"><img src="../../assets/flags/vn.svg" width="30" alt="Vẹ́tnàm (vi)" title="Vẹ́tnàm (vi)"></a>
+  <a href="../id/README.md"><img src="../../assets/flags/id.svg" width="30" alt="Èdè Íńdónésíà (id)" title="Èdè Íńdónésíà (id)"></a>
+  <a href="../ms/README.md"><img src="../../assets/flags/my.svg" width="30" alt="Èdè Málàyì (ms)" title="Èdè Málàyì (ms)"></a>
+  <a href="../phi/README.md"><img src="../../assets/flags/ph.svg" width="30" alt="Fílípínì (phi)" title="Fílípínì (phi)"></a>
+  <a href="../hi/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Hínìdì (hi)" title="Hínìdì (hi)"></a>
+  <a href="../gu/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Gújarátì (gu)" title="Gújarátì (gu)"></a>
+  <a href="../mr/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Maráthì (mr)" title="Maráthì (mr)"></a>
+  <a href="../ta/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Támílì (ta)" title="Támílì (ta)"></a>
+  <a href="../te/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Tẹ́lúgụ̀ (te)" title="Tẹ́lúgụ̀ (te)"></a>
+  <a href="../bn/README.md"><img src="../../assets/flags/bd.svg" width="30" alt="Bẹ̀ngálì (bn)" title="Bẹ̀ngálì (bn)"></a>
+  <a href="../ur/README.md"><img src="../../assets/flags/pk.svg" width="30" alt="Úrdù (ur)" title="Úrdù (ur)"></a>
+  <a href="../fa/README.md"><img src="../../assets/flags/ir.svg" width="30" alt="Pẹ́ṣíà (fa)" title="Pẹ́ṣíà (fa)"></a>
+  <a href="../ar/README.md"><img src="../../assets/flags/sa.svg" width="30" alt="Èdè Árábù (ar)" title="Èdè Árábù (ar)"></a>
+  <a href="../he/README.md"><img src="../../assets/flags/il.svg" width="30" alt="Hébérù (he)" title="Hébérù (he)"></a>
+  <a href="../tr/README.md"><img src="../../assets/flags/tr.svg" width="30" alt="Tọ́kì (tr)" title="Tọ́kì (tr)"></a>
+  <a href="../az/README.md"><img src="../../assets/flags/az.svg" width="30" alt="Azerbáijánì (az)" title="Azerbáijánì (az)"></a>
+  <a href="../sw/README.md"><img src="../../assets/flags/tz.svg" width="30" alt="Kìswahílì (sw)" title="Kìswahílì (sw)"></a>
+  <a href="../el/README.md"><img src="../../assets/flags/gr.svg" width="30" alt="Gíríìkì (el)" title="Gíríìkì (el)"></a>
+  <a href="../hr/README.md"><img src="../../assets/flags/hr.svg" width="30" alt="Króátíà (hr)" title="Króátíà (hr)"></a>
+  <a href="../sr/README.md"><img src="../../assets/flags/rs.svg" width="30" alt="Sèrbíà (sr)" title="Sèrbíà (sr)"></a>
+  <a href="../lt/README.md"><img src="../../assets/flags/lt.svg" width="30" alt="Lítuáníà (lt)" title="Lítuáníà (lt)"></a>
+  <a href="../et/README.md"><img src="../../assets/flags/ee.svg" width="30" alt="Èṣtóníà (et)" title="Èṣtóníà (et)"></a>
+  <a href="../lv/README.md"><img src="../../assets/flags/lv.svg" width="30" alt="Látfíà (lv)" title="Látfíà (lv)"></a>
+  <a href="../sl/README.md"><img src="../../assets/flags/si.svg" width="30" alt="Slofeníà (sl)" title="Slofeníà (sl)"></a>
+  <a href="../mt/README.md"><img src="../../assets/flags/mt.svg" width="30" alt="Málítì (mt)" title="Málítì (mt)"></a>
+  <a href="../ga/README.md"><img src="../../assets/flags/ie.svg" width="30" alt="Èdè Írìṣì (ga)" title="Èdè Írìṣì (ga)"></a>
+  <a href="../kn/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Kannádà (kn)" title="Kannádà (kn)"></a>
+  <a href="../ml/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Málàyálámù (ml)" title="Málàyálámù (ml)"></a>
+  <a href="../or/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Òdíà (or)" title="Òdíà (or)"></a>
+  <a href="../pa/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Pẹ́ńjábì (pa)" title="Pẹ́ńjábì (pa)"></a>
+  <a href="../ne/README.md"><img src="../../assets/flags/np.svg" width="30" alt="Nẹ́pálì (ne)" title="Nẹ́pálì (ne)"></a>
+  <a href="../si/README.md"><img src="../../assets/flags/lk.svg" width="30" alt="Sínhalà (si)" title="Sínhalà (si)"></a>
+  <a href="../my/README.md"><img src="../../assets/flags/mm.svg" width="30" alt="Búrmésì (my)" title="Búrmésì (my)"></a>
+  <a href="../km/README.md"><img src="../../assets/flags/kh.svg" width="30" alt="Kímérì (km)" title="Kímérì (km)"></a>
+  <a href="../ha/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Hàúsà (ha)" title="Hàúsà (ha)"></a>
+  <a href="README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Yorùbá (yo)" title="Yorùbá (yo)"></a>
+  <a href="../ig/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Ìgbò (ig)" title="Ìgbò (ig)"></a>
+  <a href="../am/README.md"><img src="../../assets/flags/et.svg" width="30" alt="Àmáríkì (am)" title="Àmáríkì (am)"></a>
+  <a href="../uz/README.md"><img src="../../assets/flags/uz.svg" width="30" alt="Úbẹ́kì (uz)" title="Úbẹ́kì (uz)"></a>
+  <a href="../ka/README.md"><img src="../../assets/flags/ge.svg" width="30" alt="Jọ́jíà (ka)" title="Jọ́jíà (ka)"></a>
+  <a href="../hy/README.md"><img src="../../assets/flags/am.svg" width="30" alt="Àméníà (hy)" title="Àméníà (hy)"></a>
+  <a href="../bs/README.md"><img src="../../assets/flags/ba.svg" width="30" alt="Bósníà (bs)" title="Bósníà (bs)"></a>
+</div>
 
 <br/>
 
 <div align="center">
+
+<a id="join-the-community"></a>
 
 ### Darapọ̀ mọ́ àwùjọ
 
@@ -78,41 +175,64 @@
 
 <br/>
 
+<a id="the-gateway-keeps-growing"></a>
+
 ## Ẹnu-ọ̀nà náà ń tẹ̀síwájú láti dàgbà
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="Ọ̀nà ìtújáde OmniRoute. Àkókò ìmúrasílẹ̀: v3.8.50 sí v3.8.53 (registry, ìpínpín, mode aláìní-ori) àti v3.8.54 (ìṣètò amáyédẹrùn ìtújáde, ìtújáde ìmúrasílẹ̀ ìkẹyìn). Àkókò ìmúdájú, àwọn àtúnṣe, ìwé, àwọn ìtumọ̀ àti àwọn àtúnṣe pèsè nìkan: v3.8.55 àwọn ìdánwò ìwà àti àwọn ààlà, v3.8.56 canary àti ìlà ìpilẹ̀ iṣẹ́, v3.8.57 àyẹ̀wò ààbò àti ìbámu, v3.8.58 ìdánwò gbígbẹ ti ìge 3.9.0, v3.8.59 ìdínà ìkẹyìn àti GO/NO-GO. Lẹ́yìn náà v3.9.0 LTS: ìlà stable/v3, pẹ̀lú v4 tí ń bẹ̀rẹ̀ lórí develop. Ko sí v3.8.60."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="Ọ̀nà ìtúsílẹ̀ OmniRoute. Àkókò ìmúrasílẹ̀: v3.8.50 sí v3.8.53 (registry, decomposition, headless mode) àti v3.8.54 (infrastructure ìtúsílẹ̀, ìtúsílẹ̀ ìmúrasílẹ̀ tó gbẹ̀yìn). Àkókò ìfọwọ́sí, àwọn àtúnṣe kọ́kọ́ pẹ̀lú àwọn ìmúgbòòrò tí ń bá a lọ: v3.8.55 àwọn ìdánwò characterization àti boundaries, v3.8.56 canary àti performance baseline, v3.8.57 security àti compliance sweep, v3.8.58 dry run ti gige 3.9.0, v3.8.59 final freeze àti GO/NO-GO. Lẹ́yìn náà v3.9.0 LTS: ìlà stable/v3, pẹ̀lú v4 tí ń ṣí sí develop. Kò sí v3.8.60."/>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><b>412</b><br/><sub>àwọn pèsè</sub></td>
-    <td align="center" width="25%"><b>1,614</b><br/><sub>àwọn ID àwòṣe ìfọ̀rọ̀wérọ̀ aláìlẹ́gbẹ́</sub></td>
-    <td align="center" width="25%"><b>130+</b><br/><sub>àwọn pèsè tí a samisi pé wọ́n ní ìfilọ́ ọ̀fẹ́</sub></td>
-    <td align="center" width="25%"><b>22</b><br/><sub>àwọn ọgbọ́n ìtọ́sọ́nà gbogbogbò</sub></td>
-  </tr>
-  <tr>
-    <td colspan="4" align="center"><sub>Àwọn ìṣírò Chat ni a ṣe ní v3.8.55 (5 Oṣù Kejìlá 2026): àwọn ID 1,614 kọjá àwọn ìṣọ̀kan pèsè/àwòṣe 3,335. Àmi ìfilọ́ ọ̀fẹ́ tẹ̀lé àyẹ̀wò katalogi tó wà ní ìsàlẹ̀.</sub></td>
-  </tr>
-</table>
+<p align="center"><b><a href="../../../ROADMAP.md">Àwòrán ọ̀nà</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Ọgbọ́n ìtújáde</a> · <a href="../../ops/LTS_GO_NO_GO.md">Àtòjọ àyẹ̀wò LTS GO/NO-GO</a> · <a href="SECURITY.md#lts-support-window-v39x">Àkókò àtìlẹ́yìn LTS</a></p>
 
-A máa ń wọn àpapọ̀ àwọn pèsè àti àwọn àwòṣe fún v3.8.55 sí v3.8.59 nígbà tí a bá ń ṣe ìtújáde kọ̀ọ̀kan. Ko sí àwọn ibi-afẹ́.
+<br/>
 
-<p align="center"><b><a href="ROADMAP.md">Àwòrán ọ̀nà</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Ọgbọ́n ìtújáde</a> · <a href="docs/ops/LTS_GO_NO_GO.md">Àtòjọ àyẹ̀wò LTS GO/NO-GO</a> · <a href="SECURITY.md#lts-support-window-v39x">Àkókò àtìlẹ́yìn LTS</a></p>
+<a id="first-run"></a>
+
+<a id="install-connect-a-provider-then-route-through-one-endpoint"></a>
+
+## Fi sori ẹrọ, so olupese pọ̀, lẹ́yìn náà darí gbogbo rẹ̀ nípasẹ̀ endpoint kan
+
+<img src="../../diagrams/works-zero-config.svg" width="100%" alt="Ìgbésẹ̀ mẹ́rin láti lo OmniRoute. Fi sori ẹrọ pẹ̀lú npm install -g omniroute, ṣiṣẹ́ omniroute, so olupese pọ̀ kí o sì ṣẹ̀dá bọtìnì API kan nínú dashboard, lẹ́yìn náà pe http://localhost:20128/v1 pẹ̀lú model auto."/>
+
+```bash
+# Lẹ́yìn tí o bá ti so olupese pọ̀, ṣẹ̀dá bọtìnì OmniRoute rẹ nínú Dashboard → API Keys:
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
+```
+
+<sub>`auto` nílò ọ̀nà tí ó yẹ. Fifi sori tuntun lè má ní àwọn ibi-afẹ́fẹ́ keyless tí ó yẹ, àti pé olupese keyless lè kọ́ àwọn client ẹni-kẹta. Àwọn olupese tí a samisi `tos: avoid`, títí kan Kiro, ni a yọ kúrò nínú darí aládàáṣiṣẹ́ ní àìpẹ̀yà; pípọ̀ àkọọ́lẹ̀ pọ̀ kò yí ètò yẹn padà. Wo [Àkọsílẹ̀ Free Tiers](docs/getting-started/FREE-TIERS-GUIDE.md) kí o tó yan olupese kan.</sub>
+
+<sub>Àwọn script quickstart tí o lè daakọ̀ kí o sì lẹ̀ mọ́ fún **Python, Node.js, PHP àti cURL**: [`examples/quickstart/`](../../../examples/quickstart/). Ẹ̀dà tí ó ṣàlàyé ní ìgbésẹ̀-ní-ìgbésẹ̀: [Quick Start](#quick-start).</sub>
+
+<br/>
+
+<br/>
+
+<a id="the-promise"></a>
+
+# Ìlérí náà
+
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Ìlérí náà — Endpoint kan àti àwọn olupese 541. Fallback aládàáṣiṣẹ́ ń jẹ́ kí darí máa bá a lọ nígbà tí ibi-afẹ́fẹ́ mìíràn tí ó ní ìlera bá wà. Àwọn òpó mẹ́fà: fallback tó lágbára káàkiri àwọn olupese 541 · àwọn ifipamọ́ token tó tó 95% lórí àwọn iṣẹ́ tí ó yẹ · $0 láti bẹ̀rẹ̀ pẹ̀lú àwọn olupese 140+ tí ó ní ìpèsè ọ̀fẹ́ àti àwọn olupese 59 tí ó máa ń pèsè ọ̀fẹ́ lọ́fẹ̀ẹ́/nípasẹ̀ keyless · àwọn ìṣọ̀kan CLI/agent 39 nípasẹ̀ config kan · ìbámu pẹ̀lú OpenAI, Claude, Gemini àti Responses API ní /v1 · àwọn ìṣàkóso production pẹ̀lú circuit breakers, TLS stealth, MCP 129 tools, A2A, memory, guardrails, evals àti àwọn ìkéde ìdánwò static 65,000+ káàkiri àwọn fáìlì ìdánwò 9,500+ tí a ń tọ́pinpin."/>
+
+<br/>
+<br/>
+
+<a id="why-omniroute"></a>
+
+# Kí ni OmniRoute ṣe pàtàkì?
+
+<img src="../../diagrams/why-pain-fix.svg" width="100%" alt="Ìdí tí OmniRoute fi ṣe pàtàkì — dáwọ́ dúró láti máa ṣàkóso dashboards 10, àwọn API key tí ó ti kú àti àwọn owó tí ó yà ọ́ lẹ́nu. Àwọn ìṣòro ojoojúmọ́ mẹ́wàá àti àwọn ojútùú wọn: quota tó ń parí láìlò → mú àwọn subscription pọ̀ sí i; rate limits ní àárín coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); àwọn àbájáde tool tí ń jó àwọn token → RTK + Caveman compression (15–95%); APIs tó gbówó → darí tí a ṣe àtúnṣe iye owó tí ó kọ́kọ́ gbìyànjú àwọn iye input-token tó kéré jù; gbogbo tool ní setup tirẹ̀ → endpoint kan, dashboard kan; AI tí a dí → proxy ipele 3 + TLS stealth; keys tí ó ti kú → resilience ipele 3 (circuit breakers, key cooldown, model lockout); ẹgbẹ́ tí ń pín subscription kan → key pools pẹ̀lú quotas fair-share; àwọn prompt tí ń kọjá nínú cloud ẹlòmíràn → local-first pẹ̀lú àwọn key tí AES-256-GCM ti paríkọ́; kò sí ìríran lórí ìnáwó → live analytics (usage, quota, savings, p95 latency)."/>
+
+<div align="center">
+
+<img src="../../diagrams/tier-cascade.svg" width="100%" alt="Ìṣàn ìbéèrè OmniRoute: IDE tàbí CLI rẹ (Claude Code, Cursor, Cline…) ń pe endpoint àdúgbò kan (http://localhost:20128/v1); OmniRoute Smart Router (RTK + Caveman compression, àwọn ọgbọ́n routing 22, circuit breakers, TLS stealth, MCP, A2A, guardrails) lè ṣubú padà káàkiri àwọn tier olupese 4 nígbà tí ibi-afẹ́fẹ́ tí ó yẹ tí ó sì ní ìlera bá ṣì wà — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap àti Tier 4 Free."/>
+
+</div>
 
 <br/>
 
 ## Wà
-
-<div align="center">
-
-[![ẹ̀dà npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![àwọn ìgbà tí a gbà npm lóṣù](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![ìtújáde tuntun](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![àwọn ìfa Docker](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![àwọn ìgbàsílẹ̀ dukia ìtújáde](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
-[![Ìwé-àṣẹ: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
-
-</div>
 
 Gbogbo abala README yìí, tí a pín sí ẹgbẹ́ gẹ́gẹ́ bí ohun tí o fẹ́ ṣe.
 
@@ -131,202 +251,9 @@ Gbogbo abala README yìí, tí a pín sí ẹgbẹ́ gẹ́gẹ́ bí ohun tí o
 | **Àtìlẹ́yìn àti ìdúpẹ́**      | [Àtìlẹ́yìn OmniRoute](#support-omniroute) · [Àwọn alátìlẹ́yìn](#sponsors) · [Àwọn ọ̀rẹ́ Orísun-ìmọ̀](#supported-by-our-open-source-friends) · [Ìwé-aṣẹ](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **Àwọn ìdúpẹ́**              | [Àkótán](#acknowledgments) · [Ìran àti ẹnu-ọ̀nà](#lineage--gateway) · [Àwọn ẹ́ńjìnnì ìfúnpọ̀](#context--token-compression--engines) · [Àwọn fọ́ọ̀mù kéékèèké àti àwọn irinṣẹ́ tó mọ kóòdù](#compact-formats-token-research--code-aware-tooling) · [Ìrántí àti RAG](#memory--rag) · [Àyẹ̀wò ìrìnàjò àti MITM — aṣojú tó hàn gbangba](#traffic-inspection-mitm--transparent-proxy) · [Àwọn dátà àwòṣe, àkíyèsí àti UI](#model-data-observability--ui) · [Ààbò](#security) · [Àwọn irinṣẹ́ àfikún](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
-<a id="languages"></a>
-
-<div align="center">
-  <b>🌐 Ní àwọn èdè 67</b>
-  <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="Gẹ̀ẹ́sì (en)" title="Gẹ̀ẹ́sì (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Pọ́rtúgà — Brazil (pt-BR)" title="Pọ́rtúgà — Brazil (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Pọ́rtúgà (pt)" title="Pọ́rtúgà (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Sípáníì (es)" title="Sípáníì (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Faranṣé (fr)" title="Faranṣé (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Ítálì (it)" title="Ítálì (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Jámánì (de)" title="Jámánì (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Dọ́ọ́ṣì (nl)" title="Dọ́ọ́ṣì (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Rọ́ṣíà (ru)" title="Rọ́ṣíà (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Úkraí́nì (uk-UA)" title="Úkraí́nì (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Pólándì (pl)" title="Pólándì (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Cẹ́ẹ̀ṣì (cs)" title="Cẹ́ẹ̀ṣì (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Slofákì (sk)" title="Slofákì (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Rómáníà (ro)" title="Rómáníà (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Húngárì (hu)" title="Húngárì (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Bọ́lógárì (bg)" title="Bọ́lógárì (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Dáníṣì (da)" title="Dáníṣì (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Fínlándì (fi)" title="Fínlándì (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Nọ́wégíà (no)" title="Nọ́wégíà (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Swídísì (sv)" title="Swídísì (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="Ṣáínà — Àrọ̀pò (zh-CN)" title="Ṣáínà — Àrọ̀pò (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="Ṣáínà — Àtẹ̀yìnwá (zh-TW)" title="Ṣáínà — Àtẹ̀yìnwá (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="Jápánì (ja)" title="Jápánì (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="Kóríà (ko)" title="Kóríà (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="Táì (th)" title="Táì (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Vẹ́tnàm (vi)" title="Vẹ́tnàm (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Èdè Íńdónésíà (id)" title="Èdè Íńdónésíà (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Èdè Málàyì (ms)" title="Èdè Málàyì (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Fílípínì (phi)" title="Fílípínì (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Hínìdì (hi)" title="Hínìdì (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Gújarátì (gu)" title="Gújarátì (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Maráthì (mr)" title="Maráthì (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Támílì (ta)" title="Támílì (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Tẹ́lúgụ̀ (te)" title="Tẹ́lúgụ̀ (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="Bẹ̀ngálì (bn)" title="Bẹ̀ngálì (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="Úrdù (ur)" title="Úrdù (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="Pẹ́ṣíà (fa)" title="Pẹ́ṣíà (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="Èdè Árábù (ar)" title="Èdè Árábù (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="Hébérù (he)" title="Hébérù (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Tọ́kì (tr)" title="Tọ́kì (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Azerbáijánì (az)" title="Azerbáijánì (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Kìswahílì (sw)" title="Kìswahílì (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Gíríìkì (el)" title="Gíríìkì (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Króátíà (hr)" title="Króátíà (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Sèrbíà (sr)" title="Sèrbíà (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Lítuáníà (lt)" title="Lítuáníà (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Èṣtóníà (et)" title="Èṣtóníà (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Látfíà (lv)" title="Látfíà (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Slofeníà (sl)" title="Slofeníà (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Málítì (mt)" title="Málítì (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Èdè Írìṣì (ga)" title="Èdè Írìṣì (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Kannádà (kn)" title="Kannádà (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Málàyálámù (ml)" title="Málàyálámù (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Òdíà (or)" title="Òdíà (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Pẹ́ńjábì (pa)" title="Pẹ́ńjábì (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="Nẹ́pálì (ne)" title="Nẹ́pálì (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="Sínhalà (si)" title="Sínhalà (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="Búrmésì (my)" title="Búrmésì (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="Kímérì (km)" title="Kímérì (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Hàúsà (ha)" title="Hàúsà (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Yorùbá (yo)" title="Yorùbá (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Ìgbò (ig)" title="Ìgbò (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="Àmáríkì (am)" title="Àmáríkì (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="Úbẹ́kì (uz)" title="Úbẹ́kì (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="Jọ́jíà (ka)" title="Jọ́jíà (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Àméníà (hy)" title="Àméníà (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bósníà (bs)" title="Bósníà (bs)"></a>
-</div>
-
-<br/>
 <br/>
 
-<a id="first-run"></a>
-
-## Fi sori ẹrọ, so olupese pọ̀, lẹ́yìn náà darí gbogbo rẹ̀ nípasẹ̀ endpoint kan
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Ìgbésẹ̀ mẹ́rin láti lo OmniRoute. Fi sori ẹrọ pẹ̀lú npm install -g omniroute, ṣiṣẹ́ omniroute, so olupese pọ̀ kí o sì ṣẹ̀dá bọtìnì API kan nínú dashboard, lẹ́yìn náà pe http://localhost:20128/v1 pẹ̀lú model auto."/>
-
-```bash
-# Lẹ́yìn tí o bá ti so olupese pọ̀, ṣẹ̀dá bọtìnì OmniRoute rẹ nínú Dashboard → API Keys:
-curl http://localhost:20128/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
-```
-
-<sub>`auto` nílò ọ̀nà tí ó yẹ. Fifi sori tuntun lè má ní àwọn ibi-afẹ́fẹ́ keyless tí ó yẹ, àti pé olupese keyless lè kọ́ àwọn client ẹni-kẹta. Àwọn olupese tí a samisi `tos: avoid`, títí kan Kiro, ni a yọ kúrò nínú darí aládàáṣiṣẹ́ ní àìpẹ̀yà; pípọ̀ àkọọ́lẹ̀ pọ̀ kò yí ètò yẹn padà. Wo [Àkọsílẹ̀ Free Tiers](docs/getting-started/FREE-TIERS-GUIDE.md) kí o tó yan olupese kan.</sub>
-
-<sub>Àwọn script quickstart tí o lè daakọ̀ kí o sì lẹ̀ mọ́ fún **Python, Node.js, PHP àti cURL**: [`examples/quickstart/`](examples/quickstart/). Ẹ̀dà tí ó ṣàlàyé ní ìgbésẹ̀-ní-ìgbésẹ̀: [Quick Start](#quick-start).</sub>
-
-<br/>
-
-<br/>
-
-# Ìlérí náà
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Ìlérí náà — Endpoint kan àti àwọn olupese 412. Fallback aládàáṣiṣẹ́ ń jẹ́ kí darí máa bá a lọ nígbà tí ibi-afẹ́fẹ́ mìíràn tí ó ní ìlera bá wà. Àwọn òpó mẹ́fà: fallback tó lágbára káàkiri àwọn olupese 412 · àwọn ifipamọ́ token tó tó 95% lórí àwọn iṣẹ́ tí ó yẹ · $0 láti bẹ̀rẹ̀ pẹ̀lú àwọn olupese 130+ tí ó ní ìpèsè ọ̀fẹ́ àti àwọn olupese 40 tí ó máa ń pèsè ọ̀fẹ́ lọ́fẹ̀ẹ́/nípasẹ̀ keyless · àwọn ìṣọ̀kan CLI/agent 39 nípasẹ̀ config kan · ìbámu pẹ̀lú OpenAI, Claude, Gemini àti Responses API ní /v1 · àwọn ìṣàkóso production pẹ̀lú circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals àti àwọn ìkéde ìdánwò static 65,000+ káàkiri àwọn fáìlì ìdánwò 9,500+ tí a ń tọ́pinpin."/>
-
-<br/>
-<br/>
-
-# Kí ni OmniRoute ṣe pàtàkì?
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Ìdí tí OmniRoute fi ṣe pàtàkì — dáwọ́ dúró láti máa ṣàkóso dashboards 10, àwọn API key tí ó ti kú àti àwọn owó tí ó yà ọ́ lẹ́nu. Àwọn ìṣòro ojoojúmọ́ mẹ́wàá àti àwọn ojútùú wọn: quota tó ń parí láìlò → mú àwọn subscription pọ̀ sí i; rate limits ní àárín coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); àwọn àbájáde tool tí ń jó àwọn token → RTK + Caveman compression (15–95%); APIs tó gbówó → darí tí a ṣe àtúnṣe iye owó tí ó kọ́kọ́ gbìyànjú àwọn iye input-token tó kéré jù; gbogbo tool ní setup tirẹ̀ → endpoint kan, dashboard kan; AI tí a dí → proxy ipele 3 + TLS stealth; keys tí ó ti kú → resilience ipele 3 (circuit breakers, key cooldown, model lockout); ẹgbẹ́ tí ń pín subscription kan → key pools pẹ̀lú quotas fair-share; àwọn prompt tí ń kọjá nínú cloud ẹlòmíràn → local-first pẹ̀lú àwọn key tí AES-256-GCM ti paríkọ́; kò sí ìríran lórí ìnáwó → live analytics (usage, quota, savings, p95 latency)."/>
-
-<div align="center">
-
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Ìṣàn ìbéèrè OmniRoute: IDE tàbí CLI rẹ (Claude Code, Cursor, Cline…) ń pe endpoint àdúgbò kan (http://localhost:20128/v1); OmniRoute Smart Router (RTK + Caveman compression, àwọn ọgbọ́n routing 22, circuit breakers, TLS stealth, MCP, A2A, guardrails) lè ṣubú padà káàkiri àwọn tier olupese 4 nígbà tí ibi-afẹ́fẹ́ tí ó yẹ tí ó sì ní ìlera bá ṣì wà — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap àti Tier 4 Free."/>
-
-</div>
-
-<br/>
-
-<div align="center">
-
-## Àwọn Ọ̀rẹ́ Open Source Tí Ó Ṣe Àtìlẹ́yìn Fún Wa
-
-</div>
-
-<p align="center">
-  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Ọgbọ́n Open Frontier · àwọn pàràmẹ́tà 2.8T · àyíká ọ̀rọ̀ token 1M"/>
-  </a>
-</p>
-
-> **Ṣé o fẹ́ darapọ̀ gẹ́gẹ́ bí Ọ̀rẹ́ Open Source?** Àwọn ilé-iṣẹ́ wọ̀nyí ló ń ṣe àtìlẹ́yìn fún open source tí wọ́n sì ń ràn OmniRoute lọ́wọ́ láti máa lọ síwájú — a sì ń sọ ní gbangba ibi tí gbogbo token tí wọ́n fún wa ti ń lọ. Kàn sí wa: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
-
-<table>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="public/providers/kimi-logomark-dark.svg">
-          <img src="public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
-        </picture>
-      </a>
-      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Ọ̀rẹ́ Open Source Olùdásílẹ̀"/>
-    </td>
-    <td>
-      Ẹ ṣeun sí <b>Kimi (Moonshot AI)</b>, Ọ̀rẹ́ Open Source olùdásílẹ̀ wa, fún àtìlẹ́yìn fún iṣẹ́ yìí! Kimi ni yàrá AI tó wà lẹ́yìn àwọn ẹbí àwòṣe K2 àti K3 tí weights wọn ṣí síta — <b>Kimi K3</b> ń pèsè àyíká ọ̀rọ̀ token 1M, ìran abinibi àti kóòdù ipele frontier ní iye owó tó kéré gan-an ju àwọn àwòṣe tí a ti pa mọ́ lọ, ó sì ń ṣiṣẹ́ láìsí ìṣètò àfikún pẹ̀lú Claude Code, Codex àti gbogbo irinṣẹ́ kóòdù tí OmniRoute ń pèsè.
-      <br/><br/>
-      <b>Ohun tí àtìlẹ́yìn Kimi ń jẹ́ kó ṣeé ṣe:</b> Àwọn credit API Kimi ń fún pipeline ìtúsílẹ̀ tí AI ń fọwọ́sí ti OmniRoute ní agbára — ìpele <i>ìmúdájú merge tí Kimi K3 ń pèsè</i> tí ń ṣàyẹ̀wò gbogbo pull request kí a tó gbé e jáde — pẹ̀lú ìdàgbàsókè ẹ̀yà ojoojúmọ́. Àtìlẹ́yìn Kimi kíláàsì àkọ́kọ́ wà lórí àwọn ọ̀nà méjèèjì: <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> tààrà (<code>kimi-k3</code>) àti <a href="https://www.kimi.ai/code?aff=omniroute">ètò kóòdù Kimi Code</a> (OAuth àti API key). OmniRoute tún jẹ́ iṣẹ́ open-source Brazil àkọ́kọ́ nínú ètò àtìlẹ́yìn Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Gba kọ́kọ́rọ́ API Kimi pẹ̀lú credit àfikún 15% →</b></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
-      </a>
-      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Ọ̀rẹ́ Open Source"/>
-    </td>
-    <td>
-      Ẹ ṣeun sí <b>Cheaper Inference</b>, Ọ̀rẹ́ Open Source OmniRoute, fún àtìlẹ́yìn fún iṣẹ́ yìí! Cheaper Inference jẹ́ ẹnu-ọ̀nà tí a ṣètò gẹ́gẹ́ bí iye owó tó kéré jù, tó ń tún ta àwọn àwòṣe frontier 42 — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok àti MiniMax — lẹ́yìn endpoint kan tó bá OpenAI mu, tó ń darí ìbéèrè kọ̀ọ̀kan sí olùpèsè tó yẹ tí iye owó rẹ̀ kéré jù láìjẹ́ pé ó gba owó ju iye tí olùṣe àwòṣe náà ṣe àtẹ̀jáde lọ.
-      <br/><br/>
-      <b>Àtìlẹ́yìn kíláàsì àkọ́kọ́ nínú OmniRoute:</b> Chat Completions, endpoint abinibi <code>/v1/responses</code>, ìran, pípe irinṣẹ́ àti àwọn àwòṣe àwòrán 3 (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, tí a lè dé bá gẹ́gẹ́ bí <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Gba kọ́kọ́rọ́ API →</b></a>
-    </td>
-  </tr>
-</table>
-
-<sub>Àwọn ìjápọ̀ tí a fi àmì <code>aff=omniroute</code> sí jẹ́ ìjápọ̀ alábàáṣiṣẹ́. Wọ́n ń náwó fún iṣẹ́ náà láìsí iye àfikún kankan fún ọ.</sub>
-
-<br/>
-
-<details open>
-<summary><sub><b>🎟️ Ìpolówó Àwọn Alábàáṣiṣẹ́</b> — àwọn coupon ìforúkọsílẹ̀ ọ̀fẹ́ láti ọ̀dọ̀ àwọn olùpèsè tí a kò ṣe àtìlẹ́yìn fún (tẹ̀ láti ṣí i)</sub></summary>
-
-<sub><i>Abala yìí jẹ́ fún àwọn kóòdù referral/coupon nìkan. Àwọn ìbáṣepọ̀ àtìlẹ́yìn wà nínú <b>🤝 Àwọn Ọ̀rẹ́ Open Source Tí Ó Ṣe Àtìlẹ́yìn Fún Wa</b> lókè. OmniRoute kò ní àtìlẹ́yìn tàbí ìbáṣepọ̀ pẹ̀lú àwọn olùpèsè tí a ṣe àkọsílẹ̀ níbí — àwọn coupon gbogbogbòò ni wọ́n, ẹnikẹ́ni lè lò wọ́n.</i></sub>
-
-<table>
-  <tr>
-    <td align="center" width="120">
-      <a href="https://agentrouter.org/register?aff=70LM">
-        <img src="./public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
-      </a>
-      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
-    </td>
-    <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Ìjápọ̀ referral (ojúlé osìṣẹ́: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>credit ìṣàyẹ̀wò ojoojúmọ́ $25</b>, àwọn tó bá forúkọsílẹ̀ pẹ̀lú kóòdù ìpè máa gba $50 sí i (a ṣàyẹ̀wò ní 2026-11-28; server ọ̀fẹ́, retí latency tó ga jù — ó dára jù fún ìdánwò, kì í ṣe fún production). Àtìlẹ́yìn kíláàsì àkọ́kọ́ nínú OmniRoute láti ìgbà <b>v3.8.50</b>: Chat Completions, ọ̀nà ìfìránṣẹ́ tó bá Anthropic mu àti ọ̀nà tó bá OpenAI mu. Àtòjọ àwòṣe gbogbogbòò rẹ̀ ń fi <code>gpt-6.1-sol</code> àti <code>gpt-5.6-sol</code> hàn báyìí. <b><a href="https://agentrouter.org/register?aff=70LM">Forúkọsílẹ̀ →</a></b></sub>
-      <br/><br/>
-      <sub>⚠️ <i>Ìjápọ̀ affiliate — OmniRoute kò ní àtìlẹ́yìn tàbí ìbáṣepọ̀ pẹ̀lú olùpèsè yìí.</i></sub>
-    </td>
-  </tr>
-</table>
-
-<sub>Ṣé o mọ̀ olùpèsè míì tó ní coupon ìforúkọsílẹ̀ ọ̀fẹ́ tó dára tí yóò ṣe àǹfààní fún àwọn aṣàmúlò OmniRoute? Ṣí issue kan, a ó sì fi kún un níbí.</sub>
-
-</details>
-
-<br/>
+<a id="combos-the-flagship"></a>
 
 ## Àwọn combo: aṣáájú
 
@@ -334,6 +261,8 @@ curl http://localhost:20128/v1/chat/completions \
 2. **Fipamọ́ combo kan fún ìṣàkóso púpọ̀ síi.** Yan orúkọ, àtòjọ ibi-afẹ́de àti ọgbọ́n, lẹ́yìn náà lo orúkọ yẹn gẹ́gẹ́ bí model. Ọgbọ́n náà ń pinnu ibi-afẹ́de tó máa kọ́kọ́ lọ àti bí a ṣe máa gbìyànjú àwọn yòókù.
 
 Combo máa ń darí ìbéèrè kọjá àwọn model laifọwọyi. Nígbà tí quota bá tán, olùpèsè bá kuna tàbí tí a bá ti dí model, ó máa ń gbìyànjú ibi-afẹ́de tó kù tí ó yẹ tí ó sì wà ní ìlera.
+
+<a id="zero-config-just-use-auto"></a>
 
 ### Láìsí ìṣètò: lo `auto` nìkan
 
@@ -401,17 +330,19 @@ CLI náà gba 15 nínú ọgbọ́n 22. Dashboard àti combos API gba gbogbo ọ
 
 Olùṣírò onípinnu 16 máa ń lo quota, ìlera, iye owó, ìdádúró, ìbámu iṣẹ́-ṣiṣe, ìdúróṣinṣin, àkọ́kọ́mì ti ipele, ìbámu pẹ̀lú ipele, ìbámu pàtó, ìbámu àyíká, ìbámu cache, wíwà ìjíròrò, ìbámu fèrèsé àtúntò, ìpọ̀nà ìsopọ̀, didara àti ìgbẹ́kẹ̀lé. Àwọn ìwọ̀n yàtọ̀ gẹ́gẹ́ bí profaili. Ìbámu cache, ìbámu fèrèsé àtúntò àti ìgbẹ́kẹ̀lé ní ìwọ̀n odo ní àìpẹ́. [Àwọn ohun àmúlò ìṣírò](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Àkàlẹ̀ oníyípo tó ń fi hàn bí gbogbo àwọn ọgbọ́n ìtọ́sọ́nà combo OmniRoute gbangba 22 ṣe ń yan, ṣètò, tàbí so àwọn ibi àfojúsùn pọ̀."/>
+<img src="../../diagrams/strategies-grid.svg" width="100%" alt="Àkàlẹ̀ oníyípo tó ń fi hàn bí gbogbo àwọn ọgbọ́n ìtọ́sọ́nà combo OmniRoute gbangba 22 ṣe ń yan, ṣètò, tàbí so àwọn ibi àfojúsùn pọ̀."/>
 
 Nínú combo tí a ti fipamọ́ pẹ̀lú `strategy: "auto"`, `config.routerStrategy` máa ń yan `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` tàbí `decision`. [Àwọn ọgbọ́n ìdarí auto](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
 
-<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Àwọn ọgbọ́n ìdarí auto mẹ́jọ pẹ̀lú àwọn yíyan àpẹẹrẹ àti àwọn orúkọ àpèlé tí a ṣètò ní àwùjọ. Nadir àti decision máa ń padà sí rules nígbà tí àwọn olùpinnu wọn kò bá sí."/>
+<img src="../../diagrams/auto-router-strategies.svg" width="100%" alt="Àwọn ọgbọ́n ìdarí auto mẹ́jọ pẹ̀lú àwọn yíyan àpẹẹrẹ àti àwọn orúkọ àpèlé tí a ṣètò ní àwùjọ. Nadir àti decision máa ń padà sí rules nígbà tí àwọn olùpinnu wọn kò bá sí."/>
+
+<a id="resilience-is-built-in-3-independent-layers"></a>
 
 ### Ìfaradà wà nínú rẹ̀: àwọn fẹ́lẹ̀fẹ́lẹ̀ olómìnira mẹ́ta
 
 A máa ń bójú tó àwọn ìkùnà ní àwọn àgbègbè mẹ́ta, kí àwòṣe búburú kan má bà á jẹ́ fún àkọọlẹ̀ rẹ, àti kí àkọọlẹ̀ búburú kan má bà á jẹ́ fún olupese rẹ.
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Ìfaradà OmniRoute: àwọn fẹ́lẹ̀fẹ́lẹ̀ ìmúláradá ara-ẹni olómìnira mẹ́ta, pẹ̀lú fẹ́lẹ̀fẹ́lẹ̀ tó tọ́ fún ìkùnà tó tọ́. Fẹ́lẹ̀fẹ́lẹ̀ 1, provider circuit breaker (gbogbo olupese): ó máa ń ṣiṣẹ́ nìkan lórí 408/500/502/503/504, ó ṣí lẹ́yìn ìkùnà 8 fún àwọn olupese OAuth tàbí 12 fún àwọn olupese API-key, ó sì tún ara rẹ̀ ṣe lẹ́yìn 60s tàbí 30s sí ìdánwò HALF-OPEN, pẹ̀lú ìmúláradá aláìlákòókò; nígbà tí ó bá OPEN combo máa ń darí sí olupese tó kàn. Fẹ́lẹ̀fẹ́lẹ̀ 2, connection cooldown (bọ́tìnì kan tàbí àkọọlẹ̀ kan): ìpìlẹ̀ 5s fún OAuth tàbí 3s fún API-key, exponential backoff pẹ̀lú ààbò anti-thundering-herd, aṣeyọrí máa ń pa ipò aṣìṣe rẹ́; a máa ń fo kọ́kọ́rọ́ kan tó ń dúró́ sílẹ̀ nígbà tí àwọn kọ́kọ́rọ́ arákùnrin rẹ̀ ń bá a lọ láti ṣiṣẹ́. Fẹ́lẹ̀fẹ́lẹ̀ 3, model lockout (àwòṣe kan): 429, 404 tàbí ìkọ̀sílẹ̀ ààyè fún àwòṣe kọ̀ọ̀kan máa ń ti àwòṣe yẹn nìkan pa, kò sì kan connection náà lápapọ̀. Àwọn ipò ìkẹyìn (banned, expired, credits exhausted) máa ń dúró de oníṣẹ́; wọn kì í ṣe cooldowns."/>
+<img src="../../diagrams/resilience-layers.svg" width="100%" alt="Ìfaradà OmniRoute: àwọn fẹ́lẹ̀fẹ́lẹ̀ ìmúláradá ara-ẹni olómìnira mẹ́ta, pẹ̀lú fẹ́lẹ̀fẹ́lẹ̀ tó tọ́ fún ìkùnà tó tọ́. Fẹ́lẹ̀fẹ́lẹ̀ 1, provider circuit breaker (gbogbo olupese): ó máa ń ṣiṣẹ́ nìkan lórí 408/500/502/503/504, ó ṣí lẹ́yìn ìkùnà 8 fún àwọn olupese OAuth tàbí 12 fún àwọn olupese API-key, ó sì tún ara rẹ̀ ṣe lẹ́yìn 60s tàbí 30s sí ìdánwò HALF-OPEN, pẹ̀lú ìmúláradá aláìlákòókò; nígbà tí ó bá OPEN combo máa ń darí sí olupese tó kàn. Fẹ́lẹ̀fẹ́lẹ̀ 2, connection cooldown (bọ́tìnì kan tàbí àkọọlẹ̀ kan): ìpìlẹ̀ 5s fún OAuth tàbí 3s fún API-key, exponential backoff pẹ̀lú ààbò anti-thundering-herd, aṣeyọrí máa ń pa ipò aṣìṣe rẹ́; a máa ń fo kọ́kọ́rọ́ kan tó ń dúró́ sílẹ̀ nígbà tí àwọn kọ́kọ́rọ́ arákùnrin rẹ̀ ń bá a lọ láti ṣiṣẹ́. Fẹ́lẹ̀fẹ́lẹ̀ 3, model lockout (àwòṣe kan): 429, 404 tàbí ìkọ̀sílẹ̀ ààyè fún àwòṣe kọ̀ọ̀kan máa ń ti àwòṣe yẹn nìkan pa, kò sì kan connection náà lápapọ̀. Àwọn ipò ìkẹyìn (banned, expired, credits exhausted) máa ń dúró de oníṣẹ́; wọn kì í ṣe cooldowns."/>
 
 #### Tí gbogbo olupese bá ṣubú
 
@@ -431,16 +362,101 @@ A máa ń bójú tó àwọn ìkùnà ní àwọn àgbègbè mẹ́ta, kí àwò
 
 <br/>
 
+<a id="what-sets-omniroute-apart"></a>
+
 ## Ohun Tó Yà OmniRoute Só̩tọ̀
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Ohun tó yà OmniRoute sọ́tọ̀ — àkótán àwọn ẹya tó ní ọjọ́ dídáralẹ̀ sí 9router, OpenRouter, CLIProxyAPI àti LiteLLM kọjá agbára 13. OmniRoute: àwọn olùpèsè 412, àwọn olùpèsè 130+ tó ní ìpèsè ọ̀fẹ́, àwọn ọgbọ́n ìtọ́sọ́nà 22, ìfúnpọ̀ àmì 13-engine, MCP server tí a ṣe sínú pẹ̀lú àwọn irinṣẹ́ 110, ìlànà aṣojú A2A, ìrántí tó máa ń wà, guardrails, àwọn aṣojú cloud, ìfarapamọ́ fingerprint TLS, Desktop/Termux/PWA àti àwọn locale UI i18n 67. OmniRoute ní ìwé-aṣẹ MIT, ó sì lè gbalejo ara rẹ. Àwọn agbára àti iye àwọn olùdíje lè yí padà; wo methodology tó sopọ̀ mọ́ ọn."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ohun tó yà OmniRoute sílẹ̀ — àkótán àwọn ẹya tó ní ọjọ́ kan ní ìfiwéra sí 9router, OpenRouter, CLIProxyAPI àti LiteLLM kọjá àwọn agbára 13. OmniRoute: àwọn olùpèsè 541, àwọn olùpèsè 140+ tó ní ìfilọ́ ọ̀fẹ́, àwọn ọ̀nà ìtọ́sọ́nà 22, ìkópọ̀ token pẹ̀lú ẹ́ńjìnnì 13, olupin MCP tí a ṣe sínú pẹ̀lú àwọn irinṣẹ́ 129, ìlànà aṣojú A2A, ìrántí tó wà pẹ́, guardrails, àwọn aṣojú àwọ̀n, ìfarapamọ́ fingerprint TLS, Desktop/Termux/PWA àti àwọn locale UI i18n 67. OmniRoute ní ìwé-aṣẹ MIT, a sì lè gbàlejò rẹ̀ fúnra wa. Àwọn agbára àti iye àwọn olùdíje lè yí padà; wo methodology tó wà nínú ọ̀nà asopọ̀ náà."/>
 
 <sub>📊 Methodology kíkún àti àlàyé ẹ̀yà-kọọkan sí 9router, OpenRouter, CLIProxyAPI àti LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
+<div align="center">
+
+<a id="supported-by-our-open-source-friends"></a>
+
+## Àwọn Ọ̀rẹ́ Open Source Tí Ó Ṣe Àtìlẹ́yìn Fún Wa
+
+</div>
+
+<p align="center">
+  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+    <img src="../../../public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Ọgbọ́n Open Frontier · àwọn pàràmẹ́tà 2.8T · àyíká ọ̀rọ̀ token 1M"/>
+  </a>
+</p>
+
+> **Ṣé o fẹ́ darapọ̀ gẹ́gẹ́ bí Ọ̀rẹ́ Open Source?** Àwọn ilé-iṣẹ́ wọ̀nyí ló ń ṣe àtìlẹ́yìn fún open source tí wọ́n sì ń ràn OmniRoute lọ́wọ́ láti máa lọ síwájú — a sì ń sọ ní gbangba ibi tí gbogbo token tí wọ́n fún wa ti ń lọ. Kàn sí wa: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+
+<table>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../../public/providers/kimi-logomark-dark.svg">
+          <img src="../../../public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
+        </picture>
+      </a>
+      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Ọ̀rẹ́ Open Source Olùdásílẹ̀"/>
+    </td>
+    <td>
+      Ẹ ṣeun sí <b>Kimi (Moonshot AI)</b>, Ọ̀rẹ́ Open Source olùdásílẹ̀ wa, fún àtìlẹ́yìn fún iṣẹ́ yìí! Kimi ni yàrá AI tó wà lẹ́yìn àwọn ẹbí àwòṣe K2 àti K3 tí weights wọn ṣí síta — <b>Kimi K3</b> ń pèsè àyíká ọ̀rọ̀ token 1M, ìran abinibi àti kóòdù ipele frontier ní iye owó tó kéré gan-an ju àwọn àwòṣe tí a ti pa mọ́ lọ, ó sì ń ṣiṣẹ́ láìsí ìṣètò àfikún pẹ̀lú Claude Code, Codex àti gbogbo irinṣẹ́ kóòdù tí OmniRoute ń pèsè.
+      <br/><br/>
+      <b>Ohun tí àtìlẹ́yìn Kimi ń jẹ́ kó ṣeé ṣe:</b> Àwọn credit API Kimi ń fún pipeline ìtúsílẹ̀ tí AI ń fọwọ́sí ti OmniRoute ní agbára — ìpele <i>ìmúdájú merge tí Kimi K3 ń pèsè</i> tí ń ṣàyẹ̀wò gbogbo pull request kí a tó gbé e jáde — pẹ̀lú ìdàgbàsókè ẹ̀yà ojoojúmọ́. Àtìlẹ́yìn Kimi kíláàsì àkọ́kọ́ wà lórí àwọn ọ̀nà méjèèjì: <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> tààrà (<code>kimi-k3</code>) àti <a href="https://www.kimi.ai/code?aff=omniroute">ètò kóòdù Kimi Code</a> (OAuth àti API key). OmniRoute tún jẹ́ iṣẹ́ open-source Brazil àkọ́kọ́ nínú ètò àtìlẹ́yìn Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Gba kọ́kọ́rọ́ API Kimi pẹ̀lú credit àfikún 15% →</b></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://cheaperinference.com/?utm_source=omniroute">
+        <img src="../../../public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
+      </a>
+      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Ọ̀rẹ́ Open Source"/>
+    </td>
+    <td>
+      Ẹ ṣeun sí <b>Cheaper Inference</b>, Ọ̀rẹ́ Open Source OmniRoute, fún àtìlẹ́yìn fún iṣẹ́ yìí! Cheaper Inference jẹ́ ẹnu-ọ̀nà tí a ṣètò gẹ́gẹ́ bí iye owó tó kéré jù, tó ń tún ta àwọn àwòṣe frontier 42 — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok àti MiniMax — lẹ́yìn endpoint kan tó bá OpenAI mu, tó ń darí ìbéèrè kọ̀ọ̀kan sí olùpèsè tó yẹ tí iye owó rẹ̀ kéré jù láìjẹ́ pé ó gba owó ju iye tí olùṣe àwòṣe náà ṣe àtẹ̀jáde lọ.
+      <br/><br/>
+      <b>Àtìlẹ́yìn kíláàsì àkọ́kọ́ nínú OmniRoute:</b> Chat Completions, endpoint abinibi <code>/v1/responses</code>, ìran, pípe irinṣẹ́ àti àwọn àwòṣe àwòrán 3 (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, tí a lè dé bá gẹ́gẹ́ bí <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Gba kọ́kọ́rọ́ API →</b></a>
+    </td>
+  </tr>
+</table>
+
+<sub>Àwọn ìjápọ̀ tí a fi àmì <code>aff=omniroute</code> sí jẹ́ ìjápọ̀ alábàáṣiṣẹ́. Wọ́n ń náwó fún iṣẹ́ náà láìsí iye àfikún kankan fún ọ.</sub>
+
+<br/>
+
+<details open>
+<summary><sub><b>🎟️ Ìpolówó Àwọn Alábàáṣiṣẹ́</b> — àwọn coupon ìforúkọsílẹ̀ ọ̀fẹ́ láti ọ̀dọ̀ àwọn olùpèsè tí a kò ṣe àtìlẹ́yìn fún (tẹ̀ láti ṣí i)</sub></summary>
+
+<sub><i>Abala yìí jẹ́ fún àwọn kóòdù referral/coupon nìkan. Àwọn ìbáṣepọ̀ àtìlẹ́yìn wà nínú <b>🤝 Àwọn Ọ̀rẹ́ Open Source Tí Ó Ṣe Àtìlẹ́yìn Fún Wa</b> lókè. OmniRoute kò ní àtìlẹ́yìn tàbí ìbáṣepọ̀ pẹ̀lú àwọn olùpèsè tí a ṣe àkọsílẹ̀ níbí — àwọn coupon gbogbogbòò ni wọ́n, ẹnikẹ́ni lè lò wọ́n.</i></sub>
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://agentrouter.org/register?aff=70LM">
+        <img src="../../../public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
+      </a>
+      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
+    </td>
+    <td>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Ìjápọ̀ referral (ojúlé osìṣẹ́: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>credit ìṣàyẹ̀wò ojoojúmọ́ $25</b>, àwọn tó bá forúkọsílẹ̀ pẹ̀lú kóòdù ìpè máa gba $50 sí i (a ṣàyẹ̀wò ní 2026-11-28; server ọ̀fẹ́, retí latency tó ga jù — ó dára jù fún ìdánwò, kì í ṣe fún production). Àtìlẹ́yìn kíláàsì àkọ́kọ́ nínú OmniRoute láti ìgbà <b>v3.8.50</b>: Chat Completions, ọ̀nà ìfìránṣẹ́ tó bá Anthropic mu àti ọ̀nà tó bá OpenAI mu. Àtòjọ àwòṣe gbogbogbòò rẹ̀ ń fi <code>gpt-6.1-sol</code> àti <code>gpt-5.6-sol</code> hàn báyìí. <b><a href="https://agentrouter.org/register?aff=70LM">Forúkọsílẹ̀ →</a></b></sub>
+      <br/><br/>
+      <sub>⚠️ <i>Ìjápọ̀ affiliate — OmniRoute kò ní àtìlẹ́yìn tàbí ìbáṣepọ̀ pẹ̀lú olùpèsè yìí.</i></sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Ṣé o mọ̀ olùpèsè míì tó ní coupon ìforúkọsílẹ̀ ọ̀fẹ́ tó dára tí yóò ṣe àǹfààní fún àwọn aṣàmúlò OmniRoute? Ṣí issue kan, a ó sì fi kún un níbí.</sub>
+
+</details>
+
+<br/>
+
 <a id="-support-omniroute"></a>
 <a id="support"></a>
+
+<a id="support-omniroute"></a>
 
 ## Ṣe Àtìlẹ́yìn fún OmniRoute
 
@@ -464,7 +480,7 @@ OmniRoute ní ìwé-aṣẹ MIT, a sì ń tọ́jú rẹ̀ ní gbangba. Tí ó b
 
 ### PIX (Brazil)
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="Kóòdù QR PIX OmniRoute"/>
+<img src="../../assets/pix-qr.png" width="140" align="right" alt="Kóòdù QR PIX OmniRoute"/>
 
 Key (random): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -498,29 +514,43 @@ Pix copia-e-cola:
 
 ## OmniRoute Radar
 
-Radar jẹ ẹ̀dà katalogi ipele ọ̀fẹ́ tó wà lóríṣàkóso, tí a fọwọ́sí, ó sì jẹ́ ọ̀fẹ́ fún gbogbo ènìyàn. Kò sí odi ìsanwó kankan, kò sì sí àkókò ìdúró. Ó jẹ́ yíyan-ara ẹni, ó sì ń gba GET nìkan. Oníbàárà OmniRoute kì í rán ohunkóhun sí Radar: kò sí àwọn ìbéèrè, ìrìnàjò data, ìṣètò olupèsè tàbí telemetry ìlò.
+Radar máa ń jẹ́ kí katalogi tier ọ̀fẹ́ tí a fọwọ́sí wà lọ́wọ́lọ́wọ́ láàárín àwọn ìtújáde. Katalogi Radar alààyè àti offers club jẹ́ ọ̀fẹ́. Ní pàṣípààrọ̀, a béèrè fún irawọ̀ kan lórí GitHub. Sync jẹ́ ohun tí o lè yàn. Ní kete tí o bá ṣiṣẹ́, OmniRoute máa ń ṣe igbasilẹ àwọn feeds tí a fọwọ́sí, iṣẹ́ feed náà sì máa rí àdírẹ́sì IP rẹ. OmniRoute máa ń fi token GitHub rẹ ránṣẹ́ lẹ́ẹ̀kan láti ṣàyẹ̀wò irawọ̀ rẹ, lẹ́yìn náà ó máa ń fi pass kan tó ní GitHub user ID àti login rẹ ránṣẹ́ ní gbogbo sync. Ìdìbò lórí ìpolówó kan máa ń fi ID ìfí sori ẹrọ alákànṣe ránṣẹ́. Radar kò gba prompts, responses, ìrìnàjò model, àwọn ẹ̀rí olùpèsè tàbí ìṣètò olùpèsè kankan ([ohun tí Radar ń gba](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
 
 Àwọn nọ́mbà tó wà lókè wá láti inú katalogi tí a kó pẹ̀lú ìtúsílẹ̀ yìí. Radar lè ṣàfihàn data tuntun láàárín àwọn ìtúsílẹ̀. Àwọn ìfilọ́ ọ̀fẹ́ tuntun àti ìpolówó ni a ń fi kún un lọ́sọ̀ọ̀sẹ̀. Ṣọ́ nọ́mbà gidi tó ń dàgbà lórí Radar.
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[Ṣí ojúewé Radar →](https://radar.omniroute.online/)** · **[Báwo ni Radar ṣe ń ṣiṣẹ́ →](docs/frameworks/RADAR.md)**
 
 <br/>
 
+<a id="whats-new"></a>
+
 ## Kí Ni Tuntun
+
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+Ìtúsílẹ̀ tuntun jùlọ. [Àwọn àkọsílẹ̀ ìtúsílẹ̀](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56).
+
+- **Àwọn òfin isuna.** Ṣètò ààlà inawo fún ènìyàn kọ̀ọ̀kan lórí àwọn ẹgbẹ́ API-key, pẹ̀lú àwọn adágún tí a pín àti àwọn àtúnṣe ti ara ẹni. Kò sí ohun tó yí padà títí tí o fi ṣẹ̀dá òfin kan. [Àwọn Òfin Isuna](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Àwọn model Claude 5.6.** Claude Opus 5.6 àti Claude Sonnet 5.6 wà lórí Anthropic, Claude Code, Amazon Bedrock àti Vertex AI. Àwọn model àgbékalẹ̀ máa wà bákan náà. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **Ìrònú tó wà pẹ́.** Yàn ipo Persistent lórí `/v1/responses` fún Codex app-server àti àwọn ìsopọ̀ kọ́kọ́rọ́ API OpenAI, kí ìbéèrè kan lè máa bá ìrònú lọ títí di wákàtí 24. Lo streaming nínú ẹ̀yà yìí. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi.** Ṣètò kí o sì gbé `omp` kalẹ̀ láti inú CLI, kí o sì yan model kan fún ipa kọ̀ọ̀kan nínú dashboard. [Àwọn Ìṣọ̀kan CLI](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **Wíwá àti OCR.** Lo DeepSeek Search àti Fetch APIs, tàbí fi àwọn ìwé ránṣẹ́ sí OCR.space, LlamaParse, Datalab, Unstructured àti Nutrient. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **Ohùn àti àwọn model àdúgbò.** Ọ̀rọ̀-sí-ohùn ti ṣàfikún Azure AI Speech, Vercel AI Gateway àti Ollama àdúgbò. Jan, KoboldCpp, GPT4All, SGLang àti TabbyAPI ti darapọ̀ mọ́ àwọn runtime ìfọ̀rọ̀wérọ̀ àdúgbò. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **Ìṣiṣẹ́.** Webhook kan máa ń sọ orúkọ account tí ìfàṣẹsí rẹ̀ kuna. Nígbà tí server kò bá ní àwọn ohun àmúlò tó tó, a máa kọ àwọn request abẹ́lẹ̀ kí àwọn ìbéèrè ìbánisọ̀rọ̀ tó bẹ̀rẹ̀. [Webhooks](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+`omniroute launch` fún àwọn irinṣẹ́ kóòdù, ààlà iye owó àti token fún API key kọ̀ọ̀kan, ìbuwọlé passkey tí ó jẹ́ àṣàyàn, ojúewé quota tí àwọn tó ní key lè yàn láti ṣiṣẹ́, àwọn iṣeto combo tó dá lórí àkókò àti Radar tí kò nílò supporter key mọ́. [Àwọn àkọsílẹ̀ ìtújáde](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55).
 
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-Ìtúsílẹ̀ tuntun jùlọ. [Àwọn àkọsílẹ̀ ìtúsílẹ̀](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
-
-- **Ìtọ́sọ́nà àkọọ́lẹ̀.** Samisi àwọn àkọọ́lẹ̀ Auto combo gẹ́gẹ́ bí Preferred, Normal, Reserve tàbí Excluded. Mú failover ṣiṣẹ́ sí àkọọ́lẹ̀ arábìnrin kan nígbà tí ó bá lọ́ra láti dáhùn. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **Àwọn ọgbọ́n combo tuntun.** `expiry-first` máa ń fún quota tó sún mọ́ ìparí ní ààyè àkọ́kọ́. `jev` máa ń lo System One láti yan ibi-afẹ́de àti àwọn fallback rẹ̀. [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **Àwọn combo fún endpoint kọ̀ọ̀kan.** Ṣètò àwọn ibi-afẹ́de àti ọgbọ́n ọ̀tọ̀ọ̀tọ̀ fún chat, search àti fetch, embeddings, rerank, images, video, music, OCR àti audio. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **Àwọn pipeline agentic.** Àwọn yípo irinṣẹ́ tí a tún ṣe pẹ̀lú àwọn àbájáde tí kò yí padà tàbí àwọn ìkùnà tó tẹ̀lé ara wọn máa ń dá ìṣàkóso padà sí planner. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **Àwọn ìṣàkóso API key.** Fipamọ́ àwọn ìlànà tí a lè tún lò láìsí secrets, kí o sì ṣètò ààlà ìnáwó yíyí fún wákàtí márùn-ún fún kọ́kọ́rọ́ kọ̀ọ̀kan. [Key Templates](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **Ìwọlé olupèsè.** Lo Sign in with ChatGPT fún public Responses API tàbí wọlé sí Microsoft 365 Copilot pẹ̀lú àkọọ́lẹ̀ iṣẹ́ tàbí ilé-ẹ̀kọ́. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **Àwọn olupèsè tuntun.** Replicate ti ṣàfikún chat, pẹ̀lú àwọn connector tuntun fún Cerebrium, Hetzner Inference àti Grokified. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+Àwọn ààyò account fún Auto combos, àwọn ọ̀nà `expiry-first` àti `jev`, combos nípa endpoint, àwọn ìlànà API key tí a lè tún lò àti ìbuwọlé pẹ̀lú ChatGPT tàbí Microsoft 365 Copilot. [Àwọn àkọsílẹ̀ ìtújáde](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
 
 <a id="v3853"></a>
 
@@ -546,9 +576,11 @@ Dashboard tí a tún ṣe, àwọn ilé-iṣẹ́ iye owó ẹgbẹ́, Entra ID 
 
 Modality Bridge, katalogi Radar tí a lè yàn, aṣojú fleet OmniConductor àti àtìlẹ́yìn fún ìsopọ̀ app desktop sí server tó ń ṣiṣẹ́. [Àwọn àkọsílẹ̀ ìtúsílẹ̀](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
 
-Wo [CHANGELOG.md](CHANGELOG.md) fún gbogbo àwọn ìyípadà àti [ROADMAP.md](ROADMAP.md) fún iṣẹ́ tí a gbèrò.
+Wo [CHANGELOG.md](CHANGELOG.md) fún gbogbo àwọn ìyípadà àti [ROADMAP.md](../../../ROADMAP.md) fún iṣẹ́ tí a gbèrò.
 
 <br/>
+
+<a id="compatible-clis--coding-agents"></a>
 
 ## Awọn CLI àti Àwọn Aṣojú Kíkó Kóòdù Tó Bá Mu
 
@@ -560,14 +592,14 @@ Katalogi dashboard náà ṣe àfihàn **àwọn ìṣọ̀kan 39** (àwọn iri
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="../../../public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="../../../public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
     <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="../../assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="../../assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
     <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="../../assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
 
@@ -579,13 +611,14 @@ omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp      --model gemini/gemini-3.7-flash -- -p "reply OK"
 omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
 # Tàbí yan olùpèsè àti àwòṣe ní ìbáṣepọ̀ kí o sì kọ́ ìṣètò tirẹ̀ irinṣẹ́ náà:
-omniroute configure codex   # pẹ̀lú: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
+omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive omp
 ```
 
-Gbogbo àṣẹ ń bọ̀wọ̀ fún àyíká latọna jijìn tó ń ṣiṣẹ́ (`omniroute connect <host>`). `--dry-run` ń tẹ env àti args pàtó jáde láìṣiṣẹ́ ohunkóhun, àti `--api-key-env NAME` ń pa kọ́kọ́rọ́ mọ́ kúrò nínú ìtàn shell rẹ. Qwen Code àti Gemini CLI ń ṣiṣẹ́ nínú home ìgbà díẹ̀ tí a máa ń pa rẹ́ lẹ́yìn ìjáde. WhyCodes máa ń ka olùpèsè rẹ̀ láti `config.toml` nìkan, nítorí náà ṣiṣẹ́ `setup-whycodes` lẹ́ẹ̀kan kí o tó ṣiṣẹ́ `run whycodes`. → [Àwọn Ìṣọ̀kan CLI](docs/guides/CLI-INTEGRATIONS.md)
+Gbogbo àṣẹ bọ̀wọ̀ fún àyíká remote tó ń ṣiṣẹ́ (`omniroute connect <host>`). `--dry-run` máa tẹ env àti args pàtó jáde láìṣiṣẹ́ ohunkóhun, àti `--api-key-env NAME` máa jẹ́ kí kọ́kọ́rọ́ náà má bà a sínú ìtàn shell rẹ. Qwen Code, Gemini CLI àti Oh My Pi máa ṣiṣẹ́ nínú home ìgbà díẹ̀ tí a óò pa rẹ́ rẹ́ nígbà tí wọ́n bá jáde. WhyCodes máa ka provider rẹ̀ nìkan láti `config.toml`, nítorí náà ṣiṣẹ́ `setup-whycodes` lẹ́ẹ̀kan ṣáájú `run whycodes`. → [Àwọn Ìṣọ̀kan CLI](docs/guides/CLI-INTEGRATIONS.md)
 
 ### Bí o bá fẹ́ kí OmniRoute kọ́ ìṣètò irinṣẹ́ náà
 
@@ -594,13 +627,13 @@ Gbogbo àṣẹ ń bọ̀wọ̀ fún àyíká latọna jijìn tó ń ṣiṣẹ�
 <table>
   <tr>
     <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
-    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="../../../public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="../../assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="../../assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="../../assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="../../assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="../../../public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
   </tr>
 </table>
 
@@ -629,32 +662,32 @@ Gbogbo àṣẹ ń bọ̀wọ̀ fún àyíká latọna jijìn tó ń ṣiṣẹ�
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="../../assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="../../../public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="../../assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="../../../public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
   </tr>
   <tr>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="../../assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="../../assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="../../assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
-    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="../../assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="../../assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="../../assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="../../assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="../../../public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="../../assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="../../assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="../../assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
   </tr>
 </table>
 
@@ -669,14 +702,14 @@ export OPENAI_API_KEY=<your OmniRoute API key>
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="../../../public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
   </tr>
 </table>
 
@@ -686,8 +719,8 @@ deyin.ai àti Zoo Code kò sí nínú katalogi tàbí manifest CLI. Ṣètò w�
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="../../../public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="../../assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
   </tr>
 </table>
 
@@ -695,13 +728,15 @@ deyin.ai àti Zoo Code kò sí nínú katalogi tàbí manifest CLI. Ṣètò w�
 
 <a id="ai-providers"></a>
 
-## Àwọn Olùpèsè AI 412, 50 Pẹ̀lú Àyè Ọ̀fẹ́
+## Àwọn Olùpèsè AI 541, 78 Pẹ̀lú Àyè Ọ̀fẹ́
 
 Nọ́mbà kọ̀ọ̀kan ń ka ohun ọ̀tọ̀ọ̀tọ̀. Kò sí èyíkéyìí nínú wọn tí a kó mọ́ òmíràn.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Ohun tí nọ́mbà kọ̀ọ̀kan ń ka. Àwọn olùpèsè 412 tí a forúkọsílẹ̀. 130+ tí a sàmì sí pé wọ́n ní ìfilọ́ ọ̀fẹ́. 50 pẹ̀lú àyè ọ̀fẹ́: 47 pẹ̀lú kọ́kọ́rọ́ API, 2 láìsí kọ́kọ́rọ́, 1 nípasẹ̀ àkọọ́lẹ̀ irinṣẹ́ àti 0 nípasẹ̀ ìfọ̀rọ̀wérọ̀ wẹ́ẹ̀bù. Àwọn ìlà kàtàlọ́ọ̀gù 296 pẹ̀lú àyè ọ̀fẹ́, àwọn àwòṣe ọ̀fẹ́ ọ̀tọ̀ọ̀tọ̀ 262, àwọn olùpèsè 40 tí ń tún ara wọn ṣe tàbí tí kò nílò kọ́kọ́rọ́, àti àwọn àdágún 26 pẹ̀lú ìpín tí a tẹ̀ jáde. ~11.7B àwọn àmì ọ̀fẹ́ lóṣù kan tí ó ń kó gbogbo ìlà kàtàlọ́ọ̀gù jọ, pẹ̀lú àwọn ìfilọ́ tí ó ti parí; ~111M lóṣù kan nígbà tí a bá ka ìpín pínpín kọ̀ọ̀kan lẹ́ẹ̀kan ṣoṣo."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Ohun tí nọ́mbà kọ̀ọ̀kan ń ka. Àwọn olùpèsè 541 tí a forúkọsílẹ̀. 140+ tí a sàmì sí pé wọ́n ní ìfilọ́ ọ̀fẹ́. 78 pẹ̀lú àyè ọ̀fẹ́: 75 pẹ̀lú kọ́kọ́rọ́ API, 1 láìsí kọ́kọ́rọ́, 2 nípasẹ̀ àkọọ́lẹ̀ irinṣẹ́ àti 0 nípasẹ̀ ìfọ̀rọ̀wérọ̀ wẹ́ẹ̀bù. Àwọn ìlà kàtàlọ́ọ̀gù 369 pẹ̀lú àyè ọ̀fẹ́, àwọn àwòṣe ọ̀fẹ́ ọ̀tọ̀ọ̀tọ̀ 311, àwọn olùpèsè 40 tí ń tún ara wọn ṣe tàbí tí kò nílò kọ́kọ́rọ́, àti àwọn àdágún 34 pẹ̀lú ìpín tí a tẹ̀ jáde. ~11.8B àwọn àmì ọ̀fẹ́ lóṣù kan tí ó ń kó gbogbo ìlà kàtàlọ́ọ̀gù jọ, pẹ̀lú àwọn ìfilọ́ tí ó ti parí; ~135M lóṣù kan nígbà tí a bá ka ìpín pínpín kọ̀ọ̀kan lẹ́ẹ̀kan ṣoṣo."/>
 
 <sub>Kàtàlọ́ọ̀gù ìfọ̀rọ̀wérọ̀: àwọn àtòjọ àwòṣe aláìyípadà láti ọ̀dọ̀ 255 nínú àwọn olùpèsè náà, àwọn àpapọ̀ olùpèsè/àwòṣe 3,335, àti àwọn ID àwòṣe aise ọ̀tọ̀ọ̀tọ̀ 1,614.</sub>
+
+<a id="every-major-lab--through-one-endpoint"></a>
 
 ### Gbogbo ilé iṣẹ́ ńlá — nípasẹ̀ ibi ìpè kan
 
@@ -734,9 +769,11 @@ Nọ́mbà kọ̀ọ̀kan ń ka ohun ọ̀tọ̀ọ̀tọ̀. Kò sí èyíkéyì
   </tr>
 </table>
 
-<sub>18 nínú àwọn olùpèsè 412 tí a forúkọsílẹ̀ ni a fihàn. Wo gbogbo wọn nínú [Ìtọ́kasí Olùpèsè](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 nínú àwọn olùpèsè 541 tí a forúkọsílẹ̀ ni a fihàn. Wo gbogbo wọn nínú [Ìtọ́kasí Olùpèsè](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
+
+<a id="free-every-day-or-month"></a>
 
 ### Ọ̀fẹ́ lojoojúmọ́ tàbí lóṣù
 
@@ -744,22 +781,24 @@ Nọ́mbà kọ̀ọ̀kan ń ka ohun ọ̀tọ̀ọ̀tọ̀. Kò sí èyíkéyì
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Àtúnṣe<br/>Kilo Auto Free, Tencent Hy3<br/>àwọn àwòṣe ọfẹ 12, kò sí ààlà token tí a tẹ̀ jáde</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Àtúnṣe<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Bíbéèrè tó tó 200/lójoojúmọ́</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Àtúnṣe<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Kò sí ààlà token tí a tẹ̀ jáde</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Àtúnṣe<br/>ERNIE 4.0 8K<br/>Kò sí ààlà token tí a tẹ̀ jáde</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Láìsí kọ́kọ́rọ́<br/>àwọn àwòṣe 24, kò sí kọ́kọ́rọ́<br/>Ìráyè aláìlórúkọ wà ní ìbámu pẹ̀lú ohun tí ó bá ṣeé ṣe</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Lójoojúmọ́<br/>àwọn àwòṣe 9<br/>Neurons 10K/lójoojúmọ́</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Àtúnṣe<br/>Kilo Auto Free, Tencent Hy3<br/>àwọn àwòṣe ọfẹ 12, kò sí ààlà token tí a tẹ̀ jáde</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Àtúnṣe<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Bíbéèrè tó tó 200/lójoojúmọ́</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Àtúnṣe<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Kò sí ààlà token tí a tẹ̀ jáde</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Àtúnṣe<br/>ERNIE 4.0 8K<br/>Kò sí ààlà token tí a tẹ̀ jáde</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Láìsí kọ́kọ́rọ́<br/>àwọn àwòṣe 24, kò sí kọ́kọ́rọ́<br/>Ìráyè aláìlórúkọ wà ní ìbámu pẹ̀lú ohun tí ó bá ṣeé ṣe</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Lójoojúmọ́<br/>àwọn àwòṣe 9<br/>Neurons 10K/lójoojúmọ́</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Àtúnṣe<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Bíbéèrè tó tó 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Lójoojúmọ́<br/>àwọn àwòṣe <code>:free</code><br/>Àfikún $10 lẹ́ẹ̀kan ṣoṣo máa ń gbé ààlà náà sí bíbéèrè 1,000/lójoojúmọ́</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Àtúnṣe<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>A ti fi ààlà sí iye lílo, kò sí ààlà token tí a tẹ̀ jáde</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Lójoojúmọ́<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Ààlà ojoojúmọ́ fún àwòṣe kọ̀ọ̀kan</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Lọ́ṣù<br/>Ìdílé Command A<br/>Bí token 800K lọ́ṣù</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Lọ́ṣù<br/>morph-v3-large, morph-v3-fast<br/>Bíbéèrè 200/lọ́ṣù</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Àtúnṣe<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Bíbéèrè tó tó 40 RPM</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Lójoojúmọ́<br/>àwọn àwòṣe <code>:free</code><br/>Àfikún $10 lẹ́ẹ̀kan ṣoṣo máa ń gbé ààlà náà sí bíbéèrè 1,000/lójoojúmọ́</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Àtúnṣe<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>A ti fi ààlà sí iye lílo, kò sí ààlà token tí a tẹ̀ jáde</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Lójoojúmọ́<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Ààlà ojoojúmọ́ fún àwòṣe kọ̀ọ̀kan</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Lọ́ṣù<br/>Ìdílé Command A<br/>Bí token 800K lọ́ṣù</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Lọ́ṣù<br/>morph-v3-large, morph-v3-fast<br/>Bíbéèrè 200/lọ́ṣù</sub></td>
   </tr>
 </table>
+
+<a id="trial-and-signup-credits"></a>
 
 ### Àwọn àǹfààní ìdánwò àti ìforúkọsílẹ̀
 
@@ -767,16 +806,18 @@ Nọ́mbà kọ̀ọ̀kan ń ka ohun ọ̀tọ̀ọ̀tọ̀. Kò sí èyíkéyì
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Kirẹditi $5 ẹ̀ẹ̀kan ṣoṣo, ó wúlò fún ọjọ́ 30. Kaadi jẹ́ dandan.</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Kirẹditi $5 ẹ̀ẹ̀kan ṣoṣo, ó wúlò fún ọjọ́ 30. Kaadi jẹ́ dandan.</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Àwọn kirẹditi ìforúkọsílẹ̀ lórí àwòṣe 9</sub></td>
     <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Àwọn àwòṣe $0 tí SiliconFlow ṣe àtòjọ<br/>Kirẹditi $1, pẹ̀lú àwọn àwòṣe $0 lẹ́yìn ìjẹ́rìísí ìdánimọ̀</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Token 5M nígbà ìforúkọsílẹ̀, kò sí kaadi</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Kirẹditi ìbẹ̀rẹ̀ $1</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Kirẹditi ìdánwò $1–5</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Token 5M nígbà ìforúkọsílẹ̀, kò sí kaadi</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Kirẹditi ìbẹ̀rẹ̀ $1</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Kirẹditi ìdánwò $1–5</sub></td>
   </tr>
 </table>
 
 Àwọn ààlà àti yíyẹ provider máa ń yí padà; ṣàyẹ̀wò provider náà kí o tó gbẹ́kẹ̀ lé quota kan. Kátálógù kíkún → [Ìtọ́kasí Provider](docs/reference/PROVIDER_REFERENCE.md) · Àwọn ààlà, àwọn adágún àti ìṣirò owó → [Àwọn Ìpele Ọfẹ](docs/reference/FREE_TIERS.md) · Lílo lọ́wọ́lọ́wọ́ → <code>/dashboard/free-tiers</code>
+
+<a id="where-omniroute-runs"></a>
 
 ## Àwọn ibi tí OmniRoute ti ń ṣiṣẹ́
 
@@ -796,11 +837,12 @@ Nọ́mbà kọ̀ọ̀kan ń ka ohun ọ̀tọ̀ọ̀tọ̀. Kò sí èyíkéyì
   <tr><th align="left">Pẹpẹ</th><th align="left">Fífi sílẹ̀</th><th align="left">Àwọn àkọsílẹ̀</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS àti Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> tàbí <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> àti <code>linux/arm64</code>. Àwọn àwòrán àtijọ́ àti ikanni <code>next</code> ṣì wà lórí <code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> tàbí Quadlet</td><td align="left">Àwọn ẹ̀ka tí a ti ṣètò sílẹ̀ wà nínú <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Olùpèsè aláìní orí / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API nìkan, dashboard ti wa ni pípá. Àkójọpọ̀ Compose tí a ti mú lágbára wà nínú <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> tàbí Quadlet</td><td align="left">Àwọn ẹ̀ka tí a ti ṣètò sílẹ̀ wà nínú <a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Olùpèsè aláìní orí / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API nìkan, dashboard ti wa ni pípá. Àkójọpọ̀ Compose tí a ti mú lágbára wà nínú <a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
   <tr><td align="left" nowrap><b>Ohun èlò kọ̀ǹpútà (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Gbà á láti inú Àwọn ìtusílẹ̀</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel àti Apple Silicon), Linux <code>.AppImage</code> àti <code>.deb</code> (x64 àti arm64)</td></tr>
   <tr><td align="left" nowrap><b>Àgbègbè ìkéde ètò láti CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows àti Linux tó ní àwòrán. Àkojọ́ àgbègbè ìkéde ṣí dashboard àti àwọn àkọsílẹ̀, yí ìbẹ̀rẹ̀ aládàáṣiṣẹ́ padà, ó sì dá olùpèsè dúró</td></tr>
   <tr><td align="left" nowrap><b>Ọ̀pá àkóónú macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Ohun èlò àwùjọ. Ó ń bójú tó olùpèsè náà, ó sì ń ṣe ìmúdójúìwọ̀n aládàáṣiṣẹ́. Apple Silicon, macOS 13+. <a href="#omniroutetray">Àlàyé wà ní ìsàlẹ̀</a></td></tr>
+  <tr><td align="left" nowrap><b>Atẹ́ Linux (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">Fi sílẹ̀ láti ibi ìpamọ́ rẹ̀</a></td><td align="left">Ìṣàfilọ́lẹ̀ àwùjọ. Ẹ̀rọ àfikún KDE Plasma 6, pẹ̀lú atẹ́ Qt fún GNOME, XFCE àti àwọn alákóso fèrèsé tiling. Ó ń bójú tó server náà, ó sì ń ṣàfihàn quotas àti logs. Onkọ̀wé rẹ̀ ti dán an wò lórí KDE Plasma 6</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">A kò nílò root. Ó nílò Node 22.x tàbí 24.x+ àti àwọn irinṣẹ́ ìkọ́lé fún àwọn modulu abinibi. Pà ìmúlò batiri kí ó lè máa ṣiṣẹ́</td></tr>
   <tr><td align="left" nowrap><b>Láti orísun</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Ṣe àtúnṣe rẹ̀ kí o sì kópa</td></tr>
 </table>
@@ -819,13 +861,16 @@ Nọ́mbà kọ̀ọ̀kan ń ka ohun ọ̀tọ̀ọ̀tọ̀. Kò sí èyíkéyì
 
 ### Àkótán pínpín
 
-A kó jọ ní 2026-12-04.
+A kó jọ ní 2026-12-23.
 
 | Ìwọn                                          |        Iye | Ààlà                                                                                                           |
 | --------------------------------------------- | ---------: | -------------------------------------------------------------------------------------------------------------- |
-| npm downloads, ọjọ́ 30 tó kọjá                 |   312,000+ | `omniroute`, ọjọ́ 30 ṣáájú ọjọ́ ìkójọpọ̀                                                                          |
-| Docker pulls, àwọn àwòrán méjèèjì             | 2,284,000+ | `diegosouzapw/omniroute` àti `cheaperinference/omniroute`, láti Fẹ́rùárì 2026                                   |
-| Gbogbo àwọn downloads ohun-ìní ìtúsílẹ̀ GitHub |   668,000+ | Àwọn olùfi sori ẹrọ pẹ̀lú àwọn manifest imudojuiwọn, àwọn àkójọpọ̀ orísun, SBOM àti àwọn pack àfikún             |
+| npm downloads, ọjọ́ 30 tó kọjá                 |   249,000+ | `omniroute`, ọjọ́ 30 ṣáájú ọjọ́ ìkójọpọ̀                                                                          |
+| Docker pulls, àwọn àwòrán méjèèjì             | 2,688,000+ | `diegosouzapw/omniroute` àti `cheaperinference/omniroute`, láti Fẹ́rùárì 2026                                   |
+| Gbogbo àwọn downloads ohun-ìní ìtúsílẹ̀ GitHub |   775,000+ | Àwọn olùfi sori ẹrọ pẹ̀lú àwọn manifest imudojuiwọn, àwọn àkójọpọ̀ orísun, SBOM àti àwọn pack àfikún             |
+| Àwọn ọmọ Discord                              |      2,572 | Àwọn ọmọ server Discord iṣẹ́ náà                                                                                |
+| Àwọn ọmọ Telegram                             |      2,410 | Àwọn ọmọ ẹgbẹ́ Telegram iṣẹ́ náà                                                                                 |
+| Àwọn olùtẹ̀lé WhatsApp                         |        379 | Àwọn olùtẹ̀lé channel WhatsApp iṣẹ́ náà                                                                          |
 | npm downloads láti ìtẹ̀jáde àkọ́kọ́              | 1,450,000+ | `omniroute`, 14 Fẹ́rùárì – 15 Nọ́vẹ́m̀bà 2026                                                                      |
 | Docker pulls, àwòrán ìtàn                     |  2,167,893 | `diegosouzapw/omniroute`, Fẹ́rùárì – 29 Nọ́vẹ́m̀bà 2026                                                            |
 | Docker pulls, àwòrán àjọ                      |      7,906 | `cheaperinference/omniroute`, àwòrán òṣìṣẹ́, 16 – 29 Nọ́vẹ́m̀bà 2026                                               |
@@ -834,13 +879,15 @@ A kó jọ ní 2026-12-04.
 | OmniCopilot, Open VSX                         |    23,800+ | `downloadCount` Open VSX, gẹ́gẹ́ bí 2 Dísẹ́ḿbà 2026                                                               |
 | Downloads DMG OmniRouteTray                   |     1,600+ | Gbogbo àwọn ìtúsílẹ̀ `zoispag/omniroute-tray`, gẹ́gẹ́ bí 16 Nọ́vẹ́m̀bà 2026                                          |
 
-<sub>Olùkójọpọ̀ máa ń ṣe àfikún àwọn ìlà mẹ́ta àkọ́kọ́ lójoojúmọ́, nígbà tí ìlà kọ̀ọ̀kan tó kù jẹ́ ìwádìí ọwọ́ tí ọjọ́ rẹ̀ wà nínú ààyè Scope. Downloads, installs àti pulls kì í ṣe àwọn oníṣe aláìlèpadà, àwọn àlà kọ̀ọ̀kan sì ní scope tirẹ̀, nítorí náà a kò kó àwọn ìlà jọ. Àwọn orísun: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. Àwọn badge tó wà lókè máa ń ṣe imudojuiwọn lójúfò.</sub>
+<sub>Olùkó náà máa ń ṣe àfíkun àwọn ìlà mẹ́fà àkọ́kọ́ lójoojúmọ́, àwọn ìlà tó kù sì jẹ́ ìwádìí afọwọ́kọ tí ọjọ́ rẹ̀ wà nínú ẹ̀ka Scope wọn. Downloads, installs àti pulls kì í ṣe àwọn olumulo aláìlékọ̀ọ̀kan, a sì ń kà àwọn ọmọ ẹgbẹ́ àti àwọn olùtẹ̀lé lọ́tọ̀ fún channel kọ̀ọ̀kan. Ìlà kọ̀ọ̀kan ní scope tirẹ̀, nítorí náà a kì í kó àwọn ìlà náà jọ. Àwọn orísun: npm downloads API, Docker Hub API, GitHub Releases API, iye àwọn ọmọ ẹgbẹ́ láti Discord, Telegram àti WhatsApp, Visual Studio Marketplace gallery API, Open VSX API. Àwọn baaji tó wà lókè máa ń ṣe àtúnṣe ní àkókò gidi.</sub>
 
-<sub>Àwọn ìtọ́sọ́nà: [Docker](docs/guides/DOCKER_GUIDE.md) · [Ìpo headless](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tray ọ̀pá àkójọ](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Àwọn ìtọ́sọ́nà: [Docker](docs/guides/DOCKER_GUIDE.md) · [Ìpo headless](../../guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tray ọ̀pá àkójọ](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
+
+<a id="omnicopilot-omniroute-inside-vs-codes-native-copilot-chat"></a>
 
 ### OmniCopilot: OmniRoute nínú Copilot Chat abinibi VS Code
 
@@ -854,7 +901,7 @@ Fi **OmniCopilot** sori ẹrọ, bẹ̀rẹ̀ server OmniRoute rẹ (àfikún n�
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ downloads</td></tr>
 </table>
 
-<sub>Ìtúsílẹ̀ tó wà lọ́wọ́ ní àwọn ilé ìtajà méjèèjì: <b>1.5.3</b> (tẹ̀jáde ní 29 Nọ́vẹ́m̀bà 2026). Marketplace installs àti Open VSX downloads jẹ́ àwọn ìwọ̀n ọ̀tọ̀ọ̀tọ̀, a kò sì kó wọn jọ. Fork kan gbọ́dọ̀ ṣe ìmúṣẹ́ VS Code chat-provider API kí àwọn àwòkọ́ṣe lè farahàn.</sub>
+<sub>Ìtúsílẹ̀ tó wà lọ́wọ́lọ́wọ́ ní àwọn store méjèèjì: <b>1.5.5</b> (tí a tẹ̀jáde ní ọjọ́ 13 Oṣù Kejìlá 2026). Marketplace installs àti Open VSX downloads jẹ́ metrics ọ̀tọ̀ọ̀tọ̀, a kì í sì í kó wọn jọ. Fork kan gbọ́dọ̀ ṣe API chat-provider VS Code fún kí àwọn model lè farahàn.</sub>
 
 <table>
   <tr><th align="left">Agbara</th><th align="left">Ohun tí o gba</th></tr>
@@ -877,6 +924,8 @@ Fi **OmniCopilot** sori ẹrọ, bẹ̀rẹ̀ server OmniRoute rẹ (àfikún n�
 <br/>
 
 <a id="omniroutetray"></a>
+
+<a id="omniroutetray-omniroute-in-the-macos-menu-bar"></a>
 
 ### OmniRouteTray: OmniRoute nínú ọ̀pá àkójọ macOS
 
@@ -901,9 +950,11 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <br/>
 
+<a id="private--local-first"></a>
+
 ## Àdáni àti Àgbègbè-kíkọ́kọ́
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Àdáni àti àgbègbè-kíkọ́kọ́ — Ẹnu-ọ̀nà àti pánẹ́lì ìṣàkóso OmniRoute ń ṣiṣẹ́ lórí ẹ̀rọ rẹ. A ń rán àwọn ìbéèrè sí olupèsè òkè tí a yan fún ìbéèrè kọ̀ọ̀kan; OmniRoute kì í fi ìpele ìṣàkóso ìbéèrè tí a gbàlejò kún un, a sì pa telemetry ní àìpẹ̀yà. A ń fi AES-256-GCM parí àwọn ẹ̀rí ìdánimọ̀ nígbà tí wọ́n wà ní ibi ìpamọ́; àwọn ìṣàkóso náà ní ìpín API-key, àyẹ̀wò IP, àwọn ààlà ìwọ̀n ìbéèrè, àwọn olùṣọ́ ìfàṣẹsí ìbéèrè, ìyọkúrò àwọn àkọsílẹ̀ akọ́lé upstream, ìpamọ́ PII tí a yan láti lò, àwọn àṣìṣe tí a ti sọ di mímọ́ àti àkọsílẹ̀ ayẹ̀wò SQLite agbègbè. OmniRoute ní ìwé-aṣẹ MIT, a sì lè gbàlejò rẹ fúnra wa."/>
+<img src="../../diagrams/privacy-local.svg" width="100%" alt="Àṣírí àti ìbẹ̀rẹ̀ pẹ̀lú local — gateway àti control plane OmniRoute ń ṣiṣẹ́ lórí ẹ̀rọ rẹ. A máa ń rán prompts sí upstream provider tí a yàn fún ìbéèrè kọ̀ọ̀kan; OmniRoute kò ṣàfikún hosted prompt-processing hop kankan, telemetry sì ti di aláìṣiṣẹ́ ní àkọ́kọ́; àwọn àyẹ̀wò update àti catalog àkọ́kọ́ jẹ́ read-only. A máa ń encrypt credentials nígbà tí wọ́n bá wà ní ibi ìpamọ́ pẹ̀lú AES-256-GCM nígbà tí STORAGE_ENCRYPTION_KEY bá wà (CLI, àwọn start scripts, Docker image àti desktop app máa ń ṣe é ní ìṣàkọ́kọ́); láìsí key náà, a máa ń fi wọ́n pamọ́ gẹ́gẹ́ bí plaintext; àwọn ìṣàkóso náà ní API-key scoping, IP filtering, rate limits, prompt-injection guards, upstream-header scrubbing, PII redaction tí a yàn láti ṣiṣẹ́, àwọn aṣìṣe tí a ti sọ di mímọ́ àti audit trail SQLite agbègbè. OmniRoute wà lábẹ́ ìwé-aṣẹ MIT, a sì lè self-host rẹ̀."/>
 
 <sub>📖 [Àṣẹ](docs/architecture/AUTHZ_GUIDE.md) · [Àwọn ìdènà ààbò](docs/security/GUARDRAILS.md) · [Ìbámu pẹ̀lú òfin](docs/security/COMPLIANCE.md)</sub>
 
@@ -912,9 +963,13 @@ brew install --cask zoispag/tap/omniroute-tray
 <a id="-full-cli--a2a--mcp"></a>
 <a id="cli-protocols"></a>
 
+<a id="full-cli-mcp-and-a2a"></a>
+
 ## CLI Kíkún, MCP àti A2A
 
-> OmniRoute ń pèsè oníbàárà laini-àṣẹ kan pẹ̀lú **àwọn àṣẹ ipele-òkè 91 àti àwọn àkójọpọ̀ àṣẹ** (àwọn àṣẹ 754 tí a bá ka àwọn àṣẹ abẹ́), **olùpèsè MCP kan pẹ̀lú irinṣẹ́ 110 àti scopes 33**, àti **agent A2A kan pẹ̀lú ọgbọ́n 6**. Àwọn script, àwọn ebute àti àwọn agent AI lè ṣiṣẹ́ lórí ẹnu-ọ̀nà kan náà.
+> OmniRoute ń pèsè oníbàárà laini-àṣẹ kan pẹ̀lú **àwọn àṣẹ ipele-òkè 91 àti àwọn àkójọpọ̀ àṣẹ** (àwọn àṣẹ 754 tí a bá ka àwọn àṣẹ abẹ́), **olùpèsè MCP kan pẹ̀lú irinṣẹ́ 129 àti scopes 34**, àti **agent A2A kan pẹ̀lú ọgbọ́n 6**. Àwọn script, àwọn ebute àti àwọn agent AI lè ṣiṣẹ́ lórí ẹnu-ọ̀nà kan náà.
+
+<a id="a-real-cli-not-just-start"></a>
 
 ### CLI gidi kan, kì í ṣe `start` nìkan
 
@@ -927,6 +982,8 @@ omniroute doctor          # ṣàyẹ̀wò config, database, ports, Node runtime
 ```
 
 Àsí `--output table|json|jsonl|csv` àgbáyé ń jẹ́ kí àwọn àṣẹ kan náà lè ṣiṣẹ́ láti inú àwọn script àti CI.
+
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
 
 ### Ipo òkèèrè: CLI lórí kọ̀ǹpútà alágbèéká rẹ, OmniRoute lórí server
 
@@ -951,9 +1008,11 @@ Host tí kò ní àfikún URL máa gba `http://` àti port 20128; kọ URL `http
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Àfihàn ebute alààyè ti OmniRoute CLI tí ń ṣiṣẹ́ omniroute providers list, omniroute combo list àti omniroute health pẹ̀lú dátà àpẹẹrẹ, lórí àkójọpọ̀ tí ń yí àwọn àṣẹ àti ẹgbẹ́ ipele-òkè 91 ká: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate àti síbẹ̀ síbẹ̀."/>
+<img src="../../diagrams/cli-terminal.svg" width="50%" alt="Àfihàn ebute alààyè ti OmniRoute CLI tí ń ṣiṣẹ́ omniroute providers list, omniroute combo list àti omniroute health pẹ̀lú dátà àpẹẹrẹ, lórí àkójọpọ̀ tí ń yí àwọn àṣẹ àti ẹgbẹ́ ipele-òkè 91 ká: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate àti síbẹ̀ síbẹ̀."/>
 
 </div>
+
+<a id="connect-an-agent"></a>
 
 ### So agent kan pọ̀
 
@@ -962,7 +1021,7 @@ Agent kan, tàbí kóòdù tirẹ, lè darí routing, providers, combos, cache, 
 | Interface                | Endpoint tàbí àṣẹ          | Lo ó fún                                                                             |
 | ------------------------ | -------------------------- | ------------------------------------------------------------------------------------ |
 | MCP over stdio           | `omniroute --mcp`          | Claude Desktop, Cursor àti àwọn client MCP agbègbè mìíràn                            |
-| MCP over Streamable HTTP | `/api/mcp/stream`          | Àwọn client MCP òkèèrè: irinṣẹ́ 110, scopes 33, gbogbo ìpè ni a kọ sínú àkọsílẹ̀ ayẹ̀wò |
+| MCP over Streamable HTTP | `/api/mcp/stream`          | Àwọn client MCP òkèèrè: irinṣẹ́ 129, scopes 34, gbogbo ìpè ni a kọ sínú àkọsílẹ̀ ayẹ̀wò |
 | MCP over SSE             | `/api/mcp/sse`             | Àwọn client tí wọ́n ṣì ń lo ìrìnàjò SSE                                               |
 | A2A discovery            | `/.well-known/agent.json`  | Agent Card: ń sọ fún àwọn agent mìíràn ohun tí OmniRoute lè ṣe                       |
 | A2A execution            | `POST /a2a`                | Àwọn iṣẹ́ JSON-RPC 2.0, ní ìṣọ̀kan tàbí tí a ń gbéjáde nípasẹ̀ SSE, kọjá ọgbọ́n 6        |
@@ -989,11 +1048,15 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 <br/>
 
+<a id="save-1595-tokens--automatically"></a>
+
 ## Fipamọ 15–95% Àwọn Token — Laifọwọyi
+
+<a id="how-it-works--pipeline-architecture--savings-math"></a>
 
 ### Bí ó ṣe ń ṣiṣẹ́ — pipeline, faaji àti iṣiro ìfipamọ́
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="Pipeline ìfọwọ́pọ̀ OmniRoute: ìbéèrè oníbàárà tó ní token 10,000 kan ń kọjá nínú àwọn engine 13 tó lè ṣàkópọ̀ — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra àti OmniGlyph — ó sì lè dé ọ̀dọ̀ provider pẹ̀lú nǹkan bí token 1,080 nínú àpẹẹrẹ tí a ṣe àkọsílẹ̀. A ń dá àkóónú tí a ṣètò sílẹ̀ pẹ̀lú àwọn olùṣọ́ ìpamọ́ àti àwọn ẹnu-ọ̀nà ìdúróṣinṣin fún ìgbésẹ̀ kọ̀ọ̀kan; àwọn mode tó ń fa àdánù tàbí mode àdánwò tí a yàn ní kedere lè yí àkóónú tó yẹ padà."/>
+<img src="../../diagrams/compression-pipeline.svg" width="100%" alt="Pipeline ìfọwọ́pọ̀ OmniRoute: ìbéèrè oníbàárà tó ní token 10,000 kan ń kọjá nínú àwọn engine 13 tó lè ṣàkópọ̀ — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra àti OmniGlyph — ó sì lè dé ọ̀dọ̀ provider pẹ̀lú nǹkan bí token 1,080 nínú àpẹẹrẹ tí a ṣe àkọsílẹ̀. A ń dá àkóónú tí a ṣètò sílẹ̀ pẹ̀lú àwọn olùṣọ́ ìpamọ́ àti àwọn ẹnu-ọ̀nà ìdúróṣinṣin fún ìgbésẹ̀ kọ̀ọ̀kan; àwọn mode tó ń fa àdánù tàbí mode àdánwò tí a yàn ní kedere lè yí àkóónú tó yẹ padà."/>
 
 Àkópọ̀ tó ṣe àtẹ̀jáde láìsí ìyípadà máa ń ṣiṣẹ́ `RTK → Caveman`. Nígbà tí méjèèjì bá ṣiṣẹ́ lórí payload irinṣẹ́/àyíká kan náà, ìfipamọ́ máa ń kó jọ:
 
@@ -1059,6 +1122,8 @@ range    = 78.4 – 94.6%
 
 <br/>
 
+<a id="beyond-the-engines--output-styles-the-adaptive-dial--per-request-control"></a>
+
 ### Ju àwọn ẹ̀rọ lọ — àwọn ìlànà àbájáde, àgbá ìṣàtúnṣe àti ìṣàkóso fún ìbéèrè kọ̀ọ̀kan
 
 Ṣe àkóso bí ìdáhùn ṣe rí, dojú kọ fèrèsé àyíká ọ̀rọ̀ model náà, tàbí yan ètò ìdínkù fún ìbéèrè kọ̀ọ̀kan.
@@ -1105,9 +1170,9 @@ Harness ìdánwò opt-in náà (`npm run eval:compression`) ń fi ìdúróṣin�
 
 # Ìbẹ̀rẹ̀ kíákíá
 
-<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="Ìbẹ̀rẹ̀ kíákíá OmniRoute ní ìgbésẹ̀ mẹ́fà. Ṣàyẹ̀wò pẹ̀lú node --version fún Node.js 22.22.2 tàbí tuntun jù nínú 22.x, tàbí 24.x, 25.x tàbí 26.x. Ṣe npm install -g omniroute, lẹ́yìn náà omniroute. Ṣí pánẹ́lì ìṣàkóso ní http://localhost:20128, ṣètò ọ̀rọ̀ aṣínà kan kí o sì so olùpèsè kan pọ̀. Nínú API Keys, ṣẹ̀dá kọ́kọ́rọ́ OmniRoute kan kí o sì tọ́jú rẹ̀ nígbà tí a bá fihàn. Fìní POST sí /v1/chat/completions pẹ̀lú model auto. GET /v1/models ń ṣe àtòjọ ohun tí kọ́kọ́rọ́ rẹ lè dé. Ṣe omniroute configure codex tàbí omniroute run claude --model auto láti so irinṣẹ́ kóòdù rẹ pọ̀.">
+<img src="../../diagrams/quick-start-steps.svg" width="100%" alt="Ìbẹ̀rẹ̀ kíákíá OmniRoute ní ìgbésẹ̀ mẹ́fà. Ṣàyẹ̀wò pẹ̀lú node --version fún Node.js 22.22.2 tàbí tuntun jù nínú 22.x, tàbí 24.x, 25.x tàbí 26.x. Ṣe npm install -g omniroute, lẹ́yìn náà omniroute. Ṣí pánẹ́lì ìṣàkóso ní http://localhost:20128, ṣètò ọ̀rọ̀ aṣínà kan kí o sì so olùpèsè kan pọ̀. Nínú API Keys, ṣẹ̀dá kọ́kọ́rọ́ OmniRoute kan kí o sì tọ́jú rẹ̀ nígbà tí a bá fihàn. Fìní POST sí /v1/chat/completions pẹ̀lú model auto. GET /v1/models ń ṣe àtòjọ ohun tí kọ́kọ́rọ́ rẹ lè dé. Ṣe omniroute configure codex tàbí omniroute run claude --model auto láti so irinṣẹ́ kóòdù rẹ pọ̀.">
 
-<sub>Ààlà Node.js láti <code>engines.node</code> nínú <a href="package.json">package.json</a>. Láìsí ọ̀rọ̀ aṣínà pánẹ́lì ìṣàkóso, o kò lè ṣàfikún àwọn olùpèsè nígbà ìṣètò. Ìṣètò irinṣẹ́ pẹ̀lú ọwọ́: <a href="docs/guides/CLI-INTEGRATIONS.md">Àwọn ìṣọ̀kan CLI</a>.</sub>
+<sub>Ààlà Node.js láti <code>engines.node</code> nínú <a href="../../../package.json">package.json</a>. Láìsí ọ̀rọ̀ aṣínà pánẹ́lì ìṣàkóso, o kò lè ṣàfikún àwọn olùpèsè nígbà ìṣètò. Ìṣètò irinṣẹ́ pẹ̀lú ọwọ́: <a href="docs/guides/CLI-INTEGRATIONS.md">Àwọn ìṣọ̀kan CLI</a>.</sub>
 
 **Ìbéèrè àkọ́kọ́**
 
@@ -1185,6 +1250,8 @@ Lo ìwọ̀nyí fún àwọn oníbàárà tí kò lè so `Authorization: Bearer 
 <br/>
 
 <br/>
+
+<a id="more-install-methods--docker-source-pnpm-arch"></a>
 
 ## Àwọn ọ̀nà fifi sori ẹrọ míì — Docker, kóòdù orísun, pnpm, Arch
 
@@ -1278,9 +1345,9 @@ podman compose --profile base up -d --build
 ```
 
 Lórí macOS tàbí Windows, Podman máa ń lo Podman Machine tó jìnà: fo `podman unshare` kọjá, kí o sì
-tẹ̀lé [ìtọ́sọ́nà àkójọ data tó dá lórí topology](contrib/podman/README.md#data-directory-permissions-by-topology).
+tẹ̀lé [ìtọ́sọ́nà àkójọ data tó dá lórí topology](../../../contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Ìtọ́sọ́nà Podman](contrib/podman/README.md) — Àwọn ìkọ́lé Compose, Podman Machine, àti
+📖 [Ìtọ́sọ́nà Podman](../../../contrib/podman/README.md) — Àwọn ìkọ́lé Compose, Podman Machine, àti
 ètò Linux/systemd Quadlet.
 
 **Ìdàgbàsókè agbègbè**
@@ -1295,7 +1362,11 @@ lórí port kan, nítorí náà kò sí package CLI-nìkan lọ́tọ̀ lónìí
 
 <br/>
 
+<a id="omniroute-in-action"></a>
+
 # OmniRoute Ní Ìṣe
+
+<a id="video-guides"></a>
 
 ## Àwọn Ìtọ́sọ́nà Fídíò
 
@@ -1357,12 +1428,12 @@ lórí port kan, nítorí náà kò sí package CLI-nìkan lọ́tọ̀ lónìí
 
 | <img width="2000" height="0" alt=""> Pẹpẹ |     Fídíò | Àwọn ìwòye tí a mọ̀ |
 | ----------------------------------------- | --------: | -----------------: |
-| YouTube                                   |     2,221 |         15,629,909 |
-| Instagram                                 |       613 |         17,481,636 |
-| TikTok                                    |       687 |         11,554,438 |
-| **Àpapọ̀**                                 | **3,521** |     **44,665,983** |
+| YouTube                                   |     2,528 |         17,527,377 |
+| Instagram                                 |       675 |         18,210,203 |
+| TikTok                                    |       825 |         13,668,846 |
+| **Àpapọ̀**                                 | **4,028** |     **49,406,426** |
 
-Àkójọpọ̀ ọjọ́ 2026-12-04: **fídíò aláìsí àtúnṣe 3,521** (YouTube 2,221 · TikTok 687 · Instagram 613), **àwọn ìwòye tí a mọ̀ 44,665,983**, **àwọn channel àti profaili 2,129**. A máa ń so àwọn àdàkọ pọ̀ nípasẹ̀ URL abínibí, a sì ń pa iye tó ga jù lọ mọ́; a kò ka àwọn fídíò tí kò tíì ní iye ìwòye. Àwọn àkókò ìkójọpọ̀ yàtọ̀ síra lórí pẹpẹ kọ̀ọ̀kan.
+Àkójọpọ̀ ọjọ́ 2026-12-23: **fídíò aláìsí àtúnṣe 4,028** (YouTube 2,528 · TikTok 825 · Instagram 675), **àwọn ìwòye tí a mọ̀ 49,406,426**, **àwọn channel àti profaili 2,481**. A máa ń so àwọn àdàkọ pọ̀ nípasẹ̀ URL abínibí, a sì ń pa iye tó ga jù lọ mọ́; a kò ka àwọn fídíò tí kò tíì ní iye ìwòye. Àwọn àkókò ìkójọpọ̀ yàtọ̀ síra lórí pẹpẹ kọ̀ọ̀kan.
 
 ### Tí o bá ṣe fídíò kan
 
@@ -1373,6 +1444,8 @@ lórí port kan, nítorí náà kò sí package CLI-nìkan lọ́tọ̀ lónìí
 <br/>
 
 <div align="center">
+
+<a id="community--help"></a>
 
 # Àwùjọ àti Ìrànlọ́wọ́
 
@@ -1400,19 +1473,21 @@ lórí port kan, nítorí náà kò sí package CLI-nìkan lọ́tọ̀ lónìí
 <br/>
 <br/>
 
+<a id="tech-stack"></a>
+
 ## Akopọ Imọ-ẹrọ
 
-Ohun tí a fi kọ OmniRoute, gẹ́gẹ́ bí a ti ṣàlàyé nínú [`package.json`](package.json) lórí `release/v3.8.55`.
+Ohun tí a fi kọ OmniRoute, gẹ́gẹ́ bí a ti ṣàlàyé nínú [`package.json`](../../../package.json) lórí `release/v3.8.56`.
 
 <table>
   <tr><th align="left">Àpapọ̀</th><th align="left">Ìmọ̀-ẹ̀rọ</th></tr>
-  <tr><td nowrap><b>Àkókò ìṣiṣẹ́</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x láti 22.22.2, àti 24.x sí 26.x). Bun 1.4.2 jẹ́ pinned nìkan láti ṣiṣẹ́ àwọn script ìkọ́lé díẹ̀ àti ọ̀nà ìbámu tí ó dá lórí ìsapá tó dára jù; kì í ṣe àkókò ìṣiṣẹ́ tí a ń ṣe àtìlẹ́yìn</td></tr>
+  <tr><td nowrap><b>Àkókò ìṣiṣẹ́</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x láti 22.22.2, àti 24.x sí 26.x). Bun 1.4.5 jẹ́ pinned nìkan láti ṣiṣẹ́ àwọn script ìkọ́lé díẹ̀ àti ọ̀nà ìbámu tí ó dá lórí ìsapá tó dára jù; kì í ṣe àkókò ìṣiṣẹ́ tí a ń ṣe àtìlẹ́yìn</td></tr>
   <tr><td nowrap><b>Èdè</b></td><td>TypeScript 6 fún app àti ẹ́ńjìnnì ṣiṣàn (<code>src/</code> àti <code>open-sse/</code>); CLI <code>omniroute</code> nínú <code>bin/</code> jẹ́ JavaScript ES-module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, pẹ̀lú Keak CI UI Kit tí a ti kó sínú (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Àkójọpọ̀ dátà</b></td><td>SQLite pẹ̀lú ìkọ̀wé WAL nípasẹ̀ better-sqlite3, pẹ̀lú ẹ̀wọ̀n àfidípò driver — modulu 178 nínú <code>src/lib/db/</code>, migrations 281</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite pẹ̀lú WAL journaling nípasẹ̀ better-sqlite3, pẹ̀lú ẹ̀wọ̀n fallback driver — modules 178 nínú <code>src/lib/db/</code>, migrations 281</td></tr>
   <tr><td nowrap><b>Ìrántí</b></td><td>Ìṣàwárí ọ̀rọ̀-kíkún SQLite FTS5 + vector embeddings tí a ti quantize sí int8 pẹ̀lú ìdíwọ́n tí ó ní irú; Qdrant jẹ́ àṣàyàn</td></tr>
   <tr><td nowrap><b>Àwọn schema</b></td><td>Zod 4 — àwọn àdéhùn API àti ìmúdájú àbájáde/àkópọ̀ irinṣẹ́ MCP</td></tr>
-  <tr><td nowrap><b>Àwọn protocol</b></td><td>MCP (stdio / SSE / Streamable HTTP, irinṣẹ́ 110) + A2A v0.3 (JSON-RPC 2.0 + SSE) pẹ̀lú ìbámu client A2A v1.0</td></tr>
+  <tr><td nowrap><b>Àwọn protocol</b></td><td>MCP (stdio / SSE / Streamable HTTP, irinṣẹ́ 129) + A2A v0.3 (JSON-RPC 2.0 + SSE) pẹ̀lú ìbámu client A2A v1.0</td></tr>
   <tr><td nowrap><b>Ṣíṣàn</b></td><td>Server-Sent Events (SSE) + afárá WebSocket (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Ìfúnpọ̀</b></td><td>Ẹ̀rọ ìkọ́lé 15, pẹ̀lú RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT ní àìpé), headroom àti OmniGlyph</td></tr>
   <tr><td nowrap><b>Ìfàṣẹ́sí &amp; ààbò</b></td><td>OAuth 2.0 (PKCE) + JWT + àwọn bọtìnì API + àfàṣẹ́sí MCP tí a díwọ̀n sí àgbègbè kan · Entra ID, OIDC àti ìwọlé TOTP jẹ́ àṣàyàn · AES-256-GCM nígbà tí a bá tọ́jú rẹ̀ · DOMPurify</td></tr>
@@ -1427,13 +1502,15 @@ Ohun tí a fi kọ OmniRoute, gẹ́gẹ́ bí a ti ṣàlàyé nínú [`package
 
 <br/>
 
+<a id="documentation"></a>
+
 ## Àkọsílẹ̀
 
-Gbogbo fáìlì Markdown tó wà nínú [`docs/`](docs/) tí kò sí nínú àwọn ìtumọ̀ wà ní ìsàlẹ̀, pẹ̀lú àwọn ìwé tó wà ní àwọn ibi mìíràn nínú repository (ìtọ́sọ́nà ìkópa, changelog, README package, àti fáìlì OpenAPI). Àtẹ̀jáde àwárí wà ní [`docs/README.md`](docs/README.md). Àwọn ìtumọ̀ sí èdè 66 wà nínú [`docs/i18n/`](docs/i18n/README.md).
+Gbogbo fáìlì Markdown tó wà nínú [`docs/`](docs/) tí kò sí nínú àwọn ìtumọ̀ wà ní ìsàlẹ̀, pẹ̀lú àwọn ìwé tó wà ní àwọn ibi mìíràn nínú repository (ìtọ́sọ́nà ìkópa, changelog, README package, àti fáìlì OpenAPI). Àtẹ̀jáde àwárí wà ní [`docs/README.md`](../../README.md). Àwọn ìtumọ̀ sí èdè 66 wà nínú [`docs/i18n/`](../README.md).
 
 | Bí o bá…                                | <img width="2000" height="0" alt=""> Ka èyí kọ́kọ́             | Lẹ́yìn náà ṣàwárí                |
 | --------------------------------------- | ------------------------------------------------------------ | ------------------------------- |
-| jẹ́ tuntun sí OmniRoute                  | [Atọ́ka àkọ́sílẹ̀](docs/README.md)                              | [àkọ́sílẹ̀ 13](#docs-start)       |
+| jẹ́ tuntun sí OmniRoute                  | [Atọ́ka àkọ́sílẹ̀](../../README.md)                             | [àkọ́sílẹ̀ 13](#docs-start)       |
 | ń ṣàgbékalẹ̀ tàbí ń ṣiṣẹ́ server          | [Ìtọ́sọ́nà Docker](docs/guides/DOCKER_GUIDE.md)                | [àkọ́sílẹ̀ 24](#docs-deploy)      |
 | fẹ́ ṣàkóso bí a ṣe ń darí àwọn ìbéèrè    | [Ẹ́ńjìnnì Auto-Combo](docs/routing/AUTO-COMBO.md)             | [àkọ́sílẹ̀ 20](#docs-routing)     |
 | fẹ́ tọpinpin ináwó àti quota             | [Títọpinpin Ìnáwó àti Owo](docs/guides/COST_TRACKING.md)     | [àkọ́sílẹ̀ 10](#docs-usage)       |
@@ -1446,9 +1523,11 @@ Gbogbo fáìlì Markdown tó wà nínú [`docs/`](docs/) tí kò sí nínú àw�
 | ń ṣe àyẹ̀wò ààbò                         | [Ìlànà Ààbò](SECURITY.md)                                    | [àkọ́sílẹ̀ 17](#docs-security)    |
 | fẹ́ lóye kóòdù                           | [Ìṣètò Àgbékalẹ̀](docs/architecture/ARCHITECTURE.md)          | [àkọ́sílẹ̀ 10](#docs-internals)   |
 | fẹ́ kópa                                 | [Ìkópa](CONTRIBUTING.md)                                     | [àkọ́sílẹ̀ 25](#docs-project)     |
-| ń wá àkọsílẹ̀ nípa assets                | [Àwọn àmì asia](docs/assets/flags/README.md)                 | [ìwé 1](#docs-records)          |
+| ń wá àkọsílẹ̀ nípa assets                | [Àwọn àmì asia](../../assets/flags/README.md)                | [ìwé 1](#docs-records)          |
 
 <a id="docs-start"></a>
+
+<a id="if-you-are-new-to-omniroute"></a>
 
 ### Bí o bá jẹ́ tuntun sí OmniRoute
 
@@ -1456,13 +1535,13 @@ Fi sori ẹrọ, so provider àkọ́kọ́ pọ̀, kí o sì kọ́ nípa dashb
 
 | Ìwé                                                                   | <img width="2000" height="0" alt=""> Ohun tí ó dáhùn                             | Fáìlì                                      |
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Atọ́ka àkọ́sílẹ̀](docs/README.md)                                       | Atọ́ka tí a lè rìn kiri fún gbogbo àkójọpọ̀ àkọ́sílẹ̀, tí a pín gẹ́gẹ́ bí èrò          | `docs/README.md`                           |
+| [Atọ́ka àkọ́sílẹ̀](../../README.md)                                      | Atọ́ka tí a lè rìn kiri fún gbogbo àkójọpọ̀ àkọ́sílẹ̀, tí a pín gẹ́gẹ́ bí èrò          | `docs/README.md`                           |
 | [Ìtọ́sọ́nà Bíbẹ̀rẹ̀ Kíákíá](docs/getting-started/QUICK-START.md)          | Fífi sori ẹrọ, sísopọ̀ provider tó yẹ àti títọ́ IDE rẹ sí OmniRoute                | `docs/getting-started/QUICK-START.md`      |
 | [Ìtọ́sọ́nà Providers](docs/getting-started/PROVIDERS-GUIDE.md)          | Ohun tí provider jẹ́ àti bí a ṣe ń so àwọn model AI pọ̀ mọ́ OmniRoute               | `docs/getting-started/PROVIDERS-GUIDE.md`  |
 | [Ìtọ́sọ́nà Free Tiers](docs/getting-started/FREE-TIERS-GUIDE.md)        | Bí àǹfààní ọ̀fẹ́ provider ṣe ń ṣiṣẹ́ àti bí a ṣe lè darapọ̀ wọn pẹ̀lú ojúṣe           | `docs/getting-started/FREE-TIERS-GUIDE.md` |
 | [Ìtọ́sọ́nà Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)        | Ìfáàrọ̀rọ̀ fún olùbẹ̀rẹ̀ nípa fífi OmniRoute yan model fún ìbéèrè kọ̀ọ̀kan             | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
 | [Àwọn Providers Web Cookie](docs/getting-started/WEB-COOKIE-GUIDE.md) | Lo iṣẹ́ AI kan nípasẹ̀ session browser tó wà tẹ́lẹ̀ dípò API key                     | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Ìtọ́sọ́nà Self-Host](docs/getting-started/SELF_HOST_GUIDE.md)          | Ìgbékalẹ̀ tí o gbà ìṣẹ́jú márùn-ún fún fífi ara ẹni gbàlejò pẹ̀lú Docker Compose    | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Ìtọ́sọ́nà Self-Host](../../getting-started/SELF_HOST_GUIDE.md)         | Ìgbékalẹ̀ tí o gbà ìṣẹ́jú márùn-ún fún fífi ara ẹni gbàlejò pẹ̀lú Docker Compose    | `docs/getting-started/SELF_HOST_GUIDE.md`  |
 | [Ìtọ́sọ́nà Olùmúlò](docs/guides/USER_GUIDE.md)                          | Providers, combos, ìṣọ̀kan CLI àti ìgbékalẹ̀                                       | `docs/guides/USER_GUIDE.md`                |
 | [Ìtọ́sọ́nà Ìṣètò](docs/guides/SETUP_GUIDE.md)                           | Gbogbo ọ̀nà fifi sori ẹrọ, ìṣètò ohun èlò CLI, ìṣètò MCP/A2A àti títún timeout ṣe | `docs/guides/SETUP_GUIDE.md`               |
 | [Àgbàrá Àwọn Ẹ̀yà](docs/guides/FEATURES.md)                            | Ìrìn-àjò àwòrán ní gbogbo abala dashboard                                        | `docs/guides/FEATURES.md`                  |
@@ -1472,38 +1551,42 @@ Fi sori ẹrọ, so provider àkọ́kọ́ pọ̀, kí o sì kọ́ nípa dashb
 
 <a id="docs-deploy"></a>
 
+<a id="if-you-are-deploying-or-operating-a-server"></a>
+
 ### Bí o bá ń ṣàgbékalẹ̀ tàbí ń ṣiṣẹ́ server
 
 Ṣiṣe OmniRoute lori kọ́ǹpútà alágbèéká, VPS, pèpéleìkòkò tàbí fóònù, àti títò ọ́. Kókó-ọrọ̀: **Fífì sori ẹrọ, fífi sílẹ̀ àti títò**
 
-| <img width="2000" height="0" alt=""> Iwe                      | Ohun tí ó dáhùn                                                                            | Fáìlì                                     |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| [Ìtọ́sọ́nà Docker](docs/guides/DOCKER_GUIDE.md)                 | Ṣíṣe Docker, àwọn profaili Compose, HTTPS Caddy, àwọn túnẹ́lì àti àwọn àmì àwòrán           | `docs/guides/DOCKER_GUIDE.md`             |
-| [Ìtọ́sọ́nà Podman](contrib/podman/README.md)                    | Podman compose àti ìṣọ̀kan Quadlet systemd, àwọn àkíyèsí SELinux                            | `contrib/podman/README.md`                |
-| [Àkójọpọ̀ Headless Linux VPS](contrib/vps/README.md)           | Ṣíṣe àwòrán server tí a tẹ̀ jáde lórí VPS Linux láìsí desktop                               | `contrib/vps/README.md`                   |
-| [Àwọn olùrànlọ́wọ́ Windows](contrib/windows/README.md)          | Àwọn skripti tí a lè tẹ̀ lẹ́ẹ̀mejì láti ṣiṣẹ́ OmniRoute láti inú source checkout Windows       | `contrib/windows/README.md`               |
-| [Ìfìṣíṣẹ̀ VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                 | Ìfìṣíṣẹ̀ VM + nginx + Cloudflare, láti ìbẹ̀rẹ̀ dé òpin                                        | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Ìfìṣíṣẹ̀ Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)         | Fífi sílẹ̀ sí Fly.io pẹ̀lú ibi ìpamọ́ tí ó dúró ṣinṣin                                        | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Ìfìṣíṣẹ̀ Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | Àwọn overlay Kustomize fún k3s àti k8s, pẹ̀lú chart Helm                                    | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Ìṣẹ́ Headless](docs/guides/HEADLESS.md)                       | Ṣíṣe aṣojú `/v1/*` nìkan láìsí dashboard                                                   | `docs/guides/HEADLESS.md`                 |
-| [Ìtọ́sọ́nà Desktop Electron](docs/guides/ELECTRON_GUIDE.md)     | App desktop fún Windows, macOS àti Linux                                                   | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Orísun app Electron](electron/README.md)                     | Bí a ṣe ń kọ́ àti ṣàkópọ̀ àpò wrapper desktop                                                | `electron/README.md`                      |
-| [Ìtọ́sọ́nà Termux](docs/guides/TERMUX_GUIDE.md)                 | Ṣíṣe OmniRoute gẹ́gẹ́ bí server headless lórí Android                                        | `docs/guides/TERMUX_GUIDE.md`             |
-| [Ìtọ́sọ́nà PWA](docs/guides/PWA_GUIDE.md)                       | Fífì dashboard sori ẹrọ gẹ́gẹ́ bí Progressive Web App                                        | `docs/guides/PWA_GUIDE.md`                |
-| [Ollama Àdúgbò + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)  | OmniRoute nínú Docker pẹ̀lú Ollama tí ń ṣiṣẹ́ lórí host                                      | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)     | Lílò Docker Model Runner gẹ́gẹ́ bí olùpèsè àdúgbò                                            | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Kóńténà browser-login](docker/vnc-browser/README.md)         | Browser tí a yà sọ́tọ̀ fún àwọn olùpèsè tí ó nílò ìbánisọ̀rọ̀ wẹ́ẹ̀bù láti wọlé                  | `docker/vnc-browser/README.md`            |
-| [Ìpo Remote](docs/guides/REMOTE-MODE.md)                      | Ṣíṣàkóso OmniRoute jíjìn láti inú CLI kọ́ǹpútà alágbèéká rẹ pẹ̀lú àwọn token tí a fi ààlà sí | `docs/guides/REMOTE-MODE.md`              |
-| [Ìtọ́sọ́nà Tunnels](docs/ops/TUNNELS_GUIDE.md)                  | Ṣíṣe server àdúgbò hàn ní gbangba nípasẹ̀ àwọn túnẹ́lì                                       | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Àtòpọ̀ Redis Production](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Redis àṣàyàn fún àwọn cache, affinity àti àwọn ìṣètò ọ̀pọ̀-instance                          | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Ìtọ́sọ́nà Database](docs/ops/DATABASE_GUIDE.md)                | Schema, migrations àti àwọn iṣẹ́ database                                                   | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                  | Bí a ṣe ń yan awakọ̀ SQLite nígbà tí startup bá ń ṣẹlẹ̀                                      | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Àwọn oníbàárà Environment](docs/reference/ENVIRONMENT.md)    | Gbogbo oníbàárà `.env` àti iye àìpẹ̀ rẹ̀                                                     | `docs/reference/ENVIRONMENT.md`           |
-| [Àwọn Flag Ẹ̀yà](docs/reference/FEATURE_FLAGS.md)              | Àwọn toggle runtime àti bí a ṣe lè yí wọn padà                                             | `docs/reference/FEATURE_FLAGS.md`         |
-| [Ìfàṣẹsí Ìṣàkóso](docs/guides/MANAGEMENT-AUTH.md)             | Àwọn ẹbí ìjẹ́rìí mẹ́rin tí ó lè fún àwọn ọ̀nà ìṣàkóso ní àṣẹ                                  | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [Ìtọ́sọ́nà i18n](docs/guides/I18N.md)                           | Àtìlẹ́yìn fún èdè 67, ìṣàn iṣẹ́ ìtumọ̀ àti RTL                                                | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> Iwe                       | Ohun tí ó dáhùn                                                                            | Fáìlì                                     |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| [Ìtọ́sọ́nà Docker](docs/guides/DOCKER_GUIDE.md)                  | Ṣíṣe Docker, àwọn profaili Compose, HTTPS Caddy, àwọn túnẹ́lì àti àwọn àmì àwòrán           | `docs/guides/DOCKER_GUIDE.md`             |
+| [Ìtọ́sọ́nà Podman](../../../contrib/podman/README.md)            | Podman compose àti ìṣọ̀kan Quadlet systemd, àwọn àkíyèsí SELinux                            | `contrib/podman/README.md`                |
+| [Àkójọpọ̀ Headless Linux VPS](../../../contrib/vps/README.md)   | Ṣíṣe àwòrán server tí a tẹ̀ jáde lórí VPS Linux láìsí desktop                               | `contrib/vps/README.md`                   |
+| [Àwọn olùrànlọ́wọ́ Windows](../../../contrib/windows/README.md)  | Àwọn skripti tí a lè tẹ̀ lẹ́ẹ̀mejì láti ṣiṣẹ́ OmniRoute láti inú source checkout Windows       | `contrib/windows/README.md`               |
+| [Ìfìṣíṣẹ̀ VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                  | Ìfìṣíṣẹ̀ VM + nginx + Cloudflare, láti ìbẹ̀rẹ̀ dé òpin                                        | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Ìfìṣíṣẹ̀ Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)          | Fífi sílẹ̀ sí Fly.io pẹ̀lú ibi ìpamọ́ tí ó dúró ṣinṣin                                        | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Ìfìṣíṣẹ̀ Kubernetes](../../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | Àwọn overlay Kustomize fún k3s àti k8s, pẹ̀lú chart Helm                                    | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Ìṣẹ́ Headless](../../guides/HEADLESS.md)                       | Ṣíṣe aṣojú `/v1/*` nìkan láìsí dashboard                                                   | `docs/guides/HEADLESS.md`                 |
+| [Ìtọ́sọ́nà Desktop Electron](docs/guides/ELECTRON_GUIDE.md)      | App desktop fún Windows, macOS àti Linux                                                   | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Orísun app Electron](../../../electron/README.md)             | Bí a ṣe ń kọ́ àti ṣàkópọ̀ àpò wrapper desktop                                                | `electron/README.md`                      |
+| [Ìtọ́sọ́nà Termux](docs/guides/TERMUX_GUIDE.md)                  | Ṣíṣe OmniRoute gẹ́gẹ́ bí server headless lórí Android                                        | `docs/guides/TERMUX_GUIDE.md`             |
+| [Ìtọ́sọ́nà PWA](docs/guides/PWA_GUIDE.md)                        | Fífì dashboard sori ẹrọ gẹ́gẹ́ bí Progressive Web App                                        | `docs/guides/PWA_GUIDE.md`                |
+| [Ollama Àdúgbò + Docker](../../guides/LOCAL_OLLAMA_DOCKER.md)  | OmniRoute nínú Docker pẹ̀lú Ollama tí ń ṣiṣẹ́ lórí host                                      | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](../../guides/DOCKER_MODEL_RUNNER.md)     | Lílò Docker Model Runner gẹ́gẹ́ bí olùpèsè àdúgbò                                            | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Kóńténà browser-login](../../../docker/vnc-browser/README.md) | Browser tí a yà sọ́tọ̀ fún àwọn olùpèsè tí ó nílò ìbánisọ̀rọ̀ wẹ́ẹ̀bù láti wọlé                  | `docker/vnc-browser/README.md`            |
+| [Ìpo Remote](docs/guides/REMOTE-MODE.md)                       | Ṣíṣàkóso OmniRoute jíjìn láti inú CLI kọ́ǹpútà alágbèéká rẹ pẹ̀lú àwọn token tí a fi ààlà sí | `docs/guides/REMOTE-MODE.md`              |
+| [Ìtọ́sọ́nà Tunnels](docs/ops/TUNNELS_GUIDE.md)                   | Ṣíṣe server àdúgbò hàn ní gbangba nípasẹ̀ àwọn túnẹ́lì                                       | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Àtòpọ̀ Redis Production](docs/ops/REDIS_PRODUCTION_CONFIG.md)  | Redis àṣàyàn fún àwọn cache, affinity àti àwọn ìṣètò ọ̀pọ̀-instance                          | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Ìtọ́sọ́nà Database](docs/ops/DATABASE_GUIDE.md)                 | Schema, migrations àti àwọn iṣẹ́ database                                                   | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                   | Bí a ṣe ń yan awakọ̀ SQLite nígbà tí startup bá ń ṣẹlẹ̀                                      | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Àwọn oníbàárà Environment](docs/reference/ENVIRONMENT.md)     | Gbogbo oníbàárà `.env` àti iye àìpẹ̀ rẹ̀                                                     | `docs/reference/ENVIRONMENT.md`           |
+| [Àwọn Flag Ẹ̀yà](docs/reference/FEATURE_FLAGS.md)               | Àwọn toggle runtime àti bí a ṣe lè yí wọn padà                                             | `docs/reference/FEATURE_FLAGS.md`         |
+| [Ìfàṣẹsí Ìṣàkóso](docs/guides/MANAGEMENT-AUTH.md)              | Àwọn ẹbí ìjẹ́rìí mẹ́rin tí ó lè fún àwọn ọ̀nà ìṣàkóso ní àṣẹ                                  | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [Ìtọ́sọ́nà i18n](../../guides/I18N.md)                           | Àtìlẹ́yìn fún èdè 67, ìṣàn iṣẹ́ ìtumọ̀ àti RTL                                                | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
+
+<a id="if-you-want-to-control-how-requests-are-routed"></a>
 
 ### Tí o bá fẹ́ ṣàkóso bí a ṣe ń darí àwọn ìbéèrè
 
@@ -1515,14 +1598,14 @@ Fi sori ẹrọ, so provider àkọ́kọ́ pọ̀, kí o sì kọ́ nípa dashb
 | [Ìdarí subscription-first](docs/routing/SUBSCRIPTION_LADDER.md)          | Fífẹ́ àwọn ìsopọ̀ tí ètò bá ti ní nínú kí a tó lo àwọn tí a ń sanwó               | `docs/routing/SUBSCRIPTION_LADDER.md`           |
 | [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                     | Kíkọ̀ gbogbo target tí kò bá jẹ́ ọ̀fẹ́ ní ìdánídájú                                 | `docs/routing/STRICT_ZERO_COST.md`              |
 | [Ẹ́ńjìnnì Pínpín Quota](docs/routing/QUOTA_SHARE.md)                      | Pípin quota tó dá lórí àkókò ti account tí a pín fún àwọn kọ́kọ́rọ́                | `docs/routing/QUOTA_SHARE.md`                   |
-| [Ààyèfẹ́ ìsopọ̀ API-key](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)    | Ìdarí project kọ̀ọ̀kan sí account àkọ́kọ́ tirẹ̀ pẹ̀lú ìpadàbọ̀sípò                     | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Ààyèfẹ́ ìsopọ̀ API-key](../../routing/API_KEY_CONNECTION_PREFERENCE.md)   | Ìdarí project kọ̀ọ̀kan sí account àkọ́kọ́ tirẹ̀ pẹ̀lú ìpadàbọ̀sípò                     | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
 | [Àtòjọ àyè/gídí fún ìfarahàn model](docs/routing/MODEL_EXPOSURE_LIST.md) | Yíyan àwọn model tí `/v1/models` ń polówó                                       | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Ìmọ̀ nípa Model](docs/routing/MODEL_INTELLIGENCE.md)                     | Àmì didara ELO láti ọ̀dọ̀ ọ̀pọ̀ ènìyàn tí routing ń lò                              | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Ìmọ̀ nípa Model](../../routing/MODEL_INTELLIGENCE.md)                    | Àmì didara ELO láti ọ̀dọ̀ ọ̀pọ̀ ènìyàn tí routing ń lò                              | `docs/routing/MODEL_INTELLIGENCE.md`            |
 | [Ìdarí Reasoning](docs/routing/REASONING_ROUTING.md)                     | Àwọn òfin tí ń darí nípa àwọn àìní reasoning                                    | `docs/routing/REASONING_ROUTING.md`             |
 | [Ìtúnṣeré Reasoning](docs/routing/REASONING_REPLAY.md)                   | Tún ṣeré àkóónú reasoning sí àwọn provider tí ó nílò rẹ̀ ní àwọn ìyípadà tó tẹ̀lé | `docs/routing/REASONING_REPLAY.md`              |
-| [Ìdarí aláìyípadà](docs/routing/DETERMINISTIC_ROUTING.md)                | Àwọn ọgbọ́n aláìyípadà fún ẹnu-ọ̀nà self-hosted                                   | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Ẹnu-ọ̀nà OpenAI self-hosted](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)   | Darí `/v1/chat/completions` sí àwọn server OpenAI-compatible tirẹ̀               | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Àwọn ìyípadà òfo tó wúlò](docs/routing/EMPTY_TURNS.md)                  | Bí a ṣe ń pa àwọn ìyípadà assistant tí kò ní ọ̀rọ̀ tí ó hàn mọ́                    | `docs/routing/EMPTY_TURNS.md`                   |
+| [Ìdarí aláìyípadà](../../routing/DETERMINISTIC_ROUTING.md)               | Àwọn ọgbọ́n aláìyípadà fún ẹnu-ọ̀nà self-hosted                                   | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Ẹnu-ọ̀nà OpenAI self-hosted](../../routing/SELF_HOSTED_OPENAI_ENTRY.md)  | Darí `/v1/chat/completions` sí àwọn server OpenAI-compatible tirẹ̀               | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Àwọn ìyípadà òfo tó wúlò](../../routing/EMPTY_TURNS.md)                 | Bí a ṣe ń pa àwọn ìyípadà assistant tí kò ní ọ̀rọ̀ tí ó hàn mọ́                    | `docs/routing/EMPTY_TURNS.md`                   |
 | [Mode Chaos](docs/guides/CHAOS-MODE.md)                                  | Rán iṣẹ́ kan sí ọ̀pọ̀ provider lẹ́ẹ̀kan náà                                          | `docs/guides/CHAOS-MODE.md`                     |
 | [Isuna Ìrònú](docs/guides/THINKING_BUDGET.md)                            | Ṣàtúnkọ àwọn paramita ìrònú àti reasoning client ní ọ̀nà sí àwọn provider        | `docs/guides/THINKING_BUDGET.md`                |
 | [Ìtọ́sọ́nà Ìfaradà](docs/architecture/RESILIENCE_GUIDE.md)                 | Circuit breaker, ìtútù ìsopọ̀ àti ìdènà model                                    | `docs/architecture/RESILIENCE_GUIDE.md`         |
@@ -1534,66 +1617,72 @@ Fi sori ẹrọ, so provider àkọ́kọ́ pọ̀, kí o sì kọ́ nípa dashb
 
 <a id="docs-usage"></a>
 
+<a id="if-you-want-to-track-spend-and-quota"></a>
+
 ### Tí o bá fẹ́ tọ́pin ináwó àti quota
 
 Ìṣírò iye owó, títọ́pin quota, àwọn isuna ẹgbẹ́ àti dátà free-tier. Kókó: **Lílo, quota àti iye owó**.
 
-| <img width="2000" height="0" alt=""> Iwe-ipamọ                         | Ohun tí ó dáhùn                                                                      | Fáìlì                                      |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------ |
-| [Títọ́pinpin Àná àti Ináwó](docs/guides/COST_TRACKING.md)               | Bí a ṣe ń ṣírò, ń gbasilẹ àti ń ròyìn iye owó ìbéèrè                                 | `docs/guides/COST_TRACKING.md`             |
-| [Lílò, Kótà àti Ináwó](docs/guides/USAGE_QUOTA_GUIDE.md)               | Àyẹ̀wò lílò, àwọn káàdì kótà àti àwọn ààlà fún kọ́kọ́rọ́ kọ̀ọ̀kan                          | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Àwọn Ibùdó Ináwó Ẹgbẹ́](docs/guides/TEAM_COST_CENTERS.md)              | Ṣètò àwọn kọ́kọ́rọ́ sábẹ́ alábòójútó ìsanwó kan pẹ̀lú àwọn ìnáwó àjọpín                   | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Àwọn Àwòkọ́ṣe Kọ́kọ́rọ́](docs/guides/KEY-TEMPLATES.md)                    | Àwọn àwòrán àkójọpọ̀ tí a lè tún lò, tí kò ní àṣírí, ti àwọn ètò kọ́kọ́rọ́ API           | `docs/guides/KEY-TEMPLATES.md`             |
-| [Rírọ̀yìn ìfibọ́wọlé tí a kà sípamọ́](docs/ops/CACHED_INPUT_REPORTING.md) | Bí a ṣe ń ṣàfihàn àwọn àmi cache-read nínú àyẹ̀wò                                     | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [Tẹlifíṣọ̀n Kótà](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                    | Tẹlifíṣọ̀n kótà pèsè àti ìṣirò owó                                                    | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Àwọn Ipele Ọ̀fẹ́ àti Ìṣúná Àmi Ọ̀fẹ́](docs/reference/FREE_TIERS.md)       | Àwọn adágún 26 pẹ̀lú kótà tí a tẹ̀jáde àti àwọn àkọsílẹ̀ kátálógù 296 tí ó ní ìráyè ọ̀fẹ́ | `docs/reference/FREE_TIERS.md`             |
-| [Ìpò Àwọn Olùpèsè Ọ̀fẹ́](docs/guides/FREE_PROVIDER_RANKINGS.md)          | Ìpò Arena ELO àti ìgbẹ́kẹ̀lé ọ̀nà-ọ̀rọ̀ gidi fún àwọn olùpèsè ọ̀fẹ́                         | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [Àbójútó àti Ìfiyèsí](docs/ops/MONITORING_GUIDE.md)                    | Àwọn endpoint ìlera, metrics àti logs                                                | `docs/ops/MONITORING_GUIDE.md`             |
-| [Ìrìnàjò Àbójútó àti Ináwó](docs/architecture/MONITORING_SECTIONS.md)  | Ìṣètò àwọn ojú-ewé àbójútó àti ináwó                                                 | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> Iwe-ipamọ                          | Ohun tí ó dáhùn                                                                      | Fáìlì                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------ |
+| [Títọ́pinpin Àná àti Ináwó](docs/guides/COST_TRACKING.md)                | Bí a ṣe ń ṣírò, ń gbasilẹ àti ń ròyìn iye owó ìbéèrè                                 | `docs/guides/COST_TRACKING.md`             |
+| [Lílò, Kótà àti Ináwó](docs/guides/USAGE_QUOTA_GUIDE.md)                | Àyẹ̀wò lílò, àwọn káàdì kótà àti àwọn ààlà fún kọ́kọ́rọ́ kọ̀ọ̀kan                          | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Àwọn Ibùdó Ináwó Ẹgbẹ́](../../guides/TEAM_COST_CENTERS.md)              | Ṣètò àwọn kọ́kọ́rọ́ sábẹ́ alábòójútó ìsanwó kan pẹ̀lú àwọn ìnáwó àjọpín                   | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Àwọn Àwòkọ́ṣe Kọ́kọ́rọ́](../../guides/KEY-TEMPLATES.md)                    | Àwọn àwòrán àkójọpọ̀ tí a lè tún lò, tí kò ní àṣírí, ti àwọn ètò kọ́kọ́rọ́ API           | `docs/guides/KEY-TEMPLATES.md`             |
+| [Rírọ̀yìn ìfibọ́wọlé tí a kà sípamọ́](../../ops/CACHED_INPUT_REPORTING.md) | Bí a ṣe ń ṣàfihàn àwọn àmi cache-read nínú àyẹ̀wò                                     | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Tẹlifíṣọ̀n Kótà](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                     | Tẹlifíṣọ̀n kótà pèsè àti ìṣirò owó                                                    | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Àwọn Ipele Ọ̀fẹ́ àti Ìṣúná Àmi Ọ̀fẹ́](docs/reference/FREE_TIERS.md)        | Àwọn adágún 34 pẹ̀lú kótà tí a tẹ̀jáde àti àwọn àkọsílẹ̀ kátálógù 369 tí ó ní ìráyè ọ̀fẹ́ | `docs/reference/FREE_TIERS.md`             |
+| [Ìpò Àwọn Olùpèsè Ọ̀fẹ́](docs/guides/FREE_PROVIDER_RANKINGS.md)           | Ìpò Arena ELO àti ìgbẹ́kẹ̀lé ọ̀nà-ọ̀rọ̀ gidi fún àwọn olùpèsè ọ̀fẹ́                         | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Àbójútó àti Ìfiyèsí](docs/ops/MONITORING_GUIDE.md)                     | Àwọn endpoint ìlera, metrics àti logs                                                | `docs/ops/MONITORING_GUIDE.md`             |
+| [Ìrìnàjò Àbójútó àti Ináwó](docs/architecture/MONITORING_SECTIONS.md)   | Ìṣètò àwọn ojú-ewé àbójútó àti ináwó                                                 | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
+
+<a id="if-you-are-connecting-a-specific-provider"></a>
 
 ### Tí o bá ń so olùpèsè pàtó kan pọ̀
 
 Kátálógù olùpèsè pẹ̀lú àwọn ìtọ́sọ́nà fún àwọn olùpèsè tí ó nílò ìṣètò àkànṣe. Kókó: **Àwọn Olùpèsè**.
 
-| <img width="2000" height="0" alt=""> Ìwé                                         | Ohun tí ó dáhùn                                                           | Fáìlì                                              |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Àtọ́kasí Olùpèsè](docs/reference/PROVIDER_REFERENCE.md)                          | Kátálọ́ọ̀gì tí a ṣe jáde ti gbogbo olùpèsè tí a forúkọsílẹ̀                  | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Àwọn olùpèsè tí a yọ kúrò](docs/reference/REMOVED_PROVIDERS.md)                 | Àwọn olùpèsè tí a yọ kúrò ní ìbéèrè àwọn oníṣe wọn                        | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Manifesti Plugin Olùpèsè](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)           | Manifesti agbára olùpèsè tó bójú mu fún JSON                              | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                             | Ṣíṣe àwọn àwòṣe Claude ṣiṣẹ́ nípasẹ̀ àkọọ́lẹ̀ Claude Code                     | `docs/providers/CLAUDE_CODE.md`                    |
-| [Àmi ìṣètò Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)               | Sopọ̀ pẹ̀lú àmi `claude setup-token`                                        | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                       | Àwọn ìbéèrè tó wà ní ọ̀nà OpenAI nípasẹ̀ ìgbà Claude.ai tí a fìdí rẹ̀ múlẹ̀   | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                             | Gbé àwọn ìyípadà Codex Responses kọjá ChatGPT Web                         | `docs/providers/CHATGPT_WEB.md`                    |
-| [Profaili CDP ChatGPT Web tó wà títí](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Lo profaili Chrome DevTools tó wà títí lẹ́ẹ̀kansi                           | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Olùpèsè Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)             | Àwọn ọ̀nà méjì láti lo OpenAI Codex nípasẹ̀ OmniRoute                       | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                               | Olùpèsè Copilot ìdánwò àti àwọn ìkìlọ̀ ìlànà rẹ̀                            | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                          | Àwọn ìbéèrè tó wà ní ọ̀nà OpenAI nípasẹ̀ Microsoft 365 Copilot              | `docs/providers/COPILOT-M365.md`                   |
-| [Kókó API àti CLI Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)              | Fi Cursor sí ẹ̀yìn OmniRoute láìsí ìgbà IDE                                | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor nínú Docker](docs/providers/CURSOR-DOCKER.md)                            | Ìṣètò olùpèsè Cursor nígbà tí OmniRoute bá ń ṣiṣẹ́ nínú àpò                | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Ṣíṣe àwòrán pẹ̀lú Cursor](docs/providers/CURSOR_IMAGE.md)                        | Àwọn àwòrán ètò Cursor lórí `/v1/images/generations`                      | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed nínú Docker](docs/providers/ZED-DOCKER.md)                                  | Gbigbewọlé àkọọlẹ̀ Zed nígbà tí OmniRoute bá ń ṣiṣẹ́ nínú àpò               | `docs/providers/ZED-DOCKER.md`                     |
-| [Ìbẹ̀rẹ̀ Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                       | Sopọ̀ àwọn àkọọlẹ̀ Google One AI (Antigravity)                              | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Ìṣètò Kiro](docs/guides/KIRO_SETUP.md)                                          | Ṣàfikún àwọn àkọọlẹ̀ Kiro (olùrànlọ́wọ́ kóòdù tí AWS ń gbàlejò)              | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                     | Ṣètò relay AgentRouter tó bá Anthropic mu                                 | `docs/providers/AGENTROUTER.md`                    |
-| [Àwọn ẹbí Alibaba àti Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)    | Bí a ṣe pín àwọn ẹbí olùpèsè Alibaba àti Qwen                             | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                               | Dari ọ̀nà kọjá àwọn endpoint Azure, LMSYS àti Perplexity ti ChatPlayground | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                     | Gateway tó bá OpenAI mu tí a ń gbàlejò níta                               | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                   | Dari ìjíròrò kọjá gateway ìforúkọsílẹ̀ MiniMax tí a ń ṣàkóso               | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate àti Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                 | Àwọn olùpèsè ìjíròrò tí a ṣàfikún láti inú liana Free-LLM                 | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth fún media](docs/providers/grok-cli-media.md)                   | Àwòrán, fídíò àti ọ̀rọ̀ nípasẹ̀ àsopọ̀ Grok Build                             | `docs/providers/grok-cli-media.md`                 |
-| [Ṣíṣe àwòrán Grok](docs/guides/GROK_IMAGES.md)                                   | Àwọn àwòrán Grok lórí `/v1/images/generations`                            | `docs/guides/GROK_IMAGES.md`                       |
-| [Àbáwọlé àwòrán ZCode](docs/ops/ZCODE_IMAGES.md)                                 | Àwọn bulọ́ọ̀kì àwòrán abinibi fún executor ZCode                            | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Afárá Devin Claude](docs/DEVIN_CLAUDE_BRIDGE.md)                                | Ṣiṣe runtime Claude Code gidi nipasẹ endpoint Anthropic ti OmniRoute      | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [API fal abinibi](docs/integrations/FAL_NATIVE.md)                               | Àwọn API awoṣe multimodal fal tí a yan láti lò                            | `docs/integrations/FAL_NATIVE.md`                  |
-| [Àwọn node JSON API àṣà](docs/guides/CUSTOM_JSON_API.md)                         | Sopọ̀ mọ́ àwọn endpoint JSON tí kò bá ọna kika OpenAI sọ                    | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Gbé àwọn olupèsè wọlé láti CSV tàbí JSON](docs/providers/CSV-IMPORT.md)         | Ṣẹ̀dá ọ̀pọ̀ ìsopọ̀ bọtìn API láti inú fáìlì kan                               | `docs/providers/CSV-IMPORT.md`                     |
-| [Àfikún amuṣiṣẹ́pọ̀ Session Browser](docs/guides/SESSION-SYNC-EXTENSION.md)        | Jẹ́ kí àwọn session olupèsè wẹ́ẹ̀bù wà ní ìbámu                              | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Orísun àfikún Session Sync](contrib/session-sync/README.md)                     | Àfikún Chrome àti afárá loopback tí ń mú àwọn kuki session ṣiṣẹ́pọ̀         | `contrib/session-sync/README.md`                   |
-| [Mú àyẹ̀wò awoṣe àṣà ṣẹ](docs/guides/MODEL-VALIDATION.md)                         | `omniroute models test-add` kí o tó ṣàfikún awoṣe                         | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> Ìwé                                          | Ohun tí ó dáhùn                                                           | Fáìlì                                              |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Àtọ́kasí Olùpèsè](docs/reference/PROVIDER_REFERENCE.md)                           | Kátálọ́ọ̀gì tí a ṣe jáde ti gbogbo olùpèsè tí a forúkọsílẹ̀                  | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Àwọn olùpèsè tí a yọ kúrò](docs/reference/REMOVED_PROVIDERS.md)                  | Àwọn olùpèsè tí a yọ kúrò ní ìbéèrè àwọn oníṣe wọn                        | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Manifesti Plugin Olùpèsè](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)            | Manifesti agbára olùpèsè tó bójú mu fún JSON                              | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](../../providers/CLAUDE_CODE.md)                             | Ṣíṣe àwọn àwòṣe Claude ṣiṣẹ́ nípasẹ̀ àkọọ́lẹ̀ Claude Code                     | `docs/providers/CLAUDE_CODE.md`                    |
+| [Àmi ìṣètò Claude Code](../../providers/CLAUDE_CODE_SETUP_TOKEN.md)               | Sopọ̀ pẹ̀lú àmi `claude setup-token`                                        | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                        | Àwọn ìbéèrè tó wà ní ọ̀nà OpenAI nípasẹ̀ ìgbà Claude.ai tí a fìdí rẹ̀ múlẹ̀   | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                              | Gbé àwọn ìyípadà Codex Responses kọjá ChatGPT Web                         | `docs/providers/CHATGPT_WEB.md`                    |
+| [Profaili CDP ChatGPT Web tó wà títí](../../guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Lo profaili Chrome DevTools tó wà títí lẹ́ẹ̀kansi                           | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Olùpèsè Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)              | Àwọn ọ̀nà méjì láti lo OpenAI Codex nípasẹ̀ OmniRoute                       | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](../../providers/GITHUB-COPILOT.md)                               | Olùpèsè Copilot ìdánwò àti àwọn ìkìlọ̀ ìlànà rẹ̀                            | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                           | Àwọn ìbéèrè tó wà ní ọ̀nà OpenAI nípasẹ̀ Microsoft 365 Copilot              | `docs/providers/COPILOT-M365.md`                   |
+| [Kókó API àti CLI Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)               | Fi Cursor sí ẹ̀yìn OmniRoute láìsí ìgbà IDE                                | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor nínú Docker](docs/providers/CURSOR-DOCKER.md)                             | Ìṣètò olùpèsè Cursor nígbà tí OmniRoute bá ń ṣiṣẹ́ nínú àpò                | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Ṣíṣe àwòrán pẹ̀lú Cursor](docs/providers/CURSOR_IMAGE.md)                         | Àwọn àwòrán ètò Cursor lórí `/v1/images/generations`                      | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed nínú Docker](docs/providers/ZED-DOCKER.md)                                   | Gbigbewọlé àkọọlẹ̀ Zed nígbà tí OmniRoute bá ń ṣiṣẹ́ nínú àpò               | `docs/providers/ZED-DOCKER.md`                     |
+| [Ìbẹ̀rẹ̀ Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                        | Sopọ̀ àwọn àkọọlẹ̀ Google One AI (Antigravity)                              | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Ìṣètò Kiro](docs/guides/KIRO_SETUP.md)                                           | Ṣàfikún àwọn àkọọlẹ̀ Kiro (olùrànlọ́wọ́ kóòdù tí AWS ń gbàlejò)              | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                      | Ṣètò relay AgentRouter tó bá Anthropic mu                                 | `docs/providers/AGENTROUTER.md`                    |
+| [Àwọn ẹbí Alibaba àti Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)     | Bí a ṣe pín àwọn ẹbí olùpèsè Alibaba àti Qwen                             | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](../../providers/CHATPLAYGROUND.md)                               | Dari ọ̀nà kọjá àwọn endpoint Azure, LMSYS àti Perplexity ti ChatPlayground | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](../../providers/DEMON_ROUTE.md)                                     | Gateway tó bá OpenAI mu tí a ń gbàlejò níta                               | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](../../providers/MINIMAX_CODE.md)                                   | Dari ìjíròrò kọjá gateway ìforúkọsílẹ̀ MiniMax tí a ń ṣàkóso               | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate àti Cerebrium](../../providers/REPLICATE-CEREBRIUM.md)                 | Àwọn olùpèsè ìjíròrò tí a ṣàfikún láti inú liana Free-LLM                 | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Build OAuth fún media](../../providers/grok-cli-media.md)                   | Àwòrán, fídíò àti ọ̀rọ̀ nípasẹ̀ àsopọ̀ Grok Build                             | `docs/providers/grok-cli-media.md`                 |
+| [Ṣíṣe àwòrán Grok](../../guides/GROK_IMAGES.md)                                   | Àwọn àwòrán Grok lórí `/v1/images/generations`                            | `docs/guides/GROK_IMAGES.md`                       |
+| [Àbáwọlé àwòrán ZCode](../../ops/ZCODE_IMAGES.md)                                 | Àwọn bulọ́ọ̀kì àwòrán abinibi fún executor ZCode                            | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Afárá Devin Claude](docs/DEVIN_CLAUDE_BRIDGE.md)                                 | Ṣiṣe runtime Claude Code gidi nipasẹ endpoint Anthropic ti OmniRoute      | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [API fal abinibi](../../integrations/FAL_NATIVE.md)                               | Àwọn API awoṣe multimodal fal tí a yan láti lò                            | `docs/integrations/FAL_NATIVE.md`                  |
+| [Àwọn node JSON API àṣà](docs/guides/CUSTOM_JSON_API.md)                          | Sopọ̀ mọ́ àwọn endpoint JSON tí kò bá ọna kika OpenAI sọ                    | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Gbé àwọn olupèsè wọlé láti CSV tàbí JSON](docs/providers/CSV-IMPORT.md)          | Ṣẹ̀dá ọ̀pọ̀ ìsopọ̀ bọtìn API láti inú fáìlì kan                               | `docs/providers/CSV-IMPORT.md`                     |
+| [Àfikún amuṣiṣẹ́pọ̀ Session Browser](../../guides/SESSION-SYNC-EXTENSION.md)        | Jẹ́ kí àwọn session olupèsè wẹ́ẹ̀bù wà ní ìbámu                              | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Orísun àfikún Session Sync](../../../contrib/session-sync/README.md)             | Àfikún Chrome àti afárá loopback tí ń mú àwọn kuki session ṣiṣẹ́pọ̀         | `contrib/session-sync/README.md`                   |
+| [Mú àyẹ̀wò awoṣe àṣà ṣẹ](../../guides/MODEL-VALIDATION.md)                         | `omniroute models test-add` kí o tó ṣàfikún awoṣe                         | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
+
+<a id="if-you-want-to-save-tokens-or-add-context"></a>
 
 ### Tí o bá fẹ́ fi àwọn token pamọ́ tàbí ṣàfikún àkóónú
 
@@ -1615,123 +1704,135 @@ Kátálógù olùpèsè pẹ̀lú àwọn ìtọ́sọ́nà fún àwọn olùpè
 
 <a id="docs-cli"></a>
 
+<a id="if-you-use-a-coding-tool-or-the-omniroute-cli"></a>
+
 ### Tí o bá ń lò ohun èlò coding tàbí CLI omniroute
 
 Ṣàtòpọ̀ àwọn CLI coding àti àwọn editor, kí o sì lo àṣẹ `omniroute`. Kókó: **Àwọn irinṣẹ́ CLI àti àwọn aṣojú coding**.
 
-| <img width="2000" height="0" alt=""> Ìwé                             | Ohun tí ó dáhùn                                                         | Fáìlì                                         |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------- |
-| [Àwọn ìṣọ̀kan CLI](docs/guides/CLI-INTEGRATIONS.md)                   | `setup-*`, `configure` àti `run` fún irinṣẹ́ kọ̀ọ̀kan tí a ṣe àtìlẹ́yìn     | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [Ìtọ́kasí àwọn irinṣẹ́ CLI](docs/reference/CLI-TOOLS.md)               | Àwọn àkọsílẹ̀ ìṣètò fún irinṣẹ́ kọ̀ọ̀kan fún àwọn CLI àti àwọn àtúnṣe kóòdù | `docs/reference/CLI-TOOLS.md`                 |
-| [Ìṣètò Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)        | Bá Claude Code ṣe tọ́ka sí OmniRoute abẹ́lẹ̀ tàbí latọna jijìn             | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Ìṣètò Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)            | Lo Codex CLI pẹ̀lú OmniRoute gẹ́gẹ́ bí ẹ̀rọ ìpẹ̀yìn rẹ̀                       | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [Ìṣọ̀kan OpenCode](docs/frameworks/OPENCODE.md)                       | Bí OpenCode ṣe ń ka kátálọ́gù OmniRoute                                  | `docs/frameworks/OPENCODE.md`                 |
-| [Fáìlì amúnisìn OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)      | Fi `@omniroute/opencode-plugin-v2` sílò kí o sì ṣètò rẹ̀                 | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [pàkàgé opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md) | README pàkàgé fún fáìlì amúnisìn OpenCode v2                            | `@omniroute/opencode-plugin-v2/README.md`     |
-| [pàkàgé opencode-plugin](@omniroute/opencode-plugin/README.md)       | README pàkàgé fún fáìlì amúnisìn OpenCode v1                            | `@omniroute/opencode-plugin/README.md`        |
-| [pàkàgé opencode-provider](@omniroute/opencode-provider/README.md)   | Amúnṣẹ̀dá ìṣètò àtijọ́ fún OpenCode                                       | `@omniroute/opencode-provider/README.md`      |
-| [Ìdánimọ̀ ìgbà OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Bí a ṣe ń pa àwọn ID ìjíròrò OpenCode mọ́ láàárín àwọn ìyípadà           | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)  | Àwọn àwòṣe OmniRoute nínú àṣàyàn Copilot Chat abinibi ti VS Code        | `docs/guides/VSCODE-COPILOT.md`               |
-| [Alábàákẹ́gbẹ́ CLI](docs/guides/CLI-COMPANION.md)                      | Alábàákẹ́gbẹ́ pánẹ́ẹ̀lì fún CLI tí ó jẹ́ fún ẹ̀dà péré                        | `docs/guides/CLI-COMPANION.md`                |
-| [Kátálọ́gù àwòṣe CLI](docs/guides/CLI-MANUAL-MODELS.md)               | Ka kátálọ́gù kí o sì ṣàkóso àlàyé metadata àwòṣe afọwọ́kọ láti CLI        | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [Àwọn àdéhùn ìpilẹ̀ṣẹ̀ CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)       | Manifest pínpín fún àwọn ID CLI, ìpilẹ̀ṣẹ̀ àti ìṣètò                      | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [Àwọn ìdánwò smoke CLI](docs/guides/CLI-SMOKE-TESTS.md)              | Harness tí a ya sọ́tọ̀ fún àwọn CLI kóòdù tí a ti fi sílò                 | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [Àwọn àyẹ̀wò ìṣètò CLI](docs/security/CLI-CONFIGURATION.md)           | Bí a ṣe ń fún àwọn àyẹ̀wò àti ìkọ̀wé ìṣètò ní àṣẹ                         | `docs/security/CLI-CONFIGURATION.md`          |
-| [Àmi machine-ID CLI](docs/security/CLI_TOKEN.md)                     | Bí àwọn àṣẹ CLI ṣe ń jẹ́rìí sí API ìṣàkóso agbègbè                       | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> Ìwé                                      | Ohun tí ó dáhùn                                                         | Fáìlì                                         |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------- |
+| [Àwọn ìṣọ̀kan CLI](docs/guides/CLI-INTEGRATIONS.md)                            | `setup-*`, `configure` àti `run` fún irinṣẹ́ kọ̀ọ̀kan tí a ṣe àtìlẹ́yìn     | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [Ìtọ́kasí àwọn irinṣẹ́ CLI](docs/reference/CLI-TOOLS.md)                        | Àwọn àkọsílẹ̀ ìṣètò fún irinṣẹ́ kọ̀ọ̀kan fún àwọn CLI àti àwọn àtúnṣe kóòdù | `docs/reference/CLI-TOOLS.md`                 |
+| [Ìṣètò Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)                 | Bá Claude Code ṣe tọ́ka sí OmniRoute abẹ́lẹ̀ tàbí latọna jijìn             | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Ìṣètò Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)                     | Lo Codex CLI pẹ̀lú OmniRoute gẹ́gẹ́ bí ẹ̀rọ ìpẹ̀yìn rẹ̀                       | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [Ìṣọ̀kan OpenCode](docs/frameworks/OPENCODE.md)                                | Bí OpenCode ṣe ń ka kátálọ́gù OmniRoute                                  | `docs/frameworks/OPENCODE.md`                 |
+| [Fáìlì amúnisìn OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)               | Fi `@omniroute/opencode-plugin-v2` sílò kí o sì ṣètò rẹ̀                 | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [pàkàgé opencode-plugin-v2](../../../@omniroute/opencode-plugin-v2/README.md) | README pàkàgé fún fáìlì amúnisìn OpenCode v2                            | `@omniroute/opencode-plugin-v2/README.md`     |
+| [pàkàgé opencode-plugin](../../../@omniroute/opencode-plugin/README.md)       | README pàkàgé fún fáìlì amúnisìn OpenCode v1                            | `@omniroute/opencode-plugin/README.md`        |
+| [pàkàgé opencode-provider](../../../@omniroute/opencode-provider/README.md)   | Amúnṣẹ̀dá ìṣètò àtijọ́ fún OpenCode                                       | `@omniroute/opencode-provider/README.md`      |
+| [Ìdánimọ̀ ìgbà OpenCode](../../reference/OPENCODE-SESSION-IDENTITY.md)         | Bí a ṣe ń pa àwọn ID ìjíròrò OpenCode mọ́ láàárín àwọn ìyípadà           | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)           | Àwọn àwòṣe OmniRoute nínú àṣàyàn Copilot Chat abinibi ti VS Code        | `docs/guides/VSCODE-COPILOT.md`               |
+| [Alábàákẹ́gbẹ́ CLI](../../guides/CLI-COMPANION.md)                              | Alábàákẹ́gbẹ́ pánẹ́ẹ̀lì fún CLI tí ó jẹ́ fún ẹ̀dà péré                        | `docs/guides/CLI-COMPANION.md`                |
+| [Kátálọ́gù àwòṣe CLI](../../guides/CLI-MANUAL-MODELS.md)                       | Ka kátálọ́gù kí o sì ṣàkóso àlàyé metadata àwòṣe afọwọ́kọ láti CLI        | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [Àwọn àdéhùn ìpilẹ̀ṣẹ̀ CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)                | Manifest pínpín fún àwọn ID CLI, ìpilẹ̀ṣẹ̀ àti ìṣètò                      | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [Àwọn ìdánwò smoke CLI](../../guides/CLI-SMOKE-TESTS.md)                      | Harness tí a ya sọ́tọ̀ fún àwọn CLI kóòdù tí a ti fi sílò                 | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [Àwọn àyẹ̀wò ìṣètò CLI](../../security/CLI-CONFIGURATION.md)                   | Bí a ṣe ń fún àwọn àyẹ̀wò àti ìkọ̀wé ìṣètò ní àṣẹ                         | `docs/security/CLI-CONFIGURATION.md`          |
+| [Àmi machine-ID CLI](docs/security/CLI_TOKEN.md)                              | Bí àwọn àṣẹ CLI ṣe ń jẹ́rìí sí API ìṣàkóso agbègbè                       | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
+
+<a id="if-you-are-building-against-the-api"></a>
 
 ### Tí o bá ń kọ́ lórí API
 
 HTTP API, OpenAPI, MCP, A2A, ACP àti àwọn aṣojú awọ̀n. Kókó-ọrọ̀: **Àwọn API àti àwọn ìlànà aṣojú**.
 
-| <img width="2000" height="0" alt=""> Ìwé                            | Ohun tí ó dáhùn                                                             | Fáìlì                                      |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------ |
-| [Ìtọ́kasí API](docs/reference/API_REFERENCE.md)                      | Ojú ìpele gbogbogbò `/v1` àti àwọn endpoint ìṣàkóso tí a máa ń lò jù        | `docs/reference/API_REFERENCE.md`          |
-| [Sipesifikesonu OpenAPI](docs/openapi.yaml)                         | Sipesifikesonu OpenAPI 3.1 tí ẹ̀rọ lè kà                                     | `docs/openapi.yaml`                        |
-| [Ìbámu OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)              | API oníbàárà tó ní àpẹrẹ OpenAI ní `/v1`                                    | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Ìwé iṣẹ́ Embeddings](docs/reference/EMBEDDINGS.md)                  | Àwọn àkọsílẹ̀ fún oníṣẹ́ nípa `POST /v1/embeddings`                           | `docs/reference/EMBEDDINGS.md`             |
-| [Àwọn àpẹẹrẹ kóòdù Quickstart](examples/quickstart/README.md)       | Àwọn skripti Python, Node.js, PHP àti cURL tí a lè daakọ sílẹ̀ kí a sì lẹ̀ mọ́ | `examples/quickstart/README.md`            |
-| [Ìlànà ẹ̀rọ ẹ̀yìn Relay](docs/reference/RELAY_BACKEND_STRATEGY.md)    | Àwọn àyè mẹ́ta Relay fún `/api/v1/relay/chat/completions`                    | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Ìṣòroṣíṣàwárí Relay](docs/reference/RELAY_TROUBLESHOOTING.md)      | Àwọn ìṣòro Relay ti Vercel, Deno àti Cloudflare                             | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Ìtọ́sọ́nà MCP Server](docs/frameworks/MCP-SERVER.md)                 | Ìfìmọ́lẹ̀, àwọn ọ̀nà ìrìnàjò àti ìtọ́kasí irinṣẹ́ 110                            | `docs/frameworks/MCP-SERVER.md`            |
-| [README MCP Server](open-sse/mcp-server/README.md)                  | Àwọn irinṣẹ́ MCP 110, àwọn àtòpọ̀ IDE, àti àwọn oníbàárà Python/TS/Go         | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)               | Ìṣọ̀kan server MCP tí ń yí ìwé padà sí Markdown                              | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Ìwé àkójọpọ̀ Integrations](docs/integrations/README.md)             | Àwọn iṣẹ́ àti irinṣẹ́ òde tí ó ń ṣọ̀kan pẹ̀lú OmniRoute                         | `docs/integrations/README.md`              |
-| [Ìtọ́sọ́nà A2A Server](docs/frameworks/A2A-SERVER.md)                 | Káàdì aṣojú, àwọn iṣẹ́, àwọn ọgbọ́n àti ṣiṣanwọlé                             | `docs/frameworks/A2A-SERVER.md`            |
-| [README A2A Server](src/lib/a2a/README.md)                          | Ilana JSON-RPC 2.0, àwọn ọgbọ́n àti ìṣàkóso iṣẹ́                              | `src/lib/a2a/README.md`                    |
-| [Ìtọ́sọ́nà Agent Protocols](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | Nígbà wo ni a ó lo A2A, ACP tàbí àwọn aṣojú awọ̀n                            | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                       | Àkọsílẹ̀ Agent Client Protocol àti àwọn olùgbékalẹ̀ CLI                       | `docs/frameworks/ACP.md`                   |
-| [Àwọn aṣojú awọ̀n](docs/frameworks/CLOUD_AGENT.md)                   | Ṣètò Codex Cloud, Cursor, Devin àti Jules pọ̀                                | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                       | Darí tráfíkì HTTPS aṣojú IDE kọjá OmniRoute                                 | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> Ìwé                               | Ohun tí ó dáhùn                                                             | Fáìlì                                      |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------ |
+| [Ìtọ́kasí API](docs/reference/API_REFERENCE.md)                         | Ojú ìpele gbogbogbò `/v1` àti àwọn endpoint ìṣàkóso tí a máa ń lò jù        | `docs/reference/API_REFERENCE.md`          |
+| [Sipesifikesonu OpenAPI](../../openapi.yaml)                           | Sipesifikesonu OpenAPI 3.1 tí ẹ̀rọ lè kà                                     | `docs/openapi.yaml`                        |
+| [Ìbámu OpenAI](../../reference/OPENAI_COMPATIBILITY.md)                | API oníbàárà tó ní àpẹrẹ OpenAI ní `/v1`                                    | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Ìwé iṣẹ́ Embeddings](docs/reference/EMBEDDINGS.md)                     | Àwọn àkọsílẹ̀ fún oníṣẹ́ nípa `POST /v1/embeddings`                           | `docs/reference/EMBEDDINGS.md`             |
+| [Àwọn àpẹẹrẹ kóòdù Quickstart](../../../examples/quickstart/README.md) | Àwọn skripti Python, Node.js, PHP àti cURL tí a lè daakọ sílẹ̀ kí a sì lẹ̀ mọ́ | `examples/quickstart/README.md`            |
+| [Ìlànà ẹ̀rọ ẹ̀yìn Relay](docs/reference/RELAY_BACKEND_STRATEGY.md)       | Àwọn àyè mẹ́ta Relay fún `/api/v1/relay/chat/completions`                    | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Ìṣòroṣíṣàwárí Relay](docs/reference/RELAY_TROUBLESHOOTING.md)         | Àwọn ìṣòro Relay ti Vercel, Deno àti Cloudflare                             | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [Ìtọ́sọ́nà MCP Server](docs/frameworks/MCP-SERVER.md)                    | Ìfìmọ́lẹ̀, àwọn ọ̀nà ìrìnàjò àti ìtọ́kasí irinṣẹ́ 129                            | `docs/frameworks/MCP-SERVER.md`            |
+| [README Server MCP](../../../open-sse/mcp-server/README.md)            | Àwọn irinṣẹ́ MCP, àwọn config IDE, àwọn client Python/TS/Go                  | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                 | Ìṣọ̀kan server MCP tí ń yí ìwé padà sí Markdown                              | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Ìwé àkójọpọ̀ Integrations](../../integrations/README.md)               | Àwọn iṣẹ́ àti irinṣẹ́ òde tí ó ń ṣọ̀kan pẹ̀lú OmniRoute                         | `docs/integrations/README.md`              |
+| [Ìtọ́sọ́nà A2A Server](docs/frameworks/A2A-SERVER.md)                    | Káàdì aṣojú, àwọn iṣẹ́, àwọn ọgbọ́n àti ṣiṣanwọlé                             | `docs/frameworks/A2A-SERVER.md`            |
+| [README A2A Server](../../../src/lib/a2a/README.md)                    | Ilana JSON-RPC 2.0, àwọn ọgbọ́n àti ìṣàkóso iṣẹ́                              | `src/lib/a2a/README.md`                    |
+| [Ìtọ́sọ́nà Agent Protocols](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)    | Nígbà wo ni a ó lo A2A, ACP tàbí àwọn aṣojú awọ̀n                            | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                          | Àkọsílẹ̀ Agent Client Protocol àti àwọn olùgbékalẹ̀ CLI                       | `docs/frameworks/ACP.md`                   |
+| [Àwọn aṣojú awọ̀n](docs/frameworks/CLOUD_AGENT.md)                      | Ṣètò Codex Cloud, Cursor, Devin àti Jules pọ̀                                | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                          | Darí tráfíkì HTTPS aṣojú IDE kọjá OmniRoute                                 | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
+
+<a id="if-you-want-to-extend-omniroute-or-watch-its-traffic"></a>
 
 ### Tí o bá fẹ́ fa OmniRoute síwájú tàbí kí o máa ṣọ́ tráfíkì rẹ̀
 
 Àwọn plugins, ọgbọ́n, àwọn iṣẹ́ tí a fi sínú rẹ̀, webhooks, exports àti studios. Kókó-ọrọ̀: **Fa síwájú kí o sì ṣe àkíyèsí**.
 
-| <img width="2000" height="0" alt=""> Ìwé àkọsílẹ̀               | Ohun tí ó dáhùn                                                      | Fáìlì                                    |
-| -------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------- |
-| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)    | Àwọn plugin server tí ó pé ní ara wọn àti bí a ṣe lè fi wọ́n sílò     | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI Plugin System](docs/frameworks/PLUGINS.md)                | Fa `omniroute` CLI síta pẹ̀lú àwọn plugin `omniroute-cmd-*`           | `docs/frameworks/PLUGINS.md`             |
-| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                    | Àtọ́kasí API plugin                                                   | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse plugin example](examples/plugins/langfuse/README.md) | Ṣe àtẹ̀jáde àwọn trace Langfuse fún gbogbo completion tí a rán ní ọ̀nà | `examples/plugins/langfuse/README.md`    |
-| [Skills Framework](docs/frameworks/SKILLS.md)                  | Àwọn agbára tí a lè tún lò fún àwọn model àti operators              | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills Catalog](docs/frameworks/AGENT-SKILLS.md)        | Àwọn fáìlì SKILL.md tí ń kọ́ àwọn agent bí wọ́n ṣe lè lo OmniRoute     | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)      | Àwọn irinṣẹ́ sidecar tí OmniRoute ń fi sílò tí ó sì ń bójú tó         | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Router backends](docs/architecture/ROUTER_BACKENDS.md)        | Ìdíwọ̀n fún native, Bifrost, CLIProxy àti àwọn backend mìíràn         | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                        | HTTP webhooks lórí àwọn ìṣẹ̀lẹ̀ platform                               | `docs/frameworks/WEBHOOKS.md`            |
-| [Log Export](docs/frameworks/LOG-EXPORT.md)                    | Àtẹ̀jáde àwọn log ìpè sí àwọn ibi ìpamọ́ analytics nígbà gbogbo        | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                              | Ṣíṣàyẹ̀wò routing àti dídára model                                    | `docs/frameworks/EVALS.md`               |
-| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)      | Àyẹ̀wò traffic HTTPS tí ó mọ̀ nípa LLM                                 | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)      | Playground dashboard                                                 | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)  | Àwọn olùpèsè ìwádìí àti gbígba data lórí web ní studio kan           | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                              | Àfikún katalogi free-model tí a fọwọ́ sí, tí ó jẹ́ opt-in              | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)                | XP, streaks àti leaderboards ti agbegbe                              | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> Ìwé àkọsílẹ̀                        | Ohun tí ó dáhùn                                                      | Fáìlì                                    |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------- |
+| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)             | Àwọn plugin server tí ó pé ní ara wọn àti bí a ṣe lè fi wọ́n sílò     | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI Plugin System](docs/frameworks/PLUGINS.md)                         | Fa `omniroute` CLI síta pẹ̀lú àwọn plugin `omniroute-cmd-*`           | `docs/frameworks/PLUGINS.md`             |
+| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                             | Àtọ́kasí API plugin                                                   | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse plugin example](../../../examples/plugins/langfuse/README.md) | Ṣe àtẹ̀jáde àwọn trace Langfuse fún gbogbo completion tí a rán ní ọ̀nà | `examples/plugins/langfuse/README.md`    |
+| [Skills Framework](docs/frameworks/SKILLS.md)                           | Àwọn agbára tí a lè tún lò fún àwọn model àti operators              | `docs/frameworks/SKILLS.md`              |
+| [Agent Skills Catalog](docs/frameworks/AGENT-SKILLS.md)                 | Àwọn fáìlì SKILL.md tí ń kọ́ àwọn agent bí wọ́n ṣe lè lo OmniRoute     | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)               | Àwọn irinṣẹ́ sidecar tí OmniRoute ń fi sílò tí ó sì ń bójú tó         | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Router backends](docs/architecture/ROUTER_BACKENDS.md)                 | Ìdíwọ̀n fún native, Bifrost, CLIProxy àti àwọn backend mìíràn         | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                                 | HTTP webhooks lórí àwọn ìṣẹ̀lẹ̀ platform                               | `docs/frameworks/WEBHOOKS.md`            |
+| [Log Export](docs/frameworks/LOG-EXPORT.md)                             | Àtẹ̀jáde àwọn log ìpè sí àwọn ibi ìpamọ́ analytics nígbà gbogbo        | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                       | Ṣíṣàyẹ̀wò routing àti dídára model                                    | `docs/frameworks/EVALS.md`               |
+| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)               | Àyẹ̀wò traffic HTTPS tí ó mọ̀ nípa LLM                                 | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)               | Playground dashboard                                                 | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)           | Àwọn olùpèsè ìwádìí àti gbígba data lórí web ní studio kan           | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                       | Àfikún katalogi free-model tí a fọwọ́ sí, tí ó jẹ́ opt-in              | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)                         | XP, streaks àti leaderboards ti agbegbe                              | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
+
+<a id="if-you-route-upstream-traffic-through-proxies"></a>
 
 ### Bí o bá ń rán traffic upstream kọjá àwọn proxy
 
 Àwọn proxy tó ń jáde, àwọn àkójọpọ̀ proxy àti àwọn ìṣàkóso egress. Kókó: **Àwọn proxy àti network**.
 
-| <img width="2000" height="0" alt=""> Ìwé àkọsílẹ̀                    | Ohun tí ó dáhùn                                               | Fáìlì                                |
-| ------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------ |
-| [Proxy Guide](docs/ops/PROXY_GUIDE.md)                              | Àwọn proxy HTTP, HTTPS àti SOCKS5 fún traffic upstream        | `docs/ops/PROXY_GUIDE.md`            |
-| [Named bulk proxy import](docs/ops/PROXY_BULK_IMPORT.md)            | Fífi ọ̀pọ̀ proxy tí a dárúkọ sílẹ̀ lẹ́ẹ̀kan náà                    | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Proxy payload traffic](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)          | Àwọn counter payload tí ń wọlé àti tí ń jáde fún proxy kọ̀ọ̀kan | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Local proxy-core configuration](docs/routing/PROXY_CORE_CONFIG.md) | Ṣẹ̀dá config core agbègbè láti inú subscription                | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Free Proxies API](docs/reference/FREE_PROXIES_API.md)              | Àkójọpọ̀ proxy ọ̀fẹ́ tí a ti yàn àti API rẹ̀                      | `docs/reference/FREE_PROXIES_API.md` |
-| [Egress IP family policy](docs/security/EGRESS_POLICY.md)           | Fi IPv4 tàbí IPv6 múlẹ̀ fún proxy kọ̀ọ̀kan                       | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> Ìwé àkọsílẹ̀                     | Ohun tí ó dáhùn                                               | Fáìlì                                |
+| -------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------ |
+| [Proxy Guide](docs/ops/PROXY_GUIDE.md)                               | Àwọn proxy HTTP, HTTPS àti SOCKS5 fún traffic upstream        | `docs/ops/PROXY_GUIDE.md`            |
+| [Named bulk proxy import](../../ops/PROXY_BULK_IMPORT.md)            | Fífi ọ̀pọ̀ proxy tí a dárúkọ sílẹ̀ lẹ́ẹ̀kan náà                    | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Proxy payload traffic](../../ops/PROXY_PAYLOAD_TRAFFIC.md)          | Àwọn counter payload tí ń wọlé àti tí ń jáde fún proxy kọ̀ọ̀kan | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Local proxy-core configuration](../../routing/PROXY_CORE_CONFIG.md) | Ṣẹ̀dá config core agbègbè láti inú subscription                | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Free Proxies API](docs/reference/FREE_PROXIES_API.md)               | Àkójọpọ̀ proxy ọ̀fẹ́ tí a ti yàn àti API rẹ̀                      | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IP family policy](docs/security/EGRESS_POLICY.md)            | Fi IPv4 tàbí IPv6 múlẹ̀ fún proxy kọ̀ọ̀kan                       | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
+
+<a id="if-you-are-reviewing-security"></a>
 
 ### Bí o bá ń ṣe àyẹ̀wò ààbò
 
 Ìfàṣẹsí, àwọn ààlà ìdáàbòbò, líle ètò àti supply chain. Kókó: **Ààbò àti ìbámu pẹ̀lú àwọn ìlànà**.
 
-| <img width="2000" height="0" alt=""> Àkọsílẹ̀                       | Ohun tí ó ń dáhùn                                               | Fáìlì                                     |
-| ------------------------------------------------------------------ | --------------------------------------------------------------- | ----------------------------------------- |
-| [Ìlànà Ààbò](SECURITY.md)                                          | Rírọ̀yìn àìlera àti àwọn ẹ̀dà tí a ń ṣe àtìlẹ́yìn                  | `SECURITY.md`                             |
-| [Àwọn ìdènà ààbò](docs/security/GUARDRAILS.md)                     | PII, ìfàṣẹsí àṣẹ sínú ìbéèrè àti àwọn ìdènà ààbò modality       | `docs/security/GUARDRAILS.md`             |
-| [Ìdúró ìfàṣẹsí inference](docs/security/INFERENCE_AUTH_POSTURE.md) | Bí a ṣe ń dáàbò bo `/v1/models` àti àwọn endpoint inference     | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Ìtọ́sọ́nà Àṣẹ](docs/architecture/AUTHZ_GUIDE.md)                    | Pipeline àṣẹ tó mọ route, tó sì máa ń kọ́ bí ààbò kò bá pé       | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Àwọn ipele ìdènà route](docs/security/ROUTE_GUARD_TIERS.md)       | Àwọn ipele ààbò mẹ́ta fún àwọn route ìṣàkóso                     | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                         | Àwọn token Microsoft Entra ID fún API oníbàárà                  | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                      | Àwọn origin browser wo ló lè ka àwọn ìdáhùn                     | `docs/security/CORS.md`                   |
-| [Ìbámu àti Àyẹ̀wò](docs/security/COMPLIANCE.md)                     | Àwọn àkọsílẹ̀ àyẹ̀wò fún àwọn ìṣe alákóso àti olupèsè             | `docs/security/COMPLIANCE.md`             |
-| [Ìtọ́sọ́nà Stealth](docs/security/STEALTH_GUIDE.md)                  | Ìṣàkóso fingerprint TLS àti header                              | `docs/security/STEALTH_GUIDE.md`          |
-| [Ìyọkúrò ìkọ̀kọ̀ MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)  | Mímú ìrìn àjò ní gbangba fún àwọn CLI tí kò ka àwọn ìṣètò proxy | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Ìwádìí ìdènà](docs/security/BAN_DETECTION.md)                     | Ṣíṣe ìdánimọ̀ ìdènà àkọọ́lẹ̀ láti inú àwọn aṣìṣe upstream          | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                | Àlẹ̀mọ́ àkóónú tó dá lórí àwọn kókó-ọ̀rọ̀ lórí upstream agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
-| [Mímọ́ àwọn aṣìṣe](docs/security/ERROR_SANITIZATION.md)             | Dídènà stack traces láti jáde nínú àwọn ìdáhùn                  | `docs/security/ERROR_SANITIZATION.md`     |
-| [Àwọn ẹ̀rí ìwọlé gbogbo ènìyàn](docs/security/PUBLIC_CREDS.md)      | Bí a ṣe ń fi àwọn iye OAuth upstream gbogbo ènìyàn sínú ètò     | `docs/security/PUBLIC_CREDS.md`           |
-| [Àwọn ẹ̀wọ̀n ìpèsè](docs/security/SUPPLY_CHAIN.md)                   | Ìpilẹ̀ṣẹ̀ àti àwọn ìdènà ìdúróṣinṣin fún npm àti Docker           | `docs/security/SUPPLY_CHAIN.md`           |
-| [Àwọn àbájáde Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)    | Ìjẹ́rìísí olùtọ́jú fún àwọn àbájáde ẹ̀wọ̀n ìpèsè                    | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [Ìpìlẹ̀ ààbò LTS](docs/security/LTS_SECURITY_BASELINE.md)           | Ìmúrasílẹ̀ ààbò fún ẹ̀ka LTS v3.9.x                               | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> Àkọsílẹ̀                        | Ohun tí ó ń dáhùn                                               | Fáìlì                                     |
+| ------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------- |
+| [Ìlànà Ààbò](SECURITY.md)                                           | Rírọ̀yìn àìlera àti àwọn ẹ̀dà tí a ń ṣe àtìlẹ́yìn                  | `SECURITY.md`                             |
+| [Àwọn ìdènà ààbò](docs/security/GUARDRAILS.md)                      | PII, ìfàṣẹsí àṣẹ sínú ìbéèrè àti àwọn ìdènà ààbò modality       | `docs/security/GUARDRAILS.md`             |
+| [Ìdúró ìfàṣẹsí inference](../../security/INFERENCE_AUTH_POSTURE.md) | Bí a ṣe ń dáàbò bo `/v1/models` àti àwọn endpoint inference     | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Ìtọ́sọ́nà Àṣẹ](docs/architecture/AUTHZ_GUIDE.md)                     | Pipeline àṣẹ tó mọ route, tó sì máa ń kọ́ bí ààbò kò bá pé       | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Àwọn ipele ìdènà route](docs/security/ROUTE_GUARD_TIERS.md)        | Àwọn ipele ààbò mẹ́ta fún àwọn route ìṣàkóso                     | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](../../security/ENTRA_SSO.md)                         | Àwọn token Microsoft Entra ID fún API oníbàárà                  | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                       | Àwọn origin browser wo ló lè ka àwọn ìdáhùn                     | `docs/security/CORS.md`                   |
+| [Ìbámu àti Àyẹ̀wò](docs/security/COMPLIANCE.md)                      | Àwọn àkọsílẹ̀ àyẹ̀wò fún àwọn ìṣe alákóso àti olupèsè             | `docs/security/COMPLIANCE.md`             |
+| [Ìtọ́sọ́nà Stealth](docs/security/STEALTH_GUIDE.md)                   | Ìṣàkóso fingerprint TLS àti header                              | `docs/security/STEALTH_GUIDE.md`          |
+| [Ìyọkúrò ìkọ̀kọ̀ MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)   | Mímú ìrìn àjò ní gbangba fún àwọn CLI tí kò ka àwọn ìṣètò proxy | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Ìwádìí ìdènà](docs/security/BAN_DETECTION.md)                      | Ṣíṣe ìdánimọ̀ ìdènà àkọọ́lẹ̀ láti inú àwọn aṣìṣe upstream          | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                 | Àlẹ̀mọ́ àkóónú tó dá lórí àwọn kókó-ọ̀rọ̀ lórí upstream agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
+| [Mímọ́ àwọn aṣìṣe](docs/security/ERROR_SANITIZATION.md)              | Dídènà stack traces láti jáde nínú àwọn ìdáhùn                  | `docs/security/ERROR_SANITIZATION.md`     |
+| [Àwọn ẹ̀rí ìwọlé gbogbo ènìyàn](docs/security/PUBLIC_CREDS.md)       | Bí a ṣe ń fi àwọn iye OAuth upstream gbogbo ènìyàn sínú ètò     | `docs/security/PUBLIC_CREDS.md`           |
+| [Àwọn ẹ̀wọ̀n ìpèsè](docs/security/SUPPLY_CHAIN.md)                    | Ìpilẹ̀ṣẹ̀ àti àwọn ìdènà ìdúróṣinṣin fún npm àti Docker           | `docs/security/SUPPLY_CHAIN.md`           |
+| [Àwọn àbájáde Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)     | Ìjẹ́rìísí olùtọ́jú fún àwọn àbájáde ẹ̀wọ̀n ìpèsè                    | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [Ìpìlẹ̀ ààbò LTS](../../security/LTS_SECURITY_BASELINE.md)           | Ìmúrasílẹ̀ ààbò fún ẹ̀ka LTS v3.9.x                               | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
+
+<a id="if-you-want-to-understand-the-code"></a>
 
 ### Tí o bá fẹ́ lóye kóòdù náà
 
@@ -1743,56 +1844,60 @@ Bí a ṣe kó ètò náà jọ àti bí a ṣe lè yí i padà. Kókó: **Àtò
 | [Àkọsílẹ̀ Kóòdù](docs/architecture/CODEBASE_DOCUMENTATION.md)              | Ìrìnàjò àlàyé ohun tí ó wà nínú ibi ìpamọ́                    | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
 | [Àwòrán Ibi Ìpamọ́](docs/architecture/REPOSITORY_MAP.md)                   | Ibi tí apá kọ̀ọ̀kan kóòdù ń gbé                                | `docs/architecture/REPOSITORY_MAP.md`               |
 | [Àtòkọ́ṣe open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)              | Ààyè iṣẹ́ engine ìṣàn                                         | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Àwọn àyíká ìyípadà](docs/architecture/MODIFICATION_SCENARIOS.md)         | Àwọn ìlànà ìgbésẹ̀-nípasẹ̀-ìgbésẹ̀ fún àwọn ìyípadà tó wọ́pọ̀     | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Àwọn àyíká ìyípadà](../../architecture/MODIFICATION_SCENARIOS.md)        | Àwọn ìlànà ìgbésẹ̀-nípasẹ̀-ìgbésẹ̀ fún àwọn ìyípadà tó wọ́pọ̀     | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
 | [Ètò Àpẹrẹ](docs/architecture/DESIGN_SYSTEM.md)                           | Ìdánimọ̀ ojú àti ohun èlò UI tí a ta sínú iṣẹ́ náà             | `docs/architecture/DESIGN_SYSTEM.md`                |
 | [ADR ààlà ìpamọ́](docs/architecture/persistence-backend-boundary.md)       | Ìpamọ́ tí a lè fi ohun èlò oríṣiríṣi rọ́pò lẹ́yìn `src/lib/db/` | `docs/architecture/persistence-backend-boundary.md` |
 | [Àwọn ìpinnu cluster](docs/architecture/cluster-decisions.md)             | Àbá fún àwọn profaili sidecar àṣàyàn                         | `docs/architecture/cluster-decisions.md`            |
 | [OmniRoute àti àwọn àṣàyàn](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Ìfiwéra àwọn àǹfààní pẹ̀lú àwọn router open-source mìíràn     | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Àwọn àwòrán](docs/diagrams/README.md)                                    | Àwọn orísun Mermaid àti àwọn SVG tí a gbé jáde               | `docs/diagrams/README.md`                           |
+| [Àwọn àwòrán](../../diagrams/README.md)                                   | Àwọn orísun Mermaid àti àwọn SVG tí a gbé jáde               | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### Tí o bá fẹ́ kópa
 
 Bí iṣẹ́ ṣe ń wọ́lé sínú iṣẹ́ náà àti bí a ṣe ń pín àwọn ìtújáde sílẹ̀. Kókó: **Kíkọ́pa, dídára àti àwọn ìtújáde**.
 
-| <img width="2000" height="0" alt=""> Ìwé                            | Ohun tí ó dáhùn                                              | Fáìlì                                            |
-| ------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------ |
-| [Kíkópa](CONTRIBUTING.md)                                           | Ìṣètò ìdàgbàsókè àti àwọn ìlànà                              | `CONTRIBUTING.md`                                |
-| [Ìlànà Ìwà](CODE_OF_CONDUCT.md)                                     | Àdéhùn àwọn olùkópa                                          | `CODE_OF_CONDUCT.md`                             |
-| [Àkọsílẹ̀ Àwọn Àyípadà](CHANGELOG.md)                                | Ìtàn ìtújáde fún ẹ̀dà kọ̀ọ̀kan                                  | `CHANGELOG.md`                                   |
-| [Àwòrán Ọ̀nà](ROADMAP.md)                                            | Àwọn ibi-afẹ́de tí a gbèrò títí dé v3.9.0 LTS àti rékọjá      | `ROADMAP.md`                                     |
-| [Àyíká olùgbéejáde](docs/DEVELOPER-ENVIRONMENT.md)                  | Ìhùwàsí `.env` àgbègbè àti àwọn àṣírí nígbà ìdàgbàsókè       | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Ọ̀nà wúrà kíkópa](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)             | Ìyípo ìdàgbàsókè tó kéré jù tí ó ṣeé gbẹ́kẹ̀lé fún PR          | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Àwòkọ Ẹ̀ka àti Ìtújáde](docs/ops/BRANCHING_MODEL.md)                | Ibi tí PR yẹ kí ó lọ àti ohun tí `main` àti àwọn àmì túmọ̀ sí | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Ìyàsọ́tọ̀ Worktree](docs/ops/WORKTREE_ISOLATION.md)                  | Worktree àti ẹ̀ka kan fún iṣẹ́ kọ̀ọ̀kan                          | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Àwọn Òfin Kókó](docs/ops/HARD_RULES_DETAIL.md)                     | Ọ̀rọ̀ kíkún àti ìdí fún àwọn òfin kókó iṣẹ́ náà                 | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Ìdáàbòbò ẹ̀ka fún main](docs/ops/BRANCH_PROTECTION_MAIN.md)         | Àwọn ètò ìdáàbòbò tó jẹ́ dandan                               | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                | Ìlà ìdàpọ̀ ti iṣẹ́ náà fúnra rẹ̀                                | `docs/ops/OMNI_QUEUE.md`                         |
-| [Ìwé ìlànà Merge train](docs/ops/MERGE_TRAIN.md)                    | Ìlà ìdàpọ̀ àti ìlànà merge-train ọwọ́                          | `docs/ops/MERGE_TRAIN.md`                        |
-| [Ìlà ìdàpọ̀ Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)              | Òfin ìlà yíyan-fún-fífihàn fún àwọn ìṣọ̀kan tí a ti pèsè      | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Àwọn Ẹnu-ọ̀nà Didára](docs/architecture/QUALITY_GATES.md)           | Gbogbo ẹnu-ọ̀nà dídára CI                                     | `docs/architecture/QUALITY_GATES.md`             |
-| [Ìwé ìlànà ẹnu-ọ̀nà dídára](docs/ops/QUALITY_GATE_PLAYBOOK.md)       | Ìtọ́kasí ìṣàyẹ̀wò àti àtúnṣe fún ètò ẹnu-ọ̀nà náà               | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Àdéhùn ẹ̀rí dídára](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Ọ̀nà àgbékalẹ̀ tó ní ẹ̀dà fún ìròyìn ìtẹ́wọ́gbà ìtújáde           | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Ètò Ìbojúwo](docs/ops/COVERAGE_PLAN.md)                            | Ọgbọ́n ìbojúwo ìdánwò                                         | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Àwọn ìkìlọ̀ ìkọ́lé](docs/ops/BUILD_WARNINGS.md)                      | Àwọn ìkìlọ̀ ìkọ́lé tí a retí àti ìṣòro Bun                     | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Àtòjọ Àyẹ̀wò Ìtújáde](docs/ops/RELEASE_CHECKLIST.md)                | Àwọn ìgbésẹ̀ ìmúdájú ṣáájú ìtújáde                            | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                          | Má jẹ́ kí ìlà àti ẹ̀ka ìtújáde padà di aláwọ̀ ewé               | `docs/ops/RELEASE_GREEN.md`                      |
-| [Ọgbọ́n ìtújáde](docs/ops/RELEASE_STRATEGY.md)                       | Ọ̀nà LTS, àwọn ikanni àti àwọn àmì                            | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                      | Àtòjọ àyẹ̀wò ìpinnu olùtọ́jú ní òpin v3.8.59                   | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Ìpilẹ̀ iṣẹ́-ṣiṣe](docs/ops/PERF_BASELINE.md)                         | Ìpilẹ̀ iṣẹ́-ṣiṣe tí a lè tún ṣe fún ọ̀nà LTS                    | `docs/ops/PERF_BASELINE.md`                      |
-| [Àkójọpọ̀ Homologation](docs/ops/HOMOLOGATION.md)                    | Ìmúdájú E2E ní àyíká gidi                                    | `docs/ops/HOMOLOGATION.md`                       |
-| [Àwọn iṣẹ́ Runner box](docs/ops/RUNNER_BOX.md)                       | Àwọn iṣẹ́ runner CI tí a gbàlejò fúnra wa                     | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> Ìwé                             | Ohun tí ó dáhùn                                              | Fáìlì                                            |
+| -------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------ |
+| [Kíkópa](CONTRIBUTING.md)                                            | Ìṣètò ìdàgbàsókè àti àwọn ìlànà                              | `CONTRIBUTING.md`                                |
+| [Ìlànà Ìwà](CODE_OF_CONDUCT.md)                                      | Àdéhùn àwọn olùkópa                                          | `CODE_OF_CONDUCT.md`                             |
+| [Àkọsílẹ̀ Àwọn Àyípadà](CHANGELOG.md)                                 | Ìtàn ìtújáde fún ẹ̀dà kọ̀ọ̀kan                                  | `CHANGELOG.md`                                   |
+| [Àwòrán Ọ̀nà](../../../ROADMAP.md)                                    | Àwọn ibi-afẹ́de tí a gbèrò títí dé v3.9.0 LTS àti rékọjá      | `ROADMAP.md`                                     |
+| [Àyíká olùgbéejáde](docs/DEVELOPER-ENVIRONMENT.md)                   | Ìhùwàsí `.env` àgbègbè àti àwọn àṣírí nígbà ìdàgbàsókè       | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Ọ̀nà wúrà kíkópa](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)              | Ìyípo ìdàgbàsókè tó kéré jù tí ó ṣeé gbẹ́kẹ̀lé fún PR          | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Àwòkọ Ẹ̀ka àti Ìtújáde](docs/ops/BRANCHING_MODEL.md)                 | Ibi tí PR yẹ kí ó lọ àti ohun tí `main` àti àwọn àmì túmọ̀ sí | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Ìyàsọ́tọ̀ Worktree](../../ops/WORKTREE_ISOLATION.md)                  | Worktree àti ẹ̀ka kan fún iṣẹ́ kọ̀ọ̀kan                          | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Àwọn Òfin Kókó](../../ops/HARD_RULES_DETAIL.md)                     | Ọ̀rọ̀ kíkún àti ìdí fún àwọn òfin kókó iṣẹ́ náà                 | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Ìdáàbòbò ẹ̀ka fún main](docs/ops/BRANCH_PROTECTION_MAIN.md)          | Àwọn ètò ìdáàbòbò tó jẹ́ dandan                               | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](../../ops/OMNI_QUEUE.md)                                | Ìlà ìdàpọ̀ ti iṣẹ́ náà fúnra rẹ̀                                | `docs/ops/OMNI_QUEUE.md`                         |
+| [Ìwé ìlànà Merge train](docs/ops/MERGE_TRAIN.md)                     | Ìlà ìdàpọ̀ àti ìlànà merge-train ọwọ́                          | `docs/ops/MERGE_TRAIN.md`                        |
+| [Ìlà ìdàpọ̀ Relay](../../ops/RELAY_INTEGRATION_QUEUE.md)              | Òfin ìlà yíyan-fún-fífihàn fún àwọn ìṣọ̀kan tí a ti pèsè      | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Àwọn Ẹnu-ọ̀nà Didára](docs/architecture/QUALITY_GATES.md)            | Gbogbo ẹnu-ọ̀nà dídára CI                                     | `docs/architecture/QUALITY_GATES.md`             |
+| [Ìwé ìlànà ẹnu-ọ̀nà dídára](docs/ops/QUALITY_GATE_PLAYBOOK.md)        | Ìtọ́kasí ìṣàyẹ̀wò àti àtúnṣe fún ètò ẹnu-ọ̀nà náà               | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Àdéhùn ẹ̀rí dídára](../../architecture/QUALITY_EVIDENCE_CONTRACT.md) | Ọ̀nà àgbékalẹ̀ tó ní ẹ̀dà fún ìròyìn ìtẹ́wọ́gbà ìtújáde           | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Ètò Ìbojúwo](docs/ops/COVERAGE_PLAN.md)                             | Ọgbọ́n ìbojúwo ìdánwò                                         | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Àwọn ìkìlọ̀ ìkọ́lé](../../ops/BUILD_WARNINGS.md)                      | Àwọn ìkìlọ̀ ìkọ́lé tí a retí àti ìṣòro Bun                     | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Àtòjọ Àyẹ̀wò Ìtújáde](docs/ops/RELEASE_CHECKLIST.md)                 | Àwọn ìgbésẹ̀ ìmúdájú ṣáájú ìtújáde                            | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                           | Má jẹ́ kí ìlà àti ẹ̀ka ìtújáde padà di aláwọ̀ ewé               | `docs/ops/RELEASE_GREEN.md`                      |
+| [Ọgbọ́n ìtújáde](../../ops/RELEASE_STRATEGY.md)                       | Ọ̀nà LTS, àwọn ikanni àti àwọn àmì                            | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](../../ops/LTS_GO_NO_GO.md)                      | Àtòjọ àyẹ̀wò ìpinnu olùtọ́jú ní òpin v3.8.59                   | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Ìpilẹ̀ iṣẹ́-ṣiṣe](../../ops/PERF_BASELINE.md)                         | Ìpilẹ̀ iṣẹ́-ṣiṣe tí a lè tún ṣe fún ọ̀nà LTS                    | `docs/ops/PERF_BASELINE.md`                      |
+| [Àkójọpọ̀ Homologation](docs/ops/HOMOLOGATION.md)                     | Ìmúdájú E2E ní àyíká gidi                                    | `docs/ops/HOMOLOGATION.md`                       |
+| [Àwọn iṣẹ́ Runner box](docs/ops/RUNNER_BOX.md)                        | Àwọn iṣẹ́ runner CI tí a gbàlejò fúnra wa                     | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
+
+<a id="if-you-are-looking-for-asset-notes"></a>
 
 ### Bí o bá ń wá àwọn àkọsílẹ̀ nípa àwọn ohun-ìní
 
 Àwọn àkọsílẹ̀ nípa àwọn ohun-ìní àwòrán tí a pa sínú `docs/`. Kókó-ọrọ̀: **Àwọn àkọsílẹ̀ iṣẹ́**.
 
-| Ìwé                                               | <img width="2000" height="0" alt=""> Ohun tí ó dáhùn | Fáìlì                         |
-| ------------------------------------------------- | ---------------------------------------------------- | ----------------------------- |
-| [Àwọn àmì orílẹ̀-èdè](docs/assets/flags/README.md) | Àwọn àsíá orílẹ̀-èdè tí olùyan èdè ń lò               | `docs/assets/flags/README.md` |
+| Ìwé                                                | <img width="2000" height="0" alt=""> Ohun tí ó dáhùn | Fáìlì                         |
+| -------------------------------------------------- | ---------------------------------------------------- | ----------------------------- |
+| [Àwọn àmì orílẹ̀-èdè](../../assets/flags/README.md) | Àwọn àsíá orílẹ̀-èdè tí olùyan èdè ń lò               | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1800,9 +1905,13 @@ Bí iṣẹ́ ṣe ń wọ́lé sínú iṣẹ́ náà àti bí a ṣe ń pín �
 
 <div align="center">
 
+<a id="top-contributors"></a>
+
 # Àwọn Olùkópa Àgbà
 
 > Àwùjọ orísun-ìmọ̀ tó ní ìtara ló ń ṣe àkópọ̀ OmniRoute. Àwọn ènìyàn wọ̀nyí ti ṣe àwọn àfikún àrà ọ̀tọ̀ tí ó ní ipa tààrà lórí dídára, ìdúróṣinṣin, àti àgbègbè iṣẹ́ náà. **Ẹ ṣé.**
+
+<a id="external-contributors-by-merged-pull-requests"></a>
 
 ### Àwọn olùkópa òde nípa àwọn pull request tí a ti dapọ̀
 
@@ -1831,6 +1940,8 @@ Bí iṣẹ́ ṣe ń wọ́lé sínú iṣẹ́ náà àti bí a ṣe ń pín �
 </table>
 
 <sub>A ṣe ìkànsí ní 2026-11-16 15:55:12 UTC lórí <code>release/v3.8.54</code>, a sì tún ṣàyẹ̀wò rẹ̀ fún àwọn ìdàpọ̀ tó ṣẹ̀yìn ní 2026-11-17 00:12 UTC. Ìkànsí GitHub GraphQL tí a pín sí ojú-ìwé ní 10,685 PRs tí a dapọ̀: 4,399 láti ọ̀dọ̀ olùní ohun-ìpamọ́, 249 láti ọ̀dọ̀ Dependabot, 6 láti ọ̀dọ̀ àwọn bot/app mìíràn, àti <b>6,031 PR òde láti ọ̀dọ̀ àwọn olùkópa ọ̀tọ̀ọ̀tọ̀ 922</b>. “Àwọn ìlà tí a yí padà” jẹ́ àpapọ̀ àwọn àfikún àti ìyọkúrò GitHub, tí a kà ní 2026-11-17 fún gbogbo PR tí a kà sínú tábìlì yìí, ó sì pẹ̀lú àwọn fáìlì tí a ṣe jáde láìfọwọ́kan, lockfiles, catalogs, àwọn ìtumọ̀ àti ìwé àlàyé; ó jẹ́ ìyípadà àpapọ̀, kì í ṣe LOC tí a kọ. 46 nínú àwọn PR 2,716 tó wà nínú tábìlì yìí ròyìn àwọn ìyàtọ̀ GitHub tó ju ìlà 500,000 lọ (fún àpẹẹrẹ #13399, àfikún provider kan ṣoṣo, ṣe àkójọ àwọn fáìlì 2,347 tí a yí padà), èyí sì ń pọ̀ sí àwọn àpapọ̀ kan lókè. A ṣètò àwọn ipò tó dọ́gba pọ̀.</sub>
+
+<a id="github-attributed-commits"></a>
 
 ### Àwọn commit tí GitHub fi sílẹ̀ fún àwọn olùkópa
 
@@ -1979,6 +2090,8 @@ Bí iṣẹ́ ṣe ń wọ́lé sínú iṣẹ́ náà àti bí a ṣe ń pín �
 
 <br/>
 
+<a id="sponsors"></a>
+
 ## Àwọn Olùgbọ́wọ́
 
 <div align="center">
@@ -2100,6 +2213,8 @@ Bí iṣẹ́ ṣe ń wọ́lé sínú iṣẹ́ náà àti bí a ṣe ń pín �
 
 <div align="center">
 
+<a id="1200-contributors"></a>
+
 ## Àwọn Olùkópa 1,200+
 
 </div>
@@ -2107,6 +2222,8 @@ Bí iṣẹ́ ṣe ń wọ́lé sínú iṣẹ́ náà àti bí a ṣe ń pín �
 [![Contributors](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
 <sub>A ṣe àyẹ̀wò rẹ̀ ní 2026-11-17 ní <code>release/v3.8.54</code> commit <code>a9539085bd</code> (àwọn commit 13,520, ìtàn kíkún): <b>àwọn ìdánimọ̀ Git ènìyàn 1,317 tí a ṣe ìṣọ̀kan</b> — 943 hàn gẹ́gẹ́ bí àwọn òǹkọ̀wé commit (pẹ̀lú olùtọ́jú) àti 374 hàn nìkan nínú àwọn trailer <code>Co-authored-by</code> pàtó. Ìkà yìí máa ń lo <code>.mailmap</code>, ó máa ń fi àwọn àdírẹ́sì e-mail wé ara wọn láìka ọ̀rọ̀ ńlá àti kékeré sí, ó sì máa ń so àwọn àdírẹ́sì GitHub noreply oní nọ́mbà àti aláìní nọ́mbà pọ̀ nìkan nígbà tí wọ́n bá ń ṣàpèjúwe handle kan náà; ó yọ àwọn ìdánimọ̀ bot/agent/service/placeholder 138 àti àwọn iye trailer tí kì í ṣe àdírẹ́sì e-mail kúrò, kò sì máa ń so àwọn àdírẹ́sì e-mail àràádọ́ta pọ̀ nìkan nítorí pé àwọn orúkọ tí wọ́n fi hàn jọra. Nọ́mbà ìṣáájú (1,074 ní <code>1c7135e0fb</code>) ni a díwọ̀n lórí ìtàn kan tí ó ní àwọn commit 7,972 nínú 12,041 commit ti commit yẹn nìkan; fífi ọ̀nà yìí tún ṣiṣẹ́ lórí ìtàn kíkún ti <code>1c7135e0fb</code> fún wa ní 1,235, nítorí náà ìbísí náà láti ìgbà yẹn wá láti ọ̀dọ̀ àwọn olùkópa tuntun, kì í ṣe láti ọ̀dọ̀ ọ̀nà tí ó túbọ̀ rọrùn. Àwòrán tó wà lókè yìí jẹ́ àbájáde GitHub Contributors API (àwọn ìdánimọ̀ 944), ó sì fi ojú díẹ̀ hàn ju ìkànìyàn Git lọ.</sub>
+
+<a id="how-to-contribute"></a>
 
 ### Bí A Ṣe Lè Kópa
 
@@ -2119,6 +2236,8 @@ Bí iṣẹ́ ṣe ń wọ́lé sínú iṣẹ́ náà àti bí a ṣe ń pín �
 
 Wo [CONTRIBUTING.md](CONTRIBUTING.md) fún àwọn ìlànà ẹ̀kúnrẹ́rẹ́.
 
+<a id="releasing-a-new-version"></a>
+
 ### Bí A Ṣe Lè Tújáde Ẹ̀dà Tuntun
 
 ```bash
@@ -2130,6 +2249,8 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 <br/>
 
 <div align="center">
+
+<a id="stars"></a>
 
 ## Àwọn Ìràwọ̀
 
@@ -2160,11 +2281,15 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
+<a id="acknowledgments"></a>
+
 ## Àwọn ìdúpẹ́
 
 OmniRoute dúró lórí èjìká àwọn òmìrán. Ó bẹ̀rẹ̀ gẹ́gẹ́ bí ẹ̀ka **[9router](https://github.com/decolua/9router)** àti ìyípadà TypeScript ti iṣẹ́ Go **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** — láti ibẹ̀, gbogbo ètò abẹ́lẹ̀ tó wà nísàlẹ̀ ni iṣẹ́ orísun-ìmọ̀ kan tí ó ti dé ibẹ̀ ṣáájú ṣe ìmísí fún. Ọ̀kọ̀ọ̀kan wọn ló ṣe àfọwọ́kọ pàtàkì kan nínú OmniRoute. Èyí ni ọ̀nà wa láti dúpẹ́ lọ́wọ́ gbogbo wọn. 🙏
 
 > ⭐ àwọn iye ìràwọ̀ tí GitHub REST API jẹ́rìí sí ní November 16, 2026 — ẹ lọ fún àwọn iṣẹ́ wọ̀nyí ní ìràwọ̀. Àwọn iye wọ̀nyí jẹ́ àwòrán pàtó ti ọjọ́ yẹn, wọ́n sì máa yípadà lọ́nà àdánidá. GrokBridge dá HTTP 404 padà ní ọjọ́ yẹn; a ti pa ìtọ́kasí rẹ̀ mọ́.
+
+<a id="lineage--gateway"></a>
 
 ### Ìran àti ẹnu-ọ̀nà
 
@@ -2186,6 +2311,8 @@ OmniRoute dúró lórí èjìká àwọn òmìrán. Ó bẹ̀rẹ̀ gẹ́gẹ́
   <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>A ṣe ìwádìí ìmúlò Grok Web àkọ́kọ́ rẹ̀ àti àgbékalẹ̀ upstream HTTP/browser rẹ̀; ọ̀nà HTTP tààrà rẹ̀ wá láti GrokProxy, nítorí náà a kò sọ pé a gbé kóòdù rẹ̀ mìíràn wọlé.</td></tr>
 </table>
 
+<a id="context--token-compression--engines"></a>
+
 ### Àyíká àti ìkọ́pọ̀ token — àwọn ẹ́ńjìnnì
 
 <table>
@@ -2199,6 +2326,8 @@ OmniRoute dúró lórí èjìká àwọn òmìrán. Ó bẹ̀rẹ̀ gẹ́gẹ́
   <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>Ọgbọ́n YAGNI-coder “lazy senior dev” tó gbajúmọ̀ — ó fún <b>less-code</b> Output Style wa ní ìmísí: ìtọ́sọ́nà smallest-working-change tí ń gé code _generated_ kúrò (ẹ̀ka output-axis tó bá prose ṣókí Caveman mu).</td></tr>
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>Ọ̀nà ìdáhùn action-first, tó bá àwọn ènìyàn ADHD mu, ni a mú bá output style ṣókí OmniRoute mu ní àwọn èdè márùn-ún.</td></tr>
 </table>
+
+<a id="compact-formats-token-research--code-aware-tooling"></a>
 
 ### Àwọn ọna kika kúkúrú, ìwádìí token àti àwọn irinṣẹ́ tó mọ̀ code
 
@@ -2219,6 +2348,8 @@ OmniRoute dúró lórí èjìká àwọn òmìrán. Ó bẹ̀rẹ̀ gẹ́gẹ́
   <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>Ohun èlò TypeScript Compiler API — ó fún yíyọ comment kúrò nípasẹ̀ parser wa ní ìmísí, láì ba string, template àti regex literals jẹ́.</td></tr>
 </table>
 
+<a id="memory--rag"></a>
+
 ### Iranti àti RAG
 
 <table>
@@ -2228,6 +2359,8 @@ OmniRoute dúró lórí èjìká àwọn òmìrán. Ó bẹ̀rẹ̀ gẹ́gẹ́
   <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>Ìpínlẹ̀ ProblemMap ti àwọn irú ìkùnà RAG/LLM 16 tó máa ń ṣẹlẹ̀ léraléra — ó jẹ́ èdè àpapọ̀ nínú ìtọ́sọ́nà yíyanjú ìṣòro wa.</td></tr>
 </table>
 
+<a id="traffic-inspection-mitm--transparent-proxy"></a>
+
 ### Àyẹ̀wò ìrìnàjò, MITM àti aṣojú aláfihàn
 
 <table>
@@ -2235,6 +2368,8 @@ OmniRoute dúró lórí èjìká àwọn òmìrán. Ó bẹ̀rẹ̀ gẹ́gẹ́
   <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>Ìdènà àti ìtúpalẹ̀ MITM ti ìrìnàjò olùrànlọ́wọ́-kíkóòdù ↔ LLM ló ṣe ìtọ́sọ́nà fún àwọn ohun tí Traffic Inspector nílò ní ìbẹ̀rẹ̀. Àwọn module mẹ́rin tí a ti yọ jáde tẹ́lẹ̀ — ìṣọ̀kan SSE, ìṣe àgbékalẹ̀ ìjíròrò déédéé, ìbojú aṣírí àti ìmótótó akọsórí — ti rọ́pò pẹ̀lú àwọn ìmúlò clean-room olómìnira tí a gbé karí àwọn ìlànà protocol gbogbogbòò. Àwọn ojú ìbáṣepọ̀ host-passthrough méjì (<code>passthrough.ts</code> àti <code>_internal/bypass.cjs</code>) ṣì jẹ́ àwọn ìmúlò inú OmniRoute tí a pín sọ́tọ̀; a kò tún kọ́ wọn gẹ́gẹ́ bí ara ìrọ́pò yẹn.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Ìdarí aṣojú fún ìlànà kọ̀ọ̀kan láìfihàn — ó fún ìparí MITM tó dáàbò bo kúrò nínú ìjàmbá, àkókò-dídúró socket, ìdánimọ̀ process nípasẹ̀ <code>/proc</code> àti ìmúṣẹ́ TPROXY ní ìmísí.</td></tr>
 </table>
+
+<a id="model-data-observability--ui"></a>
 
 ### Data model, àkíyèsí iṣẹ́ àti ojú ìfihàn
 
@@ -2249,12 +2384,16 @@ OmniRoute dúró lórí èjìká àwọn òmìrán. Ó bẹ̀rẹ̀ gẹ́gẹ́
   <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Ó pèsè àwọn flag SVG tí MIT fún ní ìwé-àṣẹ, tí README language selector ń lò.</td></tr>
 </table>
 
+<a id="security"></a>
+
 ### Ààbò
 
 <table>
   <tr><th align="left">Iṣẹ́ akanṣe</th><th align="center">⭐</th><th align="left">Bí ó ṣe fún OmniRoute ní ìmísí</th></tr>
   <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Àtòjọ tí a ti yan dáadáa ti àwọn ìkàwé tó ní ààbò gẹ́gẹ́ bí àṣàyàn àkọ́kọ́, tó ń darí àwọn yíyan ààbò wa (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
+
+<a id="complementary-tools"></a>
 
 ### Àwọn irinṣẹ́ àfikún
 
@@ -2267,9 +2406,11 @@ OmniRoute dúró lórí èjìká àwọn òmìrán. Ó bẹ̀rẹ̀ gẹ́gẹ́
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Ó ṣàfihàn quota surface Grok Build; OmniRoute sì wá ṣàyẹ̀wò ó, ó sì tún wire format alààyè ṣe ní òmìnira.</td></tr>
 </table>
 
+<a id="license"></a>
+
 ## Iwe-aṣẹ
 
-MIT License - wo [LICENSE](LICENSE) fún àwọn àlàyé.
+MIT License - wo [LICENSE](../../../LICENSE) fún àwọn àlàyé.
 
 ---
 
@@ -2277,7 +2418,7 @@ MIT License - wo [LICENSE](LICENSE) fún àwọn àlàyé.
 
 **[⬆ Padà sí òkè](#omniroute--the-free-ai-gateway)** · A fi ❤️ ṣe é fún àwùjọ AI orísun-ìmọ̀.
 
-<sub>Ẹni tó dá a sílẹ̀ ni <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Diego Souza ló dá a sílẹ̀ pẹ̀lú <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Ìwé-aṣẹ MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions ti ṣiṣẹ́ fún Ìbéèrè àti Ìdáhùn àwùjọ -->

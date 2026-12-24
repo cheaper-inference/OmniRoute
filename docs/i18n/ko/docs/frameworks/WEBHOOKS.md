@@ -23,12 +23,36 @@ OmniRoute 플랫폼 이벤트에서 HTTP webhooks를 실행할 수 있습니다.
 | `proxy.pool.exhausted`    | 프록시 풀 범위의 모든 구성원은 별도로 설정됩니다.                                  |
 | `provider.reset_redeemed` | 자동 적용 은행 재설정은 재설정 크레딧 또는 Claude 주간 세션 재설정을 사용했습니다. |
 | `provider.exhausted`      | 공급자의 모든 계정이 냉각 중입니다(공급자당 최대 10분마다 한 번).                  |
+| `connection.auth_failed`  | 한 계정이 인증에 실패했거나 재인증이 필요함(명시적 가입 필요)                      |
 | `token.refresh_failed`    | 공급자 연결에 대한 OAuth 토큰 새로 고침이 실패합니다(명시적 구독 필요).            |
 | `test.ping`               | 테스트 엔드포인트에서 사용되는 합성 이벤트                                         |
 
 구독은 표준 이벤트에 대해 `"*"` 허용합니다. `"*"` 로 구독할 때를 포함하여 OAuth 새로 고침 알림을 받으려면 `"token.refresh_failed"` 명시적으로 추가하세요. 새로 고침 경고에는 공급자, 연결 ID 및 고정 `refresh_failed` 분류가 포함됩니다. 자격 증명 및 업스트림 오류 세부 정보는 제외됩니다.
 
 > 참고: 디스패처 API 연결되어 있지만 `test.ping` 아닌 일부 이벤트에 대한 프로덕션 호출 사이트는 여전히 시작 중입니다. 현재 릴리스에서 디스패처를 호출하는 경로를 확인하려면 `grep dispatchEvent` 확인하세요.
+
+### `connection.auth_failed`
+
+인증에 실패한 공급자 풀의 한 계정(연결)의 이름을 지정하므로 운영자는 취소된 로그인에 대해 알게 되고 라우터는 다른 계정의 클라이언트에 계속 서비스를 제공합니다. 두 소스에서 보냅니다.
+
+- `stage: "request"`: 실시간 요청에서 이 계정에 대한 401/403 인증 결과가 나왔고 라우터가 이동했습니다. 계정당 최대 10분마다 한 번만 허용됩니다. 토큰이 제때에 새로 고쳐지고 재시도에 성공한 요청은 아무것도 보내지 않습니다.
+- `needsReauth: true`: 계정 상태가 `expired` 로 이동했습니다(거부된 새로 고침 토큰, 누락된 새로 고침 토큰, 취소된 로그인). 에피소드당 한 번 전송되며 중복이 제거되지 않습니다. `stage` 라이브 요청이 계정을 파킹할 때 `"request"` 이고 백그라운드 새로 고침 및 상태 확인을 위해 `"refresh"` 입니다. 은퇴한 공급자는 보고되지 않습니다.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` 는 연결의 표시 이름 또는 마스킹된 이메일입니다. `code` 는 짧은 기계 코드입니다(업스트림 오류 코드 또는 OmniRoute 의 오류 클래스). 자유 텍스트가 삭제됩니다. 페이로드는 토큰, 새로 고침 토큰 또는 업스트림 응답 본문을 전달하지 않습니다.
+
+`token.refresh_failed` 와 마찬가지로 이 이벤트는 `*` 구독에 포함되지 않습니다. 웹후크는 이벤트 목록 이름이 `connection.auth_failed` 인 경우에만 이를 수신합니다.
 
 ## 건축학
 

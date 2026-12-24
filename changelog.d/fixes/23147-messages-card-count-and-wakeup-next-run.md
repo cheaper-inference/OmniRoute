@@ -1,1 +1,0 @@
-- The Endpoint page shows the chat model count on the Messages card, and editing a scheduled Codex wakeup without changing its schedule keeps the next run instead of pushing it forward (thanks @JxnLexn).

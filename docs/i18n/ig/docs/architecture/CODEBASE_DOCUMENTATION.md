@@ -280,9 +280,9 @@ Bubata data mgbe niile, mmekọrịta, OAuth, nka, ebe nchekwa, wdg site na modu
 | `resilience/`     | ntọala `settings.ts` — maka mgbaji sekit, jụrụ oyi, mkpọchi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `runtime/`        | Nchọpụta njirimara oge ojiri agba                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `services/`       | Embedded services framework: `ServiceSupervisor.ts` (generic child-process supervisor with operation lock, ring buffer, health checker), `bootstrap.ts` (process-level registration and auto-start), `registry.ts` (tool → supervisor map), `apiKey.ts` (AES-256-GCM key store), `modelSync.ts` (periodic model sync), `ringBuffer.ts` (5 MB circular log buffer), `healthCheck.ts` (HTTP health probe), `types.ts`, `embedWsProxy.ts` (WebSocket proxy), `installers/{ninerouter,cliproxy}.ts`. See `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                         |
+| `services/`       | Embedded services framework: `ServiceSupervisor.ts` (generic child-process supervisor with operation lock, ring buffer, health checker), `bootstrap.ts` (process-level registration and auto-start), `registry.ts` (tool → supervisor map), `apiKey.ts` (AES-256-GCM key store), `modelSync.ts` (periodic model sync), `ringBuffer.ts` (5 MB circular log buffer), `healthCheck.ts` (HTTP health probe), `types.ts`, `embedWsProxy.ts` (WebSocket proxy), `installers/{ninerouter,cliproxy}.ts`. Lee `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                         |
 | `agentSkills/`    | Agent Skills katalọgụ + generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → dere `skills/{id}/SKILL.md`), `openapiParser.ts` (wepụtara REST njedebe site na OpenAPI spec), `cliRegistryParser.ts` (wepụ CLI subcommands si bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchemaGenerateBodySchema, `types.ts`,AgentSkillSkillMarkdownSkillCoverageGeneratorReport). Eji ụzọ REST (`/api/agent-skills/*`), ngwaọrụ MCP (`omniroute_agent_skills_*`) na A2A nka `list-capabilities`. Lee [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Usoro nka: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, gbakwunyere `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `skills/`         | Usoro nka: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `spend/`          | `batchWriter.ts` (dee-n'azụ ihe nchekwa)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `sync/`           | `bundle.ts`, `tokens.ts` (mmekọrịta igwe ojii)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `system/`         | Ndị inyeaka ọkwa sistemụ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -326,7 +326,7 @@ Tebụl ndị emepụtara n'ofe mbugharị (ngụkọta 123):
 
 Ọrụ ngalaba na nkwekọrịta nyocha. A na-akpọ ụfọdụ modul site na ụzọ arịrịọ ndụ; ndị ọzọ na-anọgide naanị nkwekọrịta. Echela na akwụkwọ ndekọ aha a enweghị I/O ma ọ bụ na ịgbanwe modul ọ bụla na-emetụta ụzọ mmepụta ihe.
 
-Elu amụma dị ndụ bụ `src/shared/utils/apiKeyPolicy.ts` na `src/sse/handlers/chat/resolvedModelPolicy.ts`. Iji `open-sse/services/combo.ts` na-ejizi mkpokọta ndụ yana mkpebi ebumnuche. Nkwekọrịta `policyEngine.ts` na `comboResolver.ts` a nwalere, yana `src/lib/container.ts`, abụghị wiring nke ụzọ arịrịọ nkata nyocha. Debe ha iche na elu ndị ahụ na-arụ ọrụ mgbe ị na-eme atụmatụ mgbanwe ntụgharị.
+Elu amụma dị ndụ bụ `src/shared/utils/apiKeyPolicy.ts` na `src/sse/handlers/chat/resolvedModelPolicy.ts`. Iji `open-sse/services/combo.ts` njikwa mkpokọta ndụ yana mkpebi ebumnuche. Nkwekọrịta `policyEngine.ts` na `comboResolver.ts` a nwalere, yana `src/lib/container.ts`, abụghị wiring nke ụzọ arịrịọ nkata nyocha. Debe ha iche na elu ndị ahụ na-arụ ọrụ mgbe ị na-eme atụmatụ mgbanwe ntụgharị.
 
 | Faịlụ                                      | Ebumnuche                              |
 | ------------------------------------------ | -------------------------------------- |
@@ -394,28 +394,28 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Onye njikwa             | Ebumnuche                                                                        |
-| ----------------------- | -------------------------------------------------------------------------------- |
-| `chatCore.ts`           | Pipeline nkata bụ isi (nchekwa, oke ọnụego, ụzọ mgbagharị combo, izipu onye ọrụ) |
-| `responsesHandler.ts`   | OpenAI Azịza API ebe ntinye                                                      |
-| `embeddings.ts`         | Ntinye                                                                           |
-| `imageGeneration.ts`    | Ọgbọ onyonyo                                                                     |
-| `audioSpeech.ts`        | Ederede-gaa-okwu                                                                 |
-| `audioTranscription.ts` | Okwu-na-ederede                                                                  |
-| `videoGeneration.ts`    | Ọgbọ vidiyo                                                                      |
-| `musicGeneration.ts`    | Ọgbọ egwu                                                                        |
-| `rerank.ts`             | Ntughari                                                                         |
-| `moderations.ts`        | Imeru ihe n'ókè                                                                  |
-| `search.ts`             | Ọchụchọ webụ                                                                     |
-| `sseParser.ts`          | SSE ihe omume                                                                    |
-| `usageExtractor.ts`     | Wepụ ọnụ ọgụgụ token na iyi dị n'elu                                             |
-| `responseSanitizer.ts`  | Mkpọtụ ndị na-eweta mgbawa                                                       |
-| `responseTranslator.ts` | Gluu n'etiti nzaghachi onye na-eweta na oyi akwa ntụgharị                        |
+| Onye njikwa             | Ebumnuche                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| `chatCore.ts`           | Pipeline mkparịta ụka bụ isi (nchekwa, oke ọnụego, ụzọ ụzọ combo, izipu onye ọrụ) |
+| `responsesHandler.ts`   | OpenAI Azịza API ebe ntinye                                                       |
+| `embeddings.ts`         | Ntinye                                                                            |
+| `imageGeneration.ts`    | Ọgbọ onyonyo                                                                      |
+| `audioSpeech.ts`        | Ederede-gaa-okwu                                                                  |
+| `audioTranscription.ts` | Okwu-na-ederede                                                                   |
+| `videoGeneration.ts`    | Ọgbọ vidiyo                                                                       |
+| `musicGeneration.ts`    | Ọgbọ egwu                                                                         |
+| `rerank.ts`             | Ntughari                                                                          |
+| `moderations.ts`        | Imeru ihe n'ókè                                                                   |
+| `search.ts`             | Ọchụchọ webụ                                                                      |
+| `sseParser.ts`          | SSE ihe omume                                                                     |
+| `usageExtractor.ts`     | Wepụ ọnụ ọgụgụ token na iyi dị n'elu                                              |
+| `responseSanitizer.ts`  | Mkpọtụ nke ndị na-eweta mgbawa                                                    |
+| `responseTranslator.ts` | Gluu n'etiti nzaghachi onye na-eweta na oyi akwa ntụgharị                         |
 
 ### 4.2 `open-sse/executors/`
 
@@ -423,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (shared identity helper) and `index.ts` (registry).
 
-> Mara: Ndị na-enye ndị na-edepụtaghị ebe a bụ ndị `default.ts` na-eje ozi site na iji onye mmebe OpenAI dakọtara. Katalọgụ ndị na-eweta ihe zuru oke (ndị na-enye 541) bi na `src/shared/constants/providers.ts`.
+> Mara: Ndị na-enye ndị na-edepụtaghị ebe a bụ ndị `default.ts` na-eje ozi site na iji onye mmebe OpenAI dakọtara. Katalọgụ ndị na-eweta ọrụ (541 na-enye) bi na `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -461,9 +461,9 @@ Isi ihe (ndepụta zuru ezu n'okpuru `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 pụrụ iche ngwaọrụ** wired na `server.ts` (45 canonical na `schemas/tools.ts` + ebe nchekwa, nkà, GitHub-nkà, ọdọ mmiri, gamification, plugin, Notion, Obsidian, local-corpus na mkpakọ modul — union nke `countUniqueMcpTools` gụrụ).
+- **Ngwa** wired na `server.ts`: canonical set in `schemas/tools.ts` gbakwunyere ebe nchekwa, nka, nka onye nnọchite anya, GitHub-nkà, ọdọ mmiri, gamification, ngwa mgbakwunye, Notion, Obsidian, mpaghara-corpus, mkpakọ na modul Rosebud. `countUniqueMcpTools` na-agụ aha ngwa ọrụ ọ bụla otu ugboro.
 - **3 njem** : stdio, HTTP Streamable, SSE.
-- **33 scopes** manyere na oge ojiri gaa ndepụta — base na `src/shared/constants/mcpScopes.ts`, set zuru ezu bụ njikọ nke scopes nke modul ngwaọrụ ọ bụla kwupụtara.
+- **Oke** na-amanye n'oge ọsọ ọsọ: ndepụta ntọala dị na `src/shared/constants/mcpScopes.ts`, na nhazi zuru ezu bụ njikọ nke scopes kwupụtara site na modul ngwá ọrụ ọ bụla.
 - Tebụl nyocha: `mcp_tool_audit` (nke `audit.ts` bi na ya).
 - Faịlụ: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, gbakwunyere ule n'okpuru `__tests__/`.
 - Hụ [MCP-SERVER.md](../frameworks/MCP-SERVER.md) maka katalọgụ akụrụngwa zuru ezu.
@@ -474,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-`requestLogger.ts` `cacheControlPolicy.ts` `kieTask.ts` `tlsClient.ts` maka mgbasa `urlSanitize.ts` na ndị na- `bypassHandler.ts` aka: `stream.ts` `logger.ts` `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts` `ollamaTransform.ts` `streamReadiness.ts` `proxyDispatcher.ts` `sseHeartbeat.ts` `proxyFetch.ts` `networkProxy.ts` `awsSigV4.ts` `cursorVersionDetector.ts` `cursorAgentProtobuf.ts` `progressTracker.ts` `comfyuiClient.ts` `cors.ts` `aiSdkCompat.ts` `error.ts` `thinkTagParser.ts` `sleep.ts` `usageTracking.ts`.
+`requestLogger.ts` `cacheControlPolicy.ts` `kieTask.ts` `tlsClient.ts` maka mgbasa `urlSanitize.ts` na ndị na- `bypassHandler.ts` aka: `stream.ts` `logger.ts` `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts` `ollamaTransform.ts` `streamReadiness.ts` `proxyDispatcher.ts` `proxyFetch.ts` `sseHeartbeat.ts` `networkProxy.ts` `awsSigV4.ts` `cursorVersionDetector.ts` `cursorAgentProtobuf.ts` `progressTracker.ts` `comfyuiClient.ts` `cors.ts` `aiSdkCompat.ts` `error.ts` `thinkTagParser.ts` `sleep.ts` `usageTracking.ts`.
 
 ---
 

@@ -31,12 +31,12 @@ Om du upptäcker en säkerhetsbrist i OmniRoute, vänligen rapportera det på et
 
 ## LTS supportfönster (v3.9.x)
 
-Efter 3.8.59 är nästa version** 3.9.0** , som öppnar den långsiktiga supportlinjen på `stable/v3` -grenen (se [`ROADMAP.md`](ROADMAP.md) → "Fas 3 — v3.9.0 LTS").
+Efter 3.8.59 är nästa version** 3.9.0** , som öppnar den långsiktiga supportlinjen på `stable/v3` -grenen (se [`ROADMAP.md`](../../../ROADMAP.md) → "Fas 3 — v3.9.0 LTS").
 
 - **Vad `stable/v3` tar emot:** buggfixar, säkerhetskorrigeringar och leverantörsuppdateringar. Nya funktioner går till v4-kanalen; LTS linjen är stabilitet först. `npm install omniroute` ( `latest` dist-taggen) stannar på v3 under hela v4-cykeln.
-- **Fönsterlängd:** `stable/v3` tar emot** säkerhetskorrigeringar och kritiska regressioner i 12 månader efter 3.9.0-klippet, eller till 90 dagar efter att v4.0.0 har publicerats som `latest` — beroende på vilket som inträffar senare** . Det resulterande slutdatumet registreras i 3.9.0 release notes och i [`ROADMAP.md`](ROADMAP.md) när klippet sker.
+- **Fönsterlängd:** `stable/v3` tar emot** säkerhetskorrigeringar och kritiska regressioner i 12 månader efter 3.9.0-klippet, eller till 90 dagar efter att v4.0.0 har publicerats som `latest` — beroende på vilket som inträffar senare** . Det resulterande slutdatumet registreras i 3.9.0 release notes och i [`ROADMAP.md`](../../../ROADMAP.md) när klippet sker.
 - **Rapportera en sårbarhet i LTS raden:** samma kanal som alla andra versioner — en privat [GitHub säkerhetsrådgivning](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), aldrig ett offentligt problem. Säg vilken version du testade (till exempel `3.9.2`); fixar landar på `stable/v3` och vidareporteras till v4.
-- **Säkerhetsbaslinje vid LTS cut:** uppmätt skannertillstånd, ruttskyddsbevis och offentliga bevis registreras i [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Säkerhetsbaslinje vid LTS cut:** uppmätt skannertillstånd, ruttskyddsbevis och offentliga bevis registreras i [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -236,7 +236,7 @@ Dessa regler upprätthålls av verktyg och granskare:
 
 Den publicerade npm-artefakten `omniroute` paketerar Next.js-bygget med `output: "standalone"`, vilket innebär att varje route-hanterare — inklusive dokumenterade privilegierade funktioner (MITM, Zed-import, Cloud Sync, inbäddad tjänsteövervakare) — hamnar i minifierade fragment under `.next/server/*.js`. Heuristiska skannrar för leveranskedjan mönstermatchar ofta dessa fragment mot signaturer för skadlig kod.
 
-Skannerkonfigurationen vi använder finns i [`socket.yml`](socket.yml) i lagringsplatsens rot (Socket.dev GitHub App-format v2 — se
+Skannerkonfigurationen vi använder finns i [`socket.yml`](../../../socket.yml) i lagringsplatsens rot (Socket.dev GitHub App-format v2 — se
 <https://docs.socket.dev/docs/socket-yml>). Den exkluderar uttryckligen
 kataloger som inte distribueras (`tests/`, `_tasks/`, `_references/`, `_ideia/`,
 `_mono_repo/`, `docs/` osv.), så att skannern endast rapporterar kodvägar som

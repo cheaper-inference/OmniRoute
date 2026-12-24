@@ -6,49 +6,146 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute ဒက်ရှ်ဘုတ်" width="820"/>
-</picture>
-
-<br/>
-<br/>
+<a id="omniroute--the-free-ai-gateway"></a>
 
 # OmniRoute — အခမဲ့ AI Gateway
 
 **[Diego Souza](https://github.com/diegosouzapw) မှ ဖန်တီးထားသည်**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — ကုဒ်ရေးသားခြင်းကို ဘယ်တော့မှ မရပ်လိုက်ပါနှင့်။ AI tool တစ်ခုတည်း → provider 412 ခု — အခမဲ့ကမ်းလှမ်းချက်ရှိသည့် provider 130 ကျော် — endpoint တစ်ခုတည်းမှတစ်ဆင့်။ Claude Code၊ Codex၊ Cursor၊ Cline၊ Copilot နှင့် Antigravity တို့ကို auto-fallback ဖြင့် FREE Claude / GPT / Gemini အဖြစ် အသုံးပြုနိုင်သည်။ RTK + Caveman stacked compression သည် token 15–95% (ပျမ်းမျှ ~89%) ချွေတာပေးသဖြင့် ကန့်သတ်ချက်များကို ဘယ်တော့မှ မထိပါ။ AI provider 412 ခု · အခမဲ့ကမ်းလှမ်းချက်ရှိသည့် provider 130 ကျော် · routing strategy 22 ခု · စတင်ရန် $0။ လစဉ် အခမဲ့ token ~11.7B — catalog row တစ်ကြောင်းချင်းစီကို ပေါင်းတွက်ထားပြီး ကုန်ဆုံးသွားသော offer များပါဝင်သည်။ shared quota တစ်ခုချင်းစီကို တစ်ကြိမ်သာတွက်လျှင် လစဉ် ~111M ဖြစ်သည်။"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — ကုဒ်ရေးသားခြင်းကို ဘယ်တော့မှ မရပ်လိုက်ပါနှင့်။ AI tool တိုင်း → provider 541 ခု — အခမဲ့ကမ်းလှမ်းချက်ရှိသည့် 140+ ခု — endpoint တစ်ခုတည်းမှတစ်ဆင့်။ Claude Code၊ Codex၊ Cursor၊ Cline၊ Copilot နှင့် Antigravity တို့ကို အလိုအလျောက် fallback ဖြင့် အခမဲ့ Claude / GPT / Gemini သို့ ချိတ်ဆက်ပေးသည်။ RTK + Caveman အဆင့်ဆင့် compression ကြောင့် token 15–95% (~89% ပျမ်းမျှ) သက်သာပြီး limit များကို ဘယ်တော့မှ မထိပါ။ AI provider 541 ခု · အခမဲ့ကမ်းလှမ်းချက်ရှိသည့် 140+ ခု · routing strategy 22 ခု · စတင်ရန် $0။ catalog row တိုင်း၊ အဆုံးသတ်ပြီးသော offer များအပါအဝင် ပေါင်းလဒ်ဖြင့် တစ်လလျှင် အခမဲ့ token ~11.8B"/>
+
+<br/>
+
+**တစ်လလျှင် အခမဲ့ token ~11.8B\*။ provider 541 ခု၊ အခမဲ့အသုံးပြုခွင့်ရှိသည့် 78 ခု။ ကွဲပြားသော အခမဲ့ model 311 ခု။**
+
+OmniRoute သည် AI provider ဒါဇင်များစွာ၏ အခမဲ့ tier များကို သင့် paid key များနှင့် custom OpenAI-compatible သို့မဟုတ် Anthropic endpoint များအပြင် `/v1` API တစ်ခုတည်း၏နောက်တွင် စုစည်းပေးသည်။ Request တစ်ခုချင်းစီအတွက် route တစ်ခုကို ရွေးချယ်ပြီး provider တစ်ခုက ၎င်း၏ limit ကို ထိသွားသည့်အခါ နောက် provider သို့ ပြောင်းရွှေ့ပေးသည်။ Quota တိုင်းကို ခြေရာခံပေးသဖြင့် မည်မျှကျန်ရှိသည်ကို သိနိုင်ပြီး prompt compression ကြောင့် quota တစ်ခုချင်းစီကို ပိုမိုကြာရှည်အသုံးပြုနိုင်သည်။ အားလုံးသည် အခမဲ့ဖြစ်ပြီး open source ဖြစ်သည်။
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../screenshots/MainOmniRoute-dark.png">
+  <img src="../../screenshots/MainOmniRoute.png" alt="OmniRoute ဒက်ရှ်ဘုတ်" width="820"/>
+</picture>
+
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="../../../public/images/omniroute-video.jpg" alt="OmniRoute ဗီဒီယိုကို ကြည့်ရှုရန်" width="820"/>
+</a>
+
+[![npm ဗားရှင်း](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![တစ်လလျှင် npm ဒေါင်းလုဒ်များ](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Docker pull များ](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![နောက်ဆုံးထုတ်ပြန်မှု](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![ထုတ်ပြန်မှု asset ဒေါင်းလုဒ်များ](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![ကြယ်များ](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![လိုင်စင်: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](../../../LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="../../assets/badges/npm.svg" height="48" alt="OmniRoute ကို npm ဖြင့် ထည့်သွင်းရန်"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="../../assets/badges/docker.svg" height="48" alt="OmniRoute ကို Docker ဖြင့် အသုံးပြုရန်"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/macos.svg" height="48" alt="OmniRoute ကို macOS အတွက် ဒေါင်းလုဒ်လုပ်ရန်"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/windows.svg" height="48" alt="OmniRoute ကို Windows အတွက် ဒေါင်းလုဒ်လုပ်ရန်"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/linux.svg" height="48" alt="OmniRoute ကို Linux အတွက် ဒေါင်းလုဒ်လုပ်ရန်"/></a>
+</p>
+
+<br/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## Third-Party အခမဲ့အဆင့်များတစ်လျှောက် လစဉ် အခမဲ့ Token ~11.7B\*
+## Third-Party အခမဲ့အဆင့်များတစ်လျှောက် လစဉ် အခမဲ့ Token ~11.8B\*
+
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute အခမဲ့ tier budget card။ catalog row တိုင်း၊ အဆုံးသတ်ပြီးသော offer များအပါအဝင် ပေါင်းလဒ်ဖြင့် တစ်လလျှင် အခမဲ့ token ~11.8B၊ shared quota တစ်ခုချင်းစီကို တစ်ကြိမ်သာ ရေတွက်လျှင် တစ်လလျှင် ~135M။ တစ်ကြိမ်တည်းရရှိသည့် signup credit များဖြင့် ပထမလတွင် ~266M အထိ ရရှိနိုင်သည်။ ထုတ်ပြန်ထားသော quota ရှိသည့် pool 34 ခုနှင့် အခမဲ့အသုံးပြုခွင့်ရှိသည့် catalog row 369 ခုကို endpoint တစ်ခုတည်း၏နောက်တွင် စုစည်းထားပြီး catalog ကို 2026-12-16 တွင် စစ်ဆေးထားသည်။ ဘားတွင် အမှန်တကယ်ကိန်းဂဏန်း မည်သည့်နေရာမှ ရရှိလာသည်ကို ပြသထားပြီး pool တစ်ခုလျှင် segment တစ်ခုစီ ပါဝင်သည်။ Signup credit များနှင့် token cap မရှိသော အခမဲ့ provider များကို သီးခြားစာရင်းပြုထားပြီး ထိုကိန်းဂဏန်းထဲသို့ ဘယ်တော့မှ မပေါင်းထည့်ပါ။ /dashboard/free-tiers တွင် အသုံးပြုပြီးသောနှင့် ကျန်ရှိသော token များကို တိုက်ရိုက်ကြည့်ရှုနိုင်သည်။"/>
 
 </div>
 
-> **ဤနေရာရှိ အရာအားလုံးသည် အခမဲ့ဖြစ်သည်။ ငွေပေးချေရန် paywall မရှိပါ။**<br/>
-> ★ [နှစ်သက်ပါက GitHub တွင် Star ပေးပါ](https://github.com/cheaper-inference/OmniRoute)
-
-အခြား catalog များသည် live data ကို အသုံးပြုခွင့်အတွက် တစ်နှစ်လျှင် US$ 19 မှ တစ်သက်တာအသုံးပြုခွင့်အတွက် US$ 49 အထိ ကောက်ခံကြသည်။ ဤနေရာတွင် အရာအားလုံးသည် အခမဲ့ဖြစ်သည်။ <sub>စျေးနှုန်းများကို 2026-11-18 တွင် စစ်ဆေးထားသည်။</sub>
-
-> **သင့်ကိုယ်ပိုင် provider account များကို ယူဆောင်လာပါ။** ဤအရာများသည် third-party အခမဲ့အဆင့်များဖြစ်ပြီး OmniRoute ထံမှ token ထောက်ပံ့ပေးခြင်း မဟုတ်ပါ။ Provider က တောင်းဆိုသည့်နေရာတွင် စာရင်းသွင်းပြီး အထောက်အထားများရယူကာ သင်အသုံးပြုနိုင်သည့် provider များကို ချိတ်ဆက်ပါ။ Provider တစ်ခုချင်းစီတွင် ကိုယ်ပိုင်ကန့်သတ်ချက်များ၊ ရရှိနိုင်မှုနှင့် စည်းမျဉ်းများ ရှိသည်။
->
-> အခမဲ့အဆင့်များကို ကိုယ်တိုင် စုပေါင်းအသုံးပြုခြင်းသည် SDK များစွာ၊ rate limit များစွာနှင့် မိမိတွင် မည်မျှကျန်ရှိသည်ကို ရှင်းလင်းစွာ မသိနိုင်ခြင်းတို့ကို ဖြစ်စေသည်။ OmniRoute သည် အခမဲ့အသုံးပြုခွင့်ရှိသည့် catalog row 296 ခုကို ထိန်းသိမ်းထားပြီး ထုတ်ပြန်ထားသော quota ရှိသည့် pool 26 ခုမှ အမှန်တကယ်ပမာဏကို တွက်ချက်သည်။ shared pool တစ်ခုချင်းစီကို တစ်ကြိမ်သာ တွက်ချက်ထားသည်။ ဒေသဆိုင်ရာ identity စစ်ဆေးမှု ပြီးမှသာ ဖွင့်ပေးသည့် quota များ (ယနေ့တွင် ModelScope) ကို သီးခြားဖော်ပြထားပြီး ဒေသဆိုင်ရာ identity အတည်ပြုမှုနောက်ကွယ်တွင် +~7M ရှိကာ အမှန်တကယ်ပမာဏထဲသို့ မည်သည့်အခါမျှ ထည့်သွင်းမည်မဟုတ်ပါ။ ကျန်ရှိသည့်အချက်အလက်များကို ဒက်ရှ်ဘုတ် (`/dashboard/free-tiers`) တွင် တွေ့နိုင်သည်။
-
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute အခမဲ့အဆင့်ဘတ်ဂျက်ကတ်။ လစဉ် အခမဲ့ token ~11.7B — catalog row တစ်ကြောင်းချင်းစီကို ပေါင်းတွက်ထားပြီး ကုန်ဆုံးသွားသော offer များပါဝင်သည်။ shared quota တစ်ခုချင်းစီကို တစ်ကြိမ်သာတွက်လျှင် လစဉ် ~111M ဖြစ်သည်။ ထုတ်ပြန်ထားသော quota ရှိသည့် pool 26 ခုနှင့် အခမဲ့အသုံးပြုခွင့်ရှိသည့် catalog row 296 ခုကို endpoint တစ်ခုတည်း၏နောက်ကွယ်တွင် ရရှိနိုင်ပြီး catalog ကို 2026-12-04 တွင် စစ်ဆေးထားသည်။ ဘားတွင် အမှန်တကယ်ပမာဏ မည်သည့်နေရာမှ ရရှိလာသည်ကို pool တစ်ခုလျှင် အပိုင်းတစ်ခုစီဖြင့် ပြထားသည်။ Signup credit များနှင့် token cap မရှိသည့် အခမဲ့ provider များကို သီးခြားစာရင်းပြုစုထားပြီး ထိုပမာဏထဲသို့ မည်သည့်အခါမျှ ထည့်သွင်းမည်မဟုတ်ပါ။ /dashboard/free-tiers တွင် အသုံးပြုပြီးသော token နှင့် ကျန်ရှိသော token အရေအတွက်များကို တိုက်ရိုက်ကြည့်ရှုနိုင်သည်။"/>
-
-<sub>\* catalog ထဲရှိ row တစ်ကြောင်းချင်းစီ၏ စုစုပေါင်းဖြစ်ပြီး အခမဲ့အဆင့် catalog များ တွက်ချက်သည့်နည်းအတိုင်း ကုန်ဆုံးသွားသော offer များလည်း ပါဝင်သည်။ shared quota တစ်ခုချင်းစီကို တစ်ကြိမ်သာတွက်လျှင် ယနေ့ provider တစ်ခုလျှင် account တစ်ခုဖြင့် တစ်လလျှင် ~111M ခန့် ရရှိနိုင်သည်။ [ကျွန်ုပ်တို့ တွက်ချက်ပုံ →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
-
+> **ဤနေရာရှိ အရာအားလုံးသည် အခမဲ့ဖြစ်သည်။ တိုက်ရိုက် catalog ကို GitHub star တစ်ခုတောင်းဆိုသည်။ အခြား catalog များမှာ တိုက်ရိုက် data အသုံးပြုခွင့်အတွက် တစ်နှစ်လျှင် US$ 19 မှ lifetime access အတွက် US$ 49 အထိ ကောက်ခံသည်။**
+> <br/>
+> <br/> **သင့်ကိုယ်ပိုင် provider account များကို ယူဆောင်လာပါ။** ဤအရာများသည် third-party အခမဲ့ tier များဖြစ်ပြီး OmniRoute ထံမှ token grant မဟုတ်ပါ။ Provider က တောင်းဆိုသည့်နေရာတွင် signup ပြုလုပ်ပြီး credential များရယူကာ သင်အသုံးပြုနိုင်သည့် provider များကို ချိတ်ဆက်ပါ။ Provider တစ်ခုချင်းစီက ၎င်း၏ limit၊ ရရှိနိုင်မှုနှင့် စည်းမျဉ်းစည်းကမ်းများကို ကိုယ်တိုင်သတ်မှတ်သည်။
 > live `/dashboard/free-tiers` စာမျက်နှာ၏ animated အကျဉ်းချုပ်။ ပမာဏတစ်ခုချင်းစီကို မည်သို့တွက်ချက်ထားသည်ကို ကြည့်ရန် **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**။
->
-> <sub>Catalog ကို 2026-12-04 တွင် နောက်ဆုံးစစ်ဆေးထားသည်။ ပမာဏများသည် နှစ်ဖက်စလုံးသို့ ပြောင်းလဲနိုင်သည်။ Provider တစ်ခုက အခမဲ့အဆင့်ကို ရပ်ဆိုင်းလိုက်ပါက အမှန်တကယ်အရေအတွက် လျော့ကျမည်။ အသစ်တစ်ခု ထပ်မံရရှိလာပါက တိုးလာမည်။ အထက်သို့ ဝိုင်းတက်ထားသည့် အကောင်းဆုံးဖြစ်နိုင်ခြေအခြေအနေကို မဟုတ်ဘဲ catalog မှ တွက်ချက်ထားသည့်အတိုင်းသာ ထုတ်ပြန်ထားသည်။</sub>
+> <br/> <sub>Catalog ကို 2026-12-16 တွင် နောက်ဆုံးစစ်ဆေးထားသည်။ ကိန်းဂဏန်းများသည် နှစ်ဖက်စလုံးသို့ ပြောင်းလဲနိုင်သည်။ Provider တစ်ခုက အခမဲ့ tier ကို အဆုံးသတ်လိုက်လျှင် အမှန်တကယ်ကိန်းဂဏန်း လျော့ကျသွားသည်။ အသစ်တစ်ခု ရောက်ရှိလာလျှင် တိုးလာသည်။ ကျွန်ုပ်တို့သည် catalog က တွက်ချက်ပေးသည့်အရာကိုသာ ထုတ်ပြန်ပြီး အကောင်းဆုံးဖြစ်နိုင်ခြေကို အပေါ်ဘက်သို့ round up လုပ်ထားခြင်း မပြုပါ။</sub>
+
+<br/>
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 ဘာသာစကား ၆၇ မျိုးဖြင့်</b>
+  <br/><br/>
+  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="အင်္ဂလိပ် (en)" title="အင်္ဂလိပ် (en)"></a>
+  <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ပေါ်တူဂီ — ဘရာဇီး (pt-BR)" title="ပေါ်တူဂီ — ဘရာဇီး (pt-BR)"></a>
+  <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ပေါ်တူဂီ (pt)" title="ပေါ်တူဂီ (pt)"></a>
+  <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="စပိန် (es)" title="စပိန် (es)"></a>
+  <a href="../fr/README.md"><img src="../../assets/flags/fr.svg" width="30" alt="ပြင်သစ် (fr)" title="ပြင်သစ် (fr)"></a>
+  <a href="../it/README.md"><img src="../../assets/flags/it.svg" width="30" alt="အီတလီ (it)" title="အီတလီ (it)"></a>
+  <a href="../de/README.md"><img src="../../assets/flags/de.svg" width="30" alt="ဂျာမန် (de)" title="ဂျာမန် (de)"></a>
+  <a href="../nl/README.md"><img src="../../assets/flags/nl.svg" width="30" alt="ဒတ်ခ်ျ (nl)" title="ဒတ်ခ်ျ (nl)"></a>
+  <a href="../ru/README.md"><img src="../../assets/flags/ru.svg" width="30" alt="ရုရှား (ru)" title="ရုရှား (ru)"></a>
+  <a href="../uk-UA/README.md"><img src="../../assets/flags/ua.svg" width="30" alt="ယူကရိန်း (uk-UA)" title="ယူကရိန်း (uk-UA)"></a>
+  <a href="../pl/README.md"><img src="../../assets/flags/pl.svg" width="30" alt="ပိုလန် (pl)" title="ပိုလန် (pl)"></a>
+  <a href="../cs/README.md"><img src="../../assets/flags/cz.svg" width="30" alt="ချက် (cs)" title="ချက် (cs)"></a>
+  <a href="../sk/README.md"><img src="../../assets/flags/sk.svg" width="30" alt="စလိုဗက် (sk)" title="စလိုဗက် (sk)"></a>
+  <a href="../ro/README.md"><img src="../../assets/flags/ro.svg" width="30" alt="ရိုမေးနီးယား (ro)" title="ရိုမေးနီးယား (ro)"></a>
+  <a href="../hu/README.md"><img src="../../assets/flags/hu.svg" width="30" alt="ဟန်ဂေရီ (hu)" title="ဟန်ဂေရီ (hu)"></a>
+  <a href="../bg/README.md"><img src="../../assets/flags/bg.svg" width="30" alt="ဘူဂေးရီးယား (bg)" title="ဘူဂေးရီးယား (bg)"></a>
+  <a href="../da/README.md"><img src="../../assets/flags/dk.svg" width="30" alt="ဒိန်းမတ် (da)" title="ဒိန်းမတ် (da)"></a>
+  <a href="../fi/README.md"><img src="../../assets/flags/fi.svg" width="30" alt="ဖင်လန် (fi)" title="ဖင်လန် (fi)"></a>
+  <a href="../no/README.md"><img src="../../assets/flags/no.svg" width="30" alt="နော်ဝေ (no)" title="နော်ဝေ (no)"></a>
+  <a href="../sv/README.md"><img src="../../assets/flags/se.svg" width="30" alt="ဆွီဒင် (sv)" title="ဆွီဒင် (sv)"></a>
+  <a href="../zh-CN/README.md"><img src="../../assets/flags/cn.svg" width="30" alt="တရုတ် — ရိုးရှင်း (zh-CN)" title="တရုတ် — ရိုးရှင်း (zh-CN)"></a>
+  <a href="../zh-TW/README.md"><img src="../../assets/flags/tw.svg" width="30" alt="တရုတ် — ရိုးရာ (zh-TW)" title="တရုတ် — ရိုးရာ (zh-TW)"></a>
+  <a href="../ja/README.md"><img src="../../assets/flags/jp.svg" width="30" alt="ဂျပန် (ja)" title="ဂျပန် (ja)"></a>
+  <a href="../ko/README.md"><img src="../../assets/flags/kr.svg" width="30" alt="ကိုရီးယား (ko)" title="ကိုရီးယား (ko)"></a>
+  <a href="../th/README.md"><img src="../../assets/flags/th.svg" width="30" alt="ထိုင်း (th)" title="ထိုင်း (th)"></a>
+  <a href="../vi/README.md"><img src="../../assets/flags/vn.svg" width="30" alt="ဗီယက်နမ် (vi)" title="ဗီယက်နမ် (vi)"></a>
+  <a href="../id/README.md"><img src="../../assets/flags/id.svg" width="30" alt="အင်ဒိုနီးရှား (id)" title="အင်ဒိုနီးရှား (id)"></a>
+  <a href="../ms/README.md"><img src="../../assets/flags/my.svg" width="30" alt="မလေး (ms)" title="မလေး (ms)"></a>
+  <a href="../phi/README.md"><img src="../../assets/flags/ph.svg" width="30" alt="ဖိလစ်ပိုင် (phi)" title="ဖိလစ်ပိုင် (phi)"></a>
+  <a href="../hi/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ဟိန္ဒီ (hi)" title="ဟိန္ဒီ (hi)"></a>
+  <a href="../gu/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ဂူဂျာရတ် (gu)" title="ဂူဂျာရတ် (gu)"></a>
+  <a href="../mr/README.md"><img src="../../assets/flags/in.svg" width="30" alt="မာရသီ (mr)" title="မာရသီ (mr)"></a>
+  <a href="../ta/README.md"><img src="../../assets/flags/in.svg" width="30" alt="တမီးလ် (ta)" title="တမီးလ် (ta)"></a>
+  <a href="../te/README.md"><img src="../../assets/flags/in.svg" width="30" alt="တီလူဂူ (te)" title="တီလူဂူ (te)"></a>
+  <a href="../bn/README.md"><img src="../../assets/flags/bd.svg" width="30" alt="ဘင်္ဂါလီ (bn)" title="ဘင်္ဂါလီ (bn)"></a>
+  <a href="../ur/README.md"><img src="../../assets/flags/pk.svg" width="30" alt="ဥရဒူ (ur)" title="ဥရဒူ (ur)"></a>
+  <a href="../fa/README.md"><img src="../../assets/flags/ir.svg" width="30" alt="ပါရှန် (fa)" title="ပါရှန် (fa)"></a>
+  <a href="../ar/README.md"><img src="../../assets/flags/sa.svg" width="30" alt="အာရဗီ (ar)" title="အာရဗီ (ar)"></a>
+  <a href="../he/README.md"><img src="../../assets/flags/il.svg" width="30" alt="ဟီဘရူး (he)" title="ဟီဘရူး (he)"></a>
+  <a href="../tr/README.md"><img src="../../assets/flags/tr.svg" width="30" alt="တူရကီ (tr)" title="တူရကီ (tr)"></a>
+  <a href="../az/README.md"><img src="../../assets/flags/az.svg" width="30" alt="အဇာဘိုင်ဂျန် (az)" title="အဇာဘိုင်ဂျန် (az)"></a>
+  <a href="../sw/README.md"><img src="../../assets/flags/tz.svg" width="30" alt="ဆွာဟီလီ (sw)" title="ဆွာဟီလီ (sw)"></a>
+  <a href="../el/README.md"><img src="../../assets/flags/gr.svg" width="30" alt="ဂရိ (el)" title="ဂရိ (el)"></a>
+  <a href="../hr/README.md"><img src="../../assets/flags/hr.svg" width="30" alt="ခရိုအေးရှား (hr)" title="ခရိုအေးရှား (hr)"></a>
+  <a href="../sr/README.md"><img src="../../assets/flags/rs.svg" width="30" alt="ဆားဘီးယား (sr)" title="ဆားဘီးယား (sr)"></a>
+  <a href="../lt/README.md"><img src="../../assets/flags/lt.svg" width="30" alt="လစ်သူယေးနီးယား (lt)" title="လစ်သူယေးနီးယား (lt)"></a>
+  <a href="../et/README.md"><img src="../../assets/flags/ee.svg" width="30" alt="အက်စတိုးနီးယား (et)" title="အက်စတိုးနီးယား (et)"></a>
+  <a href="../lv/README.md"><img src="../../assets/flags/lv.svg" width="30" alt="လတ်ဗီးယား (lv)" title="လတ်ဗီးယား (lv)"></a>
+  <a href="../sl/README.md"><img src="../../assets/flags/si.svg" width="30" alt="စလိုဗေးနီးယား (sl)" title="စလိုဗေးနီးယား (sl)"></a>
+  <a href="../mt/README.md"><img src="../../assets/flags/mt.svg" width="30" alt="မော်လ်တာ (mt)" title="မော်လ်တာ (mt)"></a>
+  <a href="../ga/README.md"><img src="../../assets/flags/ie.svg" width="30" alt="အိုင်ယာလန် (ga)" title="အိုင်ယာလန် (ga)"></a>
+  <a href="../kn/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ကန်နာဒါ (kn)" title="ကန်နာဒါ (kn)"></a>
+  <a href="../ml/README.md"><img src="../../assets/flags/in.svg" width="30" alt="မလေးယာလမ် (ml)" title="မလေးယာလမ် (ml)"></a>
+  <a href="../or/README.md"><img src="../../assets/flags/in.svg" width="30" alt="အိုဒီယာ (or)" title="အိုဒီယာ (or)"></a>
+  <a href="../pa/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ပန်ဂျာဘီ (pa)" title="ပန်ဂျာဘီ (pa)"></a>
+  <a href="../ne/README.md"><img src="../../assets/flags/np.svg" width="30" alt="နီပေါ (ne)" title="နီပေါ (ne)"></a>
+  <a href="../si/README.md"><img src="../../assets/flags/lk.svg" width="30" alt="ဆင်ဟာလ (si)" title="ဆင်ဟာလ (si)"></a>
+  <a href="README.md"><img src="../../assets/flags/mm.svg" width="30" alt="မြန်မာ (my)" title="မြန်မာ (my)"></a>
+  <a href="../km/README.md"><img src="../../assets/flags/kh.svg" width="30" alt="ခမာ (km)" title="ခမာ (km)"></a>
+  <a href="../ha/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="ဟာဥစာ (ha)" title="ဟာဥစာ (ha)"></a>
+  <a href="../yo/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="ယိုရူဘာ (yo)" title="ယိုရူဘာ (yo)"></a>
+  <a href="../ig/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="အစ်ဂ်ဘို (ig)" title="အစ်ဂ်ဘို (ig)"></a>
+  <a href="../am/README.md"><img src="../../assets/flags/et.svg" width="30" alt="အမ်ဟာရစ် (am)" title="အမ်ဟာရစ် (am)"></a>
+  <a href="../uz/README.md"><img src="../../assets/flags/uz.svg" width="30" alt="ဥဇဘက် (uz)" title="ဥဇဘက် (uz)"></a>
+  <a href="../ka/README.md"><img src="../../assets/flags/ge.svg" width="30" alt="ဂျော်ဂျီယာ (ka)" title="ဂျော်ဂျီယာ (ka)"></a>
+  <a href="../hy/README.md"><img src="../../assets/flags/am.svg" width="30" alt="အာမေးနီးယား (hy)" title="အာမေးနီးယား (hy)"></a>
+  <a href="../bs/README.md"><img src="../../assets/flags/ba.svg" width="30" alt="ဘော့စနီးယား (bs)" title="ဘော့စနီးယား (bs)"></a>
+</div>
 
 <br/>
 
 <div align="center">
+
+<a id="join-the-community"></a>
 
 ### Community တွင် ပါဝင်ပါ
 
@@ -78,41 +175,64 @@
 
 <br/>
 
+<a id="the-gateway-keeps-growing"></a>
+
 ## Gateway သည် ဆက်လက်ကြီးထွားနေသည်
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute ထုတ်ပြန်မှုလမ်းကြောင်း။ ပြင်ဆင်ရန်ကာလ: v3.8.50 မှ v3.8.53 အထိ (registry၊ အစိတ်အပိုင်းခွဲခြမ်းခြင်း၊ headless mode) နှင့် v3.8.54 (ထုတ်ပြန်မှုအခြေခံအဆောက်အအုံ၊ နောက်ဆုံးပြင်ဆင်ရန်ထုတ်ပြန်မှု)။ အတည်ပြုရန်ကာလတွင် ပြင်ဆင်ချက်များ၊ စာရွက်စာတမ်းများ၊ ဘာသာပြန်ချက်များနှင့် provider အပ်ဒိတ်များကိုသာ လုပ်ဆောင်ရန်: v3.8.55 တွင် အပြုအမူလက္ခဏာစမ်းသပ်မှုများနှင့် နယ်နိမိတ်များ၊ v3.8.56 တွင် canary နှင့် စွမ်းဆောင်ရည်အခြေခံစံနှုန်း၊ v3.8.57 တွင် လုံခြုံရေးနှင့် စည်းမျဉ်းလိုက်နာမှု စစ်ဆေးခြင်း၊ v3.8.58 တွင် 3.9.0 ဖြတ်တောက်မှု၏ အစမ်းလေ့ကျင့်မှု၊ v3.8.59 တွင် နောက်ဆုံးရပ်တန့်ခြင်းနှင့် GO/NO-GO။ ထို့နောက် v3.9.0 LTS: stable/v3 လိုင်းဖြစ်ပြီး v4 ကို develop တွင် စတင်မည်။ v3.8.60 မရှိပါ။"/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute release rail။ Prepare window: v3.8.50 မှ v3.8.53 အထိ (registry၊ decomposition၊ headless mode) နှင့် v3.8.54 (release infrastructure၊ နောက်ဆုံး prepare release)။ Validate window တွင် fixes များကို ဦးစားပေးပြီး improvements များ ဆက်လက်ဝင်ရောက်နေသည်: v3.8.55 characterization tests နှင့် boundaries၊ v3.8.56 canary နှင့် performance baseline၊ v3.8.57 security နှင့် compliance sweep၊ v3.8.58 3.9.0 cut ၏ dry run၊ v3.8.59 final freeze နှင့် GO/NO-GO။ ထို့နောက် v3.9.0 LTS: stable/v3 line ဖြစ်ပြီး v4 ကို develop တွင် စတင်ဖွင့်လှစ်မည်။ v3.8.60 မရှိပါ။"/>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><b>412</b><br/><sub>provider များ</sub></td>
-    <td align="center" width="25%"><b>1,614</b><br/><sub>ထပ်မတူသော chat model ID များ</sub></td>
-    <td align="center" width="25%"><b>130+</b><br/><sub>အခမဲ့ကမ်းလှမ်းချက်ဖြင့် အမှတ်အသားပြုထားသော provider များ</sub></td>
-    <td align="center" width="25%"><b>22</b><br/><sub>အများပြည်သူသုံး routing strategy များ</sub></td>
-  </tr>
-  <tr>
-    <td colspan="4" align="center"><sub>Chat အရေအတွက်များကို v3.8.55 (5 December 2026) တွင် တိုင်းတာထားသည်: provider/model အတွဲ 3,335 ခုအတွင်း ID 1,614 ခုရှိသည်။ အခမဲ့ကမ်းလှမ်းချက် အညွှန်းသည် အောက်ပါ catalog စစ်ဆေးမှုကို အခြေခံထားသည်။</sub></td>
-  </tr>
-</table>
+<p align="center"><b><a href="../../../ROADMAP.md">လမ်းပြမြေပုံ</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">ထုတ်ပြန်မှု မဟာဗျူဟာ</a> · <a href="../../ops/LTS_GO_NO_GO.md">LTS GO/NO-GO စစ်ဆေးစာရင်း</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS ပံ့ပိုးမှုကာလ</a></p>
 
-v3.8.55 မှ v3.8.59 အထိ provider နှင့် model စုစုပေါင်းများကို ထုတ်ပြန်မှုတစ်ခုစီ ပြုလုပ်ချိန်တွင် တိုင်းတာထားသည်။ သတ်မှတ်ထားသော ရည်မှန်းချက်များ မရှိပါ။
+<br/>
 
-<p align="center"><b><a href="ROADMAP.md">လမ်းပြမြေပုံ</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">ထုတ်ပြန်မှု မဟာဗျူဟာ</a> · <a href="docs/ops/LTS_GO_NO_GO.md">LTS GO/NO-GO စစ်ဆေးစာရင်း</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS ပံ့ပိုးမှုကာလ</a></p>
+<a id="first-run"></a>
+
+<a id="install-connect-a-provider-then-route-through-one-endpoint"></a>
+
+## ထည့်သွင်းပါ၊ ဝန်ဆောင်မှုပေးသူတစ်ခုကို ချိတ်ဆက်ပါ၊ ထို့နောက် endpoint တစ်ခုမှတစ်ဆင့် လမ်းကြောင်းပေးပါ
+
+<img src="../../diagrams/works-zero-config.svg" width="100%" alt="OmniRoute ကို အသုံးပြုရန် အဆင့်လေးဆင့် — npm install -g omniroute ဖြင့် ထည့်သွင်းပါ၊ omniroute ကို run ပါ၊ dashboard တွင် ဝန်ဆောင်မှုပေးသူတစ်ခုကို ချိတ်ဆက်ပြီး API key တစ်ခုဖန်တီးပါ၊ ထို့နောက် model auto ဖြင့် http://localhost:20128/v1 ကို ခေါ်ပါ။"/>
+
+```bash
+# ဝန်ဆောင်မှုပေးသူတစ်ခုကို ချိတ်ဆက်ပြီးနောက် Dashboard → API Keys တွင် သင်၏ OmniRoute key ကို ဖန်တီးပါ။
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
+```
+
+<sub>`auto` သည် သတ်မှတ်ချက်နှင့်ကိုက်ညီသော route တစ်ခု လိုအပ်သည်။ အသစ်ထည့်သွင်းထားသော installation တွင် သတ်မှတ်ချက်နှင့်ကိုက်ညီသော keyless target များ မရှိနိုင်သကဲ့သို့ keyless provider တစ်ခုက third-party client များကို ငြင်းပယ်နိုင်သည်။ Kiro အပါအဝင် `tos: avoid` ဟု သတ်မှတ်ထားသော provider များကို ပုံမှန်အားဖြင့် အလိုအလျောက် routing မှ ဖယ်ထုတ်ထားသည်။ အကောင့်တစ်ခုကို ချိတ်ဆက်ခြင်းသည် ထို setting ကို override မလုပ်ပါ။ Provider တစ်ခုကို မရွေးချယ်မီ [အခမဲ့အဆင့်များ လမ်းညွှန်](docs/getting-started/FREE-TIERS-GUIDE.md) ကို ကြည့်ပါ။</sub>
+
+<sub>**Python၊ Node.js၊ PHP နှင့် cURL** အတွက် copy-paste လုပ်အသုံးပြုနိုင်သော quickstart script များ: [`examples/quickstart/`](../../../examples/quickstart/)။ အဆင့်ဆင့်ဗားရှင်း: [အမြန်စတင်ရန်](#quick-start)။</sub>
+
+<br/>
+
+<br/>
+
+<a id="the-promise"></a>
+
+# ကတိပြုချက်
+
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="ကတိပြုချက် — endpoint တစ်ခုနှင့် provider 541 ခု။ ကျန်းမာနေသော target တစ်ခု ရှိနေသရွေ့ အလိုအလျောက် fallback က routing ကို ဆက်လက်လုပ်ဆောင်စေသည်။ အဓိကအချက်ခြောက်ချက် — provider 541 ခုအကြား ခံနိုင်ရည်ရှိသော fallback · သတ်မှတ်ချက်နှင့်ကိုက်ညီသော workload များတွင် token ကုန်ကျစရိတ် 95% အထိ ချွေတာနိုင်ခြင်း · အခမဲ့ကမ်းလှမ်းချက်ရှိသော provider 140 ကျော်နှင့် ထပ်တလဲလဲအသုံးပြုနိုင်သော/keyless free-forever provider 59 ခုကျော်ဖြင့် $0 ဖြင့် စတင်နိုင်ခြင်း · config တစ်ခုတည်းမှတစ်ဆင့် CLI/agent integration 39 ခု · /v1 တွင် OpenAI၊ Claude၊ Gemini နှင့် Responses API တို့နှင့် ကိုက်ညီမှု · circuit breaker များ၊ TLS stealth၊ MCP tool 129 ခု၊ A2A၊ memory၊ guardrail များ၊ eval များနှင့် စောင့်ကြည့်ထားသော test file 9,500 ကျော်အတွင်း static test declaration 65,000 ကျော်အပါအဝင် ထုတ်လုပ်မှုပတ်ဝန်းကျင် ထိန်းချုပ်မှုများ။"/>
+
+<br/>
+<br/>
+
+<a id="why-omniroute"></a>
+
+# OmniRoute ကို ဘာကြောင့် အသုံးပြုသင့်သလဲ?
+
+<img src="../../diagrams/why-pain-fix.svg" width="100%" alt="OmniRoute ကို ဘာကြောင့် အသုံးပြုသင့်သလဲ — dashboard 10 ခု၊ သက်တမ်းကုန် API key များနှင့် မမျှော်လင့်ထားသော ကုန်ကျစရိတ်များကို ကိုင်တွယ်နေရခြင်းကို ရပ်တန့်ပါ။ နေ့စဉ်ကြုံတွေ့ရသော အခက်အခဲ 10 ခုနှင့် ဖြေရှင်းချက်များ — အသုံးမပြုဘဲ quota သက်တမ်းကုန်ခြင်း → subscription များကို အမြင့်ဆုံးအသုံးချခြင်း၊ coding လုပ်နေစဉ် rate limit ထိခြင်း → အဆင့် 4 ဆင့်ပါ auto-fallback (Subscription → API → Cheap → Free)၊ tool output များကြောင့် token ကုန်ကျခြင်း → RTK + Caveman compression (15–95%)၊ ဈေးကြီးသော API များ → input-token ဈေးနှုန်းနိမ့်သောလမ်းကြောင်းများကို ဦးစွာစမ်းသပ်သည့် ကုန်ကျစရိတ်အကောင်းဆုံး routing၊ tool တစ်ခုစီအတွက် setup သီးခြားလိုအပ်ခြင်း → endpoint တစ်ခု၊ dashboard တစ်ခု၊ AI ပိတ်ဆို့ခံရခြင်း → အဆင့် 3 ဆင့်ပါ proxy + TLS stealth၊ သက်တမ်းကုန် key များ → အလွှာ 3 ဆင့်ပါ ခံနိုင်ရည်ရှိမှု (circuit breaker များ၊ key cooldown၊ model lockout)၊ team တစ်ခုလုံးက subscription တစ်ခုတည်းကို မျှဝေသုံးခြင်း → မျှတသော quota ခွဲဝေမှုရှိသည့် key pool များ၊ prompt များကို အခြားသူတစ်ဦး၏ cloud မှတစ်ဆင့် ပို့ခြင်း → AES-256-GCM ဖြင့် စာဝှက်ထားသော key များနှင့် local-first စနစ်၊ အသုံးစရိတ်မြင်နိုင်မှု မရှိခြင်း → live analytics (အသုံးပြုမှု၊ quota၊ ချွေတာမှု၊ p95 latency)။"/>
+
+<div align="center">
+
+<img src="../../diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow — သင်၏ IDE သို့မဟုတ် CLI (Claude Code၊ Cursor၊ Cline…) က local endpoint တစ်ခုတည်း (http://localhost:20128/v1) ကို ခေါ်ဆိုသည်။ ထို့နောက် OmniRoute Smart Router (RTK + Caveman compression၊ routing strategy 22 မျိုး၊ circuit breaker များ၊ TLS stealth၊ MCP၊ A2A၊ guardrail များ) သည် သတ်မှတ်ချက်နှင့်ကိုက်ညီသော ကျန်းမာနေသည့် target တစ်ခု ရှိနေသရွေ့ provider tier 4 ခုအကြား fallback လုပ်နိုင်သည် — Tier 1 Subscription၊ Tier 2 API Key၊ Tier 3 Cheap နှင့် Tier 4 Free။"/>
+
+</div>
 
 <br/>
 
 ## ရရှိနိုင်သည်
-
-<div align="center">
-
-[![npm ဗားရှင်း](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![တစ်လလျှင် npm ဒေါင်းလုဒ်များ](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![နောက်ဆုံးထုတ်ပြန်မှု](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![Docker pull များ](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![ထုတ်ပြန်မှု asset ဒေါင်းလုဒ်များ](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
-[![လိုင်စင်: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
-
-</div>
 
 ဤ README ၏ အပိုင်းတိုင်းကို သင်လုပ်ဆောင်လိုသည့်အရာအလိုက် အုပ်စုဖွဲ့ထားသည်။
 
@@ -131,202 +251,9 @@ v3.8.55 မှ v3.8.59 အထိ provider နှင့် model စုစုပ�
 | **ပံ့ပိုးမှုနှင့် ဂုဏ်ပြုမှတ်တမ်း**           | [OmniRoute ကို ပံ့ပိုးရန်](#support-omniroute) · [စပွန်ဆာများ](#sponsors) · [အခမဲ့အရင်းအမြစ် မိတ်ဆွေများ](#supported-by-our-open-source-friends) · [လိုင်စင်](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | **ကျေးဇူးတင်လွှာ**                 | [ခြုံငုံသုံးသပ်ချက်](#acknowledgments) · [မူလအစနှင့် ဂိတ်ဝေး](#lineage--gateway) · [ချုံ့မှုအင်ဂျင်များ](#context--token-compression--engines) · [ကျစ်လျစ်သော ဖော်မတ်များနှင့် ကုဒ်ကိုနားလည်သော ကိရိယာများ](#compact-formats-token-research--code-aware-tooling) · [မှတ်ဉာဏ်နှင့် RAG](#memory--rag) · [အသွားအလာ စစ်ဆေးခြင်းနှင့် MITM](#traffic-inspection-mitm--transparent-proxy) · [မော်ဒယ်ဒေတာ၊ စောင့်ကြည့်လေ့လာနိုင်မှုနှင့် UI](#model-data-observability--ui) · [လုံခြုံရေး](#security) · [ဖြည့်စွက်ကိရိယာများ](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
-<a id="languages"></a>
-
-<div align="center">
-  <b>🌐 ဘာသာစကား ၆၇ မျိုးဖြင့်</b>
-  <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="အင်္ဂလိပ် (en)" title="အင်္ဂလိပ် (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="ပေါ်တူဂီ — ဘရာဇီး (pt-BR)" title="ပေါ်တူဂီ — ဘရာဇီး (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="ပေါ်တူဂီ (pt)" title="ပေါ်တူဂီ (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="စပိန် (es)" title="စပိန် (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="ပြင်သစ် (fr)" title="ပြင်သစ် (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="အီတလီ (it)" title="အီတလီ (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="ဂျာမန် (de)" title="ဂျာမန် (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="ဒတ်ခ်ျ (nl)" title="ဒတ်ခ်ျ (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="ရုရှား (ru)" title="ရုရှား (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="ယူကရိန်း (uk-UA)" title="ယူကရိန်း (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="ပိုလန် (pl)" title="ပိုလန် (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="ချက် (cs)" title="ချက် (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="စလိုဗက် (sk)" title="စလိုဗက် (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="ရိုမေးနီးယား (ro)" title="ရိုမေးနီးယား (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="ဟန်ဂေရီ (hu)" title="ဟန်ဂေရီ (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="ဘူဂေးရီးယား (bg)" title="ဘူဂေးရီးယား (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="ဒိန်းမတ် (da)" title="ဒိန်းမတ် (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="ဖင်လန် (fi)" title="ဖင်လန် (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="နော်ဝေ (no)" title="နော်ဝေ (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="ဆွီဒင် (sv)" title="ဆွီဒင် (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="တရုတ် — ရိုးရှင်း (zh-CN)" title="တရုတ် — ရိုးရှင်း (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="တရုတ် — ရိုးရာ (zh-TW)" title="တရုတ် — ရိုးရာ (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="ဂျပန် (ja)" title="ဂျပန် (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="ကိုရီးယား (ko)" title="ကိုရီးယား (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="ထိုင်း (th)" title="ထိုင်း (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="ဗီယက်နမ် (vi)" title="ဗီယက်နမ် (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="အင်ဒိုနီးရှား (id)" title="အင်ဒိုနီးရှား (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="မလေး (ms)" title="မလေး (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="ဖိလစ်ပိုင် (phi)" title="ဖိလစ်ပိုင် (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ဟိန္ဒီ (hi)" title="ဟိန္ဒီ (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ဂူဂျာရတ် (gu)" title="ဂူဂျာရတ် (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="မာရသီ (mr)" title="မာရသီ (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="တမီးလ် (ta)" title="တမီးလ် (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="တီလူဂူ (te)" title="တီလူဂူ (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="ဘင်္ဂါလီ (bn)" title="ဘင်္ဂါလီ (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="ဥရဒူ (ur)" title="ဥရဒူ (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="ပါရှန် (fa)" title="ပါရှန် (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="အာရဗီ (ar)" title="အာရဗီ (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="ဟီဘရူး (he)" title="ဟီဘရူး (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="တူရကီ (tr)" title="တူရကီ (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="အဇာဘိုင်ဂျန် (az)" title="အဇာဘိုင်ဂျန် (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="ဆွာဟီလီ (sw)" title="ဆွာဟီလီ (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="ဂရိ (el)" title="ဂရိ (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="ခရိုအေးရှား (hr)" title="ခရိုအေးရှား (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="ဆားဘီးယား (sr)" title="ဆားဘီးယား (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="လစ်သူယေးနီးယား (lt)" title="လစ်သူယေးနီးယား (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="အက်စတိုးနီးယား (et)" title="အက်စတိုးနီးယား (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="လတ်ဗီးယား (lv)" title="လတ်ဗီးယား (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="စလိုဗေးနီးယား (sl)" title="စလိုဗေးနီးယား (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="မော်လ်တာ (mt)" title="မော်လ်တာ (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="အိုင်ယာလန် (ga)" title="အိုင်ယာလန် (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ကန်နာဒါ (kn)" title="ကန်နာဒါ (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="မလေးယာလမ် (ml)" title="မလေးယာလမ် (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="အိုဒီယာ (or)" title="အိုဒီယာ (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ပန်ဂျာဘီ (pa)" title="ပန်ဂျာဘီ (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="နီပေါ (ne)" title="နီပေါ (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="ဆင်ဟာလ (si)" title="ဆင်ဟာလ (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="မြန်မာ (my)" title="မြန်မာ (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="ခမာ (km)" title="ခမာ (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="ဟာဥစာ (ha)" title="ဟာဥစာ (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="ယိုရူဘာ (yo)" title="ယိုရူဘာ (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="အစ်ဂ်ဘို (ig)" title="အစ်ဂ်ဘို (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="အမ်ဟာရစ် (am)" title="အမ်ဟာရစ် (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="ဥဇဘက် (uz)" title="ဥဇဘက် (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="ဂျော်ဂျီယာ (ka)" title="ဂျော်ဂျီယာ (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="အာမေးနီးယား (hy)" title="အာမေးနီးယား (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="ဘော့စနီးယား (bs)" title="ဘော့စနီးယား (bs)"></a>
-</div>
-
-<br/>
 <br/>
 
-<a id="first-run"></a>
-
-## ထည့်သွင်းပါ၊ ဝန်ဆောင်မှုပေးသူတစ်ခုကို ချိတ်ဆက်ပါ၊ ထို့နောက် endpoint တစ်ခုမှတစ်ဆင့် လမ်းကြောင်းပေးပါ
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="OmniRoute ကို အသုံးပြုရန် အဆင့်လေးဆင့် — npm install -g omniroute ဖြင့် ထည့်သွင်းပါ၊ omniroute ကို run ပါ၊ dashboard တွင် ဝန်ဆောင်မှုပေးသူတစ်ခုကို ချိတ်ဆက်ပြီး API key တစ်ခုဖန်တီးပါ၊ ထို့နောက် model auto ဖြင့် http://localhost:20128/v1 ကို ခေါ်ပါ။"/>
-
-```bash
-# ဝန်ဆောင်မှုပေးသူတစ်ခုကို ချိတ်ဆက်ပြီးနောက် Dashboard → API Keys တွင် သင်၏ OmniRoute key ကို ဖန်တီးပါ။
-curl http://localhost:20128/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
-```
-
-<sub>`auto` သည် သတ်မှတ်ချက်နှင့်ကိုက်ညီသော route တစ်ခု လိုအပ်သည်။ အသစ်ထည့်သွင်းထားသော installation တွင် သတ်မှတ်ချက်နှင့်ကိုက်ညီသော keyless target များ မရှိနိုင်သကဲ့သို့ keyless provider တစ်ခုက third-party client များကို ငြင်းပယ်နိုင်သည်။ Kiro အပါအဝင် `tos: avoid` ဟု သတ်မှတ်ထားသော provider များကို ပုံမှန်အားဖြင့် အလိုအလျောက် routing မှ ဖယ်ထုတ်ထားသည်။ အကောင့်တစ်ခုကို ချိတ်ဆက်ခြင်းသည် ထို setting ကို override မလုပ်ပါ။ Provider တစ်ခုကို မရွေးချယ်မီ [အခမဲ့အဆင့်များ လမ်းညွှန်](docs/getting-started/FREE-TIERS-GUIDE.md) ကို ကြည့်ပါ။</sub>
-
-<sub>**Python၊ Node.js၊ PHP နှင့် cURL** အတွက် copy-paste လုပ်အသုံးပြုနိုင်သော quickstart script များ: [`examples/quickstart/`](examples/quickstart/)။ အဆင့်ဆင့်ဗားရှင်း: [အမြန်စတင်ရန်](#quick-start)။</sub>
-
-<br/>
-
-<br/>
-
-# ကတိပြုချက်
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="ကတိပြုချက် — endpoint တစ်ခုနှင့် provider 412 ခု။ ကျန်းမာနေသော target တစ်ခု ရှိနေသရွေ့ အလိုအလျောက် fallback က routing ကို ဆက်လက်လုပ်ဆောင်စေသည်။ အဓိကအချက်ခြောက်ချက် — provider 412 ခုအကြား ခံနိုင်ရည်ရှိသော fallback · သတ်မှတ်ချက်နှင့်ကိုက်ညီသော workload များတွင် token ကုန်ကျစရိတ် 95% အထိ ချွေတာနိုင်ခြင်း · အခမဲ့ကမ်းလှမ်းချက်ရှိသော provider 130 ကျော်နှင့် ထပ်တလဲလဲအသုံးပြုနိုင်သော/keyless free-forever provider 40 ခုကျော်ဖြင့် $0 ဖြင့် စတင်နိုင်ခြင်း · config တစ်ခုတည်းမှတစ်ဆင့် CLI/agent integration 39 ခု · /v1 တွင် OpenAI၊ Claude၊ Gemini နှင့် Responses API တို့နှင့် ကိုက်ညီမှု · circuit breaker များ၊ TLS stealth၊ MCP tool 110 ခု၊ A2A၊ memory၊ guardrail များ၊ eval များနှင့် စောင့်ကြည့်ထားသော test file 9,500 ကျော်အတွင်း static test declaration 65,000 ကျော်အပါအဝင် ထုတ်လုပ်မှုပတ်ဝန်းကျင် ထိန်းချုပ်မှုများ။"/>
-
-<br/>
-<br/>
-
-# OmniRoute ကို ဘာကြောင့် အသုံးပြုသင့်သလဲ?
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="OmniRoute ကို ဘာကြောင့် အသုံးပြုသင့်သလဲ — dashboard 10 ခု၊ သက်တမ်းကုန် API key များနှင့် မမျှော်လင့်ထားသော ကုန်ကျစရိတ်များကို ကိုင်တွယ်နေရခြင်းကို ရပ်တန့်ပါ။ နေ့စဉ်ကြုံတွေ့ရသော အခက်အခဲ 10 ခုနှင့် ဖြေရှင်းချက်များ — အသုံးမပြုဘဲ quota သက်တမ်းကုန်ခြင်း → subscription များကို အမြင့်ဆုံးအသုံးချခြင်း၊ coding လုပ်နေစဉ် rate limit ထိခြင်း → အဆင့် 4 ဆင့်ပါ auto-fallback (Subscription → API → Cheap → Free)၊ tool output များကြောင့် token ကုန်ကျခြင်း → RTK + Caveman compression (15–95%)၊ ဈေးကြီးသော API များ → input-token ဈေးနှုန်းနိမ့်သောလမ်းကြောင်းများကို ဦးစွာစမ်းသပ်သည့် ကုန်ကျစရိတ်အကောင်းဆုံး routing၊ tool တစ်ခုစီအတွက် setup သီးခြားလိုအပ်ခြင်း → endpoint တစ်ခု၊ dashboard တစ်ခု၊ AI ပိတ်ဆို့ခံရခြင်း → အဆင့် 3 ဆင့်ပါ proxy + TLS stealth၊ သက်တမ်းကုန် key များ → အလွှာ 3 ဆင့်ပါ ခံနိုင်ရည်ရှိမှု (circuit breaker များ၊ key cooldown၊ model lockout)၊ team တစ်ခုလုံးက subscription တစ်ခုတည်းကို မျှဝေသုံးခြင်း → မျှတသော quota ခွဲဝေမှုရှိသည့် key pool များ၊ prompt များကို အခြားသူတစ်ဦး၏ cloud မှတစ်ဆင့် ပို့ခြင်း → AES-256-GCM ဖြင့် စာဝှက်ထားသော key များနှင့် local-first စနစ်၊ အသုံးစရိတ်မြင်နိုင်မှု မရှိခြင်း → live analytics (အသုံးပြုမှု၊ quota၊ ချွေတာမှု၊ p95 latency)။"/>
-
-<div align="center">
-
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow — သင်၏ IDE သို့မဟုတ် CLI (Claude Code၊ Cursor၊ Cline…) က local endpoint တစ်ခုတည်း (http://localhost:20128/v1) ကို ခေါ်ဆိုသည်။ ထို့နောက် OmniRoute Smart Router (RTK + Caveman compression၊ routing strategy 22 မျိုး၊ circuit breaker များ၊ TLS stealth၊ MCP၊ A2A၊ guardrail များ) သည် သတ်မှတ်ချက်နှင့်ကိုက်ညီသော ကျန်းမာနေသည့် target တစ်ခု ရှိနေသရွေ့ provider tier 4 ခုအကြား fallback လုပ်နိုင်သည် — Tier 1 Subscription၊ Tier 2 API Key၊ Tier 3 Cheap နှင့် Tier 4 Free။"/>
-
-</div>
-
-<br/>
-
-<div align="center">
-
-## ကျွန်ုပ်တို့၏ Open Source မိတ်ဆွေများက ပံ့ပိုးထားသည်
-
-</div>
-
-<p align="center">
-  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — ပွင့်လင်းနယ်ပယ်ဆိုင်ရာ ဉာဏ်ရည် · ပါရာမီတာ 2.8T · တိုကင် 1M အကြောင်းအရာ"/>
-  </a>
-</p>
-
-> **Open Source မိတ်ဆွေအဖြစ် ပါဝင်လိုပါသလား။** ၎င်းတို့သည် open source ကို ပံ့ပိုးပြီး OmniRoute ဆက်လက်လည်ပတ်နိုင်ရန် ကူညီပေးနေသည့် ကုမ္ပဏီများဖြစ်သည် — ထို့အပြင် ၎င်းတို့ပေးသည့် တိုကင်တိုင်းကို မည်သည့်နေရာတွင် အသုံးပြုသည်ကို ကျွန်ုပ်တို့ အများပြည်သူထံ ပွင့်လင်းစွာ ပြောကြားပါသည်။ ဆက်သွယ်ရန် — [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
-
-<table>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="public/providers/kimi-logomark-dark.svg">
-          <img src="public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
-        </picture>
-      </a>
-      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="တည်ထောင်သူ Open Source မိတ်ဆွေ"/>
-    </td>
-    <td>
-      ကျွန်ုပ်တို့၏ တည်ထောင်သူ Open Source မိတ်ဆွေဖြစ်သည့် <b>Kimi (Moonshot AI)</b> က ဤပရောဂျက်ကို ပံ့ပိုးပေးသည့်အတွက် ကျေးဇူးတင်ပါသည်။ Kimi သည် open-weight K2 နှင့် K3 မော်ဒယ်မိသားစုများကို ဖန်တီးသည့် AI ဓာတ်ခွဲခန်းဖြစ်ပြီး — <b>Kimi K3</b> သည် တိုကင် 1M အကြောင်းအရာဝင်းဒိုး၊ မူရင်း vision နှင့် ပိတ်ထားသော မော်ဒယ်များ၏ ဈေးနှုန်းတစ်စိတ်တစ်ပိုင်းဖြင့် ထိပ်တန်းအဆင့် coding စွမ်းရည်များကို ပေးဆောင်ကာ Claude Code၊ Codex နှင့် OmniRoute ဝန်ဆောင်မှုပေးသည့် coding tool အားလုံးနှင့် အဆင်သင့်အသုံးပြုနိုင်ပါသည်။
-      <br/><br/>
-      <b>Kimi ၏ ပံ့ပိုးမှုဖြင့် လည်ပတ်နေသည့်အရာများ:</b> Kimi ၏ API ခရက်ဒစ်များသည် OmniRoute ၏ AI ဖြင့် အတည်ပြုထားသော release pipeline ကို လည်ပတ်စေပါသည် — မည်သည့် pull request မဆို ထုတ်ဝေခြင်းမပြုမီ စစ်ဆေးသည့် <i>Kimi K3 ဖြင့် လည်ပတ်သော merge validation</i> အဆင့်အပြင် နေ့စဉ် feature ဖွံ့ဖြိုးတိုးတက်မှုကိုလည်း ပံ့ပိုးပေးပါသည်။ Kimi ကို အဓိကအဆင့် ပံ့ပိုးမှုအဖြစ် လမ်းကြောင်းနှစ်ခုလုံးတွင် ရရှိနိုင်ပါသည်: တိုက်ရိုက် <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) နှင့် <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code coding အစီအစဉ်</a> (OAuth နှင့် API key) တို့ဖြစ်သည်။ ထို့အပြင် OmniRoute သည် Kimi ၏ ပံ့ပိုးမှုအစီအစဉ်တွင် ပါဝင်သည့် ပထမဆုံး ဘရာဇီးလ် open-source ပရောဂျက်လည်း ဖြစ်ပါသည်။ <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Kimi API key ရယူပြီး ခရက်ဒစ် 15% အပိုရယူပါ →</b></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
-      </a>
-      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Open Source မိတ်ဆွေ"/>
-    </td>
-    <td>
-      OmniRoute ၏ Open Source မိတ်ဆွေဖြစ်သည့် <b>Cheaper Inference</b> က ဤပရောဂျက်ကို ပံ့ပိုးပေးသည့်အတွက် ကျေးဇူးတင်ပါသည်။ Cheaper Inference သည် ထိပ်တန်းမော်ဒယ် 42 ခု — Claude၊ GPT-5.x၊ Gemini၊ Kimi K3၊ GLM၊ DeepSeek၊ Grok နှင့် MiniMax — ကို ပြန်လည်ရောင်းချသည့် ကုန်ကျစရိတ်အလိုက် အဆင့်သတ်မှတ်ထားသော gateway တစ်ခုဖြစ်ပြီး OpenAI-compatible endpoint တစ်ခုတည်းမှတစ်ဆင့် ဝန်ဆောင်မှုပေးပါသည်။ တောင်းဆိုမှုတစ်ခုစီကို မော်ဒယ်ဖန်တီးသူ၏ သတ်မှတ်ဈေးနှုန်းထက် မည်သည့်အခါမျှ ပိုမိုကောက်ခံခြင်းမရှိဘဲ သင့်လျော်သည့် provider များထဲမှ ဈေးအသက်သာဆုံး provider ထံသို့ လမ်းကြောင်းပို့ပေးပါသည်။
-      <br/><br/>
-      <b>OmniRoute တွင် အဓိကအဆင့် ပံ့ပိုးမှု:</b> Chat Completions၊ မူရင်း <code>/v1/responses</code> endpoint၊ vision၊ tool calling နှင့် ပုံမော်ဒယ် 3 ခု (<code>grok-imagine</code>၊ <code>nano-banana-pro</code>၊ <code>nano-banana-2</code>၊ <code>cheaperinference/&lt;model&gt;</code> အဖြစ် အသုံးပြုနိုင်သည်)။ <a href="https://cheaperinference.com/?utm_source=omniroute"><b>API key ရယူပါ →</b></a>
-    </td>
-  </tr>
-</table>
-
-<sub><code>aff=omniroute</code> ဖြင့် အမှတ်အသားပြုထားသော လင့်ခ်များသည် မိတ်ဖက်လင့်ခ်များဖြစ်သည်။ ၎င်းတို့မှ သင့်အတွက် အပိုကုန်ကျစရိတ်မရှိဘဲ ပရောဂျက်ကို ရန်ပုံငွေပံ့ပိုးပေးပါသည်။</sub>
-
-<br/>
-
-<details open>
-<summary><sub><b>🎟️ Affiliates ပရိုမိုးရှင်း</b> — ကျွန်ုပ်တို့မပံ့ပိုးထားသော provider များထံမှ အခမဲ့ signup ကူပွန်များ (ချဲ့ကြည့်ရန် နှိပ်ပါ)</sub></summary>
-
-<sub><i>ဤအပိုင်းသည် referral/coupon code များအတွက်သာ ဖြစ်ပါသည်။ Sponsored partnership များကို အထက်ရှိ <b>🤝 ကျွန်ုပ်တို့၏ Open Source မိတ်ဆွေများက ပံ့ပိုးထားသည်</b> အပိုင်းတွင် ဖော်ပြထားပါသည်။ OmniRoute သည် ဤနေရာတွင် ဖော်ပြထားသော provider များနှင့် sponsorship သို့မဟုတ် partnership မရှိပါ — မည်သူမဆို အသုံးပြုနိုင်သည့် အများပြည်သူဆိုင်ရာ ကူပွန်များသာ ဖြစ်ပါသည်။</i></sub>
-
-<table>
-  <tr>
-    <td align="center" width="120">
-      <a href="https://agentrouter.org/register?aff=70LM">
-        <img src="./public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
-      </a>
-      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
-    </td>
-    <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Referral link (တရားဝင်ဆိုက်: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>နေ့စဉ် $25 check-in ခရက်ဒစ်</b> ရရှိပြီး invite code ဖြင့် စာရင်းသွင်းသူများသည် $50 ထပ်မံရရှိမည် (2026-11-28 တွင် စစ်ဆေးထားသည်; အခမဲ့ server ဖြစ်သောကြောင့် latency ပိုမြင့်နိုင်သည် — production အတွက်မဟုတ်ဘဲ စမ်းသပ်ရန် အကောင်းဆုံး)။ <b>v3.8.50</b> မှစ၍ OmniRoute တွင် အဓိကအဆင့် ပံ့ပိုးမှုရှိသည်: Chat Completions၊ Anthropic-compatible wire format နှင့် OpenAI-compatible path။ ၎င်း၏ အများပြည်သူသုံး မော်ဒယ်စာရင်းတွင် လက်ရှိ <code>gpt-6.1-sol</code> နှင့် <code>gpt-5.6-sol</code> တို့ကို ဖော်ပြထားပါသည်။ <b><a href="https://agentrouter.org/register?aff=70LM">စာရင်းသွင်းပါ →</a></b></sub>
-      <br/><br/>
-      <sub>⚠️ <i>Affiliate link — OmniRoute သည် ဤ provider နှင့် sponsorship သို့မဟုတ် partnership မရှိပါ။</i></sub>
-    </td>
-  </tr>
-</table>
-
-<sub>OmniRoute အသုံးပြုသူများအတွက် အကျိုးရှိမည့် ရက်ရောသော အခမဲ့ signup ကူပွန်ရှိသည့် အခြား provider တစ်ခုကို သိပါသလား။ Issue တစ်ခု ဖွင့်ပေးပါ၊ ဤနေရာတွင် ထည့်သွင်းပေးပါမည်။</sub>
-
-</details>
-
-<br/>
+<a id="combos-the-flagship"></a>
 
 ## Combo များ: အထင်ကရအင်္ဂါရပ်
 
@@ -334,6 +261,8 @@ curl http://localhost:20128/v1/chat/completions \
 2. **ပိုမိုထိန်းချုပ်နိုင်ရန် combo တစ်ခုကို သိမ်းဆည်းပါ။** အမည်၊ target စာရင်းနှင့် strategy ကို ရွေးချယ်ပြီး ထိုအမည်ကို model အဖြစ် အသုံးပြုပါ။ Strategy သည် မည်သည့် target ကို ဦးစွာအသုံးပြုမည်နှင့် ကျန် target များကို မည်သို့ စမ်းသုံးမည်ကို သတ်မှတ်ပေးပါသည်။
 
 Combo တစ်ခုသည် model များအကြား အလိုအလျောက် လမ်းကြောင်းပြောင်းပေးပါသည်။ quota ကုန်ဆုံးခြင်း၊ provider ပျက်ကွက်ခြင်း သို့မဟုတ် model အသုံးပြုခွင့်ပိတ်ခံရခြင်းတို့ ဖြစ်ပါက သတ်မှတ်ချက်နှင့်ကိုက်ညီပြီး ကျန်းမာနေသော နောက်ထပ် target ကို စမ်းသုံးပါသည်။
+
+<a id="zero-config-just-use-auto"></a>
 
 ### Zero-config: `auto` ကိုသာ အသုံးပြုပါ
 
@@ -401,17 +330,19 @@ Quota strategies များသည် provider များက အချက်�
 
 16-factor scorer သည် quota၊ health၊ cost၊ latency၊ task fit၊ stability၊ tier priority၊ tier affinity၊ specificity match၊ context affinity၊ cache affinity၊ session availability၊ reset-window affinity၊ connection density၊ quality နှင့် reliability တို့ကို အသုံးပြုသည်။ Profile အလိုက် အလေးချိန်များ ကွဲပြားသည်။ Cache affinity၊ reset-window affinity နှင့် reliability တို့သည် ပုံမှန်အားဖြင့် အလေးချိန် သုည ဖြစ်သည်။ [Scoring factors](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="OmniRoute ၏ အများပြည်သူအသုံးပြုနိုင်သော combo routing strategies ၂၂ ခုစလုံးက target များကို မည်သို့ရွေးချယ်၊ အစီအစဉ်ချ သို့မဟုတ် ဆက်စပ်လုပ်ဆောင်သည်ကို ပြသသည့် လှုပ်ရှားနေသော grid။"/>
+<img src="../../diagrams/strategies-grid.svg" width="100%" alt="OmniRoute ၏ အများပြည်သူအသုံးပြုနိုင်သော combo routing strategies ၂၂ ခုစလုံးက target များကို မည်သို့ရွေးချယ်၊ အစီအစဉ်ချ သို့မဟုတ် ဆက်စပ်လုပ်ဆောင်သည်ကို ပြသသည့် လှုပ်ရှားနေသော grid။"/>
 
 သိမ်းဆည်းထားသော combo တွင် `strategy: "auto"` ဖြင့် `config.routerStrategy` သည် `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` သို့မဟုတ် `decision` ကို ရွေးချယ်ပေးသည်။ [အလိုအလျောက် router မဟာဗျူဟာများ](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
 
-<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="ဥပမာရွေးချယ်မှုများနှင့် alias များကို အုပ်စုဖွဲ့ပြထားသည့် အလိုအလျောက် router မဟာဗျူဟာ ၈ ခု။ decider များ မရရှိနိုင်ပါက Nadir နှင့် decision တို့သည် rules သို့ fallback ပြုလုပ်သည်။"/>
+<img src="../../diagrams/auto-router-strategies.svg" width="100%" alt="ဥပမာရွေးချယ်မှုများနှင့် alias များကို အုပ်စုဖွဲ့ပြထားသည့် အလိုအလျောက် router မဟာဗျူဟာ ၈ ခု။ decider များ မရရှိနိုင်ပါက Nadir နှင့် decision တို့သည် rules သို့ fallback ပြုလုပ်သည်။"/>
+
+<a id="resilience-is-built-in-3-independent-layers"></a>
 
 ### ခံနိုင်ရည်စနစ် ပါဝင်ပြီးသားဖြစ်သည်: သီးခြားလွတ်လပ်သော အလွှာ ၃ ခု
 
 ပျက်ကွက်မှုများကို အတိုင်းအတာ ၃ ခုတွင် ကိုင်တွယ်သောကြောင့် မော်ဒယ်တစ်ခု ပျက်ယွင်းသွားရုံဖြင့် ၎င်း၏ account တစ်ခုလုံး မရပ်တန့်သွားသကဲ့သို့ account တစ်ခု ပျက်ယွင်းသွားရုံဖြင့် provider တစ်ခုလုံးလည်း မရပ်တန့်သွားပါ။
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="OmniRoute ခံနိုင်ရည်စနစ်: မိမိကိုယ်တိုင် ပြန်လည်ပြုပြင်နိုင်သော သီးခြားလွတ်လပ်သည့် အလွှာ ၃ ခု၊ ပျက်ကွက်မှုတစ်မျိုးစီအတွက် သင့်လျော်သော အလွှာတစ်ခုစီ။ အလွှာ ၁၊ provider circuit breaker (provider တစ်ခုလုံး): 408/500/502/503/504 များတွင်သာ အလုပ်လုပ်ပြီး OAuth provider များအတွက် ပျက်ကွက်မှု ၈ ကြိမ်၊ API-key provider များအတွက် ၁၂ ကြိမ် ဖြစ်ပြီးနောက် ဖွင့်သည်၊ 60s သို့မဟုတ် 30s ကြာပြီးနောက် HALF-OPEN probe အဖြစ် ပြန်လည်သတ်မှတ်သည်၊ လိုအပ်သည့်အခါမှသာ ပြန်လည်ကောင်းမွန်စေသည်။ OPEN ဖြစ်နေစဉ် combo သည် နောက်ထပ် provider သို့ လမ်းကြောင်းပြောင်းသည်။ အလွှာ ၂၊ connection cooldown (key သို့မဟုတ် account တစ်ခု): OAuth အတွက် အခြေခံ 5s သို့မဟုတ် API-key အတွက် 3s၊ anti-thundering-herd ကာကွယ်မှုပါသည့် exponential backoff၊ အောင်မြင်မှုရရှိပါက error state ကို ရှင်းလင်းသည်။ cooldown ဖြစ်နေသော key တစ်ခုကို ကျော်သွားပြီး အခြား sibling key များက ဆက်လက်ဝန်ဆောင်မှုပေးသည်။ အလွှာ ၃၊ model lockout (model တစ်ခု): model တစ်ခုချင်းစီအလိုက် 429၊ 404 သို့မဟုတ် ဝင်ရောက်ခွင့်ငြင်းပယ်မှုများ ဖြစ်ပါက ထို model တစ်ခုတည်းကိုသာ lock လုပ်ပြီး connection တစ်ခုလုံးကို မလုပ်ဆောင်နိုင်အောင် မပြုလုပ်ပါ။ Terminal state များ (banned၊ expired၊ credits exhausted) သည် operator ၏ လုပ်ဆောင်ချက်ကို စောင့်ဆိုင်းရပြီး cooldown များ မဟုတ်ပါ။"/>
+<img src="../../diagrams/resilience-layers.svg" width="100%" alt="OmniRoute ခံနိုင်ရည်စနစ်: မိမိကိုယ်တိုင် ပြန်လည်ပြုပြင်နိုင်သော သီးခြားလွတ်လပ်သည့် အလွှာ ၃ ခု၊ ပျက်ကွက်မှုတစ်မျိုးစီအတွက် သင့်လျော်သော အလွှာတစ်ခုစီ။ အလွှာ ၁၊ provider circuit breaker (provider တစ်ခုလုံး): 408/500/502/503/504 များတွင်သာ အလုပ်လုပ်ပြီး OAuth provider များအတွက် ပျက်ကွက်မှု ၈ ကြိမ်၊ API-key provider များအတွက် ၁၂ ကြိမ် ဖြစ်ပြီးနောက် ဖွင့်သည်၊ 60s သို့မဟုတ် 30s ကြာပြီးနောက် HALF-OPEN probe အဖြစ် ပြန်လည်သတ်မှတ်သည်၊ လိုအပ်သည့်အခါမှသာ ပြန်လည်ကောင်းမွန်စေသည်။ OPEN ဖြစ်နေစဉ် combo သည် နောက်ထပ် provider သို့ လမ်းကြောင်းပြောင်းသည်။ အလွှာ ၂၊ connection cooldown (key သို့မဟုတ် account တစ်ခု): OAuth အတွက် အခြေခံ 5s သို့မဟုတ် API-key အတွက် 3s၊ anti-thundering-herd ကာကွယ်မှုပါသည့် exponential backoff၊ အောင်မြင်မှုရရှိပါက error state ကို ရှင်းလင်းသည်။ cooldown ဖြစ်နေသော key တစ်ခုကို ကျော်သွားပြီး အခြား sibling key များက ဆက်လက်ဝန်ဆောင်မှုပေးသည်။ အလွှာ ၃၊ model lockout (model တစ်ခု): model တစ်ခုချင်းစီအလိုက် 429၊ 404 သို့မဟုတ် ဝင်ရောက်ခွင့်ငြင်းပယ်မှုများ ဖြစ်ပါက ထို model တစ်ခုတည်းကိုသာ lock လုပ်ပြီး connection တစ်ခုလုံးကို မလုပ်ဆောင်နိုင်အောင် မပြုလုပ်ပါ။ Terminal state များ (banned၊ expired၊ credits exhausted) သည် operator ၏ လုပ်ဆောင်ချက်ကို စောင့်ဆိုင်းရပြီး cooldown များ မဟုတ်ပါ။"/>
 
 #### Provider တစ်ခုလုံး ရပ်တန့်နေပါက
 
@@ -431,16 +362,101 @@ Banned၊ expired နှင့် credit ကုန်ဆုံးသွားသ
 
 <br/>
 
+<a id="what-sets-omniroute-apart"></a>
+
 ## OmniRoute ကို ထူးခြားစေသောအချက်များ
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="OmniRoute ကို ထူးခြားစေသောအချက်များ — 9router၊ OpenRouter၊ CLIProxyAPI နှင့် LiteLLM တို့နှင့် စွမ်းဆောင်ရည် 13 မျိုးအပေါ် ရက်စွဲပါ အင်္ဂါရပ်မှတ်တမ်း နှိုင်းယှဉ်ချက်။ OmniRoute တွင် ပံ့ပိုးသူ 412 ခု၊ အခမဲ့ကမ်းလှမ်းချက်ရှိသော ပံ့ပိုးသူ 130 ကျော်၊ လမ်းကြောင်းရွေးချယ်မှု မဟာဗျူဟာ 22 မျိုး၊ အင်ဂျင် 13 မျိုးအသုံးပြုသည့် တိုကင်ချုံ့ခြင်း၊ ကိရိယာ 110 ခုပါဝင်သည့် built-in MCP server၊ A2A agent protocol၊ တည်မြဲမှတ်ဉာဏ်၊ guardrails၊ cloud agents၊ TLS fingerprint stealth၊ Desktop/Termux/PWA နှင့် i18n UI ဘာသာစကားဒေသ 67 ခု ပါဝင်သည်။ OmniRoute သည် MIT လိုင်စင်ဖြင့် ဖြန့်ချိထားပြီး ကိုယ်တိုင် host ပြုလုပ်နိုင်သည်။ ပြိုင်ဘက်များ၏ စွမ်းဆောင်ရည်များနှင့် အရေအတွက်များ ပြောင်းလဲနိုင်သောကြောင့် လင့်ခ်ချိတ်ထားသည့် နည်းလမ်းရှင်းလင်းချက်ကို ကြည့်ပါ။"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute ကို ထူးခြားစေသောအရာများ — လုပ်ဆောင်နိုင်စွမ်း 13 မျိုးအပေါ် 9router၊ OpenRouter၊ CLIProxyAPI နှင့် LiteLLM တို့နှင့် နှိုင်းယှဉ်ထားသော ရက်စွဲပါ feature snapshot။ OmniRoute တွင် provider 541 ခု၊ အခမဲ့ကမ်းလှမ်းချက်ရှိသော provider 140 ကျော်၊ routing strategy 22 မျိုး၊ engine 13 မျိုးအတွက် token compression၊ tool 129 ခုပါဝင်သော built-in MCP server၊ A2A agent protocol၊ persistent memory၊ guardrails၊ cloud agents၊ TLS fingerprint stealth၊ Desktop/Termux/PWA နှင့် i18n UI locale 67 ခု ပါဝင်သည်။ OmniRoute ကို MIT လိုင်စင်ဖြင့် ထုတ်ဝေထားပြီး ကိုယ်တိုင် host လုပ်နိုင်သည်။ ပြိုင်ဘက်များ၏ လုပ်ဆောင်နိုင်စွမ်းများနှင့် အရေအတွက်များ ပြောင်းလဲနိုင်သောကြောင့် ချိတ်ဆက်ထားသော methodology ကို ကြည့်ပါ။"/>
 
 <sub>📊 9router၊ OpenRouter၊ CLIProxyAPI နှင့် LiteLLM တို့နှင့် အပြည့်အစုံသော နည်းလမ်းရှင်းလင်းချက်နှင့် အင်္ဂါရပ်တစ်ခုချင်းစီ အသေးစိတ် နှိုင်းယှဉ်ချက် → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
+<div align="center">
+
+<a id="supported-by-our-open-source-friends"></a>
+
+## ကျွန်ုပ်တို့၏ Open Source မိတ်ဆွေများက ပံ့ပိုးထားသည်
+
+</div>
+
+<p align="center">
+  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+    <img src="../../../public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — ပွင့်လင်းနယ်ပယ်ဆိုင်ရာ ဉာဏ်ရည် · ပါရာမီတာ 2.8T · တိုကင် 1M အကြောင်းအရာ"/>
+  </a>
+</p>
+
+> **Open Source မိတ်ဆွေအဖြစ် ပါဝင်လိုပါသလား။** ၎င်းတို့သည် open source ကို ပံ့ပိုးပြီး OmniRoute ဆက်လက်လည်ပတ်နိုင်ရန် ကူညီပေးနေသည့် ကုမ္ပဏီများဖြစ်သည် — ထို့အပြင် ၎င်းတို့ပေးသည့် တိုကင်တိုင်းကို မည်သည့်နေရာတွင် အသုံးပြုသည်ကို ကျွန်ုပ်တို့ အများပြည်သူထံ ပွင့်လင်းစွာ ပြောကြားပါသည်။ ဆက်သွယ်ရန် — [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+
+<table>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../../public/providers/kimi-logomark-dark.svg">
+          <img src="../../../public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
+        </picture>
+      </a>
+      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="တည်ထောင်သူ Open Source မိတ်ဆွေ"/>
+    </td>
+    <td>
+      ကျွန်ုပ်တို့၏ တည်ထောင်သူ Open Source မိတ်ဆွေဖြစ်သည့် <b>Kimi (Moonshot AI)</b> က ဤပရောဂျက်ကို ပံ့ပိုးပေးသည့်အတွက် ကျေးဇူးတင်ပါသည်။ Kimi သည် open-weight K2 နှင့် K3 မော်ဒယ်မိသားစုများကို ဖန်တီးသည့် AI ဓာတ်ခွဲခန်းဖြစ်ပြီး — <b>Kimi K3</b> သည် တိုကင် 1M အကြောင်းအရာဝင်းဒိုး၊ မူရင်း vision နှင့် ပိတ်ထားသော မော်ဒယ်များ၏ ဈေးနှုန်းတစ်စိတ်တစ်ပိုင်းဖြင့် ထိပ်တန်းအဆင့် coding စွမ်းရည်များကို ပေးဆောင်ကာ Claude Code၊ Codex နှင့် OmniRoute ဝန်ဆောင်မှုပေးသည့် coding tool အားလုံးနှင့် အဆင်သင့်အသုံးပြုနိုင်ပါသည်။
+      <br/><br/>
+      <b>Kimi ၏ ပံ့ပိုးမှုဖြင့် လည်ပတ်နေသည့်အရာများ:</b> Kimi ၏ API ခရက်ဒစ်များသည် OmniRoute ၏ AI ဖြင့် အတည်ပြုထားသော release pipeline ကို လည်ပတ်စေပါသည် — မည်သည့် pull request မဆို ထုတ်ဝေခြင်းမပြုမီ စစ်ဆေးသည့် <i>Kimi K3 ဖြင့် လည်ပတ်သော merge validation</i> အဆင့်အပြင် နေ့စဉ် feature ဖွံ့ဖြိုးတိုးတက်မှုကိုလည်း ပံ့ပိုးပေးပါသည်။ Kimi ကို အဓိကအဆင့် ပံ့ပိုးမှုအဖြစ် လမ်းကြောင်းနှစ်ခုလုံးတွင် ရရှိနိုင်ပါသည်: တိုက်ရိုက် <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) နှင့် <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code coding အစီအစဉ်</a> (OAuth နှင့် API key) တို့ဖြစ်သည်။ ထို့အပြင် OmniRoute သည် Kimi ၏ ပံ့ပိုးမှုအစီအစဉ်တွင် ပါဝင်သည့် ပထမဆုံး ဘရာဇီးလ် open-source ပရောဂျက်လည်း ဖြစ်ပါသည်။ <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Kimi API key ရယူပြီး ခရက်ဒစ် 15% အပိုရယူပါ →</b></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://cheaperinference.com/?utm_source=omniroute">
+        <img src="../../../public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
+      </a>
+      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Open Source မိတ်ဆွေ"/>
+    </td>
+    <td>
+      OmniRoute ၏ Open Source မိတ်ဆွေဖြစ်သည့် <b>Cheaper Inference</b> က ဤပရောဂျက်ကို ပံ့ပိုးပေးသည့်အတွက် ကျေးဇူးတင်ပါသည်။ Cheaper Inference သည် ထိပ်တန်းမော်ဒယ် 42 ခု — Claude၊ GPT-5.x၊ Gemini၊ Kimi K3၊ GLM၊ DeepSeek၊ Grok နှင့် MiniMax — ကို ပြန်လည်ရောင်းချသည့် ကုန်ကျစရိတ်အလိုက် အဆင့်သတ်မှတ်ထားသော gateway တစ်ခုဖြစ်ပြီး OpenAI-compatible endpoint တစ်ခုတည်းမှတစ်ဆင့် ဝန်ဆောင်မှုပေးပါသည်။ တောင်းဆိုမှုတစ်ခုစီကို မော်ဒယ်ဖန်တီးသူ၏ သတ်မှတ်ဈေးနှုန်းထက် မည်သည့်အခါမျှ ပိုမိုကောက်ခံခြင်းမရှိဘဲ သင့်လျော်သည့် provider များထဲမှ ဈေးအသက်သာဆုံး provider ထံသို့ လမ်းကြောင်းပို့ပေးပါသည်။
+      <br/><br/>
+      <b>OmniRoute တွင် အဓိကအဆင့် ပံ့ပိုးမှု:</b> Chat Completions၊ မူရင်း <code>/v1/responses</code> endpoint၊ vision၊ tool calling နှင့် ပုံမော်ဒယ် 3 ခု (<code>grok-imagine</code>၊ <code>nano-banana-pro</code>၊ <code>nano-banana-2</code>၊ <code>cheaperinference/&lt;model&gt;</code> အဖြစ် အသုံးပြုနိုင်သည်)။ <a href="https://cheaperinference.com/?utm_source=omniroute"><b>API key ရယူပါ →</b></a>
+    </td>
+  </tr>
+</table>
+
+<sub><code>aff=omniroute</code> ဖြင့် အမှတ်အသားပြုထားသော လင့်ခ်များသည် မိတ်ဖက်လင့်ခ်များဖြစ်သည်။ ၎င်းတို့မှ သင့်အတွက် အပိုကုန်ကျစရိတ်မရှိဘဲ ပရောဂျက်ကို ရန်ပုံငွေပံ့ပိုးပေးပါသည်။</sub>
+
+<br/>
+
+<details open>
+<summary><sub><b>🎟️ Affiliates ပရိုမိုးရှင်း</b> — ကျွန်ုပ်တို့မပံ့ပိုးထားသော provider များထံမှ အခမဲ့ signup ကူပွန်များ (ချဲ့ကြည့်ရန် နှိပ်ပါ)</sub></summary>
+
+<sub><i>ဤအပိုင်းသည် referral/coupon code များအတွက်သာ ဖြစ်ပါသည်။ Sponsored partnership များကို အထက်ရှိ <b>🤝 ကျွန်ုပ်တို့၏ Open Source မိတ်ဆွေများက ပံ့ပိုးထားသည်</b> အပိုင်းတွင် ဖော်ပြထားပါသည်။ OmniRoute သည် ဤနေရာတွင် ဖော်ပြထားသော provider များနှင့် sponsorship သို့မဟုတ် partnership မရှိပါ — မည်သူမဆို အသုံးပြုနိုင်သည့် အများပြည်သူဆိုင်ရာ ကူပွန်များသာ ဖြစ်ပါသည်။</i></sub>
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://agentrouter.org/register?aff=70LM">
+        <img src="../../../public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
+      </a>
+      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
+    </td>
+    <td>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Referral link (တရားဝင်ဆိုက်: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>နေ့စဉ် $25 check-in ခရက်ဒစ်</b> ရရှိပြီး invite code ဖြင့် စာရင်းသွင်းသူများသည် $50 ထပ်မံရရှိမည် (2026-11-28 တွင် စစ်ဆေးထားသည်; အခမဲ့ server ဖြစ်သောကြောင့် latency ပိုမြင့်နိုင်သည် — production အတွက်မဟုတ်ဘဲ စမ်းသပ်ရန် အကောင်းဆုံး)။ <b>v3.8.50</b> မှစ၍ OmniRoute တွင် အဓိကအဆင့် ပံ့ပိုးမှုရှိသည်: Chat Completions၊ Anthropic-compatible wire format နှင့် OpenAI-compatible path။ ၎င်း၏ အများပြည်သူသုံး မော်ဒယ်စာရင်းတွင် လက်ရှိ <code>gpt-6.1-sol</code> နှင့် <code>gpt-5.6-sol</code> တို့ကို ဖော်ပြထားပါသည်။ <b><a href="https://agentrouter.org/register?aff=70LM">စာရင်းသွင်းပါ →</a></b></sub>
+      <br/><br/>
+      <sub>⚠️ <i>Affiliate link — OmniRoute သည် ဤ provider နှင့် sponsorship သို့မဟုတ် partnership မရှိပါ။</i></sub>
+    </td>
+  </tr>
+</table>
+
+<sub>OmniRoute အသုံးပြုသူများအတွက် အကျိုးရှိမည့် ရက်ရောသော အခမဲ့ signup ကူပွန်ရှိသည့် အခြား provider တစ်ခုကို သိပါသလား။ Issue တစ်ခု ဖွင့်ပေးပါ၊ ဤနေရာတွင် ထည့်သွင်းပေးပါမည်။</sub>
+
+</details>
+
+<br/>
+
 <a id="-support-omniroute"></a>
 <a id="support"></a>
+
+<a id="support-omniroute"></a>
 
 ## OmniRoute ကို ပံ့ပိုးပါ
 
@@ -464,7 +480,7 @@ OmniRoute သည် MIT လိုင်စင်ဖြင့် ဖြန့်�
 
 ### PIX (Brazil)
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="OmniRoute PIX QR ကုဒ်"/>
+<img src="../../assets/pix-qr.png" width="140" align="right" alt="OmniRoute PIX QR ကုဒ်"/>
 
 Key (ကျပန်း): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -498,29 +514,43 @@ Pix copia-e-cola:
 
 ## OmniRoute Radar
 
-Radar သည် အထက်တွင်ဖော်ပြထားသော အခမဲ့အဆင့် catalog ၏ တိုက်ရိုက်၊ လက်မှတ်ထိုးထားသော မိတ္တူဖြစ်ပြီး လူတိုင်းအတွက် အခမဲ့ဖြစ်သည်။ ငွေပေးချေရန် ကန့်သတ်ထားခြင်းမရှိသလို စောင့်ဆိုင်းရမည့်ကာလလည်း မရှိပါ။ ၎င်းသည် opt-in ဖြစ်ပြီး GET-only ဖြစ်သည်။ OmniRoute client သည် Radar သို့ မည်သည့်အရာကိုမျှ ပေးပို့ခြင်းမရှိပါ—prompt များ၊ traffic၊ provider configuration သို့မဟုတ် အသုံးပြုမှု telemetry များ မပေးပို့ပါ။
+Radar သည် release များကြားကာလအတွင်း လက်မှတ်ရေးထိုးထားသော အခမဲ့အဆင့် catalog ကို နောက်ဆုံးအခြေအနေတွင် ထိန်းသိမ်းပေးသည်။ Live Radar catalog နှင့် offers club တို့ကို အခမဲ့အသုံးပြုနိုင်သည်။ အပြန်အလှန်အားဖြင့် GitHub တွင် star တစ်ခု ပေးရန် တောင်းဆိုပါသည်။ Sync ကို ရွေးချယ်အသုံးပြုနိုင်သည်။ ၎င်းကို ဖွင့်ပြီးနောက် OmniRoute သည် လက်မှတ်ရေးထိုးထားသော feed များကို download လုပ်မည်ဖြစ်ပြီး feed service သည် သင့် IP address ကို မြင်နိုင်မည်ဖြစ်သည်။ သင့် star ရှိကြောင်း အတည်ပြုရန် OmniRoute သည် သင့် GitHub token ကို တစ်ကြိမ်သာ ပို့ပြီး၊ sync တစ်ကြိမ်စီတွင် သင့် GitHub user ID နှင့် login ပါသော pass တစ်ခုကို ပို့သည်။ Promotion တစ်ခုကို မဲပေးခြင်းဖြင့် random installation ID တစ်ခုကို ပို့သည်။ Radar သည် prompts၊ responses၊ model traffic၊ provider credentials သို့မဟုတ် provider configuration များကို မည်သည့်အခါမျှ လက်ခံရရှိခြင်းမရှိပါ ([Radar လက်ခံရရှိသည့်အရာများ](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise))။
 
 အထက်ပါကိန်းဂဏန်းများသည် ဤ release တွင် ထည့်သွင်းပေးထားသော catalog မှ ရရှိခြင်းဖြစ်သည်။ Radar သည် release များကြားကာလတွင် ပိုမိုအသစ်သော ဒေတာများကို ပြသနိုင်သည်။ အခမဲ့ကမ်းလှမ်းချက်များနှင့် promotion အသစ်များကို အပတ်စဉ် ထည့်သွင်းပေးနေသည်။ Radar ပေါ်တွင် အမှန်တကယ်ကိန်းဂဏန်း တိုးလာသည်ကို စောင့်ကြည့်ပါ။
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[Radar စာမျက်နှာကို ဖွင့်ရန် →](https://radar.omniroute.online/)** · **[Radar အလုပ်လုပ်ပုံ →](docs/frameworks/RADAR.md)**
 
 <br/>
 
+<a id="whats-new"></a>
+
 ## အသစ်ထွက်ရှိသည့်အရာများ
+
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+နောက်ဆုံးထွက်ရှိသော release ဖြစ်သည်။ [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56)။
+
+- **ဘတ်ဂျက်စည်းမျဉ်းများ။** API-key အုပ်စုများပေါ်တွင် လူတစ်ဦးချင်းစီအတွက် သုံးစွဲမှုအများဆုံးကန့်သတ်ချက်များ သတ်မှတ်နိုင်ပြီး shared pool များနှင့် ကိုယ်ပိုင် override များကို အသုံးပြုနိုင်သည်။ စည်းမျဉ်းတစ်ခု မဖန်တီးမချင်း မည်သည့်အရာမျှ ပြောင်းလဲမည်မဟုတ်ပါ။ [Budget Rules](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Claude 5.6 models။** Claude Opus 5.6 နှင့် Claude Sonnet 5.6 ကို Anthropic၊ Claude Code၊ Amazon Bedrock နှင့် Vertex AI တို့တွင် အသုံးပြုနိုင်သည်။ မူလ models များမှာ အတူတူပင် ရှိနေမည်ဖြစ်သည်။ [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **Persistent reasoning။** Codex app-server နှင့် OpenAI API-key ချိတ်ဆက်မှုများအတွက် `/v1/responses` တွင် Persistent မုဒ်ကို ရွေးချယ်အသုံးပြုပါ၊ ထို့ကြောင့် တောင်းဆိုချက်တစ်ခုသည် ဆင်ခြင်တွေးခေါ်မှုကို ၂၄ နာရီအထိ ဆက်လက်ထိန်းသိမ်းနိုင်ပါသည်။ ဤဗားရှင်းတွင် streaming ကို အသုံးပြုပါ။ [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi။** CLI မှ `omp` ကို သတ်မှတ်ပြင်ဆင်ပြီး စတင်ဖွင့်နိုင်သကဲ့သို့ dashboard တွင် ၎င်း၏ role တစ်ခုစီအတွက် model တစ်ခုကို ရွေးချယ်နိုင်သည်။ [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **Search နှင့် OCR။** DeepSeek Search နှင့် Fetch APIs များကို အသုံးပြုနိုင်သကဲ့သို့ documents များကို OCR.space၊ LlamaParse၊ Datalab၊ Unstructured နှင့် Nutrient တို့ထံ ပေးပို့နိုင်သည်။ [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **Speech နှင့် local models။** Text-to-speech တွင် Azure AI Speech၊ Vercel AI Gateway နှင့် local Ollama တို့ ပါဝင်လာသည်။ Jan၊ KoboldCpp၊ GPT4All၊ SGLang နှင့် TabbyAPI တို့သည် local chat runtime များအဖြစ် ပါဝင်လာသည်။ [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **လုပ်ငန်းလည်ပတ်မှု။** Authentication မအောင်မြင်ခဲ့သော account ကို webhook က အမည်ဖော်ပြပေးသည်။ Server တွင် resource မလုံလောက်သည့်အခါ background request များကို interactive request များထက် အရင်ပယ်ချသည်။ [Webhooks](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+Coding tools အတွက် `omniroute launch`၊ API key တစ်ခုစီအတွက် cost နှင့် token limits များ၊ ရွေးချယ်အသုံးပြုနိုင်သော passkey sign-in၊ key holder များအတွက် opt-in quota page၊ အချိန်အခြေပြု combo schedule များနှင့် supporter key မလိုအပ်တော့သော Radar တို့ကို ရရှိနိုင်သည်။ [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55)။
 
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-နောက်ဆုံးထွက်ရှိသော release ဖြစ်သည်။ [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54)။
-
-- **Account routing။** Auto combo account များကို Preferred၊ Normal၊ Reserve သို့မဟုတ် Excluded အဖြစ် သတ်မှတ်ပါ။ Preferred account သည် တုံ့ပြန်ရန်နှေးကွေးသောအခါ sibling account သို့ failover ပြုလုပ်ခြင်းကို ဖွင့်ပါ။ [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **Combo strategy အသစ်များ။** `expiry-first` သည် သက်တမ်းကုန်ဆုံးရန်နီးသော quota ကို ဦးစားပေးသည်။ `jev` သည် target တစ်ခုနှင့် ၎င်း၏ fallback များကို ရွေးချယ်ရန် System One ကို အသုံးပြုသည်။ [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **Endpoint အလိုက် combo များ။** chat၊ search နှင့် fetch၊ embeddings၊ rerank၊ images၊ video၊ music၊ OCR နှင့် audio တို့အတွက် သီးခြား target များနှင့် strategy များကို သတ်မှတ်ပါ။ [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **Agentic pipeline များ။** ရလဒ်မပြောင်းလဲဘဲ tool round များကို ထပ်ခါတလဲလဲ လုပ်ဆောင်ခြင်း သို့မဟုတ် ဆက်တိုက်မအောင်မြင်မှုများ ဖြစ်ပေါ်ခြင်းတို့အခါ planner သို့ control ကို ပြန်လည်ပေးအပ်သည်။ [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **API key ထိန်းချုပ်မှုများ။** secret များမပါဘဲ ပြန်လည်အသုံးပြုနိုင်သော policy များကို သိမ်းဆည်းပြီး key တစ်ခုချင်းစီအတွက် rolling five-hour spending limit များ သတ်မှတ်ပါ။ [Key Templates](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **Provider sign-in။** အများပြည်သူသုံး Responses API အတွက် Sign in with ChatGPT ကို အသုံးပြုပါ၊ သို့မဟုတ် အလုပ်အကောင့် သို့မဟုတ် ကျောင်းအကောင့်ဖြင့် Microsoft 365 Copilot သို့ sign in ဝင်ပါ။ [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **Provider အသစ်များ။** Replicate တွင် chat ပါဝင်လာပြီး Cerebrium၊ Hetzner Inference နှင့် Grokified တို့အတွက် connector အသစ်များလည်း ထည့်သွင်းထားသည်။ [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+Auto combo များအတွက် account preferences၊ `expiry-first` နှင့် `jev` strategies များ၊ endpoint အလိုက် combo များ၊ ပြန်လည်အသုံးပြုနိုင်သော API key policy များနှင့် ChatGPT သို့မဟုတ် Microsoft 365 Copilot ဖြင့် sign-in ပြုလုပ်နိုင်မှုတို့ ပါဝင်သည်။ [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54)။
 
 <a id="v3853"></a>
 
@@ -546,9 +576,11 @@ Subscription-first routing၊ `quota-weighted` strategy၊ orchestration dashboa
 
 Modality Bridge၊ opt-in Radar catalog၊ OmniConductor fleet delegation နှင့် desktop app ကို လုပ်ဆောင်နေသော server သို့ ချိတ်ဆက်နိုင်မှုတို့ ပါဝင်သည်။ [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50)။
 
-ပြောင်းလဲမှုအားလုံးအတွက် [CHANGELOG.md](CHANGELOG.md) နှင့် စီစဉ်ထားသော လုပ်ငန်းများအတွက် [ROADMAP.md](ROADMAP.md) ကို ကြည့်ပါ။
+ပြောင်းလဲမှုအားလုံးအတွက် [CHANGELOG.md](CHANGELOG.md) နှင့် စီစဉ်ထားသော လုပ်ငန်းများအတွက် [ROADMAP.md](../../../ROADMAP.md) ကို ကြည့်ပါ။
 
 <br/>
+
+<a id="compatible-clis--coding-agents"></a>
 
 ## သဟဇာတဖြစ်သော CLI များနှင့် Coding Agent များ
 
@@ -560,14 +592,14 @@ Dashboard catalog တွင် **ပေါင်းစပ်မှု 39 ခု*
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="../../../public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="../../../public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
     <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="../../assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="../../assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
     <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="../../assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
 
@@ -579,13 +611,14 @@ omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp      --model gemini/gemini-3.7-flash -- -p "reply OK"
 omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
 # သို့မဟုတ် provider နှင့် model ကို အပြန်အလှန်ရွေးချယ်ပြီး tool ၏ ကိုယ်ပိုင် config ကို ရေးသားပါ:
-omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
+omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive omp
 ```
 
-Command တိုင်းသည် လက်ရှိအသုံးပြုနေသော remote context (`omniroute connect <host>`) ကို လိုက်နာသည်။ `--dry-run` သည် မည်သည့်အရာမျှ မလုပ်ဆောင်ဘဲ အတိအကျ env နှင့် args များကို ပြသပေးပြီး၊ `--api-key-env NAME` သည် key ကို shell history ထဲသို့ မဝင်စေရန် ထိန်းသိမ်းပေးသည်။ Qwen Code နှင့် Gemini CLI တို့သည် ထွက်ခွာချိန်တွင် ဖျက်ပစ်မည့် ယာယီ home ထဲတွင် အလုပ်လုပ်သည်။ WhyCodes သည် ၎င်း၏ provider ကို `config.toml` မှသာ ဖတ်ယူသောကြောင့် `run whycodes` မလုပ်မီ `setup-whycodes` ကို တစ်ကြိမ်လုပ်ဆောင်ပါ။ → [CLI ပေါင်းစပ်မှုများ](docs/guides/CLI-INTEGRATIONS.md)
+Command တိုင်းသည် လက်ရှိအသုံးပြုနေသော remote context (`omniroute connect <host>`) ကို လိုက်နာသည်။ `--dry-run` သည် မည်သည့်အရာကိုမျှ မလုပ်ဆောင်ဘဲ အသုံးပြုမည့် env နှင့် args အတိအကျကို ထုတ်ပြပေးပြီး၊ `--api-key-env NAME` သည် key ကို shell history ထဲ မပါဝင်စေရန် ထိန်းပေးသည်။ Qwen Code၊ Gemini CLI နှင့် Oh My Pi တို့သည် ထွက်သည့်အခါ ဖျက်ပစ်မည့် ယာယီ home တစ်ခုအတွင်း လုပ်ဆောင်သည်။ WhyCodes သည် ၎င်း၏ provider ကို `config.toml` မှသာ ဖတ်သောကြောင့် `run whycodes` မလုပ်မီ `setup-whycodes` ကို တစ်ကြိမ်လုပ်ဆောင်ပါ။ → [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)
 
 ### OmniRoute က tool ၏ config ကို ရေးသားပေးစေလိုပါက
 
@@ -594,13 +627,13 @@ Command တိုင်းသည် လက်ရှိအသုံးပြု�
 <table>
   <tr>
     <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
-    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="../../../public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="../../assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="../../assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="../../assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="../../assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="../../../public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
   </tr>
 </table>
 
@@ -629,32 +662,32 @@ Command တိုင်းသည် လက်ရှိအသုံးပြု�
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="../../assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="../../../public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="../../assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="../../../public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
   </tr>
   <tr>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="../../assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="../../assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="../../assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
-    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="../../assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="../../assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="../../assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="../../assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="../../../public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="စိတ်ကြိုက် CLI"/><br/><sub><b>စိတ်ကြိုက် CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="../../assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="../../assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="../../assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/cli-generic.svg" width="40" height="40" alt="စိတ်ကြိုက် CLI"/><br/><sub><b>စိတ်ကြိုက် CLI</b></sub></td>
   </tr>
 </table>
 
@@ -669,14 +702,14 @@ export OPENAI_API_KEY=<your OmniRoute API key>
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="../../../public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
   </tr>
 </table>
 
@@ -686,8 +719,8 @@ deyin.ai နှင့် Zoo Code တို့သည် ကတ်တလောက
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="../../../public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="../../assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
   </tr>
 </table>
 
@@ -695,13 +728,15 @@ deyin.ai နှင့် Zoo Code တို့သည် ကတ်တလောက
 
 <a id="ai-providers"></a>
 
-## 412 AI ပံ့ပိုးသူများ၊ အခမဲ့အသုံးပြုခွင့်ရှိသူ 50
+## 541 AI ပံ့ပိုးသူများ၊ အခမဲ့အသုံးပြုခွင့်ရှိသူ 78
 
 နံပါတ်တစ်ခုစီသည် မတူညီသည့်အရာတစ်ခုစီကို ရေတွက်ထားခြင်းဖြစ်သည်။ တစ်ခုကို အခြားတစ်ခုထဲသို့ ပေါင်းထည့်ထားခြင်းမရှိပါ။
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="နံပါတ်တစ်ခုစီက ရေတွက်ထားသည့်အရာ။ မှတ်ပုံတင်ထားသော ပံ့ပိုးသူ 412 ခု။ အခမဲ့ကမ်းလှမ်းချက်တစ်ခုရှိသည်ဟု အမှတ်အသားပြုထားသူ 130 ကျော်။ အခမဲ့အသုံးပြုခွင့်ရှိသူ 50 ခု: API key ဖြင့် 47 ခု၊ key မလိုဘဲ 2 ခု၊ tool အကောင့်မှတစ်ဆင့် 1 ခုနှင့် web chat မှတစ်ဆင့် 0 ခု။ အခမဲ့အသုံးပြုခွင့်ရှိသည့် catalog row 296 ခု၊ ထပ်မတူသော အခမဲ့ model 262 ခု၊ ထပ်တလဲလဲ သို့မဟုတ် key မလိုသော ပံ့ပိုးသူ 40 ခုနှင့် ထုတ်ပြန်ထားသော quota ရှိသည့် pool 26 ခု။ catalog row တစ်ခုစီကို ရေတွက်ပြီး ပြီးဆုံးသွားသောကမ်းလှမ်းချက်များပါ ထည့်သွင်းတွက်ချက်ပါက တစ်လလျှင် အခမဲ့ token ~11.7B၊ မျှဝေထားသော quota တစ်ခုစီကို တစ်ကြိမ်သာ ရေတွက်ပါက တစ်လလျှင် ~111M။"/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="နံပါတ်တစ်ခုစီက ရေတွက်ထားသည့်အရာ။ မှတ်ပုံတင်ထားသော ပံ့ပိုးသူ 541 ခု။ အခမဲ့ကမ်းလှမ်းချက်တစ်ခုရှိသည်ဟု အမှတ်အသားပြုထားသူ 140 ကျော်။ အခမဲ့အသုံးပြုခွင့်ရှိသူ 78 ခု: API key ဖြင့် 75 ခု၊ key မလိုဘဲ 1 ခု၊ tool အကောင့်မှတစ်ဆင့် 2 ခုနှင့် web chat မှတစ်ဆင့် 0 ခု။ အခမဲ့အသုံးပြုခွင့်ရှိသည့် catalog row 369 ခု၊ ထပ်မတူသော အခမဲ့ model 311 ခု၊ ထပ်တလဲလဲ သို့မဟုတ် key မလိုသော ပံ့ပိုးသူ 40 ခုနှင့် ထုတ်ပြန်ထားသော quota ရှိသည့် pool 34 ခု။ catalog row တစ်ခုစီကို ရေတွက်ပြီး ပြီးဆုံးသွားသောကမ်းလှမ်းချက်များပါ ထည့်သွင်းတွက်ချက်ပါက တစ်လလျှင် အခမဲ့ token ~11.8B၊ မျှဝေထားသော quota တစ်ခုစီကို တစ်ကြိမ်သာ ရေတွက်ပါက တစ်လလျှင် ~135M။"/>
 
 <sub>Chat catalog: ပံ့ပိုးသူ 255 ခုထံမှ static model စာရင်းများ၊ ပံ့ပိုးသူ/model အတွဲ 3,335 ခု၊ ထပ်မတူသော raw model ID 1,614 ခု။</sub>
+
+<a id="every-major-lab--through-one-endpoint"></a>
 
 ### အဓိက lab အားလုံး — endpoint တစ်ခုတည်းမှတစ်ဆင့်
 
@@ -734,9 +769,11 @@ deyin.ai နှင့် Zoo Code တို့သည် ကတ်တလောက
   </tr>
 </table>
 
-<sub>မှတ်ပုံတင်ထားသော ပံ့ပိုးသူ 412 ခုအနက် 18 ခုကို ပြသထားသည်။ ၎င်းတို့အားလုံးကို [ပံ့ပိုးသူ ကိုးကားချက်](docs/reference/PROVIDER_REFERENCE.md) တွင် ကြည့်ပါ။</sub>
+<sub>မှတ်ပုံတင်ထားသော ပံ့ပိုးသူ 541 ခုအနက် 18 ခုကို ပြသထားသည်။ ၎င်းတို့အားလုံးကို [ပံ့ပိုးသူ ကိုးကားချက်](docs/reference/PROVIDER_REFERENCE.md) တွင် ကြည့်ပါ။</sub>
 
 </div>
+
+<a id="free-every-day-or-month"></a>
 
 ### နေ့စဉ် သို့မဟုတ် လစဉ် အခမဲ့
 
@@ -744,22 +781,24 @@ deyin.ai နှင့် Zoo Code တို့သည် ကတ်တလောက
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>ထပ်တလဲလဲ<br/>Kilo Auto Free၊ Tencent Hy3<br/>အခမဲ့မော်ဒယ် ၁၂ ခု၊ ထုတ်ပြန်ထားသော တိုကင်ကန့်သတ်ချက် မရှိ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>ထပ်တလဲလဲ<br/>GPT-OSS 120B၊ Nemotron 3 Nano 30B<br/>တစ်ရက်လျှင် တောင်းဆိုမှု ၂၀၀ ခန့်</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>ထပ်တလဲလဲ<br/>GLM-4.7-Flash၊ GLM-4.5-Flash<br/>ထုတ်ပြန်ထားသော တိုကင်ကန့်သတ်ချက် မရှိ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ထပ်တလဲလဲ<br/>ERNIE 4.0 8K<br/>ထုတ်ပြန်ထားသော တိုကင်ကန့်သတ်ချက် မရှိ</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>ကီးမလို<br/>မော်ဒယ် ၂၄ ခု၊ ကီးမလို<br/>အမည်မဖော်ပြဘဲ အသုံးပြုခွင့်သည် အကောင်းဆုံးကြိုးပမ်းမှုအပေါ် မူတည်သည်</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>နေ့စဉ်<br/>မော်ဒယ် ၉ ခု<br/>တစ်ရက်လျှင် Neurons 10K</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>ထပ်တလဲလဲ<br/>Kilo Auto Free၊ Tencent Hy3<br/>အခမဲ့မော်ဒယ် ၁၂ ခု၊ ထုတ်ပြန်ထားသော တိုကင်ကန့်သတ်ချက် မရှိ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>ထပ်တလဲလဲ<br/>GPT-OSS 120B၊ Nemotron 3 Nano 30B<br/>တစ်ရက်လျှင် တောင်းဆိုမှု ၂၀၀ ခန့်</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>ထပ်တလဲလဲ<br/>GLM-4.7-Flash၊ GLM-4.5-Flash<br/>ထုတ်ပြန်ထားသော တိုကင်ကန့်သတ်ချက် မရှိ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ထပ်တလဲလဲ<br/>ERNIE 4.0 8K<br/>ထုတ်ပြန်ထားသော တိုကင်ကန့်သတ်ချက် မရှိ</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>ကီးမလို<br/>မော်ဒယ် ၂၄ ခု၊ ကီးမလို<br/>အမည်မဖော်ပြဘဲ အသုံးပြုခွင့်သည် အကောင်းဆုံးကြိုးပမ်းမှုအပေါ် မူတည်သည်</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>နေ့စဉ်<br/>မော်ဒယ် ၉ ခု<br/>တစ်ရက်လျှင် Neurons 10K</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>ထပ်တလဲလဲ<br/>Gemma 4 31B၊ Nemotron 3.5 Super<br/>တစ်မိနစ်လျှင် တောင်းဆိုမှု ၄၀ ခန့်</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>နေ့စဉ်<br/><code>:free</code> မော်ဒယ်များ<br/>တစ်ကြိမ်တည်း $10 ဖြည့်တင်းပါက တစ်ရက်လျှင် တောင်းဆိုမှု ၁,၀၀၀ အထိ ကန့်သတ်ချက် မြင့်တက်သည်</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>ထပ်တလဲလဲ<br/>Gemini 2.5 Flash၊ Gemini 3 Flash Preview<br/>နှုန်းထားကန့်သတ်ထားပြီး ထုတ်ပြန်ထားသော တိုကင်ကန့်သတ်ချက် မရှိ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>နေ့စဉ်<br/>GPT-OSS 120B၊ GPT-OSS 20B<br/>မော်ဒယ်တစ်ခုစီအတွက် နေ့စဉ်ကန့်သတ်ချက်</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>လစဉ်<br/>Command A မိသားစု<br/>တစ်လလျှင် တိုကင် 800K ခန့်</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>လစဉ်<br/>morph-v3-large၊ morph-v3-fast<br/>တစ်လလျှင် တောင်းဆိုမှု ၂၀၀</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>ထပ်တလဲလဲ<br/>Gemma 4 31B၊ Nemotron 3.5 Super<br/>တစ်မိနစ်လျှင် တောင်းဆိုမှု ၄၀ ခန့်</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>နေ့စဉ်<br/><code>:free</code> မော်ဒယ်များ<br/>တစ်ကြိမ်တည်း $10 ဖြည့်တင်းပါက တစ်ရက်လျှင် တောင်းဆိုမှု ၁,၀၀၀ အထိ ကန့်သတ်ချက် မြင့်တက်သည်</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>ထပ်တလဲလဲ<br/>Gemini 2.5 Flash၊ Gemini 3 Flash Preview<br/>နှုန်းထားကန့်သတ်ထားပြီး ထုတ်ပြန်ထားသော တိုကင်ကန့်သတ်ချက် မရှိ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>နေ့စဉ်<br/>GPT-OSS 120B၊ GPT-OSS 20B<br/>မော်ဒယ်တစ်ခုစီအတွက် နေ့စဉ်ကန့်သတ်ချက်</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>လစဉ်<br/>Command A မိသားစု<br/>တစ်လလျှင် တိုကင် 800K ခန့်</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>လစဉ်<br/>morph-v3-large၊ morph-v3-fast<br/>တစ်လလျှင် တောင်းဆိုမှု ၂၀၀</sub></td>
   </tr>
 </table>
+
+<a id="trial-and-signup-credits"></a>
 
 ### အစမ်းအသုံးပြုခွင့်နှင့် စာရင်းသွင်းမှု ခရက်ဒစ်များ
 
@@ -767,16 +806,18 @@ deyin.ai နှင့် Zoo Code တို့သည် ကတ်တလောက
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7၊ GPT-OSS 120B<br/>တစ်ကြိမ်သာရရှိသော $5 ခရက်ဒစ်၊ ရက် ၃၀ သက်တမ်းရှိသည်။ ကတ်လိုအပ်သည်။</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7၊ GPT-OSS 120B<br/>တစ်ကြိမ်သာရရှိသော $5 ခရက်ဒစ်၊ ရက် ၃၀ သက်တမ်းရှိသည်။ ကတ်လိုအပ်သည်။</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview၊ Kimi-K3<br/>မော်ဒယ် ၉ ခုအတွက် စာရင်းသွင်းမှု ခရက်ဒစ်များ</sub></td>
     <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow တွင် ဖော်ပြထားသော $0 မော်ဒယ်များ<br/>$1 ခရက်ဒစ်နှင့် အထောက်အထားအတည်ပြုပြီးနောက် $0 မော်ဒယ်များကို အသုံးပြုနိုင်သည်</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro၊ V4 Flash<br/>စာရင်းသွင်းချိန်တွင် တိုကင် 5M ရရှိပြီး ကတ်မလို</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4၊ GLM 5.1<br/>စတင်အသုံးပြုရန် $1 ခရက်ဒစ်</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B၊ DeepSeek R1<br/>$1–5 အစမ်းခရက်ဒစ်</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro၊ V4 Flash<br/>စာရင်းသွင်းချိန်တွင် တိုကင် 5M ရရှိပြီး ကတ်မလို</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4၊ GLM 5.1<br/>စတင်အသုံးပြုရန် $1 ခရက်ဒစ်</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B၊ DeepSeek R1<br/>$1–5 အစမ်းခရက်ဒစ်</sub></td>
   </tr>
 </table>
 
 ဝန်ဆောင်မှုပေးသူများ၏ ကန့်သတ်ချက်များနှင့် အရည်အချင်းပြည့်မီမှုများသည် ပြောင်းလဲနိုင်သဖြင့် ခွဲတမ်းတစ်ခုအပေါ် အားကိုးမီ ဝန်ဆောင်မှုပေးသူထံ စစ်ဆေးပါ။ ကတ်တလောက်အပြည့်အစုံ → [ဝန်ဆောင်မှုပေးသူ ရည်ညွှန်းချက်](docs/reference/PROVIDER_REFERENCE.md) · ကန့်သတ်ချက်များ၊ အစုများနှင့် ဘတ်ဂျက်တွက်ချက်မှု → [အခမဲ့အဆင့်များ](docs/reference/FREE_TIERS.md) · တိုက်ရိုက်အသုံးပြုမှု → <code>/dashboard/free-tiers</code>
+
+<a id="where-omniroute-runs"></a>
 
 ## OmniRoute လည်ပတ်သည့်နေရာများ
 
@@ -796,11 +837,12 @@ deyin.ai နှင့် Zoo Code တို့သည် ကတ်တလောက
   <tr><th align="left">ပလက်ဖောင်း</th><th align="left">ထည့်သွင်းခြင်း</th><th align="left">မှတ်ချက်များ</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows၊ macOS နှင့် Linux။ Node.js <code>&gt;=22.22.2 &lt;23</code> သို့မဟုတ် <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> နှင့် <code>linux/arm64</code>။ အစောပိုင်း image များနှင့် <code>next</code> channel သည် <code>diegosouzapw/omniroute</code> တွင် ဆက်လက်ရှိသည်</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> သို့မဟုတ် Quadlet</td><td align="left">အသင့်သုံး unit များကို <a href="contrib/podman/README.md"><code>contrib/podman</code></a> တွင် ရရှိနိုင်သည်</td></tr>
-  <tr><td align="left" nowrap><b>Headless server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API သာရရှိပြီး dashboard ကို ပိတ်ထားသည်။ လုံခြုံရေးမြှင့်တင်ထားသော Compose bundle ကို <a href="contrib/vps/README.md"><code>contrib/vps</code></a> တွင် ရရှိနိုင်သည်</td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> သို့မဟုတ် Quadlet</td><td align="left">အသင့်သုံး unit များကို <a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a> တွင် ရရှိနိုင်သည်</td></tr>
+  <tr><td align="left" nowrap><b>Headless server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API သာရရှိပြီး dashboard ကို ပိတ်ထားသည်။ လုံခြုံရေးမြှင့်တင်ထားသော Compose bundle ကို <a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a> တွင် ရရှိနိုင်သည်</td></tr>
   <tr><td align="left" nowrap><b>Desktop app (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Releases မှ ဒေါင်းလုဒ်လုပ်ရန်</a></td><td align="left">Windows <code>.exe</code>၊ macOS <code>.dmg</code> (Intel နှင့် Apple Silicon)၊ Linux <code>.AppImage</code> နှင့် <code>.deb</code> (x64 နှင့် arm64)</td></tr>
   <tr><td align="left" nowrap><b>CLI မှ System tray</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS၊ Windows နှင့် graphical Linux။ Tray menu မှ dashboard နှင့် log များကို ဖွင့်နိုင်ပြီး auto-start ကို ဖွင့်/ပိတ်နိုင်ကာ ဆာဗာကို ရပ်တန့်နိုင်သည်</td></tr>
   <tr><td align="left" nowrap><b>macOS menu bar (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Community app ဖြစ်သည်။ ဆာဗာကို စောင့်ကြည့်ထိန်းချုပ်ပြီး အလိုအလျောက် update လုပ်ပေးသည်။ Apple Silicon၊ macOS 13+။ <a href="#omniroutetray">အသေးစိတ်ကို အောက်တွင်ကြည့်ပါ</a></td></tr>
+  <tr><td align="left" nowrap><b>Linux tray (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">၎င်း၏ repository မှ ထည့်သွင်းရန်</a></td><td align="left">Community app ဖြစ်သည်။ KDE Plasma 6 widget နှင့် GNOME၊ XFCE၊ ထပ်ဆင့်ဝင်းဒိုးစီမံခန့်ခွဲသူများအတွက် Qt tray ပါဝင်သည်။ Server ကို စောင့်ကြည့်ထိန်းချုပ်ပြီး quota များနှင့် log များကို ပြသသည်။ ၎င်း၏စာရေးသူက KDE Plasma 6 ပေါ်တွင် စမ်းသပ်ထားသည်</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">root မလိုအပ်ပါ။ Node 22.x သို့မဟုတ် 24.x+ နှင့် native module များအတွက် build tools လိုအပ်သည်။ ဆက်လက်လည်ပတ်နေစေရန် battery optimization ကို ပိတ်ထားပါ</td></tr>
   <tr><td align="left" nowrap><b>Source မှ</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">၎င်းကို ပြင်ဆင်တိုးတက်စေပြီး ပါဝင်ကူညီနိုင်သည်</td></tr>
 </table>
@@ -819,28 +861,33 @@ deyin.ai နှင့် Zoo Code တို့သည် ကတ်တလောက
 
 ### ဖြန့်ဝေမှုအခြေအနေ အကျဉ်းချုပ်
 
-2026-12-04 တွင် စုဆောင်းထားသည်။
+2026-12-23 တွင် စုဆောင်းထားသည်။
 
-| တိုင်းတာချက်                           |     အရေအတွက် | အကျုံးဝင်သည့် နယ်ပယ်                                                                                        |
-| ---------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
-| npm ဒေါင်းလုဒ်များ၊ လွန်ခဲ့သော ရက် ၃၀ အတွင်း |   312,000+ | `omniroute`၊ စုဆောင်းသည့် ရက်မတိုင်မီ ရက် ၃၀                                                                   |
-| Docker pull များ၊ image နှစ်ခုလုံး      | 2,284,000+ | `diegosouzapw/omniroute` နှင့် `cheaperinference/omniroute`၊ ၂၀၂၆ ဖေဖော်ဝါရီမှစ၍                           |
-| GitHub release asset ဒေါင်းလုဒ်အားလုံး  |   668,000+ | Installer များနှင့် update manifest များ၊ source archive များ၊ SBOM များနှင့် ရွေးချယ်နိုင်သော pack များ        |
-| ပထမဆုံး ထုတ်ဝေချိန်မှစ၍ npm ဒေါင်းလုဒ်များ   | 1,450,000+ | `omniroute`၊ ၂၀၂၆ ဖေဖော်ဝါရီ ၁၄ – နိုဝင်ဘာ ၁၅                                                             |
-| Docker pull များ၊ သမိုင်းဝင် image     |  2,167,893 | `diegosouzapw/omniroute`၊ ၂၀၂၆ ဖေဖော်ဝါရီ – နိုဝင်ဘာ ၂၉                                                   |
-| Docker pull များ၊ အဖွဲ့အစည်း image     |      7,906 | `cheaperinference/omniroute`၊ တရားဝင် image၊ ၂၀၂၆ နိုဝင်ဘာ ၁၆ – ၂၉                                       |
-| Desktop installer ဒေါင်းလုဒ်များ      |   201,000+ | `.exe`၊ `.dmg`၊ `.AppImage` သို့မဟုတ် `.deb` ဖြင့်ဆုံးသော release asset များ၊ release ၂၈၃ ခု၊ ၂၀၂၆ နိုဝင်ဘာ ၁၆ အထိ |
-| OmniCopilot၊ VS Code Marketplace   |    54,400+ | Marketplace `install` စာရင်းအင်း၊ ၂၀၂၆ ဒီဇင်ဘာ ၂ အထိ                                                      |
-| OmniCopilot၊ Open VSX              |    23,800+ | Open VSX `downloadCount`၊ ၂၀၂၆ ဒီဇင်ဘာ ၂ အထိ                                                            |
-| OmniRouteTray DMG ဒေါင်းလုဒ်များ      |     1,600+ | `zoispag/omniroute-tray` release အားလုံး၊ ၂၀၂၆ နိုဝင်ဘာ ၁၆ အထိ                                             |
+| တိုင်းတာချက်                          |     အရေအတွက် | အကျုံးဝင်သည့် နယ်ပယ်                                                                                        |
+| --------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
+| npm downloads, last 30 days       |   249,000+ | `omniroute`, စုဆောင်းသည့်ရက်စွဲမတိုင်မီ 30 ရက်အတွင်း                                                               |
+| Docker pulls, both images         | 2,688,000+ | `diegosouzapw/omniroute` နှင့် `cheaperinference/omniroute`၊ February 2026 မှစ၍                          |
+| GitHub release asset ဒေါင်းလုဒ်အားလုံး |   775,000+ | Installer များနှင့် update manifest များ၊ source archive များ၊ SBOM များနှင့် ရွေးချယ်နိုင်သော pack များ        |
+| Discord members                   |      2,572 | ပရောဂျက်၏ Discord server အဖွဲ့ဝင်များ                                                                     |
+| Telegram members                  |      2,410 | ပရောဂျက်၏ Telegram group အဖွဲ့ဝင်များ                                                                     |
+| WhatsApp followers                |        379 | ပရောဂျက်၏ WhatsApp channel ကို follow လုပ်သူများ                                                           |
+| ပထမဆုံး ထုတ်ဝေချိန်မှစ၍ npm ဒေါင်းလုဒ်များ  | 1,450,000+ | `omniroute`၊ ၂၀၂၆ ဖေဖော်ဝါရီ ၁၄ – နိုဝင်ဘာ ၁၅                                                             |
+| Docker pull များ၊ သမိုင်းဝင် image    |  2,167,893 | `diegosouzapw/omniroute`၊ ၂၀၂၆ ဖေဖော်ဝါရီ – နိုဝင်ဘာ ၂၉                                                   |
+| Docker pull များ၊ အဖွဲ့အစည်း image    |      7,906 | `cheaperinference/omniroute`၊ တရားဝင် image၊ ၂၀၂၆ နိုဝင်ဘာ ၁၆ – ၂၉                                       |
+| Desktop installer ဒေါင်းလုဒ်များ     |   201,000+ | `.exe`၊ `.dmg`၊ `.AppImage` သို့မဟုတ် `.deb` ဖြင့်ဆုံးသော release asset များ၊ release ၂၈၃ ခု၊ ၂၀၂၆ နိုဝင်ဘာ ၁၆ အထိ |
+| OmniCopilot၊ VS Code Marketplace  |    54,400+ | Marketplace `install` စာရင်းအင်း၊ ၂၀၂၆ ဒီဇင်ဘာ ၂ အထိ                                                      |
+| OmniCopilot၊ Open VSX             |    23,800+ | Open VSX `downloadCount`၊ ၂၀၂၆ ဒီဇင်ဘာ ၂ အထိ                                                            |
+| OmniRouteTray DMG ဒေါင်းလုဒ်များ     |     1,600+ | `zoispag/omniroute-tray` release အားလုံး၊ ၂၀၂၆ နိုဝင်ဘာ ၁၆ အထိ                                             |
 
-<sub>စုဆောင်းသူသည် အပေါ်ဆုံးအတန်း ၃ ခုကို နေ့စဉ် အပ်ဒိတ်လုပ်ပြီး ကျန်အတန်းတစ်ခုချင်းစီမှာ ၎င်း၏ Scope cell တွင် ဖော်ပြထားသည့် ရက်စွဲအတိုင်း ကိုယ်တိုင်စစ်တမ်းကောက်ယူထားခြင်း ဖြစ်သည်။ ဒေါင်းလုဒ်များ၊ ထည့်သွင်းမှုများနှင့် pull များသည် ထူးခြားသော အသုံးပြုသူအရေအတွက်များ မဟုတ်ကြသည့်အပြင် အတန်းတစ်ခုချင်းစီတွင် ကိုယ်ပိုင်အကျုံးဝင်သည့် နယ်ပယ်ရှိသောကြောင့် အတန်းများကို ပေါင်းမတွက်ထားပါ။ ရင်းမြစ်များ: npm downloads API၊ Docker Hub API၊ GitHub Releases API၊ Visual Studio Marketplace gallery API၊ Open VSX API။ အထက်ပါ badge များသည် တိုက်ရိုက် အပ်ဒိတ်လုပ်သည်။</sub>
+<sub>စုဆောင်းသူသည် ပထမအတန်းခြောက်တန်းကို နေ့စဉ် update လုပ်ပြီး ကျန်အတန်းတစ်တန်းစီသည် ၎င်း၏ Scope cell တွင် ဖော်ပြထားသော ရက်စွဲပါ manual survey ဖြစ်သည်။ Downloads၊ installs နှင့် pulls များသည် ထူးခြားသောအသုံးပြုသူများကို မဆိုလိုဘဲ members နှင့် followers များကို channel တစ်ခုစီအလိုက် ရေတွက်ထားသည်။ အတန်းတစ်တန်းစီတွင် ကိုယ်ပိုင် scope ရှိသောကြောင့် အတန်းများကို ပေါင်းမတွက်ထားပါ။ Sources: npm downloads API၊ Docker Hub API၊ GitHub Releases API၊ Discord၊ Telegram နှင့် WhatsApp မှ member counts၊ Visual Studio Marketplace gallery API၊ Open VSX API။ အထက်ပါ badges များသည် live update ဖြစ်သည်။</sub>
 
-<sub>လမ်းညွှန်များ: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless mode](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menu-bar tray](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>လမ်းညွှန်များ: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless mode](../../guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menu-bar tray](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
+
+<a id="omnicopilot-omniroute-inside-vs-codes-native-copilot-chat"></a>
 
 ### OmniCopilot: VS Code ၏ မူရင်း Copilot Chat အတွင်းရှိ OmniRoute
 
@@ -854,7 +901,7 @@ deyin.ai နှင့် Zoo Code တို့သည် ကတ်တလောက
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor၊ Windsurf၊ VSCodium၊ Theia၊ code-server၊ Gitpod၊ Antigravity၊ Kiro</td><td align="right">ဒေါင်းလုဒ် 23,800+</td></tr>
 </table>
 
-<sub>Store နှစ်ခုလုံးတွင် လက်ရှိထုတ်ဝေထားသော release မှာ <b>1.5.3</b> (၂၀၂၆ နိုဝင်ဘာ ၂၉ တွင် ထုတ်ဝေခဲ့သည်) ဖြစ်သည်။ Marketplace ထည့်သွင်းမှုများနှင့် Open VSX ဒေါင်းလုဒ်များသည် မတူညီသော တိုင်းတာချက်များဖြစ်သောကြောင့် ၎င်းတို့ကို ပေါင်းမတွက်ထားပါ။ Model များ ပေါ်လာစေရန် fork တစ်ခုသည် VS Code ၏ chat-provider API ကို အကောင်အထည်ဖော်ရမည်။</sub>
+<sub>စတိုးနှစ်ခုစလုံးတွင် လက်ရှိ release: <b>1.5.5</b> (13 December 2026 တွင် ထုတ်ဝေခဲ့သည်)။ Marketplace installs နှင့် Open VSX downloads များသည် မတူညီသော metrics များဖြစ်ပြီး အတူတကွ ပေါင်းမတွက်ထားပါ။ Fork တစ်ခုသည် models များ ပေါ်လာစေရန် VS Code ၏ chat-provider API ကို implement လုပ်ရမည်။</sub>
 
 <table>
   <tr><th align="left">စွမ်းဆောင်ရည်</th><th align="left">ရရှိမည့်အရာ</th></tr>
@@ -877,6 +924,8 @@ deyin.ai နှင့် Zoo Code တို့သည် ကတ်တလောက
 <br/>
 
 <a id="omniroutetray"></a>
+
+<a id="omniroutetray-omniroute-in-the-macos-menu-bar"></a>
 
 ### OmniRouteTray: macOS menu bar တွင် OmniRoute
 
@@ -901,9 +950,11 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <br/>
 
+<a id="private--local-first"></a>
+
 ## ကိုယ်ပိုင်နှင့် Local-First
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="ကိုယ်ပိုင်နှင့် local-first — OmniRoute ၏ gateway နှင့် control plane တို့သည် သင့်စက်ပေါ်တွင် လုပ်ဆောင်သည်။ Prompt များကို request တစ်ခုချင်းစီအတွက် ရွေးချယ်ထားသော upstream provider ထံသို့ ပေးပို့သည်။ OmniRoute သည် hosted prompt-processing hop ထပ်မထည့်ဘဲ telemetry ကို မူလအနေဖြင့် ပိတ်ထားသည်။ Credentials များကို AES-256-GCM ဖြင့် သိမ်းဆည်းထားစဉ် encryption ပြုလုပ်ထားသည်။ ထိန်းချုပ်မှုများတွင် API-key scope သတ်မှတ်ခြင်း၊ IP စစ်ထုတ်ခြင်း၊ rate limit များ၊ prompt-injection ကာကွယ်မှုများ၊ upstream-header ဖယ်ရှားရှင်းလင်းခြင်း၊ ရွေးချယ်အသုံးပြုနိုင်သော PII ဖျောက်ဖျက်ခြင်း၊ ရှင်းလင်းထားသော error များနှင့် local SQLite audit trail တို့ ပါဝင်သည်။ OmniRoute သည် MIT လိုင်စင်ရထားပြီး မိမိကိုယ်တိုင် host လုပ်နိုင်သည်။"/>
+<img src="../../diagrams/privacy-local.svg" width="100%" alt="Private နှင့် local-first — OmniRoute ၏ gateway နှင့် control plane များသည် သင့်စက်ပေါ်တွင် လုပ်ဆောင်သည်။ Prompt များကို request တစ်ခုစီအတွက် ရွေးချယ်ထားသော upstream provider ထံသို့ ပေးပို့သည်။ OmniRoute သည် hosted prompt-processing hop ကို ထပ်မံမထည့်သွင်းဘဲ telemetry ကို မူလအတိုင်း ပိတ်ထားသည်။ မူလ update နှင့် catalog စစ်ဆေးမှုများသည် read-only ဖြစ်သည်။ STORAGE_ENCRYPTION_KEY သတ်မှတ်ထားပါက credentials များကို AES-256-GCM ဖြင့် သိမ်းဆည်းစဉ် encryption လုပ်ထားသည် (CLI၊ start scripts၊ Docker image နှင့် desktop app တို့သည် ပထမဆုံး run တွင် ၎င်းကို generate လုပ်သည်)။ key မရှိပါက ၎င်းတို့ကို plaintext အဖြစ် သိမ်းဆည်းသည်။ ထိန်းချုပ်မှုများတွင် API-key scoping၊ IP filtering၊ rate limits၊ prompt-injection guards၊ upstream-header scrubbing၊ opt-in PII redaction၊ sanitized errors နှင့် local SQLite audit trail တို့ ပါဝင်သည်။ OmniRoute သည် MIT-licensed ဖြစ်ပြီး self-host လုပ်နိုင်သည်။"/>
 
 <sub>📖 [ခွင့်ပြုချက်](docs/architecture/AUTHZ_GUIDE.md) · [ကာကွယ်ထိန်းချုပ်မှုများ](docs/security/GUARDRAILS.md) · [လိုက်နာမှု](docs/security/COMPLIANCE.md)</sub>
 
@@ -912,9 +963,13 @@ brew install --cask zoispag/tap/omniroute-tray
 <a id="-full-cli--a2a--mcp"></a>
 <a id="cli-protocols"></a>
 
+<a id="full-cli-mcp-and-a2a"></a>
+
 ## အပြည့်အစုံ CLI၊ MCP နှင့် A2A
 
-> OmniRoute တွင် **အဆင့်မြင့် command နှင့် command group 91 ခု** (subcommand များပါ ထည့်တွက်လျှင် command 754 ခု) ပါဝင်သည့် command-line client တစ်ခု၊ **tool 110 ခုနှင့် scope 33 ခုပါ MCP server** တစ်ခု၊ **skill 6 ခုပါ A2A agent** တစ်ခု ပါဝင်သည်။ Script များ၊ terminal များနှင့် AI agent များအားလုံးသည် gateway တစ်ခုတည်းကို လုပ်ဆောင်နိုင်သည်။
+> OmniRoute တွင် **အဆင့်မြင့် command နှင့် command group 91 ခု** (subcommand များပါ ထည့်တွက်လျှင် command 754 ခု) ပါဝင်သည့် command-line client တစ်ခု၊ **tool 129 ခုနှင့် scope 34 ခုပါ MCP server** တစ်ခု၊ **skill 6 ခုပါ A2A agent** တစ်ခု ပါဝင်သည်။ Script များ၊ terminal များနှင့် AI agent များအားလုံးသည် gateway တစ်ခုတည်းကို လုပ်ဆောင်နိုင်သည်။
+
+<a id="a-real-cli-not-just-start"></a>
 
 ### `start` တစ်ခုတည်းမဟုတ်သော အမှန်တကယ် CLI
 
@@ -927,6 +982,8 @@ omniroute doctor          # config၊ database၊ port များ၊ Node runt
 ```
 
 ကမ္ဘာလုံးဆိုင်ရာ `--output table|json|jsonl|csv` flag ကြောင့် အဆိုပါ command များကို script များနှင့် CI မှလည်း အသုံးပြုနိုင်သည်။
+
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
 
 ### Remote mode: သင့် laptop ပေါ်တွင် CLI၊ server ပေါ်တွင် OmniRoute
 
@@ -951,9 +1008,11 @@ omniroute contexts use default                   # local server သို့ ပ
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="နမူနာ data ဖြင့် omniroute providers list၊ omniroute combo list နှင့် omniroute health ကို လုပ်ဆောင်နေသော OmniRoute CLI ၏ animated terminal demo။ providers၊ oauth၊ keys၊ combo၊ nodes၊ models၊ cache၊ compression၊ cost၊ usage၊ quota၊ health၊ resilience၊ telemetry၊ logs၊ audit၊ mcp၊ a2a၊ cloud၊ memory၊ skills၊ eval၊ doctor၊ repl၊ tunnel၊ backup၊ sync၊ webhooks၊ policy၊ pricing၊ translator၊ simulate နှင့် အခြားအရာများပါဝင်သည့် အဆင့်မြင့် command နှင့် group 91 ခု၏ ticker ပေါ်တွင် ပြသထားသည်။"/>
+<img src="../../diagrams/cli-terminal.svg" width="50%" alt="နမူနာ data ဖြင့် omniroute providers list၊ omniroute combo list နှင့် omniroute health ကို လုပ်ဆောင်နေသော OmniRoute CLI ၏ animated terminal demo။ providers၊ oauth၊ keys၊ combo၊ nodes၊ models၊ cache၊ compression၊ cost၊ usage၊ quota၊ health၊ resilience၊ telemetry၊ logs၊ audit၊ mcp၊ a2a၊ cloud၊ memory၊ skills၊ eval၊ doctor၊ repl၊ tunnel၊ backup၊ sync၊ webhooks၊ policy၊ pricing၊ translator၊ simulate နှင့် အခြားအရာများပါဝင်သည့် အဆင့်မြင့် command နှင့် group 91 ခု၏ ticker ပေါ်တွင် ပြသထားသည်။"/>
 
 </div>
+
+<a id="connect-an-agent"></a>
 
 ### Agent တစ်ခု ချိတ်ဆက်ခြင်း
 
@@ -962,7 +1021,7 @@ Agent တစ်ခု သို့မဟုတ် သင့်ကိုယ်ပ
 | Interface                | Endpoint သို့မဟုတ် command      | အသုံးပြုရန်                                                                               |
 | ------------------------ | -------------------------- | ------------------------------------------------------------------------------------- |
 | MCP over stdio           | `omniroute --mcp`          | Claude Desktop၊ Cursor နှင့် အခြား local MCP client များ                                 |
-| MCP over Streamable HTTP | `/api/mcp/stream`          | Remote MCP client များ: tool 110 ခု၊ scope 33 ခု၊ call တိုင်းကို audit log တွင် ရေးသားသည်       |
+| MCP over Streamable HTTP | `/api/mcp/stream`          | Remote MCP client များ: tool 129 ခု၊ scope 34 ခု၊ call တိုင်းကို audit log တွင် ရေးသားသည်       |
 | MCP over SSE             | `/api/mcp/sse`             | SSE transport ကို အသုံးပြုနေဆဲ client များ                                                  |
 | A2A discovery            | `/.well-known/agent.json`  | Agent Card: OmniRoute လုပ်ဆောင်နိုင်သည့်အရာများကို အခြား agent များအား ပြောပြသည်                 |
 | A2A execution            | `POST /a2a`                | skill 6 ခုကို ဖြတ်သန်းသည့် JSON-RPC 2.0 task များ၊ synchronous သို့မဟုတ် SSE ဖြင့် stream ပြုလုပ်ထားသည် |
@@ -989,11 +1048,15 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 <br/>
 
+<a id="save-1595-tokens--automatically"></a>
+
 ## တိုကင် 15–95% ချွေတာပါ — အလိုအလျောက်
+
+<a id="how-it-works--pipeline-architecture--savings-math"></a>
 
 ### အလုပ်လုပ်ပုံ — pipeline၊ architecture နှင့် ချွေတာမှုတွက်ချက်ပုံ
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute compression pipeline: 10,000-token client request တစ်ခုသည် ပေါင်းစပ်အသုံးပြုနိုင်သော engine 13 ခု — Session-Dedup၊ CCR၊ Lite၊ RTK၊ Responses Tool Output၊ Headroom၊ Relevance၊ Caveman၊ Aggressive၊ LLMLingua-2၊ Ultra နှင့် OmniGlyph — ကို ဖြတ်သန်းပြီး မှတ်တမ်းတင်ထားသော stacked ဥပမာတွင် တိုကင် 1,080 ခန့်ဖြင့် provider ထံ ရောက်ရှိနိုင်သည်။ Structured content ကို preservation guard များနှင့် အဆင့်တစ်ခုချင်းစီအလိုက် fidelity gate များဖြင့် ကာကွယ်ထားပြီး၊ ထင်ရှားစွာ သတ်မှတ်ထားသော lossy သို့မဟုတ် experimental mode များက သတ်မှတ်ချက်နှင့် ကိုက်ညီသော content ကို ပြောင်းလဲနိုင်သည်။"/>
+<img src="../../diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute compression pipeline: 10,000-token client request တစ်ခုသည် ပေါင်းစပ်အသုံးပြုနိုင်သော engine 13 ခု — Session-Dedup၊ CCR၊ Lite၊ RTK၊ Responses Tool Output၊ Headroom၊ Relevance၊ Caveman၊ Aggressive၊ LLMLingua-2၊ Ultra နှင့် OmniGlyph — ကို ဖြတ်သန်းပြီး မှတ်တမ်းတင်ထားသော stacked ဥပမာတွင် တိုကင် 1,080 ခန့်ဖြင့် provider ထံ ရောက်ရှိနိုင်သည်။ Structured content ကို preservation guard များနှင့် အဆင့်တစ်ခုချင်းစီအလိုက် fidelity gate များဖြင့် ကာကွယ်ထားပြီး၊ ထင်ရှားစွာ သတ်မှတ်ထားသော lossy သို့မဟုတ် experimental mode များက သတ်မှတ်ချက်နှင့် ကိုက်ညီသော content ကို ပြောင်းလဲနိုင်သည်။"/>
 
 ပုံမှန် stacked combo သည် `RTK → Caveman` ကို လုပ်ဆောင်သည်။ နှစ်ခုလုံးက တူညီသော tool/context payload ပေါ်တွင် လုပ်ဆောင်ပါက ချွေတာမှုများ ပေါင်းစပ်တိုးလာသည်-
 
@@ -1059,6 +1122,8 @@ Code blocks၊ URLs နှင့် structured data များကို byte-p
 
 <br/>
 
+<a id="beyond-the-engines--output-styles-the-adaptive-dial--per-request-control"></a>
+
 ### engine များအပြင် — output style များ၊ adaptive dial နှင့် request တစ်ခုချင်းစီအလိုက် ထိန်းချုပ်မှု
 
 အဖြေပုံစံကို သတ်မှတ်ပါ၊ model ၏ context window ကို ရည်မှန်းပါ သို့မဟုတ် request တစ်ခုချင်းစီအတွက် compression plan ကို ရွေးချယ်ပါ။
@@ -1105,9 +1170,9 @@ Opt-in eval harness (`npm run eval:compression`) သည် သတ်မှတ်
 
 # အမြန်စတင်ရန်
 
-<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="အဆင့်ခြောက်ဆင့်ဖြင့် OmniRoute ကို အမြန်စတင်ရန်။ 22.22.2 သို့မဟုတ် ထိုထက်နောက်ကျသော Node.js ကို 22.x တွင် အသုံးပြုရန်၊ သို့မဟုတ် 24.x၊ 25.x သို့မဟုတ် 26.x တွင် အသုံးပြုရန် node --version ဖြင့် စစ်ဆေးပါ။ npm install -g omniroute ကို လုပ်ဆောင်ပြီးနောက် omniroute ကို လုပ်ဆောင်ပါ။ http://localhost:20128 တွင် dashboard ကိုဖွင့်၍ စကားဝှက်သတ်မှတ်ပြီး provider တစ်ခုကို ချိတ်ဆက်ပါ။ API Keys တွင် OmniRoute key တစ်ခုဖန်တီးပြီး ပြသသည့်အချိန်တွင် သိမ်းဆည်းပါ။ model auto ဖြင့် /v1/chat/completions သို့ POST ပို့ပါ။ GET /v1/models သည် သင့် key ဖြင့် ရောက်ရှိနိုင်သည့်အရာများကို စာရင်းပြုစုသည်။ သင့် coding tool ကို ချိတ်ဆက်ရန် omniroute configure codex သို့မဟုတ် omniroute run claude --model auto ကို လုပ်ဆောင်ပါ။">
+<img src="../../diagrams/quick-start-steps.svg" width="100%" alt="အဆင့်ခြောက်ဆင့်ဖြင့် OmniRoute ကို အမြန်စတင်ရန်။ 22.22.2 သို့မဟုတ် ထိုထက်နောက်ကျသော Node.js ကို 22.x တွင် အသုံးပြုရန်၊ သို့မဟုတ် 24.x၊ 25.x သို့မဟုတ် 26.x တွင် အသုံးပြုရန် node --version ဖြင့် စစ်ဆေးပါ။ npm install -g omniroute ကို လုပ်ဆောင်ပြီးနောက် omniroute ကို လုပ်ဆောင်ပါ။ http://localhost:20128 တွင် dashboard ကိုဖွင့်၍ စကားဝှက်သတ်မှတ်ပြီး provider တစ်ခုကို ချိတ်ဆက်ပါ။ API Keys တွင် OmniRoute key တစ်ခုဖန်တီးပြီး ပြသသည့်အချိန်တွင် သိမ်းဆည်းပါ။ model auto ဖြင့် /v1/chat/completions သို့ POST ပို့ပါ။ GET /v1/models သည် သင့် key ဖြင့် ရောက်ရှိနိုင်သည့်အရာများကို စာရင်းပြုစုသည်။ သင့် coding tool ကို ချိတ်ဆက်ရန် omniroute configure codex သို့မဟုတ် omniroute run claude --model auto ကို လုပ်ဆောင်ပါ။">
 
-<sub><code>engines.node</code> ရှိ Node.js အပိုင်းအခြားကို <a href="package.json">package.json</a> မှ ရယူသည်။ Dashboard စကားဝှက်မရှိပါက setup ပြုလုပ်စဉ် provider များ ထည့်၍မရပါ။ Tool setup ကို ကိုယ်တိုင်ပြုလုပ်ရန် — <a href="docs/guides/CLI-INTEGRATIONS.md">CLI Integrations</a>။</sub>
+<sub><code>engines.node</code> ရှိ Node.js အပိုင်းအခြားကို <a href="../../../package.json">package.json</a> မှ ရယူသည်။ Dashboard စကားဝှက်မရှိပါက setup ပြုလုပ်စဉ် provider များ ထည့်၍မရပါ။ Tool setup ကို ကိုယ်တိုင်ပြုလုပ်ရန် — <a href="docs/guides/CLI-INTEGRATIONS.md">CLI Integrations</a>။</sub>
 
 **ပထမဆုံး request**
 
@@ -1182,6 +1247,8 @@ Ollama tags:      http://localhost:20128/vscode/YOUR_KEY/api/tags
 <br/>
 
 <br/>
+
+<a id="more-install-methods--docker-source-pnpm-arch"></a>
 
 ## ထပ်မံတပ်ဆင်နိုင်သည့် နည်းလမ်းများ — Docker၊ source၊ pnpm၊ Arch
 
@@ -1275,10 +1342,10 @@ podman compose --profile base up -d --build
 ```
 
 macOS သို့မဟုတ် Windows တွင် Podman သည် remote Podman Machine ကို အသုံးပြုသည်။ ထို့ကြောင့်
-`podman unshare` ကို ကျော်ပြီး [topology အလိုက် data directory လမ်းညွှန်ချက်များ](contrib/podman/README.md#data-directory-permissions-by-topology) ကို
+`podman unshare` ကို ကျော်ပြီး [topology အလိုက် data directory လမ်းညွှန်ချက်များ](../../../contrib/podman/README.md#data-directory-permissions-by-topology) ကို
 လိုက်နာပါ။
 
-📖 [Podman လမ်းညွှန်](contrib/podman/README.md) — Compose builds၊ Podman Machine နှင့်
+📖 [Podman လမ်းညွှန်](../../../contrib/podman/README.md) — Compose builds၊ Podman Machine နှင့်
 Linux/systemd Quadlet setup။
 
 **Local development**
@@ -1291,7 +1358,11 @@ port တစ်ခုတည်းရှိ process တစ်ခုတည်းမ
 
 <br/>
 
+<a id="omniroute-in-action"></a>
+
 # လက်တွေ့အသုံးပြုနေသော OmniRoute
+
+<a id="video-guides"></a>
 
 ## ဗီဒီယိုလမ်းညွှန်များ
 
@@ -1353,12 +1424,12 @@ Community ဖန်တီးသူများက OmniRoute အကြောင�
 
 | <img width="2000" height="0" alt=""> ပလက်ဖောင်း |   ဗီဒီယိုများ | သိရှိထားသောကြည့်ရှုမှုများ |
 | --------------------------------------------- | --------: | ----------------: |
-| YouTube                                       |     2,221 |        15,629,909 |
-| Instagram                                     |       613 |        17,481,636 |
-| TikTok                                        |       687 |        11,554,438 |
-| **စုစုပေါင်း**                                   | **3,521** |    **44,665,983** |
+| YouTube                                       |     2,528 |        17,527,377 |
+| Instagram                                     |       675 |        18,210,203 |
+| TikTok                                        |       825 |        13,668,846 |
+| **စုစုပေါင်း**                                   | **4,028** |    **49,406,426** |
 
-2026-12-04 ရက်စွဲအခြေအနေ: **ထူးခြားသောဗီဒီယို 3,521 ခု** (YouTube 2,221 · TikTok 687 · Instagram 613)၊ **သိရှိထားသောကြည့်ရှုမှု 44,665,983 ကြိမ်**၊ **ချန်နယ်နှင့် ပရိုဖိုင် 2,129 ခု**။ ထပ်နေသောအရာများကို canonical URL အလိုက် ပေါင်းစည်းပြီး အမြင့်ဆုံးအရေအတွက်ကို ထိန်းသိမ်းထားသည်။ ကြည့်ရှုမှုအရေအတွက် မရရှိသေးသောဗီဒီယိုများကို ထည့်သွင်းတွက်ချက်ထားခြင်းမရှိပါ။ စုဆောင်းသည့်အချိန်များသည် ပလက်ဖောင်းအလိုက် ကွဲပြားနိုင်သည်။
+2026-12-23 ရက်စွဲအခြေအနေ: **ထူးခြားသောဗီဒီယို 4,028 ခု** (YouTube 2,528 · TikTok 825 · Instagram 675)၊ **သိရှိထားသောကြည့်ရှုမှု 49,406,426 ကြိမ်**၊ **ချန်နယ်နှင့် ပရိုဖိုင် 2,481 ခု**။ ထပ်နေသောအရာများကို canonical URL အလိုက် ပေါင်းစည်းပြီး အမြင့်ဆုံးအရေအတွက်ကို ထိန်းသိမ်းထားသည်။ ကြည့်ရှုမှုအရေအတွက် မရရှိသေးသောဗီဒီယိုများကို ထည့်သွင်းတွက်ချက်ထားခြင်းမရှိပါ။ စုဆောင်းသည့်အချိန်များသည် ပလက်ဖောင်းအလိုက် ကွဲပြားနိုင်သည်။
 
 ### သင်က ဗီဒီယိုတစ်ခု ဖန်တီးထားပါက
 
@@ -1369,6 +1440,8 @@ Community ဖန်တီးသူများက OmniRoute အကြောင�
 <br/>
 
 <div align="center">
+
+<a id="community--help"></a>
 
 # အသိုင်းအဝိုင်းနှင့် အကူအညီ
 
@@ -1396,19 +1469,21 @@ Community ဖန်တီးသူများက OmniRoute အကြောင�
 <br/>
 <br/>
 
+<a id="tech-stack"></a>
+
 ## နည်းပညာအစု
 
-`release/v3.8.55` ရှိ [`package.json`](package.json) တွင် ကြေညာထားသည့်အတိုင်း OmniRoute ကို တည်ဆောက်ထားသည့် နည်းပညာများ။
+`release/v3.8.56` ရှိ [`package.json`](../../../package.json) တွင် ကြေညာထားသည့်အတိုင်း OmniRoute ကို တည်ဆောက်ထားသည့် နည်းပညာများ။
 
 <table>
   <tr><th align="left">အလွှာ</th><th align="left">နည်းပညာ</th></tr>
-  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x သည် 22.22.2 မှစ၍၊ 24.x သည် 26.x အထိ)။ Bun 1.4.2 ကို build script အချို့နှင့် အကောင်းဆုံးကြိုးစားထားသည့် compatibility path ကိုသာ လုပ်ဆောင်ရန် သတ်မှတ်ထားပြီး၊ ပံ့ပိုးပေးထားသည့် runtime မဟုတ်ပါ</td></tr>
+  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x သည် 22.22.2 မှစ၍၊ 24.x သည် 26.x အထိ)။ Bun 1.4.5 ကို build script အချို့နှင့် အကောင်းဆုံးကြိုးစားထားသည့် compatibility path ကိုသာ လုပ်ဆောင်ရန် သတ်မှတ်ထားပြီး၊ ပံ့ပိုးပေးထားသည့် runtime မဟုတ်ပါ</td></tr>
   <tr><td nowrap><b>Language</b></td><td>အက်ပ်နှင့် streaming engine အတွက် TypeScript 6 (<code>src/</code> နှင့် <code>open-sse/</code>)၊ <code>bin/</code> ရှိ <code>omniroute</code> CLI သည် ES-module JavaScript ဖြစ်သည်</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 နှင့် vendored Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 မှတစ်ဆင့် WAL journaling အသုံးပြုသည့် SQLite၊ driver fallback chain ပါဝင်သည် — <code>src/lib/db/</code> တွင် module 178 ခုနှင့် migration 281 ခု</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 မှတစ်ဆင့် WAL journaling အသုံးပြုသည့် SQLite ဖြစ်ပြီး driver fallback chain ပါဝင်သည် — <code>src/lib/db/</code> တွင် module 178 ခု၊ migration 281 ခု</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + int8-quantized vector embeddings နှင့် type အလိုက် လျော့ကျမှု၊ ရွေးချယ်နိုင်သော Qdrant</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contract များနှင့် MCP tool input/output validation</td></tr>
-  <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP၊ tool 110 ခု) + A2A v0.3 (JSON-RPC 2.0 + SSE) နှင့် A2A v1.0 client compatibility</td></tr>
+  <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP၊ tool 129 ခု) + A2A v0.3 (JSON-RPC 2.0 + SSE) နှင့် A2A v1.0 client compatibility</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + WebSocket bridge (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Compression</b></td><td>built-in engine 15 ခု၊ RTK၊ Caveman၊ LLMLingua-2 (ONNX၊ ပုံမှန်အားဖြင့် TinyBERT)၊ headroom နှင့် OmniGlyph တို့အပါအဝင်</td></tr>
   <tr><td nowrap><b>Auth &amp; security</b></td><td>OAuth 2.0 (PKCE) + JWT + API keys + MCP scoped auth · ရွေးချယ်နိုင်သော Entra ID၊ OIDC နှင့် TOTP sign-in · အနားယူနေစဉ် AES-256-GCM · DOMPurify</td></tr>
@@ -1423,13 +1498,15 @@ Community ဖန်တီးသူများက OmniRoute အကြောင�
 
 <br/>
 
+<a id="documentation"></a>
+
 ## စာရွက်စာတမ်းများ
 
-ဘာသာပြန်ထားသောဖိုင်များမှအပ [`docs/`](docs/) အတွင်းရှိ Markdown ဖိုင်တိုင်းနှင့် repository အတွင်း အခြားနေရာများတွင်ရှိသော စာရွက်စာတမ်းများ (contributing guide၊ changelog၊ package READMEs၊ OpenAPI ဖိုင်) ကို အောက်တွင် လင့်ခ်ချိတ်ထားသည်။ ရှာဖွေနိုင်သော အညွှန်းကို [`docs/README.md`](docs/README.md) တွင် ကြည့်ရှုနိုင်သည်။ ဘာသာစကား ၆၆ မျိုးသို့ ဘာသာပြန်ထားသောဖိုင်များမှာ [`docs/i18n/`](docs/i18n/README.md) တွင် ရှိသည်။
+ဘာသာပြန်ထားသောဖိုင်များမှအပ [`docs/`](docs/) အတွင်းရှိ Markdown ဖိုင်တိုင်းနှင့် repository အတွင်း အခြားနေရာများတွင်ရှိသော စာရွက်စာတမ်းများ (contributing guide၊ changelog၊ package READMEs၊ OpenAPI ဖိုင်) ကို အောက်တွင် လင့်ခ်ချိတ်ထားသည်။ ရှာဖွေနိုင်သော အညွှန်းကို [`docs/README.md`](../../README.md) တွင် ကြည့်ရှုနိုင်သည်။ ဘာသာစကား ၆၆ မျိုးသို့ ဘာသာပြန်ထားသောဖိုင်များမှာ [`docs/i18n/`](../README.md) တွင် ရှိသည်။
 
 | သင်…                                                 | <img width="2000" height="0" alt=""> ဦးစွာဖတ်ရန်               | ထို့နောက် ကြည့်ရှုရန်                        |
 | --------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------- |
-| OmniRoute ကို စတင်အသုံးပြုသူဖြစ်ပါက                         | [စာရွက်စာတမ်း အညွှန်း](docs/README.md)                            | [စာရွက်စာတမ်း ၁၃ ခု](#docs-start)       |
+| OmniRoute ကို စတင်အသုံးပြုသူဖြစ်ပါက                         | [စာရွက်စာတမ်း အညွှန်း](../../README.md)                           | [စာရွက်စာတမ်း ၁၃ ခု](#docs-start)       |
 | ဆာဗာတစ်ခုကို ဖြန့်ချိအသုံးပြုနေပါက သို့မဟုတ် လည်ပတ်စီမံနေပါက           | [Docker လမ်းညွှန်](docs/guides/DOCKER_GUIDE.md)                 | [စာရွက်စာတမ်း ၂၄ ခု](#docs-deploy)      |
 | တောင်းဆိုမှုများကို မည်သို့ လမ်းကြောင်းပေးမည်ကို ထိန်းချုပ်လိုပါက         | [Auto-Combo အင်ဂျင်](docs/routing/AUTO-COMBO.md)              | [စာရွက်စာတမ်း ၂၀ ခု](#docs-routing)     |
 | အသုံးစရိတ်နှင့် ခွဲတမ်းကို ခြေရာခံလိုပါက                           | [ကုန်ကျစရိတ်နှင့် အသုံးစရိတ် ခြေရာခံခြင်း](docs/guides/COST_TRACKING.md) | [စာရွက်စာတမ်း ၁၀ ခု](#docs-usage)       |
@@ -1442,31 +1519,35 @@ Community ဖန်တီးသူများက OmniRoute အကြောင�
 | လုံခြုံရေးကို ပြန်လည်သုံးသပ်နေပါက                              | [လုံခြုံရေး မူဝါဒ](SECURITY.md)                                  | [စာရွက်စာတမ်း ၁၇ ခု](#docs-security)    |
 | ကုဒ်ကို နားလည်လိုပါက                                       | [ဗိသုကာ](docs/architecture/ARCHITECTURE.md)                   | [စာရွက်စာတမ်း ၁၀ ခု](#docs-internals)   |
 | ပါဝင်ကူညီလိုပါက                                          | [ပါဝင်ကူညီခြင်း](CONTRIBUTING.md)                               | [စာရွက်စာတမ်း ၂၅ ခု](#docs-project)     |
-| asset မှတ်စုများကို ရှာဖွေနေပါက                            | [အလံအိုင်ကွန်များ](docs/assets/flags/README.md)                   | [စာရွက်စာတမ်း ၁ ခု](#docs-records)      |
+| asset မှတ်စုများကို ရှာဖွေနေပါက                            | [အလံအိုင်ကွန်များ](../../assets/flags/README.md)                  | [စာရွက်စာတမ်း ၁ ခု](#docs-records)      |
 
 <a id="docs-start"></a>
+
+<a id="if-you-are-new-to-omniroute"></a>
 
 ### OmniRoute ကို စတင်အသုံးပြုသူများအတွက်
 
 ထည့်သွင်းခြင်း၊ ပထမဆုံးပံ့ပိုးသူကို ချိတ်ဆက်ခြင်းနှင့် dashboard ကို လေ့လာခြင်း။ အကြောင်းအရာ - **စတင်အသုံးပြုခြင်း**။
 
-| စာရွက်စာတမ်း                                                           | <img width="2000" height="0" alt=""> မည်သည့်အရာကို ဖြေကြားပေးသနည်း                          | ဖိုင်                                         |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [စာရွက်စာတမ်း အညွှန်း](docs/README.md)                                    | ရည်ရွယ်ချက်အလိုက် အုပ်စုဖွဲ့ထားသော စာရွက်စာတမ်းအစုံတစ်ခုလုံး၏ လမ်းညွှန်နိုင်သည့် အညွှန်း                                | `docs/README.md`                           |
-| [အမြန်စတင်ရန် လမ်းညွှန်](docs/getting-started/QUICK-START.md)              | အရည်အချင်းပြည့်မီသော ပံ့ပိုးသူတစ်ခုကို ထည့်သွင်း၊ ချိတ်ဆက်ပြီး သင်၏ IDE ကို OmniRoute သို့ ညွှန်ပြခြင်း               | `docs/getting-started/QUICK-START.md`      |
-| [ပံ့ပိုးသူများ လမ်းညွှန်](docs/getting-started/PROVIDERS-GUIDE.md)           | ပံ့ပိုးသူဆိုသည်မှာ အဘယ်နည်းနှင့် AI မော်ဒယ်များကို OmniRoute သို့ မည်သို့ချိတ်ဆက်ရမည်နည်း                           | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [အခမဲ့အဆင့်များ လမ်းညွှန်](docs/getting-started/FREE-TIERS-GUIDE.md)        | ပံ့ပိုးသူများ၏ အခမဲ့အသုံးပြုခွင့် မည်သို့အလုပ်လုပ်သည်နှင့် ၎င်းကို တာဝန်ရှိစွာ မည်သို့ပေါင်းစပ်အသုံးပြုရမည်နည်း                  | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Auto-Combo လမ်းညွှန်](docs/getting-started/AUTO-COMBO-GUIDE.md)        | တောင်းဆိုမှုတစ်ခုချင်းစီအတွက် မော်ဒယ်ကို OmniRoute က ရွေးချယ်ပေးစေရန် ခွင့်ပြုခြင်းအကြောင်း အစပြုသူများအတွက် မိတ်ဆက် | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [ဝဘ် Cookie ပံ့ပိုးသူများ](docs/getting-started/WEB-COOKIE-GUIDE.md)      | API key အစား ရှိပြီးသား browser session မှတစ်ဆင့် AI ဝန်ဆောင်မှုကို အသုံးပြုခြင်း                      | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [ကိုယ်တိုင် Host ပြုလုပ်ခြင်း လမ်းညွှန်](docs/getting-started/SELF_HOST_GUIDE.md) | Docker Compose ဖြင့် ငါးမိနစ်အတွင်း ကိုယ်တိုင် host ပြုလုပ်ထားသော deployment ကို ပြင်ဆင်ခြင်း             | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [အသုံးပြုသူ လမ်းညွှန်](docs/guides/USER_GUIDE.md)                           | ပံ့ပိုးသူများ၊ combo များ၊ CLI ပေါင်းစည်းမှုနှင့် deployment                                      | `docs/guides/USER_GUIDE.md`                |
-| [တပ်ဆင်ပြင်ဆင်မှု လမ်းညွှန်](docs/guides/SETUP_GUIDE.md)                      | ထည့်သွင်းနည်းတိုင်း၊ CLI tool ပြင်ဆင်သတ်မှတ်မှု၊ MCP/A2A ပြင်ဆင်မှုနှင့် timeout ချိန်ညှိခြင်း                   | `docs/guides/SETUP_GUIDE.md`               |
-| [လုပ်ဆောင်ချက်များ ပြခန်း](docs/guides/FEATURES.md)                      | dashboard အပိုင်းတိုင်း၏ ရုပ်ပုံဖြင့် လေ့လာကြည့်ရှုမှု                                                   | `docs/guides/FEATURES.md`                  |
-| [အဆင့်များ](docs/guides/TIERS.md)                                     | လမ်းကြောင်းပေးခြင်းအတွက် ပံ့ပိုးသူများကို စီးပွားရေးအဆင့် သုံးဆင့်အဖြစ် မည်သို့အုပ်စုဖွဲ့ထားသည်နည်း                    | `docs/guides/TIERS.md`                     |
-| [ပြဿနာဖြေရှင်းခြင်း](docs/guides/TROUBLESHOOTING.md)                   | ထည့်သွင်းမှုသတိပေးချက်များအပါအဝင် ဖြစ်လေ့ရှိသော ပြဿနာများနှင့် ၎င်းတို့၏ ဖြေရှင်းနည်းများ                    | `docs/guides/TROUBLESHOOTING.md`           |
-| [Uninstall လမ်းညွှန်](docs/guides/UNINSTALL.md)                         | ထည့်သွင်းနည်းတိုင်းအတွက် သန့်ရှင်းစွာ ဖယ်ရှားခြင်း                                                      | `docs/guides/UNINSTALL.md`                 |
+| စာရွက်စာတမ်း                                                            | <img width="2000" height="0" alt=""> မည်သည့်အရာကို ဖြေကြားပေးသနည်း                          | ဖိုင်                                         |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [စာရွက်စာတမ်း အညွှန်း](../../README.md)                                    | ရည်ရွယ်ချက်အလိုက် အုပ်စုဖွဲ့ထားသော စာရွက်စာတမ်းအစုံတစ်ခုလုံး၏ လမ်းညွှန်နိုင်သည့် အညွှန်း                                | `docs/README.md`                           |
+| [အမြန်စတင်ရန် လမ်းညွှန်](docs/getting-started/QUICK-START.md)               | အရည်အချင်းပြည့်မီသော ပံ့ပိုးသူတစ်ခုကို ထည့်သွင်း၊ ချိတ်ဆက်ပြီး သင်၏ IDE ကို OmniRoute သို့ ညွှန်ပြခြင်း               | `docs/getting-started/QUICK-START.md`      |
+| [ပံ့ပိုးသူများ လမ်းညွှန်](docs/getting-started/PROVIDERS-GUIDE.md)            | ပံ့ပိုးသူဆိုသည်မှာ အဘယ်နည်းနှင့် AI မော်ဒယ်များကို OmniRoute သို့ မည်သို့ချိတ်ဆက်ရမည်နည်း                           | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [အခမဲ့အဆင့်များ လမ်းညွှန်](docs/getting-started/FREE-TIERS-GUIDE.md)         | ပံ့ပိုးသူများ၏ အခမဲ့အသုံးပြုခွင့် မည်သို့အလုပ်လုပ်သည်နှင့် ၎င်းကို တာဝန်ရှိစွာ မည်သို့ပေါင်းစပ်အသုံးပြုရမည်နည်း                  | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Auto-Combo လမ်းညွှန်](docs/getting-started/AUTO-COMBO-GUIDE.md)         | တောင်းဆိုမှုတစ်ခုချင်းစီအတွက် မော်ဒယ်ကို OmniRoute က ရွေးချယ်ပေးစေရန် ခွင့်ပြုခြင်းအကြောင်း အစပြုသူများအတွက် မိတ်ဆက် | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [ဝဘ် Cookie ပံ့ပိုးသူများ](docs/getting-started/WEB-COOKIE-GUIDE.md)       | API key အစား ရှိပြီးသား browser session မှတစ်ဆင့် AI ဝန်ဆောင်မှုကို အသုံးပြုခြင်း                      | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [ကိုယ်တိုင် Host ပြုလုပ်ခြင်း လမ်းညွှန်](../../getting-started/SELF_HOST_GUIDE.md) | Docker Compose ဖြင့် ငါးမိနစ်အတွင်း ကိုယ်တိုင် host ပြုလုပ်ထားသော deployment ကို ပြင်ဆင်ခြင်း             | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [အသုံးပြုသူ လမ်းညွှန်](docs/guides/USER_GUIDE.md)                            | ပံ့ပိုးသူများ၊ combo များ၊ CLI ပေါင်းစည်းမှုနှင့် deployment                                      | `docs/guides/USER_GUIDE.md`                |
+| [တပ်ဆင်ပြင်ဆင်မှု လမ်းညွှန်](docs/guides/SETUP_GUIDE.md)                       | ထည့်သွင်းနည်းတိုင်း၊ CLI tool ပြင်ဆင်သတ်မှတ်မှု၊ MCP/A2A ပြင်ဆင်မှုနှင့် timeout ချိန်ညှိခြင်း                   | `docs/guides/SETUP_GUIDE.md`               |
+| [လုပ်ဆောင်ချက်များ ပြခန်း](docs/guides/FEATURES.md)                       | dashboard အပိုင်းတိုင်း၏ ရုပ်ပုံဖြင့် လေ့လာကြည့်ရှုမှု                                                   | `docs/guides/FEATURES.md`                  |
+| [အဆင့်များ](docs/guides/TIERS.md)                                      | လမ်းကြောင်းပေးခြင်းအတွက် ပံ့ပိုးသူများကို စီးပွားရေးအဆင့် သုံးဆင့်အဖြစ် မည်သို့အုပ်စုဖွဲ့ထားသည်နည်း                    | `docs/guides/TIERS.md`                     |
+| [ပြဿနာဖြေရှင်းခြင်း](docs/guides/TROUBLESHOOTING.md)                    | ထည့်သွင်းမှုသတိပေးချက်များအပါအဝင် ဖြစ်လေ့ရှိသော ပြဿနာများနှင့် ၎င်းတို့၏ ဖြေရှင်းနည်းများ                    | `docs/guides/TROUBLESHOOTING.md`           |
+| [Uninstall လမ်းညွှန်](docs/guides/UNINSTALL.md)                          | ထည့်သွင်းနည်းတိုင်းအတွက် သန့်ရှင်းစွာ ဖယ်ရှားခြင်း                                                      | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
+
+<a id="if-you-are-deploying-or-operating-a-server"></a>
 
 ### ဆာဗာတစ်ခုကို ဖြန့်ချိအသုံးပြုနေသူများ သို့မဟုတ် လည်ပတ်စီမံနေသူများအတွက်
 
@@ -1475,20 +1556,20 @@ Community ဖန်တီးသူများက OmniRoute အကြောင�
 | <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                        | မည်သည့်အရာကို ဖြေကြားပေးသနည်း                                                   | ဖိုင်                                        |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
 | [Docker လမ်းညွှန်](docs/guides/DOCKER_GUIDE.md)                           | Docker run၊ Compose profiles၊ Caddy HTTPS၊ tunnels နှင့် image tags          | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman လမ်းညွှန်](contrib/podman/README.md)                              | Podman compose နှင့် Quadlet systemd ပေါင်းစပ်မှု၊ SELinux မှတ်ချက်များ             | `contrib/podman/README.md`                |
-| [Headless Linux VPS bundle](contrib/vps/README.md)                    | desktop မပါဘဲ Linux VPS ပေါ်တွင် ထုတ်ဝေထားသော server image ကို run ပြုလုပ်ခြင်း       | `contrib/vps/README.md`                   |
-| [Windows အကူအညီပရိုဂရမ်များ](contrib/windows/README.md)                    | Windows source checkout မှ OmniRoute ကို run ရန် double-click scripts များ    | `contrib/windows/README.md`               |
+| [Podman လမ်းညွှန်](../../../contrib/podman/README.md)                     | Podman compose နှင့် Quadlet systemd ပေါင်းစပ်မှု၊ SELinux မှတ်ချက်များ             | `contrib/podman/README.md`                |
+| [Headless Linux VPS bundle](../../../contrib/vps/README.md)           | desktop မပါဘဲ Linux VPS ပေါ်တွင် ထုတ်ဝေထားသော server image ကို run ပြုလုပ်ခြင်း       | `contrib/vps/README.md`                   |
+| [Windows အကူအညီပရိုဂရမ်များ](../../../contrib/windows/README.md)           | Windows source checkout မှ OmniRoute ကို run ရန် double-click scripts များ    | `contrib/windows/README.md`               |
 | [VM Deployment](docs/ops/VM_DEPLOYMENT_GUIDE.md)                      | VM + nginx + Cloudflare ဖြင့် အစမှအဆုံး deployment ပြုလုပ်ခြင်း                    | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
 | [Fly.io Deployment](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)              | persistent storage ဖြင့် Fly.io သို့ deploy ပြုလုပ်ခြင်း                           | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes Deployment](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)      | k3s နှင့် k8s အတွက် Kustomize overlays များနှင့် Helm chart တစ်ခု                   | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Headless Mode](docs/guides/HEADLESS.md)                              | dashboard မပါဘဲ `/v1/*` proxy ကိုသာ run ပြုလုပ်ခြင်း                             | `docs/guides/HEADLESS.md`                 |
+| [Kubernetes Deployment](../../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)     | k3s နှင့် k8s အတွက် Kustomize overlays များနှင့် Helm chart တစ်ခု                   | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Headless Mode](../../guides/HEADLESS.md)                             | dashboard မပါဘဲ `/v1/*` proxy ကိုသာ run ပြုလုပ်ခြင်း                             | `docs/guides/HEADLESS.md`                 |
 | [Electron Desktop လမ်းညွှန်](docs/guides/ELECTRON_GUIDE.md)               | Windows၊ macOS နှင့် Linux အတွက် desktop app                                   | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron app source](electron/README.md)                             | desktop wrapper ကို မည်သို့ build နှင့် package ပြုလုပ်ထားသည်ကို ဖော်ပြခြင်း               | `electron/README.md`                      |
+| [Electron app source](../../../electron/README.md)                    | desktop wrapper ကို မည်သို့ build နှင့် package ပြုလုပ်ထားသည်ကို ဖော်ပြခြင်း               | `electron/README.md`                      |
 | [Termux လမ်းညွှန်](docs/guides/TERMUX_GUIDE.md)                           | Android ပေါ်တွင် OmniRoute ကို headless server အဖြစ် run ပြုလုပ်ခြင်း               | `docs/guides/TERMUX_GUIDE.md`             |
 | [PWA လမ်းညွှန်](docs/guides/PWA_GUIDE.md)                                 | dashboard ကို Progressive Web App အဖြစ် install ပြုလုပ်ခြင်း                     | `docs/guides/PWA_GUIDE.md`                |
-| [Local Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)           | host ပေါ်တွင် Ollama run နေစဉ် OmniRoute ကို Docker ထဲတွင် အသုံးပြုခြင်း               | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)             | Docker Model Runner ကို local provider အဖြစ် အသုံးပြုခြင်း                       | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Browser-login container](docker/vnc-browser/README.md)               | အပြန်အလှန်အကျိုးပြု web login လိုအပ်သော providers များအတွက် သီးခြား browser တစ်ခု       | `docker/vnc-browser/README.md`            |
+| [Local Ollama + Docker](../../guides/LOCAL_OLLAMA_DOCKER.md)          | host ပေါ်တွင် Ollama run နေစဉ် OmniRoute ကို Docker ထဲတွင် အသုံးပြုခြင်း               | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](../../guides/DOCKER_MODEL_RUNNER.md)            | Docker Model Runner ကို local provider အဖြစ် အသုံးပြုခြင်း                       | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Browser-login container](../../../docker/vnc-browser/README.md)      | အပြန်အလှန်အကျိုးပြု web login လိုအပ်သော providers များအတွက် သီးခြား browser တစ်ခု       | `docker/vnc-browser/README.md`            |
 | [Remote Mode](docs/guides/REMOTE-MODE.md)                             | scoped tokens များဖြင့် laptop CLI မှ remote OmniRoute ကို ထိန်းချုပ်ခြင်း          | `docs/guides/REMOTE-MODE.md`              |
 | [Tunnels လမ်းညွှန်](docs/ops/TUNNELS_GUIDE.md)                            | tunnel များမှတစ်ဆင့် local server ကို အများပြည်သူအသုံးပြုနိုင်အောင် ဖော်ထုတ်ခြင်း            | `docs/ops/TUNNELS_GUIDE.md`               |
 | [Redis Production Configuration](docs/ops/REDIS_PRODUCTION_CONFIG.md) | caches၊ affinity နှင့် multi-instance setups များအတွက် ရွေးချယ်အသုံးပြုနိုင်သော Redis  | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
@@ -1497,38 +1578,42 @@ Community ဖန်တီးသူများက OmniRoute အကြောင�
 | [Environment Variables](docs/reference/ENVIRONMENT.md)                | `.env` variable တစ်ခုချင်းစီနှင့် ၎င်းတို့၏ default တန်ဖိုး                             | `docs/reference/ENVIRONMENT.md`           |
 | [Feature Flags](docs/reference/FEATURE_FLAGS.md)                      | runtime toggles များနှင့် ၎င်းတို့ကို မည်သို့ ပြောင်းလဲရမည်ကို ဖော်ပြခြင်း                    | `docs/reference/FEATURE_FLAGS.md`         |
 | [Management Authentication](docs/guides/MANAGEMENT-AUTH.md)           | management routes များကို authorize ပြုလုပ်နိုင်သော credential အမျိုးအစား မိသားစုလေးခု | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n လမ်းညွှန်](docs/guides/I18N.md)                                     | ဘာသာစကား ၆၇ မျိုး ပံ့ပိုးမှု၊ ဘာသာပြန်လုပ်ငန်းစဉ်နှင့် RTL                                | `docs/guides/I18N.md`                     |
+| [i18n လမ်းညွှန်](../../guides/I18N.md)                                    | ဘာသာစကား ၆၇ မျိုး ပံ့ပိုးမှု၊ ဘာသာပြန်လုပ်ငန်းစဉ်နှင့် RTL                                | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
+
+<a id="if-you-want-to-control-how-requests-are-routed"></a>
 
 ### Requests များကို မည်သို့ route ပြုလုပ်မည်ကို ထိန်းချုပ်လိုပါက
 
 Combos၊ strategies၊ fallbacks နှင့် resilience mechanisms သုံးမျိုး။ အကြောင်းအရာ - **Routing၊ combos နှင့် resilience**။
 
-| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                                 | ဖြေကြားပေးသည့်အကြောင်းအရာ                                                                      | ဖိုင်                                              |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                                | အမှတ်ပေးသည့်အချက်များ၊ မဟာဗျူဟာများ၊ မုဒ်ပက်ခ်များနှင့် ကိုယ်တိုင်ပြန်လည်ပြုပြင်ခြင်း                               | `docs/routing/AUTO-COMBO.md`                    |
-| [Subscription-first routing](docs/routing/SUBSCRIPTION_LADDER.md)              | ငွေပေးချေရသည့် ချိတ်ဆက်မှုများမတိုင်မီ အစီအစဉ်တွင် ပါဝင်ပြီးသား ချိတ်ဆက်မှုများကို ဦးစားပေးခြင်း                      | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                           | အခမဲ့ဖြစ်ကြောင်း အတည်ပြု၍မရသည့် မည်သည့်ပစ်မှတ်ကိုမဆို ငြင်းပယ်ခြင်း                                              | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                            | မျှဝေသုံးစွဲသည့်အကောင့်၏ အချိန်အခြေပြု quota ကို key များအကြား ခွဲဝေခြင်း                                    | `docs/routing/QUOTA_SHARE.md`                   |
-| [API-key connection preference](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | ပရောဂျက်တစ်ခုစီကို ၎င်း၏ကိုယ်ပိုင် အဓိကအကောင့်သို့ fallback ဖြင့် လမ်းကြောင်းပေးခြင်း                               | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Model exposure allow/deny list](docs/routing/MODEL_EXPOSURE_LIST.md)          | `/v1/models` က ကြော်ငြာမည့် model များကို ရွေးချယ်စီမံခြင်း                                           | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Model Intelligence](docs/routing/MODEL_INTELLIGENCE.md)                       | လမ်းကြောင်းပေးရာတွင် အသုံးပြုသည့် အများပူးပေါင်းရရှိသော ELO အရည်အသွေးအချက်ပြမှု                               | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Reasoning Routing](docs/routing/REASONING_ROUTING.md)                         | reasoning လိုအပ်ချက်များအပေါ် အခြေခံ၍ လမ်းကြောင်းပေးသည့် စည်းမျဉ်းများ                                  | `docs/routing/REASONING_ROUTING.md`             |
-| [Reasoning Replay](docs/routing/REASONING_REPLAY.md)                           | နောက်ဆက်တွဲအလှည့်များတွင် လိုအပ်သည့် provider များထံ reasoning အကြောင်းအရာကို ပြန်လည်ပေးပို့ခြင်း                   | `docs/routing/REASONING_REPLAY.md`              |
-| [Deterministic routing](docs/routing/DETERMINISTIC_ROUTING.md)                 | ကိုယ်တိုင် host လုပ်ထားသည့် entry အတွက် အဆုံးအဖြတ်တိကျသော လမ်းကြောင်းပေးနည်းများ                               | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Self-hosted OpenAI entry](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)           | `/v1/chat/completions` ကို မိမိပိုင် OpenAI-compatible server များထံ လမ်းကြောင်းပေးခြင်း               | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Valid empty turns](docs/routing/EMPTY_TURNS.md)                               | မြင်ရသောစာသားမရှိသည့် assistant အလှည့်များကို မည်သို့ ထိန်းသိမ်းထားသည်ဆိုခြင်း                                    | `docs/routing/EMPTY_TURNS.md`                   |
-| [Chaos Mode](docs/guides/CHAOS-MODE.md)                                        | လုပ်ငန်းတစ်ခုတည်းကို provider များစွာထံ တစ်ပြိုင်နက် ပေးပို့ခြင်း                                              | `docs/guides/CHAOS-MODE.md`                     |
-| [Thinking Budget](docs/guides/THINKING_BUDGET.md)                              | provider များထံသို့ ပေးပို့ရာလမ်းတွင် client ၏ thinking နှင့် reasoning parameters များကို ပြန်လည်ရေးသားခြင်း | `docs/guides/THINKING_BUDGET.md`                |
-| [Resilience Guide](docs/architecture/RESILIENCE_GUIDE.md)                      | circuit breaker၊ ချိတ်ဆက်မှု cooldown နှင့် model lockout                                           | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Adaptive Routing](docs/architecture/ADAPTIVE_ROUTING.md)                      | လမ်းကြောင်းပေးမှုဖြစ်ရပ်များ၊ အရည်အသွေးတုံ့ပြန်ချက်နှင့် ရှင်းလင်းဖော်ပြနိုင်မှု                                     | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Admission lanes](docs/architecture/admission-lanes.md)                        | lane စနစ်နှစ်မျိုး၊ တစ်ခုချင်းစီကို မည်သည့်အရာက gate လုပ်သည်နှင့် ၎င်းတို့က မည်သည့်နေရာတွင် report လုပ်သည်                  | `docs/architecture/admission-lanes.md`          |
-| [Routing Policy](docs/OMNIROUTE_ROUTING_POLICY.md)                             | allocation၊ health၊ quota နှင့် latency စည်းမျဉ်းများကို မည်သည့်အစီအစဉ်ဖြင့် အသုံးချသည်                      | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Provider Failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                       | retry ဆုံးဖြတ်ချက်များမချမီ အမှားများကို မည်သို့ အမျိုးအစားခွဲသည်ဆိုခြင်း                                       | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Allocation Handoff](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                     | allocation နှင့် provider quota တို့၏ ကွာခြားချက်                                                   | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                                  | ဖြေကြားပေးသည့်အကြောင်းအရာ                                                                      | ဖိုင်                                              |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                                 | အမှတ်ပေးသည့်အချက်များ၊ မဟာဗျူဟာများ၊ မုဒ်ပက်ခ်များနှင့် ကိုယ်တိုင်ပြန်လည်ပြုပြင်ခြင်း                               | `docs/routing/AUTO-COMBO.md`                    |
+| [Subscription-first routing](docs/routing/SUBSCRIPTION_LADDER.md)               | ငွေပေးချေရသည့် ချိတ်ဆက်မှုများမတိုင်မီ အစီအစဉ်တွင် ပါဝင်ပြီးသား ချိတ်ဆက်မှုများကို ဦးစားပေးခြင်း                      | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                            | အခမဲ့ဖြစ်ကြောင်း အတည်ပြု၍မရသည့် မည်သည့်ပစ်မှတ်ကိုမဆို ငြင်းပယ်ခြင်း                                              | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                             | မျှဝေသုံးစွဲသည့်အကောင့်၏ အချိန်အခြေပြု quota ကို key များအကြား ခွဲဝေခြင်း                                    | `docs/routing/QUOTA_SHARE.md`                   |
+| [API-key connection preference](../../routing/API_KEY_CONNECTION_PREFERENCE.md) | ပရောဂျက်တစ်ခုစီကို ၎င်း၏ကိုယ်ပိုင် အဓိကအကောင့်သို့ fallback ဖြင့် လမ်းကြောင်းပေးခြင်း                               | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Model exposure allow/deny list](docs/routing/MODEL_EXPOSURE_LIST.md)           | `/v1/models` က ကြော်ငြာမည့် model များကို ရွေးချယ်စီမံခြင်း                                           | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Model Intelligence](../../routing/MODEL_INTELLIGENCE.md)                       | လမ်းကြောင်းပေးရာတွင် အသုံးပြုသည့် အများပူးပေါင်းရရှိသော ELO အရည်အသွေးအချက်ပြမှု                               | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Reasoning Routing](docs/routing/REASONING_ROUTING.md)                          | reasoning လိုအပ်ချက်များအပေါ် အခြေခံ၍ လမ်းကြောင်းပေးသည့် စည်းမျဉ်းများ                                  | `docs/routing/REASONING_ROUTING.md`             |
+| [Reasoning Replay](docs/routing/REASONING_REPLAY.md)                            | နောက်ဆက်တွဲအလှည့်များတွင် လိုအပ်သည့် provider များထံ reasoning အကြောင်းအရာကို ပြန်လည်ပေးပို့ခြင်း                   | `docs/routing/REASONING_REPLAY.md`              |
+| [Deterministic routing](../../routing/DETERMINISTIC_ROUTING.md)                 | ကိုယ်တိုင် host လုပ်ထားသည့် entry အတွက် အဆုံးအဖြတ်တိကျသော လမ်းကြောင်းပေးနည်းများ                               | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Self-hosted OpenAI entry](../../routing/SELF_HOSTED_OPENAI_ENTRY.md)           | `/v1/chat/completions` ကို မိမိပိုင် OpenAI-compatible server များထံ လမ်းကြောင်းပေးခြင်း               | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Valid empty turns](../../routing/EMPTY_TURNS.md)                               | မြင်ရသောစာသားမရှိသည့် assistant အလှည့်များကို မည်သို့ ထိန်းသိမ်းထားသည်ဆိုခြင်း                                    | `docs/routing/EMPTY_TURNS.md`                   |
+| [Chaos Mode](docs/guides/CHAOS-MODE.md)                                         | လုပ်ငန်းတစ်ခုတည်းကို provider များစွာထံ တစ်ပြိုင်နက် ပေးပို့ခြင်း                                              | `docs/guides/CHAOS-MODE.md`                     |
+| [Thinking Budget](docs/guides/THINKING_BUDGET.md)                               | provider များထံသို့ ပေးပို့ရာလမ်းတွင် client ၏ thinking နှင့် reasoning parameters များကို ပြန်လည်ရေးသားခြင်း | `docs/guides/THINKING_BUDGET.md`                |
+| [Resilience Guide](docs/architecture/RESILIENCE_GUIDE.md)                       | circuit breaker၊ ချိတ်ဆက်မှု cooldown နှင့် model lockout                                           | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Adaptive Routing](docs/architecture/ADAPTIVE_ROUTING.md)                       | လမ်းကြောင်းပေးမှုဖြစ်ရပ်များ၊ အရည်အသွေးတုံ့ပြန်ချက်နှင့် ရှင်းလင်းဖော်ပြနိုင်မှု                                     | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Admission lanes](docs/architecture/admission-lanes.md)                         | lane စနစ်နှစ်မျိုး၊ တစ်ခုချင်းစီကို မည်သည့်အရာက gate လုပ်သည်နှင့် ၎င်းတို့က မည်သည့်နေရာတွင် report လုပ်သည်                  | `docs/architecture/admission-lanes.md`          |
+| [Routing Policy](docs/OMNIROUTE_ROUTING_POLICY.md)                              | allocation၊ health၊ quota နှင့် latency စည်းမျဉ်းများကို မည်သည့်အစီအစဉ်ဖြင့် အသုံးချသည်                      | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Provider Failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                        | retry ဆုံးဖြတ်ချက်များမချမီ အမှားများကို မည်သို့ အမျိုးအစားခွဲသည်ဆိုခြင်း                                       | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Allocation Handoff](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                      | allocation နှင့် provider quota တို့၏ ကွာခြားချက်                                                   | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
+
+<a id="if-you-want-to-track-spend-and-quota"></a>
 
 ### အသုံးစရိတ်နှင့် quota ကို ခြေရာခံလိုပါက
 
@@ -1538,58 +1623,62 @@ Combos၊ strategies၊ fallbacks နှင့် resilience mechanisms သု�
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------ |
 | [ကုန်ကျစရိတ်နှင့် သုံးစွဲမှု ခြေရာခံခြင်း](docs/guides/COST_TRACKING.md)                | တောင်းဆိုမှုကုန်ကျစရိတ်ကို ခန့်မှန်း၊ မှတ်တမ်းတင်ပြီး အစီရင်ခံပုံ                                        | `docs/guides/COST_TRACKING.md`             |
 | [သုံးစွဲမှု၊ ခွဲတမ်းနှင့် ကုန်ကျစရိတ်](docs/guides/USAGE_QUOTA_GUIDE.md)                 | သုံးစွဲမှု ခွဲခြမ်းစိတ်ဖြာချက်များ၊ ခွဲတမ်းကတ်များနှင့် သော့တစ်ခုချင်းစီအလိုက် ကန့်သတ်ချက်များ                 | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [အဖွဲ့ ကုန်ကျစရိတ်ဌာနများ](docs/guides/TEAM_COST_CENTERS.md)                    | မျှဝေသုံးစွဲသည့် ဘတ်ဂျက်များနှင့်အတူ သော့များကို ငွေတောင်းခံမှု တာဝန်ခံတစ်ဦးအောက်တွင် အုပ်စုဖွဲ့ပုံ                | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [သော့ နမူနာပုံစံများ](docs/guides/KEY-TEMPLATES.md)                           | ပြန်လည်အသုံးပြုနိုင်ပြီး လျှို့ဝှက်ချက်မပါသော API သော့ ဆက်တင်များ၏ မိတ္တူများ                         | `docs/guides/KEY-TEMPLATES.md`             |
-| [ကက်ရှ်မှ ဖတ်ရှုသည့် အချက်အလက် အစီရင်ခံခြင်း](docs/ops/CACHED_INPUT_REPORTING.md)       | ကက်ရှ်မှ ဖတ်ရှုသည့် တိုကင်များကို ခွဲခြမ်းစိတ်ဖြာချက်များတွင် ဖော်ပြပုံ                                  | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [အဖွဲ့ ကုန်ကျစရိတ်ဌာနများ](../../guides/TEAM_COST_CENTERS.md)                   | မျှဝေသုံးစွဲသည့် ဘတ်ဂျက်များနှင့်အတူ သော့များကို ငွေတောင်းခံမှု တာဝန်ခံတစ်ဦးအောက်တွင် အုပ်စုဖွဲ့ပုံ                | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [သော့ နမူနာပုံစံများ](../../guides/KEY-TEMPLATES.md)                          | ပြန်လည်အသုံးပြုနိုင်ပြီး လျှို့ဝှက်ချက်မပါသော API သော့ ဆက်တင်များ၏ မိတ္တူများ                         | `docs/guides/KEY-TEMPLATES.md`             |
+| [ကက်ရှ်မှ ဖတ်ရှုသည့် အချက်အလက် အစီရင်ခံခြင်း](../../ops/CACHED_INPUT_REPORTING.md)      | ကက်ရှ်မှ ဖတ်ရှုသည့် တိုကင်များကို ခွဲခြမ်းစိတ်ဖြာချက်များတွင် ဖော်ပြပုံ                                  | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [ခွဲတမ်း တယ်လီမီထရီ](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                         | ဝန်ဆောင်မှုပေးသူ၏ ခွဲတမ်း တယ်လီမီထရီနှင့် စာရင်းတွက်ချက်မှုအကြား ကွာခြားချက်                           | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [အခမဲ့အဆင့်များနှင့် အခမဲ့တိုကင် ဘတ်ဂျက်](docs/reference/FREE_TIERS.md)                | ထုတ်ပြန်ထားသော ခွဲတမ်းရှိသည့် ပူးများ ၂၆ ခုနှင့် အခမဲ့အသုံးပြုခွင့်ရှိသည့် ကတ်တလောက် အတန်း ၂၉၆ ခု              | `docs/reference/FREE_TIERS.md`             |
+| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)           | ထုတ်ပြန်ထားသော quota ပါရှိသည့် pool 34 ခုနှင့် အခမဲ့အသုံးပြုခွင့်ရှိသည့် catalog row 369 ခု             | `docs/reference/FREE_TIERS.md`             |
 | [အခမဲ့ ဝန်ဆောင်မှုပေးသူ အဆင့်သတ်မှတ်ချက်များ](docs/guides/FREE_PROVIDER_RANKINGS.md)  | အခမဲ့ ဝန်ဆောင်မှုပေးသူများအတွက် Arena ELO အဆင့်သတ်မှတ်ချက်များနှင့် အမှန်တကယ် အသွားအလာအပေါ် ယုံကြည်စိတ်ချရမှု | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [စောင့်ကြည့်ခြင်းနှင့် မြင်နိုင်စွမ်း](docs/ops/MONITORING_GUIDE.md)                   | ကျန်းမာရေးအခြေအနေ အဆုံးမှတ်များ၊ မက်ထရစ်များနှင့် မှတ်တမ်းများ                               | `docs/ops/MONITORING_GUIDE.md`             |
 | [စောင့်ကြည့်ခြင်းနှင့် ကုန်ကျစရိတ် လမ်းညွှန်မှု](docs/architecture/MONITORING_SECTIONS.md) | စောင့်ကြည့်ခြင်းနှင့် ကုန်ကျစရိတ် စာမျက်နှာများ၏ ဖွဲ့စည်းပုံ                                        | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
+<a id="if-you-are-connecting-a-specific-provider"></a>
+
 ### သီးခြားဝန်ဆောင်မှုပေးသူတစ်ဦးကို ချိတ်ဆက်နေပါက
 
 အထူးတပ်ဆင်ဖွဲ့စည်းမှုလိုအပ်သော ဝန်ဆောင်မှုပေးသူများအတွက် ဝန်ဆောင်မှုပေးသူ ကတ်တလောက်နှင့် လမ်းညွှန်များ။ အကြောင်းအရာ - **ဝန်ဆောင်မှုပေးသူများ**။
 
-| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                                  | ဖြေဆိုပေးသည့်အကြောင်းအရာ                                                                | ဖိုင်                                                 |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                      | မှတ်ပုံတင်ထားသော provider အားလုံး၏ အလိုအလျောက်ထုတ်လုပ်ထားသည့် စာရင်း                                | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [ဖယ်ရှားထားသော provider များ](docs/reference/REMOVED_PROVIDERS.md)                | သက်ဆိုင်ရာ operator ၏ တောင်းဆိုချက်အရ ဖယ်ရှားထားသော provider များ                            | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)          | JSON နှင့်ကိုက်ညီသော provider စွမ်းဆောင်ရည် manifest                                          | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                            | Claude Code အကောင့်မှတစ်ဆင့် Claude မော်ဒယ်များကို ဝန်ဆောင်မှုပေးခြင်း                            | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code setup token](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)            | `claude setup-token` token ဖြင့် ချိတ်ဆက်ခြင်း                                           | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                      | အထောက်အထားအတည်ပြုပြီးသော claude.ai session မှတစ်ဆင့် OpenAI-format တောင်းဆိုချက်များ           | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                            | Codex Responses လှည့်ကွက်များကို ChatGPT Web မှတစ်ဆင့် ချိတ်ဆက်ပေးခြင်း                           | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web persistent CDP profile](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | ဆက်လက်အသုံးပြုနိုင်သော Chrome DevTools profile ကို ပြန်လည်အသုံးပြုခြင်း                            | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)           | OmniRoute မှတစ်ဆင့် OpenAI Codex ကို အသုံးပြုနိုင်သည့် နည်းလမ်းနှစ်မျိုး                               | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                              | စမ်းသပ်ဆဲ Copilot provider နှင့် ၎င်း၏ မူဝါဒဆိုင်ရာ သတိပြုရန်အချက်များ                            | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                         | Microsoft 365 Copilot မှတစ်ဆင့် OpenAI-format တောင်းဆိုချက်များ                            | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API key and CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)              | IDE session မလိုဘဲ Cursor ကို OmniRoute ၏ နောက်ကွယ်တွင် ထားရှိခြင်း                             | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor in Docker](docs/providers/CURSOR-DOCKER.md)                             | OmniRoute ကို container အတွင်း လုပ်ဆောင်သည့်အခါ Cursor provider တပ်ဆင်ခြင်း                    | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursor image generation](docs/providers/CURSOR_IMAGE.md)                       | `/v1/images/generations` ပေါ်ရှိ Cursor plan ပုံများ                                    | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed in Docker](docs/providers/ZED-DOCKER.md)                                   | OmniRoute ကို container အတွင်း လုပ်ဆောင်သည့်အခါ Zed အကောင့် ထည့်သွင်းခြင်း                         | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                 | Google One AI (Antigravity) အကောင့်များကို ချိတ်ဆက်ခြင်း                                   | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro setup](docs/guides/KIRO_SETUP.md)                                         | Kiro (AWS-hosted coding assistant) အကောင့်များကို ထည့်သွင်းခြင်း                            | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                    | AgentRouter Anthropic-compatible relay ကို တပ်ဆင်ခြင်း                                  | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba and Qwen families](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)   | Alibaba နှင့် Qwen provider မိသားစုများကို မည်သို့ခွဲခြားထားသည်ကို ဖော်ပြခြင်း                       | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                              | ChatPlayground ၏ Azure၊ LMSYS နှင့် Perplexity endpoint များမှတစ်ဆင့် လမ်းကြောင်းပြောင်းခြင်း | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                    | ပြင်ပတွင် လက်ခံထားသော OpenAI-compatible gateway                                         | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                  | စီမံခန့်ခွဲထားသော MiniMax subscription gateway မှတစ်ဆင့် chat ကို လမ်းကြောင်းပြောင်းခြင်း          | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate and Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                | Free-LLM directory မှ ထည့်သွင်းထားသော chat provider များ                                | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth media](docs/providers/grok-cli-media.md)                      | Grok Build ချိတ်ဆက်မှုမှတစ်ဆင့် ပုံများ၊ ဗီဒီယိုနှင့် အသံကို အသုံးပြုခြင်း                                  | `docs/providers/grok-cli-media.md`                 |
-| [Grok image generation](docs/guides/GROK_IMAGES.md)                             | `/v1/images/generations` ပေါ်ရှိ Grok ပုံများ                                           | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode image input](docs/ops/ZCODE_IMAGES.md)                                   | ZCode executor အတွက် မူရင်း image block များ                                           | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                              | OmniRoute ၏ Anthropic endpoint မှတစ်ဆင့် အမှန်တကယ် Claude Code runtime ကို လုပ်ဆောင်ရန်         | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                              | ရွေးချယ်အသုံးပြုနိုင်သော fal multimodal model APIs                                         | `docs/integrations/FAL_NATIVE.md`                  |
-| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                         | OpenAI format ကို မပြောဆိုသော JSON endpoints များနှင့် ချိတ်ဆက်ရန်                            | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)               | ဖိုင်တစ်ခုတည်းမှ API-key ချိတ်ဆက်မှုများစွာ ဖန်တီးရန်                                              | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)         | web-provider sessions များကို တစ်ပြိုင်တည်းဖြစ်နေစေရန်                                      | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)                 | session cookies များကို တစ်ပြိုင်တည်းဖြစ်စေသော Chrome extension နှင့် loopback bridge         | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                      | မော်ဒယ်တစ်ခု မထည့်သွင်းမီ `omniroute models test-add` ကို အသုံးပြုရန်                             | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                                   | ဖြေဆိုပေးသည့်အကြောင်းအရာ                                                                | ဖိုင်                                                 |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                       | မှတ်ပုံတင်ထားသော provider အားလုံး၏ အလိုအလျောက်ထုတ်လုပ်ထားသည့် စာရင်း                                | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [ဖယ်ရှားထားသော provider များ](docs/reference/REMOVED_PROVIDERS.md)                 | သက်ဆိုင်ရာ operator ၏ တောင်းဆိုချက်အရ ဖယ်ရှားထားသော provider များ                            | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)           | JSON နှင့်ကိုက်ညီသော provider စွမ်းဆောင်ရည် manifest                                          | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](../../providers/CLAUDE_CODE.md)                            | Claude Code အကောင့်မှတစ်ဆင့် Claude မော်ဒယ်များကို ဝန်ဆောင်မှုပေးခြင်း                            | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude Code setup token](../../providers/CLAUDE_CODE_SETUP_TOKEN.md)            | `claude setup-token` token ဖြင့် ချိတ်ဆက်ခြင်း                                           | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                       | အထောက်အထားအတည်ပြုပြီးသော claude.ai session မှတစ်ဆင့် OpenAI-format တောင်းဆိုချက်များ           | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                             | Codex Responses လှည့်ကွက်များကို ChatGPT Web မှတစ်ဆင့် ချိတ်ဆက်ပေးခြင်း                           | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Web persistent CDP profile](../../guides/CHATGPT-WEB-PERSISTENT-CDP.md) | ဆက်လက်အသုံးပြုနိုင်သော Chrome DevTools profile ကို ပြန်လည်အသုံးပြုခြင်း                            | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex App-Server provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)            | OmniRoute မှတစ်ဆင့် OpenAI Codex ကို အသုံးပြုနိုင်သည့် နည်းလမ်းနှစ်မျိုး                               | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](../../providers/GITHUB-COPILOT.md)                              | စမ်းသပ်ဆဲ Copilot provider နှင့် ၎င်း၏ မူဝါဒဆိုင်ရာ သတိပြုရန်အချက်များ                            | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                          | Microsoft 365 Copilot မှတစ်ဆင့် OpenAI-format တောင်းဆိုချက်များ                            | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API key and CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)               | IDE session မလိုဘဲ Cursor ကို OmniRoute ၏ နောက်ကွယ်တွင် ထားရှိခြင်း                             | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor in Docker](docs/providers/CURSOR-DOCKER.md)                              | OmniRoute ကို container အတွင်း လုပ်ဆောင်သည့်အခါ Cursor provider တပ်ဆင်ခြင်း                    | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor image generation](docs/providers/CURSOR_IMAGE.md)                        | `/v1/images/generations` ပေါ်ရှိ Cursor plan ပုံများ                                    | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed in Docker](docs/providers/ZED-DOCKER.md)                                    | OmniRoute ကို container အတွင်း လုပ်ဆောင်သည့်အခါ Zed အကောင့် ထည့်သွင်းခြင်း                         | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                  | Google One AI (Antigravity) အကောင့်များကို ချိတ်ဆက်ခြင်း                                   | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro setup](docs/guides/KIRO_SETUP.md)                                          | Kiro (AWS-hosted coding assistant) အကောင့်များကို ထည့်သွင်းခြင်း                            | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                     | AgentRouter Anthropic-compatible relay ကို တပ်ဆင်ခြင်း                                  | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba and Qwen families](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)    | Alibaba နှင့် Qwen provider မိသားစုများကို မည်သို့ခွဲခြားထားသည်ကို ဖော်ပြခြင်း                       | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](../../providers/CHATPLAYGROUND.md)                              | ChatPlayground ၏ Azure၊ LMSYS နှင့် Perplexity endpoint များမှတစ်ဆင့် လမ်းကြောင်းပြောင်းခြင်း | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](../../providers/DEMON_ROUTE.md)                                    | ပြင်ပတွင် လက်ခံထားသော OpenAI-compatible gateway                                         | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](../../providers/MINIMAX_CODE.md)                                  | စီမံခန့်ခွဲထားသော MiniMax subscription gateway မှတစ်ဆင့် chat ကို လမ်းကြောင်းပြောင်းခြင်း          | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate and Cerebrium](../../providers/REPLICATE-CEREBRIUM.md)                | Free-LLM directory မှ ထည့်သွင်းထားသော chat provider များ                                | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Build OAuth media](../../providers/grok-cli-media.md)                      | Grok Build ချိတ်ဆက်မှုမှတစ်ဆင့် ပုံများ၊ ဗီဒီယိုနှင့် အသံကို အသုံးပြုခြင်း                                  | `docs/providers/grok-cli-media.md`                 |
+| [Grok image generation](../../guides/GROK_IMAGES.md)                             | `/v1/images/generations` ပေါ်ရှိ Grok ပုံများ                                           | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode image input](../../ops/ZCODE_IMAGES.md)                                   | ZCode executor အတွက် မူရင်း image block များ                                           | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                               | OmniRoute ၏ Anthropic endpoint မှတစ်ဆင့် အမှန်တကယ် Claude Code runtime ကို လုပ်ဆောင်ရန်         | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal native APIs](../../integrations/FAL_NATIVE.md)                              | ရွေးချယ်အသုံးပြုနိုင်သော fal multimodal model APIs                                         | `docs/integrations/FAL_NATIVE.md`                  |
+| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                          | OpenAI format ကို မပြောဆိုသော JSON endpoints များနှင့် ချိတ်ဆက်ရန်                            | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)                | ဖိုင်တစ်ခုတည်းမှ API-key ချိတ်ဆက်မှုများစွာ ဖန်တီးရန်                                              | `docs/providers/CSV-IMPORT.md`                     |
+| [Browser Session Sync extension](../../guides/SESSION-SYNC-EXTENSION.md)         | web-provider sessions များကို တစ်ပြိုင်တည်းဖြစ်နေစေရန်                                      | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Session Sync extension source](../../../contrib/session-sync/README.md)         | session cookies များကို တစ်ပြိုင်တည်းဖြစ်စေသော Chrome extension နှင့် loopback bridge         | `contrib/session-sync/README.md`                   |
+| [Validate a custom model](../../guides/MODEL-VALIDATION.md)                      | မော်ဒယ်တစ်ခု မထည့်သွင်းမီ `omniroute models test-add` ကို အသုံးပြုရန်                             | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
+
+<a id="if-you-want-to-save-tokens-or-add-context"></a>
 
 ### တိုကင်များကို ချွေတာလိုပါက သို့မဟုတ် context ထည့်လိုပါက
 
@@ -1611,123 +1700,135 @@ Prompt compression engines၊ context sources နှင့် persistent memory�
 
 <a id="docs-cli"></a>
 
+<a id="if-you-use-a-coding-tool-or-the-omniroute-cli"></a>
+
 ### coding tool သို့မဟုတ် omniroute CLI ကို အသုံးပြုပါက
 
 coding CLIs နှင့် editors များကို ပြင်ဆင်သတ်မှတ်ပြီး `omniroute` command ကို အသုံးပြုပါ။ အကြောင်းအရာ: **CLI tools နှင့် coding agents**။
 
-| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                           | မည်သည့်အကြောင်းအရာကို ဖြေကြားပေးသနည်း                                       | ဖိုင်                                            |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)                      | ပံ့ပိုးထားသော tool တစ်ခုချင်းစီအတွက် `setup-*`, `configure` နှင့် `run`           | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI Tools reference](docs/reference/CLI-TOOLS.md)                       | coding CLI များနှင့် editor များအတွက် tool တစ်ခုချင်းစီ၏ setup မှတ်စုများ        | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code configuration](docs/guides/CLAUDE-CODE-CONFIGURATION.md)    | Claude Code ကို local သို့မဟုတ် remote OmniRoute သို့ ချိတ်ဆက်နည်း                 | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI configuration](docs/guides/CODEX-CLI-CONFIGURATION.md)        | OmniRoute ကို backend အဖြစ်အသုံးပြု၍ Codex CLI ကို အသုံးပြုနည်း                  | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode integration](docs/frameworks/OPENCODE.md)                      | OpenCode က OmniRoute ၏ catalog ကို ဖတ်ရှုသည့်နည်း                            | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                  | `@omniroute/opencode-plugin-v2` ကို ထည့်သွင်း၍ configure လုပ်နည်း             | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 package](@omniroute/opencode-plugin-v2/README.md)    | OpenCode v2 plugin အတွက် package README                                | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin package](@omniroute/opencode-plugin/README.md)          | OpenCode v1 plugin အတွက် package README                                | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider package](@omniroute/opencode-provider/README.md)      | OpenCode အတွက် အဟောင်း config generator                                 | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode session identity](docs/reference/OPENCODE-SESSION-IDENTITY.md) | OpenCode conversation id များကို turn များအကြား ထိန်းသိမ်းထားသည့်နည်း         | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)      | VS Code ၏ မူရင်း Copilot Chat picker တွင် OmniRoute model များကို အသုံးပြုနည်း | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI Companion](docs/guides/CLI-COMPANION.md)                            | CLI အတွက် copy-only dashboard companion                                | `docs/guides/CLI-COMPANION.md`                |
-| [CLI model catalog](docs/guides/CLI-MANUAL-MODELS.md)                    | catalog ကို ဖတ်ရှုပြီး CLI မှ manual model metadata ကို စီမံနည်း                 | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI launch contracts](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | CLI id များ၊ launch နှင့် configuration အတွက် မျှဝေသုံး manifest             | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI smoke tests](docs/guides/CLI-SMOKE-TESTS.md)                        | ထည့်သွင်းထားသော coding CLI များအတွက် သီးခြား harness                        | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI configuration previews](docs/security/CLI-CONFIGURATION.md)         | config preview များနှင့် ရေးသားမှုများကို ခွင့်ပြုနည်း                           | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI machine-ID token](docs/security/CLI_TOKEN.md)                       | CLI command များက local management API သို့ authenticate လုပ်သည့်နည်း        | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                                 | မည်သည့်အကြောင်းအရာကို ဖြေကြားပေးသနည်း                                       | ဖိုင်                                            |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)                            | ပံ့ပိုးထားသော tool တစ်ခုချင်းစီအတွက် `setup-*`, `configure` နှင့် `run`           | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI Tools reference](docs/reference/CLI-TOOLS.md)                             | coding CLI များနှင့် editor များအတွက် tool တစ်ခုချင်းစီ၏ setup မှတ်စုများ        | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude Code configuration](docs/guides/CLAUDE-CODE-CONFIGURATION.md)          | Claude Code ကို local သို့မဟုတ် remote OmniRoute သို့ ချိတ်ဆက်နည်း                 | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI configuration](docs/guides/CODEX-CLI-CONFIGURATION.md)              | OmniRoute ကို backend အဖြစ်အသုံးပြု၍ Codex CLI ကို အသုံးပြုနည်း                  | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode integration](docs/frameworks/OPENCODE.md)                            | OpenCode က OmniRoute ၏ catalog ကို ဖတ်ရှုသည့်နည်း                            | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                        | `@omniroute/opencode-plugin-v2` ကို ထည့်သွင်း၍ configure လုပ်နည်း             | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 package](../../../@omniroute/opencode-plugin-v2/README.md) | OpenCode v2 plugin အတွက် package README                                | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin package](../../../@omniroute/opencode-plugin/README.md)       | OpenCode v1 plugin အတွက် package README                                | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider package](../../../@omniroute/opencode-provider/README.md)   | OpenCode အတွက် အဟောင်း config generator                                 | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode session identity](../../reference/OPENCODE-SESSION-IDENTITY.md)      | OpenCode conversation id များကို turn များအကြား ထိန်းသိမ်းထားသည့်နည်း         | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)            | VS Code ၏ မူရင်း Copilot Chat picker တွင် OmniRoute model များကို အသုံးပြုနည်း | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI Companion](../../guides/CLI-COMPANION.md)                                 | CLI အတွက် copy-only dashboard companion                                | `docs/guides/CLI-COMPANION.md`                |
+| [CLI model catalog](../../guides/CLI-MANUAL-MODELS.md)                         | catalog ကို ဖတ်ရှုပြီး CLI မှ manual model metadata ကို စီမံနည်း                 | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI launch contracts](docs/guides/CLI-LAUNCH-CONTRACTS.md)                    | CLI id များ၊ launch နှင့် configuration အတွက် မျှဝေသုံး manifest             | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI smoke tests](../../guides/CLI-SMOKE-TESTS.md)                             | ထည့်သွင်းထားသော coding CLI များအတွက် သီးခြား harness                        | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI configuration previews](../../security/CLI-CONFIGURATION.md)              | config preview များနှင့် ရေးသားမှုများကို ခွင့်ပြုနည်း                           | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI machine-ID token](docs/security/CLI_TOKEN.md)                             | CLI command များက local management API သို့ authenticate လုပ်သည့်နည်း        | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
+
+<a id="if-you-are-building-against-the-api"></a>
 
 ### API ကို အခြေခံ၍ တည်ဆောက်နေပါက
 
 HTTP API၊ OpenAPI၊ MCP၊ A2A၊ ACP နှင့် cloud agent များ။ အကြောင်းအရာ - **APIs နှင့် agent protocol များ**။
 
-| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                    | ဖြေကြားပေးသည့်အကြောင်းအရာ                                       | ဖိုင်                                         |
-| ----------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------ |
-| [API အကိုးအကား](docs/reference/API_REFERENCE.md)                    | အများပြည်သူသုံး `/v1` မျက်နှာပြင်နှင့် အသုံးများဆုံး စီမံခန့်ခွဲမှု endpoint များ  | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI သတ်မှတ်ချက်](docs/openapi.yaml)                              | စက်ဖြင့်ဖတ်ရှုနိုင်သော OpenAPI 3.1 သတ်မှတ်ချက်                            | `docs/openapi.yaml`                        |
-| [OpenAI ကိုက်ညီမှု](docs/reference/OPENAI_COMPATIBILITY.md)             | `/v1` ရှိ OpenAI ပုံစံ client API                                 | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Embeddings လုပ်ငန်းလမ်းညွှန်](docs/reference/EMBEDDINGS.md)             | `POST /v1/embeddings` အတွက် အော်ပရေတာမှတ်စုများ                    | `docs/reference/EMBEDDINGS.md`             |
-| [အမြန်စတင်ခြင်း ကုဒ်နမူနာများ](examples/quickstart/README.md)           | ကူးယူပြီးထည့်သုံးနိုင်သော Python၊ Node.js၊ PHP နှင့် cURL script များ     | `examples/quickstart/README.md`            |
-| [Relay backend မဟာဗျူဟာ](docs/reference/RELAY_BACKEND_STRATEGY.md) | `/api/v1/relay/chat/completions` အတွက် relay mode သုံးမျိုး        | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay ပြဿနာဖြေရှင်းခြင်း](docs/reference/RELAY_TROUBLESHOOTING.md)  | Vercel၊ Deno နှင့် Cloudflare relay ပြဿနာများ                   | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server လမ်းညွှန်](docs/frameworks/MCP-SERVER.md)                 | ထည့်သွင်းခြင်း၊ transport များနှင့် tool ၁၁၀ အကိုးအကား                 | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Server README](open-sse/mcp-server/README.md)                | MCP tool ၁၁၀ ခု၊ IDE ပြင်ဆင်သတ်မှတ်မှုများ၊ Python/TS/Go client များ | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)             | စာရွက်စာတမ်းမှ Markdown သို့ ပြောင်းပေးသော MCP server ပေါင်းစည်းမှု      | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [ပေါင်းစည်းမှုများ အညွှန်း](docs/integrations/README.md)                 | OmniRoute နှင့် ပေါင်းစည်းနိုင်သော ပြင်ပဝန်ဆောင်မှုများနှင့် tool များ       | `docs/integrations/README.md`              |
-| [A2A Server လမ်းညွှန်](docs/frameworks/A2A-SERVER.md)                 | Agent card၊ tasks၊ skills နှင့် streaming                       | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A Server README](src/lib/a2a/README.md)                        | JSON-RPC 2.0 protocol၊ skills နှင့် task စီမံခန့်ခွဲမှု                 | `src/lib/a2a/README.md`                    |
-| [Agent Protocols လမ်းညွှန်](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A၊ ACP သို့မဟုတ် cloud agent များကို မည်သည့်အချိန်တွင် အသုံးပြုရမည်နည်း       | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                     | Agent Client Protocol registry နှင့် CLI launcher များ          | `docs/frameworks/ACP.md`                   |
-| [Cloud Agent များ](docs/frameworks/CLOUD_AGENT.md)                | Codex Cloud၊ Cursor၊ Devin နှင့် Jules တို့ကို စီစဉ်ဆောင်ရွက်ရန်           | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                     | IDE agent HTTPS traffic ကို OmniRoute မှတစ်ဆင့် လမ်းကြောင်းပြောင်းရန်  | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                    | ဖြေကြားပေးသည့်အကြောင်းအရာ                                      | ဖိုင်                                         |
+| ----------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------ |
+| [API အကိုးအကား](docs/reference/API_REFERENCE.md)                    | အများပြည်သူသုံး `/v1` မျက်နှာပြင်နှင့် အသုံးများဆုံး စီမံခန့်ခွဲမှု endpoint များ | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI သတ်မှတ်ချက်](../../openapi.yaml)                             | စက်ဖြင့်ဖတ်ရှုနိုင်သော OpenAPI 3.1 သတ်မှတ်ချက်                           | `docs/openapi.yaml`                        |
+| [OpenAI ကိုက်ညီမှု](../../reference/OPENAI_COMPATIBILITY.md)            | `/v1` ရှိ OpenAI ပုံစံ client API                                | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Embeddings လုပ်ငန်းလမ်းညွှန်](docs/reference/EMBEDDINGS.md)             | `POST /v1/embeddings` အတွက် အော်ပရေတာမှတ်စုများ                   | `docs/reference/EMBEDDINGS.md`             |
+| [အမြန်စတင်ခြင်း ကုဒ်နမူနာများ](../../../examples/quickstart/README.md)  | ကူးယူပြီးထည့်သုံးနိုင်သော Python၊ Node.js၊ PHP နှင့် cURL script များ    | `examples/quickstart/README.md`            |
+| [Relay backend မဟာဗျူဟာ](docs/reference/RELAY_BACKEND_STRATEGY.md) | `/api/v1/relay/chat/completions` အတွက် relay mode သုံးမျိုး       | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Relay ပြဿနာဖြေရှင်းခြင်း](docs/reference/RELAY_TROUBLESHOOTING.md)  | Vercel၊ Deno နှင့် Cloudflare relay ပြဿနာများ                  | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP Server Guide](docs/frameworks/MCP-SERVER.md)                 | Installation၊ transports နှင့် tool 129 ခု၏ reference           | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server README](../../../open-sse/mcp-server/README.md)       | MCP tools၊ IDE configs၊ Python/TS/Go clients                | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)            | စာရွက်စာတမ်းမှ Markdown သို့ ပြောင်းပေးသော MCP server ပေါင်းစည်းမှု     | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [ပေါင်းစည်းမှုများ အညွှန်း](../../integrations/README.md)                | OmniRoute နှင့် ပေါင်းစည်းနိုင်သော ပြင်ပဝန်ဆောင်မှုများနှင့် tool များ      | `docs/integrations/README.md`              |
+| [A2A Server လမ်းညွှန်](docs/frameworks/A2A-SERVER.md)                 | Agent card၊ tasks၊ skills နှင့် streaming                      | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A Server README](../../../src/lib/a2a/README.md)               | JSON-RPC 2.0 protocol၊ skills နှင့် task စီမံခန့်ခွဲမှု                | `src/lib/a2a/README.md`                    |
+| [Agent Protocols လမ်းညွှန်](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A၊ ACP သို့မဟုတ် cloud agent များကို မည်သည့်အချိန်တွင် အသုံးပြုရမည်နည်း      | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                     | Agent Client Protocol registry နှင့် CLI launcher များ         | `docs/frameworks/ACP.md`                   |
+| [Cloud Agent များ](docs/frameworks/CLOUD_AGENT.md)                | Codex Cloud၊ Cursor၊ Devin နှင့် Jules တို့ကို စီစဉ်ဆောင်ရွက်ရန်          | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                     | IDE agent HTTPS traffic ကို OmniRoute မှတစ်ဆင့် လမ်းကြောင်းပြောင်းရန် | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
+
+<a id="if-you-want-to-extend-omniroute-or-watch-its-traffic"></a>
 
 ### OmniRoute ကို တိုးချဲ့လိုပါက သို့မဟုတ် ၎င်း၏ traffic ကို စောင့်ကြည့်လိုပါက
 
 Plugins၊ skills၊ embedded services၊ webhooks၊ exports နှင့် studios များ။ အကြောင်းအရာ: **တိုးချဲ့ခြင်းနှင့် စောင့်ကြည့်ခြင်း**။
 
-| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                | ဖြေကြားပေးသည့်အကြောင်းအရာ                                         | ဖိုင်                                       |
-| ------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------- |
-| [ပလပ်အင် Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)    | ကိုယ်တိုင်ပြည့်စုံသော ဆာဗာပလပ်အင်များနှင့် ၎င်းတို့ကို ထည့်သွင်းနည်း                     | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI ပလပ်အင်စနစ်](docs/frameworks/PLUGINS.md)                    | `omniroute-cmd-*` ပလပ်အင်များဖြင့် `omniroute` CLI ကို တိုးချဲ့ခြင်း      | `docs/frameworks/PLUGINS.md`             |
-| [ပလပ်အင် SDK](docs/frameworks/PLUGIN_SDK.md)                    | ပလပ်အင် API ကိုးကားချက်                                             | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse ပလပ်အင် ဥပမာ](examples/plugins/langfuse/README.md)    | လမ်းကြောင်းပေးထားသော completion တိုင်းအတွက် Langfuse traces ထုတ်ပေးခြင်း | `examples/plugins/langfuse/README.md`    |
-| [Skills Framework](docs/frameworks/SKILLS.md)                 | မော်ဒယ်များနှင့် အော်ပရေတာများအတွက် ပြန်လည်အသုံးပြုနိုင်သော စွမ်းရည်များ          | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills Catalog](docs/frameworks/AGENT-SKILLS.md)       | OmniRoute အသုံးပြုနည်းကို agent များအား သင်ကြားပေးသည့် SKILL.md ဖိုင်များ  | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)     | OmniRoute က ထည့်သွင်းပြီး ကြီးကြပ်စီမံသည့် sidecar ကိရိယာများ               | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Router backends](docs/architecture/ROUTER_BACKENDS.md)       | native၊ Bifrost၊ CLIProxy နှင့် အခြား backend များအတွက် စာချုပ်       | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                       | platform event များပေါ်ရှိ HTTP webhooks                          | `docs/frameworks/WEBHOOKS.md`            |
-| [Log Export](docs/frameworks/LOG-EXPORT.md)                   | ခေါ်ဆိုမှုမှတ်တမ်းများကို analytics store များသို့ ဆက်တိုက်တင်ပို့ခြင်း              | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                             | လမ်းကြောင်းပေးခြင်းနှင့် မော်ဒယ်အရည်အသွေးကို စံနှုန်းတိုင်းတာခြင်း                 | `docs/frameworks/EVALS.md`               |
-| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)     | LLM ကို နားလည်သော HTTPS traffic အမှားရှာကိရိယာ                        | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)     | dashboard playground                                           | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | Web ရှာဖွေခြင်းနှင့် fetch provider များကို studio တစ်ခုတည်းတွင် အသုံးပြုခြင်း  | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                             | ရွေးချယ်အသုံးပြုနိုင်သော signed အခမဲ့မော်ဒယ် catalog overlay               | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)               | စက်တွင်း XP၊ streak များနှင့် leaderboard များ                       | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                      | ဖြေကြားပေးသည့်အကြောင်းအရာ                                         | ဖိုင်                                       |
+| ------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------- |
+| [ပလပ်အင် Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)          | ကိုယ်တိုင်ပြည့်စုံသော ဆာဗာပလပ်အင်များနှင့် ၎င်းတို့ကို ထည့်သွင်းနည်း                     | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI ပလပ်အင်စနစ်](docs/frameworks/PLUGINS.md)                          | `omniroute-cmd-*` ပလပ်အင်များဖြင့် `omniroute` CLI ကို တိုးချဲ့ခြင်း      | `docs/frameworks/PLUGINS.md`             |
+| [ပလပ်အင် SDK](docs/frameworks/PLUGIN_SDK.md)                          | ပလပ်အင် API ကိုးကားချက်                                             | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse ပလပ်အင် ဥပမာ](../../../examples/plugins/langfuse/README.md) | လမ်းကြောင်းပေးထားသော completion တိုင်းအတွက် Langfuse traces ထုတ်ပေးခြင်း | `examples/plugins/langfuse/README.md`    |
+| [Skills Framework](docs/frameworks/SKILLS.md)                       | မော်ဒယ်များနှင့် အော်ပရေတာများအတွက် ပြန်လည်အသုံးပြုနိုင်သော စွမ်းရည်များ          | `docs/frameworks/SKILLS.md`              |
+| [Agent Skills Catalog](docs/frameworks/AGENT-SKILLS.md)             | OmniRoute အသုံးပြုနည်းကို agent များအား သင်ကြားပေးသည့် SKILL.md ဖိုင်များ  | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)           | OmniRoute က ထည့်သွင်းပြီး ကြီးကြပ်စီမံသည့် sidecar ကိရိယာများ               | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Router backends](docs/architecture/ROUTER_BACKENDS.md)             | native၊ Bifrost၊ CLIProxy နှင့် အခြား backend များအတွက် စာချုပ်       | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                             | platform event များပေါ်ရှိ HTTP webhooks                          | `docs/frameworks/WEBHOOKS.md`            |
+| [Log Export](docs/frameworks/LOG-EXPORT.md)                         | ခေါ်ဆိုမှုမှတ်တမ်းများကို analytics store များသို့ ဆက်တိုက်တင်ပို့ခြင်း              | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                   | လမ်းကြောင်းပေးခြင်းနှင့် မော်ဒယ်အရည်အသွေးကို စံနှုန်းတိုင်းတာခြင်း                 | `docs/frameworks/EVALS.md`               |
+| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)           | LLM ကို နားလည်သော HTTPS traffic အမှားရှာကိရိယာ                        | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)           | dashboard playground                                           | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)       | Web ရှာဖွေခြင်းနှင့် fetch provider များကို studio တစ်ခုတည်းတွင် အသုံးပြုခြင်း  | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                   | ရွေးချယ်အသုံးပြုနိုင်သော signed အခမဲ့မော်ဒယ် catalog overlay               | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)                     | စက်တွင်း XP၊ streak များနှင့် leaderboard များ                       | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
+
+<a id="if-you-route-upstream-traffic-through-proxies"></a>
 
 ### အထက်သို့ပို့သည့် traffic ကို proxy များမှတစ်ဆင့် လမ်းကြောင်းပေးပါက
 
 Outbound proxy များ၊ proxy pool များနှင့် egress ထိန်းချုပ်မှုများ။ ခေါင်းစဉ်မှာ **Proxy များနှင့် ကွန်ရက်** ဖြစ်သည်။
 
-| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                     | ဖြေကြားပေးသည့်အကြောင်းအရာ                                  | ဖိုင်                                   |
-| ------------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------ |
-| [Proxy လမ်းညွှန်](docs/ops/PROXY_GUIDE.md)                             | အထက်သို့ပို့သည့် traffic အတွက် HTTP၊ HTTPS နှင့် SOCKS5 proxy များ    | `docs/ops/PROXY_GUIDE.md`            |
-| [အမည်ပေးထားသော bulk proxy တင်သွင်းခြင်း](docs/ops/PROXY_BULK_IMPORT.md) | အမည်ပေးထားသော proxy အများအပြားကို တစ်ကြိမ်တည်း paste လုပ်ခြင်း    | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Proxy payload traffic](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)         | proxy တစ်ခုချင်းစီအလိုက် upload နှင့် download payload ကောင်တာများ | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [စက်တွင်း proxy-core ဖွဲ့စည်းသတ်မှတ်ခြင်း](docs/routing/PROXY_CORE_CONFIG.md) | subscription တစ်ခုမှ စက်တွင်း core config ကို ထုတ်လုပ်ခြင်း          | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [အခမဲ့ Proxies API](docs/reference/FREE_PROXIES_API.md)              | ရွေးချယ်စီစဉ်ထားသော အခမဲ့ proxy pool နှင့် ၎င်း၏ API              | `docs/reference/FREE_PROXIES_API.md` |
-| [Egress IP family မူဝါဒ](docs/security/EGRESS_POLICY.md)            | proxy တစ်ခုချင်းစီအတွက် IPv4 သို့မဟုတ် IPv6 ကို အတင်းသတ်မှတ်ခြင်း         | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                      | ဖြေကြားပေးသည့်အကြောင်းအရာ                                  | ဖိုင်                                   |
+| ------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------ |
+| [Proxy လမ်းညွှန်](docs/ops/PROXY_GUIDE.md)                              | အထက်သို့ပို့သည့် traffic အတွက် HTTP၊ HTTPS နှင့် SOCKS5 proxy များ    | `docs/ops/PROXY_GUIDE.md`            |
+| [အမည်ပေးထားသော bulk proxy တင်သွင်းခြင်း](../../ops/PROXY_BULK_IMPORT.md) | အမည်ပေးထားသော proxy အများအပြားကို တစ်ကြိမ်တည်း paste လုပ်ခြင်း    | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Proxy payload traffic](../../ops/PROXY_PAYLOAD_TRAFFIC.md)         | proxy တစ်ခုချင်းစီအလိုက် upload နှင့် download payload ကောင်တာများ | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [စက်တွင်း proxy-core ဖွဲ့စည်းသတ်မှတ်ခြင်း](../../routing/PROXY_CORE_CONFIG.md) | subscription တစ်ခုမှ စက်တွင်း core config ကို ထုတ်လုပ်ခြင်း          | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [အခမဲ့ Proxies API](docs/reference/FREE_PROXIES_API.md)               | ရွေးချယ်စီစဉ်ထားသော အခမဲ့ proxy pool နှင့် ၎င်း၏ API              | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IP family မူဝါဒ](docs/security/EGRESS_POLICY.md)             | proxy တစ်ခုချင်းစီအတွက် IPv4 သို့မဟုတ် IPv6 ကို အတင်းသတ်မှတ်ခြင်း         | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
+
+<a id="if-you-are-reviewing-security"></a>
 
 ### လုံခြုံရေးကို ပြန်လည်သုံးသပ်နေပါက
 
 အထောက်အထားစိစစ်ခြင်း၊ ကာကွယ်ထိန်းချုပ်မှုများ၊ လုံခြုံခိုင်မာအောင်ပြုလုပ်ခြင်းနှင့် supply chain။ ခေါင်းစဉ်မှာ **လုံခြုံရေးနှင့် လိုက်နာမှု** ဖြစ်သည်။
 
-| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                    | ဖြေကြားပေးသည့်အကြောင်းအရာ                                       | ဖိုင်                                        |
-| ----------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------- |
-| [လုံခြုံရေးမူဝါဒ](SECURITY.md)                                         | အားနည်းချက်များကို သတင်းပို့ခြင်းနှင့် ပံ့ပိုးထားသော ဗားရှင်းများ              | `SECURITY.md`                             |
-| [Guardrails](docs/security/GUARDRAILS.md)                         | PII၊ prompt-injection နှင့် modality guardrails                 | `docs/security/GUARDRAILS.md`             |
-| [Inference auth posture](docs/security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` နှင့် inference endpoint များကို မည်သို့ ကန့်သတ်ထားသည်       | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Authorization Guide](docs/architecture/AUTHZ_GUIDE.md)           | လမ်းကြောင်းအလိုက် သိရှိပြီး fail-closed authorization pipeline        | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Route guard tiers](docs/security/ROUTE_GUARD_TIERS.md)           | စီမံခန့်ခွဲမှုလမ်းကြောင်းများအတွက် ကာကွယ်မှုအဆင့် သုံးဆင့်                         | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                        | client API အတွက် Microsoft Entra ID token များ                 | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                     | မည်သည့် browser origin များက response များကို ဖတ်နိုင်သည်              | `docs/security/CORS.md`                   |
-| [Compliance & Audit](docs/security/COMPLIANCE.md)                 | စီမံခန့်ခွဲရေးနှင့် provider လုပ်ဆောင်ချက်များအတွက် audit မှတ်တမ်းများ         | `docs/security/COMPLIANCE.md`             |
-| [Stealth Guide](docs/security/STEALTH_GUIDE.md)                   | TLS နှင့် header fingerprint ကို ကိုင်တွယ်ခြင်း                         | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)       | proxy setting များကို လျစ်လျူရှုသည့် CLI များအတွက် ပွင့်လင်းမြင်သာသော ဖမ်းယူမှု | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Ban detection](docs/security/BAN_DETECTION.md)                   | upstream error များမှ account ban များကို ရှာဖွေခြင်း              | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)               | agentrouter upstream ရှိ keyword အခြေပြု content filter         | `docs/security/AGENTROUTER_WAF.md`        |
-| [Error sanitization](docs/security/ERROR_SANITIZATION.md)         | stack trace များကို response များအတွင်း မပါဝင်စေရန်                | `docs/security/ERROR_SANITIZATION.md`     |
-| [Public credentials](docs/security/PUBLIC_CREDS.md)               | အများပြည်သူသုံး upstream OAuth တန်ဖိုးများကို မည်သို့ ထည့်သွင်းထားသည်          | `docs/security/PUBLIC_CREDS.md`           |
-| [Supply chain](docs/security/SUPPLY_CHAIN.md)                     | npm နှင့် Docker အတွက် မူလရင်းမြစ်အတည်ပြုမှုနှင့် ခိုင်မာမှု စစ်ဆေးချက်များ        | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev findings](docs/security/SOCKET_DEV_FINDINGS.md)       | supply-chain တွေ့ရှိချက်များအတွက် ထိန်းသိမ်းသူ၏ အတည်ပြုချက်                 | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS security baseline](docs/security/LTS_SECURITY_BASELINE.md)   | v3.9.x LTS လိုင်းအတွက် လုံခြုံရေးပြင်ဆင်မှု                               | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                     | ဖြေကြားပေးသည့်အကြောင်းအရာ                                       | ဖိုင်                                        |
+| ------------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------- |
+| [လုံခြုံရေးမူဝါဒ](SECURITY.md)                                          | အားနည်းချက်များကို သတင်းပို့ခြင်းနှင့် ပံ့ပိုးထားသော ဗားရှင်းများ              | `SECURITY.md`                             |
+| [Guardrails](docs/security/GUARDRAILS.md)                          | PII၊ prompt-injection နှင့် modality guardrails                 | `docs/security/GUARDRAILS.md`             |
+| [Inference auth posture](../../security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` နှင့် inference endpoint များကို မည်သို့ ကန့်သတ်ထားသည်       | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Authorization Guide](docs/architecture/AUTHZ_GUIDE.md)            | လမ်းကြောင်းအလိုက် သိရှိပြီး fail-closed authorization pipeline        | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Route guard tiers](docs/security/ROUTE_GUARD_TIERS.md)            | စီမံခန့်ခွဲမှုလမ်းကြောင်းများအတွက် ကာကွယ်မှုအဆင့် သုံးဆင့်                         | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](../../security/ENTRA_SSO.md)                        | client API အတွက် Microsoft Entra ID token များ                 | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                      | မည်သည့် browser origin များက response များကို ဖတ်နိုင်သည်              | `docs/security/CORS.md`                   |
+| [Compliance & Audit](docs/security/COMPLIANCE.md)                  | စီမံခန့်ခွဲရေးနှင့် provider လုပ်ဆောင်ချက်များအတွက် audit မှတ်တမ်းများ         | `docs/security/COMPLIANCE.md`             |
+| [Stealth Guide](docs/security/STEALTH_GUIDE.md)                    | TLS နှင့် header fingerprint ကို ကိုင်တွယ်ခြင်း                         | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)        | proxy setting များကို လျစ်လျူရှုသည့် CLI များအတွက် ပွင့်လင်းမြင်သာသော ဖမ်းယူမှု | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Ban detection](docs/security/BAN_DETECTION.md)                    | upstream error များမှ account ban များကို ရှာဖွေခြင်း              | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                | agentrouter upstream ရှိ keyword အခြေပြု content filter         | `docs/security/AGENTROUTER_WAF.md`        |
+| [Error sanitization](docs/security/ERROR_SANITIZATION.md)          | stack trace များကို response များအတွင်း မပါဝင်စေရန်                | `docs/security/ERROR_SANITIZATION.md`     |
+| [Public credentials](docs/security/PUBLIC_CREDS.md)                | အများပြည်သူသုံး upstream OAuth တန်ဖိုးများကို မည်သို့ ထည့်သွင်းထားသည်          | `docs/security/PUBLIC_CREDS.md`           |
+| [Supply chain](docs/security/SUPPLY_CHAIN.md)                      | npm နှင့် Docker အတွက် မူလရင်းမြစ်အတည်ပြုမှုနှင့် ခိုင်မာမှု စစ်ဆေးချက်များ        | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev findings](docs/security/SOCKET_DEV_FINDINGS.md)        | supply-chain တွေ့ရှိချက်များအတွက် ထိန်းသိမ်းသူ၏ အတည်ပြုချက်                 | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS security baseline](../../security/LTS_SECURITY_BASELINE.md)   | v3.9.x LTS လိုင်းအတွက် လုံခြုံရေးပြင်ဆင်မှု                               | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
+
+<a id="if-you-want-to-understand-the-code"></a>
 
 ### ကုဒ်ကို နားလည်လိုပါက
 
@@ -1739,56 +1840,60 @@ Outbound proxy များ၊ proxy pool များနှင့် egress ထ
 | [Codebase Documentation](docs/architecture/CODEBASE_DOCUMENTATION.md)         | repository အတွင်းရှိ အရာများကို လမ်းညွှန်ရှင်းလင်းပြခြင်း      | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
 | [Repository Map](docs/architecture/REPOSITORY_MAP.md)                         | ကုဒ်၏ အစိတ်အပိုင်းတစ်ခုချင်းစီ တည်ရှိသည့်နေရာ                    | `docs/architecture/REPOSITORY_MAP.md`               |
 | [open-sse architecture](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)             | streaming engine workspace                       | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Modification scenarios](docs/architecture/MODIFICATION_SCENARIOS.md)         | အများအားဖြင့် ပြောင်းလဲမှုများအတွက် အဆင့်လိုက် နည်းလမ်းများ     | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Modification scenarios](../../architecture/MODIFICATION_SCENARIOS.md)        | အများအားဖြင့် ပြောင်းလဲမှုများအတွက် အဆင့်လိုက် နည်းလမ်းများ     | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
 | [Design System](docs/architecture/DESIGN_SYSTEM.md)                           | အမြင်ပိုင်းဆိုင်ရာ အမှတ်သညာနှင့် vendor ထည့်သွင်းထားသော UI kit   | `docs/architecture/DESIGN_SYSTEM.md`                |
 | [Persistence boundary ADR](docs/architecture/persistence-backend-boundary.md) | `src/lib/db/` နောက်ကွယ်ရှိ pluggable persistence      | `docs/architecture/persistence-backend-boundary.md` |
 | [Cluster decisions](docs/architecture/cluster-decisions.md)                   | ရွေးချယ်နိုင်သော sidecar profile များအတွက် အဆိုပြုချက်      | `docs/architecture/cluster-decisions.md`            |
 | [OmniRoute vs alternatives](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)     | အခြား open-source router များနှင့် feature နှိုင်းယှဉ်ချက် | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Diagrams](docs/diagrams/README.md)                                           | Mermaid source များနှင့် export ပြုလုပ်ထားသော SVG များ | `docs/diagrams/README.md`                           |
+| [Diagrams](../../diagrams/README.md)                                          | Mermaid source များနှင့် export ပြုလုပ်ထားသော SVG များ | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### ပံ့ပိုးကူညီလိုပါက
 
 အလုပ်များကို project ထဲသို့ မည်သို့ ထည့်သွင်းပြီး release များကို မည်သို့ ထုတ်ပြန်ရမည်ကို လေ့လာနိုင်သည်။ အကြောင်းအရာ: **ပံ့ပိုးကူညီခြင်း၊ အရည်အသွေးနှင့် release များ**။
 
-| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                                | ဖြေကြားပေးသည့်အကြောင်းအရာ                                         | ဖိုင်                                               |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
-| [ပံ့ပိုးကူညီခြင်း](CONTRIBUTING.md)                                                  | ဖွံ့ဖြိုးတိုးတက်မှု စနစ်ထည့်သွင်းခြင်းနှင့် လမ်းညွှန်ချက်များ                          | `CONTRIBUTING.md`                                |
-| [ကျင့်ဝတ်စည်းမျဉ်း](CODE_OF_CONDUCT.md)                                            | ပံ့ပိုးကူညီသူများအတွက် သဘောတူညီချက်                                        | `CODE_OF_CONDUCT.md`                             |
-| [ပြောင်းလဲမှုမှတ်တမ်း](CHANGELOG.md)                                                 | ဗားရှင်းတစ်ခုချင်းစီအလိုက် ထုတ်ပြန်မှုမှတ်တမ်း                                  | `CHANGELOG.md`                                   |
-| [လမ်းပြမြေပုံ](ROADMAP.md)                                                       | v3.9.0 LTS နှင့် နောက်ပိုင်းအထိ စီစဉ်ထားသော မှတ်တိုင်များ                     | `ROADMAP.md`                                     |
-| [ဖွံ့ဖြိုးသူ ပတ်ဝန်းကျင်](docs/DEVELOPER-ENVIRONMENT.md)                               | ဖွံ့ဖြိုးတိုးတက်နေစဉ်အတွင်း ဒေသတွင်း `.env` အပြုအမူနှင့် လျှို့ဝှက်ချက်များ             | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [ပံ့ပိုးကူညီမှု၏ အဓိကလမ်းကြောင်း](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                  | PR တစ်ခုအတွက် ယုံကြည်စိတ်ချရသော အနည်းဆုံး ဖွံ့ဖြိုးတိုးတက်မှု လုပ်ငန်းစဉ်                | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Branching နှင့် Release မော်ဒယ်](docs/ops/BRANCHING_MODEL.md)                     | PR များကို မည်သည့်နေရာသို့ ရည်ညွှန်းရမည်နှင့် `main` နှင့် tag များ၏ အဓိပ္ပာယ်       | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Worktree သီးခြားခွဲထားခြင်း](docs/ops/WORKTREE_ISOLATION.md)                     | လုပ်ငန်းတာဝန်တစ်ခုစီအတွက် worktree နှင့် branch တစ်ခုစီ                       | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [တင်းကျပ်သော စည်းမျဉ်းများ](docs/ops/HARD_RULES_DETAIL.md)                        | ပရောဂျက်၏ တင်းကျပ်သော စည်းမျဉ်းများ၏ အပြည့်အစုံနှင့် အကြောင်းပြချက်          | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [main အတွက် Branch ကာကွယ်မှု](docs/ops/BRANCH_PROTECTION_MAIN.md)                   | လိုအပ်သော ကာကွယ်မှု ဆက်တင်များ                                          | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                          | ပရောဂျက်၏ ကိုယ်ပိုင် merge queue                                      | `docs/ops/OMNI_QUEUE.md`                         |
-| [Merge train လုပ်ငန်းလမ်းညွှန်](docs/ops/MERGE_TRAIN.md)                             | Merge queue နှင့် ကိုယ်တိုင်လုပ်ဆောင်ရသော merge-train လုပ်ငန်းစဉ်              | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay ပေါင်းစည်းမှု queue](docs/ops/RELAY_INTEGRATION_QUEUE.md)                  | ကြိုတင်ဖွဲ့စည်းထားသော ပေါင်းစည်းမှုများအတွက် ရွေးချယ်ဝင်ရောက်နိုင်သည့် queue စည်းမျဉ်း | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [အရည်အသွေး စစ်ဆေးချက်များ](docs/architecture/QUALITY_GATES.md)                    | CI ၏ အရည်အသွေး စစ်ဆေးချက်တိုင်း                                       | `docs/architecture/QUALITY_GATES.md`             |
-| [အရည်အသွေးစစ်ဆေးချက် လုပ်ငန်းလမ်းညွှန်](docs/ops/QUALITY_GATE_PLAYBOOK.md)               | စစ်ဆေးချက်စနစ်အတွက် အကဲဖြတ်ခြင်းနှင့် ပြန်လည်ဖန်တီးခြင်း လမ်းညွှန်                 | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [အရည်အသွေး အထောက်အထား သဘောတူညီချက်](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | ထုတ်ပြန်မှုလက်ခံကြောင်း အစီရင်ခံစာ၏ ဗားရှင်းသတ်မှတ်ထားသော ပုံစံ                   | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Coverage အစီအစဉ်](docs/ops/COVERAGE_PLAN.md)                                   | စမ်းသပ်မှု coverage မဟာဗျူဟာ                                        | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Build သတိပေးချက်များ](docs/ops/BUILD_WARNINGS.md)                              | မျှော်မှန်းထားသော build သတိပေးချက်များနှင့် Bun ပြဿနာဖြေရှင်းခြင်း         | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Release စစ်ဆေးစာရင်း](docs/ops/RELEASE_CHECKLIST.md)                           | Release မပြုမီ အတည်ပြုစစ်ဆေးရမည့် အဆင့်များ                             | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                    | queue နှင့် release branch ကို အောင်မြင်သောအခြေအနေတွင် ထိန်းသိမ်းခြင်း       | `docs/ops/RELEASE_GREEN.md`                      |
-| [Release မဟာဗျူဟာ](docs/ops/RELEASE_STRATEGY.md)                               | LTS rail၊ channel များနှင့် label များ                            | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                | v3.8.59 အဆုံးတွင် ထိန်းသိမ်းသူ၏ ဆုံးဖြတ်ချက် စစ်ဆေးစာရင်း                     | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [စွမ်းဆောင်ရည် အခြေခံစံ](docs/ops/PERF_BASELINE.md)                                 | LTS rail အတွက် ပြန်လည်ထုတ်လုပ်နိုင်သော စွမ်းဆောင်ရည် အခြေခံစံ                   | `docs/ops/PERF_BASELINE.md`                      |
-| [Homologation suite](docs/ops/HOMOLOGATION.md)                                | လက်တွေ့ပတ်ဝန်းကျင် E2E အတည်ပြုစစ်ဆေးခြင်း                                | `docs/ops/HOMOLOGATION.md`                       |
-| [Runner box လုပ်ငန်းဆောင်ရွက်မှုများ](docs/ops/RUNNER_BOX.md)                         | ကိုယ်တိုင်တည်ဆောက်ထားသော CI runner လုပ်ငန်းဆောင်ရွက်မှုများ                    | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> စာရွက်စာတမ်း                                 | ဖြေကြားပေးသည့်အကြောင်းအရာ                                         | ဖိုင်                                               |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------ |
+| [ပံ့ပိုးကူညီခြင်း](CONTRIBUTING.md)                                                   | ဖွံ့ဖြိုးတိုးတက်မှု စနစ်ထည့်သွင်းခြင်းနှင့် လမ်းညွှန်ချက်များ                          | `CONTRIBUTING.md`                                |
+| [ကျင့်ဝတ်စည်းမျဉ်း](CODE_OF_CONDUCT.md)                                             | ပံ့ပိုးကူညီသူများအတွက် သဘောတူညီချက်                                        | `CODE_OF_CONDUCT.md`                             |
+| [ပြောင်းလဲမှုမှတ်တမ်း](CHANGELOG.md)                                                  | ဗားရှင်းတစ်ခုချင်းစီအလိုက် ထုတ်ပြန်မှုမှတ်တမ်း                                  | `CHANGELOG.md`                                   |
+| [လမ်းပြမြေပုံ](../../../ROADMAP.md)                                               | v3.9.0 LTS နှင့် နောက်ပိုင်းအထိ စီစဉ်ထားသော မှတ်တိုင်များ                     | `ROADMAP.md`                                     |
+| [ဖွံ့ဖြိုးသူ ပတ်ဝန်းကျင်](docs/DEVELOPER-ENVIRONMENT.md)                                | ဖွံ့ဖြိုးတိုးတက်နေစဉ်အတွင်း ဒေသတွင်း `.env` အပြုအမူနှင့် လျှို့ဝှက်ချက်များ             | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [ပံ့ပိုးကူညီမှု၏ အဓိကလမ်းကြောင်း](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                   | PR တစ်ခုအတွက် ယုံကြည်စိတ်ချရသော အနည်းဆုံး ဖွံ့ဖြိုးတိုးတက်မှု လုပ်ငန်းစဉ်                | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Branching နှင့် Release မော်ဒယ်](docs/ops/BRANCHING_MODEL.md)                      | PR များကို မည်သည့်နေရာသို့ ရည်ညွှန်းရမည်နှင့် `main` နှင့် tag များ၏ အဓိပ္ပာယ်       | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Worktree သီးခြားခွဲထားခြင်း](../../ops/WORKTREE_ISOLATION.md)                     | လုပ်ငန်းတာဝန်တစ်ခုစီအတွက် worktree နှင့် branch တစ်ခုစီ                       | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [တင်းကျပ်သော စည်းမျဉ်းများ](../../ops/HARD_RULES_DETAIL.md)                        | ပရောဂျက်၏ တင်းကျပ်သော စည်းမျဉ်းများ၏ အပြည့်အစုံနှင့် အကြောင်းပြချက်          | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [main အတွက် Branch ကာကွယ်မှု](docs/ops/BRANCH_PROTECTION_MAIN.md)                    | လိုအပ်သော ကာကွယ်မှု ဆက်တင်များ                                          | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](../../ops/OMNI_QUEUE.md)                                          | ပရောဂျက်၏ ကိုယ်ပိုင် merge queue                                      | `docs/ops/OMNI_QUEUE.md`                         |
+| [Merge train လုပ်ငန်းလမ်းညွှန်](docs/ops/MERGE_TRAIN.md)                              | Merge queue နှင့် ကိုယ်တိုင်လုပ်ဆောင်ရသော merge-train လုပ်ငန်းစဉ်              | `docs/ops/MERGE_TRAIN.md`                        |
+| [Relay ပေါင်းစည်းမှု queue](../../ops/RELAY_INTEGRATION_QUEUE.md)                  | ကြိုတင်ဖွဲ့စည်းထားသော ပေါင်းစည်းမှုများအတွက် ရွေးချယ်ဝင်ရောက်နိုင်သည့် queue စည်းမျဉ်း | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [အရည်အသွေး စစ်ဆေးချက်များ](docs/architecture/QUALITY_GATES.md)                     | CI ၏ အရည်အသွေး စစ်ဆေးချက်တိုင်း                                       | `docs/architecture/QUALITY_GATES.md`             |
+| [အရည်အသွေးစစ်ဆေးချက် လုပ်ငန်းလမ်းညွှန်](docs/ops/QUALITY_GATE_PLAYBOOK.md)                | စစ်ဆေးချက်စနစ်အတွက် အကဲဖြတ်ခြင်းနှင့် ပြန်လည်ဖန်တီးခြင်း လမ်းညွှန်                 | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [အရည်အသွေး အထောက်အထား သဘောတူညီချက်](../../architecture/QUALITY_EVIDENCE_CONTRACT.md) | ထုတ်ပြန်မှုလက်ခံကြောင်း အစီရင်ခံစာ၏ ဗားရှင်းသတ်မှတ်ထားသော ပုံစံ                   | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Coverage အစီအစဉ်](docs/ops/COVERAGE_PLAN.md)                                    | စမ်းသပ်မှု coverage မဟာဗျူဟာ                                        | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Build သတိပေးချက်များ](../../ops/BUILD_WARNINGS.md)                              | မျှော်မှန်းထားသော build သတိပေးချက်များနှင့် Bun ပြဿနာဖြေရှင်းခြင်း         | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Release စစ်ဆေးစာရင်း](docs/ops/RELEASE_CHECKLIST.md)                            | Release မပြုမီ အတည်ပြုစစ်ဆေးရမည့် အဆင့်များ                             | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                     | queue နှင့် release branch ကို အောင်မြင်သောအခြေအနေတွင် ထိန်းသိမ်းခြင်း       | `docs/ops/RELEASE_GREEN.md`                      |
+| [Release မဟာဗျူဟာ](../../ops/RELEASE_STRATEGY.md)                               | LTS rail၊ channel များနှင့် label များ                            | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](../../ops/LTS_GO_NO_GO.md)                                | v3.8.59 အဆုံးတွင် ထိန်းသိမ်းသူ၏ ဆုံးဖြတ်ချက် စစ်ဆေးစာရင်း                     | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [စွမ်းဆောင်ရည် အခြေခံစံ](../../ops/PERF_BASELINE.md)                                 | LTS rail အတွက် ပြန်လည်ထုတ်လုပ်နိုင်သော စွမ်းဆောင်ရည် အခြေခံစံ                   | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologation suite](docs/ops/HOMOLOGATION.md)                                 | လက်တွေ့ပတ်ဝန်းကျင် E2E အတည်ပြုစစ်ဆေးခြင်း                                | `docs/ops/HOMOLOGATION.md`                       |
+| [Runner box လုပ်ငန်းဆောင်ရွက်မှုများ](docs/ops/RUNNER_BOX.md)                          | ကိုယ်တိုင်တည်ဆောက်ထားသော CI runner လုပ်ငန်းဆောင်ရွက်မှုများ                    | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
+
+<a id="if-you-are-looking-for-asset-notes"></a>
 
 ### အကယ်၍ asset မှတ်စုများကို ရှာဖွေနေပါက
 
 `docs/` တွင် သိမ်းဆည်းထားသော image asset များနှင့်ပတ်သက်သည့် မှတ်စုများ။ အကြောင်းအရာ - **လုပ်ငန်းမှတ်တမ်းများ**။
 
-| စာရွက်စာတမ်း                                 | <img width="2000" height="0" alt=""> ဖြေကြားပေးသည့်အကြောင်းအရာ | ဖိုင်                            |
-| ----------------------------------------- | ----------------------------------------------------------- | ----------------------------- |
-| [အလံအိုင်ကွန်များ](docs/assets/flags/README.md) | ဘာသာစကားရွေးချယ်မှုတွင် အသုံးပြုသော နိုင်ငံအလံများ                        | `docs/assets/flags/README.md` |
+| စာရွက်စာတမ်း                                  | <img width="2000" height="0" alt=""> ဖြေကြားပေးသည့်အကြောင်းအရာ | ဖိုင်                            |
+| ------------------------------------------ | ----------------------------------------------------------- | ----------------------------- |
+| [အလံအိုင်ကွန်များ](../../assets/flags/README.md) | ဘာသာစကားရွေးချယ်မှုတွင် အသုံးပြုသော နိုင်ငံအလံများ                        | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1796,9 +1901,13 @@ Outbound proxy များ၊ proxy pool များနှင့် egress ထ
 
 <div align="center">
 
+<a id="top-contributors"></a>
+
 # ထိပ်တန်း ပံ့ပိုးကူညီသူများ
 
 > OmniRoute ကို စိတ်အားထက်သန်သော open-source အသိုင်းအဝိုင်းက ပုံဖော်တည်ဆောက်ထားပါသည်။ ဤပုဂ္ဂိုလ်များသည် ပရောဂျက်၏ အရည်အသွေး၊ တည်ငြိမ်မှုနှင့် ရောက်ရှိနိုင်မှုတို့အပေါ် တိုက်ရိုက်သက်ရောက်မှုရှိသော ထူးခြားသည့် ပံ့ပိုးမှုများကို ပြုလုပ်ခဲ့ကြပါသည်။ **ကျေးဇူးတင်ပါသည်။**
+
+<a id="external-contributors-by-merged-pull-requests"></a>
 
 ### ပေါင်းစည်းထားသော pull request များအလိုက် ပြင်ပပံ့ပိုးသူများ
 
@@ -1827,6 +1936,8 @@ Outbound proxy များ၊ proxy pool များနှင့် egress ထ
 </table>
 
 <sub>သန်းခေါင်စာရင်းကို 2026-11-16 15:55:12 UTC တွင် <code>release/v3.8.54</code> ပေါ်၌ ကောက်ယူခဲ့ပြီး 2026-11-17 00:12 UTC တွင် နောက်ပိုင်းပေါင်းစည်းမှုများအတွက် ပြန်လည်စစ်ဆေးခဲ့သည်။ စာမျက်နှာခွဲထားသော GitHub GraphQL သန်းခေါင်စာရင်းတွင် ပေါင်းစည်းထားသော PR စုစုပေါင်း 10,685 ခု ပါဝင်သည်။ ထိုအထဲတွင် repository ပိုင်ရှင်က 4,399 ခု၊ Dependabot က 249 ခု၊ အခြား bot/app များက 6 ခုနှင့် <b>ထူးခြားသော ပံ့ပိုးသူ 922 ဦးထံမှ ပြင်ပ PR 6,031 ခု</b> ပါဝင်သည်။ “ပြောင်းလဲထားသော လိုင်းများ” သည် GitHub ၏ ထည့်သွင်းမှုများ + ဖျက်ပယ်မှုများဖြစ်ပြီး ဤဇယားတွင် ရေတွက်ထားသော PR တိုင်းအတွက် 2026-11-17 တွင် ဖတ်ယူထားသည်။ ၎င်းတွင် ထုတ်လုပ်ထားသောဖိုင်များ၊ lockfile များ၊ catalog များ၊ ဘာသာပြန်များနှင့် documentation များ ပါဝင်သည်။ ၎င်းသည် churn ဖြစ်ပြီး ရေးသားသူ၏ LOC မဟုတ်ပါ။ ဤဇယားရှိ PR 2,716 ခုအနက် 46 ခုတွင် GitHub diff သည် လိုင်း 500,000 ထက်ကျော်လွန်ကြောင်း ဖော်ပြထားသည် (ဥပမာ #13399 တွင် provider တစ်ခုတည်း ထည့်သွင်းမှုဖြစ်သော်လည်း ပြောင်းလဲထားသောဖိုင် 2,347 ခုကို စာရင်းပြုထားသည်)။ ထို့ကြောင့် အထက်ပါ စုစုပေါင်းအချို့မှာ ပုံမှန်ထက် မြင့်မားနေသည်။ အဆင့်တူသူများကို အတူတကွ အဆင့်သတ်မှတ်ထားသည်။</sub>
+
+<a id="github-attributed-commits"></a>
 
 ### GitHub က သတ်မှတ်ဖော်ပြထားသော commit များ
 
@@ -1975,6 +2086,8 @@ Outbound proxy များ၊ proxy pool များနှင့် egress ထ
 
 <br/>
 
+<a id="sponsors"></a>
+
 ## စပွန်ဆာများ
 
 <div align="center">
@@ -2096,6 +2209,8 @@ OmniRoute ကို မိမိတို့၏ကိုယ်ပိုင်င
 
 <div align="center">
 
+<a id="1200-contributors"></a>
+
 ## ပါဝင်ကူညီသူ ၁,၂၀၀ ကျော်
 
 </div>
@@ -2103,6 +2218,8 @@ OmniRoute ကို မိမိတို့၏ကိုယ်ပိုင်င
 [![ပါဝင်ကူညီသူများ](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
 <sub>2026-11-17 တွင် <code>release/v3.8.54</code> commit <code>a9539085bd</code> (commit စုစုပေါင်း 13,520 ခု၊ မှတ်တမ်းအပြည့်အစုံ) အထိ စစ်ဆေးထားသည် — <b>ပုံမှန်ပြုလုပ်ထားသော လူသား Git identity 1,317 ခု</b> — 943 ခုသည် commit author များအဖြစ် (maintainer အပါအဝင်) ပေါ်လာပြီး 374 ခုသည် explicit <code>Co-authored-by</code> trailer များတွင်သာ ပါဝင်သည်။ ဤစာရင်းကောက်ယူမှုတွင် <code>.mailmap</code> ကို အသုံးပြုထားပြီး e-mail လိပ်စာများကို စာလုံးအကြီးအသေးမခွဲခြားဘဲ နှိုင်းယှဉ်ထားသည်။ တူညီသော handle ကို encode လုပ်ထားသည့် numeric နှင့် plain GitHub noreply လိပ်စာများကိုသာ ပေါင်းစည်းထားပြီး bot/agent/service/placeholder identity များနှင့် e-mail လိပ်စာမဟုတ်သော trailer တန်ဖိုးများ 138 ခုကို ဖယ်ထုတ်ထားသည်။ ထို့အပြင် display name များတူညီရုံမျှဖြင့် သာမန် e-mail လိပ်စာများကို မပေါင်းစည်းထားပါ။ ယခင်က <code>1c7135e0fb</code> တွင် 1,074 ဟု ဖော်ပြခဲ့သော ကိန်းဂဏန်းသည် ထို commit ၏ commit 12,041 ခုအနက် 7,972 ခုသာ ပါဝင်သော မှတ်တမ်းပေါ်တွင် တိုင်းတာထားခြင်းဖြစ်သည်။ <code>1c7135e0fb</code> ၏ မှတ်တမ်းအပြည့်အစုံတွင် ဤနည်းလမ်းကို ပြန်လည်အသုံးပြုတိုင်းတာသောအခါ 1,235 ရရှိသည်။ ထို့ကြောင့် ထိုအချိန်မှစ၍ တိုးလာခြင်းသည် နည်းလမ်းကို ပိုမိုလျော့ပေါ့စွာ အသုံးပြုထားခြင်းကြောင့်မဟုတ်ဘဲ ပါဝင်ကူညီသူအသစ်များကြောင့် ဖြစ်သည်။ အထက်ပါပုံကို GitHub Contributors API (identity 944 ခု) မှ ရယူထားခြင်းဖြစ်ပြီး Git census ထက် မျက်နှာပုံများ ပိုနည်းသည်။</sub>
+
+<a id="how-to-contribute"></a>
 
 ### ပါဝင်ကူညီနည်း
 
@@ -2115,6 +2232,8 @@ OmniRoute ကို မိမိတို့၏ကိုယ်ပိုင်င
 
 အသေးစိတ် လမ်းညွှန်ချက်များအတွက် [CONTRIBUTING.md](CONTRIBUTING.md) ကို ကြည့်ပါ။
 
+<a id="releasing-a-new-version"></a>
+
 ### Version အသစ် ထုတ်ဝေခြင်း
 
 ```bash
@@ -2126,6 +2245,8 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 <br/>
 
 <div align="center">
+
+<a id="stars"></a>
 
 ## ကြယ်များ
 
@@ -2156,11 +2277,15 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
+<a id="acknowledgments"></a>
+
 ## ကျေးဇူးတင်လွှာ
 
 OmniRoute သည် အလွန်ထူးချွန်သော ရှေ့ဆောင်များ၏ ပခုံးပေါ်တွင် တည်ရှိနေပါသည်။ ၎င်းသည် **[9router](https://github.com/decolua/9router)** ၏ fork တစ်ခုအဖြစ် စတင်ခဲ့ပြီး၊ Go project **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** ကို TypeScript သို့ port ပြုလုပ်ထားခြင်းလည်း ဖြစ်ပါသည် — ထိုနေရာမှစ၍ အောက်တွင်ဖော်ပြထားသော subsystem တစ်ခုချင်းစီသည် မိမိတို့ထက် အရင်ရောက်ရှိခဲ့သော open-source project တစ်ခုစီ၏ လှုံ့ဆော်မှုကို ရရှိခဲ့ပါသည်။ ၎င်းတို့တစ်ခုချင်းစီသည် OmniRoute ၏ တိကျသောအစိတ်အပိုင်းတစ်ခုကို ပုံဖော်ပေးခဲ့ပါသည်။ ဤသည်မှာ ၎င်းတို့အားလုံးအတွက် ကျွန်ုပ်တို့၏ ကျေးဇူးတင်စကား ဖြစ်ပါသည်။ 🙏
 
 > ⭐ star အရေအတွက်များကို GitHub ၏ REST API မှ ၂၀၂၆ ခုနှစ် နိုဝင်ဘာလ ၁၆ ရက်တွင် စစ်ဆေးအတည်ပြုထားပါသည် — ဤ project များကို သွားရောက်၍ star ပေးကြပါ။ အရေအတွက်များသည် သတ်မှတ်ရက်စွဲအလိုက် တိကျသော snapshot ဖြစ်ပြီး သဘာဝအလျောက် ပြောင်းလဲနိုင်ပါသည်။ GrokBridge သည် ထိုရက်တွင် HTTP 404 ပြန်လည်ပေးခဲ့ပါသည်။ ၎င်း၏ attribution ကို ဆက်လက်ထည့်သွင်းထားပါသည်။
+
+<a id="lineage--gateway"></a>
 
 ### မျိုးရိုး & gateway
 
@@ -2196,6 +2321,8 @@ OmniRoute သည် အလွန်ထူးချွန်သော ရှေ�
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>၎င်း၏ action-first၊ ADHD-friendly response style ကို OmniRoute ၏ ဘာသာစကားငါးမျိုးအတွက် တိုတောင်းသော output style အဖြစ် ပြောင်းလဲအသုံးပြုထားသည်။</td></tr>
 </table>
 
+<a id="compact-formats-token-research--code-aware-tooling"></a>
+
 ### Compact formats၊ token သုတေသနနှင့် code-aware tooling
 
 <table>
@@ -2215,6 +2342,8 @@ OmniRoute သည် အလွန်ထူးချွန်သော ရှေ�
   <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>TypeScript Compiler API toolkit က string၊ template နှင့် regex literals များကို မထိခိုက်စေဘဲ parser-based comment removal ကို လှုံ့ဆော်ပေးခဲ့သည်။</td></tr>
 </table>
 
+<a id="memory--rag"></a>
+
 ### Memory နှင့် RAG
 
 <table>
@@ -2224,6 +2353,8 @@ OmniRoute သည် အလွန်ထူးချွန်သော ရှေ�
   <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>ထပ်ခါတလဲလဲ ဖြစ်ပေါ်တတ်သော RAG/LLM failure modes ၁၆ မျိုး၏ ProblemMap taxonomy — ကျွန်ုပ်တို့၏ troubleshooting guide တွင် အသုံးပြုထားသော မျှဝေသုံးစကားလုံးများ ဖြစ်သည်။</td></tr>
 </table>
 
+<a id="traffic-inspection-mitm--transparent-proxy"></a>
+
 ### Traffic inspection၊ MITM နှင့် transparent proxy
 
 <table>
@@ -2231,6 +2362,8 @@ OmniRoute သည် အလွန်ထူးချွန်သော ရှေ�
   <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>coding-assistant ↔ LLM traffic ကို MITM ဖြင့် ကြားဖြတ်စစ်ဆေးခြင်း/ခွဲခြမ်းစိတ်ဖြာခြင်းက အစောပိုင်း Traffic Inspector လိုအပ်ချက်များကို အထောက်အကူပြုခဲ့သည်။ ယခင်က ရယူထားသော module လေးခု — SSE merging၊ conversation normalization၊ secret masking နှင့် header sanitization — ကို အများပြည်သူသုံး protocol standards များအပေါ် အခြေခံသည့် သီးခြား clean-room implementations များဖြင့် အစားထိုးပြီးဖြစ်သည်။ host-passthrough surfaces နှစ်ခု (<code>passthrough.ts</code> နှင့် <code>_internal/bypass.cjs</code>) သည် OmniRoute အတွင်းပိုင်း implementation များအဖြစ် သီးခြားခွဲခြားထားဆဲဖြစ်ပြီး၊ ထိုအစားထိုးမှု၏ တစ်စိတ်တစ်ပိုင်းအဖြစ် ပြန်လည်ရေးသားထားခြင်း မရှိပါ။</td></tr>
   <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>လုပ်ငန်းစဉ်တစ်ခုချင်းစီအလိုက် transparent proxy routing — ကျွန်ုပ်တို့၏ crash-safe MITM teardown၊ socket idle-timeouts၊ <code>/proc</code> process attribution နှင့် TPROXY capture တို့ကို လှုံ့ဆော်ပေးခဲ့သည်။</td></tr>
 </table>
+
+<a id="model-data-observability--ui"></a>
 
 ### Model data၊ observability နှင့် UI
 
@@ -2245,12 +2378,16 @@ OmniRoute သည် အလွန်ထူးချွန်သော ရှေ�
   <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>README language selector တွင် အသုံးပြုထားသော MIT-licensed SVG flags များကို ပေးအပ်သည်။</td></tr>
 </table>
 
+<a id="security"></a>
+
 ### လုံခြုံရေး
 
 <table>
   <tr><th align="left">ပရောဂျက်</th><th align="center">⭐</th><th align="left">OmniRoute ကို မည်သို့ လှုံ့ဆော်ပေးခဲ့သည်</th></tr>
   <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>လုံခြုံရေးကို မူလသတ်မှတ်ချက်အဖြစ် ထည့်သွင်းထားသော library များ၏ စုစည်းရွေးချယ်ထားသည့် စာရင်းဖြစ်ပြီး၊ ကျွန်ုပ်တို့၏ လုံခြုံရေးရွေးချယ်မှုများကို လမ်းညွှန်ပေးသည် (Helmet.js၊ DOMPurify၊ ssrf-req-filter၊ safe-regex၊ Google Tink)။</td></tr>
 </table>
+
+<a id="complementary-tools"></a>
 
 ### ဖြည့်စွက်ကိရိယာများ
 
@@ -2263,9 +2400,11 @@ OmniRoute သည် အလွန်ထူးချွန်သော ရှေ�
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Grok Build quota surface ကို ဖော်ထုတ်ပေးခဲ့သည်။ ထို့နောက် OmniRoute က live wire format ကို သီးခြားလွတ်လပ်စွာ စစ်ဆေးပြီး ပြင်ဆင်ခဲ့သည်။</td></tr>
 </table>
 
+<a id="license"></a>
+
 ## လိုင်စင်
 
-MIT လိုင်စင် - အသေးစိတ်အချက်အလက်များအတွက် [LICENSE](LICENSE) ကိုကြည့်ပါ။
+MIT လိုင်စင် - အသေးစိတ်အချက်အလက်များအတွက် [LICENSE](../../../LICENSE) ကိုကြည့်ပါ။
 
 ---
 
@@ -2273,7 +2412,7 @@ MIT လိုင်စင် - အသေးစိတ်အချက်အလက�
 
 **[⬆ အပေါ်သို့ ပြန်သွားရန်](#omniroute--the-free-ai-gateway)** · အခမဲ့နှင့် open-source AI အသိုင်းအဝိုင်းအတွက် ❤️ ဖြင့် ဖန်တီးထားသည်။
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> မှ ဖန်တီးသည် · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT လိုင်စင် · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> မှ ဖန်တီးသည် · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- အသိုင်းအဝိုင်း၏ အမေးအဖြေများအတွက် GitHub Discussions ကို ဖွင့်ထားသည် -->

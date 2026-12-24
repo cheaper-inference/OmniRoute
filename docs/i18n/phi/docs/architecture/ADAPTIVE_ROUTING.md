@@ -245,13 +245,11 @@ Mga file: `open-sse/services/routing/otel.ts`
 
 ## 5. Kakayahang maipaliwanag
 
-- Ibinabalik ng `GET /v1/explain/routing` ang mga kamakailang `RoutingEvent` (ang mga aktuwal na
-  desisyon, pinakabago muna) at ang snapshot ng kalidad para sa bawat provider/model.
-- Katulad ng `/v1/combos` ang auth (Bearer API key o dashboard session; anonymous sa
-  mga single-user na lokal na deployment na may `REQUIRE_API_KEY=false`).
-- Nananatiling available ang mga per-invocation trace sa antas ng combo sa pamamagitan ng umiiral na
-  `decisionTrace.ts` (header na `X-OmniRoute-Combo-Trace`).
-- Kaligtasan: routing metadata lamang ang nilalaman ng mga event, at hindi kailanman mga prompt/body/credential.
+- Ibinabalik ng `GET /v1/explain/routing` ang kamakailang `RoutingEvent` s (ang mga tunay na desisyon, pinakabago muna) at ang snapshot ng kalidad per-provider/model.
+- Ang auth mirrors `/v1/combos` (Bearer API key o dashboard session; anonymous sa single-user local deployment na may `REQUIRE_API_KEY=false`).
+- Ang isang kaganapan ay kabilang sa API key ng kahilingan nito. Ang isang ordinaryong susi ay nagbabasa lamang ng sarili nitong mga kaganapan. Isang `manage` -scope key at isang dashboard session na walang key ang magbabasa ng lahat ng mga kaganapan. Ang isang hindi kilalang o binawi na key ay nakakakuha ng 401. Sa `REQUIRE_API_KEY=false`, nakukuha ng anonymous na pagbabasa ang lahat ng kaganapan, kaya pinoprotektahan lamang ng saklaw na ito ang mga kaganapan kapag kinakailangan ang mga API key.
+- Ang mga combo-level per-invocation trace ay nananatiling available sa pamamagitan ng umiiral na `decisionTrace.ts` (header `X-OmniRoute-Combo-Trace`).
+- Kaligtasan: ang mga kaganapan ay nagdadala lamang ng metadata sa pagruruta, hindi kailanman prompts/bodies/credentials.
 
 ## 6. Integrasyon ng evaluation plane (Kahandaan para sa Future AGI)
 
@@ -308,13 +306,15 @@ ang gateway kahit walang evaluator.
     - Isang Rust na `RoutingEvent` struct — TypeScript ang data plane; ang TS type
       ang inangkop na katumbas.
 
-## 8. Sanggunian sa configuration
+## 8. Sanggunian sa pagsasaayos
 
-| Variable                      | Default         | Epekto                                                                                          |
-| ----------------------------- | --------------- | ----------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | hindi nakatakda | Kapag nakatakda, pinapagana ang exporter ng mga OTLP/HTTP trace (hal. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | hindi nakatakda | Alternatibong alias para sa OTLP endpoint.                                                      |
-| `OTEL_SERVICE_NAME`           | `omniroute`     | Resource attribute na `service.name`.                                                           |
+| Variable                            | Default         | Epekto                                                                                                                                                                        |
+| ----------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | hindi nakatakda | Kapag nakatakda, i-enable ang OTLP/HTTP traces exporter (hal `http://collector:4318`). Hindi sinusunod ang mga pag-redirect.                                                  |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | hindi nakatakda | Fallback alias para sa OTLP endpoint.                                                                                                                                         |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | hindi nakatakda | Mga header para sa traces exporter, bilang `name=value` pares na may percent-encoded values.                                                                                  |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | hindi nakatakda | Fallback para sa mga traces header. Kapag nakatakda ang `OMNIROUTE_OTEL_ENDPOINT`, ipinadala lamang kung pinangalanan ng `OTEL_EXPORTER_OTLP_ENDPOINT` ang parehong kolektor. |
+| `OTEL_SERVICE_NAME`                 | `omniroute`     | `service.name` resource attribute.                                                                                                                                            |
 
 ## 9. Mga test
 

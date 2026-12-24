@@ -4,9 +4,9 @@
 
 ---
 
-> **Tek doğruluk kaynağı:** Yapay zeka asistanları için tüm proje kuralları [`AGENTS.md`](AGENTS.md) dosyasında yer almaktadır. Herhangi bir değişiklik yapmadan önce tamamını okuyun — 23 Katı Kuralı, kalite kapılarını, kod kurallarını, dosya yerleşimi / depo kökü hijyen kurallarını, depo haritasını ve daha önce bu dosyada bulunan yerel geliştirme erişim notlarını içerir.
+> Değişiklik yapmadan önce [AGENTS.md](../../../AGENTS.md) okuyun. Katkıda bulunanların tümü tarafından paylaşılan kuralları içerir: 23 katı kural, kalite kapıları, kod kuralları, her dosyanın nereye gittiği, veri havuzunun haritası ve yerel geliştirme ortamına nasıl erişileceği.
 
-Gemini'ye özel notlar:
+Yalnızca Gemini için geçerli olan notlar:
 
-- Yetenekler (Skills), `activate_skill` aracı aracılığıyla etkinleştirilir (yetenek meta verileri oturum başlangıcında yüklenir ve tam içerik talep üzerine etkinleştirilir).
-- Bugün için Gemini'ye özel başka bir kural yoktur. Buraya yeniden proje kuralları eklemeyin — her asistanın aynı talimatları görmesi için `AGENTS.md` dosyasını düzenleyin.
+- Beceriler `activate_skill` aracıyla etkinleştirilir (becerilerin meta verileri oturum başladığında yüklenir ve tüm içerik talep üzerine etkinleştirilir).
+- Bugün sadece Gemini için geçerli olan başka bir kural yoktur. Bu dosyaya tekrar proje kuralları eklemeyin. Bunun yerine `AGENTS.md` dosyasını düzenleyin, böylece her asistan aynı talimatları görür.

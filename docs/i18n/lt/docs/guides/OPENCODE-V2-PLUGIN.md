@@ -126,6 +126,12 @@ Norėdami tai išjungti, nustatykite `"geminiSanitization": false`.
 
 Aplinkos kintamieji turi pasiekti atvirojo kodo serverio procesą: kai pagrindinis kompiuteris veikia kaip paslauga, `opencode models` paleidžiantis apvalkalas ir serverio aplinka skiriasi, todėl eksportuokite raktą ten, kur serveris jį nuskaito.
 
+### PDF priedai Codex OAuth modeliuose
+
+OpenCode v2 naudoja įvesties būdus, kuriuos reklamuoja jūsų OmniRoute šliuzas. Tiesioginis OpenAI ryšys turi savo katalogą, todėl tas pats modelio pavadinimas gali rodyti skirtingas galimybes. Priešdėlis `cx/` pasirenka OmniRouteCodex OAuth teikėją, o ne tiesioginį OpenAI API.
+
+Jei `cx/` įraše jūsų šliuzo `GET /v1/models` sąraše yra tik `text` ir `image` `input_modalities`, papildinys nereklamuoja to įrašo PDF įvesties. Vaizdo priedo vėliavėlė nereiškia PDF palaikymo. Jei šliuzuose jau yra `pdf`, bet OpenCode – ne, leiskite papildiniui atnaujinti talpykloje esantį katalogą ir iš naujo paleiskite OpenCode jei rinkiklis vis dar pasenęs. Vien pakeitus įvesties būdus, talpykloje esantis katalogas gali būti atnaujintas neperkraunant veikiančio pagrindinio kompiuterio. Jei vartai nenurodo `pdf`, nei atnaujinimas, nei paleidimas iš naujo jo nepridės. Naudokite maršrutą, kuris aiškiai reklamuoja PDF įvestį, kai jums reikia PDF priedų.
+
 ## Taip pat žr.
 
 - [CLI-INTEGRATIONS.md](CLI-INTEGRATIONS.md) — visos `setup-*` CLI integracijos, įskaitant

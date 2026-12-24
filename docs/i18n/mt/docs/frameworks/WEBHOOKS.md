@@ -23,12 +23,36 @@ It-tip `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) jiddefinixxi l-a
 | `proxy.pool.exhausted`    | Kull membru ta' ambitu ta' pool ta' prokura jitwarrab                                                                     |
 | `provider.reset_redeemed` | L-applikazzjoni awtomatika ta' resets bankarji mifdija kreditu ta' reset jew ir-reset tas-sessjoni ta' kull ġimgħa Claude |
 | `provider.exhausted`      | Kull kont ta' fornitur qed jonqos (l-aktar darba għal kull fornitur kull 10 minuti)                                       |
+| `connection.auth_failed`  | Kont wieħed falla awtentikazzjoni jew jeħtieġ awtentikazzjoni mill-ġdid (abbonament espliċitu meħtieġ)                    |
 | `token.refresh_failed`    | Aġġornar token OAuth ifalli għal konnessjoni tal-fornitur (abbonament espliċitu meħtieġ)                                  |
 | `test.ping`               | Avveniment sintetiku użat mill-endpoint tat-test                                                                          |
 
 Abbonamenti jaċċettaw `"*"` għal avvenimenti standard. Żid `"token.refresh_failed"` b'mod espliċitu biex tirċievi twissijiet ta' aġġornament OAuth, inkluż meta tissottoskrivi ma' `"*"`. It-twissijiet ta 'aġġornament iġorru l-fornitur, il-konnessjoni ID u l-klassifikazzjoni `refresh_failed` fissa. Il-kredenzjali u d-dettalji tal-iżball upstream huma esklużi.
 
 > Nota: id-dispatcher API huwa bil-fili, iżda s-siti tas-sejħiet tal-produzzjoni għal xi wħud mill-avvenimenti mhux `test.ping` għadhom qed jinżlu. Iċċekkja `grep dispatchEvent` biex tara liema mogħdijiet bħalissa jinvokaw lid-dispaċċ fir-rilaxx tiegħek.
+
+### `connection.auth_failed`
+
+Isem il-kont wieħed (konnessjoni) ta 'grupp ta' fornituri li falla l-awtentikazzjoni, sabiex operatur jitgħallem dwar login revokat filwaqt li r-router jibqa 'jservi lill-klijenti mill-kontijiet l-oħra. Żewġ sorsi jibagħtuh:
+
+- `stage: "request"`: talba diretta kisbet verdett ta' awtorizzazzjoni 401/403 għal dan il-kont u r-router kompla. L-iktar darba għal kull kont kull 10 minuti. Talba li t-token tagħha ġie aggornat fil-ħin u li l-prova mill-ġdid tagħha rnexxielha ma tibgħat xejn.
+- `needsReauth: true`: l-istatus tal-kont imċaqlaq għal `expired` (token ta' aġġornament miċħud, token ta' aġġornament nieqes, login revokat). Mibgħuta darba għal kull episodju, qatt ma deduppjat; `stage` huwa `"request"` meta talba diretta ipparkjat il-kont u `"refresh"` għal refreshes fl-isfond u kontrolli tas-saħħa. Fornitur irtirat mhux irrappurtat.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` huwa l-isem tal-wiri tal-konnessjoni, jew l-email mgħottija tagħha. `code` huwa kodiċi qasir tal-magna (kodiċi ta' żball upstream jew klassi ta' żball ta' OmniRoute); test liberu jintrema. It-tagħbija qatt ma ġġorr tokens, tokens ta 'aġġornament jew korpi ta' rispons upstream.
+
+Bħal `token.refresh_failed`, dan l-avveniment mhuwiex kopert minn abbonament `*` : webhook jirċevih biss meta l-lista tal-avvenimenti tiegħu ismijiet `connection.auth_failed`.
 
 ## Arkitettura
 

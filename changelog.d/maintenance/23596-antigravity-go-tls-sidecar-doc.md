@@ -1,1 +1,0 @@
-- **docs(security):** the Stealth Guide documents the optional Antigravity Go TLS sidecar for the `cli` profile: where it is built and looked up, why images built from the repository `Dockerfile` do not carry it, and when requests fall back to the standard `fetch` path (refs #22565) ([#23596](https://github.com/cheaper-inference/OmniRoute/pull/23596))

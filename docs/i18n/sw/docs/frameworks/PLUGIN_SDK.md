@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Matokeo ya ndoano ni kiraka na upeo uliowekwa. `stream` daima huweka thamani ambayo ombi lilikubaliwa, kwa hivyo ndoano haiwezi kubadili simu kati ya kutiririsha na kutotiririsha. ndoano inayobadilisha `model` imeangaliwa tena dhidi ya kanuni za muundo wa ufunguo API : mfano ambao ufunguo unaweza kutumia unatumika, na modeli ambayo ufunguo hauwezi kutumia huzuia ombi kwa 403 `plugin_block` (mstari wa kumbukumbu `plugin_body_patch_denied` huirekodi). Ombi lisilo na ufunguo wa API, au ufunguo usio na kanuni ya mfano, halizuiwi. Ujumbe na sehemu za sampuli bado zinaweza kubadilishwa.
+
 ### `addMetadata(metadata): PluginResult`
 
 Ambatisha metadata kwa muktadha wa ombi.
@@ -164,9 +166,9 @@ Saraka ya data ya programu-jalizi iko `plugin-data/<plugin-name>` karibu na mziz
 
 Kuwasha bendera kuwasha programu-jalizi za mapumziko ambazo husoma faili nje ya saraka yao (kwa mfano sehemu iliyotatuliwa kutoka kwa mzazi `node_modules`), andika popote isipokuwa saraka yao ya data, au anzisha michakato bila kutangaza `exec`. Hata ikiwa na bendera kwenye programu-jalizi huweka ufikiaji wa mtandao na huendesha kama mtumiaji wa OmniRoute, kwa hivyo sakinisha programu-jalizi ambazo unaamini chanzo chake.
 
-## Muundo wa Usanidi
+## Sanidi Schema
 
-Bainisha mipangilio inayoweza kusanidiwa katika `configSchema`:
+Fafanua mipangilio inayoweza kusanidi katika `configSchema`:
 
 ```json
 {
@@ -179,11 +181,15 @@ Bainisha mipangilio inayoweza kusanidiwa katika `configSchema`:
 }
 ```
 
-Aina za sehemu: `string`, `number`, `boolean`, `select`
+Aina za uwanja: `string`, `number`, `boolean`, `select`
 
-Chaguo za sehemu: `default`, `min`, `max`, `enum`, `description`
+Chaguzi za uga: `default`, `min`, `max`, `enum`, `description`
 
-Thamani za usanidi huhifadhiwa katika kanzidata na zinaweza kufikiwa kupitia ukurasa wa usanidi wa dashibodi.
+Thamani za usanidi zinaendelea kwenye hifadhidata na zinaweza kufikiwa kupitia ukurasa wa usanidi wa dashibodi.
+
+Programu-jalizi iliyosakinishwa kwa diski hupokea usanidi wake kama `ctx.config` kwenye kila ndoano: chaguo-msingi za `configSchema` zimebatilishwa na thamani zilizohifadhiwa, zilizosomwa wakati wa simu. `onResponse` inaitwa `(ctx, response)` na `onError` kama `(ctx, error)`, na `error` imepunguzwa hadi `{ name, message }`; maadili yote mawili yanapatikana pia kama `ctx.response` na `ctx.error`.
+
+Kile `onRequest` inachoandikia `ctx.metadata`, kimerudishwa au la, kinaonekana kwa `onResponse` na `onError` ya ombi moja la mteja, ikiwa ni pamoja na jaribio la kushindwa ambalo linaruka `onRequest`. Tukio la kukamilika kwa mtiririko halibeba metadata: lilinganishe na `requestId`.
 
 ## Matukio Yaliyojengewa Ndani
 

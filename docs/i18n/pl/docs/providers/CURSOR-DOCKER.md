@@ -84,16 +84,9 @@ Okna zazwyczaj obejmują pozycje **Total**, **Auto + Composer** oraz **API**. Je
 limity są puste, ponownie wykonaj **Login with Cursor** lub ponownie zaimportuj tokeny (sam import
 z IDE nie jest już wymagany).
 
-## Puste tury / wyczerpany limit użycia
+## Puste obroty / nieużywane
 
-Gdy Cursor akceptuje Run, ale nie zwraca tekstu asystenta (co często występuje po wyczerpaniu
-limitu użycia modeli premium), OmniRoute zwraca umożliwiający podjęcie działania błąd **429**
-(wskazujący na limit) lub **502** wraz ze wskazówkami — zamiast samego komunikatu „Provider returned
-empty content”. Błędy przesyłania strumieniowego, takie jak `not_found: AI Model Not Found`
-(wyczerpany limit w oknie użycia), są klasyfikowane jako **przekroczenie limitu szybkości /
-użycia Cursor**, a komunikat ten jest zachowywany w całym potoku SSE (wspólny mechanizm ochrony
-przed pustym strumieniem nie nadpisuje już wyemitowanego błędu). Sprawdź Provider Limits, wypróbuj
-model **`auto`** lub zwiększ limity planu Cursor.
+Kiedy Cursor akceptuje Uruchomienie, ale nie zwraca żadnego tekstu asystenta (często, gdy wykorzystanie premium zostało wyczerpane lub plan nie obejmuje modelu), OmniRoute wyświetla możliwy do wykonania** 429** (wskazówki kwotowe) lub a** 404** zgodnie z wytycznymi — nie jest to pusty komunikat „Dostawca zwrócił pustą treść”. Model 404 jest ograniczony do tego połączenia i modelu (krótka blokada modelu), więc inne modele Cursor zachowują routing, a wyłącznik automatyczny dostawcy nie zostaje wyzwolony. Awarie przesyłania strumieniowego, takie jak `not_found: AI Model Not Found` (wyczerpanie okna użytkowania), są klasyfikowane jako** Przekroczono limit szybkości/wykorzystania Cursor** i zachowaj tę wiadomość przez potok SSE (wspólny strażnik pustego strumienia nie zastępuje już wyemitowanego błędu). Sprawdź limity dostawców, wypróbuj model**`auto`** lub podnieś limity planu Cursor.
 
 ## Wersja klienta (tryb bez interfejsu)
 
