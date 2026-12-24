@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "Scrieți furnizorul",
-            "desc": "Rulați setup-crush omniroute. Adaugă un furnizor openai-compat numit omniroute la ~/.config/crush/crush.json și păstrează restul fișierului. Apoi începeți cush și alegeți un model OmniRoute."
+            "desc": "Rulați omniroute setup-crush. Adaugă un furnizor openai-compat numit omniroute la ~/.config/crush/crush.json și păstrează restul fișierului. Apoi începeți cush și alegeți un model OmniRoute."
           }
         },
         "notes": {
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. Drepturile tale",
     "privacySection7TextStart": "Deoarece toate datele sunt stocate local, aveți control deplin. Vă puteți șterge datele oricând prin eliminarea",
     "privacySection7TextEnd": "director sau folosind funcțiile de backup și restaurare a bazei de date din tabloul de bord.",
-    "privacyRadarStarForget": "Oprirea radarului sau rularea <code>steaua radar omniroute --forget</code>, șterge numele de utilizator, permisul și autorizația GitHub de pe computer. Pentru a revoca și autorizarea pe GitHub, eliminați-o din setările GitHub din Aplicații.",
+    "privacyRadarStarForget": "Oprirea radarului sau rularea <code>omniroute radar star --forget</code>, șterge numele de utilizator, permisul și autorizația GitHub de pe computer. Pentru a revoca și autorizarea pe GitHub, eliminați-o din setările GitHub din Aplicații.",
     "termsSection1Title": "1. Prezentare generală",
     "termsSection1Text": "OmniRoute este un router proxy API AI care funcționează în întregime pe mașina dumneavoastră. Acesta direcționează cererile către mai mulți furnizori de AI cu echilibrare a sarcinii, failover și urmărire a utilizării.",
     "termsSection2Title": "2. Responsabilitățile utilizatorului",

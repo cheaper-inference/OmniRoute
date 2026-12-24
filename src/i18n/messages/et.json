@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. Teie õigused",
     "privacySection7TextStart": "Kuna kõik andmed salvestatakse lokaalselt, on teil nende üle täielik kontroll. Saate oma andmed igal ajal kustutada, eemaldades",
     "privacySection7TextEnd": "kataloogi või kasutades juhtpaneeli andmebaasi varundamise ja taastamise funktsioone.",
-    "privacyRadarStarForget": "Radari väljalülitamine või <code>omniroute radari täht --forget</code> käivitamine kustutab teie masinast kasutajanime, pääsme ja GitHub -volituse. Samuti GitHub volituse tühistamiseks eemaldage see oma GitHub seadetes jaotises Rakendused.",
+    "privacyRadarStarForget": "Radari väljalülitamine või <code>omniroute radar star --forget</code> käivitamine kustutab teie masinast kasutajanime, pääsme ja GitHub -volituse. Samuti GitHub volituse tühistamiseks eemaldage see oma GitHub seadetes jaotises Rakendused.",
     "termsSection1Title": "1. Ülevaade",
     "termsSection1Text": "OmniRoute on lokaalsust eelistav tehisintellekti API puhverserver-ruuter, mis töötab täielikult teie arvutis. See marsruudib päringuid mitmele tehisintellekti teenusepakkujale, kasutades koormuse tasakaalustamist, tõrkesiiret ja kasutuse jälgimist.",
     "termsSection2Title": "2. Kasutaja kohustused",

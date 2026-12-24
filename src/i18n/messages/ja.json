@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. お客様の権利",
     "privacySection7TextStart": "すべてのデータはローカルに保存されるため、完全に制御できます。データはいつでも削除できます。",
     "privacySection7TextEnd": "ディレクトリを使用するか、ダッシュボードのデータベースのバックアップおよび復元機能を使用します。",
-    "privacyRadarStarForget": "Radar をオフにするか、 <code>オムニルートレーダースター--forget</code>を実行すると、ユーザー名、パス、およびGitHub認証がマシンから削除されます。 GitHubの認証も取り消すには、アプリケーションのGitHub設定で認証を削除します。",
+    "privacyRadarStarForget": "Radar をオフにするか、 <code>omniroute radar star --forget</code>を実行すると、ユーザー名、パス、およびGitHub認証がマシンから削除されます。 GitHubの認証も取り消すには、アプリケーションのGitHub設定で認証を削除します。",
     "termsSection1Title": "1. 概要",
     "termsSection1Text": "OmniRoute は、完全にマシン上で動作するローカルファーストの AI API プロキシ ルーターです。負荷分散、フェイルオーバー、使用状況追跡を使用して、リクエストを複数の AI プロバイダーにルーティングします。",
     "termsSection2Title": "2. ユーザーの責任",

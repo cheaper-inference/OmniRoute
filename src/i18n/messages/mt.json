@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "Ikteb il-fornitur",
-            "desc": "Mexxi omniroute setup-tgħaffiġ. Iżid fornitur openai-compat jismu omniroute ma' ~/.config/crush/crush.json u jżomm il-bqija tal-fajl. Imbagħad ibda tgħaffiġ u agħżel mudell OmniRoute."
+            "desc": "Mexxi omniroute setup-crush. Iżid fornitur openai-compat jismu omniroute ma' ~/.config/crush/crush.json u jżomm il-bqija tal-fajl. Imbagħad ibda tgħaffiġ u agħżel mudell OmniRoute."
           }
         },
         "notes": {

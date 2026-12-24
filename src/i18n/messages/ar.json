@@ -3825,7 +3825,7 @@
         "steps": {
           "1": {
             "title": "تثبيت يا ماي بي",
-            "desc": "التثبيت عبر الضفيرة: curl -fsSL https://omp.sh/install | sh (أو عبر الكعكة: Bun install -g @oh-my-pi/pi-coding-agent)"
+            "desc": "التثبيت عبر الضفيرة: curl -fsSL https://omp.sh/install | sh (أو عبر الكعكة: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "مفتاح API"
@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "قم بتثبيت كراش",
-            "desc": "Brew install charmbracelet/tap/crush أو npm install -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush أو npm install -g @charmland/crush"
           },
           "2": {
             "title": "مفتاح API",
@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "اكتب المزود",
-            "desc": "قم بتشغيل برنامج الإعداد الشامل. يضيف موفرًا متوافقًا مع openai يُسمى omniroute إلى ~/.config/crush/crush.json ويحتفظ ببقية الملف. ثم ابدأ بالسحق واختر نموذج OmniRoute."
+            "desc": "قم بتشغيل omniroute setup-crush. يضيف موفرًا متوافقًا مع openai يُسمى omniroute إلى ~/.config/crush/crush.json ويحتفظ ببقية الملف. ثم ابدأ بالسحق واختر نموذج OmniRoute."
           }
         },
         "notes": {
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. حقوقك",
     "privacySection7TextStart": "وبما أن جميع البيانات مخزنة محليًا، فلديك السيطرة الكاملة. يمكنك حذف بياناتك في أي وقت عن طريق إزالة",
     "privacySection7TextEnd": "الدليل أو استخدام ميزات النسخ الاحتياطي واستعادة قاعدة البيانات في لوحة المعلومات.",
-    "privacyRadarStarForget": "يؤدي إيقاف تشغيل الرادار أو تشغيل <code>النجم الرادار الشامل --forget</code> إلى حذف اسم المستخدم وكلمة المرور وتفويض GitHub من جهازك. لإلغاء الترخيص على GitHub أيضًا، قم بإزالته في إعدادات GitHub ضمن التطبيقات.",
+    "privacyRadarStarForget": "يؤدي إيقاف تشغيل الرادار أو تشغيل <code>omniroute radar star --forget</code> إلى حذف اسم المستخدم وكلمة المرور وتفويض GitHub من جهازك. لإلغاء الترخيص على GitHub أيضًا، قم بإزالته في إعدادات GitHub ضمن التطبيقات.",
     "termsSection1Title": "1. نظرة عامة",
     "termsSection1Text": "OmniRoute هو أول جهاز توجيه وكيل محلي لواجهة برمجة التطبيقات (AI API) يعمل بالكامل على جهازك. يقوم بتوجيه الطلبات إلى العديد من موفري الذكاء الاصطناعي مع موازنة التحميل وتجاوز الفشل وتتبع الاستخدام.",
     "termsSection2Title": "2. مسؤوليات المستخدم",

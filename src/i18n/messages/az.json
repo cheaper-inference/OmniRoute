@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "OpenCode-u quraşdırın",
-            "desc": "Npm vasitəsilə quraşdırın: npm -g @opencode/cli@latest quraşdırın"
+            "desc": "Npm vasitəsilə quraşdırın: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API açarı"
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. Hüquqlarınız",
     "privacySection7TextStart": "Bütün məlumatlar lokal olaraq saxlandığı üçün tam nəzarət sizdədir. Məlumatlarınızı istənilən vaxt",
     "privacySection7TextEnd": "qovluğunu silməklə və ya idarəetmə panelində verilənlər bazasının ehtiyat nüsxələmə və bərpa funksiyalarından istifadə etməklə silə bilərsiniz.",
-    "privacyRadarStarForget": "Radarın söndürülməsi və ya <code>bütün marşrut radar ulduzu --forget</code> işə salınması istifadəçi adını, keçidi və GitHub icazəsini maşınınızdan silir. GitHub -də də avtorizasiyanı ləğv etmək üçün onu Proqramlar altında GitHub parametrlərində silin.",
+    "privacyRadarStarForget": "Radarın söndürülməsi və ya <code>omniroute radar star --forget</code> işə salınması istifadəçi adını, keçidi və GitHub icazəsini maşınınızdan silir. GitHub -də də avtorizasiyanı ləğv etmək üçün onu Proqramlar altında GitHub parametrlərində silin.",
     "termsSection1Title": "1. Ümumi baxış",
     "termsSection1Text": "OmniRoute tamamilə cihazınızda işləyən lokal-prioritetli AI API proksi marşrutlaşdırıcısıdır. O, yük balanslaşdırması, nasazlıq zamanı ehtiyat mexanizmə keçid və istifadənin izlənməsi ilə sorğuları bir neçə AI provayderinə yönləndirir.",
     "termsSection2Title": "2. İstifadəçinin öhdəlikləri",

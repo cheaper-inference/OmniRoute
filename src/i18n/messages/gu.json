@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ઇન્સ્ટૉલ કરો",
-            "desc": "npm દ્વારા ઇન્સ્ટોલ કરો: npm -g @opencode/cli@latest ઇન્સ્ટોલ કરો"
+            "desc": "npm દ્વારા ઇન્સ્ટોલ કરો: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API કી"
@@ -3825,7 +3825,7 @@
         "steps": {
           "1": {
             "title": "ઓહ માય પાઇ ઇન્સ્ટોલ કરો",
-            "desc": "કર્લ દ્વારા ઇન્સ્ટોલ કરો: curl -fsSL https://omp.sh/install | sh (અથવા બન દ્વારા: બન ઇન્સ્ટોલ -g @oh-my-pi/pi-coding-agent)"
+            "desc": "કર્લ દ્વારા ઇન્સ્ટોલ કરો: curl -fsSL https://omp.sh/install | sh (અથવા બન દ્વારા: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API કી"
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. તમારા અધિકારો",
     "privacySection7TextStart": "તમામ ડેટા સ્થાનિક રીતે સંગ્રહિત હોવાથી, તેના પર તમારું સંપૂર્ણ નિયંત્રણ છે. તમે કોઈપણ સમયે",
     "privacySection7TextEnd": "ડિરેક્ટરી દૂર કરીને અથવા ડૅશબોર્ડમાં ડેટાબેઝ બૅકઅપ અને પુનઃસ્થાપન સુવિધાઓનો ઉપયોગ કરીને તમારો ડેટા કાઢી શકો છો.",
-    "privacyRadarStarForget": "રડારને બંધ કરવાથી, અથવા <code>omniroute રડાર સ્ટાર --forget</code> ચલાવવાથી, તમારા મશીનમાંથી વપરાશકર્તાનામ, પાસ અને GitHub અધિકૃતતા કાઢી નાખે છે. GitHub પર પણ અધિકૃતતા રદ કરવા માટે, તેને એપ્લિકેશન્સ હેઠળ તમારી GitHub સેટિંગ્સમાં દૂર કરો.",
+    "privacyRadarStarForget": "રડારને બંધ કરવાથી, અથવા <code>omniroute radar star --forget</code> ચલાવવાથી, તમારા મશીનમાંથી વપરાશકર્તાનામ, પાસ અને GitHub અધિકૃતતા કાઢી નાખે છે. GitHub પર પણ અધિકૃતતા રદ કરવા માટે, તેને એપ્લિકેશન્સ હેઠળ તમારી GitHub સેટિંગ્સમાં દૂર કરો.",
     "termsSection1Title": "1. વિહંગાવલોકન",
     "termsSection1Text": "OmniRoute એક સ્થાનિક-પ્રથમ AI API પ્રૉક્સી રાઉટર છે, જે સંપૂર્ણપણે તમારા મશીન પર કાર્ય કરે છે. તે લોડ બૅલેન્સિંગ, ફેલઓવર અને વપરાશ ટ્રૅકિંગ સાથે વિનંતીઓને અનેક AI પ્રદાતાઓ સુધી રૂટ કરે છે.",
     "termsSection2Title": "2. વપરાશકર્તાની જવાબદારીઓ",

@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "نصب OpenCode",
-            "desc": "نصب از طریق npm: npm نصب -g @opencode/cli@latest"
+            "desc": "نصب از طریق npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "کلید API"
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "۷. حقوق شما",
     "privacySection7TextStart": "ازآنجاکه همه دادهها بهصورت محلی ذخیره میشوند، کنترل کامل آنها در اختیار شماست. میتوانید در هر زمان با حذف دایرکتوری",
     "privacySection7TextEnd": "یا استفاده از قابلیتهای پشتیبانگیری و بازیابی پایگاه داده در داشبورد، دادههای خود را حذف کنید.",
-    "privacyRadarStarForget": "خاموش کردن Radar یا اجرای <code>ستاره رادار omniroute --forget</code>، نام کاربری، مجوز و مجوز GitHub را از دستگاه شما حذف می کند. برای لغو مجوز در GitHub نیز، آن را در تنظیمات GitHub خود در بخش برنامهها حذف کنید.",
+    "privacyRadarStarForget": "خاموش کردن Radar یا اجرای <code>omniroute radar star --forget</code>، نام کاربری، مجوز و مجوز GitHub را از دستگاه شما حذف می کند. برای لغو مجوز در GitHub نیز، آن را در تنظیمات GitHub خود در بخش برنامهها حذف کنید.",
     "termsSection1Title": "۱. نمای کلی",
     "termsSection1Text": "OmniRoute یک مسیریاب پراکسی محلیمحور برای API هوش مصنوعی است که کاملاً روی دستگاه شما اجرا میشود. این نرمافزار درخواستها را با قابلیت توازن بار، انتقال در زمان خرابی و ردیابی مصرف به چندین ارائهدهنده هوش مصنوعی هدایت میکند.",
     "termsSection2Title": "۲. مسئولیتهای کاربر",

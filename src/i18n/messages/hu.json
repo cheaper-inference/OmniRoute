@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. Az Ön jogai",
     "privacySection7TextStart": "Mivel az összes adatot helyben tárolják, az Ön teljes ellenőrzése alatt áll. Adatait bármikor törölheti, ha eltávolítja a",
     "privacySection7TextEnd": "könyvtárat vagy az irányítópult adatbázis biztonsági mentési és visszaállítási funkcióit használja.",
-    "privacyRadarStarForget": "A Radar kikapcsolása vagy <code>omniroute radarcsillag --forget</code> futtatása törli a felhasználónevet, a belépést és a GitHub jogosultságot a gépről. A GitHub engedélyének visszavonásához távolítsa el azt GitHub beállításai között az Alkalmazások alatt.",
+    "privacyRadarStarForget": "A Radar kikapcsolása vagy <code>omniroute radar star --forget</code> futtatása törli a felhasználónevet, a belépést és a GitHub jogosultságot a gépről. A GitHub engedélyének visszavonásához távolítsa el azt GitHub beállításai között az Alkalmazások alatt.",
     "termsSection1Title": "1. Áttekintés",
     "termsSection1Text": "Az OmniRoute egy helyileg első AI API-proxy router, amely teljes egészében az Ön gépén működik. A kéréseket több mesterségesintelligencia-szolgáltatóhoz irányítja terheléselosztással, feladatátvétellel és a használat nyomon követésével.",
     "termsSection2Title": "2. Felhasználó kötelezettségei",

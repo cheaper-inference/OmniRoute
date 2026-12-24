@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "Installer OpenCode",
-            "desc": "Installer via npm: npm installer -g @opencode/cli@nyeste"
+            "desc": "Installer via npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API-nøgle"
@@ -5193,7 +5193,7 @@
     "failedEnable": "Skyen kunne ikke aktiveres",
     "cloudRequestTimeout": "Timeout for skyanmodning",
     "cloudRequestFailed": "Cloud-anmodning mislykkedes",
-    "cloudWorkerUnreachable": "Kunne ikke nå cloud worker. Sørg for, at skytjenesten kører (npm kør dev i /cloud).",
+    "cloudWorkerUnreachable": "Kunne ikke nå cloud worker. Sørg for, at skytjenesten kører (npm run dev i /cloud).",
     "connectionFailed": "Forbindelsen mislykkedes",
     "syncFailed": "Kunne ikke synkronisere skydata",
     "cloudflaredTitle": "Cloudflare Quick Tunnel",

@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "OpenCode इंस्टॉल करें",
-            "desc": "एनपीएम के माध्यम से इंस्टॉल करें: एनपीएम इंस्टॉल -g @opencode/cli@latest"
+            "desc": "एनपीएम के माध्यम से इंस्टॉल करें: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API कुंजी"
@@ -3825,7 +3825,7 @@
         "steps": {
           "1": {
             "title": "ओह माय पाई इंस्टॉल करें",
-            "desc": "कर्ल के माध्यम से इंस्टॉल करें: कर्ल -fsSL https://omp.sh/install | sh (या बन के माध्यम से: बन इंस्टॉल -g @oh-my-pi/pi-coding-agent)"
+            "desc": "कर्ल के माध्यम से इंस्टॉल करें: curl -fsSL https://omp.sh/install | sh (या बन के माध्यम से: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API कुंजी"
@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "क्रश स्थापित करें",
-            "desc": "ब्रू इंस्टॉल charmbracelet/tap/crush, या npm इंस्टॉल -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, या npm install -g @charmland/crush"
           },
           "2": {
             "title": "API कुंजी",
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. आपके अधिकार",
     "privacySection7TextStart": "चूँकि सारा डेटा स्थानीय रूप से संग्रहीत होता है, इसलिए आपका पूरा नियंत्रण होता है। आप किसी भी समय हटाकर अपना डेटा हटा सकते हैं",
     "privacySection7TextEnd": "निर्देशिका या डेटाबेस बैकअप का उपयोग करना और डैशबोर्ड में सुविधाओं को पुनर्स्थापित करना।",
-    "privacyRadarStarForget": "रडार को बंद करने, या <code>ओम्निरूट राडार स्टार --forget</code> चलाने से, आपकी मशीन से उपयोगकर्ता नाम, पास और GitHub प्राधिकरण हटा दिया जाता है। GitHub पर भी प्राधिकरण को रद्द करने के लिए, इसे एप्लिकेशन के अंतर्गत अपनी GitHub सेटिंग्स में हटा दें।",
+    "privacyRadarStarForget": "रडार को बंद करने, या <code>omniroute radar star --forget</code> चलाने से, आपकी मशीन से उपयोगकर्ता नाम, पास और GitHub प्राधिकरण हटा दिया जाता है। GitHub पर भी प्राधिकरण को रद्द करने के लिए, इसे एप्लिकेशन के अंतर्गत अपनी GitHub सेटिंग्स में हटा दें।",
     "termsSection1Title": "1. सिंहावलोकन",
     "termsSection1Text": "ओमनीरूट एक स्थानीय-पहला एआई एपीआई प्रॉक्सी राउटर है जो पूरी तरह से आपकी मशीन पर काम करता है। यह लोड संतुलन, फेलओवर और उपयोग ट्रैकिंग के साथ कई एआई प्रदाताओं के लिए अनुरोधों को रूट करता है।",
     "termsSection2Title": "2. उपयोगकर्ता जिम्मेदारियाँ",

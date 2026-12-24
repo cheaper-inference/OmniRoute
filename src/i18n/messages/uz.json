@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. Huquqlaringiz",
     "privacySection7TextStart": "Barcha ma’lumotlar lokal ravishda saqlangani sababli, ularni to‘liq nazorat qilasiz. Ma’lumotlaringizni istalgan vaqtda",
     "privacySection7TextEnd": "katalogini o‘chirish yoki boshqaruv panelidagi ma’lumotlar bazasini zaxiralash va tiklash funksiyalaridan foydalanish orqali o‘chirishingiz mumkin.",
-    "privacyRadarStarForget": "Radarni o'chirish yoki <code>omniroute radar yulduzi --forget</code> ishga tushirish foydalanuvchi nomini, o'tish va GitHub avtorizatsiyasini kompyuteringizdan o'chiradi. GitHub da avtorizatsiyani bekor qilish uchun uni Ilovalar ostidagi GitHub sozlamalarida olib tashlang.",
+    "privacyRadarStarForget": "Radarni o'chirish yoki <code>omniroute radar star --forget</code> ishga tushirish foydalanuvchi nomini, o'tish va GitHub avtorizatsiyasini kompyuteringizdan o'chiradi. GitHub da avtorizatsiyani bekor qilish uchun uni Ilovalar ostidagi GitHub sozlamalarida olib tashlang.",
     "termsSection1Title": "1. Umumiy ma’lumot",
     "termsSection1Text": "OmniRoute — kompyuteringizda to‘liq ishlaydigan, avvalo lokal ishlashga mo‘ljallangan AI API proksi-routeridir. U yuklamani muvozanatlash, nosozlik holatida boshqa provayderga o‘tish va foydalanishni kuzatish imkoniyatlari bilan so‘rovlarni bir nechta AI provayderlariga yo‘naltiradi.",
     "termsSection2Title": "2. Foydalanuvchining majburiyatlari",

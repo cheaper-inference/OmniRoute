@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "Crush'u yükle",
-            "desc": "Brew install charmbracelet/tap/crush veya npm install -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush veya npm install -g @charmland/crush"
           },
           "2": {
             "title": "API Anahtarı",
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. Haklarınız",
     "privacySection7TextStart": "Tüm veriler yerel olarak depolandığından tam kontrol sizdedir. Verilerinizi istediğiniz zaman silebilirsiniz;",
     "privacySection7TextEnd": "dizinini silerek veya kontrol panelindeki veritabanı yedekleme ve geri yükleme özelliklerini kullanarak.",
-    "privacyRadarStarForget": "Radar'ı kapatmak veya <code>çok yönlü radar yıldızı --forget</code> çalıştırmak kullanıcı adını, şifreyi ve GitHub yetkilendirmesini makinenizden siler. GitHub yetkilendirmeyi de iptal etmek için Uygulamalar altındaki GitHub ayarlarınızdan kaldırın.",
+    "privacyRadarStarForget": "Radar'ı kapatmak veya <code>omniroute radar star --forget</code> çalıştırmak kullanıcı adını, şifreyi ve GitHub yetkilendirmesini makinenizden siler. GitHub yetkilendirmeyi de iptal etmek için Uygulamalar altındaki GitHub ayarlarınızdan kaldırın.",
     "termsSection1Title": "1. Genel Bakış",
     "termsSection1Text": "OmniRoute, tamamen makinenizde çalışan, yerel öncelikli bir AI API proxy yönlendiricisidir. Yük dengeleme, yük devretme ve kullanım izleme özellikleriyle istekleri birden fazla yapay zeka sağlayıcısına yönlendirir.",
     "termsSection2Title": "2. Kullanıcı Sorumlulukları",

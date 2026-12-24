@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "Pasang OpenCode",
-            "desc": "Pasang melalui npm: npm pasang -g @opencode/cli@terkini"
+            "desc": "Pasang melalui npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Kunci API"

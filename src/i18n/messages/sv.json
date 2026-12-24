@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "Installera OpenCode",
-            "desc": "Installera via npm: npm installera -g @opencode/cli@senaste"
+            "desc": "Installera via npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API-nyckel"
@@ -5193,7 +5193,7 @@
     "failedEnable": "Det gick inte att aktivera molnet",
     "cloudRequestTimeout": "Timeout för molnbegäran",
     "cloudRequestFailed": "Molnbegäran misslyckades",
-    "cloudWorkerUnreachable": "Det gick inte att nå molnarbetaren. Se till att molntjänsten körs (npm kör dev i /moln).",
+    "cloudWorkerUnreachable": "Det gick inte att nå molnarbetaren. Se till att molntjänsten körs (npm run dev i /cloud).",
     "connectionFailed": "Anslutning misslyckades",
     "syncFailed": "Det gick inte att synkronisera molndata",
     "cloudflaredTitle": "Cloudflare Quick Tunnel",

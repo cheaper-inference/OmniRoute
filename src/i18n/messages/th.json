@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "ติดตั้ง OpenCode",
-            "desc": "ติดตั้งผ่าน npm: npm ติดตั้ง -g @opencode/cli@latest"
+            "desc": "ติดตั้งผ่าน npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "คีย์ API"
@@ -3825,7 +3825,7 @@
         "steps": {
           "1": {
             "title": "ติดตั้งโอ้มายพาย",
-            "desc": "ติดตั้งผ่าน curl: curl -fsSL https://omp.sh/install | sh (หรือผ่าน bun: bun ติดตั้ง -g @oh-my-pi/pi-coding-agent)"
+            "desc": "ติดตั้งผ่าน curl: curl -fsSL https://omp.sh/install | sh (หรือผ่าน bun: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "คีย์API"
@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "ติดตั้งครัช",
-            "desc": "ชงติดตั้ง charmbracelet/tap/crush หรือ npm ติดตั้ง -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush หรือ npm install -g @charmland/crush"
           },
           "2": {
             "title": "คีย์API",
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. สิทธิ์ของคุณ",
     "privacySection7TextStart": "เนื่องจากข้อมูลทั้งหมดถูกจัดเก็บไว้ในเครื่อง คุณจึงสามารถควบคุมได้อย่างเต็มที่ คุณสามารถลบข้อมูลของคุณได้ตลอดเวลาโดยการลบ",
     "privacySection7TextEnd": "ไดเร็กทอรีหรือใช้คุณสมบัติการสำรองและกู้คืนฐานข้อมูลในแดชบอร์ด",
-    "privacyRadarStarForget": "การปิด Radar หรือเรียกใช้ <code>เรดาร์ดาวรอบทิศทาง --forget</code> จะลบชื่อผู้ใช้ บัตรผ่าน และการอนุญาต GitHub ออกจากเครื่องของคุณ หากต้องการเพิกถอนการอนุญาตบน GitHub ให้ลบออกในการตั้งค่า GitHub ของคุณภายใต้แอปพลิเคชัน",
+    "privacyRadarStarForget": "การปิด Radar หรือเรียกใช้ <code>omniroute radar star --forget</code> จะลบชื่อผู้ใช้ บัตรผ่าน และการอนุญาต GitHub ออกจากเครื่องของคุณ หากต้องการเพิกถอนการอนุญาตบน GitHub ให้ลบออกในการตั้งค่า GitHub ของคุณภายใต้แอปพลิเคชัน",
     "termsSection1Title": "1. ภาพรวม",
     "termsSection1Text": "OmniRoute เป็นเราเตอร์พร็อกซี AI API ตัวแรกในเครื่องที่ทำงานบนเครื่องของคุณทั้งหมด โดยกำหนดเส้นทางคำขอไปยังผู้ให้บริการ AI หลายรายด้วยการปรับสมดุลโหลด การเฟลโอเวอร์ และการติดตามการใช้งาน",
     "termsSection2Title": "2. ความรับผิดชอบของผู้ใช้",

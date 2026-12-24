@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "Shigar da OpenCode",
-            "desc": "Shigar ta npm: npm shigar -g @opencode/cli@latest"
+            "desc": "Shigar ta npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Maɓallin API"
@@ -3825,14 +3825,14 @@
         "steps": {
           "1": {
             "title": "Shigar Oh My Pi",
-            "desc": "Shigar ta hanyar curl: curl -fsSL https://omp.sh/install | sh (ko ta hanyar bun: bun shigar -g @oh-my-pi/pi-coding-agent)"
+            "desc": "Shigar ta hanyar curl: curl -fsSL https://omp.sh/install | sh (ko ta hanyar bun: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API Key"
           },
           "3": {
             "title": "Sanya OmniRoute",
-            "desc": "Gudu: saitin omniroute-omp — yana rubuta mai bada sabis zuwa ~/.omp/agent/models.yml da samfurin matsayin zuwa ~/.omp/agent/config.yml."
+            "desc": "Gudu: omniroute setup-omp — yana rubuta mai bada sabis zuwa ~/.omp/agent/models.yml da samfurin matsayin zuwa ~/.omp/agent/config.yml."
           },
           "4": {
             "title": "Zaɓi Samfura"
@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "Shigar Crush",
-            "desc": "shigar charmbracelet/tap/crush, ko npm shigar -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, ko npm install -g @charmland/crush"
           },
           "2": {
             "title": "API Key",
@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "Rubuta mai bayarwa",
-            "desc": "Gudu saitin-murkushe omniroute. Yana ƙara mai ba da sabis na openai-compat mai suna omniroute zuwa ~/.config/crush/crush.json kuma yana adana sauran fayil ɗin. Sannan fara murkushe kuma zaɓi samfurin OmniRoute."
+            "desc": "Gudu omniroute setup-crush. Yana ƙara mai ba da sabis na openai-compat mai suna omniroute zuwa ~/.config/crush/crush.json kuma yana adana sauran fayil ɗin. Sannan fara murkushe kuma zaɓi samfurin OmniRoute."
           }
         },
         "notes": {
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. Haƙƙoƙinka",
     "privacySection7TextStart": "Tun da ana adana dukkan bayanai a cikin na'urarka, kana da cikakken iko. Za ka iya share bayananka a kowane lokaci ta hanyar cire directory ɗin",
     "privacySection7TextEnd": "ko amfani da fasalolin yin madadin database da dawo da shi a cikin dashboard.",
-    "privacyRadarStarForget": "Kashe Radar, ko gudanar da <code>tauraruwar radar --forget</code>, yana share sunan mai amfani, izinin wucewa da izinin GitHub daga injin ku. Don soke izini akan GitHub shima, cire shi a cikin saitunan GitHub ɗinku ƙarƙashin Aikace-aikace.",
+    "privacyRadarStarForget": "Kashe Radar, ko gudanar da <code>omniroute radar star --forget</code>, yana share sunan mai amfani, izinin wucewa da izinin GitHub daga injin ku. Don soke izini akan GitHub shima, cire shi a cikin saitunan GitHub ɗinku ƙarƙashin Aikace-aikace.",
     "termsSection1Title": "1. Bayani Gabaɗaya",
     "termsSection1Text": "OmniRoute wakili ne mai tsara hanyoyin API na AI wanda ke bai wa aiki a gida fifiko kuma yake aiki gaba ɗaya a kan na'urarka. Yana tsara buƙatu zuwa masu samar da AI da yawa tare da daidaita nauyin aiki, sauyawa idan an samu matsala, da bin diddigin amfani.",
     "termsSection2Title": "2. Nauyin da ke Kan Mai Amfani",

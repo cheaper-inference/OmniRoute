@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ଇନଷ୍ଟଲ୍ କରନ୍ତୁ",
-            "desc": "Npm ମାଧ୍ୟମରେ ସଂସ୍ଥାପନ କରନ୍ତୁ: npm -g @opencode/cli@latest ସଂସ୍ଥାପନ କରନ୍ତୁ।"
+            "desc": "Npm ମାଧ୍ୟମରେ ସଂସ୍ଥାପନ କରନ୍ତୁ: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API କୀ"
@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "କ୍ରସ୍ ସଂସ୍ଥାପନ କରନ୍ତୁ \\|",
-            "desc": "ବ୍ରୁ ଇନଷ୍ଟଲ୍ charmbracelet/tap/crush, କିମ୍ବା npm -g @charmland/crush ଇନଷ୍ଟଲ୍ କରନ୍ତୁ \\|"
+            "desc": "brew install charmbracelet/tap/crush, କିମ୍ବା npm install -g @charmland/crush"
           },
           "2": {
             "title": "API କି",
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. ଆପଣଙ୍କ ଅଧିକାର",
     "privacySection7TextStart": "ସମସ୍ତ ଡାଟା ସ୍ଥାନୀୟ ଭାବେ ସଂରକ୍ଷିତ ହେଉଥିବାରୁ, ଏହା ଉପରେ ଆପଣଙ୍କର ସମ୍ପୂର୍ଣ୍ଣ ନିୟନ୍ତ୍ରଣ ରହିଛି। ଆପଣ ଯେକୌଣସି ସମୟରେ",
     "privacySection7TextEnd": "ଡିରେକ୍ଟୋରୀକୁ ଅପସାରଣ କରି କିମ୍ବା ଡ୍ୟାଶବୋର୍ଡରେ ଥିବା ଡାଟାବେସ୍ ବ୍ୟାକଅପ୍ ଏବଂ ପୁନରୁଦ୍ଧାର ବୈଶିଷ୍ଟ୍ୟଗୁଡ଼ିକ ବ୍ୟବହାର କରି ନିଜ ଡାଟା ବିଲୋପ କରିପାରିବେ।",
-    "privacyRadarStarForget": "ରାଡାର ବନ୍ଦ କରିବା, କିମ୍ବା <code>omniroute ରାଡାର ତାରକା --forget</code> ଚଲାଇବା, ଆପଣଙ୍କ ମେସିନରୁ ଚାଳକନାମ, ପାସ୍ ଏବଂ GitHub ପ୍ରାଧିକରଣକୁ ବିଲୋପ କରେ \\| GitHub ରେ ଥିବା ପ୍ରାଧିକରଣକୁ ମଧ୍ୟ ପ୍ରତ୍ୟାହାର କରିବାକୁ, ଏହାକୁ ଆପଣଙ୍କର GitHub ସେଟିଂସମୂହରେ ଅପସାରଣ କରନ୍ତୁ \\|",
+    "privacyRadarStarForget": "ରାଡାର ବନ୍ଦ କରିବା, କିମ୍ବା <code>omniroute radar star --forget</code> ଚଲାଇବା, ଆପଣଙ୍କ ମେସିନରୁ ଚାଳକନାମ, ପାସ୍ ଏବଂ GitHub ପ୍ରାଧିକରଣକୁ ବିଲୋପ କରେ \\| GitHub ରେ ଥିବା ପ୍ରାଧିକରଣକୁ ମଧ୍ୟ ପ୍ରତ୍ୟାହାର କରିବାକୁ, ଏହାକୁ ଆପଣଙ୍କର GitHub ସେଟିଂସମୂହରେ ଅପସାରଣ କରନ୍ତୁ \\|",
     "termsSection1Title": "1. ସାରାଂଶ",
     "termsSection1Text": "OmniRoute ହେଉଛି ଏକ ସ୍ଥାନୀୟ-ପ୍ରଥମ AI API ପ୍ରକ୍ସି ରାଉଟର୍, ଯାହା ସମ୍ପୂର୍ଣ୍ଣ ଭାବେ ଆପଣଙ୍କ ମେସିନ୍ରେ କାର୍ଯ୍ୟ କରେ। ଏହା ଲୋଡ୍ ବାଲାନ୍ସିଂ, ଫେଲ୍ଓଭର୍ ଏବଂ ବ୍ୟବହାର ଟ୍ରାକିଂ ସହିତ ଅନେକ AI ପ୍ରଦାନକାରୀଙ୍କ ପାଖକୁ ଅନୁରୋଧ ରାଉଟ୍ କରେ।",
     "termsSection2Title": "2. ବ୍ୟବହାରକାରୀଙ୍କ ଦାୟିତ୍ୱ",

@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. 您的权利",
     "privacySection7TextStart": "由于所有数据都存储在本地，因此您拥有完全的控制权。您可以随时删除您的数据，方法是删除",
     "privacySection7TextEnd": "目录或使用仪表板中的数据库备份和恢复功能。",
-    "privacyRadarStarForget": "关闭 Radar 或运行<code>全向雷达星--forget</code>会从您的计算机中删除用户名、通行证和GitHub授权。要同时撤销对GitHub的授权，请在“应用程序”下的GitHub设置中将其删除。",
+    "privacyRadarStarForget": "关闭 Radar 或运行<code>omniroute radar star --forget</code>会从您的计算机中删除用户名、通行证和GitHub授权。要同时撤销对GitHub的授权，请在“应用程序”下的GitHub设置中将其删除。",
     "termsSection1Title": "1. 概述",
     "termsSection1Text": "OmniRoute 是一款本地优先的 AI API 代理路由器，完全运行在你的设备上。它通过负载均衡、故障回退和用量跟踪，将请求路由到多个 AI 提供者。",
     "termsSection2Title": "2. 用户的责任",

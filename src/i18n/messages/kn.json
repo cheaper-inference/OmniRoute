@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ಅನ್ನು ಸ್ಥಾಪಿಸಿ",
-            "desc": "npm ಮೂಲಕ ಇನ್ಸ್ಟಾಲ್ ಮಾಡಿ: npm ಇನ್ಸ್ಟಾಲ್ -g @opencode/cli@latest"
+            "desc": "npm ಮೂಲಕ ಇನ್ಸ್ಟಾಲ್ ಮಾಡಿ: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API ಕೀ"
@@ -3825,7 +3825,7 @@
         "steps": {
           "1": {
             "title": "ಓಹ್ ಮೈ ಪೈ ಅನ್ನು ಸ್ಥಾಪಿಸಿ",
-            "desc": "ಕರ್ಲ್ ಮೂಲಕ ಸ್ಥಾಪಿಸಿ: ಕರ್ಲ್ -fsSL https://omp.sh/install | sh (ಅಥವಾ ಬನ್ ಮೂಲಕ: ಬನ್ ಇನ್ಸ್ಟಾಲ್ -g @oh-my-pi/pi-coding-agent)"
+            "desc": "ಕರ್ಲ್ ಮೂಲಕ ಸ್ಥಾಪಿಸಿ: curl -fsSL https://omp.sh/install | sh (ಅಥವಾ ಬನ್ ಮೂಲಕ: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API ಕೀ"
@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "ಕ್ರಷ್ ಅನ್ನು ಸ್ಥಾಪಿಸಿ",
-            "desc": "ಬ್ರೂ ಇನ್ಸ್ಟಾಲ್ charmbracelet/tap/crush, ಅಥವಾ npm ಇನ್ಸ್ಟಾಲ್ -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, ಅಥವಾ npm install -g @charmland/crush"
           },
           "2": {
             "title": "API ಕೀ",
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. ನಿಮ್ಮ ಹಕ್ಕುಗಳು",
     "privacySection7TextStart": "ಎಲ್ಲಾ ಡೇಟಾವನ್ನು ಸ್ಥಳೀಯವಾಗಿ ಸಂಗ್ರಹಿಸಿರುವುದರಿಂದ, ಅದರ ಮೇಲೆ ನಿಮಗೆ ಸಂಪೂರ್ಣ ನಿಯಂತ್ರಣವಿದೆ. ನೀವು ಯಾವುದೇ ಸಮಯದಲ್ಲಿ ಈ ಕೆಳಗಿನ",
     "privacySection7TextEnd": "ಡೈರೆಕ್ಟರಿಯನ್ನು ತೆಗೆದುಹಾಕುವ ಮೂಲಕ ಅಥವಾ ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಲ್ಲಿರುವ ಡೇಟಾಬೇಸ್ ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ ವೈಶಿಷ್ಟ್ಯಗಳನ್ನು ಬಳಸುವ ಮೂಲಕ.",
-    "privacyRadarStarForget": "ರಾಡಾರ್ ಅನ್ನು ಆಫ್ ಮಾಡುವುದು ಅಥವಾ <code>ಓಮ್ನಿರೋಟ್ ರಾಡಾರ್ ಸ್ಟಾರ್ --forget</code> ಚಾಲನೆ ಮಾಡುವುದು ನಿಮ್ಮ ಗಣಕದಿಂದ ಬಳಕೆದಾರಹೆಸರು, ಪಾಸ್ ಮತ್ತು GitHub ದೃಢೀಕರಣವನ್ನು ಅಳಿಸುತ್ತದೆ. GitHub ನಲ್ಲಿ ಅಧಿಕಾರವನ್ನು ಹಿಂತೆಗೆದುಕೊಳ್ಳಲು, ಅಪ್ಲಿಕೇಶನ್ಗಳ ಅಡಿಯಲ್ಲಿ ನಿಮ್ಮ GitHub ಸೆಟ್ಟಿಂಗ್ಗಳಲ್ಲಿ ಅದನ್ನು ತೆಗೆದುಹಾಕಿ.",
+    "privacyRadarStarForget": "ರಾಡಾರ್ ಅನ್ನು ಆಫ್ ಮಾಡುವುದು ಅಥವಾ <code>omniroute radar star --forget</code> ಚಾಲನೆ ಮಾಡುವುದು ನಿಮ್ಮ ಗಣಕದಿಂದ ಬಳಕೆದಾರಹೆಸರು, ಪಾಸ್ ಮತ್ತು GitHub ದೃಢೀಕರಣವನ್ನು ಅಳಿಸುತ್ತದೆ. GitHub ನಲ್ಲಿ ಅಧಿಕಾರವನ್ನು ಹಿಂತೆಗೆದುಕೊಳ್ಳಲು, ಅಪ್ಲಿಕೇಶನ್ಗಳ ಅಡಿಯಲ್ಲಿ ನಿಮ್ಮ GitHub ಸೆಟ್ಟಿಂಗ್ಗಳಲ್ಲಿ ಅದನ್ನು ತೆಗೆದುಹಾಕಿ.",
     "termsSection1Title": "1. ಅವಲೋಕನ",
     "termsSection1Text": "OmniRoute ಸಂಪೂರ್ಣವಾಗಿ ನಿಮ್ಮ ಯಂತ್ರದಲ್ಲಿಯೇ ಕಾರ್ಯನಿರ್ವಹಿಸುವ ಸ್ಥಳೀಯ-ಪ್ರಥಮ AI API ಪ್ರಾಕ್ಸಿ ರೂಟರ್ ಆಗಿದೆ. ಇದು ಲೋಡ್ ಬ್ಯಾಲೆನ್ಸಿಂಗ್, ಫೇಲ್ಓವರ್ ಮತ್ತು ಬಳಕೆಯ ಟ್ರ್ಯಾಕಿಂಗ್ನೊಂದಿಗೆ ವಿನಂತಿಗಳನ್ನು ಅನೇಕ AI ಪೂರೈಕೆದಾರರಿಗೆ ರವಾನಿಸುತ್ತದೆ.",
     "termsSection2Title": "2. ಬಳಕೆದಾರರ ಜವಾಬ್ದಾರಿಗಳು",

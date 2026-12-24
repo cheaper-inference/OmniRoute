@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "ដំឡើង OpenCode",
-            "desc": "ដំឡើងតាមរយៈ npm: npm ដំឡើង -g @opencode/cli@latest"
+            "desc": "ដំឡើងតាមរយៈ npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "សោ API"
@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "ដំឡើង Crush",
-            "desc": "ញ៉ាំដំឡើង charmbracelet/tap/crush ឬ npm ដំឡើង -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush ឬ npm install -g @charmland/crush"
           },
           "2": {
             "title": "API គន្លឹះ",
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. សិទ្ធិរបស់អ្នក",
     "privacySection7TextStart": "ដោយសារទិន្នន័យទាំងអស់ត្រូវបានរក្សាទុកក្នុងមូលដ្ឋាន អ្នកមានការគ្រប់គ្រងពេញលេញ។ អ្នកអាចលុបទិន្នន័យរបស់អ្នកបានគ្រប់ពេលដោយលុបថតឯកសារ",
     "privacySection7TextEnd": "ឬប្រើមុខងារបម្រុងទុក និងស្ដារមូលដ្ឋានទិន្នន័យនៅក្នុងផ្ទាំងគ្រប់គ្រង។",
-    "privacyRadarStarForget": "ការបិទរ៉ាដា ឬដំណើរការ <code>ផ្កាយរ៉ាដា omniroute --forget</code> លុបឈ្មោះអ្នកប្រើប្រាស់ លិខិតឆ្លងដែន និងការអនុញ្ញាត GitHub ពីម៉ាស៊ីនរបស់អ្នក។ ដើម្បីលុបចោលការអនុញ្ញាតនៅលើ GitHub ផងដែរ សូមលុបវាចេញនៅក្នុងការកំណត់ GitHub របស់អ្នកនៅក្រោមកម្មវិធី។",
+    "privacyRadarStarForget": "ការបិទរ៉ាដា ឬដំណើរការ <code>omniroute radar star --forget</code> លុបឈ្មោះអ្នកប្រើប្រាស់ លិខិតឆ្លងដែន និងការអនុញ្ញាត GitHub ពីម៉ាស៊ីនរបស់អ្នក។ ដើម្បីលុបចោលការអនុញ្ញាតនៅលើ GitHub ផងដែរ សូមលុបវាចេញនៅក្នុងការកំណត់ GitHub របស់អ្នកនៅក្រោមកម្មវិធី។",
     "termsSection1Title": "1. ទិដ្ឋភាពទូទៅ",
     "termsSection1Text": "OmniRoute គឺជារ៉ោតទ័រប្រូកស៊ី AI API ដែលផ្តោតលើការដំណើរការក្នុងមូលដ្ឋានជាចម្បង និងដំណើរការទាំងស្រុងនៅលើម៉ាស៊ីនរបស់អ្នក។ វាបញ្ជូនសំណើទៅអ្នកផ្តល់សេវា AI ជាច្រើន ដោយមានមុខងារធ្វើតុល្យភាពបន្ទុក ប្ដូរទៅប្រព័ន្ធបម្រុងពេលមានបញ្ហា និងតាមដានការប្រើប្រាស់។",
     "termsSection2Title": "2. ទំនួលខុសត្រូវរបស់អ្នកប្រើប្រាស់",

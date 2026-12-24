@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "OpenCode انسٹال کریں",
-            "desc": "npm کے ذریعے انسٹال کریں: npm -g @opencode/cli@latest انسٹال کریں۔"
+            "desc": "npm کے ذریعے انسٹال کریں: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API کلید"
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. آپ کے حقوق",
     "privacySection7TextStart": "چونکہ تمام ڈیٹا مقامی طور پر محفوظ ہوتا ہے، اس لیے آپ کو مکمل اختیار حاصل ہے۔ آپ کسی بھی وقت",
     "privacySection7TextEnd": "ڈائریکٹری کو حذف کر کے یا ڈیش بورڈ میں ڈیٹابیس بیک اپ اور بحالی کی خصوصیات استعمال کر کے اپنا ڈیٹا مٹا سکتے ہیں۔",
-    "privacyRadarStarForget": "ریڈار کو آف کرنا، یا <code>omniroute ریڈار سٹار --forget</code> چلانے سے، آپ کی مشین سے صارف نام، پاس اور GitHub کی اجازت حذف ہو جاتی ہے۔ GitHub پر بھی اجازت کو منسوخ کرنے کے لیے، اسے ایپلی کیشنز کے تحت اپنی GitHub سیٹنگ میں ہٹا دیں۔",
+    "privacyRadarStarForget": "ریڈار کو آف کرنا، یا <code>omniroute radar star --forget</code> چلانے سے، آپ کی مشین سے صارف نام، پاس اور GitHub کی اجازت حذف ہو جاتی ہے۔ GitHub پر بھی اجازت کو منسوخ کرنے کے لیے، اسے ایپلی کیشنز کے تحت اپنی GitHub سیٹنگ میں ہٹا دیں۔",
     "termsSection1Title": "1. جائزہ",
     "termsSection1Text": "OmniRoute ایک لوکل فرسٹ AI API پراکسی راؤٹر ہے جو مکمل طور پر آپ کی مشین پر چلتا ہے۔ یہ لوڈ بیلنسنگ، فیل اوور اور استعمال کی ٹریکنگ کے ساتھ درخواستوں کو متعدد AI فراہم کنندگان تک پہنچاتا ہے۔",
     "termsSection2Title": "2. صارف کی ذمہ داریاں",

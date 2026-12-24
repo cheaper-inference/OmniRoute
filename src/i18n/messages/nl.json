@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. Uw rechten",
     "privacySection7TextStart": "Omdat alle gegevens lokaal worden opgeslagen, heeft u volledige controle. U kunt uw gegevens op elk gewenst moment verwijderen door de",
     "privacySection7TextEnd": "map of met behulp van de databaseback-up- en -herstelfuncties in het dashboard.",
-    "privacyRadarStarForget": "Als u Radar uitschakelt of <code>omniroute radarster --forget</code> uitvoert, worden de gebruikersnaam, de pas en de GitHub -autorisatie van uw machine verwijderd. Om de autorisatie ook op GitHub in te trekken, verwijdert u deze in uw GitHub instellingen onder Toepassingen.",
+    "privacyRadarStarForget": "Als u Radar uitschakelt of <code>omniroute radar star --forget</code> uitvoert, worden de gebruikersnaam, de pas en de GitHub -autorisatie van uw machine verwijderd. Om de autorisatie ook op GitHub in te trekken, verwijdert u deze in uw GitHub instellingen onder Toepassingen.",
     "termsSection1Title": "1. Overzicht",
     "termsSection1Text": "OmniRoute is een local-first AI API-proxyrouter die volledig op uw machine werkt. Het stuurt verzoeken door naar meerdere AI-providers met taakverdeling, failover en gebruiksregistratie.",
     "termsSection2Title": "2. Verantwoordelijkheden van gebruikers",

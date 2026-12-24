@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "OpenCodeን ይጫኑ",
-            "desc": "በ npm ጫን፡ npm ጫን -g @opencode/cli@latest"
+            "desc": "በ npm ጫን፡ npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API ቁልፍ"
@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "Crush ን ጫን",
-            "desc": "ጠመቃ መጫን charmbracelet/tap/crush, ወይም npm ጫን -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, ወይም npm install -g @charmland/crush"
           },
           "2": {
             "title": "API ቁልፍ",
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. መብቶችዎ",
     "privacySection7TextStart": "ሁሉም ውሂብ በአካባቢው ስለሚከማች ሙሉ ቁጥጥር አለዎት። ውሂብዎን በማንኛውም ጊዜ የ",
     "privacySection7TextEnd": "ማውጫውን በማስወገድ ወይም በዳሽቦርዱ ውስጥ ያሉትን የውሂብ ጎታ ምትኬ እና መልሶ ማግኛ ባህሪያት በመጠቀም መሰረዝ ይችላሉ።",
-    "privacyRadarStarForget": "ራዳርን ማጥፋት ወይም <code>ሁለንተናዊ ራዳር ኮከብ --forget</code> ማስኬድ የተጠቃሚ ስምን፣ ማለፊያውን እና የ GitHub ፍቃድን ከማሽንዎ ይሰርዛል። በ GitHub ላይ ያለውን ፍቃድ ለመሻር በመተግበሪያዎች ስር በ GitHub ቅንጅቶችዎ ውስጥ ያስወግዱት።",
+    "privacyRadarStarForget": "ራዳርን ማጥፋት ወይም <code>omniroute radar star --forget</code> ማስኬድ የተጠቃሚ ስምን፣ ማለፊያውን እና የ GitHub ፍቃድን ከማሽንዎ ይሰርዛል። በ GitHub ላይ ያለውን ፍቃድ ለመሻር በመተግበሪያዎች ስር በ GitHub ቅንጅቶችዎ ውስጥ ያስወግዱት።",
     "termsSection1Title": "1. አጠቃላይ እይታ",
     "termsSection1Text": "OmniRoute ሙሉ በሙሉ በእርስዎ ማሽን ላይ የሚሠራ፣ በአካባቢያዊ አሠራር ላይ ያተኮረ AI API ፕሮክሲ ራውተር ነው። ጥያቄዎችን የጭነት ማመጣጠን፣ በብልሽት ጊዜ ወደ ሌላ አቅራቢ መቀየር እና የአጠቃቀም ክትትልን በመጠቀም ወደ በርካታ AI አቅራቢዎች ያዘዋውራል።",
     "termsSection2Title": "2. የተጠቃሚ ኃላፊነቶች",

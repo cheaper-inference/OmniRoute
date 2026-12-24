@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ස්ථාපනය කරන්න",
-            "desc": "npm හරහා ස්ථාපනය කරන්න: npm ස්ථාපනය -g @opencode/cli@latest"
+            "desc": "npm හරහා ස්ථාපනය කරන්න: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API යතුර"
@@ -3825,7 +3825,7 @@
         "steps": {
           "1": {
             "title": "Oh My Pi ස්ථාපනය කරන්න",
-            "desc": "curl හරහා ස්ථාපනය කරන්න: curl -fsSL https://omp.sh/install | sh (හෝ බනිස් හරහා: bun ස්ථාපනය -g @oh-my-pi/pi-coding-agent)"
+            "desc": "curl හරහා ස්ථාපනය කරන්න: curl -fsSL https://omp.sh/install | sh (හෝ බනිස් හරහා: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API යතුර"
@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "Crush ස්ථාපනය කරන්න",
-            "desc": "brew ස්ථාපනය charmbracelet/tap/crush, හෝ npm ස්ථාපනය -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, හෝ npm install -g @charmland/crush"
           },
           "2": {
             "title": "API යතුර",
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. ඔබේ අයිතිවාසිකම්",
     "privacySection7TextStart": "සියලු දත්ත දේශීයව ගබඩා කර ඇති බැවින්, ඔබට පූර්ණ පාලනය ඇත. ඔබට ඕනෑම වේලාවක ඔබේ දත්ත මකා දැමිය හැක්කේ",
     "privacySection7TextEnd": "නාමාවලිය ඉවත් කිරීමෙන් හෝ dashboard එකේ database backup සහ restore විශේෂාංග භාවිත කිරීමෙනි.",
-    "privacyRadarStarForget": "රේඩාර් ක්‍රියා විරහිත කිරීම හෝ <code>omniroute රේඩාර් තරුව --forget</code> ධාවනය කිරීම ඔබේ යන්ත්‍රයෙන් පරිශීලක නාමය, අවසර පත්‍රය සහ GitHub අවසරය මකා දමයි. GitHub මත ද අවසරය අවලංගු කිරීමට, යෙදුම් යටතේ ඔබගේ GitHub සැකසීම් තුළ එය ඉවත් කරන්න.",
+    "privacyRadarStarForget": "රේඩාර් ක්‍රියා විරහිත කිරීම හෝ <code>omniroute radar star --forget</code> ධාවනය කිරීම ඔබේ යන්ත්‍රයෙන් පරිශීලක නාමය, අවසර පත්‍රය සහ GitHub අවසරය මකා දමයි. GitHub මත ද අවසරය අවලංගු කිරීමට, යෙදුම් යටතේ ඔබගේ GitHub සැකසීම් තුළ එය ඉවත් කරන්න.",
     "termsSection1Title": "1. දළ විශ්ලේෂණය",
     "termsSection1Text": "OmniRoute යනු සම්පූර්ණයෙන්ම ඔබේ පරිගණකයේ ක්රියාත්මක වන දේශීය-ප්රමුඛ AI API proxy router එකකි. එය load balancing, failover සහ භාවිත ලුහුබැඳීම සමඟින් AI සැපයුම්කරුවන් කිහිපයකට ඉල්ලීම් යොමු කරයි.",
     "termsSection2Title": "2. පරිශීලක වගකීම්",

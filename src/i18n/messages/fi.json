@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. Sinun oikeutesi",
     "privacySection7TextStart": "Koska kaikki tiedot tallennetaan paikallisesti, sinulla on täysi hallinta. Voit poistaa tietosi milloin tahansa poistamalla",
     "privacySection7TextEnd": "hakemistosta tai käyttämällä tietokannan varmuuskopiointi- ja palautustoimintoja kojelaudassa.",
-    "privacyRadarStarForget": "Tutkan sammuttaminen tai <code>omniroute tutkatähti --forget</code> käynnistäminen poistaa käyttäjänimen, passin ja GitHub -valtuutuksen koneeltasi. Jos haluat peruuttaa myös GitHub :n valtuutuksen, poista se GitHub asetuksista Sovellukset-kohdassa.",
+    "privacyRadarStarForget": "Tutkan sammuttaminen tai <code>omniroute radar star --forget</code> käynnistäminen poistaa käyttäjänimen, passin ja GitHub -valtuutuksen koneeltasi. Jos haluat peruuttaa myös GitHub :n valtuutuksen, poista se GitHub asetuksista Sovellukset-kohdassa.",
     "termsSection1Title": "1. Yleiskatsaus",
     "termsSection1Text": "OmniRoute on paikallinen ensimmäinen AI API -välityspalvelin, joka toimii kokonaan koneessasi. Se reitittää pyynnöt useille tekoälypalveluntarjoajille kuormituksen tasapainottamisen, vikasietoisuuden ja käytön seurannan avulla.",
     "termsSection2Title": "2. Käyttäjän velvollisuudet",

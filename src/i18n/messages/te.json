@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "OpenCodeను ఇన్స్టాల్ చేయండి",
-            "desc": "npm ద్వారా ఇన్స్టాల్ చేయండి: npm ఇన్స్టాల్ -g @opencode/cli@latest"
+            "desc": "npm ద్వారా ఇన్స్టాల్ చేయండి: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API కీ"
@@ -3825,7 +3825,7 @@
         "steps": {
           "1": {
             "title": "ఓహ్ మై పైని ఇన్స్టాల్ చేయండి",
-            "desc": "కర్ల్ ద్వారా ఇన్స్టాల్ చేయండి: కర్ల్ -fsSL https://omp.sh/install | sh (లేదా బన్ ద్వారా: బన్ ఇన్స్టాల్ -g @oh-my-pi/pi-coding-agent)"
+            "desc": "కర్ల్ ద్వారా ఇన్స్టాల్ చేయండి: curl -fsSL https://omp.sh/install | sh (లేదా బన్ ద్వారా: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API కీ"
@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "క్రష్ను ఇన్స్టాల్ చేయండి",
-            "desc": "బ్రూ ఇన్స్టాల్ charmbracelet/tap/crush, లేదా npm ఇన్స్టాల్ -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, లేదా npm install -g @charmland/crush"
           },
           "2": {
             "title": "API కీ",
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. మీ హక్కులు",
     "privacySection7TextStart": "డేటా అంతా స్థానికంగా నిల్వ చేయబడుతుంది కాబట్టి, దానిపై మీకు పూర్తి నియంత్రణ ఉంటుంది. మీరు ఏ సమయంలోనైనా",
     "privacySection7TextEnd": "డైరెక్టరీని తొలగించడం ద్వారా లేదా డ్యాష్బోర్డ్లోని డేటాబేస్ బ్యాకప్ మరియు పునరుద్ధరణ ఫీచర్లను ఉపయోగించడం ద్వారా మీ డేటాను తొలగించవచ్చు.",
-    "privacyRadarStarForget": "రాడార్ ఆఫ్ చేయడం లేదా <code>omniroute రాడార్ స్టార్ --forget</code> అమలు చేయడం వలన మీ మెషీన్ నుండి వినియోగదారు పేరు, పాస్ మరియు GitHub అధికారాన్ని తొలగిస్తుంది. GitHub పై అధికారాన్ని ఉపసంహరించుకోవడానికి, అప్లికేషన్ల క్రింద మీ GitHub సెట్టింగ్లలో దాన్ని తీసివేయండి.",
+    "privacyRadarStarForget": "రాడార్ ఆఫ్ చేయడం లేదా <code>omniroute radar star --forget</code> అమలు చేయడం వలన మీ మెషీన్ నుండి వినియోగదారు పేరు, పాస్ మరియు GitHub అధికారాన్ని తొలగిస్తుంది. GitHub పై అధికారాన్ని ఉపసంహరించుకోవడానికి, అప్లికేషన్ల క్రింద మీ GitHub సెట్టింగ్లలో దాన్ని తీసివేయండి.",
     "termsSection1Title": "1. అవలోకనం",
     "termsSection1Text": "OmniRoute అనేది పూర్తిగా మీ మెషీన్లో పనిచేసే లోకల్-ఫస్ట్ AI API ప్రాక్సీ రౌటర్. ఇది లోడ్ బ్యాలెన్సింగ్, ఫెయిల్ఓవర్ మరియు వినియోగ ట్రాకింగ్తో రిక్వెస్ట్లను అనేక AI ప్రొవైడర్లకు రూట్ చేస్తుంది.",
     "termsSection2Title": "2. వినియోగదారు బాధ్యతలు",

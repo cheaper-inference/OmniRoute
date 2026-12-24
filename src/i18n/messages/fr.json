@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "Installer Crush",
-            "desc": "Brew install charmbracelet/tap/crush ou npm install -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush ou npm install -g @charmland/crush"
           },
           "2": {
             "title": "Clé API",
@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "Écrivez au fournisseur",
-            "desc": "Exécutez le setup-crush omniroute. Il ajoute un fournisseur openai-compat nommé omniroute à ~/.config/crush/crush.json et conserve le reste du fichier. Ensuite, commencez à écraser et choisissez un modèle OmniRoute."
+            "desc": "Exécutez omniroute setup-crush. Il ajoute un fournisseur openai-compat nommé omniroute à ~/.config/crush/crush.json et conserve le reste du fichier. Ensuite, commencez à écraser et choisissez un modèle OmniRoute."
           }
         },
         "notes": {
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. Vos droits",
     "privacySection7TextStart": "Puisque toutes les données sont stockées localement, vous avez le contrôle total. Vous pouvez supprimer vos données à tout moment en supprimant le",
     "privacySection7TextEnd": "répertoire ou en utilisant les fonctionnalités de sauvegarde et de restauration de la base de données dans le tableau de bord.",
-    "privacyRadarStarForget": "La désactivation de Radar ou l'exécution <code>étoile radar omniroute --forget</code> supprime le nom d'utilisateur, le pass et l'autorisation GitHub de votre machine. Pour révoquer également l'autorisation sur GitHub, supprimez-la dans vos paramètres GitHub sous Applications.",
+    "privacyRadarStarForget": "La désactivation de Radar ou l'exécution <code>omniroute radar star --forget</code> supprime le nom d'utilisateur, le pass et l'autorisation GitHub de votre machine. Pour révoquer également l'autorisation sur GitHub, supprimez-la dans vos paramètres GitHub sous Applications.",
     "termsSection1Title": "1. Aperçu",
     "termsSection1Text": "OmniRoute est un premier routeur proxy API AI local qui fonctionne entièrement sur votre machine. Il achemine les requêtes vers plusieurs fournisseurs d'IA avec équilibrage de charge, basculement et suivi de l'utilisation.",
     "termsSection2Title": "2. Responsabilités de l'utilisateur",

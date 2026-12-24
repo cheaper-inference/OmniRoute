@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ইনস্টল করুন",
-            "desc": "npm এর মাধ্যমে ইনস্টল করুন: npm -g @opencode/cli@latest ইনস্টল করুন"
+            "desc": "npm এর মাধ্যমে ইনস্টল করুন: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API কী"
@@ -3825,7 +3825,7 @@
         "steps": {
           "1": {
             "title": "ওহ মাই পাই ইনস্টল করুন",
-            "desc": "কার্ল এর মাধ্যমে ইনস্টল করুন: curl -fsSL https://omp.sh/install | sh (বা বানের মাধ্যমে: বান ইনস্টল -g @oh-my-pi/pi-coding-agent)"
+            "desc": "কার্ল এর মাধ্যমে ইনস্টল করুন: curl -fsSL https://omp.sh/install | sh (বা বানের মাধ্যমে: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API কী"
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "৭. আপনার অধিকার",
     "privacySection7TextStart": "যেহেতু সব ডেটা স্থানীয়ভাবে সংরক্ষণ করা হয়, তাই এর ওপর আপনার পূর্ণ নিয়ন্ত্রণ রয়েছে। আপনি যেকোনো সময়",
     "privacySection7TextEnd": "ডিরেক্টরিটি অপসারণ করে অথবা ড্যাশবোর্ডের ডেটাবেস ব্যাকআপ ও পুনরুদ্ধার ফিচার ব্যবহার করে আপনার ডেটা মুছতে পারেন।",
-    "privacyRadarStarForget": "রাডার বন্ধ করা, বা <code>omniroute রাডার তারকা --forget</code> চালানো, আপনার মেশিন থেকে ব্যবহারকারীর নাম, পাস এবং GitHub অনুমোদন মুছে ফেলে। এছাড়াও GitHub এর অনুমোদন প্রত্যাহার করতে, অ্যাপ্লিকেশনের অধীনে আপনার GitHub সেটিংসে এটি সরান।",
+    "privacyRadarStarForget": "রাডার বন্ধ করা, বা <code>omniroute radar star --forget</code> চালানো, আপনার মেশিন থেকে ব্যবহারকারীর নাম, পাস এবং GitHub অনুমোদন মুছে ফেলে। এছাড়াও GitHub এর অনুমোদন প্রত্যাহার করতে, অ্যাপ্লিকেশনের অধীনে আপনার GitHub সেটিংসে এটি সরান।",
     "termsSection1Title": "১. সারসংক্ষেপ",
     "termsSection1Text": "OmniRoute হলো স্থানীয়ভাবে পরিচালিত একটি AI API প্রক্সি রাউটার, যা সম্পূর্ণভাবে আপনার মেশিনে কাজ করে। এটি লোড ব্যালান্সিং, ফেইলওভার এবং ব্যবহার ট্র্যাকিংসহ একাধিক AI প্রোভাইডারের কাছে অনুরোধ রাউট করে।",
     "termsSection2Title": "২. ব্যবহারকারীর দায়িত্ব",

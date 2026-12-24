@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. Jūsu tiesības",
     "privacySection7TextStart": "Tā kā visi dati tiek glabāti lokāli, jums ir pilnīga kontrole. Jūs varat izdzēst savus datus jebkurā laikā, izdzēšot",
     "privacySection7TextEnd": "direktoriju vai izmantojot datubāzes dublēšanas un atjaunošanas funkcijas vadības panelī.",
-    "privacyRadarStarForget": "Izslēdzot radaru vai palaižot <code>omniroute radara zvaigzne --forget</code>, no jūsu datora tiek izdzēsts lietotājvārds, caurlaide un GitHub autorizācija. Lai atsauktu arī GitHub autorizāciju, noņemiet to GitHub iestatījumos sadaļā Programmas.",
+    "privacyRadarStarForget": "Izslēdzot radaru vai palaižot <code>omniroute radar star --forget</code>, no jūsu datora tiek izdzēsts lietotājvārds, caurlaide un GitHub autorizācija. Lai atsauktu arī GitHub autorizāciju, noņemiet to GitHub iestatījumos sadaļā Programmas.",
     "termsSection1Title": "1. Pārskats",
     "termsSection1Text": "OmniRoute ir lokāli darbināms AI API starpniekserveris un maršrutētājs, kas pilnībā darbojas jūsu ierīcē. Tas maršrutē pieprasījumus vairākiem AI pakalpojumu sniedzējiem, izmantojot slodzes balansēšanu, kļūmjpārlēci un lietojuma uzskaiti.",
     "termsSection2Title": "2. Lietotāja pienākumi",

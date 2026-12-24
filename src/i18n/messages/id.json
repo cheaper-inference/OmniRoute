@@ -3832,7 +3832,7 @@
           },
           "3": {
             "title": "Konfigurasikan OmniRoute",
-            "desc": "Jalankan: pengaturan omniroute-omp — menulis penyedia omniroute ke ~/.omp/agent/models.yml dan memodelkan peran ke ~/.omp/agent/config.yml."
+            "desc": "Jalankan: omniroute setup-omp — menulis penyedia omniroute ke ~/.omp/agent/models.yml dan memodelkan peran ke ~/.omp/agent/config.yml."
           },
           "4": {
             "title": "Pilih Model"
@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "Tulis penyedianya",
-            "desc": "Jalankan pengaturan omniroute-crush. Ia menambahkan penyedia openai-compat bernama omniroute ke ~/.config/crush/crush.json dan menyimpan sisa file. Kemudian mulai naksir dan pilih model OmniRoute."
+            "desc": "Jalankan omniroute setup-crush. Ia menambahkan penyedia openai-compat bernama omniroute ke ~/.config/crush/crush.json dan menyimpan sisa file. Kemudian mulai naksir dan pilih model OmniRoute."
           }
         },
         "notes": {
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. Hak Anda",
     "privacySection7TextStart": "Karena semua data disimpan secara lokal, Anda memiliki kendali penuh. Anda dapat menghapus data Anda kapan saja dengan menghapusnya",
     "privacySection7TextEnd": "direktori atau menggunakan fitur pencadangan dan pemulihan basis data di dasbor.",
-    "privacyRadarStarForget": "Mematikan Radar, atau menjalankan <code>bintang radar omniroute --forget</code>, akan menghapus nama pengguna, pass, dan otorisasi GitHub dari mesin Anda. Untuk mencabut otorisasi pada GitHub juga, hapus otorisasi di pengaturan GitHub Anda di bawah Aplikasi.",
+    "privacyRadarStarForget": "Mematikan Radar, atau menjalankan <code>omniroute radar star --forget</code>, akan menghapus nama pengguna, pass, dan otorisasi GitHub dari mesin Anda. Untuk mencabut otorisasi pada GitHub juga, hapus otorisasi di pengaturan GitHub Anda di bawah Aplikasi.",
     "termsSection1Title": "1. Ikhtisar",
     "termsSection1Text": "OmniRoute adalah router proksi AI API lokal pertama yang beroperasi sepenuhnya di mesin Anda. Ini merutekan permintaan ke beberapa penyedia AI dengan penyeimbangan beban, failover, dan pelacakan penggunaan.",
     "termsSection2Title": "2. Tanggung Jawab Pengguna",

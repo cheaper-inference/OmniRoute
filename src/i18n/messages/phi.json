@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "I-install ang OpenCode",
-            "desc": "I-install sa pamamagitan ng npm: npm i-install -g @opencode/cli@pinakabago"
+            "desc": "I-install sa pamamagitan ng npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Susi ng API"

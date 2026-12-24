@@ -3799,7 +3799,7 @@
         "steps": {
           "1": {
             "title": "OpenCode-ஐ நிறுவவும்",
-            "desc": "npm வழியாக நிறுவவும்: npm -g @opencode/cli@latest ஐ நிறுவவும்"
+            "desc": "npm வழியாக நிறுவவும்: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API விசை"
@@ -3825,7 +3825,7 @@
         "steps": {
           "1": {
             "title": "ஓ மை பை நிறுவவும்",
-            "desc": "கர்ல் வழியாக நிறுவவும்: curl -fsSL https://omp.sh/install | sh (அல்லது பன் வழியாக: bun நிறுவு -g @oh-my-pi/pi-coding-agent)"
+            "desc": "கர்ல் வழியாக நிறுவவும்: curl -fsSL https://omp.sh/install | sh (அல்லது பன் வழியாக: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API விசை"
@@ -3876,7 +3876,7 @@
         "steps": {
           "1": {
             "title": "க்ரஷ் நிறுவவும்",
-            "desc": "brew install charmbracelet/tap/crush, அல்லது npm நிறுவ -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, அல்லது npm install -g @charmland/crush"
           },
           "2": {
             "title": "API விசை",
@@ -12697,7 +12697,7 @@
     "privacySection7Title": "7. உங்கள் உரிமைகள்",
     "privacySection7TextStart": "எல்லாத் தரவும் உள்ளூரிலேயே சேமிக்கப்படுவதால், உங்களுக்கு முழுக் கட்டுப்பாடு உள்ளது. எந்த நேரத்திலும் பின்வரும் கோப்பகத்தை அகற்றுவதன் மூலம் உங்கள் தரவை நீக்கலாம்:",
     "privacySection7TextEnd": "அல்லது டாஷ்போர்டில் உள்ள தரவுத்தளக் காப்புப்பிரதி மற்றும் மீட்டெடுப்பு அம்சங்களைப் பயன்படுத்தலாம்.",
-    "privacyRadarStarForget": "ரேடாரை முடக்குவது அல்லது <code>omniroute ரேடார் நட்சத்திரம் --forget</code> இயக்குவது உங்கள் கணினியிலிருந்து பயனர்பெயர், பாஸ் மற்றும் GitHub அங்கீகாரத்தை நீக்குகிறது. GitHub இல் உள்ள அங்கீகாரத்தையும் திரும்பப் பெற, உங்கள் GitHub அமைப்புகளில் பயன்பாடுகளின் கீழ் அதை அகற்றவும்.",
+    "privacyRadarStarForget": "ரேடாரை முடக்குவது அல்லது <code>omniroute radar star --forget</code> இயக்குவது உங்கள் கணினியிலிருந்து பயனர்பெயர், பாஸ் மற்றும் GitHub அங்கீகாரத்தை நீக்குகிறது. GitHub இல் உள்ள அங்கீகாரத்தையும் திரும்பப் பெற, உங்கள் GitHub அமைப்புகளில் பயன்பாடுகளின் கீழ் அதை அகற்றவும்.",
     "termsSection1Title": "1. கண்ணோட்டம்",
     "termsSection1Text": "OmniRoute என்பது உங்கள் கணினியிலேயே முழுமையாக இயங்கும், உள்ளூர்-முதன்மை AI API ப்ராக்ஸி ரூட்டர் ஆகும். இது சுமைச் சமநிலைப்படுத்தல், செயலிழப்பு மாற்று மற்றும் பயன்பாட்டுக் கண்காணிப்பு ஆகியவற்றுடன் கோரிக்கைகளைப் பல AI வழங்குநர்களுக்கு வழிமாற்றுகிறது.",
     "termsSection2Title": "2. பயனர் பொறுப்புகள்",

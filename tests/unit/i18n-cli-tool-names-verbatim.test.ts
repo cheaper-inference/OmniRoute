@@ -128,3 +128,65 @@ test("no locale shows an internal translation marker", () => {
   }
   assert.deepEqual(violations, []);
 });
+
+// Commands the reader types. Translation had turned "npm install" and "setup-crush" into words of
+// the language, and the privacy page told people to run a command that does not exist.
+const COMMANDS: Record<string, string[]> = {
+  "cliTools.guides.opencode.steps.1.desc": ["npm install -g @opencode/cli@latest"],
+  "cliTools.guides.crush.steps.1.desc": [
+    "brew install charmbracelet/tap/crush",
+    "npm install -g @charmland/crush",
+  ],
+  "cliTools.guides.crush.steps.4.desc": ["omniroute setup-crush"],
+  "cliTools.guides.omp.steps.1.desc": [
+    "curl -fsSL https://omp.sh/install | sh",
+    "bun install -g @oh-my-pi/pi-coding-agent",
+  ],
+  "cliTools.guides.omp.steps.3.desc": ["omniroute setup-omp"],
+  "cliTools.guides.omp.notes.2": [
+    "omp models find PATTERN",
+    "omniroute setup-omp --role ROLE=MODEL_ID",
+  ],
+  "cliTools.toolUseCases.mistral-vibe": ["`vibe`", "`vibe-acp`"],
+  "cliTools.mistralVibeInstallHint": ["`vibe`", "`vibe-acp`"],
+  "cliTools.piInstallCommand": ["npm install -g --ignore-scripts @earendil-works/pi-coding-agent"],
+  "endpoint.cloudWorkerUnreachable": ["npm run dev", "/cloud"],
+  "endpoint.mcpQuickStartStep1": ["omniroute --mcp"],
+  "docs.protocolMcpStep1": ["omniroute --mcp"],
+  "mcpDashboard.transportStdioDesc": ["omniroute --mcp"],
+  "memory.engine.vectorStoreInstallHint": ["npm install sqlite-vec"],
+  "settings.redisLauncherHint": ["omniroute redis up"],
+  "contextRtk.learnCommandPlaceholder": ["npm install"],
+  "legal.privacyRadarStarForget": ["omniroute radar star --forget"],
+  "oauthModal.devinPasteDescription": ["devin auth login"],
+  "oauthModal.claudeSetupTokenDescription": ["claude setup-token"],
+  "agentSkills.catalog.cli-health.description": [
+    "`health`",
+    "`health components`",
+    "`health watch`",
+  ],
+};
+
+// This translation leaves the subcommands out of the sentence.
+const COMMANDS_LEFT_OUT = new Set(["pt agentSkills.catalog.cli-health.description"]);
+
+test("a command to type is the same in every locale", () => {
+  const english = flatten(load("en"));
+  for (const [key, commands] of Object.entries(COMMANDS)) {
+    for (const command of commands) {
+      assert.ok(english.get(key)?.includes(command), `en ${key} no longer has: ${command}`);
+    }
+  }
+  const violations: string[] = [];
+  for (const locale of locales) {
+    const messages = flatten(load(locale));
+    for (const [key, commands] of Object.entries(COMMANDS)) {
+      const value = messages.get(key);
+      if (!value || COMMANDS_LEFT_OUT.has(`${locale} ${key}`)) continue;
+      if (commands.some((command) => !value.includes(command))) {
+        violations.push(`${locale} ${key}: ${value}`);
+      }
+    }
+  }
+  assert.deepEqual(violations, []);
+});
