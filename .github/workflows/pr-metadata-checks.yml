@@ -1,0 +1,57 @@
+name: PR Metadata
+
+# Reads the title and body of a pull request again when only that text changes (#22207).
+# ci.yml skips every job on such an edit, so its two checks that read the text (AI attribution
+# and the evidence block) keep the verdict of the last push.
+#
+# A workflow of its own, not a job of ci.yml: the edit run of ci.yml must keep concluding
+# `skipped`, or omni-queue would let it supersede the real run on the same head
+# (docs/ops/OMNI_QUEUE.md, "The PR's own gates"). No branch rule or queue reads this check.
+#
+# `pull_request` (not `pull_request_target`): read-only token, no secrets. The title and body come
+# from the event file, never inlined into a script.
+
+on:
+  pull_request:
+    branches: [main, "release/**"]
+    types: [edited]
+
+permissions:
+  contents: read
+
+# One run at a time per pull request. While one runs, only the newest edit waits: an older one
+# still waiting is cancelled before it has a job, so it leaves no check on the pull request.
+# Cancelling the run in progress would leave a cancelled check there.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  metadata:
+    name: PR metadata checks
+    # A base change runs the whole of ci.yml, which reads the text too. A draft is read by ci.yml
+    # when it becomes ready.
+    if: ${{ github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && !github.event.changes.base && (github.event.changes.body || github.event.changes.title) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The two checks use Node built-ins only: no history, no npm ci.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          package-manager-cache: false
+          node-version: "24"
+      # The commits did not change, so only the title and body are read, not the commit range.
+      - name: AI attribution in the PR title and body (Hard Rule #16)
+        run: |
+          jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pr-body.md"
+          title="$(jq -r '.pull_request.title // ""' "$GITHUB_EVENT_PATH")"
+          node scripts/check/check-ai-attribution.mjs --pr-title "$title" --pr-body-file "$RUNNER_TEMP/pr-body.md"
+      - name: Evidence in the PR body (Hard Rule #18)
+        if: ${{ !cancelled() }}
+        run: |
+          jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pr-body.md"
+          node scripts/check/check-pr-evidence.mjs --body-file "$RUNNER_TEMP/pr-body.md"

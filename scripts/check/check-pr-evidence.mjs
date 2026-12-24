@@ -236,10 +236,11 @@ if (isMain) {
       "",
       reason,
       "",
-      "> ℹ️ Editing the PR body to add the evidence does NOT re-run this gate — `ci.yml` " +
-        "does not listen to the `edited` event. Add the `## Evidence` block, then **push a " +
-        "commit** (or re-run this job) to re-validate. For releases, put the Evidence block in " +
-        "the body BEFORE the first push (see the generate-release skill, Phase 0)."
+      "> ℹ️ Editing the PR body does NOT re-run this gate in `ci.yml`: its `PR Test Policy` job keeps " +
+        "the verdict of the last push, and re-running it reads the old body. Only the separate " +
+        "`PR metadata checks` job reads the edit. Add the `## Evidence` block, then **push a " +
+        "commit** to re-validate. For releases, put the Evidence block in the body BEFORE the " +
+        "first push (see the generate-release skill, Phase 0)."
     );
   }
 
