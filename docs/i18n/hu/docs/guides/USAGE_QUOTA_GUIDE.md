@@ -151,33 +151,33 @@ Az árképzési adatokkal nem rendelkező modellek esetén az OmniRoute belső �
 
 ---
 
-## Dátumtartomány szerinti összesítés
+## Dátumtartomány összesítése
 
-A `usageAnalytics.ts` modul nyers használati adatokból számítja ki az irányítópult widgetjeinek adatait. 7 időtartományt támogat:
+A `usageAnalytics.ts` modul a műszerfali widgeteket a nyers használati adatokból számítja ki. 7 időtartományt támogat:
 
-| Tartomány | Időablak                                       | Felhasználási eset                         |
-| --------- | ---------------------------------------------- | ------------------------------------------ |
-| `1d`      | Az elmúlt 24 óra                               | Óránkénti költségkiugrások észlelése       |
-| `7d`      | Az elmúlt 7 nap                                | Heti áttekintés                            |
-| `30d`     | Az elmúlt 30 nap                               | Havi számlázás                             |
-| `90d`     | Az elmúlt 90 nap                               | Negyedéves elemzés                         |
-| `ytd`     | A folyó év január 1-jétől                      | Éves költségkeret követése                 |
-| `all`     | A teljes időszak                               | Teljes élettartamra vonatkozó statisztikák |
-| `custom`  | Felhasználó által megadott kezdő- és záródátum | Auditok, eseti lekérdezések                |
+| Hatótávolság | Ablak                                 | Használati eset                     |
+| ------------ | ------------------------------------- | ----------------------------------- |
+| `1d`         | Az elmúlt 24 óra                      | Óránkénti költségcsúcs észlelése    |
+| `7d`         | Az elmúlt 7 nap                       | Heti áttekintés                     |
+| `30d`        | Az elmúlt 30 nap                      | Havi számlázás                      |
+| `90d`        | Az elmúlt 90 nap                      | Negyedéves elemzés                  |
+| `ytd`        | folyó év január 1. óta                | Éves költségvetés nyomon követése   |
+| `all`        | Minden alkalommal                     | Élettartamra vonatkozó statisztikák |
+| `custom`     | Felhasználó által definiált start/end | Auditok, ad-hoc lekérdezések        |
 
-### Az irányítópult kiszámított widgetjei
+### A műszerfali widgetek kiszámítva
 
-Az analitikai réteg bármely dátumtartományra kiszámítja a következőket:
+Bármely dátumtartományra vonatkozóan az elemzési réteg kiszámítja:
 
-| Widget                              | Leírás                                                                        |
-| ----------------------------------- | ----------------------------------------------------------------------------- |
-| **Összesítő kártyák**               | Kérések teljes száma, teljes költség, tokenek teljes száma, sikerességi arány |
-| **Napi trenddiagram**               | Napi költség és tokenszám, modellenként halmozva                              |
-| **Aktivitási hőtérkép**             | Napszak × a hét napja rács, szín = kérések száma                              |
-| **Modellenkénti bontás**            | A költségek modellenkénti kördiagramja                                        |
-| **Szolgáltatónkénti bontás**        | A kérések szolgáltatónkénti oszlopdiagramja                                   |
-| **Legnagyobb költségű API-kulcsok** | A 10 legnagyobb költségű kulcs táblázata                                      |
-| **Hibaelemzés**                     | Hibaarány időbeli alakulása, leggyakoribb hibaosztályok                       |
+| Widget                     | Leírás                                                         |
+| -------------------------- | -------------------------------------------------------------- |
+| **Összefoglaló kártyák**   | Összes kérés, teljes költség, összes token, sikerességi arány  |
+| **Napi trend diagram**     | Napi + token költség, modellenként halmozva                    |
+| **Tevékenység hőtérkép**   | A nap óráira vonatkozó × -hétnapi rács, színes = kérések száma |
+| **Modell bontás**          | Költségdiagram modellenként                                    |
+| **Szolgáltató bontása**    | Kérések oszlopdiagramja szolgáltató szerint                    |
+| **Legjobb API billentyűk** | A 10 legjobb kulcs táblázata költség szerint                   |
+| **Hibaelemzés**            | Hibaarány az idő múlásával, a legjobb hibaosztályok            |
 
 ### Programozott hozzáférés
 
@@ -185,39 +185,39 @@ Az analitikai réteg bármely dátumtartományra kiszámítja a következőket:
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // használati előzményrekordok
-  "7d",                 // időtartomány: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // szolgáltatói kapcsolatok leképezése (connectionId → fióknév)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // opcionális: a "custom" tartományhoz
-    endDate: "2025-06-01",   // opcionális: a "custom" tartományhoz
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (cent)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Kvóták érvényesítése
+## Quota Enforcement
 
-Az API-kulcsonkénti kvóta érvényesítése két helyen történik:
+Per-API-key quota is enforced in two places:
 
-1. **Figyelmeztetési korlát** (`quotaWarnAt`): figyelmeztetés az irányítópulton, ha a használat túllépi a küszöbértéket
-2. **Szigorú korlát** (`quotaLimit`): túllépés esetén a kérés elutasítása HTTP 429 válasszal
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfiguráció
+### Configuration
 
 ```ts
-// API-kulcsonként
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — figyelmeztetés megjelenítése
-  quotaLimit: 10_00,    // $10.00 — szigorú leállítás
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Az érvényesítés folyamata
+### Végrehajtási folyamat
 
 ```
 Request ──▶ quotaCheck()
@@ -228,30 +228,61 @@ Request ──▶ quotaCheck()
                                    with Retry-After header
 ```
 
-### Kvótapillanatképek
+### Kvóta pillanatképek
 
-A `quotaSnapshots` tábla **korábbi kvótaállapotokat** tárol trendelemzéshez:
+`quotaSnapshots` asztali üzletek** történelmi kvóta állapot** trendelemzéshez:
 
 | Mező | Leírás |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | A nyomon követett kulcs |
-| `window` | "day" | "week" | "month" |
-| `used` | Az ebben az időablakban felhasznált költség (cent) |
-| `limit` | A korlát (cent) |
-| `resetAt` | Az időablak alaphelyzetbe állításának időpontja |
-| `createdAt` | A pillanatkép készítésének időpontja |
+| `apiKeyId` | A kulcsot nyomon követik |
+| `window` | "nap" | "hét" | "hónap" |
+| `used` | Ebben az ablakban felhasznált költség (cent) |
+| `limit` | A határ (cent) |
+| `resetAt` | Amikor az ablak visszaáll |
+| `createdAt` | Amikor a pillanatfelvétel készült |
 
-Pillanatkép készül **minden olyan kérésnél**, amelynek költsége > 0, és ezek a következőkre szolgálnak:
+Pillanatképek készülnek** minden kérésre** amely > 0 költséget használja, és a következőkhöz szokott:
 
-- A kvóta folyamatjelző sávjának megjelenítése az irányítópulton
-- 30 napos kvótatrend-diagramok megjelenítése
-- Riasztások kiváltása, amikor a használat megközelíti a korlátot
+- Jelenítse meg a kvóta folyamatjelző sávját az irányítópulton
+- 30 napos kvótatrend diagramok megjelenítése
+- Riasztások aktiválása, ha a használat megközelíti a határértéket
+
+---
+
+## SenseNova Token Plan kvóta
+
+A SenseNova Token Plan egyenlegét csak a SenseNova konzol fedi fel, amely elutasítja a API következtetési kulcsot. Az olvasáshoz OmniRoute egy frissítési tokenre van szüksége a konzolon tárolt bejelentkezési adatokból (`signin.sensecore.cn`). Enélkül nem jelenik meg kvóta a csatlakozáshoz.
+
+**Milyen kapcsolatok:** a beépített `sensenova` szolgáltató és az OpenAI- vagy Anthropic-kompatibilis egyéni kapcsolatok, amelyek `providerSpecificData.baseUrl` gazdagépe `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**A token tárolása:** nincs hozzá műszerfalmező. Írja meg a API szolgáltatói kapcsolaton keresztül, amely kezelési hitelesítést ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) igényel, és egyesíti `providerSpecificData` a már tárolt kulcsokkal:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` és `sensenovaAccessToken` `PROVIDER_SPECIFIC_SECRET_FIELDS` -ben (`src/lib/db/providers/providerSpecificDataSecrets.ts`) szerepel, így nyugalmi állapotban titkosítva vannak, és le vannak vonva a szolgáltató API válaszairól.
+
+**Mi történik ezután** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- A kvótaolvasó kicseréli a `https://signin.sensecore.cn/oauth2/token` nál lévő frissítési jogkivonatot egy konzol hozzáférési tokenre (kb. 3 óra, vagy a konzol `expires_in` visszatér), és visszaírja a kapcsolatba az elforgatott `sensenovaRefreshToken`, `sensenovaAccessToken` és `sensenovaAccessTokenExpiresAt`.
+- A konzol minden cserénél elforgatja a frissítési tokent, és érvényteleníti az előzőt, ezért ne tárolja ugyanazt a tokent két kapcsolaton vagy két OmniRoute példányon.
+- Az egyensúly `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage` származik; a fiók alapértelmezett készlete két ablak, `5h` és `7d`.
+
+---
+
+## OpenAdapter terv kvóta
+
+OpenAdapter kapcsolatok a tervkvótájukat jelenítik meg** Használati → szolgáltatói korlátok** , olvassa be `https://api.openadapter.in/v1/usage` ből ugyanazzal a API billentyűvel, mint a chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter százalékokat közöl, nem kérések számát, négy ablakban: 5 órás, napi, heti és havi. A napi ablak csak megjelenítésre kerül, és soha nem veszi figyelembe az útválasztást. Egy másik gazdagépen lévő egyéni URL alapú kapcsolat nem mutat kvótát, mivel a kulcsa soha nem kerül elküldésre OpenAdapter.
 
 ---
 
 ## REST API
 
-### Használati rekordok listázása
+### Felhasználási rekordok listázása
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -283,7 +314,7 @@ Válasz:
 }
 ```
 
-### Analitikai összesítés lekérése
+### Szerezze be az Analytics összefoglalóját
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -311,26 +342,26 @@ Válasz:
 }
 ```
 
-### Használati analitika lekérdezése
+### Használati elemzés lekérdezése
 
-A használati adatok az irányítópulton vagy MCP-eszközökön keresztül érhetők el, nem közvetlen REST-exportvégpontokon. Elérhető analitikai funkciók:
+A használati adatok az irányítópulton vagy MCP eszközökön keresztül érhetők el, nem pedig a közvetlen REST exportálási végpontokon. Elérhető elemzések:
 
-- **`/api/usage/analytics`** — összesített használati mutatók (csoportosítás modell, szolgáltató vagy kulcs szerint)
-- **`/api/usage/quota`** — aktuális kvótaállapot API-kulcsonként
-- **`/api/usage/history`** — kérések előzménynaplói
+- **`/api/usage/analytics`** — összesített használati mutatók (modell, szolgáltató, kulcs szerinti csoportosítás)
+- **`/api/usage/quota`** — aktuális kvótaállapot API kulcsonként
+- **`/api/usage/history`** — kéréstörténeti naplók
 
 ---
 
-## MCP-eszközök
+## MCP Tools
 
-Két MCP-eszköz teszi elérhetővé a használati adatokat az ágensek számára (lásd: `open-sse/mcp-server/tools/`):
+Két MCP eszköz teszi elérhetővé a használati adatokat az ügynökök számára (lásd `open-sse/mcp-server/tools/`):
 
-| Eszköz                  | Leírás                                                   |
-| ----------------------- | -------------------------------------------------------- |
-| `omniroute_cost_report` | Kulcsonkénti költségjelentést készít egy adott időszakra |
-| `omniroute_check_quota` | Visszaadja egy API-kulcs aktuális kvótaállapotát         |
+| Eszköz                  | Leírás                                                                |
+| ----------------------- | --------------------------------------------------------------------- |
+| `omniroute_cost_report` | Kulcsonkénti költségjelentést generál egy adott időszakra vonatkozóan |
+| `omniroute_check_quota` | Egy API kulcs jelenlegi kvótaállapotát adja vissza                    |
 
-Példa ágens általi meghívásra:
+Példa ügynökhívásra:
 
 ```json
 {
@@ -341,67 +372,70 @@ Példa ágens általi meghívásra:
 
 ---
 
-## Megőrzés és tisztítás
+## Megtartás és tisztítás
 
-A használati adatok mérete kérésenként ~1-10KB-tal nő. Nagy terhelés mellett ez jelentős mennyiség lehet.
+A használati adatok kérésenként 1-10 KB- ~ nőnek. Méretben ez jelentős lehet.
 
 ### Megőrzési beállítások
 
-A használati előzmények megőrzése a felhasználói felület adatbázis-beállításaiban vagy a `/api/settings/database` végponton keresztül konfigurálható.
+A használati előzmények megőrzése a UI vagy `/api/settings/database` adatbázis-beállításaiban konfigurálható.
 
-Alapértelmezés szerint a használati előzményeket **90 napig** őrzi meg a rendszer.
+Alapértelmezés szerint a használati előzmények megőrződnek** 90 nap** .
+
+A szolgáltatói kvóta pillanatképeit külön söpörjük, a beépített 90 napos határidővel. Egy mentett érték helyettesíti:** Kvóta pillanatképek (nap)** Az Adatbázisbeállításokban az 1-től 365-ig terjedő értéket fogadja el, `retention.quotaSnapshots` a API -ben pedig az 1-től 3650-ig terjedő értéket. Minden mentés az irányítópult oldalon a mezőben látható értéket is tárolja.
 
 ### Tisztítás
 
-A régi rekordok törlését a `src/lib/db/cleanup.ts` végzi:
+A régi rekordokat a `src/lib/db/cleanup.ts` megtisztítja:
 
-- A háttérben futó cron folyamat indítja el
-- Törli a `usage_history` azon rekordjait, amelyek régebbiek a konfigurált `usageHistory` megőrzési beállításnál
+- A háttér cron folyamata váltja ki
+- Törli `usage_history` a konfigurált `usageHistory` megőrzési beállításnál régebbi rekordokat
+- Futó kulcsonkénti heti USD limit vagy input/output token limit továbbra is számít a soroknak, még akkor is, ha a megőrzési beállítás rövidebb, mint a korlát ablaka
 
-### Tárhelyigény becslése
+### Tárolási becslés
 
-| Kérések gyakorisága | 30 napos tárhelyigény | 90 napos tárhelyigény |
-| ------------------- | --------------------- | --------------------- |
-| 100 kérés/nap       | ~3MB                  | ~9MB                  |
-| 1 000 kérés/nap     | ~30MB                 | ~90MB                 |
-| 10 000 kérés/nap    | ~300MB                | ~900MB                |
-| 100 000 kérés/nap   | ~3GB                  | ~9GB                  |
+| Igénylési arány | 30 napos tárolás | 90 napos tárolás |
+| --------------- | ---------------- | ---------------- |
+| 100 req/day     | ~ 3MB            | ~ 9MB            |
+| 1,000 req/day   | ~ 30 MB          | ~ 90 MB          |
+| 10,000 req/day  | ~ 300 MB         | ~ 900 MB         |
+| 100,000 req/day | ~ 3GB            | ~ 9GB            |
 
-Nagyon nagy forgalom esetén érdemes megfontolni:
+Nagyon nagy forgalom esetén vegye figyelembe:
 
-- A megőrzési idő csökkentését az adatbázis-beállításokban
-- Az `aggregated_metrics` használatát a nyers rekordok helyett (csak analitikai célokra)
+- A megőrzési időszak csökkentése az adatbázis-beállításokon keresztül
+- `aggregated_metrics` használata nyers rekordok helyett (csak az elemzéshez)
 
 ---
 
-## Tippek a költségek optimalizálásához
+## Költségoptimalizálási tippek
 
 ### 1. Használja a megfelelő modellt
 
 ```bash
-# Gyors válasz — használjon olcsó és gyors modellt
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Összetett feladat — válassza a minőséget
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
 ### 2. Engedélyezze a gyorsítótárazást
 
-Az Anthropic promptgyorsítótárazása **90%-os megtakarítást biztosít ismétlődő kontextus esetén**:
+Anthropic gyors gyorsítótárazás ment** 90% ismétlődő kontextusban** :
 
 ```ts
-// A gyorsítótárazás automatikus — csak adja meg ugyanazt a nagy rendszerpromptot
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Automatikusan gyorsítótárazva lesz
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Használjon tömörítést
+### 3. Használja a tömörítést
 
-Az RTK + Caveman tömörítés **15-95%-os megtakarítást biztosít intenzív eszközhasználattal járó munkamenetekben**:
+RTK + Caveman tömörítés ment** 15-95% a nehéz munkameneteknél** :
 
 ```ts
 const config = {
@@ -412,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Állítson be kulcsonkénti kvótákat
+### 4. Állítsa be a kulcsonkénti kvótákat
 
-Mindig állítsa be a `quotaLimit` értékét az elszabaduló költségek elkerülése érdekében:
+Mindig állítsa be `quotaLimit` az elszabadult költségek elkerülése érdekében:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Havi 10 dolláros korlát
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Vizsgálja meg a legnagyobb fogyasztókat
+### 5. Kiemelt fogyasztók ellenőrzése
 
-Az irányítópult vagy a **`/api/usage/analytics`** segítségével csoportosítson API-kulcs szerint, és rendezzen költség szerint:
+Használja a műszerfalat ill**`/api/usage/analytics`** csoportosítás API kulcs szerint és rendezés költség szerint:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -434,28 +468,28 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ### "A költség magasabb a vártnál"
 
-1. Ellenőrizze a **`/api/usage/analytics?groupBy=model`** végpontot — keresse meg a drága modellt
-2. Ellenőrizze a **`/api/usage/analytics?groupBy=apiKey`** végpontot — keresse meg a nagy fogyasztót
-3. Ellenőrizze, hogy az árazási adatok naprakészek-e: `POST /api/pricing/sync`
+1. Ellenőrzés**`/api/usage/analytics?groupBy=model`** — keresse meg a drága modellt
+2. Ellenőrzés**`/api/usage/analytics?groupBy=apiKey`** — megtalálni a nehéz fogyasztót
+3. Ellenőrizze, hogy az áradatok naprakészek-e: `POST /api/pricing/sync`
 
 ### "Hiányzó rekordok"
 
-- Ellenőrizze az adatbázis megőrzési beállításait az Irányítópult → Adatbázis → Tisztítás menüpontban — a régi rekordokat az időszakos tisztítási feladat törli (`src/lib/db/cleanup.ts`)
-- Ellenőrizze, vannak-e hibák a `src/lib/db/usage*.ts` fájlokban — az adatbázis-írási hibák naplózásra kerülnek, de nem jelennek meg a felhasználónak
-- Ellenőrizze, hogy a kérés valóban eljutott-e a `chatCore` függvényhez — ellenőrizze a kombinációs útválasztást
+- Ellenőrizze DB megőrzési beállításokat az Irányítópult alatt → Database → Cleanup — régi rekordokat törli az időszakos tisztítási feladat (`src/lib/db/cleanup.ts`)
+- Ellenőrizze a hibákat `src/lib/db/usage*.ts` — -ben. A DB írási hibák naplózásra kerülnek, de nem jelennek meg
+- Ellenőrizze, hogy a kérés valóban elérte `chatCore` — check combo routing-ot
 
-### "A kvóta nincs érvényesítve"
+### "A kvóta nem érvényesül"
 
 - Ellenőrizze a kulcs `quotaLimit` beállítását
-- Ellenőrizze, hogy a `quotaWindow` megfelelően van-e beállítva
-- Keressen `quotaSnapshots` rekordokat — ezeknek minden kérésnél létre kell jönniük
+- Ellenőrizze, hogy `quotaWindow` megfelelően van beállítva
+- Keresse meg `quotaSnapshots` rekordokat — ezeket minden kérésre létre kell hozni
 
 ---
 
 ## Lásd még
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — A használati táblák sémája
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — Az árazás szinkronizálásának környezeti változói
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Hogyan csökkenti a költségeket az `auto/fast` és az `auto/cheap`
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Teljes `/api/usage/*` referencia
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Séma a használati táblákhoz
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Hogyan `auto/fast`, `auto/cheap` csökkenti a költségeket
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Teljes `/api/usage/*` hivatkozás
 - Forrás: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

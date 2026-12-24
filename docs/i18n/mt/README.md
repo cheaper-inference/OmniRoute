@@ -6,49 +6,146 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="Dashboard ta' OmniRoute" width="820"/>
-</picture>
-
-<br/>
-<br/>
+<a id="omniroute--the-free-ai-gateway"></a>
 
 # OmniRoute — Il-Gateway tal-AI Ħieles
 
 **Maħluq minn [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Qatt tieqaf tikkodifika. Kull għodda tal-AI → 412-il fornitur — 130+ b'offerta ħielsa — permezz ta' endpoint wieħed. Claude Code, Codex, Cursor, Cline, Copilot u Antigravity lejn Claude / GPT / Gemini Ħielsa b'fallback awtomatiku. Il-kompressjoni f'munzelli RTK + Caveman tiffranka 15–95% tat-tokens (~89% bħala medja) — qatt ma tilħaq il-limiti. 412-il fornitur tal-AI · 130+ b'offerta ħielsa · 22-il strateġija ta' routing · $0 biex tibda. ~11.7B tokens ħielsa fix-xahar billi jingħaddu kull ringiela tal-katalgu, inklużi l-offerti li ntemmu; ~111M fix-xahar billi kull kwota kondiviża tingħadd darba biss."/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Qatt tieqaf tikkodifika. Kull għodda tal-AI → 541 fornitur — 140+ b'offerta b'xejn — permezz ta' endpoint wieħed. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity f'Claude / GPT / Gemini B'XEJN b'fallback awtomatiku. Il-kompressjoni f'munzelli RTK + Caveman tiffranka 15–95% tat-tokens (~89% bħala medja) — qatt ma tilħaq il-limiti. 541 fornitur tal-AI · 140+ b'offerta b'xejn · 22 strateġija ta' routing · $0 biex tibda. ~11.8B tokens b'xejn fix-xahar, ikkalkulati minn kull ringiela tal-katalgu, inklużi l-offerti li ntemmu"/>
+
+<br/>
+
+**~11.8B\* tokens b'xejn fix-xahar. 541 fornitur, 78 b'aċċess b'xejn. 311 mudell distint b'xejn.**
+
+OmniRoute ipoġġi l-livelli b'xejn ta' għexieren ta' fornituri tal-AI wara API wieħed `/v1`, flimkien maċ-ċwievet imħallsa tiegħek u kwalunkwe endpoint personalizzat kompatibbli ma' OpenAI jew Anthropic. Jagħżel rotta għal kull talba u jgħaddi għall-fornitur li jmiss meta wieħed jilħaq il-limitu tiegħu. Huwa jsegwi kull kwota, sabiex tkun taf kemm fadal, u l-kompressjoni tal-prompts tagħmel kull kwota ddum aktar. Dan kollu huwa b'xejn u open source.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../screenshots/MainOmniRoute-dark.png">
+  <img src="../../screenshots/MainOmniRoute.png" alt="Dashboard ta' OmniRoute" width="820"/>
+</picture>
+
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="../../../public/images/omniroute-video.jpg" alt="Ara l-Vidjo ta' OmniRoute" width="820"/>
+</a>
+
+[![verżjoni npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![downloads ta’ npm fix-xahar](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![downloads ta’ Docker](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![L-aħħar rilaxx](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![downloads tal-assi tal-rilaxx](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Stilel](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Liċenzja: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](../../../LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="../../assets/badges/npm.svg" height="48" alt="Installa OmniRoute b'npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="../../assets/badges/docker.svg" height="48" alt="Ħaddem OmniRoute b'Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/macos.svg" height="48" alt="Niżżel OmniRoute għal macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/windows.svg" height="48" alt="Niżżel OmniRoute għal Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/linux.svg" height="48" alt="Niżżel OmniRoute għal Linux"/></a>
+</p>
+
+<br/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11.7B\* Tokens Ħielsa / Xahar Fost il-Livelli Ħielsa ta' Partijiet Terzi
+## ~11.8B\* Tokens Ħielsa / Xahar Fost il-Livelli Ħielsa ta' Partijiet Terzi
+
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Il-karta tal-baġit tal-livell b'xejn ta' OmniRoute. ~11.8B tokens b'xejn fix-xahar, ikkalkulati minn kull ringiela tal-katalgu, inklużi l-offerti li ntemmu; ~135M fix-xahar meta kull kwota kondiviża tingħadd darba biss. Sa ~266M fl-ewwel xahar tiegħek bi krediti ta' reġistrazzjoni ta' darba. 34 pool b'kwota ppubblikata u 369 ringiela tal-katalgu b'aċċess b'xejn wara endpoint wieħed, il-katalgu ġie awditjat fit-2026-12-16. Il-bar turi minn fejn ġejja ċ-ċifra reali, segment wieħed għal kull pool. Il-krediti ta' reġistrazzjoni u l-fornituri b'xejn mingħajr limitu ta' tokens huma elenkati separatament u qatt ma jiżdiedu magħha. It-tokens użati u li fadal jidhru direttament fuq /dashboard/free-tiers."/>
 
 </div>
 
-> **Kollox hawn huwa ħieles. L-ebda paywall.**<br/>
-> ★ [Għoġbok? Agħtina Star fuq GitHub](https://github.com/cheaper-inference/OmniRoute)
-
-Katalgi oħra jitolbu minn US$ 19 fis-sena sa US$ 49 għal aċċess tul il-ħajja għal data diretta. Hawnhekk kollox huwa ħieles. <sub>Il-prezzijiet ġew ikkontrollati fit-2026-11-18.</sub>
-
-> **Uża l-kontijiet tiegħek tal-fornituri.** Dawn huma livelli ħielsa ta' partijiet terzi, mhux għotja ta' tokens minn OmniRoute. Irreġistra, ikseb il-kredenzjali fejn fornitur jitlobhom, u qabbad dawk li tista' tuża. Kull fornitur jistabbilixxi l-limiti, id-disponibbiltà u t-termini tiegħu.
->
-> L-akkumular tal-livelli ħielsa manwalment ifisser għexieren ta' SDKs, għexieren ta' limiti tar-rata u l-ebda idea ċara ta' kemm fadallek. OmniRoute iżomm 296 ringiela tal-katalgu b'aċċess ħieles u jikkalkula ċ-ċifra reali minn 26 pool b'kwota ppubblikata, fejn kull pool kondiviż jingħadd darba biss. Il-kwoti li jinfetħu biss wara verifika tal-identità reġjonali (illum, ModelScope) jintwerew separatament, +~7M wara verifika tal-identità reġjonali, u qatt ma jiżdiedu maċ-ċifra reali. Dak li jibqa' jidher fuq id-dashboard (`/dashboard/free-tiers`).
-
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Kard tal-baġit tal-livelli ħielsa ta' OmniRoute. ~11.7B tokens ħielsa fix-xahar billi jingħaddu kull ringiela tal-katalgu, inklużi l-offerti li ntemmu; ~111M fix-xahar billi kull kwota kondiviża tingħadd darba biss. 26 pool b'kwota ppubblikata u 296 ringiela tal-katalgu b'aċċess ħieles wara endpoint wieħed, katalgu vverifikat fl-2026-12-04. Il-bar turi minn fejn ġejja ċ-ċifra reali, segment wieħed għal kull pool. Il-krediti tar-reġistrazzjoni u l-fornituri ħielsa mingħajr limitu ta' tokens huma elenkati separatament u qatt ma jiżdiedu magħha. Tokens użati u li fadal diretti fuq /dashboard/free-tiers."/>
-
-<sub>\* Is-somma ta' kull ringiela fil-katalgu, inklużi l-offerti li ntemmu, kif jgħoddu l-katalgi tal-livelli ħielsa. Billi kull kwota kondiviża tingħadd darba biss, kont wieħed għal kull fornitur jilħaq madwar ~111M fix-xahar illum. [Kif ngħoddu →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
-
+> **Kollox hawnhekk huwa b'xejn. Il-katalgu live jitlob star waħda fuq GitHub. Katalgi oħra jitolbu minn US$ 19 fis-sena sa US$ 49 għal aċċess tul il-ħajja għad-dejta live.**
+> <br/>
+> <br/> **Ġib l-accounts tal-fornituri tiegħek.** Dawn huma livelli b'xejn ta' partijiet terzi, mhux għotja ta' tokens minn OmniRoute. Irreġistra, ikseb il-kredenzjali fejn fornitur jitlobhom, u qabbad dawk li tista' tuża. Kull fornitur jistabbilixxi l-limiti, id-disponibbiltà u t-termini tiegħu stess.
 > Sommarju animat tal-paġna diretta `/dashboard/free-tiers`. Kif tingħadd kull ċifra: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
->
-> <sub>Il-katalgu ġie vverifikat l-aħħar fl-2026-12-04. Iċ-ċifri jinbidlu fiż-żewġ direzzjonijiet. Fornitur itemm livell ħieles u n-numru reali jonqos. Jidħol wieħed ġdid u jiżdied. Nippreżentaw dak li jikkalkula l-katalgu, qatt l-aħjar każ imqarreb 'il fuq.</sub>
+> <br/> <sub>Il-katalgu ġie awditjat l-aħħar fit-2026-12-16. Iċ-ċifri jinbidlu fiż-żewġ direzzjonijiet. Fornitur itemm livell b'xejn u n-numru reali jonqos. Jidħol wieħed ġdid u jiżdied. Nippubblikaw dak li jikkalkula l-katalgu, qatt l-aħjar każ arrotondat 'il fuq.</sub>
+
+<br/>
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 F'67 lingwa</b>
+  <br/><br/>
+  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Ingliż (en)" title="Ingliż (en)"></a>
+  <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugiż — Brażil (pt-BR)" title="Portugiż — Brażil (pt-BR)"></a>
+  <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugiż (pt)" title="Portugiż (pt)"></a>
+  <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spanjol (es)" title="Spanjol (es)"></a>
+  <a href="../fr/README.md"><img src="../../assets/flags/fr.svg" width="30" alt="Franċiż (fr)" title="Franċiż (fr)"></a>
+  <a href="../it/README.md"><img src="../../assets/flags/it.svg" width="30" alt="Taljan (it)" title="Taljan (it)"></a>
+  <a href="../de/README.md"><img src="../../assets/flags/de.svg" width="30" alt="Ġermaniż (de)" title="Ġermaniż (de)"></a>
+  <a href="../nl/README.md"><img src="../../assets/flags/nl.svg" width="30" alt="Olandiż (nl)" title="Olandiż (nl)"></a>
+  <a href="../ru/README.md"><img src="../../assets/flags/ru.svg" width="30" alt="Russu (ru)" title="Russu (ru)"></a>
+  <a href="../uk-UA/README.md"><img src="../../assets/flags/ua.svg" width="30" alt="Ukren (uk-UA)" title="Ukren (uk-UA)"></a>
+  <a href="../pl/README.md"><img src="../../assets/flags/pl.svg" width="30" alt="Pollakk (pl)" title="Pollakk (pl)"></a>
+  <a href="../cs/README.md"><img src="../../assets/flags/cz.svg" width="30" alt="Ċek (cs)" title="Ċek (cs)"></a>
+  <a href="../sk/README.md"><img src="../../assets/flags/sk.svg" width="30" alt="Slovakk (sk)" title="Slovakk (sk)"></a>
+  <a href="../ro/README.md"><img src="../../assets/flags/ro.svg" width="30" alt="Rumen (ro)" title="Rumen (ro)"></a>
+  <a href="../hu/README.md"><img src="../../assets/flags/hu.svg" width="30" alt="Ungeriż (hu)" title="Ungeriż (hu)"></a>
+  <a href="../bg/README.md"><img src="../../assets/flags/bg.svg" width="30" alt="Bulgaru (bg)" title="Bulgaru (bg)"></a>
+  <a href="../da/README.md"><img src="../../assets/flags/dk.svg" width="30" alt="Daniż (da)" title="Daniż (da)"></a>
+  <a href="../fi/README.md"><img src="../../assets/flags/fi.svg" width="30" alt="Finlandiż (fi)" title="Finlandiż (fi)"></a>
+  <a href="../no/README.md"><img src="../../assets/flags/no.svg" width="30" alt="Norveġiż (no)" title="Norveġiż (no)"></a>
+  <a href="../sv/README.md"><img src="../../assets/flags/se.svg" width="30" alt="Svediż (sv)" title="Svediż (sv)"></a>
+  <a href="../zh-CN/README.md"><img src="../../assets/flags/cn.svg" width="30" alt="Ċiniż — Simplifikat (zh-CN)" title="Ċiniż — Simplifikat (zh-CN)"></a>
+  <a href="../zh-TW/README.md"><img src="../../assets/flags/tw.svg" width="30" alt="Ċiniż — Tradizzjonali (zh-TW)" title="Ċiniż — Tradizzjonali (zh-TW)"></a>
+  <a href="../ja/README.md"><img src="../../assets/flags/jp.svg" width="30" alt="Ġappuniż (ja)" title="Ġappuniż (ja)"></a>
+  <a href="../ko/README.md"><img src="../../assets/flags/kr.svg" width="30" alt="Korean (ko)" title="Korean (ko)"></a>
+  <a href="../th/README.md"><img src="../../assets/flags/th.svg" width="30" alt="Tajlandiż (th)" title="Tajlandiż (th)"></a>
+  <a href="../vi/README.md"><img src="../../assets/flags/vn.svg" width="30" alt="Vjetnamiż (vi)" title="Vjetnamiż (vi)"></a>
+  <a href="../id/README.md"><img src="../../assets/flags/id.svg" width="30" alt="Indoneżjan (id)" title="Indoneżjan (id)"></a>
+  <a href="../ms/README.md"><img src="../../assets/flags/my.svg" width="30" alt="Malajan (ms)" title="Malajan (ms)"></a>
+  <a href="../phi/README.md"><img src="../../assets/flags/ph.svg" width="30" alt="Filippin (phi)" title="Filippin (phi)"></a>
+  <a href="../hi/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Ħindi (hi)" title="Ħindi (hi)"></a>
+  <a href="../gu/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Guġarati (gu)" title="Guġarati (gu)"></a>
+  <a href="../mr/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Marati (mr)" title="Marati (mr)"></a>
+  <a href="../ta/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Tamil (ta)" title="Tamil (ta)"></a>
+  <a href="../te/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Telugu (te)" title="Telugu (te)"></a>
+  <a href="../bn/README.md"><img src="../../assets/flags/bd.svg" width="30" alt="Bengali (bn)" title="Bengali (bn)"></a>
+  <a href="../ur/README.md"><img src="../../assets/flags/pk.svg" width="30" alt="Urdu (ur)" title="Urdu (ur)"></a>
+  <a href="../fa/README.md"><img src="../../assets/flags/ir.svg" width="30" alt="Persjan (fa)" title="Persjan (fa)"></a>
+  <a href="../ar/README.md"><img src="../../assets/flags/sa.svg" width="30" alt="Għarbi (ar)" title="Għarbi (ar)"></a>
+  <a href="../he/README.md"><img src="../../assets/flags/il.svg" width="30" alt="Ebrajk (he)" title="Ebrajk (he)"></a>
+  <a href="../tr/README.md"><img src="../../assets/flags/tr.svg" width="30" alt="Tork (tr)" title="Tork (tr)"></a>
+  <a href="../az/README.md"><img src="../../assets/flags/az.svg" width="30" alt="Ażerbajġani (az)" title="Ażerbajġani (az)"></a>
+  <a href="../sw/README.md"><img src="../../assets/flags/tz.svg" width="30" alt="Swaħili (sw)" title="Swaħili (sw)"></a>
+  <a href="../el/README.md"><img src="../../assets/flags/gr.svg" width="30" alt="Grieg (el)" title="Grieg (el)"></a>
+  <a href="../hr/README.md"><img src="../../assets/flags/hr.svg" width="30" alt="Kroat (hr)" title="Kroat (hr)"></a>
+  <a href="../sr/README.md"><img src="../../assets/flags/rs.svg" width="30" alt="Serb (sr)" title="Serb (sr)"></a>
+  <a href="../lt/README.md"><img src="../../assets/flags/lt.svg" width="30" alt="Litwan (lt)" title="Litwan (lt)"></a>
+  <a href="../et/README.md"><img src="../../assets/flags/ee.svg" width="30" alt="Estonjan (et)" title="Estonjan (et)"></a>
+  <a href="../lv/README.md"><img src="../../assets/flags/lv.svg" width="30" alt="Latvjan (lv)" title="Latvjan (lv)"></a>
+  <a href="../sl/README.md"><img src="../../assets/flags/si.svg" width="30" alt="Sloven (sl)" title="Sloven (sl)"></a>
+  <a href="README.md"><img src="../../assets/flags/mt.svg" width="30" alt="Malti (mt)" title="Malti (mt)"></a>
+  <a href="../ga/README.md"><img src="../../assets/flags/ie.svg" width="30" alt="Irlandiż (ga)" title="Irlandiż (ga)"></a>
+  <a href="../kn/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Kannada (kn)" title="Kannada (kn)"></a>
+  <a href="../ml/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Malajalam (ml)" title="Malajalam (ml)"></a>
+  <a href="../or/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Odija (or)" title="Odija (or)"></a>
+  <a href="../pa/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Punġabi (pa)" title="Punġabi (pa)"></a>
+  <a href="../ne/README.md"><img src="../../assets/flags/np.svg" width="30" alt="Nepali (ne)" title="Nepali (ne)"></a>
+  <a href="../si/README.md"><img src="../../assets/flags/lk.svg" width="30" alt="Sinħali (si)" title="Sinħali (si)"></a>
+  <a href="../my/README.md"><img src="../../assets/flags/mm.svg" width="30" alt="Burmiż (my)" title="Burmiż (my)"></a>
+  <a href="../km/README.md"><img src="../../assets/flags/kh.svg" width="30" alt="Khmer (km)" title="Khmer (km)"></a>
+  <a href="../ha/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Ħawsa (ha)" title="Ħawsa (ha)"></a>
+  <a href="../yo/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Joruba (yo)" title="Joruba (yo)"></a>
+  <a href="../ig/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
+  <a href="../am/README.md"><img src="../../assets/flags/et.svg" width="30" alt="Amħariku (am)" title="Amħariku (am)"></a>
+  <a href="../uz/README.md"><img src="../../assets/flags/uz.svg" width="30" alt="Użbek (uz)" title="Użbek (uz)"></a>
+  <a href="../ka/README.md"><img src="../../assets/flags/ge.svg" width="30" alt="Ġorġjan (ka)" title="Ġorġjan (ka)"></a>
+  <a href="../hy/README.md"><img src="../../assets/flags/am.svg" width="30" alt="Armenjan (hy)" title="Armenjan (hy)"></a>
+  <a href="../bs/README.md"><img src="../../assets/flags/ba.svg" width="30" alt="Bosnjan (bs)" title="Bosnjan (bs)"></a>
+</div>
 
 <br/>
 
 <div align="center">
+
+<a id="join-the-community"></a>
 
 ### Ingħaqad mal-komunità
 
@@ -78,41 +175,64 @@ Katalgi oħra jitolbu minn US$ 19 fis-sena sa US$ 49 għal aċċess tul il-ħajj
 
 <br/>
 
+<a id="the-gateway-keeps-growing"></a>
+
 ## Il-Gateway Ikompli Jikber
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="Il-linja tar-rilaxxi ta’ OmniRoute. Tieqa ta’ tħejjija: v3.8.50 sa v3.8.53 (reġistru, dekompożizzjoni, modalità headless) u v3.8.54 (infrastruttura tar-rilaxx, l-aħħar rilaxx ta’ tħejjija). Tieqa ta’ validazzjoni, soluzzjonijiet, dokumentazzjoni, traduzzjonijiet u aġġornamenti tal-fornituri biss: v3.8.55 testijiet ta’ karatterizzazzjoni u konfini, v3.8.56 canary u linja bażi tal-prestazzjoni, v3.8.57 analiżi tas-sigurtà u tal-konformità, v3.8.58 simulazzjoni tar-rilaxx ta’ 3.9.0, v3.8.59 iffriżar finali u GO/NO-GO. Imbagħad v3.9.0 LTS: il-linja stable/v3, b’v4 jinfetaħ fuq develop. M’hemmx v3.8.60."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="Il-linja tar-rilaxxi ta' OmniRoute. Tieqa ta' tħejjija: v3.8.50 sa v3.8.53 (registry, dekompożizzjoni, modalità headless) u v3.8.54 (infrastruttura tar-rilaxx, l-aħħar rilaxx ta' tħejjija). Tieqa ta' validazzjoni, l-ewwel jiġu l-fixes b'titjib li għadu jidħol: v3.8.55 testijiet ta' karatterizzazzjoni u konfini, v3.8.56 canary u bażi ta' prestazzjoni, v3.8.57 eżami tas-sigurtà u tal-konformità, v3.8.58 dry run tal-ħruġ ta' 3.9.0, v3.8.59 freeze finali u GO/NO-GO. Imbagħad v3.9.0 LTS: il-linja stable/v3, b'v4 tiftaħ fuq develop. M'hemmx v3.8.60."/>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><b>412</b><br/><sub>fornituri</sub></td>
-    <td align="center" width="25%"><b>1,614</b><br/><sub>ID uniċi ta’ mudelli taċ-chat</sub></td>
-    <td align="center" width="25%"><b>130+</b><br/><sub>fornituri mmarkati b’offerta b’xejn</sub></td>
-    <td align="center" width="25%"><b>22</b><br/><sub>strateġiji pubbliċi ta’ routing</sub></td>
-  </tr>
-  <tr>
-    <td colspan="4" align="center"><sub>L-għadd taċ-chat imkejjel f’v3.8.55 (5 ta’ Diċembru 2026): 1,614-il ID fuq 3,335 par ta’ fornitur/mudell. It-tikketta tal-offerta b’xejn issegwi l-awditjar tal-katalgu hawn taħt.</sub></td>
-  </tr>
-</table>
+<p align="center"><b><a href="../../../ROADMAP.md">Pjan direzzjonali</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Strateġija tar-rilaxx</a> · <a href="../../ops/LTS_GO_NO_GO.md">Lista ta’ kontroll GO/NO-GO għal LTS</a> · <a href="SECURITY.md#lts-support-window-v39x">Tieqa ta’ appoġġ għal LTS</a></p>
 
-It-totali tal-fornituri u tal-mudelli għal v3.8.55 sa v3.8.59 jitkejlu meta jinqata’ kull rilaxx. M’hemm l-ebda mira.
+<br/>
 
-<p align="center"><b><a href="ROADMAP.md">Pjan direzzjonali</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Strateġija tar-rilaxx</a> · <a href="docs/ops/LTS_GO_NO_GO.md">Lista ta’ kontroll GO/NO-GO għal LTS</a> · <a href="SECURITY.md#lts-support-window-v39x">Tieqa ta’ appoġġ għal LTS</a></p>
+<a id="first-run"></a>
+
+<a id="install-connect-a-provider-then-route-through-one-endpoint"></a>
+
+## Installa, qabbad fornitur, imbagħad irrotta permezz ta’ endpoint wieħed
+
+<img src="../../diagrams/works-zero-config.svg" width="100%" alt="Erba’ passi biex tuża OmniRoute. Installa b’npm install -g omniroute, ħaddem omniroute, qabbad fornitur u oħloq ċavetta tal-API fid-dashboard, imbagħad agħmel sejħa lil http://localhost:20128/v1 bil-mudell auto."/>
+
+```bash
+# Wara li tqabbad fornitur, oħloq iċ-ċavetta OmniRoute tiegħek f’Dashboard → API Keys:
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
+```
+
+<sub>`auto` jeħtieġ rotta eliġibbli. Installazzjoni ġdida jista’ ma jkollha l-ebda destinazzjoni eliġibbli mingħajr ċavetta, u fornitur mingħajr ċavetta jista’ jirrifjuta klijenti ta’ partijiet terzi. Il-fornituri mmarkati `tos: avoid`, inkluż Kiro, huma esklużi mir-rotta awtomatika b’mod awtomatiku; il-konnessjoni ta’ kont ma tegħlibx dan l-issettjar. Ara l-[Gwida tal-Livelli Ħielsa](docs/getting-started/FREE-TIERS-GUIDE.md) qabel tagħżel fornitur.</sub>
+
+<sub>Skrittijiet ta’ bidu malajr li tista’ tikkopja u tippejstja għal **Python, Node.js, PHP u cURL**: [`examples/quickstart/`](../../../examples/quickstart/). Verżjoni pass pass: [Bidu Malajr](#quick-start).</sub>
+
+<br/>
+
+<br/>
+
+<a id="the-promise"></a>
+
+# Il-Wegħda
+
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Il-Wegħda — Endpoint wieħed u 541-il fornitur. Il-fallback awtomatiku jżomm ir-rotta għaddejja sakemm ikun hemm destinazzjoni oħra b’saħħitha disponibbli. Sitt pilastri: fallback reżiljenti bejn 541-il fornitur · sa 95% iffrankar fit-tokens fuq xogħolijiet eliġibbli · $0 biex tibda b’aktar minn 140 fornitur b’offerta b’xejn u 59 fornitur b’xejn għal dejjem rikorrenti/mingħajr ċavetta · 39 integrazzjoni ta’ CLI/aġenti permezz ta’ konfigurazzjoni waħda · kompatibbiltà ma’ OpenAI, Claude, Gemini u Responses API fuq /v1 · kontrolli għall-produzzjoni inklużi circuit breakers, stealth TLS, MCP b’129 għodda, A2A, memorja, guardrails, evals u aktar minn 65,000 dikjarazzjoni ta’ test statika f’aktar minn 9,500 fajl ta’ test segwit."/>
+
+<br/>
+<br/>
+
+<a id="why-omniroute"></a>
+
+# Għaliex OmniRoute?
+
+<img src="../../diagrams/why-pain-fix.svg" width="100%" alt="Għaliex OmniRoute — ieqaf timmaniġġja 10 dashboards, ċwievet tal-API mejta u kontijiet mhux mistennija. Għaxar problemi ta’ kuljum kontra s-soluzzjonijiet: kwota tiskadi mingħajr ma tintuża → immassimizza l-abbonamenti; limiti tar-rata f’nofs il-kodifikazzjoni → auto-fallback b’4 livelli (Abbonament → API → Irħis → B’xejn); outputs tal-għodod jaħarqu t-tokens → kompressjoni RTK + Caveman (15–95%); APIs għaljin → rotta ottimizzata għall-ispiża li l-ewwel tipprova prezzijiet aktar baxxi għat-tokens tal-input; kull għodda għandha s-setup tagħha → endpoint wieħed, dashboard wieħed; l-AI imblukkata → proxy bi 3 livelli + stealth TLS; ċwievet mejta → reżiljenza bi 3 saffi (circuit breakers, cooldown taċ-ċavetta, lockout tal-mudell); tim jaqsam abbonament wieħed → pools taċ-ċwievet bi kwoti ġusti skont is-sehem; prompts jgħaddu mill-cloud ta’ xi ħadd → lokali l-ewwel b’ċwievet kriptati b’AES-256-GCM; l-ebda viżibbiltà tal-infiq → analytics diretti (użu, kwota, iffrankar, latenza p95)."/>
+
+<div align="center">
+
+<img src="../../diagrams/tier-cascade.svg" width="100%" alt="Fluss tat-talba ta’ OmniRoute: l-IDE jew CLI tiegħek (Claude Code, Cursor, Cline…) isejjaħ endpoint lokali wieħed (http://localhost:20128/v1); l-Smart Router ta’ OmniRoute (kompressjoni RTK + Caveman, 22 strateġija ta’ rotta, circuit breakers, stealth TLS, MCP, A2A, guardrails) jista’ jagħmel fallback bejn 4 livelli ta’ fornituri sakemm jibqa’ destinazzjoni eliġibbli u b’saħħitha — Livell 1 Abbonament, Livell 2 Ċavetta tal-API, Livell 3 Irħis u Livell 4 B’xejn."/>
+
+</div>
 
 <br/>
 
 ## Disponibbli
-
-<div align="center">
-
-[![verżjoni npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![downloads ta’ npm fix-xahar](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![L-aħħar rilaxx](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![downloads ta’ Docker](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![downloads tal-assi tal-rilaxx](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
-[![Liċenzja: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
-
-</div>
 
 Kull taqsima ta’ dan ir-README, miġbura skont dak li trid tagħmel.
 
@@ -131,202 +251,9 @@ Kull taqsima ta’ dan ir-README, miġbura skont dak li trid tagħmel.
 | **Appoġġ u krediti**   | [Appoġġ għal OmniRoute](#support-omniroute) · [Sponsors](#sponsors) · [Ħbieb tagħna tal-Open Source](#supported-by-our-open-source-friends) · [Liċenzja](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **Rikonoxximenti**     | [Ħarsa ġenerali](#acknowledgments) · [Nisel u gateway](#lineage--gateway) · [Magni tal-kompressjoni](#context--token-compression--engines) · [Formati kompatti u għodod konxji tal-kodiċi](#compact-formats-token-research--code-aware-tooling) · [Memorja u RAG](#memory--rag) · [Spezzjoni tat-traffiku u MITM](#traffic-inspection-mitm--transparent-proxy) · [Dejta tal-mudelli, osservabbiltà u UI](#model-data-observability--ui) · [Sigurtà](#security) · [Għodod komplementari](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
-<a id="languages"></a>
-
-<div align="center">
-  <b>🌐 F'67 lingwa</b>
-  <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="Ingliż (en)" title="Ingliż (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Portugiż — Brażil (pt-BR)" title="Portugiż — Brażil (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Portugiż (pt)" title="Portugiż (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Spanjol (es)" title="Spanjol (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Franċiż (fr)" title="Franċiż (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Taljan (it)" title="Taljan (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Ġermaniż (de)" title="Ġermaniż (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Olandiż (nl)" title="Olandiż (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Russu (ru)" title="Russu (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Ukren (uk-UA)" title="Ukren (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Pollakk (pl)" title="Pollakk (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Ċek (cs)" title="Ċek (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Slovakk (sk)" title="Slovakk (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Rumen (ro)" title="Rumen (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Ungeriż (hu)" title="Ungeriż (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Bulgaru (bg)" title="Bulgaru (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Daniż (da)" title="Daniż (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Finlandiż (fi)" title="Finlandiż (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Norveġiż (no)" title="Norveġiż (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Svediż (sv)" title="Svediż (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="Ċiniż — Simplifikat (zh-CN)" title="Ċiniż — Simplifikat (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="Ċiniż — Tradizzjonali (zh-TW)" title="Ċiniż — Tradizzjonali (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="Ġappuniż (ja)" title="Ġappuniż (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="Korean (ko)" title="Korean (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="Tajlandiż (th)" title="Tajlandiż (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Vjetnamiż (vi)" title="Vjetnamiż (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Indoneżjan (id)" title="Indoneżjan (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Malajan (ms)" title="Malajan (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Filippin (phi)" title="Filippin (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Ħindi (hi)" title="Ħindi (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Guġarati (gu)" title="Guġarati (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Marati (mr)" title="Marati (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Tamil (ta)" title="Tamil (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Telugu (te)" title="Telugu (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="Bengali (bn)" title="Bengali (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="Urdu (ur)" title="Urdu (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="Persjan (fa)" title="Persjan (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="Għarbi (ar)" title="Għarbi (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="Ebrajk (he)" title="Ebrajk (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Tork (tr)" title="Tork (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Ażerbajġani (az)" title="Ażerbajġani (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Swaħili (sw)" title="Swaħili (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Grieg (el)" title="Grieg (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Kroat (hr)" title="Kroat (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Serb (sr)" title="Serb (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Litwan (lt)" title="Litwan (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Estonjan (et)" title="Estonjan (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Latvjan (lv)" title="Latvjan (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Sloven (sl)" title="Sloven (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Malti (mt)" title="Malti (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Irlandiż (ga)" title="Irlandiż (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Kannada (kn)" title="Kannada (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Malajalam (ml)" title="Malajalam (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Odija (or)" title="Odija (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Punġabi (pa)" title="Punġabi (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="Nepali (ne)" title="Nepali (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="Sinħali (si)" title="Sinħali (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="Burmiż (my)" title="Burmiż (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="Khmer (km)" title="Khmer (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Ħawsa (ha)" title="Ħawsa (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Joruba (yo)" title="Joruba (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="Amħariku (am)" title="Amħariku (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="Użbek (uz)" title="Użbek (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="Ġorġjan (ka)" title="Ġorġjan (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Armenjan (hy)" title="Armenjan (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bosnjan (bs)" title="Bosnjan (bs)"></a>
-</div>
-
-<br/>
 <br/>
 
-<a id="first-run"></a>
-
-## Installa, qabbad fornitur, imbagħad irrotta permezz ta’ endpoint wieħed
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Erba’ passi biex tuża OmniRoute. Installa b’npm install -g omniroute, ħaddem omniroute, qabbad fornitur u oħloq ċavetta tal-API fid-dashboard, imbagħad agħmel sejħa lil http://localhost:20128/v1 bil-mudell auto."/>
-
-```bash
-# Wara li tqabbad fornitur, oħloq iċ-ċavetta OmniRoute tiegħek f’Dashboard → API Keys:
-curl http://localhost:20128/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
-```
-
-<sub>`auto` jeħtieġ rotta eliġibbli. Installazzjoni ġdida jista’ ma jkollha l-ebda destinazzjoni eliġibbli mingħajr ċavetta, u fornitur mingħajr ċavetta jista’ jirrifjuta klijenti ta’ partijiet terzi. Il-fornituri mmarkati `tos: avoid`, inkluż Kiro, huma esklużi mir-rotta awtomatika b’mod awtomatiku; il-konnessjoni ta’ kont ma tegħlibx dan l-issettjar. Ara l-[Gwida tal-Livelli Ħielsa](docs/getting-started/FREE-TIERS-GUIDE.md) qabel tagħżel fornitur.</sub>
-
-<sub>Skrittijiet ta’ bidu malajr li tista’ tikkopja u tippejstja għal **Python, Node.js, PHP u cURL**: [`examples/quickstart/`](examples/quickstart/). Verżjoni pass pass: [Bidu Malajr](#quick-start).</sub>
-
-<br/>
-
-<br/>
-
-# Il-Wegħda
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Il-Wegħda — Endpoint wieħed u 412-il fornitur. Il-fallback awtomatiku jżomm ir-rotta għaddejja sakemm ikun hemm destinazzjoni oħra b’saħħitha disponibbli. Sitt pilastri: fallback reżiljenti bejn 412-il fornitur · sa 95% iffrankar fit-tokens fuq xogħolijiet eliġibbli · $0 biex tibda b’aktar minn 130 fornitur b’offerta b’xejn u 40 fornitur b’xejn għal dejjem rikorrenti/mingħajr ċavetta · 39 integrazzjoni ta’ CLI/aġenti permezz ta’ konfigurazzjoni waħda · kompatibbiltà ma’ OpenAI, Claude, Gemini u Responses API fuq /v1 · kontrolli għall-produzzjoni inklużi circuit breakers, stealth TLS, MCP b’110 għodda, A2A, memorja, guardrails, evals u aktar minn 65,000 dikjarazzjoni ta’ test statika f’aktar minn 9,500 fajl ta’ test segwit."/>
-
-<br/>
-<br/>
-
-# Għaliex OmniRoute?
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Għaliex OmniRoute — ieqaf timmaniġġja 10 dashboards, ċwievet tal-API mejta u kontijiet mhux mistennija. Għaxar problemi ta’ kuljum kontra s-soluzzjonijiet: kwota tiskadi mingħajr ma tintuża → immassimizza l-abbonamenti; limiti tar-rata f’nofs il-kodifikazzjoni → auto-fallback b’4 livelli (Abbonament → API → Irħis → B’xejn); outputs tal-għodod jaħarqu t-tokens → kompressjoni RTK + Caveman (15–95%); APIs għaljin → rotta ottimizzata għall-ispiża li l-ewwel tipprova prezzijiet aktar baxxi għat-tokens tal-input; kull għodda għandha s-setup tagħha → endpoint wieħed, dashboard wieħed; l-AI imblukkata → proxy bi 3 livelli + stealth TLS; ċwievet mejta → reżiljenza bi 3 saffi (circuit breakers, cooldown taċ-ċavetta, lockout tal-mudell); tim jaqsam abbonament wieħed → pools taċ-ċwievet bi kwoti ġusti skont is-sehem; prompts jgħaddu mill-cloud ta’ xi ħadd → lokali l-ewwel b’ċwievet kriptati b’AES-256-GCM; l-ebda viżibbiltà tal-infiq → analytics diretti (użu, kwota, iffrankar, latenza p95)."/>
-
-<div align="center">
-
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Fluss tat-talba ta’ OmniRoute: l-IDE jew CLI tiegħek (Claude Code, Cursor, Cline…) isejjaħ endpoint lokali wieħed (http://localhost:20128/v1); l-Smart Router ta’ OmniRoute (kompressjoni RTK + Caveman, 22 strateġija ta’ rotta, circuit breakers, stealth TLS, MCP, A2A, guardrails) jista’ jagħmel fallback bejn 4 livelli ta’ fornituri sakemm jibqa’ destinazzjoni eliġibbli u b’saħħitha — Livell 1 Abbonament, Livell 2 Ċavetta tal-API, Livell 3 Irħis u Livell 4 B’xejn."/>
-
-</div>
-
-<br/>
-
-<div align="center">
-
-## Appoġġjat mill-Ħbieb tagħna tal-Open Source
-
-</div>
-
-<p align="center">
-  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Intelliġenza Open Frontier · 2.8T parametri · kuntest ta' 1M token"/>
-  </a>
-</p>
-
-> **Trid tingħaqad bħala Ħabib tal-Open Source?** Dawn huma l-kumpaniji li jappoġġjaw l-open source u jgħinu biex OmniRoute jibqa' miexi — u ngħidu pubblikament fejn imur kull token li jagħtuna. Ikkuntattjana: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
-
-<table>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="public/providers/kimi-logomark-dark.svg">
-          <img src="public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
-        </picture>
-      </a>
-      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Ħabib fundatur tal-Open Source"/>
-    </td>
-    <td>
-      Grazzi lil <b>Kimi (Moonshot AI)</b>, il-Ħabib fundatur tagħna tal-Open Source, talli appoġġja dan il-proġett! Kimi huwa l-laboratorju tal-IA wara l-familji ta' mudelli K2 u K3 b'piżijiet miftuħa — <b>Kimi K3</b> joffri tieqa ta' kuntest ta' 1M token, viżjoni nattiva u programmazzjoni ta' livell frontier bi frazzjoni tal-prezzijiet tal-mudelli magħluqa, u jaħdem mill-ewwel ma' Claude Code, Codex u kull għodda ta' programmazzjoni li jservi OmniRoute.
-      <br/><br/>
-      <b>Għal xiex jintuża l-appoġġ ta' Kimi:</b> Il-krediti tal-API ta' Kimi jħaddmu l-pipeline tar-rilaxxi vvalidat mill-IA ta' OmniRoute — l-istadju <i>tal-validazzjoni tal-merge mħaddem minn Kimi K3</i> li jirrevedi kull pull request qabel ma jiġi rilaxxat — kif ukoll l-iżvilupp ta' karatteristiċi ta' kuljum. L-appoġġ ewlieni ta' Kimi huwa disponibbli fuq iż-żewġ kanali: l-<a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> dirett (<code>kimi-k3</code>) u l-<a href="https://www.kimi.ai/code?aff=omniroute">pjan ta' programmazzjoni Kimi Code</a> (OAuth u API key). OmniRoute huwa wkoll l-ewwel proġett Brażiljan open source fil-programm ta' appoġġ ta' Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Ikseb API key ta' Kimi bi 15% krediti żejda →</b></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
-      </a>
-      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Ħabib tal-Open Source"/>
-    </td>
-    <td>
-      Grazzi lil <b>Cheaper Inference</b>, Ħabib tal-Open Source ta' OmniRoute, talli appoġġja dan il-proġett! Cheaper Inference huwa gateway ikklassifikat skont l-ispiża li jerġa' jbigħ 42 mudell frontier — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok u MiniMax — wara endpoint wieħed kompatibbli ma' OpenAI, u jidderieġi kull talba lejn il-fornitur eliġibbli l-orħos mingħajr qatt ma jitlob aktar mill-prezz tal-lista tal-produttur tal-mudell.
-      <br/><br/>
-      <b>Appoġġ ewlieni f'OmniRoute:</b> Chat Completions, l-endpoint nattiv <code>/v1/responses</code>, viżjoni, sejħiet ta' għodod u 3 mudelli tal-immaġni (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, aċċessibbli bħala <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Ikseb API key →</b></a>
-    </td>
-  </tr>
-</table>
-
-<sub>Il-links immarkati b'<code>aff=omniroute</code> huma links tal-imsieħba. Huma jiffinanzjaw il-proġett mingħajr ebda spiża addizzjonali għalik.</sub>
-
-<br/>
-
-<details open>
-<summary><sub><b>🎟️ Promozzjoni tal-Affiljati</b> — kupuni ta' reġistrazzjoni b'xejn minn fornituri li ma jisponsorjawniex (ikklikkja biex tespandi)</sub></summary>
-
-<sub><i>Din it-taqsima hija biss għall-kodiċijiet ta' referenza/kupuni. Is-sħubijiet sponsorjati jinsabu f'<b>🤝 Appoġġjat mill-Ħbieb tagħna tal-Open Source</b> hawn fuq. OmniRoute m'għandu l-ebda sponsorizzazzjoni jew sħubija mal-fornituri elenkati hawn — dawn huma kupuni pubbliċi li kulħadd jista' juża.</i></sub>
-
-<table>
-  <tr>
-    <td align="center" width="120">
-      <a href="https://agentrouter.org/register?aff=70LM">
-        <img src="./public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
-      </a>
-      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
-    </td>
-    <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Link ta' referenza (sit uffiċjali: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>$25 kreditu ta' kuljum għaċ-check-in</b>, u reġistrazzjonijiet b'kodiċi ta' stedina jiksbu $50 oħra (ivverifikat 2026-11-28; server b'xejn, stenna latenza ogħla — l-aħjar għall-ittestjar, mhux għall-produzzjoni). Appoġġ ewlieni f'OmniRoute minn <b>v3.8.50</b>: Chat Completions, il-format wire kompatibbli ma' Anthropic u l-mogħdija kompatibbli ma' OpenAI. Il-lista pubblika tal-mudelli tiegħu bħalissa turi <code>gpt-6.1-sol</code> u <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Irreġistra →</a></b></sub>
-      <br/><br/>
-      <sub>⚠️ <i>Link affiljat — OmniRoute m'għandu l-ebda sponsorizzazzjoni jew sħubija ma' dan il-fornitur.</i></sub>
-    </td>
-  </tr>
-</table>
-
-<sub>Taf b'fornitur ieħor b'kupun ġeneruż ta' reġistrazzjoni b'xejn li jkun ta' benefiċċju għall-utenti ta' OmniRoute? Iftaħ issue u nżiduh hawn.</sub>
-
-</details>
-
-<br/>
+<a id="combos-the-flagship"></a>
 
 ## Kombinazzjonijiet: il-prodott ewlieni
 
@@ -334,6 +261,8 @@ curl http://localhost:20128/v1/chat/completions \
 2. **Issejvja kombinazzjoni għal aktar kontroll.** Agħżel isem, lista ta’ miri u strateġija, imbagħad uża dak l-isem bħala l-mudell. L-istrateġija tiddetermina liema mira tmur l-ewwel u kif jiġu ppruvati l-oħrajn.
 
 Kombinazzjoni tgħaddi bejn il-mudelli awtomatikament. Meta tispiċċa l-kwota, ifalli fornitur jew jiġi msakkar mudell, tipprova l-mira eliġibbli u b’saħħitha li jmiss.
+
+<a id="zero-config-just-use-auto"></a>
 
 ### Żero konfigurazzjoni: uża biss `auto`
 
@@ -401,17 +330,19 @@ L-istrateġiji tal-kwota jużaw dejta live fejn il-fornituri jirrappurtawha, ink
 
 L-iskoratur ta’ 16-il fattur juża l-kwota, is-saħħa, l-ispiża, il-latenza, l-adegwatezza għall-kompitu, l-istabbiltà, il-prijorità tal-livell, l-affinità għal-livell, il-qbil tal-ispeċifiċità, l-affinità għall-kuntest, l-affinità għall-cache, id-disponibbiltà tas-sessjoni, l-affinità għat-tieqa tal-irrisettjar, id-densità tal-konnessjonijiet, il-kwalità u l-affidabbiltà. Il-piżijiet ivarjaw skont il-profil. L-affinità għall-cache, l-affinità għat-tieqa tal-irrisettjar u l-affidabbiltà għandhom piż żero b’mod awtomatiku. [Fatturi tal-iskorar](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Grilja animata li turi kif it-22 strateġija pubblika kollha tar-routing tal-combo ta’ OmniRoute tagħżel, tordna jew tikkatina l-miri."/>
+<img src="../../diagrams/strategies-grid.svg" width="100%" alt="Grilja animata li turi kif it-22 strateġija pubblika kollha tar-routing tal-combo ta’ OmniRoute tagħżel, tordna jew tikkatina l-miri."/>
 
 F’combo salvata b’`strategy: "auto"`, `config.routerStrategy` tagħżel `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` jew `decision`. [Strateġiji awtomatiċi tar-router](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
 
-<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Tmien strateġiji awtomatiċi tar-router b’għażliet ta’ eżempju u psewdonimi raggruppati. Nadir u decision jaqgħu lura għal rules meta d-deċiżuri tagħhom ma jkunux disponibbli."/>
+<img src="../../diagrams/auto-router-strategies.svg" width="100%" alt="Tmien strateġiji awtomatiċi tar-router b’għażliet ta’ eżempju u psewdonimi raggruppati. Nadir u decision jaqgħu lura għal rules meta d-deċiżuri tagħhom ma jkunux disponibbli."/>
+
+<a id="resilience-is-built-in-3-independent-layers"></a>
 
 ### Ir-reżiljenza hija integrata: 3 saffi indipendenti
 
 Il-fallimenti jiġu ttrattati fi tliet ambiti, sabiex mudell wieħed difettuż ma jwaqqafx il-kont tiegħu, u kont wieħed difettuż ma jwaqqafx il-fornitur tiegħu.
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Ir-reżiljenza ta’ OmniRoute: 3 saffi indipendenti li jfejqu lilhom infushom, is-saff it-tajjeb għal kull falliment. Saff 1, circuit breaker tal-fornitur (il-fornitur kollu): jattiva biss fuq 408/500/502/503/504, jinfetaħ wara 8 fallimenti għall-fornituri OAuth jew 12 għall-fornituri b’ċavetta API, jerġa’ jiġi ssettjat wara 60s jew 30s għal sondi HALF-OPEN, b’rkupru għażżien; waqt li jkun OPEN il-combo jerġa’ jibgħat it-traffiku lill-fornitur li jmiss. Saff 2, cooldown tal-konnessjoni (ċavetta jew kont wieħed): bażi ta’ 5s għal OAuth jew 3s għal ċavetta API, backoff esponenzjali b’għassa kontra l-attakk ta’ talba kbira f’daqqa, u suċċess ineħħi l-istat tal-iżball; ċavetta waħda li tkun f’cooldown tiġi maqbuża waqt li ċ-ċwievet l-oħra jibqgħu jipprovdu s-servizz. Saff 3, lockout tal-mudell (mudell wieħed): 429, 404 jew rifjuti ta’ aċċess għal kull mudell jissakkru biss dak il-mudell, u qatt il-konnessjoni kollha. L-istati terminali (ipprojbit, skadut, krediti eżawriti) jistennew lill-operatur; mhumiex cooldowns."/>
+<img src="../../diagrams/resilience-layers.svg" width="100%" alt="Ir-reżiljenza ta’ OmniRoute: 3 saffi indipendenti li jfejqu lilhom infushom, is-saff it-tajjeb għal kull falliment. Saff 1, circuit breaker tal-fornitur (il-fornitur kollu): jattiva biss fuq 408/500/502/503/504, jinfetaħ wara 8 fallimenti għall-fornituri OAuth jew 12 għall-fornituri b’ċavetta API, jerġa’ jiġi ssettjat wara 60s jew 30s għal sondi HALF-OPEN, b’rkupru għażżien; waqt li jkun OPEN il-combo jerġa’ jibgħat it-traffiku lill-fornitur li jmiss. Saff 2, cooldown tal-konnessjoni (ċavetta jew kont wieħed): bażi ta’ 5s għal OAuth jew 3s għal ċavetta API, backoff esponenzjali b’għassa kontra l-attakk ta’ talba kbira f’daqqa, u suċċess ineħħi l-istat tal-iżball; ċavetta waħda li tkun f’cooldown tiġi maqbuża waqt li ċ-ċwievet l-oħra jibqgħu jipprovdu s-servizz. Saff 3, lockout tal-mudell (mudell wieħed): 429, 404 jew rifjuti ta’ aċċess għal kull mudell jissakkru biss dak il-mudell, u qatt il-konnessjoni kollha. L-istati terminali (ipprojbit, skadut, krediti eżawriti) jistennew lill-operatur; mhumiex cooldowns."/>
 
 #### Jekk fornitur sħiħ ma jkunx disponibbli
 
@@ -431,16 +362,101 @@ Konnessjonijiet ipprojbiti, skaduti u mingħajr kreditu huma stati terminali, mh
 
 <br/>
 
+<a id="what-sets-omniroute-apart"></a>
+
 ## X'Jiddistingwi lil OmniRoute
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Dak li jiddistingwi lil OmniRoute — stampa ta' karatteristiċi datata mqabbla ma' 9router, OpenRouter, CLIProxyAPI u LiteLLM fuq 13-il kapaċità. OmniRoute: 412-il fornitur, 130+ fornitur b'offerta b'xejn, 22-il strateġija ta' routing, kompressjoni tat-tokens bi 13-il magna, server MCP integrat b'110 għodda, protokoll tal-aġenti A2A, memorja persistenti, guardrails, aġenti cloud, stealth tal-marki tas-swaba' TLS, Desktop/Termux/PWA u 67 lokalità tal-UI i18n. OmniRoute huwa liċenzjat taħt MIT u jista' jiġi ospitat minnek stess. Il-kapaċitajiet u l-għadd tal-kompetituri jistgħu jinbidlu; ara l-metodoloġija marbuta."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="X'jiddistingwi lil OmniRoute — stampa karatteristika datata mqabbla ma' 9router, OpenRouter, CLIProxyAPI u LiteLLM fuq 13-il kapaċità. OmniRoute: 541 fornitur, aktar minn 140 fornitur b'offerta bla ħlas, 22 strateġija ta' routing, kompressjoni tat-tokens bi 13-il magna, server MCP inkorporat b'129 għodda, protokoll tal-aġenti A2A, memorja persistenti, guardrails, aġenti cloud, stealth tal-marki tas-swaba' TLS, Desktop/Termux/PWA u 67 lokalità tal-UI i18n. OmniRoute għandu liċenzja MIT u jista' jiġi ospitat minnek. Il-kapaċitajiet u l-għadd tal-kompetituri jistgħu jinbidlu; ara l-metodoloġija marbuta."/>
 
 <sub>📊 Metodoloġija sħiħa u dettalji għal kull karatteristika mqabbla ma' 9router, OpenRouter, CLIProxyAPI u LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
+<div align="center">
+
+<a id="supported-by-our-open-source-friends"></a>
+
+## Appoġġjat mill-Ħbieb tagħna tal-Open Source
+
+</div>
+
+<p align="center">
+  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+    <img src="../../../public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Intelliġenza Open Frontier · 2.8T parametri · kuntest ta' 1M token"/>
+  </a>
+</p>
+
+> **Trid tingħaqad bħala Ħabib tal-Open Source?** Dawn huma l-kumpaniji li jappoġġjaw l-open source u jgħinu biex OmniRoute jibqa' miexi — u ngħidu pubblikament fejn imur kull token li jagħtuna. Ikkuntattjana: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+
+<table>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../../public/providers/kimi-logomark-dark.svg">
+          <img src="../../../public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
+        </picture>
+      </a>
+      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Ħabib fundatur tal-Open Source"/>
+    </td>
+    <td>
+      Grazzi lil <b>Kimi (Moonshot AI)</b>, il-Ħabib fundatur tagħna tal-Open Source, talli appoġġja dan il-proġett! Kimi huwa l-laboratorju tal-IA wara l-familji ta' mudelli K2 u K3 b'piżijiet miftuħa — <b>Kimi K3</b> joffri tieqa ta' kuntest ta' 1M token, viżjoni nattiva u programmazzjoni ta' livell frontier bi frazzjoni tal-prezzijiet tal-mudelli magħluqa, u jaħdem mill-ewwel ma' Claude Code, Codex u kull għodda ta' programmazzjoni li jservi OmniRoute.
+      <br/><br/>
+      <b>Għal xiex jintuża l-appoġġ ta' Kimi:</b> Il-krediti tal-API ta' Kimi jħaddmu l-pipeline tar-rilaxxi vvalidat mill-IA ta' OmniRoute — l-istadju <i>tal-validazzjoni tal-merge mħaddem minn Kimi K3</i> li jirrevedi kull pull request qabel ma jiġi rilaxxat — kif ukoll l-iżvilupp ta' karatteristiċi ta' kuljum. L-appoġġ ewlieni ta' Kimi huwa disponibbli fuq iż-żewġ kanali: l-<a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> dirett (<code>kimi-k3</code>) u l-<a href="https://www.kimi.ai/code?aff=omniroute">pjan ta' programmazzjoni Kimi Code</a> (OAuth u API key). OmniRoute huwa wkoll l-ewwel proġett Brażiljan open source fil-programm ta' appoġġ ta' Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Ikseb API key ta' Kimi bi 15% krediti żejda →</b></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://cheaperinference.com/?utm_source=omniroute">
+        <img src="../../../public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
+      </a>
+      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Ħabib tal-Open Source"/>
+    </td>
+    <td>
+      Grazzi lil <b>Cheaper Inference</b>, Ħabib tal-Open Source ta' OmniRoute, talli appoġġja dan il-proġett! Cheaper Inference huwa gateway ikklassifikat skont l-ispiża li jerġa' jbigħ 42 mudell frontier — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok u MiniMax — wara endpoint wieħed kompatibbli ma' OpenAI, u jidderieġi kull talba lejn il-fornitur eliġibbli l-orħos mingħajr qatt ma jitlob aktar mill-prezz tal-lista tal-produttur tal-mudell.
+      <br/><br/>
+      <b>Appoġġ ewlieni f'OmniRoute:</b> Chat Completions, l-endpoint nattiv <code>/v1/responses</code>, viżjoni, sejħiet ta' għodod u 3 mudelli tal-immaġni (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, aċċessibbli bħala <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Ikseb API key →</b></a>
+    </td>
+  </tr>
+</table>
+
+<sub>Il-links immarkati b'<code>aff=omniroute</code> huma links tal-imsieħba. Huma jiffinanzjaw il-proġett mingħajr ebda spiża addizzjonali għalik.</sub>
+
+<br/>
+
+<details open>
+<summary><sub><b>🎟️ Promozzjoni tal-Affiljati</b> — kupuni ta' reġistrazzjoni b'xejn minn fornituri li ma jisponsorjawniex (ikklikkja biex tespandi)</sub></summary>
+
+<sub><i>Din it-taqsima hija biss għall-kodiċijiet ta' referenza/kupuni. Is-sħubijiet sponsorjati jinsabu f'<b>🤝 Appoġġjat mill-Ħbieb tagħna tal-Open Source</b> hawn fuq. OmniRoute m'għandu l-ebda sponsorizzazzjoni jew sħubija mal-fornituri elenkati hawn — dawn huma kupuni pubbliċi li kulħadd jista' juża.</i></sub>
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://agentrouter.org/register?aff=70LM">
+        <img src="../../../public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
+      </a>
+      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
+    </td>
+    <td>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Link ta' referenza (sit uffiċjali: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>$25 kreditu ta' kuljum għaċ-check-in</b>, u reġistrazzjonijiet b'kodiċi ta' stedina jiksbu $50 oħra (ivverifikat 2026-11-28; server b'xejn, stenna latenza ogħla — l-aħjar għall-ittestjar, mhux għall-produzzjoni). Appoġġ ewlieni f'OmniRoute minn <b>v3.8.50</b>: Chat Completions, il-format wire kompatibbli ma' Anthropic u l-mogħdija kompatibbli ma' OpenAI. Il-lista pubblika tal-mudelli tiegħu bħalissa turi <code>gpt-6.1-sol</code> u <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Irreġistra →</a></b></sub>
+      <br/><br/>
+      <sub>⚠️ <i>Link affiljat — OmniRoute m'għandu l-ebda sponsorizzazzjoni jew sħubija ma' dan il-fornitur.</i></sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Taf b'fornitur ieħor b'kupun ġeneruż ta' reġistrazzjoni b'xejn li jkun ta' benefiċċju għall-utenti ta' OmniRoute? Iftaħ issue u nżiduh hawn.</sub>
+
+</details>
+
+<br/>
+
 <a id="-support-omniroute"></a>
 <a id="support"></a>
+
+<a id="support-omniroute"></a>
 
 ## Appoġġja lil OmniRoute
 
@@ -464,7 +480,7 @@ Il-kumpaniji jistgħu jisponsorjaw illum minn kont ta' organizzazzjoni fuq GitHu
 
 ### PIX (Brażil)
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="Kodiċi QR tal-PIX ta' OmniRoute"/>
+<img src="../../assets/pix-qr.png" width="140" align="right" alt="Kodiċi QR tal-PIX ta' OmniRoute"/>
 
 Ċavetta (każwali): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -498,29 +514,43 @@ Sibt bug jew għandek feedback? Iftaħ [Diskussjoni](https://github.com/cheaper-
 
 ## OmniRoute Radar
 
-Radar hija l-kopja diretta u ffirmata tal-katalgu tal-livell b’xejn ta’ hawn fuq, u hija b’xejn għal kulħadd. M’hemmx paywall u lanqas perjodu ta’ stennija. Hija opt-in u GET-only. Il-klijent OmniRoute ma jibgħat xejn lil Radar: la prompts, la traffiku, la konfigurazzjoni tal-fornitur u lanqas telemetrija tal-użu.
+Radar iżomm il-katalgu ffirmat tal-livell bla ħlas aġġornat bejn ir-rilaxxi. Il-katalgu live ta' Radar u l-klabb tal-offerti huma bla ħlas. Bi tpattija, nitolbuk tagħti stilla fuq GitHub. Is-sinkronizzazzjoni hija fakultattiva. Ladarba tkun attivata, OmniRoute iniżżel il-feeds iffirmati u s-servizz tal-feed jara l-indirizz IP tiegħek. OmniRoute jibgħat it-token ta' GitHub tiegħek darba biex jivverifika l-istilla tiegħek, imbagħad jibgħat pass bl-ID tal-utent u l-login ta' GitHub tiegħek f'kull sinkronizzazzjoni. Il-votazzjoni fuq promozzjoni tibgħat ID każwali tal-installazzjoni. Radar qatt ma jirċievi prompts, tweġibiet, traffiku tal-mudelli, kredenzjali tal-fornituri jew konfigurazzjoni tal-fornituri ([x'jirċievi Radar](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
 
 In-numri ta’ hawn fuq ġejjin mill-katalgu inkluż ma’ din ir-rilaxx. Radar tista’ turi dejta aktar ġdida bejn ir-rilaxxi. Offerti u promozzjonijiet ġodda b’xejn jiżdiedu kull ġimgħa. Ara n-numru reali jikber fuq Radar.
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[Iftaħ il-paġna ta' Radar →](https://radar.omniroute.online/)** · **[Kif jaħdem Radar →](docs/frameworks/RADAR.md)**
 
 <br/>
 
+<a id="whats-new"></a>
+
 ## X’hemm ġdid
+
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+L-aħħar rilaxx. [Noti tar-rilaxx](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56).
+
+- **Regoli tal-baġit.** Issettja limiti ta' nfiq għal kull persuna fuq gruppi ta' ċwievet tal-API, b'fondi kondiviżi u overrides personali. Xejn ma jinbidel sakemm ma toħloqx regola. [Regoli tal-Baġit](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Mudelli Claude 5.6.** Claude Opus 5.6 u Claude Sonnet 5.6 huma disponibbli fuq Anthropic, Claude Code, Amazon Bedrock u Vertex AI. Il-mudelli default jibqgħu l-istess. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **Raġunament persistenti.** Agħżel il-modalità Persistent fuq `/v1/responses` għall-konnessjonijiet tal-app-server ta’ Codex u taċ-ċavetta API ta’ OpenAI, sabiex talba waħda tkun tista’ żżomm ir-raġunament sa 24 siegħa. Uża l-istreaming f’din il-verżjoni. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi.** Ikkonfigura u niedi `omp` mill-CLI, u agħżel mudell għal kull wieħed mir-rwoli tiegħu fid-dashboard. [Integrazzjonijiet CLI](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **Tiftix u OCR.** Uża d-DeepSeek Search u Fetch APIs, jew ibgħat dokumenti lil OCR.space, LlamaParse, Datalab, Unstructured u Nutrient. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **Diskors u mudelli lokali.** It-test-għad-diskors iżid Azure AI Speech, Vercel AI Gateway u Ollama lokali. Jan, KoboldCpp, GPT4All, SGLang u TabbyAPI jingħaqdu bħala runtimes lokali taċ-chat. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **Operazzjonijiet.** Webhook isemmi l-kont li falla fl-awtentikazzjoni. Meta s-server ma jkollux biżżejjed riżorsi, it-talbiet fl-isfond jiġu rrifjutati qabel dawk interattivi. [Webhooks](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+`omniroute launch` għall-għodod tal-kodifikazzjoni, limiti tal-ispiża u tat-tokens għal kull ċavetta tal-API, dħul fakultattiv b'passkey, paġna fakultattiva tal-kwota għad-detenturi taċ-ċwievet, skedi ta' combos ibbażati fuq il-ħin u Radar li m'għadux jeħtieġ ċavetta ta' supporter. [Noti tar-rilaxx](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55).
 
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-L-aħħar rilaxx. [Noti tar-rilaxx](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
-
-- **Routing tal-kontijiet.** Immarka l-kontijiet tal-kombinazzjonijiet Auto bħala Preferut, Normali, Riżerva jew Eskluż. Ippermetti l-failover għal kont relatat meta dak preferut jieħu wisq żmien biex iwieġeb. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **Strateġiji ġodda ta’ kombinazzjonijiet.** `expiry-first` tagħti prijorità lill-kwota qrib l-iskadenza. `jev` tuża System One biex tagħżel mira u l-alternattivi tagħha. [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **Kombinazzjonijiet skont l-endpoint.** Issettja miri u strateġiji separati għaċ-chat, it-tfittxija u l-fetch, l-embeddings, ir-rerank, l-immaġini, il-vidjo, il-mużika, l-OCR u l-awdjo. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **Pipelines aġentiċi.** Rounds ripetuti tal-għodod b’riżultati li ma jinbidlux jew fallimenti konsekuttivi jgħaddu l-kontroll lura lill-pjanifikatur. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **Kontrolli taċ-ċavetti tal-API.** Issejvja policies li jistgħu jerġgħu jintużaw mingħajr sigrieti u stabbilixxi limiti kontinwi ta’ nefqa ta’ ħames sigħat għal kull ċavetta. [Mudelli taċ-ċavetti](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **Aċċess tal-fornituri.** Uża Sign in with ChatGPT għall-Responses API pubblika jew idħol f’Microsoft 365 Copilot b’kont tax-xogħol jew tal-iskola. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **Fornituri ġodda.** Replicate iżid iċ-chat, flimkien ma’ konnetturi ġodda għal Cerebrium, Hetzner Inference u Grokified. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+Preferenzi tal-kont għall-combos Auto, l-istrateġiji `expiry-first` u `jev`, combos skont l-endpoint, politiki tal-ċwievet tal-API li jistgħu jerġgħu jintużaw u dħul b'ChatGPT jew Microsoft 365 Copilot. [Noti tar-rilaxx](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
 
 <a id="v3853"></a>
 
@@ -546,9 +576,11 @@ Routing li jagħti prijorità lill-abbonamenti, l-istrateġija `quota-weighted`,
 
 Modality Bridge, il-katalgu Radar opt-in, id-delegazzjoni tal-flotta OmniConductor u appoġġ għall-konnessjoni tal-app tad-desktop ma’ server li jkun qed jaħdem. [Noti tar-rilaxx](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
 
-Ara [CHANGELOG.md](CHANGELOG.md) għall-bidliet kollha u [ROADMAP.md](ROADMAP.md) għax-xogħol ippjanat.
+Ara [CHANGELOG.md](CHANGELOG.md) għall-bidliet kollha u [ROADMAP.md](../../../ROADMAP.md) għax-xogħol ippjanat.
 
 <br/>
+
+<a id="compatible-clis--coding-agents"></a>
 
 ## CLI u Aġenti għall-Kodifikazzjoni Kompatibbli
 
@@ -560,14 +592,14 @@ Il-katalgu tad-dashboard jelenka **39 integrazzjoni** (28 għodda ta’ kodifika
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="../../../public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="../../../public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
     <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="../../assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="../../assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
     <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="../../assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
 
@@ -579,13 +611,14 @@ omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp      --model gemini/gemini-3.7-flash -- -p "reply OK"
 omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
 # Jew agħżel il-fornitur u l-mudell b’mod interattiv u ikteb il-konfigurazzjoni tal-għodda stess:
-omniroute configure codex   # ukoll: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
+omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive omp
 ```
 
-Kull kmand jirrispetta l-kuntest remot attiv (`omniroute connect <host>`). `--dry-run` jistampa l-ambjent u l-argumenti eżatti mingħajr ma jħaddem xejn, u `--api-key-env NAME` iżomm iċ-ċavetta barra mill-istorja tal-shell tiegħek. Qwen Code u Gemini CLI jaħdmu f’direttorju temporanju tad-dar li jitħassar mal-ħruġ. WhyCodes jaqra l-fornitur tiegħu biss minn `config.toml`, għalhekk ħaddem `setup-whycodes` darba qabel `run whycodes`. → [Integrazzjonijiet tas-CLI](docs/guides/CLI-INTEGRATIONS.md)
+Kull kmand jirrispetta l-kuntest remot attiv (`omniroute connect <host>`). `--dry-run` jistampa l-env u l-args eżatti mingħajr ma jħaddem xejn, u `--api-key-env NAME` iżomm iċ-ċavetta ’l barra mill-istorja tal-shell tiegħek. Qwen Code, Gemini CLI u Oh My Pi jaħdmu f’home temporanju li jitħassar mal-ħruġ. WhyCodes jaqra l-provider tiegħu biss minn `config.toml`, għalhekk ħaddem `setup-whycodes` darba qabel `run whycodes`. → [Integrazzjonijiet CLI](docs/guides/CLI-INTEGRATIONS.md)
 
 ### Jekk trid li OmniRoute jikteb il-konfigurazzjoni tal-għodda
 
@@ -594,13 +627,13 @@ Kull kmand jirrispetta l-kuntest remot attiv (`omniroute connect <host>`). `--dr
 <table>
   <tr>
     <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
-    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="../../../public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="../../assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="../../assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="../../assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="../../assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="../../../public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
   </tr>
 </table>
 
@@ -629,32 +662,32 @@ Dawn l-entrati tal-katalgu għandhom gwida speċifika għal kull għodda fid-das
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="../../assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="../../../public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="../../assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="../../../public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
   </tr>
   <tr>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="../../assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="../../assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="../../assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
-    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="../../assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="../../assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="../../assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="../../assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="../../../public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="../../assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="../../assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="../../assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
   </tr>
 </table>
 
@@ -669,14 +702,14 @@ Dawn l-għodod ma jaċċettawx URL bażiku personalizzat. ZCode jikkonnettja per
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="../../../public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
   </tr>
 </table>
 
@@ -686,8 +719,8 @@ deyin.ai u Zoo Code mhumiex fil-katalgu jew fil-manifest tas-CLI. Ikkonfigurahom
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="../../../public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="../../assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
   </tr>
 </table>
 
@@ -695,13 +728,15 @@ deyin.ai u Zoo Code mhumiex fil-katalgu jew fil-manifest tas-CLI. Ikkonfigurahom
 
 <a id="ai-providers"></a>
 
-## 412-il Fornitur tal-AI, 50 B’Aċċess B’Xejn
+## 541-il Fornitur tal-AI, 78 B’Aċċess B’Xejn
 
 Kull numru jgħodd xi ħaġa differenti. Ħadd minnhom ma jiżdied ma’ ieħor.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Dak li jgħodd kull numru. 412-il fornitur irreġistrat. Aktar minn 130 immarkati b’offerta b’xejn. 50 b’aċċess b’xejn: 47 b’ċavetta tal-API, 2 mingħajr ċavetta, 1 permezz ta’ kont ta’ għodda u 0 permezz ta’ chat fuq il-web. 296-il ringiela fil-katalgu b’aċċess b’xejn, 262 mudell distint b’xejn, 40 fornitur rikorrenti jew mingħajr ċavetta, u 26 pool b’kwota ppubblikata. Madwar 11.7B token b’xejn fix-xahar meta jingħaddu kull ringiela tal-katalgu, inklużi l-offerti li ntemmu; madwar 111M fix-xahar meta kull kwota kondiviża tingħadd darba biss."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Dak li jgħodd kull numru. 541-il fornitur irreġistrat. Aktar minn 140 immarkati b’offerta b’xejn. 78 b’aċċess b’xejn: 75 b’ċavetta tal-API, 1 mingħajr ċavetta, 2 permezz ta’ kont ta’ għodda u 0 permezz ta’ chat fuq il-web. 369-il ringiela fil-katalgu b’aċċess b’xejn, 311 mudell distint b’xejn, 40 fornitur rikorrenti jew mingħajr ċavetta, u 34 pool b’kwota ppubblikata. Madwar 11.8B token b’xejn fix-xahar meta jingħaddu kull ringiela tal-katalgu, inklużi l-offerti li ntemmu; madwar 135M fix-xahar meta kull kwota kondiviża tingħadd darba biss."/>
 
 <sub>Katalgu taċ-chat: listi statiċi ta’ mudelli minn 255 mill-fornituri, 3,335 par ta’ fornitur/mudell, 1,614 ID mhux ipproċessat distint tal-mudelli.</sub>
+
+<a id="every-major-lab--through-one-endpoint"></a>
 
 ### Kull laboratorju ewlieni — permezz ta’ endpoint wieħed
 
@@ -734,9 +769,11 @@ Kull numru jgħodd xi ħaġa differenti. Ħadd minnhom ma jiżdied ma’ ieħor.
   </tr>
 </table>
 
-<sub>18 minn 412-il fornitur irreġistrat murija. Ara kollha fir-[Referenza tal-Fornituri](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 minn 541-il fornitur irreġistrat murija. Ara kollha fir-[Referenza tal-Fornituri](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
+
+<a id="free-every-day-or-month"></a>
 
 ### B’xejn kuljum jew kull xahar
 
@@ -744,22 +781,24 @@ Dawn il-fornituri joffru aċċess b’xejn rikorrenti jew mingħajr ċavetta.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Reċorrenti<br/>Kilo Auto Free, Tencent Hy3<br/>12-il mudell b'xejn, l-ebda limitu ppubblikat tat-tokens</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Reċorrenti<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Madwar 200 talba/jum</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Reċorrenti<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>L-ebda limitu ppubblikat tat-tokens</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Reċorrenti<br/>ERNIE 4.0 8K<br/>L-ebda limitu ppubblikat tat-tokens</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Mingħajr ċavetta<br/>24 mudell, l-ebda ċavetta<br/>L-aċċess anonimu huwa skont l-aħjar sforz</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Kuljum<br/>9 mudelli<br/>10K Neurons/jum</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Reċorrenti<br/>Kilo Auto Free, Tencent Hy3<br/>12-il mudell b'xejn, l-ebda limitu ppubblikat tat-tokens</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Reċorrenti<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Madwar 200 talba/jum</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Reċorrenti<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>L-ebda limitu ppubblikat tat-tokens</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Reċorrenti<br/>ERNIE 4.0 8K<br/>L-ebda limitu ppubblikat tat-tokens</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Mingħajr ċavetta<br/>24 mudell, l-ebda ċavetta<br/>L-aċċess anonimu huwa skont l-aħjar sforz</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Kuljum<br/>9 mudelli<br/>10K Neurons/jum</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Reċorrenti<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Madwar 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Kuljum<br/>Mudelli <code>:free</code><br/>Żieda ta' darba ta' $10 tgħolli l-limitu għal 1,000 talba/jum</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Reċorrenti<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Limitat bir-rata, l-ebda limitu ppubblikat tat-tokens</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Kuljum<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Limitu ta' kuljum għal kull mudell</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Kull xahar<br/>Il-familja Command A<br/>Madwar 800K token fix-xahar</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Kull xahar<br/>morph-v3-large, morph-v3-fast<br/>200 talba fix-xahar</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Reċorrenti<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Madwar 40 RPM</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Kuljum<br/>Mudelli <code>:free</code><br/>Żieda ta' darba ta' $10 tgħolli l-limitu għal 1,000 talba/jum</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Reċorrenti<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Limitat bir-rata, l-ebda limitu ppubblikat tat-tokens</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Kuljum<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Limitu ta' kuljum għal kull mudell</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Kull xahar<br/>Il-familja Command A<br/>Madwar 800K token fix-xahar</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Kull xahar<br/>morph-v3-large, morph-v3-fast<br/>200 talba fix-xahar</sub></td>
   </tr>
 </table>
+
+<a id="trial-and-signup-credits"></a>
 
 ### Krediti ta' prova u ta' reġistrazzjoni
 
@@ -767,16 +806,18 @@ Dawn il-provi u l-krediti ta' reġistrazzjoni huma offerti ta' darba li jispiċ�
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Kreditu ta' darba ta' $5, validu għal 30 jum. Karta meħtieġa.</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Kreditu ta' darba ta' $5, validu għal 30 jum. Karta meħtieġa.</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Krediti ta' reġistrazzjoni fuq 9 mudelli</sub></td>
     <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Mudelli ta' $0 elenkati minn SiliconFlow<br/>Kreditu ta' $1, flimkien ma' mudelli ta' $0 wara l-verifika tal-identità</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M tokens mar-reġistrazzjoni, l-ebda karta</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Kreditu inizjali ta' $1</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Kreditu ta' prova ta' $1–5</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M tokens mar-reġistrazzjoni, l-ebda karta</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Kreditu inizjali ta' $1</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Kreditu ta' prova ta' $1–5</sub></td>
   </tr>
 </table>
 
 Il-limiti u l-eliġibbiltà tal-fornituri jinbidlu; iċċekkja l-fornitur qabel ma tiddependi fuq kwota. Katalgu sħiħ → [Referenza tal-Fornituri](docs/reference/PROVIDER_REFERENCE.md) · Limiti, pools u l-kalkolu tal-baġit → [Livelli B'xejn](docs/reference/FREE_TIERS.md) · Użu dirett → <code>/dashboard/free-tiers</code>
+
+<a id="where-omniroute-runs"></a>
 
 ## Fejn Jitħaddem OmniRoute
 
@@ -796,11 +837,12 @@ Il-limiti u l-eliġibbiltà tal-fornituri jinbidlu; iċċekkja l-fornitur qabel 
   <tr><th align="left">Pjattaforma</th><th align="left">Installazzjoni</th><th align="left">Noti</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS u Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> jew <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> u <code>linux/arm64</code>. L-immaġnijiet preċedenti u l-kanal <code>next</code> jibqgħu fuq <code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> jew Quadlet</td><td align="left">Unitajiet lesti għall-użu f’<a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Server bla interfaċċa / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API biss, id-dashboard mitfi. Pakkett Compose imsaħħaħ f’<a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> jew Quadlet</td><td align="left">Unitajiet lesti għall-użu f’<a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Server bla interfaċċa / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API biss, id-dashboard mitfi. Pakkett Compose imsaħħaħ f’<a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
   <tr><td align="left" nowrap><b>App tad-desktop (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Niżżel mir-Rilaxxi</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel u Apple Silicon), Linux <code>.AppImage</code> u <code>.deb</code> (x64 u arm64)</td></tr>
   <tr><td align="left" nowrap><b>Trej tas-sistema mill-CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows u Linux grafiku. Il-menu tat-trej jiftaħ id-dashboard u r-reġistri, jixgħel jew jitfi l-bidu awtomatiku, u jwaqqaf is-server</td></tr>
   <tr><td align="left" nowrap><b>Bar tal-menu ta’ macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">App tal-komunità. Jissorvelja u jaġġorna s-server awtomatikament. Apple Silicon, macOS 13+. <a href="#omniroutetray">Dettalji hawn taħt</a></td></tr>
+  <tr><td align="left" nowrap><b>Trej tal-Linux (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">Installa mir-repożitorju tiegħu</a></td><td align="left">App tal-komunità. Widget għal KDE Plasma 6, flimkien ma’ trej Qt għal GNOME, XFCE u maniġers tat-twieqi li jħaddmu t-tqassim. Jissorvelja s-server u juri l-kwoti u r-reġistri. Ittestjat mill-awtur tiegħu fuq KDE Plasma 6</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Mingħajr root. Jeħtieġ Node 22.x jew 24.x+ u għodod tal-bini għall-moduli nattivi. Itfi l-ottimizzazzjoni tal-batterija biex jibqa’ jaħdem</td></tr>
   <tr><td align="left" nowrap><b>Mill-kodiċi tas-sors</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Aħdem fuqu u kkontribwixxi</td></tr>
 </table>
@@ -819,13 +861,16 @@ Il-limiti u l-eliġibbiltà tal-fornituri jinbidlu; iċċekkja l-fornitur qabel 
 
 ### Ħarsa ġenerali lejn id-distribuzzjoni
 
-Miġburin fl-2026-12-04.
+Miġburin fl-2026-12-23.
 
 | Miżura                                           |      Għadd | Skop                                                                                                         |
 | ------------------------------------------------ | ---------: | ------------------------------------------------------------------------------------------------------------ |
-| Tniżżil minn npm, l-aħħar 30 jum                 |   312,000+ | `omniroute`, it-30 jum ta’ qabel id-data tal-ġbir                                                            |
-| Docker pulls, iż-żewġ immaġnijiet                | 2,284,000+ | `diegosouzapw/omniroute` u `cheaperinference/omniroute`, minn Frar 2026                                      |
-| It-tniżżil kollu tal-assi tar-rilaxxi ta’ GitHub |   668,000+ | Installaturi flimkien ma’ manifesti tal-aġġornamenti, arkivji tas-sors, SBOMs u pakketti fakultattivi        |
+| Tniżżil minn npm, l-aħħar 30 jum                 |   249,000+ | `omniroute`, it-30 jum ta’ qabel id-data tal-ġbir                                                            |
+| Docker pulls, iż-żewġ immaġnijiet                | 2,688,000+ | `diegosouzapw/omniroute` u `cheaperinference/omniroute`, minn Frar 2026                                      |
+| It-tniżżil kollu tal-assi tar-rilaxxi ta’ GitHub |   775,000+ | Installaturi flimkien ma’ manifesti tal-aġġornamenti, arkivji tas-sors, SBOMs u pakketti fakultattivi        |
+| Membri ta’ Discord                               |      2,572 | Membri tas-server Discord tal-proġett                                                                        |
+| Membri ta’ Telegram                              |      2,410 | Membri tal-grupp Telegram tal-proġett                                                                        |
+| Segwaċi ta’ WhatsApp                             |        379 | Segwaċi tal-kanal WhatsApp tal-proġett                                                                       |
 | Tniżżil minn npm mill-ewwel pubblikazzjoni       | 1,450,000+ | `omniroute`, 14 ta’ Frar – 15 ta’ Novembru 2026                                                              |
 | Docker pulls, immaġni storika                    |  2,167,893 | `diegosouzapw/omniroute`, Frar – 29 ta’ Novembru 2026                                                        |
 | Docker pulls, immaġni tal-organizzazzjoni        |      7,906 | `cheaperinference/omniroute`, l-immaġni uffiċjali, 16 – 29 ta’ Novembru 2026                                 |
@@ -834,13 +879,15 @@ Miġburin fl-2026-12-04.
 | OmniCopilot, Open VSX                            |    23,800+ | `downloadCount` ta’ Open VSX, sal-2 ta’ Diċembru 2026                                                        |
 | Tniżżil tad-DMG ta’ OmniRouteTray                |     1,600+ | Ir-rilaxxi kollha ta’ `zoispag/omniroute-tray`, sal-16 ta’ Novembru 2026                                     |
 
-<sub>Il-kollettur jaġġorna l-ewwel tliet ringieli kuljum, u kull ringiela li jifdal hija stħarriġ manwali datat fiċ-ċellola tal-Iskop tagħha. It-tniżżil, l-installazzjonijiet u d-Docker pulls mhumiex utenti uniċi, u kull ringiela għandha l-ambitu tagħha, għalhekk ir-ringieli ma jingħaddux flimkien. Sorsi: API tat-tniżżil ta’ npm, API ta’ Docker Hub, API tar-Rilaxxi ta’ GitHub, API tal-gallerija ta’ Visual Studio Marketplace, API ta’ Open VSX. Il-badges ta’ hawn fuq jaġġornaw live.</sub>
+<sub>Il-kollettur jaġġorna l-ewwel sitt ringieli kuljum, u kull ringiela li jifdal hija stħarriġ manwali bid-data fiċ-ċellula Scope tagħha. It-tniżżil, l-installazzjonijiet u l-pulls mhumiex utenti uniċi, u l-membri u s-segwaċi jingħaddu għal kull kanal. Kull ringiela żżomm l-ambitu tagħha, għalhekk ir-ringieli ma jingħaddux flimkien. Sorsi: npm downloads API, Docker Hub API, GitHub Releases API, għadd ta’ membri minn Discord, Telegram u WhatsApp, Visual Studio Marketplace gallery API, Open VSX API. Il-badges ta’ hawn fuq jaġġornaw live.</sub>
 
-<sub>Gwidi: [Docker](docs/guides/DOCKER_GUIDE.md) · [Modalità bla interface](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Trej tal-barra tal-menu](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Gwidi: [Docker](docs/guides/DOCKER_GUIDE.md) · [Modalità bla interface](../../guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Trej tal-barra tal-menu](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
+
+<a id="omnicopilot-omniroute-inside-vs-codes-native-copilot-chat"></a>
 
 ### OmniCopilot: OmniRoute ġewwa l-Copilot Chat nattiv ta’ VS Code
 
@@ -854,7 +901,7 @@ Installa **OmniCopilot**, ibda s-server ta’ OmniRoute (l-estensjoni tuża `htt
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ tniżżil</td></tr>
 </table>
 
-<sub>Ir-rilaxx attwali fiż-żewġ imħażen: <b>1.5.3</b> (ippubblikat fid-29 ta’ Novembru 2026). L-installazzjonijiet tal-Marketplace u t-tniżżil minn Open VSX huma metriċi differenti u ma jingħaddux flimkien. Fork għandu jimplimenta l-API tal-fornitur taċ-chat ta’ VS Code biex il-mudelli jidhru.</sub>
+<sub>Ir-rilaxx kurrenti fiż-żewġ ħwienet: <b>1.5.5</b> (ippubblikat fit-13 ta’ Diċembru 2026). L-installazzjonijiet mill-Marketplace u t-tniżżil minn Open VSX huma metriċi differenti u ma jingħaddux flimkien. Fork irid jimplimenta l-API tal-chat-provider ta’ VS Code biex il-mudelli jidhru.</sub>
 
 <table>
   <tr><th align="left">Kapaċità</th><th align="left">X'tikseb</th></tr>
@@ -877,6 +924,8 @@ Installa **OmniCopilot**, ibda s-server ta’ OmniRoute (l-estensjoni tuża `htt
 <br/>
 
 <a id="omniroutetray"></a>
+
+<a id="omniroutetray-omniroute-in-the-macos-menu-bar"></a>
 
 ### OmniRouteTray: OmniRoute fil-bar tal-menu ta' macOS
 
@@ -901,9 +950,11 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <br/>
 
+<a id="private--local-first"></a>
+
 ## Privat u Lokali l-ewwel
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Privat u lokali l-ewwel — il-gateway u l-pjan ta' kontroll ta' OmniRoute jaħdmu fuq il-kompjuter tiegħek. Il-prompts jintbagħtu lill-fornitur upstream magħżul għal kull talba; OmniRoute ma jżid l-ebda pass ospitat għall-ipproċessar tal-prompts u t-telemetrija hija diżattivata awtomatikament. Il-kredenzjali huma kkodifikati waqt il-ħażna b'AES-256-GCM; il-kontrolli jinkludu l-ambitu taċ-ċwievet API, il-filtrazzjoni tal-IP, il-limiti tar-rata, il-protezzjonijiet kontra l-injezzjoni tal-prompts, it-tindif tal-headers upstream, it-tneħħija fakultattiva tal-PII, l-iżbalji sanitizzati u traċċa lokali tal-awditjar f'SQLite. OmniRoute huwa liċenzjat taħt il-MIT u jista' jiġi ospitat minnek innifsek."/>
+<img src="../../diagrams/privacy-local.svg" width="100%" alt="Privat u b’prijorità lokali — Il-gateway u l-pjan ta’ kontroll ta’ OmniRoute jaħdmu fuq il-magna tiegħek. Il-prompts jintbagħtu lill-provider upstream magħżul għal kull talba; OmniRoute ma jżidx hop ospitat għall-ipproċessar tal-prompts u t-telemetrija hija diżattivata b’mod awtomatiku; il-kontrolli awtomatiċi għall-aġġornamenti u l-katalgu huma read-only. Il-kredenzjali huma kkodifikati waqt il-ħażna b’AES-256-GCM meta jiġi ssettjat STORAGE_ENCRYPTION_KEY (il-CLI, l-iskripts tal-istartjar, l-immaġni Docker u l-app tad-desktop jiġġenerawh fl-ewwel tħaddim); mingħajr iċ-ċavetta jinħażnu f’test sempliċi; il-kontrolli jinkludu l-ambitu taċ-ċwievet API, l-iffiltrar tal-IP, limiti tar-rata, difiżi kontra l-injezzjoni tal-prompts, it-tneħħija tal-headers upstream, tneħħija fakultattiva ta’ PII, żbalji sanitizzati u traċċa lokali tal-awditjar SQLite. OmniRoute għandu liċenzja MIT u jista’ jiġi ospitat minnek stess."/>
 
 <sub>📖 [Awtorizzazzjoni](docs/architecture/AUTHZ_GUIDE.md) · [Protezzjonijiet](docs/security/GUARDRAILS.md) · [Konformità](docs/security/COMPLIANCE.md)</sub>
 
@@ -912,9 +963,13 @@ brew install --cask zoispag/tap/omniroute-tray
 <a id="-full-cli--a2a--mcp"></a>
 <a id="cli-protocols"></a>
 
+<a id="full-cli-mcp-and-a2a"></a>
+
 ## CLI komplut, MCP u A2A
 
-> OmniRoute jiġi b'klijent tal-linja tal-kmand b'**91 kmand u grupp ta' kmandi tal-ogħla livell** (754 kmand meta jingħaddu s-subkmandi), **server MCP b'110 għodda u 33 ambitu**, u **aġent A2A b'6 ħiliet**. L-iskripts, it-terminals u l-aġenti tal-IA kollha jistgħu joperaw l-istess gateway.
+> OmniRoute jiġi b'klijent tal-linja tal-kmand b'**91 kmand u grupp ta' kmandi tal-ogħla livell** (754 kmand meta jingħaddu s-subkmandi), **server MCP b'129 għodda u 34 ambitu**, u **aġent A2A b'6 ħiliet**. L-iskripts, it-terminals u l-aġenti tal-IA kollha jistgħu joperaw l-istess gateway.
+
+<a id="a-real-cli-not-just-start"></a>
 
 ### CLI reali, mhux biss `start`
 
@@ -927,6 +982,8 @@ omniroute doctor          # iċċekkja l-konfigurazzjoni, id-database, il-portij
 ```
 
 Il-bandiera globali `--output table|json|jsonl|csv` tagħmel l-istess kmandi utilizzabbli mill-iskripts u s-CI.
+
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
 
 ### Modalità remota: il-CLI fuq il-laptop tiegħek, OmniRoute fuq server
 
@@ -951,9 +1008,11 @@ Host mingħajr skema jirċievi `http://` u l-port 20128; għaddi URL sħiħ ta' 
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Dimostrazzjoni animata ta' terminal tal-CLI ta' OmniRoute li jħaddem omniroute providers list, omniroute combo list u omniroute health b'dejta ta' kampjun, fuq ticker tad-91 kmand u grupp tal-ogħla livell: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate u aktar."/>
+<img src="../../diagrams/cli-terminal.svg" width="50%" alt="Dimostrazzjoni animata ta' terminal tal-CLI ta' OmniRoute li jħaddem omniroute providers list, omniroute combo list u omniroute health b'dejta ta' kampjun, fuq ticker tad-91 kmand u grupp tal-ogħla livell: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate u aktar."/>
 
 </div>
+
+<a id="connect-an-agent"></a>
 
 ### Qabbad aġent
 
@@ -962,7 +1021,7 @@ Aġent, jew il-kodiċi tiegħek stess, jista' jmexxi r-routing, il-fornituri, il
 | Interface               | Endpoint jew kmand         | Użaha għal                                                                           |
 | ----------------------- | -------------------------- | ------------------------------------------------------------------------------------ |
 | MCP fuq stdio           | `omniroute --mcp`          | Claude Desktop, Cursor u klijenti MCP lokali oħra                                    |
-| MCP fuq Streamable HTTP | `/api/mcp/stream`          | Klijenti MCP remoti: 110 għodda, 33 ambitu, kull sejħa tinkiteb fil-log tal-awditjar |
+| MCP fuq Streamable HTTP | `/api/mcp/stream`          | Klijenti MCP remoti: 129 għodda, 34 ambitu, kull sejħa tinkiteb fil-log tal-awditjar |
 | MCP fuq SSE             | `/api/mcp/sse`             | Klijenti li għadhom jużaw it-trasport SSE                                            |
 | Skoperta A2A            | `/.well-known/agent.json`  | Karta tal-aġent: tgħid lil aġenti oħra x'jista' jagħmel OmniRoute                    |
 | Eżekuzzjoni A2A         | `POST /a2a`                | Kompiti JSON-RPC 2.0, sinkroni jew streamed fuq SSE, fis-6 ħiliet                    |
@@ -989,11 +1048,15 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 <br/>
 
+<a id="save-1595-tokens--automatically"></a>
+
 ## Iffranka 15–95% tat-Tokens — Awtomatikament
+
+<a id="how-it-works--pipeline-architecture--savings-math"></a>
 
 ### Kif jaħdem — pipeline, arkitettura u kalkolu tal-iffrankar
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="Il-pipeline tal-kompressjoni ta' OmniRoute: talba illustrattiva ta' klijent b'10,000 token tgħaddi minn 13-il magna kompożabbli — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra u OmniGlyph — u tista' tilħaq il-provider b'madwar 1,080 token fl-eżempju dokumentat f'saffi. Il-kontenut strutturat huwa protett minn preservation guards u fidelity gates għal kull pass; modi espliċitament lossy jew sperimentali jistgħu jittrasformaw il-kontenut eliġibbli."/>
+<img src="../../diagrams/compression-pipeline.svg" width="100%" alt="Il-pipeline tal-kompressjoni ta' OmniRoute: talba illustrattiva ta' klijent b'10,000 token tgħaddi minn 13-il magna kompożabbli — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra u OmniGlyph — u tista' tilħaq il-provider b'madwar 1,080 token fl-eżempju dokumentat f'saffi. Il-kontenut strutturat huwa protett minn preservation guards u fidelity gates għal kull pass; modi espliċitament lossy jew sperimentali jistgħu jittrasformaw il-kontenut eliġibbli."/>
 
 Il-kombinazzjoni default f'saffi tħaddem `RTK → Caveman`. Meta t-tnejn jaġixxu fuq l-istess payload ta' għodda/kuntest, l-iffrankar jakkumula:
 
@@ -1059,6 +1122,8 @@ Il-blokok tal-kodiċi, il-URLs u d-dejta strutturata huma **dejjem ippreservati 
 
 <br/>
 
+<a id="beyond-the-engines--output-styles-the-adaptive-dial--per-request-control"></a>
+
 ### Lil hinn mill-magni — stili tal-output, id-dial adattiv u kontroll għal kull talba
 
 Ifforma t-tweġiba, immira lejn it-tieqa tal-kuntest tal-mudell, jew agħżel pjan ta’ kompressjoni għal kull talba.
@@ -1105,9 +1170,9 @@ L-arness tal-evalwazzjoni opt-in (`npm run eval:compression`) iqabbel il-fedelt�
 
 # Bidu malajr
 
-<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="Bidu malajr ta’ OmniRoute f’sitt passi. Iċċekkja b’node --version għal Node.js 22.22.2 jew aktar tard f’22.x, jew 24.x, 25.x jew 26.x. Ħaddem npm install -g omniroute, imbagħad omniroute. Iftaħ id-dashboard fuq http://localhost:20128, issettja password u qabbad provider. F’API Keys, oħloq ċavetta ta’ OmniRoute u ssejvjaha meta tintwera. Ibgħat POST lil /v1/chat/completions b’mudell auto. GET /v1/models jelenka dak li ċ-ċavetta tiegħek tista’ taċċessa. Ħaddem omniroute configure codex jew omniroute run claude --model auto biex tqabbad l-għodda tal-kodifikazzjoni tiegħek.">
+<img src="../../diagrams/quick-start-steps.svg" width="100%" alt="Bidu malajr ta’ OmniRoute f’sitt passi. Iċċekkja b’node --version għal Node.js 22.22.2 jew aktar tard f’22.x, jew 24.x, 25.x jew 26.x. Ħaddem npm install -g omniroute, imbagħad omniroute. Iftaħ id-dashboard fuq http://localhost:20128, issettja password u qabbad provider. F’API Keys, oħloq ċavetta ta’ OmniRoute u ssejvjaha meta tintwera. Ibgħat POST lil /v1/chat/completions b’mudell auto. GET /v1/models jelenka dak li ċ-ċavetta tiegħek tista’ taċċessa. Ħaddem omniroute configure codex jew omniroute run claude --model auto biex tqabbad l-għodda tal-kodifikazzjoni tiegħek.">
 
-<sub>Il-medda ta’ Node.js ġejja minn <code>engines.node</code> f’<a href="package.json">package.json</a>. Mingħajr password għad-dashboard ma tistax iżżid providers waqt is-setup. Setup tal-għodda manwalment: <a href="docs/guides/CLI-INTEGRATIONS.md">Integrazzjonijiet CLI</a>.</sub>
+<sub>Il-medda ta’ Node.js ġejja minn <code>engines.node</code> f’<a href="../../../package.json">package.json</a>. Mingħajr password għad-dashboard ma tistax iżżid providers waqt is-setup. Setup tal-għodda manwalment: <a href="docs/guides/CLI-INTEGRATIONS.md">Integrazzjonijiet CLI</a>.</sub>
 
 **L-ewwel talba**
 
@@ -1185,6 +1250,8 @@ Uża dawn biss għal klijenti li ma jistgħux iżidu `Authorization: Bearer ...`
 <br/>
 
 <br/>
+
+<a id="more-install-methods--docker-source-pnpm-arch"></a>
 
 ## Aktar metodi ta' installazzjoni — Docker, kodiċi tas-sors, pnpm, Arch
 
@@ -1278,9 +1345,9 @@ podman compose --profile base up -d --build
 ```
 
 Fuq macOS jew Windows, Podman juża Podman Machine remot: aqbeż `podman unshare` u
-segwi l-[gwida tad-direttorju tad-dejta speċifika għat-topoloġija](contrib/podman/README.md#data-directory-permissions-by-topology).
+segwi l-[gwida tad-direttorju tad-dejta speċifika għat-topoloġija](../../../contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Gwida ta' Podman](contrib/podman/README.md) — builds ta' Compose, Podman Machine, u
+📖 [Gwida ta' Podman](../../../contrib/podman/README.md) — builds ta' Compose, Podman Machine, u
 setup ta' Linux/systemd Quadlet.
 
 **Żvilupp lokali**
@@ -1295,7 +1362,11 @@ istess proċess fuq port wieħed, għalhekk bħalissa m'hemm l-ebda pakkett sepa
 
 <br/>
 
+<a id="omniroute-in-action"></a>
+
 # OmniRoute fl-Azzjoni
+
+<a id="video-guides"></a>
 
 ## Gwidi bil-vidjow
 
@@ -1357,12 +1428,12 @@ It-titli u l-kliem ta’ deskrizzjoni tal-ħallieqa huma tagħhom. Xi wħud iwie
 
 | <img width="2000" height="0" alt=""> Pjattaforma |   Vidjows | Veduti magħrufa |
 | ------------------------------------------------ | --------: | --------------: |
-| YouTube                                          |     2,221 |      15,629,909 |
-| Instagram                                        |       613 |      17,481,636 |
-| TikTok                                           |       687 |      11,554,438 |
-| **Total**                                        | **3,521** |  **44,665,983** |
+| YouTube                                          |     2,528 |      17,527,377 |
+| Instagram                                        |       675 |      18,210,203 |
+| TikTok                                           |       825 |      13,668,846 |
+| **Total**                                        | **4,028** |  **49,406,426** |
 
-Stampa tal-2026-12-04: **3,521 vidjow uniku** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 veduta magħrufa**, **2,129 kanal u profil**. Id-duplikati jingħaqdu skont il-URL kanoniku, filwaqt li jinżamm l-ogħla għadd; il-vidjows li għad m’għandhomx għadd ta’ veduti ma jingħaddux. Il-ħinijiet tal-ġbir ivarjaw skont il-pjattaforma.
+Stampa tal-2026-12-23: **4,028 vidjow uniku** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 veduta magħrufa**, **2,481 kanal u profil**. Id-duplikati jingħaqdu skont il-URL kanoniku, filwaqt li jinżamm l-ogħla għadd; il-vidjows li għad m’għandhomx għadd ta’ veduti ma jingħaddux. Il-ħinijiet tal-ġbir ivarjaw skont il-pjattaforma.
 
 ### Jekk għamilt vidjow
 
@@ -1373,6 +1444,8 @@ Stampa tal-2026-12-04: **3,521 vidjow uniku** (YouTube 2,221 · TikTok 687 · In
 <br/>
 
 <div align="center">
+
+<a id="community--help"></a>
 
 # Komunità u Għajnuna
 
@@ -1400,19 +1473,21 @@ Stampa tal-2026-12-04: **3,521 vidjow uniku** (YouTube 2,221 · TikTok 687 · In
 <br/>
 <br/>
 
+<a id="tech-stack"></a>
+
 ## Munzell teknoloġiku
 
-Dak li nbena bih OmniRoute, kif iddikjarat f’[`package.json`](package.json) fuq `release/v3.8.55`.
+Dak li nbena bih OmniRoute, kif iddikjarat f’[`package.json`](../../../package.json) fuq `release/v3.8.56`.
 
 <table>
   <tr><th align="left">Saff</th><th align="left">Teknoloġija</th></tr>
-  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x minn 22.22.2, u 24.x sa 26.x). Bun 1.4.2 huwa ffissat biss biex iħaddem ftit skripts tal-bini u mogħdija ta’ kompatibbiltà bl-aħjar sforz; mhuwiex runtime appoġġjat</td></tr>
+  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x minn 22.22.2, u 24.x sa 26.x). Bun 1.4.5 huwa ffissat biss biex iħaddem ftit skripts tal-bini u mogħdija ta’ kompatibbiltà bl-aħjar sforz; mhuwiex runtime appoġġjat</td></tr>
   <tr><td nowrap><b>Lingwa</b></td><td>TypeScript 6 għall-app u għall-magna tal-istreaming (<code>src/</code> u <code>open-sse/</code>); is-CLI <code>omniroute</code> f’<code>bin/</code> huwa JavaScript ta’ ES-module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, bil-Kit tal-UI Keak CI inkluż fil-bejjiegħ (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Bażi tad-dejta</b></td><td>SQLite b’ġurnaling WAL permezz ta’ better-sqlite3, b’katina ta’ alternattivi għas-sewwieq — 178 modulu f’<code>src/lib/db/</code>, 281 migrazzjoni</td></tr>
+  <tr><td nowrap><b>Bażi tad-dejta</b></td><td>SQLite b’WAL journaling permezz ta’ better-sqlite3, b’katina ta’ fallback tas-sewwieqa — 178-il modulu f’<code>src/lib/db/</code>, 281-il migrazzjoni</td></tr>
   <tr><td nowrap><b>Memorja</b></td><td>Tiftix full-text SQLite FTS5 + embeddings vettorjali kkwantizzati għal int8 b’dekadenza ttajpjata; Qdrant mhux obbligatorju</td></tr>
   <tr><td nowrap><b>Skemi</b></td><td>Zod 4 — kuntratti tal-API u validazzjoni tal-input/output tal-għodod MCP</td></tr>
-  <tr><td nowrap><b>Protokolli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 għodda) + A2A v0.3 (JSON-RPC 2.0 + SSE) b’kompatibbiltà tal-klijent A2A v1.0</td></tr>
+  <tr><td nowrap><b>Protokolli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 għodda) + A2A v0.3 (JSON-RPC 2.0 + SSE) b’kompatibbiltà tal-klijent A2A v1.0</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + pont WebSocket (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Kompressjoni</b></td><td>15-il magna integrata, inklużi RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT b’mod awtomatiku), headroom u OmniGlyph</td></tr>
   <tr><td nowrap><b>Awten&zwj;tikazzjoni &amp; sigurtà</b></td><td>OAuth 2.0 (PKCE) + JWT + ċwievet API + awtentikazzjoni MCP b’ambitu ristrett · Entra ID, OIDC u aċċess b’TOTP mhux obbligatorji · AES-256-GCM waqt il-ħażna · DOMPurify</td></tr>
@@ -1427,13 +1502,15 @@ Dak li nbena bih OmniRoute, kif iddikjarat f’[`package.json`](package.json) fu
 
 <br/>
 
+<a id="documentation"></a>
+
 ## Dokumentazzjoni
 
-Kull fajl Markdown f’[`docs/`](docs/) barra mit-traduzzjonijiet huwa marbut hawn taħt, flimkien mad-dokumenti li jinsabu f’postijiet oħra fir-repożitorju (il-gwida għall-kontributuri, il-changelog, ir-README tal-pakketti, u l-fajl OpenAPI). L-indiċi li jista’ jitfittex jinsab f’[`docs/README.md`](docs/README.md). It-traduzzjonijiet f’66 lingwa jinsabu f’[`docs/i18n/`](docs/i18n/README.md).
+Kull fajl Markdown f’[`docs/`](docs/) barra mit-traduzzjonijiet huwa marbut hawn taħt, flimkien mad-dokumenti li jinsabu f’postijiet oħra fir-repożitorju (il-gwida għall-kontributuri, il-changelog, ir-README tal-pakketti, u l-fajl OpenAPI). L-indiċi li jista’ jitfittex jinsab f’[`docs/README.md`](../../README.md). It-traduzzjonijiet f’66 lingwa jinsabu f’[`docs/i18n/`](../README.md).
 
 | Jekk int…                                                 | <img width="2000" height="0" alt=""> Aqra l-ewwel                 | Imbagħad ibbrawżja                  |
 | --------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------- |
-| għadek kif bdejt tuża OmniRoute                           | [Indiċi tad-dokumentazzjoni](docs/README.md)                      | [13-il dokument](#docs-start)       |
+| għadek kif bdejt tuża OmniRoute                           | [Indiċi tad-dokumentazzjoni](../../README.md)                     | [13-il dokument](#docs-start)       |
 | qed tinstalla jew topera server                           | [Gwida Docker](docs/guides/DOCKER_GUIDE.md)                       | [24 dokument](#docs-deploy)         |
 | trid tikkontrolla kif jiġu rrottati t-talbiet             | [Magna Auto-Combo](docs/routing/AUTO-COMBO.md)                    | [20 dokument](#docs-routing)        |
 | trid issegwi l-infiq u l-kwota                            | [Traċċar tal-ispejjeż u l-infiq](docs/guides/COST_TRACKING.md)    | [10 dokumenti](#docs-usage)         |
@@ -1446,9 +1523,11 @@ Kull fajl Markdown f’[`docs/`](docs/) barra mit-traduzzjonijiet huwa marbut ha
 | qed tirrevedi s-sigurtà                                   | [Politika tas-sigurtà](SECURITY.md)                               | [17-il dokument](#docs-security)    |
 | trid tifhem il-kodiċi                                     | [Arkitettura](docs/architecture/ARCHITECTURE.md)                  | [10 dokumenti](#docs-internals)     |
 | trid tikkontribwixxi                                      | [Kontribut](CONTRIBUTING.md)                                      | [25 dokument](#docs-project)        |
-| qed tfittex noti dwar l-assi                              | [Ikoni tal-bnadar](docs/assets/flags/README.md)                   | [Dokument wieħed](#docs-records)    |
+| qed tfittex noti dwar l-assi                              | [Ikoni tal-bnadar](../../assets/flags/README.md)                  | [Dokument wieħed](#docs-records)    |
 
 <a id="docs-start"></a>
+
+<a id="if-you-are-new-to-omniroute"></a>
 
 ### Jekk għadek kif bdejt tuża OmniRoute
 
@@ -1456,13 +1535,13 @@ Installa, ikkonnettja l-ewwel fornitur u sir familjari mad-dashboard. Suġġett:
 
 | Dokument                                                                          | <img width="2000" height="0" alt=""> X’jispjega                                                        | Fajl                                       |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| [Indiċi tad-dokumentazzjoni](docs/README.md)                                      | Indiċi navigabbli tas-sett kollu tad-dokumentazzjoni, miġbur skont l-għan                              | `docs/README.md`                           |
+| [Indiċi tad-dokumentazzjoni](../../README.md)                                     | Indiċi navigabbli tas-sett kollu tad-dokumentazzjoni, miġbur skont l-għan                              | `docs/README.md`                           |
 | [Gwida għall-bidu malajr](docs/getting-started/QUICK-START.md)                    | Installa, ikkonnettja fornitur eliġibbli u qabbad l-IDE tiegħek ma’ OmniRoute                          | `docs/getting-started/QUICK-START.md`      |
 | [Gwida għall-fornituri](docs/getting-started/PROVIDERS-GUIDE.md)                  | X’inhu fornitur u kif tikkonnettja mudelli tal-AI ma’ OmniRoute                                        | `docs/getting-started/PROVIDERS-GUIDE.md`  |
 | [Gwida għall-pjanijiet b’xejn](docs/getting-started/FREE-TIERS-GUIDE.md)          | Kif jaħdem l-aċċess b’xejn tal-fornituri u kif tikkombinah b’mod responsabbli                          | `docs/getting-started/FREE-TIERS-GUIDE.md` |
 | [Gwida Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)                      | Introduzzjoni għall-bidu biex tħalli lil OmniRoute jagħżel il-mudell għal kull talba                   | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
 | [Fornituri permezz tal-cookies tal-web](docs/getting-started/WEB-COOKIE-GUIDE.md) | Uża servizz tal-AI permezz tas-sessjoni eżistenti tal-browser tiegħek minflok API key                  | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Gwida għall-hosting proprju](docs/getting-started/SELF_HOST_GUIDE.md)            | Installazzjoni self-hosted f’ħames minuti b’Docker Compose                                             | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Gwida għall-hosting proprju](../../getting-started/SELF_HOST_GUIDE.md)           | Installazzjoni self-hosted f’ħames minuti b’Docker Compose                                             | `docs/getting-started/SELF_HOST_GUIDE.md`  |
 | [Gwida għall-utent](docs/guides/USER_GUIDE.md)                                    | Fornituri, combos, integrazzjoni tal-CLI u installazzjoni                                              | `docs/guides/USER_GUIDE.md`                |
 | [Gwida tas-setup](docs/guides/SETUP_GUIDE.md)                                     | Kull metodu ta’ installazzjoni, konfigurazzjoni tal-għodda CLI, setup ta’ MCP/A2A u rfinar tal-timeout | `docs/guides/SETUP_GUIDE.md`               |
 | [Gallerija tal-karatteristiċi](docs/guides/FEATURES.md)                           | Żjara viżiva f’kull sezzjoni tad-dashboard                                                             | `docs/guides/FEATURES.md`                  |
@@ -1472,6 +1551,8 @@ Installa, ikkonnettja l-ewwel fornitur u sir familjari mad-dashboard. Suġġett:
 
 <a id="docs-deploy"></a>
 
+<a id="if-you-are-deploying-or-operating-a-server"></a>
+
 ### Jekk qed tinstalla jew topera server
 
 Mexxi OmniRoute fuq laptop, VPS, pjattaforma tal-kontejners jew telefon, u kkonfigurah. Suġġett: **Installazzjoni, skjerament u konfigurazzjoni**.
@@ -1479,20 +1560,20 @@ Mexxi OmniRoute fuq laptop, VPS, pjattaforma tal-kontejners jew telefon, u kkonf
 | <img width="2000" height="0" alt=""> Dokument                                      | Dak li jispjega                                                                               | Fajl                                      |
 | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | [Gwida ta' Docker](docs/guides/DOCKER_GUIDE.md)                                    | Docker run, profili ta' Compose, HTTPS ta' Caddy, tunnels u tags tal-immaġni                  | `docs/guides/DOCKER_GUIDE.md`             |
-| [Gwida ta' Podman](contrib/podman/README.md)                                       | Podman compose u integrazzjoni ta' Quadlet ma' systemd, noti dwar SELinux                     | `contrib/podman/README.md`                |
-| [Pakkett għal Linux VPS mingħajr GUI](contrib/vps/README.md)                       | Mexxi l-immaġni ppubblikata tas-server fuq Linux VPS mingħajr id-desktop                      | `contrib/vps/README.md`                   |
-| [Għodod ta' għajnuna għal Windows](contrib/windows/README.md)                      | Scripts li jitħaddmu bi klikk doppja biex tmexxi OmniRoute minn checkout tas-sors ta' Windows | `contrib/windows/README.md`               |
+| [Gwida ta' Podman](../../../contrib/podman/README.md)                              | Podman compose u integrazzjoni ta' Quadlet ma' systemd, noti dwar SELinux                     | `contrib/podman/README.md`                |
+| [Pakkett għal Linux VPS mingħajr GUI](../../../contrib/vps/README.md)              | Mexxi l-immaġni ppubblikata tas-server fuq Linux VPS mingħajr id-desktop                      | `contrib/vps/README.md`                   |
+| [Għodod ta' għajnuna għal Windows](../../../contrib/windows/README.md)             | Scripts li jitħaddmu bi klikk doppja biex tmexxi OmniRoute minn checkout tas-sors ta' Windows | `contrib/windows/README.md`               |
 | [Skjerament ta' VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                               | Skjerament ta' VM + nginx + Cloudflare, mill-bidu sat-tmiem                                   | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
 | [Skjerament fuq Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                       | Skjera fuq Fly.io b'ħażna persistenti                                                         | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Skjerament fuq Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)               | Overlays ta' Kustomize għal k3s u k8s, flimkien ma' chart ta' Helm                            | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Modalità mingħajr GUI](docs/guides/HEADLESS.md)                                   | Mexxi biss il-proxy `/v1/*` mingħajr id-dashboard                                             | `docs/guides/HEADLESS.md`                 |
+| [Skjerament fuq Kubernetes](../../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)              | Overlays ta' Kustomize għal k3s u k8s, flimkien ma' chart ta' Helm                            | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Modalità mingħajr GUI](../../guides/HEADLESS.md)                                  | Mexxi biss il-proxy `/v1/*` mingħajr id-dashboard                                             | `docs/guides/HEADLESS.md`                 |
 | [Gwida tad-desktop Electron](docs/guides/ELECTRON_GUIDE.md)                        | App tad-desktop għal Windows, macOS u Linux                                                   | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Sors tal-app Electron](electron/README.md)                                        | Kif jinbena u jiġi ppakkjat il-wrapper tad-desktop                                            | `electron/README.md`                      |
+| [Sors tal-app Electron](../../../electron/README.md)                               | Kif jinbena u jiġi ppakkjat il-wrapper tad-desktop                                            | `electron/README.md`                      |
 | [Gwida ta' Termux](docs/guides/TERMUX_GUIDE.md)                                    | Mexxi OmniRoute bħala server mingħajr GUI fuq Android                                         | `docs/guides/TERMUX_GUIDE.md`             |
 | [Gwida tal-PWA](docs/guides/PWA_GUIDE.md)                                          | Installa d-dashboard bħala Progressive Web App                                                | `docs/guides/PWA_GUIDE.md`                |
-| [Ollama lokali + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)                       | OmniRoute f'Docker b'Ollama jaħdem fuq il-host                                                | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)                          | Uża Docker Model Runner bħala provider lokali                                                 | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Kontenitur bi browser-login](docker/vnc-browser/README.md)                        | Browser iżolat għal providers li jeħtieġu login interattiv fuq il-web                         | `docker/vnc-browser/README.md`            |
+| [Ollama lokali + Docker](../../guides/LOCAL_OLLAMA_DOCKER.md)                      | OmniRoute f'Docker b'Ollama jaħdem fuq il-host                                                | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](../../guides/DOCKER_MODEL_RUNNER.md)                         | Uża Docker Model Runner bħala provider lokali                                                 | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Kontenitur bi browser-login](../../../docker/vnc-browser/README.md)               | Browser iżolat għal providers li jeħtieġu login interattiv fuq il-web                         | `docker/vnc-browser/README.md`            |
 | [Modalità remota](docs/guides/REMOTE-MODE.md)                                      | Ikkontrolla OmniRoute remot mill-CLI tal-laptop tiegħek b'tokens b'ambitu ristrett            | `docs/guides/REMOTE-MODE.md`              |
 | [Gwida tat-tunnels](docs/ops/TUNNELS_GUIDE.md)                                     | Esponi s-server lokali pubblikament permezz ta' tunnels                                       | `docs/ops/TUNNELS_GUIDE.md`               |
 | [Konfigurazzjoni ta' Redis għall-produzzjoni](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Redis mhux obbligatorju għal caches, affinity u setups b'istanzi multipli                     | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
@@ -1501,38 +1582,42 @@ Mexxi OmniRoute fuq laptop, VPS, pjattaforma tal-kontejners jew telefon, u kkonf
 | [Varjabbli tal-ambjent](docs/reference/ENVIRONMENT.md)                             | Kull varjabbli ta' `.env` u l-valur awtomatiku tagħha                                         | `docs/reference/ENVIRONMENT.md`           |
 | [Feature Flags](docs/reference/FEATURE_FLAGS.md)                                   | Toggles tar-runtime u kif tibdilhom                                                           | `docs/reference/FEATURE_FLAGS.md`         |
 | [Awtentikazzjoni tal-ġestjoni](docs/guides/MANAGEMENT-AUTH.md)                     | L-erba' familji ta' kredenzjali li jistgħu jawtorizzaw ir-rotot tal-ġestjoni                  | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [Gwida tal-i18n](docs/guides/I18N.md)                                              | Appoġġ għal 67 lingwa, proċess tat-traduzzjoni u RTL                                          | `docs/guides/I18N.md`                     |
+| [Gwida tal-i18n](../../guides/I18N.md)                                             | Appoġġ għal 67 lingwa, proċess tat-traduzzjoni u RTL                                          | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
+
+<a id="if-you-want-to-control-how-requests-are-routed"></a>
 
 ### Jekk trid tikkontrolla kif jiġu indirizzati t-talbiet
 
 Kombinazzjonijiet, strateġiji, fallbacks u t-tliet mekkaniżmi tar-reżiljenza. Suġġett: **Routing, kombinazzjonijiet u reżiljenza**.
 
-| <img width="2000" height="0" alt=""> Dokument                                               | X'wie jwieġeb                                                                                | Fajl                                            |
-| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Magna Auto-Combo](docs/routing/AUTO-COMBO.md)                                              | Fatturi ta' punteġġ, strateġiji, pakketti tal-modalità u awto-riparazzjoni                   | `docs/routing/AUTO-COMBO.md`                    |
-| [Rotot ibbażat l-ewwel fuq l-abbonament](docs/routing/SUBSCRIPTION_LADDER.md)               | Nippreferu konnessjonijiet inklużi fil-pjan qabel dawk imħallsa                              | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                        | Tirrifjuta kwalunkwe destinazzjoni li ma tkunx ivverifikata bħala b'xejn                     | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Magna tal-Qsim tal-Kwota](docs/routing/QUOTA_SHARE.md)                                     | Taqsam il-kwota bbażata fuq il-ħin ta' kont kondiviż bejn iċ-ċwievet                         | `docs/routing/QUOTA_SHARE.md`                   |
-| [Preferenza tal-konnessjoni biċ-ċavetta API](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | Tgħaddi kull proġett għall-kont primarju tiegħu b'kont ta' riżerva                           | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Lista ta' permess/ċaħda tal-espożizzjoni tal-mudelli](docs/routing/MODEL_EXPOSURE_LIST.md) | Tagħżel liema mudelli tirreklama `/v1/models`                                                | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Intelliġenza tal-Mudelli](docs/routing/MODEL_INTELLIGENCE.md)                              | Sinjal tal-kwalità ELO minn sorsi kollettivi użat mir-routing                                | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Routing tar-Raġunament](docs/routing/REASONING_ROUTING.md)                                 | Regoli li jidderieġu skont il-ħtiġijiet tar-raġunament                                       | `docs/routing/REASONING_ROUTING.md`             |
-| [Riproduzzjoni tar-Raġunament](docs/routing/REASONING_REPLAY.md)                            | Tirriproduċi l-kontenut tar-raġunament lill-fornituri li jeħtieġuh f'dawriet ta' segwitu     | `docs/routing/REASONING_REPLAY.md`              |
-| [Routing deterministiku](docs/routing/DETERMINISTIC_ROUTING.md)                             | Strateġiji deterministiċi għad-dħul self-hosted                                              | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Dħul OpenAI self-hosted](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)                         | Jidderieġi `/v1/chat/completions` lejn is-servers tiegħek kompatibbli ma' OpenAI             | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Dawriet vojta validi](docs/routing/EMPTY_TURNS.md)                                         | Kif jiġu ppreservati d-dawriet tal-assistent mingħajr test viżibbli                          | `docs/routing/EMPTY_TURNS.md`                   |
-| [Modalità tal-Kaos](docs/guides/CHAOS-MODE.md)                                              | Tibgħat kompitu wieħed lil diversi fornituri fl-istess ħin                                   | `docs/guides/CHAOS-MODE.md`                     |
-| [Baġit tal-Ħsieb](docs/guides/THINKING_BUDGET.md)                                           | Tibdel il-parametri tal-ħsieb u tar-raġunament tal-klijent waqt li jintbagħtu lill-fornituri | `docs/guides/THINKING_BUDGET.md`                |
-| [Gwida għar-Reżiljenza](docs/architecture/RESILIENCE_GUIDE.md)                              | Circuit breaker, tkessiħ tal-konnessjoni u mblukkar tal-mudelli                              | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Routing Adattiv](docs/architecture/ADAPTIVE_ROUTING.md)                                    | Avvenimenti tar-routing, feedback tal-kwalità u spjegabbiltà                                 | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Korsiji tad-dħul](docs/architecture/admission-lanes.md)                                    | Iż-żewġ sistemi tal-korsiji, x'jikkontrolla kull waħda u fejn jirrappurtaw                   | `docs/architecture/admission-lanes.md`          |
-| [Politika tar-Routing](docs/OMNIROUTE_ROUTING_POLICY.md)                                    | L-ordni li fiha japplikaw ir-regoli tal-allokazzjoni, tas-saħħa, tal-kwota u tal-latency     | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Failover tal-Fornitur](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                                | Kif jiġu kklassifikati l-ħsarat qabel id-deċiżjonijiet dwar ir-riprova                       | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Trasferiment tal-Allokazzjoni](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                       | L-allokazzjoni kontra l-kwota tal-fornitur                                                   | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> Dokument                                                | X'wie jwieġeb                                                                                | Fajl                                            |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Magna Auto-Combo](docs/routing/AUTO-COMBO.md)                                               | Fatturi ta' punteġġ, strateġiji, pakketti tal-modalità u awto-riparazzjoni                   | `docs/routing/AUTO-COMBO.md`                    |
+| [Rotot ibbażat l-ewwel fuq l-abbonament](docs/routing/SUBSCRIPTION_LADDER.md)                | Nippreferu konnessjonijiet inklużi fil-pjan qabel dawk imħallsa                              | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                         | Tirrifjuta kwalunkwe destinazzjoni li ma tkunx ivverifikata bħala b'xejn                     | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Magna tal-Qsim tal-Kwota](docs/routing/QUOTA_SHARE.md)                                      | Taqsam il-kwota bbażata fuq il-ħin ta' kont kondiviż bejn iċ-ċwievet                         | `docs/routing/QUOTA_SHARE.md`                   |
+| [Preferenza tal-konnessjoni biċ-ċavetta API](../../routing/API_KEY_CONNECTION_PREFERENCE.md) | Tgħaddi kull proġett għall-kont primarju tiegħu b'kont ta' riżerva                           | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Lista ta' permess/ċaħda tal-espożizzjoni tal-mudelli](docs/routing/MODEL_EXPOSURE_LIST.md)  | Tagħżel liema mudelli tirreklama `/v1/models`                                                | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Intelliġenza tal-Mudelli](../../routing/MODEL_INTELLIGENCE.md)                              | Sinjal tal-kwalità ELO minn sorsi kollettivi użat mir-routing                                | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Routing tar-Raġunament](docs/routing/REASONING_ROUTING.md)                                  | Regoli li jidderieġu skont il-ħtiġijiet tar-raġunament                                       | `docs/routing/REASONING_ROUTING.md`             |
+| [Riproduzzjoni tar-Raġunament](docs/routing/REASONING_REPLAY.md)                             | Tirriproduċi l-kontenut tar-raġunament lill-fornituri li jeħtieġuh f'dawriet ta' segwitu     | `docs/routing/REASONING_REPLAY.md`              |
+| [Routing deterministiku](../../routing/DETERMINISTIC_ROUTING.md)                             | Strateġiji deterministiċi għad-dħul self-hosted                                              | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Dħul OpenAI self-hosted](../../routing/SELF_HOSTED_OPENAI_ENTRY.md)                         | Jidderieġi `/v1/chat/completions` lejn is-servers tiegħek kompatibbli ma' OpenAI             | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Dawriet vojta validi](../../routing/EMPTY_TURNS.md)                                         | Kif jiġu ppreservati d-dawriet tal-assistent mingħajr test viżibbli                          | `docs/routing/EMPTY_TURNS.md`                   |
+| [Modalità tal-Kaos](docs/guides/CHAOS-MODE.md)                                               | Tibgħat kompitu wieħed lil diversi fornituri fl-istess ħin                                   | `docs/guides/CHAOS-MODE.md`                     |
+| [Baġit tal-Ħsieb](docs/guides/THINKING_BUDGET.md)                                            | Tibdel il-parametri tal-ħsieb u tar-raġunament tal-klijent waqt li jintbagħtu lill-fornituri | `docs/guides/THINKING_BUDGET.md`                |
+| [Gwida għar-Reżiljenza](docs/architecture/RESILIENCE_GUIDE.md)                               | Circuit breaker, tkessiħ tal-konnessjoni u mblukkar tal-mudelli                              | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Routing Adattiv](docs/architecture/ADAPTIVE_ROUTING.md)                                     | Avvenimenti tar-routing, feedback tal-kwalità u spjegabbiltà                                 | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Korsiji tad-dħul](docs/architecture/admission-lanes.md)                                     | Iż-żewġ sistemi tal-korsiji, x'jikkontrolla kull waħda u fejn jirrappurtaw                   | `docs/architecture/admission-lanes.md`          |
+| [Politika tar-Routing](docs/OMNIROUTE_ROUTING_POLICY.md)                                     | L-ordni li fiha japplikaw ir-regoli tal-allokazzjoni, tas-saħħa, tal-kwota u tal-latency     | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Failover tal-Fornitur](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                                 | Kif jiġu kklassifikati l-ħsarat qabel id-deċiżjonijiet dwar ir-riprova                       | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Trasferiment tal-Allokazzjoni](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                        | L-allokazzjoni kontra l-kwota tal-fornitur                                                   | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
+
+<a id="if-you-want-to-track-spend-and-quota"></a>
 
 ### Jekk trid issegwi l-infiq u l-kwota
 
@@ -1542,58 +1627,62 @@ Stima tal-ispejjeż, traċċar tal-kwota, baġits tat-tim u dejta tal-livell b'x
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------ |
 | [Traċċar tal-Ispejjeż u n-Nefqa](docs/guides/COST_TRACKING.md)                       | Kif tiġi stmata, irreġistrata u rrappurtata l-ispiża tat-talbiet                      | `docs/guides/COST_TRACKING.md`             |
 | [Użu, Kwota u Nefqa](docs/guides/USAGE_QUOTA_GUIDE.md)                               | Analiżi tal-użu, karti tal-kwota u limiti għal kull ċavetta                           | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Ċentri tal-Ispejjeż tat-Tim](docs/guides/TEAM_COST_CENTERS.md)                      | Raggruppa ċ-ċwievet taħt sid wieħed tal-kontijiet b’baġits kondiviżi                  | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Mudelli taċ-Ċwievet](docs/guides/KEY-TEMPLATES.md)                                  | Snapshots riutilizzabbli u mingħajr sigrieti tas-settings taċ-ċavetta tal-API         | `docs/guides/KEY-TEMPLATES.md`             |
-| [Rappurtar tal-inputs fil-cache](docs/ops/CACHED_INPUT_REPORTING.md)                 | Kif jintwerew it-tokens moqrija mill-cache fl-analiżi                                 | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Ċentri tal-Ispejjeż tat-Tim](../../guides/TEAM_COST_CENTERS.md)                     | Raggruppa ċ-ċwievet taħt sid wieħed tal-kontijiet b’baġits kondiviżi                  | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Mudelli taċ-Ċwievet](../../guides/KEY-TEMPLATES.md)                                 | Snapshots riutilizzabbli u mingħajr sigrieti tas-settings taċ-ċavetta tal-API         | `docs/guides/KEY-TEMPLATES.md`             |
+| [Rappurtar tal-inputs fil-cache](../../ops/CACHED_INPUT_REPORTING.md)                | Kif jintwerew it-tokens moqrija mill-cache fl-analiżi                                 | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetrija tal-Kwota](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                           | Telemetrija tal-kwota tal-fornitur meta mqabbla mal-kontabbiltà                       | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Livelli Ħielsa u Baġit ta’ Tokens Ħielsa](docs/reference/FREE_TIERS.md)             | 26-il pool bi kwota ppubblikata u 296 ringiela tal-katalgu b’aċċess b’xejn            | `docs/reference/FREE_TIERS.md`             |
+| [Livelli Ħielsa u Baġit ta’ Tokens Ħielsa](docs/reference/FREE_TIERS.md)             | 34-il pool bi kwota ppubblikata u 369 ringiela tal-katalgu b’aċċess b’xejn            | `docs/reference/FREE_TIERS.md`             |
 | [Klassifiki tal-Fornituri Ħielsa](docs/guides/FREE_PROVIDER_RANKINGS.md)             | Klassifiki Arena ELO u affidabbiltà bbażata fuq traffiku reali għall-fornituri ħielsa | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitoraġġ u Osservabbiltà](docs/ops/MONITORING_GUIDE.md)                           | Endpoints tal-istat, metriċi u logs                                                   | `docs/ops/MONITORING_GUIDE.md`             |
 | [Navigazzjoni tal-Monitoraġġ u l-Ispejjeż](docs/architecture/MONITORING_SECTIONS.md) | Struttura tal-paġni tal-monitoraġġ u tal-ispejjeż                                     | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
+<a id="if-you-are-connecting-a-specific-provider"></a>
+
 ### Jekk qed tikkonnettja ma’ fornitur speċifiku
 
 Katalgu tal-fornituri flimkien ma’ gwidi għall-fornituri b’setup speċjali. Suġġett: **Fornituri**.
 
-| <img width="2000" height="0" alt=""> Dokument                                       | X'jispjega                                                                            | Fajl                                               |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Referenza tal-Provider](docs/reference/PROVIDER_REFERENCE.md)                      | Katalgu ġġenerat ta' kull provider irreġistrat                                        | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Providers imneħħija](docs/reference/REMOVED_PROVIDERS.md)                          | Providers imneħħija fuq talba tal-operatur tagħhom                                    | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Manifest tal-Plugin tal-Provider](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)      | Manifest tal-kapaċitajiet tal-provider kompatibbli ma' JSON                           | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                                | Ipprovdi mudelli Claude permezz ta' kont Claude Code                                  | `docs/providers/CLAUDE_CODE.md`                    |
-| [Token tas-setup ta' Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)        | Ikkonnettja b'token `claude setup-token`                                              | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                          | Talbiet f'format OpenAI permezz ta' sessjoni awtentikata ta' claude.ai                | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                | Ibgħat turns ta' Codex Responses permezz ta' ChatGPT Web                              | `docs/providers/CHATGPT_WEB.md`                    |
-| [Profil CDP persistenti ta' ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Erġa' uża profil persistenti ta' Chrome DevTools                                      | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Provider Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)               | Iż-żewġ modi kif tuża OpenAI Codex permezz ta' OmniRoute                              | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                  | Provider sperimentali ta' Copilot u l-limitazzjonijiet tal-politika tiegħu            | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                             | Talbiet f'format OpenAI permezz ta' Microsoft 365 Copilot                             | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API key u CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                    | Poġġi Cursor wara OmniRoute mingħajr sessjoni IDE                                     | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor f'Docker](docs/providers/CURSOR-DOCKER.md)                                  | Setup tal-provider Cursor meta OmniRoute jaħdem f'kontejner                           | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Ġenerazzjoni tal-immaġini f'Cursor](docs/providers/CURSOR_IMAGE.md)                | Immaġini tal-pjan Cursor fuq `/v1/images/generations`                                 | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed f'Docker](docs/providers/ZED-DOCKER.md)                                        | Importazzjoni tal-kont Zed meta OmniRoute jaħdem f'kontejner                          | `docs/providers/ZED-DOCKER.md`                     |
-| [Introduzzjoni għal Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)             | Ikkonnettja kontijiet Google One AI (Antigravity)                                     | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Setup ta' Kiro](docs/guides/KIRO_SETUP.md)                                         | Żid kontijiet ta' Kiro (assistent għall-ipprogrammar ospitat minn AWS)                | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                        | Ikkonfigura r-relay ta' AgentRouter kompatibbli ma' Anthropic                         | `docs/providers/AGENTROUTER.md`                    |
-| [Familji Alibaba u Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)          | Kif jinqasmu l-familji tal-providers Alibaba u Qwen                                   | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                  | Ibgħat it-traffiku permezz tal-endpoints Azure, LMSYS u Perplexity ta' ChatPlayground | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                        | Gateway ospitat esternament kompatibbli ma' OpenAI                                    | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                      | Ibgħat iċ-chat permezz tal-gateway tal-abbonament ġestit ta' MiniMax                  | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate u Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                      | Providers taċ-chat miżjuda mid-direttorju Free-LLM                                    | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Midja Grok Build OAuth](docs/providers/grok-cli-media.md)                          | Immaġini, vidjo u diskors permezz ta' konnessjoni Grok Build                          | `docs/providers/grok-cli-media.md`                 |
-| [Ġenerazzjoni tal-immaġini Grok](docs/guides/GROK_IMAGES.md)                        | Immaġini Grok fuq `/v1/images/generations`                                            | `docs/guides/GROK_IMAGES.md`                       |
-| [Input tal-immaġini ZCode](docs/ops/ZCODE_IMAGES.md)                                | Blokok nattivi tal-immaġini għall-eżekutur ZCode                                      | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                  | Ħaddem ir-runtime real ta’ Claude Code permezz tal-endpoint Anthropic ta’ OmniRoute   | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                                  | APIs multimodali tal-mudelli fal li jeħtieġu l-għażla espliċita                       | `docs/integrations/FAL_NATIVE.md`                  |
-| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                             | Ikkonnettja endpoints JSON li ma jużawx il-format OpenAI                              | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)                   | Oħloq ħafna konnessjonijiet biċ-ċavetta API minn fajl wieħed                          | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)             | Żomm is-sessjonijiet tal-fornituri web sinkronizzati                                  | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)                     | Estensjoni ta’ Chrome u bridge loopback li jissinkronizza l-cookies tas-sessjonijiet  | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                          | `omniroute models test-add` qabel ma żżid mudell                                      | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> Dokument                                        | X'jispjega                                                                            | Fajl                                               |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Referenza tal-Provider](docs/reference/PROVIDER_REFERENCE.md)                       | Katalgu ġġenerat ta' kull provider irreġistrat                                        | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Providers imneħħija](docs/reference/REMOVED_PROVIDERS.md)                           | Providers imneħħija fuq talba tal-operatur tagħhom                                    | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Manifest tal-Plugin tal-Provider](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)       | Manifest tal-kapaċitajiet tal-provider kompatibbli ma' JSON                           | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](../../providers/CLAUDE_CODE.md)                                | Ipprovdi mudelli Claude permezz ta' kont Claude Code                                  | `docs/providers/CLAUDE_CODE.md`                    |
+| [Token tas-setup ta' Claude Code](../../providers/CLAUDE_CODE_SETUP_TOKEN.md)        | Ikkonnettja b'token `claude setup-token`                                              | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                           | Talbiet f'format OpenAI permezz ta' sessjoni awtentikata ta' claude.ai                | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                 | Ibgħat turns ta' Codex Responses permezz ta' ChatGPT Web                              | `docs/providers/CHATGPT_WEB.md`                    |
+| [Profil CDP persistenti ta' ChatGPT Web](../../guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Erġa' uża profil persistenti ta' Chrome DevTools                                      | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Provider Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)                | Iż-żewġ modi kif tuża OpenAI Codex permezz ta' OmniRoute                              | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](../../providers/GITHUB-COPILOT.md)                                  | Provider sperimentali ta' Copilot u l-limitazzjonijiet tal-politika tiegħu            | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                              | Talbiet f'format OpenAI permezz ta' Microsoft 365 Copilot                             | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API key u CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                     | Poġġi Cursor wara OmniRoute mingħajr sessjoni IDE                                     | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor f'Docker](docs/providers/CURSOR-DOCKER.md)                                   | Setup tal-provider Cursor meta OmniRoute jaħdem f'kontejner                           | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Ġenerazzjoni tal-immaġini f'Cursor](docs/providers/CURSOR_IMAGE.md)                 | Immaġini tal-pjan Cursor fuq `/v1/images/generations`                                 | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed f'Docker](docs/providers/ZED-DOCKER.md)                                         | Importazzjoni tal-kont Zed meta OmniRoute jaħdem f'kontejner                          | `docs/providers/ZED-DOCKER.md`                     |
+| [Introduzzjoni għal Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)              | Ikkonnettja kontijiet Google One AI (Antigravity)                                     | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Setup ta' Kiro](docs/guides/KIRO_SETUP.md)                                          | Żid kontijiet ta' Kiro (assistent għall-ipprogrammar ospitat minn AWS)                | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                         | Ikkonfigura r-relay ta' AgentRouter kompatibbli ma' Anthropic                         | `docs/providers/AGENTROUTER.md`                    |
+| [Familji Alibaba u Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)           | Kif jinqasmu l-familji tal-providers Alibaba u Qwen                                   | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](../../providers/CHATPLAYGROUND.md)                                  | Ibgħat it-traffiku permezz tal-endpoints Azure, LMSYS u Perplexity ta' ChatPlayground | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](../../providers/DEMON_ROUTE.md)                                        | Gateway ospitat esternament kompatibbli ma' OpenAI                                    | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](../../providers/MINIMAX_CODE.md)                                      | Ibgħat iċ-chat permezz tal-gateway tal-abbonament ġestit ta' MiniMax                  | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate u Cerebrium](../../providers/REPLICATE-CEREBRIUM.md)                      | Providers taċ-chat miżjuda mid-direttorju Free-LLM                                    | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Midja Grok Build OAuth](../../providers/grok-cli-media.md)                          | Immaġini, vidjo u diskors permezz ta' konnessjoni Grok Build                          | `docs/providers/grok-cli-media.md`                 |
+| [Ġenerazzjoni tal-immaġini Grok](../../guides/GROK_IMAGES.md)                        | Immaġini Grok fuq `/v1/images/generations`                                            | `docs/guides/GROK_IMAGES.md`                       |
+| [Input tal-immaġini ZCode](../../ops/ZCODE_IMAGES.md)                                | Blokok nattivi tal-immaġini għall-eżekutur ZCode                                      | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                   | Ħaddem ir-runtime real ta’ Claude Code permezz tal-endpoint Anthropic ta’ OmniRoute   | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal native APIs](../../integrations/FAL_NATIVE.md)                                  | APIs multimodali tal-mudelli fal li jeħtieġu l-għażla espliċita                       | `docs/integrations/FAL_NATIVE.md`                  |
+| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                              | Ikkonnettja endpoints JSON li ma jużawx il-format OpenAI                              | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)                    | Oħloq ħafna konnessjonijiet biċ-ċavetta API minn fajl wieħed                          | `docs/providers/CSV-IMPORT.md`                     |
+| [Browser Session Sync extension](../../guides/SESSION-SYNC-EXTENSION.md)             | Żomm is-sessjonijiet tal-fornituri web sinkronizzati                                  | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Session Sync extension source](../../../contrib/session-sync/README.md)             | Estensjoni ta’ Chrome u bridge loopback li jissinkronizza l-cookies tas-sessjonijiet  | `contrib/session-sync/README.md`                   |
+| [Validate a custom model](../../guides/MODEL-VALIDATION.md)                          | `omniroute models test-add` qabel ma żżid mudell                                      | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
+
+<a id="if-you-want-to-save-tokens-or-add-context"></a>
 
 ### Jekk trid tiffranka t-tokens jew iżżid il-kuntest
 
@@ -1615,123 +1704,135 @@ Magni għall-kompressjoni tal-prompts, sorsi tal-kuntest u memorja persistenti. 
 
 <a id="docs-cli"></a>
 
+<a id="if-you-use-a-coding-tool-or-the-omniroute-cli"></a>
+
 ### Jekk tuża għodda tal-kodifikazzjoni jew il-CLI ta’ omniroute
 
 Ikkonfigura CLIs u edituri tal-kodifikazzjoni, u uża l-kmand `omniroute`. Suġġett: **Għodod CLI u aġenti tal-kodifikazzjoni**.
 
-| <img width="2000" height="0" alt=""> Dokument                                     | X’jwieġeb                                                              | Fajl                                          |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------- |
-| [Integrazzjonijiet CLI](docs/guides/CLI-INTEGRATIONS.md)                          | `setup-*`, `configure` u `run` għal kull għodda appoġġjata             | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [Referenza tal-għodod CLI](docs/reference/CLI-TOOLS.md)                           | Noti ta’ setup għal kull għodda għal CLI u edituri tal-kodiċi          | `docs/reference/CLI-TOOLS.md`                 |
-| [Konfigurazzjoni ta’ Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)       | Qabbad Claude Code ma’ OmniRoute lokali jew remot                      | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Konfigurazzjoni ta’ Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)           | Uża Codex CLI ma’ OmniRoute bħala backend tiegħu                       | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [Integrazzjoni ta’ OpenCode](docs/frameworks/OPENCODE.md)                         | Kif OpenCode jaqra l-katalgu ta’ OmniRoute                             | `docs/frameworks/OPENCODE.md`                 |
-| [Plugin OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)                           | Installa u kkonfigura `@omniroute/opencode-plugin-v2`                  | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 package](@omniroute/opencode-plugin-v2/README.md)             | README tal-package għall-plugin OpenCode v2                            | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin package](@omniroute/opencode-plugin/README.md)                   | README tal-package għall-plugin OpenCode v1                            | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider package](@omniroute/opencode-provider/README.md)               | Ġeneratur ta’ konfigurazzjoni legat għal OpenCode                      | `@omniroute/opencode-provider/README.md`      |
-| [Identità tas-sessjoni ta’ OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Kif l-IDs tal-konversazzjonijiet ta’ OpenCode jinżammu bejn dawriet    | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)               | Mudelli OmniRoute fil-picker nattiv ta’ Copilot Chat ta’ VS Code       | `docs/guides/VSCODE-COPILOT.md`               |
-| [Kumpann CLI](docs/guides/CLI-COMPANION.md)                                       | Kumpann tad-dashboard għall-CLI li jippermetti biss l-ikkupjar         | `docs/guides/CLI-COMPANION.md`                |
-| [Katalgu tal-mudelli CLI](docs/guides/CLI-MANUAL-MODELS.md)                       | Aqra l-katalgu u mmaniġġja l-metadejta manwali tal-mudelli mill-CLI    | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [Kuntratti tat-tnedija CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)                  | Manifest kondiviż għall-IDs, it-tnedija u l-konfigurazzjoni tal-CLI    | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [Testijiet smoke tal-CLI](docs/guides/CLI-SMOKE-TESTS.md)                         | Harness iżolat għal CLI tal-kodiċi installati                          | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [Previżjonijiet tal-konfigurazzjoni CLI](docs/security/CLI-CONFIGURATION.md)      | Kif il-previżjonijiet u l-kitbiet tal-konfigurazzjoni jiġu awtorizzati | `docs/security/CLI-CONFIGURATION.md`          |
-| [Token tal-machine-ID tal-CLI](docs/security/CLI_TOKEN.md)                        | Kif il-kmandi CLI jawtentikaw ruħhom mal-API lokali tal-ġestjoni       | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> Dokument                                      | X’jwieġeb                                                              | Fajl                                          |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------- |
+| [Integrazzjonijiet CLI](docs/guides/CLI-INTEGRATIONS.md)                           | `setup-*`, `configure` u `run` għal kull għodda appoġġjata             | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [Referenza tal-għodod CLI](docs/reference/CLI-TOOLS.md)                            | Noti ta’ setup għal kull għodda għal CLI u edituri tal-kodiċi          | `docs/reference/CLI-TOOLS.md`                 |
+| [Konfigurazzjoni ta’ Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)        | Qabbad Claude Code ma’ OmniRoute lokali jew remot                      | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Konfigurazzjoni ta’ Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)            | Uża Codex CLI ma’ OmniRoute bħala backend tiegħu                       | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [Integrazzjoni ta’ OpenCode](docs/frameworks/OPENCODE.md)                          | Kif OpenCode jaqra l-katalgu ta’ OmniRoute                             | `docs/frameworks/OPENCODE.md`                 |
+| [Plugin OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)                            | Installa u kkonfigura `@omniroute/opencode-plugin-v2`                  | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 package](../../../@omniroute/opencode-plugin-v2/README.md)     | README tal-package għall-plugin OpenCode v2                            | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin package](../../../@omniroute/opencode-plugin/README.md)           | README tal-package għall-plugin OpenCode v1                            | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider package](../../../@omniroute/opencode-provider/README.md)       | Ġeneratur ta’ konfigurazzjoni legat għal OpenCode                      | `@omniroute/opencode-provider/README.md`      |
+| [Identità tas-sessjoni ta’ OpenCode](../../reference/OPENCODE-SESSION-IDENTITY.md) | Kif l-IDs tal-konversazzjonijiet ta’ OpenCode jinżammu bejn dawriet    | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)                | Mudelli OmniRoute fil-picker nattiv ta’ Copilot Chat ta’ VS Code       | `docs/guides/VSCODE-COPILOT.md`               |
+| [Kumpann CLI](../../guides/CLI-COMPANION.md)                                       | Kumpann tad-dashboard għall-CLI li jippermetti biss l-ikkupjar         | `docs/guides/CLI-COMPANION.md`                |
+| [Katalgu tal-mudelli CLI](../../guides/CLI-MANUAL-MODELS.md)                       | Aqra l-katalgu u mmaniġġja l-metadejta manwali tal-mudelli mill-CLI    | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [Kuntratti tat-tnedija CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)                   | Manifest kondiviż għall-IDs, it-tnedija u l-konfigurazzjoni tal-CLI    | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [Testijiet smoke tal-CLI](../../guides/CLI-SMOKE-TESTS.md)                         | Harness iżolat għal CLI tal-kodiċi installati                          | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [Previżjonijiet tal-konfigurazzjoni CLI](../../security/CLI-CONFIGURATION.md)      | Kif il-previżjonijiet u l-kitbiet tal-konfigurazzjoni jiġu awtorizzati | `docs/security/CLI-CONFIGURATION.md`          |
+| [Token tal-machine-ID tal-CLI](docs/security/CLI_TOKEN.md)                         | Kif il-kmandi CLI jawtentikaw ruħhom mal-API lokali tal-ġestjoni       | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
+
+<a id="if-you-are-building-against-the-api"></a>
 
 ### Jekk qed tibni fuq l-API
 
 API HTTP, OpenAPI, MCP, A2A, ACP u aġenti tal-cloud. Suġġett: **APIs u protokolli tal-aġenti**.
 
-| <img width="2000" height="0" alt=""> Dokument                                | X’twieġeb                                                                     | Fajl                                       |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
-| [Referenza tal-API](docs/reference/API_REFERENCE.md)                         | L-interface pubblika `/v1` u l-endpoints ta’ ġestjoni l-aktar użati           | `docs/reference/API_REFERENCE.md`          |
-| [Speċifikazzjoni OpenAPI](docs/openapi.yaml)                                 | Speċifikazzjoni OpenAPI 3.1 li tinqara mill-magni                             | `docs/openapi.yaml`                        |
-| [Kompatibbiltà ma’ OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)           | L-API tal-klijent b’forma ta’ OpenAI fuq `/v1`                                | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Runbook tal-embeddings](docs/reference/EMBEDDINGS.md)                       | Noti għall-operaturi dwar `POST /v1/embeddings`                               | `docs/reference/EMBEDDINGS.md`             |
-| [Eżempji ta’ kodiċi għal bidu malajr](examples/quickstart/README.md)         | Skripts Python, Node.js, PHP u cURL li jistgħu jiġu kkupjati u mwaħħla        | `examples/quickstart/README.md`            |
-| [Strateġija tal-backend tar-relay](docs/reference/RELAY_BACKEND_STRATEGY.md) | It-tliet modi tar-relay għal `/api/v1/relay/chat/completions`                 | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Soluzzjoni tal-problemi tar-relay](docs/reference/RELAY_TROUBLESHOOTING.md) | Problemi tar-relay ma’ Vercel, Deno u Cloudflare                              | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Gwida tas-Server MCP](docs/frameworks/MCP-SERVER.md)                        | Installazzjoni, trasporti u r-referenza tal-110 għodda                        | `docs/frameworks/MCP-SERVER.md`            |
-| [README tas-Server MCP](open-sse/mcp-server/README.md)                       | 110 għodda MCP, konfigurazzjonijiet tal-IDE, klijenti Python/TS/Go            | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                        | Integrazzjoni ta’ server MCP għat-trasformazzjoni ta’ dokumenti għal Markdown | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Indiċi tal-integrazzjonijiet](docs/integrations/README.md)                  | Servizzi u għodod esterni li jintegraw ma’ OmniRoute                          | `docs/integrations/README.md`              |
-| [Gwida tas-Server A2A](docs/frameworks/A2A-SERVER.md)                        | Karta tal-aġent, kompiti, ħiliet u streaming                                  | `docs/frameworks/A2A-SERVER.md`            |
-| [README tas-Server A2A](src/lib/a2a/README.md)                               | Protokoll JSON-RPC 2.0, ħiliet u ġestjoni tal-kompiti                         | `src/lib/a2a/README.md`                    |
-| [Gwida tal-Protokolli tal-Aġenti](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)  | Meta tuża A2A, ACP jew aġenti tal-cloud                                       | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                                | Reġistru tal-Agent Client Protocol u launchers tas-CLI                        | `docs/frameworks/ACP.md`                   |
-| [Aġenti tal-Cloud](docs/frameworks/CLOUD_AGENT.md)                           | Orkestra Codex Cloud, Cursor, Devin u Jules                                   | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                | Erġa’ indirizza t-traffiku HTTPS tal-aġenti tal-IDE permezz ta’ OmniRoute     | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> Dokument                                 | X’twieġeb                                                                     | Fajl                                       |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
+| [Referenza tal-API](docs/reference/API_REFERENCE.md)                          | L-interface pubblika `/v1` u l-endpoints ta’ ġestjoni l-aktar użati           | `docs/reference/API_REFERENCE.md`          |
+| [Speċifikazzjoni OpenAPI](../../openapi.yaml)                                 | Speċifikazzjoni OpenAPI 3.1 li tinqara mill-magni                             | `docs/openapi.yaml`                        |
+| [Kompatibbiltà ma’ OpenAI](../../reference/OPENAI_COMPATIBILITY.md)           | L-API tal-klijent b’forma ta’ OpenAI fuq `/v1`                                | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Runbook tal-embeddings](docs/reference/EMBEDDINGS.md)                        | Noti għall-operaturi dwar `POST /v1/embeddings`                               | `docs/reference/EMBEDDINGS.md`             |
+| [Eżempji ta’ kodiċi għal bidu malajr](../../../examples/quickstart/README.md) | Skripts Python, Node.js, PHP u cURL li jistgħu jiġu kkupjati u mwaħħla        | `examples/quickstart/README.md`            |
+| [Strateġija tal-backend tar-relay](docs/reference/RELAY_BACKEND_STRATEGY.md)  | It-tliet modi tar-relay għal `/api/v1/relay/chat/completions`                 | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Soluzzjoni tal-problemi tar-relay](docs/reference/RELAY_TROUBLESHOOTING.md)  | Problemi tar-relay ma’ Vercel, Deno u Cloudflare                              | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [Gwida tas-Server MCP](docs/frameworks/MCP-SERVER.md)                         | Installazzjoni, trasporti u r-referenza tal-129 għodda                        | `docs/frameworks/MCP-SERVER.md`            |
+| [README tas-Server MCP](../../../open-sse/mcp-server/README.md)               | Għodod MCP, konfigurazzjonijiet tal-IDE, klijenti Python/TS/Go                | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                        | Integrazzjoni ta’ server MCP għat-trasformazzjoni ta’ dokumenti għal Markdown | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Indiċi tal-integrazzjonijiet](../../integrations/README.md)                  | Servizzi u għodod esterni li jintegraw ma’ OmniRoute                          | `docs/integrations/README.md`              |
+| [Gwida tas-Server A2A](docs/frameworks/A2A-SERVER.md)                         | Karta tal-aġent, kompiti, ħiliet u streaming                                  | `docs/frameworks/A2A-SERVER.md`            |
+| [README tas-Server A2A](../../../src/lib/a2a/README.md)                       | Protokoll JSON-RPC 2.0, ħiliet u ġestjoni tal-kompiti                         | `src/lib/a2a/README.md`                    |
+| [Gwida tal-Protokolli tal-Aġenti](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)   | Meta tuża A2A, ACP jew aġenti tal-cloud                                       | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                                 | Reġistru tal-Agent Client Protocol u launchers tas-CLI                        | `docs/frameworks/ACP.md`                   |
+| [Aġenti tal-Cloud](docs/frameworks/CLOUD_AGENT.md)                            | Orkestra Codex Cloud, Cursor, Devin u Jules                                   | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                 | Erġa’ indirizza t-traffiku HTTPS tal-aġenti tal-IDE permezz ta’ OmniRoute     | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
+
+<a id="if-you-want-to-extend-omniroute-or-watch-its-traffic"></a>
 
 ### Jekk trid testendi OmniRoute jew tosserva t-traffiku tiegħu
 
 Plugins, ħiliet, servizzi inkorporati, webhooks, esportazzjonijiet u studios. Suġġett: **Estendi u osserva**.
 
-| <img width="2000" height="0" alt=""> Dokument                      | Għalxiex jagħti tweġiba                                                | Fajl                                     |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------- |
-| [Suq tal-Plugins](docs/frameworks/PLUGIN_MARKETPLACE.md)           | Plugins tas-server awtonomi u kif tinstallahom                         | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [Sistema ta' Plugins tas-CLI](docs/frameworks/PLUGINS.md)          | Estendi l-CLI `omniroute` bi plugins `omniroute-cmd-*`                 | `docs/frameworks/PLUGINS.md`             |
-| [SDK tal-Plugin](docs/frameworks/PLUGIN_SDK.md)                    | Referenza għall-API tal-plugin                                         | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Eżempju ta' plugin Langfuse](examples/plugins/langfuse/README.md) | Ibgħat traċċi ta' Langfuse għal kull kompletazzjoni rrottata           | `examples/plugins/langfuse/README.md`    |
-| [Qafas tal-Ħiliet](docs/frameworks/SKILLS.md)                      | Kapaċitajiet li jistgħu jerġgħu jintużaw għall-mudelli u l-operaturi   | `docs/frameworks/SKILLS.md`              |
-| [Katalgu tal-Ħiliet tal-Aġenti](docs/frameworks/AGENT-SKILLS.md)   | Fajls SKILL.md li jgħallmu lill-aġenti jużaw OmniRoute                 | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Servizzi Inkapsulati](docs/frameworks/EMBEDDED-SERVICES.md)       | Għodod sidecar li OmniRoute jinstalla u jissorvelja                    | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Backends tar-router](docs/architecture/ROUTER_BACKENDS.md)        | Kuntratt għall-backends nattivi, Bifrost, CLIProxy u oħrajn            | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                            | Webhooks HTTP fuq avvenimenti tal-pjattaforma                          | `docs/frameworks/WEBHOOKS.md`            |
-| [Esportazzjoni tar-Reġistri](docs/frameworks/LOG-EXPORT.md)        | Esportazzjoni kontinwa tar-reġistri tas-sejħiet lejn ħwienet analitiċi | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evalwazzjonijiet](docs/frameworks/EVALS.md)                       | Benchmarking tar-routing u tal-kwalità tal-mudelli                     | `docs/frameworks/EVALS.md`               |
-| [Spettur tat-Traffiku](docs/frameworks/TRAFFIC_INSPECTOR.md)       | Debugger tat-traffiku HTTPS konxju tal-LLM                             | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)          | Il-playground tad-dashboard                                            | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)      | Fornituri tat-tfittxija u l-ġbir mill-web fi studio wieħed             | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                  | Overlay tal-katalgu ta' mudelli b'xejn iffirmat u fakultattiv          | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)                    | XP lokali, serje kontinwi u klassifiki                                 | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> Dokument                               | Għalxiex jagħti tweġiba                                                | Fajl                                     |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------- |
+| [Suq tal-Plugins](docs/frameworks/PLUGIN_MARKETPLACE.md)                    | Plugins tas-server awtonomi u kif tinstallahom                         | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [Sistema ta' Plugins tas-CLI](docs/frameworks/PLUGINS.md)                   | Estendi l-CLI `omniroute` bi plugins `omniroute-cmd-*`                 | `docs/frameworks/PLUGINS.md`             |
+| [SDK tal-Plugin](docs/frameworks/PLUGIN_SDK.md)                             | Referenza għall-API tal-plugin                                         | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Eżempju ta' plugin Langfuse](../../../examples/plugins/langfuse/README.md) | Ibgħat traċċi ta' Langfuse għal kull kompletazzjoni rrottata           | `examples/plugins/langfuse/README.md`    |
+| [Qafas tal-Ħiliet](docs/frameworks/SKILLS.md)                               | Kapaċitajiet li jistgħu jerġgħu jintużaw għall-mudelli u l-operaturi   | `docs/frameworks/SKILLS.md`              |
+| [Katalgu tal-Ħiliet tal-Aġenti](docs/frameworks/AGENT-SKILLS.md)            | Fajls SKILL.md li jgħallmu lill-aġenti jużaw OmniRoute                 | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Servizzi Inkapsulati](docs/frameworks/EMBEDDED-SERVICES.md)                | Għodod sidecar li OmniRoute jinstalla u jissorvelja                    | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Backends tar-router](docs/architecture/ROUTER_BACKENDS.md)                 | Kuntratt għall-backends nattivi, Bifrost, CLIProxy u oħrajn            | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                                     | Webhooks HTTP fuq avvenimenti tal-pjattaforma                          | `docs/frameworks/WEBHOOKS.md`            |
+| [Esportazzjoni tar-Reġistri](docs/frameworks/LOG-EXPORT.md)                 | Esportazzjoni kontinwa tar-reġistri tas-sejħiet lejn ħwienet analitiċi | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evalwazzjonijiet](docs/frameworks/EVALS.md)                                | Benchmarking tar-routing u tal-kwalità tal-mudelli                     | `docs/frameworks/EVALS.md`               |
+| [Spettur tat-Traffiku](docs/frameworks/TRAFFIC_INSPECTOR.md)                | Debugger tat-traffiku HTTPS konxju tal-LLM                             | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)                   | Il-playground tad-dashboard                                            | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)               | Fornituri tat-tfittxija u l-ġbir mill-web fi studio wieħed             | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                           | Overlay tal-katalgu ta' mudelli b'xejn iffirmat u fakultattiv          | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)                             | XP lokali, serje kontinwi u klassifiki                                 | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
+
+<a id="if-you-route-upstream-traffic-through-proxies"></a>
 
 ### Jekk tgħaddi t-traffiku upstream permezz ta' proxies
 
 Proxies tal-ħruġ, pools ta' proxies u kontrolli tal-egress. Suġġett: **Proxies u n-netwerk**.
 
-| <img width="2000" height="0" alt=""> Dokument                                   | Għalxiex jagħti tweġiba                                  | Fajl                                 |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------ |
-| [Gwida għall-Proxies](docs/ops/PROXY_GUIDE.md)                                  | Proxies HTTP, HTTPS u SOCKS5 għat-traffiku upstream      | `docs/ops/PROXY_GUIDE.md`            |
-| [Importazzjoni bl-ingrossa ta' proxies msemmija](docs/ops/PROXY_BULK_IMPORT.md) | Ippejstja ħafna proxies msemmija f'daqqa                 | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Traffiku tal-payload permezz tal-proxy](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)     | Counters tal-payload upload u download għal kull proxy   | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Konfigurazzjoni lokali ta' proxy-core](docs/routing/PROXY_CORE_CONFIG.md)      | Iġġenera konfigurazzjoni lokali tal-core minn abbonament | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [API ta' Proxies B'xejn](docs/reference/FREE_PROXIES_API.md)                    | Il-pool ikkurat ta' proxies b'xejn u l-API tiegħu        | `docs/reference/FREE_PROXIES_API.md` |
-| [Politika tal-familja tal-IP tal-egress](docs/security/EGRESS_POLICY.md)        | Ġiegħel IPv4 jew IPv6 għal kull proxy                    | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> Dokument                                    | Għalxiex jagħti tweġiba                                  | Fajl                                 |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------ |
+| [Gwida għall-Proxies](docs/ops/PROXY_GUIDE.md)                                   | Proxies HTTP, HTTPS u SOCKS5 għat-traffiku upstream      | `docs/ops/PROXY_GUIDE.md`            |
+| [Importazzjoni bl-ingrossa ta' proxies msemmija](../../ops/PROXY_BULK_IMPORT.md) | Ippejstja ħafna proxies msemmija f'daqqa                 | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Traffiku tal-payload permezz tal-proxy](../../ops/PROXY_PAYLOAD_TRAFFIC.md)     | Counters tal-payload upload u download għal kull proxy   | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Konfigurazzjoni lokali ta' proxy-core](../../routing/PROXY_CORE_CONFIG.md)      | Iġġenera konfigurazzjoni lokali tal-core minn abbonament | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [API ta' Proxies B'xejn](docs/reference/FREE_PROXIES_API.md)                     | Il-pool ikkurat ta' proxies b'xejn u l-API tiegħu        | `docs/reference/FREE_PROXIES_API.md` |
+| [Politika tal-familja tal-IP tal-egress](docs/security/EGRESS_POLICY.md)         | Ġiegħel IPv4 jew IPv6 għal kull proxy                    | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
+
+<a id="if-you-are-reviewing-security"></a>
 
 ### Jekk qed tirrevedi s-sigurtà
 
 Awtentikazzjoni, miżuri ta' protezzjoni, tisħiħ tas-sigurtà u katina tal-provvista. Suġġett: **Sigurtà u konformità**.
 
-| <img width="2000" height="0" alt=""> Dokument                                           | Dak li jwieġeb                                                                  | Fajl                                      |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Politika tas-Sigurtà](SECURITY.md)                                                     | Rappurtar ta’ vulnerabbiltajiet u verżjonijiet appoġġjati                       | `SECURITY.md`                             |
-| [Guardrails](docs/security/GUARDRAILS.md)                                               | PII, prompt-injection u guardrails tal-modalità                                 | `docs/security/GUARDRAILS.md`             |
-| [Pożizzjoni tal-awtentikazzjoni tal-inference](docs/security/INFERENCE_AUTH_POSTURE.md) | Kif `/v1/models` u l-endpoints tal-inference huma protetti                      | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Gwida tal-Awtorizzazzjoni](docs/architecture/AUTHZ_GUIDE.md)                           | Pipeline tal-awtorizzazzjoni konxja mir-route u fail-closed                     | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Livelli tal-protezzjoni tar-route](docs/security/ROUTE_GUARD_TIERS.md)                 | It-tliet livelli ta’ protezzjoni għar-routes tal-ġestjoni                       | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                              | Tokens ta’ Microsoft Entra ID għall-API tal-klijent                             | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                                           | Liema oriġini tal-browser jistgħu jaqraw it-tweġibiet                           | `docs/security/CORS.md`                   |
-| [Konformità u Verifika](docs/security/COMPLIANCE.md)                                    | Rekords tal-verifika għall-azzjonijiet amministrattivi u tal-fornitur           | `docs/security/COMPLIANCE.md`             |
-| [Gwida Stealth](docs/security/STEALTH_GUIDE.md)                                         | Immaniġġjar tal-marki tas-swaba’ tat-TLS u tal-headers                          | `docs/security/STEALTH_GUIDE.md`          |
-| [Dekriptar MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)                           | Qbid trasparenti għal CLIs li jinjoraw is-settings tal-proxy                    | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Sejbien tal-projbizzjoni](docs/security/BAN_DETECTION.md)                              | Sejbien ta’ projbizzjonijiet tal-kontijiet minn żbalji upstream                 | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                                     | Il-filtru tal-kontenut ibbażat fuq kliem ewlieni fuq l-upstream ta’ agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
-| [Sanitizzazzjoni tal-iżbalji](docs/security/ERROR_SANITIZATION.md)                      | Żomm it-traċċi tal-istack barra mit-tweġibiet                                   | `docs/security/ERROR_SANITIZATION.md`     |
-| [Kredenzjali pubbliċi](docs/security/PUBLIC_CREDS.md)                                   | Kif jiġu inkorporati l-valuri OAuth pubbliċi tal-upstream                       | `docs/security/PUBLIC_CREDS.md`           |
-| [Katina tal-provvista](docs/security/SUPPLY_CHAIN.md)                                   | Provenjenza u kontrolli tal-integrità għal npm u Docker                         | `docs/security/SUPPLY_CHAIN.md`           |
-| [Sejbiet ta’ Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)                          | Attestazzjoni tal-mantenitur għas-sejbiet tal-katina tal-provvista              | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [Bażi tas-sigurtà tal-LTS](docs/security/LTS_SECURITY_BASELINE.md)                      | Preparazzjoni tas-sigurtà għal-linja LTS v3.9.x                                 | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> Dokument                                            | Dak li jwieġeb                                                                  | Fajl                                      |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Politika tas-Sigurtà](SECURITY.md)                                                      | Rappurtar ta’ vulnerabbiltajiet u verżjonijiet appoġġjati                       | `SECURITY.md`                             |
+| [Guardrails](docs/security/GUARDRAILS.md)                                                | PII, prompt-injection u guardrails tal-modalità                                 | `docs/security/GUARDRAILS.md`             |
+| [Pożizzjoni tal-awtentikazzjoni tal-inference](../../security/INFERENCE_AUTH_POSTURE.md) | Kif `/v1/models` u l-endpoints tal-inference huma protetti                      | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Gwida tal-Awtorizzazzjoni](docs/architecture/AUTHZ_GUIDE.md)                            | Pipeline tal-awtorizzazzjoni konxja mir-route u fail-closed                     | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Livelli tal-protezzjoni tar-route](docs/security/ROUTE_GUARD_TIERS.md)                  | It-tliet livelli ta’ protezzjoni għar-routes tal-ġestjoni                       | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](../../security/ENTRA_SSO.md)                                              | Tokens ta’ Microsoft Entra ID għall-API tal-klijent                             | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                                            | Liema oriġini tal-browser jistgħu jaqraw it-tweġibiet                           | `docs/security/CORS.md`                   |
+| [Konformità u Verifika](docs/security/COMPLIANCE.md)                                     | Rekords tal-verifika għall-azzjonijiet amministrattivi u tal-fornitur           | `docs/security/COMPLIANCE.md`             |
+| [Gwida Stealth](docs/security/STEALTH_GUIDE.md)                                          | Immaniġġjar tal-marki tas-swaba’ tat-TLS u tal-headers                          | `docs/security/STEALTH_GUIDE.md`          |
+| [Dekriptar MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)                            | Qbid trasparenti għal CLIs li jinjoraw is-settings tal-proxy                    | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Sejbien tal-projbizzjoni](docs/security/BAN_DETECTION.md)                               | Sejbien ta’ projbizzjonijiet tal-kontijiet minn żbalji upstream                 | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                                      | Il-filtru tal-kontenut ibbażat fuq kliem ewlieni fuq l-upstream ta’ agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
+| [Sanitizzazzjoni tal-iżbalji](docs/security/ERROR_SANITIZATION.md)                       | Żomm it-traċċi tal-istack barra mit-tweġibiet                                   | `docs/security/ERROR_SANITIZATION.md`     |
+| [Kredenzjali pubbliċi](docs/security/PUBLIC_CREDS.md)                                    | Kif jiġu inkorporati l-valuri OAuth pubbliċi tal-upstream                       | `docs/security/PUBLIC_CREDS.md`           |
+| [Katina tal-provvista](docs/security/SUPPLY_CHAIN.md)                                    | Provenjenza u kontrolli tal-integrità għal npm u Docker                         | `docs/security/SUPPLY_CHAIN.md`           |
+| [Sejbiet ta’ Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)                           | Attestazzjoni tal-mantenitur għas-sejbiet tal-katina tal-provvista              | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [Bażi tas-sigurtà tal-LTS](../../security/LTS_SECURITY_BASELINE.md)                      | Preparazzjoni tas-sigurtà għal-linja LTS v3.9.x                                 | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
+
+<a id="if-you-want-to-understand-the-code"></a>
 
 ### Jekk trid tifhem il-kodiċi
 
@@ -1743,56 +1844,60 @@ Kif inhi mibnija s-sistema u kif tista’ tibdilha. Suġġett: **Arkitettura u i
 | [Dokumentazzjoni tal-kodiċi](docs/architecture/CODEBASE_DOCUMENTATION.md)            | Ħarsa ġenerali lejn dak li jeżisti fir-repożitorju      | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
 | [Mappa tar-repożitorju](docs/architecture/REPOSITORY_MAP.md)                         | Fejn jinsab kull parti tal-kodiċi                       | `docs/architecture/REPOSITORY_MAP.md`               |
 | [Arkitettura ta’ open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                 | Il-workspace tal-magna tal-istrimjar                    | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Xenarji ta’ modifika](docs/architecture/MODIFICATION_SCENARIOS.md)                  | Riċetti pass pass għal bidliet komuni                   | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Xenarji ta’ modifika](../../architecture/MODIFICATION_SCENARIOS.md)                 | Riċetti pass pass għal bidliet komuni                   | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
 | [Sistema tad-disinn](docs/architecture/DESIGN_SYSTEM.md)                             | Identità viżiva u l-kit tal-UI vendorizzat              | `docs/architecture/DESIGN_SYSTEM.md`                |
 | [ADR tal-konfini tal-persistenza](docs/architecture/persistence-backend-boundary.md) | Persistenza pluggable wara `src/lib/db/`                | `docs/architecture/persistence-backend-boundary.md` |
 | [Deċiżjonijiet tal-cluster](docs/architecture/cluster-decisions.md)                  | Proposta għal profili sidecar fakultattivi              | `docs/architecture/cluster-decisions.md`            |
 | [OmniRoute kontra alternattivi](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)        | Tqabbil tal-karatteristiċi ma’ routers oħra open-source | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Dijagrammi](docs/diagrams/README.md)                                                | Sorsi Mermaid u SVGs esportati                          | `docs/diagrams/README.md`                           |
+| [Dijagrammi](../../diagrams/README.md)                                               | Sorsi Mermaid u SVGs esportati                          | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### Jekk trid tikkontribwixxi
 
 Kif ix-xogħol jidħol fil-proġett u kif jiġu ppreparati r-rilaxxi. Suġġett: **Kontribuzzjoni, kwalità u rilaxxi**.
 
-| <img width="2000" height="0" alt=""> Dokument                                       | Għal xiex iwieġeb                                                         | Fajl                                             |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------ |
-| [Kontribut](CONTRIBUTING.md)                                                        | Twaqqif u linji gwida għall-iżvilupp                                      | `CONTRIBUTING.md`                                |
-| [Kodiċi ta' Kondotta](CODE_OF_CONDUCT.md)                                           | Patt tal-Kontributuri                                                     | `CODE_OF_CONDUCT.md`                             |
-| [Reġistru tal-bidliet](CHANGELOG.md)                                                | Storja tar-rilaxxi għal kull verżjoni                                     | `CHANGELOG.md`                                   |
-| [Pjan direzzjonali](ROADMAP.md)                                                     | Tragwardi ppjanati sa v3.9.0 LTS u lil hinn                               | `ROADMAP.md`                                     |
-| [Ambjent tal-iżviluppatur](docs/DEVELOPER-ENVIRONMENT.md)                           | Imġiba lokali ta' `.env` u sigrieti waqt l-iżvilupp                       | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [It-triq ideali għall-kontribuzzjoni](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)         | L-iżgħar ċiklu ta' żvilupp affidabbli għal PR                             | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Mudell tal-fergħat u tar-rilaxxi](docs/ops/BRANCHING_MODEL.md)                     | Fejn jimmiraw il-PRs u xi jfissru `main` u t-tikketti                     | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Iżolament tal-worktree](docs/ops/WORKTREE_ISOLATION.md)                            | Worktree u fergħa waħda għal kull kompitu                                 | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Regoli stretti](docs/ops/HARD_RULES_DETAIL.md)                                     | It-test sħiħ u r-raġuni għar-regoli stretti tal-proġett                   | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Protezzjoni tal-fergħa main](docs/ops/BRANCH_PROTECTION_MAIN.md)                   | Is-settings meħtieġa tal-protezzjoni                                      | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                                | Il-merge queue tal-proġett stess                                          | `docs/ops/OMNI_QUEUE.md`                         |
-| [Manwal operattiv tal-merge train](docs/ops/MERGE_TRAIN.md)                         | Il-merge queue u l-proċedura manwali tal-merge train                      | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay integration queue](docs/ops/RELAY_INTEGRATION_QUEUE.md)                      | Regola ta' queue fakultattiva għall-integrazzjonijiet komposti minn qabel | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Gates tal-kwalità](docs/architecture/QUALITY_GATES.md)                             | Kull gate tal-kwalità ta' CI                                              | `docs/architecture/QUALITY_GATES.md`             |
-| [Manwal operattiv tal-gates tal-kwalità](docs/ops/QUALITY_GATE_PLAYBOOK.md)         | Gwida għall-valutazzjoni u r-replikazzjoni tas-sistema tal-gates          | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Kuntratt tal-evidenza tal-kwalità](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Format verżjonat tar-rapport tal-aċċettazzjoni tar-rilaxx                 | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Pjan tal-kopertura](docs/ops/COVERAGE_PLAN.md)                                     | Strateġija għall-kopertura tat-testijiet                                  | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Twissijiet tal-build](docs/ops/BUILD_WARNINGS.md)                                  | Twissijiet mistennija tal-build u soluzzjoni tal-problemi ta' Bun         | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Lista ta' kontroll tar-rilaxx](docs/ops/RELEASE_CHECKLIST.md)                      | Passi ta' validazzjoni qabel ir-rilaxx                                    | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                          | Żomm il-queue u l-fergħa tar-rilaxx f'kundizzjoni tajba                   | `docs/ops/RELEASE_GREEN.md`                      |
-| [Strateġija tar-rilaxx](docs/ops/RELEASE_STRATEGY.md)                               | Ferrovija LTS, kanali u tikketti                                          | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                      | Il-lista ta' kontroll tad-deċiżjoni tal-mantenitur fi tmiem v3.8.59       | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Linja bażi tal-prestazzjoni](docs/ops/PERF_BASELINE.md)                            | Linja bażi riproduċibbli tal-prestazzjoni għall-ferrovija LTS             | `docs/ops/PERF_BASELINE.md`                      |
-| [Suite tal-omologazzjoni](docs/ops/HOMOLOGATION.md)                                 | Validazzjoni E2E f'ambjent reali                                          | `docs/ops/HOMOLOGATION.md`                       |
-| [Operazzjonijiet tal-kaxxa tar-runner](docs/ops/RUNNER_BOX.md)                      | Operazzjonijiet tar-runner ta' CI ospitat minnu nnifsu                    | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> Dokument                                        | Għal xiex iwieġeb                                                         | Fajl                                             |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Kontribut](CONTRIBUTING.md)                                                         | Twaqqif u linji gwida għall-iżvilupp                                      | `CONTRIBUTING.md`                                |
+| [Kodiċi ta' Kondotta](CODE_OF_CONDUCT.md)                                            | Patt tal-Kontributuri                                                     | `CODE_OF_CONDUCT.md`                             |
+| [Reġistru tal-bidliet](CHANGELOG.md)                                                 | Storja tar-rilaxxi għal kull verżjoni                                     | `CHANGELOG.md`                                   |
+| [Pjan direzzjonali](../../../ROADMAP.md)                                             | Tragwardi ppjanati sa v3.9.0 LTS u lil hinn                               | `ROADMAP.md`                                     |
+| [Ambjent tal-iżviluppatur](docs/DEVELOPER-ENVIRONMENT.md)                            | Imġiba lokali ta' `.env` u sigrieti waqt l-iżvilupp                       | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [It-triq ideali għall-kontribuzzjoni](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)          | L-iżgħar ċiklu ta' żvilupp affidabbli għal PR                             | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Mudell tal-fergħat u tar-rilaxxi](docs/ops/BRANCHING_MODEL.md)                      | Fejn jimmiraw il-PRs u xi jfissru `main` u t-tikketti                     | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Iżolament tal-worktree](../../ops/WORKTREE_ISOLATION.md)                            | Worktree u fergħa waħda għal kull kompitu                                 | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Regoli stretti](../../ops/HARD_RULES_DETAIL.md)                                     | It-test sħiħ u r-raġuni għar-regoli stretti tal-proġett                   | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Protezzjoni tal-fergħa main](docs/ops/BRANCH_PROTECTION_MAIN.md)                    | Is-settings meħtieġa tal-protezzjoni                                      | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](../../ops/OMNI_QUEUE.md)                                                | Il-merge queue tal-proġett stess                                          | `docs/ops/OMNI_QUEUE.md`                         |
+| [Manwal operattiv tal-merge train](docs/ops/MERGE_TRAIN.md)                          | Il-merge queue u l-proċedura manwali tal-merge train                      | `docs/ops/MERGE_TRAIN.md`                        |
+| [Relay integration queue](../../ops/RELAY_INTEGRATION_QUEUE.md)                      | Regola ta' queue fakultattiva għall-integrazzjonijiet komposti minn qabel | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Gates tal-kwalità](docs/architecture/QUALITY_GATES.md)                              | Kull gate tal-kwalità ta' CI                                              | `docs/architecture/QUALITY_GATES.md`             |
+| [Manwal operattiv tal-gates tal-kwalità](docs/ops/QUALITY_GATE_PLAYBOOK.md)          | Gwida għall-valutazzjoni u r-replikazzjoni tas-sistema tal-gates          | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Kuntratt tal-evidenza tal-kwalità](../../architecture/QUALITY_EVIDENCE_CONTRACT.md) | Format verżjonat tar-rapport tal-aċċettazzjoni tar-rilaxx                 | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Pjan tal-kopertura](docs/ops/COVERAGE_PLAN.md)                                      | Strateġija għall-kopertura tat-testijiet                                  | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Twissijiet tal-build](../../ops/BUILD_WARNINGS.md)                                  | Twissijiet mistennija tal-build u soluzzjoni tal-problemi ta' Bun         | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Lista ta' kontroll tar-rilaxx](docs/ops/RELEASE_CHECKLIST.md)                       | Passi ta' validazzjoni qabel ir-rilaxx                                    | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                           | Żomm il-queue u l-fergħa tar-rilaxx f'kundizzjoni tajba                   | `docs/ops/RELEASE_GREEN.md`                      |
+| [Strateġija tar-rilaxx](../../ops/RELEASE_STRATEGY.md)                               | Ferrovija LTS, kanali u tikketti                                          | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](../../ops/LTS_GO_NO_GO.md)                                      | Il-lista ta' kontroll tad-deċiżjoni tal-mantenitur fi tmiem v3.8.59       | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Linja bażi tal-prestazzjoni](../../ops/PERF_BASELINE.md)                            | Linja bażi riproduċibbli tal-prestazzjoni għall-ferrovija LTS             | `docs/ops/PERF_BASELINE.md`                      |
+| [Suite tal-omologazzjoni](docs/ops/HOMOLOGATION.md)                                  | Validazzjoni E2E f'ambjent reali                                          | `docs/ops/HOMOLOGATION.md`                       |
+| [Operazzjonijiet tal-kaxxa tar-runner](docs/ops/RUNNER_BOX.md)                       | Operazzjonijiet tar-runner ta' CI ospitat minnu nnifsu                    | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
+
+<a id="if-you-are-looking-for-asset-notes"></a>
 
 ### Jekk qed tfittex noti dwar l-assi
 
 Noti dwar l-assi tal-immaġini miżmuma f'`docs/`. Suġġett: **Rekords tax-xogħol**.
 
-| Dokument                                        | <img width="2000" height="0" alt=""> Għal xiex iwieġeb | Fajl                          |
-| ----------------------------------------------- | ------------------------------------------------------ | ----------------------------- |
-| [Ikoni tal-bnadar](docs/assets/flags/README.md) | Bnadar tal-pajjiżi użati mis-selettur tal-lingwa       | `docs/assets/flags/README.md` |
+| Dokument                                         | <img width="2000" height="0" alt=""> Għal xiex iwieġeb | Fajl                          |
+| ------------------------------------------------ | ------------------------------------------------------ | ----------------------------- |
+| [Ikoni tal-bnadar](../../assets/flags/README.md) | Bnadar tal-pajjiżi użati mis-selettur tal-lingwa       | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1800,9 +1905,13 @@ Noti dwar l-assi tal-immaġini miżmuma f'`docs/`. Suġġett: **Rekords tax-xog�
 
 <div align="center">
 
+<a id="top-contributors"></a>
+
 # L-aqwa kontributuri
 
 > OmniRoute huwa ffurmat minn komunità passjonata ta' sors miftuħ. Dawn l-individwi taw kontribuzzjonijiet eċċezzjonali li jħallu impatt dirett fuq il-kwalità, l-istabbiltà u l-firxa tal-proġett. **Grazzi.**
+
+<a id="external-contributors-by-merged-pull-requests"></a>
 
 ### Kontributuri esterni skont pull requests magħquda
 
@@ -1831,6 +1940,8 @@ Noti dwar l-assi tal-immaġini miżmuma f'`docs/`. Suġġett: **Rekords tax-xog�
 </table>
 
 <sub>Ċensiment li sar fis-2026-11-16 15:55:12 UTC fuq <code>release/v3.8.54</code> u li ġie vverifikat mill-ġdid għal merges aktar tard fis-2026-11-17 00:12 UTC. Iċ-ċensiment paġinat ta’ GitHub permezz ta’ GraphQL fih 10,685 PRs magħquda: 4,399 mis-sid tar-repożitorju, 249 minn Dependabot, 6 minn bots/apps oħra, u <b>6,031 PR estern minn 922 kontributur distint</b>. “Linji mibdula” huma ż-żidiet + it-tħassiriet ta’ GitHub, moqrija fis-2026-11-17 għal kull PR magħdud f’din it-tabella, u jinkludu fajls iġġenerati, lockfiles, katalgi, traduzzjonijiet u dokumentazzjoni; dan jirrappreżenta l-bidliet, mhux il-LOC miktub mill-awtur. 46 mit-2,716-il PR f’din it-tabella jirrappurtaw differenzi ta’ GitHub ta’ aktar minn 500,000 linja (pereżempju #13399, żieda ta’ fornitur waħda, telenka 2,347 fajl mibdul), u dan jkabbar diversi totali ta’ hawn fuq. Il-pożizzjonijiet indaqs huma kklassifikati flimkien.</sub>
+
+<a id="github-attributed-commits"></a>
 
 ### Commit attribwiti lil GitHub
 
@@ -2100,6 +2211,8 @@ Grazzi mill-qalb lin-nies li jiffinanzjaw lil OmniRoute minn buthom — kull kon
 
 <div align="center">
 
+<a id="1200-contributors"></a>
+
 ## Aktar minn 1,200 Kontributur
 
 </div>
@@ -2107,6 +2220,8 @@ Grazzi mill-qalb lin-nies li jiffinanzjaw lil OmniRoute minn buthom — kull kon
 [![Kontributuri](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
 <sub>Verifikat fis-17 ta’ Novembru 2026 fil-commit <code>release/v3.8.54</code> <code>a9539085bd</code> (13,520 commit, storja sħiħa): <b>1,317 identità umana normalizzata ta’ Git</b> — 943 jidhru bħala awturi tal-commit (inkluż il-mantenitur) u 374 jidhru biss fit-trailers espliċiti <code>Co-authored-by</code>. Iċ-ċensiment japplika <code>.mailmap</code>, iqabbel l-indirizzi tal-posta elettronika mingħajr ma jqis il-kapitaliżżazzjoni, jgħaqqad l-indirizzi numeriċi u sempliċi ta’ GitHub noreply biss meta jikkodifikaw l-istess handle, jeskludi 138 identità ta’ bot/agent/servizz/placeholder u valuri tat-trailer li mhumiex indirizzi tal-posta elettronika, u ma jgħaqqadx indirizzi ordinarji tal-posta elettronika sempliċement għax l-ismijiet murija tagħhom jaqblu. Iċ-ċifra preċedenti (1,074 f’<code>1c7135e0fb</code>) tkejlet fuq storja li kien fiha biss 7,972 mit-12,041-il commit ta’ dak il-commit; dan il-metodu, meta reġa’ tħaddem fuq l-istorja sħiħa ta’ <code>1c7135e0fb</code>, jagħti 1,235, għalhekk iż-żieda minn dak iż-żmien ġejja minn kontributuri ġodda, mhux minn metodu aktar laxk. L-immaġni ta’ hawn fuq hija ġġenerata mill-API tal-Kontributuri ta’ GitHub (944 identità) u turi inqas uċuħ miċ-ċensiment ta’ Git.</sub>
+
+<a id="how-to-contribute"></a>
 
 ### Kif Tikkontribwixxi
 
@@ -2119,6 +2234,8 @@ Grazzi mill-qalb lin-nies li jiffinanzjaw lil OmniRoute minn buthom — kull kon
 
 Ara [CONTRIBUTING.md](CONTRIBUTING.md) għal linji gwida dettaljati.
 
+<a id="releasing-a-new-version"></a>
+
 ### Rilaxx ta’ Verżjoni Ġdida
 
 ```bash
@@ -2130,6 +2247,8 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 <br/>
 
 <div align="center">
+
+<a id="stars"></a>
 
 ## Stilel
 
@@ -2160,11 +2279,15 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
+<a id="acknowledgments"></a>
+
 ## Rikonoxximenti
 
 OmniRoute qiegħed fuq spallejn ġganti. Beda bħala fork ta’ **[9router](https://github.com/decolua/9router)** u port ta’ TypeScript tal-proġett Go **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** — u minn hemm ’il quddiem, kull sottosistema hawn taħt kienet ispirata minn proġett open-source li wasal hemm qabel. Kull wieħed minnhom sawwar parti konkreta minn OmniRoute. Dan huwa r-ringrazzjament tagħna lilhom kollha. 🙏
 
 > ⭐ l-għadd tal-istars ġie vverifikat mill-API REST ta’ GitHub fis-16 ta’ Novembru 2026 — mur agħti star lil dawn il-proġetti. L-għadd huwa stampa eżatta ta’ dik id-data u naturalment se jinbidel. GrokBridge irritorna HTTP 404 f’dik id-data; l-attribuzzjoni tiegħu nżammet.
+
+<a id="lineage--gateway"></a>
 
 ### Nisel u gateway
 
@@ -2186,6 +2309,8 @@ OmniRoute qiegħed fuq spallejn ġganti. Beda bħala fork ta’ **[9router](http
   <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>L-implimentazzjoni oriġinali ta’ Grok Web ġiet ikkonsultata għad-disinn upstream HTTP/browser tagħha; il-passaġġ HTTP dirett tagħha ġej minn GrokProxy, għalhekk ma jintalab l-ebda port indipendenti tal-kodiċi.</td></tr>
 </table>
 
+<a id="context--token-compression--engines"></a>
+
 ### Kuntest u kompressjoni tat-tokens — magni
 
 <table>
@@ -2199,6 +2324,8 @@ OmniRoute qiegħed fuq spallejn ġganti. Beda bħala fork ta’ **[9router](http
   <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>Il-ħila virali tal-kodifikatur anzjan għażżien YAGNI — ispirat l-Istil tal-Output <b>less-code</b> tagħna: direzzjoni lejn l-iżgħar bidla li taħdem, li tnaqqas il-kodiċi _iġġenerat_ (il-kontroparti fuq l-assi tal-output għall-proża qasira ta’ Caveman).</td></tr>
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>L-istil ta’ tweġibiet tiegħu, iffukat l-ewwel fuq l-azzjoni u adattat għall-ADHD, ġie adattat fl-istil konċiż tal-output ta’ OmniRoute f’ħames lingwi.</td></tr>
 </table>
+
+<a id="compact-formats-token-research--code-aware-tooling"></a>
 
 ### Formati kompatti, riċerka dwar it-tokens u għodod konxji mill-kodiċi
 
@@ -2219,6 +2346,8 @@ OmniRoute qiegħed fuq spallejn ġganti. Beda bħala fork ta’ **[9router](http
   <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>Sett ta’ għodod għall-TypeScript Compiler API — ispirat it-tneħħija tal-kummenti bbażata fuq parser li tippreserva l-litterali ta’ string, template u regex.</td></tr>
 </table>
 
+<a id="memory--rag"></a>
+
 ### Memorja u RAG
 
 <table>
@@ -2228,6 +2357,8 @@ OmniRoute qiegħed fuq spallejn ġganti. Beda bħala fork ta’ **[9router](http
   <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>It-tassonomija ProblemMap ta’ 16-il modalità rikorrenti ta’ falliment ta’ RAG/LLM — il-vokabularju komuni fil-gwida tagħna għas-soluzzjoni tal-problemi.</td></tr>
 </table>
 
+<a id="traffic-inspection-mitm--transparent-proxy"></a>
+
 ### Spezzjoni tat-traffiku, MITM u proxy trasparenti
 
 <table>
@@ -2235,6 +2366,8 @@ OmniRoute qiegħed fuq spallejn ġganti. Beda bħala fork ta’ **[9router](http
   <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>L-interċettazzjoni/analiżi MITM tat-traffiku bejn l-assistenti tal-kodifikazzjoni u l-LLM infurmat ir-rekwiżiti bikrija ta’ Traffic Inspector. Erba’ moduli derivati qabel — l-għaqda tal-SSE, in-normalizzazzjoni tal-konversazzjonijiet, il-ħabi tas-sigrieti u s-sanitizzazzjoni tal-headers — ġew sostitwiti b’implimentazzjonijiet indipendenti clean-room ibbażati fuq standards pubbliċi tal-protokolli. Iż-żewġ uċuħ ta’ host-passthrough (<code>passthrough.ts</code> u <code>_internal/bypass.cjs</code>) jibqgħu implimentazzjonijiet interni ta’ OmniRoute, ikklassifikati b’mod indipendenti; ma nkitbux mill-ġdid bħala parti minn dik is-sostituzzjoni.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Routing trasparenti tal-proxy għal kull proċess — ispira t-tneħħija MITM tagħna sigura f’każ ta’ crash, il-timeouts tal-idle tas-sockets, l-attribuzzjoni tal-proċessi permezz ta’ <code>/proc</code> u l-qbid TPROXY.</td></tr>
 </table>
+
+<a id="model-data-observability--ui"></a>
 
 ### Data tal-mudelli, osservabbiltà u UI
 
@@ -2249,12 +2382,16 @@ OmniRoute qiegħed fuq spallejn ġganti. Beda bħala fork ta’ **[9router](http
   <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Jipprovdi l-bnadar SVG liċenzjati taħt il-MIT użati mis-selettur tal-lingwa fir-README.</td></tr>
 </table>
 
+<a id="security"></a>
+
 ### Sigurtà
 
 <table>
   <tr><th align="left">Proġett</th><th align="center">⭐</th><th align="left">Kif ispira lil OmniRoute</th></tr>
   <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Lista kkurata ta’ libreriji siguri b’mod awtomatiku li tiggwida l-għażliet tagħna dwar is-sigurtà (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
+
+<a id="complementary-tools"></a>
 
 ### Għodod komplementari
 
@@ -2267,9 +2404,11 @@ OmniRoute qiegħed fuq spallejn ġganti. Beda bħala fork ta’ **[9router](http
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Identifika l-wiċċ tal-kwota ta’ Grok Build; imbagħad OmniRoute vverifika u kkoreġa b’mod indipendenti l-format attiv fuq il-wire.</td></tr>
 </table>
 
+<a id="license"></a>
+
 ## Liċenzja
 
-Liċenzja MIT - ara [LICENSE](LICENSE) għal aktar dettalji.
+Liċenzja MIT - ara [LICENSE](../../../LICENSE) għal aktar dettalji.
 
 ---
 

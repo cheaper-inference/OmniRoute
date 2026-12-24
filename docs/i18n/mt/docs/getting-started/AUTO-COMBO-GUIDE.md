@@ -166,36 +166,36 @@ Dan jgħin lil OmniRoute jitgħallem liema fornituri jaħdmu l-aħjar għall-mud
 
 ## Mistoqsijiet Komuni
 
-### "Dejjem se jagħżel l-aktar mudell għali?"
+### "Dejjem se tagħżel l-aktar mudell għali?"
 
-**Le.** B’mod predefinit, l-ispiża tirrappreżenta biss 15% tal-punteġġ. Fornitur irħis, veloċi u fi stat tajjeb jista’ jegħleb lil wieħed għali. Uża `auto/cheap` jekk trid tagħti prijorità akbar lill-ispiża.
+**Nru.** L-ispiża hija biss 15% tal-punteġġ awtomatikament. Fornitur irħis, veloċi u b'saħħtu jista 'jegħleb wieħed għali. Uża `auto/cheap` jekk trid tagħti prijorità lill-ispiża saħansitra aktar.
 
-### "X’jiġri jekk fornitur jieqaf jaħdem?"
+### "X'jiġri jekk fornitur jinżel?"
 
-OmniRoute awtomatikament jaqbżu u jipprova lil dak li jmiss. Jekk fornitur jibqa’ jfalli, jiġi eskluż temporanjament (għal 5-30 minuta). M’għandek bżonn tagħmel xejn.
+OmniRoute awtomatikament taqbeżha u jipprova dak li jmiss. Jekk fornitur jibqa' jonqos, huwa eskluż temporanjament (5-30 minuta). M'għandek bżonn tagħmel xejn.
 
-### "Nista’ nara liema fornitur intuża?"
+### "Nista' nara liema fornitur intuża?"
 
-Iċċekkja l-headers tar-rispons — OmniRoute jinkludi l-fornitur u l-mudell użati f’kull rispons.
+Iċċekkja l-intestaturi tar-rispons — OmniRoute jinkludi l-fornitur u l-mudell użat f'kull tweġiba.
 
-### "Jitgħallem mill-użu tiegħi?"
+### "Tgħallem mill-użu tiegħi?"
 
-Iva! Is-sistema tal-punteġġ tuża data storika (latenza, rati ta’ żbalji u rati ta’ suċċess) biex maż-żmien tieħu deċiżjonijiet aħjar.
+Iva! Is-sistema ta’ punteġġ tuża data storika (latenza, rati ta’ żball, rati ta’ suċċess) biex tieħu deċiżjonijiet aħjar maż-żmien.
 
-### "X’inhi d-differenza bejn `auto` u `auto/smart`?"
+### "X'inhi d-differenza bejn `auto` u `auto/smart`?"
 
-- `auto` — Ibbilanċjat, esplorazzjoni ta’ 5%
-- `auto/smart` — Il-kwalità l-ewwel (l-istess piżijiet bħal `auto/coding`), esplorazzjoni ta’ 10%
+- `auto` — Ibbilanċjat, 5% esplorazzjoni
+- `auto/smart` — Kwalità-ewwel (l-istess piżijiet bħal `auto/coding`), 10% esplorazzjoni
 
-Uża `auto/smart` meta tkun trid l-aħjar kwalità u ma jdejqukx esplorazzjonijiet okkażjonali.
+Uża `auto/smart` meta trid l-aħjar kwalità u tkun okay b'esplorazzjoni okkażjonali.
 
-### "Nista’ nġiegħlu juża fornitur speċifiku?"
+### "Nista 'nġiegħel fornitur speċifiku?"
 
-Iva! Uża combo bi strateġija `priority` minflok `auto`, imbagħad ibgħat l-**isem eżatt** tal-combo bħala l-kamp `model` (eż. `model: "my-combo"` — mhux `auto`). Ara r-[Referenza Teknika](../routing/AUTO-COMBO.md) għad-dettalji.
+Iva! Uża combo bl-istrateġija `priority` minflok `auto`, imbagħad ibgħat il-combo's** isem eżatt** bħala l-qasam `model` (eż. `model: "my-combo"` — mhux `auto`). L-ordni salvata hija l-punt tat-tluq; [il-kompatibilità tat-talba](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) tista 'tbiddel liema mira hija ppruvata l-ewwel.
 
 ### "Dan kif huwa differenti minn round-robin?"
 
-Round-robin jgħaddi minn fornitur għall-ieħor skont l-ordni. Auto-combo **jagħti punteġġ lil kull fornitur** u jagħżel l-aħjar wieħed. Huwa aktar intelliġenti — iqis l-istat, il-veloċità, l-ispiża u l-kwalità.
+Round-robin ċikli permezz tal-fornituri fl-ordni. Auto-combo** punteġġi kull fornitur** u jagħżel l-aħjar waħda. Huwa aktar intelliġenti — li tqis is-saħħa, il-veloċità, l-ispiża, u l-kwalità.
 
 ---
 

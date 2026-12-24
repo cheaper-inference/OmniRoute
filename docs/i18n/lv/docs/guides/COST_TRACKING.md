@@ -207,40 +207,41 @@ Visām šīm darbībām ir nepieciešama pārvaldības autentifikācija (loopbac
 
 ## CLI
 
-OmniRoute CLI nodrošina izmaksu, lietojuma un cenu komandas (reģistrētas
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRouteCLI parāda izmaksu, lietojuma un cenu komandas (reģistrētas [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
 Izmaksu pārskats, kas apkopots no `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # pēdējās 30d, grupējot pēc pakalpojumu sniedzēja
-omniroute cost --period 7d              # pēdējās 7 dienas
-omniroute cost --group-by model         # grupēt pēc provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Kolonnas: grupa, pieprasījumi, ievades/izvades marķieri, izmaksas (USD) un procentuālā daļa no kopējā apjoma. Beigās
-tiek izvadīta kopējās summas rinda (tā netiek rādīta, izmantojot `--quiet` vai `--output json`).
+Kolonnas: grupa, pieprasījumi, marķieri in/out, izmaksas (USD) un % no kopsummas. Beigās tiek izdrukāta kopējā summa (nospiesta ar `--quiet` vai `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # izmaksu kopsavilkums katram pakalpojumu sniedzējam
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budžeti
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Palaidiet `omniroute usage agy` ierīcē, kurā pierakstāties pakalpojumā Antigravity CLI. Tas pārsūta [vietējās kvotas pārskatu](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) no `agy usage`. Gan `--json`, gan `--output json` atgriež sākotnējo JSON atbildi. Pārskats pieder kontam, kurā esat pierakstījies vietējā CLI. Iegādāto kredītu atlikumiem atveriet vietējo [`/credits` paneli](https://antigravity.google/docs/cli/commands/credits/). Kredīta izmantošana ir izvēlēta. Iespējojiet [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) Antigravity CLI iestatījumos piemērotam personīgajam kontam, lai tērētu kredītus pēc plāna kvotas beigām.
 
 ### `omniroute pricing`
 
@@ -253,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` nolasa `GET /api/pricing/defaults`. Lai tā vietā rediģētu atsevišķu modeļu
-> cenas, izmantojiet informācijas paneļa lapu **Cenas** vai `PATCH /api/pricing`.
+> `pricing defaults show` skan `GET /api/pricing/defaults`. Lai rediģētu atsevišķu modeļu cenas, izmantojiet** Cenu noteikšana** informācijas paneļa lapa vai `PATCH /api/pricing`.
 
 ---
 

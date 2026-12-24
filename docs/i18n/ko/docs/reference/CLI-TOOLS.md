@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-각각은 `--remote <url> --api-key <key>` (원격 OmniRoute 에 대해 로컬 도구 구성), `--dry-run` (쓰기 없이 미리보기) 및 `--port` 허용합니다. 모델 자동 검색 기능이 없는 도구(Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes)는 `--model <id>` (비대화형 실행의 경우 `--yes` )를 사용합니다. `setup-5dive` 는 `$HOME` 아래에 작성되지 않는 유일한 레시피입니다. 플릿 호스트에 루트 소유 인증 프로필을 작성하여 5dive 에이전트 플릿을 구성하므로 `sudo` 통해 재실행되며 자체 원격 모드가 없습니다. 올바른 환경이 주입되고 구성이 전혀 작성되지 않은 상태에서 CLI 시작하려면 일반 `omniroute run <target>` 실행 프로그램(claude, codex, aider, goose, opencode, qwen, gemini, Whycodes - 대상 및 별칭은 `bin/cli/cli-manifest.mjs` 에서 가져옴)을 사용하세요. 레거시 도구별 실행기 `omniroute launch` (Claude Code) 및 `omniroute launch-codex` (Codex)은 계속 사용할 수 있습니다. Gemini CLI 는 실행 전용입니다. `omniroute run` 대상이지만 `setup-*`/`configure` 레시피가 없습니다.
+각각은 `--remote <url> --api-key <key>` (원격 OmniRoute 에 대해 로컬 도구 구성), `--dry-run` (쓰기 없이 미리보기) 및 `--port` 허용합니다. 모델 자동 검색 기능이 없는 도구(Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes)는 `--model <id>` (비대화형 실행의 경우 `--yes` )를 사용합니다. `setup-5dive` 는 `$HOME` 아래에 작성되지 않는 유일한 레시피입니다. 플릿 호스트에 루트 소유 인증 프로필을 작성하여 5dive 에이전트 플릿을 구성하므로 `sudo` 통해 재실행되며 자체 원격 모드가 없습니다. 올바른 환경이 주입되고 구성이 전혀 작성되지 않은 상태에서 CLI 시작하려면 일반 `omniroute run <target>` 실행 프로그램을 사용하십시오(claude, codex, aider, goose, opencode, qwen, gemini, Whycodes, omp — 대상 및 별칭은 `bin/cli/cli-manifest.mjs` 에서 제공됨). 레거시 도구별 실행기 `omniroute launch` (Claude Code) 및 `omniroute launch-codex` (Codex)는 계속 사용할 수 있습니다. Gemini CLI 는 실행 전용입니다. `omniroute run` 대상이지만 `setup-*`/`configure` 레시피가 없습니다.
 
-> **전체 참조:** 마스터 테이블 — 각 명령이 작성하는 내용, 모든 플래그, 로컬 대 원격, `/v1` 접미사를 원하는 도구 —** [CLI 통합](../guides/CLI-INTEGRATIONS.md)** .
+> **전체 참조:** 마스터 테이블 — 각 명령이 작성하는 내용, 모든 플래그, 로컬 대 원격, `/v1` 접미사 — 원하는 도구** [CLI 통합](../guides/CLI-INTEGRATIONS.md)** .
 
 ### 컨테이너 내부에서 실행
 
-OmniRoute 컨테이너 내부에서 실행되는 `setup-*` 명령은 컨테이너의 자체 홈에 기록되며, 호스트 CLI 는 이를 읽지 않고 컨테이너와 함께 사라집니다. OmniRoute 이를 감지하고 쓰기 대신 명령으로 `2` 종료합니다. 지원되는 두 가지 방법은 호스트에 CLI 설치하고 컨테이너에 `omniroute connect` 설치하거나 구성 디렉토리를 바인드 마운트하고 `CLI_CONFIG_HOME` (compose `host` 프로필)를 설정하는 것입니다. `omniroute configure` 및 `omniroute config set` 과 함께 모든 `setup-*` 명령은 컨테이너 자체 CLIs 구성할 때 실제로 의미하는 바인 `--allow-container-write` 허용합니다. `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` 서버에 대해서도 동일한 작업을 수행합니다. [Docker 가이드 → 호스트 CLI 도구 구성을](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) 참조하세요.
+OmniRoute 컨테이너 내부에서 실행되는 `setup-*` 명령은 컨테이너의 자체 홈에 기록되며, 호스트 CLI 는 이를 읽지 않고 컨테이너와 함께 사라집니다. OmniRoute 이를 감지하고 쓰기 대신 명령으로 `2` 종료합니다. 지원되는 두 가지 방법은 — 호스트에 CLI 설치하고 컨테이너에 `omniroute connect` 설치하거나 구성 디렉토리를 바인드 마운트하고 `CLI_CONFIG_HOME` (compose `host` 프로필)를 설정하는 것입니다. 모든 `setup-*` 명령과 `omniroute configure` 및 `omniroute config set` 컨테이너 자체 CLIs 구성할 때 실제로 의미하는 바인 `--allow-container-write` 허용합니다. `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` 서버에 대해서도 동일한 작업을 수행합니다. [Docker 가이드 → 호스트 CLI 도구 구성 을](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) 참조하세요.
 
-대시보드의** 끝점 적용** (`POST /api/cli-tools/apply`)는 동일한 보호를 적용합니다. 컨테이너에서 대상이 호스트에서 바인드 마운트되지 않은 쓰기가 응답합니다.**`422`** `containerEphemeralTarget: true` 사용하면 안전한 오류 텍스트와 — 호스트 레시피가 있는 도구(claude, codex, opencode, cline, kilo, continue)의 경우 — 대신 호스트에서 실행할 `hostSetupCommand` (예: `omniroute setup-opencode`); 아무것도 쓰여 있지 않습니다. `dryRun: true` 컨테이너 모드에서 계속 작동하며 디스크를 건드리지 않고 수정된 미리 보기 + 대상 경로를 반환합니다. 미리보기 콘텐츠는 복사하거나 가져올 수 있는 자격 증명 구성이 아닙니다. 호스트에 원래 tool/base URL/API key/model 입력을 적용하거나 표시된 호스트 측 설정 명령을 사용합니다. 미리보기 헤더 및 요청 계약에 대해서는 [CLI 구성 보안을](../security/CLI-CONFIGURATION.md) 참조하세요. 이 동작은 의도적이며 `tests/unit/api/cli-tools/apply-container-guard.test.ts` 에 의해 회귀 방지됩니다. 가드를 제거하여 422를 "수정"하지 마십시오.
+대시보드의** 끝점 적용** (`POST /api/cli-tools/apply`)는 동일한 보호를 적용합니다. 컨테이너에서 대상이 호스트에서 바인드 마운트되지 않은 쓰기가 응답합니다.**`422`** `containerEphemeralTarget: true`, 안전한 오류 텍스트 및 호스트 레시피(claude, codex, opencode, cline, kilo, continue)가 있는 도구에 대한 — — a `hostSetupCommand` (예: `omniroute setup-opencode`)를 대신 호스트에서 실행합니다. 아무것도 쓰여 있지 않습니다. `dryRun: true` 컨테이너 모드에서 계속 작동하며 디스크를 건드리지 않고 수정된 미리 보기 + 대상 경로를 반환합니다. 미리보기 콘텐츠는 복사하거나 가져올 수 있는 자격 증명 구성이 아닙니다. 호스트에 원래 tool/base URL/API key/model 입력을 적용하거나 표시된 호스트 측 설정 명령을 사용하십시오. 미리보기 헤더 및 요청 계약에 대해서는 [CLI 구성 보안을](../security/CLI-CONFIGURATION.md) 참조하세요. 이 동작은 의도적인 것이며 `tests/unit/api/cli-tools/apply-container-guard.test.ts` — 에 의해 회귀 방지되어 가드를 제거하여 422를 "수정"하지 않습니다.
 
 ---
 
@@ -330,6 +330,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -436,6 +439,64 @@ EOF
 **시험:** `opencode`
 
 > `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` 사용하여 사고 변형을 보내세요.
+
+---
+
+#### 오 마이 파이(omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) 는 `~/.omp/agent/models.yml` 에서 맞춤형 OpenAI 호환 공급자를 읽는 터미널 코딩 에이전트입니다. 자동화된 레시피는 `omniroute setup-omp` 입니다(역할별 모델 선택기를 먼저 추가하는 `omniroute configure omp` 로도 연결 가능). `~/.omp/agent/` 아래에 두 개의 파일을 작성합니다.
+
+- `models.yml` — `api: openai-completions`, `baseUrl` 포함 `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (환경 변수 NAME — 키 값은 디스크에 절대 저장되지 않음) 및 구조화된 검색 구성이 포함된 `providers.omniroute` 블록이므로 카탈로그 모델이 자동으로 나타납니다. 기존 공급자는 보존되고 레거시 `models.json` 는 `models.yml` 로 마이그레이션되며(절대로 클로버되지 않음) 구문 분석할 수 없는 `models.yml` 덮어쓰는 대신 거부됩니다.
+- `config.yml` — 선택적 `modelRoles` 병합. 선택한 역할만 기록됩니다. 선택되지 않은 역할과 관련되지 않은 설정 키는 그대로 유지됩니다.
+
+**설치하다** (하나를 선택하세요. [oh-my-pi](https://github.com/can1357/oh-my-pi) 의 공식 방법):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+10가지 역할 및 각각을 고정하는 방법(값은 선택적 `:thinking` 접미사가 있는 `omniroute/<id>` 입니다. `@alias` 참조는 허용되고 YAML 에 인용됩니다):
+
+| 역할      | 다음으로 고정하세요.                     |
+| --------- | ---------------------------------------- |
+| `default` | `--model <id>` (또는 `--role default=…`) |
+| `smol`    | `--role smol=<id>`                       |
+| `slow`    | `--role slow=<id>`                       |
+| `vision`  | `--role vision=<id>`                     |
+| `plan`    | `--role plan=<id>`                       |
+| `memory`  | `--role memory=<id>`                     |
+| `commit`  | `--role commit=<id>`                     |
+| `tiny`    | `--role tiny=<id>`                       |
+| `task`    | `--role task=<id>`                       |
+| `advisor` | `--role advisor=<id>`                    |
+
+`--roles-all` 단일 패스의 모든 역할에 `--model` 선택을 할당합니다. `--dry-run` 쓰지 않고 두 파일을 미리 봅니다. `models.yml` (및 역할이 병합된 경우 `config.yml` )의 타임스탬프 백업은 모든 덮어쓰기 전에 기록됩니다(`--no-backup` 옵트아웃).
+
+**확인하다:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**시험:** `omp -p "reply with the single word OK"` (또는 일회용 격리된 OMP 홈에 대한 쓰기 금지 실행의 경우 `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` ).
+
+**문제 해결:**
+
+- **자동 대체:** `models.yml` 유효하지 않은 경우 omp는 오류 없이 내장 공급자를 유지합니다. — run `omp models omniroute`; 빈 목록은 OmniRoute 공급자가 로드되지 않았음을 의미합니다. 복구하려면 `omniroute setup-omp` 다시 실행하세요.
+- `omniroute run omp` 내구성이 있는 항목을 작성하지 않습니다. 임시 격리된 OMP 홈(종료 시 제거됨)을 구체화하고 하위 환경에서 충돌하는 `OPENAI_*` / `ANTHROPIC_*` 변수를 제거합니다.
+- **Omp가 보는 것:** 검색은 OmniRoute 의 `/v1/models` 일대일로 미러링하므로 `/model` 선택기는 image/no-auth 카탈로그 및 콤보 별칭을 포함하여 서버가 — 열거하는 모든 모델을 나열합니다. 카탈로그에서 `max_output_tokens` (예: `grok-cli`)가 생략된 콤보 및 공급자는 최대 출력 및 사고 계층에 대한 omp의 기본값을 표시합니다. `omp models find <pattern>` 및 고정 역할을 명시적으로 사용하여 목록 범위를 좁힙니다. 공급자별로 선별된 `models:` 재정의는 직접 추가하는 경우에도 여전히 적용됩니다.
 
 ---
 
@@ -587,194 +648,176 @@ kiro-cli status
 
 ## 10. 내부 OmniRoute CLI
 
-`omniroute` 바이너리는 서버 수명 주기, 설정, 진단 및 제공자 관리를 위한 명령을 제공합니다. 진입점: `bin/omniroute.mjs`.
+`omniroute` 바이너리는 서버 수명주기, 설정, 진단 및 공급자 관리를 위한 명령을 제공합니다. 진입점: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # 서버 시작(기본 포트 20128)
-omniroute setup                        # 대화형 설정 마법사
-omniroute doctor                       # 구성, DB, 포트, 런타임 검사
-omniroute providers list               # 구성된 제공자 연결
-omniroute providers test-all           # 모든 활성 연결 테스트
-omniroute reset-password               # 관리자 비밀번호 재설정
-omniroute logs                         # 요청 로그 스트리밍
-omniroute health                       # 상세 상태(차단기, 캐시, 메모리)
-omniroute --version                    # 버전 출력
-omniroute --help                       # 모든 명령 표시
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### 설정 및 초기화
 
 ```bash
-omniroute setup                        # 대화형 설정 마법사
-omniroute setup --non-interactive      # CI/자동화 모드(환경 변수 및 플래그 읽기)
-omniroute setup --password '<value>'   # 관리자 비밀번호 직접 설정
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # 한 번에 제공자 추가 및 테스트
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-비대화형 설정에서 인식되는 환경 변수:
+비대화형 설정을 위해 인식된 환경 변수:
 
-| 변수                | 용도                                                            |
-| ------------------- | --------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | 제공자 API 키(Commander `.env()`를 통해 `--api-key`에 바인딩됨) |
-| `DATA_DIR`          | OmniRoute 데이터 디렉터리 재정의                                |
+| 바르                | 목적                                                         |
+| ------------------- | ------------------------------------------------------------ |
+| `OMNIROUTE_API_KEY` | 공급자 API 키( `.env()` 명령을 통해 `--api-key` 에 바인딩됨) |
+| `DATA_DIR`          | OmniRoute 데이터 디렉터리 재정의                             |
 
-그 외의 모든 비대화형 입력은 환경 변수가 아닌 플래그로 전달됩니다:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(위의 `omniroute setup` 옵션 참조).
+다른 모든 비대화형 입력은 환경 변수가 아닌 플래그로 전달됩니다: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (위의 `omniroute setup` 옵션 참조).
 
 ### 진단
 
 ```bash
-omniroute doctor                       # 구성, DB, 포트, 런타임, 메모리, 활성 상태 검사
-omniroute doctor --json                # 기계 판독 가능 JSON
-omniroute doctor --no-liveness         # HTTP 상태 프로브 건너뛰기
-omniroute doctor --host 0.0.0.0        # 활성 상태 호스트 재정의
-omniroute doctor --liveness-url <url>  # 전체 상태 엔드포인트 URL 재정의
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-doctor는 다음 검사를 실행합니다: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary`(better-sqlite3),
-`Memory`, `Server liveness`. 검사 중 하나라도 `fail`이면 0이 아닌 코드로 종료됩니다.
+의사는 `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` 및 `Server liveness` 검사를 실행합니다. 검사가 `fail` 인 경우 0이 아닌 값으로 종료됩니다.
 
-### 제공자 관리
+### 공급자 관리
 
 ```bash
-omniroute providers available                       # OmniRoute 제공자 카탈로그
-omniroute providers available --search openai       # ID/이름/별칭/범주로 카탈로그 필터링
-omniroute providers available --category api-key    # 범주별 필터링(api-key, oauth, free, ...)
-omniroute providers available --json                # 기계 판독 가능 JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # 구성된 제공자 연결
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # 구성된 연결 하나 테스트
-omniroute providers test-all                        # 모든 활성 연결 테스트
-omniroute providers validate                        # 로컬 전용 구조 검증
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # 기존 OAuth 흐름
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove`는 API 우선 방식이므로
-활성 로컬 또는 원격 컨텍스트에서 작동합니다. 자격 증명 입력에는
-`--credential-stdin` 또는 `--credential-env`를 사용해야 하며, `--dry-run --json`은
-민감 정보가 제거된 존재 여부/형태만 보고합니다. `providers available`은 OmniRoute 카탈로그를 읽으며,
-`providers list/test/test-all/validate`는 기존 로컬 SQLite 동작을 유지하고
-서버가 실행 중일 필요가 없습니다.
+`providers add/import/auth/edit/remove` 는 API 우선이므로 활성 로컬 또는 원격 컨텍스트에 대해 작동합니다. 자격 증명 입력은 `--credential-stdin` 또는 `--credential-env` 사용해야 합니다. `--dry-run --json` 수정된 presence/shape. 만 보고합니다. `providers available` OmniRoute 카탈로그를 읽습니다. `providers list/test/test-all/validate` 로컬 SQLite 동작을 유지하며 서버를 실행할 필요가 없습니다.
 
-사용자 지정 OpenAI 호환 또는 Anthropic 호환 노드의 경우, `omniroute nodes add`가 반환한
-노드 ID에 `omniroute keys add "$NODE_ID" --stdin`을 사용하여 자격 증명을 연결합니다.
-이를 위해서는 실행 중인 서버와 활성 컨텍스트에 대한 관리 인증이 필요합니다.
-CLI는 `POST /api/providers`를 사용하며, 이는 노드를 검증하고 해당 엔드포인트
-설정을 연결에 복사합니다. 노드가 없거나, 권한 부여가 실패하거나, 서버를
-사용할 수 없는 경우 로컬 대체 자격 증명을 생성하지 않고 오류를 반환합니다.
+사용자 정의 OpenAI 호환 또는 Anthropic 호환 노드의 경우 `omniroute keys add "$NODE_ID" --stdin` 사용하여 `omniroute nodes add` 에서 반환된 ID 노드에 자격 증명을 연결합니다. 이를 위해서는 활성 컨텍스트에 대한 실행 중인 서버 및 관리 인증이 필요합니다. CLI 는 노드의 유효성을 검사하고 해당 끝점 설정을 연결에 복사하는 `POST /api/providers` 사용합니다. 누락된 노드, 권한 부여 실패 또는 사용할 수 없는 서버는 로컬 대체 자격 증명을 생성하지 않고 오류를 반환합니다.
 
-`nodes add --base-url`은 노드 엔드포인트를 설정하며, `OMNIROUTE_BASE_URL`의 서버 주소와는
-구별됩니다. OpenAPI 파일의 경우
-`omniroute openapi dump --format json --out ./openapi.json`을 사용하세요. 전역 `--output`은
-대상 파일 이름이 아니라 CLI 표시 형식을 선택합니다.
+`nodes add --base-url` 노드 엔드포인트를 설정합니다. 이는 `OMNIROUTE_BASE_URL` 의 서버 주소와 다릅니다. OpenAPI 파일의 경우 `omniroute openapi dump --format json --out ./openapi.json` 사용하세요. 전역 `--output` 대상 파일 이름이 아닌 CLI 표시 형식을 선택합니다.
 
 ### 복구 및 재설정
 
 ```bash
-omniroute reset-password                # 관리자 비밀번호 재설정(별칭: omniroute-reset-password)
-omniroute reset-encrypted-columns       # 암호화된 자격 증명 재설정에 대한 경고 및 시험 실행 표시
-omniroute reset-encrypted-columns --force  # SQLite에서 암호화된 자격 증명을 실제로 null로 설정
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
 ### 자격 증명 내보내기(⚠ 주의해서 처리)
 
 ```bash
-omniroute auth export                                 # 경고 및 확인 단계 표시 — DB 접근 없음
-omniroute auth export --force                          # 모든 연결의 복호화된 자격 증명을 JSON으로 stdout에 내보내기
-omniroute auth export --force --id <id>                 # 일치하는 연결만 내보내기
-omniroute auth export --force --format env               # OMNIROUTE_<PROVIDER>_<FIELD>=<value> 형식의 줄 출력
-omniroute auth export --force --out creds.json           # 파일에 쓰기(0600 권한으로 생성)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export`는 **로컬 전용** 기능이며(HTTP 라우트 없이 SQLite를 직접 읽음), 의도적으로
-**평문** `apiKey`/`accessToken`/`refreshToken`/`idToken` 값을 출력하거나 파일에 씁니다. 이는 버그가
-아니라 기능입니다. `--force` 없이는 데이터베이스에서 어떤 데이터도 읽거나 복호화하지 않습니다. 평문을
-내보내기 전에는 항상 stderr에 경고 배너가 출력됩니다. `STORAGE_ENCRYPTION_KEY`가 설정되어 있어야
-합니다. 복호화에 실패한 필드(오래된 키, 손상된 암호문)는 전체 내보내기를 중단하거나 내부 오류를
-노출하는 대신 `<field>DecryptFailed: true`로 보고됩니다.
+`auth export` 는** 로컬 전용** (직접 SQLite 읽기, HTTP 경로 없음) 및 의도적으로 prints/writes** 일반 텍스트** `apiKey`/`accessToken`/`refreshToken`/`idToken` 값 — 버그가 아닌 기능입니다. `--force` 없이는 데이터베이스에서 아무것도 읽히지 않으며 해독되지 않습니다. 일반 텍스트가 방출되기 전에 항상 stderr 경고 배너가 인쇄됩니다. `STORAGE_ENCRYPTION_KEY` 설정해야 합니다. 해독에 실패한 필드(오래된 키, 손상된 암호문)는 전체 내보내기를 중단하거나 기본 오류를 유출하는 대신 `<field>DecryptFailed: true` 로 보고됩니다.
 
-### 기타 하위 명령어
+### 기타 하위 명령
 
-별도로 명시되지 않은 경우, 다음 명령어는 실행 중인 OmniRoute 서버가 있다고 가정합니다.
+달리 명시하지 않는 한, 이는 실행 중인 OmniRoute 서버를 가정합니다.
 
 ```bash
-omniroute status                       # 종합 런타임 상태
-omniroute logs                         # 요청 로그 스트리밍(--json, --search, --follow)
-omniroute config list                  # 구성된 CLI 도구 표시
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # 사용 가능한 제공자 목록 표시(providers list의 별칭)
-omniroute provider add                 # 도구에 OmniRoute를 제공자로 등록
-omniroute keys add | list | remove     # API 키 관리
-omniroute models [provider]            # 모델 목록 표시(--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # 구성 + DB 스냅샷 생성
-omniroute restore                      # 이전 스냅샷에서 복원
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # 상세 상태(회로 차단기, 캐시, 메모리)
-omniroute quota                        # 제공자 할당량 사용량
-omniroute cache                        # 캐시 상태
-omniroute cache clear                  # 시맨틱 + 시그니처 캐시 삭제
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP 서버 상태 / 재시작
-omniroute a2a status | card            # A2A 서버 상태 / 에이전트 카드
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # 터널 관리(cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # 환경 변수 확인 / 설정(임시)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # 제공자 연결 스모크 테스트
-omniroute update                       # 업데이트 확인
-omniroute completion                   # 셸 자동 완성 생성
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
 ### 공통 플래그
 
-| 플래그              | 설명                                              |
-| ------------------- | ------------------------------------------------- |
-| `--no-open`         | 시작 시 브라우저를 자동으로 열지 않음             |
-| `--port <n>`        | API 포트 재정의(기본값 20128)                     |
-| `--mcp`             | stdio를 통해 MCP 서버로 실행(IDE용)               |
-| `--non-interactive` | CI 모드(프롬프트 없음, 환경 변수/플래그에서 읽음) |
-| `--json`            | 머신 판독 가능 JSON 출력(doctor, providers 등)    |
-| `--help`, `-h`      | 명령어별 도움말 표시                              |
-| `--version`, `-v`   | 설치된 버전 출력                                  |
+| 깃발                | 설명                                           |
+| ------------------- | ---------------------------------------------- |
+| `--no-open`         | 시작 시 브라우저를 자동으로 열지 않음          |
+| `--port <n>`        | API 포트 재정의(기본값 20128)                  |
+| `--mcp`             | stdio를 통해 MCP 서버로 실행( IDEs 의 경우)    |
+| `--non-interactive` | CI 모드(프롬프트 없음, env/flags 에서 읽음)    |
+| `--json`            | 기계가 읽을 수 있는 JSON 출력(의사, 제공자 등) |
+| `--help`, `-h`      | 명령별 도움말 표시                             |
+| `--version`, `-v`   | 설치된 버전 인쇄                               |
 
 ---
 
 ## 사용 가능한 API 엔드포인트
 
-| 엔드포인트                 | 설명                       | 용도                           |
-| -------------------------- | -------------------------- | ------------------------------ |
-| `/v1/chat/completions`     | 표준 채팅(모든 제공업체)   | 모든 최신 도구                 |
-| `/v1/responses`            | Responses API(OpenAI 형식) | Codex, 에이전트 워크플로       |
-| `/v1/completions`          | 레거시 텍스트 완성         | `prompt:`를 사용하는 이전 도구 |
-| `/v1/embeddings`           | 텍스트 임베딩              | RAG, 검색                      |
-| `/v1/images/generations`   | 이미지 생성                | GPT-Image, Flux 등             |
-| `/v1/audio/speech`         | 텍스트 음성 변환           | ElevenLabs, OpenAI TTS         |
-| `/v1/audio/transcriptions` | 음성 텍스트 변환           | Deepgram, AssemblyAI           |
+| 엔드포인트                 | 설명                     | 사용 대상                    |
+| -------------------------- | ------------------------ | ---------------------------- |
+| `/v1/chat/completions`     | 표준 채팅(모든 제공업체) | 모든 최신 도구               |
+| `/v1/responses`            | 응답 API (OpenAI 형식)   | Codex, 에이전트 워크플로우   |
+| `/v1/completions`          | 레거시 텍스트 완성       | `prompt:` 사용하는 이전 도구 |
+| `/v1/embeddings`           | 텍스트 임베딩            | RAG, 검색                    |
+| `/v1/images/generations`   | 이미지 생성              | GPT-이미지, Flux 등          |
+| `/v1/audio/speech`         | 텍스트 음성 변환         | ElevenLabs, OpenAI TTS       |
+| `/v1/audio/transcriptions` | 음성-텍스트              | 딥그램, AssemblyAI           |
 
-토큰이 포함된 OmniRoute URL을 사용한, 바로 붙여 넣을 수 있는 예시:
+토큰화된 OmniRoute URL 사용하여 바로 붙여넣을 수 있는 예시:
 
 ```txt
-토큰 예시: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-표준 OpenAI 기본 URL: http://localhost:20128/v1
-VS Code 모델: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code 채팅: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code 응답: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama 태그: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama 채팅: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

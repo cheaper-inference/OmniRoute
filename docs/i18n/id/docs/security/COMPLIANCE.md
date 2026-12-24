@@ -105,25 +105,18 @@ Indeks dibuat pada `timestamp`, `action`, `actor`, `resource_type`,
 
 Dua periode retensi terpisah diterapkan:
 
-| Variabel lingkungan         | Default  | Berlaku untuk                                                     |
+| Env var                     | Bawaan   | Berlaku untuk                                                     |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Pemangkasan batas baris untuk `call_logs`                         |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Pemangkasan batas baris untuk `proxy_logs`                        |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Trim tutup baris untuk `call_logs`                                |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Trim tutup baris untuk `proxy_logs`                               |
 
-`cleanupExpiredLogs()` menjalankan proses retensi. Fungsi ini dipanggil saat server dimulai
-dari `src/instrumentation-node.ts`. Setiap proses mencatat peristiwa audit
-`compliance.cleanup` beserta jumlah penghapusan per tabel. Pemangkasan log proxy/panggilan
-dilakukan secara berkelompok (`BATCH_SIZE = 5000`) untuk menghindari penguncian penulisan yang lama.
+`cleanupExpiredLogs()` menjalankan kartu retensi. Ini dijadwalkan setelah startup server dari `src/instrumentation-node.ts` tanpa ditunggu, jadi startup tidak menunggu `usage_history` backlog kadaluwarsa yang besar untuk digulung dan dihapus. Pass berjalan di latar belakang satu UTC hari per pernyataan dan menghasilkan antar hari (rollup dan penghapusan setiap hari masih dijalankan secara sinkron pada SQLite), dan pass retensi terjadwal dibuat bersambung di belakangnya, bukan tumpang tindih. Setiap proses mencatat peristiwa audit `compliance.cleanup` dengan jumlah penghapusan per tabel, dan pass riwayat penggunaan mencatat satu baris kemajuan per hari yang dihapus. Pemangkasan log proxy dilakukan secara batch (`BATCH_SIZE = 5000`) untuk menghindari kunci tulis yang panjang. Baris `call_logs` yang kedaluwarsa dan baris di atas batas `call_logs` dihapus 500 sekaligus. Pass ini menghasilkan loop peristiwa setelah masing-masing batch ini, sehingga permintaan dilayani di antaranya.
 
-Pembersihan riwayat permintaan secara manual terpisah dari retensi. Halaman Log Permintaan
-memanggil `POST /api/settings/purge-request-history`, yang menghapus `call_logs`,
-`request_detail_logs` lama, dan artefak permintaan lokal di bawah
-`${DATA_DIR}/call_logs/`.
+Pembersihan riwayat permintaan secara manual terpisah dari penyimpanan. Halaman Log Permintaan memanggil `POST /api/settings/purge-request-history`, yang menghapus `call_logs`, warisan `request_detail_logs`, dan artefak permintaan lokal di bawah `${DATA_DIR}/call_logs/`.
 
-Nilai default ditentukan dalam `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Defaultnya ditentukan dalam `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Opt-Out (per kunci API )
 

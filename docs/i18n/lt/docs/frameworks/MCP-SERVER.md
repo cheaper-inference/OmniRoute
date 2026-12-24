@@ -4,9 +4,9 @@
 
 ---
 
-> Model Context Protocol serveris su 110 įrankių, skirtų maršruto parinkimo, podėlio, glaudinimo, atminties, įgūdžių, tarpinio serverio, telkinio, Radar ir konteksto šaltinių operacijoms.
+> Model Context Protocol serveris su 129 įrankių, skirtų maršruto parinkimo, podėlio, glaudinimo, atminties, įgūdžių, tarpinio serverio, telkinio, Radar ir konteksto šaltinių operacijoms.
 >
-> Pirminis tiesos šaltinis: `open-sse/mcp-server/server.ts`, naudodamas `countUniqueMcpTools()`, apskaičiuoja **110 unikalių įrankių**: 45 kanoninius aprašus (įskaitant šešis CCR gyvavimo ciklo įrankius, agento įgūdžių trejetą, `omniroute_radar_catalog` ir `omniroute_x_search`), taip pat atminties (3), įgūdžių (4), GitHub įgūdžių (3), telkinio (6), žaidybinimo (8), papildinių (8), Notion (6), Obsidian (22), vietinio tekstyno (3) ir du tik RTK skirtus glaudinimo įrankius.
+> Tiesos šaltinis: `open-sse/mcp-server/server.ts` skaičiuoja skirtingus įrankių pavadinimus su `countUniqueMcpTools()`. Jis sujungia kanoninius `schemas/tools.ts` apibrėžimus su atminties, įgūdžių, agento įgūdžių, GitHub įgūdžių, telkinio, žaidimų, papildinio, Notion, Obsidian, vietinio korpuso, glaudinimo ir Rosebud moduliais. Įrankis, apibrėžtas daugiau nei viename modulyje, skaičiuojamas vieną kartą. Norėdami gauti dabartinį numerį, paleiskite `npm run facts -- --key=code.mcpTools` iš šaltinio patikros.
 
 ## Montavimas
 
@@ -50,6 +50,8 @@ MCP serveris atskleidžia tris transportus, kuriuos visus palaiko ta pati `creat
 Aktyvus HTTP transportavimas (`sse` arba `streamable-http`) pasirenkamas `mcpTransport` nustatymu. Perjungus transportą, uždaromi esami kito transportavimo seansai.
 
 ### Nuotolinė prieiga (valdyti aprėptį)
+
+[„Rosebud“ ištekliui ir žaidimų įrankiams](../providers/ROSEBUD.md) reikia valdymo kredencialų ir vietinio arba LAN skambintojo. Taip pat taikomi API rakto ryšio apribojimai.
 
 `/api/mcp/*` yra LOCAL_ONLY pakopoje (`src/server/authz/routeGuard.ts`). Maršruto apsauga atpažįsta grįžtamąjį ryšį ir patikimus privataus LAN bendraamžius. Kiti klientai gali pasiekti transportavimą, kai įjungtas sukonfigūruotas `/api/mcp/` apėjimas ir jie pateikia `Authorization: Bearer <api-key>` su `mcp:connect`, `manage` arba `admin`. Autentifikuota prietaisų skydelio sesija taip pat gali patenkinti šį apėjimą.
 
@@ -238,9 +240,7 @@ Visą katalogą ir informaciją, kaip jį naudoja išoriniai agentai, rasite [AG
 
 ## Susijusios sistemos (v3.8.0)
 
-Pirmiau pateiktas MCP įrankių sąrašas (110 unikalių įrankių, apskaičiuotų naudojant `countUniqueMcpTools()`) yra sąmoningai
-apribotas vykdymo maršruto parinkimo, talpyklos, glaudinimo, atminties, įgūdžių, tarpinio serverio ir konteksto šaltinio operacijomis. Dvi gretimos
-sistemos pateikiamos kartu su MCP serveriu versijoje v3.8.0 ir yra dokumentuotos atskirai:
+Aukščiau pateiktos MCP įrankių atsargos (skaičiuojamos pagal `countUniqueMcpTools()`) yra sąmoningai pritaikytos vykdymo laiko routing/cache/compression/memory/skills/proxy/context-source operacijoms. Dvi gretimos sistemos pristatomos kartu su MCP serveriu 3.8.0 versijoje ir yra dokumentuojamos atskirai:
 
 ### Debesijos agentai
 
@@ -434,7 +434,7 @@ MCP įrankių, užklausų ir išteklių registrai gali glaudinti aprašus regist
 
 Aprašų glaudinimas sumažina kiekvieno įrankio metaduomenų apimtį; **įrankių kardinalumo mažinimas** žengia dar vieną žingsnį ir sumažina _paskelbiamų_ įrankių skaičių. Pateikiant mažiau įrankių `tools/list` manifeste, sumažinamos kiekvienos užklausos žymų sąnaudos, kurias kliento modelis patiria dėl įrankių katalogo („5 sluoksnio“ glaudinimas). Įgyvendinimas yra grynas, būsenos nekaupiantis filtras faile `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), integruotas į registravimo ciklą funkcijoje `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Pasirenkama funkcija, pagal numatytuosius nustatymus išjungta.** Filtras vykdomas tik tada, kai nustatytas bent vienas iš dviejų aplinkos kintamųjų; jei nenustatytas nė vienas, visi 110 įrankių paskelbiami nepakeisti.
+**Pasirenkama funkcija, pagal numatytuosius nustatymus išjungta.** Filtras vykdomas tik tada, kai nustatytas bent vienas iš dviejų aplinkos kintamųjų; jei nenustatytas nė vienas, visi 129 įrankių paskelbiami nepakeisti.
 
 | Kintamasis       | Režimas                                                                                                  |
 | :--------------- | :------------------------------------------------------------------------------------------------------- |

@@ -26,21 +26,19 @@ Overvåking     ← OMORGANISERT (Gruppe B, plan 16)
 
 ---
 
-## Kostnadsseksjonen (ny, nivå 1)
+## Kostnadsdelen (ny, nivå 1)
 
 Baneprefiks: `/dashboard/costs/`
 
-| Element           | URL                                  | Beskrivelse                                   |
-| ----------------- | ------------------------------------ | --------------------------------------------- |
-| Oversikt          | `/dashboard/costs`                   | Samlet kostnadsoversikt (flyttet fra Analyse) |
-| Priser            | `/dashboard/costs/pricing`           | Pristabell per modell                         |
-| Budsjett          | `/dashboard/costs/budget`            | Budsjettgrenser + varsler                     |
-| Kvotedeling       | `/dashboard/costs/quota-share`       | Kvotedelingsgrupper + bruk                    |
-| Plankonfigurasjon | `/dashboard/costs/quota-share/plans` | Plantilpasninger per leverandør               |
+| Punkt       | URL                                  | Beskrivelse                                               |
+| ----------- | ------------------------------------ | --------------------------------------------------------- |
+| Oversikt    | `/dashboard/costs`                   | Oversikt for aggregerte kostnader (flyttet fra Analytics) |
+| Prissetting | `/dashboard/costs/pricing`           | Pristabell per modell                                     |
+| Budsjett    | `/dashboard/costs/budget`            | Budsjettterskler + varsler                                |
+| Kvotedeling | `/dashboard/costs/quota-share`       | Quota Share pools + bruk                                  |
+| Plankonfig  | `/dashboard/costs/quota-share/plans` | Overstyrer planen per leverandør                          |
 
-**Begrunnelse**: Priser, Budsjett og Kvotedeling lå tidligere under
-`Overvåking > Kostnadsparametere`. Ved å flytte dem til en egen seksjon på øverste nivå
-blir de enklere å finne uten å måtte navigere gjennom observabilitetsverktøy.
+**Begrunnelse** : Priser, budsjett og kvotedeling var tidligere under `Monitoring > Costs Parameters`. Hvis du flytter dem til en dedikert seksjon på toppnivå, blir de oppdaget uten å navigere gjennom observasjonsverktøy.
 
 ---
 
@@ -74,44 +72,38 @@ Overvåking
 
 ---
 
-## Aktivitet kontra Revisjonslogg
+## Aktivitet vs revisjonslogg
 
-Disse to er nå atskilt:
+Disse to er nå forskjellige:
 
-| Dimensjon           | Aktivitet (`/dashboard/activity`)                    | Revisjonslogg (`/dashboard/audit`)               |
-| ------------------- | ---------------------------------------------------- | ------------------------------------------------ |
-| **Formål**          | Brukerrettet hendelsesstrøm («hva skjedde nylig»)    | Samsvars-/sikkerhetslogg                         |
-| **Datakilde**       | `GET /api/compliance/audit-log?level=high`           | `GET /api/compliance/audit-log?level=all`        |
-| **Format**          | Tidslinje, gruppert etter dag, lesbare verb + ikoner | Kompakt paginert tabell, 50/side                 |
-| **Filtre**          | Hendelsestypekategori                                | Handling, alvorlighetsgrad, aktør, datointervall |
-| **Eksport**         | Ikke tilgjengelig                                    | JSON-eksport                                     |
-| **Aktørfilter**     | Ikke aktuelt                                         | Kan filtreres etter aktør                        |
-| **Viste hendelser** | Kun handlinger på høyt nivå (tillatelsesliste)       | Alle revisjonshendelser                          |
+| Dimensjon             | Aktivitet (`/dashboard/activity`)                            | Revisjonslogg (`/dashboard/audit`)                   |
+| --------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
+| **Hensikt**           | Brukervendt hendelsesfeed ("hva nylig skjedde")              | Overholdelse / sikkerhetslogg                        |
+| **Datakilde**         | `GET /api/compliance/audit-log?level=high`                   | `GET /api/compliance/audit-log?level=all`            |
+| **Format**            | Tidslinje, gruppert etter dag, menneskelesbare verb + ikoner | Tett paginert tabell, 50/page                        |
+| **Filtre**            | Hendelsestypekategori                                        | Handling, alvorlighetsgrad, skuespiller, datoperiode |
+| **Eksport**           | Ikke tilgjengelig                                            | JSON eksport                                         |
+| **Skuespillerfilter** | Ikke aktuelt                                                 | Filtrerbar etter skuespiller                         |
+| **Hendelser vist**    | Bare handlinger på høyt nivå (tillatelsesliste)              | Alle revisjonshendelser                              |
 
-### Tillatelsesliste for handlinger på høyt nivå
+### Godkjenningsliste for handlinger på høyt nivå
 
-Definert i `src/lib/audit/highLevelActions.ts`. Styrer hvilke hendelser som vises i
-Aktivitetsstrømmen. Tillatelseslisten omfatter:
+Definert i `src/lib/audit/highLevelActions.ts`. Styrer hvilke hendelser som vises i aktivitetsfeeden. Tillatelseslisten inkluderer:
 
-- Hendelser for tillegging, fjerning og testing av leverandører
-- Oppretting, oppdatering og sletting av kombinasjoner
-- Livssyklusen til API-nøkler (oppretting, tilbakekalling, rotering)
-- Nådd budsjettgrense
-- Pålogging/utlogging
-- Oppretting av skyagentøkter
-- Registrering av MCP-verktøy
-- Oppretting/sletting av webhooks
-- Endringer i kvotegrupper/-planer (`quota.*`-handlinger, Gruppe B)
-- Plattformhendelser (oppdatering, utrulling)
-- Installering/fjerning av ferdigheter
+- Leverandørlegitimasjon opprettet, brukt, oppdatert, tilbakekalt, importert eller eksportert og blokkert SSRF forsøk
+- API nøkler opprettet, regenerert, slettet, utestengt, opphevet, aktivert eller deaktivert, og omfangsendringer
+- Kombinasjoner som mistet eller fortsatt bruker en modell som forlot leverandørkatalogen, funnet av modellsynkroniseringen. Oppretting, redigering og sletting av en kombinasjon registrerer ingen hendelse
+- Passordpålogging, de fleste mislykkede forsøk og utlogging. Hendelsene `auth.passkey.*`, `auth.mfa.*` og `cli.connect.*` er bare i revisjonsloggen
+- Innstillingsoppdateringer, inkludert de som mislyktes
+- Webhook create/update/delete
+- Kvotepool, planlegg og lagre endringer (`quota.*` -handlinger, gruppe B)
+- Synkroniseringstokener opprettet eller tilbakekalt, og avslører en tjeneste API -nøkkel
 
-Hendelser som ikke finnes i denne listen, vises bare i Revisjonsloggen.
+Hendelser som ikke er på denne listen, vises bare i revisjonsloggen.
 
-### Legge til en ny handling på høyt nivå
+### Legger til en ny handling på høyt nivå
 
-Rediger `src/lib/audit/highLevelActions.ts` og legg til handlingsstrengen i
-`HIGH_LEVEL_ACTIONS`. Dette krever en PR (listen er kode og kan ikke konfigureres i databasen).
-Det tilhørende ikonet kan legges til i `src/lib/audit/activityIcons.ts`.
+Rediger `src/lib/audit/highLevelActions.ts` og legg til handlingsstrengen i `HIGH_LEVEL_ACTIONS`. Dette krever en PR (listen er kode, ikke DB-konfigurerbar). Det tilsvarende ikonet kan legges til i `src/lib/audit/activityIcons.ts`.
 
 ---
 

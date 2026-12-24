@@ -10,7 +10,7 @@ OmniRoute huchapisha mabaki ya npm + Docker. Milango hii hutoa asili, hesabu (SB
 | ----------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------- | --------------------------------------------------------------- |
 | asili ya SLSA (npm)           | `npm --provenance` (OIDC)                                                                                | `npm-publish.yml`                           | ikiwa tu uchapishaji utashindwa | beji npmjs / `npm audit signatures`                             |
 | SBOM npm                      | `@cyclonedx/cyclonedx-npm`                                                                               | `npm-publish.yml`                           | ikiwa tu kizazi kitashindwa     | Toa vizalia vya programu +                                      |
-| SBOM picha                    | `anchore/sbom-action` (syft)                                                                             | `docker-publish.yml` (unganisha)            | ushauri                         | CycloneDX mabaki                                                |
+| SBOM picha                    | `anchore/sbom-action` (syft)                                                                             | `docker-publish.yml` (unganisha)            | ushauri                         | CycloneDX mtiririko wa kazi endesha vizalia vya programu        |
 | SBOM uthibitisho wa picha     | BuildKit kupitia `docker/build-push-action` (`sbom: generator=…`, kichanganuzi cha syft kilichobandikwa) | `docker-publish.yml` (jenga, lahaja zote 4) | ikiwa tu ujenzi utashindwa      | SPDX SBOM iliyoambatanishwa na faharasa ya picha kwenye sajili  |
 | Uthibitisho wa picha ya asili | BuildKit kupitia `docker/build-push-action` (`provenance: mode=max`)                                     | `docker-publish.yml` (jenga, lahaja zote 4) | ikiwa tu ujenzi utashindwa      | SLSA asili iliyoambatanishwa na faharisi ya picha kwenye sajili |
 | Trivy CVE (SARIF)             | `aquasecurity/trivy-action`                                                                              | `docker-publish.yml` (unganisha)            | ushauri                         | SARIF (HIGH+CRITICAL) → usalama                                 |
@@ -24,7 +24,7 @@ Picha CVE ratchet hutumia** hatua mbili** katika `docker-publish.yml`: hatua ya 
 
 ## Inathibitisha uthibitisho wa picha
 
-SPDX SBOM iliyothibitishwa inashughulikia hatua ya mwisho ya picha, ambayo ni chaguo-msingi ya BuildKit. Kazi ya `merge` bado inatumia `anchore/sbom-action` kuchapisha CycloneDX SBOM inayosaidia kama utendakazi wa vizalia vya programu kwa matoleo mengine zaidi ya `main`.
+SPDX SBOM iliyothibitishwa inashughulikia hatua ya mwisho ya picha, ambayo ni chaguo-msingi ya BuildKit. Kazi ya `merge` bado inatumia `anchore/sbom-action` kuchapisha CycloneDX SBOM inayosaidia kama utendakazi wa vizalia vya programu kwa matoleo mengine zaidi ya `main`. Haijaambatishwa kwenye Toleo la GitHub : kazi ina `contents: read` pekee, kwa hivyo upakiaji wa kutolewa kwa kitendo umezimwa.
 
 Badilisha `<version>` na toleo lililochapishwa ambalo linajumuisha uthibitisho na utekeleze amri hizi.
 

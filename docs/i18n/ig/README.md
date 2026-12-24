@@ -6,49 +6,146 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="Dashboard OmniRoute" width="820"/>
-</picture>
-
-<br/>
-<br/>
+<a id="omniroute--the-free-ai-gateway"></a>
 
 # OmniRoute — Ọnụ ụzọ AI efu
 
 **Ọ bụ [Diego Souza](https://github.com/diegosouzapw) kere ya**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Akwụsịla ide koodu. Ngwa AI ọ bụla → ndị na-enye ọrụ 412 — 130+ nwere onyinye efu — site n’otu endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity banye na Claude / GPT / Gemini EFU na auto-fallback. Mkpakọ RTK + Caveman jikọtara ọnụ na-echekwa 15–95% tokens (~89% ná nkezi) — agaghị erute oke. Ndị na-enye AI 412 · 130+ nwere onyinye efu · atụmatụ ntụgharị 22 · $0 ịmalite. Ihe dị ka 11.7B free tokens kwa ọnwa site n’ịgbakọta ahịrị katalọgụ ọ bụla, gụnyere onyinye kwụsịrị; ihe dị ka 111M kwa ọnwa mgbe a gụrụ quota nkekọrịtara ọ bụla naanị otu ugboro."/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Akwụsịla ide koodu. Ngwaọrụ AI ọ bụla → ndị na-enye ọrụ 541 — 140+ nwere onyinye efu — site n’otu endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity banye na Claude / GPT / Gemini EFU site na auto-fallback. Mkpakọ jikọtara RTK + Caveman na-echekwa token 15–95% (~89% na nkezi) — agaghị erute oke. Ndị na-enye ọrụ AI 541 · 140+ nwere onyinye efu · atụmatụ routing 22 · $0 iji malite. ~11.8B free tokens kwa ọnwa site n’ịgbakọta ahịrị katalọgụ ọ bụla, tinyere onyinye kwụsịrị"/>
+
+<br/>
+
+**~11.8B\* free tokens kwa ọnwa. Ndị na-enye ọrụ 541, 78 nwere ohere efu. Model efu dị iche iche 311.**
+
+OmniRoute na-etinye ọkwa efu nke ọtụtụ ndị na-enye ọrụ AI n’azụ otu `/v1` API, tinyere igodo akwụgoro gị na endpoint OpenAI-compatible ma ọ bụ Anthropic omenala ọ bụla. Ọ na-ahọrọ ụzọ maka arịrịọ ọ bụla ma gafee gaa na onye na-enye ọrụ ọzọ mgbe otu n’ime ha rutere n’oke ya. Ọ na-esochi quota ọ bụla, ka ị mara ihe fọdụrụ, mkpakọ prompt na-emekwa ka quota ọ bụla dịruo ogologo. Ihe niile dị n’efu ma bụrụ open source.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../screenshots/MainOmniRoute-dark.png">
+  <img src="../../screenshots/MainOmniRoute.png" alt="Dashboard OmniRoute" width="820"/>
+</picture>
+
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="../../../public/images/omniroute-video.jpg" alt="Lelee Vidio OmniRoute" width="820"/>
+</a>
+
+[![Ụdị npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Nbudata npm kwa ọnwa](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Nbudata Docker](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Mwepụta kacha ọhụrụ](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![Nbudata akụ mwepụta](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Kpakpando](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Akwụkwọ ikike: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](../../../LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="../../assets/badges/npm.svg" height="48" alt="Wụnye OmniRoute site na npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="../../assets/badges/docker.svg" height="48" alt="Jiri OmniRoute na Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/macos.svg" height="48" alt="Budata OmniRoute maka macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/windows.svg" height="48" alt="Budata OmniRoute maka Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/linux.svg" height="48" alt="Budata OmniRoute maka Linux"/></a>
+</p>
+
+<br/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11.7B\* Free Tokens / Ọnwa N’ofe Free Tiers Ndị Ọzọ
+## ~11.8B\* Free Tokens / Ọnwa N’ofe Free Tiers Ndị Ọzọ
+
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Kaadị mmefu ọkwa efu nke OmniRoute. ~11.8B free tokens kwa ọnwa site n’ịgbakọta ahịrị katalọgụ ọ bụla, tinyere onyinye kwụsịrị; ~135M kwa ọnwa mgbe a na-agụ quota nkekọrịta nke ọ bụla naanị otu ugboro. Ruo ~266M n’ọnwa mbụ gị site n’otu kredit ndebanye aha nke otu ugboro. Pools 34 nwere quota e bipụtara na ahịrị katalọgụ 369 nwere ohere efu n’azụ otu endpoint, nyochara katalọgụ na 2026-12-16. Ogwe ahụ na-egosi ebe ọnụ ọgụgụ ahụ sitere n’ezie, akụkụ otu maka pool ọ bụla. A na-edepụta kredit ndebanye aha na ndị na-enye ọrụ efu na-enweghị oke token iche, a naghị etinyekwa ha na ya. Token ndị ejirila na ndị fọdụrụ ugbu a dị na /dashboard/free-tiers."/>
 
 </div>
 
-> **Ihe niile dị ebe a bụ n’efu. Enweghị paywall.**<br/>
-> ★ [Ọ masịrị gị? Nye anyị Star na GitHub](https://github.com/cheaper-inference/OmniRoute)
-
-Katalọgụ ndị ọzọ na-akwụ ụgwọ site na US$ 19 kwa afọ ruo US$ 49 maka ohere ndụ niile na data dị ndụ. Ebe a, ihe niile bụ n’efu. <sub>Enyochara ọnụ ahịa na 2026-11-18.</sub>
-
-> **Jiri akaụntụ ndị na-enye ọrụ nke gị.** Ndị a bụ free tiers nke ndị ọzọ, ọ bụghị onyinye token sitere na OmniRoute. Debanye aha, nweta nzere ebe onye na-enye ọrụ chọrọ ha, ma jikọọ ndị ị nwere ike iji. Onye na-enye ọrụ ọ bụla na-ekpebi oke, nnweta na usoro nke ya.
->
-> Ijikọta free tiers n’aka pụtara ọtụtụ SDK, ọtụtụ rate limits na enweghị echiche doro anya banyere ihe fọdụrụ gị. OmniRoute na-edobe ahịrị katalọgụ 296 nwere ohere efu ma na-agbakọ ọnụ ọgụgụ ahụ n’ezie site na pools 26 nwere quota e bipụtara, na-agụ pool nkekọrịtara ọ bụla naanị otu ugboro. A na-egosi quotas na-emepe naanị mgbe nyochachara njirimara mpaghara (taa, ModelScope) iche, +~7M n’azụ nkwenye njirimara mpaghara, a naghị etinyekwa ha n’ọnụ ọgụgụ ahụ n’ezie. Ihe fọdụrụ na-apụta na dashboard (`/dashboard/free-tiers`).
-
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Kaadị mmefu free-tier nke OmniRoute. Ihe dị ka 11.7B free tokens kwa ọnwa site n’ịgbakọta ahịrị katalọgụ ọ bụla, gụnyere onyinye kwụsịrị; ihe dị ka 111M kwa ọnwa mgbe a gụrụ quota nkekọrịtara ọ bụla naanị otu ugboro. Pools 26 nwere quota e bipụtara na ahịrị katalọgụ 296 nwere ohere efu site n’otu endpoint, nyochara katalọgụ na 2026-12-04. Bar ahụ na-egosi ebe ọnụ ọgụgụ ahụ n’ezie si abịa, segment otu maka pool ọ bụla. A na-edepụta kredit ndebanye aha na ndị na-enye ọrụ efu na-enweghị oke token iche, a naghị etinyekwa ha na ya. Tokens ejirila na ndị fọdụrụ dị ndụ na /dashboard/free-tiers."/>
-
-<sub>\* Ngụkọta ahịrị ọ bụla dị na katalọgụ, gụnyere onyinye kwụsịrị, dịka katalọgụ free-tier si agụta ya. Mgbe a gụrụ quota nkekọrịtara ọ bụla naanị otu ugboro, otu akaụntụ maka onye na-enye ọrụ ọ bụla na-eru ihe dị ka ~111M kwa ọnwa taa. [Otu anyị si agụta →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
-
+> **Ihe niile dị ebe a bụ n’efu. Katalọgụ dị ndụ chọrọ naanị otu GitHub star. Katalọgụ ndị ọzọ na-akwụ site na US$ 19 kwa afọ ruo US$ 49 maka ohere ndụ niile.**
+> <br/>
+> <br/> **Weta akaụntụ ndị na-enye ọrụ nke gị.** Ndị a bụ ọkwa efu nke ndị ọzọ, ọ bụghị onyinye token sitere na OmniRoute. Debanye aha, nweta nzere ebe onye na-enye ọrụ chọrọ ha, ma jikọọ ndị ị nwere ike iji. Onye na-enye ọrụ ọ bụla na-ewepụta oke, ịdị adị na usoro nke ya.
 > Nchịkọta animated nke ibe `/dashboard/free-tiers` dị ndụ. Otu esi agụta ọnụ ọgụgụ ọ bụla: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
->
-> <sub>Enyochara katalọgụ ikpeazụ na 2026-12-04. Ọnụ ọgụgụ ndị a nwere ike ịrị elu ma ọ bụ daa. Onye na-enye ọrụ kwụsịrị free tier, ọnụ ọgụgụ ahụ n’ezie adaa. Ọhụrụ apụta, ọ rịgoro. Anyị na-ebipụta ihe katalọgụ gbakọrọ, ọ bụghị ọnọdụ kacha mma e buliri elu site n’ịgbakọ ya gburugburu.</sub>
+> <br/> <sub>Emere nyocha ikpeazụ nke katalọgụ na 2026-12-16. Ọnụ ọgụgụ ndị a nwere ike ịrị elu ma ọ bụ daa. Onye na-enye ọrụ kwụsịrị ọkwa efu, ọnụ ọgụgụ nke bụ eziokwu na-agbada. Ọhụrụ abata, ọ na-arị elu. Anyị na-ebipụta ihe katalọgụ gbakọrọ, ọ bụghị ọnọdụ kacha mma e buliri ọnụ ọgụgụ ya.</sub>
+
+<br/>
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 N’asụsụ 67</b>
+  <br/><br/>
+  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
+  <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
+  <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
+  <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
+  <a href="../fr/README.md"><img src="../../assets/flags/fr.svg" width="30" alt="Français (fr)" title="Français (fr)"></a>
+  <a href="../it/README.md"><img src="../../assets/flags/it.svg" width="30" alt="Italiano (it)" title="Italiano (it)"></a>
+  <a href="../de/README.md"><img src="../../assets/flags/de.svg" width="30" alt="Deutsch (de)" title="Deutsch (de)"></a>
+  <a href="../nl/README.md"><img src="../../assets/flags/nl.svg" width="30" alt="Nederlands (nl)" title="Nederlands (nl)"></a>
+  <a href="../ru/README.md"><img src="../../assets/flags/ru.svg" width="30" alt="Русский (ru)" title="Русский (ru)"></a>
+  <a href="../uk-UA/README.md"><img src="../../assets/flags/ua.svg" width="30" alt="Українська (uk-UA)" title="Українська (uk-UA)"></a>
+  <a href="../pl/README.md"><img src="../../assets/flags/pl.svg" width="30" alt="Polski (pl)" title="Polski (pl)"></a>
+  <a href="../cs/README.md"><img src="../../assets/flags/cz.svg" width="30" alt="Čeština (cs)" title="Čeština (cs)"></a>
+  <a href="../sk/README.md"><img src="../../assets/flags/sk.svg" width="30" alt="Slovenčina (sk)" title="Slovenčina (sk)"></a>
+  <a href="../ro/README.md"><img src="../../assets/flags/ro.svg" width="30" alt="Română (ro)" title="Română (ro)"></a>
+  <a href="../hu/README.md"><img src="../../assets/flags/hu.svg" width="30" alt="Magyar (hu)" title="Magyar (hu)"></a>
+  <a href="../bg/README.md"><img src="../../assets/flags/bg.svg" width="30" alt="Български (bg)" title="Български (bg)"></a>
+  <a href="../da/README.md"><img src="../../assets/flags/dk.svg" width="30" alt="Dansk (da)" title="Dansk (da)"></a>
+  <a href="../fi/README.md"><img src="../../assets/flags/fi.svg" width="30" alt="Suomi (fi)" title="Suomi (fi)"></a>
+  <a href="../no/README.md"><img src="../../assets/flags/no.svg" width="30" alt="Norsk (no)" title="Norsk (no)"></a>
+  <a href="../sv/README.md"><img src="../../assets/flags/se.svg" width="30" alt="Svenska (sv)" title="Svenska (sv)"></a>
+  <a href="../zh-CN/README.md"><img src="../../assets/flags/cn.svg" width="30" alt="中文 — 简体 (zh-CN)" title="中文 — 简体 (zh-CN)"></a>
+  <a href="../zh-TW/README.md"><img src="../../assets/flags/tw.svg" width="30" alt="中文 — 繁體 (zh-TW)" title="中文 — 繁體 (zh-TW)"></a>
+  <a href="../ja/README.md"><img src="../../assets/flags/jp.svg" width="30" alt="日本語 (ja)" title="日本語 (ja)"></a>
+  <a href="../ko/README.md"><img src="../../assets/flags/kr.svg" width="30" alt="한국어 (ko)" title="한국어 (ko)"></a>
+  <a href="../th/README.md"><img src="../../assets/flags/th.svg" width="30" alt="ไทย (th)" title="ไทย (th)"></a>
+  <a href="../vi/README.md"><img src="../../assets/flags/vn.svg" width="30" alt="Tiếng Việt (vi)" title="Tiếng Việt (vi)"></a>
+  <a href="../id/README.md"><img src="../../assets/flags/id.svg" width="30" alt="Bahasa Indonesia (id)" title="Bahasa Indonesia (id)"></a>
+  <a href="../ms/README.md"><img src="../../assets/flags/my.svg" width="30" alt="Bahasa Melayu (ms)" title="Bahasa Melayu (ms)"></a>
+  <a href="../phi/README.md"><img src="../../assets/flags/ph.svg" width="30" alt="Filipino (phi)" title="Filipino (phi)"></a>
+  <a href="../hi/README.md"><img src="../../assets/flags/in.svg" width="30" alt="हिन्दी (hi)" title="हिन्दी (hi)"></a>
+  <a href="../gu/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ગુજરાતી (gu)" title="ગુજરાતી (gu)"></a>
+  <a href="../mr/README.md"><img src="../../assets/flags/in.svg" width="30" alt="मराठी (mr)" title="मराठी (mr)"></a>
+  <a href="../ta/README.md"><img src="../../assets/flags/in.svg" width="30" alt="தமிழ் (ta)" title="தமிழ் (ta)"></a>
+  <a href="../te/README.md"><img src="../../assets/flags/in.svg" width="30" alt="తెలుగు (te)" title="తెలుగు (te)"></a>
+  <a href="../bn/README.md"><img src="../../assets/flags/bd.svg" width="30" alt="বাংলা (bn)" title="বাংলা (bn)"></a>
+  <a href="../ur/README.md"><img src="../../assets/flags/pk.svg" width="30" alt="اردو (ur)" title="اردو (ur)"></a>
+  <a href="../fa/README.md"><img src="../../assets/flags/ir.svg" width="30" alt="فارسی (fa)" title="فارسی (fa)"></a>
+  <a href="../ar/README.md"><img src="../../assets/flags/sa.svg" width="30" alt="العربية (ar)" title="العربية (ar)"></a>
+  <a href="../he/README.md"><img src="../../assets/flags/il.svg" width="30" alt="עברית (he)" title="עברית (he)"></a>
+  <a href="../tr/README.md"><img src="../../assets/flags/tr.svg" width="30" alt="Türkçe (tr)" title="Türkçe (tr)"></a>
+  <a href="../az/README.md"><img src="../../assets/flags/az.svg" width="30" alt="Azərbaycan (az)" title="Azərbaycan (az)"></a>
+  <a href="../sw/README.md"><img src="../../assets/flags/tz.svg" width="30" alt="Kiswahili (sw)" title="Kiswahili (sw)"></a>
+  <a href="../el/README.md"><img src="../../assets/flags/gr.svg" width="30" alt="Ελληνικά (el)" title="Ελληνικά (el)"></a>
+  <a href="../hr/README.md"><img src="../../assets/flags/hr.svg" width="30" alt="Hrvatski (hr)" title="Hrvatski (hr)"></a>
+  <a href="../sr/README.md"><img src="../../assets/flags/rs.svg" width="30" alt="Српски (sr)" title="Српски (sr)"></a>
+  <a href="../lt/README.md"><img src="../../assets/flags/lt.svg" width="30" alt="Lietuvių (lt)" title="Lietuvių (lt)"></a>
+  <a href="../et/README.md"><img src="../../assets/flags/ee.svg" width="30" alt="Eesti (et)" title="Eesti (et)"></a>
+  <a href="../lv/README.md"><img src="../../assets/flags/lv.svg" width="30" alt="Latviešu (lv)" title="Latviešu (lv)"></a>
+  <a href="../sl/README.md"><img src="../../assets/flags/si.svg" width="30" alt="Slovenščina (sl)" title="Slovenščina (sl)"></a>
+  <a href="../mt/README.md"><img src="../../assets/flags/mt.svg" width="30" alt="Malti (mt)" title="Malti (mt)"></a>
+  <a href="../ga/README.md"><img src="../../assets/flags/ie.svg" width="30" alt="Gaeilge (ga)" title="Gaeilge (ga)"></a>
+  <a href="../kn/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ಕನ್ನಡ (kn)" title="ಕನ್ನಡ (kn)"></a>
+  <a href="../ml/README.md"><img src="../../assets/flags/in.svg" width="30" alt="മലയാളം (ml)" title="മലയാളം (ml)"></a>
+  <a href="../or/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ଓଡ଼ିଆ (or)" title="ଓଡ଼ିଆ (or)"></a>
+  <a href="../pa/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਪੰਜਾਬੀ (pa)" title="ਪੰਜਾਬੀ (pa)"></a>
+  <a href="../ne/README.md"><img src="../../assets/flags/np.svg" width="30" alt="नेपाली (ne)" title="नेपाली (ne)"></a>
+  <a href="../si/README.md"><img src="../../assets/flags/lk.svg" width="30" alt="සිංහල (si)" title="සිංහල (si)"></a>
+  <a href="../my/README.md"><img src="../../assets/flags/mm.svg" width="30" alt="မြန်မာ (my)" title="မြန်မာ (my)"></a>
+  <a href="../km/README.md"><img src="../../assets/flags/kh.svg" width="30" alt="ខ្មែរ (km)" title="ខ្មែរ (km)"></a>
+  <a href="../ha/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
+  <a href="../yo/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Yorùbá (yo)" title="Yorùbá (yo)"></a>
+  <a href="README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
+  <a href="../am/README.md"><img src="../../assets/flags/et.svg" width="30" alt="አማርኛ (am)" title="አማርኛ (am)"></a>
+  <a href="../uz/README.md"><img src="../../assets/flags/uz.svg" width="30" alt="Oʻzbekcha (uz)" title="Oʻzbekcha (uz)"></a>
+  <a href="../ka/README.md"><img src="../../assets/flags/ge.svg" width="30" alt="ქართული (ka)" title="ქართული (ka)"></a>
+  <a href="../hy/README.md"><img src="../../assets/flags/am.svg" width="30" alt="Հայերեն (hy)" title="Հայերեն (hy)"></a>
+  <a href="../bs/README.md"><img src="../../assets/flags/ba.svg" width="30" alt="Bosanski (bs)" title="Bosanski (bs)"></a>
+</div>
 
 <br/>
 
 <div align="center">
+
+<a id="join-the-community"></a>
 
 ### Sonyere n’obodo anyị
 
@@ -78,41 +175,64 @@ Katalọgụ ndị ọzọ na-akwụ ụgwọ site na US$ 19 kwa afọ ruo US$ 4
 
 <br/>
 
+<a id="the-gateway-keeps-growing"></a>
+
 ## Gateway Na-aga n’Uto
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="Ụgbọ okporo ụzọ mwepụta OmniRoute. Oge nkwadebe: v3.8.50 ruo v3.8.53 (ndebanye aha, nkewa, ọnọdụ enweghị isi) na v3.8.54 (akụrụngwa mwepụta, mwepụta nkwadebe ikpeazụ). Oge nkwado, mmezi, akwụkwọ, ntụgharị asụsụ na mmelite ndị na-enye ọrụ naanị: v3.8.55 ule njirimara na oke, v3.8.56 canary na ntọala arụmọrụ, v3.8.57 nyocha nchekwa na nrube isi, v3.8.58 ịme nnwale mbelata 3.9.0, v3.8.59 nkwụsị ikpeazụ na GO/NO-GO. Mgbe ahụ v3.9.0 LTS: ahịrị stable/v3, ebe v4 ga-amalite na develop. Enweghị v3.8.60."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="Ụzọ mwepụta OmniRoute. Oge nkwadebe: v3.8.50 ruo v3.8.53 (registry, decomposition, headless mode) na v3.8.54 (akụrụngwa mwepụta, mwepụta nkwadebe ikpeazụ). Oge nkwado, ndozi mbụ ebe mmelite ka na-abata: v3.8.55 ule characterization na ókèala, v3.8.56 canary na ntọala arụmọrụ, v3.8.57 nyocha nchekwa na nnabata, v3.8.58 nnwale akọrọ nke mwepụta 3.9.0, v3.8.59 freeze ikpeazụ na GO/NO-GO. Mgbe ahụ v3.9.0 LTS: ahịrị stable/v3, ebe v4 na-amalite na develop. Enweghị v3.8.60."/>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><b>412</b><br/><sub>ndị na-enye ọrụ</sub></td>
-    <td align="center" width="25%"><b>1,614</b><br/><sub>njirimara ụdị nkata pụrụ iche</sub></td>
-    <td align="center" width="25%"><b>130+</b><br/><sub>ndị na-enye ọrụ akara onyinye efu</sub></td>
-    <td align="center" width="25%"><b>22</b><br/><sub>atụmatụ ụzọ ọha</sub></td>
-  </tr>
-  <tr>
-    <td colspan="4" align="center"><sub>Atụnyere ọnụ ọgụgụ nkata na v3.8.55 (5 December 2026): njirimara 1,614 n’ofe njikọ ndị na-enye ọrụ/ụdị 3,335. Akara onyinye efu na-agbaso nyocha katalọgụ dị n’okpuru.</sub></td>
-  </tr>
-</table>
+<p align="center"><b><a href="../../../ROADMAP.md">Atụmatụ ụzọ</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Atụmatụ mwepụta</a> · <a href="../../ops/LTS_GO_NO_GO.md">Ndepụta nyocha LTS GO/NO-GO</a> · <a href="SECURITY.md#lts-support-window-v39x">Oge nkwado LTS</a></p>
 
-A na-atụ ọnụ ọgụgụ ndị na-enye ọrụ na ụdị maka v3.8.55 ruo v3.8.59 mgbe a na-ewepụta mwepụta ọ bụla. Enweghị ebumnuche.
+<br/>
 
-<p align="center"><b><a href="ROADMAP.md">Atụmatụ ụzọ</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Atụmatụ mwepụta</a> · <a href="docs/ops/LTS_GO_NO_GO.md">Ndepụta nyocha LTS GO/NO-GO</a> · <a href="SECURITY.md#lts-support-window-v39x">Oge nkwado LTS</a></p>
+<a id="first-run"></a>
+
+<a id="install-connect-a-provider-then-route-through-one-endpoint"></a>
+
+## Wụnye, jikọọ onye na-eweta ọrụ, wee site n’otu endpoint zipụ arịrịọ
+
+<img src="../../diagrams/works-zero-config.svg" width="100%" alt="Nzọụkwụ anọ iji OmniRoute. Wụnye ya site na npm install -g omniroute, mee omniroute, jikọọ onye na-eweta ọrụ ma mepụta igodo API na dashboard, wee kpọọ http://localhost:20128/v1 na model auto."/>
+
+```bash
+# Mgbe ị jikọchara onye na-eweta ọrụ, mepụta igodo OmniRoute gị na Dashboard → API Keys:
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
+```
+
+<sub>`auto` chọrọ ụzọ dabara adaba. Nrụnye ọhụrụ nwere ike ghara inwe ebumnuche na-enweghị igodo dabara adaba, onye na-eweta ọrụ na-enweghị igodo nwekwara ike ịjụ ndị ahịa ndị ọzọ. A na-ewepụ ndị na-eweta ọrụ akara `tos: avoid`, gụnyere Kiro, na nhazi akpaghị aka na ndabara; ijikọ akaụntụ anaghị agbanwe ntọala ahụ. Lee [Ntuziaka Ọkwa Ọrụ efu](docs/getting-started/FREE-TIERS-GUIDE.md) tupu ịhọrọ onye na-eweta ọrụ.</sub>
+
+<sub>Skript mbido ngwa ngwa ị nwere ike idetuo ma mado maka **Python, Node.js, PHP na cURL**: [`examples/quickstart/`](../../../examples/quickstart/). Ụdị nke na-akọwa nzọụkwụ n’ụzọ zuru ezu: [Mbido Ngwa Ngwa](#quick-start).</sub>
+
+<br/>
+
+<br/>
+
+<a id="the-promise"></a>
+
+# Nkwa ahụ
+
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Nkwa ahụ — Otu endpoint na ndị na-eweta ọrụ 541. Nlaghachi akpaghị aka na-eme ka nhazi arịrịọ gaa n’ihu mgbe ebumnuche ọzọ dị mma ka dị. Ogidi isii: nlaghachi siri ike n’etiti ndị na-eweta ọrụ 541 · ruo 95% mbelata token n’ọrụ dabara adaba · $0 iji malite na ndị na-eweta ọrụ karịrị 140 nwere onyinye efu na ndị na-eweta ọrụ 59 nwere ọrụ efu na-adịgide adịgide/na-enweghị igodo · njikọta CLI/agent 39 site n’otu nhazi · ndakọrịta OpenAI, Claude, Gemini na Responses API na /v1 · njikwa maka mmepụta gụnyere circuit breakers, TLS stealth, ngwaọrụ MCP 129, A2A, ebe nchekwa, guardrails, evals na nkwupụta ule static karịrị 65,000 n’ime faịlụ ule karịrị 9,500 a na-enyocha."/>
+
+<br/>
+<br/>
+
+<a id="why-omniroute"></a>
+
+# Gịnị mere OmniRoute?
+
+<img src="../../diagrams/why-pain-fix.svg" width="100%" alt="Gịnị mere OmniRoute — kwụsị ịchịkwa dashboard 10, igodo API nwụrụ anwụ na ụgwọ mberede. Nsogbu iri kwa ụbọchị na ngwọta ha: quota na-agwụ mgbe ejighị ya → jiri ndenye aha mee ihe kacha ukwuu; oke arịrịọ na-apụta n’etiti ide koodu → nlaghachi akpaka nwere ọkwa 4 (Ndenye aha → API → Dị ọnụ ala → Efuru); nsonaazụ ngwaọrụ na-ere token → mkpakọ RTK + Caveman (15–95%); API dị oke ọnụ → nhazi arịrịọ na-elekwasị anya na ọnụ ahịa nke token ntinye, na-anwale ndị dị ọnụ ala tupu; ngwaọrụ ọ bụla nwere nhazi nke ya → otu endpoint, otu dashboard; AI amachibidoro → proxy nwere ọkwa 3 + TLS stealth; igodo nwụrụ anwụ → nkwụsi ike nwere ọkwa 3 (circuit breakers, nkwụsị nwa oge nke igodo, mkpọchi model); otu ndị otu na-ekerịta otu ndenye aha → ọdọ mmiri igodo nwere quota nkesa ziri ezi; prompts na-agafe n’ígwé ojii onye ọzọ → nke mbụ bụ mpaghara nwere igodo AES-256-GCM ezoro ezo; enweghị nghọta mmefu → nyocha dị ndụ (ojiji, quota, ego echekwara, p95 latency)."/>
+
+<div align="center">
+
+<img src="../../diagrams/tier-cascade.svg" width="100%" alt="Usoro arịrịọ OmniRoute: IDE ma ọ bụ CLI gị (Claude Code, Cursor, Cline…) na-akpọ otu endpoint mpaghara (http://localhost:20128/v1); Smart Router nke OmniRoute (mkpakọ RTK + Caveman, atụmatụ nhazi arịrịọ 22, circuit breakers, TLS stealth, MCP, A2A, guardrails) nwere ike ịlaghachi n’etiti ọkwa ndị na-eweta ọrụ 4 mgbe ebumnuche dị mma ma dabara adaba ka dị — Ọkwa 1 Ndenye aha, Ọkwa 2 Igodo API, Ọkwa 3 Dị ọnụ ala na Ọkwa 4 Efuru."/>
+
+</div>
 
 <br/>
 
 ## Dị
-
-<div align="center">
-
-[![Ụdị npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![Nbudata npm kwa ọnwa](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![Mwepụta kacha ọhụrụ](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![Nbudata Docker](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![Nbudata akụ mwepụta](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
-[![Akwụkwọ ikike: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
-
-</div>
 
 Akụkụ ọ bụla nke README a, haziri dịka ihe ịchọrọ ime.
 
@@ -131,202 +251,9 @@ Akụkụ ọ bụla nke README a, haziri dịka ihe ịchọrọ ime.
 | **Nkwado na otuto**            | [Kwado OmniRoute](#support-omniroute) · [Ndị nkwado](#sponsors) · [Ndị enyi Open Source](#supported-by-our-open-source-friends) · [Ikikere](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **Ekele**                      | [Nchịkọta](#acknowledgments) · [Usoro mmalite na gateway](#lineage--gateway) · [Igwe mkpakọ](#context--token-compression--engines) · [Ụdị dị mkpirikpi na ngwaọrụ maara koodu](#compact-formats-token-research--code-aware-tooling) · [Ncheta na RAG](#memory--rag) · [Nnyocha okporo ụzọ na MITM—proxy na-apụta ìhè](#traffic-inspection-mitm--transparent-proxy) · [Data ụdị, nlele ọrụ na UI](#model-data-observability--ui) · [Nchekwa](#security) · [Ngwaọrụ mgbakwunye](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
-<a id="languages"></a>
-
-<div align="center">
-  <b>🌐 N’asụsụ 67</b>
-  <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Français (fr)" title="Français (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Italiano (it)" title="Italiano (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Deutsch (de)" title="Deutsch (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Nederlands (nl)" title="Nederlands (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Русский (ru)" title="Русский (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Українська (uk-UA)" title="Українська (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Polski (pl)" title="Polski (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Čeština (cs)" title="Čeština (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Slovenčina (sk)" title="Slovenčina (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Română (ro)" title="Română (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Magyar (hu)" title="Magyar (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Български (bg)" title="Български (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Dansk (da)" title="Dansk (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Suomi (fi)" title="Suomi (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Norsk (no)" title="Norsk (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Svenska (sv)" title="Svenska (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="中文 — 简体 (zh-CN)" title="中文 — 简体 (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="中文 — 繁體 (zh-TW)" title="中文 — 繁體 (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="日本語 (ja)" title="日本語 (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="한국어 (ko)" title="한국어 (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="ไทย (th)" title="ไทย (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Tiếng Việt (vi)" title="Tiếng Việt (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Bahasa Indonesia (id)" title="Bahasa Indonesia (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Bahasa Melayu (ms)" title="Bahasa Melayu (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Filipino (phi)" title="Filipino (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="हिन्दी (hi)" title="हिन्दी (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ગુજરાતી (gu)" title="ગુજરાતી (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="मराठी (mr)" title="मराठी (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="தமிழ் (ta)" title="தமிழ் (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="తెలుగు (te)" title="తెలుగు (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="বাংলা (bn)" title="বাংলা (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="اردو (ur)" title="اردو (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="فارسی (fa)" title="فارسی (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="العربية (ar)" title="العربية (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="עברית (he)" title="עברית (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Türkçe (tr)" title="Türkçe (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Azərbaycan (az)" title="Azərbaycan (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Kiswahili (sw)" title="Kiswahili (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Ελληνικά (el)" title="Ελληνικά (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Hrvatski (hr)" title="Hrvatski (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Српски (sr)" title="Српски (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Lietuvių (lt)" title="Lietuvių (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Eesti (et)" title="Eesti (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Latviešu (lv)" title="Latviešu (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Slovenščina (sl)" title="Slovenščina (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Malti (mt)" title="Malti (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Gaeilge (ga)" title="Gaeilge (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ಕನ್ನಡ (kn)" title="ಕನ್ನಡ (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="മലയാളം (ml)" title="മലയാളം (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ଓଡ଼ିଆ (or)" title="ଓଡ଼ିଆ (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਪੰਜਾਬੀ (pa)" title="ਪੰਜਾਬੀ (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="नेपाली (ne)" title="नेपाली (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="සිංහල (si)" title="සිංහල (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="မြန်မာ (my)" title="မြန်မာ (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="ខ្មែរ (km)" title="ខ្មែរ (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Yorùbá (yo)" title="Yorùbá (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="አማርኛ (am)" title="አማርኛ (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="Oʻzbekcha (uz)" title="Oʻzbekcha (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="ქართული (ka)" title="ქართული (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Հայերեն (hy)" title="Հայերեն (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bosanski (bs)" title="Bosanski (bs)"></a>
-</div>
-
-<br/>
 <br/>
 
-<a id="first-run"></a>
-
-## Wụnye, jikọọ onye na-eweta ọrụ, wee site n’otu endpoint zipụ arịrịọ
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Nzọụkwụ anọ iji OmniRoute. Wụnye ya site na npm install -g omniroute, mee omniroute, jikọọ onye na-eweta ọrụ ma mepụta igodo API na dashboard, wee kpọọ http://localhost:20128/v1 na model auto."/>
-
-```bash
-# Mgbe ị jikọchara onye na-eweta ọrụ, mepụta igodo OmniRoute gị na Dashboard → API Keys:
-curl http://localhost:20128/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
-```
-
-<sub>`auto` chọrọ ụzọ dabara adaba. Nrụnye ọhụrụ nwere ike ghara inwe ebumnuche na-enweghị igodo dabara adaba, onye na-eweta ọrụ na-enweghị igodo nwekwara ike ịjụ ndị ahịa ndị ọzọ. A na-ewepụ ndị na-eweta ọrụ akara `tos: avoid`, gụnyere Kiro, na nhazi akpaghị aka na ndabara; ijikọ akaụntụ anaghị agbanwe ntọala ahụ. Lee [Ntuziaka Ọkwa Ọrụ efu](docs/getting-started/FREE-TIERS-GUIDE.md) tupu ịhọrọ onye na-eweta ọrụ.</sub>
-
-<sub>Skript mbido ngwa ngwa ị nwere ike idetuo ma mado maka **Python, Node.js, PHP na cURL**: [`examples/quickstart/`](examples/quickstart/). Ụdị nke na-akọwa nzọụkwụ n’ụzọ zuru ezu: [Mbido Ngwa Ngwa](#quick-start).</sub>
-
-<br/>
-
-<br/>
-
-# Nkwa ahụ
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Nkwa ahụ — Otu endpoint na ndị na-eweta ọrụ 412. Nlaghachi akpaghị aka na-eme ka nhazi arịrịọ gaa n’ihu mgbe ebumnuche ọzọ dị mma ka dị. Ogidi isii: nlaghachi siri ike n’etiti ndị na-eweta ọrụ 412 · ruo 95% mbelata token n’ọrụ dabara adaba · $0 iji malite na ndị na-eweta ọrụ karịrị 130 nwere onyinye efu na ndị na-eweta ọrụ 40 nwere ọrụ efu na-adịgide adịgide/na-enweghị igodo · njikọta CLI/agent 39 site n’otu nhazi · ndakọrịta OpenAI, Claude, Gemini na Responses API na /v1 · njikwa maka mmepụta gụnyere circuit breakers, TLS stealth, ngwaọrụ MCP 110, A2A, ebe nchekwa, guardrails, evals na nkwupụta ule static karịrị 65,000 n’ime faịlụ ule karịrị 9,500 a na-enyocha."/>
-
-<br/>
-<br/>
-
-# Gịnị mere OmniRoute?
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Gịnị mere OmniRoute — kwụsị ịchịkwa dashboard 10, igodo API nwụrụ anwụ na ụgwọ mberede. Nsogbu iri kwa ụbọchị na ngwọta ha: quota na-agwụ mgbe ejighị ya → jiri ndenye aha mee ihe kacha ukwuu; oke arịrịọ na-apụta n’etiti ide koodu → nlaghachi akpaka nwere ọkwa 4 (Ndenye aha → API → Dị ọnụ ala → Efuru); nsonaazụ ngwaọrụ na-ere token → mkpakọ RTK + Caveman (15–95%); API dị oke ọnụ → nhazi arịrịọ na-elekwasị anya na ọnụ ahịa nke token ntinye, na-anwale ndị dị ọnụ ala tupu; ngwaọrụ ọ bụla nwere nhazi nke ya → otu endpoint, otu dashboard; AI amachibidoro → proxy nwere ọkwa 3 + TLS stealth; igodo nwụrụ anwụ → nkwụsi ike nwere ọkwa 3 (circuit breakers, nkwụsị nwa oge nke igodo, mkpọchi model); otu ndị otu na-ekerịta otu ndenye aha → ọdọ mmiri igodo nwere quota nkesa ziri ezi; prompts na-agafe n’ígwé ojii onye ọzọ → nke mbụ bụ mpaghara nwere igodo AES-256-GCM ezoro ezo; enweghị nghọta mmefu → nyocha dị ndụ (ojiji, quota, ego echekwara, p95 latency)."/>
-
-<div align="center">
-
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Usoro arịrịọ OmniRoute: IDE ma ọ bụ CLI gị (Claude Code, Cursor, Cline…) na-akpọ otu endpoint mpaghara (http://localhost:20128/v1); Smart Router nke OmniRoute (mkpakọ RTK + Caveman, atụmatụ nhazi arịrịọ 22, circuit breakers, TLS stealth, MCP, A2A, guardrails) nwere ike ịlaghachi n’etiti ọkwa ndị na-eweta ọrụ 4 mgbe ebumnuche dị mma ma dabara adaba ka dị — Ọkwa 1 Ndenye aha, Ọkwa 2 Igodo API, Ọkwa 3 Dị ọnụ ala na Ọkwa 4 Efuru."/>
-
-</div>
-
-<br/>
-
-<div align="center">
-
-## Ndị Enyi Open Source Na-akwado Anyị
-
-</div>
-
-<p align="center">
-  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Ọgụgụ isi n'ókè Open Frontier · parameters 2.8T · ọnọdụ 1M-token"/>
-  </a>
-</p>
-
-> **Ị chọrọ isonyere dịka Enyi Open Source?** Ndị a bụ ụlọ ọrụ na-akwado open source ma na-enyere aka ime ka OmniRoute na-aga n'ihu — anyị na-ekwupụtakwa n'ihu ọha ebe token ọ bụla ha nyere anyị na-aga. Kpọtụrụ: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
-
-<table>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="public/providers/kimi-logomark-dark.svg">
-          <img src="public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
-        </picture>
-      </a>
-      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Enyi Open Source malitere"/>
-    </td>
-    <td>
-      Ekele dịrị <b>Kimi (Moonshot AI)</b>, Enyi Open Source anyị malitere, maka nkwado ha nyere ọrụ a! Kimi bụ ụlọ nyocha AI dị n'azụ ezinụlọ ụdị K2 na K3 nwere open-weight — <b>Kimi K3</b> na-enye windo ọnọdụ 1M-token, nghọta onyonyo nke ala ya na ide koodu n'ọkwa frontier n'obere ọnụ ahịa ma e jiri ya tụnyere ụdị mechiri emechi, ọ na-arụkwa ọrụ ozugbo na Claude Code, Codex na ngwaọrụ ide koodu ọ bụla OmniRoute na-enye.
-      <br/><br/>
-      <b>Ihe nkwado Kimi na-enyere aka:</b> Kredi API Kimi na-akwado usoro mwepụta OmniRoute nke AI na-enyocha — ọkwa <i>ngwakọta nkwado nke Kimi K3 na-akwado</i> nke na-enyocha pull request ọ bụla tupu ebipụta ya — yana mmepe atụmatụ kwa ụbọchị. Nkwado Kimi nke ọkwa mbụ dị n'ụzọ abụọ: <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) kpọmkwem na <a href="https://www.kimi.ai/code?aff=omniroute">atụmatụ ide koodu Kimi Code</a> (OAuth na API key). OmniRoute bụkwa ọrụ open-source mbụ nke Brazil so na mmemme nkwado Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Nweta igodo Kimi API nwere kredi mgbakwunye 15% →</b></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
-      </a>
-      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Enyi Open Source"/>
-    </td>
-    <td>
-      Ekele dịrị <b>Cheaper Inference</b>, Enyi Open Source OmniRoute, maka nkwado ha nyere ọrụ a! Cheaper Inference bụ gateway a na-ahazi site n'ọnụ ahịa nke na-eregharị ụdị frontier 42 — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok na MiniMax — n'azụ endpoint OpenAI-compatible nke nwere otu, na-ebuga arịrịọ ọ bụla n'aka onye na-enye ọrụ ruru eru nke kacha ọnụ ala n'enweghị mgbe ọ bụla ọ na-akwụ ụgwọ karịrị ọnụ ahịa e depụtara nke onye mepụtara ụdị ahụ.
-      <br/><br/>
-      <b>Nkwado ọkwa mbụ n'ime OmniRoute:</b> Chat Completions, endpoint <code>/v1/responses</code> nke ala ya, nghọta onyonyo, ịkpọ ngwaọrụ na ụdị onyonyo 3 (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, nke enwere ike iru dịka <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Nweta igodo API →</b></a>
-    </td>
-  </tr>
-</table>
-
-<sub>Njikọ ndị nwere akara <code>aff=omniroute</code> bụ njikọ ndị mmekọ. Ha na-akwado ọrụ a n'enweghị ụgwọ ọzọ ọ bụla maka gị.</sub>
-
-<br/>
-
-<details open>
-<summary><sub><b>🎟️ Mgbasa Ozi Ndị Mmekọ</b> — kupọnu ndebanye aha efu sitere n'aka ndị na-enye ọrụ anyị anaghị akwado (pịa iji gbasaa)</sub></summary>
-
-<sub><i>Akụkụ a bụ naanị maka koodu ntụnye/kupọnu. Mmekọrịta nkwado dị na <b>🤝 Ndị Enyi Open Source Na-akwado Anyị</b> dị n'elu. OmniRoute enweghị nkwado ma ọ bụ mmekọrịta ọ bụla na ndị na-enye ọrụ edepụtara ebe a — ndị a bụ kupọnu ọha onye ọ bụla nwere ike iji.</i></sub>
-
-<table>
-  <tr>
-    <td align="center" width="120">
-      <a href="https://agentrouter.org/register?aff=70LM">
-        <img src="./public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
-      </a>
-      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
-    </td>
-    <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Njikọ ntụnye (saịtị gọọmentị: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>kredi nlele kwa ụbọchị $25</b>, ndị debanyere aha jiri koodu ịkpọ òkù na-enwetakwa $50 ọzọ (enyochara na 2026-11-28; sava efu, tụọ anya latency dị elu — kacha mma maka nnwale, ọ bụghị maka production). Nkwado ọkwa mbụ n'ime OmniRoute kemgbe <b>v3.8.50</b>: Chat Completions, usoro wire Anthropic-compatible na ụzọ OpenAI-compatible. Ndepụta ụdị ọha ya ugbu a na-egosi <code>gpt-6.1-sol</code> na <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Debanye aha →</a></b></sub>
-      <br/><br/>
-      <sub>⚠️ <i>Njikọ mmekọ — OmniRoute enweghị nkwado ma ọ bụ mmekọrịta ọ bụla na onye na-enye ọrụ a.</i></sub>
-    </td>
-  </tr>
-</table>
-
-<sub>Ị maara onye ọzọ na-enye ọrụ nwere kupọnu ndebanye aha efu na-emesapụ aka nke na-abara ndị ọrụ OmniRoute uru? Mepee issue, anyị ga-agbakwunye ya ebe a.</sub>
-
-</details>
-
-<br/>
+<a id="combos-the-flagship"></a>
 
 ## Ngwakọta: ihe bụ isi
 
@@ -334,6 +261,8 @@ curl http://localhost:20128/v1/chat/completions \
 2. **Chekwaa ngwakọta maka njikwa ka ukwuu.** Họrọ aha, ndepụta ebumnuche na atụmatụ, wee jiri aha ahụ dị ka ụdị. Atụmatụ ahụ na-ekpebi ebumnuche ga-ebu ụzọ aga na otu a ga-esi nwalee ndị ọzọ.
 
 Ngwakọta na-ebugharị arịrịọ n’etiti ụdị na-akpaghị aka. Mgbe oke ojiji gwụrụ, onye na-eweta ọrụ dara ada ma ọ bụ kpọchie ụdị, ọ na-anwale ebumnuche ọzọ tozuru etozu ma dị mma.
+
+<a id="zero-config-just-use-auto"></a>
 
 ### Enweghị nhazi: jiri `auto` naanị
 
@@ -401,17 +330,19 @@ Usoro quota na-eji data dị ndụ ebe ndị providers na-akọ ya, gụnyere wi
 
 Onye na-atụ akara nwere ihe 16 na-eji quota, ahụike, ọnụahịa, latency, ịdị mma maka ọrụ, nkwụsi ike, mkpa tier, mmekọrịta tier, dakọtara n’ụzọ pụrụ iche, mmekọrịta context, mmekọrịta cache, nnweta session, mmekọrịta windo reset, njupụta njikọ, ogo na ntụkwasị obi. Ibu dị iche iche dabere na profile. Mmekọrịta cache, mmekọrịta windo reset na ntụkwasị obi nwere ibu efu na ndabara. [Ihe ndị a na-eji tụọ akara](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Grid na-emegharị ahụ nke na-egosi otu usoro nhazi combo ọha 22 niile nke OmniRoute si ahọrọ, hazie ma ọ bụ jikọta targets."/>
+<img src="../../diagrams/strategies-grid.svg" width="100%" alt="Grid na-emegharị ahụ nke na-egosi otu usoro nhazi combo ọha 22 niile nke OmniRoute si ahọrọ, hazie ma ọ bụ jikọta targets."/>
 
 N'ime combo echekwara nwere `strategy: "auto"`, `config.routerStrategy` na-ahọrọ `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` ma ọ bụ `decision`. [Atụmatụ router akpaaka](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
 
-<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Atụmatụ router akpaaka asatọ nwere nhọrọ ihe atụ na aha ndị ọzọ e kekọtara ọnụ. Nadir na decision na-alaghachi na rules mgbe ndị na-eme mkpebi ha adịghị."/>
+<img src="../../diagrams/auto-router-strategies.svg" width="100%" alt="Atụmatụ router akpaaka asatọ nwere nhọrọ ihe atụ na aha ndị ọzọ e kekọtara ọnụ. Nadir na decision na-alaghachi na rules mgbe ndị na-eme mkpebi ha adịghị."/>
+
+<a id="resilience-is-built-in-3-independent-layers"></a>
 
 ### E wuru nkwụsi ike n'ime ya: ọkwa 3 nwere onwe ha
 
 A na-ejikwa ọdịda n'ọkwa atọ, ka otu ụdị na-adịghị arụ ọrụ ghara ịkwụsị akaụntụ ya, nakwa ka otu akaụntụ na-adịghị arụ ọrụ ghara ịkwụsị onye na-eweta ọrụ ya.
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Nkwụsi ike OmniRoute: ọkwa 3 nwere onwe ha na-agwọ onwe ha, na ọkwa kwesịrị ekwesị maka ọdịda ọ bụla. Ọkwa 1, ihe mgbochi sekit onye na-eweta ọrụ (onye na-eweta ọrụ niile): ọ na-arụ ọrụ naanị na 408/500/502/503/504, ọ na-emeghe mgbe ọdịda 8 gasịrị maka ndị na-eweta OAuth ma ọ bụ 12 maka ndị na-eweta API key, ọ na-emegharị mgbe sekọnd 60 ma ọ bụ 30 gachara gaa n'ule HALF-OPEN, mgbake umengwụ; mgbe ọ dị OPEN combo na-atụgharị gaa na onye na-eweta ọrụ ọzọ. Ọkwa 2, oge izu ike njikọ (otu igodo ma ọ bụ akaụntụ): ntọala bụ sekọnd 5 maka OAuth ma ọ bụ sekọnd 3 maka API key, exponential backoff nwere nchedo megide ìgwè arịrịọ na-awakpo n'otu oge, ihe ịga nke ọma na-ekpochapụ ọnọdụ njehie; a na-awụpụ igodo na-ezu ike mgbe igodo ndị ọzọ yiri ya ka na-eje ozi. Ọkwa 3, mkpọchi ụdị (otu ụdị): 429, 404 ma ọ bụ ịjụ ohere n'ụdị ọ bụla na-akpọchi naanị ụdị ahụ, ọ bụghị njikọ niile. Ọnọdụ ikpeazụ (machibidoro, kubie ume, kredit agwụla) na-eche onye ọrụ; ha abụghị oge izu ike."/>
+<img src="../../diagrams/resilience-layers.svg" width="100%" alt="Nkwụsi ike OmniRoute: ọkwa 3 nwere onwe ha na-agwọ onwe ha, na ọkwa kwesịrị ekwesị maka ọdịda ọ bụla. Ọkwa 1, ihe mgbochi sekit onye na-eweta ọrụ (onye na-eweta ọrụ niile): ọ na-arụ ọrụ naanị na 408/500/502/503/504, ọ na-emeghe mgbe ọdịda 8 gasịrị maka ndị na-eweta OAuth ma ọ bụ 12 maka ndị na-eweta API key, ọ na-emegharị mgbe sekọnd 60 ma ọ bụ 30 gachara gaa n'ule HALF-OPEN, mgbake umengwụ; mgbe ọ dị OPEN combo na-atụgharị gaa na onye na-eweta ọrụ ọzọ. Ọkwa 2, oge izu ike njikọ (otu igodo ma ọ bụ akaụntụ): ntọala bụ sekọnd 5 maka OAuth ma ọ bụ sekọnd 3 maka API key, exponential backoff nwere nchedo megide ìgwè arịrịọ na-awakpo n'otu oge, ihe ịga nke ọma na-ekpochapụ ọnọdụ njehie; a na-awụpụ igodo na-ezu ike mgbe igodo ndị ọzọ yiri ya ka na-eje ozi. Ọkwa 3, mkpọchi ụdị (otu ụdị): 429, 404 ma ọ bụ ịjụ ohere n'ụdị ọ bụla na-akpọchi naanị ụdị ahụ, ọ bụghị njikọ niile. Ọnọdụ ikpeazụ (machibidoro, kubie ume, kredit agwụla) na-eche onye ọrụ; ha abụghị oge izu ike."/>
 
 #### Ọ bụrụ na onye na-eweta ọrụ niile adịghị arụ ọrụ
 
@@ -431,16 +362,101 @@ Njikọ ndị amachibidoro, kubie ume ma ọ bụ kredit ha agwụla bụ ọn�
 
 <br/>
 
+<a id="what-sets-omniroute-apart"></a>
+
 ## Ihe Na-eme Ka OmniRoute Dị Iche
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Ihe na-eme ka OmniRoute dị iche — nseta atụmatụ nwere ụbọchị ma e jiri ya tụnyere 9router, OpenRouter, CLIProxyAPI na LiteLLM n'ofe ike 13. OmniRoute: ndị na-enye ọrụ 412, ndị na-enye ọrụ karịrị 130 nwere onyinye efu, atụmatụ ntụgharị 22, mkpakọ token nke injin 13, sava MCP arụnyere n'ime ya nwere ngwaọrụ 110, usoro A2A maka ndị nnọchi anya, ebe nchekwa na-adịgide adịgide, guardrails, ndị nnọchi anya ígwé ojii, nzuzo mkpịsị aka TLS, Desktop/Termux/PWA na mpaghara UI i18n 67. OmniRoute nwere ikikere MIT ma enwere ike ịnabata ya n'onwe gị. Ike na ọnụọgụ ndị asọmpi nwere ike ịgbanwe; lee usoro jikọrọ."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ihe na-eme ka OmniRoute dị iche — nlele atụmatụ nwere ụbọchị tụnyere 9router, OpenRouter, CLIProxyAPI na LiteLLM n'ofe ikike 13. OmniRoute: ndị na-enye ọrụ 541, ndị na-enye ọrụ karịrị 140 nwere onyinye efu, atụmatụ nhazi ụzọ 22, mkpakọ token nke injin 13, sava MCP arụnyere n'ime ya nwere ngwaọrụ 129, usoro iwu onye nnọchi anya A2A, ebe nchekwa na-adịgide adịgide, guardrails, ndị nnọchi anya igwe ojii, nzuzo fingerprint TLS, Desktop/Termux/PWA na mpaghara UI i18n 67. OmniRoute nwere ikikere MIT ma enwere ike ịnabata ya n'onwe gị. Ikike na ọnụọgụ ndị asọmpi nwere ike ịgbanwe; lee usoro e jikọtara na ya."/>
 
 <sub>📊 Usoro zuru ezu &amp; nkọwa atụmatụ n'otu n'otu ma e jiri ya tụnyere 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
+<div align="center">
+
+<a id="supported-by-our-open-source-friends"></a>
+
+## Ndị Enyi Open Source Na-akwado Anyị
+
+</div>
+
+<p align="center">
+  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+    <img src="../../../public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Ọgụgụ isi n'ókè Open Frontier · parameters 2.8T · ọnọdụ 1M-token"/>
+  </a>
+</p>
+
+> **Ị chọrọ isonyere dịka Enyi Open Source?** Ndị a bụ ụlọ ọrụ na-akwado open source ma na-enyere aka ime ka OmniRoute na-aga n'ihu — anyị na-ekwupụtakwa n'ihu ọha ebe token ọ bụla ha nyere anyị na-aga. Kpọtụrụ: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+
+<table>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../../public/providers/kimi-logomark-dark.svg">
+          <img src="../../../public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
+        </picture>
+      </a>
+      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Enyi Open Source malitere"/>
+    </td>
+    <td>
+      Ekele dịrị <b>Kimi (Moonshot AI)</b>, Enyi Open Source anyị malitere, maka nkwado ha nyere ọrụ a! Kimi bụ ụlọ nyocha AI dị n'azụ ezinụlọ ụdị K2 na K3 nwere open-weight — <b>Kimi K3</b> na-enye windo ọnọdụ 1M-token, nghọta onyonyo nke ala ya na ide koodu n'ọkwa frontier n'obere ọnụ ahịa ma e jiri ya tụnyere ụdị mechiri emechi, ọ na-arụkwa ọrụ ozugbo na Claude Code, Codex na ngwaọrụ ide koodu ọ bụla OmniRoute na-enye.
+      <br/><br/>
+      <b>Ihe nkwado Kimi na-enyere aka:</b> Kredi API Kimi na-akwado usoro mwepụta OmniRoute nke AI na-enyocha — ọkwa <i>ngwakọta nkwado nke Kimi K3 na-akwado</i> nke na-enyocha pull request ọ bụla tupu ebipụta ya — yana mmepe atụmatụ kwa ụbọchị. Nkwado Kimi nke ọkwa mbụ dị n'ụzọ abụọ: <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) kpọmkwem na <a href="https://www.kimi.ai/code?aff=omniroute">atụmatụ ide koodu Kimi Code</a> (OAuth na API key). OmniRoute bụkwa ọrụ open-source mbụ nke Brazil so na mmemme nkwado Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Nweta igodo Kimi API nwere kredi mgbakwunye 15% →</b></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://cheaperinference.com/?utm_source=omniroute">
+        <img src="../../../public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
+      </a>
+      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Enyi Open Source"/>
+    </td>
+    <td>
+      Ekele dịrị <b>Cheaper Inference</b>, Enyi Open Source OmniRoute, maka nkwado ha nyere ọrụ a! Cheaper Inference bụ gateway a na-ahazi site n'ọnụ ahịa nke na-eregharị ụdị frontier 42 — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok na MiniMax — n'azụ endpoint OpenAI-compatible nke nwere otu, na-ebuga arịrịọ ọ bụla n'aka onye na-enye ọrụ ruru eru nke kacha ọnụ ala n'enweghị mgbe ọ bụla ọ na-akwụ ụgwọ karịrị ọnụ ahịa e depụtara nke onye mepụtara ụdị ahụ.
+      <br/><br/>
+      <b>Nkwado ọkwa mbụ n'ime OmniRoute:</b> Chat Completions, endpoint <code>/v1/responses</code> nke ala ya, nghọta onyonyo, ịkpọ ngwaọrụ na ụdị onyonyo 3 (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, nke enwere ike iru dịka <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Nweta igodo API →</b></a>
+    </td>
+  </tr>
+</table>
+
+<sub>Njikọ ndị nwere akara <code>aff=omniroute</code> bụ njikọ ndị mmekọ. Ha na-akwado ọrụ a n'enweghị ụgwọ ọzọ ọ bụla maka gị.</sub>
+
+<br/>
+
+<details open>
+<summary><sub><b>🎟️ Mgbasa Ozi Ndị Mmekọ</b> — kupọnu ndebanye aha efu sitere n'aka ndị na-enye ọrụ anyị anaghị akwado (pịa iji gbasaa)</sub></summary>
+
+<sub><i>Akụkụ a bụ naanị maka koodu ntụnye/kupọnu. Mmekọrịta nkwado dị na <b>🤝 Ndị Enyi Open Source Na-akwado Anyị</b> dị n'elu. OmniRoute enweghị nkwado ma ọ bụ mmekọrịta ọ bụla na ndị na-enye ọrụ edepụtara ebe a — ndị a bụ kupọnu ọha onye ọ bụla nwere ike iji.</i></sub>
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://agentrouter.org/register?aff=70LM">
+        <img src="../../../public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
+      </a>
+      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
+    </td>
+    <td>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Njikọ ntụnye (saịtị gọọmentị: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>kredi nlele kwa ụbọchị $25</b>, ndị debanyere aha jiri koodu ịkpọ òkù na-enwetakwa $50 ọzọ (enyochara na 2026-11-28; sava efu, tụọ anya latency dị elu — kacha mma maka nnwale, ọ bụghị maka production). Nkwado ọkwa mbụ n'ime OmniRoute kemgbe <b>v3.8.50</b>: Chat Completions, usoro wire Anthropic-compatible na ụzọ OpenAI-compatible. Ndepụta ụdị ọha ya ugbu a na-egosi <code>gpt-6.1-sol</code> na <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Debanye aha →</a></b></sub>
+      <br/><br/>
+      <sub>⚠️ <i>Njikọ mmekọ — OmniRoute enweghị nkwado ma ọ bụ mmekọrịta ọ bụla na onye na-enye ọrụ a.</i></sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Ị maara onye ọzọ na-enye ọrụ nwere kupọnu ndebanye aha efu na-emesapụ aka nke na-abara ndị ọrụ OmniRoute uru? Mepee issue, anyị ga-agbakwunye ya ebe a.</sub>
+
+</details>
+
+<br/>
+
 <a id="-support-omniroute"></a>
 <a id="support"></a>
+
+<a id="support-omniroute"></a>
 
 ## Kwado OmniRoute
 
@@ -464,7 +480,7 @@ OmniRoute nwere ikikere MIT ma a na-elekọta ya n'ihu ọha. Ọ bụrụ na �
 
 ### PIX (Brazil)
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="Koodu QR PIX nke OmniRoute"/>
+<img src="../../assets/pix-qr.png" width="140" align="right" alt="Koodu QR PIX nke OmniRoute"/>
 
 Igodo (random): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -498,29 +514,43 @@ Pix detuo-ma-tapawa:
 
 ## OmniRoute Radar
 
-Radar bụ mbipụta dị ndụ, nke e bịanyere aka na ya, nke katalọgụ free-tier dị n’elu, ọ bụkwa n’efu nye onye ọ bụla. Enweghị paywall ma ọ bụ oge nchere. Ọ bụ nhọrọ ịbanye, ọ na-anata naanị GET. Onye ahịa OmniRoute anaghị eziga ihe ọ bụla na Radar: enweghị prompts, okporo ụzọ, nhazi provider ma ọ bụ telemetry ojiji.
+Radar na-eme ka katalọgụ free-tier a bịanyere aka na ya dị ọhụrụ n'etiti mwepụta. Katalọgụ Radar dị ndụ na klọb onyinye bụ n'efu. N'ọnọdụ nke a, anyị na-arịọ ka ị nye GitHub kpakpando. Mmekọrịta bụ nke nhọrọ. Ozugbo ị gbanyere ya, OmniRoute na-ebudata feed ndị a bịanyere aka na ha, ọrụ feed ahụ na-ahụkwa adreesị IP gị. OmniRoute na-eziga token GitHub gị otu ugboro iji nyochaa kpakpando gị, ma na-eziga pass nwere GitHub user ID na login gị n'oge mmekọrịta ọ bụla. Ịtụ vootu na nkwalite na-eziga installation ID nke enweghị usoro. Radar anaghị enweta prompts, azịza, okporo ụzọ model, nzere onye na-enye ọrụ ma ọ bụ nhazi onye na-enye ọrụ ([ihe Radar na-enweta](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
 
 Ọnụọgụ ndị dị n’elu sitere na katalọgụ e tinyere na ntọhapụ a. Radar nwere ike igosi data ọhụrụ n’etiti ntọhapụ. A na-agbakwunye onyinye na nkwalite ọhụrụ n’efu kwa izu. Lelee ka ọnụọgụ ahụ n’ezie si eto na Radar.
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[Mepee ibe Radar →](https://radar.omniroute.online/)** · **[Otu Radar si arụ ọrụ →](docs/frameworks/RADAR.md)**
 
 <br/>
 
+<a id="whats-new"></a>
+
 ## Gịnị Dị Ọhụrụ
+
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+Ntọhapụ kacha ọhụrụ. [Ihe ndekọ ntọhapụ](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56).
+
+- **Iwu mmefu.** Tọọ oke mmefu maka onye ọ bụla n'ìgwè API-key, jiri ọdọ ego nkekọrịta na mgbanwe nkeonwe. Ọ dịghị ihe ga-agbanwe ruo mgbe ị mepụtara iwu. [Iwu Mmefu](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Ụdị Claude 5.6.** Claude Opus 5.6 na Claude Sonnet 5.6 dị na Anthropic, Claude Code, Amazon Bedrock na Vertex AI. Ụdị ndabara ka bụ otu. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **Echiche na-adịgide adịgide.** Họrọ ọnọdụ Persistent na `/v1/responses` maka njikọ Codex app-server na igodo API OpenAI, ka otu arịrịọ wee nwee ike ịga n’ihu n’iche echiche ruo awa 24. Jiri streaming na ụdị a. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi.** Hazie ma malite `omp` site na CLI, họrọkwa model maka ọrụ nke ọ bụla n'ime ya na dashboard. [Njikọ CLI](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **Ọchụchọ na OCR.** Jiri DeepSeek Search na Fetch APIs, ma ọ bụ ziga akwụkwọ na OCR.space, LlamaParse, Datalab, Unstructured na Nutrient. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **Okwu na ụdị ndị dị na mpaghara.** Text-to-speech na-agbakwunye Azure AI Speech, Vercel AI Gateway na Ollama nke mpaghara. Jan, KoboldCpp, GPT4All, SGLang na TabbyAPI esonyela dị ka runtime nkata mpaghara. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **Ọrụ nlekọta.** Webhook na-akpọ aha akaụntụ nke nyocha ikike ya dara. Mgbe sava enweghị akụrụngwa zuru ezu, a na-ajụ arịrịọ ndị dị n'azụ tupu ndị mmekọrịta. [Webhooks](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+`omniroute launch` maka ngwaọrụ ide koodu, oke ọnụ ahịa na token maka API key ọ bụla, nbanye passkey nke nhọrọ, ibe quota nke ndị ji key nwere ike ịhọrọ ịbanye na ya, nhazi combo dabere n'oge na Radar nke na-achọkwaghị supporter key. [Ndetu mwepụta](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55).
 
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-Ntọhapụ kacha ọhụrụ. [Ihe ndekọ ntọhapụ](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
-
-- **Ntugharị akaụntụ.** Kaa akaụntụ Auto combo dị ka Họọrọ, Nkịtị, Nchekwa ma ọ bụ Ewepụrụ. Kwado failover gaa na akaụntụ nwanne mgbe akaụntụ a họọrọ na-ewe oge ịzaghachi. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **Usoro combo ọhụrụ.** `expiry-first` na-ebute quota nke fọrọ obere ka ọ kubie ume ụzọ. `jev` na-eji System One họrọ ebumnuche na fallback ya. [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **Combos site na endpoint.** Tọọ ebumnuche na usoro dị iche iche maka chat, search na fetch, embeddings, rerank, onyonyo, vidio, egwu, OCR na ọdịyo. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **Pipeline agentic.** Gbanwere rounds nke ngwaọrụ ugboro ugboro nwere nsonaazụ na-agbanwebeghị ma ọ bụ ọdịda na-esochi na-eweghachiri njikwa n’aka onye nhazi atụmatụ. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **Njikwa igodo API.** Chekwaa atumatu a pụrụ iji ọzọ na-enweghị secrets ma tọọ oke mmefu na-atụgharị kwa awa ise maka igodo ọ bụla. [Key Templates](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **Nbanye provider.** Jiri Sign in with ChatGPT maka Responses API ọha ma ọ bụ jiri akaụntụ ọrụ ma ọ bụ ụlọ akwụkwọ banye na Microsoft 365 Copilot. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **Providers ọhụrụ.** Replicate na-agbakwunye chat, tinyere njikọ ọhụrụ maka Cerebrium, Hetzner Inference na Grokified. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+Mmasị akaụntụ maka Auto combos, atụmatụ `expiry-first` na `jev`, combos site na endpoint, iwu API key a pụrụ iji ọzọ na nbanye site na ChatGPT ma ọ bụ Microsoft 365 Copilot. [Ndetu mwepụta](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
 
 <a id="v3853"></a>
 
@@ -546,9 +576,11 @@ Ntugharị na-ebute subscription ụzọ, usoro `quota-weighted`, dashboard nhaz
 
 Modality Bridge, katalọgụ Radar nke a na-ahọrọ ịbanye na ya, nnyefe fleet OmniConductor na nkwado maka ijikọ ngwa desktop na sava na-agba ọsọ. [Ihe ndekọ ntọhapụ](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
 
-Lee [CHANGELOG.md](CHANGELOG.md) maka mgbanwe niile na [ROADMAP.md](ROADMAP.md) maka ọrụ e mere atụmatụ.
+Lee [CHANGELOG.md](CHANGELOG.md) maka mgbanwe niile na [ROADMAP.md](../../../ROADMAP.md) maka ọrụ e mere atụmatụ.
 
 <br/>
+
+<a id="compatible-clis--coding-agents"></a>
 
 ## CLIs na Ndị Nnọchi Anya Ide Koodu Dakọtara
 
@@ -560,14 +592,14 @@ Katalọgụ dashboard na-edepụta **njikọ 39** (ngwaọrụ ide koodu 28 na 
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="../../../public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="../../../public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
     <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="../../assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="../../assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
     <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="../../assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
 
@@ -579,13 +611,14 @@ omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp      --model gemini/gemini-3.7-flash -- -p "reply OK"
 omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
 # Ma ọ bụ họrọ onye na-eweta ọrụ na ụdị site n'ụzọ mmekọrịta ma dee nhazi nke ngwaọrụ ahụ:
-omniroute configure codex   # kwa: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
+omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive omp
 ```
 
-Iwu ọ bụla na-asọpụrụ ọnọdụ dịpụrụ adịpụ na-arụ ọrụ (`omniroute connect <host>`). `--dry-run` na-ebipụta env na args kpọmkwem na-agaghị agba ihe ọ bụla, ebe `--api-key-env NAME` na-ezobe igodo ahụ n'akụkọ shell gị. Qwen Code na Gemini CLI na-agba n'ụlọ nwa oge a na-ehichapụ mgbe ha kwụsịrị. WhyCodes na-agụ onye na-eweta ọrụ ya naanị site na `config.toml`, ya mere gbaa `setup-whycodes` otu ugboro tupu `run whycodes`. → [Njikọ CLI](docs/guides/CLI-INTEGRATIONS.md)
+Iwu ọ bụla na-asọpụrụ ọnọdụ remote nọ n’ọrụ (`omniroute connect <host>`). `--dry-run` na-ebipụta env na args ziri ezi n’enweghị ịgba ihe ọ bụla, ebe `--api-key-env NAME` na-eme ka igodo ahụ ghara ịbanye na akụkọ shell gị. Qwen Code, Gemini CLI na Oh My Pi na-arụ ọrụ n’ime home nwa oge a na-ehichapụ mgbe ha kwụsịrị. WhyCodes na-agụ provider ya naanị site na `config.toml`, yabụ gbaa `setup-whycodes` otu ugboro tupu `run whycodes`. → [Njikọ CLI](docs/guides/CLI-INTEGRATIONS.md)
 
 ### Ọ bụrụ na ịchọrọ ka OmniRoute dee nhazi ngwaọrụ ahụ
 
@@ -594,13 +627,13 @@ Iwu ọ bụla na-asọpụrụ ọnọdụ dịpụrụ adịpụ na-arụ ọr
 <table>
   <tr>
     <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
-    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="../../../public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="../../assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="../../assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="../../assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="../../assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="../../../public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
   </tr>
 </table>
 
@@ -629,32 +662,32 @@ Ndenye katalọgụ ndị a nwere ntuziaka maka ngwaọrụ nke ọ bụla na da
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="../../assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="../../../public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="../../assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="../../../public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
   </tr>
   <tr>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="../../assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="../../assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="../../assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
-    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="../../assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="../../assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="../../assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="../../assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="../../../public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="../../assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="../../assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="../../assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
   </tr>
 </table>
 
@@ -669,14 +702,14 @@ Ngwa ndị a anaghị anabata base URL omenala. ZCode na-ejikọ site na sava ng
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="../../../public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
   </tr>
 </table>
 
@@ -686,8 +719,8 @@ deyin.ai na Zoo Code adịghị na katalọgụ ma ọ bụ na CLI manifest. Haz
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="../../../public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="../../assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
   </tr>
 </table>
 
@@ -695,13 +728,15 @@ deyin.ai na Zoo Code adịghị na katalọgụ ma ọ bụ na CLI manifest. Haz
 
 <a id="ai-providers"></a>
 
-## Ndị na-enye AI 412, 50 nwere ohere efu
+## Ndị na-enye AI 541, 78 nwere ohere efu
 
 Ọnụọgụ ọ bụla na-agụta ihe dị iche. A naghị etinye nke ọ bụla na nke ọzọ.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Ihe ọ́nụọgụ ọ bụla na-agụta. Ndị na-enye ọrụ 412 edebanyere aha. Ihe karịrị 130 nwere onyinye efu. 50 nwere ohere efu: 47 nwere igodo API, 2 enweghị igodo, 1 site na akaụntụ ngwaọrụ na 0 site na mkparịta ụka weebụ. Ahịrị katalọgụ 296 nwere ohere efu, ụdị dị iche iche efu 262, ndị na-enye ọrụ 40 na-emegharị ugboro ugboro ma ọ bụ ndị na-enweghị igodo, na ọdọ mmiri 26 nwere oke ejiri bipụta. Ihe dị ka ijeri token efu 11.7B kwa ọnwa mgbe a na-agụ ahịrị katalọgụ ọ bụla, gụnyere onyinye kwụsịrị; ihe dị ka nde token 111M kwa ọnwa mgbe a na-agụ oke nkekọrịta ọ bụla naanị otu ugboro."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Ihe ọ́nụọgụ ọ bụla na-agụta. Ndị na-enye ọrụ 541 edebanyere aha. Ihe karịrị 140 nwere onyinye efu. 78 nwere ohere efu: 75 nwere igodo API, 1 enweghị igodo, 2 site na akaụntụ ngwaọrụ na 0 site na mkparịta ụka weebụ. Ahịrị katalọgụ 369 nwere ohere efu, ụdị dị iche iche efu 311, ndị na-enye ọrụ 40 na-emegharị ugboro ugboro ma ọ bụ ndị na-enweghị igodo, na ọdọ mmiri 34 nwere oke ejiri bipụta. Ihe dị ka ijeri token efu 11.8B kwa ọnwa mgbe a na-agụ ahịrị katalọgụ ọ bụla, gụnyere onyinye kwụsịrị; ihe dị ka nde token 135M kwa ọnwa mgbe a na-agụ oke nkekọrịta ọ bụla naanị otu ugboro."/>
 
 <sub>Katalọgụ nkata: ndepụta ụdị static sitere n’aka ndị na-enye ọrụ 255, njikọ ndị na-enye ọrụ/ụdị 3,335, na NJ ụdị raw dị iche iche 1,614.</sub>
+
+<a id="every-major-lab--through-one-endpoint"></a>
 
 ### Ụlọ nyocha AI ndị bụ isi niile — site n’otu endpoint
 
@@ -734,9 +769,11 @@ deyin.ai na Zoo Code adịghị na katalọgụ ma ọ bụ na CLI manifest. Haz
   </tr>
 </table>
 
-<sub>18 n’ime ndị na-enye ọrụ 412 edebanyere aha ka egosiri. Lee ha niile na [Ntụaka Ndị Na-enye Ọrụ](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 n’ime ndị na-enye ọrụ 541 edebanyere aha ka egosiri. Lee ha niile na [Ntụaka Ndị Na-enye Ọrụ](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
+
+<a id="free-every-day-or-month"></a>
 
 ### Efu kwa ụbọchị ma ọ bụ kwa ọnwa
 
@@ -744,22 +781,24 @@ Ndị na-enye ọrụ ndị a na-enye ohere efu na-emegharị ugboro ugboro ma �
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Na-emegharị<br/>Kilo Auto Free, Tencent Hy3<br/>Ụdị 12 n'efu, enweghị oke token e bipụtara</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Na-emegharị<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Arịrịọ ihe dị ka 200 kwa ụbọchị</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Na-emegharị<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Enweghị oke token e bipụtara</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Na-emegharị<br/>ERNIE 4.0 8K<br/>Enweghị oke token e bipụtara</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Enweghị igodo<br/>Ụdị 24, enweghị igodo<br/>Nnweta onye amaghị aha bụ naanị mbọ kacha mma</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Kwa ụbọchị<br/>Ụdị 9<br/>Neurons 10K kwa ụbọchị</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Na-emegharị<br/>Kilo Auto Free, Tencent Hy3<br/>Ụdị 12 n'efu, enweghị oke token e bipụtara</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Na-emegharị<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Arịrịọ ihe dị ka 200 kwa ụbọchị</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Na-emegharị<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Enweghị oke token e bipụtara</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Na-emegharị<br/>ERNIE 4.0 8K<br/>Enweghị oke token e bipụtara</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Enweghị igodo<br/>Ụdị 24, enweghị igodo<br/>Nnweta onye amaghị aha bụ naanị mbọ kacha mma</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Kwa ụbọchị<br/>Ụdị 9<br/>Neurons 10K kwa ụbọchị</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Na-emegharị<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Ihe dị ka 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Kwa ụbọchị<br/>Ụdị <code>:free</code><br/>Nkwụnye $10 otu ugboro na-ebuli oke ahụ ruo arịrịọ 1,000 kwa ụbọchị</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Na-emegharị<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>A na-amachi ọnụego, enweghị oke token e bipụtara</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Kwa ụbọchị<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Oke kwa ụbọchị maka ụdị ọ bụla</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Kwa ọnwa<br/>Ezinụlọ Command A<br/>Ihe dị ka token 800K kwa ọnwa</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Kwa ọnwa<br/>morph-v3-large, morph-v3-fast<br/>Arịrịọ 200 kwa ọnwa</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Na-emegharị<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Ihe dị ka 40 RPM</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Kwa ụbọchị<br/>Ụdị <code>:free</code><br/>Nkwụnye $10 otu ugboro na-ebuli oke ahụ ruo arịrịọ 1,000 kwa ụbọchị</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Na-emegharị<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>A na-amachi ọnụego, enweghị oke token e bipụtara</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Kwa ụbọchị<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Oke kwa ụbọchị maka ụdị ọ bụla</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Kwa ọnwa<br/>Ezinụlọ Command A<br/>Ihe dị ka token 800K kwa ọnwa</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Kwa ọnwa<br/>morph-v3-large, morph-v3-fast<br/>Arịrịọ 200 kwa ọnwa</sub></td>
   </tr>
 </table>
+
+<a id="trial-and-signup-credits"></a>
 
 ### Kirediti nnwale na ndebanye aha
 
@@ -767,16 +806,18 @@ Nnwale na kirediti ndebanye aha ndị a bụ onyinye otu ugboro nke na-agwụ ma
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Kirediti $5 otu ugboro, dị irè ụbọchị 30. A chọrọ kaadị.</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Kirediti $5 otu ugboro, dị irè ụbọchị 30. A chọrọ kaadị.</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Kirediti ndebanye aha n'ụdị 9</sub></td>
     <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Ụdị $0 nke SiliconFlow depụtara<br/>Kirediti $1, tinyekwara ụdị $0 mgbe emechara nkwenye njirimara</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Token 5M mgbe ị debanyere aha, enweghị kaadị</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Kirediti mmalite $1</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Kirediti nnwale $1–5</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Token 5M mgbe ị debanyere aha, enweghị kaadị</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Kirediti mmalite $1</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Kirediti nnwale $1–5</sub></td>
   </tr>
 </table>
 
 Oke na ntozu ndị na-enye ọrụ na-agbanwe; lelee onye na-enye ọrụ tupu ị dabere na oke ojiji. Katalọgụ zuru ezu → [Ntụaka Ndị Na-enye Ọrụ](docs/reference/PROVIDER_REFERENCE.md) · Oke, ọdọ mmiri na mgbakọ mmefu ego → [Ọkwa N'efu](docs/reference/FREE_TIERS.md) · Ojiji dị ugbu a → <code>/dashboard/free-tiers</code>
+
+<a id="where-omniroute-runs"></a>
 
 ## Ebe OmniRoute Si Ebe
 
@@ -796,11 +837,12 @@ Oke na ntozu ndị na-enye ọrụ na-agbanwe; lelee onye na-enye ọrụ tupu �
   <tr><th align="left">Ụdị ikpo okwu</th><th align="left">Wụnye</th><th align="left">Nkọwa</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS na Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> ma ọ bụ <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> na <code>linux/arm64</code>. Onyonyo ndị gara aga na ọwa <code>next</code> ka dị na <code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> ma ọ bụ Quadlet</td><td align="left">Ngalaba ndị dị njikere na <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Sava na-enweghị interface / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API naanị, dashboard agbanyụrụ. Ngwugwu Compose e wusiri ike na <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> ma ọ bụ Quadlet</td><td align="left">Ngalaba ndị dị njikere na <a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Sava na-enweghị interface / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API naanị, dashboard agbanyụrụ. Ngwugwu Compose e wusiri ike na <a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
   <tr><td align="left" nowrap><b>Ngwa desktọpụ (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Budata site na Releases</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel na Apple Silicon), Linux <code>.AppImage</code> na <code>.deb</code> (x64 na arm64)</td></tr>
   <tr><td align="left" nowrap><b>Tray sistemụ site na CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows na Linux nwere eserese. Menu tray na-emepe dashboard na ndekọ, na-agbanwe mbido akpaaka, na-akwụsị sava ahụ</td></tr>
   <tr><td align="left" nowrap><b>Ogwe menu macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Ngwa obodo. Ọ na-ahụ maka sava ahụ ma na-emelite ya na akpaaka. Apple Silicon, macOS 13+. <a href="#omniroutetray">Nkọwa dị n'okpuru</a></td></tr>
+  <tr><td align="left" nowrap><b>Linux tray (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">Wụnye site na ebe nchekwa ya</a></td><td align="left">Ngwa obodo. Widget KDE Plasma 6, tinyere Qt tray maka GNOME, XFCE na ndị njikwa windo tiling. Ọ na-elekọta sava ahụ ma gosipụta oke ojiji na ndekọ. Onye dere ya nwalere ya na KDE Plasma 6</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Achọghị ikike root. Ọ chọrọ Node 22.x ma ọ bụ 24.x+ na ngwa owuwu maka modul obodo. Gbanyụọ njikarịcha batrị ka ọ nọgide na-agba</td></tr>
   <tr><td align="left" nowrap><b>Site na koodu mmalite</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Gbanwee ya ma tinye aka</td></tr>
 </table>
@@ -819,13 +861,16 @@ Oke na ntozu ndị na-enye ọrụ na-agbanwe; lelee onye na-enye ọrụ tupu �
 
 ### Nchịkọta nkesa
 
-Achịkọtara ya na 2026-12-04.
+Achịkọtara ya na 2026-12-23.
 
 | Ntụaka                                   |     Ọnụọgụ | Oke                                                                                                        |
 | ---------------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------------- |
-| nbudata npm, ụbọchị 30 gara aga          |   312,000+ | `omniroute`, ụbọchị 30 tupu ụbọchị nchịkọta                                                                |
-| pulls Docker, onyonyo abụọ               | 2,284,000+ | `diegosouzapw/omniroute` na `cheaperinference/omniroute`, kemgbe Febụwarị 2026                             |
-| Nbudata akụ niile nke mwepụta GitHub     |   668,000+ | Ndị nrụnye tinyere ihe ngosi mmelite, ebe nchekwa koodu, SBOM na ngwugwu nhọrọ                             |
+| nbudata npm, ụbọchị 30 gara aga          |   249,000+ | `omniroute`, ụbọchị 30 tupu ụbọchị nchịkọta                                                                |
+| pulls Docker, onyonyo abụọ               | 2,688,000+ | `diegosouzapw/omniroute` na `cheaperinference/omniroute`, kemgbe Febụwarị 2026                             |
+| Nbudata akụ niile nke mwepụta GitHub     |   775,000+ | Ndị nrụnye tinyere ihe ngosi mmelite, ebe nchekwa koodu, SBOM na ngwugwu nhọrọ                             |
+| Ndị otu Discord                          |      2,572 | Ndị otu sava Discord nke ọrụ ahụ                                                                           |
+| Ndị otu Telegram                         |      2,410 | Ndị otu group Telegram nke ọrụ ahụ                                                                         |
+| Ndị na-eso WhatsApp                      |        379 | Ndị na-eso channel WhatsApp nke ọrụ ahụ                                                                    |
 | nbudata npm kemgbe mbipụta mbụ           | 1,450,000+ | `omniroute`, 14 Febụwarị – 15 Nọvemba 2026                                                                 |
 | pulls Docker, onyonyo akụkọ ihe mere eme |  2,167,893 | `diegosouzapw/omniroute`, Febụwarị – 29 Nọvemba 2026                                                       |
 | pulls Docker, onyonyo nzukọ              |      7,906 | `cheaperinference/omniroute`, onyonyo gọọmentị, 16 – 29 Nọvemba 2026                                       |
@@ -834,13 +879,15 @@ Achịkọtara ya na 2026-12-04.
 | OmniCopilot, Open VSX                    |    23,800+ | `downloadCount` nke Open VSX, ruo na 2 Disemba 2026                                                        |
 | Nbudata OmniRouteTray DMG                |     1,600+ | Mwepụta `zoispag/omniroute-tray` niile, ruo na 16 Nọvemba 2026                                             |
 
-<sub>Onye nchịkọta na-emelite ahịrị atọ mbụ kwa ụbọchị, ebe ahịrị ndị ọzọ niile bụ nyocha aka nke nwere ụbọchị dị na sel Oke ya. Nbudata, nrụnye na pulls abụghị ndị ọrụ pụrụ iche, ahịrị nke ọ bụla nwekwara oke nke ya, ya mere a naghị agbakwunye ahịrị ndị a ọnụ. Ebe e si nweta ha: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. Baajị ndị dị n’elu na-emelite ozugbo.</sub>
+<sub>Onye na-anakọta data na-emelite ahịrị isii mbụ kwa ụbọchị, ebe ahịrị ọ bụla fọdụrụ bụ nyocha aka nke ụbọchị ya dị na cell Scope. Nbudata, nrụnye na pulls abụghị ndị ọrụ pụrụ iche, a na-agụkwa ndị otu na ndị na-eso ụzọ n’otu n’otu kwa channel. Ahịrị ọ bụla na-edobe scope nke ya, yabụ anaghị achịkọta ahịrị ndị ahụ ọnụ. Ebe data: npm downloads API, Docker Hub API, GitHub Releases API, ọnụ ọgụgụ ndị otu sitere na Discord, Telegram na WhatsApp, Visual Studio Marketplace gallery API, Open VSX API. Badges ndị dị n’elu na-emelite ozugbo.</sub>
 
-<sub>Ntuziaka: [Docker](docs/guides/DOCKER_GUIDE.md) · [Ụdị na-enweghị isi](docs/guides/HEADLESS.md) · [Desktọpụ](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tray dị n’ogwe menu](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Ntuziaka: [Docker](docs/guides/DOCKER_GUIDE.md) · [Ụdị na-enweghị isi](../../guides/HEADLESS.md) · [Desktọpụ](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tray dị n’ogwe menu](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
+
+<a id="omnicopilot-omniroute-inside-vs-codes-native-copilot-chat"></a>
 
 ### OmniCopilot: OmniRoute n’ime Copilot Chat nke VS Code
 
@@ -854,7 +901,7 @@ Wụnye **OmniCopilot**, malite sava OmniRoute gị (ndọtị ahụ na-eji `htt
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ nbudata</td></tr>
 </table>
 
-<sub>Mwepụta dị ugbu a n’ụlọ ahịa abụọ ahụ: <b>1.5.3</b> (ebipụtara ya na 29 Nọvemba 2026). Nrụnye nke Marketplace na nbudata Open VSX bụ nha dị iche iche, a naghị agbakwunye ha ọnụ. Fork ga-emerịrị VS Code's chat-provider API ka ụdị ndị ahụ wee pụta.</sub>
+<sub>Release dị ugbu a n’ụlọ ahịa abụọ ahụ: <b>1.5.5</b> (e bipụtara ya na 13 Disemba 2026). Marketplace installs na Open VSX downloads bụ metrics dị iche iche, a naghị achịkọta ha ọnụ. Fork ga-etinyerịrị VS Code's chat-provider API ka models wee pụta.</sub>
 
 <table>
   <tr><th align="left">Ikike</th><th align="left">Ihe ị ga-enweta</th></tr>
@@ -866,7 +913,7 @@ Wụnye **OmniCopilot**, malite sava OmniRoute gị (ndọtị ahụ na-eji `htt
   <tr><td align="left" nowrap><b>Idobe igodo n’udo</b></td><td align="left">API key dị na VS Code SecretStorage (OS keychain), jikọtara na sava e chekwara ya maka. Enwere ike ịnwe igodo nhọrọ maka workspace ọ bụla</td></tr>
   <tr><td align="left" nowrap><b>CLI maka ide koodu</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> na-ede profaịlụ OmniRoute maka Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode na ndị ọzọ</td></tr>
   <tr><td align="left" nowrap><b>Dashboard n’ime taabụ</b></td><td align="left">Ọ na-emepe dashboard OmniRoute n’ime taabụ nchịkọta mgbe e jiri <code>DASHBOARD_ALLOW_EMBED=vscode</code> wuo sava ahụ; ma ọ bụghị ya, ọ na-alaghachi na ihe nchọgharị</td></tr>
-  <tr><td align="left" nowrap><b>Asụsụ 42</b></td><td align="left">Ọdịdị nj扩rịta nke extension na-agbaso asụsụ ngosi VS Code gị</td></tr>
+  <tr><td align="left" nowrap><b>Asụsụ 42</b></td><td align="left">Interface nke extension na-agbaso asụsụ ngosi VS Code gị</td></tr>
 </table>
 
 > [!NOTE]
@@ -877,6 +924,8 @@ Wụnye **OmniCopilot**, malite sava OmniRoute gị (ndọtị ahụ na-eji `htt
 <br/>
 
 <a id="omniroutetray"></a>
+
+<a id="omniroutetray-omniroute-in-the-macos-menu-bar"></a>
 
 ### OmniRouteTray: OmniRoute n’ogwe menu macOS
 
@@ -901,9 +950,11 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <br/>
 
+<a id="private--local-first"></a>
+
 ## Nkeonwe & Nke Mbụ Dị Na Mpaghara
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Nkeonwe na nke mbụ dị na mpaghara — Gateway na control plane nke OmniRoute na-arụ ọrụ na igwe gị. A na-eziga prompts na upstream provider ahọpụtara maka arịrịọ ọ bụla; OmniRoute anaghị etinye hosted prompt-processing hop ọzọ, a na-enwekwa nkwarụ telemetry site na ndabara. A na-ezo nzere mgbe echekwara ha site na AES-256-GCM; njikwa gụnyere ịkekọrịta API-key, nzacha IP, oke ọnụego, ihe nchebe megide prompt-injection, ihichapụ upstream-header, ihichapụ PII ma ọ bụrụ na ahọpụtara ya, njehie e sachara, na ndekọ nyocha SQLite dị na mpaghara. OmniRoute nwere ikike MIT ma ị nwere ike ịnabata ya n'onwe gị."/>
+<img src="../../diagrams/privacy-local.svg" width="100%" alt="Nke nzuzo na nke obodo-first — Gateway na control plane nke OmniRoute na-arụ ọrụ na igwe gị. A na-eziga prompts na upstream provider a họọrọ maka arịrịọ ọ bụla; OmniRoute anaghị etinye hosted prompt-processing hop ọ bụla, telemetry anaghị arụ ọrụ na ndabara; nlele update na catalog nke ndabara bụ read-only. A na-echekwa credentials n’ụdị ezoro ezo mgbe STORAGE_ENCRYPTION_KEY edobere, site na AES-256-GCM (CLI, start scripts, Docker image na desktop app na-emepụta ya na mbido mbụ); na-enweghị igodo ahụ, a na-echekwa ha n’ụdị plaintext; controls gụnyere API-key scoping, IP filtering, rate limits, prompt-injection guards, upstream-header scrubbing, opt-in PII redaction, sanitized errors na local SQLite audit trail. OmniRoute nwere MIT License ma enwere ike ịnabata ya n’onwe gị."/>
 
 <sub>📖 [Ikikere](docs/architecture/AUTHZ_GUIDE.md) · [Nchedo](docs/security/GUARDRAILS.md) · [Nrubeisi](docs/security/COMPLIANCE.md)</sub>
 
@@ -912,9 +963,13 @@ brew install --cask zoispag/tap/omniroute-tray
 <a id="-full-cli--a2a--mcp"></a>
 <a id="cli-protocols"></a>
 
+<a id="full-cli-mcp-and-a2a"></a>
+
 ## CLI zuru ezu, MCP na A2A
 
-> OmniRoute na-abịa na client ahịrị-iwu nwere **iwu na otu iwu 91 dị n'ọkwa kachasị elu** (iwu 754 ma a gụọ subcommands), **MCP server nwere ngwaọrụ 110 na scopes 33**, yana **A2A agent nwere skills 6**. Scripts, terminals na AI agents niile nwere ike iji gateway ahụ n'otu ụzọ ahụ.
+> OmniRoute na-abịa na client ahịrị-iwu nwere **iwu na otu iwu 91 dị n'ọkwa kachasị elu** (iwu 754 ma a gụọ subcommands), **MCP server nwere ngwaọrụ 129 na scopes 34**, yana **A2A agent nwere skills 6**. Scripts, terminals na AI agents niile nwere ike iji gateway ahụ n'otu ụzọ ahụ.
+
+<a id="a-real-cli-not-just-start"></a>
 
 ### CLI n'ezie, ọ bụghị naanị `start`
 
@@ -951,9 +1006,11 @@ Host na-enweghị ihe ọzọ na-enweta `http://` na ọdụ ụgbọ mmiri 2012
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Ihe ngosi terminal na-agagharị nke OmniRoute CLI na-arụ `omniroute providers list`, `omniroute combo list` na `omniroute health` nwere sample data, n'elu ticker nke iwu na otu iwu 91 dị n'ọkwa kachasị elu: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate na ndị ọzọ."/>
+<img src="../../diagrams/cli-terminal.svg" width="50%" alt="Ihe ngosi terminal na-agagharị nke OmniRoute CLI na-arụ `omniroute providers list`, `omniroute combo list` na `omniroute health` nwere sample data, n'elu ticker nke iwu na otu iwu 91 dị n'ọkwa kachasị elu: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate na ndị ọzọ."/>
 
 </div>
+
+<a id="connect-an-agent"></a>
 
 ### Jikọọ agent
 
@@ -962,7 +1019,7 @@ Agent, ma ọ bụ koodu nke gị, nwere ike ijikwa routing, providers, combos, 
 | Interface                | Endpoint ma ọ bụ iwu       | Jiri ya maka                                                                         |
 | ------------------------ | -------------------------- | ------------------------------------------------------------------------------------ |
 | MCP over stdio           | `omniroute --mcp`          | Claude Desktop, Cursor na ndị ahịa MCP ndị ọzọ dị na mpaghara                        |
-| MCP over Streamable HTTP | `/api/mcp/stream`          | Remote MCP clients: ngwaọrụ 110, scopes 33, a na-ede oku ọ bụla na audit log         |
+| MCP over Streamable HTTP | `/api/mcp/stream`          | Remote MCP clients: ngwaọrụ 129, scopes 34, a na-ede oku ọ bụla na audit log         |
 | MCP over SSE             | `/api/mcp/sse`             | Clients ka na-eji SSE transport                                                      |
 | A2A discovery            | `/.well-known/agent.json`  | Agent Card: na-agwa agents ndị ọzọ ihe OmniRoute nwere ike ime                       |
 | A2A execution            | `POST /a2a`                | JSON-RPC 2.0 tasks, synchronous ma ọ bụ streamed site na SSE, gafee skills 6         |
@@ -989,11 +1046,15 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 <br/>
 
+<a id="save-1595-tokens--automatically"></a>
+
 ## Chekwaa Token 15–95% — Na-akpaghị aka
+
+<a id="how-it-works--pipeline-architecture--savings-math"></a>
 
 ### Otu o si arụ ọrụ — pipeline, architecture & mgbakọ ego nchekwa
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute compression pipeline: arịrịọ onye ahịa nwere token 10,000 na-agafe n’ime engines 13 nwere ike ijikọta — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra na OmniGlyph — ma nwee ike iru n’aka provider na ihe dịka token 1,080 n’ihe atụ a chịkọtara nke e depụtara. A na-echekwa ọdịnaya ahaziri ahazi site na preservation guards na fidelity gates nke nzọụkwụ ọ bụla; modes loss nke doro anya ma ọ bụ experimental nwere ike ịgbanwe ọdịnaya ruru eru."/>
+<img src="../../diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute compression pipeline: arịrịọ onye ahịa nwere token 10,000 na-agafe n’ime engines 13 nwere ike ijikọta — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra na OmniGlyph — ma nwee ike iru n’aka provider na ihe dịka token 1,080 n’ihe atụ a chịkọtara nke e depụtara. A na-echekwa ọdịnaya ahaziri ahazi site na preservation guards na fidelity gates nke nzọụkwụ ọ bụla; modes loss nke doro anya ma ọ bụ experimental nwere ike ịgbanwe ọdịnaya ruru eru."/>
 
 Ngwakọta stacked nke ndabara na-agba `RTK → Caveman`. Mgbe ha abụọ na-arụ ọrụ n’otu tool/context payload, nchekwa na-agbakọta:
 
@@ -1059,6 +1120,8 @@ Code blocks, URLs na structured data bụ **mgbe niile a na-echekwa byte-perfect
 
 <br/>
 
+<a id="beyond-the-engines--output-styles-the-adaptive-dial--per-request-control"></a>
+
 ### Karịa engines — ụdị mmepụta, ihe nlele na-agbanwe agbanwe & njikwa kwa-arịrịọ
 
 Hazie azịza ahụ, lekwasị anya na context window nke model, ma ọ bụ họrọ atụmatụ mkpakọ kwa arịrịọ.
@@ -1105,9 +1168,9 @@ Ihe nlele eval harness a na-ahọrọ iji banye (`npm run eval:compression`) na-
 
 # Mmalite ngwa ngwa
 
-<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="Mmalite OmniRoute ngwa ngwa n’usoro nzọụkwụ isii. Jiri node --version chọpụta Node.js 22.22.2 ma ọ bụ nke mechara na 22.x, ma ọ bụ 24.x, 25.x ma ọ bụ 26.x. Gbaa npm install -g omniroute, wee gbaa omniroute. Mepee dashboard ahụ na http://localhost:20128, tọọ paswọọdụ ma jikọọ onye na-eweta ọrụ. Na API Keys, mepụta igodo OmniRoute ma chekwaa ya mgbe egosiri ya. Zipụ POST na /v1/chat/completions na model auto. GET /v1/models na-edepụta ihe igodo gị nwere ike iru. Gbaa omniroute configure codex ma ọ bụ omniroute run claude --model auto iji jikọọ ngwa coding gị.">
+<img src="../../diagrams/quick-start-steps.svg" width="100%" alt="Mmalite OmniRoute ngwa ngwa n’usoro nzọụkwụ isii. Jiri node --version chọpụta Node.js 22.22.2 ma ọ bụ nke mechara na 22.x, ma ọ bụ 24.x, 25.x ma ọ bụ 26.x. Gbaa npm install -g omniroute, wee gbaa omniroute. Mepee dashboard ahụ na http://localhost:20128, tọọ paswọọdụ ma jikọọ onye na-eweta ọrụ. Na API Keys, mepụta igodo OmniRoute ma chekwaa ya mgbe egosiri ya. Zipụ POST na /v1/chat/completions na model auto. GET /v1/models na-edepụta ihe igodo gị nwere ike iru. Gbaa omniroute configure codex ma ọ bụ omniroute run claude --model auto iji jikọọ ngwa coding gị.">
 
-<sub>Oke Node.js sitere na <code>engines.node</code> dị na <a href="package.json">package.json</a>. Enweghị paswọọdụ dashboard, ị gaghị enwe ike ịgbakwunye ndị na-eweta ọrụ n’oge nhazi. Nhazi ngwa site n’aka: <a href="docs/guides/CLI-INTEGRATIONS.md">Njikọ CLI</a>.</sub>
+<sub>Oke Node.js sitere na <code>engines.node</code> dị na <a href="../../../package.json">package.json</a>. Enweghị paswọọdụ dashboard, ị gaghị enwe ike ịgbakwunye ndị na-eweta ọrụ n’oge nhazi. Nhazi ngwa site n’aka: <a href="docs/guides/CLI-INTEGRATIONS.md">Njikọ CLI</a>.</sub>
 
 **Arịrịọ mbụ**
 
@@ -1182,6 +1245,8 @@ Jiri ndị a naanị maka ndị ahịa na-enweghị ike itinye `Authorization: B
 <br/>
 
 <br/>
+
+<a id="more-install-methods--docker-source-pnpm-arch"></a>
 
 ## Ụzọ ntinye ndị ọzọ — Docker, koodu isi mmalite, pnpm, Arch
 
@@ -1275,9 +1340,9 @@ podman compose --profile base up -d --build
 ```
 
 Na macOS ma ọ bụ Windows, Podman na-eji Podman Machine dịpụrụ adịpụ: wụpụ `podman unshare` ma
-soro [ntuziaka ndekọ data dabere na topology](contrib/podman/README.md#data-directory-permissions-by-topology).
+soro [ntuziaka ndekọ data dabere na topology](../../../contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Ntuziaka Podman](contrib/podman/README.md) — builds Compose, Podman Machine, na
+📖 [Ntuziaka Podman](../../../contrib/podman/README.md) — builds Compose, Podman Machine, na
 nhazi Linux/systemd Quadlet.
 
 **Mmepe mpaghara**
@@ -1292,7 +1357,11 @@ otu process n’otu port, ya mere taa enweghị package CLI naanị dị iche.
 
 <br/>
 
+<a id="omniroute-in-action"></a>
+
 # OmniRoute n’Ọrụ
+
+<a id="video-guides"></a>
 
 ## Ntuziaka Vidio
 
@@ -1354,12 +1423,12 @@ Aha na nkọwa ndị kere ya bụ nke ha. Ụfọdụ na-ekwe nkwa karịa ihe O
 
 | <img width="2000" height="0" alt=""> Platform |     Vidio | Nlele ndị amaara |
 | --------------------------------------------- | --------: | ---------------: |
-| YouTube                                       |     2,221 |       15,629,909 |
-| Instagram                                     |       613 |       17,481,636 |
-| TikTok                                        |       687 |       11,554,438 |
-| **Mkpokọta**                                  | **3,521** |   **44,665,983** |
+| YouTube                                       |     2,528 |       17,527,377 |
+| Instagram                                     |       675 |       18,210,203 |
+| TikTok                                        |       825 |       13,668,846 |
+| **Mkpokọta**                                  | **4,028** |   **49,406,426** |
 
-Ọnọdụ e sere na 2026-12-04: **vidio pụrụ iche 3,521** (YouTube 2,221 · TikTok 687 · Instagram 613), **nlele ndị amaara 44,665,983**, **ọwa na profaịlụ 2,129**. A na-ejikọta ndị megharịrị site na URL bụ isi, na-edobe ọnụọgụ kachasị elu; a naghị agụ vidio ndị na-enweghị ọnụọgụ nlele ka ọ dị ugbu a. Oge nchịkọta na-adị iche site n’otu platform gaa na nke ọzọ.
+Ọnọdụ e sere na 2026-12-23: **vidio pụrụ iche 4,028** (YouTube 2,528 · TikTok 825 · Instagram 675), **nlele ndị amaara 49,406,426**, **ọwa na profaịlụ 2,481**. A na-ejikọta ndị megharịrị site na URL bụ isi, na-edobe ọnụọgụ kachasị elu; a naghị agụ vidio ndị na-enweghị ọnụọgụ nlele ka ọ dị ugbu a. Oge nchịkọta na-adị iche site n’otu platform gaa na nke ọzọ.
 
 ### Ọ bụrụ na ị mere vidio
 
@@ -1370,6 +1439,8 @@ Aha na nkọwa ndị kere ya bụ nke ha. Ụfọdụ na-ekwe nkwa karịa ihe O
 <br/>
 
 <div align="center">
+
+<a id="community--help"></a>
 
 # Obodo & Enyemaka
 
@@ -1397,19 +1468,21 @@ Aha na nkọwa ndị kere ya bụ nke ha. Ụfọdụ na-ekwe nkwa karịa ihe O
 <br/>
 <br/>
 
+<a id="tech-stack"></a>
+
 ## Ngwá ọrụ teknụzụ
 
-Ihe e ji wuo OmniRoute, dịka e kwupụtara ya na [`package.json`](package.json) na `release/v3.8.55`.
+Ihe e ji wuo OmniRoute, dịka e kwupụtara ya na [`package.json`](../../../package.json) na `release/v3.8.56`.
 
 <table>
   <tr><th align="left">Oyi akwa</th><th align="left">Teknụzụ</th></tr>
-  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x site na 22.22.2, na 24.x ruo 26.x). A kpọchiri Bun 1.4.2 naanị iji mee ụfọdụ build scripts na ụzọ ndakọrịta nke a na-agbalị n'ụzọ kacha mma; ọ bụghị runtime a na-akwado</td></tr>
+  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x site na 22.22.2, na 24.x ruo 26.x). A kpọchiri Bun 1.4.5 naanị iji mee ụfọdụ build scripts na ụzọ ndakọrịta nke a na-agbalị n'ụzọ kacha mma; ọ bụghị runtime a na-akwado</td></tr>
   <tr><td nowrap><b>Asụsụ</b></td><td>TypeScript 6 maka ngwa ahụ na streaming engine (<code>src/</code> na <code>open-sse/</code>); CLI <code>omniroute</code> dị na <code>bin/</code> bụ ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, tinyere Keak CI UI Kit e tinyere n'ime ọrụ ahụ (<code>packages/ui-kit</code>)</td></tr>
   <tr><td nowrap><b>Database</b></td><td>SQLite nwere WAL journaling site na better-sqlite3, tinyere driver fallback chain — modules 178 dị na <code>src/lib/db/</code>, migrations 281</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + vector embeddings nke e jiri int8 mee quantization ma nwee typed decay; Qdrant bụ nhọrọ</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contracts na nyocha MCP tool input/output</td></tr>
-  <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, tools 110) + A2A v0.3 (JSON-RPC 2.0 + SSE) tinyere ndakọrịta client A2A v1.0</td></tr>
+  <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, tools 129) + A2A v0.3 (JSON-RPC 2.0 + SSE) tinyere ndakọrịta client A2A v1.0</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + WebSocket bridge (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Compression</b></td><td>Engines 15 e wuru n'ime ya, gụnyere RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT na ndabara), headroom na OmniGlyph</td></tr>
   <tr><td nowrap><b>Nyocha njirimara &amp; nchekwa</b></td><td>OAuth 2.0 (PKCE) + JWT + API keys + MCP scoped auth · Entra ID, OIDC na TOTP sign-in bụ nhọrọ · AES-256-GCM mgbe data nọ na nchekwa · DOMPurify</td></tr>
@@ -1424,13 +1497,15 @@ Ihe e ji wuo OmniRoute, dịka e kwupụtara ya na [`package.json`](package.json
 
 <br/>
 
+<a id="documentation"></a>
+
 ## Akwụkwọ Nkọwa
 
-A na-ejikọta faịlụ Markdown ọ bụla dị na [`docs/`](docs/) nke na-abụghị nke ntụgharị asụsụ n'okpuru, tinyere akwụkwọ ndị dị n'ebe ndị ọzọ n'ime repository (akwụkwọ ntinye aka, changelog, README nke ngwugwu, na faịlụ OpenAPI). Ndepụta ọchụchọ dị na [`docs/README.md`](docs/README.md). Ntụgharị asụsụ gaa n'asụsụ 66 dị na [`docs/i18n/`](docs/i18n/README.md).
+A na-ejikọta faịlụ Markdown ọ bụla dị na [`docs/`](docs/) nke na-abụghị nke ntụgharị asụsụ n'okpuru, tinyere akwụkwọ ndị dị n'ebe ndị ọzọ n'ime repository (akwụkwọ ntinye aka, changelog, README nke ngwugwu, na faịlụ OpenAPI). Ndepụta ọchụchọ dị na [`docs/README.md`](../../README.md). Ntụgharị asụsụ gaa n'asụsụ 66 dị na [`docs/i18n/`](../README.md).
 
 | Ọ bụrụ na ị…                                         | <img width="2000" height="0" alt=""> Gụọ nke mbụ                | Wee chọgharịa                   |
 | ---------------------------------------------------- | --------------------------------------------------------------- | ------------------------------- |
-| bụ onye ọhụrụ na OmniRoute                           | [Ndepụta akwụkwọ](docs/README.md)                               | [akwụkwọ 13](#docs-start)       |
+| bụ onye ọhụrụ na OmniRoute                           | [Ndepụta akwụkwọ](../../README.md)                              | [akwụkwọ 13](#docs-start)       |
 | na-ebubata ma ọ bụ na-arụ ọrụ sava                   | [Ntuziaka Docker](docs/guides/DOCKER_GUIDE.md)                  | [akwụkwọ 24](#docs-deploy)      |
 | chọrọ ijikwa otu esi eziga arịrịọ                    | [Igwe Auto-Combo](docs/routing/AUTO-COMBO.md)                   | [akwụkwọ 20](#docs-routing)     |
 | chọrọ ịdekọ mmefu na oke ojiji                       | [Nsochi Ọnụ na Mmefu](docs/guides/COST_TRACKING.md)             | [akwụkwọ 10](#docs-usage)       |
@@ -1443,9 +1518,11 @@ A na-ejikọta faịlụ Markdown ọ bụla dị na [`docs/`](docs/) nke na-ab�
 | na-enyocha nchekwa                                   | [Iwu Nchekwa](SECURITY.md)                                      | [akwụkwọ 17](#docs-security)    |
 | chọrọ ịghọta koodu                                   | [Nhazi](docs/architecture/ARCHITECTURE.md)                      | [akwụkwọ 10](#docs-internals)   |
 | chọrọ inye aka                                       | [Inye Aka](CONTRIBUTING.md)                                     | [akwụkwọ 25](#docs-project)     |
-| na-achọ ndetu akụ                                    | [Akara ọkọlọtọ](docs/assets/flags/README.md)                    | [akwụkwọ 1](#docs-records)      |
+| na-achọ ndetu akụ                                    | [Akara ọkọlọtọ](../../assets/flags/README.md)                   | [akwụkwọ 1](#docs-records)      |
 
 <a id="docs-start"></a>
+
+<a id="if-you-are-new-to-omniroute"></a>
 
 ### Ọ bụrụ na ị bụ onye ọhụrụ na OmniRoute
 
@@ -1453,13 +1530,13 @@ Wụnye ya, jikọọ onye na-eweta ọrụ mbụ, ma mụta dashboard. Isiokwu:
 
 | Akwụkwọ                                                                 | <img width="2000" height="0" alt=""> Ihe ọ na-aza                                         | Faịlụ                                      |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Ndepụta akwụkwọ](docs/README.md)                                       | Ndepụta enwere ịnyagharịa nke nchịkọta akwụkwọ niile, nke e kekọtara site n'ebumnuche     | `docs/README.md`                           |
+| [Ndepụta akwụkwọ](../../README.md)                                      | Ndepụta enwere ịnyagharịa nke nchịkọta akwụkwọ niile, nke e kekọtara site n'ebumnuche     | `docs/README.md`                           |
 | [Ntuziaka Mmalite Ngwa Ngwa](docs/getting-started/QUICK-START.md)       | Wụnye, jikọọ onye na-eweta ọrụ tozuru etozu, ma tụọ IDE gị aka na OmniRoute               | `docs/getting-started/QUICK-START.md`      |
 | [Ntuziaka Ndị Na-eweta Ọrụ](docs/getting-started/PROVIDERS-GUIDE.md)    | Ihe onye na-eweta ọrụ bụ na otu esi ejikọ ụdị AI na OmniRoute                             | `docs/getting-started/PROVIDERS-GUIDE.md`  |
 | [Ntuziaka Ọkwa N'efu](docs/getting-started/FREE-TIERS-GUIDE.md)         | Otu ohere efu nke onye na-eweta ọrụ si arụ ọrụ na otu esi ejikọta ya n'ụzọ kwesịrị ekwesị | `docs/getting-started/FREE-TIERS-GUIDE.md` |
 | [Ntuziaka Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)         | Mmalite maka ndị mbido banyere ikwe ka OmniRoute họrọ ụdị ahụ maka arịrịọ ọ bụla          | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
 | [Ndị Na-eweta Ọrụ Web Cookie](docs/getting-started/WEB-COOKIE-GUIDE.md) | Jiri ọrụ AI site na nnọkọ ihe nchọgharị gị dị ugbu a kama iji igodo API                   | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Ntuziaka Self-Host](docs/getting-started/SELF_HOST_GUIDE.md)           | Mbubata nke onwe n'ime nkeji ise site na Docker Compose                                   | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Ntuziaka Self-Host](../../getting-started/SELF_HOST_GUIDE.md)          | Mbubata nke onwe n'ime nkeji ise site na Docker Compose                                   | `docs/getting-started/SELF_HOST_GUIDE.md`  |
 | [Ntuziaka Onye Ọrụ](docs/guides/USER_GUIDE.md)                          | Ndị na-eweta ọrụ, combos, njikọ CLI na mbubata                                            | `docs/guides/USER_GUIDE.md`                |
 | [Ntuziaka Nhazi](docs/guides/SETUP_GUIDE.md)                            | Usoro nwụnye niile, nhazi ngwa CLI, nhazi MCP/A2A na imezi oge nkwụsị                     | `docs/guides/SETUP_GUIDE.md`               |
 | [Ụlọ Nlereanya Njirimara](docs/guides/FEATURES.md)                      | Njem anya nke ngalaba dashboard ọ bụla                                                    | `docs/guides/FEATURES.md`                  |
@@ -1469,67 +1546,73 @@ Wụnye ya, jikọọ onye na-eweta ọrụ mbụ, ma mụta dashboard. Isiokwu:
 
 <a id="docs-deploy"></a>
 
+<a id="if-you-are-deploying-or-operating-a-server"></a>
+
 ### Ọ bụrụ na ị na-ebubata ma ọ bụ na-arụ ọrụ sava
 
 Gbaa OmniRoute na laptop, VPS, platformụ container ma ọ bụ ekwentị, ma hazie ya. Isiokwu: **Wụnye, bufee ma hazie**
 
-| <img width="2000" height="0" alt=""> Akwụkwọ                    | Ihe ọ na-aza                                                                   | Faịlụ                                     |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------- |
-| [Ntuziaka Docker](docs/guides/DOCKER_GUIDE.md)                  | Ịgba Docker, profaịlụ Compose, Caddy HTTPS, tunnels na mkpado onyonyo          | `docs/guides/DOCKER_GUIDE.md`             |
-| [Ntuziaka Podman](contrib/podman/README.md)                     | Podman compose na njikọta Quadlet systemd, yana ndetu SELinux                  | `contrib/podman/README.md`                |
-| [Ngwugwu Linux VPS na-enweghị UI](contrib/vps/README.md)        | Ịgba onyonyo sava e bipụtara na Linux VPS na-enweghị desktop                   | `contrib/vps/README.md`                   |
-| [Ndị enyemaka Windows](contrib/windows/README.md)               | Skript a na-pịa ugboro abụọ iji gbaa OmniRoute site na source checkout Windows | `contrib/windows/README.md`               |
-| [Nbugharị VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                  | Nbugharị VM + nginx + Cloudflare, site na mmalite ruo na njedebe               | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Nbugharị Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)          | Nbugharị na Fly.io nwere nchekwa na-adịgide adịgide                            | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Nbugharị Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)  | Overlays Kustomize maka k3s na k8s, tinyere chart Helm                         | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Ọnọdụ na-enweghị UI](docs/guides/HEADLESS.md)                  | Ịgba naanị proxy `/v1/*` na-enweghị dashboard                                  | `docs/guides/HEADLESS.md`                 |
-| [Ntuziaka Desktop Electron](docs/guides/ELECTRON_GUIDE.md)      | Ngwa desktop maka Windows, macOS na Linux                                      | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Koodu isi ngwa Electron](electron/README.md)                   | Otu e si wuo ma kwakọba wrapper desktop                                        | `electron/README.md`                      |
-| [Ntuziaka Termux](docs/guides/TERMUX_GUIDE.md)                  | Ịgba OmniRoute dị ka sava na-enweghị UI na Android                             | `docs/guides/TERMUX_GUIDE.md`             |
-| [Ntuziaka PWA](docs/guides/PWA_GUIDE.md)                        | Ịwụnye dashboard dị ka Progressive Web App                                     | `docs/guides/PWA_GUIDE.md`                |
-| [Ollama mpaghara + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)  | OmniRoute na Docker ebe Ollama na-agba na host                                 | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)       | Iji Docker Model Runner dị ka onye na-eweta ọrụ mpaghara                       | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Container nbanye ihe nchọgharị](docker/vnc-browser/README.md)  | Ihe nchọgharị kewapụrụ iche maka ndị na-eweta ọrụ chọrọ nbanye webụ mmekọrịta  | `docker/vnc-browser/README.md`            |
-| [Ọnọdụ Remote](docs/guides/REMOTE-MODE.md)                      | Iji laptop CLI gị chịkwaa OmniRoute dịpụrụ adịpụ site na tokens nwere oke      | `docs/guides/REMOTE-MODE.md`              |
-| [Ntuziaka Tunnels](docs/ops/TUNNELS_GUIDE.md)                   | Ime ka sava mpaghara nweta ọha site na tunnels                                 | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Nhazi Redis maka mmepụta](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Redis nhọrọ maka caches, affinity na nhazi ọtụtụ instance                      | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Ntuziaka Database](docs/ops/DATABASE_GUIDE.md)                 | Schema, migrations na ọrụ database                                             | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                    | Otu e si achọpụta SQLite driver mgbe mmalite                                   | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Mgbanwe gburugburu](docs/reference/ENVIRONMENT.md)             | Mgbanwe `.env` niile na uru ndabara                                            | `docs/reference/ENVIRONMENT.md`           |
-| [Flags atụmatụ](docs/reference/FEATURE_FLAGS.md)                | Mgbanwe runtime na otu esi agbanwe ha                                          | `docs/reference/FEATURE_FLAGS.md`         |
-| [Nkwenye njikwa](docs/guides/MANAGEMENT-AUTH.md)                | Ezinaụlọ nzere anọ nwere ike inye ikike maka ụzọ njikwa                        | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [Ntuziaka i18n](docs/guides/I18N.md)                            | Nkwado asụsụ 67, usoro ntụgharị asụsụ na RTL                                   | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> Akwụkwọ                            | Ihe ọ na-aza                                                                   | Faịlụ                                     |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------- |
+| [Ntuziaka Docker](docs/guides/DOCKER_GUIDE.md)                          | Ịgba Docker, profaịlụ Compose, Caddy HTTPS, tunnels na mkpado onyonyo          | `docs/guides/DOCKER_GUIDE.md`             |
+| [Ntuziaka Podman](../../../contrib/podman/README.md)                    | Podman compose na njikọta Quadlet systemd, yana ndetu SELinux                  | `contrib/podman/README.md`                |
+| [Ngwugwu Linux VPS na-enweghị UI](../../../contrib/vps/README.md)       | Ịgba onyonyo sava e bipụtara na Linux VPS na-enweghị desktop                   | `contrib/vps/README.md`                   |
+| [Ndị enyemaka Windows](../../../contrib/windows/README.md)              | Skript a na-pịa ugboro abụọ iji gbaa OmniRoute site na source checkout Windows | `contrib/windows/README.md`               |
+| [Nbugharị VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                          | Nbugharị VM + nginx + Cloudflare, site na mmalite ruo na njedebe               | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Nbugharị Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                  | Nbugharị na Fly.io nwere nchekwa na-adịgide adịgide                            | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Nbugharị Kubernetes](../../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)         | Overlays Kustomize maka k3s na k8s, tinyere chart Helm                         | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Ọnọdụ na-enweghị UI](../../guides/HEADLESS.md)                         | Ịgba naanị proxy `/v1/*` na-enweghị dashboard                                  | `docs/guides/HEADLESS.md`                 |
+| [Ntuziaka Desktop Electron](docs/guides/ELECTRON_GUIDE.md)              | Ngwa desktop maka Windows, macOS na Linux                                      | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Koodu isi ngwa Electron](../../../electron/README.md)                  | Otu e si wuo ma kwakọba wrapper desktop                                        | `electron/README.md`                      |
+| [Ntuziaka Termux](docs/guides/TERMUX_GUIDE.md)                          | Ịgba OmniRoute dị ka sava na-enweghị UI na Android                             | `docs/guides/TERMUX_GUIDE.md`             |
+| [Ntuziaka PWA](docs/guides/PWA_GUIDE.md)                                | Ịwụnye dashboard dị ka Progressive Web App                                     | `docs/guides/PWA_GUIDE.md`                |
+| [Ollama mpaghara + Docker](../../guides/LOCAL_OLLAMA_DOCKER.md)         | OmniRoute na Docker ebe Ollama na-agba na host                                 | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](../../guides/DOCKER_MODEL_RUNNER.md)              | Iji Docker Model Runner dị ka onye na-eweta ọrụ mpaghara                       | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Container nbanye ihe nchọgharị](../../../docker/vnc-browser/README.md) | Ihe nchọgharị kewapụrụ iche maka ndị na-eweta ọrụ chọrọ nbanye webụ mmekọrịta  | `docker/vnc-browser/README.md`            |
+| [Ọnọdụ Remote](docs/guides/REMOTE-MODE.md)                              | Iji laptop CLI gị chịkwaa OmniRoute dịpụrụ adịpụ site na tokens nwere oke      | `docs/guides/REMOTE-MODE.md`              |
+| [Ntuziaka Tunnels](docs/ops/TUNNELS_GUIDE.md)                           | Ime ka sava mpaghara nweta ọha site na tunnels                                 | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Nhazi Redis maka mmepụta](docs/ops/REDIS_PRODUCTION_CONFIG.md)         | Redis nhọrọ maka caches, affinity na nhazi ọtụtụ instance                      | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Ntuziaka Database](docs/ops/DATABASE_GUIDE.md)                         | Schema, migrations na ọrụ database                                             | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                            | Otu e si achọpụta SQLite driver mgbe mmalite                                   | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Mgbanwe gburugburu](docs/reference/ENVIRONMENT.md)                     | Mgbanwe `.env` niile na uru ndabara                                            | `docs/reference/ENVIRONMENT.md`           |
+| [Flags atụmatụ](docs/reference/FEATURE_FLAGS.md)                        | Mgbanwe runtime na otu esi agbanwe ha                                          | `docs/reference/FEATURE_FLAGS.md`         |
+| [Nkwenye njikwa](docs/guides/MANAGEMENT-AUTH.md)                        | Ezinaụlọ nzere anọ nwere ike inye ikike maka ụzọ njikwa                        | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [Ntuziaka i18n](../../guides/I18N.md)                                   | Nkwado asụsụ 67, usoro ntụgharị asụsụ na RTL                                   | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
+
+<a id="if-you-want-to-control-how-requests-are-routed"></a>
 
 ### Ọ bụrụ na ịchọrọ ịchịkwa otu e si eduzi arịrịọ
 
 Ngwakọta, atụmatụ, fallbacks na usoro nkwụsi ike atọ ahụ. Isiokwu: **Routing, ngwakọta na nkwụsi ike**.
 
-| <img width="2000" height="0" alt=""> Akwụkwọ                                        | Ihe ọ na-aza                                                                                    | Faịlụ                                           |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Igwe Auto-Combo](docs/routing/AUTO-COMBO.md)                                       | Ihe ndị a na-eji enye akara, atụmatụ, ngwugwu ọnọdụ na ịgwọ onwe ya                             | `docs/routing/AUTO-COMBO.md`                    |
-| [Nhazi ụzọ na-ebute ndenye aha ụzọ](docs/routing/SUBSCRIPTION_LADDER.md)            | Họrọ njikọ ndị atụmatụ ahụ gụnyere tupu ndị a na-akwụ ụgwọ                                      | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                | Jụ ebumnuche ọ bụla a na-apụghị ịchọpụta n'ezie na ọ bụ n'efu                                   | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Igwe nkekọrịta oke ojiji](docs/routing/QUOTA_SHARE.md)                             | Kewaa oke ojiji dabere n'oge nke akaụntụ nkekọrịtara n'etiti igodo                              | `docs/routing/QUOTA_SHARE.md`                   |
-| [Mmasị njikọ API-key](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)                | Ziga ọrụ ọ bụla n'akaụntụ mbụ nke ya, jiri nke ọzọ ma ọ bụrụ na ọ dị mkpa                       | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Ndepụta ikwe/jụ ngosi ụdị](docs/routing/MODEL_EXPOSURE_LIST.md)                    | Họrọ ụdị ndị `/v1/models` na-akpọsa                                                             | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Amamihe Ụdị](docs/routing/MODEL_INTELLIGENCE.md)                                   | Akara ogo ELO sitere n'aka ndị ọrụ, nke nhazi ụzọ na-eji                                        | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Nhazi ụzọ dabere n'ịtụgharị uche](docs/routing/REASONING_ROUTING.md)               | Iwu na-esi ahazi ụzọ dabere n'ihe achọrọ maka ịtụgharị uche                                     | `docs/routing/REASONING_ROUTING.md`             |
-| [Nmegharị ọdịnaya ịtụgharị uche](docs/routing/REASONING_REPLAY.md)                  | Megharịa ọdịnaya ịtụgharị uche zigara ndị na-enye ọrụ chọrọ ya na ntụgharị sochirinụ            | `docs/routing/REASONING_REPLAY.md`              |
-| [Nhazi ụzọ nwere nsonaazụ a kara aka](docs/routing/DETERMINISTIC_ROUTING.md)        | Atụmatụ nwere nsonaazụ a kara aka maka ntinye nke onwe gị                                       | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Ntinye OpenAI nke a na-akwado n'onwe gị](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | Ziga `/v1/chat/completions` na sava OpenAI dakọtara nke gị                                      | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Ntugharị efu dị irè](docs/routing/EMPTY_TURNS.md)                                  | Otu esi echekwa ntụgharị onye enyemaka na-enweghị ederede a na-ahụ anya                         | `docs/routing/EMPTY_TURNS.md`                   |
-| [Ọnọdụ Chaos](docs/guides/CHAOS-MODE.md)                                            | Ziga otu ọrụ n'aka ọtụtụ ndị na-enye ọrụ n'otu oge                                              | `docs/guides/CHAOS-MODE.md`                     |
-| [Mmefu ego iche echiche](docs/guides/THINKING_BUDGET.md)                            | Gbanwee paramita iche echiche na ịtụgharị uche nke onye ahịa ka ha na-aga n'aka ndị na-enye ọrụ | `docs/guides/THINKING_BUDGET.md`                |
-| [Ntuziaka nkwụsi ike](docs/architecture/RESILIENCE_GUIDE.md)                        | Ihe nchebe sekit, oge jụrụ oyi nke njikọ na igbochi ụdị                                         | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Nhazi ụzọ na-agbanwe agbanwe](docs/architecture/ADAPTIVE_ROUTING.md)               | Ihe omume nhazi ụzọ, nzaghachi ogo na nkọwa doro anya                                           | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Ụzọ nnabata](docs/architecture/admission-lanes.md)                                 | Usoro ụzọ abụọ ahụ, ihe na-achịkwa nke ọ bụla na ebe ha na-akọ akụkọ                            | `docs/architecture/admission-lanes.md`          |
-| [Iwu Nhazi Ụzọ](docs/OMNIROUTE_ROUTING_POLICY.md)                                   | Usoro nke iwu nkesa, ahụike, oke ojiji na oge igbu oge si etinye n'ọrụ                          | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Ịgafe n'aka onye na-enye ọrụ ọzọ](docs/OMNIROUTE_PROVIDER_FAILOVER.md)             | Otu esi ekewa ọdịda tupu e mee mkpebi ịnwale ọzọ                                                | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Nyefe Nkesa](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                                 | Ọdịiche dị n'etiti nkesa na oke ojiji onye na-enye ọrụ                                          | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> Akwụkwọ                                         | Ihe ọ na-aza                                                                                    | Faịlụ                                           |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Igwe Auto-Combo](docs/routing/AUTO-COMBO.md)                                        | Ihe ndị a na-eji enye akara, atụmatụ, ngwugwu ọnọdụ na ịgwọ onwe ya                             | `docs/routing/AUTO-COMBO.md`                    |
+| [Nhazi ụzọ na-ebute ndenye aha ụzọ](docs/routing/SUBSCRIPTION_LADDER.md)             | Họrọ njikọ ndị atụmatụ ahụ gụnyere tupu ndị a na-akwụ ụgwọ                                      | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                 | Jụ ebumnuche ọ bụla a na-apụghị ịchọpụta n'ezie na ọ bụ n'efu                                   | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Igwe nkekọrịta oke ojiji](docs/routing/QUOTA_SHARE.md)                              | Kewaa oke ojiji dabere n'oge nke akaụntụ nkekọrịtara n'etiti igodo                              | `docs/routing/QUOTA_SHARE.md`                   |
+| [Mmasị njikọ API-key](../../routing/API_KEY_CONNECTION_PREFERENCE.md)                | Ziga ọrụ ọ bụla n'akaụntụ mbụ nke ya, jiri nke ọzọ ma ọ bụrụ na ọ dị mkpa                       | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Ndepụta ikwe/jụ ngosi ụdị](docs/routing/MODEL_EXPOSURE_LIST.md)                     | Họrọ ụdị ndị `/v1/models` na-akpọsa                                                             | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Amamihe Ụdị](../../routing/MODEL_INTELLIGENCE.md)                                   | Akara ogo ELO sitere n'aka ndị ọrụ, nke nhazi ụzọ na-eji                                        | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Nhazi ụzọ dabere n'ịtụgharị uche](docs/routing/REASONING_ROUTING.md)                | Iwu na-esi ahazi ụzọ dabere n'ihe achọrọ maka ịtụgharị uche                                     | `docs/routing/REASONING_ROUTING.md`             |
+| [Nmegharị ọdịnaya ịtụgharị uche](docs/routing/REASONING_REPLAY.md)                   | Megharịa ọdịnaya ịtụgharị uche zigara ndị na-enye ọrụ chọrọ ya na ntụgharị sochirinụ            | `docs/routing/REASONING_REPLAY.md`              |
+| [Nhazi ụzọ nwere nsonaazụ a kara aka](../../routing/DETERMINISTIC_ROUTING.md)        | Atụmatụ nwere nsonaazụ a kara aka maka ntinye nke onwe gị                                       | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Ntinye OpenAI nke a na-akwado n'onwe gị](../../routing/SELF_HOSTED_OPENAI_ENTRY.md) | Ziga `/v1/chat/completions` na sava OpenAI dakọtara nke gị                                      | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Ntugharị efu dị irè](../../routing/EMPTY_TURNS.md)                                  | Otu esi echekwa ntụgharị onye enyemaka na-enweghị ederede a na-ahụ anya                         | `docs/routing/EMPTY_TURNS.md`                   |
+| [Ọnọdụ Chaos](docs/guides/CHAOS-MODE.md)                                             | Ziga otu ọrụ n'aka ọtụtụ ndị na-enye ọrụ n'otu oge                                              | `docs/guides/CHAOS-MODE.md`                     |
+| [Mmefu ego iche echiche](docs/guides/THINKING_BUDGET.md)                             | Gbanwee paramita iche echiche na ịtụgharị uche nke onye ahịa ka ha na-aga n'aka ndị na-enye ọrụ | `docs/guides/THINKING_BUDGET.md`                |
+| [Ntuziaka nkwụsi ike](docs/architecture/RESILIENCE_GUIDE.md)                         | Ihe nchebe sekit, oge jụrụ oyi nke njikọ na igbochi ụdị                                         | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Nhazi ụzọ na-agbanwe agbanwe](docs/architecture/ADAPTIVE_ROUTING.md)                | Ihe omume nhazi ụzọ, nzaghachi ogo na nkọwa doro anya                                           | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Ụzọ nnabata](docs/architecture/admission-lanes.md)                                  | Usoro ụzọ abụọ ahụ, ihe na-achịkwa nke ọ bụla na ebe ha na-akọ akụkọ                            | `docs/architecture/admission-lanes.md`          |
+| [Iwu Nhazi Ụzọ](docs/OMNIROUTE_ROUTING_POLICY.md)                                    | Usoro nke iwu nkesa, ahụike, oke ojiji na oge igbu oge si etinye n'ọrụ                          | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Ịgafe n'aka onye na-enye ọrụ ọzọ](docs/OMNIROUTE_PROVIDER_FAILOVER.md)              | Otu esi ekewa ọdịda tupu e mee mkpebi ịnwale ọzọ                                                | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Nyefe Nkesa](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                                  | Ọdịiche dị n'etiti nkesa na oke ojiji onye na-enye ọrụ                                          | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
+
+<a id="if-you-want-to-track-spend-and-quota"></a>
 
 ### Ọ bụrụ na ịchọrọ ịdekọ mmefu na oke ojiji
 
@@ -1539,58 +1622,62 @@ Atụmatụ ọnụ ahịa, nsuso oke ojiji, mmefu ego otu na data ọkwa n'efu.
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------ |
 | [Nchịkọta Ọnụ & Mmefu](docs/guides/COST_TRACKING.md)                | Otu esi atụle, dekọọ ma kọọ ọnụ ahịa arịrịọ                                | `docs/guides/COST_TRACKING.md`             |
 | [Ojiji, Kvóta & Mmefu](docs/guides/USAGE_QUOTA_GUIDE.md)            | Nchịkọta ojiji, kaadị kvóta na oke kwa igodo                               | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Ebe Ọnụ Ahịa Otu](docs/guides/TEAM_COST_CENTERS.md)                | Ịchịkọta igodo n'okpuru otu onye nwe ịgba ụgwọ nwere mmefu ego jikọrọ ọnụ  | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Ụdị Igodo](docs/guides/KEY-TEMPLATES.md)                           | Ndebiri ntọala igodo API a pụrụ iji ọzọ, na-enweghị nzuzo                  | `docs/guides/KEY-TEMPLATES.md`             |
-| [Nchịkọta ntinye echekwara](docs/ops/CACHED_INPUT_REPORTING.md)     | Otu esi egosi tokenụ agụrụ site na cache na nchịkọta nyocha                | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Ebe Ọnụ Ahịa Otu](../../guides/TEAM_COST_CENTERS.md)               | Ịchịkọta igodo n'okpuru otu onye nwe ịgba ụgwọ nwere mmefu ego jikọrọ ọnụ  | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Ụdị Igodo](../../guides/KEY-TEMPLATES.md)                          | Ndebiri ntọala igodo API a pụrụ iji ọzọ, na-enweghị nzuzo                  | `docs/guides/KEY-TEMPLATES.md`             |
+| [Nchịkọta ntinye echekwara](../../ops/CACHED_INPUT_REPORTING.md)    | Otu esi egosi tokenụ agụrụ site na cache na nchịkọta nyocha                | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetry Kvóta](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                | Telemetry kvóta onye na-eweta ọrụ tụnyere ndekọ ego                        | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Ọkwa efu & Mmefu Ego Tokenụ efu](docs/reference/FREE_TIERS.md)     | Ọdọ mmiri 26 nwere kvóta e bipụtara na ahịrị katalọgụ 296 nwere ohere efu  | `docs/reference/FREE_TIERS.md`             |
+| [Ọkwa efu & Mmefu Ego Tokenụ efu](docs/reference/FREE_TIERS.md)     | Ọdọ mmiri 34 nwere kvóta e bipụtara na ahịrị katalọgụ 369 nwere ohere efu  | `docs/reference/FREE_TIERS.md`             |
 | [Ọkwa Ndị Na-eweta Ọrụ Efú](docs/guides/FREE_PROVIDER_RANKINGS.md)  | Ọkwa Arena ELO na ntụkwasị obi okporo ụzọ n'ezie maka ndị na-eweta ọrụ efu | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Nlekọta & Ikiri Sistemụ](docs/ops/MONITORING_GUIDE.md)             | Endpoint ahụike, metrik na ndekọ                                           | `docs/ops/MONITORING_GUIDE.md`             |
 | [Njem Nlekọta & Ọnụ Ahịa](docs/architecture/MONITORING_SECTIONS.md) | Nhazi ibe nlekọta na ibe ọnụ ahịa                                          | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
+<a id="if-you-are-connecting-a-specific-provider"></a>
+
 ### Ọ bụrụ na ị na-ejikọta otu onye na-eweta ọrụ akọwapụtara
 
 Katalọgụ ndị na-eweta ọrụ yana ntuziaka maka ndị na-eweta ọrụ nwere nhazi pụrụ iche. Isiokwu: **Ndị Na-eweta Ọrụ**.
 
-| <img width="2000" height="0" alt=""> Akwụkwọ                                                 | Ihe ọ na-aza                                                            | Faịlụ                                              |
-| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------- |
-| [Ntụaka ndị na-eweta ọrụ](docs/reference/PROVIDER_REFERENCE.md)                              | Katalọgụ emepụtara nke onye na-eweta ọrụ ọ bụla edebanyere aha          | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Ndị na-eweta ọrụ ewepụrụ](docs/reference/REMOVED_PROVIDERS.md)                              | Ndị na-eweta ọrụ ewepụrụ n’ihi arịrịọ onye na-arụ ha                    | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Manifest ngwa mgbakwunye ndị na-eweta ọrụ](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)      | Manifest ikike ndị na-eweta ọrụ dị nchebe maka JSON                     | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                                         | Ije ozi ụdị Claude site na akaụntụ Claude Code                          | `docs/providers/CLAUDE_CODE.md`                    |
-| [Token nhazi Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)                         | Jikọọ site na token `claude setup-token`                                | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                                   | Arịrịọ n’usoro OpenAI site na nnọkọ claude.ai abanyelarịrị              | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                         | Bufee ntụgharị Codex Responses site na ChatGPT Web                      | `docs/providers/CHATGPT_WEB.md`                    |
-| [Profaịlụ CDP na-adịgide adịgide nke ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Jigharịa profaịlụ Chrome DevTools na-adịgide adịgide                    | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Onye na-eweta ọrụ Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)               | Ụzọ abụọ e si eji OpenAI Codex site na OmniRoute                        | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                           | Onye na-eweta ọrụ Copilot a na-anwale na ihe ndọrọ ndọrọ ọchịchị ya     | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                                      | Arịrịọ n’usoro OpenAI site na Microsoft 365 Copilot                     | `docs/providers/COPILOT-M365.md`                   |
-| [Igodo API na CLI nke Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)                      | Tinye Cursor n’azụ OmniRoute na-enweghị nnọkọ IDE                       | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor n’ime Docker](docs/providers/CURSOR-DOCKER.md)                                       | Nhazi onye na-eweta ọrụ Cursor mgbe OmniRoute na-agba n’ime akpa        | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Imepụta onyonyo Cursor](docs/providers/CURSOR_IMAGE.md)                                     | Onyonyo atụmatụ Cursor na `/v1/images/generations`                      | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed n’ime Docker](docs/providers/ZED-DOCKER.md)                                             | Mbubata akaụntụ Zed mgbe OmniRoute na-agba n’ime akpa                   | `docs/providers/ZED-DOCKER.md`                     |
-| [Mbido Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                                   | Jikọọ akaụntụ Google One AI (Antigravity)                               | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Nhazi Kiro](docs/guides/KIRO_SETUP.md)                                                      | Tinye akaụntụ Kiro (onye enyemaka koodu AWS na-akwado)                  | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                                 | Hazie relay AgentRouter dakọtara na Anthropic                           | `docs/providers/AGENTROUTER.md`                    |
-| [Ezinụlọ Alibaba na Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)                  | Otu e si kewaa ezinụlọ ndị na-eweta ọrụ Alibaba na Qwen                 | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                           | Ziga site na njedebe Azure, LMSYS na Perplexity nke ChatPlayground      | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                                 | Ọnụ ụzọ dakọtara na OpenAI nke a na-akwado n’èzí                        | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                               | Ziga mkparịta ụka site na ọnụ ụzọ ndenye aha MiniMax a na-achịkwa       | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate na Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                              | Ndị na-eweta ọrụ nkata e tinyere site na ndekọ Free-LLM                 | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Medi Grok Build OAuth](docs/providers/grok-cli-media.md)                                    | Onyonyo, vidio na okwu site na njikọ Grok Build                         | `docs/providers/grok-cli-media.md`                 |
-| [Imepụta onyonyo Grok](docs/guides/GROK_IMAGES.md)                                           | Onyonyo Grok na `/v1/images/generations`                                | `docs/guides/GROK_IMAGES.md`                       |
-| [Ntinye onyonyo ZCode](docs/ops/ZCODE_IMAGES.md)                                             | Blọk onyonyo ala nna maka onye na-eme ihe ZCode                         | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                           | Gbaa runtime Claude Code n'ezie site na njedebe Anthropic nke OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                                           | API ụdị multimodal fal nke ị họọrọ iji                                  | `docs/integrations/FAL_NATIVE.md`                  |
-| [Ọnụ JSON API omenala](docs/guides/CUSTOM_JSON_API.md)                                       | Jikọọ njedebe JSON ndị na-asụghị usoro OpenAI                           | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Bubata ndị na-enye ọrụ site na CSV ma ọ bụ JSON](docs/providers/CSV-IMPORT.md)              | Mepụta njikọ API-key dị ọtụtụ site n'otu faịlụ                          | `docs/providers/CSV-IMPORT.md`                     |
-| [Mgbatị Browser Session Sync](docs/guides/SESSION-SYNC-EXTENSION.md)                         | Debe sessions ndị na-enye ọrụ webụ ka ha kwekọọ                         | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Koodu isi mgbatị Session Sync](contrib/session-sync/README.md)                              | Mgbatị Chrome na akwa loopback na-emekọrịta kuki session                | `contrib/session-sync/README.md`                   |
-| [Nyochaa model omenala](docs/guides/MODEL-VALIDATION.md)                                     | `omniroute models test-add` tupu ị gbakwunye model                      | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> Akwụkwọ                                                  | Ihe ọ na-aza                                                            | Faịlụ                                              |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------- |
+| [Ntụaka ndị na-eweta ọrụ](docs/reference/PROVIDER_REFERENCE.md)                               | Katalọgụ emepụtara nke onye na-eweta ọrụ ọ bụla edebanyere aha          | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Ndị na-eweta ọrụ ewepụrụ](docs/reference/REMOVED_PROVIDERS.md)                               | Ndị na-eweta ọrụ ewepụrụ n’ihi arịrịọ onye na-arụ ha                    | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Manifest ngwa mgbakwunye ndị na-eweta ọrụ](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)       | Manifest ikike ndị na-eweta ọrụ dị nchebe maka JSON                     | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](../../providers/CLAUDE_CODE.md)                                         | Ije ozi ụdị Claude site na akaụntụ Claude Code                          | `docs/providers/CLAUDE_CODE.md`                    |
+| [Token nhazi Claude Code](../../providers/CLAUDE_CODE_SETUP_TOKEN.md)                         | Jikọọ site na token `claude setup-token`                                | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                                    | Arịrịọ n’usoro OpenAI site na nnọkọ claude.ai abanyelarịrị              | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                          | Bufee ntụgharị Codex Responses site na ChatGPT Web                      | `docs/providers/CHATGPT_WEB.md`                    |
+| [Profaịlụ CDP na-adịgide adịgide nke ChatGPT Web](../../guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Jigharịa profaịlụ Chrome DevTools na-adịgide adịgide                    | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Onye na-eweta ọrụ Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)                | Ụzọ abụọ e si eji OpenAI Codex site na OmniRoute                        | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](../../providers/GITHUB-COPILOT.md)                                           | Onye na-eweta ọrụ Copilot a na-anwale na ihe ndọrọ ndọrọ ọchịchị ya     | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                                       | Arịrịọ n’usoro OpenAI site na Microsoft 365 Copilot                     | `docs/providers/COPILOT-M365.md`                   |
+| [Igodo API na CLI nke Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)                       | Tinye Cursor n’azụ OmniRoute na-enweghị nnọkọ IDE                       | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor n’ime Docker](docs/providers/CURSOR-DOCKER.md)                                        | Nhazi onye na-eweta ọrụ Cursor mgbe OmniRoute na-agba n’ime akpa        | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Imepụta onyonyo Cursor](docs/providers/CURSOR_IMAGE.md)                                      | Onyonyo atụmatụ Cursor na `/v1/images/generations`                      | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed n’ime Docker](docs/providers/ZED-DOCKER.md)                                              | Mbubata akaụntụ Zed mgbe OmniRoute na-agba n’ime akpa                   | `docs/providers/ZED-DOCKER.md`                     |
+| [Mbido Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                                    | Jikọọ akaụntụ Google One AI (Antigravity)                               | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Nhazi Kiro](docs/guides/KIRO_SETUP.md)                                                       | Tinye akaụntụ Kiro (onye enyemaka koodu AWS na-akwado)                  | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                                  | Hazie relay AgentRouter dakọtara na Anthropic                           | `docs/providers/AGENTROUTER.md`                    |
+| [Ezinụlọ Alibaba na Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)                   | Otu e si kewaa ezinụlọ ndị na-eweta ọrụ Alibaba na Qwen                 | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](../../providers/CHATPLAYGROUND.md)                                           | Ziga site na njedebe Azure, LMSYS na Perplexity nke ChatPlayground      | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](../../providers/DEMON_ROUTE.md)                                                 | Ọnụ ụzọ dakọtara na OpenAI nke a na-akwado n’èzí                        | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](../../providers/MINIMAX_CODE.md)                                               | Ziga mkparịta ụka site na ọnụ ụzọ ndenye aha MiniMax a na-achịkwa       | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate na Cerebrium](../../providers/REPLICATE-CEREBRIUM.md)                              | Ndị na-eweta ọrụ nkata e tinyere site na ndekọ Free-LLM                 | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Medi Grok Build OAuth](../../providers/grok-cli-media.md)                                    | Onyonyo, vidio na okwu site na njikọ Grok Build                         | `docs/providers/grok-cli-media.md`                 |
+| [Imepụta onyonyo Grok](../../guides/GROK_IMAGES.md)                                           | Onyonyo Grok na `/v1/images/generations`                                | `docs/guides/GROK_IMAGES.md`                       |
+| [Ntinye onyonyo ZCode](../../ops/ZCODE_IMAGES.md)                                             | Blọk onyonyo ala nna maka onye na-eme ihe ZCode                         | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                            | Gbaa runtime Claude Code n'ezie site na njedebe Anthropic nke OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal native APIs](../../integrations/FAL_NATIVE.md)                                           | API ụdị multimodal fal nke ị họọrọ iji                                  | `docs/integrations/FAL_NATIVE.md`                  |
+| [Ọnụ JSON API omenala](docs/guides/CUSTOM_JSON_API.md)                                        | Jikọọ njedebe JSON ndị na-asụghị usoro OpenAI                           | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Bubata ndị na-enye ọrụ site na CSV ma ọ bụ JSON](docs/providers/CSV-IMPORT.md)               | Mepụta njikọ API-key dị ọtụtụ site n'otu faịlụ                          | `docs/providers/CSV-IMPORT.md`                     |
+| [Mgbatị Browser Session Sync](../../guides/SESSION-SYNC-EXTENSION.md)                         | Debe sessions ndị na-enye ọrụ webụ ka ha kwekọọ                         | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Koodu isi mgbatị Session Sync](../../../contrib/session-sync/README.md)                      | Mgbatị Chrome na akwa loopback na-emekọrịta kuki session                | `contrib/session-sync/README.md`                   |
+| [Nyochaa model omenala](../../guides/MODEL-VALIDATION.md)                                     | `omniroute models test-add` tupu ị gbakwunye model                      | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
+
+<a id="if-you-want-to-save-tokens-or-add-context"></a>
 
 ### Ọ bụrụ na ịchọrọ ịchekwa tokens ma ọ bụ tinye context
 
@@ -1612,31 +1699,35 @@ Igwe mkpakọ prompt, isi mmalite context na ebe nchekwa na-adịgide adịgide.
 
 <a id="docs-cli"></a>
 
+<a id="if-you-use-a-coding-tool-or-the-omniroute-cli"></a>
+
 ### Ọ bụrụ na ị na-eji ngwa ide koodu ma ọ bụ CLI omniroute
 
 Hazie CLI na ndị editọ ide koodu, ma jiri iwu `omniroute`. Isiokwu: **Ngwa CLI na ndị nnọchi anya ide koodu**.
 
-| <img width="2000" height="0" alt=""> Akwụkwọ                            | Ihe ọ na-aza                                                                | Faịlụ                                         |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------- |
-| [Njikọ CLI](docs/guides/CLI-INTEGRATIONS.md)                            | `setup-*`, `configure` na `run` maka ngwaọrụ ọ bụla akwadoro                | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [Ntụaka ngwaọrụ CLI](docs/reference/CLI-TOOLS.md)                       | Nkọwa nhazi nke ngwaọrụ ọ bụla maka CLI na ndị editọ koodu                  | `docs/reference/CLI-TOOLS.md`                 |
-| [Nhazi Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)           | Ebe a ga-atụ aka Claude Code na OmniRoute mpaghara ma ọ bụ nke dịpụrụ adịpụ | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Nhazi Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)               | Otu esi eji Codex CLI na OmniRoute dịka backend ya                          | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [Njikọ OpenCode](docs/frameworks/OPENCODE.md)                           | Otu OpenCode si agụ katalọgụ OmniRoute                                      | `docs/frameworks/OPENCODE.md`                 |
-| [Ngwa mgbakwunye OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)        | Wụnye ma hazie `@omniroute/opencode-plugin-v2`                              | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [ngwugwu opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)   | README ngwugwu maka ngwa mgbakwunye OpenCode v2                             | `@omniroute/opencode-plugin-v2/README.md`     |
-| [ngwugwu opencode-plugin](@omniroute/opencode-plugin/README.md)         | README ngwugwu maka ngwa mgbakwunye OpenCode v1                             | `@omniroute/opencode-plugin/README.md`        |
-| [ngwugwu opencode-provider](@omniroute/opencode-provider/README.md)     | Onye na-emepụta nhazi ochie maka OpenCode                                   | `@omniroute/opencode-provider/README.md`      |
-| [Njirimara nnọkọ OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Otu esi echekwa id mkparịta ụka OpenCode n’ofe ntụgharị                     | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)     | Model OmniRoute dị na nhọrọ Copilot Chat nke VS Code                        | `docs/guides/VSCODE-COPILOT.md`               |
-| [Onye nkwado CLI](docs/guides/CLI-COMPANION.md)                         | Dashboard onye nkwado CLI nke naanị ya na-edepụta ihe                       | `docs/guides/CLI-COMPANION.md`                |
-| [Katalọgụ model CLI](docs/guides/CLI-MANUAL-MODELS.md)                  | Gụọ katalọgụ ma jikwaa metadata model aka site na CLI                       | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [Nkwekọrịta mbido CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)             | Manifest nkekọrịta maka id CLI, mbido na nhazi                              | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [Nnwale smoke CLI](docs/guides/CLI-SMOKE-TESTS.md)                      | Harness dịpụrụ adịpụ maka CLI koodu etinyere                                | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [Nlele nhazi CLI](docs/security/CLI-CONFIGURATION.md)                   | Otu esi enye ikike nlele na ide nhazi                                       | `docs/security/CLI-CONFIGURATION.md`          |
-| [Token machine-ID CLI](docs/security/CLI_TOKEN.md)                      | Otu iwu CLI si eji njirimara kwenye na API njikwa mpaghara                  | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> Akwụkwọ                                   | Ihe ọ na-aza                                                                | Faịlụ                                         |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | --------------------------------------------- |
+| [Njikọ CLI](docs/guides/CLI-INTEGRATIONS.md)                                   | `setup-*`, `configure` na `run` maka ngwaọrụ ọ bụla akwadoro                | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [Ntụaka ngwaọrụ CLI](docs/reference/CLI-TOOLS.md)                              | Nkọwa nhazi nke ngwaọrụ ọ bụla maka CLI na ndị editọ koodu                  | `docs/reference/CLI-TOOLS.md`                 |
+| [Nhazi Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)                  | Ebe a ga-atụ aka Claude Code na OmniRoute mpaghara ma ọ bụ nke dịpụrụ adịpụ | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Nhazi Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)                      | Otu esi eji Codex CLI na OmniRoute dịka backend ya                          | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [Njikọ OpenCode](docs/frameworks/OPENCODE.md)                                  | Otu OpenCode si agụ katalọgụ OmniRoute                                      | `docs/frameworks/OPENCODE.md`                 |
+| [Ngwa mgbakwunye OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)               | Wụnye ma hazie `@omniroute/opencode-plugin-v2`                              | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [ngwugwu opencode-plugin-v2](../../../@omniroute/opencode-plugin-v2/README.md) | README ngwugwu maka ngwa mgbakwunye OpenCode v2                             | `@omniroute/opencode-plugin-v2/README.md`     |
+| [ngwugwu opencode-plugin](../../../@omniroute/opencode-plugin/README.md)       | README ngwugwu maka ngwa mgbakwunye OpenCode v1                             | `@omniroute/opencode-plugin/README.md`        |
+| [ngwugwu opencode-provider](../../../@omniroute/opencode-provider/README.md)   | Onye na-emepụta nhazi ochie maka OpenCode                                   | `@omniroute/opencode-provider/README.md`      |
+| [Njirimara nnọkọ OpenCode](../../reference/OPENCODE-SESSION-IDENTITY.md)       | Otu esi echekwa id mkparịta ụka OpenCode n’ofe ntụgharị                     | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)            | Model OmniRoute dị na nhọrọ Copilot Chat nke VS Code                        | `docs/guides/VSCODE-COPILOT.md`               |
+| [Onye nkwado CLI](../../guides/CLI-COMPANION.md)                               | Dashboard onye nkwado CLI nke naanị ya na-edepụta ihe                       | `docs/guides/CLI-COMPANION.md`                |
+| [Katalọgụ model CLI](../../guides/CLI-MANUAL-MODELS.md)                        | Gụọ katalọgụ ma jikwaa metadata model aka site na CLI                       | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [Nkwekọrịta mbido CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)                    | Manifest nkekọrịta maka id CLI, mbido na nhazi                              | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [Nnwale smoke CLI](../../guides/CLI-SMOKE-TESTS.md)                            | Harness dịpụrụ adịpụ maka CLI koodu etinyere                                | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [Nlele nhazi CLI](../../security/CLI-CONFIGURATION.md)                         | Otu esi enye ikike nlele na ide nhazi                                       | `docs/security/CLI-CONFIGURATION.md`          |
+| [Token machine-ID CLI](docs/security/CLI_TOKEN.md)                             | Otu iwu CLI si eji njirimara kwenye na API njikwa mpaghara                  | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
+
+<a id="if-you-are-building-against-the-api"></a>
 
 ### Ọ bụrụ na ị na-ewu ihe na-adabere na API
 
@@ -1645,18 +1736,18 @@ HTTP API, OpenAPI, MCP, A2A, ACP na ndị ọrụ igwe ojii. Isiokwu: **API na u
 | <img width="2000" height="0" alt=""> Akwụkwọ                         | Ihe ọ na-aza                                                 | Faịlụ                                      |
 | -------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------ |
 | [Ntụaka API](docs/reference/API_REFERENCE.md)                        | Elu ihu ọha `/v1` na endpoints njikwa a na-ejikarị eme ihe   | `docs/reference/API_REFERENCE.md`          |
-| [Nkọwapụta OpenAPI](docs/openapi.yaml)                               | Nkọwapụta OpenAPI 3.1 nke igwe nwere ike ịgụ                 | `docs/openapi.yaml`                        |
-| [Nkwekọrịta OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)          | API onye ahịa dị ka OpenAI na `/v1`                          | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Nkọwapụta OpenAPI](../../openapi.yaml)                              | Nkọwapụta OpenAPI 3.1 nke igwe nwere ike ịgụ                 | `docs/openapi.yaml`                        |
+| [Nkwekọrịta OpenAI](../../reference/OPENAI_COMPATIBILITY.md)         | API onye ahịa dị ka OpenAI na `/v1`                          | `docs/reference/OPENAI_COMPATIBILITY.md`   |
 | [Akwụkwọ ọrụ Embeddings](docs/reference/EMBEDDINGS.md)               | Ihe ndekọ maka onye na-arụ ọrụ banyere `POST /v1/embeddings` | `docs/reference/EMBEDDINGS.md`             |
-| [Ihe atụ koodu Quickstart](examples/quickstart/README.md)            | Skript Python, Node.js, PHP na cURL ndị a ga-edepụta ma mado | `examples/quickstart/README.md`            |
+| [Ihe atụ koodu Quickstart](../../../examples/quickstart/README.md)   | Skript Python, Node.js, PHP na cURL ndị a ga-edepụta ma mado | `examples/quickstart/README.md`            |
 | [Atụmatụ backend Relay](docs/reference/RELAY_BACKEND_STRATEGY.md)    | Ụdị relay atọ maka `/api/v1/relay/chat/completions`          | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Nchọpụta nsogbu Relay](docs/reference/RELAY_TROUBLESHOOTING.md)     | Nsogbu relay nke Vercel, Deno na Cloudflare                  | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Ntuziaka MCP Server](docs/frameworks/MCP-SERVER.md)                 | Ntinye, transports na ntụaka ngwaọrụ 110                     | `docs/frameworks/MCP-SERVER.md`            |
-| [README MCP Server](open-sse/mcp-server/README.md)                   | Ngwaọrụ MCP 110, nhazi IDE, ndị ahịa Python/TS/Go            | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                | Njikọ server MCP nke na-atụgharị akwụkwọ gaa Markdown        | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Ndepụta njikọ](docs/integrations/README.md)                         | Ọrụ mpụga na ngwaọrụ ndị na-ejikọta na OmniRoute             | `docs/integrations/README.md`              |
+| [Ntuziaka MCP Server](docs/frameworks/MCP-SERVER.md)                 | Ntinye, transports na ntụaka ngwaọrụ 129                     | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server README](../../../open-sse/mcp-server/README.md)          | Ngwa MCP, nhazi IDE, clients Python/TS/Go                    | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)               | Njikọ server MCP nke na-atụgharị akwụkwọ gaa Markdown        | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Ndepụta njikọ](../../integrations/README.md)                        | Ọrụ mpụga na ngwaọrụ ndị na-ejikọta na OmniRoute             | `docs/integrations/README.md`              |
 | [Ntuziaka A2A Server](docs/frameworks/A2A-SERVER.md)                 | Kaadị agent, ọrụ, nka na streaming                           | `docs/frameworks/A2A-SERVER.md`            |
-| [README A2A Server](src/lib/a2a/README.md)                           | Usoro JSON-RPC 2.0, nka na njikwa ọrụ                        | `src/lib/a2a/README.md`                    |
+| [README A2A Server](../../../src/lib/a2a/README.md)                  | Usoro JSON-RPC 2.0, nka na njikwa ọrụ                        | `src/lib/a2a/README.md`                    |
 | [Ntuziaka Protocols Agent](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | Mgbe a ga-eji A2A, ACP ma ọ bụ cloud agents                  | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
 | [ACP](docs/frameworks/ACP.md)                                        | Ndebanye aha Agent Client Protocol na ndị mbido CLI          | `docs/frameworks/ACP.md`                   |
 | [Cloud Agents](docs/frameworks/CLOUD_AGENT.md)                       | Hazie Codex Cloud, Cursor, Devin na Jules                    | `docs/frameworks/CLOUD_AGENT.md`           |
@@ -1664,71 +1755,79 @@ HTTP API, OpenAPI, MCP, A2A, ACP na ndị ọrụ igwe ojii. Isiokwu: **API na u
 
 <a id="docs-extend"></a>
 
+<a id="if-you-want-to-extend-omniroute-or-watch-its-traffic"></a>
+
 ### Ọ bụrụ na ịchọrọ ịgbasa OmniRoute ma ọ bụ nyochaa okporo ụzọ ya
 
 Plugins, nka, ọrụ agbakwunyere, webhooks, mbupụ na studios. Isiokwu: **Gbasaa ma nyochaa**.
 
-| <img width="2000" height="0" alt=""> Akwụkwọ                            | Ihe ọ na-aza                                                     | Faịlụ                                    |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
-| [Ahịa Ngwa mgbakwunye](docs/frameworks/PLUGIN_MARKETPLACE.md)           | Ngwa mgbakwunye sava nwere onwe ha na otu esi etinye ha          | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [Sistemụ Ngwa mgbakwunye CLI](docs/frameworks/PLUGINS.md)               | Gbasaa CLI `omniroute` site na ngwa mgbakwunye `omniroute-cmd-*` | `docs/frameworks/PLUGINS.md`             |
-| [SDK Ngwa mgbakwunye](docs/frameworks/PLUGIN_SDK.md)                    | Ntụaka API nke ngwa mgbakwunye                                   | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Ihe atụ ngwa mgbakwunye Langfuse](examples/plugins/langfuse/README.md) | Zipu trace Langfuse maka mmezu ọ bụla a tụgharịrị ụzọ            | `examples/plugins/langfuse/README.md`    |
-| [Framework Skills](docs/frameworks/SKILLS.md)                           | Ikike enwere ike iji ọzọ maka ụdị na ndị na-arụ ọrụ              | `docs/frameworks/SKILLS.md`              |
-| [Katalọgụ Agent Skills](docs/frameworks/AGENT-SKILLS.md)                | Faịlụ SKILL.md na-akụziri agents otu esi eji OmniRoute           | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Ọrụ agbakwunyere](docs/frameworks/EMBEDDED-SERVICES.md)                | Ngwa sidecar nke OmniRoute na-etinye ma na-elekọta               | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Backends router](docs/architecture/ROUTER_BACKENDS.md)                 | Nkwekọrịta maka backends native, Bifrost, CLIProxy na ndị ọzọ    | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                                 | Webhooks HTTP na ihe omume platform                              | `docs/frameworks/WEBHOOKS.md`            |
-| [Mbupụ ndekọ](docs/frameworks/LOG-EXPORT.md)                            | Mbupụ ndekọ oku na-aga n'ihu gaa n'ụlọ nchekwa analytics         | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                                       | Ntụle routing na ogo ụdị                                         | `docs/frameworks/EVALS.md`               |
-| [Onye nyocha okporo ụzọ](docs/frameworks/TRAFFIC_INSPECTOR.md)          | Onye na-enyocha okporo ụzọ HTTPS maara LLM                       | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)               | Playground nke dashboard                                         | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)           | Ndị na-enye ọchụchọ webụ na fetch n'otu studio                   | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                       | Ihe mkpuchi katalọgụ ụdị efu a bịanyere aka ma ị họrọ ịbanye     | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)                         | XP mpaghara, streaks na leaderboards                             | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> Akwụkwọ                                     | Ihe ọ na-aza                                                     | Faịlụ                                    |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
+| [Ahịa Ngwa mgbakwunye](docs/frameworks/PLUGIN_MARKETPLACE.md)                    | Ngwa mgbakwunye sava nwere onwe ha na otu esi etinye ha          | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [Sistemụ Ngwa mgbakwunye CLI](docs/frameworks/PLUGINS.md)                        | Gbasaa CLI `omniroute` site na ngwa mgbakwunye `omniroute-cmd-*` | `docs/frameworks/PLUGINS.md`             |
+| [SDK Ngwa mgbakwunye](docs/frameworks/PLUGIN_SDK.md)                             | Ntụaka API nke ngwa mgbakwunye                                   | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Ihe atụ ngwa mgbakwunye Langfuse](../../../examples/plugins/langfuse/README.md) | Zipu trace Langfuse maka mmezu ọ bụla a tụgharịrị ụzọ            | `examples/plugins/langfuse/README.md`    |
+| [Framework Skills](docs/frameworks/SKILLS.md)                                    | Ikike enwere ike iji ọzọ maka ụdị na ndị na-arụ ọrụ              | `docs/frameworks/SKILLS.md`              |
+| [Katalọgụ Agent Skills](docs/frameworks/AGENT-SKILLS.md)                         | Faịlụ SKILL.md na-akụziri agents otu esi eji OmniRoute           | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Ọrụ agbakwunyere](docs/frameworks/EMBEDDED-SERVICES.md)                         | Ngwa sidecar nke OmniRoute na-etinye ma na-elekọta               | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Backends router](docs/architecture/ROUTER_BACKENDS.md)                          | Nkwekọrịta maka backends native, Bifrost, CLIProxy na ndị ọzọ    | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                                          | Webhooks HTTP na ihe omume platform                              | `docs/frameworks/WEBHOOKS.md`            |
+| [Mbupụ ndekọ](docs/frameworks/LOG-EXPORT.md)                                     | Mbupụ ndekọ oku na-aga n'ihu gaa n'ụlọ nchekwa analytics         | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                                | Ntụle routing na ogo ụdị                                         | `docs/frameworks/EVALS.md`               |
+| [Onye nyocha okporo ụzọ](docs/frameworks/TRAFFIC_INSPECTOR.md)                   | Onye na-enyocha okporo ụzọ HTTPS maara LLM                       | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)                        | Playground nke dashboard                                         | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)                    | Ndị na-enye ọchụchọ webụ na fetch n'otu studio                   | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                                | Ihe mkpuchi katalọgụ ụdị efu a bịanyere aka ma ị họrọ ịbanye     | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)                                  | XP mpaghara, streaks na leaderboards                             | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
+
+<a id="if-you-route-upstream-traffic-through-proxies"></a>
 
 ### Ọ bụrụ na ị na-esi na proxies eziga okporo ụzọ upstream
 
 Proxies outbound, ọdọ mmiri proxies na njikwa egress. Isiokwu: **Proxies na netwọk**.
 
-| <img width="2000" height="0" alt=""> Akwụkwọ                    | Ihe ọ na-aza                                           | Faịlụ                                |
-| --------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------ |
-| [Nduzi Proxy](docs/ops/PROXY_GUIDE.md)                          | Proxies HTTP, HTTPS na SOCKS5 maka okporo ụzọ upstream | `docs/ops/PROXY_GUIDE.md`            |
-| [Mbubata proxies bulk nwere aha](docs/ops/PROXY_BULK_IMPORT.md) | Tapawa ọtụtụ proxies nwere aha otu mgbe                | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Okporo ụzọ payload proxy](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)   | Ngụkọta payload ebugoro na ebudatara maka proxy ọ bụla | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Nhazi proxy-core mpaghara](docs/routing/PROXY_CORE_CONFIG.md)  | Mepụta nhazi core mpaghara site na subscription        | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [API Proxies efu](docs/reference/FREE_PROXIES_API.md)           | Ọdọ mmiri proxy efu a họpụtara na API ya               | `docs/reference/FREE_PROXIES_API.md` |
-| [Iwu ezinụlọ IP Egress](docs/security/EGRESS_POLICY.md)         | Manye IPv4 ma ọ bụ IPv6 maka proxy ọ bụla              | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> Akwụkwọ                     | Ihe ọ na-aza                                           | Faịlụ                                |
+| ---------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------ |
+| [Nduzi Proxy](docs/ops/PROXY_GUIDE.md)                           | Proxies HTTP, HTTPS na SOCKS5 maka okporo ụzọ upstream | `docs/ops/PROXY_GUIDE.md`            |
+| [Mbubata proxies bulk nwere aha](../../ops/PROXY_BULK_IMPORT.md) | Tapawa ọtụtụ proxies nwere aha otu mgbe                | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Okporo ụzọ payload proxy](../../ops/PROXY_PAYLOAD_TRAFFIC.md)   | Ngụkọta payload ebugoro na ebudatara maka proxy ọ bụla | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Nhazi proxy-core mpaghara](../../routing/PROXY_CORE_CONFIG.md)  | Mepụta nhazi core mpaghara site na subscription        | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [API Proxies efu](docs/reference/FREE_PROXIES_API.md)            | Ọdọ mmiri proxy efu a họpụtara na API ya               | `docs/reference/FREE_PROXIES_API.md` |
+| [Iwu ezinụlọ IP Egress](docs/security/EGRESS_POLICY.md)          | Manye IPv4 ma ọ bụ IPv6 maka proxy ọ bụla              | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
+
+<a id="if-you-are-reviewing-security"></a>
 
 ### Ọ bụrụ na ị na-enyocha nchekwa
 
 Nyocha njirimara, guardrails, ime ka sistemụ sie ike na supply chain. Isiokwu: **Nchekwa na nnabata iwu**.
 
-| <img width="2000" height="0" alt=""> Akwụkwọ                        | Ihe ọ na-aza                                                       | Faịlụ                                     |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
-| [Iwu Nchekwa](SECURITY.md)                                          | Ịkọpụta adịghị ike na ụdị ndị a na-akwado                          | `SECURITY.md`                             |
-| [Guardrails](docs/security/GUARDRAILS.md)                           | PII, ntinye-prompt na guardrails modality                          | `docs/security/GUARDRAILS.md`             |
-| [Ọnọdụ nnwapụta inference](docs/security/INFERENCE_AUTH_POSTURE.md) | Otu esi echekwa `/v1/models` na ebe njedebe inference              | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Ntuziaka ikike](docs/architecture/AUTHZ_GUIDE.md)                  | Pipeline ikike nke maara route ma na-emechi mgbe ọdịda dị          | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Ọkwa nchedo route](docs/security/ROUTE_GUARD_TIERS.md)             | Ọkwa nchedo atọ maka route njikwa                                  | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                          | Token Microsoft Entra ID maka API onye ahịa                        | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                       | Origins browser ndị nwere ike ịgụ nzaghachi                        | `docs/security/CORS.md`                   |
-| [Nkwado ụkpụrụ & nyocha](docs/security/COMPLIANCE.md)               | Ihe ndekọ nyocha maka omume nchịkwa na nke ndị na-eweta ọrụ        | `docs/security/COMPLIANCE.md`             |
-| [Ntuziaka Stealth](docs/security/STEALTH_GUIDE.md)                  | Njikwa akara mkpịsị aka TLS na header                              | `docs/security/STEALTH_GUIDE.md`          |
-| [Nkọwa MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)           | Njide doro anya maka CLI ndị na-eleghara ntọala proxy anya         | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Nchọpụta mmachibido](docs/security/BAN_DETECTION.md)               | Chọpụta mmachibido akaụntụ site na njehie upstream                 | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                 | Ihe nzacha ọdịnaya dabere na mkpụrụokwu dị na upstream agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
-| [Nhicha njehie](docs/security/ERROR_SANITIZATION.md)                | Debe stack trace ka ọ ghara ịpụta na nzaghachi                     | `docs/security/ERROR_SANITIZATION.md`     |
-| [Nzere ọha](docs/security/PUBLIC_CREDS.md)                          | Otu esi etinye ụkpụrụ OAuth ọha nke upstream                       | `docs/security/PUBLIC_CREDS.md`           |
-| [Agbụ ntinye](docs/security/SUPPLY_CHAIN.md)                        | Provenance na ọnụ ụzọ iguzosi ike n'ezi ihe maka npm na Docker     | `docs/security/SUPPLY_CHAIN.md`           |
-| [Nchọpụta Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)         | Nkwenye maintainer maka nchọpụta agbụ ntinye                       | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [Ndabere nchekwa LTS](docs/security/LTS_SECURITY_BASELINE.md)       | Nkwadebe nchekwa maka ahịrị LTS v3.9.x                             | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> Akwụkwọ                         | Ihe ọ na-aza                                                       | Faịlụ                                     |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
+| [Iwu Nchekwa](SECURITY.md)                                           | Ịkọpụta adịghị ike na ụdị ndị a na-akwado                          | `SECURITY.md`                             |
+| [Guardrails](docs/security/GUARDRAILS.md)                            | PII, ntinye-prompt na guardrails modality                          | `docs/security/GUARDRAILS.md`             |
+| [Ọnọdụ nnwapụta inference](../../security/INFERENCE_AUTH_POSTURE.md) | Otu esi echekwa `/v1/models` na ebe njedebe inference              | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Ntuziaka ikike](docs/architecture/AUTHZ_GUIDE.md)                   | Pipeline ikike nke maara route ma na-emechi mgbe ọdịda dị          | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Ọkwa nchedo route](docs/security/ROUTE_GUARD_TIERS.md)              | Ọkwa nchedo atọ maka route njikwa                                  | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](../../security/ENTRA_SSO.md)                          | Token Microsoft Entra ID maka API onye ahịa                        | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                        | Origins browser ndị nwere ike ịgụ nzaghachi                        | `docs/security/CORS.md`                   |
+| [Nkwado ụkpụrụ & nyocha](docs/security/COMPLIANCE.md)                | Ihe ndekọ nyocha maka omume nchịkwa na nke ndị na-eweta ọrụ        | `docs/security/COMPLIANCE.md`             |
+| [Ntuziaka Stealth](docs/security/STEALTH_GUIDE.md)                   | Njikwa akara mkpịsị aka TLS na header                              | `docs/security/STEALTH_GUIDE.md`          |
+| [Nkọwa MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)            | Njide doro anya maka CLI ndị na-eleghara ntọala proxy anya         | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Nchọpụta mmachibido](docs/security/BAN_DETECTION.md)                | Chọpụta mmachibido akaụntụ site na njehie upstream                 | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                  | Ihe nzacha ọdịnaya dabere na mkpụrụokwu dị na upstream agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
+| [Nhicha njehie](docs/security/ERROR_SANITIZATION.md)                 | Debe stack trace ka ọ ghara ịpụta na nzaghachi                     | `docs/security/ERROR_SANITIZATION.md`     |
+| [Nzere ọha](docs/security/PUBLIC_CREDS.md)                           | Otu esi etinye ụkpụrụ OAuth ọha nke upstream                       | `docs/security/PUBLIC_CREDS.md`           |
+| [Agbụ ntinye](docs/security/SUPPLY_CHAIN.md)                         | Provenance na ọnụ ụzọ iguzosi ike n'ezi ihe maka npm na Docker     | `docs/security/SUPPLY_CHAIN.md`           |
+| [Nchọpụta Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)          | Nkwenye maintainer maka nchọpụta agbụ ntinye                       | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [Ndabere nchekwa LTS](../../security/LTS_SECURITY_BASELINE.md)       | Nkwadebe nchekwa maka ahịrị LTS v3.9.x                             | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
+
+<a id="if-you-want-to-understand-the-code"></a>
 
 ### Ọ bụrụ na ịchọrọ ịghọta koodu ahụ
 
@@ -1740,56 +1839,60 @@ Otu esi chịkọta sistemụ ahụ na otu esi agbanwe ya. Isiokwu: **Nhazi na i
 | [Akwụkwọ koodu](docs/architecture/CODEBASE_DOCUMENTATION.md)             | Nkọwa njem nke ihe dị na repository                        | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
 | [Maapụ repository](docs/architecture/REPOSITORY_MAP.md)                  | Ebe akụkụ koodu ọ bụla dị                                  | `docs/architecture/REPOSITORY_MAP.md`               |
 | [Nhazi open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)               | Ebe ọrụ igwe na-eme streaming dị                           | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Ọnọdụ mgbanwe](docs/architecture/MODIFICATION_SCENARIOS.md)             | Ntụziaka nzọụkwụ site na nzọụkwụ maka mgbanwe a na-emekarị | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Ọnọdụ mgbanwe](../../architecture/MODIFICATION_SCENARIOS.md)            | Ntụziaka nzọụkwụ site na nzọụkwụ maka mgbanwe a na-emekarị | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
 | [Sistemụ nhazi](docs/architecture/DESIGN_SYSTEM.md)                      | Njirimara anya na ngwa UI kit e bufere                     | `docs/architecture/DESIGN_SYSTEM.md`                |
 | [ADR oke persistence](docs/architecture/persistence-backend-boundary.md) | Persistence nwere ike itinye n'azụ `src/lib/db/`           | `docs/architecture/persistence-backend-boundary.md` |
 | [Mkpebi cluster](docs/architecture/cluster-decisions.md)                 | Atụmatụ maka profaịlụ sidecar nhọrọ                        | `docs/architecture/cluster-decisions.md`            |
 | [OmniRoute na ndị ọzọ](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)     | Ntụnyere atụmatụ na router ndị ọzọ mepere emepe            | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Ihe osise](docs/diagrams/README.md)                                     | Isi mmalite Mermaid na SVG ndị ebupụtara                   | `docs/diagrams/README.md`                           |
+| [Ihe osise](../../diagrams/README.md)                                    | Isi mmalite Mermaid na SVG ndị ebupụtara                   | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### Ọ bụrụ na ịchọrọ inye aka
 
 Otu ọrụ si abanye n'ọrụ ahụ na otu esi ewepụta releases. Isiokwu: **Inye aka, ịdị mma na releases**.
 
-| <img width="2000" height="0" alt=""> Akwụkwọ                                | Ihe ọ na-aza                                                | Faịlụ                                            |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------ |
-| [Inye aka na mmepe](CONTRIBUTING.md)                                        | Nhazi mmepe na ụkpụrụ nduzi                                 | `CONTRIBUTING.md`                                |
-| [Ụkpụrụ omume koodu](CODE_OF_CONDUCT.md)                                    | Nkwekọrịta ndị na-enye aka                                  | `CODE_OF_CONDUCT.md`                             |
-| [Akụkọ mgbanwe](CHANGELOG.md)                                               | Akụkọ mwepụta nke ụdị ọ bụla                                | `CHANGELOG.md`                                   |
-| [Atụmatụ ụzọ](ROADMAP.md)                                                   | Ihe mgbaru ọsọ e mere atụmatụ ruo na v3.9.0 LTS na gafee    | `ROADMAP.md`                                     |
-| [G ebe mmepe](docs/DEVELOPER-ENVIRONMENT.md)                                | Omume mpaghara `.env` na nzuzo n'oge mmepe                  | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Ụzọ ọla edo nke inye aka](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)            | Usoro mmepe kacha nta a pụrụ ịdabere na ya maka PR          | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Ụdị alaka na mwepụta](docs/ops/BRANCHING_MODEL.md)                         | Ebe PR ga-eche ihu na ihe `main` na mkpado pụtara           | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Nkewa Worktree](docs/ops/WORKTREE_ISOLATION.md)                            | Otu worktree na alaka maka ọrụ ọ bụla                       | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Iwu siri ike](docs/ops/HARD_RULES_DETAIL.md)                               | Ihe odide zuru ezu na ihe kpatara iwu siri ike nke ọrụ ahụ  | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Nchedo alaka maka main](docs/ops/BRANCH_PROTECTION_MAIN.md)                | Nhazi nchedo achọrọ                                         | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                        | Ahịrị njikọ nke ọrụ ahụ n'onwe ya                           | `docs/ops/OMNI_QUEUE.md`                         |
-| [Akwụkwọ ntuziaka Merge train](docs/ops/MERGE_TRAIN.md)                     | Ahịrị njikọ na usoro merge-train nke aka                    | `docs/ops/MERGE_TRAIN.md`                        |
-| [Ahịrị njikọta Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)                  | Iwu ahịrị nhọrọ maka njikọta ndị e haziri tupu oge          | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Ọnụ ụzọ ogo](docs/architecture/QUALITY_GATES.md)                           | Ọnụ ụzọ ogo CI ọ bụla                                       | `docs/architecture/QUALITY_GATES.md`             |
-| [Akwụkwọ ntuziaka ọnụ ụzọ ogo](docs/ops/QUALITY_GATE_PLAYBOOK.md)           | Ntuziaka nyocha na imepụtaghachi usoro ọnụ ụzọ ahụ          | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Nkwekọrịta ihe akaebe ogo](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Ụdị nwere nọmba nke akụkọ nnabata mwepụta                   | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Atụmatụ mkpuchi](docs/ops/COVERAGE_PLAN.md)                                | Atụmatụ mkpuchi ule                                         | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Ịdọ aka ná ntị Build](docs/ops/BUILD_WARNINGS.md)                          | Ịdọ aka ná ntị Build a tụrụ anya na nchọpụta nsogbu Bun     | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Ndepụta nlele mwepụta](docs/ops/RELEASE_CHECKLIST.md)                      | Usoro nkwado tupu mwepụta                                   | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                  | Idobe ahịrị na alaka mwepụta ka ha bụrụ green               | `docs/ops/RELEASE_GREEN.md`                      |
-| [Atụmatụ mwepụta](docs/ops/RELEASE_STRATEGY.md)                             | Ahịrị LTS, ọwa na akara                                     | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                              | Ndepụta nlele mkpebi onye na-elekọta ọrụ na ngwụcha v3.8.59 | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Ndabere arụmọrụ](docs/ops/PERF_BASELINE.md)                                | Ndabere arụmọrụ a pụrụ imepụtaghachi maka ahịrị LTS         | `docs/ops/PERF_BASELINE.md`                      |
-| [Usoro nnwale Homologation](docs/ops/HOMOLOGATION.md)                       | Nkwado E2E na gburugburu ebe obibi n'ezie                   | `docs/ops/HOMOLOGATION.md`                       |
-| [Ọrụ igbe Runner](docs/ops/RUNNER_BOX.md)                                   | Ọrụ CI runner nke a na-akwado n'onwe ya                     | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> Akwụkwọ                                 | Ihe ọ na-aza                                                | Faịlụ                                            |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------ |
+| [Inye aka na mmepe](CONTRIBUTING.md)                                         | Nhazi mmepe na ụkpụrụ nduzi                                 | `CONTRIBUTING.md`                                |
+| [Ụkpụrụ omume koodu](CODE_OF_CONDUCT.md)                                     | Nkwekọrịta ndị na-enye aka                                  | `CODE_OF_CONDUCT.md`                             |
+| [Akụkọ mgbanwe](CHANGELOG.md)                                                | Akụkọ mwepụta nke ụdị ọ bụla                                | `CHANGELOG.md`                                   |
+| [Atụmatụ ụzọ](../../../ROADMAP.md)                                           | Ihe mgbaru ọsọ e mere atụmatụ ruo na v3.9.0 LTS na gafee    | `ROADMAP.md`                                     |
+| [G ebe mmepe](docs/DEVELOPER-ENVIRONMENT.md)                                 | Omume mpaghara `.env` na nzuzo n'oge mmepe                  | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Ụzọ ọla edo nke inye aka](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)             | Usoro mmepe kacha nta a pụrụ ịdabere na ya maka PR          | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Ụdị alaka na mwepụta](docs/ops/BRANCHING_MODEL.md)                          | Ebe PR ga-eche ihu na ihe `main` na mkpado pụtara           | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Nkewa Worktree](../../ops/WORKTREE_ISOLATION.md)                            | Otu worktree na alaka maka ọrụ ọ bụla                       | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Iwu siri ike](../../ops/HARD_RULES_DETAIL.md)                               | Ihe odide zuru ezu na ihe kpatara iwu siri ike nke ọrụ ahụ  | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Nchedo alaka maka main](docs/ops/BRANCH_PROTECTION_MAIN.md)                 | Nhazi nchedo achọrọ                                         | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](../../ops/OMNI_QUEUE.md)                                        | Ahịrị njikọ nke ọrụ ahụ n'onwe ya                           | `docs/ops/OMNI_QUEUE.md`                         |
+| [Akwụkwọ ntuziaka Merge train](docs/ops/MERGE_TRAIN.md)                      | Ahịrị njikọ na usoro merge-train nke aka                    | `docs/ops/MERGE_TRAIN.md`                        |
+| [Ahịrị njikọta Relay](../../ops/RELAY_INTEGRATION_QUEUE.md)                  | Iwu ahịrị nhọrọ maka njikọta ndị e haziri tupu oge          | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Ọnụ ụzọ ogo](docs/architecture/QUALITY_GATES.md)                            | Ọnụ ụzọ ogo CI ọ bụla                                       | `docs/architecture/QUALITY_GATES.md`             |
+| [Akwụkwọ ntuziaka ọnụ ụzọ ogo](docs/ops/QUALITY_GATE_PLAYBOOK.md)            | Ntuziaka nyocha na imepụtaghachi usoro ọnụ ụzọ ahụ          | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Nkwekọrịta ihe akaebe ogo](../../architecture/QUALITY_EVIDENCE_CONTRACT.md) | Ụdị nwere nọmba nke akụkọ nnabata mwepụta                   | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Atụmatụ mkpuchi](docs/ops/COVERAGE_PLAN.md)                                 | Atụmatụ mkpuchi ule                                         | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Ịdọ aka ná ntị Build](../../ops/BUILD_WARNINGS.md)                          | Ịdọ aka ná ntị Build a tụrụ anya na nchọpụta nsogbu Bun     | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Ndepụta nlele mwepụta](docs/ops/RELEASE_CHECKLIST.md)                       | Usoro nkwado tupu mwepụta                                   | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                   | Idobe ahịrị na alaka mwepụta ka ha bụrụ green               | `docs/ops/RELEASE_GREEN.md`                      |
+| [Atụmatụ mwepụta](../../ops/RELEASE_STRATEGY.md)                             | Ahịrị LTS, ọwa na akara                                     | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](../../ops/LTS_GO_NO_GO.md)                              | Ndepụta nlele mkpebi onye na-elekọta ọrụ na ngwụcha v3.8.59 | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Ndabere arụmọrụ](../../ops/PERF_BASELINE.md)                                | Ndabere arụmọrụ a pụrụ imepụtaghachi maka ahịrị LTS         | `docs/ops/PERF_BASELINE.md`                      |
+| [Usoro nnwale Homologation](docs/ops/HOMOLOGATION.md)                        | Nkwado E2E na gburugburu ebe obibi n'ezie                   | `docs/ops/HOMOLOGATION.md`                       |
+| [Ọrụ igbe Runner](docs/ops/RUNNER_BOX.md)                                    | Ọrụ CI runner nke a na-akwado n'onwe ya                     | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
+
+<a id="if-you-are-looking-for-asset-notes"></a>
 
 ### Ọ bụrụ na ị na-achọ ndetu akụ
 
 Ndetu gbasara akụ onyonyo a na-edobe na `docs/`. Isiokwu: **Ndekọ ọrụ**.
 
-| Akwụkwọ                                      | <img width="2000" height="0" alt=""> Ihe ọ na-aza | Faịlụ                         |
-| -------------------------------------------- | ------------------------------------------------- | ----------------------------- |
-| [Akara ọkọlọtọ](docs/assets/flags/README.md) | Ọkọlọtọ obodo ndị onye na-ahọrọ asụsụ na-eji      | `docs/assets/flags/README.md` |
+| Akwụkwọ                                       | <img width="2000" height="0" alt=""> Ihe ọ na-aza | Faịlụ                         |
+| --------------------------------------------- | ------------------------------------------------- | ----------------------------- |
+| [Akara ọkọlọtọ](../../assets/flags/README.md) | Ọkọlọtọ obodo ndị onye na-ahọrọ asụsụ na-eji      | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1797,9 +1900,13 @@ Ndetu gbasara akụ onyonyo a na-edobe na `docs/`. Isiokwu: **Ndekọ ọrụ**.
 
 <div align="center">
 
+<a id="top-contributors"></a>
+
 # Ndị nyere aka kachasị elu
 
 > Obodo open-source nwere ịnụ ọkụ n'obi na-akpụzi OmniRoute. Ndị a enyela onyinye pụrụ iche nke na-emetụta ogo, nkwụsi ike, na iru ọrụ ahụ ozugbo. **Daalụ.**
+
+<a id="external-contributors-by-merged-pull-requests"></a>
 
 ### Ndị nyere aka n'èzí site na pull requests ejikọtalarị
 
@@ -1828,6 +1935,8 @@ Ndetu gbasara akụ onyonyo a na-edobe na `docs/`. Isiokwu: **Ndekọ ọrụ**.
 </table>
 
 <sub>Emere census ahụ na 2026-11-16 15:55:12 UTC na <code>release/v3.8.54</code>, wee nyochaa ya ọzọ maka njikọ ndị mechara na 2026-11-17 00:12 UTC. Census GitHub GraphQL nke nwere ibe nwere PR ndị ejikọtalarị 10,685: 4,399 sitere n'aka onye nwe ebe nchekwa ahụ, 249 sitere n'aka Dependabot, 6 sitere n'aka bots/apps ndị ọzọ, yana <b>PR ndị dị n'èzí 6,031 sitere n'aka ndị nyere aka 922 dị iche iche</b>. “Ahịrị ndị gbanwere” bụ mgbakwunye + mwepụ GitHub, gụrụ ya na 2026-11-17 maka PR ọ bụla a gụrụ na tebụl a, ma tinyekwa faịlụ ndị emepụtara, lockfiles, katalọgụ, ntụgharị asụsụ na akwụkwọ nkọwa; ọ bụ mgbanwe, ọ bụghị LOC onye dere. PR 46 n'ime PR 2,716 dị na tebụl a na-akọ ọdịiche GitHub karịrị ahịrị 500,000 (dịka #13399, otu mgbakwunye provider, depụtara faịlụ 2,347 gbanwere), nke na-eme ka mkpokọta ụfọdụ dị n'elu buru ibu. A haziri ndị nwere nha nhata n'otu ọkwa.</sub>
+
+<a id="github-attributed-commits"></a>
 
 ### Commits nke GitHub kenyere onye dere isaanii
 
@@ -1976,6 +2085,8 @@ Ndetu gbasara akụ onyonyo a na-edobe na `docs/`. Isiokwu: **Ndekọ ọrụ**.
 
 <br/>
 
+<a id="sponsors"></a>
+
 ## Ndị nkwado
 
 <div align="center">
@@ -2097,6 +2208,8 @@ Ekele sitere n’obi nye ndị na-eji ego nke ha akwado OmniRoute — onyinye �
 
 <div align="center">
 
+<a id="1200-contributors"></a>
+
 ## Ndị nyere aka karịrị 1,200
 
 </div>
@@ -2104,6 +2217,8 @@ Ekele sitere n’obi nye ndị na-eji ego nke ha akwado OmniRoute — onyinye �
 [![Ndị nyere aka](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
 <sub>Enyochara ya na 2026-11-17 na commit <code>release/v3.8.54</code> <code>a9539085bd</code> (commits 13,520, akụkọ zuru ezu): <b>njirimara Git mmadụ 1,317 ahaziri</b> — 943 pụtara dị ka ndị dere commit (gụnyere onye na-elekọta ọrụ ahụ), ebe 374 pụtara naanị na trailers <code>Co-authored-by</code> doro anya. Ọnụọgụ a na-etinye <code>.mailmap</code> n'ọrụ, na-atụnyere adreesị e-mail n'agbanyeghị mkpụrụedemede ukwu ma ọ bụ nta, na-ejikọta adreesị GitHub noreply nwere ọnụọgụ na ndị nkịtị naanị mgbe ha na-edekọ otu handle, na-ewepụ njirimara bot/agent/service/placeholder 138 na ụkpụrụ trailer ndị na-abụghị adreesị e-mail, ma ghara ijikọta adreesị e-mail nkịtị naanị n'ihi na aha ngosi ha dabara. Ọnụọgụ gara aga (1,074 na <code>1c7135e0fb</code>) tụrụ akụkọ nwere naanị commits 7,972 n'ime commits 12,041 nke commit ahụ; mgbe a jiri usoro a nyochaa akụkọ zuru ezu nke <code>1c7135e0fb</code> ọzọ, ọ na-enye 1,235, ya mere mmụba kemgbe ahụ sitere n'aka ndị nyere aka ọhụrụ, ọ bụghị n'ihi usoro na-adịghị sie ike. E sere onyonyo dị n'elu site na GitHub Contributors API (njirimara 944), ọ na-egosikwa ihu ole na ole karịa ngụkọ Git.</sub>
+
+<a id="how-to-contribute"></a>
 
 ### Otu esi enye aka
 
@@ -2116,6 +2231,8 @@ Ekele sitere n’obi nye ndị na-eji ego nke ha akwado OmniRoute — onyinye �
 
 Lee [CONTRIBUTING.md](CONTRIBUTING.md) maka ntuziaka zuru ezu.
 
+<a id="releasing-a-new-version"></a>
+
 ### Ịmepụta Ụdị Ọhụrụ
 
 ```bash
@@ -2127,6 +2244,8 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 <br/>
 
 <div align="center">
+
+<a id="stars"></a>
 
 ## Kpakpando
 
@@ -2157,11 +2276,15 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
+<a id="acknowledgments"></a>
+
 ## Ekele
 
 OmniRoute guzoro n’ubu ndị dike. Ọ malitere dị ka fork nke **[9router](https://github.com/decolua/9router)** na port TypeScript nke ọrụ Go **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** — sitekwa n’ebe ahụ, subsystem ọ bụla dị n’okpuru sitere n’ike mmụọ nsọ ọrụ open-source nke bu ụzọ rute ebe ahụ. Nke ọ bụla n’ime ha nyere aka kpụọ otu akụkụ doro anya nke OmniRoute. Nke a bụ ekele anyị nye ha niile. 🙏
 
 > ⭐ A kwadoro ọnụọgụ kpakpando site na GitHub's REST API na November 16, 2026 — bịa nye ọrụ ndị a kpakpando. Ọnụọgụ ndị a bụ snapshot ziri ezi nke ụbọchị ahụ, ha ga-agbanwekwa n’onwe ha ka oge na-aga. GrokBridge weghachiri HTTP 404 n’ụbọchị ahụ; a ka debere attribution ya.
+
+<a id="lineage--gateway"></a>
 
 ### Usoro ọmụmụ & gateway
 
@@ -2197,6 +2320,8 @@ OmniRoute guzoro n’ubu ndị dike. Ọ malitere dị ka fork nke **[9router](h
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>Ụdị nzaghachi ya na-ebute omume ụzọ ma bụrụ nke ndị nwere ADHD ga-adị mfe iji, ma a gbanwere ya ka ọ bụrụ ụdị mmepụta dị mkpụmkpụ OmniRoute n'asụsụ ise.</td></tr>
 </table>
 
+<a id="compact-formats-token-research--code-aware-tooling"></a>
+
 ### Usoro dị mkpụmkpụ, nchọpụta token & ngwá ọrụ maara koodu
 
 <table>
@@ -2216,6 +2341,8 @@ OmniRoute guzoro n’ubu ndị dike. Ọ malitere dị ka fork nke **[9router](h
   <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>Ngwá ọrụ TypeScript Compiler API — ọ kpaliri iwepụ comments dabere na parser anyị, ebe ọ na-echekwa string, template na regex literals.</td></tr>
 </table>
 
+<a id="memory--rag"></a>
+
 ### Ncheta & RAG
 
 <table>
@@ -2225,6 +2352,8 @@ OmniRoute guzoro n’ubu ndị dike. Ọ malitere dị ka fork nke **[9router](h
   <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>Nhazi ProblemMap nke ụdị ọdịda RAG/LLM iri na isii na-eme ugboro ugboro — okwu ndị a na-ekekọrịta na ntuziaka nchọpụta nsogbu anyị.</td></tr>
 </table>
 
+<a id="traffic-inspection-mitm--transparent-proxy"></a>
+
 ### Nyocha okporo ụzọ, MITM na proxy transperent
 
 <table>
@@ -2232,6 +2361,8 @@ OmniRoute guzoro n’ubu ndị dike. Ọ malitere dị ka fork nke **[9router](h
   <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>Nnyonye anya/nnyocha MITM nke okporo ụzọ coding-assistant ↔ LLM nyere ihe ndị mbụ achọrọ maka Traffic Inspector. A dochiela modules anọ e si na ha nweta na mbụ — SSE merging, conversation normalization, secret masking na header sanitization — site na mmejuputa clean-room nọọrọ onwe ha dabere na ụkpụrụ protocol ọha. Ngosi host-passthrough abụọ (<code>passthrough.ts</code> na <code>_internal/bypass.cjs</code>) ka bụ mmejuputa dị n'ime OmniRoute, nke a haziri iche; edegharịghị ha dịka akụkụ nke nnọchi ahụ.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Ntugharị proxy transperent kwa-process — o kpaliri mmechi MITM anyị na-echebe pụọ n'ihe mberede, idle-timeouts nke socket, njirimara process site na <code>/proc</code> na ijide TPROXY.</td></tr>
 </table>
+
+<a id="model-data-observability--ui"></a>
 
 ### Data ụdị, nlele ọrụ na UI
 
@@ -2246,12 +2377,16 @@ OmniRoute guzoro n’ubu ndị dike. Ọ malitere dị ka fork nke **[9router](h
   <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Ọ na-enye ọkọlọtọ SVG nwere ikikere MIT nke README language selector ji eme ihe.</td></tr>
 </table>
 
+<a id="security"></a>
+
 ### Nchekwa
 
 <table>
   <tr><th align="left">Ọrụ</th><th align="center">⭐</th><th align="left">Otu o si kpalie OmniRoute</th></tr>
   <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Ndepụta ahọpụtara nke ọba akwụkwọ nwere nchekwa dịka ndabara, nke na-eduzi nhọrọ nchekwa anyị (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
+
+<a id="complementary-tools"></a>
 
 ### Ngwa ndị na-akwado ibe ha
 
@@ -2264,9 +2399,11 @@ OmniRoute guzoro n’ubu ndị dike. Ọ malitere dị ka fork nke **[9router](h
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Ọ chọpụtara mpaghara quota nke Grok Build; OmniRoute mechara nyochaa ma dozie usoro wire dị ndụ n'onwe ya.</td></tr>
 </table>
 
+<a id="license"></a>
+
 ## Akwụkwọ ikike
 
-Akwụkwọ ikike MIT - lee [LICENSE](LICENSE) maka nkọwa.
+Akwụkwọ ikike MIT - lee [LICENSE](../../../LICENSE) maka nkọwa.
 
 ---
 
@@ -2274,7 +2411,7 @@ Akwụkwọ ikike MIT - lee [LICENSE](LICENSE) maka nkọwa.
 
 **[⬆ Laghachi n’elu](#omniroute--the-free-ai-gateway)** · Ejiri ❤️ wuo ya maka obodo AI mepere emepe.
 
-<sub>Ọ bụ <a href="https://github.com/diegosouzapw">Diego Souza</a> kere ya · OmniRoute v3.8.57 · Node ≥22.22.2 · Akwụkwọ ikike MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Diego Souza mepụtara ya site na <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Agbanyere GitHub Discussions maka ajụjụ na azịza obodo -->

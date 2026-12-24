@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Et krogresultat er et plaster med et fast omfang. `stream` beholder altid den værdi, som anmodningen blev optaget med, så en hook kan ikke skifte et opkald mellem streaming og ikke-streaming. En krog, der ændrer `model` kontrolleres igen i forhold til API -nøglens modelregler: en model, som nøglen kan bruge, anvendes, og en model, som nøglen ikke må bruge, blokerer anmodningen med den mærkede 403 `plugin_block` (loglinjen `plugin_body_patch_denied` registrerer den). En anmodning uden API nøgle eller en nøgle uden modelregel er ikke begrænset. Meddelelser og prøvefelter kan stadig ændres.
+
 ### `addMetadata(metadata): PluginResult`
 
 Vedhæft metadata til anmodningskonteksten.
@@ -181,9 +183,13 @@ Definer konfigurerbare indstillinger i `configSchema`:
 
 Felttyper: `string`, `number`, `boolean`, `select`
 
-Feltindstillinger: `default`, `min`, `max`, `enum`, `description`
+Feltmuligheder: `default`, `min`, `max`, `enum`, `description`
 
-Konfigurationsværdier gemmes i databasen og er tilgængelige via dashboardets konfigurationsside.
+Konfigurationsværdier bevares i databasen og er tilgængelige via dashboard-konfigurationssiden.
+
+Et disk-installeret plugin modtager sin egen konfiguration som `ctx.config` på hver hook: `configSchema` standarderne tilsidesættes af de gemte værdier, læst på opkaldstidspunktet. `onResponse` kaldes som `(ctx, response)` og `onError` som `(ctx, error)`, med `error` reduceret til `{ name, message }`; begge værdier er også tilgængelige som `ctx.response` og `ctx.error`.
+
+Hvad `onRequest` skriver til `ctx.metadata`, returneret eller ej, er synligt for `onResponse` og `onError` af den samme klientanmodning, inklusive et failover-forsøg, der springer `onRequest` over. Stream-afslutningshændelsen bærer ingen metadata: korreler den med `requestId`.
 
 ## Indbyggede hændelser
 

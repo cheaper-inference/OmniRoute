@@ -120,24 +120,23 @@ fournisseur.
 
 ---
 
-## Détails de l’empreinte réseau
+## Détails de l'image du fil
 
-À titre de référence, la passerelle compatible cc envoie les éléments suivants lors de chaque requête
-en amont (voir `open-sse/services/claudeCodeCompatible.ts`) :
+Pour référence, le pont compatible cc envoie ce qui suit à chaque requête en amont (voir `open-sse/services/claudeCodeCompatible.ts`) :
 
-| En-tête                                               | Valeur                                                                                                                      |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                       | `Bearer <api-key>`                                                                                                          |
-| `User-Agent`                                          | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                    |
-| `anthropic-version`                                   | `2023-06-01`                                                                                                                |
-| `anthropic-beta`                                      | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                    |
-| Option bêta de masquage du raisonnement par connexion | Ajoute `redact-thinking-2026-02-12` pour les services en amont qui exigent spécifiquement des flux de raisonnement masqués  |
-| Option de raisonnement résumé par connexion           | Ajoute `display: "summarized"` aux requêtes de raisonnement CC Compatible qui ne définissaient pas déjà un mode d’affichage |
-| `anthropic-dangerous-direct-browser-access`           | `true`                                                                                                                      |
-| `x-app`                                               | `cli`                                                                                                                       |
-| `X-Stainless-*`                                       | Divers en-têtes du SDK Stainless (langage, version du package, système d’exploitation, architecture, etc.)                  |
+| En-tête                                     | Valeur                                                                                                                |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                                    |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                                              |
+| `anthropic-version`                         | `2023-06-01`                                                                                                          |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                              |
+| Bascule bêta de réflexion par connexion     | Ajoute `redact-thinking-2026-02-12` pour les amonts qui nécessitent spécifiquement des flux de réflexion rédigés      |
+| Bascule de réflexion résumée par connexion  | Ajoute `display: "summarized"` à CC Requêtes de réflexion compatibles qui n'ont pas encore défini de mode d'affichage |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                                |
+| `x-app`                                     | `cli`                                                                                                                 |
+| `X-Stainless-*`                             | Divers en-têtes SDK en acier inoxydable (lang, version du package, OS, arch, etc.)                                    |
 
-C’est ce qui permet aux requêtes de passer le WAF / la liste blanche des clients du service en amont.
+C'est ce qui permet aux requêtes de passer la liste blanche WAF /client en amont.
 
 ---
 

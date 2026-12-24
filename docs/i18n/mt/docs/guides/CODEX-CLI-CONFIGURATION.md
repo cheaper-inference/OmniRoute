@@ -476,9 +476,9 @@ codex debug models --bundled       # elenka l-katalgu ta’ mudelli inklużi bħ
 | Sintomu                                                                                        | Kawża probabbli                                                         | Pum                      |
 | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------ |
 | Is-sessjoni żżomm taqleb il-kontijiet / il-kontinwità fil-pront-cache tintilef bejn id-dawriet | L-affinità tas-sessjoni TTL hija `0` (diżattivata)                      | `sessionAffinityTtlMs`   |
-| Konnessjoni tmut nofs ir-raġunament mingħajr ebda pront li jiffaċċja l-klijent                 | Stream idle watchdog sparat wara 10 minuti mingħajr ebda biċċa upstream | `STREAM_IDLE_TIMEOUT_MS` |
+| Konnessjoni tmut nofs ir-raġunament mingħajr l-ebda pront li jiffaċċja l-klijent               | Stream idle watchdog sparat wara 10 minuti mingħajr ebda biċċa upstream | `STREAM_IDLE_TIMEOUT_MS` |
 
-Diskussjonijiet relatati: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (waqgħat tal-kompitu twal), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (għaliex l-affinità tiddiżattiva). Traċċar: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
+Diskussjonijiet relatati: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (waqgħat twal ta' xogħol), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (għaliex l-affinità tiddiżattiva). Traċċar: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
 ### 1. Sessjoni affinità — pin konverżazzjoni waħda għal kont wieħed
 
@@ -490,6 +490,8 @@ Diskussjonijiet relatati: [#7126](https://github.com/cheaper-inference/OmniRoute
 - Jew PATCH settings ma `sessionAffinityTtlMs` in** millisekondi** ( medda Zod `0`–`86_400_000`, jiġifieri sa 24 siegħa)
 
 > Ismu mill-ġdid fi #7274 mill-Codex-only `codexSessionAffinityTtlMs`. Iċ-ċavetta tal-wirt għadha aċċettata bħala alias li jinqara biss; konfigurazzjonijiet ġodda għandhom jużaw `sessionAffinityTtlMs`. L-affinità issa tapplika għal** kwalunkwe** fornitur ladarba l- TTL huwa 'l fuq minn `0`, mhux biss Codex — ara [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Sessjoni affinità.
+
+> **Qoder u fornituri ohra.** L-issettjar huwa globali u l-pin jinżamm għal kull fornitur, għalhekk TTL il fuq minn `0` iżomm ukoll kont Qoder wieħed għal sessjoni waħda. OmniRoute jieħu ċ-ċavetta tas-sessjoni minn header tas-sessjoni (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), mill-korp (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), jew inkella minn hash tal-ewwel messaġġ tal-utent. Bl- TTL fi `0` (l-default), combo jista 'jibgħat kull dawra lil kont Qoder differenti, u dawra li timxi għal kont ieħor titlef il-cache fil-pront tal-ewwel wieħed. Fuq it-trasport PAT OmniRoute jibda proċess `qodercli` ġdid għal kull talba, għalhekk l-affinità żżomm il-kont iżda mhux sessjoni tal-klijent Qoder. Ara [Qoder fil-Gwida tal-Fornituri](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Dak li jinkiser meta jibqa' f'0**
 
@@ -559,7 +561,7 @@ FETCH_BODY_TIMEOUT_MS=0
 | `sessionAffinityTtlMs`   | `0` (mitfi)            | **Nru** — jibqa 'opt-in (ibbilanċjar tat-tagħbija vs kontinwità; ara Diskussjoni #5718)          |
 | `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min)      | **Nru** — tibqa 10 minuti ghat-traffiku generali; operaturi Codex twil jgħollu jew jiskonnettjaw |
 
-Il-qlib ta' jew default globalment ibiddel l-imġiba għal kull klijent ta' istanza, mhux biss Codex. Iddokumenta l-pumi; ħalli l-inadempjenzi waħedhom sakemm deċiżjoni espliċita tal-operatur tgħid mod ieħor.
+It-taqlib jew default globalment ibiddel l-imġiba għal kull klijent ta 'istanza, mhux biss Codex. Iddokumenta l-pumi; ħalli l-inadempjenzi waħedhom sakemm deċiżjoni espliċita tal-operatur tgħid mod ieħor.
 
 ### Id-dijanjosi ta' qatgħat idle
 
