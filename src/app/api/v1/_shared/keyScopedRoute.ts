@@ -7,6 +7,7 @@ import { enforceApiKeyPolicy, type ApiKeyPolicyResult } from "@/shared/utils/api
 import {
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
+  narrowConnectionScope,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
 import { isAllRateLimitedCredentials, rateLimitedProviderResponse } from "./rateLimit";
@@ -29,6 +30,18 @@ export async function enforceApiKeyPolicyWithScope(
   if (policy.rejection) return { policy, allowedConnections: null, rejection: policy.rejection };
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
   return { policy, allowedConnections: scope.allowedConnections, rejection: scope.rejection };
+}
+
+/**
+ * A request may pin one connection (`x-omniroute-connection`, chat's contract). The pin
+ * narrows the key's scope and never widens it: a disjoint pair admits nothing.
+ */
+export function pinConnectionScope(
+  request: Request,
+  allowedConnections: string[] | null
+): string[] | null {
+  const pinned = request.headers.get("x-omniroute-connection")?.trim() || null;
+  return pinned ? narrowConnectionScope(allowedConnections, [pinned]) : allowedConnections;
 }
 
 /**
