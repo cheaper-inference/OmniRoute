@@ -276,7 +276,7 @@ Top-level modules worth knowing:
 | `db/migrationRunner/` | Migration runner                                                                                                            |
 | `db/adapters/`        | SQLite driver adapters (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                    |
 | `db/repositories/`    | SQLite repository implementations (combos, playground presets, routing config)                                              |
-| `db/<domain>.ts`      | About 175 domain modules (providers, combos, apiKeys, settings, usage, …) — always import these directly                    |
+| `db/<domain>.ts`      | About 213 domain modules (providers, combos, apiKeys, settings, usage, …) — always import these directly                    |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

@@ -269,7 +269,7 @@ Modules de haut niveau à connaître :
 | `db/migrationRunner/` | Coureur de migration                                                                                                                             |
 | `db/adapters/`        | adaptateurs de pilote SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                                   |
 | `db/repositories/`    | Implémentations du référentiel SQLite (combos, préréglages de terrain de jeu, configuration de routage)                                          |
-| `db/<domain>.ts`      | Environ 175 modules de domaine (fournisseurs, combos, apiKeys, paramètres, utilisation, …) — les importe toujours directement                    |
+| `db/<domain>.ts`      | Environ 213 modules de domaine (fournisseurs, combos, apiKeys, paramètres, utilisation, …) — les importe toujours directement                    |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

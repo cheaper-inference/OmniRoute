@@ -269,7 +269,7 @@ Modul dị elu kwesịrị ịma:
 | `db/migrationRunner/` | Onye na-agba ọsọ mbata                                                                                         |
 | `db/adapters/`        | ihe nkwụnye ọkụ SQLite (better-sqlite3, ọnụ:sqlite, bun:sqlite, sql.js)                                        |
 | `db/repositories/`    | Mmejuputa nchekwa SQLite (combos, presets presets, nhazi nhazi)                                                |
-| `db/<domain>.ts`      | Ihe dị ka modul ngalaba 175 (ndị na-eweta, combos, apiKeys, ntọala, ojiji,…) — na-ebubata ndị a ozugbo.        |
+| `db/<domain>.ts`      | Ihe dị ka modul ngalaba 213 (ndị na-eweta, combos, apiKeys, ntọala, ojiji,…) — na-ebubata ndị a ozugbo.        |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
