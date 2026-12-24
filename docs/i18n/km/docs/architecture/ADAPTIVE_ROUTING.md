@@ -241,14 +241,13 @@ TTFT/ITL/interrupted ត្រូវបានបញ្ចូលទៅក្ន�
   `OTEL_EXPORTER_OTLP_ENDPOINT`); បើមិនដូច្នោះទេ sink នឹងមិនត្រូវបានចុះឈ្មោះ ហើយគ្មានកូដ OTel
   ណាមួយដំណើរការទេ។
 
-## 5. សមត្ថភាពពន្យល់
+## 5. ការពន្យល់
 
-- `GET /v1/explain/routing` ត្រឡប់ `RoutingEvent`s ថ្មីៗ (ការសម្រេចចិត្តពិតប្រាកដ ដោយថ្មីបំផុតនៅមុន) និង snapshot គុណភាពតាម provider/model នីមួយៗ។
-- Auth អនុវត្តដូច `/v1/combos` (Bearer API key ឬ dashboard session; អនុញ្ញាត anonymous លើ
-  single-user local deployments ដែលមាន `REQUIRE_API_KEY=false`)។
-- Traces តាម invocation នីមួយៗនៅកម្រិត combo នៅតែអាចប្រើបានតាមរយៈ
-  `decisionTrace.ts` ដែលមានស្រាប់ (header `X-OmniRoute-Combo-Trace`)។
-- សុវត្ថិភាព៖ events ផ្ទុកតែ routing metadata ប៉ុណ្ណោះ មិនដែលផ្ទុក prompts/bodies/credentials ទេ។
+- `GET /v1/explain/routing` ត្រឡប់ `RoutingEvent` s ថ្មីៗ (ការសម្រេចចិត្តពិតប្រាកដដំបូងបំផុត) និងរូបថតគុណភាព per-provider/model ។
+- Auth mirrors `/v1/combos` (Bearer API key ឬ Dashboard session; អនាមិកលើការដាក់ឱ្យប្រើប្រាស់ក្នុងស្រុកដែលមានអ្នកប្រើប្រាស់តែមួយជាមួយ `REQUIRE_API_KEY=false`)។
+- ព្រឹត្តិការណ៍ជាកម្មសិទ្ធិរបស់ API នៃសំណើរបស់វា។ គ្រាប់ចុចធម្មតាអានតែព្រឹត្តិការណ៍របស់វាប៉ុណ្ណោះ។ គ្រាប់ចុច `manage` -scope និងសម័យផ្ទាំងគ្រប់គ្រងដោយគ្មានគ្រាប់ចុចអានព្រឹត្តិការណ៍ទាំងអស់។ សោដែលមិនស្គាល់ ឬដកហូតទទួលបាន 401។ ជាមួយ `REQUIRE_API_KEY=false` ការអានអនាមិកទទួលបានព្រឹត្តិការណ៍ទាំងអស់ ដូច្នេះវិសាលភាពនេះការពារព្រឹត្តិការណ៍បានតែនៅពេលដែលគ្រាប់ចុច API ត្រូវបានទាមទារ។
+- ដានតាមការហៅតាមកម្រិតបន្សំនៅតែមានតាមរយៈ `decisionTrace.ts` ដែលមានស្រាប់ (បឋមកថា `X-OmniRoute-Combo-Trace`)។
+- សុវត្ថិភាព៖ ព្រឹត្តិការណ៍មានតែទិន្នន័យមេតាដែលកំណត់ផ្លូវប៉ុណ្ណោះ មិនដែល prompts/bodies/credentials. ឡើយ។
 
 ## 6. ការរួមបញ្ចូល evaluation plane (ការត្រៀមខ្លួនសម្រាប់ Future AGI)
 
@@ -303,13 +302,15 @@ OmniRoute ចាត់ទុក Future AGI (ឬ evaluator ណាមួយ) ជ�
     - Rust `RoutingEvent` struct — data plane គឺ TypeScript; TS type
       គឺជាសមមូលដែលបានសម្រប។
 
-## 8. ឯកសារយោងនៃការកំណត់រចនាសម្ព័ន្ធ
+## 8. ឯកសារយោងការកំណត់រចនាសម្ព័ន្ធ
 
-| អថេរ                          | លំនាំដើម    | ឥទ្ធិពល                                                                                |
-| ----------------------------- | ----------- | -------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | មិនបានកំណត់ | នៅពេលបានកំណត់ វានឹងបើកកម្មវិធីនាំចេញ trace តាម OTLP/HTTP (ឧ. `http://collector:4318`)។ |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | មិនបានកំណត់ | ឈ្មោះជំនួសបម្រុងសម្រាប់ endpoint របស់ OTLP។                                            |
-| `OTEL_SERVICE_NAME`           | `omniroute` | គុណលក្ខណៈធនធាន `service.name`។                                                         |
+| អថេរ                                | លំនាំដើម    | ឥទ្ធិពល                                                                                                                                              |
+| ----------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | មិនបានកំណត់ | នៅពេលកំណត់ បើកដំណើរការកម្មវិធីនាំចេញដាន OTLP/HTTP (ឧទាហរណ៍ `http://collector:4318`)។ ការបញ្ជូនបន្តមិនត្រូវបានអនុវត្តតាមទេ។                           |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | មិនបានកំណត់ | ឈ្មោះក្លែងក្លាយសម្រាប់ចំណុចបញ្ចប់ OTLP ។                                                                                                             |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | មិនបានកំណត់ | បឋមកថាសម្រាប់អ្នកនាំចេញដានជាគូ `name=value` ជាមួយតម្លៃដែលបានអ៊ិនកូដភាគរយ។                                                                            |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | មិនបានកំណត់ | ថយក្រោយសម្រាប់បឋមកថាដាន។ នៅពេលដែល `OMNIROUTE_OTEL_ENDPOINT` ត្រូវបានកំណត់ ផ្ញើបានលុះត្រាតែ `OTEL_EXPORTER_OTLP_ENDPOINT` ដាក់ឈ្មោះអ្នកប្រមូលដូចគ្នា។ |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name` គុណលក្ខណៈធនធាន។                                                                                                                       |
 
 ## 9. ការធ្វើតេស្ត
 

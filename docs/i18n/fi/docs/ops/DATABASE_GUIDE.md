@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Levossa olevan tiedon salaus
+## Salaus lepotilassa
 
-Arkaluonteiset kentät (API-avaimet, OAuth-tunnukset ja yhteysmerkkijonot) salataan levossa käyttäen **AES-256-GCM**-salausta.
+Arkaluonteiset kentät (API -avaimet, OAuth tunnukset, yhteysmerkkijonot) salataan levossa käyttämällä**AES-256-GCM** .
 
-### Toimintaperiaate
+### Miten se toimii
 
 ```ts
-// src/lib/db/encryption.ts (yksinkertaistettu)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Käyttökohteet
+### Missä sitä käytetään
 
-- `provider_connections.api_key` — salataan sovellustasolla
-- `provider_connections.access_token`, `refresh_token`, `id_token` — salataan sovellustasolla
-- `key_value`-tietueet, joissa `namespace = "secrets"` — salataan sovellustasolla
-- `proxy_registry.auth` — salataan sovellustasolla (jos määritetty)
+- `provider_connections.api_key` — salattu sovellustasolla
+- `provider_connections.access_token`, `refresh_token`, `id_token` — salattu sovellustasolla
+- `key_value` -merkinnät, joissa `namespace = "secrets"` — on salattu sovellustasolla
+- `proxy_registry.password` — salattu sovellustasolla
+- `webhooks.secret` — salattu sovellustasolla (avain, jolla webhook-allekirjoitus tehdään)
+
+Välityspalvelimen salasanat ja webhook-salaisuudet salataan, kun ne tallennetaan `STORAGE_ENCRYPTION_KEY` asetuksella. Ennen avaimen asettamista tallennettuja rivejä ei kirjoiteta uudelleen käynnistyksen yhteydessä: ne pysyvät selkoteksteinä, kunnes niitä muokataan ja tallennetaan uudelleen, ja ne jatkavat toimintaansa sillä välin. Jos haluat salata vanhan rivin, avaa välityspalvelin tai webhook hallintapaneelissa ja tallenna se uudelleen.
 
 ### Salausavain
 
-Salausavain johdetaan **salalauseesta** (asetetaan `STORAGE_ENCRYPTION_KEY`-ympäristömuuttujalla) ja **suolasta** (tallennetaan tietokantaan). Molemmat tarvitaan tietojen salauksen purkamiseen.
+Salausavain on johdettu a** tunnuslause** (asetettu kautta `STORAGE_ENCRYPTION_KEY` env var) ja a** suolaa** (tallennettu DB). Molempia vaaditaan tietojen salauksen purkamiseen.
 
 ```bash
-# Luo turvallinen salalause
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Aseta .env-tiedostossa
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kriittistä**: Salausavaimen menettäminen tarkoittaa, että kaikki salatut tiedot menetetään. **Varmuuskopioi avain erilleen tietokannasta**.
+> **Kriittinen** : Salausavaimen menettäminen tarkoittaa pääsyn menettämistä kaikkiin salattuihin tietoihin.** Varmuuskopioi avain erikseen tietokannasta** .
 
-### Mitä EI salata
+### Mikä on NOT -salattu
 
-Suorituskykysyistä seuraavat tiedot tallennetaan selväkielisinä:
+Suorituskykysyistä seuraavat tiedot tallennetaan tavallisena tekstinä:
 
-- Palveluntarjoajien näyttönimet
-- Mallimääritykset (jo valmiiksi julkisia)
+- Palveluntarjoajan näyttönimet
+- Mallin määritelmät (jo julkisia)
 - Reitityssäännöt
-- Käyttötiedot (ei henkilötietoja)
+- Käyttötiedot (ei PII)
 
 ---
 

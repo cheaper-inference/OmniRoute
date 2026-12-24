@@ -6,140 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` odosiela chatové požiadavky vo formáte OpenAI prostredníctvom autentifikovanej relácie prehliadača `claude.ai`. Vykonávací modul normalizuje zadaný súbor cookie, určí jednu autentifikovanú organizáciu, pripraví stav konverzácie, vyberie priamy transport alebo transport cez prehliadač a striktne preloží upstreamovú odpoveď SSE. Orchestrácia sa nachádza v súbore `open-sse/executors/claude-web.ts:320`.
+`claude-web` odosiela žiadosti o rozhovor vo formáte OpenAI prostredníctvom overenej relácie prehliadača `claude.ai`. Vykonávateľ normalizuje dodaný súbor cookie, vyrieši jednu overenú organizáciu, pripraví stav konverzácie, vyberie priamy prenos alebo prenos cez prehliadač a striktne preloží odozvu SSE upstream. Orchestrácia je v `open-sse/executors/claude-web.ts:320`.
 
-> **Sú pre vás poskytovatelia využívajúci webové súbory cookie novinkou?**
+> **Ste novým poskytovateľom webových súborov cookie?**
 >
-> Pred použitím tejto príručky pre konkrétneho poskytovateľa si prečítajte dokument **`docs/getting-started/WEB-COOKIE-GUIDE.md`**, ktorý opisuje všeobecný proces nastavenia, pokyny na autentifikáciu, obmedzenia a riešenie problémov.
+> Prečítajte si**`docs/getting-started/WEB-COOKIE-GUIDE.md`** pre všeobecný proces nastavenia, pokyny na overenie, obmedzenia a riešenie problémov predtým, ako budete postupovať podľa tohto sprievodcu špecifického pre poskytovateľa.
 
 ### Katalóg modelov
 
-Register poskytovateľa momentálne sprístupňuje presne týchto sedem statických ID modelov (`open-sse/config/providers/registry/claude/web/index.ts:11`):
+Register poskytovateľa odhaľuje presne tieto štyri statické modely IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| ID modelu                   | Zobrazovaný názov       |
-| --------------------------- | ----------------------- |
-| `claude-fable-5`            | Claude Fable 5 (web)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (web)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (web)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (web)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (web)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (web)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (web) |
+| Model ID                 | Zobrazovaný názov       |
+| ------------------------ | ----------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (web) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (web)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (web)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (web)     |
 
-Dynamické zisťovanie modelov nie je pre tohto poskytovateľa implementované. Vyššie uvedený zoznam predstavuje katalóg dostupný za behu.
+Akýkoľvek iný model ID je odmietnutý s 400 predtým, ako sa čokoľvek odošle do `claude.ai`.
 
-### Prihlasovacie údaje a určenie organizácie
+> **Vyradený model:** `claude-sonnet-4-6` už nie je ponúkaný bezplatným výberom claude.ai (bol uvedený ako odchádzajúci pri zachytení 2026-12-07 a odstránený do 2026-12-15), takže nie je v registri. Požiadavky pripnuté na `cw/claude-sonnet-4-6` teraz vracajú 400; namiesto toho použite uvedený model (`claude-haiku-5-5` je predvolená hodnota).
 
-Zadajte buď celú hlavičku Cookie služby `claude.ai`, alebo samotnú hodnotu relácie. Samostatné hodnoty sa normalizujú na `sessionKey`; ostatné súbory cookie sa zachovajú, ak sú zadané. Vykonávací modul prijíma súbor cookie prostredníctvom `cookie` alebo `apiKey` a z údajov pripojenia načítava voliteľné hodnoty `deviceId` a `orgId` (`open-sse/executors/claude-web.ts:72`).
+Pre tohto poskytovateľa nie je implementované zisťovanie dynamického modelu. Vyššie uvedený zoznam je katalóg runtime.
 
-Ak `orgId` chýba, vykonávací modul zavolá `GET https://claude.ai/api/organizations` a použije prvú organizáciu vrátenú autentifikovanou reláciou Claude Web (`open-sse/executors/claude-web.ts:141`). Ak nie je vrátená žiadna platná organizácia, požiadavku bezpečne zamietne, odmietnutú autorizáciu relácie nahlási stavom 401 a rozlišuje medzi výzvou Cloudflare a zlyhaním autentifikácie.
+> [!WARNING]
+> **Claude Web je spôsob, ako môžu používatelia claude.ai zadarmo dosiahnuť Claude, nie spôsob pre platených používateľov.** Platený účet, ktorý ho používa, bude veľmi pravdepodobne natrvalo zakázaný z dôvodu porušenia zmluvných podmienok. Z tohto dôvodu zoznam modelov tohto poskytovateľa obsahuje iba modely, ktoré môže používať bezplatný účet, plus Opus 3, ktorý kód Claude neponúka.** Plateným používateľom sa veľmi dôrazne odporúča použiť namiesto toho kód Claude alebo Anthropic API** , pokiaľ nepotrebujú Opus 3.
 
-### Operácie s konverzáciami
+### Poverovacie listiny a uznesenie organizácie
 
-Voliteľný objekt najvyššej úrovne `claude_web` je striktný. Neznáme polia sa odmietajú. Jeho akceptované polia sú definované v `open-sse/executors/claude-web/session.ts:50`:
+Zadajte buď úplnú hlavičku súboru cookie `claude.ai`, alebo holú hodnotu relácie. Holé hodnoty sú normalizované na `sessionKey`; ostatné cookies sú zachované, ak sú dodané. Exekútor prijme súbor cookie prostredníctvom `cookie` alebo `apiKey` a načíta voliteľné hodnoty `deviceId` a `orgId` z údajov pripojenia (`open-sse/executors/claude-web.ts:72`).
 
-| Pole                  | Význam                                                           |
-| --------------------- | ---------------------------------------------------------------- |
-| `operation`           | Predvolene `completion`; pre opakovanie odpovede použite `retry` |
-| `conversation_id`     | Explicitné UUID existujúcej konverzácie                          |
-| `parent_message_uuid` | Explicitné UUID nadradenej správy asistenta                      |
-| `timezone`            | Platný názov časového pásma IANA                                 |
-| `locale`              | Štrukturálne platné miestne nastavenie                           |
-| `tool_states`         | Voliteľné pole stavov nástrojov účtu, obmedzené na 128 položiek  |
+Ak `orgId` chýba, spúšťač zavolá `GET https://claude.ai/api/organizations` a použije prvú organizáciu vrátenú overenou webovou reláciou Claude (`open-sse/executors/claude-web.ts:141`). Zlyhá, keď sa nevráti žiadna platná organizácia, hlási odmietnutú autorizáciu relácie ako 401 a rozlišuje výzvu Cloudflare od zlyhania autentifikácie.
 
-Pripravené požiadavky používajú jeden z dvoch upstreamových koncových bodov (`open-sse/executors/claude-web.ts:203`):
+### Konverzačné operácie
 
-- Nový alebo nadväzujúci ťah sa odošle na
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- Opakovanie sa odošle na
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+Voliteľný objekt `claude_web` najvyššej úrovne je prísny. Neznáme polia sú odmietnuté. Jeho akceptované polia sú definované v `open-sse/executors/claude-web/session.ts:50`:
 
-Nový ťah obsahuje `create_conversation_params`. Nadväzujúci ťah z vyrovnávacej pamäte alebo explicitne prepojený ťah obsahuje `parent_message_uuid` a vynecháva `create_conversation_params`. Operácia opakovania vyžaduje stav konverzácie aj nadradenej správy a neodosiela žiadnu výzvu (`open-sse/executors/claude-web/session.ts:254`). Nové konverzácie otvoria autentifikované používateľské rozhranie na `/new`; nadväzujúce ťahy z vyrovnávacej pamäte alebo explicitne prepojené ťahy otvoria presnú stránku konverzácie (`open-sse/executors/claude-web/session.ts:324`).
+| Pole                  | Význam                                                        |
+| --------------------- | ------------------------------------------------------------- |
+| `operation`           | `completion` štandardne; použite `retry` na opätovné otočenie |
+| `conversation_id`     | Explicitné UUID pre existujúcu konverzáciu                    |
+| `parent_message_uuid` | Explicitné UUID pre správu rodičovského asistenta             |
+| `timezone`            | Platný názov časového pásma IANA                              |
+| `locale`              | Štrukturálne platné miestne nastavenie                        |
+| `tool_states`         | Voliteľné pole stavu nástroja účtu, obmedzené na 128 záznamov |
 
-Stav konverzácie sa uchováva vo vyrovnávacej pamäti v pamäti, ktorej kľúč tvorí rozsah účtu SHA-256 a kanonický prepis volajúceho. Platnosť položiek vyprší po 30 minútach a vyrovnávacia pamäť je obmedzená na 5 000 položiek (`open-sse/executors/claude-web/session.ts:12`). Stav sa potvrdí až po tom, ako striktný syntaktický analyzátor streamu zaznamená `message_stop`; pri reštartovaní procesu sa zahodí. Pri nenájdení položky vo vyrovnávacej pamäti sa požiadavka s viacerými správami serializuje do jednej obnovovacej výzvy namiesto tichého vynechania skorších správ.
+Pripravené požiadavky používajú jeden z dvoch upstream koncových bodov (`open-sse/executors/claude-web.ts:203`):
 
-Miestne nastavenie a časové pásmo používajú túto prioritu: hodnota `claude_web` z požiadavky, hodnota pripojenia, hodnota prostredia behu a následne `en-US` pre miestne nastavenie alebo `UTC` pre časové pásmo (`open-sse/executors/claude-web/session.ts:218`).
+- Nová alebo nadväzujúca odbočka vedie k `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
+- Opakovať príspevky do `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
 
-### Nástroje a dátové časti požiadaviek
+Nový ťah zahŕňa `create_conversation_params`. Sledovanie uložené vo vyrovnávacej pamäti alebo explicitne prepojené sledovanie zahŕňa `parent_message_uuid` a vynecháva `create_conversation_params`. Opätovný pokus vyžaduje konverzáciu aj stav rodičovskej správy a neodošle žiadnu výzvu (`open-sse/executors/claude-web/session.ts:254`). Nové konverzácie otvoria overené UI na `/new`; vo vyrovnávacej pamäti alebo explicitne prepojené následné kroky otvoria presnú stránku konverzácie (`open-sse/executors/claude-web/session.ts:324`).
 
-Priame požiadavky transformujú iba štrukturálne platné funkčné nástroje OpenAI dodané volajúcim. Nevytvára sa žiadny umelý statický predvolený zoznam nástrojov (`open-sse/executors/claude-web/payload.ts:102`).
+Stav konverzácie je vyrovnávacia pamäť v pamäti kľúčovaná rozsahom účtu SHA-256 a kanonickým prepisom volajúceho. Platnosť záznamov vyprší po 30 minútach a vyrovnávacia pamäť je obmedzená na 5 000 záznamov (`open-sse/executors/claude-web/session.ts:12`). Stav je potvrdený až potom, čo striktný analyzátor prúdu spozoruje `message_stop`; proces sa reštartuje, zahoďte ho. Pri zmeškaní vyrovnávacej pamäte sa požiadavka na viacero správ serializuje do jednej výzvy na obnovenie namiesto tichého vypustenia predchádzajúcich správ.
 
-Požiadavky cez prehliadač namiesto toho zachytia požiadavku autentifikovaného používateľského rozhrania a zachovajú nástroje účtu, stavy nástrojov a prispôsobené štýly. Pripravené polia konverzácie, modelu, uvažovania, výzvy a UUID správ naďalej prepíšu zachytenú požiadavku (`open-sse/executors/claude-web/browserTransport.ts:175`). Šablóny prehliadača sú vymedzené hashom účtu, organizácie, súboru cookie, miestneho nastavenia a časového pásma a ich platnosť vyprší po 30 minútach (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Ak priama požiadavka neobsahuje žiadne nástroje volajúceho, môže znova použiť túto vymedzenú šablónu; explicitné nástroje volajúceho majú prednosť (`open-sse/executors/claude-web/browserTransport.ts:214`).
+Miestne nastavenie a časové pásmo používajú túto prioritu: žiadosť o hodnotu `claude_web`, hodnotu pripojenia, hodnotu doby spustenia, potom `en-US` pre miestne nastavenie alebo `UTC` pre časové pásmo (`open-sse/executors/claude-web/session.ts:218`).
 
-### Výber transportu
+### Nástroje a požiadavky na užitočné zaťaženie
 
-Predvolenou cestou je `sendClaudeWebDirect()`, ktorá volá `tlsFetchClaude()` s nakonfigurovaným profilom Chrome 146 a zadaným súborom cookie (`open-sse/services/claudeTlsClient.ts:23`). Nespúšťa riešič ani nevytvára náhradný súbor cookie.
+Priame požiadavky transformujú iba štrukturálne platné nástroje funkcie OpenAI dodané volajúcim. Neexistuje žiadny vytvorený statický predvolený zoznam nástrojov (`open-sse/executors/claude-web/payload.ts:102`).
 
-Nastavte `WEB_COOKIE_USE_BROWSER` na `1`, `true` alebo `on`, aby sa prehliadačový
-adaptér viazaný na účet stal primárnym transportom. Nastavte `OMNIROUTE_BROWSER_POOL` na jednu
-z rovnakých hodnôt, aby sa pri rozpoznanej výzve Cloudflare 403 mohol priamy transport prepnúť
-na prehliadačový adaptér (`open-sse/executors/claude-web.ts:195`). Iné zlyhania HTTP tento
-záložný mechanizmus nespúšťajú.
+Žiadosti prehliadača namiesto toho zachytávajú overenú požiadavku UI a uchovávajú si nástroje účtu, stavy nástrojov a prispôsobené štýly. Pripravená konverzácia, model, zdôvodnenie, výzva a polia UUID správy stále prepisujú zachytenú požiadavku (`open-sse/executors/claude-web/browserTransport.ts:175`). Šablóny prehliadača sú ohraničené hodnotou hash účtu, organizácie, súboru cookie, miestneho nastavenia a časového pásma a ich platnosť vyprší po 30 minútach (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Keď priama požiadavka nemá žiadne nástroje volajúceho, môže znova použiť túto šablónu s rozsahom; explicitné nástroje volajúceho majú prednosť (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-Prehliadačový adaptér uchováva súbory cookie v rovnakom zdieľanom kontexte Playwright, používa
-vyššie opísaný hašovaný kľúč s príslušným rozsahom a odosiela dokončenie z tohto kontextu
-(`open-sse/executors/claude-web/browserTransport.ts:444`). Súbor cookie získaný prehliadačom
-nikdy neexportuje do priameho klienta TLS. Opakované pokusy prehliadača vyžadujú neexpirovanú
-šablónu používateľského rozhrania naviazanú na rovnaký skutočný kontext Playwright
-(`open-sse/executors/claude-web/browserTransport.ts:467`). Odpovede prehliadača sa načítavajú
-priebežne na autentifikovanej stránke, rešpektujú zrušenie požiadavky a zrušia upstreamové telo
-hneď, ako prekročí 16 MiB
-(`open-sse/executors/claude-web/browserTransport.ts:259`).
+### Výber dopravy
 
-Exekútor vracia zdieľanému zapisovaču požiadaviek redigovanú auditnú projekciu: UUID organizácie,
-konverzácie a správ, text výzvy, definície nástrojov, súbory cookie a identifikátory zariadení
-sú vylúčené (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). Výnimky transportu tiež vracajú všeobecnú chybu
-pripojenia namiesto správy vyvolanej výnimky.
+Predvolená cesta je `sendClaudeWebDirect()`, ktorá volá `tlsFetchClaude()` s nakonfigurovaným profilom Chrome 146 a dodaným súborom cookie (`open-sse/services/claudeTlsClient.ts:23`). Nespúšťa riešiteľ ani nevyrába náhradný súbor cookie.
 
-### Správanie SSE
+Nastavte `WEB_COOKIE_USE_BROWSER` na `1`, `true` alebo `on`, aby sa adaptér prehliadača s rozsahom účtu stal primárnym prenosom. Nastavte `OMNIROUTE_BROWSER_POOL` na jednu z rovnakých hodnôt, aby sa rozpoznaná výzva Cloudflare 403 vrátila späť z priameho prenosu do adaptéra prehliadača (`open-sse/executors/claude-web.ts:195`). Iné zlyhania HTTP nespúšťajú túto núdzovú situáciu.
 
-`createClaudeWebResponse()` spracúva rámcovanie LF alebo CRLF a viacriadkové polia `data:`.
-Textové delty mapuje na `content`, delty premýšľania na `reasoning_content` a známe udalosti
-metadát na rozšírenie odpovede `claude_web`. Každá udalosť metadát sa premieta prostredníctvom
-vlastného zoznamu povolených polí (`open-sse/executors/claude-web/stream.ts:37`). Metadáta
-konverzácie, nadradenej správy, správy asistenta a operácie sa vracajú aj v hlavičkách
-`X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
+Adaptér prehliadača uchováva súbory cookie v rovnakom združenom kontexte Playwright, používa hašovaný kľúč s rozsahom opísaný vyššie a odošle dokončenie z tohto kontextu (`open-sse/executors/claude-web/browserTransport.ts:444`). Nikdy neexportuje súbor cookie vyriešený prehliadačom do priameho klienta TLS. Opakované pokusy prehliadača vyžadujú šablónu UI bez expirácie viazanú na rovnaký skutočný kontext Playwright (`open-sse/executors/claude-web/browserTransport.ts:467`). Čítania odozvy prehliadača sa na overenej stránke spúšťajú prírastkovo, zrušujú zrušenie požiadavky a zrušujú upstream telo, akonáhle presiahne 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-Analyzátor bezpečne zlyhá pri chybne formátovanom JSON, upstreamových udalostiach `error`,
-neznámych typoch udalostí, neplatnom poradí, nezhodách blokov obsahu alebo EOF pred
-`message_stop`. Streamovaný výstup odošle jeden záverečný blok a jeden `[DONE]`; výstup
-uložený do vyrovnávacej pamäte používa rovnaký analyzátor. Analyzátor považuje `message_stop`
-okamžite za koncovú udalosť, zruší následné upstreamové údaje a prenesie zrušenie downstreamu
-do upstreamovej čítačky (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). Neukončené riadky SSE a akumulované udalosti
-sú obmedzené na 1 MiB (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+Vykonávateľ vráti zredigovanú projekciu auditu do zdieľaného záznamníka požiadaviek: organizácia, konverzácia a správa UUIDs, text výzvy, definície nástrojov, cookies a identifikátory zariadení sú vylúčené (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Výnimky transportu tiež vracajú všeobecnú chybu pripojenia, nie vyvolanú správu.
+
+### správanie SSE
+
+`createClaudeWebResponse()` spracováva rámovanie LF alebo CRLF a viacriadkové polia `data:`. Mapuje delty textu na `content`, delty myslenia na `reasoning_content` a známe udalosti metadát na rozšírenie odpovede `claude_web`. Každá udalosť metadát sa premieta prostredníctvom vlastného zoznamu povolených polí (`open-sse/executors/claude-web/stream.ts:37`). Metadáta konverzácie, rodičovskej správy, správy asistenta a operácie sa tiež vrátia v hlavičkách `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
+
+Syntaktický analyzátor zlyhá pri zatvorení JSON, upstream `error` udalostí, neznámych typov udalostí, neplatného poradia, nesúladu bloku obsahu alebo EOF pred `message_stop`. Streamingový výstup vydáva jeden finish chunk a jeden `[DONE]`; výstup s vyrovnávacou pamäťou používa rovnaký syntaktický analyzátor. Syntaktický analyzátor okamžite považuje `message_stop` za terminál, ruší koncové upstream dáta a šíri zrušenie smerom k upstream čítačke (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Neukončené línie SSE a akumulované udalosti sú obmedzené na 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
 
 ### Súbory
 
-| Súbor                                                    | Účel                                    |
-| -------------------------------------------------------- | --------------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Statický register modelov poskytovateľa |
-| `open-sse/executors/claude-web.ts`                       | Orchestrácia exekútora                  |
-| `open-sse/executors/claude-web/payload.ts`               | Transformácia dátovej časti a nástrojov |
-| `open-sse/executors/claude-web/session.ts`               | Stav ťahu a vyrovnávacia pamäť prepisu  |
-| `open-sse/executors/claude-web/transport.ts`             | Adaptér priameho transportu             |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Prehliadačový adaptér viazaný na účet   |
-| `open-sse/executors/claude-web/stream.ts`                | Striktný preklad SSE                    |
-| `open-sse/services/claudeTlsClient.ts`                   | Natívny transport TLS                   |
-| `open-sse/services/browserPool.ts`                       | Zdieľané kontexty Playwright            |
+| Súbor                                                    | Účel                                        |
+| -------------------------------------------------------- | ------------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Register modelu statického poskytovateľa    |
+| `open-sse/executors/claude-web.ts`                       | Orchester exekútora                         |
+| `open-sse/executors/claude-web/payload.ts`               | Užitočné zaťaženie a transformácia nástroja |
+| `open-sse/executors/claude-web/session.ts`               | Vyrovnávacia pamäť stavu otočenia a prepisu |
+| `open-sse/executors/claude-web/transport.ts`             | Priamy transportný adaptér                  |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Adaptér prehliadača v rozsahu účtu          |
+| `open-sse/executors/claude-web/stream.ts`                | Prísny preklad SSE                          |
+| `open-sse/services/claudeTlsClient.ts`                   | Natívna doprava TLS                         |
+| `open-sse/services/browserPool.ts`                       | Združené kontexty Playwright                |
 
 ### Testovanie
 
-Spustite deterministickú testovaciu sadu Claude Web bez skutočných prihlasovacích údajov:
+Spustite deterministický webový balík Claude bez skutočných poverení:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-Prípady závislé od Playwright v `tests/unit/claude-web-auto-refresh.test.ts` sú explicitne
-preskočené. Toto úložisko momentálne nedefinuje skript živého testu Claude Web s prihlasovacími
-údajmi, takže tieto preskočené prípady nie sú dôkazom funkčnosti za behu.
+Prípady závislé od autora v `tests/unit/claude-web-auto-refresh.test.ts` sú výslovne preskočené. Toto úložisko v súčasnosti nedefinuje poverený skript živého testovania webu Claude, takže tieto preskočené prípady nie sú odolné voči behu.
 
 ### Nastavenie
 
-1. Spustite OmniRoute pomocou `npm run dev` alebo z vytvorenej inštalácie.
-2. Otvorte Dashboard → Providers → Add Provider.
+1. Spustite OmniRoute pomocou `npm run dev` alebo vstavanej inštalácie.
+2. Open Dashboard → Providers → Add Provider.
 3. Vyberte kategóriu Web Cookie a Claude Web.
-4. Vložte celú hlavičku Cookie skopírovanú z autentifikovanej požiadavky na `claude.ai`.
+4. Prilepte úplnú hlavičku súboru cookie skopírovanú z overenej požiadavky `claude.ai`.

@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Masing-masing menerima `--remote <url> --api-key <key>` (mengonfigurasi alat lokal terhadap OmniRoute jarak jauh), `--dry-run` (pratinjau tanpa menulis), dan `--port`. Alat tanpa penemuan otomatis model (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) menggunakan `--model <id>` (dan `--yes` untuk proses non-interaktif). `setup-5dive` adalah satu-satunya resep yang tidak ditulis di bawah `$HOME`: ia mengonfigurasi armada agen 5dive dengan menulis profil autentikasi milik root pada host armada, sehingga dijalankan ulang melalui `sudo` dan tidak memiliki mode jarak jauh sendiri. Untuk meluncurkan CLI dengan env yang tepat dan tidak ada konfigurasi tertulis sama sekali, gunakan peluncur `omniroute run <target>` generik (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes — target dan alias berasal dari `bin/cli/cli-manifest.mjs`); peluncur per alat lama `omniroute launch` (Claude Code) dan `omniroute launch-codex` (Codex) tetap tersedia. Gemini CLI hanya untuk peluncuran: ini adalah target `omniroute run` tetapi tidak memiliki resep `setup-*`/`configure`.
+Masing-masing menerima `--remote <url> --api-key <key>` (mengonfigurasi alat lokal terhadap OmniRoute jarak jauh), `--dry-run` (pratinjau tanpa menulis), dan `--port`. Alat tanpa penemuan otomatis model (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) menggunakan `--model <id>` (dan `--yes` untuk proses non-interaktif). `setup-5dive` adalah satu-satunya resep yang tidak ditulis di bawah `$HOME`: ia mengonfigurasi armada agen 5dive dengan menulis profil autentikasi milik root pada host armada, sehingga dijalankan ulang melalui `sudo` dan tidak memiliki mode jarak jauh sendiri. Untuk meluncurkan CLI dengan env yang tepat disuntikkan dan tidak ada konfigurasi yang ditulis sama sekali, gunakan peluncur `omniroute run <target>` generik (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes, target omp —, dan alias berasal dari `bin/cli/cli-manifest.mjs`); peluncur per alat lama `omniroute launch` (Claude Code) dan `omniroute launch-codex` (Codex) tetap tersedia. Gemini CLI hanya untuk peluncuran: ini adalah target `omniroute run` tetapi tidak memiliki resep `setup-*`/`configure`.
 
-> **Referensi lengkap:** tabel master - apa yang ditulis setiap perintah, setiap flag, lokal vs jarak jauh, dan alat mana yang menginginkan akhiran `/v1` - ada di dalamnya** [Integrasi CLI](../guides/CLI-INTEGRATIONS.md)** .
+> **Referensi lengkap:** tabel master — apa yang ditulis setiap perintah, setiap flag, lokal vs jarak jauh, dan alat mana yang menginginkan akhiran `/v1` — tinggal di** [Integrasi CLI](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Menjalankan ini di dalam wadah
 
-Perintah `setup-*` yang dijalankan di dalam wadah OmniRoute menulis ke rumah wadah itu sendiri, yang tidak dibaca oleh host CLI dan menghilang bersama wadah tersebut. OmniRoute mendeteksinya dan keluar dari `2` dengan instruksi daripada menulis. Dua cara yang didukung ke depan — instal CLI pada host dan `omniroute connect` ke container, atau ikat-pasang direktori konfigurasi dan atur `CLI_CONFIG_HOME` (profil penulisan `host` ). Setiap perintah `setup-*`, ditambah `omniroute configure` dan `omniroute config set`, menerima `--allow-container-write` saat mengonfigurasi CLIs milik container itu sendiri yang sebenarnya Anda maksudkan; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` melakukan hal yang sama untuk server. Lihat [Panduan Docker → Mengonfigurasi alat host CLI](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+Perintah `setup-*` yang dijalankan di dalam wadah OmniRoute menulis ke rumah wadah itu sendiri, yang tidak dibaca oleh host CLI dan menghilang bersama wadah tersebut. OmniRoute mendeteksinya dan keluar dari `2` dengan instruksi daripada menulis. Dua cara yang didukung untuk meneruskan — instal CLI pada host dan `omniroute connect` ke wadah, atau ikat-pasang direktori konfigurasi dan atur `CLI_CONFIG_HOME` (profil penulisan `host` ). Setiap perintah `setup-*`, ditambah `omniroute configure` dan `omniroute config set`, menerima `--allow-container-write` saat mengonfigurasi CLIs milik container itu sendiri yang sebenarnya Anda maksudkan; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` melakukan hal yang sama untuk server. Lihat [Panduan Docker → Mengonfigurasi alat host CLI](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Dasbornya** menerapkan titik akhir** (`POST /api/cli-tools/apply`) menerapkan penjagaan yang sama: dalam sebuah wadah, penulisan yang targetnya tidak diikat dari host menjawab**`422`** dengan `containerEphemeralTarget: true`, teks kesalahan aman dan — untuk alat dengan resep host (claude, codex, opencode, cline, kilo, continue) — `hostSetupCommand` (misalnya `omniroute setup-opencode`) untuk dijalankan di host; tidak ada yang tertulis. `dryRun: true` tetap bekerja dalam mode kontainer dan mengembalikan jalur target + pratinjau yang telah disunting tanpa menyentuh disk. Pratinjau konten bukanlah konfigurasi yang mengandung kredensial untuk disalin atau diimpor. Terapkan dengan input tool/base URL/API key/model asli pada host, atau gunakan perintah pengaturan sisi host yang ditunjukkan. Lihat [keamanan konfigurasi CLI](../security/CLI-CONFIGURATION.md) untuk header pratinjau dan kontrak permintaan. Perilaku ini disengaja dan dilindungi regresi oleh `tests/unit/api/cli-tools/apply-container-guard.test.ts` — jangan pernah "memperbaiki" 422 dengan menghapus pelindungnya.
+Dasbornya** menerapkan titik akhir** (`POST /api/cli-tools/apply`) menerapkan penjagaan yang sama: dalam sebuah wadah, tulisan yang targetnya tidak diikat dari host menjawab**`422`** dengan `containerEphemeralTarget: true`, teks kesalahan aman dan — untuk alat dengan resep host (claude, codex, opencode, cline, kilo, continue) — ke `hostSetupCommand` (misalnya `omniroute setup-opencode`) untuk dijalankan di host; tidak ada yang tertulis. `dryRun: true` tetap bekerja dalam mode kontainer dan mengembalikan jalur target + pratinjau yang telah disunting tanpa menyentuh disk. Konten pratinjau bukanlah konfigurasi yang memiliki kredensial untuk disalin atau diimpor. Terapkan dengan input tool/base URL/API key/model asli pada host, atau gunakan perintah pengaturan sisi host yang ditunjukkan. Lihat [keamanan konfigurasi CLI](../security/CLI-CONFIGURATION.md) untuk header pratinjau dan kontrak permintaan. Perilaku ini disengaja dan dilindungi regresi oleh `tests/unit/api/cli-tools/apply-container-guard.test.ts` — jangan pernah "memperbaiki" 422 dengan menghapus pelindungnya.
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -446,6 +449,64 @@ EOF
 
 ---
 
+#### Ya ampun (ya ampun)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) adalah agen pengkodean terminal yang membaca penyedia khusus yang kompatibel dengan OpenAI dari `~/.omp/agent/models.yml`. Resep otomatisnya adalah `omniroute setup-omp` (juga dapat dijangkau sebagai `omniroute configure omp`, yang menambahkan pemilih model per peran terlebih dahulu). Itu menulis dua file di bawah `~/.omp/agent/`:
+
+- `models.yml` — blok `providers.omniroute` dengan `api: openai-completions`, `baseUrl` termasuk `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (variabel lingkungan NAME — nilai kunci tidak pernah ada di disk) dan konfigurasi penemuan terstruktur, sehingga model katalog muncul secara otomatis. Penyedia yang ada dipertahankan, `models.json` lama dimigrasikan ke `models.yml` (tidak pernah dimusnahkan), dan `models.yml` yang tidak dapat diurai ditolak daripada ditimpa.
+- `config.yml` — penggabungan `modelRoles` opsional. Hanya peran yang Anda pilih yang ditulis; peran yang tidak dipilih dan tombol pengaturan yang tidak terkait tetap tidak tersentuh.
+
+**Memasang** (pilih satu; metode resmi dari [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Sepuluh peran dan cara menyematkan masing-masing peran (nilainya adalah `omniroute/<id>` dengan akhiran `:thinking` opsional; referensi `@alias` diterima dan dikutip di YAML):
+
+| Peran     | Sematkan dengan                          |
+| --------- | ---------------------------------------- |
+| `default` | `--model <id>` (atau `--role default=…`) |
+| `smol`    | `--role smol=<id>`                       |
+| `slow`    | `--role slow=<id>`                       |
+| `vision`  | `--role vision=<id>`                     |
+| `plan`    | `--role plan=<id>`                       |
+| `memory`  | `--role memory=<id>`                     |
+| `commit`  | `--role commit=<id>`                     |
+| `tiny`    | `--role tiny=<id>`                       |
+| `task`    | `--role task=<id>`                       |
+| `advisor` | `--role advisor=<id>`                    |
+
+`--roles-all` menetapkan pilihan `--model` ke setiap peran dalam satu pass. `--dry-run` mempratinjau kedua file tanpa menulis; cadangan `models.yml` yang diberi stempel waktu (dan `config.yml` ketika peran digabungkan ke dalamnya) ditulis sebelum setiap penimpaan (`--no-backup` memilih untuk tidak ikut serta).
+
+**Memeriksa:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Tes:** `omp -p "reply with the single word OK"` (atau `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` untuk peluncuran tanpa penulisan terhadap rumah OMP terisolasi yang dapat dibuang).
+
+**Pemecahan masalah:**
+
+- **Penggantian senyap:** jika `models.yml` tidak valid, omp tetap menggunakan penyedia bawaannya tanpa kesalahan — run `omp models omniroute`; daftar kosong berarti penyedia OmniRoute tidak dimuat. Jalankan kembali `omniroute setup-omp` untuk memperbaiki.
+- `omniroute run omp` tidak menulis apa pun yang tahan lama: ia mewujudkan rumah OMP yang terisolasi sementara (dihapus saat keluar) dan menghapus variabel `OPENAI_*` / `ANTHROPIC_*` yang bertentangan dari lingkungan anak.
+- **Apa yang dilihat om:** penemuan mencerminkan OmniRoute `/v1/models` satu-ke-satu, sehingga pemilih `/model` mencantumkan setiap model yang dihitung server — termasuk katalog image/no-auth dan alias kombo. Kombo dan penyedia yang katalognya menghilangkan `max_output_tokens` (misalnya `grok-cli`) menunjukkan default omp untuk tingkat maksimal dan pemikiran. Persempit daftar dengan peran `omp models find <pattern>` dan pin secara eksplisit; penggantian `models:` yang dikurasi per penyedia masih berlaku jika Anda menambahkannya dengan tangan.
+
+---
+
 #### Agen Pengkodean Pi
 
 Instal paket Agen Pengkodean Pi resmi dengan `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi membaca penyedia khusus dari `~/.pi/agent/models.json`; atur `PI_CODING_AGENT_DIR` untuk memindahkan seluruh direktori agen. Dasbor mengikuti penggantian itu. Pi tidak menemukan model dari titik akhir khusus, jadi OmniRoute menulis model yang dipilih di `models[]` menggunakan `openai-completions` API Pi dan titik akhir `/v1` yang kompatibel dengan OmniRoute OpenAI.
@@ -505,7 +566,7 @@ Atau gunakan dasbor OmniRoute →**CLI Alat → Cline → Terapkan Konfigurasi**
 kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 ```
 
-**pengaturan Kode VS :**
+**Pengaturan Kode VS :**
 
 ```json
 {
@@ -592,196 +653,178 @@ Untuk**Kiro IDE** aplikasi desktop, gunakan titik akhir MITM yang diekspos oleh 
 
 ---
 
-## 10. CLI Internal OmniRoute
+## 10. OmniRoute CLI internal
 
-Biner `omniroute` menyediakan perintah untuk siklus hidup server, penyiapan, diagnostik, dan pengelolaan penyedia. Titik masuk: `bin/omniroute.mjs`.
+Biner `omniroute` menyediakan perintah untuk siklus hidup server, pengaturan, diagnostik, dan manajemen penyedia. Titik masuk: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Memulai server (port default 20128)
-omniroute setup                        # Wizard penyiapan interaktif
-omniroute doctor                       # Memeriksa konfigurasi, DB, port, runtime
-omniroute providers list               # Koneksi penyedia yang dikonfigurasi
-omniroute providers test-all           # Menguji setiap koneksi aktif
-omniroute reset-password               # Mengatur ulang kata sandi admin
-omniroute logs                         # Mengalirkan log permintaan
-omniroute health                       # Status kesehatan terperinci (breaker, cache, memori)
-omniroute --version                    # Menampilkan versi
-omniroute --help                       # Menampilkan semua perintah
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### Penyiapan & Inisialisasi
+### Pengaturan & Inisialisasi
 
 ```bash
-omniroute setup                        # Wizard penyiapan interaktif
-omniroute setup --non-interactive      # Mode CI/otomatisasi (membaca variabel env + flag)
-omniroute setup --password '<value>'   # Menetapkan kata sandi admin secara langsung
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Menambahkan dan menguji penyedia sekaligus
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Variabel lingkungan yang dikenali untuk penyiapan noninteraktif:
+Variabel lingkungan yang dikenali untuk pengaturan non-interaktif:
 
-| Var                 | Tujuan                                                                 |
-| ------------------- | ---------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Kunci API penyedia (terikat ke `--api-key` melalui Commander `.env()`) |
-| `DATA_DIR`          | Mengganti direktori data OmniRoute                                     |
+| Var                 | Tujuan                                                                |
+| ------------------- | --------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Kunci API penyedia (terikat ke `--api-key` melalui Komandan `.env()`) |
+| `DATA_DIR`          | Ganti direktori data OmniRoute                                        |
 
-Semua input noninteraktif lainnya diteruskan sebagai flag, bukan variabel lingkungan:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(lihat opsi `omniroute setup` di atas).
+Semua input non-interaktif lainnya diteruskan sebagai flag, bukan variabel lingkungan: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (lihat opsi `omniroute setup` di atas).
 
 ### Diagnostik
 
 ```bash
-omniroute doctor                       # Memeriksa konfigurasi, DB, port, runtime, memori, keaktifan
-omniroute doctor --json                # JSON yang dapat dibaca mesin
-omniroute doctor --no-liveness         # Melewati pemeriksaan kesehatan HTTP
-omniroute doctor --host 0.0.0.0        # Mengganti host pemeriksaan keaktifan
-omniroute doctor --liveness-url <url>  # Mengganti URL lengkap endpoint kesehatan
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Doctor menjalankan pemeriksaan berikut: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory`, dan `Server liveness`. Proses keluar dengan kode bukan nol jika ada pemeriksaan yang berstatus `fail`.
+Dokter menjalankan pemeriksaan ini: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory`, dan `Server liveness`. Keluarnya bukan nol jika ada cek yang `fail`.
 
-### Pengelolaan Penyedia
+### Manajemen Penyedia
 
 ```bash
-omniroute providers available                       # Katalog penyedia OmniRoute
-omniroute providers available --search openai       # Memfilter katalog berdasarkan id/nama/alias/kategori
-omniroute providers available --category api-key    # Memfilter berdasarkan kategori (api-key, oauth, free, ...)
-omniroute providers available --json                # JSON yang dapat dibaca mesin
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Koneksi penyedia yang dikonfigurasi
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Menguji satu koneksi yang dikonfigurasi
-omniroute providers test-all                        # Menguji setiap koneksi aktif
-omniroute providers validate                        # Validasi struktural khusus lokal
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Alur OAuth yang sudah ada
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` mengutamakan API sehingga dapat digunakan terhadap
-konteks lokal atau jarak jauh yang aktif. Input kredensial sebaiknya menggunakan
-`--credential-stdin` atau `--credential-env`; `--dry-run --json` hanya melaporkan
-keberadaan/bentuk yang telah disamarkan. `providers available` membaca katalog OmniRoute;
-`providers list/test/test-all/validate` mempertahankan perilaku SQLite lokalnya dan
-tidak mengharuskan server berjalan.
+`providers add/import/auth/edit/remove` adalah API-first dan oleh karena itu bekerja melawan konteks lokal atau jarak jauh yang aktif. Masukan kredensial harus menggunakan `--credential-stdin` atau `--credential-env`; laporan `--dry-run --json` hanya disunting presence/shape. `providers available` membaca katalog OmniRoute ; `providers list/test/test-all/validate` mempertahankan perilaku SQLite lokalnya dan tidak memerlukan server untuk berjalan.
 
-Untuk node khusus yang kompatibel dengan OpenAI atau Anthropic, kaitkan kredensial ke
-ID node yang dikembalikan oleh `omniroute nodes add`, menggunakan `omniroute keys add "$NODE_ID" --stdin`.
-Ini memerlukan server yang berjalan dan autentikasi manajemen untuk konteks aktif.
-CLI menggunakan `POST /api/providers`, yang memvalidasi node dan menyalin pengaturan
-endpoint-nya ke koneksi. Node yang tidak ditemukan, kegagalan otorisasi, atau server
-yang tidak tersedia akan menghasilkan kesalahan tanpa membuat kredensial lokal cadangan.
+Untuk node kustom yang kompatibel dengan OpenAI atau Anthropic, lampirkan kredensial ke node ID yang dikembalikan oleh `omniroute nodes add`, menggunakan `omniroute keys add "$NODE_ID" --stdin`. Ini memerlukan server yang berjalan dan otentikasi manajemen untuk konteks aktif. CLI menggunakan `POST /api/providers`, yang memvalidasi node dan menyalin pengaturan titik akhirnya ke dalam koneksi. Node yang hilang, kegagalan otorisasi, atau server yang tidak tersedia mengembalikan kesalahan tanpa membuat kredensial cadangan lokal.
 
-`nodes add --base-url` menetapkan endpoint node; ini berbeda dari alamat server
-di `OMNIROUTE_BASE_URL`. Untuk file OpenAPI, gunakan
-`omniroute openapi dump --format json --out ./openapi.json`; `--output` global
-memilih format tampilan CLI, bukan nama file tujuan.
+`nodes add --base-url` mengatur titik akhir simpul; ini berbeda dari alamat server di `OMNIROUTE_BASE_URL`. Untuk file OpenAPI, gunakan `omniroute openapi dump --format json --out ./openapi.json`; `--output` global memilih format tampilan CLI, bukan nama file tujuan.
 
-### Pemulihan & Pengaturan Ulang
+### Pemulihan & Reset
 
 ```bash
-omniroute reset-password                # Mengatur ulang kata sandi admin (juga: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Menampilkan peringatan + simulasi untuk pengaturan ulang kredensial terenkripsi
-omniroute reset-encrypted-columns --force  # Benar-benar mengosongkan kredensial terenkripsi di SQLite
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Ekspor Kredensial (⚠ tangani dengan hati-hati)
+### Ekspor Kredensial (⚠ menangani dengan hati-hati)
 
 ```bash
-omniroute auth export                                 # Menampilkan peringatan + tahap konfirmasi — tanpa akses DB
-omniroute auth export --force                          # Mengekspor kredensial TERDEKRIPSI dari SEMUA koneksi ke stdout sebagai JSON
-omniroute auth export --force --id <id>                 # Hanya mengekspor koneksi yang cocok
-omniroute auth export --force --format env               # Menghasilkan baris OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # Menulis ke file (dibuat dengan izin 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` **hanya berjalan secara lokal** (membaca SQLite secara langsung, tanpa rute HTTP) dan sengaja mencetak/menulis
-nilai `apiKey`/`accessToken`/`refreshToken`/`idToken` dalam **teks biasa** — ini adalah fitur, bukan
-bug. Tidak ada yang dibaca dari basis data, dan tidak ada yang didekripsi, tanpa `--force`. Banner
-peringatan selalu dicetak ke stderr sebelum teks biasa apa pun dikeluarkan. Mengharuskan
-`STORAGE_ENCRYPTION_KEY` ditetapkan. Bidang yang gagal didekripsi (kunci kedaluwarsa, ciphertext rusak) dilaporkan sebagai
-`<field>DecryptFailed: true`, alih-alih membatalkan seluruh ekspor atau membocorkan kesalahan yang mendasarinya.
+`auth export` adalah** khusus lokal** (baca SQLite langsung, tidak ada rute HTTP ) dan sengaja prints/writes** teks biasa** `apiKey`/`accessToken`/`refreshToken`/`idToken` nilai — itulah fiturnya, bukan bug. Tidak ada yang dibaca dari database, dan tidak ada yang didekripsi, tanpa `--force`. Spanduk peringatan stderr selalu dicetak sebelum teks biasa dikeluarkan. Membutuhkan `STORAGE_ENCRYPTION_KEY` untuk disetel. Bidang yang gagal didekripsi (kunci basi, teks sandi rusak) dilaporkan sebagai `<field>DecryptFailed: true` alih-alih membatalkan seluruh ekspor atau membocorkan kesalahan mendasar.
 
-### Subperintah lainnya
+### Sub-perintah lainnya
 
-Perintah-perintah ini mengasumsikan server OmniRoute sedang berjalan, kecuali dinyatakan lain:
+Ini mengasumsikan server OmniRoute sedang berjalan, kecuali dinyatakan lain:
 
 ```bash
-omniroute status                       # Status runtime menyeluruh
-omniroute logs                         # Mengalirkan log permintaan (--json, --search, --follow)
-omniroute config list                  # Menampilkan alat CLI yang dikonfigurasi
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Mencantumkan penyedia yang tersedia (alias dari providers list)
-omniroute provider add                 # Mendaftarkan OmniRoute sebagai penyedia pada suatu alat
-omniroute keys add | list | remove     # Mengelola kunci API
-omniroute models [provider]            # Mencantumkan model (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Membuat snapshot konfigurasi + DB
-omniroute restore                      # Memulihkan dari snapshot sebelumnya
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Kondisi terperinci (breaker, cache, memori)
-omniroute quota                        # Penggunaan kuota penyedia
-omniroute cache                        # Status cache
-omniroute cache clear                  # Menghapus cache semantik + tanda tangan
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # Status / memulai ulang server MCP
-omniroute a2a status | card            # Status server A2A / kartu agen
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Mengelola tunnel (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Memeriksa / menetapkan variabel lingkungan (sementara)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Uji singkat konektivitas penyedia
-omniroute update                       # Memeriksa pembaruan
-omniroute completion                   # Menghasilkan pelengkapan shell
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Flag umum
+### Bendera umum
 
-| Flag                | Deskripsi                                                       |
-| ------------------- | --------------------------------------------------------------- |
-| `--no-open`         | Jangan membuka browser secara otomatis saat memulai             |
-| `--port <n>`        | Menimpa port API (default 20128)                                |
-| `--mcp`             | Berjalan sebagai server MCP melalui stdio (untuk IDE)           |
-| `--non-interactive` | Mode CI (tanpa prompt; membaca dari env/flag)                   |
-| `--json`            | Keluaran JSON yang dapat dibaca mesin (doctor, providers, dll.) |
-| `--help`, `-h`      | Menampilkan bantuan khusus perintah                             |
-| `--version`, `-v`   | Mencetak versi yang terinstal                                   |
+| Bendera             | Keterangan                                                   |
+| ------------------- | ------------------------------------------------------------ |
+| `--no-open`         | Jangan membuka browser secara otomatis saat mulai            |
+| `--port <n>`        | Ganti port API (default 20128)                               |
+| `--mcp`             | Jalankan sebagai server MCP melalui stdio (untuk IDEs)       |
+| `--non-interactive` | mode CI (tidak ada perintah; membaca dari env/flags)         |
+| `--json`            | Output JSON yang dapat dibaca mesin (dokter, penyedia, dll.) |
+| `--help`, `-h`      | Tampilkan bantuan khusus perintah                            |
+| `--version`, `-v`   | Cetak versi yang diinstal                                    |
 
 ---
 
-## Endpoint API yang Tersedia
+## Titik Akhir API yang tersedia
 
-| Endpoint                   | Deskripsi                     | Digunakan Untuk                      |
-| -------------------------- | ----------------------------- | ------------------------------------ |
-| `/v1/chat/completions`     | Chat standar (semua penyedia) | Semua alat modern                    |
-| `/v1/responses`            | Responses API (format OpenAI) | Codex, alur kerja agentik            |
-| `/v1/completions`          | Penyelesaian teks lama        | Alat lama yang menggunakan `prompt:` |
-| `/v1/embeddings`           | Embedding teks                | RAG, pencarian                       |
-| `/v1/images/generations`   | Pembuatan gambar              | GPT-Image, Flux, dll.                |
-| `/v1/audio/speech`         | Teks-ke-ucapan                | ElevenLabs, OpenAI TTS               |
-| `/v1/audio/transcriptions` | Ucapan-ke-teks                | Deepgram, AssemblyAI                 |
+| Titik akhir                | Keterangan                       | Gunakan Untuk                   |
+| -------------------------- | -------------------------------- | ------------------------------- |
+| `/v1/chat/completions`     | Obrolan standar (semua penyedia) | Semua alat modern               |
+| `/v1/responses`            | Tanggapan API (format OpenAI )   | Codex, alur kerja agen          |
+| `/v1/completions`          | Penyelesaian teks lama           | Alat lama menggunakan `prompt:` |
+| `/v1/embeddings`           | Penyematan teks                  | RAG, cari                       |
+| `/v1/images/generations`   | Pembuatan gambar                 | Gambar GPT, Fluks, dll.         |
+| `/v1/audio/speech`         | Teks-ke-ucapan                   | ElevenLabs, OpenAI TTS          |
+| `/v1/audio/transcriptions` | Ucapan-ke-teks                   | Deepgram, AssemblyAI            |
 
-Contoh siap ditempel dengan URL OmniRoute bertoken:
+Contoh yang siap ditempel dengan OmniRoute URL yang diberi token :
 
 ```txt
-Contoh token: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Basis OpenAI standar: http://localhost:20128/v1
-Model VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-Chat VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-Respons VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Tag Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Chat Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

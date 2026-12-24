@@ -205,40 +205,41 @@ Dawn kollha jeħtieġu awtorizzazzjoni tal-ġestjoni (loopback/JWT, via `require
 
 ## CLI
 
-Is-CLI ta’ OmniRoute jesponi kmandi għall-ispejjeż, l-użu u l-ipprezzar (irreġistrati f’
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRoute's CLI jesponi l-ispiża, l-użu, u l-kmandi tal-prezzijiet (reġistrati [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Rapport tal-ispejjeż aggregat minn `/api/usage/analytics`.
+Rapport tal-ispiża aggregat minn `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # l-aħħar 30 jum, raggruppati skont il-fornitur
-omniroute cost --period 7d              # l-aħħar 7 ijiem
-omniroute cost --group-by model         # raggruppa skont provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Kolonni: grupp, talbiet, tokens ta’ dħul/ħruġ, spiża (USD), u % tat-total. Linja bit-total ġenerali
-tiġi stampata fl-aħħar (titneħħa b’`--quiet` jew `--output json`).
+Kolonni: grupp, talbiet, tokens in/out, spiża (USD), u % tat-total. Linja totali ġenerali hija stampata fl-aħħar (mrażżna `--quiet` jew `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # sommarju tal-ispejjeż għal kull fornitur
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Baġits
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Mexxi `omniroute usage agy` fuq il-magna fejn tidħol Antigravity CLI. Hija tibgħat [ir-rapport tal-kwota nattiva](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) minn `agy usage`. Kemm `--json` kif ukoll `--output json` jirritornaw ir-rispons JSON nattiv. Ir-rapport jappartjeni għall-kont iffirmat għal dak CLI lokali. Għal bilanċi ta 'kreditu mixtrija, iftaħ il- [panel `/credits`](https://antigravity.google/docs/cli/commands/credits/) nattiv. L-użu tal-kreditu huwa opt-in. Ippermetti [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) fis-settings Antigravity CLI għal kont personali eliġibbli biex jonfoq krediti wara li tispiċċa l-kwota tal-pjan tiegħek.
 
 ### `omniroute pricing`
 
@@ -251,8 +252,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` jaqra `GET /api/pricing/defaults`. Minflok, biex teditja l-prezzijiet
-> ta’ mudelli individwali, uża l-paġna **Prezzijiet** tad-dashboard jew `PATCH /api/pricing`.
+> `pricing defaults show` jaqra `GET /api/pricing/defaults`. Biex teditja l-prezzijiet tal-mudell individwali minflok, uża l-** Ipprezzar** dashboard page jew `PATCH /api/pricing`.
 
 ---
 

@@ -78,38 +78,35 @@ Ovo ne mijenja normalizaciju razine napora za izravne Claude, Claude-kompatibiln
 ili Vertex rute. Dostupnost i dalje ovisi o katalogu i pravima odabranog Cursor
 računa.
 
-## Prosljeđivanje za Cursor CLI
+## Upotreba tokena i predmemorirani tokeni
 
-Ruta: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Prefiks `/api/cursor-cli/`
-registriran je u `src/shared/constants/publicApiRoutes.ts` jer rukovatelj
-provodi vlastitu autentifikaciju:
+Cursor izvještava o točnim brojevima tokena, čitanjima predmemorije i upisivanju u predmemoriju samo u `turn_ended` ažuriranju koje zatvara red, a to ažuriranje zbraja cijelo izvođenje. Segment koji pauzira na `tool_calls` i nastavlja na istom streamu nema takvo ažuriranje, tako da OmniRoute procjenjuje svoju upotrebu: `usage.estimated` je `true`, prompt se broji od zahtjeva, a `prompt_tokens_details.cached_tokens` je prompt prethodnog segmenta, ograničen na prompt ovog segmenta (prvi segment ne prijavljuje predmemorirane tokene). Posljednji segment nastavljenog poteza procjenjuje se na isti način: zanemaruje Cursor-ov ukupni rezultat i javlja vlastiti upit (`buildCursorUsage` u `open-sse/executors/cursor.ts`). Ukupni iznos minus ono što su raniji segmenti prijavili je ostatak naplate, a ne veličina odziva tog segmenta, a klijenti dimenzioniraju svoj kontekst iz `prompt_tokens`. Tretirajte `cached_tokens` na segmentu sa `estimated: true` kao procjenu, a ne kao Cursor-ov vlastiti broj.
 
-| Put                                                                                                                             | Autentifikacija koju CLI očekuje | Što OmniRoute radi                                                                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                              | `Bearer <OmniRoute API key>`     | Provjerava ključ, izdaje HS256 JWT s valjanošću od 1 h (potpisan s `JWT_SECRET`) i vraća ga                                                                                      |
-| svaka druga putanja (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <taj JWT>`               | Provjerava izdavatelja/publiku/istek, odabire aktivnu vezu `cursor-api`, zamjenjuje zaglavlje Authorization razmijenjenim tokenom za Cursor i prosljeđuje odgovor kao tok natrag |
+## Cursor CLI prolaz
 
-CLI dekodira `exp` iz svakog primljenog tokena, pa bi mu predaja neprozirnog
-tokena uzrokovala novu razmjenu prije gotovo svakog zahtjeva; izdani JWT to
-sprječava. Odgovor 401 iz OmniRoutea navodi CLI na ponovnu razmjenu.
+Ruta: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Prefiks `/api/cursor-cli/` registriran je u `src/shared/constants/publicApiRoutes.ts` jer rukovatelj provodi vlastitu provjeru autentičnosti:
+
+| Put                                                                                                                         | Od CLI se očekuje autentifikacija | Što OmniRoute                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /auth/exchange_user_api_key`                                                                                          | `Bearer <OmniRoute API key>`      | Provjerava ključ, kuje 1h HS256 JWT (potpisan sa `JWT_SECRET`) i vraća ga                                                                              |
+| svaki drugi put (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`               | Provjerava issuer/audience/expiry, bira aktivnu `cursor-api` vezu, mijenja zaglavlje autorizacije za razmijenjeni Cursor token i struji odgovor natrag |
+
+Prosljeđuju se samo `/aiserver.v1.*`, `/agent.v1.*` i `/v1/traces`. Svaki drugi put odgovara 404 i nikada se ne šalje Cursor. Veza se odabire iz `cursor-api` veza koje OmniRoute API ključ smije koristiti (njegov `allowedConnections` popis, kao za chat); ključ bez tog popisa može koristiti bilo koji od njih.
+
+CLI dekodira `exp` iz bilo kojeg tokena koji primi, tako da predaja neprozirnog tokena čini ponovnu razmjenu prije gotovo svakog zahtjeva; kovani JWT to izbjegava. 401 od OmniRoute ponovno čini CLI razmjenu.
 
 ### Postavljanje
 
-1. Izradite OmniRoute API ključ (Nadzorna ploča → API ključevi) i vezu
-   `cursor-api`.
-2. Postavite CLI tako da koristi HTTP/1.1 za tok agenta. U datoteci
-   `~/.cursor/cli-config.json`:
+1. Stvorite ključ OmniRoute API (tipke nadzorne ploče → API ) i `cursor-api` vezu.
+2. Recite CLI da koristi HTTP/1.1 za tok agenta. U `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Bez toga CLI otvara interakciju agenta putem HTTP/2 prema zasebno
-   konfiguriranom hostu agenta, a samo RPC-ovi kontrolne ravnine prolaze kroz
-   krajnju točku.
+   Bez toga CLI otvara agenta koji predaje HTTP/2 zasebno konfiguriranom hostu agenta i samo RPCs kontrolne razine prolazi kroz krajnju točku.
 
-3. Pokrenite CLI prema OmniRouteu:
+3. Pokrenite CLI protiv OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -117,19 +114,19 @@ sprječava. Odgovor 401 iz OmniRoutea navodi CLI na ponovnu razmjenu.
    agent -p --trust "Reply with exactly OK"
    ```
 
-Svaki korak evidentira se u zapisnicima s pružateljem `cursor-api`, vrstom zahtjeva `cursor-cli`,
-putanjom `/api/cursor-cli/<rpc>` te se pripisuje OmniRoute API ključu i
-vezi koja ga je obradila.
+Svaki skok sleti u Zapisnike kao pružatelj `cursor-api`, tip zahtjeva `cursor-cli`, put `/api/cursor-cli/<rpc>`, pripisan ključu OmniRoute API i vezi koja ga je poslužila.
 
-### Načini kvara
+### Načini kvarova
 
-| Situacija                                         | Odgovor CLI-ju                                        |
-| ------------------------------------------------- | ----------------------------------------------------- |
-| Nepoznat OmniRoute ključ i `REQUIRE_API_KEY=true` | 401 `unauthenticated` pri razmjeni                    |
-| `REQUIRE_API_KEY=false`                           | anonimna sesija (ponašanje kao za `/v1/*`)            |
-| Istekao / strani / izmijenjeni JWT sesije         | 401, CLI ponovno obavlja razmjenu                     |
-| OmniRoute API ključ opozvan nakon razmjene        | 401 pri sljedećem RPC-u                               |
-| Nema aktivne veze `cursor-api`                    | 503 `unavailable`                                     |
-| Cursor odbije ključ veze                          | 401 `unauthenticated`, predmemorirana sesija se briše |
-| Izvorni poslužitelj nije dostupan                 | 502 `unavailable` (sanitizirana poruka)               |
-| `JWT_SECRET` nije postavljen                      | 503 pri razmjeni                                      |
+| Situacija                                          | Odgovor na CLI                                           |
+| -------------------------------------------------- | -------------------------------------------------------- |
+| Nepoznati OmniRoute ključ i `REQUIRE_API_KEY=true` | 401 `unauthenticated` na zamjeni                         |
+| `REQUIRE_API_KEY=false`                            | anonimna sesija (zrcali `/v1/*` ponašanje)               |
+| Istekla / strana / neovlaštena sesija JWT          | 401, CLI ponovno razmjenjuje                             |
+| OmniRoute API ključ opozvan nakon razmjene         | 401 na sljedećem RPC                                     |
+| Nema aktivne `cursor-api` veze                     | 503 `unavailable`                                        |
+| Ključ dopušta samo druge veze                      | 403 `permission_denied`                                  |
+| Put izvan proslijeđenih prefiksa                   | 404 `unimplemented`                                      |
+| Cursor odbija ključ veze                           | 401 `unauthenticated`, predmemorirana sesija je odbačena |
+| Uzvodno nedostižno                                 | 502 `unavailable` (očišćena poruka)                      |
+| `JWT_SECRET` nepostavljeno                         | 503 na zamjeni                                           |

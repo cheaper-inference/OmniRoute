@@ -100,6 +100,20 @@ Chạy cùng một query/URL lên đến** 4 nhà cung cấp song song** (D22):
 
 ## Danh mục nhà cung cấp
 
+### DeepSeek Tìm kiếm và tìm nạp
+
+các** tìm kiếm DeepSeek** thẻ thuộc về** Nhà cung cấp tìm kiếm** tại `/dashboard/providers`, với cả khả năng Tìm kiếm và Tìm nạp. Nó sử dụng các công cụ DeepSeek độc lập APIs, độc lập với mô hình trò chuyện DeepSeek. Thêm khóa DeepSeek API vào `deepseek-search` hoặc để các tuyến tìm kiếm và tìm nạp sử dụng lại kết nối trò chuyện `deepseek` đang hoạt động. Các hạn chế kết nối khóa API vẫn áp dụng cho dự phòng đó.
+
+`POST /v1/search` chỉ sử dụng Tìm kiếm DeepSeek khi yêu cầu đặt tên cho nó. Yêu cầu không có `provider` sẽ tiếp tục chọn trong số các nhà cung cấp dịch vụ tìm kiếm khác, ngay cả khi kết nối DeepSeek đang hoạt động.
+
+Sử dụng `provider: "deepseek-search"` với `POST /v1/search` hoặc `POST /v1/web/fetch` (cũng có sẵn thông qua các công cụ web MCP hiện có). Tìm kiếm cũng chấp nhận bí danh yêu cầu `deepseek`. Tìm kiếm hỗ trợ kết quả trên web, 1–50 kết quả và truy vấn từ 1–128 ký tự Unicode bao gồm các bộ lọc. `domain_filter`, `language` và day/week/month/year `time_range` ánh xạ tới các toán tử truy vấn. Các toán tử truy vấn hiện tại được giữ nguyên. `provider_options` hỗ trợ `need_content`, `ori_question` và `localization` dựa trên IP ; `content_options.full_page` cũng kích hoạt `need_content`.
+
+Quốc gia, độ lệch phân trang, phạm vi hàng giờ và `content_options.max_characters` bị từ chối thay vì bị bỏ qua trong âm thầm. Tìm nạp chấp nhận HTTP(S) URLs mà không có thông tin xác thực được nhúng, chỉ trả về Markdown, giới hạn nội dung trả về ở 100.000 ký tự và không hỗ trợ độ sâu thu thập thông tin hoặc chờ bộ chọn. Cả hai điểm cuối ngược dòng đều được sửa và chuyển hướng bị vô hiệu hóa để bảo vệ khóa API.
+
+Chi phí cho mỗi yêu cầu ngược dòng không trống thành công** 0,00075 USD** , độc lập với số lượng kết quả. Kết quả tìm kiếm trống và lỗi không có giá; phản hồi tìm kiếm được lưu trong bộ nhớ cache không thực hiện lệnh gọi ngược dòng khác. Đây là mức giá API độc lập: các tìm kiếm mà mô hình chạy qua các công cụ phía máy chủ của DeepSeek không được tính phí theo yêu cầu (chỉ có mã thông báo mô hình). Xem [hướng dẫn Tìm kiếm & Tìm nạp chính thức](https://api-docs.deepseek.com/guides/search/).
+
+### Phản hồi danh mục
+
 `ProviderCatalog.tsx` hiển thị danh sách nhà cung cấp đầy đủ từ `GET /api/search/providers` (được mở rộng trong F4 để bao gồm các nhà cung cấp tìm nạp):
 
 | `kind` | `"search"` (24 nhà cung cấp) hoặc `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, bất kỳ tìm kiếm nào, tìm kiếm song song, tìm kiếm có thể điều chỉnh được) |

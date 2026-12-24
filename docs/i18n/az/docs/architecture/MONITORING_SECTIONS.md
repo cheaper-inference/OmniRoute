@@ -30,18 +30,15 @@ Monitorinq       ← YENİDƏN TƏŞKİL EDİLİB (B Qrupu, plan 16)
 
 Yol prefiksi: `/dashboard/costs/`
 
-| Element               | URL                                  | Təsvir                                        |
-| --------------------- | ------------------------------------ | --------------------------------------------- |
-| İcmal                 | `/dashboard/costs`                   | Ümumi xərclər paneli (Analitikadan köçürülüb) |
-| Qiymətləndirmə        | `/dashboard/costs/pricing`           | Hər model üzrə qiymət cədvəli                 |
-| Büdcə                 | `/dashboard/costs/budget`            | Büdcə hədləri + xəbərdarlıqlar                |
-| Kvotanın paylaşılması | `/dashboard/costs/quota-share`       | Kvota paylaşma hovuzları + istifadə           |
-| Plan konfiqurasiyası  | `/dashboard/costs/quota-share/plans` | Hər provayder üzrə planın fərdi parametrləri  |
+| Maddə                | URL                                  | Təsvir                                          |
+| -------------------- | ------------------------------------ | ----------------------------------------------- |
+| Ümumi baxış          | `/dashboard/costs`                   | Ümumi xərclər tablosu (Analytics-dən köçürülüb) |
+| Qiymətləndirmə       | `/dashboard/costs/pricing`           | Hər model üçün qiymət cədvəli                   |
+| Büdcə                | `/dashboard/costs/budget`            | Büdcə hədləri + xəbərdarlıqları                 |
+| Kvota Paylaşımı      | `/dashboard/costs/quota-share`       | Kvota Paylaşma hovuzları + istifadə             |
+| Plan Konfiqurasiyası | `/dashboard/costs/quota-share/plans` | Hər provayder planı ləğv edir                   |
 
-**Əsaslandırma**: Qiymətləndirmə, Büdcə və Kvotanın paylaşılması əvvəllər
-`Monitorinq > Xərc Parametrləri` altında yerləşirdi. Onların ayrıca yuxarı səviyyəli
-bölməyə köçürülməsi müşahidə alətləri arasında naviqasiya etmədən tapılmalarını
-asanlaşdırır.
+**Əsaslandırma** : Qiymətləndirmə, Büdcə və Kvota Paylaşımı əvvəllər `Monitoring > Costs Parameters` altında idi. Onları xüsusi yüksək səviyyəli bölməyə köçürmək onları müşahidə alətləri vasitəsilə naviqasiya etmədən aşkar etmək imkanı verir.
 
 ---
 
@@ -75,45 +72,38 @@ Monitorinq
 
 ---
 
-## Fəaliyyət və Audit Jurnalı
+## Fəaliyyət və Audit Qeydləri
 
-Bunlar artıq bir-birindən fərqlənir:
+Bu ikisi indi bir-birindən fərqlənir:
 
-| Ölçü                     | Fəaliyyət (`/dashboard/activity`)                                  | Audit Jurnalı (`/dashboard/audit`)            |
-| ------------------------ | ------------------------------------------------------------------ | --------------------------------------------- |
-| **Məqsəd**               | İstifadəçiyə yönəlmiş hadisələr axını ("son vaxtlar nə baş verdi") | Uyğunluq / təhlükəsizlik jurnalı              |
-| **Məlumat mənbəyi**      | `GET /api/compliance/audit-log?level=high`                         | `GET /api/compliance/audit-log?level=all`     |
-| **Format**               | Günlər üzrə qruplaşdırılmış taymlayn, anlaşılan fellər + ikonlar   | Sıx səhifələnmiş cədvəl, hər səhifədə 50 qeyd |
-| **Filtrlər**             | Hadisə növünün kateqoriyası                                        | Əməl, ciddilik, icraçı, tarix aralığı         |
-| **İxrac**                | Mövcud deyil                                                       | JSON ixracı                                   |
-| **İcraçı filtri**        | Tətbiq edilmir                                                     | İcraçıya görə filtrlənə bilər                 |
-| **Göstərilən hadisələr** | Yalnız yüksək səviyyəli əməllər (icazə siyahısı)                   | Bütün audit hadisələri                        |
+| Ölçü                     | Fəaliyyət (`/dashboard/activity`)                                                           | Audit jurnalı (`/dashboard/audit`)         |
+| ------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| **Məqsəd**               | İstifadəçinin üzləşdiyi hadisə lenti ("bu yaxınlarda baş verənlər")                         | Uyğunluq / təhlükəsizlik jurnalı           |
+| **Məlumat mənbəyi**      | `GET /api/compliance/audit-log?level=high`                                                  | `GET /api/compliance/audit-log?level=all`  |
+| **Format**               | Günlərə görə qruplaşdırılmış zaman qrafiki, insan tərəfindən oxuna bilən fellər + nişanları | Sıx səhifələnmiş cədvəl, 50/page           |
+| **Filtrlər**             | Hadisə növü kateqoriyası                                                                    | Fəaliyyət, şiddət, aktyor, tarix diapazonu |
+| **İxrac**                | Əlçatan deyil                                                                               | JSON ixracı                                |
+| **Aktyor filtri**        | Uyğun deyil                                                                                 | Aktyor tərəfindən süzülə bilər             |
+| **Göstərilən hadisələr** | Yalnız yüksək səviyyəli əməliyyatlar (icazə verilən siyahı)                                 | Bütün audit hadisələri                     |
 
-### Yüksək Səviyyəli Əməllərin icazə siyahısı
+### Yüksək Səviyyəli Fəaliyyətlərə icazə verilən siyahı
 
-`src/lib/audit/highLevelActions.ts` faylında müəyyən edilib. Fəaliyyət axınında
-hansı hadisələrin görünəcəyini idarə edir. İcazə siyahısına bunlar daxildir:
+`src/lib/audit/highLevelActions.ts` ilə müəyyən edilmişdir. Fəaliyyət lentində görünən hadisələrə nəzarət edir. İcazə verilən siyahıya daxildir:
 
-- Provayder əlavə etmə/silmə/sınaq hadisələri
-- Kombinasiyanın yaradılması/yenilənməsi/silinməsi
-- API açarının həyat dövrü (yaratma, ləğv etmə, rotasiya)
-- Büdcə həddinə çatılması
-- Autentifikasiya zamanı giriş/çıxış
-- Bulud agenti sessiyasının yaradılması
-- MCP alətinin qeydiyyatı
-- Webhook yaradılması/silinməsi
-- Kvota hovuzu/planı dəyişiklikləri (`quota.*` əməlləri, B Qrupu)
-- Platforma hadisələri (yeniləmə, yerləşdirmə)
-- Bacarığın quraşdırılması/silinməsi
+- Provayder etimadnamələri yaradılmış, tətbiq edilmiş, yenilənmiş, ləğv edilmiş, idxal edilmiş və ya ixrac edilmiş və bloklanmış SSRF cəhdləri
+- yaradılmış, bərpa edilmiş, silinmiş, qadağan edilmiş, qadağan edilmiş, aktivləşdirilmiş və ya deaktiv edilmiş API açarları və əhatə dairəsi dəyişiklikləri
+- Model sinxronizasiyası ilə tapılan provayder kataloqunu tərk edən modeli itirən və ya hələ də istifadə edən birləşmələr. Kombo yaratmaq, redaktə etmək və silmək heç bir hadisə qeyd etmir
+- Parolla daxil olmaq, ən uğursuz cəhdlər və çıxış. `auth.passkey.*`, `auth.mfa.*` və `cli.connect.*` hadisələri yalnız Audit jurnalındadır
+- Uğursuz olanlar da daxil olmaqla, parametr yeniləmələri
+- Webhook create/update/delete
+- Kvota hovuzu, plan və mağaza dəyişiklikləri (`quota.*` tədbirləri, B qrupu)
+- Yaradılmış və ya ləğv edilmiş sinxronizasiya nişanları və xidmət API açarını aşkar edir
 
-Bu siyahıda olmayan hadisələr yalnız Audit Jurnalında görünür.
+Bu siyahıda olmayan hadisələr yalnız Audit jurnalında görünür.
 
-### Yeni yüksək səviyyəli əməl əlavə etmək
+### Yeni yüksək səviyyəli fəaliyyət əlavə edilir
 
-`src/lib/audit/highLevelActions.ts` faylını redaktə edin və əməl sətrini
-`HIGH_LEVEL_ACTIONS` dəyişəninə əlavə edin. Bunun üçün PR tələb olunur (siyahı
-verilənlər bazası vasitəsilə konfiqurasiya edilmir, kodda saxlanılır).
-Müvafiq ikonu `src/lib/audit/activityIcons.ts` faylına əlavə etmək olar.
+`src/lib/audit/highLevelActions.ts` redaktə edin və fəaliyyət sətrini `HIGH_LEVEL_ACTIONS`-ə əlavə edin. Bunun üçün PR tələb olunur (siyahı koddur, DB-də konfiqurasiya edilə bilməz). Müvafiq simvol `src/lib/audit/activityIcons.ts`-ə əlavə edilə bilər.
 
 ---
 

@@ -20,6 +20,17 @@ La policy predefinita tra provider consente fino a tre tentativi del provider, l
   - Una richiesta bloccata su una connessione (`x-omniroute-connection`) rimane su di essa.
   - Un ID con prefisso (`provider/model`) non viene mai reindirizzato a un altro provider.
 
+## Come un ID modello semplice sceglie il proprio fornitore
+
+Un ID modello senza prefisso `provider/` va al fornitore del modello dove OmniRoute può dirlo. Le regole risiedono in `resolveModelByProviderInference` (`open-sse/services/model.ts`) e nominano solo Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic e Gemini. Nessuna regola nomina un fornitore sponsor; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` fallisce se lo fa.
+
+- Un ID nel catalogo di OpenAI, come `gpt-5.5`, va a OpenAI anche quando non hai una connessione OpenAI. L'eccezione è Codex. Con una connessione Codex attiva, i modelli predefiniti di Codex CLI, come `gpt-5.5`, vanno a Codex anche quando anche OpenAI è connesso e gli altri ID condivisi da entrambi i cataloghi vanno a Codex quando OpenAI non è connesso.
+- Claude Code ottiene gli ID `claude-*` nudi solo quando accendi il file** Codice Claude predefinito** attivare/disattivare la pagina del provider del codice Claude. È disattivato per impostazione predefinita.
+- Gli ID con trattino di Claude Code, come `claude-sonnet-4-6`, corrispondono anche alla forma punteggiata utilizzata da altri cataloghi (`claude-sonnet-4.6`). Se un fornitore attivo serve il modulo punteggiato, riceve la richiesta. Se diversi lo fanno e Anthropic è uno di questi, Anthropic lo ottiene. In caso contrario, il provider connesso per primo lo riceve e gli altri diventano obiettivi di failover. Le connessioni create nello stesso millisecondo mantengono l'ordine del catalogo. Se nessuno è attivo, l'ID è ambiguo e necessita di un prefisso.
+- Quando non si applica alcuna regola, il primo fornitore attivo nell'ordine del catalogo serve l'id: l'ordine del catalogo di modelli integrato di OmniRoute, quindi i fornitori il cui elenco di modelli sincronizzati ha l'id. Gli altri fornitori attivi che lo servono diventano obiettivi di failover (vedi sopra). Con diversi candidati e nessuno attivo, la richiesta fallisce in quanto ambigua.
+- I fornitori che elencano l'ID solo nell'elenco dei modelli sincronizzati o personalizzati vengono ordinati in base alla connessione attiva più vecchia a ciascuno, quindi il fornitore che hai collegato per primo è il primo.
+- Un prefisso `provider/model` vince sempre.
+
 Gli stati del circuito sono `closed`, `open` e `half_open`. Un tempo di recupero programma un'indagine delimitata; una sonda riuscita chiude il circuito e una sonda guasta lo riapre.
 
 Il failover del provider viene eseguito all'interno del gateway. Vedere [Quando OmniRoute stesso non è raggiungibile](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) per il comportamento del client durante un'interruzione del gateway.

@@ -229,34 +229,34 @@ OmniRoute paylanmış sorğu tezliyi məhdudlaşdırıcısını və ortaq keşi 
 docker compose up -d --scale redis=0
 ```
 
-## İstehsal üçün Compose
+## İstehsal Tərtib
 
-Dev mühiti ilə yanaşı işləyən təcrid olunmuş istehsal snapshot-u üçün `docker-compose.prod.yml` istifadə edin.
+Dev ilə birlikdə işləyən təcrid olunmuş istehsal snapshot üçün `docker-compose.prod.yml` istifadə edin.
 
-| Təfərrüat                   | Dəyər                                                                                           |
-| --------------------------- | ----------------------------------------------------------------------------------------------- |
-| Fayl                        | `docker-compose.prod.yml`                                                                       |
-| Standart idarə paneli portu | `PROD_DASHBOARD_PORT=20130` (daxili `${DASHBOARD_PORT:-20128}` portuna uyğunlaşdırılır)         |
-| Standart API portu          | `PROD_API_PORT=20131`                                                                           |
-| İmaj                        | `omniroute:prod` (`runner-cli` hədəfindən qurulur)                                              |
-| Redis konteyneri            | `omniroute-redis-prod` (`redis:8.6.2`, ayrıca `redis-prod-data` həcmi)                          |
-| Məlumat həcmi               | `omniroute-prod-data` (adlandırılmış, yenidən qurmalar arasında saxlanılır)                     |
-| Sağlamlıq yoxlamaları       | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` Redis-in sağlamlıq vəziyyətinə bağlıdır |
+| Detal                     | Dəyər                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| Fayl                      | `docker-compose.prod.yml`                                                           |
+| Defolt idarə paneli portu | `PROD_DASHBOARD_PORT=20130` (daxili `${DASHBOARD_PORT:-20128}` ilə əlaqələndirilir) |
+| Defolt API portu          | `PROD_API_PORT=20131`                                                               |
+| Şəkil                     | `omniroute:prod` ( `runner-cli` hədəfindən yaradılmışdır)                           |
+| Redis konteyner           | `omniroute-redis-prod` (`redis:8.8.5`, ayrılmış `redis-prod-data` həcmi)            |
+| Məlumat həcmi             | `omniroute-prod-data` (adlandırıldı, yenidən qurulmalarda davam etdi)               |
+| Sağlamlıq yoxlamaları     | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` qapalı Redis sağlamlığı ilə |
 
-İstifadə qaydası:
+Necə istifadə etmək olar:
 
 ```bash
-# İstehsal stekini qurun və başladın
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Jurnalları real vaxt rejimində izləyin
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Dayandırın və silin (həcmləri saxlayın)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-İstehsal steki dev compose ilə paralel işləyir (konteyner adları, portlar və həcmlər fərqlidir), buna görə istehsal mühiti işlək qaldığı müddətdə lokal olaraq təkmilləşdirməyə davam edə bilərsiniz.
+Məhsul yığını tərtibat tərtibatı ilə paralel işləyir (müxtəlif konteyner adları, portlar və həcmlər), beləliklə, istehsal davam edərkən yerli olaraq təkrarlamağa davam edə bilərsiniz.
 
 ## Dockerfile Mərhələləri
 
@@ -440,7 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy yuxarı axın konteyneri üçün standart yönləndirmə başlıqlarını təyin edir. OmniRoute OAuth -dən `NEXT_PUBLIC_BASE_URL` geri çağırışları və yaradılan ictimai bağlantılar üçün kanonik ictimai mənşə kimi istifadə edir; təsdiqlənmiş tablosuna yazılar eyni mənşəli sorğulardan və seansa bağlı CSRF qorunmasından istifadə edir. Yalnız OmniRoute açıq konfiqurasiya əvəzinə etibarlı yönləndirilmiş başlıqlardan ictimai mənşəyi əldə etməsini qəsdən istədiyiniz yerlərdə təkmil yerləşdirmələr üçün `OMNIROUTE_TRUST_PROXY` aktivləşdirin.
+Caddy yuxarı axın konteyneri üçün standart yönləndirmə başlıqlarını təyin edir. OmniRoute OAuth -dən `NEXT_PUBLIC_BASE_URL` geri çağırışları və yaradılan ictimai bağlantılar üçün kanonik ictimai mənşə kimi istifadə edir; autentifikasiya edilmiş tablosuna yazılar eyni mənşəli sorğulardan və seansa bağlı CSRF qorunmasından istifadə edir. Yalnız OmniRoute açıq konfiqurasiya əvəzinə etibarlı yönləndirilmiş başlıqlardan ictimai mənşəyi əldə etməsini qəsdən istədiyiniz yerlərdə təkmil yerləşdirmələr üçün `OMNIROUTE_TRUST_PROXY` aktivləşdirin.
 
 ## Cloudflare Quick Tunnel
 
@@ -459,10 +459,10 @@ Son nöqtə tuneli panelləri (Cloudflare, Tailscale, ngrok) aktiv tunel vəziyy
 
 ## Şəkil Teqləri
 
-| Şəkil                        | Tag      | Ölçü    | Təsvir                                                        |
-| ---------------------------- | -------- | ------- | ------------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | Ən yüksək** nəşr edilmişdir** sabit SemVer (git `main` deyil) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | GitOps üçün bu etiket sinfini pin edin                        |
+| Şəkil                        | Tag      | Ölçü                 | Təsvir                                                        |
+| ---------------------------- | -------- | -------------------- | ------------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB sıxılmışdır | Ən yüksək** nəşr edilmişdir** sabit SemVer (git `main` deyil) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB sıxılmışdır | GitOps üçün bu etiket sinfini pin edin                        |
 
 Eyni şəkillər eyni memarlıq həzmləri ilə üç depoda dərc olunur: `cheaperinference/omniroute` (Docker Hub, Cheaper Inference təşkilatı, 3.8.53-dən etibarən), `ghcr.io/cheaper-inference/omniroute` və çəkilmə tarixini saxlayan və hələ də hər buraxılışı qəbul edən miras `diegosouzapw/omniroute`. Mövcud `diegosouzapw/omniroute` yerləşdirmələri yenilənməyə davam edir; şəkil adının dəyişdirilməsi isteğe bağlıdır. Aşağıdakı `:next` / `:next-web` pre-reliz kanalı yalnız `diegosouzapw/omniroute` və GHCR üçün yayımlanır.
 

@@ -131,51 +131,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` ले **`@ngrok/ngrok` SDK** प्रयोग गर्छ (प्रक्रियाभित्रै, कुनै CLI
-उपप्रक्रिया छैन)। पूर्वनिर्मित बाइनरीहरू नभएका प्लेटफर्महरूमा एप बुट हुँदा नबिग्रियोस् भनेर
-नेटिभ मोड्युललाई पहिलोपटक सुरु गर्दा मात्र आयात गरिन्छ।
+`src/lib/ngrokTunnel.ts` प्रयोग गर्दछ**`@ngrok/ngrok` SDK** (इन-प्रक्रियामा, कुनै CLI उपप्रक्रिया छैन)। नेटिभ मोड्युल पहिलो सुरुमा अल्छी रूपमा आयात गरिन्छ त्यसैले पूर्वनिर्मित बाइनरीहरू बिना प्लेटफर्महरूले बुटमा एपलाई तोड्दैन।
 
-### पूर्वापेक्षाहरू
+### पूर्व शर्तहरू
 
 1. <https://ngrok.com> मा साइन अप गर्नुहोस्।
-2. ngrok ड्यासबोर्डबाट आफ्नो authtoken प्रतिलिपि गर्नुहोस्।
-3. यसलाई निम्नमध्ये कुनै एक माध्यमबाट उपलब्ध गराउनुहोस्:
+2. ngrok ड्यासबोर्डबाट आफ्नो अथटोकन प्रतिलिपि गर्नुहोस्।
+3. यसलाई या त मार्फत प्रदान गर्नुहोस्:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, वा
-   - ड्यासबोर्ड: **सेटिङहरू → टनेलहरू → ngrok**, वा
-   - REST बडी (एकपटकका लागि): `{"action":"enable","authToken":"<token>"}`।
+   - ड्यासबोर्ड:** सेटिङहरू → सुरुङहरू → ngrok** , वा
+   - REST बडी (एक-शट): `{"action":"enable","authToken":"<token>"}`, यो मेसिन वा यसको स्थानीय नेटवर्कबाट मात्र स्वीकार गरिन्छ (लूपब्याक वा निजी LAN, रिभर्स प्रोक्सी मार्फत कहिल्यै)। रिमोट ड्यासबोर्डले सर्भरको `NGROK_AUTHTOKEN` सँग सुरुङलाई सक्षम बनाउँछ।
 
-कुनै पनि कन्फिगर गरिएको छैन भने, स्थितिले `phase: "needs_auth"` फर्काउँछ।
+यदि कुनै पनि कन्फिगर गरिएको छैन भने, स्थितिले `phase: "needs_auth"` फर्काउँछ।
 
-### REST मार्फत सक्षम / असक्षम गर्ने
+### REST मार्फत सक्षम / असक्षम गर्नुहोस्
 
 ```bash
-# सक्षम गर्नुहोस् (env बाट NGROK_AUTHTOKEN प्रयोग गर्छ)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# इनलाइन टोकनसहित सक्षम गर्नुहोस्
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# स्थिति
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# असक्षम गर्नुहोस्
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-प्रतिक्रियामा तोकिएको `publicUrl` समावेश हुन्छ (जस्तै
-`https://abcd-1234.ngrok-free.app`)। अनुकूलन डोमेनहरू, क्षेत्रहरू र नीति नियमहरू
-ngrok ड्यासबोर्डमा कन्फिगर गर्नुपर्छ — OmniRoute आफैंले स्थानीय लक्ष्य URL लाई
-SDK मा फर्वार्ड मात्र गर्छ।
+प्रतिक्रियामा तोकिएको `publicUrl` (जस्तै `https://abcd-1234.ngrok-free.app`) समावेश छ। आफू अनुकूल डोमेनहरू, क्षेत्रहरू, र नीति नियमहरू ngrok ड्यासबोर्डमा कन्फिगर गरिनु पर्छ — OmniRoute ले मात्र स्थानीय लक्ष्य URL लाई SDK मा फर्वार्ड गर्दछ।
 
 ## 3. Tailscale Funnel
 
@@ -253,6 +248,8 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 
 त्यहाँ कुनै केन्द्रीय `/api/settings/tunnels` अन्तिम बिन्दु — छैन प्रत्येक ब्याकइन्ड स्वतन्त्र छ।
 
+ngrok `POST` लूपब्याक वा निजी LAN बाट मात्र शरीरमा `authToken` स्वीकार गर्दछ; रिमोट कलरले `403` प्राप्त गर्छ र सर्भरको `NGROK_AUTHTOKEN` मार्फत सुरुङलाई सक्षम बनाउँछ।
+
 ## OAuth कलब्याकसम्बन्धी विचारहरू
 
 तपाईंले टनेलमार्फत OmniRoute उपलब्ध गराउँदा, ड्यासबोर्ड र OAuth प्रवाहहरूले
@@ -290,37 +287,29 @@ OAuth प्रयोग गर्न आरक्षित डोमेनस�
 एकै समयमा एकभन्दा बढी ब्याकएन्ड चलाउन अनुमति छ; OmniRoute ले प्रत्येकलाई
 स्वतन्त्र रूपमा ट्र्याक गर्नेछ।
 
-## समस्या समाधान
+## समस्या निवारण
 
-### "cloudflared बाइनरी फेला परेन"
+### "क्लाउडफ्लेर्ड बाइनरी फेला परेन"
 
-OmniRoute ले पहिलो प्रयोगमा स्वतः इन्स्टल गर्ने प्रयास गर्छ। यदि इन्स्टलेसन
-अवरुद्ध छ भने (प्रतिबन्धित नेटवर्क, GitHub मा पहुँच छैन), `cloudflared` लाई
-<https://github.com/cloudflare/cloudflared/releases> बाट म्यानुअल रूपमा डाउनलोड
-गर्नुहोस् र `CLOUDFLARED_BIN=/path/to/cloudflared` सेट गर्नुहोस्।
+OmniRoute पहिलो प्रयोगमा स्वत: स्थापना गर्ने प्रयास गर्दछ। यदि स्थापना रोकिएको छ (प्रतिबन्धित नेटवर्क, कुनै GitHub पहुँच छैन), `cloudflared` म्यानुअल रूपमा डाउनलोड गर्नुहोस्
+<https://github.com/cloudflare/cloudflared/releases> र सेट
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
 ### "ngrok: authtoken आवश्यक छ"
 
-`phase: "needs_auth"` को अर्थ कुनै authtoken फेला परेन भन्ने हो। `.env` मा
-`NGROK_AUTHTOKEN` सेट गर्नुहोस्, ड्यासबोर्डमार्फत यसलाई कन्फिगर गर्नुहोस्, वा
-सक्षम गर्ने POST बडीमा `authToken` पठाउनुहोस्।
+`phase: "needs_auth"` अर्थ कुनै प्रमाणीकरण फेला परेन। `.env` मा `NGROK_AUTHTOKEN` सेट गर्नुहोस्, यसलाई ड्यासबोर्ड मार्फत कन्फिगर गर्नुहोस्, वा, यो मेसिन वा यसको स्थानीय नेटवर्कबाट, सक्षम POST बडीमा `authToken` पास गर्नुहोस्।
 
-### "tailscale: funnel सक्षम गरिएको छैन"
+### "टेलस्केल: फनेल सक्षम छैन"
 
-सक्षम गर्ने प्रतिक्रियामा `funnelNotEnabled: true` समावेश हुँदा, तपाईंको
-tailnet का लागि Funnel अक्षम गरिएको हुन्छ। फिर्ता आएको `enableUrl` (वा एडमिन
-कन्सोलको फिचर पृष्ठ) खोल्नुहोस् र Funnel सक्रिय गर्नुहोस्।
+जब सक्षम प्रतिक्रियामा `funnelNotEnabled: true` समावेश हुन्छ, तपाईंको टेलनेटको लागि फनेल असक्षम हुन्छ। फर्काइएको `enableUrl` (वा प्रशासक कन्सोल सुविधा पृष्ठ) खोल्नुहोस् र फनेललाई टगल गर्नुहोस्।
 
-### टनेल URL परिवर्तन हुँदा OAuth बिग्रन्छ
+### सुरुङ URL परिवर्तन ब्रेक OAuth
 
-आरक्षित डोमेनसहितको ngrok वा Tailscale Funnel प्रयोग गर्नुहोस् (दुवै प्रत्येक
-नोडका लागि स्थिर हुन्छन्)। Cloudflare Quick Tunnels डिजाइनअनुसार अस्थायी हुन्छन्
-र दीर्घकालीन OAuth कलब्याकका लागि सिफारिस गरिँदैनन्।
+आरक्षित डोमेन वा Tailscale फनेल (दुवै स्थिर प्रति-नोड) सँग ngrok प्रयोग गर्नुहोस्। Cloudflare क्विक टनेलहरू डिजाइनद्वारा अल्पकालीन हुन्छन् र लामो समयसम्म चल्ने OAuth कलब्याकहरूको लागि सिफारिस गरिँदैन।
 
-### Tailscale का लागि Linux/macOS मा अनुमति अस्वीकृत
+### Tailscale को लागि Linux/macOS मा अनुमति अस्वीकार गरियो
 
-`tailscaled` लाई root चाहिन्छ। सम्बन्धित POST एन्डपोइन्टमा `sudoPassword`
-प्रदान गर्नुहोस्, वा डेमन आफैँ चलाउनुहोस् (`sudo systemctl start tailscaled`)।
+`tailscaled` जरा चाहिन्छ। सान्दर्भिक POST अन्त्य बिन्दुमा `sudoPassword` प्रदान गर्नुहोस्, वा डेमन आफैं चलाउनुहोस् (`sudo systemctl start tailscaled`)।
 
 ## यो पनि हेर्नुहोस्
 

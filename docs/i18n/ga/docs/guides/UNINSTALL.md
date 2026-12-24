@@ -8,122 +8,120 @@
 
 Clúdaíonn an treoir seo an chaoi le OmniRoute a bhaint go glan de do chóras.
 
-## Cumraigh an cliant a chur ar ais
+## Cuir cumraíocht an chliaint ar ais
 
-Stopann an díshuiteálaí próiseas OmniRoute atá á bhainistiú ag PM2, más ann dó, agus fágann sé
-cumraíocht an chliaint ina háit. Caillfidh cliaint atá fós dírithe ar OmniRoute a nasc nuair a
-stopfar é. Scriosann baint iomlán an chomhadlann sonraí freisin, `~/.omniroute` de réir réamhshocraithe,
-mar aon le cúltacaí chumraíocht a gcliant.
+Stopann an díshuiteálaí an próiseas OmniRoute arna bhainistiú ag PM2, má tá sé i láthair, agus fágtar cumraíocht an chliaint i bhfeidhm. Cailleann cliaint atá fós ag iarraidh OmniRoute a nasc nuair a stopann sé. Scriostar an t-eolaire sonraí a úsáideann OmniRoute (féach [Comhadlanna Sonraí](#data-directories) ). Déanann sé cóipeanna den chumraíocht cliant a chóipeáil ar dtús ó `<DATA_DIR>/backups/<tool>/` go fillteán in aice leis, mar `~/.omniroute-client-backups-<timestamp>`, agus priontaí an cosán sin. Ní chuireann sé ar ais iad. Is féidir eochracha agus comharthaí API a bheith sa chóip agus ní féidir ach le d'úsáideoir é a léamh; scrios é nuair nach bhfuil sé uait a thuilleadh.
 
-### 1. Úsáid an painéal fad atá OmniRoute ag rith
+### 1. Bain úsáid as an CLI, fiú nuair a stoptar OmniRoute
 
-Oscail **CLI Code** (`/dashboard/cli-code`) sa phainéal agus aimsigh an cárta **Claude Code**.
-Scríobhann **Apply** chuig comhad socruithe Claude Code an óstaigh OmniRoute,
-`~/.claude/settings.json` de réir réamhshocraithe. Má tá cúltaca agat ón tréimhse roimh shocruithe
-OmniRoute a chur i bhfeidhm, oscail **Backups** agus athchóirigh é. Seachas sin, roghnaigh **Reset**
-chun socruithe an gheata a bhaint as `env`. Déanann Apply agus Reset cúltaca den chomhad atá ann
-cheana ar dtús. Stóráiltear na cúltacaí faoi `<DATA_DIR>/backups`.
+Le haghaidh Cód Claude agus Codex, reáchtáil an t-ordú ar an meaisín a ritheann an cliant:
 
-Má tá `CLI_ALLOW_CONFIG_WRITES=false` nó mura bhfuil an painéal ar fáil, cuir an comhad ar ais de láimh.
-Má ritheann OmniRoute i Docker agus má ritheann an cliant ar an ósta, cuir cumraíocht an óstaigh ar ais.
-Níl aon éifeacht ag comhaid i gcomhadlann bhaile coimeádáin neamhfheistithe ar an gcliant óstaigh.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Cuir na hathruithe eile ar ais de láimh
+Ní gá an t-ordú an gheata. Déanann sé comhad cumraíochta an chliaint a chur in eagar agus coimeádann sé gach socrú eile mar atá sé:
 
-Maidir le Claude Code, seiceáil `~/.claude/settings.json`, an `settings.json` i
-`CLAUDE_CONFIG_DIR` má tá sé socraithe, agus `.claude/settings.json` an tionscadail. Baineann Reset na
-heochracha seo a leanas as `env`. Bain na luachanna a chuir tú leis le haghaidh OmniRoute, nó cuir do
-luachanna roimhe seo ar ais.
+- Cód Claude : téann na heochracha `env` atá liostaithe i gcéim 3 siar go dtí na luachanna a bhí acu sa chúltaca is nuaí a glacadh sular cuireadh OmniRoute i bhfeidhm. Baintear na heochracha nach bhfuil cúltaca acu.
+- Téann Codex: `model_provider`, `model` agus `model_context_window` ar ais ar an mbealach céanna, agus baintear `[model_providers.omniroute]`. Má scríobh OmniRoute `OPENAI_API_KEY` isteach `~/.codex/auth.json`, baintear an eochair. fanann comharthaí síniú isteach ChatGPT.
+
+Sula scríobhtar é, déanann an t-ordú an comhad a chúltacú go `<DATA_DIR>/backups/<tool>/`. Ina dhiaidh sin seolann an cliant a iarrataí díreach chuig a sholáthraí, ar do chuntas féin, lasmuigh de bhuiséid OmniRoute, príomhbheartais agus logaí iarratas. Chun athrú ar ais, rith `omniroute config reconnect claude` nó `omniroute config reconnect codex`. Déanann sé cóip de na socruithe OmniRoute ar ais ón gcúltaca is nuaí a tógadh agus an cliant nasctha. Ní thagann athrú ar bith ar rith ceachtar den dá ordú.
+
+Coinníonn an painéal cúig chúltaca in aghaidh an chomhaid. Tar éis go leor babhtaí Iarratas agus Athshocraigh, féadfaidh an cúltaca ó roimh OmniRoute a bheith imithe, agus ansin bainfidh `disconnect` na socruithe OmniRoute in ionad luachanna níos sine a athchóiriú. Má bhí do `OPENAI_API_KEY` féin ag `auth.json` sular cheangail tú Codex, cuir ar ais de láimh é.
+
+### 2. Bain úsáid as an deais agus OmniRoute ag rith
+
+Oscail** Cód CLI** (`/dashboard/cli-code`) sa deais agus faigh an** Cóid Claude** cárta.** Cuir iarratas isteach** scríobhann chuig comhad socruithe Cód Claude an óstaigh OmniRoute, `~/.claude/settings.json` de réir réamhshocraithe. Má tá cúltaca agat ó sula gcuireann tú na socruithe OmniRoute i bhfeidhm, oscail** Cúltacaí** agus é a chur ar ais. Seachas sin, roghnaigh** Athshocraigh** chun socruithe an gheata a bhaint de `env`. Cuir i bhfeidhm agus Athshocraigh cúltaca an comhad atá ann cheana féin ar dtús. Stóráiltear cúltacaí faoi `<DATA_DIR>/backups`.
+
+Mura bhfuil `CLI_ALLOW_CONFIG_WRITES=false` nó an painéal ar fáil, bain úsáid as an CLI ó chéim 1 nó cuir an comhad ar ais de láimh. Má ritheann OmniRoute i Docker agus má ritheann an cliant ar an ósta, cuir cumraíocht an óstaigh ar ais. Níl aon éifeacht ag comhaid i dteach coimeádán neamhfheistithe ar an gcliant óstach.
+
+### 3. Déan na hathruithe atá fágtha ar ais de láimh
+
+Le haghaidh Cód Claude, seiceáil `~/.claude/settings.json`, an `settings.json` i `CLAUDE_CONFIG_DIR` má tá sé socraithe, agus `.claude/settings.json` an tionscadail . Baineann Athshocraigh na heochracha seo a leanas de `env`. Bain na luachanna a chuir tú leis le haghaidh OmniRoute nó cuir do luachanna roimhe seo ar ais.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"`, agus `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, agus
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, agus `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Fágann Reset `ANTHROPIC_MODEL` in `env` agus na socruithe barrleibhéil `model` agus `apiKeyHelper`
-ina n-áit. Bain iad sin de láimh, nó cuir ar ais iad, má roghnaíonn siad samhail nó dintiúr OmniRoute.
-Ná húsáid aon phróifíl OmniRoute a chruthaigh `omniroute setup-claude` faoi
-`~/.claude/profiles/<name>/`, nó cuir a `settings.json` ar ais. Scríobhann an t-ordú socraithe an
-phróifíl gan an comhad réamhshocraithe socruithe a athrú ná comhartha a shábháil.
-Bain easpórtálacha comhfhreagracha as comhaid tosaithe do bhlaoisce, nó cuir ar ais iad, agus glan
-seanluachanna ón mblaosc reatha. Socraíonn `omniroute launch` agus `omniroute run claude` URL agus
-comhartha an gheata don phróiseas páiste amháin.
+Fágann athshocrú go bhfuil `ANTHROPIC_MODEL` in `env` agus na socruithe barrleibhéil `model` agus `apiKeyHelper` i bhfeidhm. Bain nó cuir ar ais iad de láimh má roghnaíonn siad samhail OmniRoute nó dintiúir. Stop ag úsáid aon phróifíl OmniRoute cruthaithe ag `omniroute setup-claude` faoi `~/.claude/profiles/<name>/`, nó cuir a `settings.json` ar ais . Scríobhann an t-ordú socraithe an phróifíl gan an comhad socruithe réamhshocraithe a athrú nó comhartha a shábháil. Bain nó cuir ar ais easpórtálacha meaitseála i do chomhaid tosaithe sliogáin agus glan seanluachanna ón bhlaosc reatha. shocraigh `omniroute launch` agus `omniroute run claude` an URL geata agus comhartha don phróiseas leanbh amháin.
 
-Maidir le Codex, cuir an soláthraí agus an tsamhail roimhe seo ar ais in `~/.codex/config.toml` má
-tá `model_provider = "omniroute"` ann. Bain `[model_providers.omniroute]` má cuireadh leis don
-gheata seo. Cuir `openai_base_url` ar ais nó bain é má dhíríonn sé ar OmniRoute.
-Maidir le cliaint atá comhoiriúnach le OpenAI, cuir `OPENAI_BASE_URL` ar ais nó glan é cibé áit ar
-shocraigh tú é le haghaidh OmniRoute.
+Le haghaidh Codex, cuir an soláthraí agus an múnla roimhe seo ar ais i `~/.codex/config.toml` má tá `model_provider = "omniroute"` ann . Bain `[model_providers.omniroute]` má cuireadh leis don gheata seo é. Athchóirigh nó bain `openai_base_url` má dhíríonn sé ar OmniRoute. Do chliaint atá comhoiriúnach le OpenAI, cuir ar ais nó glan `OPENAI_BASE_URL` cibé áit a shocraíonn tú é do OmniRoute.
 
-### 3. Deimhnigh go n-oibríonn an cliant agus OmniRoute stoptha
+### 4. Fíoraigh go n-oibríonn an cliant le OmniRoute stoptha
 
-Seiceáil na socruithe réamhshocraithe de chuid Claude Code agus timpeallacht na blaosca reatha.
+Seiceáil na socruithe réamhshocraithe Cód Claude agus an timpeallacht bhlaosc reatha.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Níor cheart go dtaispeánfadh ceachtar den dá sheiceáil `ANTHROPIC_BASE_URL` a dhíríonn ar OmniRoute.
-Má úsáideann tú próifíl nó socruithe tionscadail, seiceáil na comhaid sin freisin. Agus OmniRoute
-stoptha agus do ghnáthfhíordheimhniú athchóirithe, rith Claude Code go díreach.
+Níor cheart go dtaispeánfadh ceachtar den dá seic `ANTHROPIC_BASE_URL` atá dírithe ar OmniRoute. Má úsáideann tú próifíl nó socruithe tionscadail, seiceáil na comhaid sin freisin. Le OmniRoute stoptha agus do ghnáthfhíordheimhniú curtha ar ais, rith Cód Claude go díreach.
 
 ```bash
 claude -p "say hello"
 ```
 
-Ba cheart do Claude Code freagairt ag úsáid na cumraíochta athchóirithe. Má dhíríonn sé fós ar an
-ngeata stoptha, teipfidh ar an iarratas le hearráid cheangail.
+Ba cheart do Claude Cód freagairt ag baint úsáide as an chumraíocht athchóirithe. Má dhíríonn sé fós ar an ngeata stoptha, teipeann ar an iarratas le hearráid nasctha.
 
 ---
 
-## Díshuiteáil Thapa (v3.6.2+)
+## Díshuiteáil Tapa v3.6.2 +
 
-> [Cuir cumraíocht an chliaint ar ais](#revert-client-configuration) ar dtús, fad atá OmniRoute fós ag rith.
+> [Cuir cumraíocht an chliaint ar ais](#revert-client-configuration) ar dtús, agus OmniRoute fós ag rith.
 
-Soláthraíonn OmniRoute dhá script ionsuite chun baint ghlan a dhéanamh:
+Tá an t-ordú `omniroute uninstall` (v3.8.56 +) ag suiteáil npm domhanda. Scriosann sé an próiseas `omniroute` PM2, má tá ceann ann, agus baintear an pacáiste npm domhanda. Ón tseiceáil foinse, ritheann an díshuiteálaí céanna le `npm run uninstall` agus `npm run uninstall:full`. Déanann `npm run uninstall` scipeáil ar an bpacáiste domhanda, mar sin bain ceann le `npm uninstall -g omniroute`.
 
 ### Coinnigh Do Shonraí
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Baineann sé seo feidhmchlár OmniRoute, ach **caomhnaíonn sé** do bhunachar sonraí, do chumraíochtaí, d’eochracha API agus do shocruithe soláthraithe in `~/.omniroute/`. Úsáid é seo má tá sé beartaithe agat é a athshuiteáil níos déanaí agus más mian leat do shocrú a choinneáil.
+Baineann sé seo an feidhmchlár OmniRoute ach** caomhnaíonn** do bhunachar sonraí, cumraíochtaí, eochracha API, agus socruithe an tsoláthraí san eolaire sonraí, agus priontaí an áit a bhfuil an t-eolaire sin. Bain úsáid as seo má tá sé beartaithe agat athshuiteáil níos déanaí agus más mian leat do shocrú a choinneáil.
 
 ### Baint Iomlán
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Baineann sé seo an feidhmchlár **agus scriosann sé go buan** na sonraí go léir:
+iarrann `omniroute uninstall --full` sula scriosann sé an t-eolaire sonraí. Cuir `--yes` leis chun an cheist a scipeáil; gan teirminéal, mar atá i script, stopann an t-ordú mura dtugtar `--yes`. Diúltaíonn an díshuiteálaí fréamh chóras comhaid, an t-eolaire baile nó eolaire ina bhfuil sé a scriosadh ( `DATA_DIR` set to `/` nó `$HOME`, mar shampla) agus stopann sé sula n-athraíonn sé rud ar bith.
 
-- Bunachar sonraí (`storage.sqlite`)
-- Cumraíochtaí soláthraithe agus eochracha API
-- Comhaid chúltaca
-- Comhaid logála
-- Gach comhad san eolaire `~/.omniroute/`
+Baineann sé seo an feidhmchlár** agus scriosann sé go buan** na sonraí go léir:
 
-> ⚠️ **Rabhadh:** Tá `npm run uninstall:full` dochúlaithe. Scriosfar go buan na naisc go léir le do sholáthraithe, na teaglamaí, na heochracha API agus stair na húsáide.
+- Bunachar Sonraí (`storage.sqlite`)
+- Cumraíochtaí soláthraí agus eochracha API
+- Cúltacaí bunachar sonraí (copáiltear cúltacaí cumraíochta cliaint ar dtús, mar a thuairiscítear i [gcumraíocht an chliaint ar ais](#revert-client-configuration) )
+- Comhaid logáil
+- Gach comhad eile sa eolaire sonraí. Faigheann an díshuiteálaí é ar an mbealach céanna a dhéanann an aip (féach [Eolaire Sonraí](#data-directories) ).
+
+> ⚠️** Rabhadh:** tá `omniroute uninstall --full` agus `npm run uninstall:full` dochúlaithe. Scriosfar go buan do naisc sholáthraí, combos, eochracha API agus stair úsáide.
 
 ---
 
-## Díshuiteáil de Láimh
+## Díshuiteáil Láimhe
 
-> [Fill cumraíocht an chliaint](#revert-client-configuration) ar dtús, fad atá OmniRoute fós ag rith.
+> [Cuir cumraíocht an chliaint ar ais](#revert-client-configuration) ar dtús, agus OmniRoute fós ag rith.
 
-### Suiteáil Dhomhanda NPM
+### NPM Suiteáil Domhanda
+
+Déanann `omniroute uninstall --full` an dá chéim thíos agus coimeádann sé na cúltacaí cumraíochta cliant (féach [Bain Iomlán](#full-removal) ). De láimh:
 
 ```bash
-# Bain an pacáiste domhanda
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Roghnach) Bain an comhadlann sonraí
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### Suiteáil Dhomhanda pnpm
+### Suiteáil domhanda pnpm
 
 ```bash
 pnpm uninstall -g omniroute
@@ -133,80 +131,80 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Stop agus bain an coimeádán
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Bain an toirt (scriosann sé na sonraí go léir)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Roghnach) Bain an íomhá
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Tharraing suiteálacha níos sine an t-ainm oidhreachta:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Cum
 
 ```bash
-# Stop agus bain na coimeádáin
+# Stop and remove containers
 docker compose down
 
-# Bain na toirteanna freisin (scriosann sé na sonraí go léir)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### Aip Deisce Electron
+### Electron App Deisce
 
 **Windows:**
 
 - Oscail `Settings → Apps → OmniRoute → Uninstall`
-- Nó rith an díshuiteálaí NSIS ón gcomhadlann suiteála
+- Nó rith an díshuiteálaí NSIS ón eolaire suiteála
 
 **macOS:**
 
-- Tarraing `OmniRoute.app` ó `/Applications` chuig an mBruscar
-- Bain na sonraí: `rm -rf ~/Library/Application Support/omniroute`
+- Tarraing `OmniRoute.app` ó `/Applications` go dtí an Bruscar
+- Bain sonraí: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
 - Bain an comhad AppImage
-- Bain na sonraí: `rm -rf ~/.omniroute`
+- Bain sonraí: `rm -rf ~/.omniroute`
 
-### Suiteáil ón bhFoinse (git clone)
+### Suiteáil Foinse (git clon)
 
 ```bash
-# Bain an chomhadlann chlónáilte
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Roghnach) Bain an chomhadlann sonraí
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
 ---
 
-## Comhadlann Eolaireacha Sonraí
+## Comhadlanna Sonraí
 
-Stórann OmniRoute sonraí sna suíomhanna seo a leanas de réir réamhshocraithe:
+Stórálann OmniRoute sonraí sna suíomhanna seo a leanas de réir réamhshocraithe:
 
-| Ardán        | Cosán Réamhshocraithe              | Sárshocrú                              |
-| ------------ | ---------------------------------- | -------------------------------------- |
-| Linux        | `~/.omniroute/`                    | Athróg timpeallachta `DATA_DIR`        |
-| macOS        | `~/.omniroute/`                    | Athróg timpeallachta `DATA_DIR`        |
-| Windows      | `%APPDATA%/omniroute/`             | Athróg timpeallachta `DATA_DIR`        |
-| Docker       | `/app/data/` (imleabhar feistithe) | Athróg timpeallachta `DATA_DIR`        |
-| Comhlíon XDG | `$XDG_CONFIG_HOME/omniroute/`      | Athróg timpeallachta `XDG_CONFIG_HOME` |
+| Ardán             | Conair Réamhshocraithe        | Sárú                      |
+| ----------------- | ----------------------------- | ------------------------- |
+| Linux             | `~/.omniroute/`               | `DATA_DIR` env var        |
+| macOS             | `~/.omniroute/`               | `DATA_DIR` env var        |
+| Windows           | `%APPDATA%/omniroute/`        | `DATA_DIR` env var        |
+| Docker            | `/app/data/` (toirt suite)    | `DATA_DIR` env var        |
+| XDG-chomhlíontach | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` env var |
 
-### Comhaid sa chomhadlann sonraí
+### Comhaid sa eolaire sonraí
 
-| Comhad/Eolaire       | Cur Síos                                                             |
-| -------------------- | -------------------------------------------------------------------- |
-| `storage.sqlite`     | Príomhbhunachar sonraí (soláthraithe, cumaisc, socruithe, eochracha) |
-| `storage.sqlite-wal` | Loga scríobh-áitiúil SQLite (sealadach)                              |
-| `storage.sqlite-shm` | Cuimhne comhroinnte SQLite (sealadach)                               |
-| `call_logs/`         | Cartlanna acmhainne iarratais                                        |
-| `backups/`           | Ciúpanna bunachar sonraí uathoibríoch                                |
-| `log.txt`            | Log iarratais sean-aimseartha (roghach)                              |
+| File/Directory       | Cur síos                                                            |
+| -------------------- | ------------------------------------------------------------------- |
+| `storage.sqlite`     | Príomhbhunachar sonraí (soláthraithe, combos, socruithe, eochracha) |
+| `storage.sqlite-wal` | loga scríobh ar aghaidh SQLite (sealadach)                          |
+| `storage.sqlite-shm` | cuimhne roinnte SQLite (sealadach)                                  |
+| `call_logs/`         | Iarr cartlanna pálasta                                              |
+| `backups/`           | Cúltacaí bunachar sonraí agus cúltacaí cumraíochta cliant           |
+| `log.txt`            | Loga iarratais oidhreachta (roghnach)                               |
 
 ---
 
