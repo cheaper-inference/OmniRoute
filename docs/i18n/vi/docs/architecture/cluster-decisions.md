@@ -21,43 +21,43 @@ Mô hình triển khai hiện tại của OmniRoute vốn đã gọn nhẹ và �
 
 Hai profile này là **các tùy chọn mở rộng quy mô dành cho những mô hình triển khai đã đạt đến giới hạn của SQLite** — không phải các phương án di chuyển. Cả hai đều bị tắt theo mặc định.
 
-## Hai profile
+## Hai hồ sơ
 
-### `memory` — Sidecar bộ nhớ vector Qdrant
-
-**Khi nào nên bật:**
-
-- > 1M embedding cho mỗi mô hình triển khai (sqlite-vec bắt đầu chậm lại ở quy mô lớn).
-- Mô hình triển khai nhiều bản sao cần chia sẻ trạng thái vector giữa `omniroute-1/2/3`.
-- Bạn đã có một cụm Qdrant bên ngoài (Qdrant Cloud, tại chỗ).
-
-**Thành phần được bổ sung:**
-
-| Dịch vụ  | Image                   | Cổng        | Ghi chú                                               |
-| -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | Chỉ mục HNSW; volume bền vững `omniroute_qdrant_data` |
-
-**Kích hoạt:** đặt `qdrantEnabled = true` trong giao diện Settings **hoặc** đặt biến môi trường `QDRANT_HOST=qdrant`. Xem [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) để biết các quy tắc về thứ tự ưu tiên (bảng cài đặt → biến môi trường → giá trị mặc định).
-
-**Biến môi trường:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (xem các dòng 1672-1683 trong `.env.example`).
-
-### `bifrost` — Sidecar bộ định tuyến Tier-1 Bifrost
+### `memory` — Qdrant Bộ nhớ Vector Sidecar
 
 **Khi nào nên bật:**
 
-- Bạn chạy ≥3 bản sao `omniroute` và muốn tập trung hóa việc luân chuyển nhà cung cấp trong một tiến trình Go duy nhất.
-- Bạn muốn có một nơi kiểm toán/ghi nhật ký duy nhất cho các yêu cầu gửi đến nhà cung cấp thượng nguồn trên tất cả các bản sao.
-- Bạn muốn mở rộng theo chiều ngang lớp định tuyến Tier-1 độc lập với các bản sao OmniRoute.
+- Số lần nhúng > 1M cho mỗi lần triển khai (sqlite-vec bắt đầu chậm lại trên quy mô lớn).
+- Triển khai nhiều bản sao cần trạng thái vectơ được chia sẻ trên `omniroute-1/2/3`.
+- Bạn đã có cụm Qdrant bên ngoài (Qdrant Cloud, tại chỗ).
 
-**Thành phần được bổ sung:**
+**Những gì nó thêm vào:**
 
-| Dịch vụ   | Image                             | Cổng   | Ghi chú                                                                            |
-| --------- | --------------------------------- | ------ | ---------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Bộ định tuyến Tier-1 dựa trên Go; volume nhật ký bền vững `omniroute_bifrost_logs` |
+| Dịch vụ  | Hình ảnh                | Cổng        | Ghi chú                                                   |
+| -------- | ----------------------- | ----------- | --------------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | chỉ số HNSW ; khối lượng liên tục `omniroute_qdrant_data` |
 
-**Kích hoạt:** đặt `BIFROST_BASE_URL=http://bifrost:8080` trong `.env.example`. Route proxy sidecar hiện có tại [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (được thêm trong PR #4381) sẽ tự động sử dụng giá trị này.
+**Kích hoạt:** lật `qdrantEnabled = true` trong Cài đặt UI** hoặc** đặt `QDRANT_HOST=qdrant` env. Xem [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) để biết các quy tắc ưu tiên (bảng cài đặt → env var → mặc định).
 
-**Biến môi trường:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (xem các dòng 1685-1695 trong `.env.example`).
+**Các biến thể Env:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (xem các dòng `.env.example` 1672-1683).
+
+### `bifrost` — Biblast Tier-1 Bộ định tuyến Sidecar
+
+**Khi nào nên bật:**
+
+- Bạn chạy các bản sao ≥ 3 `omniroute` và muốn tập trung luân chuyển nhà cung cấp trong một quy trình Go duy nhất.
+- Bạn muốn có một bề mặt audit/logging duy nhất cho các yêu cầu của nhà cung cấp ngược dòng trên tất cả các bản sao.
+- Bạn muốn chia tỷ lệ theo chiều ngang của lớp định tuyến Tier-1 độc lập với các bản sao OmniRoute.
+
+**Những gì nó thêm vào:**
+
+| Dịch vụ   | Hình ảnh                          | Cổng   | Ghi chú                                                                                |
+| --------- | --------------------------------- | ------ | -------------------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Bộ định tuyến Tier-1 dựa trên Go; khối lượng nhật ký liên tục `omniroute_bifrost_logs` |
+
+**Kích hoạt:** đặt `BIFROST_BASE_URL=http://bifrost:8080` trong `.env.example`. Tuyến proxy sidecar hiện có tại [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (được thêm vào PR #4381) sẽ tự động nhận thông tin này.
+
+**Các biến thể Env:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (xem dòng `.env.example` 1685-1695).
 
 ## Những gì PR này rõ ràng KHÔNG thực hiện
 

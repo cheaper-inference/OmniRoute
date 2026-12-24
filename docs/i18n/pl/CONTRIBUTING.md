@@ -20,7 +20,7 @@ i kroków uzgadniania.
 - **Node.js** `>=22.22.2 <23` lub `>=24.0.0 <27` (zalecane: 24 LTS)
 - **npm** 10 +
 
-> **Windows z węzłem 24:** użyj aktualnej wersji łatki 24 LTS (co najmniej 24.20.0). Wcześniejsze wydania mogą zostać przerwane po pomyślnych testach, gdy `--test-force-exit` zamknie proces. [Poprawka Windows libuv](https://github.com/nodejs/node/pull/61999) Node rozwiązuje tę awarię środowiska wykonawczego; pozostaw włączone potwierdzenia testów i kontrole wyjścia biegacza.
+> **Windows z węzłem 24:** użyj aktualnej wersji 24 łatek LTS (co najmniej 24.20.0). Wcześniejsze wydania mogą zostać przerwane po pomyślnych testach, gdy `--test-force-exit` zamknie proces. [Poprawka Windows libuv](https://github.com/nodejs/node/pull/61999) Node rozwiązuje tę awarię środowiska wykonawczego; pozostaw włączone potwierdzenia testów i kontrole wyjścia biegacza.
 
 - **Git**
 
@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Do instalacji użyj kasy z własnym drzewem zależności. Aby dopasować wersję npm CI, użyj pinu w [config/ci/toolchain.json](config/ci/toolchain.json).
+Do instalacji użyj kasy z własnym drzewem zależności. Aby dopasować wersję npm CI, użyj pinu w [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` przygotowuje zablokowany plik wykonywalny Bun, weryfikuje zainstalowane natywne środowiska wykonawcze, synchronizuje `.env` i instaluje hooki Husky. Przygotuj plik wykonywalny OpenCode przed lokalnym uruchomieniem pakietu integracyjnego.
 
@@ -48,13 +48,13 @@ Uruchom `npm run env:sync`, aby utworzyć `.env` z szablonu lub dodać brakując
 
 Kluczowe zmienne dla rozwoju:
 
-| Zmienny                | Domyślne rozwiązanie rozwojowe | Opis                            |
-| ---------------------- | ------------------------------ | ------------------------------- |
-| `PORT`                 | `20128`                        | Port serwera                    |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`       | Baza URL dla frontendu          |
-| `JWT_SECRET`           | (generowane przy uruchomieniu) | tajemnica podpisania JWT        |
-| `INITIAL_PASSWORD`     | `CHANGEME`                     | Hasło pierwszego logowania      |
-| `APP_LOG_LEVEL`        | `info`                         | Poziom szczegółowości dziennika |
+| Zmienny                | Domyślne rozwiązanie rozwojowe | Opis                                                                                                                                                           |
+| ---------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                        | Port serwera                                                                                                                                                   |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`       | Baza URL dla frontendu                                                                                                                                         |
+| `JWT_SECRET`           | (generowane przy uruchomieniu) | tajemnica podpisania JWT                                                                                                                                       |
+| `INITIAL_PASSWORD`     | _(nieoprawny)_                 | Opcjonalne hasło pierwszego uruchomienia; pozostaw nieustawione dla kreatora dołączania (jednorazowy token ładowania początkowego w logach poza pętlą zwrotną) |
+| `APP_LOG_LEVEL`        | `info`                         | Poziom szczegółowości dziennika                                                                                                                                |
 
 ### Ustawienia panelu
 
@@ -110,7 +110,7 @@ npm run build
 
 `npm run build:contributor` używa profilu kompilacji przeznaczonego wyłącznie do zaplecza. Tymczasowo blokuje pliki UI pulpitu nawigacyjnego podczas budowania, zachowuje procedury obsługi tras API i przywraca oryginalne pliki po kompilacji. Użyj `npm run build` do zmian wpływających na pulpit nawigacyjny UI lub do sprawdzenia pełnej wersji; profil współautora nie zastępuje kompilacji wydania.
 
-> **VPS wdrożyć notatkę:** zdalny katalog obrazów `/usr/lib/node_modules/omniroute/app/` pozostaje niezmieniony. Umiejętności wdrażania rsynchronizują z nim zawartość `dist/`. Przeniesiono tylko ścieżkę wyjściową kompilacji w repo (`app/` → `dist/`).
+> **VPS wdrożyć notatkę:** zdalny katalog obrazów `/usr/lib/node_modules/omniroute/app/` pozostaje niezmieniony. Umiejętności wdrażania rsynchronizują z nim zawartość `dist/`. Przesunięto tylko ścieżkę wyjściową kompilacji w repo (`app/` → `dist/`).
 
 Domyślne URLs:
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Uwagi dotyczące zasięgu:
 
 - `npm run test:coverage` czyści `coverage/` przed uruchomieniem `c8`. Mierzy pokrycie źródeł dla głównego zestawu testów jednostkowych, wyklucza `tests/**` i obejmuje `open-sse/**`.
-- Żądania ściągnięcia muszą utrzymywać bramkę zasięgu na poziomie** 60%+** statements/lines/functions/branches
+- Jego flagi `--check-coverage` wymuszają 60% statements/lines/functions/branches. Jest to absolutny najniższy poziom twardej reguły 9 w [`AGENTS.md`](../../../AGENTS.md), a nie słupek decydujący o żądaniu ściągnięcia.
+- Pasek blokujący to zapadka pokrycia: metryka `coverage.*` w [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), oceniana na podstawie CI** Zasięg** sprawdzać. Przeczytaj bieżące wartości z tego pliku, a nie z dokumentu: wydanie zaostrza je za pomocą `npm run quality:ratchet -- --update`. Bieg, który przekracza 60% podłogi, może nadal nie zadziałać.
+- Na typowej maszynie programistycznej monolityczny `npm run test:coverage` może nie zostać ukończony. Cały pakiet zapisuje dziesiątki gigabajtów surowego pokrycia V8, a `c8` składa to wszystko na koniec przebiegu. CI nie uruchamia tego w ten sposób. Każdy fragment jednostki składa własne pokrycie, a zadanie Pokrycie łączy wyniki fragmentu w jeden raport ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), sekcje „Pokrycie jednostki: scalone na fragment” i „Zapadka pokrycia działa w `test-coverage`”).
+- Aby przeczytać wynik decydujący o żądaniu ściągnięcia, otwórz plik** Zasięg** sprawdzać. Podsumowanie zadania zawiera raport zasięgu i wynik mechanizmu zapadkowego, a artefakt `coverage-report` zawiera `coverage-summary.json` i `coverage-report.md`. Zadanie jest uruchamiane tylko wtedy, gdy każdy fragment jednostki został uruchomiony i przeszedł. W przypadku żądania ściągnięcia wersji roboczej, w przypadku żądania ściągnięcia, CI klasyfikuje jako brak zmian w kodzie lub po czerwonym odłamku,** Zasięg** wyświetla się jako pominięte, bez podsumowania i artefaktów. W przypadku żądania ściągnięcia innego niż wersja robocza, które zmienia kod i zostało otwarte z gałęzi tego repozytorium, plik**PR Komentarz do zakresu** Job publikuje raport jako komentarz. Gdy pokrycie nie zostało uruchomione, ten komentarz informuje, że artefakt zasięgu nie był dostępny.
 - Jeśli PR zmieni kod produkcyjny w `src/`, `open-sse/`, `electron/` lub `bin/`, musi dodać lub zaktualizować automatyczne testy w tym samym PR
 - `npm run coverage:report` drukuje szczegółowy raport plik po pliku z ostatniego przebiegu pokrycia
 - `npm run test:coverage:legacy` zachowuje starszą metrykę do celów porównań historycznych
@@ -224,7 +227,7 @@ Uwagi dotyczące zasięgu:
 
 ### Wymagania dotyczące żądania ściągnięcia
 
-Przed otwarciem PR użyj [Złotej Ścieżki Wkładu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), aby uruchomić skupioną pętlę dla tego, co zmieniłeś. Pełny zestaw jednostek (4 odłamki CI ), Vitest,** 60%+** bramka zasięgu, a za kompilację produkcyjną odpowiada CI— uruchomienie ich lokalnie nie dodaje żadnego sygnału, którego kontrole PR już ci nie dadzą, a na mniejszych komputerach może nasycić hosta (#8084):
+Przed otwarciem PR użyj [Złotej Ścieżki Wkładu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), aby uruchomić skupioną pętlę dla tego, co zmieniłeś. Pełny zestaw jednostek (podzielony w CI, patrz [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, poziom pokrycia i mechanizm zapadkowy (patrz „Uwagi dotyczące zakresu” powyżej) oraz kompilacja produkcyjna są w gestii CI— uruchamianie ich lokalnie nie dodaje żadnego sygnału, którego kontrole PR już ci nie dadzą, a na mniejszych maszynach może nasycić hosta (#8084):
 
 - Uruchom pliki testowe obejmujące Twoją zmianę: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Uruchom `npm run lint`
@@ -425,7 +428,7 @@ Napisz testy jednostkowe w `tests/unit/`, obejmujące co najmniej:
 - [ ] Odpowiedzi na błędy przechodzą przez `buildErrorBody()` / `sanitizeErrorMessage()` — brak surowych śladów stosu w treściach odpowiedzi (patrz [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Polecenia powłoki (`exec` / `spawn`) przekazują wartości czasu wykonania przez `env`, a nie poprzez interpolację ciągów
 - [ ] Wszystkie dane wejściowe zostały zweryfikowane za pomocą schematów Zod
-- [ ] Dziennik zmian** fragment** dodano w `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` dla zmian widocznych dla użytkownika (zobacz [`changelog.d/README.md`](./changelog.d/README.md) ) — do** nie** edytuj bezpośrednio `CHANGELOG.md` ; fragmenty są agregowane w momencie wydania i nigdy nie powodują konfliktów między PRs
+- [ ] Dziennik zmian** fragment** dodano w `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` dla zmian widocznych dla użytkownika (zobacz [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** nie** edytuj bezpośrednio `CHANGELOG.md` ; fragmenty są agregowane w momencie wydania i nigdy nie powodują konfliktów między PRs
 - [ ] Zaktualizowano dokumentację (jeśli dotyczy)
 - [ ] Nie otwarto żadnych nowych alertów CodeQL / Secret-Scanning lub każdy z nich został odrzucony z uzasadnieniem technicznym odnoszącym się do odpowiedniego `docs/security/` ZQB
 - [ ] Trasy generujące procesy potomne (`/api/mcp/`, `/api/cli-tools/runtime/`) sklasyfikowane jako `isLocalOnlyPath()` w `src/server/authz/routeGuard.ts` — patrz [Twarda reguła #15](docs/security/ROUTE_GUARD_TIERS.md)

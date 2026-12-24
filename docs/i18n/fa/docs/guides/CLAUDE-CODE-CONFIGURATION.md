@@ -155,35 +155,35 @@ Kimi را در معرض قرار میدهد.
 
 ---
 
-## بخش راهاندازی اولیه در داشبورد
+## بلوک سوار شدن بر روی داشبورد
 
-کارت ابزار Claude (**Dashboard → CLI Code**) قطعه دقیق `settings.json` مربوط به این نمونه را در کنار دکمه اطلاعات نام مستعار شناسایی و همراه با یک دکمه کپی نمایش میدهد:
+کارت ابزار Claude (** کد داشبورد → CLI** ) قطعه دقیق `settings.json` را برای این مثال، در کنار دکمه info discovery-alias، با یک دکمه کپی ارائه میکند:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<OmniRoute شما>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<کلید API مربوط به OmniRoute شما>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-URL پایه همان مقداری است که کارت تشخیص داده است (از جمله مقدار سفارشیای که وارد کردهاید) و از قبل نرمالسازی شده است — بدون پسوند `/v1` و بدون اسلش انتهایی. **کلید هرگز نمایش داده نمیشود**: این بلوک حاوی یک مقدار جایگزین است تا اسکرینشات یا قطعه کد جایگذاریشده نتواند کلیدی را افشا کند. کلید خود را جایگزین آن کنید.
+URL پایه همان چیزی است که توسط کارت حل میشود (شامل یک لغو سفارشی که تایپ کردهاید)، پسوند — بدون `/v1` از قبل عادی شده، بدون اسلش انتهایی.** کلید هرگز ارائه نمی شود** : بلوک یک مکان نگهدار ارسال می کند، بنابراین یک اسکرین شات یا یک قطعه چسبانده شده نمی تواند یکی از آنها را فاش کند. کلید خود را روی آن بچسبانید.
 
-برای هر مدلی که اندازه واقعی پنجره زمینه آن 200K نیست، `CLAUDE_CODE_AUTO_COMPACT_WINDOW` را در همان بلوک `env` اضافه کنید — Claude Code برای هر شناسهای که تشخیص نمیدهد، اندازه 200K را فرض میکند؛ بنابراین، در غیر این صورت فشردهسازی خودکار در نقطه نادرستی فعال میشود (هشدار بخش قبلی را ببینید). سازنده قطعه کد این مقدار را نیز میپذیرد؛ بنابراین فراخوانیکنندهای که اندازه پنجره مدل هدف را میداند، میتواند آن را مستقیماً تولید کند.
+`CLAUDE_CODE_AUTO_COMPACT_WINDOW` زیر همان بلوک `env` برای هر مدلی که پنجره زمینه واقعی آن 200K نیست اضافه کنید — کد Claude برای هر شناسه ای که تشخیص نمی دهد 200K فرض می کند، بنابراین در غیر این صورت فشرده سازی خودکار در نقطه اشتباهی فعال می شود (به هشدار در بخش قبل مراجعه کنید). برای اینکه بلوک آن را برای شما بنویسد، آن را پر کنید** پنجره فشرده خودکار (توکن ها، اختیاری)** با عدد کامل بالای 0؛ قطعه کپی شده سپس شامل متغیر می شود. فیلد خالی شروع می شود و فقط ارقام می گیرد. 0 پرچم گذاری شده و از قطعه خارج شده است.
 
-منبع: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (سازندهای خالص و دارای آزمون واحد) که توسط `ClaudeGatewayOnboardingBlock` رندر میشود.
+منبع: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (سازنده خالص، واحد تست شده) ارائه شده توسط `ClaudeGatewayOnboardingBlock`.
 
 ### پین کردن یک حساب (اختیاری)
 
-برای ارسال همه درخواستهای Claude Code از طریق یک حساب مشخص ارائهدهنده، هدر `x-omniroute-connection` را با استفاده از `ANTHROPIC_CUSTOM_HEADERS` در همان بلوک `env` اضافه کنید:
+برای ارسال هر درخواست کد Claude از طریق یک حساب ارائه دهنده خاص، هدر `x-omniroute-connection` را از طریق `ANTHROPIC_CUSTOM_HEADERS` در همان بلوک `env` اضافه کنید:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-شناسه را از نشان `xxxxxxxx…` در ردیف اتصالِ صفحه ارائهدهنده کپی کنید. پین فقط برای شناسههای تکمدلی (`provider/model`) اعمال میشود، نه برای ترکیبها. برای اطلاع از رفتار دقیق در حالت بازگشت، به [پین کردن حساب برای هر درخواست](../reference/API_REFERENCE.md#account-pinning-per-request) مراجعه کنید.
+شناسه را از تراشه `xxxxxxxx…` در ردیف اتصال صفحه ارائه دهنده کپی کنید. پین فقط برای شناسههای تک مدل (`provider/model`) اعمال میشود، نه برای ترکیبها. برای رفتار برگشتی دقیق [به پین کردن حساب در هر درخواست](../reference/API_REFERENCE.md#account-pinning-per-request) مراجعه کنید.
 
 ---
 
@@ -277,19 +277,25 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## عیب یابی
 
+### تعاریف ابزار معوق توسط Anthropic رد شد
+
+A mid-conversation `tool_addition` that carries a full tool definition requires Anthropic's `inline-tools-2026-09-15` beta. When OmniRoute sends that block to the official Anthropic Messages endpoint, it keeps the required beta on the final request even when an operator configures other beta tokens. This also applies to compatible connections that point directly at Anthropic's official endpoint. A reference to a tool already declared in the request can instead keep the client-negotiated `mid-conversation-tool-changes-2026-07-01` beta, which OmniRoute forwards only to the official Anthropic Messages endpoint.
+
+برای نقاط پایانی سازگار با Anthropic شخص ثالث، OmniRoute از نسخههای بتای مذاکرهشده توسط مشتری به جز `mid-conversation-tool-changes-2026-07-01` پشتیبانی میکند و از درخواست پشتیبانی از ابزارهای درون خطی استنباط نمیکند. [راهنمای تغییرات ابزار مکالمه میانی Anthropic را](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) برای در دسترس بودن و قالبهای پشتیبانی شده ببینید.
+
 **کد Claude دروازه را نادیده می گیرد** — تایید `ANTHROPIC_BASE_URL` دارد** بدون `/v1`** و `claude` را مجدداً راه اندازی کنید (env در هنگام راه اندازی یک بار خوانده می شود). `omniroute launch` این کار را برای شما انجام می دهد.
 
 **انتخابگر `/model` خالی است / مدل های دروازه وجود ندارد** — به کد Claude v2.1.219 + و `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` نیاز دارد. فقط `claude*` / `anthropic*` model IDs در انتخابگر ظاهر می شود. هر مدل دیگری را با `ANTHROPIC_MODEL=<id>` مجبور کنید (این کاری است که پروفایل ها انجام می دهند).
 
-**`400 Ambiguous model 'claude-…'`** کد — Claude همیشه ارسال می شود** بدون پیشوند** مدل IDs (مثلا `claude-opus-4-8`)، بنابراین وقتی ارائهدهنده کد Claude (`cc/…`) و Claude (`claude/…`) به هم متصل هستند، شناسه خالی دو مسیر را مطابقت میدهد و OmniRoute از حدس زدن خودداری میکند. در هر صورت آن را برطرف کنید: یک شناسه پیشوندی را با `ANTHROPIC_MODEL=cc/claude-opus-4-8` پین کنید یا فعال کنید** کد Claude را برای مدلهای Claude بدون پیشوند ترجیح دهید** روی صفحه ارائهدهنده Claude یا `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (بهطور پیشفرض خاموش؛ [محیط زیست را](../reference/ENVIRONMENT.md) ببینید) — را تغییر — که در عوض `claude-*` IDs به کد Claude هدایت میکند. پیشوندهای صریح ارائه دهنده همیشه برنده هستند.
+**`400 Ambiguous model 'claude-…'`** کد — Claude همیشه ارسال می شود** بدون پیشوند** مدل IDs (مثلا `claude-opus-4-8`)، بنابراین وقتی ارائهدهنده کد Claude (`cc/…`) و Claude (`claude/…`) به هم متصل هستند، شناسه خالی دو مسیر را مطابقت میدهد و OmniRoute از حدس زدن خودداری میکند. در هر صورت آن را برطرف کنید: یک شناسه پیشوندی را با `ANTHROPIC_MODEL=cc/claude-opus-4-8` پین کنید یا آن را روشن کنید** کد Claude پیش فرض** — روی صفحه ارائهدهنده کد Claude یا `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (بهطور پیشفرض خاموش؛ به [محیط زیست](../reference/ENVIRONMENT.md) مراجعه کنید) — که `claude-*` IDs خالی به کد Claude هدایت میکند. پیشوندهای صریح ارائه دهنده همیشه برنده هستند. بدون اتصال هیچ یک، یک شناسه خط فاصله مانند `claude-sonnet-4-6` نیز با لیست ارائه دهندگان دیگر (`claude-sonnet-4.6`) منطبق است: یک ارائه دهنده فعال که به آن سرویس می دهد، درخواست را دریافت می کند. وقتی چند نفر انجام میدهند، Anthropic اگر یکی از آنها باشد، آن را دریافت میکند، و در غیر این صورت، ارائهدهندهای که ابتدا به آن متصل شدهاید، آن را دریافت میکند و بقیه بهعنوان اهداف شکستخورده ( [چگونه یک شناسه مدل برهنه ارائهدهنده خود را انتخاب میکند](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ) دریافت میکند. اتصالات ایجاد شده در همان میلی ثانیه ترتیب کاتالوگ را حفظ می کنند.
 
 **"حالت خودکار ... این جلسه واجد شرایط نیست" (صورتحساب درخواستهای طبقهبندیکننده)** — در حالت خودکار کد Claude از سرور میخواهد تا اقدامات داخل درخواستهای مدل خود را بررسی کند ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). که به مقدار `anthropic-beta` `dangerous-tool-use-2026-09-03` و فیلد بدنه `safeguards` نیاز دارد تا به Anthropic به عنوان یک جفت برسد و `safeguard_results` به اضافه ابزار بالادستی استفاده کنید IDs بدون تغییر برگردد. OmniRoute این کار را زمانی انجام میدهد که درخواست به ارائهدهنده `claude` بومی یا به یک گره `anthropic-compatible-*` هدایت میشود، جریان یا نه (نگهبان رگرسیون: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). سایر اهداف نمیتوانند بازبینی را برگردانند، بنابراین کد Claude به درخواستهای طبقهبندیکننده خودش برمیگردد و اعلان را نشان میدهد:
 
 - یک مدل در ارائهدهنده غیر آنتروپیک، یا ترکیبی که روی یکی قرار میگیرد.
 - یک گره رله سازگار با Claude-Code (`anthropic-compatible-cc-*`)، که بدنه درخواست را بازسازی می کند و `safeguards` حمل نمی کند.
-- یک OmniRoute قدیمیتر که مربوط به بتای مجاز است، یا یک نسخه کد Claude زیر نسخهای که صفحه Anthropic برای جلسات دروازه فهرست میکند.
+- یک OmniRoute قدیمی که مربوط به بتای مجاز است، یا یک نسخه کد Claude زیر نسخهای که صفحه Anthropic برای جلسات دروازه فهرست میکند.
 
-`/status` در کد Claude اجرا کنید: the** سرور حالت خودکار** در حالی که بررسی سرور فعال است، ردیف `Enabled` را می خواند. اینکه آیا این درخواست ها صورتحساب می شوند یا خیر توسط Anthropic تصمیم می گیرد نه توسط OmniRoute.
+`/status` در کد Claude اجرا کنید: the** سرور حالت خودکار** در حالی که بررسی سرور فعال است، ردیف `Enabled` را می خواند. اینکه آیا آن درخواست ها صورتحساب می شوند یا خیر توسط Anthropic تصمیم می گیرد نه توسط OmniRoute.
 
 **خطاهای احراز هویت** — نمایه هیچ نشانه ای ندارد. از `omniroute launch --profile` استفاده کنید (آن را تزریق می کند) یا `ANTHROPIC_AUTH_TOKEN` را صادر کنید.
 

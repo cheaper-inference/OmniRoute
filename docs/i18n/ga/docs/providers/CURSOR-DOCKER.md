@@ -84,16 +84,9 @@ De ghnáth áirítear i bhfuinneoga **Iomlán**, **Uathoibríoch + Composer**, a
 tá cuma fholamh ar na teorainneacha, rith **Logáil isteach le Cursor** arís nó ath-iompórtáil na comharthaí (ní
 theastaíonn iompórtáil IDE amháin a thuilleadh).
 
-## Sealanna folmha / úsáid ídithe
+## Casadh folamh / as úsáid
 
-Nuair a ghlacann Cursor le Rith ach nach bhfilleann sé téacs cúntóra ar bith (rud a tharlaíonn go minic nuair atá úsáid
-phréimhe ídithe), taispeánann OmniRoute **429** inghníomhaithe (leideanna cuóta) nó
-**502** le treoir — ní hamháin “D’fhill an soláthraí inneachar folamh”. Aicmítear teipeanna
-sruthaithe amhail `not_found: AI Model Not Found` (fuinneog úsáide ídithe) mar
-**teorainn ráta Cursor / úsáid sáraithe** agus coinnítear an teachtaireacht sin tríd an
-bpíblíne SSE (ní fhorscríobhann an chosaint chomhroinnte ar shruth folamh earráid atá
-astaithe cheana féin). Seiceáil Teorainneacha Soláthraí, bain triail as múnla **`auto`**, nó ardaigh
-teorainneacha phlean Cursor.
+Nuair a ghlacann Cursor le Rith ach nach seolann sé téacs cúnta ar ais (go hiondúil nuair a bhíonn úsáid préimhe ídithe, nó nuair nach mbíonn an tsamhail san áireamh sa phlean), cuireann OmniRoute dromchla inghníomhaithe** 429** (cuótaí cuóta) nó a** 404** le treoir — ní lom “d'fhill an soláthraí ábhar folamh”. Déantar an 404 a scóip don nasc agus don mhúnla sin (frithdhúnadh múnla gairid), agus mar sin coinníonn samhlacha eile Cursor ródú agus ní thuislítear an soláthróir scoradán. Aicmítear teipeanna sruthaithe mar `not_found: AI Model Not Found` (fuinneog úsáide ídithe) mar** teorainn ráta Cursor / sáraithe úsáide** agus coinnigh an teachtaireacht sin tríd an bpíblíne SSE (ní fhorscríobhann an garda sruth folamh roinnte earráid a astaítear cheana féin). Seiceáil Teorainneacha Soláthraí, bain triail as samhail**`auto`** , nó teorainneacha plean Cursor a ardú.
 
 ## Leagan cliaint (gan chomhéadan grafach)
 

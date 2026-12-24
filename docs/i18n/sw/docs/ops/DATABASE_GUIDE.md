@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Usimbaji Fiche wa Data Iliyohifadhiwa
+## Usimbaji fiche katika Mapumziko
 
-Sehemu nyeti (funguo za API, tokeni za OAuth, mifuatano ya muunganisho) husimbwa kwa njia fiche wakati zimehifadhiwa kwa kutumia **AES-256-GCM**.
+Sehemu nyeti (funguo za API, tokeni OAuth, kamba za muunganisho) husimbwa kwa njia fiche wakati wa mapumziko kwa kutumia**AES-256-GCM** .
 
 ### Jinsi Inavyofanya Kazi
 
 ```ts
-// src/lib/db/encryption.ts (imerahisishwa)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Mahali Inapotumika
+### Ambapo Inatumika
 
-- `provider_connections.api_key` — imesimbwa kwa njia fiche katika kiwango cha programu
-- `provider_connections.access_token`, `refresh_token`, `id_token` — zimesimbwa kwa njia fiche katika kiwango cha programu
-- Maingizo ya `key_value` yenye `namespace = "secrets"` — yamesimbwa kwa njia fiche katika kiwango cha programu
-- `proxy_registry.auth` — imesimbwa kwa njia fiche katika kiwango cha programu (ikiwa ipo)
+- `provider_connections.api_key` — iliyosimbwa kwa njia fiche katika kiwango cha programu
+- `provider_connections.access_token`, `refresh_token`, `id_token` — iliyosimbwa kwa kiwango cha programu
+- `key_value` maingizo na `namespace = "secrets"` — yaliyosimbwa kwa kiwango cha programu
+- `proxy_registry.password` — iliyosimbwa kwa njia fiche katika kiwango cha programu
+- `webhooks.secret` — iliyosimbwa kwa kiwango cha maombi (ufunguo ambao saini ya wavuti imetengenezwa nao)
 
-### Ufunguo wa Usimbaji Fiche
+Nywila za seva mbadala na siri za webhook husimbwa kwa njia fiche zinapohifadhiwa kwa seti `STORAGE_ENCRYPTION_KEY`. Safu mlalo zilizohifadhiwa kabla ya ufunguo kuwekwa haziandikwi tena wakati wa kuanza: hukaa maandishi wazi hadi zitakapohaririwa na kuhifadhiwa tena, na zinaendelea kufanya kazi kwa sasa. Ili kusimba safu mlalo ya zamani kwa njia fiche, fungua seva mbadala au webhook kwenye dashibodi na uihifadhi tena.
 
-Ufunguo wa usimbaji fiche hutokana na **kaulisiri** (iliyowekwa kupitia kigezo cha mazingira cha `STORAGE_ENCRYPTION_KEY`) na **salt** (iliyohifadhiwa katika hifadhidata). Vyote viwili vinahitajika ili kusimbua data.
+### Ufunguo wa Usimbaji
+
+Kitufe cha usimbaji fiche kinatokana na a** neno la siri** (iliyowekwa kupitia `STORAGE_ENCRYPTION_KEY` env var) na a** chumvi** (imehifadhiwa katika DB). Zote mbili zinahitajika kusimbua data.
 
 ```bash
-# Tengeneza kaulisiri salama
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Weka katika .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Muhimu sana**: Kupoteza ufunguo wa usimbaji fiche kunamaanisha kupoteza uwezo wa kufikia data yote iliyosimbwa kwa njia fiche. **Hifadhi nakala ya ufunguo kando na hifadhidata**.
+> **Muhimu** : Kupoteza ufunguo wa usimbaji humaanisha kupoteza ufikiaji wa data yote iliyosimbwa.** Hifadhi nakala rudufu ya ufunguo tofauti na hifadhidata** .
 
-### Vitu Ambavyo HAVIJASIMBWA kwa Njia Fiche
+### Nini NOT Imesimbwa
 
-Kwa sababu za utendaji, yafuatayo huhifadhiwa kama maandishi wazi:
+Kwa sababu za utendaji, zifuatazo zimehifadhiwa katika maandishi wazi:
 
-- Majina ya kuonyesha ya watoa huduma
-- Ufafanuzi wa modeli (tayari ni wa umma)
+- Majina ya maonyesho ya mtoaji
+- Ufafanuzi wa mifano (tayari iko wazi)
 - Kanuni za uelekezaji
-- Rekodi za matumizi (hazina PII)
+- Rekodi za matumizi (hakuna PII)
 
 ---
 

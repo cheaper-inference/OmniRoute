@@ -1,1 +1,0 @@
-- **fix(usage):** Keep the full prompt total when translating streams to Claude, so call logs and usage history no longer record only the uncached part of cached turns ([#21862](https://github.com/cheaper-inference/OmniRoute/pull/21862)) — thanks @jjxyxsjr

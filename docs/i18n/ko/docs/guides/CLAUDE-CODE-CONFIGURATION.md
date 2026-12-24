@@ -131,33 +131,33 @@ Claude Code에서 이 중 하나를 선택하면, OmniRoute는 라우팅 전에 
 
 ## 대시보드의 온보딩 블록
 
-Claude 도구 카드(**대시보드 → CLI 코드**)는 검색 별칭 정보 버튼 옆에 이 인스턴스에 해당하는 정확한 `settings.json` 조각을 복사 버튼과 함께 표시합니다.
+Claude 도구 카드(** 대시보드 → CLI 코드** )는 복사 버튼과 함께 검색 별칭 정보 버튼 옆에 이 인스턴스에 대한 정확한 `settings.json` 조각을 렌더링합니다.
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<사용자 OmniRoute>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<사용자 OmniRoute API 키>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-기본 URL은 카드에서 확인된 값(직접 입력한 사용자 지정 재정의 포함)이며, 이미 정규화되어 있습니다. 즉, `/v1` 접미사와 후행 슬래시가 없습니다. **키는 절대 표시되지 않습니다**. 이 블록은 자리표시자를 제공하므로 스크린샷이나 붙여 넣은 코드 조각을 통해 키가 유출되지 않습니다. 자리표시자를 실제 키로 바꾸세요.
+기본 URL 는 카드에 의해 해결된 것이며(입력한 사용자 정의 재정의 포함), 이미 표준화된 — `/v1` 접미사 없음, 후행 슬래시 없음입니다.** 키는 렌더링되지 않습니다.** : 블록은 자리 표시자를 제공하므로 스크린샷이나 붙여넣은 스니펫이 유출될 수 없습니다. 그 위에 키를 붙여넣으세요.
 
-실제 컨텍스트 창이 200K가 아닌 모델의 경우 동일한 `env` 블록 아래에 `CLAUDE_CODE_AUTO_COMPACT_WINDOW`를 추가하세요. Claude Code는 인식하지 못하는 모든 id에 대해 200K라고 가정하므로, 그렇지 않으면 자동 압축이 잘못된 시점에 실행됩니다(이전 섹션의 경고 참조). 코드 조각 빌더도 이 값을 허용하므로, 대상 모델의 창 크기를 아는 호출자는 이를 직접 출력할 수 있습니다.
+실제 컨텍스트 창이 200K가 아닌 모델에 대해 동일한 `env` 블록 아래에 `CLAUDE_CODE_AUTO_COMPACT_WINDOW` 추가합니다. — Claude 코드는 인식하지 못하는 모든 ID에 대해 200K를 가정하므로 그렇지 않으면 자동 압축이 잘못된 지점에서 실행됩니다(이전 섹션의 경고 참조). 블록이 자동으로 작성하도록 하려면 다음을 입력하세요.** 자동 압축 창(토큰, 선택 사항)** 0 이상의 정수로; 그러면 복사된 조각에 변수가 포함됩니다. 필드는 비어 있는 상태로 시작하며 숫자만 사용합니다. 0은 플래그가 지정되어 스니펫에서 제외됩니다.
 
-출처: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet`(단위 테스트를 거친 순수 빌더), `ClaudeGatewayOnboardingBlock`에서 렌더링됩니다.
+출처: `ClaudeGatewayOnboardingBlock` 에 의해 렌더링된 `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (순수 빌더, 단위 테스트됨).
 
-### 계정 하나 고정하기(선택 사항)
+### 하나의 계정 고정(선택 사항)
 
-모든 Claude Code 요청을 하나의 특정 제공자 계정을 통해 전송하려면 동일한 `env` 블록에서 `ANTHROPIC_CUSTOM_HEADERS`를 통해 `x-omniroute-connection` 헤더를 추가하세요.
+하나의 특정 공급자 계정을 통해 모든 Claude 코드 요청을 보내려면 동일한 `env` 블록에서 `ANTHROPIC_CUSTOM_HEADERS` 통해 `x-omniroute-connection` 헤더를 추가하십시오.
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-제공자 페이지의 연결 행에 있는 `xxxxxxxx…` 칩에서 id를 복사하세요. 고정은 단일 모델 id(`provider/model`)에만 적용되며, 콤보에는 적용되지 않습니다. 정확한 폴백 동작은 [요청별 계정 고정](../reference/API_REFERENCE.md#account-pinning-per-request)을 참조하세요.
+공급자 페이지의 연결 행에 있는 `xxxxxxxx…` 칩에서 ID를 복사합니다. 핀은 콤보가 아닌 단일 모델 ID(`provider/model`)에만 적용됩니다. 정확한 대체 동작은 [요청당 계정 고정을](../reference/API_REFERENCE.md#account-pinning-per-request) 참조하세요.
 
 ---
 
@@ -248,11 +248,17 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## 문제 해결
 
+### Anthropic 에 의해 거부된 지연된 도구 정의
+
+전체 도구 정의를 전달하는 대화 중간 `tool_addition` Anthropic 의 `inline-tools-2026-09-15` beta가 필요합니다. OmniRoute 해당 블록을 공식 Anthropic 메시지 엔드포인트로 보내면 운영자가 다른 베타 토큰을 구성하는 경우에도 최종 요청에 필요한 베타를 유지합니다. 이는 Anthropic 의 공식 엔드포인트를 직접 가리키는 호환 연결에도 적용됩니다. 요청에 이미 선언된 도구에 대한 참조는 클라이언트 협상 `mid-conversation-tool-changes-2026-07-01` 베타를 대신 유지할 수 있으며, OmniRoute 공식 Anthropic 메시지 엔드포인트에만 전달합니다.
+
+타사 Anthropic 호환 엔드포인트의 경우 OmniRoute `mid-conversation-tool-changes-2026-07-01` 제외하고 지원되는 클라이언트 협상 베타를 전달하고 요청에서 인라인 도구 지원을 추론하지 않습니다. 가용성 및 지원되는 형식은 [Anthropic 의 대화 중 도구 변경 가이드를](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) 참조하세요.
+
 **Claude 코드는 게이트웨이를 무시합니다** — `ANTHROPIC_BASE_URL` 가지고 있는지 확인합니다** 아니 `/v1`** 그리고 `claude` 다시 시작하세요(env는 시작 시 한 번 읽혀집니다). `omniroute launch` 이를 처리합니다.
 
 **`/model` 선택기가 비어 있거나 게이트웨이 모델이 누락되었습니다.** — Claude 코드 v2.1.219 + 및 `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` 필요합니다. `claude*` / `anthropic*` 모델 IDs 만 선택기에 나타납니다. `ANTHROPIC_MODEL=<id>` 사용하여 다른 모델을 강제합니다(이것이 프로필의 역할입니다).
 
-**`400 Ambiguous model 'claude-…'`** — Claude 코드는 항상 전송됩니다.** 접두어가 없는** 모델 IDs (예: `claude-opus-4-8`)이므로 Claude 코드(`cc/…`) 및 Claude (`claude/…`) 공급자가 모두 연결되면 기본 ID는 두 경로와 일치하고 OmniRoute 추측을 거부합니다. 어느 쪽이든 문제를 해결하세요. 접두사가 붙은 ID를 `ANTHROPIC_MODEL=cc/claude-opus-4-8` 로 고정하거나 활성화하세요.** 접두사가 없는 Claude 모델에는 Claude 코드를 선호합니다.** — Claude 공급자 페이지의 토글 또는 `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (기본값은 꺼짐, [환경](../reference/ENVIRONMENT.md) 참조) — 는 대신 베어 `claude-*` IDs Claude 코드로 라우팅합니다. 명시적인 공급자 접두사는 항상 승리합니다.
+**`400 Ambiguous model 'claude-…'`** — Claude 코드는 항상 전송됩니다.** 접두어가 없는** 모델 IDs (예: `claude-opus-4-8`)이므로 Claude 코드(`cc/…`) 및 Claude (`claude/…`) 공급자가 모두 연결되면 기본 ID는 두 경로와 일치하고 OmniRoute 추측을 거부합니다. 어느 쪽이든 문제를 해결하세요. 접두사가 붙은 ID를 `ANTHROPIC_MODEL=cc/claude-opus-4-8` 로 고정하거나 켜세요.**Claude 코드 기본값** — Claude 코드 제공자 페이지의 토글 또는 `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (기본값은 꺼짐, [환경](../reference/ENVIRONMENT.md) 참조) 대신 베어 `claude-*` IDs Claude 코드로 라우팅하는 —. 명시적인 공급자 접두사는 항상 승리합니다. 둘 다 연결되지 않은 경우 `claude-sonnet-4-6` 와 같이 하이픈으로 연결된 ID는 점으로 구분된 다른 공급자 목록(`claude-sonnet-4.6`)과도 일치합니다. 이를 제공하는 하나의 활성 공급자가 요청을 받습니다. 여러 명이 수행할 때 Anthropic 그 중 하나인 경우 이를 가져오고, 그렇지 않으면 먼저 연결한 공급자가 이를 가져오고 다른 공급자는 장애 조치 대상으로 사용합니다( [기본 모델 ID가 해당 공급자를 선택하는 방법](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). 동일한 밀리초 내에 생성된 연결은 카탈로그 순서를 유지합니다.
 
 **"자동 모드… 이 세션은 자격이 없습니다."(분류자 요청이 청구됨)** 자동 모드의 — Claude 코드는 서버에게 자체 모델 요청 내의 작업을 검토하도록 요청합니다( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Anthropic 에 한 쌍으로 도달하려면 `anthropic-beta` 값 `dangerous-tool-use-2026-09-03` 와 `safeguards` 본문 필드가 필요하며, `safeguard_results` 와 업스트림 도구를 사용하여 IDs 변경 없이 다시 사용해야 합니다. OmniRoute 요청이 스트리밍 여부에 관계없이 기본 `claude` 공급자 또는 `anthropic-compatible-*` 노드로 라우팅될 때 이 작업을 수행합니다(회귀 보호: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). 다른 대상은 리뷰를 반환할 수 없으므로 Claude Code는 자체 분류자 요청으로 대체되고 다음 알림을 표시합니다.
 

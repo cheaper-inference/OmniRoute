@@ -88,17 +88,9 @@ Jendela biasanya mencakup **Total**, **Otomatis + Composer**, dan **API**. Jika
 batas tampak kosong, jalankan ulang **Masuk dengan Cursor** atau impor ulang
 token (impor IDE saja tidak lagi diperlukan).
 
-## Respons kosong / penggunaan habis
+## Ternyata kosong / habis dipakai
 
-Ketika Cursor menerima sebuah Run tetapi tidak mengembalikan teks asisten
-(umum terjadi ketika penggunaan premium habis), OmniRoute menampilkan **429**
-yang dapat ditindaklanjuti (petunjuk kuota) atau **502** beserta panduan —
-bukan sekadar “Penyedia mengembalikan konten kosong”. Kegagalan streaming
-seperti `not_found: AI Model Not Found` (jendela penggunaan habis)
-diklasifikasikan sebagai **batas laju Cursor / penggunaan terlampaui** dan
-mempertahankan pesan tersebut melalui pipeline SSE (pelindung stream kosong
-bersama tidak menimpa galat yang telah dipancarkan). Periksa Batas Penyedia,
-coba model **`auto`**, atau naikkan batas paket Cursor.
+Ketika Cursor menerima Jalankan tetapi tidak mengembalikan teks asisten (umumnya terjadi ketika penggunaan premium habis, atau paket tidak menyertakan model), OmniRoute memunculkan tindakan yang dapat ditindaklanjuti** 429** (isyarat kuota) atau a** 404** dengan panduan — bukan sekadar "Penyedia mengembalikan konten kosong". 404 tercakup dalam koneksi dan model tersebut (penguncian model pendek), sehingga model Cursor lainnya tetap melakukan perutean dan pemutus sirkuit penyedia tidak tersandung. Kegagalan streaming seperti `not_found: AI Model Not Found` (jendela penggunaan habis) diklasifikasikan sebagai** batas tarif Cursor / penggunaan terlampaui** dan menyimpan pesan itu melalui pipa SSE (penjaga aliran kosong bersama tidak menimpa kesalahan yang sudah terjadi). Periksa Batas Penyedia, coba model**`auto`** , atau naikkan batas paket Cursor.
 
 ## Versi klien (headless)
 

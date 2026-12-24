@@ -1,1 +1,0 @@
-- **fix(services):** The installer for CLIProxyAPI and sing-box now caps the metadata it reads from a downloaded `.tar.gz` and checks every name an archive member declares, not only the one with the highest precedence ([#23789](https://github.com/cheaper-inference/OmniRoute/pull/23789)).

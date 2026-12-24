@@ -8,7 +8,7 @@
 
 OmniRoute mendedahkan rangka kerja Kemahiran yang boleh diperluaskan yang membolehkan model bahasa (dan pengendali) menyusun keupayaan boleh guna semula — daripada pembacaan sistem fail dan permintaan HTTP kepada pelaksanaan kod kotak pasir dan kemahiran pasaran yang dipilih susun.
 
-Kemahiran ialah unit kerja yang ditakrifkan dengan skema dan versi. OmniRoute boleh menyuntik kemahiran sebagai definisi alat ke dalam permintaan keluar, memintas panggilan alat yang datang semula daripada model, menjalankan pengendali yang sepadan dan menyuapkan kembali hasilnya kepada model supaya perbualan dapat diteruskan. Model tidak pernah melihat pelaksanaan — hanya antara muka alat.
+Kemahiran ialah unit kerja yang ditakrifkan dengan skema dan versi. OmniRoute boleh menyuntik kemahiran sebagai definisi alat ke dalam permintaan keluar, memintas panggilan alat yang datang semula daripada model, menjalankan pengendali yang sepadan dan, pada permintaan bukan penstriman dengan gelung alat milik pelayan dihidupkan, suapkan hasilnya kembali kepada model supaya perbualan boleh diteruskan (lihat [Penstriman dan Gelung Alat Milik Pelayan](#streaming-and-the-server-owned-tool-loop) ). Model tidak pernah melihat pelaksanaan — hanya antara muka alat.
 
 ---
 
@@ -38,35 +38,36 @@ Untuk katalog Kemahiran Ejen, penjana, alat MCP dan kemahiran A2A, lihat [docs/f
 
 ### Sumber Kemahiran
 
-Tiga sumber kemahiran wujud bersama-sama dalam pendaftaran yang sama:
+Tiga sumber kemahiran wujud bersama dalam daftar yang sama:
 
-1. **Kemahiran terbina dalam** (`src/lib/skills/builtins.ts`) — disertakan bersama OmniRoute. Merangkumi kes penggunaan umum:
-   - `file_read`, `file_write` — ruang kerja kotak pasir bagi setiap kunci API di bawah `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — HTTP keluar melalui `safeOutboundFetch` dengan `guard: "public-only"`
-   - `web_search` — penyedia carian boleh pasang dengan cache (`executeWebSearch`)
-   - `eval_code` — pelaksanaan `node` atau `python` dalam kotak pasir Docker
-   - `execute_command` — perintah shell dalam kotak pasir Docker
-   - `browser` — perancah berasaskan Playwright, dinyahdayakan secara lalai (`builtin/browser.ts`)
-2. **SkillsMP** (Pasaran OmniRoute) — diambil daripada `https://skillsmp.com/api/v1/skills/search`. Memerlukan `skillsmpApiKey` dalam Tetapan.
-3. **SkillsSH** (katalog komuniti `skills.sh`) — diambil daripada `https://skills.sh/api/search`. Tiada pengesahan diperlukan; kandungan SKILL.md ditarik daripada fail mentah GitHub.
+1. **Kemahiran terbina dalam** (`src/lib/skills/builtins.ts`) — dihantar dengan OmniRoute. Merangkumi kes biasa:
+   - `file_read`, `file_write` — setiap ruang kerja kotak pasir kunci API di bawah `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — keluar HTTP melalui `safeOutboundFetch` dengan `guard: "public-only"`
+   - pembekal carian boleh pasang `web_search` — dengan caching (`executeWebSearch`)
+   - `eval_code` — `node` atau `python` kotak pasir Docker
+   - `execute_command` — Perintah shell kotak pasir Docker
+2. **SkillsMP** (Pasaran OmniRoute ) — diambil daripada `https://skillsmp.com/api/v1/skills/search`. Memerlukan `skillsmpApiKey` dalam Tetapan.
+3. **SkillsSH** ( katalog komuniti `skills.sh` ) — diambil daripada `https://skills.sh/api/search`. Tiada pengesahan diperlukan; kandungan SKILL.md ditarik dari GitHub mentah.
 
-Satu "penyedia aktif" mengawal katalog yang digunakan oleh papan pemuka untuk pemasangan (`src/lib/skills/providerSettings.ts`). Tukarkannya di bawah **Tetapan → Memori & Kemahiran**. Lalai: `skillsmp`.
+Satu "pembekal aktif" mengawal katalog yang dipasang oleh papan pemuka dari (`src/lib/skills/providerSettings.ts`). Tukar di bawah** Tetapan → Memori & Kemahiran** . Lalai: `skillsmp`.
 
 ### Identiti Kemahiran
 
-Kemahiran dikunci mengikut `name@version` dalam pendaftaran dalam memori (`src/lib/skills/registry.ts`). Versi mestilah semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` memahami kekangan `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, dan padanan tepat.
+Kemahiran dikunci oleh `name@version` dalam registri dalam memori (`src/lib/skills/registry.ts`). Versi mestilah semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` memahami `^`, `~`, `>`, `>=`, `<`, `<=`, `==` dan kekangan padanan tepat.
 
 ### Mod Kemahiran
 
-Setiap kemahiran mempunyai mod masa jalan yang mengawal masa ia disuntik:
+Setiap kemahiran mempunyai mod masa jalan yang mengawal apabila ia disuntik:
 
-| Mod    | Tingkah laku                                                                                |
-| ------ | ------------------------------------------------------------------------------------------- |
-| `on`   | Sentiasa disuntik sebagai takrif alat                                                       |
-| `off`  | Tidak pernah disuntik dan tidak boleh dilaksanakan                                          |
-| `auto` | Dinilai berdasarkan permintaan masuk; disuntik hanya jika skor ≥ `AUTO_MIN_SCORE` (lalai 3) |
+| Mod    | Tingkah laku                                                                             |
+| ------ | ---------------------------------------------------------------------------------------- |
+| `on`   | Sentiasa disuntik sebagai definisi alat                                                  |
+| `off`  | Tidak pernah disuntik, tidak boleh dilaksanakan                                          |
+| `auto` | Dinilai terhadap permintaan masuk; disuntik hanya jika skor ≥ `AUTO_MIN_SCORE` (lalai 3) |
 
-`auto` ialah nilai lalai untuk kemahiran yang dipasang daripada pasaran. `enabled=true` dan `mode="off"` bersama-sama bermaksud "didaftarkan tetapi tidak aktif" — menogol `enabled` melalui lajur legasi turut mengubah `mode` supaya laluan kod lama kekal konsisten (`src/app/api/skills/[id]/route.ts`).
+`auto` ialah lalai untuk kemahiran yang dipasang di pasaran. `enabled=true` dan `mode="off"` bersama-sama bermaksud "berdaftar tetapi tidak aktif" — menogol `enabled` melalui lajur warisan juga menimpa `mode` supaya laluan kod yang lebih lama kekal konsisten (`src/app/api/skills/[id]/route.ts`).
+
+Kemahiran hanya disuntik ke dalam permintaan yang OmniRoute berjalan tanpa penstriman, jadi permintaan dengan `"stream": true` biasanya tidak mendapat apa-apa, dalam apa jua mod. Lihat [Penstriman dan Gelung Alat Milik Pelayan](#streaming-and-the-server-owned-tool-loop).
 
 ### Status (pelaksanaan)
 
@@ -84,11 +85,11 @@ enum SkillStatus {
 
 ### Cache Pendaftaran
 
-`SkillRegistry` ialah singleton dengan cache TTL 60 saat (`registry.ts:14`). `loadFromDatabase()` bersifat idempoten dan menyahpendua panggilan serentak melalui `pendingLoad`. Sebarang penulisan (`register`/`unregister`/`unregisterById`) mentaksahkan cache. Cari versi melalui `getSkillVersions(name)` dan `resolveVersion(name, constraint)`.
+`SkillRegistry` ialah singleton dengan cache TTL 60 saat (`registry.ts:14`). `loadFromDatabase()` adalah idempoten dan menghapuskan panggilan serentak melalui `pendingLoad`. Sebarang tulis (`register`/`unregister`/`unregisterById`) membatalkan cache. Cari versi melalui `getSkillVersions(name)` dan `resolveVersion(name, constraint)`.
 
-### Suntikan Peka Penyedia
+### Suntikan Penyedia-Sedar
 
-`injectSkills()` dalam `src/lib/skills/injection.ts` ialah titik masuk yang menukar kemahiran berdaftar kepada takrif alat khusus penyedia:
+`injectSkills()` dalam `src/lib/skills/injection.ts` ialah titik masuk yang menukar kemahiran berdaftar menjadi definisi alat khusus pembekal:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
@@ -96,32 +97,43 @@ enum SkillStatus {
 
 Nama alat dikodkan sebagai `name@version` supaya pengendali boleh memilih versi yang betul apabila model memanggilnya semula.
 
-### Penskoran AUTO
+### AUTO Pemarkahan
 
-Apabila `mode="auto"`, setiap kemahiran calon diberikan skor berdasarkan konteks permintaan (`scoreAutoSkill()` dalam `injection.ts`):
+Apabila `mode="auto"`, setiap kemahiran calon dijaringkan terhadap konteks permintaan (`scoreAutoSkill()` dalam `injection.ts`):
 
-| Isyarat                                                        | Mata            |
-| -------------------------------------------------------------- | --------------- |
-| Nama kemahiran muncul secara tepat dalam konteks               | +6              |
-| Setiap token nama sepadan dengan token konteks                 | +2              |
-| Setiap subrentetan tag sepadan dengan konteks                  | +3              |
-| Setiap token perihalan sepadan dengan konteks                  | +1              |
-| Sebab latar belakang sepadan dengan token nama                 | +2 setiap token |
-| Sebab latar belakang sepadan dengan tag                        | +2 setiap token |
-| Petunjuk penyedia dalam tag sepadan dengan penyedia permintaan | +2 / −2         |
+| isyarat                                                        | mata             |
+| -------------------------------------------------------------- | ---------------- |
+| Nama kemahiran muncul secara verbatim dalam konteks            | +6               |
+| Setiap token nama sepadan dengan token konteks                 | +2               |
+| Setiap subrentetan teg sepadan dengan konteks                  | +3               |
+| Setiap token penerangan sepadan dengan konteks                 | +1               |
+| Sebab latar belakang sepadan dengan token nama                 | + 2 setiap token |
+| Sebab latar belakang sepadan dengan teg                        | + 2 setiap token |
+| Petunjuk pembekal dalam teg sepadan dengan penyedia permintaan | +2 / −2          |
 
-`AUTO_MAX_SKILLS = 5` kemahiran teratas dengan `score >= AUTO_MIN_SCORE = 3` disuntik. Keputusan seri ditentukan mengikut `installCount` (menurun), kemudian nama mengikut abjad (`injection.ts:225-235`).
+Kemahiran `AUTO_MAX_SKILLS = 5` teratas dengan `score >= AUTO_MIN_SCORE = 3` disuntik. Ikatan diputuskan dengan `installCount` (desc), kemudian nama abjad (`injection.ts:225-235`).
 
-### Pemintasan Panggilan Alat
+### Pemintas Panggilan Alat
 
-`handleToolCallExecution()` dalam `src/lib/skills/interception.ts` dipanggil oleh pengendali sembang selepas perkhidmatan huluan mengembalikan respons yang memanggil alat:
+`handleToolCallExecution()` dalam `src/lib/skills/interception.ts` dipanggil oleh pengendali sembang selepas huluan mengembalikan respons panggilan alat:
 
-1. `extractToolCalls()` membaca bentuk khusus penyedia (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Alias alat terbina dalam (cth. `omniroute_web_search` → `web_search`) diselesaikan terlebih dahulu. Pengendali terbina dalam dijalankan secara terus.
-3. Perkara lain dihalakan melalui `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Hasil disisipkan semula ke dalam respons — item `tool_results`, `function_call_output`, atau blok `tool_result` Anthropic, mengikut kesesuaian.
+1. `extractToolCalls()` membaca bentuk khusus pembekal (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Alias alat terbina dalam (cth `omniroute_web_search` → `web_search`) diselesaikan terlebih dahulu. Pengendali terbina dalam berjalan sebaris.
+3. Apa-apa laluan lain melalui `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Keputusan disambung semula ke dalam respons: tatasusunan `tool_results` pada Penyiapan Sembang, item `function_call_output` pada Respons API, dan blok teks pembantu biasa pada Anthropic Mesej, kerana Anthropic menerima sekatan `tool_result` hanya dalam mesej pengguna. Pengecualian ialah `omniroute_web_search`, yang menjadi pasangan `server_tool_use` + `web_search_tool_result`.
 
-`customSkillExecutionEnabled` dalam konteks pelaksanaan boleh ditetapkan kepada `false` untuk membenarkan hanya pemintasan terbina dalam (digunakan oleh laluan permintaan yang melumpuhkan pengendali takrifan pengguna secara eksplisit).
+`customSkillExecutionEnabled` dalam konteks pelaksanaan boleh ditetapkan kepada `false` untuk membenarkan hanya pemintasan terbina dalam (digunakan oleh laluan permintaan yang melumpuhkan pengendali yang ditentukan pengguna secara eksplisit).
+
+### Penstriman dan Gelung Alat Milik Pelayan
+
+Kemahiran dan alatan memori terbina dalam hanya disuntik ke dalam permintaan yang OmniRoute menjalankan bukan penstriman (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute memintas alat memanggil hanya pada laluan bukan penstriman, dan pelanggan penstriman menjalankan alatnya sendiri, jadi permintaan dengan `"stream": true` tidak mendapat alat yang disuntik dan tidak pernah diberikan alat yang tidak diisytiharkan. Pengecualian ialah klien API Responses penstriman atau klien Claude yang dihalakan ke Cursor, yang mengisytiharkan alat `web_search` OmniRoute menggantikan dengan sandarannya sendiri: OmniRoute menjalankan permintaan bukan penstriman dan memainkan semula jawapan akhir sebagai SSE (`open-sse/handlers/chatCore.ts`), jadi ia mengikut peraturan bukan penstriman di bawah. Ejen penstriman yang memerlukan kemahiran atau ingatan boleh memanggil mereka melalui MCP sebaliknya, dengan alat `omniroute_skills_*` (lihat [Alat MCP](#mcp-tools) ) dan alat `omniroute_memory_*`.
+
+Pada permintaan bukan penstriman, perkara yang berlaku selepas model memanggil kemahiran yang disuntik bergantung pada bendera ciri `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), yang dimatikan secara lalai:
+
+- **Tandakan dimatikan (lalai).** OmniRoute menjalankan kemahiran dan menambah hasil pada tindak balas, seperti yang diterangkan dalam [Pemintas Panggilan Alat](#tool-call-interception), tetapi ia tidak memanggil model sekali lagi, jadi model tidak pernah melihat hasilnya. Pada Selesai Sembang respons masih berakhir dengan panggilan alat model (`finish_reason: "tool_calls"`) dan membawa output dalam `tool_results`. Untuk meneruskan, pelanggan perlu menghantar semula keputusan itu sendiri.
+- **Benderakan dihidupkan.** Untuk Pelengkapan Sembang (`/v1/chat/completions`) dan Anthropic Mesej (`/v1/messages`), OmniRoute menghantar hasil kemahiran kembali kepada model dan mengembalikan jawapan model seterusnya (`src/lib/skills/serverOwnedToolLoop.ts`). Ia membuat paling banyak 3 panggilan susulan (`MAX_FOLLOW_UPS`) dalam belanjawan 120 saat (`LOOP_BUDGET_MS`). Gelung berhenti awal, dan respons membawa hasil kemahiran yang dikumpulkan setakat ini, apabila model juga memanggil alat yang diisytiharkan oleh pelanggan, apabila output alat mencapai had saiznya, atau apabila kiraan susulan atau belanjawan masa kehabisan.
+
+Gelung berjalan hanya untuk dua APIs tersebut. Ia tidak pernah dijalankan untuk permintaan penstriman atau untuk Respons API (`/v1/responses`), apa sahaja yang dinyatakan oleh bendera (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Menjalankannya pada permintaan penstriman dijejaki dalam [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ Imej lalai yang dibenarkan: `alpine:3.20`, `node:22-alpine`, `python:3.12-alpine
 
 ---
 
-## Pelaksana Hibrid (pratonton)
-
-`src/lib/skills/hybrid.ts` mentakrifkan `HybridExecutor` yang memilih antara pelaksanaan `direct` (dalam proses) dan `sandbox` bagi setiap panggilan, dengan laluan percubaan semula `autoUpgrade` apabila berlaku ralat tamat masa/memori. Pelaksanaan `directExecutor` / `sandboxRunner` yang disambungkan ialah stub (`executeDirect`, `executeInSandbox` mengembalikan objek ruang letak) — anggap modul ini sebagai kontrak yang masih dalam pembangunan. Pelaksanaan sebenar masih melalui `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Storan
 
 Skema berada dalam dua migrasi:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Rentetan `handlerCode` ialah a** carian nama pengendali** — bukan kod boleh laku. Pelaksana memetakannya melalui `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Pemasangan Marketplace menyimpan teks SKILL.md dalam medan ini sebagai dokumentasi dan pelaksanaan laluan melalui panggilan alat yang dijana model. Sumber yang dibekalkan pengguna sewenang-wenangnya tidak dinilai.
+Rentetan `handlerCode` ialah a** carian nama pengendali** — bukan kod boleh laku. Pelaksana memetakannya melalui `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Pemasangan Marketplace menyimpan teks `SKILL.md` dalam medan ini sebaliknya: apabila model memanggil alat sedemikian, OmniRoute mengembalikan teks tersebut sebagai hasil alat, sehingga 32,000 aksara dan dengan notis apabila ia dipotong. Sumber yang dibekalkan pengguna sewenang-wenangnya tidak dinilai dan tiada kod daripada pasaran dilaksanakan.
 
 ---
 
@@ -257,20 +263,14 @@ Lihat [MCP-SERVER.md](./MCP-SERVER.md) untuk persediaan pengangkutan dan penetap
 
 ---
 
-## Penyepaduan A2A
-
-`src/lib/skills/a2a.ts` mengeksport pemerihal kemahiran A2A `memory_aware_routing` dan pembantu `registerA2ASkill(registry)`. Kemahiran A2A tersuai ditempatkan dalam `src/lib/a2a/skills/` dan dihantar melalui `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Lihat [A2A-SERVER.md](./A2A-SERVER.md) untuk kitaran hayat tugas yang lengkap.
-
----
-
 ## Menambah Kemahiran Terbina Dalam Baharu
 
-1. **Takrifkan pengendali** dalam `src/lib/skills/builtins.ts` (atau fail setara di bawah `src/lib/skills/builtin/`). Tandatangan: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Laluan kod berkotak pasir?** Panggil `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Gunakan `normalizeImage()` terhadap senarai yang dibenarkan.
-3. **Laluan sistem fail?** Sentiasa lalukan melalui `resolveWorkspacePath(input, context)` sebelum mengakses cakera.
+1. **Tentukan pengendali** dalam `src/lib/skills/builtins.ts`. Tandatangan: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Laluan kod kotak pasir?** Panggil `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Gunakan `normalizeImage()` terhadap senarai yang dibenarkan.
+3. **Laluan sistem fail?** Sentiasa melalui `resolveWorkspacePath(input, context)` sebelum menyentuh cakera.
 4. **Panggilan rangkaian?** Gunakan `safeOutboundFetch` dengan `guard: "public-only"`; bersihkan pengepala melalui `sanitizeHeaders()`.
-5. **Daftarkan** dengan menambahkan entri pada `builtinSkills` (atau memanggil gaya `registerBrowserSkill(executor)` semasa permulaan).
-6. **Sambungkan alias alat terbina dalam** (pilihan) dalam `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) jika model huluan mengeluarkan nama yang berbeza.
+5. **Daftar** dengan menambah entri pada `builtinSkills`.
+6. **Alias alat terbina dalam wayar** (pilihan) dalam `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) jika model huluan mengeluarkan nama yang berbeza.
 7. **Ujian** dalam `src/lib/skills/__tests__/` (Vitest).
 
 ---
@@ -297,93 +297,89 @@ Lihat [MCP-SERVER.md](./MCP-SERVER.md) untuk persediaan pengangkutan dan penetap
 
 ---
 
-## Kitaran Hayat Pelaksanaan (v3.8.16+)
+## Kitaran Hayat Pelaksanaan (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) ialah **singleton** yang mengurus setiap pemanggilan kemahiran. Memahami kitaran hayatnya amat penting untuk menyahpepijat tamat masa, percubaan semula dan keadaan pelaksanaan.
+`SkillExecutor` (`src/lib/skills/executor.ts`) ialah a** bujang** yang menguruskan setiap doa kemahiran. Memahami kitaran hayatnya adalah penting untuk menyahpepijat tamat masa, percubaan semula dan keadaan pelaksanaan.
 
 ### Kitaran Hayat 5 Peringkat
 
 ```
-   execute() dipanggil
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← dibariskan, belum dimulakan (baris DB dicipta)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ mulakan pengendali
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← pengendali dipanggil dengan tamat masa
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (tiada laluan lain — dihentikan oleh induk)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Baris DB dikemas kini dengan status, output, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Konfigurasi Lalai
 
-| Tetapan      | Lalai         | Boleh dikonfigurasikan melalui       |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| Tetapan   | Lalai         | Boleh dikonfigurasikan melalui |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Penting**: Pelaksana ialah singleton — memanggil `setTimeout()` mempengaruhi semua pemanggilan seterusnya secara global. Tamat masa bagi setiap kemahiran tidak disokong pada masa ini; jika anda memerlukan tamat masa yang berbeza bagi setiap kemahiran, hantar proses yang berasingan atau cabangkan pelaksana.
+> **penting** : Pelaksana ialah — tunggal yang memanggil `setTimeout()` mempengaruhi semua seruan berikutnya di seluruh dunia. Tamat masa setiap kemahiran tidak disokong pada masa ini; jika anda memerlukan tamat masa yang berbeza bagi setiap kemahiran, serahkan proses berasingan atau garpu pelaksana.
 
 ### Nilai Status
 
-Daripada `src/lib/skills/types.ts`:
+daripada `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Dibariskan, belum dimulakan
-  RUNNING = "running", // Pengendali dipanggil
-  SUCCESS = "success", // Pengendali mengembalikan output yang sah
-  ERROR = "error", // Pengendali melontarkan pengecualian
-  TIMEOUT = "timeout", // Melebihi tamat masa pelaksana
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Nota**: Status `TIMEOUT` ditakrifkan dalam enum tetapi **sebenarnya tidak ditulis ke DB** oleh pelaksanaan pelaksana semasa — tamat masa muncul sebagai `ERROR` dengan mesej `"Skill execution timed out"`. Enum status tersebut dikhaskan untuk kegunaan masa hadapan.
+> **Nota** : Status `TIMEOUT` ditakrifkan dalam enum tetapi ialah** sebenarnya tidak ditulis kepada DB** oleh pelaksanaan pelaksana semasa — tamat masa muncul sebagai `ERROR` dengan mesej `"Skill execution timed out"`. Status enum dikhaskan untuk kegunaan masa hadapan.
 
 ### Memeriksa Pelaksanaan
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Dapatkan pelaksanaan tertentu mengikut ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Senaraikan pelaksanaan terkini untuk kunci API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Kira jumlah pelaksanaan
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Tingkah Laku Percubaan Semula
+### Cuba semula Gelagat
 
-Tetapan `maxRetries` disimpan tetapi **tidak digunakan pada masa ini** oleh kaedah `execute()` milik pelaksana — kaedah tersebut hanya melakukan satu percubaan. Nilai `maxRetries` didedahkan untuk pelaksanaan masa hadapan dan untuk cangkuk yang mahu membacanya.
+Pelaksana tidak mencuba semula. Kaedah `execute()` membuat satu percubaan. `maxRetries` masih merupakan medan konfigurasi kemahiran (`SkillConfigSchema` dalam `src/lib/skills/schemas.ts`, lalai `3`), tetapi pelaksana tidak membacanya.
 
-Buat masa ini, percubaan semula mesti dilaksanakan dalam pengendali kemahiran itu sendiri. Kemahiran
-terbina dalam didaftarkan dengan pelaksana (cth. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` dalam `src/lib/skills/builtin/`); mana-mana pengendali
-yang anda daftarkan boleh membalut gelung percubaan semulanya sendiri:
+Buat masa ini, percubaan semula mesti dilaksanakan di dalam pengendali kemahiran itu sendiri. Kemahiran terbina dalam didaftarkan terhadap pelaksana (cth `registerBuiltinSkills(executor)`); mana-mana pengendali yang anda daftarkan boleh membungkus gelung cuba semula sendiri:
 
 ```ts
-// dalam pengendali kemahiran
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ dokumen ini; tiada ambang apungan gaya `0.6` dan tiada penskoran `registry.ts`.
 
 ---
 
-## Katalog Kemahiran Terbina Dalam
+## Katalog Kemahiran Terbina dalam
 
-OmniRoute disertakan dengan set kemahiran terbina dalam yang dipilih susun dalam `src/lib/skills/builtin/`. Antara yang paling lazim:
-
-### Kemahiran Automasi Pelayar
-
-Kemahiran pelayar (`src/lib/skills/builtin/browser.ts`) menyediakan automasi pelayar tanpa kepala melalui Playwright/Puppeteer. **Ia telah dilaksanakan tetapi tidak disertakan dalam katalog kemahiran lalai** — untuk menggunakannya, pasang pemalam sambungan pelayar secara berasingan.
-
-```ts
-// Aktifkan dalam konfigurasi anda
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Sentiasa perlukan pemanggilan eksplisit
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s untuk pemuatan halaman
-  maxRetries: 1,
-};
-```
+OmniRoute dihantar dengan set susun atur kemahiran terbina dalam (`src/lib/skills/builtins.ts`). Yang paling biasa:
 
 ### Kategori Terbina Dalam Lain
 
-| Kategori        | Kemahiran                                             | Mod    |
-| --------------- | ----------------------------------------------------- | ------ |
-| I/O Fail        | `file_read`, `file_write`                             | AUTO   |
-| HTTP            | `http_request`                                        | AUTO   |
-| Carian          | `web_search`                                          | AUTO   |
-| Pelaksanaan Kod | `eval_code` (JavaScript/Python dalam kotak pasir)     | HYBRID |
-| Sistem          | `execute_command` (pelaksanaan CLI dalam kotak pasir) | MANUAL |
+| kategori    | Kemahiran                                       | Mod    |
+| ----------- | ----------------------------------------------- | ------ |
+| Failkan I/O | `file_read`, `file_write`                       | AUTO   |
+| HTTP        | `http_request`                                  | AUTO   |
+| Cari        | `web_search`                                    | AUTO   |
+| Kod Exec    | `eval_code` ( JavaScript/Python kotak pasir )   | HYBRID |
+| Sistem      | `execute_command` (pelaksanaan CLI kotak pasir) | MANUAL |
 
-### Menambahkan Kemahiran Tersuai
+### Menambah Kemahiran Tersuai
 
-Lihat [SDK Pemalam & Penyepaduan Kemahiran](./PLUGIN_SDK.md) untuk mengetahui cara menambahkan kemahiran tersuai melalui sistem pemalam.
+Lihat [Plugin SDK & Integrasi Kemahiran](./PLUGIN_SDK.md) untuk cara menambah kemahiran tersuai melalui sistem pemalam.
 
 ---
 

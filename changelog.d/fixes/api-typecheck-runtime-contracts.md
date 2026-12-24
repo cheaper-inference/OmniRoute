@@ -1,1 +1,0 @@
-- **fix(api):** Resolve inherited API-route TypeScript diagnostics without weakening compiler settings.
