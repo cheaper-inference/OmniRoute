@@ -152,12 +152,23 @@ export function driveCursorH2(
       buf = buf.length === 0 ? Buffer.from(chunk) : Buffer.concat([buf, chunk]);
       void tryScan();
     };
-    const onEnd = () => {
+    // The h2 `end` event can arrive while tryScan still awaits gunzip of a frame it
+    // already received. Settling then would drop that frame, so `end` waits for the scan.
+    let endPending = false;
+    const settleOnEnd = () => {
       if (settled) return;
       settled = true;
       if (!ctx.endReason) ctx.endReason = "server_end";
       detachListeners();
       resolve();
+    };
+    const onEnd = () => {
+      if (settled) return;
+      if (scanning) {
+        endPending = true;
+        return;
+      }
+      settleOnEnd();
     };
     const onErr = (err: Error) => {
       if (settled) return;
@@ -311,6 +322,8 @@ export function driveCursorH2(
 
       if (!settled && hasCompleteFrame()) {
         void tryScan();
+      } else if (endPending) {
+        settleOnEnd();
       }
     };
 
