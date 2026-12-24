@@ -200,12 +200,12 @@ test("requires credentials before calling upstream", async (t) => {
 });
 
 test("rejects an invalid key with a public error that omits upstream details", async (t) => {
-  const canary = "olostep-unit-invalid-canary";
+  const canary = "unit-example-value-0000";
   const logs: string[] = [];
   const logger = (_tag: string, message: string) => logs.push(message);
   t.mock.method(globalThis, "fetch", async () =>
     Response.json(
-      { object: "error", code: "invalid_api_key", status: 401, detail: "Your API key is invalid." },
+      { object: "error", code: "invalid_api_key", detail: `Rejected Bearer ${canary}` },
       { status: 401 }
     )
   );
@@ -221,6 +221,7 @@ test("rejects an invalid key with a public error that omits upstream details", a
     status: 401,
     error: "Search provider olostep-search returned 401",
   });
+  assert.ok(logs.some((line) => line.includes("Bearer [REDACTED]")));
   assert.ok(!JSON.stringify({ result, logs }).includes(canary));
 });
 
@@ -342,6 +343,22 @@ test("empty content is a 502 and a timeout is a 504", async (t) => {
     throw err;
   });
   assert.equal((await fetchPage()).status, 504);
+});
+
+test("an error response whose body stalls until the timeout is a 504, not its own status", async (t) => {
+  const failure = (name: string) => {
+    const response = new Response(null, { status: 500 });
+    response.text = async () => {
+      throw Object.assign(new Error("body read failed"), { name });
+    };
+    return response;
+  };
+  const upstream = t.mock.method(globalThis, "fetch", async () => failure("TimeoutError"));
+  assert.equal((await fetchPage()).status, 504);
+
+  // Any other body-read failure keeps the upstream status.
+  upstream.mock.mockImplementation(async () => failure("TypeError"));
+  assert.equal((await fetchPage()).status, 500);
 });
 
 test("handleWebFetch and POST /v1/web/fetch dispatch olostep-search to the scraper", async (t) => {

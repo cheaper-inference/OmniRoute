@@ -37,8 +37,17 @@ function fail(status: number, message: string): WebFetchResult {
 const nonEmptyString = (value: unknown): string | null =>
   typeof value === "string" && value.trim().length > 0 ? value : null;
 
+// The abort reason in olostepFetch is named "TimeoutError"; an external abort
+// surfaces as "AbortError". Both mean 504.
+const isAbort = (err: unknown): boolean =>
+  err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+
 async function readUpstreamError(response: Response): Promise<string> {
-  const raw = await response.text().catch(() => "");
+  const raw = await response.text().catch((err: unknown) => {
+    // A stalled error body is a timeout, not an empty message.
+    if (isAbort(err)) throw err;
+    return "";
+  });
   let message = "";
   try {
     const parsed = JSON.parse(raw) as { detail?: unknown; title?: unknown; message?: unknown };
@@ -118,9 +127,7 @@ async function parseScrapeResponse(
 }
 
 function mapFetchError(err: unknown): WebFetchResult {
-  // The abort reason in olostepFetch is named "TimeoutError"; an external abort
-  // surfaces as "AbortError". Both must reach the 504 branch.
-  if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+  if (isAbort(err)) {
     return fail(504, "Olostep request timed out");
   }
   const msg =

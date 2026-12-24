@@ -444,3 +444,41 @@ test("auto-select reports exhausted pool when Olostep is out of credits", async 
     globalThis.fetch = originalFetch;
   }
 });
+
+test("auto-select never hands olostep-search a format it cannot return", async () => {
+  await seedConnection("firecrawl", { apiKey: "fc-key" });
+  await seedConnection("olostep-search");
+  const originalFetch = globalThis.fetch;
+  const hosts: string[] = [];
+  globalThis.fetch = async (url) => {
+    hosts.push(new URL(String(url)).hostname);
+    return Response.json({ error: "rate limited" }, { status: 429 });
+  };
+  try {
+    const screenshot = await postWebFetch({ format: "screenshot" });
+    assert.equal(screenshot.status, 429);
+    assert.ok(screenshot.headers.get("Retry-After"));
+    assert.ok(!hosts.includes("api.olostep.com"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("auto-select still falls back to olostep-search for html", async () => {
+  await seedConnection("firecrawl", { apiKey: "fc-key" });
+  await seedConnection("olostep-search");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) =>
+    String(url).includes("api.olostep.com")
+      ? Response.json({ result: { html_content: "<p>Body</p>" } })
+      : Response.json({ error: "rate limited" }, { status: 429 });
+  try {
+    const response = await postWebFetch({ format: "html" });
+    const body = await readJson(response);
+    assert.equal(response.status, 200);
+    assert.equal(body.provider, "olostep-search");
+    assert.equal(body.content, "<p>Body</p>");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
