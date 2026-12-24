@@ -3,13 +3,27 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b13",
+    "batchId": "b14",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b13-087002f37f5e",
-    "candidateSha": "087002f37f5edf0a84eef261e2973ace728c3aca",
-    "baseSha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
-    "treeSha": "d370ec7a4ec249ccbf87d82246f89e27264f9cd2",
+    "candidateRef": "omni-queue/release-v3.8.57/b14-2b506de2c80c",
+    "candidateSha": "2b506de2c80cde56c4dbd4ed6fd1c5ac314be43f",
+    "baseSha": "087002f37f5edf0a84eef261e2973ace728c3aca",
+    "treeSha": "f4ee594d77bdc667efb404d4f3f65fffdc3d24ef",
     "prs": [
+      {
+        "n": 24012,
+        "head": "0a48918dc76fac9488107fd50081c6e9ff6f2ce8",
+        "title": "fix(dashboard): keep the provider and vendor in model alias targets",
+        "author": "b3nw",
+        "labeledAt": "2026-12-24T20:21:49Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-24T20:23:05.589Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
+    "chainPrs": [
       {
         "n": 24007,
         "head": "e491cb18f8b0a63a0ba6f3b16a2a20e789b6bdd4",
@@ -24,14 +38,16 @@
         "author": "pacocartones",
         "labeledAt": "2026-12-24T20:06:29Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-24T20:14:27.198Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "087002f37f5edf0a84eef261e2973ace728c3aca",
+      "ref": "omni-queue/release-v3.8.57/b13-087002f37f5e",
+      "status": "green",
+      "startedAt": "2026-12-24T20:14:27.198Z",
+      "signatures": []
+    },
     {
       "baseSha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
       "ref": "omni-queue/release-v3.8.57/b12-31d740e75c6b",
@@ -94,13 +110,6 @@
       "status": "green",
       "startedAt": "2026-12-24T16:15:13.565Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c3d6c9417d741b0d2fedeb7c3a23ae3c4397c3ef",
-      "ref": "omni-queue/release-v3.8.57/b3-c3d6c9417d74",
-      "status": "green",
-      "startedAt": "2026-12-24T16:07:51.489Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -109,8 +118,8 @@
   "counters": {
     "batchSeq": 14,
     "ciRuns": 14,
-    "landedPrs": 20,
-    "landedBatches": 12,
+    "landedPrs": 22,
+    "landedBatches": 13,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
@@ -764,50 +773,32 @@
       ],
       "sha": "087002f37f5edf0a84eef261e2973ace728c3aca",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51663415207"
-    }
-  ],
-  "updatedAt": "2026-12-24T20:41:22.485Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-24T20:22:28.980Z",
-  "stack": [
+    },
     {
-      "batchId": "b14",
-      "candidateRef": "omni-queue/release-v3.8.57/b14-2b506de2c80c",
-      "candidateSha": "2b506de2c80cde56c4dbd4ed6fd1c5ac314be43f",
-      "baseSha": "087002f37f5edf0a84eef261e2973ace728c3aca",
-      "compareSha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
-      "treeSha": "f4ee594d77bdc667efb404d4f3f65fffdc3d24ef",
+      "at": "2026-12-24T20:41:24.916Z",
+      "type": "land-blessed",
+      "batchId": "b13",
       "prs": [
-        {
-          "n": 24012,
-          "head": "0a48918dc76fac9488107fd50081c6e9ff6f2ce8",
-          "title": "fix(dashboard): keep the provider and vendor in model alias targets",
-          "author": "b3nw",
-          "labeledAt": "2026-12-24T20:21:49Z"
-        }
+        24007,
+        24011
       ],
-      "chainPrs": [
-        {
-          "n": 24007,
-          "head": "e491cb18f8b0a63a0ba6f3b16a2a20e789b6bdd4",
-          "title": "fix(api): answer 400 instead of 500 when a middleware hook request body is not JSON",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-24T20:06:05Z"
-        },
-        {
-          "n": 24011,
-          "head": "0f7cf8125c59fe52f392b741da51da44beda6b87",
-          "title": "fix(cli): point omniroute update --changelog at the project releases page",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-24T20:06:29Z"
-        }
+      "sha": "087002f37f5edf0a84eef261e2973ace728c3aca",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51663415207"
+    },
+    {
+      "at": "2026-12-24T20:41:27.859Z",
+      "type": "landed",
+      "batchId": "b13",
+      "prs": [
+        24007,
+        24011
       ],
-      "startedAt": "2026-12-24T20:23:05.589Z",
-      "status": "testing"
+      "sha": "087002f37f5edf0a84eef261e2973ace728c3aca",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51663415207"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T20:41:22.485Z"
-  }
+  "updatedAt": "2026-12-24T20:41:38.419Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2026-12-24T20:41:34.322Z"
 }
