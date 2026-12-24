@@ -99,6 +99,20 @@ Search Tools Studio 將 `/dashboard/search-tools` 從基本搜尋測試介面轉
 
 ## 提供者目錄
 
+### DeepSeek搜尋和獲取
+
+這**DeepSeek**卡屬於**搜尋提供者**在`/dashboard/providers`，具有搜尋和獲取功能。它使用獨立的DeepSeek工具APIs，獨立於DeepSeek聊天模型。將DeepSeek API鍵新增至`deepseek-search`，或讓搜尋並取得路由重複使用活動的`deepseek`聊天連線。 API 金鑰連線限制仍然適用於此後備。
+
+`POST /v1/search`僅在請求命名時才使用DeepSeek搜尋。即使DeepSeek連線處於活動狀態，沒有`provider`的請求也會不斷在其他搜尋提供者中進行選擇。
+
+`provider: "deepseek-search"`與`POST /v1/search`或`POST /v1/web/fetch`結合使用（也可以透過現有的MCP Web 工具使用）。搜尋也接受請求別名`deepseek`。搜尋支援 Web 結果、1-50 個結果以及 1-128 個 Unicode 字元的查詢（包括過濾器）。 `domain_filter`、 `language`和day/week/month/year `time_range`對應到查詢運算子。現有的查詢運算子將被保留。 `provider_options`支援`need_content`、 `ori_question`和基於 IP 的`localization`； `content_options.full_page`也啟用`need_content`。
+
+國家、分頁偏移量、小時範圍和`content_options.max_characters`會被拒絕，而不是默默地忽略。 Fetch 接受沒有嵌入憑證的HTTP(S) URLs ，僅返回 Markdown，將返回內容限制為 100,000 個字符，並且不支援抓取深度或等待選擇器。兩個上游端點都是固定的，並且會停用重定向以保護API金鑰。
+
+每個成功的非空上游請求成本**$0.00075** ，與結果計數無關。搜尋結果為空和失敗成本為零；快取的搜尋回應不會進行另一個上游呼叫。這是獨立的API定價：透過DeepSeek的伺服器端工具運行的模型搜尋不會按請求計費（僅模型令牌）。請參閱[官方搜尋和獲取指南](https://api-docs.deepseek.com/guides/search/)。
+
+### 目錄回應
+
 `ProviderCatalog.tsx`公開來自`GET /api/search/providers`的完整提供者清單（在 F4 中擴展以包含取得提供者）：
 
 | `kind` | `"search"` （24 個提供者）或`"fetch"` （firecrawl、jina-reader、tavily-search、tinyfish、nimble-search、anysearch-search、parallel-search、keenable-search） |

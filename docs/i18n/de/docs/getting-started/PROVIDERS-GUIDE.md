@@ -26,6 +26,23 @@ Stellen Sie sich einen Anbieter wie einen **Mobilfunkanbieter** vor. So wie Sie 
 Allgemeine Einrichtungsanweisungen, Einschränkungen, Hinweise zur Fehlerbehebung und anbieterspezifische Anleitungen zur Authentifizierung finden Sie unter **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**.
 ---
 
+## Kimi API -Kompatibilität
+
+Die Moonshot Open Platform API verwendet den Anbieter ID und das Modellpräfix `kimi`, zum Beispiel `kimi/k3`. Bestehende `moonshot/...` -Anfragen funktionieren weiterhin. Kimi Code, Kimi Code API-key und Kimi Web bleiben separate Integrationen.
+
+Kimi Code- und Kimi Code-API-Schlüsselverbindungen können auch den Antwortendpunkt von Kimi verwenden. Bearbeiten Sie die Verbindung und stellen Sie sie ein**API -Protokoll** Zu** Antwortkompatibel** . Verbindungen ohne diese Option behalten ihr aktuelles Protokoll.
+
+Beim Upgrade behält die Migration `20261115232030_canonical_kimi_provider` die Verbindung IDs, die Anmeldeinformationen und die benutzerdefinierte Basis URLs bei, während gespeicherte API Anbietereinstellungen, Routing-Ziele, Zugriffsregeln und Anbieterbudgets zusammengeführt werden. Historische Nutzungs- und Anrufprotokolle behalten ihre aufgezeichneten Namen. Explizite Kimi -Einstellungen gewinnen gewöhnliche Konflikte; Manuelle Modellüberschreibungen behalten Priorität. Die Token-Budgets des Anbieters behalten die verbrauchte Nutzung und die strengere aktivierte Obergrenze bei. Modell-Token-Richtlinien behalten unabhängig voneinander genaue Bereichszeichenfolgen, IDs, Obergrenzen, Zeitpläne, Zähler und Rücksetzprotokolle bei. Inkompatible aktivierte Provider-Reset-Zeitpläne, widersprüchliche aktive Kimi Kontingentfenster oder ein Chaos-Selektorkonflikt, der die Kontoauswahl erweitern würde, stoppen die Migration atomar; Lösen Sie diese Konflikte, bevor Sie das Upgrade erneut versuchen. Unlesbares Erbe JSON bleibt erhalten. Eine gespeicherte Chaos-Überschreibung namens `kimi` oder `moonshot` stoppt auch die Migration, wenn eine Verbindung ID mit diesem Namen übereinstimmt und eine andere Verbindung vor dem Upgrade denselben Rohanbieternamen verwendet, einschließlich deaktivierter Überschreibungen und inaktiver Verbindungen; Benennen Sie die kollidierende Verbindung um oder lösen Sie die Überschreibung auf, bevor Sie es erneut versuchen.
+
+Die Modellerkennung verwendet das Basis URL der ausgewählten Verbindung, einschließlich CN Endpunkte. Sowohl Stream- als auch Nicht-Stream-Clients verwenden Upstream- SSE; Nicht-Stream-Clients erhalten gepuffertes JSON.
+
+## Vom Präfix verwendete Anbieter
+
+Diese Anbieter verwenden eine API -Schlüsselverbindung und ihre Chat-Modelle benötigen das Anbieterpräfix:
+
+- **LunaRoute** (`lunaroute/` oder `lr/`) deckt Chat, Antworten, Nachrichten, Einbettungen, Reranking, Audiotranskription, Bildgenerierung und Bildbearbeitung mit einem Schlüssel ab. Beispielsweise funktioniert `lunaroute/glm-5.3-flash` auf `/v1/chat/completions`. Die Bildbearbeitung akzeptiert bis zu 4 Referenzbilder. Seine Entscheidungsmodelle sind unter [Typisierte Entscheidungen](../reference/API_REFERENCE.md#typed-decisions) aufgeführt.
+- **ScaleDown** (`scaledown/`) bietet `scaledown/summarize` und `scaledown/extract` auf `/v1/chat/completions`.
+
 ## Schnellstart: Verbinden Sie Ihren ersten Anbieter
 
 ### Optionale Ersteinrichtung kostenloser Anbieter

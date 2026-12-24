@@ -105,27 +105,20 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## نگهداری و پاکسازی
 
-دو بازه نگهداری مجزا رعایت میشوند:
+دو پنجره نگهداری جداگانه در نظر گرفته شده است:
 
-| متغیر محیطی                 | پیشفرض   | اعمالشده بر                                                       |
+| Env var                     | پیش فرض  | اعمال می شود                                                      |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`، `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`، `call_logs`، `proxy_logs`، `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | کاهش تعداد ردیفها تا سقف تعیینشده برای `call_logs`                |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | کاهش تعداد ردیفها تا سقف تعیینشده برای `proxy_logs`               |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | تریم کلاهک ردیفی برای `call_logs`                                 |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | تریم کلاهک ردیفی برای `proxy_logs`                                |
 
-تابع `cleanupExpiredLogs()` فرایند نگهداری را اجرا میکند. این تابع هنگام راهاندازی سرور
-از `src/instrumentation-node.ts` فراخوانی میشود. هر اجرا یک رویداد ممیزی
-`compliance.cleanup` را همراه با تعداد حذفهای هر جدول ثبت میکند. کاهش حجم گزارشهای پراکسی/فراخوانی
-بهصورت دستهای (`BATCH_SIZE = 5000`) انجام میشود تا از قفلهای طولانیمدت نوشتن جلوگیری شود.
+`cleanupExpiredLogs()` پاس حفظ را اجرا می کند. پس از راهاندازی سرور از `src/instrumentation-node.ts` بدون انتظار برنامهریزی میشود، بنابراین راهاندازی منتظر نمیماند تا یک بک لاگ بزرگ منقضی شده `usage_history` جمعآوری و حذف شود. پاس در پسزمینه یک روز UTC به ازای هر عبارت اجرا میشود و بین روزها حاصل میشود (مجموعه و حذف هر روز همچنان به صورت همزمان در SQLite اجرا میشود)، و پاس حفظ برنامهریزیشده به جای همپوشانی، پشت سر آن سریال میشود. هر اجرا یک رویداد ممیزی `compliance.cleanup` را با تعداد حذف هر جدول ثبت میکند، و پاس سابقه استفاده یک خط پیشرفت را در هر روز حذف شده ثبت میکند. برای جلوگیری از قفل نوشتن طولانی، برش لاگ پروکسی به صورت دستهای (`BATCH_SIZE = 5000`) انجام میشود. ردیف های منقضی شده `call_logs` و ردیف های بالای سرپوش `call_logs` هر بار 500 حذف می شوند. پاس پس از هر یک از این دستهها به حلقه رویداد تسلیم میشود، بنابراین درخواستها در این بین ارائه میشوند.
 
-پاکسازی دستی تاریخچه درخواستها از فرایند نگهداری جدا است. صفحه گزارشهای درخواست
-مسیر `POST /api/settings/purge-request-history` را فراخوانی میکند که `call_logs`،
-جدول قدیمی `request_detail_logs` و مصنوعات محلی درخواست در مسیر
-`${DATA_DIR}/call_logs/` را حذف میکند.
+پاکسازی دستی تاریخچه درخواست جدا از نگهداری است. صفحه Request Logs `POST /api/settings/purge-request-history` را فراخوانی می کند که `call_logs`، `request_detail_logs` قدیمی و مصنوعات درخواست محلی را در `${DATA_DIR}/call_logs/` حذف می کند.
 
-مقادیر پیشفرض در `src/lib/logEnv.ts` تعریف شدهاند
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`، `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+پیشفرضها در `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`، `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) تعریف میشوند.
 
 ## انصراف `noLog` (به ازای هر کلید API )
 

@@ -132,34 +132,34 @@ A primeira correspondência prevalece. Isso significa que você pode definir um 
 
 ---
 
-## Registro de Proxies (CRUD)
+## Registro de proxy (CRUD)
 
-O registro de proxies é uma tabela SQLite (`proxy_registry`) que armazena todos os seus proxies. Cada proxy possui:
+O registro de proxy é uma tabela SQLite (`proxy_registry`) que armazena todos os seus proxies. Cada proxy possui:
 
 | Campo      | Tipo    | Descrição                                                  |
 | ---------- | ------- | ---------------------------------------------------------- |
 | `id`       | UUID    | Identificador exclusivo                                    |
-| `name`     | String  | Rótulo legível por humanos                                 |
-| `type`     | String  | Protocolo: `http`, `https`, `socks5`                       |
-| `host`     | String  | Nome de host ou IP do proxy                                |
-| `port`     | Integer | Número da porta                                            |
-| `username` | String  | Nome de usuário de autenticação (criptografado em repouso) |
-| `password` | String  | Senha de autenticação (criptografada em repouso)           |
-| `region`   | String  | Rótulo da região geográfica                                |
-| `notes`    | String  | Observações em texto livre                                 |
-| `status`   | String  | `active` ou `inactive`                                     |
-| `source`   | String  | `manual` ou `oneproxy`                                     |
+| `name`     | Corda   | Etiqueta legível por humanos                               |
+| `type`     | Corda   | Protocolo: `http`, `https`, `socks5`                       |
+| `host`     | Corda   | Nome do host proxy ou IP                                   |
+| `port`     | Inteiro | Número da porta                                            |
+| `username` | Corda   | Nome de usuário de autenticação (criptografado em repouso) |
+| `password` | Corda   | Senha de autenticação (criptografada em repouso)           |
+| `region`   | Corda   | Rótulo de região geográfica                                |
+| `notes`    | Corda   | Notas de texto livre                                       |
+| `status`   | Corda   | `active` ou `inactive`                                     |
+| `source`   | Corda   | `manual` ou `oneproxy`                                     |
 
 ### Criando um proxy
 
-**Pelo Dashboard:**
+**Através do painel:**
 
-1. Acesse **Settings → Proxy**
-2. Clique em **Add Proxy**
-3. Preencha o tipo, host, porta e as credenciais de autenticação opcionais
-4. Salve
+1. Vá para** Configurações do proxy →**
+2. Clique** Adicionar proxy**
+3. Preencha o tipo, host, porta e credenciais de autenticação opcionais
+4. Salvar
 
-**Pela API:**
+**Via API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -187,44 +187,48 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Observação:** As credenciais são preservadas, a menos que você envie explicitamente substituições não vazias. O envio de strings vazias para `username`/`password` manterá os valores armazenados.
+Para HTTP, HTTPS e SOCKS5, omita `username` e `password` para manter as credenciais armazenadas. Uma string vazia explícita limpa esse campo.
+
+### Editando um relé
+
+Para Cloudflare, Vercel e Deno, altere o host apenas para um terminal confiável para a mesma retransmissão. OmniRoute envia a credencial desse relé para o host configurado. As edições comuns preservam-no, incluindo a sua representação criptografada. O painel edita as notas do operador separadamente. Notas vazias ou nulas limpam apenas esse texto. O limite de 1.000 caracteres inclui quaisquer metadados privados. Para alternar back-ends, crie uma entrada separada.
 
 ### Excluindo um proxy
 
 ```bash
-# Falha se o proxy estiver atribuído a qualquer escopo
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Força a exclusão (também remove as atribuições)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Listando proxies
+### Listando Proxies
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Atribuindo proxies a escopos
+### Atribuindo Proxies aos Escopos
 
 ```bash
-# Atribui ao escopo global
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Atribui a um provedor específico
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Atribui a uma conexão/chave específica
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Resolvendo o proxy efetivo
+### Resolvendo proxy eficaz
 
 Verifique qual proxy seria usado para uma determinada conexão:
 
@@ -232,7 +236,7 @@ Verifique qual proxy seria usado para uma determinada conexão:
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Retorna o proxy resolvido com seu nível (`account`, `provider` ou `global`) e sua origem.
+Retorna o proxy resolvido com seu nível (`account`, `provider` ou `global`) e origem.
 
 ### Atribuição em massa
 
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Importação/Exportação
+### Import/Export
 
-Os proxies estão incluídos no sistema de **Backup/Restore**. Ao exportar sua configuração do OmniRoute:
+Os proxies estão incluídos no**Backup/Restore** sistema. Ao exportar sua configuração OmniRoute :
 
-1. Acesse **Dashboard → Settings → Backup**
-2. Clique em **Export** — o registro de proxies e as atribuições estão incluídos
-3. Para restaurar, clique em **Import** e envie o arquivo de backup
+1. Vá para** Painel → Configurações → Backup**
+2. Clique** Exportar** registro de proxy — e atribuições estão incluídos
+3. Para restaurar, clique em** Importar** e carregue o arquivo de backup
 
-O registro de proxies também oferece suporte a **upsert por host+port** — se você importar um proxy que já existe (mesmo host e mesma porta), ele será atualizado em vez de criar uma duplicata.
+O registro proxy também suporta** upsert pelo host + port** — se você importar um proxy que já existe (mesmo host e porta), ele será atualizado em vez de criar uma duplicata.
 
-### Migração legada
+### Migração herdada
 
-Se você configurou proxies em uma versão mais antiga (anterior ao registro), o OmniRoute os migra automaticamente:
+Se você configurou proxies em uma versão mais antiga (pré-registro), OmniRoute os migrará automaticamente:
 
 ```
-Armazenamento key_value legado → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Isso ocorre uma única vez na primeira inicialização após a atualização. Use `migrateLegacyProxyConfigToRegistry({ force: true })` para executar novamente.
+Isso acontece uma vez na primeira inicialização após a atualização. Use `migrateLegacyProxyConfigToRegistry({ force: true })` para executar novamente.
 
 ---
 

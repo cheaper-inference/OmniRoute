@@ -1,1 +1,0 @@
-- **fix(api):** `/v1/chat/completions` accepts the documented `prompt` field (string or string array) when `messages` and `input` are absent, sending it as one user message instead of answering 400 (KEA-10842) ([#22988](https://github.com/cheaper-inference/OmniRoute/pull/22988))

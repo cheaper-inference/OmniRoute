@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Helyi, generált vagy privát elérési utak (minden gitignorált, soha nem véglegesített, nincs részletesebben leírva):
+Helyi, generált vagy privát elérési utak (minden gitignorálva, soha nem véglegesített, nincs részletesebben leírva):
 
 ```
 node_modules/            # npm dependencies
@@ -480,7 +480,7 @@ Kapukészlet és szabályzatok: [QUALITY_GATES.md](QUALITY_GATES.md).
 
 | Útvonal                                  | Cél                                                                                                                               |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | Támogatott területi beállítások (a területi beállítások forrása) és sémájuk                                                       |
+| `i18n.json` / `i18n-schema.json`         | Támogatott területi beállítások (a területi beállítások számának forrása) és sémájuk                                              |
 | `payloadRules.json`                      | Felfelé irányuló hasznos terhelés szabályai (`open-sse/services/payloadRules.ts`)                                                 |
 | `cli-tools-manifest.json`                | Az integrálható CLI szerszámok jegyzéke (`bin/cli/cli-manifest.mjs`)                                                              |
 | `alibaba-free-tier-allowlist.json`       | Alibaba szabadszintű modell engedélyezési listája                                                                                 |
@@ -491,7 +491,6 @@ Kapukészlet és szabályzatok: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | `npm run lint` által alkalmazott fagyott ESLint -elnyomások                                                                       |
 | `quality/gate-manifest.json`             | A `scripts/quality/gate-manifest.mjs` ellenőrizte a kapujegyzéket                                                                 |
 | `quality/vitest-exclusions.json`         | Karantén leltár `vitest.quarantine.config.ts` számára                                                                             |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` által ellenőrzött kanonikus SKILL.md -sablonok                                         |
 | `quality/release-acceptance.schema.json` | Kiadási-elfogadási bizonyíték séma — lásd [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                            |
 | `release/`                               | Változásnapló-egyeztetések és a wreq-js natív jegyzéke, licencleltár és értesítések                                               |
 

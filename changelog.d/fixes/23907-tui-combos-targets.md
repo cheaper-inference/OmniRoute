@@ -1,1 +1,0 @@
-- **fix(cli):** The Combos tab of the terminal UI now shows how many models each combo has in its Targets column, which was 0 for every combo ([#23907](https://github.com/cheaper-inference/OmniRoute/pull/23907))

@@ -102,29 +102,22 @@ Sunt creați indecși pentru `timestamp`, `action`, `actor`, `resource_type`,
 `status` și `request_id`. Coloanele lipsă din bazele de date vechi sunt adăugate
 la nevoie prin `ALTER TABLE`.
 
-## Păstrare și curățare
+## Reținere și curățare
 
-Sunt respectate două perioade de păstrare distincte:
+Două ferestre separate de reținere sunt onorate:
 
-| Variabilă de mediu          | Valoare implicită | Se aplică pentru                                                  |
-| --------------------------- | ----------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`               | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`               | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`          | Limitarea numărului de rânduri pentru `call_logs`                 |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`          | Limitarea numărului de rânduri pentru `proxy_logs`                |
+| Env var                     | Implicit | Se aplică la                                                      |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Acoperire cu capac pentru `call_logs`                             |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Acoperire cu capac pentru `proxy_logs`                            |
 
-`cleanupExpiredLogs()` execută procesul de aplicare a perioadei de păstrare. Este apelată la pornirea serverului
-din `src/instrumentation-node.ts`. Fiecare execuție înregistrează un eveniment de audit
-`compliance.cleanup` cu numărul de ștergeri pentru fiecare tabel. Reducerea jurnalelor proxy/apeluri
-se face în loturi (`BATCH_SIZE = 5000`) pentru a evita blocările îndelungate la scriere.
+`cleanupExpiredLogs()` rulează trecerea de reținere. Este programat după pornirea serverului de la `src/instrumentation-node.ts` fără a fi așteptat, așa că pornirea nu așteaptă ca un stoc mare `usage_history` expirat să fie acumulat și șters. Trecerea rulează în fundal o zi UTC per instrucțiune și are randament între zile (rularea și ștergerea fiecărei zile încă se execută sincron pe SQLite), iar trecerea de reținere programată se serializează în spatele acesteia în loc să se suprapună. Fiecare rulare înregistrează un eveniment de audit `compliance.cleanup` cu numărul de ștergere per tabel, iar trecerea istoricului de utilizare înregistrează o linie de progres pe zi ștearsă. Tăierea jurnalelor proxy este în lot (`BATCH_SIZE = 5000`) pentru a evita blocările lungi de scriere. Rândurile `call_logs` expirate și rândurile peste limita `call_logs` sunt șterse câte 500 la un moment dat. Trecerea cedează buclei de evenimente după fiecare dintre aceste loturi, astfel încât cererile sunt servite între ele.
 
-Curățarea manuală a istoricului solicitărilor este separată de procesul de păstrare. Pagina Jurnale de solicitări
-apelează `POST /api/settings/purge-request-history`, care șterge `call_logs`,
-vechiul tabel `request_detail_logs` și artefactele locale ale solicitărilor din
-`${DATA_DIR}/call_logs/`.
+Curățarea manuală a istoricului solicitărilor este separată de păstrare. Pagina Jurnale de solicitări apelează `POST /api/settings/purge-request-history`, care șterge `call_logs`, `request_detail_logs` moștenit și artefactele cererilor locale din `${DATA_DIR}/call_logs/`.
 
-Valorile implicite sunt definite în `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Valorile implicite sunt definite în `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## Renunțare `noLog` (pe cheie API )
 

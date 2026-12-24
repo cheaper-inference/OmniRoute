@@ -6,19 +6,19 @@
 
 **OmniCopilot** додає ваші моделі та комбінації чату OmniRoute до рідного засобу вибору моделі чату Copilot. Використовуйте існуючі робочі процеси чату та агента редактора з викликом інструментів і баченням, якщо це підтримується вибраною моделлю.
 
-|                               |                                                                                                                                  |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Встановити (код VS )**      | [Ринок → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)               |
-| **Встановити (Відкрити VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — вимагає сумісного постачальника мовної моделі та чату APIs |
-| **Джерело / проблеми**        | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                               |
-| **Вимагає**                   | Код VS 1.104 + (1.122 + для використання без входу в систему GitHub або плану Copilot )                                          |
-| **Поточний випуск**           | OmniCopilot v1.5.3 в обох магазинах (випущено 29 листопада 2026 р.)                                                              |
+|                               |                                                                                                                                         |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Встановити (код VS )**      | [Ринок → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                      |
+| **Встановити (Відкрити VSX)** | [Для відкриття VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — потрібен сумісний постачальник мовної моделі та чат APIs |
+| **Джерело / проблеми**        | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                      |
+| **Вимагає**                   | Код VS 1.104 + (1.122 + для використання без входу в систему GitHub або плану Copilot )                                                 |
+| **Поточний випуск**           | OmniCopilot v1.5.5 в обох магазинах (випущено 2026-12-13)                                                                               |
 
 Зберігати знімок на** 2026-12-02 (13:25 UTC)** , поточний випуск:** 54 469 встановлень Marketplace** і** 23 856 завантажень Open VSX** . Це різні показники магазину, а не сукупна кількість користувачів. Джерела: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) і [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 Доступність відкритого VSX сама по собі не забезпечує сумісності з кожним редактором, який використовує цей реєстр. Перевірте чат редактора та підтримку мовної моделі API.
 
-> **Для чату BYOK у VS Code 1.122 + не потрібна підписка Copilot.** Microsoft підтримує чат, інструменти та MCP без входу в GitHub, коли постачальник налаштовано. У коді VS 1.104–1.121 розширення все ще працює, але для коду VS потрібно ввійти в план Copilot. Вбудовані пропозиції та функції на основі вбудовування залишаються за межами постачальника API і все одно вимагають Copilot; адміністратори Copilot Business/Enterprise можуть вимкнути сторонніх постачальників моделей відповідно до політики; форк показує моделі, лише якщо він реалізує постачальник чату API. Використання провайдера вгору може стягувати плату. Перегляньте [примітки до випуску VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) і [посібник із мовної моделі](https://code.visualstudio.com/docs/agent-customization/language-models).
+> **Для чату BYOK у коді VS 1.122 + не потрібна підписка Copilot.** Microsoft підтримує чат, інструменти та MCP без входу в GitHub, коли постачальник налаштовано. У коді VS 1.104–1.121 розширення все ще працює, але для коду VS потрібно ввійти в план Copilot. Вбудовані пропозиції та функції на основі вбудовування залишаються за межами постачальника API і все одно вимагають Copilot; адміністратори Copilot Business/Enterprise можуть вимкнути сторонніх постачальників моделей відповідно до політики; форк показує моделі, лише якщо він реалізує постачальник чату API. Використання провайдера вгору може стягувати плату. Перегляньте [примітки до випуску VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) і [посібник із мовної моделі](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
