@@ -48,11 +48,11 @@ export async function runPluginOnRequestHook(args: {
   log?: LoggerLike;
 }): Promise<PluginOnRequestGate> {
   try {
-    // Import manager first: its module init registers the plugin boot loader
-    // that runOnRequest awaits (see src/lib/plugins/pluginBoot.ts). Without
-    // this, DB-active plugins would never load on a chat-only process.
-    await import("@/lib/plugins/manager");
-    const { runOnRequest } = await import("@/lib/plugins/hooks");
+    // Load the manager through hooks (which registers the plugin boot loader
+    // runOnRequest awaits) instead of importing src/lib/plugins/manager from
+    // open-sse, which the boundary ratchet forbids.
+    const { ensurePluginManagerRegistered, runOnRequest } = await import("@/lib/plugins/hooks");
+    await ensurePluginManagerRegistered();
     const pluginCtx = {
       requestId: args.requestId,
       body: args.body,

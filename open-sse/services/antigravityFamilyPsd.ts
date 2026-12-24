@@ -11,6 +11,7 @@ import {
   getAntigravityQuotaFamily,
   isAntigravityQuotaProvider,
 } from "./antigravityQuotaFamily.ts";
+import { getRegisteredConnectionStore } from "../utils/registeredConnectionStore.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -38,9 +39,10 @@ export async function persistAntigravityFamilyCooldown(params: {
   const family = getAntigravityQuotaFamily(params.model);
   if (family === "other") return null;
 
-  const { getProviderConnectionById, updateProviderConnection } =
-    await import("@/lib/db/providers");
-  const conn = (await getProviderConnectionById(params.connectionId)) as {
+  const store = getRegisteredConnectionStore();
+  const updateProviderConnection = store?.updateProviderConnection;
+  if (!store || !updateProviderConnection) return null;
+  const conn = (await store.getProviderConnectionById(params.connectionId)) as {
     provider?: string;
     providerSpecificData?: JsonRecord | null;
   } | null;
@@ -77,9 +79,10 @@ export async function clearAntigravityFamilyCooldown(
 ): Promise<boolean> {
   if (family === "other" || !connectionId) return false;
 
-  const { getProviderConnectionById, updateProviderConnection } =
-    await import("@/lib/db/providers");
-  const conn = (await getProviderConnectionById(connectionId)) as {
+  const store = getRegisteredConnectionStore();
+  const updateProviderConnection = store?.updateProviderConnection;
+  if (!store || !updateProviderConnection) return false;
+  const conn = (await store.getProviderConnectionById(connectionId)) as {
     provider?: string;
     providerSpecificData?: JsonRecord | null;
   } | null;

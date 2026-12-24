@@ -541,11 +541,13 @@ export function register_providers(parent) {
   tag
     .command("post-api-providers-command-code-auth-callback")
     .description("POST providers › command code › auth › callback")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/providers/command-code/auth/callback";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
   tag
     .command("post-api-providers-command-code-auth-start")
@@ -572,11 +574,17 @@ export function register_providers(parent) {
   tag
     .command("post-api-providers-command-code-auth-status")
     .description("POST providers › command code › auth › status")
+    .option("--state <state>", "Auth flow state token (or supply it in the JSON body)")
+    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/providers/command-code/auth/status";
-      await runApiCommand(url, { method: "POST" }, gOpts, emit);
+      const qs = new URLSearchParams();
+      if (opts.state != null) qs.set("state", String(opts.state));
+      if (qs.toString()) url += "?" + qs.toString();
+      const body = parseJsonBodyArg(opts.body, readFileSync);
+      await runApiCommand(url, { method: "POST", body }, gOpts, emit);
     });
   tag
     .command("get-api-providers-expiration")

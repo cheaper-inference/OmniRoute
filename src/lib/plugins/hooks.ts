@@ -357,6 +357,16 @@ function withCarriedMetadata(ctx: PluginContext): PluginContext {
 }
 
 /**
+ * Load the plugin manager in this module graph so its module init registers
+ * the plugin boot loader that ensurePluginsLoaded() awaits. open-sse cannot
+ * import the manager directly (boundary ratchet), so it reaches it through
+ * this hooks module instead.
+ */
+export async function ensurePluginManagerRegistered(): Promise<void> {
+  await import("./manager");
+}
+
+/**
  * Run onRequest hooks — blocking. Plugins can modify body/metadata or block with 403.
  */
 export async function runOnRequest(ctx: PluginContext): Promise<PluginResult> {

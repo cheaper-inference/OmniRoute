@@ -188,11 +188,6 @@ function formatWeekdayLabel(day: string, locale: string): string {
   );
 }
 
-// createCurrencyFormatter lives in ./components/TopListCard (this tab imports
-// that card, so defining it here would close an import cycle). Re-exported
-// for existing importers.
-export { createCurrencyFormatter } from "./components/TopListCard";
-
 /** USD with 6 / 4 / 2 fraction digits below $0.01 / $1 / above; 0 and non-finite are $0.00. */
 function currencyCostFormatOptions(value: number): Intl.NumberFormatOptions {
   const numericValue = Number(value || 0);

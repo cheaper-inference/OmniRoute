@@ -5,7 +5,7 @@
  * other. Fail-open: unregistered clear is a no-op, unregistered pricing
  * read falls back to synced/hardcoded pricing in tierResolver.
  */
-import type { JsonRecord } from "../../src/lib/db/settings/shared.ts";
+type JsonRecord = Record<string, unknown>;
 
 export type TierClearCacheFn = () => void;
 export type TierDbPricingFn = (provider: string, model: string) => Promise<JsonRecord | null>;

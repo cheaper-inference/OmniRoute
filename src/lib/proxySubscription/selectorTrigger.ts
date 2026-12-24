@@ -61,12 +61,7 @@ export interface SelectorTriggerResult {
 }
 
 // Gap bounds/clamp live in ./selectorGap (shared with schema + service).
-// Re-exported so existing importers keep working.
-export {
-  SELECTOR_MIN_GAP_DEFAULT_SECONDS,
-  SELECTOR_MIN_GAP_MAX_SECONDS,
-  clampSelectorGapSeconds,
-} from "./selectorGap";
+export { clampSelectorGapSeconds } from "./selectorGap";
 
 export interface RegistryRowLike {
   type?: unknown;

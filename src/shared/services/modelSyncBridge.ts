@@ -36,9 +36,6 @@ export function getModelSyncBaseUrlFn(): ModelSyncBaseUrlFn | null {
 export function getCodexSchedule(): CodexScheduleFn | null {
   return scheduleFn;
 }
-export function notifyCodexCatalogRevalidation(opts?: { apiBaseUrl?: string }): void {
-  scheduleFn?.(opts);
-}
 export function notifyCodexCatalogRevalidationAfterInit(): boolean {
   if (!scheduleAfterInitFn) return false;
   scheduleAfterInitFn();
