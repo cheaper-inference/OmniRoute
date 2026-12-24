@@ -589,3 +589,25 @@ test("trims a lone message that leaves no room for the smallest tool list", () =
   assert.match(prepared.prompt, /LONE-END/);
   assert.equal(prepared.compacted, true);
 });
+
+test("sends a conversation without tools whole when it is exactly at the limit", () => {
+  const latest = "\n\nUser:\nLATEST-REQUEST";
+  const opening = "User:\n";
+  const reply = "\n\nAssistant:\nREPLY";
+  const first = "o".repeat(24_000 - opening.length - reply.length - latest.length);
+  const prepare = (extra: string) =>
+    prepareChatGptWebBrowserRequest("gpt-6", {
+      messages: [
+        { role: "user", content: first + extra },
+        { role: "assistant", content: "REPLY" },
+        { role: "user", content: "LATEST-REQUEST" },
+      ],
+    });
+  const whole = prepare("");
+  assert.equal(whole.prompt, `${opening}${first}${reply}${latest}`);
+  assert.equal(whole.prompt.length, 24_000);
+  assert.equal(whole.compacted, undefined);
+  const over = prepare("o");
+  assert.ok(over.prompt.length <= 24_000, `prompt was ${over.prompt.length} chars`);
+  assert.equal(over.compacted, true);
+});

@@ -622,22 +622,24 @@ function fitToolPrompt(
 }
 
 /**
- * Splits `room` between the conversation and the tool list. The protected messages and the earlier
- * steps of this turn come first, then the tool list, then the rest of the history. When the first
- * two do not fit together, the list is sure of at most TOOL_PROMPT_BUDGET_RATIO of the limit. It
- * goes down to MIN_SHARE_CHARS to make room for the whole latest request and for the share of the
- * other protected messages.
+ * Splits `available` between the conversation and the tool list. The protected messages and the
+ * earlier steps of this turn come first, then the tool list, then the rest of the history. When the
+ * first two do not fit together, the list is sure of at most TOOL_PROMPT_BUDGET_RATIO of the limit.
+ * It goes down to MIN_SHARE_CHARS to make room for the whole latest request and for the share of
+ * the other protected messages.
  */
 function fitConversationAndTools(
   messages: Array<{ role: string; text: string }>,
   tools: unknown[],
-  room: number,
+  available: number,
   promptBudget: number,
   requiredTool: string | undefined
 ): { transcript: string; toolPrompt: string; compacted: boolean } {
   const alone = isLoneRequest(messages);
   const need = transcriptNeed(messages, promptBudget);
   const full = serializeToolsToPrompt(tools, { descriptionMaxChars: 360 });
+  // The blank line between the two is there only when there is a list.
+  const room = full ? available - 2 : available;
   const besideLatest = room - transcriptNeed(messages, promptBudget, NEXT_GROUP_SHARES);
   const ratio = Math.floor(promptBudget * TOOL_PROMPT_BUDGET_RATIO);
   const share = Math.max(room - need, Math.min(ratio, Math.max(besideLatest, MIN_SHARE_CHARS)));
@@ -735,12 +737,12 @@ function buildPrompt(
       `ChatGPT Web clean-room adapter prompt is too large (${messages[0].text.length} chars, limit ${maxPromptChars})`
     );
   }
-  // What is left for the conversation and the tool list, with the blank line between them.
-  const room = promptBudget - blockChars([continuationCheckpoint, forcedToolInstruction]) - 2;
+  // What is left for the conversation and the tool list.
+  const available = promptBudget - blockChars([continuationCheckpoint, forcedToolInstruction]);
   const { transcript, toolPrompt, compacted } = fitConversationAndTools(
     messages,
     tools,
-    room,
+    available,
     promptBudget,
     requiredToolName(body.tool_choice)
   );
