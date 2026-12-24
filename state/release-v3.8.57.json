@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 13,
-    "ciRuns": 13,
+    "batchSeq": 14,
+    "ciRuns": 14,
     "landedPrs": 20,
     "landedBatches": 12,
     "redBatches": 0,
@@ -736,8 +736,62 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51659546556"
+    },
+    {
+      "at": "2026-12-24T20:23:09.822Z",
+      "type": "batch-started",
+      "batchId": "b14",
+      "prs": [
+        24012
+      ],
+      "sha": "2b506de2c80cde56c4dbd4ed6fd1c5ac314be43f",
+      "detail": "1 PR(s) on 087002f37f5e; window 7; stacked on b13, compared with 31d740e75c6b",
+      "labeledAt": {
+        "24012": "2026-12-24T20:21:49Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51660711495"
     }
   ],
-  "updatedAt": "2026-12-24T20:14:32.295Z",
-  "batchWindow": 7
+  "updatedAt": "2026-12-24T20:23:11.291Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2026-12-24T20:22:28.980Z",
+  "stack": [
+    {
+      "batchId": "b14",
+      "candidateRef": "omni-queue/release-v3.8.57/b14-2b506de2c80c",
+      "candidateSha": "2b506de2c80cde56c4dbd4ed6fd1c5ac314be43f",
+      "baseSha": "087002f37f5edf0a84eef261e2973ace728c3aca",
+      "compareSha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
+      "treeSha": "f4ee594d77bdc667efb404d4f3f65fffdc3d24ef",
+      "prs": [
+        {
+          "n": 24012,
+          "head": "0a48918dc76fac9488107fd50081c6e9ff6f2ce8",
+          "title": "fix(dashboard): keep the provider and vendor in model alias targets",
+          "author": "b3nw",
+          "labeledAt": "2026-12-24T20:21:49Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24007,
+          "head": "e491cb18f8b0a63a0ba6f3b16a2a20e789b6bdd4",
+          "title": "fix(api): answer 400 instead of 500 when a middleware hook request body is not JSON",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T20:06:05Z"
+        },
+        {
+          "n": 24011,
+          "head": "0f7cf8125c59fe52f392b741da51da44beda6b87",
+          "title": "fix(cli): point omniroute update --changelog at the project releases page",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T20:06:29Z"
+        }
+      ],
+      "startedAt": "2026-12-24T20:23:05.589Z",
+      "status": "testing"
+    }
+  ]
 }
