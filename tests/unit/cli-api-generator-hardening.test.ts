@@ -464,8 +464,13 @@ test("shipped generated commands match the hardened CodeRabbit fixes", () => {
   assert.match(transcriptions, /fileUpload\.contentType/);
 
   const speechToText = commandBlock(read("audio"), "post-api-v1-speech-to-text");
-  assert.match(speechToText, /\.requiredOption\(\s*"--file <path>"/);
+  // ElevenLabs marks only model_id required: the audio may come from a
+  // source_url instead of an uploaded file, so --file stays optional.
+  assert.match(speechToText, /\.option\(\s*"--file <path>"/);
+  assert.doesNotMatch(speechToText, /\.requiredOption\(\s*"--file <path>"/);
   assert.match(speechToText, /\.requiredOption\(\s*"--model-id <model_id>"/);
+  assert.match(speechToText, /\.option\(\s*"--source-url <source_url>"/);
+  assert.match(speechToText, /form\.append\("source_url", String\(opts\.sourceUrl\)\)/);
   assert.match(speechToText, /form\.append\("model_id", String\(opts\.modelId\)\)/);
 
   for (const [tag, name] of [

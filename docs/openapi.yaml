@@ -10630,7 +10630,9 @@ paths:
       description: >-
         Streams the request body to `POST https://api.elevenlabs.io/v1/speech-to-text`
         using the stored `elevenlabs` provider credentials. `content-type` and
-        `accept` are forwarded; the upstream body is relayed unchanged.
+        `accept` are forwarded; the upstream body is relayed unchanged. The audio
+        comes from either the uploaded `file` or a `source_url`; only `model_id`
+        is required.
       security:
         - BearerAuth: []
       requestBody:
@@ -10640,12 +10642,17 @@ paths:
             schema:
               type: object
               required:
-                - file
                 - model_id
               properties:
                 file:
                   type: string
                   format: binary
+                  description: Audio file to transcribe; alternative to `source_url`
+                source_url:
+                  type: string
+                  description: >-
+                    URL of the audio to transcribe; an alternative to uploading
+                    `file`. Provide one of `file` or `source_url`.
                 model_id:
                   type: string
                   description: Transcription model ID

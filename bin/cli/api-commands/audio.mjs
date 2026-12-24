@@ -70,7 +70,11 @@ export function register_audio(parent) {
   tag
     .command("post-api-v1-speech-to-text")
     .description("ElevenLabs speech-to-text")
-    .requiredOption("--file <path>", "Path to file to upload")
+    .option("--file <path>", "Audio file to transcribe; alternative to `source_url`")
+    .option(
+      "--source-url <source_url>",
+      "URL of the audio to transcribe; an alternative to uploading `file`. Provide one of `file` or `source_url`."
+    )
     .requiredOption("--model-id <model_id>", "Transcription model ID")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
@@ -85,6 +89,7 @@ export function register_audio(parent) {
           fileUpload.filename
         );
       }
+      if (opts.sourceUrl != null) form.append("source_url", String(opts.sourceUrl));
       if (opts.modelId != null) form.append("model_id", String(opts.modelId));
       await runApiCommand(url, { method: "POST", body: form }, gOpts, emit);
     });
