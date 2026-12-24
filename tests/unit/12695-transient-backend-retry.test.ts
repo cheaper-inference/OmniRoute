@@ -397,3 +397,37 @@ test("transientBackendRetry: keeps retrying an undecidable error with no code or
   assert.equal(calls, maxAttempts, "an undecidable error stays retryable (fail-open)");
   assert.equal(sleeps, maxAttempts - 1);
 });
+
+test("HTTP and transport retries share one attempt budget and preserve event details", async () => {
+  const events: unknown[] = [];
+  const error = Object.assign(new Error("connection refused"), { code: "ECONNREFUSED" });
+  const last = { ok: false, status: 504, body: null };
+  let calls = 0;
+  const result = await runWithTransientBackendRetry(
+    async () => {
+      calls++;
+      if (calls === 1) return { ok: false, status: 503, body: null };
+      if (calls === 2) throw error;
+      return last;
+    },
+    {
+      maxAttempts: 3,
+      baseMs: 5,
+      capMs: 5,
+      source: "mixed",
+      onRetry: (info) => events.push(info),
+      sleep: async (ms) => {
+        events.push(ms);
+      },
+    }
+  );
+
+  assert.equal(result, last);
+  assert.equal(calls, 3);
+  assert.deepEqual(events, [
+    { attempt: 1, delayMs: 5, source: "mixed", status: 503 },
+    5,
+    { attempt: 2, delayMs: 5, source: "mixed", error },
+    5,
+  ]);
+});
