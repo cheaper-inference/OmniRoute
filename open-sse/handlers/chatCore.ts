@@ -62,6 +62,7 @@ import {
 } from "./chatCore/claudeClassifierCompat.ts";
 import {
   enforceFinalOutputTokenBudget,
+  isUnsupportedCacheWarmPing,
   requiredOutputHeadroom,
 } from "./chatCore/finalOutputBudget.ts";
 import { withResilienceActionsContext } from "./chatCore/resilienceAttemptContext.ts";
@@ -2728,6 +2729,13 @@ async function handleChatCoreInner({
   const modelOutputCap = toPositiveInteger(
     dotHooshModel?.outputTokenLimit ?? getExplicitModelOutputCap({ provider, model: effectiveModel })
   );
+  if (isUnsupportedCacheWarmPing(body, sourceFormat, targetFormat, stream)) {
+    finalizePendingRow();
+    return createErrorResult(
+      HTTP_STATUS.BAD_REQUEST,
+      "max_tokens: 0 (cache warm-up) needs a Claude target and a non-streaming request"
+    );
+  }
   // enforceOutputTokenBudget against the concrete target + the reject / adjusted-fields logs:
   // extracted to chatCore/finalOutputBudget.ts (chatCore slice 2).
   const outputBudget = enforceFinalOutputTokenBudget({

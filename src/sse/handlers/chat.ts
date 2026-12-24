@@ -192,6 +192,7 @@ import { buildModalityBridgeResponseHeaders } from "@/lib/guardrails/modalityBri
 import { type VideoBridgeLog, deriveVideoBridgeLog } from "./chat/videoBridgeLog.ts";
 import { discardServerOnlyBodyFields } from "./chat/serverOnlyBodyFields.ts";
 import { normalizePromptCacheKeyAlias } from "./chat/promptCacheKeyAlias.ts";
+import { isAcceptedMaxTokens } from "./chat/acceptedMaxTokens.ts";
 import {
   resolveClientSessionId,
   resolveConversationId,
@@ -729,7 +730,7 @@ async function handleAdmittedChat(
       }
     }
     if (b.max_tokens !== undefined) {
-      if (typeof b.max_tokens !== "number" || !Number.isInteger(b.max_tokens) || b.max_tokens < 1) {
+      if (!isAcceptedMaxTokens(b, sourceFormat)) {
         return badParam("max_tokens", "must be a positive integer");
       }
     }

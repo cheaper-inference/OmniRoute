@@ -187,6 +187,20 @@ function keepsZeroMaxTokens(sourceFormat: string, targetFormat: string, stream?:
   return sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE && stream === false;
 }
 
+/** A Messages warm-up ping that this target cannot run: without the 0 it would buy a full answer. */
+export function isUnsupportedCacheWarmPing(
+  body: Record<string, unknown>,
+  sourceFormat: string,
+  targetFormat: string,
+  stream?: boolean
+): boolean {
+  return (
+    sourceFormat === FORMATS.CLAUDE &&
+    body.max_tokens === 0 &&
+    !keepsZeroMaxTokens(sourceFormat, targetFormat, stream)
+  );
+}
+
 export function enforceFinalOutputTokenBudget({
   body,
   finalEstimatedInputTokens,

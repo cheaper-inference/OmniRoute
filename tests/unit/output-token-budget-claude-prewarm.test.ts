@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import "../_setup/isolateDataDir.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { waitForCallLogSaves } from "../../src/lib/usage/callLogs.ts";
+import { createProviderConnection } from "../../src/lib/db/providers.ts";
+import { POST as postMessages } from "../../src/app/api/v1/messages/route.ts";
+import { POST as postChat } from "../../src/app/api/v1/chat/completions/route.ts";
 import { handleChatCore } from "../../open-sse/handlers/chatCore.ts";
 import { enforceFinalOutputTokenBudget } from "../../open-sse/handlers/chatCore/finalOutputBudget.ts";
 import { enforceOutputTokenBudget } from "../../open-sse/handlers/chatCore/outputTokenBudget.ts";
@@ -127,14 +130,9 @@ async function sendMessages(
   return sent[0];
 }
 
-test("POST /v1/messages with max_tokens: 0 and stream:false reaches Anthropic with max_tokens: 0", async (context) => {
+test("chatCore sends max_tokens: 0 with stream:false to Anthropic unchanged", async (context) => {
   const upstream = await sendMessages(context, { max_tokens: 0, stream: false });
   assert.equal(upstream.max_tokens, 0);
-});
-
-test("POST /v1/messages with max_tokens: 0 and stream:true does not send a 0", async (context) => {
-  const upstream = await sendMessages(context, { max_tokens: 0, stream: true });
-  assert.notEqual(upstream.max_tokens, 0);
 });
 
 test("a cache-warm request inside a timed combo is not switched to upstream streaming", async (context) => {
@@ -159,4 +157,85 @@ test("a client reasoning_effort does not give a cache-warm request an output bud
 test("a cache-warm ping without a stream field keeps max_tokens: 0 when it carries an effort", async (context) => {
   const sent = await sendMessages(context, { max_tokens: 0, reasoning_effort: "high" });
   assert.equal(sent.max_tokens, 0);
+});
+
+/** Send a body through a real route handler; returns the status and what reached the provider. */
+async function sendThroughRoute(
+  context: TestContext,
+  handler: (request: Request) => Promise<Response>,
+  path: string,
+  body: Record<string, unknown>
+) {
+  const sent: Array<Record<string, unknown>> = [];
+  context.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit = {}) => {
+    sent.push(JSON.parse(String(init.body)));
+    return Response.json({
+      id: "msg_fixture",
+      type: "message",
+      model: "claude-sonnet-4-6",
+      role: "assistant",
+      content: [],
+      stop_reason: "max_tokens",
+      usage: { input_tokens: 4, output_tokens: 0, cache_creation_input_tokens: 2048 },
+    });
+  });
+  const requireApiKey = process.env.REQUIRE_API_KEY;
+  process.env.REQUIRE_API_KEY = "false";
+  try {
+    const response = await handler(
+      new Request(`http://localhost${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "hello" }], ...body }),
+      })
+    );
+    return { status: response.status, reply: await response.json(), sent };
+  } finally {
+    if (requireApiKey === undefined) delete process.env.REQUIRE_API_KEY;
+    else process.env.REQUIRE_API_KEY = requireApiKey;
+  }
+}
+
+test("the /v1/messages route lets a cache-warm ping through to Anthropic", async (context) => {
+  await createProviderConnection({
+    provider: "anthropic",
+    authType: "apikey",
+    name: "warm",
+    apiKey: "fixture-api-key",
+  });
+  for (const extra of [{ stream: false }, {}]) {
+    const { status, reply, sent } = await sendThroughRoute(context, postMessages, "/v1/messages", {
+      model: "anthropic/claude-sonnet-4-6",
+      max_tokens: 0,
+      ...extra,
+    });
+    assert.equal(status, 200);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].max_tokens, 0);
+    assert.deepEqual(reply.content, []);
+    assert.equal(reply.usage.cache_creation_input_tokens, 2048);
+    context.mock.restoreAll();
+  }
+});
+
+test("max_tokens: 0 is still a 400 when it cannot be a warm-up", async (context) => {
+  await createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "other-target",
+    apiKey: "fixture-api-key",
+  });
+  const claude = "anthropic/claude-sonnet-4-6";
+  const cases = [
+    [postMessages, "/v1/messages", { model: claude, max_tokens: 0, stream: true }],
+    [postMessages, "/v1/messages", { model: claude, max_tokens: -1 }],
+    [postMessages, "/v1/messages", { model: "openai/gpt-5.5", max_tokens: 0 }],
+    [postChat, "/v1/chat/completions", { model: claude, max_tokens: 0 }],
+  ] as const;
+  for (const [handler, path, body] of cases) {
+    const { status, sent } = await sendThroughRoute(context, handler, path, body);
+    assert.equal(status, 400, `${path} ${JSON.stringify(body)}`);
+    assert.equal(sent.length, 0, "nothing may reach the provider");
+    context.mock.restoreAll();
+  }
 });
