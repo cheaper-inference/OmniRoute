@@ -1,1 +1,0 @@
-- **fix(usage):** the Antigravity card of the quota page follows the language of the dashboard. Its window names, percentages, reset times and buttons were written in English in the code.
