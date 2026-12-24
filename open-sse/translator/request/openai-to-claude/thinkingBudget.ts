@@ -7,6 +7,8 @@ import { PROVIDER_MAX_TOKENS } from "../../../config/constants.ts";
 //   - max_tokens must be <= model output cap (e.g. 128000 for Opus 4.7)
 const MIN_CLAUDE_THINKING_BUDGET = 1024;
 const MIN_RESPONSE_ROOM = 1024;
+// Response room that stays when a provider cap forces the answer and the thinking budget to share.
+const PROVIDER_CAP_RESPONSE_ROOM = 8192;
 
 function safeCapMaxOutputTokens(model: string, provider?: string | null): number | null {
   let cap: number | null = null;
@@ -72,7 +74,14 @@ export function fitThinkingToMaxTokens(
     };
   }
 
-  const responseRoom = Math.max(callerMaxTokens, MIN_RESPONSE_ROOM);
+  // A provider cap (65536 for Anthropic) sits just above the default max_tokens (64000). Reserving
+  // all of that for the answer left 1536 thinking tokens for every effort above low.
+  const wantedRoom = Math.max(callerMaxTokens, MIN_RESPONSE_ROOM);
+  const hasProviderCap = provider ? PROVIDER_MAX_TOKENS[provider] !== undefined : false;
+  const responseRoom =
+    hasProviderCap && modelCap !== null
+      ? Math.min(wantedRoom, Math.max(modelCap - requestedBudget, PROVIDER_CAP_RESPONSE_ROOM))
+      : wantedRoom;
   const target =
     modelCap === null
       ? responseRoom + requestedBudget
