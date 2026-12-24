@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Instalēšanai izmantojiet kasi ar savu atkarības koku. Lai atbilstu CI npm versijai, izmantojiet [config/ci/toolchain.json](config/ci/toolchain.json) tapu.
+Instalēšanai izmantojiet kasi ar savu atkarības koku. Lai atbilstu CI npm versijai, izmantojiet [config/ci/toolchain.json](../../../config/ci/toolchain.json) tapu.
 
 `setup:dev` sagatavo bloķēto Bun izpildāmo failu, pārbauda instalētos vietējos izpildlaikus, sinhronizē `.env` un instalē Husky āķus. Sagatavojiet OpenCode izpildāmo failu pirms integrācijas komplekta lokālas palaišanas.
 
@@ -48,17 +48,17 @@ Palaidiet `npm run env:sync`, lai izveidotu `.env` no veidnes vai pievienotu tr�
 
 Galvenie attīstības mainīgie:
 
-| Mainīgs                | Izstrādes noklusējums        | Apraksts                      |
-| ---------------------- | ---------------------------- | ----------------------------- |
-| `PORT`                 | `20128`                      | Servera ports                 |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`     | Pamata URL priekšgalam        |
-| `JWT_SECRET`           | (ģenerēts startēšanas laikā) | JWT parakstīšanas noslēpums   |
-| `INITIAL_PASSWORD`     | `CHANGEME`                   | Pirmā pieteikšanās parole     |
-| `APP_LOG_LEVEL`        | `info`                       | Žurnāla daudzveidības līmenis |
+| Mainīgs                | Izstrādes noklusējums        | Apraksts                                                                                                                     |
+| ---------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                      | Servera ports                                                                                                                |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`     | Pamata URL priekšgalam                                                                                                       |
+| `JWT_SECRET`           | (ģenerēts startēšanas laikā) | JWT parakstīšanas noslēpums                                                                                                  |
+| `INITIAL_PASSWORD`     | _(atiestatīts)_              | Izvēles pirmās palaišanas parole; atstājiet neiestatītu ievades vednim (vienreizēja sāknēšanas pilnvara žurnālos bez cilpas) |
+| `APP_LOG_LEVEL`        | `info`                       | Žurnāla daudzveidības līmenis                                                                                                |
 
 ### Informācijas paneļa iestatījumi
 
-Informācijas panelis nodrošina UI pārslēgšanu funkcijām, kuras var konfigurēt arī, izmantojot vides mainīgos:
+Informācijas panelis nodrošina UI pārslēgšanu funkcijām, kuras var arī konfigurēt, izmantojot vides mainīgos:
 
 | Atrašanās vietas iestatīšana | Pārslēgt            | Apraksts                                         |
 | ---------------------------- | ------------------- | ------------------------------------------------ |
@@ -95,7 +95,7 @@ Līdzautora būvējums veic tikai kompilēšanas validāciju: tā nemontē atsev
 | ----------- | ------------------------------------------------------------------------- | -------- |
 | `src/`      | Lietojumprogrammas avots (TypeScript / TSX)                               | Jā       |
 | `.build/`   | Starpprodukti — `next build` izvade (gitignored, `distDir = .build/next`) | Nē       |
-| `dist/`     | Nosūtāms — komplekts, ko montējis `assembleStandalone` (gitignorēts)      | Nē       |
+| `dist/`     | Nosūtāms — komplekts, ko samontējis `assembleStandalone` (gitignorēts)    | Nē       |
 
 Celtniecības cauruļvads ir vienā piegājienā:
 
@@ -106,11 +106,11 @@ npm run build
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` papildus vispirms iztīra abus direktorijus un ieraksta `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kā izvietošanas integritātes kontrolieri.
+`npm run build:release` papildus vispirms attīra abus direktorijus un ieraksta `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kā izvietošanas integritātes kontrolieri.
 
 `npm run build:contributor` izmanto tikai aizmugursistēmas veidošanas profilu. Veidošanas laikā tas īslaicīgi aptur informācijas paneļa UI failus, saglabā API maršruta apstrādātājus un atjauno sākotnējos failus pēc izveides. Izmantojiet `npm run build`, lai veiktu izmaiņas, kas ietekmē informācijas paneli UI, vai pilnīgai laidiena validācijai; līdzautora profils neaizstāj laidiena būvējumu.
 
-> **VPS izvietošanas piezīme:** attālais attēlu direktorijs `/usr/lib/node_modules/omniroute/app/` nav mainīts. Izvietošanas prasmes rsync tajā `dist/` saturu. Pārvietots tikai repo būves izvades ceļš (`app/` → `dist/`).
+> **VPS izvietošanas piezīme:** attālais attēlu direktorijs `/usr/lib/node_modules/omniroute/app/` nav mainīts. Izvietošanas prasmes rsync tajā `dist/` saturu. Tika pārvietots tikai repo būvējuma izvades ceļš (`app/` → `dist/`).
 
 Noklusējuma URLs:
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Pārklājuma piezīmes:
 
 - `npm run test:coverage` notīra `coverage/` pirms `c8` palaišanas. Tas mēra avota pārklājumu galvenajai vienības testa komplektam, neietver `tests/**` un ietver `open-sse/**`.
-- Izvilkšanas pieprasījumiem ir jāsaglabā pārklājuma vārti** 60%+** statements/lines/functions/branches
+- Tā `--check-coverage` karodziņi ievieš 60% statements/lines/functions/branches. Tā ir [`AGENTS.md`](../../../AGENTS.md) 9. cietā noteikuma absolūtā zemākā robeža, nevis josla, kas izlemj pievilkšanas pieprasījumu.
+- Bloķēšanas josla ir pārklājuma sprūdrata: `coverage.*` metrika [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), novērtēta pēc CI** Pārklājums** pārbaudiet. Lasiet pašreizējās vērtības no šī faila, nevis no dokumenta: laidiens tās pievelk ar `npm run quality:ratchet -- --update`. Skrējiens, kas šķērso 60% grīdu, joprojām var sabojāt sprūdratu.
+- Parastajā izstrādes mašīnā monolītais `npm run test:coverage` var nebūt pabeigts. Viss komplekts ieraksta desmitiem gigabaitu neapstrādāta V8 pārklājuma, un `c8` to visu saloka darbības beigās. CI to nepalaiž tādā veidā. Katra vienības shards saloka savu pārklājumu, un pārklājuma uzdevums apvieno fragmenta rezultātus vienā pārskatā ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), sadaļas "Vienības pārklājums: sapludināts katrā shardā" un "Aptvēruma sprūdrata darbojas `test-coverage`").
+- Lai lasītu rezultātu, kas nosaka vilkšanas pieprasījumu, atveriet to** Pārklājums** pārbaudiet. Darba kopsavilkumā ir ietverts pārklājuma ziņojums un sprūdrata rezultāts, un `coverage-report` artefakts satur `coverage-summary.json` un `coverage-report.md`. Darbs darbojas tikai tad, kad katra vienības šķemba ir palaista un nokārtota. Uzmetuma izvilkšanas pieprasījuma gadījumā CI tiek klasificēts kā bez koda izmaiņu vai pēc sarkanas shard,** Pārklājums** rāda kā izlaistas, bez kopsavilkuma vai artefakta. Neuzmetuma izvilkšanas pieprasījumam, kas maina kodu un tika atvērts no šīs repozitorija filiāles, the**PR pārklājuma komentārs** darbs publicē ziņojumu kā komentāru. Kad pārklājums netika palaists, komentārā teikts, ka pārklājuma artefakts nebija pieejams.
 - Ja PR maina ražošanas kodu `src/`, `open-sse/`, `electron/` vai `bin/`, tai ir jāpievieno vai jāatjaunina automatizētie testi tajā pašā PR
 - `npm run coverage:report` izdrukā detalizētu ziņojumu par katru failu no jaunākās pārklājuma darbības
 - `npm run test:coverage:legacy` saglabā vecāko metriku vēsturiskam salīdzinājumam
@@ -224,7 +227,7 @@ Pārklājuma piezīmes:
 
 ### Izvilkšanas pieprasījuma prasības
 
-Pirms PR atvēršanas izmantojiet [ieguldījumu zelta ceļu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), lai palaistu fokusēto cilpu par izmaiņām. Pilns komplekts (4 CI shards), Vitest,** 60%+** Pārklājuma vārti, un par ražošanas būvniecību ir atbildīgs CI— to palaišana lokāli nedod nekādu signālu, ko PR pārbaudes jau nedos, un mazākās iekārtās tas var piesātināt resursdatoru (#8084):
+Pirms PR atvēršanas izmantojiet [ieguldījumu zelta ceļu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), lai palaistu fokusēto cilpu par izmaiņām. CI ir atbildīgs par pilnu vienību komplektu (sadalīts CI, skatiet [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, pārklājuma grīdu un sprūdratu (skatiet iepriekš sadaļu "Piezīmes par pārklājumu") un ražošanas būvējumu. — to darbināšana lokāli nepievieno signālu, ko PR pārbaudes jums jau nedos, un mazākās iekārtās tas var piesātināt #8084:
 
 - Palaidiet testa failus, kas aptver izmaiņas: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Palaist `npm run lint`
@@ -420,7 +423,7 @@ Uzrakstiet vienību testus direktorijā `tests/unit/`, kas aptver vismaz:
 - [ ] Kļūdu atbildes virzās caur `buildErrorBody()` / `sanitizeErrorMessage()` — atbildes ķermeņos nav neapstrādātas steka pēdas (skatiet [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Shell komandas (`exec` / `spawn`) nodod izpildlaika vērtības , izmantojot `env`, nevis virknes interpolāciju
 - [ ] Visas ievades ir apstiprinātas ar Zod shēmām
-- [ ] Izmaiņu žurnāls** fragments** pievienots zem `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` lietotājam paredzētām izmaiņām (sk. [`changelog.d/README.md`](./changelog.d/README.md) ) — do** nē** rediģēt `CHANGELOG.md` tieši; fragmenti tiek apkopoti izlaišanas laikā un nekad nav pretrunā starp PRs
+- [ ] Izmaiņu žurnāls** fragments** pievienots zem `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` lietotājam paredzētām izmaiņām (sk. [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** nē** rediģēt `CHANGELOG.md` tieši; fragmenti tiek apkopoti izlaišanas laikā un nekad nav pretrunā starp PRs
 - [ ] Dokumentācija atjaunināta (ja piemērojama)
 - [ ] Nav atvērts neviens jauns CodeQL /Slepenās meklēšanas brīdinājums vai katrs no tiem ir noraidīts ar tehnisku pamatojumu, atsaucoties uz attiecīgo `docs/security/` dokumentu
 - [ ] Maršruti , kas rada bērnu procesus (`/api/mcp/`, `/api/cli-tools/runtime/`) , kas klasificēti kā `isLocalOnlyPath()` in `src/server/authz/routeGuard.ts` — skatiet [cieto noteikumu #15](docs/security/ROUTE_GUARD_TIERS.md)

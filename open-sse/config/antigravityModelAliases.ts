@@ -65,6 +65,21 @@ export function getAntigravityModelFallbacks(modelId: string): readonly string[]
   );
 }
 
+const CATALOG_ORDER = new Map(ANTIGRAVITY_SHARED_MODELS.map((model, index) => [model.id, index]));
+
+/**
+ * Order discovered models like the shared catalog: grouped by family, highest tier first.
+ * The upstream returns them as an unordered map. Ids outside the catalog keep their upstream
+ * order and follow the catalogued ones.
+ */
+export function sortByAntigravityCatalogOrder<T extends { id: string }>(models: readonly T[]): T[] {
+  const rank = (model: T) => CATALOG_ORDER.get(model.id) ?? Number.MAX_SAFE_INTEGER;
+  return models
+    .map((model, index) => ({ model, index }))
+    .sort((a, b) => rank(a.model) - rank(b.model) || a.index - b.index)
+    .map(({ model }) => model);
+}
+
 export const ANTIGRAVITY_REVERSE_MODEL_ALIASES: AntigravityModelAliasMap = Object.freeze({
   "gemini-3-pro-image": "gemini-3-pro-image-preview",
 });
@@ -101,12 +116,24 @@ export const ANTIGRAVITY_QUOTA_VISIBLE_NON_CHAT_MODEL_IDS: ReadonlySet<string> =
   "gemini-3.1-flash-image",
 ]);
 
-const ANTIGRAVITY_RETIRED_MODEL_IDS = new Set([
+// Client-side Orchestrator modes and their executor worker: listed inside `:fetchAvailableModels`
+// (and `agentModelSorts` for the planner modes) with `thinkingLevel: 100`, but they are native
+// client workflows rather than single chat models OmniRoute can route to.
+export const ANTIGRAVITY_CLIENT_ONLY_MODEL_IDS: ReadonlySet<string> = new Set([
+  "gemini-pro-orchestrator",
+  "gemini-pro-orchestrator-neon",
+  "gemini-pro-orchestrator-argon",
+  "gemini-flash-worker-agy",
+]);
+
+export const ANTIGRAVITY_RETIRED_MODEL_IDS: ReadonlySet<string> = new Set([
   "gemini-3-pro-preview",
   "gemini-3.1-pro",
   // Per-tier 3.7 ids are absent from the live roster (discussion #15568) and alias onto the
-  // shared "-tiered" id. `gemini-3.7-flash-tiered`, `gemini-3.6-flash-tiered` and
-  // `gemini-3-flash` ARE still served live, so they are deliberately NOT retired here.
+  // shared "-tiered" id. Models that Enterprise accounts may still receive from discovery
+  // (e.g. `gemini-3.8-flash-*`, `gemini-3.7-flash-tiered`, `gemini-3.6-flash-tiered`,
+  // `gemini-3-flash`) are deliberately NOT retired here — consumer accounts filter them via
+  // `agentModelSorts` in discovery normalization instead.
   "gemini-3.7-flash",
   "gemini-3.7-flash-high",
   "gemini-3.7-flash-medium",
@@ -130,6 +157,18 @@ const ANTIGRAVITY_RETIRED_MODEL_IDS = new Set([
   "gemini-2.5-computer-use-preview-10-2025",
 ]);
 
+/**
+ * Whether `modelId` is a client-only Antigravity workflow id (`antigravity` or `agy`)
+ * that is never a routable chat model and must be excluded even from stored catalogs.
+ */
+export function isAntigravityClientOnlyModelId(providerId: unknown, modelId: unknown): boolean {
+  return (
+    (providerId === "antigravity" || providerId === "agy") &&
+    typeof modelId === "string" &&
+    ANTIGRAVITY_CLIENT_ONLY_MODEL_IDS.has(modelId)
+  );
+}
+
 const ANTIGRAVITY_NON_CHAT_MODEL_PATTERN =
   /(?:^|[-_])(image|imagen|audio|tts|embedding|embed|video|veo)(?:[-_]|$)/i;
 
@@ -148,10 +187,11 @@ export function resolveAntigravityModelId(modelId: string): string {
 }
 
 // Opt-in (ANTIGRAVITY_EFFORT_TIER_SELECTION): let the client's reasoning_effort
-// pick the -high/-medium/-low sibling when the resolved upstream id is in a
+// pick the -xhigh/-high/-medium/-low sibling when the resolved upstream id is in a
 // tiered family. Default off: the id the dispatcher resolved is used unchanged.
 const ANTIGRAVITY_EFFORT_TIER_ENV = "ANTIGRAVITY_EFFORT_TIER_SELECTION";
-const ANTIGRAVITY_EFFORT_TIER_PATTERN = /^(.+)-(high|medium|low)$/;
+const ANTIGRAVITY_EFFORT_TIER_PATTERN = /^(.+)-(xhigh|high|medium|low)$/;
+const ANTIGRAVITY_EFFORT_TIERS: ReadonlySet<string> = new Set(["xhigh", "high", "medium", "low"]);
 const SHARED_MODEL_IDS: ReadonlySet<string> = new Set(
   ANTIGRAVITY_SHARED_MODELS.map((model) => model.id)
 );
@@ -161,27 +201,35 @@ export function isAntigravityEffortTierSelectionEnabled(): boolean {
   return raw === "true" || raw === "1";
 }
 
+export function isAntigravityEffortTier(reasoningEffort: unknown): boolean {
+  return typeof reasoningEffort === "string" && ANTIGRAVITY_EFFORT_TIERS.has(reasoningEffort);
+}
+
 /**
  * Honour the client's reasoning_effort when the opt-in flag is set. `upstreamId`
  * is an ALREADY-RESOLVED upstream id (the output of cleanModelName: account
  * catalog, MITM alias or static alias) and is never resolved again here: a
  * second pass would rewrite an account-catalog literal such as
  * gemini-3.7-flash-high to the shared -tiered id. If the id ends in
- * -high/-medium/-low and the shared catalog lists the effort's sibling, that
- * sibling wins. Anything else, and every call with the flag unset, returns
- * `upstreamId` unchanged.
+ * -xhigh/-high/-medium/-low and the selected account's fresh catalog (or the
+ * shared catalog when no account catalog is available) lists the effort's
+ * sibling, that sibling wins. Anything else, and every call with the flag
+ * unset, returns `upstreamId` unchanged.
  */
-export function selectAntigravityEffortTier(upstreamId: string, reasoningEffort: unknown): string {
+export function selectAntigravityEffortTier(
+  upstreamId: string,
+  reasoningEffort: unknown,
+  availableModelIds?: ReadonlySet<string>
+): string {
   if (!isAntigravityEffortTierSelectionEnabled()) return upstreamId;
-  const tier =
-    reasoningEffort === "high" || reasoningEffort === "medium" || reasoningEffort === "low"
-      ? reasoningEffort
-      : null;
-  if (!tier) return upstreamId;
+  if (!isAntigravityEffortTier(reasoningEffort)) return upstreamId;
   const match = ANTIGRAVITY_EFFORT_TIER_PATTERN.exec(upstreamId);
   if (!match) return upstreamId;
-  const sibling = `${match[1]}-${tier}`;
-  return SHARED_MODEL_IDS.has(sibling) ? sibling : upstreamId;
+  const sibling = `${match[1]}-${reasoningEffort}`;
+  const target = sibling === "gemini-3.1-pro-high" ? resolveAntigravityModelId(sibling) : sibling;
+  const catalog =
+    availableModelIds && availableModelIds.size > 0 ? availableModelIds : SHARED_MODEL_IDS;
+  return catalog.has(target) ? target : upstreamId;
 }
 
 export function toClientAntigravityModelId(modelId: string): string {
@@ -228,8 +276,15 @@ export function isUserCallableAntigravityModelId(modelId: string): boolean {
  * Return whether a model reported by Antigravity's authenticated live catalog is eligible for
  * chat discovery. The upstream response already applies account/subscription gating and marks
  * internal entries with `isInternal`; this predicate only excludes known non-chat surfaces.
+ *
+ * `offeredByAccount` is true for a model the account's own selector lists. Account-level
+ * discovery wins for chat models, so the retired set does not hide such a model. The non-chat
+ * and client-only exclusions still apply.
  */
-export function isDiscoverableAntigravityModelId(modelId: string): boolean {
+export function isDiscoverableAntigravityModelId(
+  modelId: string,
+  offeredByAccount = false
+): boolean {
   const id = modelId.trim();
   if (
     !id ||
@@ -238,11 +293,32 @@ export function isDiscoverableAntigravityModelId(modelId: string): boolean {
     id.endsWith("_weekly") ||
     id.endsWith("-disabled") ||
     ANTIGRAVITY_NON_CHAT_MODEL_IDS.has(id) ||
-    ANTIGRAVITY_RETIRED_MODEL_IDS.has(id)
+    ANTIGRAVITY_CLIENT_ONLY_MODEL_IDS.has(id) ||
+    (!offeredByAccount && ANTIGRAVITY_RETIRED_MODEL_IDS.has(id))
   ) {
     return false;
   }
   return !ANTIGRAVITY_NON_CHAT_MODEL_PATTERN.test(id);
+}
+
+/**
+ * Live ids an account may list in place of a tier id that is not in the static catalog
+ * (#15659). A tiered-only account lists `gemini-3.8-flash-tiered` and none of the tier ids, so
+ * without this the live-catalog check refuses every Gemini 3.8 Flash tier id. The catalog
+ * entries used to carry this as `liveCatalogIds`; the models left the catalog, the rule stays.
+ */
+const ANTIGRAVITY_OFF_CATALOG_LIVE_IDS: Readonly<Record<string, readonly string[]>> = Object.freeze(
+  {
+    "gemini-3.8-flash-high": ["gemini-3.8-flash-tiered"],
+    "gemini-3.8-flash-medium": ["gemini-3.8-flash-tiered"],
+    "gemini-3.8-flash-low": ["gemini-3.8-flash-tiered"],
+  }
+);
+
+export function getAntigravityOffCatalogLiveIds(modelId: string): readonly string[] | undefined {
+  return Object.hasOwn(ANTIGRAVITY_OFF_CATALOG_LIVE_IDS, modelId)
+    ? ANTIGRAVITY_OFF_CATALOG_LIVE_IDS[modelId]
+    : undefined;
 }
 
 /**

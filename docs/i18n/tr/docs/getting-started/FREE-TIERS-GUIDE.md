@@ -22,14 +22,13 @@ OmniRoute, yapılandırılmış bağlantıları tek bir uç noktada **birleştir
 
 Bu sağlayıcıların denetlenen katalogda yinelenen, anahtarsız veya sınırı olmayan bir serbest erişim yolu vardır. "Sınırsız", yayınlanmış token sınırının olmadığı anlamına gelir; oran, eş zamanlılık, hesap, bölgesel ve politika sınırları hâlâ geçerli olabilir:
 
-| sağlayıcı         | Modeller                                                                            | Kota                                                                                                                              | Nasıl Bağlanılır                                                                        |
-| ----------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ve diğerleri                            | Denetlenen katalog, 25.000 jetonluk paylaşılan aylık havuzu tahmin ediyor                                                         | OAuth/account akışı; ToS katalogda `avoid` işaretledi                                   |
-| **Tozlaşma**      | Güncel anahtarsız model seti; bazı eski modeller üretilmiyor veya anahtar gerekiyor | Anahtarsız; yayınlanmış jeton sınırı yok                                                                                          | Anahtarsız modeller için sağlayıcı kimlik bilgisi yok                                   |
-| **Günlük ücreti** | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 ve daha fazlası         | Ücretsiz API anahtarı (oran sınırı yok, kart yok);** her istek günlüğe kaydedilir** araştırma için ( logfare.ai/consent vazgeçin) | logfare.ai/register anında anahtar; ToS/privacy ve logfare.ai/tos ve logfare.ai/privacy |
-| **Cloudflare AI** | İşçi AI kataloğu                                                                    | Denetlenen havuz, yayınlanan kullanım birimlerinden ~ 23 milyon tokens/month tahmin ediyor (katalog 2026/11/2026 denetlendi)      | Cloudflare hesabı ve API kimlik bilgileri                                               |
-| **Gemini**        | Gemini Flash ailesi                                                                 | Değişken project/model oranı limitleri; başlığa hiçbir sabit aylık jeton hibesi dahil edilmiyor                                   | Google AI Studio API anahtarı; projenin aktif limitlerini kontrol edin                  |
-| **Groq**          | Llama, GPT-OSS ve Qwen modelleri                                                    | Denetlenen havuz tahminleri ~ 24 milyon tokens/month (model başına 4 sınır, katalog denetlendi 2026/11/23)                        | Groq API anahtarı; oran sınırları geçerlidir                                            |
+| sağlayıcı         | Modeller                                                                            | Kota                                                                                                                         | Nasıl Bağlanılır                                                       |
+| ----------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ve diğerleri                            | Denetlenen katalog, 25.000 jetonluk paylaşılan aylık havuzu tahmin ediyor                                                    | OAuth/account akışı; ToS katalogda `avoid` işaretledi                  |
+| **Tozlaşma**      | Güncel anahtarsız model seti; bazı eski modeller üretilmiyor veya anahtar gerekiyor | Anahtarsız; yayınlanmış jeton sınırı yok                                                                                     | Anahtarsız modeller için sağlayıcı kimlik bilgisi yok                  |
+| **Cloudflare AI** | İşçi AI kataloğu                                                                    | Denetlenen havuz, yayınlanan kullanım birimlerinden ~ 23 milyon tokens/month tahmin ediyor (katalog 2026/11/2026 denetlendi) | Cloudflare hesabı ve API kimlik bilgileri                              |
+| **Gemini**        | Gemini Flash ailesi                                                                 | Değişken project/model oranı limitleri; başlığa hiçbir sabit aylık jeton hibesi dahil edilmiyor                              | Google AI Studio API anahtarı; projenin aktif limitlerini kontrol edin |
+| **Groq**          | Llama, GPT-OSS ve Qwen modelleri                                                    | Denetlenen havuz tahminleri ~ 24 milyon tokens/month (model başına 4 sınır, katalog denetimi 2026/11/23)                     | Groq API anahtarı; oran sınırları geçerlidir                           |
 
 ### Kayıt Hibeleri ve Sağlayıcıya Özel Krediler
 
@@ -46,12 +45,12 @@ Bu sağlayıcılar, uygunluk kurallarına tabi olarak kayıt hibeleri veya promo
 
 Bu sağlayıcılar var** ücretsiz katmanlar** belirli sınırlamalarla:
 
-| sağlayıcı                        | Serbest Limit                                                                                 | Modeller                      | En İyisi |
-| -------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------- | -------- |
-| **GitHub Modelleri**             | Denetlenen paylaşılan havuz tahminleri ~ 18 milyon tokens/month                               | Geniş model değerlendirmesi   |
-| **Sarılma Yüz**                  | Küçük yinelenen aylık havuz                                                                   | Deneyler ve model çeşitliliği |
-| **OpenRouter ücretsiz modeller** | Paylaşılan istekle sınırlı havuz; isteğe bağlı tek seferlik yükleme yinelenen ödeneği artırır | Geniş yedek katalog           |
-| **AI Horde**                     | Anahtarsız topluluk kapasitesi; kullanılabilirlik değişir                                     | Fırsatçı dağıtılmış çıkarım   |
+| sağlayıcı                        | Serbest Limit                                                                                  | Modeller                      | En İyisi |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------- | -------- |
+| **GitHub Modelleri**             | Denetlenen paylaşılan havuz tahminleri ~ 18 milyon tokens/month                                | Geniş model değerlendirmesi   |
+| **Sarılma Yüz**                  | Küçük yinelenen aylık havuz                                                                    | Deneyler ve model çeşitliliği |
+| **OpenRouter ücretsiz modeller** | Paylaşılan istekle sınırlı havuz; isteğe bağlı tek seferlik yükleme, yinelenen ödeneği artırır | Geniş yedek katalog           |
+| **AI Horde**                     | Anahtarsız topluluk kapasitesi; kullanılabilirlik değişir                                      | Fırsatçı dağıtılmış çıkarım   |
 
 ---
 
@@ -107,28 +106,6 @@ Bir `NOAUTH` sağlayıcısı için OmniRoute, yukarı yönde bir kimlik bilgisi 
 
 ---
 
-## dsh "Özgür Modelimiz"den Geliyor
-
-Dsh aracısı ana bilgisayarı için [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) eklentisi iki yukarı akışa ulaşır. OmniRoute zaten her biri için bir sağlayıcısı var, ancak bunlardan yalnızca biri OmniRoute ücretsiz bir yoldur:
-
-| Eklenti şeridi | Yukarı akış                                   | OmniRoute sağlayıcısı           | OmniRoute bedava mı? | Nasıl bağlanılır                                                                     |
-| -------------- | --------------------------------------------- | ------------------------------- | -------------------- | ------------------------------------------------------------------------------------ |
-| Kilo kanalı    | Kilo AI ağ geçidi (`api.kilo.ai/api/gateway`) | `kilo-gateway` (takma adı `kg`) | Evet                 | API anahtarı isteğe bağlı: ağ geçidinin ücretsiz havuzunu kullanmak için boş bırakın |
-| Serbest şerit  | OpenCode Zen (`opencode.ai`)                  | `opencode-zen`                  | HAYIR                | [opencode.ai/zen](https://opencode.ai/zen) kendi OpenCode API anahtarınız            |
-
-**Kilo.** Ücretsiz havuzu `kilo-gateway/<model>` veya `kg/<model>` olarak adlandırın; örneğin `kg/kilo-auto/free` (Kilo'nun ücretsiz otomatik yönlendiricisi) veya ağ geçidinin `:free` modellerinden biri. Serbest set döner; `kilo-gateway` OmniRoute yerleşik listesinde olmayan model kimliklerinden geçer; dolayısıyla, bugün ağ geçidi listelerinde yer alan bir model, katalog onu içermeden önce çağrılabilir. Kilo'nun ücretsiz model kartları, istemlerin yukarı akış sağlayıcısı tarafından günlüğe kaydedilebileceğini ve hizmetlerini geliştirmek için kullanılabileceğini söylüyor, bu nedenle hassas veriler göndermeyin.
-
-**OpenCode.** Eklentinin serbest şeridi OpenCode anahtarsız teklifidir. OmniRoute bu teklifi ücretsiz erişim olarak sunmuyor:
-
-- OmniRoute anahtarsız OpenCode sağlayıcısı, OpenCode operatörünün isteği üzerine kaldırıldı (bkz. [Kaldırılan Sağlayıcılar](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode[uç nokta belgeleri,](https://opencode.ai/v2/docs/console/models/#endpoints) ücretsiz sohbet tekliflerini OpenCode kendi istemcisine bağlar, dolayısıyla OmniRoute bunları ücretsiz olarak saymaz veya işaretlemez.
-
-Eklentinin gösterdiği `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` ve `nemotron-3.5-lightning-free` gibi model kimlikleri `opencode-zen` kataloğundadır. OpenCode hesabınızın koşulları altında kullanmak için `opencode-zen` kendi OpenCode anahtarınıza bağlayın.
-
-**Eklentinin yerel bağlantı noktası.** Eklenti, modellerini yerel OpenAI uyumlu bir bağlantı noktasında (varsayılan `18899`) gösterebilir. Bu tür herhangi bir uç nokta [, özel bir OpenAI uyumlu sağlayıcı](../guides/USER_GUIDE.md#custom-openai-compatible-providers) olarak eklenebilir, ancak OmniRoute eklentiyi yüklemez, başlatmaz veya güncellemez ve eklenti, her isteğe hangi yukarı akışın hizmet edeceğine karar verir. Yukarıdaki OpenCode kısıtlamaları, hangi müşteri isteği gönderirse göndersin OpenCode teklifi için geçerlidir.
-
----
-
 ## Kataloğu Doğru Okuma
 
 - `NOAUTH`, OmniRoute'un sizden bir sağlayıcı kimlik bilgisi istemediği anlamına gelir; çalışma süresi, gizlilik veya sınırsız kapasite garantisi vermez.
@@ -174,10 +151,10 @@ Canlı, havuz tekilleştirilmiş katalog şu anda şunları rapor ediyor:
 
 | Metrik                      |         Geçerli denetlenen değer | Tercüme                                                                            |
 | --------------------------- | -------------------------------: | ---------------------------------------------------------------------------------- |
-| Tekrarlanan niceliksel hibe | **~ 111M ücretsiz tokens/month** | Paylaşılan havuzlar bir kez sayılır; Sınırsız sağlayıcıları toplamın dışında tutar |
-| Kayıt hibeleriyle ilk ay    |    **İlk ayınızda ~ 111 milyon** | Tekrarlanan toplam artı tek seferlik ve yinelenen krediler                         |
+| Tekrarlanan niceliksel hibe | **~ 135M ücretsiz tokens/month** | Paylaşılan havuzlar bir kez sayılır; Sınırsız sağlayıcıları toplamın dışında tutar |
+| Kayıt hibeleriyle ilk ay    |    **İlk ayınızda ~ 266 milyon** | Yinelenen toplam artı bir kerelik ve yinelenen krediler                            |
 
-Bunlar, OmniRoute tarafından sağlanan bir ödenek veya yeni bir kurulum tahmini değil, ayrı uygun hesaplara ilişkin katalog çapındaki tahminlerdir. Kullanılabilir kapasiteniz bağladığınız sağlayıcılara ve onların mevcut koşullarına bağlıdır. Değerler `open-sse/config/freeModelCatalog.ts` hesaplanır; Havuz veri tekilleştirme, ToS işaretleri, durdurulan girişler ve kayıt kredisi metodolojisi için [Ücretsiz Kullanım Referansı'na](../reference/FREE_TIERS.md) bakın.
+Bunlar, OmniRoute tarafından sağlanan bir ödenek veya yeni bir kurulum tahmini değil, ayrı uygun hesaplara ilişkin katalog çapındaki tahminlerdir. Kullanılabilir kapasiteniz bağladığınız sağlayıcılara ve onların mevcut koşullarına bağlıdır. Değerler `open-sse/config/freeModelCatalog.ts` hesaplanır; Havuz tekilleştirme, ToS işaretleri, durdurulan girişler ve kayıt kredisi metodolojisi için [Ücretsiz Kullanım Referansı'na](../reference/FREE_TIERS.md) bakın.
 
 ---
 

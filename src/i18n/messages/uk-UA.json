@@ -40,6 +40,139 @@
     "error": "Не вдалося завантажити облікові записи. Відкрийте редактор знову, щоб повторити спробу.",
     "missing": "Недоступний обліковий запис ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "Правила групи",
+    "tabPeople": "Люди",
+    "loading": "Завантаження…",
+    "retry": "Спробуйте знову",
+    "cancel": "Скасувати",
+    "save": "зберегти",
+    "close": "Закрити",
+    "errorfailed": "Щось пішло не так. Спробуйте ще раз.",
+    "errorunauthorized": "Ваш сеанс закінчився. Увійдіть знову.",
+    "errorforbidden": "Ви не маєте на це дозволу.",
+    "errornotFound": "Цей елемент більше не існує. Оновіть сторінку.",
+    "errorconflict": "Правило для цієї групи та періоду вже існує.",
+    "unit_daily": "день",
+    "unit_weekly": "тиждень",
+    "unit_monthly": "місяць",
+    "unit_total": "в цілому",
+    "resets_daily": "Кожен день",
+    "resets_weekly": "Щотижня",
+    "resets_monthly": "Кожен місяць",
+    "resets_total": "Ніколи",
+    "periodOption_daily": "Кожен день",
+    "periodOption_weekly": "Щотижня",
+    "periodOption_monthly": "Кожен місяць",
+    "periodOption_total": "Один загальний, ніколи не скидається",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} загалом",
+    "groupsIntro": "Бюджет групи дає кожному члену однакову надбавку або один спільний пул для всієї групи.",
+    "addRule": "Додайте правило",
+    "editRule": "Редагувати правило",
+    "deleteRule": "Видалити",
+    "edit": "Редагувати",
+    "colGroup": "Застосовується до",
+    "colType": "Тип",
+    "colAmount": "Сума",
+    "colResets": "Скидання",
+    "colMembers": "Члени",
+    "colActions": "Дії",
+    "kindPerMember": "Кожна людина",
+    "kindPooled": "Спільний басейн",
+    "groupsEmpty": "Правил групи ще немає. Додайте один, щоб надати бюджету всій групі.",
+    "groupsEmptyNoGroups": "Груп ще немає. Спершу створіть групу на сторінці ключів API.",
+    "formGroup": "Група",
+    "formGroupPlaceholder": "Виберіть групу",
+    "formKind": "Бюджетний тип",
+    "formKindPerMember": "Кожен учасник може витратити…",
+    "formKindPooled": "Усього в групі (спільно) …",
+    "formAmount": "Сума (USD)",
+    "formPeriod": "Скидання",
+    "formMembers": "{count, plural, one {# член цієї групи} other {# членів у цій групі}}",
+    "formGroupNote": "Групи також контролюють, які моделі можуть використовувати їхні члени. Вимкнення групи також вимикає її бюджет.",
+    "invalidGroup": "Виберіть групу.",
+    "invalidAmount": "Введіть суму вище нуля.",
+    "deleteTitle": "Видалити це правило?",
+    "deleteBody": "Люди в {group} більше не отримуватимуть цей бюджет.",
+    "deleteConfirm": "Видалити правило",
+    "inactiveOption": "{name} (вимкнено)",
+    "inactiveGroup": "Група вимкнена, тому цей бюджет вимкнено",
+    "peopleIntro": "Подивіться, що кожна людина може витратити. Встановіть особистий бюджет замість бюджету своєї групи.",
+    "search": "Пошук людей",
+    "filterLabel": "Показати",
+    "filterAll": "Всі",
+    "filterOverride": "Має особистий бюджет",
+    "filterExpiring": "Скоро закінчиться",
+    "filterNear": "Близько до межі",
+    "filterBlocked": "заблоковано",
+    "colPerson": "особа",
+    "colUsage": "Витрачено",
+    "colBudget": "Бюджет",
+    "colStatus": "Статус",
+    "statusOk": "OK",
+    "statusNear": "Близько до межі",
+    "statusBlocked": "заблоковано",
+    "statusExempt": "Без обмежень",
+    "noBudget": "Немає бюджету",
+    "personal": "Особисті",
+    "selectPerson": "Виберіть {name}",
+    "selectAll": "Виберіть усіх на цій сторінці",
+    "setBudget": "Встановити особистий бюджет",
+    "removeBudget": "Видалити особистий бюджет",
+    "removeTitle": "Видалити особисті бюджети?",
+    "removeBody": "{count, plural, one {# людина втратить свій особистий бюджет} other {# люди втратять свій особистий бюджет}}. Знову діє правило їхньої групи.",
+    "bulkSelected": "{count, plural, one {# обрана особа} other {# обрано людей}}",
+    "bulkSet": "Встановити бюджет",
+    "bulkClear": "Очистити вибір",
+    "peopleEmpty": "Немає відповідних людей.",
+    "peopleEmptyFilter": "Ніхто не відповідає цьому фільтру. Спробуйте всі.",
+    "peopleEmptyNone": "Ключів API ще немає.",
+    "prev": "Попередній",
+    "next": "Далі",
+    "pageOf": "Сторінка {page} з {pages}",
+    "unnamed": "Безіменний ключ",
+    "personTitle": "Особистий бюджет",
+    "personTitleBulk": "Особистий бюджет для {count} людей",
+    "personFor": "Для {name}",
+    "modeSet": "Встановіть бюджет",
+    "modeAdd": "Додати до поточного бюджету",
+    "modeNone": "Без обмежень",
+    "modeBlock": "Блокування витрат",
+    "modeNoneHint": "Ця особа може вільно витрачати, незалежно від правил її групи.",
+    "modeBlockHint": "Ця особа не може нічого витрачати, доки не буде знято блокування.",
+    "modeAddHint": "Додає цю суму до того, що вони можуть витратити зараз.",
+    "personMode": "Бюджет",
+    "thisPerson": "Ця людина",
+    "personAmount": "Сума (USD)",
+    "personAmountAdd": "Додати (USD)",
+    "personPeriod": "Скидання",
+    "personEndsAt": "Закінчується (необов'язково)",
+    "personEndsAtHint": "Після цієї дати бюджет групи знову застосовується.",
+    "invalidEndsAt": "Виберіть дату в майбутньому.",
+    "applied": "Збережено для {count, plural, one {# людина} other {# люди}}.",
+    "skipped": "{count} пропущено (ключ не знайдено).",
+    "removed": "Особистий бюджет видалено.",
+    "cardTitle": "Що ця людина може витратити",
+    "cardEmpty": "На цю особу не поширюється бюджет.",
+    "cardLoadError": "Не вдалося завантажити бюджет цієї особи.",
+    "cardExempt": "{name} не має ліміту витрат.",
+    "cardCanSpend": "{name} може витрачати {amount}",
+    "cardReplaces": "замінює {label} {amount}",
+    "cardFrom": "від {label}",
+    "cardSpent": "Витрачений {amount}",
+    "cardRemaining": "{amount} вліво",
+    "cardResets": "Скидає {date}",
+    "cardNeverResets": "Ніколи не скидає",
+    "cardPool": "спільний пул {label} : {remaining} ліворуч від {amount}",
+    "cardPoolEmpty": "спільний пул {label} використано",
+    "cardOthers": "Також застосовуються інші обмеження: {list}",
+    "other_team_budget": "бюджет команди",
+    "other_key_usage_limit": "обмеження використання ключа",
+    "other_key_quota": "ключова квота",
+    "other_dollar_budget": "старе обмеження сторінки бюджету",
+    "personalLabel": "Особистий бюджет"
+  },
   "teamCosts": {
     "title": "Витрати команди",
     "subtitle": "Керуйте спільними м'якими бюджетами та оцінками витрат за каталогом.",
@@ -157,6 +290,7 @@
     "close": "Закрити",
     "localOnlyTitle": "Доступно лише на локальній машині",
     "localOnlyDescription": "Ця функція обмежена комп’ютером, на якому встановлено OmniRoute. Відкрийте там інформаційну панель (localhost або ваша локальна мережа), щоб використовувати її.",
+    "storeEditionUnavailable": "Недоступно у версії магазину Microsoft.",
     "dialogTitleFallback": "Діалогове вікно",
     "previousPage": "Попередня сторінка",
     "nextPage": "Наступна сторінка",
@@ -1386,6 +1520,7 @@
     "analyticsComboHealth": "Стан комбінацій",
     "analyticsCompression": "Стиснення",
     "costsBudget": "Бюджет",
+    "costsBudgetRules": "Бюджетні правила",
     "costsFreeTiers": "Бюджет безкоштовного тарифу",
     "costsFreeTiersSubtitle": "Щомісячні ліміти безкоштовних токенів",
     "freeProviderRankings": "Рейтинг безкоштовних провайдерів",
@@ -1473,6 +1608,7 @@
     "healthSubtitle": "Перевірка стану системи",
     "costsPricingSubtitle": "Правила цін для моделей",
     "costsBudgetSubtitle": "Бюджетні ліміти",
+    "costsBudgetRulesSubtitle": "Витрати на людину",
     "costsQuotaShareSubtitle": "Спільне використання квот між ключами",
     "auditLogSubtitle": "Аудит авторизації",
     "auditMcpSubtitle": "Аудит MCP-сервера",
@@ -1881,6 +2017,7 @@
     "analyticsComboHealthDescription": "Стан і продуктивність комбінованих конфігурацій маршрутизації в реальному часі",
     "analyticsCompressionDescription": "Аналітика стиснення контексту та економії токенів",
     "costsBudgetDescription": "Бюджетні ліміти та сповіщення про витрати для API-ключів і провайдерів",
+    "costsBudgetRulesDescription": "Встановіть, скільки кожна особа може витратити, виходячи з правил групи або особистого бюджету",
     "costsPricingDescription": "Користувацькі налаштування цін для розрахунку вартості токенів",
     "logsProxyDescription": "Логи запитів проксі та інспекція трафіку",
     "logsConsoleDescription": "Вивід консолі застосунку та логи налагодження",
@@ -2222,6 +2359,7 @@
     "cachedInputTokensHint": "Лише зафіксовані читання з кешу, уже включені до загальної кількості вхідних токенів.",
     "title": "Аналітика",
     "usageAnalyticsTitle": "Аналітика використання",
+    "reportTimedOut": "Звіт про використання завантажувався надто довго. Спроба повториться автоматично.",
     "tokenDisplayCompact": "Компактно",
     "tokenDisplayExact": "Точно",
     "tokenDisplayMode": "Режим відображення токенів",
@@ -2298,6 +2436,8 @@
     "inputTokens": "Вхідні токени",
     "outputTokens": "Вихідні токени",
     "estCost": "Орієнт. вартість",
+    "costSplit": "Повідомлений {reported} · оцінений {estimated}",
+    "costSplitUnverified": "Повідомлений {reported} · оцінений {estimated} · неперевірений {unknown}",
     "infraTitle": "Інфраструктура",
     "usedInPeriodTitle": "Використовувався в цей період",
     "usedInPeriodHint": "Облікові записи, постачальники, ключі API та моделі, які обробили принаймні один запит у вибраний період. Підключення та ключі без трафіку не враховуються.",
@@ -2582,9 +2722,9 @@
     "searchAnalyticsQueries": "запити",
     "searchAnalyticsEmptyDescription": "Використовуйте <code>POST /v1/search</code>, щоб розпочати маршрутизацію веб-пошуків.",
     "searchAnalyticsFreeTier": "<strong>Доступний безкоштовний тариф:</strong> Serper (2,500/міс), Brave (2,000/міс), Exa (1,000/міс), Tavily (1,000/міс) — всього 6,500+ безкоштовних пошуків/місяць з автоматичним переключенням.",
+    "searchAnalyticsFreeTierSummary": "Ці постачальники пропонують безкоштовні пошуки до {total} на місяць разом. {list}.",
     "autoRoutingNoDataAvailable": "Немає доступної аналітики автоматичного маршрутизації. Використовуйте префікс auto/ для запитів, щоб переглянути метрики.",
-    "defaultVariantLabel": "За замовчуванням",
-    "freeTierAvailable": "Доступний безкоштовний тариф"
+    "defaultVariantLabel": "За замовчуванням"
   },
   "apiManager": {
     "tabGeneral": "Загальні",
@@ -2676,6 +2816,7 @@
     "keyCreated": "Ключ API створено",
     "keyCreatedSuccess": "Ключ успішно створено!",
     "keyCreatedNote": "Скопіюйте та збережіть цей ключ зараз — він більше не відображатиметься.",
+    "keyCreatedNoteRevealable": "Скопіюйте цей ключ зараз. Ви також можете переглянути або скопіювати його пізніше зі списку ключів.",
     "done": "Готово",
     "savePermissions": "Зберегти дозволи",
     "endpointRestrictions": "Обмеження ендпоінтів",
@@ -2761,6 +2902,8 @@
     "restrictedComboCount": "Обмежено до {count, plural, one {# комбінації} few {# комбінацій} many {# комбінацій} other {# комбінацій}}.",
     "preservedComboRules": "{count, plural, one {# збереженого запису немає} other {# збережених записів немає}} в цьому списку комбінацій (наприклад, правил маршрутизації); збережені дані залишаться без змін.",
     "preservedComboRuleHint": "Залишено без змін. Цей запис не є комбінацією з наведеного вище списку, тому його можна змінити лише через API.",
+    "namedCombosSkipBlockedModels": "{count, plural, one {# named combo звільняється від} other {іменовані комбо # звільняються від}} заблоковані моделі цього ключа. Видаліть комбінацію, щоб застосувати до неї заблоковані моделі.",
+    "removeNamedCombo": "Видаліть {name}",
     "apiManagerCustomRateLimits": "Спеціальні ліміти ставок",
     "apiManagerCustomRateLimitsDesc": "Перевизначити глобальні обмеження за умовчанням. Залиште пустим, щоб використовувати значення за умовчанням.",
     "apiManagerRateLimitRequestsPlaceholder": "Запити",
@@ -2779,6 +2922,10 @@
     "keyExpiryPresetDays": "{days} днів",
     "keyExpiryEndOfDay": "До кінця дня",
     "keyExpiryEndOfDayDesc": "Термін дії протягом цілого дня закінчується приблизно о 23:59 в останній день у часовому поясі цього браузера. Вимкнено: рівно N × через 24 години після створення.",
+    "mcpConnectEnabled": "Підключіться до MCP",
+    "mcpConnectEnabledDesc": "лише підключення MCP ; немає доступу до керування.",
+    "compressionReadEnabled": "Читайте вміст CCR",
+    "compressionReadEnabledDesc": "Прочитайте вміст CCR цього ключа; увімкніть підключення MCP окремо.",
     "managementAccess": "Доступ до керування",
     "allowedConnections": "Дозволені підключення",
     "searchPlaceholder": "Пошук за назвою або токеном...",
@@ -3042,6 +3189,7 @@
     "videoDescription": "Створюйте відео за допомогою AnimateDiff, Stable Video Diffusion через ComfyUI або SD WebUI.",
     "musicDescription": "Створюйте музику за допомогою Stable Audio Open або MusicGen через ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Вбудовування",
       "image": "Зображення",
       "imageToText": "Зображення → текст",
@@ -3286,6 +3434,38 @@
     "compareEmptyDescription": "Результати відображатимуться поруч із затримкою, вартістю та збігом URL-адрес"
   },
   "cliTools": {
+    "ompRoleDefault": "За замовчуванням",
+    "ompRoleDefaultDesc": "Основна модель для кожного OMP чату та агента",
+    "ompRoleSmol": "Швидкий (smol)",
+    "ompRoleSmolDesc": "Швидка робота: звуковий субагент, передпрогулянка, опис навичок; здійснити резервний варіант",
+    "ompRoleSlow": "Мислення (повільно)",
+    "ompRoleSlowDesc": "Модель глибокого міркування (omp --slow / --model slow)",
+    "ompRolePlan": "Архітектор (план)",
+    "ompRolePlanDesc": "Планування та архітектура (omp --plan / режим планування)",
+    "ompRoleVision": "Бачення",
+    "ompRoleVisionDesc": "Описує прикріплені зображення, коли активна модель є лише текстовою",
+    "ompRoleTask": "Підзадача (задача)",
+    "ompRoleTaskDesc": "Субагенти загального призначення, породжені інструментом завдань",
+    "ompRoleAdvisor": "Радник",
+    "ompRoleAdvisorDesc": "Середовище виконання радника, яке перевіряє кожен хід і додає нотатки",
+    "ompRoleCommit": "Здійснити",
+    "ompRoleCommitDesc": "генерація повідомлення omp commit (повертається до smol)",
+    "ompRoleTiny": "Крихітний",
+    "ompRoleTinyDesc": "Назви сеансів і фонова класифікація (повертається до фіксації, потім переглядає)",
+    "ompRoleMemory": "Пам'ять",
+    "ompRoleMemoryDesc": "Фонові завдання пам’яті (роль пам’яті omp)",
+    "ompUnset": "Не налаштовано (запасний варіант OMP)",
+    "ompOnDisk": "На диску",
+    "ompPending": "В очікуванні",
+    "ompVerified": "Перевірено на диску",
+    "ompApply": "Застосувати до Oh My Pi",
+    "ompConfirmApply": "Записати зміни ролі {count} в {path}? Зберігається резервна копія з міткою часу.",
+    "ompSavedVerified": "Збережено в {path} та перевірено на диску (ролі {count} змінено). Нові сесії OMP використовують нові моделі.",
+    "ompSavedUnverified": "Збережено в {path}, але повторне читання не відповідає — перевірити файл.",
+    "ompRolesWillUpdate": "роль(і){count} буде оновлено",
+    "ompNoModels": "Немає активних моделей OmniRoute на вибір. Спочатку підключіть провайдера.",
+    "ompNotInstalled": "Oh My Config Pi не знайдено на {path}.",
+    "ompSaveDescription": "Записує постачальника omniroute до ~/.omp/agent/models.yml і лише значення modelRoles, що належать OmniRoute, у ~/.omp/agent/config.yml (резервні копії з позначкою часу зберігаються; файл, який не можна аналізувати, ніколи не перезаписується). Ролі, які вказують на інших постачальників, залишаються недоторканими. Власний .omp/config.yml проекту все ще перекриває ці всередині проекту.",
     "title": "Інструменти CLI",
     "classifierCompatTitle": "Сумісність класифікатора автоматичних дозволів",
     "classifierCompatDescription": "Переривати класифікатор безпеки <code>--permission-mode auto</code> у Claude Code синтетичною відповіддю дозволу, щоб резервні маршрути не блокувалися. За замовчуванням вимкнено.",
@@ -3304,6 +3484,8 @@
     "ccOnboardingCopied": "Скопійовано",
     "ccOnboardingKeyPlaceholder": "'<ваш ключ API OmniRoute>'",
     "ccOnboardingWindowNote": "Claude Code припускає вікно контексту 200K для будь-якого ідентифікатора моделі, який він не розпізнає. Для моделі з іншим реальним вікном додайте CLAUDE_CODE_AUTO_COMPACT_WINDOW безпосередньо під ним, щоб автоматичне стиснення не спрацьовувало занадто рано.",
+    "ccOnboardingWindowLabel": "Автоматичне згортання вікна (токени, необов’язково)",
+    "ccOnboardingWindowInvalid": "Введіть ціле число вище 0 або залиште поле порожнім.",
     "failedSave": "Не вдалося зберегти",
     "profileSyncTitle": "Автосинхронізація профілів CLI",
     "profileSyncDescription": "Після синхронізації моделей провайдерів автоматично повторно генерувати профілі інструментів CLI з актуального каталогу. За замовчуванням вимкнено — записуються лише файли профілів; активна/типова конфігурація ніколи не змінюється.",
@@ -3485,8 +3667,8 @@
     "piOmnirouteConfigured": "OmniRoute налаштовано як власний постачальник Pi",
     "piModelHelp": "Pi не виявляє автоматично моделі для користувацьких кінцевих точок — вибрана вами модель записується в models.json явно.",
     "piManualConfigTitle": "Або відредагуйте ~/.pi/agent/models.json вручну",
-    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
-    "piManualConfigHint": "Потім запустіть Pi і виберіть постачальника omniroute. Налаштуйте PI_CODING_AGENT_DIR для переміщення всього каталогу агента.",
+    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"compat\": {\n        \"promptCacheKeyMode\": \"enabled\",\n        \"sendSessionAffinityHeaders\": true,\n        \"sessionAffinityFormat\": \"openrouter\"\n      },\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
+    "piManualConfigHint": "Потім запустіть Pi і виберіть постачальника omniroute. Блок compat змушує Pi надсилати prompt_cache_key (ідентифікатор сеансу) і заголовок x-session-id на кожен запит. OmniRoute читає як ключ сеансу для комбо-маршрутизації з урахуванням кешу, а Session affinity (Settings, Combo Defaults) прикріплює один сеанс до одного облікового запису, коли його TTL вище 0. Налаштуйте PI_CODING_AGENT_DIR для переміщення всього каталогу агента.",
     "piUnownedNote": "Цей запис було додано поза OmniRoute (наприклад, призначені для користувача кінцеві точки pi-gui). Заявка прийме його; Скидання видаляє лише записи, написані OmniRoute.",
     "whenToUseLabel": "Коли використовувати",
     "openToolDocs": "Відкрийте документацію інструмента",
@@ -3508,6 +3690,7 @@
       "hermes": "Використовуйте, коли вам потрібен легкий власний помічник зі штучним інтелектом для швидких завдань.",
       "hermes-agent": "Використовуйте, коли потрібен Hermes Agent (від Nousresearch) із моделями за замовчуванням, делегування, vision та допоміжними, маршрутизованими через OmniRoute.",
       "whycodes": "Використовуйте, коли потрібен WhyCodes як універсальний автономний CLI-агент (TUI, іменовані агенти, пам'ять, swarm), спрямований на OmniRoute.",
+      "mistral-vibe": "Використовуйте, якщо потрібно, Mistral Vibe CLI (`vibe` / `vibe-acp`) маршрутизувався через локальну кінцеву точку OmniRoute.",
       "custom": "Використовуйте для реалізації спеціальних інструментів або загальних конфігурацій, сумісних з OpenAI."
     },
     "toolDescriptions": {
@@ -3550,9 +3733,18 @@
       "agent-deck": "Мультиагентний оркестратор Agent Deck",
       "5dive": "5dive — самостійно розміщений флот агентів для коду; один auth-профіль спрямовує їх усіх на OmniRoute",
       "whycodes": "Автономний CLI-агент WhyCodes з базовим URL, сумісним з OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp агент кодування — спеціальний постачальник через ~/.vibe/config.toml",
       "zed": "Редактор коду Zed — вбудований агент через OpenAI-сумісного провайдера"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: установіть постачальника за допомогою власної команди",
+            "desc": "Cline CLI 3.x зберігає свого постачальника в data/settings/providers.json (за замовчуванням у ~/.cline). Під час запуску він імпортує старіші globalState.json та secrets.json лише для постачальників, яких у providers.json ще немає, тому налаштування вище можуть не змінити постачальника, який він використовує. Щоб встановити постачальника у власному файлі Cline, виконайте цю команду один раз. Установіть для OMNIROUTE_API_KEY ваш ключ OmniRoute API і замініть MODEL_ID на ідентифікатор моделі з OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Для використання цієї функції потрібен обліковий запис Cursor Pro.",
@@ -3607,26 +3799,56 @@
         "steps": {
           "1": {
             "title": "Установити OpenCode",
-            "desc": "Установіть через npm: npm install -g opencode-ai"
+            "desc": "Встановити через npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Ключ API"
           },
           "3": {
             "title": "Указати базову URL-адресу",
-            "desc": "opencode config set baseUrl {baseUrl}"
+            "desc": "Встановіть provider.omniroute.options.baseURL до {baseUrl} у вашому конфігураційному файлі OpenCode (наведена нижче конфігурація робить це)"
           },
           "4": {
             "title": "Вибрати модель"
           },
           "5": {
             "title": "Використовувати варіант із міркуванням",
-            "desc": "Для моделей із міркуванням запускайте з параметром --variant high/low/max (приклад команди наведено нижче)."
+            "desc": "Для моделей мислення додайте #high (або інший варіант) до назви моделі в OpenCode 2.x; OpenCode 1.x використовує --variant high (приклад команди нижче)."
           }
         },
         "notes": {
           "0": "OpenCode вимагає налаштування ключа API.",
           "1": "Установіть базову URL-адресу для кінцевої точки OmniRoute."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Встановіть Oh My Pi",
+            "desc": "Встановити через curl: curl -fsSL https://omp.sh/install | sh (або через bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "ключ API"
+          },
+          "3": {
+            "title": "Налаштувати OmniRoute",
+            "desc": "Запустіть: omniroute setup-omp — записує постачальника omniroute у ~/.omp/agent/models.yml і моделі ролей у ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Виберіть Модель"
+          },
+          "5": {
+            "title": "Перевірте налаштування",
+            "desc": "Перелічіть моделі, які Oh My Pi виявив у OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "бігти"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi зчитує спеціальні OpenAI-сумісні провайдери з ~/.omp/agent/models.yml. OmniRoute додає себе як постачальника з автоматичним виявленням. Моделі — автоматично з’являються в меню /model omp.",
+          "1": "Шляхи конфігурації: ~/.omp/agent/models.yml (постачальники) і ~/.omp/agent/config.yml (модельні ролі).",
+          "2": "omp's /model picker відображає моделі OmniRoute's /v1/models one-to-one (комбінації та каталоги image/free-tier включно). Звужте його за допомогою `omp models find PATTERN` або закріпіть ролі за допомогою `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -3648,6 +3870,29 @@
         },
         "notes": {
           "0": "Kiro потрібен обліковий запис Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Встановити Crush",
+            "desc": "brew install charmbracelet/tap/crush або npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "ключ API",
+            "desc": "Експортуйте ключ як OMNIROUTE_API_KEY. Блок провайдера називає його $OMNIROUTE_API_KEY, тому ключ залишається поза crush.json."
+          },
+          "3": {
+            "title": "База URL",
+            "desc": "Провайдер openai-compat використовує цей URL з /v1."
+          },
+          "4": {
+            "title": "Напишіть провайдеру",
+            "desc": "Запустіть omniroute setup-crush. Він додає постачальника openai-compat під назвою omniroute до ~/.config/crush/crush.json і зберігає решту файлу. Потім почніть розчаровувати та оберіть модель OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Постачальник Crush типу anthropic (або messages) додає /v1/messages до свого base_url, тому дайте йому корінь OmniRoute URL без /v1. Base_url, який закінчується на /v1, створює запит Crush /v1/v1/messages, який також обслуговує OmniRoute. Провайдер openai-compat, який setup-crush записує, зберігає /v1."
         }
       },
       "windsurf": {
@@ -3828,6 +4073,9 @@
     "useDefaultKey": "Використовуйте ключ OmniRoute за замовчуванням",
     "mainModelAria": "Основна модель",
     "manualConfigTitle": "Ручна конфігурація збірки Grok",
+    "mistralVibeInstallHint": "Direct Apply потребує Mistral Vibe CLI (`vibe` / `vibe-acp`) на цьому комп’ютері. Ручна конфігурація залишається доступною.",
+    "mistralVibeManualConfigTitle": "конфігурація Mistral Vibe вручну",
+    "mistralVibeApiKeyMissing": "config.toml вказує на OmniRoute, але {envPath} не має OMNIROUTE_API_KEY, тому CLI не може автентифікуватися. Резервна копія містить лише config.toml, а не ключ. Натисніть «Застосувати», щоб повторно написати ключ.",
     "removeMapping": "Видалити зіставлення"
   },
   "modelCatalog": {
@@ -4151,6 +4399,7 @@
     "contextRelayProviderNote": "Наразі ретрансляція контексту створює підсумки передавання для перемикання між обліковими записами Codex. Для найкращої безперервності використовуйте її з кількома обліковими записами того самого провайдера.",
     "advancedHint": "Залиште пустим, щоб використовувати глобальні параметри за умовчанням. Вони замінюють налаштування кожного постачальника.",
     "failoverBeforeRetry": "Відмова перед повторною спробою",
+    "demoteZeroOutputHeadroom": "Спершу спробуйте моделі з більшим простором",
     "maxSetRetries": "Максимальна кількість повторних спроб",
     "setRetryDelayMs": "Встановити затримку повтору (мс)",
     "moveUp": "Рухатися вгору",
@@ -4298,6 +4547,7 @@
       "concurrencyPerModel": "Максимальна кількість одночасних запитів на модель за циклічного розподілу.",
       "queueTimeout": "Максимальний час очікування запиту в черзі до завершення за тайм-аутом.",
       "failoverBeforeRetry": "Якщо ввімкнено, будь-яка помилка висхідного потоку запускає негайне перемикання після відмови до наступної комбінованої цілі, пропускаючи всі повторні спроби та резервні URL-адреси.",
+      "demoteZeroOutputHeadroom": "Коли запит на аргументацію запитує весь ліміт виведення моделі, спочатку пробуються моделі з більшим лімітом. Це не підвищує max_tokens клієнта. Захищені квотами цілі та цілі з вагою 0 не просуваються вперед. Round-robin, jev, fusion і pipeline ігнорують цей параметр.",
       "maxSetRetries": "Кількість разів, щоб повторити повний набір цілей, коли кожна ціль не вдається. 0 = немає повторної спроби встановленого рівня.",
       "setRetryDelayMs": "Затримка між повторними спробами встановленого рівня, що дає час для вирішення тимчасових проблем.",
       "targetTimeoutMs": "Необов’язковий тайм-аут для кожної цілі. Якщо поле порожнє, успадковується поточний тайм-аут запиту; більші значення обмежуються цим тайм-аутом.",
@@ -4623,6 +4873,8 @@
     "builderLegacyEntry": "Застарілий запис",
     "builderStaleModel": "Немає в актуальному каталозі",
     "builderHiddenModel": "Прихований",
+    "builderBatchOnlyModel": "Лише партія",
+    "builderBatchOnlyModelHint": "Лише пакетна модель: не маршрутизується для запитів чату",
     "reviewName": "Назва",
     "reviewStrategy": "Стратегія",
     "reviewSteps": "Кроки",
@@ -5506,7 +5758,11 @@
       "cleanupSuccess": "Видалено {count} точок",
       "cleanupFailed": "Помилка очищення",
       "hostLabel": "Хост",
-      "collectionLabel": "Колекція"
+      "collectionLabel": "Колекція",
+      "searchTestRequired": "Перед увімкненням виконайте успішний пошуковий тест. Він перевіряє модель вбудовування та розмір колекції.",
+      "collectionCompatible": "Колекція сумісна з векторами <strong>{vectorSize}</strong>-dimension. Сконфігурована модель має мати той самий розмір.",
+      "collectionVectorName": "Ім'я вектора: {vectorName}.",
+      "collectionMissing": "Збірки ще немає. Його буде створено під час першого запису з використанням перевіреної моделі."
     },
     "rerank": {
       "enableLabel": "Увімкнути Rerank",
@@ -5995,6 +6251,7 @@
     "securityDesc": "Встановіть пароль, щоб захистити свою інформаційну панель, або пропустіть наразі.",
     "securityDescSkipWarning": "⚠️ Без пароля ви не зможете додати провайдерів під час налаштування. Їх можна буде додати пізніше з панелі керування після встановлення пароля.",
     "passwordAlreadySet": "Пароль панелі керування вже встановлено. Ви можете змінити його пізніше в налаштуваннях.",
+    "passwordIsDefaultNotice": "Ви ввійшли, використовуючи добре відомий пароль за замовчуванням (CHANGEME), який кожен може вгадати. Виберіть свій власний зараз.",
     "providerDesc": "Підключіть свого першого постачальника AI. Ви можете додати більше пізніше.",
     "providerRequiresPassword": "Щоб додати провайдерів, спочатку потрібно встановити пароль. Поверніться до кроку безпеки та встановіть пароль або додайте провайдерів пізніше з панелі керування.",
     "apiKeyRequired": "Ключ API (обов'язково)",
@@ -6387,6 +6644,10 @@
     "batchDeactivateSuccess": "Деактивовано {count} підключення(ь)",
     "batchUpdatePartial": "{count} оновлено, {skipped} пропущено (більше не існують)",
     "batchUpdateNone": "Жодного підключення не оновлено (можливо, вони більше не існують)",
+    "connectionActivationBlocked": "Підключення залишається вимкненим, оскільки активація заблокована.",
+    "batchUpdateBlocked": "{count} оновлено, {blocked} заблоковано, {missing} більше не існує.",
+    "batchUpdateInterrupted": "Пакет зупинено: {count} оновлено, {blocked} заблоковано, {missing} більше не існує в підтверджених пакетах. {reason}",
+    "batchUpdateStatusUnconfirmed": "Статус підключення не підтверджено, оскільки не вдалося оновити.",
     "batchRetestLimit": "Повторно тестуйте до {max} підключень одночасно",
     "noConnectionsToTest": "Немає відповідних підключень для тестування",
     "batchDeleteConfirmTitle": "Видалити підключення",
@@ -6432,6 +6693,8 @@
     "modelsNoLongerListed": "{count, plural, one {# модель більше не вказана постачальником} few {# моделі більше не вказані постачальником} many {# моделей більше не вказані постачальником} other {# моделі більше не вказані постачальником}}",
     "noNewModelsToImport": "Немає нових моделей для імпорту — усі моделі вже є в реєстрі або списку користувацьких моделей",
     "localCatalogFallbackStatus": "Не вдалося отримати список моделей постачальника — показано вбудований каталог",
+    "liveCatalogMissing": "Немає в живому каталозі",
+    "liveCatalogMissingHint": "У списку живих моделей постачальника більше немає цієї моделі, тому запити до неї відхиляються.",
     "discoveryDegradedStatus": "Не вдалося виявити модель {time}",
     "skippingExistingModels": "Пропуск {count} наявних моделей",
     "autoSync": "Автоматична синхронізація",
@@ -6633,6 +6896,8 @@
     "openRouterModelPlaceholder": "антропний/claude-3-opus",
     "customModels": "Спеціальні моделі",
     "customModelsHint": "Додайте ідентифікатори моделей, яких немає в списку за замовчуванням. Вони будуть доступні для маршрутизації.",
+    "discoveredModel": "Виявлено",
+    "discoveredModelHint": "Імпортовано зі списку моделей постачальника, а не введено вами",
     "normalizeToolCallIdLabel": "Нормалізувати ідентифікатори викликів інструментів до 9 символів (наприклад, Mistral)",
     "preserveDeveloperRoleLabel": "Зберігати роль developer у OpenAI Responses (не зіставляти із system)",
     "compatAdjustmentsTitle": "Сумісність",
@@ -6708,9 +6973,12 @@
     "paramFiltersResetSuccess": "Конфігурацію фільтрів параметрів скинуто до значень за замовчуванням",
     "paramFiltersResetError": "Не вдалося скинути конфігурацію фільтрів параметрів: {error}",
     "interceptionSectionTitle": "Перехоплення веб-інструментів",
-    "interceptionSectionHint": "Маршрутизувати виклики нативних інструментів web_search / web_fetch цього провайдера через власні кінцеві точки пошуку та отримання OmniRoute замість того, щоб дозволяти провайдеру виконувати їх нативно. За замовчуванням вимкнено — наявна поведінка не змінюється.",
+    "interceptionSectionDefaultsHint": "Направляйте виклики власного інструменту web_search / web_fetch цього постачальника через власні кінцеві точки пошуку та отримання OmniRoute замість того, щоб дозволяти постачальнику запускати їх власно. Кожне перемикання показує, що застосовується зараз: збережене налаштування або значення цього постачальника за умовчанням, коли нічого не збережено.",
     "interceptSearchLabel": "Перехоплювати web_search",
     "interceptSearchHint": "Перенаправляти виклики нативного інструмента web_search на /v1/search в OmniRoute.",
+    "interceptSearchDefaultHint": "Увімкнено за замовчуванням: цей провайдер не запускає сам web_search, тому виклики його інструменту web_search спрямовуються до /v1/search OmniRoute, якщо правило не вказує інше.",
+    "interceptSearchDefaultOffHint": "Вимкнено за замовчуванням: цей провайдер сам запускає web_search.",
+    "interceptSearchDefaultClientHint": "Залежить від клієнта за замовчуванням: деякі клієнти отримують власний web_search постачальника, інші отримують /v1/search OmniRoute. Якщо ви ввімкнете його, потокові клієнти Messages, такі як Claude Code, можуть втратити веб-пошук у цьому провайдері.",
     "interceptFetchLabel": "Перехоплювати web_fetch",
     "interceptFetchHint": "Перенаправляти виклики нативного інструмента web_fetch на /v1/web/fetch в OmniRoute.",
     "interceptionLoadError": "Не вдалося завантажити налаштування перехоплення: {error}",
@@ -6782,6 +7050,7 @@
     "check": "Перевірте",
     "valid": "Дійсний",
     "invalid": "Недійсний",
+    "localOnly": "Тільки місцеві",
     "creating": "Створення...",
     "validationChecksAnthropicCompatible": "Перевірка перевіряє {provider} шляхом підтвердження ключа API.",
     "validationChecksOpenAiCompatible": "Перевірка перевірки {provider} через /models на вашій базовій URL-адресі.",
@@ -6817,6 +7086,43 @@
     "exportClaudeAuthFile": "Аутентифікація експорту",
     "importClaudeAuth": "Аутентифікація імпорту",
     "importAgyAuth": "Аутентифікація імпорту",
+    "importMistralVibeAuth": "Аутентифікація імпорту",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "План: {planType}",
+    "mistralVibeTransportLabel": "Транспортний режим",
+    "mistralVibeTransportAcp": "ACP джгут (рекомендується vibe-acp — )",
+    "mistralVibeTransportHttp": "Прямий HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Запускає офіційну програму Mistral vibe-acp stdio, тому запити враховуються у вашому бюджеті підписки Vibe.",
+    "mistralVibeTransportHintHttp": "Надсилає прямі запити /v1/chat/completions на api.mistral.ai (рахунки відносяться до api_budget, якщо не ввімкнено атрибуцію Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Введення зображення та виклик інструментів працюють лише через Direct HTTP. Програма ACP отримує одну текстову підказку, тому OmniRoute залишає зображення та інструменти поза запитом, реєструє, що це було зроблено, і не вказує жодну з можливостей для цього постачальника, коли підключення використовує ACP.",
+    "mistralVibeRuntimeReady": "готовий до vibe-acp ({command})",
+    "mistralVibeRuntimeMissing": "Двійковий файл vibe-acp не виявлено на шляхах інсталяції PATH або за замовчуванням. Встановіть mistral-vibe або встановіть VIBE_ACP_BIN на сервері для іншого місця.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (визначено автоматично)",
+    "mistralVibeHomeLabel": "Перевизначення VIBE_HOME",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (згода)",
+    "mistralVibeCallSourceHint": "Застосовується лише в режимі HTTP, коли і MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED увімкнено, і whoami повідомляє plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Глобальний прапор функції MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED наразі вимкнено на цьому екземплярі OmniRoute, тому тегування HTTP call_source залишиться вимкненим.",
+    "mistralVibeImportTitle": "Імпорт Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Імпортуйте ключ Mistral Vibe CLI із <envPath>$VIBE_HOME/.env</envPath> або вставте ключ Vibe API із console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Натисніть Local CLI",
+    "mistralVibeTabUpload": "Завантажте .env",
+    "mistralVibeTabPaste": "Вставити ключ / .env",
+    "mistralVibeLocalEnvFound": "Знайдено MISTRAL_API_KEY в {envPath}.",
+    "mistralVibeLocalEnvMissing": "Не знайдено MISTRAL_API_KEY в {envPath}.",
+    "mistralVibeAutoImportButton": "Імпорт з локальної CLI",
+    "mistralVibeAutoImportFailed": "Не вдалося автоматично імпортувати облікові дані Mistral Vibe",
+    "mistralVibeAutoImportSuccess": "Облікові дані Mistral Vibe, імпортовані з локального CLI",
+    "mistralVibeUploadLabel": "Завантажте файл .env",
+    "mistralVibePasteLabel": "Вставте вміст MISTRAL_API_KEY або .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... або необроблений ключ",
+    "mistralVibeInvalidInput": "Не вдалося знайти дійсне значення MISTRAL_API_KEY.",
+    "mistralVibeValidKeyDetected": "Виявлено дійсний ключ Mistral Vibe.",
+    "mistralVibeImportFailed": "Не вдалося імпортувати ключ Mistral Vibe",
+    "mistralVibeImportSuccess": "Підключення Mistral Vibe успішно імпортовано",
+    "mistralVibeSaving": "Збереження…",
+    "mistralVibeSaveConnection": "Зберегти підключення",
     "agyImportTitle": "Підключити Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Натисніть Local CLI",
     "agyImportTabSingle": "Файл / Вставити маркер",
@@ -7061,6 +7367,10 @@
     "requireUserLastMessageLabel": "Вимагати завершення розмови повідомленням користувача",
     "strictChatHistoryDescription": "Відновлює перервані послідовності викликів інструментів та об’єднує послідовні повідомлення асистента перед надсиланням провайдерам, сумісним з OpenAI, які застосовують суворі правила.",
     "strictChatHistoryLabel": "Виправлення історії чату для провайдерів із суворими правилами",
+    "cacheControlPassthroughLabel": "Передача контролю кешу",
+    "cacheControlPassthroughHint": "Зберігайте клієнтські маркери cache_control у запитах у форматі OpenAI до вихідних потоків, які їх приймають, наприклад LiteLLM або сумісних з Anthropic проксі.",
+    "cacheControlPassthroughDefault": "За замовчуванням (вимкнено)",
+    "cacheControlPassthroughOpenAIFormat": "openai-формат",
     "bulkPasteAdded": "{count, plural, one {Додано 1 ключ} few {Додано # ключі} many {Додано # ключів} other {Додано # ключа}}",
     "bulkPasteDuplicatesIgnored": "{count, plural, one {Пропущено 1 дублікат} few {Пропущено # дублікати} many {Пропущено # дублікатів} other {Пропущено # дубліката}}",
     "bulkPasteHint": "Вставте по одному API-ключу в кожному рядку. Порожні рядки ігноруються, а дублікати ключів пропускаються.",
@@ -7261,6 +7571,7 @@
     "snowflakeBaseUrlHint": "Підказка щодо базової URL-адреси Snowflake",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "Рішення",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
     "supportedEndpointsLabel": "Supported Endpoints Label",
@@ -7458,7 +7769,7 @@
     "onboardingProviderDescriptions": {
       "360ai": "Отримайте ключ API на ai.360.cn",
       "agentrouter": "Зареєструйтеся на https://agentrouter.org/register. Щоденний кредит у розмірі $25 за відмітку; користувачі, які реєструються з кодом запрошення, отримують ще $50 (перевірено 2026-11-28).",
-      "unorouter": "Створіть API-ключ на https://unorouter.ai, а потім вставте його сюди як токен Bearer.",
+      "unorouter": "Створіть ключ API у https://unorouter.com,, а потім вставте його сюди як маркер носія.",
       "agnes": "Використовуйте API-ключ, виданий для apihub.agnes-ai.com. Вартість пробного використання залежить від вашого облікового запису.",
       "agnes-cn": "Використовуйте API-ключ, виданий для api.agnes-ai.cn. Вартість пробного використання залежить від вашого облікового запису.",
       "aimlapi": "Безкоштовний тариф призупинено (2026) — AI/ML API тепер працює лише за моделлю pay-as-you-go (мін. поповнення $20); без регулярних безкоштовних кредитів.",
@@ -7471,13 +7782,16 @@
       "ant-ling": "Зареєструйтеся та створіть API-ключ в консолі Ant Ling API (https://chat.ant-ling.com/open), а потім вставте його сюди. OmniRoute маршрутизує чат-трафік на https://api.ant-ling.com/v1/chat/completions; постачальник сумісний з OpenAI та також надає інтерфейс, сумісний з Anthropic.",
       "api-airforce": "Отримайте свій ключ API на https://panel.api.airforce — OpenAI-сумісна кінцева точка на https://api.airforce/v1",
       "arcee-ai": "Отримайте ключ API на arcee.ai",
+      "ashna": "Створіть ключ API у https://app.ashna.ai (Обліковий запис → API), а потім вставте його сюди. OmniRoute скеровує трафік чату до https://api.ashna.ai/v1/api/chat/completions; хост також розмовляє Anthropic Messages і OpenAI Responses, а живий каталог /models (~ 88 ідентифікаторів) виявляється з висхідного каналу.",
+      "gapgpt": "Придбайте ключ API в https://gapgpt.app (перська вітрина; ключі за лічені хвилини), а потім вставте його сюди. OmniRoute скеровує трафік чату до https://api.gapgpt.app/v1/chat/completions; живий каталог ~ 129-id виявляється вгорі. Реле —, розміщене в Ірані, можна використовувати з Ірану, де прямий доступ OpenAI/Anthropic заблоковано.",
+      "hooshyar": "Іранський шлюз, сумісний з OpenAI. Ключі видаються оператором служби (на момент написання цього документу не було задокументовано жодної публічної реєстрації самообслуговування), а видані токени закінчуються, тому поновлюйте, коли дзвінок повертає 402. OmniRoute направляє трафік чату на https://wqai.morvism.ir/v1/chat/completions; живий каталог 10 ідентифікаторів виявляється вгорі.",
       "azure-ai": "Foundry використовує інтерфейс OpenAI v1 з назвами розгортань як моделями. OmniRoute нормалізує кореневі URL-адреси ресурсів до кінцевих точок v1 chat та /models.",
       "azure-openai": "Використовуйте свій ключ API Azure OpenAI. Базовою URL-адресою має бути кінцева точка вашого ресурсу, наприклад https://my-resource.openai.azure.com.",
       "bai": "Ключ API Bearer для OpenAI-сумісного LLM-шлюзу b.ai (відмінного від TheB.AI). Створіть ключ на https://docs.b.ai, потім використовуйте https://api.b.ai/v1 як OpenAI-сумісну базову URL-адресу.",
       "baichuan": "Отримайте ключ API на platform.baichuan-ai.com",
       "baidu": "Створіть API-ключ Qianfan у консолі Baidu Cloud.",
       "qianfan": "Використовуйте ключ API Qianfan від Baidu AI Cloud. Кінцева точка за замовчуванням є OpenAI-сумісною v2.",
-      "baseten": "$30 безкоштовних пробних кредитів для GPU-інференсу",
+      "baseten": "Нові облікові записи отримують пробні кредити для тестування розгортання. Сума не опублікована.",
       "bazaarlink": "Створіть безкоштовний ключ API на https://bazaarlink.ai — модель 'auto:free' спрямовує на безкоштовний інференс. Усі моделі використовують формат provider/model-name, наприклад xiaomi/mimo-v2.5-pro.",
       "black-forest-labs": "Підключіть Black Forest Labs за допомогою ключа API.",
       "blackbox": "Для Blackbox Enterprise потрібні API-ключ організації та спільні кредити.",
@@ -7507,7 +7821,7 @@
       "empower": "Empower надає доступ до сумісного з OpenAI чату на https://app.empower.dev/api/v1 із підтримкою виклику інструментів на empower-functions.",
       "factory": "Отримайте свій API-ключ Factory на https://app.factory.ai/settings/api-keys, а потім вставте його як Bearer-токен. Сумісна з OpenAI кінцева точка доступна за адресою https://api.factory.ai/v1.",
       "fal-ai": "Підключіть Fal.ai за допомогою API-ключа.",
-      "featherless-ai": "Доступний безкоштовний тариф — кредитна картка не потрібна",
+      "featherless-ai": "Використання API передоплачено, а поповнення починаються від 5 доларів США.",
       "fenayai": "Bearer API-ключ для сумісного з OpenAI шлюзу FenayAI.",
       "firecrawl": "Підключіть Firecrawl за допомогою API-ключа.",
       "fireworks": "Додайте спосіб оплати та передплачені кредити для безсерверного інференсу.",
@@ -7535,7 +7849,7 @@
       "iflytek": "Використовуйте APIPassword з облікових даних служби HTTP на console.xfyun.cn.",
       "inception": "Inception Labs сумісний з OpenAI за адресою https://api.inceptionlabs.ai/v1. mercury-2 є першим дифузійним LLM (dLLM) у каталозі — генерація в 5-10 разів швидше, ніж у порівнянних автогресивних моделях, з викликом інструментів, json_mode та структурованими виходами.",
       "inference-net": "Використовуйте API-ключ Inference.net із поповненим балансом шлюзу.",
-      "internlm": "Безкоштовна щомісячна квота ~1M вхідних / 3M вихідних токенів (~10 RPM)",
+      "internlm": "Застаріла версія InternLM API переходить на Intern-S2 і припиняє роботу 26 січня 2027 року.",
       "jina-ai": "API-ключ Bearer для Jina AI rerank API.",
       "jina-reader": "Підключіть Jina Reader за допомогою API-ключа.",
       "kenari": "Kenari надає сумісну з OpenAI кінцеву точку завершення чату за адресою https://kenari.id/v1/chat/completions, а також живий каталог /v1/models, що охоплює Claude, GPT, DeepSeek, GLM, Kimi та інші. OmniRoute використовує протокол OpenAI та виводить список моделей через passthrough.",
@@ -7550,7 +7864,7 @@
       "llamagate": "Підключіть LlamaGate за допомогою API-ключа.",
       "llm7": "OpenAI-сумісна кінцева точка: https://api.llm7.io/v1. Отримайте API-ключ на token.llm7.io; офіційну безкоштовну квоту не опубліковано (перевірено 2026-11-23).",
       "longcat": "Отримайте API-ключ у консолі LongCat і поповніть обліковий запис для інференсу.",
-      "maritalk": "Підключіть Maritalk за допомогою API-ключа.",
+      "maritalk": "Підключіть ключ Maritaca API. Перш ніж робити запити, перевірте поточні ціни на моделі.",
       "meta-llama": "Підключіть Meta Llama API за допомогою API-ключа.",
       "minimax-cn": "Підключіть Minimax (China) за допомогою API-ключа.",
       "minimax": "Підключіть Minimax Coding за допомогою API-ключа.",
@@ -7565,7 +7879,7 @@
       "nebius": "Для початкового налаштування потрібна банківська картка для оплати; безкоштовні кредити надаються за промокодами (перевірено 2026-11-23).",
       "nlpcloud": "Власники наявних облікових записів можуть користуватися обмеженим планом Free. Нові облікові записи додаються до списку очікування. OmniRoute перетворює запити для API чатбота NLP Cloud.",
       "nomic": "Отримайте API-ключ на atlas.nomic.ai",
-      "nous-research": "Nous надає сумісний з OpenAI інтерфейс /v1 з великим віддаленим каталогом /models. Кінцева точка /chat/completions вимагає дійсного API-ключа для програмного виведення.",
+      "nous-research": "Використовуйте ключ API Nous Portal для OpenAI-сумісних запитів. Ключі API використовують кредити з оплатою за використання окремо від плану Hermes.",
       "novita": "Створіть API-ключ і перевірте баланс. Успішні рекомендації приносять $10 API-кредиту.",
       "nscale": "Придбайте кредити та створіть API-ключ у консолі Nscale.",
       "nube": "Підключіть Nube.sh за допомогою API-ключа.",
@@ -7598,7 +7912,7 @@
       "sarvam": "Sarvam AI сумісний з OpenAI на /v1. OmniRoute перевіряє /v1/models і маршрутизує чат-трафік на /v1/chat/completions. Моделі налаштовані для індійських мов.",
       "scaleway": "Додайте спосіб оплати, перш ніж використовувати спільний безсерверний ліміт у 1 мільйон токенів.",
       "sensenova": "Отримайте API-ключ на platform.sensenova.cn",
-      "siliconflow": "$1 безкоштовних кредитів плюс постійно безкоштовні моделі після підтвердження особи",
+      "siliconflow": "Міжнародний сайт пропонує одноразовий стартовий кредит у розмірі 1 долар США. Моделі за ціною ¥0 є на siliconflow.cn і вимагають підтвердження китайської особи.",
       "snowflake": "Підключіть Snowflake Cortex за допомогою API-ключа.",
       "sparkdesk": "Використовуйте APIPassword з облікових даних служби HTTP на console.xfyun.cn. Для нових облікових записів потрібне підтвердження номера телефону.",
       "stability-ai": "Підключіть Stability AI за допомогою API-ключа.",
@@ -7609,9 +7923,9 @@
       "thebai": "Bearer API-ключ для OpenAI-сумісного шлюзу TheB.AI.",
       "tinyfish": "X-API-Key з agent.tinyfish.ai/api-keys",
       "together": "Підключіть Together AI за допомогою API-ключа.",
-      "tokenrouter": "TokenRouter надає OpenAI-сумісну кінцеву точку для завершення чату на https://api.tokenrouter.com/v1/chat/completions, а також робочий каталог /v1/models. OmniRoute використовує протокол OpenAI.",
+      "tokenrouter": "Використовуйте ключ TokenRouter API у https://api.tokenrouter.com/v1. Перевірте баланс гаманця та актуальну ціну моделі перед надсиланням запитів.",
       "topaz": "Підключіть Topaz за допомогою API-ключа.",
-      "typhoon": "Тайфун сумісний з OpenAI на /v1. Розроблено SCB 10X (Таїланд); typhoon-v2.5-30b-a3b-instruct є тайською першою, багатомовною моделлю.",
+      "typhoon": "Створіть безкоштовний ключ Typhoon API і використовуйте typhoon-v2.5-30b-a3b-instruct. Typhoon використовує вхідні дані API для покращення своїх моделей.",
       "udio": "Вставте сесійний cookie з udio.com (авторизація Supabase)",
       "uncloseai": "Авторизація не потрібна. API приймає будь-який непорожній рядок як ключ для ідентифікації.",
       "upstage": "Підключіть Upstage за допомогою API-ключа.",
@@ -7623,13 +7937,13 @@
       "volcengine": "Підключіть Volcengine за допомогою ключа API.",
       "voyage-ai": "Ключ API типу Bearer для API векторних представлень і повторного ранжування Voyage AI.",
       "wafer": "Ключ API із https://wafer.ai",
-      "wandb": "Підключіть Weights & Biases Inference за допомогою ключа API.",
+      "wandb": "Використовуйте ключ CoreWeave Forge API. Щоб завантажити поточний каталог, увімкніть автоматичне отримання моделей угору.",
       "writer": "Writer Palmyra є сумісним з OpenAI за адресою https://api.writer.com/v1. palmyra-x5 пропонує контекстне вікно на 1M-токенів.",
       "x5lab": "X5Lab надає сумісну з OpenAI кінцеву точку для генерування відповідей у чаті за адресою https://api.x5lab.dev/v1/chat/completions, а також актуальний каталог /v1/models. OmniRoute використовує протокол OpenAI та відображає моделі шляхом наскрізного передавання.",
       "xai": "Підключіть xAI (Grok) за допомогою ключа API.",
       "xiaomi-mimo": "Підключіть Xiaomi MiMo за допомогою ключа API.",
       "yi": "Отримайте ключ API на platform.lingyiwanwu.com",
-      "zai": "Створіть API-ключ на https://z.ai/manage-apikey/apikey-list.",
+      "zai": "GLM 4.7 Flash, GLM 4.5 Flash і GLM 4.6V Flash використовують стандартний API. Створіть стандартний ключ API у https://z.ai/manage-apikey/apikey-list.",
       "zenmux": "ZenMux надає сумісну з OpenAI кінцеву точку для генерування відповідей у чаті за адресою /api/v1/chat/completions, а також інтерфейси протоколів Anthropic Messages (/api/anthropic/v1/messages) і Google Gemini (/api/vertex-ai). OmniRoute використовує протокол OpenAI.",
       "galadriel": "Підключіть Galadriel за допомогою ключа API.",
       "predibase": "Продукт припинено; predibase.com тепер переспрямовує на інший продукт (перевірено 2026-11-23).",
@@ -7644,8 +7958,8 @@
       "mixedbread": "Створюйте векторні представлення за допомогою API Mixedbread.",
       "segmind": "Створюйте зображення та відео за допомогою розміщених моделей Segmind.",
       "amazon-q": "Використовує той самий AWS Builder ID або процес з імпортованим токеном оновлення, що й Kiro, але зберігає підключення Amazon Q окремо.",
-      "antigravity": "Підключіть Antigravity за допомогою наявного процесу OAuth.",
-      "agy": "Імпортуйте дані входу Antigravity CLI, скористайтеся виявленим локальним входом або ввійдіть через Google. Перед підключенням ознайомтеся з умовами Antigravity.",
+      "antigravity": "Підключіть Антигравітацію до існуючого потоку OAuth. Ризик облікового запису: Google може розглядати використання третьою стороною входу в Antigravity як підставу для призупинення цього облікового запису, а OmniRoute зчитує свою квоту з тим самим входом.",
+      "agy": "Імпортуйте свій логін Antigravity CLI, використовуйте виявлений локальний логін або ввійдіть за допомогою Google. Перегляньте умови Антигравітації перед підключенням. Ризик облікового запису: Google може розглядати використання третьою стороною входу в Antigravity як підставу для призупинення цього облікового запису, а OmniRoute зчитує свою квоту з тим самим входом.",
       "claude": "Підключіть Claude Code за допомогою наявного процесу OAuth.",
       "cline": "Підключіть Cline за допомогою наявного процесу OAuth.",
       "cursor": "Підключіть Cursor IDE за допомогою наявного процесу OAuth.",
@@ -7658,6 +7972,7 @@
       "codex": "Підключіть OpenAI Codex за допомогою наявного процесу OAuth.",
       "qwen": "Підключіть Qwen Code за допомогою наявного процесу OAuth.",
       "github-models": "Створіть GitHub PAT з областю видимості 'models: read' на github.com/settings/tokens",
+      "mistral-vibe": "Підключіть Mistral Vibe CLI через браузер PKCE входу, імпортуйте свій локальний ~/. ключ vibe/.env або вставте ключ Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} приймає власні ідентифікатори моделі постачальника. Імпортуйте з /models або додайте власні ідентифікатори для маршрутизації.",
@@ -7908,7 +8223,21 @@
     "customJsonFieldInvalidJson": "Поле {name} має містити коректний JSON.",
     "customJsonTemplateInvalidJson": "Шаблон запиту має бути коректним JSON.",
     "customJsonConfigInvalid": "Некоректна конфігурація власного JSON: {detail}",
-    "customJsonFieldsModeUnavailable": "Цей шаблон не надсилає стандартні поля model і messages; продовжуйте редагувати його як повний JSON."
+    "customJsonFieldsModeUnavailable": "Цей шаблон не надсилає стандартні поля model і messages; продовжуйте редагувати його як повний JSON.",
+    "rosebudPanel": {
+      "title": "Підписка на бутон троянди",
+      "description": "Авторизуйте кожен обліковий запис один раз. Створення зображень, звуку чи відео витрачає наявні кредити Rosebud цього облікового запису.",
+      "connect": "Підключіть обліковий запис Rosebud",
+      "approve": "Затвердити на Rosebud",
+      "checkAccount": "Перевірте авторизацію та кредити",
+      "reauthorize": "Переавторизуйте",
+      "refreshModels": "Оновити моделі",
+      "defaultAccountName": "Акаунт Rosebud",
+      "balanceUnavailable": "недоступний",
+      "accountStatus": "{status}: кредити {account} — {balance}",
+      "modelsDiscovered": "Виявлено моделі {count}. Ціни вказані в кредитах Rosebud.",
+      "requestFailed": "Неможливо виконати цей запит. Авторизація Rosebud виконується на сервері OmniRoute і вимагає локального або LAN доступу."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8422,13 +8751,14 @@
     "proxyDocumentationBulkDesc": "Поля, розділені вертикальною рискою:",
     "proxyDocumentationSocks5DescBefore": "Проксі SOCKS5 вимкнено за замовчуванням. Встановіть",
     "proxyDocumentationFreePoolDesc": "Вкладка «Безкоштовний пул» агрегує проксі з 1proxy, Proxifly та IPLocate. Використовуйте ⊕, щоб протестувати та додати проксі до вашого реєстру. Додаються лише ті проксі, які пройшли тест підключення.",
-    "proxyDocumentationVercelRelayDescBefore": "Vercel Relay — це вихідний граничний ретранслятор, а не вхідний тунель. Його розгортання спрямовує виклики LLM API через динамічні IP-адреси Vercel, обходячи географічні блокування дата-центрів та ліміти запитів. Ретранслятор захищений згенерованим секретним заголовком",
+    "proxyDocumentationVercelRelayDescBefore": "Vercel Relay пересилає запити моделі через функцію Node.js. OmniRoute захищає реле за допомогою згенерованого заголовка",
     "proxyDocumentationVercelRelayDescAfter": "Ваш токен Vercel використовується лише під час розгортання і ніколи не зберігається.",
     "vercelRelayTokenRequired": "Токен обов'язковий",
     "vercelRelayDeployFailed": "Помилка розгортання",
     "vercelRelayTokenHint": "Токен використовується лише під час розгортання — ніколи не зберігається.",
     "denoRelayTokenRequired": "Потрібен токен Deno Deploy",
     "denoRelayOrgDomainRequired": "Домен організації обов'язковий",
+    "denoRelaySuccess": "Дено реле розгорнуто",
     "denoRelayDeployFailed": "Збій Deno Deploy",
     "denoRelayTokenHint": "Токен організації (префікс ddo_) з console.deno.com → Організація → Налаштування → Токени організації. Використовується один раз для розгортання і ніколи не зберігається.",
     "denoRelayOrgDomainHint": "Домен за замовчуванням вашої організації Deno Deploy (наприклад, acme.deno.net). Релей буде доступний за адресою https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9704,6 +10034,13 @@
         "CLIENT_API": "Клієнтський API",
         "PUBLIC": "Публічно"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Маршрути лише з петлею. Створення дочірніх процесів; піддаючи їх нелокальному трафіку, це відомий клас CVE (GHSA-fhh6-4qxv-rpqj). Деякі записи можна обійти через область керування (перемикач закритий).",
+        "ALWAYS_PROTECTED": "Авторизація потрібна безумовно, навіть якщо requireLogin= false. Охоплює деструктивні/необоротні операції (вимкнення, налаштування бази даних).",
+        "MANAGEMENT": "Рівень за умовчанням для кінцевих точок адміністратора /api/*. Потрібна автентифікація, якщо не requireLogin= false. PATCHes торкаючись ключів, що впливають на безпеку, вимагає повторної авторизації currentPassword.",
+        "CLIENT_API": "Клієнтський висновок APIs. Приймати ключі носія API ; не обмежений сеансами інформаційної панелі.",
+        "PUBLIC": "Неавтентифіковані маршрути: зонди здоров’я, громадські активи, завантажувальна програма для реєстрації."
+      },
       "bypass": {
         "section": "Обхід для manage-області",
         "kill_switch": {
@@ -9826,7 +10163,7 @@
     "vercelRelayWarning": "Увага: потрібен токен розгортання Vercel. Цей токен використовується лише для створення серверлес-релею та ніколи не зберігається OmniRoute.",
     "vercelRelayTokenLabel": "Токен доступу Vercel",
     "vercelRelayProjectNameLabel": "Назва проєкту Vercel",
-    "vercelRelayFreeTierNote": "Релеї — це легкі проксі-ендпоінти, розгорнуті на безкоштовному рівні Vercel для обходу мережевих/регіональних обмежень.",
+    "vercelRelayFreeTierNote": "Нові реле використовують Node.js та Fluid compute. Обмеження часу включає трансляцію та залежить від вашого плану (300 секунд на Hobby, до 800 на Pro та Enterprise). Для перемикання повторно розгорніть наявні реле Edge.",
     "vercelRelayDeploying": "Розгортання...",
     "vercelRelayDeploy": "Розгорнути",
     "deployRelayButton": "Розгорнути Relay",
@@ -9883,8 +10220,8 @@
     "disableSessionStickinessDesc": "Комбінації Round-robin та random перемикаються на інше з'єднання при кожному запиті замість закріплення всієї розмови за одним з'єднанням за хешем першого повідомлення. Залиште вимкненим, щоб зберегти влучання в кеш підказок (prompt-cache) для багатокрокових чатів. Перевизначення для конкретних комбінацій мають пріоритет.",
     "promptCacheAffinity": "Маршрутизація з урахуванням локальності кешу промптів",
     "promptCacheAffinityDesc": "Віддавати перевагу тому самому обліковому запису провайдера для відповідних ключів кешу промптів, зберігаючи перемикання в разі проблем зі станом або квотою.",
-    "geminiPromptCacheMode": "Неявне кешування підказок Antigravity Gemini",
-    "geminiPromptCacheModeDesc": "За замовчуванням вимкнено. Коли ввімкнено, запити Antigravity Gemini використовують неявне кешування підказок, а стиснення зберігає системні підказки, які можна кешувати, недоторканими.",
+    "geminiPromptCacheMode": "Неявний захист кешу підказок Gemini",
+    "geminiPromptCacheModeDesc": "За замовчуванням вимкнено. Якщо ввімкнено, стиснення захищає кешований префікс для запитів Gemini, Vertex AI Gemini та Antigravity Gemini. Стиснення живої зони зберігає попередні ходи недоторканими в разі пропуску кешу.",
     "reasoningTokenBuffer": "Буфер токенів міркувань",
     "reasoningTokenBufferDesc": "Дозволити комбінованій маршрутизації додавати резерв max_tokens лише для відомих моделей міркувань, коли весь буфер уміщується у відомий ліміт виведення.",
     "zeroLatencyOptimizations": "Оптимізації з нульовою затримкою",
@@ -10058,9 +10395,11 @@
     "qdrantCollection": "Колекція",
     "catalogVisibilityHint": "Приховані ідентифікатори моделей і далі можна викликати з тими самими правами доступу.",
     "exposeCombosOnly": "Показувати в /v1/models лише комбінації",
+    "exposeCombosOnlyDesc": "Клієнти, які автоматично виявляють моделі, бачитимуть ваші комбінації (і auto/*, якщо їх не приховано) замість сирих моделей провайдерів. Явні ідентифікатори provider/model і далі маршрутизуються.",
     "leanCatalog": "Стислий каталог у /v1/models",
     "leanCatalogDesc": "Один перемикач для чистого списку: приховує авто/* , no-think/* та ідентифікатори суфікса зусиль (-low/-medium/-high) і перераховує кожну модель один раз під її канонічним префіксом постачальника. Ваші власні комбо залишаються. Приховані ідентифікатори продовжують маршрутизацію, коли надсилаються явно.",
-    "exposeCombosOnlyDesc": "Клієнти, які автоматично виявляють моделі, бачитимуть ваші комбінації (і auto/*, якщо їх не приховано) замість сирих моделей провайдерів. Явні ідентифікатори provider/model і далі маршрутизуються.",
+    "catalogProviderInName": "Показати постачальника в назвах моделей",
+    "catalogProviderInNameDesc": "Кожна назва моделі в /v1/models закінчується постачальником, який її обслуговує, наприклад \"Claude Haiku 5.5 · OpenRouter\". Допомагає клієнтам, які показують лише ім'я. Ідентифікатори та маршрутизація не змінені.",
     "catalogScopeTitle": "Список Models API",
     "catalogScopeDesc": "Що GET /v1/models показує для цього ключа. Звуження списку ніколи не змінює того, які моделі може викликати ключ.",
     "catalogScopeAll": "Обидва",
@@ -10114,6 +10453,11 @@
     "semanticCacheDefaultUrl": "URL за замовчуванням",
     "semanticCacheModelDimensions": "{name} ({count, number} вимірів)",
     "semanticCacheDimensions": "Виміри: {count, number}",
+    "semanticCacheEmbeddingDimension": "Розмір вбудовування",
+    "semanticCacheEmbeddingDimensionHint": "Розмір вектора, повернутий вашою моделлю вбудовування. Він повинен точно збігатися; тест підключення повідомляє реальний розмір.",
+    "semanticCacheDimensionEnvHint": "Перевизначено OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: середовище виконання використовує розміри {count, number}. Змініть змінну середовища, щоб редагувати її.",
+    "semanticCacheDimensionDetected": "Використання розмірів {count, number}, визначених під час перевірки підключення.",
+    "semanticCacheDimensionMismatch": "Кінцева точка повернула розміри {detected, number} але {configured, number} налаштовано. Налаштоване значення було збережено; встановіть значення {detected, number} щоб уникнути збігів порожніх векторів.",
     "semanticCacheMaxTokens": "Максимум токенів: {count, number}",
     "semanticCacheInputTypes": "Вхідні дані: {types}",
     "semanticCacheHideAdvanced": "Приховати розширені налаштування кінцевої точки",
@@ -10704,6 +11048,8 @@
     "installing": "Встановлення…",
     "autoStart": "Автозапуск",
     "autoStartDescription": "Автоматично запускати {name}, коли запускається OmniRoute",
+    "autoRestartAdopted": "Прийнятий процес автоматичного перезапуску",
+    "autoRestartAdoptedDescription": "Якщо буде виявлено, що ця служба вже запущена (прийнята замість запущеної заново), припиніть і перезапустіть її автоматично, щоб журнали могли бути захоплені. За замовчуванням вимкнено.",
     "apiKey": "Ключ API",
     "apiKeyDescription": "Ключ, який використовується OmniRoute для автентифікації в {name}",
     "keyRotated": "Ключ ротовано — {name} перезапущено для застосування нового ключа",
@@ -11099,8 +11445,8 @@
     "advancedTestBenchSubtitle": "Запускає всі сценарії та повідомляє про успіх/невдачу + % сумісності.",
     "advancedCompressionTitle": "Попередній перегляд стиснення",
     "advancedCompressionSubtitle": "Оцініть економію токенів у різних режимах стиснення.",
-    "monitorOriginHint": "Події, згенеровані вкладкою «Переклад» або основним конвеєром, з'являються тут у реальному часі.",
-    "monitorEmptyCta": "Перейдіть на вкладку «Переклад» і надішліть запит — він з'явиться тут.",
+    "monitorOriginHint": "Запити, надіслані з Translate або через основний конвеєр, з’являються тут у режимі реального часу. Попередній перегляд лише для перекладу не записується.",
+    "monitorEmptyCta": "Перейдіть на вкладку «Перекласти», виберіть «Надіслати та переглянути відповідь» і надішліть запит. Він з'явиться тут.",
     "monitorOpenTranslateButton": "Перейти до «Переклад»",
     "pipelineStepClientRequest": "Запит клієнта",
     "pipelineStepClientRequestDesc": "Запит отримано у форматі клієнта",
@@ -11385,6 +11731,10 @@
     "purchaseOauthFree": "OAuth безкоштовно",
     "purchaseApiKey": "API-ключ",
     "creditsLabel": "Кредити",
+    "claudeMonthlySpendRemaining": "Щомісячні витрати залишилися",
+    "claudeMonthlySpendUnavailable": "Не повідомляється",
+    "claudeMonthlySpendUnavailableReason": "Необхідно повідомляти щомісячне обмеження та використану кількість.",
+    "openClaudeUsageSettings": "Відкрийте налаштування використання Claude",
     "aiCreditsUsed": "Використано AI Credits: {count}",
     "creditBalanceHint": "Залишок балансу",
     "unlimitedLabel": "Без обмежень",
@@ -11394,6 +11744,7 @@
     "editCutoffs": "Редагувати обрізки",
     "forceRefresh": "Оновіть зараз",
     "resetCreditsLabel": "Скинути кредити",
+    "resetCreditsAwaitingRefresh": "Очікує оновлення",
     "redeemResetCredit": "Активувати скидання",
     "manageResetCredits": "Переглянути кредити",
     "viewResetCredits": "Переглянути скинуті кредити",
@@ -11544,6 +11895,19 @@
     "quotaCutoffsDefaultHint": "Мінімальна кількість за умовчанням, що залишилася: {default}%",
     "quotaCutoffsResetAll": "Скинути все",
     "quotaCutoffsNoWindows": "Для цього облікового запису ще немає вікон квот.",
+    "quotaCutoffsDisabledBothTitle": "Для цього облікового запису перевірки квот вимкнено",
+    "quotaCutoffsDisabledBothDesc": "Обрізання перед друком (quotaPreflightEnabled: false) і політика локальних обмежень (limitPolicy.enabled: false) вимкнено. Налаштовані обмеження наразі ігноруються, доки вони не будуть повторно активовані або збережені.",
+    "quotaCutoffsDisabledTitle": "Для цього облікового запису вимкнено обмеження квот",
+    "quotaCutoffsDisabledDesc": "Оцінку передпокажної перевірки вимкнено (quotaPreflightEnabled: false). Налаштовані обмеження наразі ігноруються, доки вони не будуть повторно активовані або збережені.",
+    "quotaLimitPolicyDisabledTitle": "Локальну політику обмеження квот вимкнено",
+    "quotaLimitPolicyDisabledDesc": "Застосування політики локальних обмежень вимкнено (limitPolicy.enabled: false) для цього облікового запису. Знову ввімкніть його, щоб знову ввімкнути перевірку політики локальних обмежень.",
+    "quotaCutoffsReenableButton": "Знову ввімкніть перевірку квот",
+    "quotaCutoffsDisabledBadge": "Обмеження квот вимкнено",
+    "quotaCutoffsDisabledCardHint": "Обрізання перед друком вимкнено (quotaPreflightEnabled: false). Щоб повторно ввімкнути, відкрийте редагування обрізів.",
+    "quotaLimitPolicyDisabledBadge": "Політику лімітів вимкнено",
+    "quotaLimitPolicyDisabledCardHint": "Локальну політику обмеження квот вимкнено (limitPolicy.enabled: false). Щоб повторно ввімкнути, відкрийте редагування обрізів.",
+    "healthQuotaCutoffsDisabled": "Для цього облікового запису вимкнено обмеження квоти (quotaPreflightEnabled: false).",
+    "healthLimitPolicyDisabled": "Для цього облікового запису вимкнено локальну політику обмеження квот (limitPolicy.enabled: false).",
     "quotaThresholdInvalid": "Введіть ціле число від 0 до 100.",
     "budgetKpiToday": "Сьогодні",
     "budgetKpiThisMonth": "Цей місяць",
@@ -11863,6 +12227,9 @@
     "backToLogin": "Назад до входу",
     "forgotPassword": "Забули пароль?",
     "continueWithOidc": "Продовжити з OIDC",
+    "oidcAccessDenied": "Ваш обліковий запис не має доступу до цієї інформаційної панелі. Зверніться до свого адміністратора.",
+    "oidcSignInIncomplete": "Вхід не завершено. Спробуйте ще раз.",
+    "oidcSignInUnavailable": "вхід через OIDC недоступний. Зверніться до свого адміністратора.",
     "defaultPasswordHint": "Пароль за замовчуванням: CHANGEME (якщо не було задано INITIAL_PASSWORD)",
     "Authorization": "Авторизація",
     "Content-Disposition": "Зміст-диспозиція",
@@ -12302,32 +12669,35 @@
     "termsMetadataDescription": "Умови використання проксі-маршрутизатора OmniRoute AI API.",
     "backToHome": "Назад додому",
     "lastUpdated": "Останнє оновлення: {date}",
-    "policyLastUpdatedDate": "13 лютого 2026 р",
+    "policyLastUpdatedDate": "8 грудня 2026 р",
     "listSeparator": "-",
     "questionsVisit": "Запитання? Відвідайте наш",
     "githubRepository": "Репозиторій GitHub",
     "privacySection1Title": "1. Місцева архітектура",
-    "privacySection1Text": "OmniRoute створено як локальну програму. Уся обробка та зберігання даних відбувається повністю на вашій машині. Немає централізованого сервера, який би збирав вашу інформацію.",
+    "privacySection1Text": "OmniRoute розроблено як локальну програму. Він працює на вашій машині та зберігає там свої дані. Запити, які ви надсилаєте через нього, пересилаються до провайдерів AI, якими ви користуєтеся (розділ 4), і програма самостійно виконує деякі вихідні пошуки (розділ 3).",
     "privacySection2Title": "2. Дані, які ми зберігаємо",
     "privacyDataStoredIn": "Наступні дані зберігаються локально в",
     "privacyDataProviderConfigurationsDesc": "URL-адреси підключення, типи провайдерів і налаштування пріоритету",
     "privacyDataApiKeysDesc": "зашифровані та зберігаються локально для автентифікації в постачальників AI",
-    "privacyDataUsageLogsDesc": "кількість запитів, використання маркерів, назви моделей, мітки часу та час відповіді",
+    "privacyDataUsageLogsDesc": "кількість запитів, використання маркерів, назви моделей, мітки часу та час відповіді. За замовчуванням вміст кожного запиту та відповіді також зберігається у вигляді файлів у папці call_logs каталогу даних і видаляється через 7 днів (див. розділ 6)",
     "privacyDataApplicationSettingsDesc": "параметри теми, стратегію маршрутизації та комбіновані конфігурації",
-    "privacySection3Title": "3. Відсутність телеметрії",
-    "privacySection3Text": "OmniRoute не збирає дані телеметрії, аналітику чи звіти про збої. Жодні дані не надсилаються ні нам, ні будь-якій третій стороні. Ваші моделі використання, виклики API та конфігурації залишаються повністю приватними.",
+    "privacyDataRadarStar": "<strong>Радар розблокувати зірку</strong>, лише якщо ви розблокували: ваше ім’я користувача GitHub, перепустку та авторизацію GitHub, тому OmniRoute може поновити перепустку приблизно за 7 днів до закінчення терміну дії, не запитуючи вас знову. Перепустка та авторизація шифруються так само, як облікові дані постачальника.",
+    "privacySection3Title": "3. Телеметрія та вихідні з'єднання",
+    "privacySection3Text": "OmniRoute не надсилає нам аналітику, телеметрію чи звіти про збої. Не ввімкнувши жодної додаткової функції, він все одно робить деякі вихідні запити самостійно. До них належать: перевірка реєстру npm і GitHub на наявність нових версій і оголошень про випуск; завантаження загальнодоступного рейтингу моделі (таблиця лідерів Арени з Hugging Face як запасним джерелом); завантаження загальнодоступної статистики провайдера з OpenRouter; завантаження загальнодоступного списку моделей зображень від AI Horde, безкоштовного постачальника, який доступний без облікового запису, після створення списку моделей; і, коли ви відкриваєте вбудовану документацію мовою, відмінною від англійської, завантажуєте цю сторінку з GitHub. Ці запити не містять ваших підказок, відповідей, ключів API або конфігурації; як і будь-який запит в Інтернеті, вони показують вашу адресу IP службі, яка їх отримує. Рейтинг і завантаження статистики можна вимкнути за допомогою змінних середовища ARENA_ELO_SYNC_ENABLED=false і OPENROUTER_PROVIDER_STATS_ENABLED=false, а перевірку версії сервера та CLI за допомогою OMNIROUTE_NO_UPDATE_NOTIFIER=1. Програма для настільних ПК перевіряє GitHub на наявність оновлень під час запуску.",
+    "privacyRadarStarSent": "<strong>Розблокування зірки радара (тільки якщо ви вирішите розблокувати).</strong> Radar може запитувати зірку GitHub у сховищі OmniRoute перед тим, як надсилати живі канали. Якщо ви вирішите розблокувати, OmniRoute попросить вас авторизуватися на github.com; він не вимагає додаткових дозволів (немає областей OAuth ), тому авторизація дає лише доступ для читання загальнодоступної інформації. OmniRoute один раз надсилає цю авторизацію на radar.omniroute.online, щоб перевірити вашу зірку. Наш сервер використовує його, щоб запитати у GitHub ваш обліковий запис ID, ваше ім’я користувача та те, чи позначили ви сховище зірочкою, а потім відкидає його: наше програмне забезпечення не зберігає та не реєструє його. Якщо ви позначили зірочкою, наш сервер повертає підписаний пропуск, який містить ваш обліковий запис GitHub ID та ім’я користувача, сховище, а також час його видачі та термін дії. Абонемент дійсний 30 днів. Наш сервер не зберігає його копії. Ваш OmniRoute надсилає пропуск у заголовку запиту з кожним запитом на канал Radar, і наше програмне забезпечення його не записує. Наш хостинг-провайдер Vercel зберігає стандартні журнали запитів (метод запиту, шлях, параметри запиту, код статусу, час, агент користувача та регіон) до 1 дня; ані авторизація, ані пропуск не є частиною цих журналів. Vercel також може обробляти вашу адресу IP для надання та захисту послуги відповідно до власної політики конфіденційності. GitHub обробляє авторизацію відповідно до власної заяви про конфіденційність.",
     "privacySection4Title": "4. Сторонні постачальники штучного інтелекту",
-    "privacySection4Text": "Коли ви здійснюєте виклики API через OmniRoute, ваші запити пересилаються до налаштованих вами постачальників штучного інтелекту (наприклад: OpenAI, Anthropic, Google). Ці постачальники мають власні політики конфіденційності, які визначають, як вони обробляють ваші дані. Будь ласка, перегляньте:",
+    "privacySection4Text": "Коли ви здійснюєте виклики API через OmniRoute, ваші запити пересилаються до постачальників AI якими ви користуєтеся (наприклад: OpenAI, Anthropic, Google). Ці постачальники мають власні політики конфіденційності, які визначають, як вони обробляють ваші дані. Якщо запит містить зображення чи аудіо, які вибрана вами модель не може обробити, або зображення для моделі, підтримку зображень якої OmniRoute не може підтвердити, OmniRoute за замовчуванням надсилає це зображення чи аудіо іншій моделі, до якої надають доступ ваші з’єднання, і продовжує з отриманим описом або транскриптом. За замовчуванням він також надсилає до перших 500 символів вашого останнього повідомлення разом із зображенням, тому опис зосереджується на тому, що ви запитували. У деяких випадках, наприклад, коли ви використовуєте автоматичний вибір моделі, весь запит надсилається моделі, яка натомість може читати зображення. У будь-якому випадку вміст може потрапити не в обраного вами постачальника. Ви можете вимкнути ці мости в налаштуваннях. Будь ласка, перегляньте:",
     "privacyOpenAiPolicy": "Політика конфіденційності OpenAI",
     "privacyAnthropicPolicy": "Політика конфіденційності Anthropic",
     "privacyGooglePolicy": "Політика конфіденційності Google",
     "privacySection5Title": "5. Хмарна синхронізація (необов’язково)",
     "privacySection5Text": "Якщо ви ввімкнете додаткову функцію хмарної синхронізації, конфігурації постачальника та ключі API можуть передаватися на налаштовану кінцеву точку хмари. Ця функція вимкнена за замовчуванням і вимагає явної згоди.",
     "privacySection6Title": "6. Заготівля лісу",
-    "privacyLoggingIntro": "Журнали запитів можна налаштувати в налаштуваннях інформаційної панелі. Ви можете:",
+    "privacyLoggingIntro": "За умовчанням OmniRoute зберігає вміст запитів і відповідей на вашій машині та видаляє його через 7 днів. Щоб припинити збереження вмісту, увімкніть опцію конфіденційності корисного навантаження без журналювання ключа API або надішліть із запитом заголовок x-omniroute-no-log: true; запит все ще враховується, але його вміст не зберігається в журналі запитів. Журнали запитів також можна налаштувати в налаштуваннях інформаційної панелі. Ви можете:",
     "privacySection7Title": "7. Ваші права",
     "privacySection7TextStart": "Оскільки всі дані зберігаються локально, ви маєте повний контроль. Ви можете будь-коли видалити свої дані, видаливши",
     "privacySection7TextEnd": "каталогу або за допомогою функцій резервного копіювання та відновлення бази даних на інформаційній панелі.",
+    "privacyRadarStarForget": "Вимкнення Radar або запуск <code>всемаршрутний радар зірка --forget</code> видаляє ім’я користувача, пропуск і авторизацію GitHub з вашого комп’ютера. Щоб також відкликати авторизацію в GitHub, видаліть її в налаштуваннях GitHub у розділі «Програми».",
     "termsSection1Title": "1. Огляд",
     "termsSection1Text": "OmniRoute — це локальний проксі-маршрутизатор API API, який повністю працює на вашому комп’ютері. Він направляє запити до кількох постачальників штучного інтелекту за допомогою балансування навантаження, відновлення після відмови та відстеження використання.",
     "termsSection2Title": "2. Обов'язки користувача",
@@ -12335,10 +12705,10 @@
     "termsResponsibilityCompliance": "Ви повинні дотримуватися умов обслуговування кожного постачальника штучного інтелекту, до API якого ви отримуєте доступ через OmniRoute.",
     "termsResponsibilitySecurity": "Ви несете відповідальність за безпеку локальної інсталяції OmniRoute, включаючи встановлення пароля та обмеження доступу до мережі.",
     "termsSection3Title": "3. Як це працює",
-    "termsSection3Text": "OmniRoute діє як проксі-сервер-посередник. Виклики API, надіслані до OmniRoute, перекладаються та пересилаються вашим налаштованим постачальникам AI. OmniRoute не змінює вміст ваших запитів або відповідей крім необхідного перекладу протоколу.",
+    "termsSection3Text": "OmniRoute діє як проксі-сервер-посередник. Виклики API, надіслані до OmniRoute перекладаються та пересилаються до постачальників AI якими ви користуєтеся. Крім необхідного перекладу протоколу, OmniRoute може змінювати вміст ваших запитів або відповідей, коли функція, яка це робить, активна, наприклад стиснення контексту, пам’ять, огорожі або редагування PII. За замовчуванням, коли ви надсилаєте зображення або аудіо до моделі, яка не може їх обробити, або зображення до моделі, підтримку зображень якої OmniRoute не може підтвердити, OmniRoute замінює його описом або транскриптом, отриманим з іншої моделі, до якої ви маєте доступ, або, для зображень, може направити запит до моделі, яка може їх прочитати; ви можете вимкнути це в налаштуваннях.",
     "termsSection4Title": "4. Обробка даних",
-    "termsDataStoredLocally": "Усі дані зберігаються локально на вашій машині в базі даних SQLite.",
-    "termsNoTransmission": "OmniRoute не передає жодних даних на зовнішні сервери, якщо ви явно не активуєте функції хмарної синхронізації.",
+    "termsDataStoredLocally": "OmniRoute зберігає свої дані локально на вашій машині, у базі даних SQLite і у файлах у каталозі даних.",
+    "termsNoTransmission": "OmniRoute пересилає ваші запити постачальникам послуг AI, якими ви користуєтеся. Він також здійснює пошук, описаний у розділі 3 Політики конфіденційності, а додаткова функція, яку ви вмикаєте (наприклад, хмарна синхронізація), може надсилати дані до служби, яку використовує ця функція.",
     "termsDataLocationText": "Журнали використання, ключі API та конфігурація зберігаються в",
     "termsSection5Title": "5. Відмова від відповідальності",
     "termsSection5Text": "OmniRoute надається «як є» без будь-яких гарантій. Ми не несемо відповідальності за будь-які витрати, пов’язані з використанням API, перебоями в роботі служби або втратою даних. Завжди створюйте резервні копії вашої конфігурації.",
@@ -12720,6 +13090,7 @@
     "errorClearSavedProxy": "Не вдалося очистити збережений проксі",
     "errorSaveProxy": "Не вдалося зберегти конфігурацію проксі",
     "errorClearProxy": "Не вдалося очистити конфігурацію проксі",
+    "errorRedactedCredentials": "Збережені ім'я користувача та пароль приховані. Введіть їх ще раз, щоб перевірити або зберегти цей проксі тут.",
     "errorSocks5Hidden": "SOCKS5 налаштовано, але приховано, оскільки NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12814,6 +13185,7 @@
     "gheDescription": "Введіть базову URL-адресу вашого екземпляра GitHub Enterprise (наприклад, <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "URL GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "Ім'я хоста QwenWork Enterprise",
     "gheUrlRequired": "Необхідно вказати URL-адресу GitHub Enterprise",
     "gitlabDuoSetupTitle": "Налаштування Duo OAuth для GitLab",
     "gitlabDuoSetupMessage": "Не налаштовано Duo OAuth для GitLab. Зареєструйте OAuth-додаток за адресою {applicationsUrl} з URI перенаправлення {redirectUri} та обсягами \"{scopes}\", потім встановіть {clientIdEnv} (і, за бажанням, {clientSecretEnv}) та перезапустіть.",
@@ -12829,7 +13201,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Оновити маркер",
     "antigravityRefreshTokenDescription": "Вставте маркер оновлення Google OAuth для Antigravity. OmniRoute перевіряє та обмінює його перед збереженням.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Вставте ключ Mistral Vibe API (з console.mistral.ai → Code → Vibe CLI або MISTRAL_API_KEY у ~/.vibe/.env). OmniRoute перевіряє його на кінцеву точку whoami Mistral перед збереженням.",
+    "mistralVibeTokenPlaceholder": "Вставити MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Підключіть Cursor IDE",
@@ -13136,6 +13510,10 @@
     "thinking": "Міркування",
     "effort": "Зусилля",
     "effortDefault": "За замовчуванням",
+    "persistentMode": "Постійний режим (24 години)",
+    "persistentModeHint": "Розширене автономне міркування до 24 годин; вимикає фіксоване зусилля та збільшує використання.",
+    "persistentModeStatus": "Постійний: {status}",
+    "persistentModeCancel": "Скасувати завдання",
     "seedPlaceholder": "Випадково (залиште порожнім)",
     "presetsLabel": "Пресети",
     "loadPreset": "Завантажити пресет",
@@ -13357,6 +13735,7 @@
     "filteredTotals": {
       "title": "Відфільтровані підсумки на всіх сторінках",
       "entries": "{count, plural, one {# збережений запис на всіх сторінках} other {# зберігає записи на всіх сторінках}}",
+      "retention": "Запити зберігаються до {days, plural, one {# день} other {# днів}}. Загальні дані про використання та витрати на інших сторінках можуть включати старіші.",
       "input": "Вхідні маркери",
       "output": "Вихідні жетони",
       "cacheRead": "Кешувати маркери читання",
@@ -14197,7 +14576,7 @@
     "title": "Активність",
     "description": "Стрічка останніх подій",
     "emptyTitle": "Поки що немає активності",
-    "emptyDescription": "Коли ви додаватимете провайдерів, створюватимете комбо або змінюватимете ключі, події з'являтимуться тут.",
+    "emptyDescription": "Коли ви додаєте постачальників або змінюєте ключі, події відображатимуться тут. Комбіновані події надходять із синхронізації моделі, коли модель залишає каталог.",
     "todayHeader": "Сьогодні",
     "yesterdayHeader": "Вчора",
     "filterAll": "Усі",
@@ -14231,6 +14610,16 @@
       "apiKeyCreated": "{actor} створив ключ API {target}",
       "apiKeyRevoked": "{actor} відкликав ключ API {target}",
       "apiKeyRotated": "{actor} ротував API-ключ {target}",
+      "apiKeyBanned": "{actor} заборонений ключ API {target}",
+      "apiKeyUnbanned": "{actor} розблокований ключ API {target}",
+      "apiKeyActivated": "{actor} активований ключ API {target}",
+      "apiKeyDeactivated": "{actor} деактивовано ключ API {target}",
+      "apiKeyScopesGranted": "{actor} надала область керування ключу API {target}",
+      "apiKeyScopesRevoked": "{actor} видалив область керування з ключа API {target}",
+      "apiKeyScopesUpdated": "{actor} змінив область дії ключа API {target}",
+      "apiKeyDeleted": "{actor} видалено ключ API {target}",
+      "comboStaleModelPruned": "{actor} видалив модель, яка вийшла з каталогу з combo {target}",
+      "comboStaleModelsFlagged": "{actor} позначені комбо з використанням моделей, які вийшли з каталогу {target}",
       "budgetThreshold": "Досягнуто порогу бюджету для {target}",
       "settingUpdated": "{actor} оновив налаштування {target}",
       "authLogin": "{actor} увійшов у систему",
@@ -14239,6 +14628,7 @@
       "mcpToolRegistered": "Інструмент MCP {target} зареєстровано",
       "webhookCreated": "{actor} створив вебхук {target}",
       "webhookDeleted": "{actor} видалив вебхук {target}",
+      "webhookUpdated": "{actor} оновив вебхук {target}",
       "quotaPoolCreated": "{actor} створив пул квот {target}",
       "quotaPoolUpdated": "{actor} оновив пул квот {target}",
       "quotaPoolDeleted": "{actor} видалив пул квот {target}",
@@ -14257,6 +14647,7 @@
       "providerCredentialsBulkCreated": "{actor} масово створив облікові дані",
       "providerCredentialsBulkImported": "{actor} масово імпортував облікові дані",
       "providerCredentialsImported": "{actor} імпортував облікові дані",
+      "providerCredentialsExported": "{actor} експортувала облікові дані постачальника",
       "providerSsrfBlocked": "Спробу SSRF заблоковано для {target}",
       "authLoginSuccess": "{actor} увійшов у систему",
       "authLoginError": "Помилка входу для {actor}",
@@ -14865,7 +15256,7 @@
       },
       "omni-mcp": {
         "name": "Сервер MCP",
-        "description": "Підключайтеся до MCP-сервера OmniRoute (110 інструментів, 3 транспорти: SSE/stdio/HTTP). Охоплює інструменти маршрутизації, кешування, стиснення, пам'яті, навичок, провайдерів та аудиту в межах 33 областей дозволів."
+        "description": "Підключіться до сервера OmniRoute MCP (129 інструментів, 3 транспорти: SSE/stdio/HTTP). Охоплює маршрутизацію, кеш, стиснення, пам’ять, навички, постачальників і інструменти аудиту в 34 областях дозволів."
       },
       "omni-agents-a2a": {
         "name": "Агенти та протокол A2A",
@@ -15730,9 +16121,21 @@
         "label": "Автоматичне прибирання пакетів і файлів",
         "description": "Дозволити автоматичній очистці видаляти завершені (завершені/неудалені/анульовані/пробіліли) завдання Batch API, які старші за OMNIROUTE_BATCH_RETENTION_DAYS, разом із їхніми контрольними точками, та очистити вміст BLOB файлів, термін придатності яких минув. Вимкнено за замовчуванням: існуючі встановлення зберігають ці дані без змін, поки оператор не вмикає цю можливість. Маршрут DELETE /api/v1/batches/delete-completed, який ініціюється оператором, залишається незмінним — це окрема безумовна публічна API."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Антигравітація OAuth PKCE",
+        "description": "Send a PKCE (S256) code challenge in the Antigravity and agy browser sign-in, and the matching code verifier in the token request. Off by default: the sign-in sends no challenge and no verifier, exactly as before, because an earlier sign-in that combined PKCE with the openid scope stalled the Google consent screen for the desktop client. Turn it on to try PKCE with the current scopes; якщо екран згоди зупиняється, знову вимкніть його."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Оренда облікового запису Antigravity",
         "description": "Зарезервувати обраний обліковий запис Antigravity на протязі життєвого циклу потокового надіслання запиту, щоб паралельний повтор або передача облікових даних не могли повторно обрати обліковий запис, який вже прив'язаний до потоку, що виконується. Резервування обмежене діапазоном (з'єднання, доступна модель), тому один обліковий запис може все одно обслуговувати дві різні моделі одночасно. Якщо всі придатні облікові записи вже зарезервовані для цієї моделі, запит поверне структурований 503 POOL_BUSY з обмеженим Retry-After замість навантаження на зайнятий обліковий запис. Вимкнено за замовчуванням: вибір облікового запису залишається без змін, і резервування не відбувається."
+      },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Повідомлення про антигравітаційну сімейну квоту",
+        "description": "Обмежте автоматичне виключення облікового запису Antigravity квотою запитаної моделі. Сімейний сеанс і щотижневі підсумки стають рекомендаційними, а попередні 429 відповіді все ще активують відновлення. За замовчуванням вимкнено. Якщо вимкнено, вичерпане сімейне вікно може виключити обліковий запис."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Відмовостійкість облікового запису Antigravity Capacity",
+        "description": "Коли Google відповідає на запит Antigravity 503 MODEL_CAPACITY_EXHAUSTED і інший відповідний обліковий запис Antigravity може це прийняти, одразу перемістіть запит до цього облікового запису замість того, щоб чекати затримки повторної спроби Google для того самого облікового запису. За замовчуванням вимкнено: запит очікує та повторює спробу в тому ж обліковому записі, що й раніше."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Автоматичне вилучення застарілих комбокроків",
@@ -15744,7 +16147,7 @@
       },
       "KIRO_TOOL_CALL_REPAIR_ENABLED": {
         "label": "Відновлення викликів інструментів Kiro",
-        "description": "Якщо потокова відповідь Kiro видає некоректний обгортку tool_call (відсутні input.name або input.arguments) до будь-якого видимого виводу, приглушіть її та перескиньте запит один раз з коригувальною інструкцією, замість завершення ходу з invalid_kiro_tool_call. Повторна спроба коштує одного додаткового запиту Kiro; друга невдача закінчує хід з kiro_tool_call_repair_retry_failed. Увімкнено за замовчуванням. Встановіть false, щоб завершити хід при першій некоректній обгортці."
+        "description": "Виправте неправильну обгортку Kiro tool_call (відсутня input.name або input.arguments): придушіть її та повторно надішліть запит один раз із коригуючою інструкцією замість завершення черги invalid_kiro_tool_call. Потокова відповідь виправляється лише до того, як будь-який текст, міркування чи виклик інструмента досягають клієнта. Непотокова відповідь утримує кожну спробу повністю, тому її виправляють навіть після надсилання тексту. Повторна спроба коштує один додатковий запит Kiro ; друга помилка завершує хід kiro_tool_call_repair_retry_failed. Увімкнено за умовчанням. Установіть значення false, щоб не ввімкнути першу некоректну обгортку."
       },
       "MODELS_DEV_EFFORT_TIERS_ENABLED": {
         "label": "Рівні зусиль models.dev",
@@ -15769,6 +16172,10 @@
       "CATALOG_MIRROR_REFINEMENTS_ENABLED": {
         "label": "Удосконалення дзеркального каталогу",
         "description": "Удосконалюйте відкриття claude/ та дзеркала функціональних шлюзів на /v1/models. Вимкнено за замовчуванням: обидва проходи дзеркалювання поводяться так, як раніше. Увімкнено: дзеркала відкриття claude/ також охоплюють перелічені варіанти зусилля міркування (-low/-medium/-high/-xhigh), пропускають вбудовані ідентифікатори auto/*, які неможливо реалізувати шляхом запиту, і пропускають вже перелічені алиаси; дзеркала функціональних шлюзів пропускають комбінації та ідентифікатори, синтезовані OmniRoute (claude/, no-think/), беруть власника з owned_by, ніколи не використовують власника як власний шлюз, пропускають шлюзи, вимкнені в blockedProviders, та моделі поза авторитетним живим каталогом шлюзу."
+      },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "Для запитів MiniMax-M3.1-Flash застосуйте лише адаптивне мислення моделі: видаліть thinking.type \"disabled\", щоб застосувати адаптивне значення моделі за замовчуванням, перепишіть \"enabled\" на \"adaptive\", виключіть budget_tokens і max_tokens із мислення та підвищте reasoning_effort none, off або minimal до низького. Тоді запит створює міркування, навіть якщо клієнт не просив нічого, що додає вихідні маркери, затримку та вартість. Вимк. за замовчуванням: запит досягає MiniMax із зусиллями мислення та аргументації, надісланими клієнтом (ultra все ще обмежується максимумом у будь-якому випадку)."
       },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Стан проксі: відмова скидає серію вад",
@@ -15802,9 +16209,45 @@
         "label": "Auto-Combo: Перевірка транспорту без ключів",
         "description": "Виключати провайдерів без ключів (без автентифікації), транспорту яких потрібен локальний браузер (browserBacked) або локально встановлений CLI (isLocalCli), з пулу кандидатів автоматичних /*, щоб завислий учасник не блокував автоматичний запит до тайм-ауту для кожної цілі (#17036). Вимкнено за замовчуванням: кожен провайдер без автентифікації з емуляцією виклику інструментів залишається в пулі точно так, як раніше. Прямі виклики '<alias>'/'<model>' працюють у будь-якому разі."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Зберігайте вгору - скидайте блокування після успіху",
+        "description": "У разі успішної відповіді в чаті зберігайте блокування моделі, час відновлення якого було перевіреним скиданням початкового рівня (Retry-After, X-RateLimit-Reset або RetryInfo) до оголошеного моменту, і дозвольте внутрішнім пробним тестам не знімати блокування та не позначати квоту як справну. За замовчуванням вимкнено: кожен успіх знімає блокування моделі та позначає квоту як раніше."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Відповіді: невдалі повороти, які закінчуються причиною скасування завершення",
+        "description": "Завершіть потік відповідей за допомогою response.failed (502 upstream_aborted), коли вихідний хід закінчується причиною завершення переривання, наприклад Gemini FINISH_REASON_UNSPECIFIED або OTHER, замість response.completed із частковим текстом (#22154). Клієнт може повторити ці повороти. За замовчуванням вимкнено: такі ходи все одно закінчуються як завершені, як і раніше."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "скидання сервера додатків Codex звільняє час відновлення",
+        "description": "Дозвольте підтвердженому серверу додатків Codex reset-credit redemption очистити локальну квоту з’єднання Codex і заблокувати його модель сімейства квот раніше, як тільки нове зчитування від того самого демона та облікового запису стверджує, що звичайне використання знову дозволено. Вимкнено: відображення використання та погашення все ще працюють, а час відновлення закінчується самостійно."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Сувора прив’язка інструментів Gemini Web",
+        "description": "Приймайте виклик інструмента Gemini Web лише як конверт інструмента в окремому рядку, поза блоками коду, що містить прив’язку поточного ходу, іменування запитаного інструменту та з аргументами, які передають оголошену схему JSON інструменту. Усе інше повертається як звичайний текст. Вимкнено: використовується попередній аналізатор виклику інструменту. Ідентифікатор виклику та виправлення тексту застосовуються в будь-якому випадку."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Невдалі відповіді, вирізані перед фінальним кадром",
+        "description": "Розглядайте відповідь SYNTX, яка закінчується перед кадром usage_final або [DONE], як невдале читання висхідного потоку: непотоковий запит відповідає 502 і помилки запиту потоку, тому розірване з’єднання можна спробувати повторно або перейти до наступної комбінованої цілі (#22162). За замовчуванням вимкнено: вирізана відповідь повертається як готова відповідь, як і раніше."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Термінал Міркування Резюме Відновлення",
+        "description": "Потокові підсумки міркувань, які спочатку з’являються в терміналі response.completed знімок потоку відповідей OpenAI, а на клієнтах у форматі Claude зберігають міркування, які надходять під час відкритих викликів інструментів, доки ці блоки інструментів не закриються. Вимкнуто за замовчуванням: аргументація відображається лише у response.completed, не транслюється, і клієнти Claude отримують дельти мислення, коли вони надходять."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Антропні заголовки облікових записів у непотокових повідомленнях",
+        "description": "Також пересилайте висхідні заголовки anthropic-ratelimit-* та anthropic-organization-id у непотокові відповіді /v1/messages згідно з тією самою політикою для кожного ключа, що й потокове передавання (пересилання, автоматичне або видалення). Вимкнено за замовчуванням: непотокові відповіді не містять попередніх заголовків облікового запису Anthropic, як раніше."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "Оновлення квоти API-ключа та порогове успадкування Kimi",
+        "description": "Оновити квоту у фоновому режимі для з’єднань із ключем API, провайдер яких повідомляє про квоту, наприклад kimi-coding-apikey, замість того, щоб видаляти їх із кешу квот, і дозволити kimi-coding-apikey успадкувати порогові значення квот kimi-coding для кожного вікна (перемагають власні порогові значення). За замовчуванням вимкнено: оновлюються лише з’єднання OAuth, а kimi-coding-apikey використовує лише власні порогові значення."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Вбудоване повторення міркувань",
         "description": "Для моделей CodeBuddy CN, що підтримують міркування (сімейства DeepSeek-V4 / Kimi-K2, які потребують повторення міркувань), вбудовуйте кожне повторюване reasoning_content асистента як видимий блок '<thought>' на початку контенту повідомлення, щоб він виживав на шлюзах, які викидають поле reasoning_content (#13632). Вимкнено за замовчуванням: запити codebuddy-cn надсилаються без змін; саме поле reasoning_content завжди зберігається."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Антропний транспорт: Маркери швидкого кешу",
+        "description": "Додайте маркери кешу підказок (ефемерний cache_control, 5m, без поля ttl) до запитів, надісланих до кінцевої точки Z.ai Anthropic постачальника glm: останній системний блок, останній інструмент, передостанній хід користувача та останній хід помічника, максимум чотири. ZCode надсилає такі самі маркери до цієї кінцевої точки. За замовчуванням вимкнено: кожен маркер видаляється із запитів glm Anthropic, як і раніше. Швидкість звернення до кешу в Z.ai ще не підтверджена."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Запобіжні зупинки провайдера: Термінальні",
@@ -15816,7 +16259,7 @@
       },
       "CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY": {
         "label": "Шлюз облікових даних: Тільки діагностика аутентифікації",
-        "description": "Звужте комбінований шлюз облікових даних так, щоб кешована невелика перевірка облікових даних блокувала з’єднання лише тоді, коли діагностика доводить несправні облікові дані (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required). Невизначені невдачі (тайм-аути, обмеження частоти, простої, непідтримувані перевірки та невидатовані помилки розкладника) тоді вважаються невідомими, і з’єднання продовжує отримувати трафік. Вимкнено за замовчуванням: будь-яка кешована помилка перевірки блокує з’єднання на час TTL кешу (5 хвилин)."
+        "description": "Звузьте шлюз комбінованих облікових даних, щоб кешований невдалий тест облікових даних блокував з’єднання лише тоді, коли його діагностика підтверджує неправильні облікові дані (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required). Непереконливі помилки (тайм-аути, обмеження швидкості, збої, непідтримувані зонди та нетипові помилки планувальника) тоді розглядаються як невідомі, і з’єднання продовжує отримувати трафік. Увімкнено за замовчуванням (#20256): установіть значення false, щоб відновити суворий застарілий шлюз, коли будь-яка кешована помилка зонду блокує з’єднання для кешу TTL (5 хвилин)."
       },
       "CONTENT_POLICY_REFUSAL_COMBO_STOP_ENABLED": {
         "label": "Комбо: Зупинитися на відмові щодо політики контенту",
@@ -15837,8 +16280,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "Фонове оновлення каталогу зображень Орди AI",
         "description": "Список моделей зображень AI Horde з останнього успішного знімка, поки каталог оновлюється у фоновому режимі. Моделі зображень AI Horde відсутні в списку, доки перше оновлення не вдасться. За замовчуванням вимкнено."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Антигравітація CLI: Go crypto/tls HTTP/1.1 Транспорт",
+        "description": "Направляйте вихідні запити Antigravity CLI через додаткову коляску Go HTTP/1.1. Коляска повинна бути доступна під час запуску. Стандартна вибірка використовується, коли коляска недоступна або повторна спроба безпечна. За замовчуванням вимкнено."
       }
-    }
+    },
+    "envOnlyHint": "Читання із середовища розгортання. Приладова панель не може це змінити."
   },
   "combo": {
     "sort": {
@@ -15930,6 +16378,7 @@
       "trackMetrics": "Відстежуйте показники",
       "reasoningTokenBufferEnabled": "Буфер маркера міркування",
       "outputLimitAdvisory": "Обмеження виходу є рекомендаційним",
+      "demoteZeroOutputHeadroom": "Спершу спробуйте моделі з більшим простором",
       "reasoningTransportFallback": "Міркування резервного транспорту",
       "compressionMode": "Режим стиснення",
       "comboCooldownWaitEnabled": "Дочекайтеся охолодження",
@@ -16109,18 +16558,18 @@
       "bigNote": "* Сума кожного рядка в каталозі, включаючи завершені пропозиції, як підраховуються каталоги безкоштовного рівня. Підраховуючи кожну загальну квоту один раз, сьогодні один обліковий запис на постачальника досягає приблизно {real} на місяць.",
       "realOnly": "{real} free tokens / місяць, кожна спільна квота враховується один раз",
       "howWeCount": "Як ми розраховуємо →",
-      "freeHere": "Тут все безкоштовно. Без платного доступу.",
-      "priceCompare": "Інші каталоги стягують плату від US$ {yearly} на рік до US$ {lifetime} за довічний доступ до живих даних. Тут все безкоштовно.",
+      "freeHere": "Тут все безкоштовно. Живий каталог вимагає одну зірку GitHub.",
+      "priceCompare": "Інші каталоги стягують плату від US$ {yearly} на рік до US$ {lifetime} за довічний доступ до живих даних. Тут вона коштує одну зірку GitHub.",
       "priceCheckedOn": "Ціни перевірені на {date}.",
-      "starInvite": "подобається? Зіркою нас на GitHub",
+      "starInvite": "Розблокувати за допомогою GitHub",
       "growth": "Щотижня додаються нові безкоштовні пропозиції та акції. Спостерігайте за зростанням реального числа на радарі.",
       "socialGated": "+{tokens}/mo більше за телефоном, реєстрація Telegram або Discord, не враховується вище",
       "methodTitle": "Як ми рахуємо",
       "methodReal": "Регулярні надбавки з власної сторінки цін кожного постачальника. Немає карток, депозитів чи перевірок ID, а також обмежених у часі акцій.",
       "methodLive": "{tokens} тільки для живого каталогу, з кожним перерахованим рядком моделі, який підраховується окремо",
       "methodRetiredShare": "{share} більшої цифри походить від пропозицій, які закінчилися протягом останніх 12 місяців",
-      "bannerTitle": "Тримайте цю сторінку в актуальному стані. Безкоштовний, підписаний і лише для читання.",
-      "bannerBody": "OmniRoute Radar завантажує підписаний безкоштовний каталог приблизно раз на день. Нічого про вас, ваші ключі чи трафік не надсилається.",
+      "bannerTitle": "Підтримуйте цю сторінку в актуальному стані за допомогою підписаного каталогу Radar.",
+      "bannerBody": "Живий каталог вимагає одну зірку GitHub. Ваша інсталяція перевіряє наявність підписаних оновлень приблизно раз на день. Під час кожної захищеної синхронізації Radar отримує ваш маркер GitHub, щоб підтвердити вашу зірку та пропуск, що містить ID GitHub ім’я користувача.",
       "bannerAccept": "Тримайте його оновленим",
       "bannerDecline": "Не зараз",
       "bannerFooter": "Це можна будь-коли вимкнути в налаштуваннях Radar.",
@@ -16428,14 +16877,14 @@
     "feedVersion": "Версія фіду",
     "feedFetched": "Останнє отримання",
     "activateTitle": "Активувати Радар",
-    "activateDescription": "Radar приблизно раз на день завантажує підписаний каталог безкоштовних рівнів, пропозиції та Intel, а реферальні посилання — кожні кілька годин. Це безкоштовно для всіх і не надсилає жодних даних про вас, ваші ключі чи ваш трафік.",
+    "activateDescription": "Живий каталог Radar і клуб пропозицій безкоштовні. Натомість ми просимо зірку на GitHub. Радар перевіряє підписаний каталог, пропозиції та оновлення Intel приблизно раз на день і перевіряє реферальні посилання кожні кілька годин.",
     "accessScaleTitle": "Що дає вам Radar",
-    "accessScaleIntro": "Radar не виконує мережевих викликів, доки ви його не ввімкнете. Після цього кожна інсталяція отримує однакові дані.",
-    "accessEveryoneRule": "Кожен отримує живий підписаний каталог, пропозиції та Intel. Без ключа, без платного рівня, без затримки.",
+    "accessScaleIntro": "Радар не здійснює мережевих викликів, доки ви його не ввімкнете. Зірка GitHub відкриває живі оновлення. Каталог, надісланий разом із вашим випуском, залишається доступним.",
+    "accessEveryoneRule": "Зірка GitHub розблоковує підписаний живий каталог, акції, пропозиції та Intel. Немає плати або періоду очікування. Реферальні посилання залишаються відкритими.",
     "accessOffersRule": "Кожну пропозицію перевіряє людина, перш ніж вона з’явиться. Пропозиції зникають після завершення терміну дії.",
     "privacyTitle": "Якими даними обмінюється Radar",
     "privacyDownloadsRule": "Завантаження: підписані файли каталогу, реферальних даних, пропозицій та Intel. Ваша інсталяція перевіряє кожен підпис перед їх використанням.",
-    "privacySendsRule": "Надсилає: звичайний HTTPS-запит без ключа, облікового запису чи ідентифікатора.",
+    "privacySendsRule": "Radar отримує ваш маркер GitHub, коли перевіряє вашу зірку. З кожною захищеною синхронізацією він також отримує пропуск доступу, який містить GitHub користувача ID та ім’я користувача. Для входу в систему GitHub не потрібні дозволи. Radar не зберігає маркер на своїх серверах. Radar не зберігає пропуск доступу на своїх серверах.",
     "privacyNeverRule": "Ніколи не збираються — запити, відповіді, розмови, облікові дані провайдерів, трафік моделей, час безперебійної роботи, затримка та локальна конфігурація провайдерів ніколи не надсилаються до Radar.",
     "activateButton": "Підтримувати каталог в актуальному стані",
     "activating": "Активація...",
@@ -16483,15 +16932,15 @@
     "intel": "Аналітика"
   },
   "starInvite": {
-    "title": "Тут все безкоштовно. Без платного доступу.",
-    "body": "Якщо OmniRoute економить ваш час або гроші, зірочка на GitHub допоможе іншим людям знайти її.",
-    "button": "подобається? Зіркою нас на GitHub",
+    "title": "Розблокуйте живий каталог із зіркою GitHub",
+    "body": "Живий каталог Radar і клуб пропозицій безкоштовні. Натомість ми просимо зірку на GitHub. Ми не вимагаємо дозволів і не зберігаємо ні маркер, ні пропуск на наших серверах.",
+    "button": "Розблокувати за допомогою GitHub",
     "reportChange": "Знайшли безкоштовний рівень, який змінився? Розкажіть нам",
     "dismiss": "Відхилити"
   },
   "starUnlock": {
     "title": "Розблокуйте живий каталог із зіркою GitHub",
-    "body": "Живий каталог Radar і клуб пропозицій безкоштовні. У відповідь ми просимо одне: зірку на GitHub. Ми не вимагаємо дозволів і нічого не зберігаємо на наших серверах.",
+    "body": "Живий каталог Radar і клуб пропозицій безкоштовні. Натомість ми просимо зірку на GitHub. Ми не вимагаємо дозволів і не зберігаємо ні маркер, ні пропуск на наших серверах.",
     "button": "Розблокувати за допомогою GitHub",
     "announced": "Від {date} оновлення Radar в реальному часі запитуватимуть зірку GitHub. Розблокуйте зараз, щоб зберегти їх.",
     "deviceCode": "Введіть цей код на GitHub:",
@@ -17069,7 +17518,9 @@
     "headersAfter": "Заголовки після",
     "firstChunkAfter": "Перший фрагмент після",
     "servedBy": "Обслуговується",
-    "correlationId": "ID кореляції"
+    "correlationId": "ID кореляції",
+    "attemptNumber": "Спроба",
+    "attemptIssue": "{issue, select, served {подається} abandoned {покинутий} other {—}}"
   },
   "requestTimeline": {
     "title": "Таймлайн Запиту",
@@ -17170,6 +17621,7 @@
     "voiceSpeaking": "говорячи…",
     "sttFailed": "Не вдалося транскрибувати (перевірте модель/постачальника STT)",
     "ttsFailed": "Не вдалося синтезувати мову (перевірте модель/постачальника TTS)",
+    "ttsModelRequired": "Щоб почути відповіді, введіть модель TTS у розділі «Моделі голосу» нижче. До того часу відповіді залишаються в тексті.",
     "micDenied": "Мікрофон недоступний або доступ заборонено"
   },
   "orchestration": {

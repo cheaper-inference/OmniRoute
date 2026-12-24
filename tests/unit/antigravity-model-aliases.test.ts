@@ -21,10 +21,11 @@ function getPublicModel(id: string) {
 // `gemini-3.8-flash-tiered`) in favor of three directly-callable tiered public models —
 // the suffixed ids now work upstream without the collapsing alias. Keep this list in sync
 // with ANTIGRAVITY_PUBLIC_MODELS/ANTIGRAVITY_MODEL_ALIASES instead of the retired bare id.
-const EXPECTED_FLASH_TIERS = [
-  ["gemini-3.8-flash-high", "Gemini 3.8 Flash (High)"],
-  ["gemini-3.8-flash-medium", "Gemini 3.8 Flash (Medium)"],
-  ["gemini-3.8-flash-low", "Gemini 3.8 Flash (Low)"],
+const EXPECTED_CONSUMER_TIERS = [
+  ["gemini-4-hydrogen-xhigh", "Gemini 4 Hydrogen (XHigh)"],
+  ["gemini-4-hydrogen-high", "Gemini 4 Hydrogen (High)"],
+  ["gemini-4-hydrogen-medium", "Gemini 4 Hydrogen (Medium)"],
+  ["gemini-4-hydrogen-low", "Gemini 4 Hydrogen (Low)"],
 ] as const;
 
 const RETIRED_FLASH_IDS = [
@@ -42,7 +43,7 @@ const RETIRED_FLASH_IDS = [
 ] as const;
 
 test("toClientAntigravityQuotaModelId preserves upstream Gemini Flash bucket IDs", () => {
-  for (const [modelId] of EXPECTED_FLASH_TIERS) {
+  for (const [modelId] of EXPECTED_CONSUMER_TIERS) {
     assert.equal(toClientAntigravityQuotaModelId(modelId), modelId);
   }
   // Always-allowed bucket passes through unchanged.
@@ -58,7 +59,7 @@ test("toClientAntigravityQuotaModelId preserves upstream Gemini Flash bucket IDs
 
 test("resolveAntigravityModelId maps the documented Antigravity aliases to upstream IDs", () => {
   assert.equal(resolveAntigravityModelId("gemini-3-pro-image-preview"), "gemini-3-pro-image");
-  for (const [modelId] of EXPECTED_FLASH_TIERS) {
+  for (const [modelId] of EXPECTED_CONSUMER_TIERS) {
     assert.equal(resolveAntigravityModelId(modelId), modelId);
   }
   assert.equal(resolveAntigravityModelId("gemini-3.7-flash"), "gemini-3.7-flash-tiered");
@@ -78,7 +79,7 @@ test("resolveAntigravityModelId maps the documented Antigravity aliases to upstr
 });
 
 test("toClientAntigravityModelId preserves public upstream IDs", () => {
-  for (const [modelId] of EXPECTED_FLASH_TIERS) {
+  for (const [modelId] of EXPECTED_CONSUMER_TIERS) {
     assert.equal(toClientAntigravityModelId(modelId), modelId);
   }
   assert.equal(toClientAntigravityModelId("gpt-oss-120b-medium"), "gpt-oss-120b-medium");
@@ -93,25 +94,24 @@ test("isUserCallableAntigravityModelId only allows public chat-capable model IDs
   for (const retiredId of RETIRED_FLASH_IDS) {
     assert.equal(isUserCallableAntigravityModelId(retiredId), false);
   }
-  for (const [modelId] of EXPECTED_FLASH_TIERS) {
+  for (const [modelId] of EXPECTED_CONSUMER_TIERS) {
     assert.equal(isUserCallableAntigravityModelId(modelId), true);
   }
-  assert.equal(isUserCallableAntigravityModelId("gemini-3.1-flash-lite"), true);
+  assert.equal(isUserCallableAntigravityModelId("gemini-4-carbon-high"), true);
   assert.equal(isUserCallableAntigravityModelId("gemini-2.5-pro"), false);
   assert.equal(isUserCallableAntigravityModelId("gemini-2.5-flash"), false);
   assert.equal(isUserCallableAntigravityModelId("gemini-2.5-flash-lite"), false);
   assert.equal(isUserCallableAntigravityModelId("gemini-2.5-flash-thinking"), false);
-  assert.equal(isUserCallableAntigravityModelId("gemini-pro-agent"), true);
+  assert.equal(isUserCallableAntigravityModelId("gemini-4-neon-xhigh"), true);
   // #3184: Claude IS user-callable through the Antigravity OAuth provider (same backend as
-  // `agy`, verified empirically). An earlier assumption that it was removed in Antigravity
-  // 2.0 was wrong.
-  assert.equal(isUserCallableAntigravityModelId("claude-opus-4-6-thinking"), true);
-  assert.equal(isUserCallableAntigravityModelId("claude-sonnet-4-6"), true);
+  // `agy`, verified empirically). Consumer static catalog now exposes Claude 5.5 tiers.
+  assert.equal(isUserCallableAntigravityModelId("claude-opus-5-5-high"), true);
+  assert.equal(isUserCallableAntigravityModelId("claude-sonnet-5-5-high"), true);
   assert.equal(isUserCallableAntigravityModelId("claude-sonnet-5"), false);
-  // The advertised pro-high discovery slot rejects content requests; use pro-agent High.
-  assert.equal(isUserCallableAntigravityModelId("gemini-3.1-pro-high"), true);
-  assert.equal(isUserCallableAntigravityModelId("gemini-pro-agent"), true);
-  assert.equal(isUserCallableAntigravityModelId("gemini-3.1-pro-low"), true);
+  // Client-only Orchestrator modes and worker are never user-callable.
+  assert.equal(isUserCallableAntigravityModelId("gemini-pro-orchestrator"), false);
+  assert.equal(isUserCallableAntigravityModelId("gemini-pro-orchestrator-neon"), false);
+  assert.equal(isUserCallableAntigravityModelId("gemini-flash-worker-agy"), false);
   assert.equal(isUserCallableAntigravityModelId("tab_flash_lite_preview"), false);
   assert.equal(isUserCallableAntigravityModelId("unknown-model"), false);
 });
@@ -137,32 +137,24 @@ test("isDiscoverableAntigravityModelId accepts new live chat models without a st
 });
 
 test("ANTIGRAVITY_PUBLIC_MODELS exposes current live names and capabilities", () => {
-  // #3184: Claude is exposed in the antigravity catalog (same backend as `agy`, verified).
-  // #7129: Opus 4.6, Sonnet 4.6, and Sonnet 5 graduated to a 1M-token context window at GA
-  // (Anthropic docs, platform.claude.com/docs/en/build-with-claude/context-windows: "Claude
-  // Opus 4.8, Claude Opus 4.7, Claude Opus 4.6, Claude Sonnet 5, and Claude Sonnet 4.6 have a
-  // 1M-token context window ... on the Claude API, Amazon Bedrock, Google Cloud, and Microsoft
-  // Foundry" — Google Cloud coverage extends to the Antigravity-hosted ids exercised here).
-  assert.deepEqual(getPublicModel("claude-opus-4-6-thinking"), {
-    id: "claude-opus-4-6-thinking",
-    name: "Claude Opus 4.6 (Thinking)",
-    contextLength: 1048576,
-    maxOutputTokens: 65536,
+  assert.deepEqual(getPublicModel("claude-opus-5-5-high"), {
+    id: "claude-opus-5-5-high",
+    name: "Claude Opus 5.5 (High)",
+    contextLength: 1000000,
+    maxOutputTokens: 128000,
     supportsReasoning: true,
     supportsVision: true,
     toolCalling: true,
   });
-  assert.equal(getPublicModel("claude-sonnet-4-6").name, "Claude Sonnet 4.6 (Thinking)");
-  assert.equal(getPublicModel("claude-sonnet-4-6").contextLength, 1048576);
+  assert.equal(getPublicModel("claude-sonnet-5-5-high").name, "Claude Sonnet 5.5 (High)");
+  assert.equal(getPublicModel("claude-sonnet-5-5-high").contextLength, 1000000);
   assert.equal(getPublicModel("claude-sonnet-5"), undefined);
-  for (const [modelId, displayName] of EXPECTED_FLASH_TIERS) {
+  for (const [modelId, displayName] of EXPECTED_CONSUMER_TIERS) {
     assert.deepEqual(getPublicModel(modelId), {
       id: modelId,
       name: displayName,
-      // #15659: a tiered-only account's live catalog proves the tier ids through `-tiered`.
-      liveCatalogIds: [modelId.replace(/-(high|medium|low)$/, "-tiered")],
       contextLength: 1048576,
-      maxOutputTokens: 65536,
+      maxOutputTokens: 262144,
       supportsReasoning: true,
       supportsVision: true,
       toolCalling: true,
@@ -172,12 +164,13 @@ test("ANTIGRAVITY_PUBLIC_MODELS exposes current live names and capabilities", ()
   for (const retiredId of RETIRED_FLASH_IDS) {
     assert.equal(getPublicModel(retiredId), undefined);
   }
-  assert.deepEqual(getPublicModel("gpt-oss-120b-medium"), {
-    id: "gpt-oss-120b-medium",
-    name: "GPT-OSS 120B (Medium)",
-    contextLength: 131072,
-    maxOutputTokens: 32768,
+  assert.deepEqual(getPublicModel("gemini-4-carbon-high"), {
+    id: "gemini-4-carbon-high",
+    name: "Gemini 4 Carbon (High)",
+    contextLength: 1048576,
+    maxOutputTokens: 262144,
     supportsReasoning: true,
+    supportsVision: true,
     toolCalling: true,
   });
   assert.equal(getPublicModel("gemini-3-pro-image-preview"), undefined);
@@ -196,9 +189,9 @@ test("ANTIGRAVITY_PUBLIC_MODELS has no duplicate model IDs", () => {
   assert.deepEqual(duplicates, [], `duplicate model IDs found: ${duplicates.join(", ")}`);
 });
 
-test("AntigravityExecutor.transformRequest preserves Gemini Flash upstream IDs", async () => {
+test("AntigravityExecutor.transformRequest preserves Gemini 4 upstream IDs", async () => {
   const executor = new AntigravityExecutor();
-  for (const [modelId] of EXPECTED_FLASH_TIERS) {
+  for (const [modelId] of EXPECTED_CONSUMER_TIERS) {
     const result = await executor.transformRequest(
       `antigravity/${modelId}`,
       {
@@ -219,7 +212,7 @@ test("AntigravityExecutor.transformRequest preserves Gemini Flash upstream IDs",
 test("AntigravityExecutor.transformRequest sends Claude through Gemini-compatible Cloud Code schema", async () => {
   const executor = new AntigravityExecutor();
   const bridged = openaiToAntigravityRequest(
-    "claude-opus-4-6-thinking",
+    "claude-opus-5-5-high",
     {
       messages: [{ role: "user", content: "Hello" }],
       max_completion_tokens: 32_000,
@@ -231,7 +224,7 @@ test("AntigravityExecutor.transformRequest sends Claude through Gemini-compatibl
   );
 
   const result = await executor.transformRequest(
-    "antigravity/claude-opus-4-6-thinking",
+    "antigravity/claude-opus-5-5-high",
     bridged,
     true,
     {
@@ -248,9 +241,9 @@ test("AntigravityExecutor.transformRequest sends Claude through Gemini-compatibl
   // mismatch. The old fallback of 16384 (#4636) now applies only to models the
   // catalogue does not know, which is the case the Antigravity 400 was about.
   const declared = ANTIGRAVITY_PUBLIC_MODELS.find(
-    (m) => m.id === "claude-opus-4-6-thinking"
+    (m) => m.id === "claude-opus-5-5-high"
   )?.maxOutputTokens;
-  assert.equal(declared, 65536, "claude-opus-4-6-thinking's declared output limit moved");
+  assert.equal(declared, 128000, "claude-opus-5-5-high's declared output limit moved");
   assert.equal(request.generationConfig.maxOutputTokens, 32769);
   assert.equal(request.generationConfig.temperature, 0.5);
   assert.equal(request.generationConfig.topK, 40);

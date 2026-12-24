@@ -22,14 +22,13 @@ OmniRoute sozlangan ulanishlarni bitta endpointda **birlashtiradi**. Hisob talab
 
 Ushbu provayderlar tekshirilgan katalogda takrorlanuvchi, kalitsiz yoki yopilmagan erkin kirish yo'liga ega. “Qopqoqsiz” nashr etilgan token qopqog'i yo'qligini bildiradi; stavka, parallellik, hisob, mintaqaviy va siyosat cheklovlari hali ham amal qilishi mumkin:
 
-| Provayder          | Modellar                                                                                        | Kvota                                                                                                                                   | Qanday ulanish kerak                                                                     |
-| ------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| **Kiro AI**        | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 va boshqalar                                        | Tekshirilgan katalog 25K tokenli umumiy oylik pulni taxmin qiladi                                                                       | OAuth/account oqimi; ToS katalogda `avoid` bilan belgilangan                             |
-| **Changlanishlar** | Hozirgi kalitsiz modellar to'plami; ba'zi sobiq modellar to'xtatilgan yoki kalit talab qilinadi | Kalitsiz; eʼlon qilingan token qopqogʻi yoʻq                                                                                            | Kalitsiz modellar uchun provayder hisob ma'lumotlari yo'q                                |
-| **Logfare**        | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 va boshqalar                        | Bepul API kaliti (stavkalar cheklanmagan, kartasiz);** har bir so'rov qayd qilinadi** tadqiqot uchun ( logfare.ai/consent da rad etish) | logfare.ai/register da tezkor kalit; ToS/privacy da logfare.ai/tos va logfare.ai/privacy |
-| **Cloudflare AI**  | Ishchilar AI katalogi                                                                           | Nashr qilingan foydalanish birliklaridan ~ 23M tokens/month tekshirilgan pul baholari (katalog tekshirilgan 2026-11-23)                 | Cloudflare hisobi va API hisob ma'lumotlari                                              |
-| **Gemini**         | Gemini Flash oilasi                                                                             | O'zgaruvchan project/model stavkalari chegaralari; sarlavhaga qat'iy oylik token granti kiritilmagan                                    | Google AI Studio API kaliti; loyihaning faol chegaralarini tekshiring                    |
-| **Groq**           | Llama, GPT-OSS va Qwen modellari                                                                | Tekshiruvdan o'tgan pul hisoblari ~ 24M tokens/month (har bir model uchun 4 ta kattalik, katalog tekshirilgan 2026-11-23)               | Groq API kaliti; tarif cheklovlari qo'llaniladi                                          |
+| Provayder          | Modellar                                                                                        | Kvota                                                                                                                     | Qanday ulanish kerak                                                  |
+| ------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| **Kiro AI**        | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 va boshqalar                                        | Tekshirilgan katalog 25K tokenli umumiy oylik pulni taxmin qiladi                                                         | OAuth/account oqimi; ToS katalogda `avoid` bilan belgilangan          |
+| **Changlanishlar** | Hozirgi kalitsiz modellar to'plami; ba'zi sobiq modellar to'xtatilgan yoki kalit talab qilinadi | Kalitsiz; eʼlon qilingan token qopqogʻi yoʻq                                                                              | Kalitsiz modellar uchun provayder hisob ma'lumotlari yo'q             |
+| **Cloudflare AI**  | Ishchilar AI katalogi                                                                           | Nashr qilingan foydalanish birliklaridan ~ 23M tokens/month tekshirilgan pul baholari (katalog tekshirilgan 2026-11-23)   | Cloudflare hisobi va API hisob ma'lumotlari                           |
+| **Gemini**         | Gemini Flash oilasi                                                                             | O'zgaruvchan project/model stavkalari chegaralari; sarlavhaga qat'iy oylik token granti kiritilmagan                      | Google AI Studio API kaliti; loyihaning faol chegaralarini tekshiring |
+| **Groq**           | Llama, GPT-OSS va Qwen modellari                                                                | Tekshiruvdan o'tgan pul hisoblari ~ 24M tokens/month (har bir model uchun 4 ta kattalik, katalog tekshirilgan 2026-11-23) | Groq API kaliti; tarif cheklovlari qo'llaniladi                       |
 
 ### Ro'yxatdan o'tish uchun grantlar va provayderga xos kreditlar
 
@@ -107,28 +106,6 @@ Shartlari va maxfiylik modeli sizning foydalanish holatlaringizga mos keladigan 
 
 ---
 
-## dsh dan "Bizning bepul modelimiz" dan keladi
-
-dsh agent xosti uchun [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) plagini ikkita yuqori oqimga etadi. OmniRoute allaqachon har bir provayderga ega, ammo ulardan faqat bittasi OmniRoute da bepul yo'ldir:
-
-| Plagin liniyasi | Yuqori oqim                                 | OmniRoute provayderi           | OmniRoute bepulmi? | Qanday ulanish kerak                                                                   |
-| --------------- | ------------------------------------------- | ------------------------------ | ------------------ | -------------------------------------------------------------------------------------- |
-| Kilo kanali     | Kilo AI shlyuzi (`api.kilo.ai/api/gateway`) | `kilo-gateway` (taxallus `kg`) | Ha                 | API kaliti ixtiyoriy: shlyuzning bepul hovuzidan foydalanish uchun uni boʻsh qoldiring |
-| Erkin yo'lak    | OpenCode Zen (`opencode.ai`)                | `opencode-zen`                 | Yo'q               | [opencode.ai/zen](https://opencode.ai/zen) dan o'zingizning OpenCode API kalitingiz    |
-
-**Kilo.** Bepul hovuzni `kilo-gateway/<model>` yoki `kg/<model>` deb nomlang, masalan, `kg/kilo-auto/free` (Kiloning bepul avtomatik routeri) yoki shlyuzning `:free` modellaridan biri. Erkin to'plam aylanadi; `kilo-gateway` OmniRoute ning o'rnatilgan ro'yxatida bo'lmagan model identifikatorlari orqali o'tadi, shuning uchun bugungi kunda shlyuz ro'yxati keltirilgan modelni katalogga kiritishdan oldin chaqirish mumkin. Kilo bepul model kartalarida aytilishicha, ko'rsatmalar yuqori oqim provayderi tomonidan qayd etilishi va uning xizmatlarini yaxshilash uchun ishlatilishi mumkin, shuning uchun nozik ma'lumotlarni yubormang.
-
-**OpenCode.** Plaginning bepul yo'li OpenCode ning kalitsiz taklifidir. OmniRoute ushbu taklifni bepul kirish sifatida taqdim etmaydi:
-
-- OmniRoute ning kalitsiz OpenCode provayderi OpenCode operatorining iltimosiga binoan o'chirildi ( [O'chirilgan provayderlar ga](../reference/REMOVED_PROVIDERS.md) qarang).
-- OpenCode[so'nggi nuqta hujjatlari](https://opencode.ai/v2/docs/console/models/#endpoints) o'zining bepul chat takliflarini OpenCode ning shaxsiy mijoziga bog'laydi, shuning uchun OmniRoute ularni bepul deb hisoblamaydi yoki nishonlamaydi.
-
-Model identifikatorlari plagin ko'rsatadi, `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` va `nemotron-3.5-lightning-free`, `opencode-zen` katalogida. OpenCode hisobingiz shartlariga muvofiq foydalanish uchun `opencode-zen` o'zingizning OpenCode kalitingiz bilan ulang.
-
-**Plaginning mahalliy porti.** Plagin o'z modellarini mahalliy OpenAI-mos keladigan portda ko'rsatishi mumkin (standart `18899`). Har qanday so'nggi nuqta [OpenAI-ga mos keladigan maxsus provayder](../guides/USER_GUIDE.md#custom-openai-compatible-providers) sifatida qo'shilishi mumkin, ammo OmniRoute plaginni o'rnatmaydi, ishga tushirmaydi yoki yangilamaydi va plagin har bir so'rovga qaysi yuqori oqim xizmat ko'rsatishini hal qiladi. Yuqoridagi OpenCode cheklovlari qaysi mijoz so‘rov yuborsa, OpenCode taklifiga nisbatan qo‘llaniladi.
-
----
-
 ## Katalogni toʻgʻri talqin qilish
 
 - `NOAUTH` OmniRoute sizdan provayder hisob maʼlumotlarini soʻramasligini anglatadi; bu ish vaqti, maxfiylik yoki cheklanmagan sigʻimni
@@ -178,8 +155,8 @@ Hozirda jonli, hovuzda nusxalangan katalog xabar beradi:
 
 | Metrik                                        |     Joriy tekshirilgan qiymat | Izoh                                                                                               |
 | --------------------------------------------- | ----------------------------: | -------------------------------------------------------------------------------------------------- |
-| Takroriy miqdoriy grant                       | **~ 111M bepul tokens/month** | Umumiy hovuzlar bir marta hisobga olinadi; summadan cheklanmagan provayderlarni chiqarib tashlaydi |
-| Ro'yxatdan o'tish grantlari bilan birinchi oy |      **birinchi oyda ~ 111M** | Takroriy jami va bir martalik va takroriy kreditlar                                                |
+| Takroriy miqdoriy grant                       | **~ 135M bepul tokens/month** | Umumiy hovuzlar bir marta hisobga olinadi; summadan cheklanmagan provayderlarni chiqarib tashlaydi |
+| Ro'yxatdan o'tish grantlari bilan birinchi oy |      **birinchi oyda ~ 266M** | Takroriy jami va bir martalik va takroriy kreditlar                                                |
 
 Bular OmniRoute tomonidan taqdim etilgan chegirma yoki yangi oʻrnatish uchun bashorat emas, balki alohida mos hisoblar boʻyicha katalog boʻyicha taxminlardir. Foydalanish imkoniyati siz ulagan provayderlarga va ularning joriy shartlariga bog'liq. Qiymatlar `open-sse/config/freeModelCatalog.ts` dan hisoblanadi; Hovuzni deuplikatsiya qilish, ToS bayroqlari, to'xtatilgan yozuvlar va ro'yxatdan o'tish-kredit metodologiyasi uchun [bepul darajalar ma'lumotnomasiga](../reference/FREE_TIERS.md) qarang.
 

@@ -16,7 +16,10 @@ import {
   capThinkingBudget,
   getDefaultThinkingBudget,
 } from "../../../src/lib/modelCapabilities.ts";
-import { getModelSpec } from "../../../src/shared/constants/modelSpecs.ts";
+import {
+  getModelSpec,
+  modelRejectsForcedToolChoice,
+} from "../../../src/shared/constants/modelSpecs.ts";
 import {
   gemini38ThinkingConfig,
   isGeminiThinkingLevelModel,
@@ -33,8 +36,13 @@ import {
   cleanJSONSchemaForAntigravity,
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
-import { createSchemaBudget } from "../helpers/schemaBudget.ts";
-import { isAntigravityEffortTierSelectionEnabled } from "../../config/antigravityModelAliases.ts";
+import { filterAllowedTools, resolveAllowedToolsChoice } from "../helpers/geminiAllowedTools.ts";
+import { buildClaudeJsonInstruction } from "../helpers/claudeOutputFormat.ts";
+import { assertSchemaNestingDepth, createSchemaBudget } from "../helpers/schemaBudget.ts";
+import {
+  isAntigravityEffortTierSelectionEnabled,
+  resolveAntigravityModelId,
+} from "../../config/antigravityModelAliases.ts";
 import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
@@ -62,6 +70,7 @@ import {
   moveFunctionResponsesLast,
   ensureHistoryDoesNotOpenWithFunctionCall,
   sanitizeFunctionResponseData,
+  jsonModeBlockedByFunctionTools,
 } from "./openai-to-gemini/helpers.ts";
 
 export {
@@ -818,7 +827,10 @@ function openaiToGeminiBase(
   result.contents = normalizeGeminiToolCallIds(result.contents);
 
   // Convert tools
-  const bodyTools = body.tools as Array<Record<string, unknown>> | undefined;
+  const bodyTools = filterAllowedTools(
+    body.tools as Array<Record<string, unknown>> | undefined,
+    body.tool_choice
+  );
   // One `$ref` expansion budget for every schema of this request (tools + response).
   const schemaBudget = createSchemaBudget();
   const geminiTools = buildGeminiTools(bodyTools, {
@@ -862,7 +874,9 @@ function openaiToGeminiBase(
       result.tools.push({ googleSearch: {} });
     }
     if (result.tools.some((tool) => (tool.functionDeclarations?.length ?? 0) > 0)) {
-      const functionCallingConfig = convertOpenAIToolChoiceToGemini(body.tool_choice);
+      const functionCallingConfig = convertOpenAIToolChoiceToGemini(
+        resolveAllowedToolsChoice(body.tool_choice)
+      );
       // The forced name must match the DECLARED (sanitized) name or Gemini rejects
       // the config, so map it through the table buildGeminiTools filled above. A
       // name that matches no declared tool is left as the client sent it.
@@ -876,7 +890,16 @@ function openaiToGeminiBase(
           }
         );
       }
-      result.toolConfig = { functionCallingConfig };
+      // Rejecting models (Claude 5.5/5.6, Fable 5.x, Mythos 5.1) answer 400 to a forced
+      // function-calling mode. Omit toolConfig for an unset/auto or forced choice there
+      // (native agy sends none and the upstream auto default still exposes the declared
+      // tools); keep an explicit NONE.
+      const rejectsForcedMode =
+        modelRejectsForcedToolChoice(model) &&
+        (functionCallingConfig.mode === "VALIDATED" || functionCallingConfig.mode === "ANY");
+      if (!rejectsForcedMode) {
+        result.toolConfig = { functionCallingConfig };
+      }
     }
   } else if (hasGoogleSearch) {
     result.tools = [{ googleSearch: {} }];
@@ -889,7 +912,15 @@ function openaiToGeminiBase(
         json_schema?: { schema?: unknown; [key: string]: unknown };
       }
     | undefined;
-  if (responseFormat) {
+  // On a pre-Gemini-3 model the tools win and JSON mode is dropped, as Gemini would reject both.
+  // Cloud Code removes builtin-named declarations next to native grounding afterwards, so judge the tools it will send.
+  const jsonModeBlockedByTools = jsonModeBlockedByFunctionTools(
+    model,
+    baseOptions.keepMixedGoogleSearchCallable === true
+      ? dropBuiltinNamedDeclarations(result.tools)
+      : result.tools
+  );
+  if (responseFormat && !(jsonModeBlockedByTools && responseFormat.type !== "text")) {
     if (responseFormat.type === "json_schema" && responseFormat.json_schema) {
       result.generationConfig.responseMimeType = "application/json";
       // Extract the schema (may be nested under .schema key)
@@ -945,6 +976,22 @@ export function openaiToGeminiRequest(
   });
 }
 
+type OpenAIResponseFormat = {
+  type?: string;
+  json_schema?: { schema?: unknown; [key: string]: unknown };
+};
+
+/** Ask for the JSON in the system prompt, with the instruction the direct Claude path sends. */
+function appendJsonInstruction(request: GeminiRequest, format: OpenAIResponseFormat) {
+  const schema = format.json_schema?.schema || format.json_schema;
+  // The depth limit the `responseSchema` conversion applies to every other model.
+  assertSchemaNestingDepth(schema, "response_format");
+  const instruction = buildClaudeJsonInstruction(format.type, schema);
+  if (!instruction) return;
+  request.systemInstruction ??= { role: "system", parts: [] };
+  request.systemInstruction.parts.push({ text: instruction });
+}
+
 // OpenAI -> Cloud Code Gemini payload used by Antigravity.
 export function openaiToCloudCodeGeminiRequest(
   model: string,
@@ -956,9 +1003,15 @@ export function openaiToCloudCodeGeminiRequest(
     supportsSignatureBypass?: boolean;
   } = {}
 ) {
+  // On Claude 5.5, Cloud Code answers the 400 of #23896 to `responseSchema` alone, with no tool
+  // declared (measured by another Antigravity client). So for the models that reject a forced tool,
+  // the format stays out of generationConfig and goes in the prompt.
+  const promptedFormat = modelRejectsForcedToolChoice(model)
+    ? (body.response_format as OpenAIResponseFormat | undefined)
+    : undefined;
   const request = openaiToGeminiBase(
     model,
-    body,
+    promptedFormat ? { ...body, response_format: undefined } : body,
     stream,
     {
       stripNamespace: true,
@@ -969,6 +1022,7 @@ export function openaiToCloudCodeGeminiRequest(
     },
     { keepMixedGoogleSearchCallable: true }
   );
+  if (promptedFormat) appendJsonInstruction(request, promptedFormat);
 
   // Standard Gemini requests retain the historical all-OFF defaults, but Cloud Code
   // must receive safety policy only when the caller explicitly supplied it.
@@ -997,6 +1051,41 @@ function prependClientSystemParts(
   } else {
     request.contents = [{ role: "user", parts: [...clientParts] }];
   }
+}
+
+// Strip Gemini built-in tool *names* out of functionDeclarations — but only while
+// a native grounding entry (e.g. `{ googleSearch: {} }`) is actually present.
+// The v1internal 400 fires on the *mix* of native grounding and
+// functionDeclarations, not on the declaration name: a plain declaration named
+// google_search that coexists with other callable functions is accepted upstream
+// and lets the model issue an ordinary functionCall the client executes. Stripping
+// unconditionally would silently delete the client's search tool from every
+// mixed-tools request. When grounding IS present, the builtin-named duplicate is
+// redundant and is removed; a declarations entry that becomes empty is dropped.
+function dropBuiltinNamedDeclarations(
+  tools: NonNullable<GeminiRequest["tools"]> | undefined
+): NonNullable<GeminiRequest["tools"]> | undefined {
+  if (!tools || tools.length === 0) return tools;
+  const hasNativeGrounding = tools.some(
+    (tool) => (tool as { googleSearch?: unknown }).googleSearch !== undefined
+  );
+  const cleanedTools = hasNativeGrounding
+    ? tools
+        .map((tool) => {
+          if (!Array.isArray(tool.functionDeclarations)) {
+            return tool;
+          }
+          const customDecls = tool.functionDeclarations.filter(
+            (fn) => !GEMINI_BUILTIN_TOOL_NAMES.has(fn.name)
+          );
+          return { ...tool, functionDeclarations: customDecls };
+        })
+        .filter(
+          (tool) =>
+            !Array.isArray(tool.functionDeclarations) || tool.functionDeclarations.length > 0
+        )
+    : tools;
+  return cleanedTools.length > 0 ? cleanedTools : undefined;
 }
 
 function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
@@ -1053,37 +1142,7 @@ function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
   envelope.request.systemInstruction = { role: "system", parts: [defaultPart] };
   prependClientSystemParts(envelope.request, clientParts);
 
-  // Strip Gemini built-in tool *names* out of functionDeclarations — but only while
-  // a native grounding entry (e.g. `{ googleSearch: {} }`) is actually present.
-  // The v1internal 400 fires on the *mix* of native grounding and
-  // functionDeclarations, not on the declaration name: a plain declaration named
-  // google_search that coexists with other callable functions is accepted upstream
-  // and lets the model issue an ordinary functionCall the client executes. Stripping
-  // unconditionally would silently delete the client's search tool from every
-  // mixed-tools request. When grounding IS present, the builtin-named duplicate is
-  // redundant and is removed; a declarations entry that becomes empty is dropped.
-  if (envelope.request.tools && envelope.request.tools.length > 0) {
-    const hasNativeGrounding = envelope.request.tools.some(
-      (tool) => (tool as { googleSearch?: unknown }).googleSearch !== undefined
-    );
-    const cleanedTools = hasNativeGrounding
-      ? envelope.request.tools
-          .map((tool) => {
-            if (!Array.isArray(tool.functionDeclarations)) {
-              return tool;
-            }
-            const customDecls = tool.functionDeclarations.filter(
-              (fn) => !GEMINI_BUILTIN_TOOL_NAMES.has(fn.name)
-            );
-            return { ...tool, functionDeclarations: customDecls };
-          })
-          .filter(
-            (tool) =>
-              !Array.isArray(tool.functionDeclarations) || tool.functionDeclarations.length > 0
-          )
-      : envelope.request.tools;
-    envelope.request.tools = cleanedTools.length > 0 ? cleanedTools : undefined;
-  }
+  envelope.request.tools = dropBuiltinNamedDeclarations(envelope.request.tools);
 
   const hasCustomTools = envelope.request.tools?.some(
     (tool) => (tool.functionDeclarations?.length ?? 0) > 0
@@ -1092,20 +1151,30 @@ function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
     // Reuse the toolConfig openaiToGeminiBase already computed from the caller's
     // tool_choice (cloudCodeRequest is that function's return value) instead of
     // re-deriving a hardcoded default here — see convertOpenAIToolChoiceToGemini.
-    envelope.request.toolConfig = cloudCodeRequest.toolConfig ?? {
-      functionCallingConfig: { mode: "VALIDATED" },
-    };
+    // A rejecting model keeps its omitted toolConfig; the historical VALIDATED
+    // fallback applies only to models that accept it.
+    if (cloudCodeRequest.toolConfig) {
+      envelope.request.toolConfig = cloudCodeRequest.toolConfig;
+    } else if (!modelRejectsForcedToolChoice(model)) {
+      envelope.request.toolConfig = { functionCallingConfig: { mode: "VALIDATED" } };
+    }
   }
 
   return envelope;
 }
 
-function getAntigravityClaudeOutputTokens(body: Record<string, unknown>): number {
+function getAntigravityClaudeOutputTokens(model: string, body: Record<string, unknown>): number {
+  const resolvedModel = resolveAntigravityModelId(model);
+  const catalogCap = capMaxOutputTokens({ provider: "antigravity", model: resolvedModel });
+  const ceiling =
+    typeof catalogCap === "number" && Number.isFinite(catalogCap) && catalogCap > 0
+      ? catalogCap
+      : ANTIGRAVITY_CLAUDE_MAX_OUTPUT_TOKENS;
   const requested = body.max_tokens ?? body.max_completion_tokens;
   if (typeof requested === "number" && Number.isFinite(requested) && requested >= 1) {
-    return Math.min(Math.floor(requested), ANTIGRAVITY_CLAUDE_MAX_OUTPUT_TOKENS);
+    return Math.min(Math.floor(requested), ceiling);
   }
-  return ANTIGRAVITY_CLAUDE_MAX_OUTPUT_TOKENS;
+  return ceiling;
 }
 
 // OpenAI -> Antigravity (Sandbox Cloud Code with wrapper)
@@ -1138,7 +1207,20 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
   });
 
   if (isClaude) {
-    cloudCodeRequest.generationConfig.maxOutputTokens = getAntigravityClaudeOutputTokens(body);
+    cloudCodeRequest.generationConfig.maxOutputTokens = getAntigravityClaudeOutputTokens(
+      model,
+      body
+    );
+  } else {
+    // openaiToGeminiBase capped the budget with the provider-neutral spec. Antigravity serves
+    // some models with a higher limit (Gemini 4: 262144 vs 65536), so cap again from the
+    // caller's request using the resolved Antigravity catalog id (covers bare aliases too).
+    const resolvedModel = resolveAntigravityModelId(model);
+    const antigravityCap = capMaxOutputTokens(
+      { provider: "antigravity", model: resolvedModel },
+      (body.max_tokens ?? body.max_completion_tokens) as number | undefined
+    );
+    if (antigravityCap !== null) cloudCodeRequest.generationConfig.maxOutputTokens = antigravityCap;
   }
 
   const envelope = wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials);

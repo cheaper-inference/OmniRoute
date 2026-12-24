@@ -18,7 +18,7 @@ import NewBatchWizard from "./components/NewBatchWizard";
 
 const BATCH_SUPPORTED = ["openai", "anthropic", "gemini"];
 const MODEL_DEFAULTS: Record<string, string[]> = {
-  openai: ["gpt-4o-mini", "gpt-4o", "gpt-4-turbo"],
+  openai: ["gpt-6-luna"],
   anthropic: ["claude-3-5-sonnet-20241022", "claude-3-5-haiku-20241022"],
   gemini: ["gemini-2.5-flash", "gemini-2.5-pro"],
 };
@@ -88,7 +88,7 @@ export default function BatchPage() {
                 batchMap.set(m.id, m);
               }
               return Array.from(batchMap.values()).sort(
-                (a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id) // teknik sıralama: ASCII kasıtlı
+                (a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id) // technical sort: ASCII is intentional
               );
             });
           } else {
@@ -109,7 +109,7 @@ export default function BatchPage() {
                 fileMap.set(m.id, m);
               }
               return Array.from(fileMap.values()).sort(
-                (a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id) // teknik sıralama: ASCII kasıtlı
+                (a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id) // technical sort: ASCII is intentional
               );
             });
           } else {

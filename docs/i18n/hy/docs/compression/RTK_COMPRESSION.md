@@ -387,61 +387,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Ինտենսիվության մակարդակներ (v3.8.16+)
+## Ինտենսիվության մակարդակներ (v3.8.16 +)
 
-RTK-ն աջակցում է **ինտենսիվության 3 մակարդակ**, որոնք հավասարակշռում են **սեղմման ագրեսիվության** և **անվտանգության** միջև։ Մակարդակը սահմանվում է շարժիչի կոնֆիգուրացիայի `config.intensity` դաշտով։
+RTK աջակցում է** 3 ինտենսիվության մակարդակ** որոնք առեւտուր են անում** սեղմման ագրեսիվություն** և** անվտանգություն** . Մակարդակը սահմանվում է `config.intensity` միջոցով շարժիչի կազմաձևում:
 
-### 3 մակարդակները
+### 3 մակարդակ
 
-| Մակարդակ              | Կրճատման շեմ                     | Տոքենների խնայողություն | Ռիսկ     | Լավագույն կիրառումը                        |
-| --------------------- | -------------------------------- | ----------------------- | -------- | ------------------------------------------ |
-| `minimal`             | 24 տող յուրաքանչյուր բաժնի համար | ~20-40%                 | Շատ ցածր | Production՝ կրիտիկական կոնտեքստով          |
-| `standard` (լռելյայն) | 24 տող յուրաքանչյուր բաժնի համար | ~50-70%                 | Ցածր     | Ամենօրյա ծրագրավորման սեսիաներ             |
-| `aggressive`          | 16 տող յուրաքանչյուր բաժնի համար | ~70-90%                 | Միջին    | Երկար սեսիաներ, առավելագույն խնայողություն |
+| Մակարդակ                | Գծի բյուջե (`maxLinesPerResult` x) | Գլուխը / պոչը պահված է | Նշանային խնայողություններ | Ռիսկ     | Լավագույնը համար                            |
+| ----------------------- | ---------------------------------- | ---------------------- | ------------------------- | -------- | ------------------------------------------- |
+| `minimal`               | x1.5 (180 տող լռելյայն 120-ով)     | 24 / 24                | ~20-40%                   | Շատ ցածր | Արտադրություն՝ քննադատական համատեքստով      |
+| `standard` (կանխադրված) | x1 (120 տող)                       | 24 / 24                | ~50-70%                   | Ցածր     | Ամենօրյա կոդավորման նիստեր                  |
+| `aggressive`            | x0.5 (60 տող)                      | 16 / 16                | ~70-90%                   | Միջին    | Երկար նիստեր, առավելագույն խնայողություններ |
 
-### Որտեղ է տեղի ունենում կրճատումը
+Ինտենսիվությունը միայն մեծացնում է**line/char բյուջե** . Դա անվտանգության անջատիչ չէ. ֆիլտրի յուրաքանչյուր փուլն աշխատում է յուրաքանչյուր մակարդակով, ուստի `minimal` շարունակում է թողնել ֆիլտրի `dropPatterns` համընկնող տողերը և դեռ կիրառում է իր `includePatterns`:
 
-Կրճատման շեմն ազդում է `lineFilter.ts`-ի վրա՝
+### Այնտեղ, որտեղ տեղի է ունենում կրճատումը
+
+Բյուջեն հաշվարկվում է `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), մասշտաբով `maxLinesPerResult` / `maxCharsPerResult` վրա զանգի վայրում (`index.ts:369-374`) և պարտադրվում է `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// open-sse/services/compression/engines/rtk/index.ts:329-330-ից
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Յուրաքանչյուր բաժնի և՛ **սկիզբը**, և՛ **վերջը** պահպանվում են. միջանկյալ բովանդակությունը հեռացվում է, երբ կրճատումը միանում է։
+Երկուսն էլ** գլխ** և** պոչը** յուրաքանչյուր հատվածը պահպանված է. միջին բովանդակությունը հանվում է, երբ կտրումը սկսվում է: Խստության տողերը և ֆիլտրի `preserve.*Patterns` ին համապատասխանող տողերը պահվում են այդ հատվածներից դուրս, և `[rtk:truncated N lines]` նշիչը վերահաշվարկվում է նիշերի անցումից հետո, ուստի տեքստում թիվը միշտ համընկնում է բացակայողին:
 
-### Ինչ է մնում և ինչ է կտրվում
+### Ինչ մնում է ընդդեմ այն, ինչ կտրվում է
 
-| Բովանդակություն             | minimal      | standard     | aggressive   |
-| --------------------------- | ------------ | ------------ | ------------ |
-| Սխալներ / stack traces      | ✅ պահպանված | ✅ պահպանված | ✅ պահպանված |
-| Թեստերի ձախողումներ         | ✅ պահպանված | ✅ պահպանված | ✅ պահպանված |
-| Build-ի սխալներ             | ✅ պահպանված | ✅ պահպանված | ✅ պահպանված |
-| Հաջողված թեստեր (մանրամասն) | ✅ պահպանված | 🟡 ծալված    | 🟡 ծալված    |
-| Սովորական ելք (info լոգեր)  | 🟡 ծալված    | 🟡 ծալված    | ❌ հեռացված  |
-| Progress bar-ներ            | 🟡 ծալված    | ❌ հեռացված  | ❌ հեռացված  |
-| Բաններ / ASCII art          | 🟡 ծալված    | ❌ հեռացված  | ❌ հեռացված  |
+| Բովանդակություն                        | նվազագույն   | ստանդարտ     | ագրեսիվ      |
+| -------------------------------------- | ------------ | ------------ | ------------ |
+| Սխալներ / կույտի հետքեր                | ✅ պահպանված | ✅ պահպանված | ✅ պահպանված |
+| Փորձարկման ձախողումներ                 | ✅ պահպանված | ✅ պահպանված | ✅ պահպանված |
+| Կառուցեք սխալներ                       | ✅ պահպանված | ✅ պահպանված | ✅ պահպանված |
+| Թեստային անցումներ (բանավոր)           | ✅ պահպանված | 🟡 փլուզվեց  | 🟡 փլուզվեց  |
+| Սովորական ելք (տեղեկատվական մատյաններ) | 🟡 փլուզվեց  | 🟡 փլուզվեց  | ❌ ընկավ     |
+| Առաջընթացի բարեր                       | 🟡 փլուզվեց  | ❌ ընկավ     | ❌ ընկավ     |
+| Բաններ / ASCII art                     | 🟡 փլուզվեց  | ❌ ընկավ     | ❌ ընկավ     |
 
-### Ճիշտ ինտենսիվության ընտրություն
+### Գծի փուլերի երաշխիքներ
+
+- **Արդյունքների գծերը գոյատևում են:** Ելքի կարգավիճակի գիծը (`exit code 0` / `exit code 1`), մեծատառով կարգավիճակի նշանը, ինչպիսին են սկրիպտները, որոնք տպվում են անցողիկ ստուգման վրա, և խողովակաշարի սեփական `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` նշիչները զերծ են `dropPatterns` ից, միշտ պահվում են `includePatterns` ով և երբեք չեն փլուզվում (`severityVocabulary.ts:isOutcomeLine`, որը կոչվում է `lineFilter.ts` ից): Բացարձակ յուրաքանչյուր թեստային տողեր (մեկ փորձարկման տող, որը ավարտվում է `ok`, կամ `PASS` տող, որն անվանակոչում է թեստային ֆայլը) դեռևս հնարավոր է թողնել. դրա համար են jest/cargo ներառող ցուցակները:
+- **Զտիչը կարող է ջնջել տողերը միայն այն ժամանակ, երբ նրա հրամանը հաստատված է:** Զտիչի ընտրությունը նույնպես վերադառնում է ֆիլտրի սեփական `match.patterns` ին, և բովանդակության մեկ հարվածը վստահությունն է `0.25`: Հետևաբար, տողերի ջնջման փուլերը (`includePatterns` / `dropPatterns` / `collapsePatterns`) պահանջում են դետեկտորի վստահություն `>= 0.5` կամ զտիչի սեփական `commands` օրինաչափությունը, որը համապատասխանում է հայտնաբերված հրամանին (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`): Ավելի թույլ ապացույցների դեպքում ֆիլտրը դեռևս նպաստում է իր preserve/priority օրինաչափություններին, այն պարզապես չի կարող որևէ բան ջնջել:
+- **Բազմաֆայլ արդյունքները ջնջվում են յուրաքանչյուր ֆայլի համար:** Գործիքի արդյունքը, որը միավորում է մի քանի ֆայլեր (`--- path ---`, `=== path ===`, `<file path=...>`), բաժանվում է հատվածների և յուրաքանչյուրը պահում է իր վերնագիրը, գումարած իր բովանդակության մի հատվածը, որոնցից յուրաքանչյուրն ունի իր անկումների քանակը (`smartTruncate.ts:splitFileSegments`): Երկու վերնագրերից պակաս նշանակում է, որ չի բաժանվում, ուստի մեկ ֆայլի ընթերցումը երբեք չի փոխվում:
+- **Ոչ կեղևային ընթերցումը փակված չէ բովանդակության դետեկտորի մեկ հարվածի վրա:** `read`/`glob`/`grep` ոճի գործիքների համար դասակարգման համար անհրաժեշտ է երկու հավասարեցված բովանդակության նախշեր, նախքան ընդհանուր line/char գլխարկը կիրառելը (`index.ts:isDocumentLikeRead`):
+
+### Ընտրելով ճիշտ ինտենսիվությունը
 
 ```
-                  Արդյո՞ք կոնտեքստի կորուստը աղետալի է:
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     ԱՅՈ         ՈՉ        ՎՍՏԱՀ ՉԵՄ
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │     Որքա՞ն կարևոր է  Սկզբից փորձեք
-      │     throughput-ը:    `standard`-ը (աշխատում է
-      │           │          դեպքերի 80%-ում)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │     ՑԱԾՐ      ԲԱՐՁՐ
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -451,7 +461,7 @@ config.intensity === "aggressive" ? 16 : 24,
 
 ### Ինտենսիվության կարգավորում
 
-**Combo-ի մակարդակով** (combo-ի կոնֆիգուրացիայում)՝
+**Per-combo** (combo config-ում):
 
 ```json
 {
@@ -464,11 +474,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**Ծրագրային եղանակով**՝
+**Ծրագրային առումով** :
 
-`rtkEngine`-ը (`@omniroute/open-sse/services/compression/engines/rtk`)
-`CompressionEngine` է և չունի `updateConfig` մեթոդ։ Փոխարենը շարժիչի
-կոնֆիգուրացիան թարմացրեք registry helper-ի միջոցով՝
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) `CompressionEngine` է և չունի `updateConfig` մեթոդ: Փոխարենը թարմացրեք շարժիչի կազմաձևը ռեեստրի օգնականի միջոցով.
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -476,9 +484,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Ազդեցության ստուգում
+### Էֆեկտի ստուգում
 
-Օգտագործեք **Verify Gate**-ը (տե՛ս ստորև)՝ համոզվելու համար, որ ձեր ֆիլտրն անվտանգ է ձեր ընտրած ինտենսիվության դեպքում՝
+Օգտագործեք** Ստուգեք դարպասը** (տես ստորև)՝ հաստատելու համար, որ ձեր զտիչը անվտանգ է ձեր ընտրած ինտենսիվությամբ.
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -491,63 +499,63 @@ if (!result.passed) {
 
 ---
 
-## Հատուկ զտիչների մշակում (v3.8.16+)
+## Պատվերով ֆիլտրի մշակում (v3.8.16 +)
 
-`engines/rtk/filters/` գրացուցակը պարունակում է **49+ ներկառուցված զտիչների JSON ֆայլեր**։ Դուք կարող եք ավելացնել ձեր սեփական զտիչները՝ լռելյայն կազմաձևերով չներառված հատուկ գործիքների արտածումը սեղմելու համար։
+`engines/rtk/filters/` գրացուցակը պարունակում է** 49 + ներկառուցված ֆիլտր JSON ֆայլեր** . Դուք կարող եք ավելացնել ձեր սեփականը՝ ելքը սեղմելու սովորական գործիքներից, որոնք չեն ընդգրկված լռելյայններով:
 
-### Զտիչի սխեմա (Zod)
+### Զտիչի սխեման (Zod)
 
 ```ts
 {
-  "id": "string",                      // Պարտադիր։ Զտիչի նույնացուցիչ (kebab-case, օրինակ՝ "python-traceback")
-  "label": "string",                   // Պարտադիր։ Մարդու համար ընթեռնելի զտիչի անուն
-  "description": "string",             // Ընտրովի (լռելյայն՝ "")։ Զտիչի գործողության կարճ նկարագրություն
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Ընտրովի (0-100, լռելյայն՝ 50)։ Կատարման հերթականություն (ավելի բարձրը՝ առաջինը)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Համապատասխանեցվող հրամանների անուններ (օրինակ՝ "python", "pytest")
-    "patterns": ["string"],            // Արտածմանը համապատասխանեցվող կանոնավոր արտահայտություններ
-    "outputTypes": ["string"]          // Հայտնաբերված արտածման դասեր (օրինակ՝ "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Ընտրովի (լռելյայն՝ false)։ Հեռացնել ANSI գունային կոդերը
-    "replace": [                       // Որոնման և փոխարինման կանոններ (լռելյայն՝ [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Դադարեցնել հետագա մշակումը օրինաչափության համընկնման դեպքում (լռելյայն՝ [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Բաց թողնել, եթե այս օրինաչափությունը համընկնում է
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Պահպանվող տողեր (կանոնավոր արտահայտություններ, լռելյայն՝ [])
-    "dropPatterns": ["string"],        // Հեռացվող տողեր (կանոնավոր արտահայտություններ, լռելյայն՝ [])
-    "collapsePatterns": ["string"],    // Մինչև մեկ հանդիպում միավորվող տողեր (լռելյայն՝ [])
-    "deduplicate": boolean,            // Ընտրովի (լռելյայն՝ false)։ Հեռացնել կրկնվող տողերը
-    "truncateLineAt": number,          // Ընտրովի (լռելյայն՝ 0)։ Կրճատել տողերը մինչև նիշերի առավելագույն քանակը
-    "maxLines": number,                // Ընտրովի (լռելյայն՝ 0)։ Տողերի ընդհանուր քանակի խիստ սահմանափակում
-    "headLines": number,               // Ընտրովի (լռելյայն՝ 20)։ Պահպանել համընկած արտածման առաջին N տողերը
-    "tailLines": number,               // Ընտրովի (լռելյայն՝ 20)։ Պահպանել համընկած արտածման վերջին N տողերը
-    "onEmpty": "string",               // Ընտրովի (լռելյայն՝ "")։ Պահուստային հաղորդագրություն, եթե բոլոր տողերը զտվել են
-    "filterStderr": boolean            // Ընտրովի (լռելյայն՝ false)։ Զտել նաև stderr արտածումը
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Օրինաչափություններ, որոնք միշտ պետք է պահպանվեն (լռելյայն՝ [])
-    "summaryPatterns": ["string"]      // Վերջնական ամփոփման տողի օրինաչափություններ (լռելյայն՝ [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Ներկառուցված թեստեր՝ ստուգման համար (լռելյայն՝ [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Պարտադիր։ Թեստի անուն
-      "input": "sample output",        // Պարտադիր։ Մուտքային տեքստի օրինակ
-      "expected": "expected output",   // Պարտադիր։ Ակնկալվող սեղմված արտածում
-      "command": "optional command"    // Ընտրովի։ Հրամանի համատեքստ
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Օրինակ՝ Python Traceback զտիչ
+### Օրինակ՝ Python Traceback Filter
 
 ```json
 {
@@ -592,32 +600,32 @@ if (!result.passed) {
 
 ### Հատուկ զտիչների բեռնում
 
-Տեղադրեք ֆայլը ճանաչվող տեղադրություններից մեկում․
+Տեղադրեք ֆայլը ճանաչված վայրում՝
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Օգտատիրոջ մակարդակ
-<project>/.rtk/filters/my-filter.json      # Նախագծի մակարդակ
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Զտիչներն ավտոմատ բեռնվում են գործարկման ժամանակ՝ `open-sse/services/compression/engines/rtk/filterLoader.ts`-ում գտնվող `loadRtkFilters()`-ի միջոցով։ Բեռնիչը զտիչները հայտնաբերում է հետևյալ աղբյուրներից․
+Զտիչները ավտոմատ կերպով բեռնվում են գործարկման ժամանակ `loadRtkFilters()` միջոցով `open-sse/services/compression/engines/rtk/filterLoader.ts` ում: Բեռնիչը հայտնաբերում է զտիչներ հետևյալից.
 
 - Ներկառուցված կատալոգ՝ `open-sse/services/compression/engines/rtk/filters/`
-- Օգտատիրոջ գրացուցակ՝ `~/.omniroute/rtk/filters/`
-- Նախագծի գրացուցակ՝ `<project>/.rtk/filters/`
+- Օգտագործողի գրացուցակ՝ `~/.omniroute/rtk/filters/`
+- Ծրագրի տեղեկատու՝ `<project>/.rtk/filters/`
 
-Զտիչները ծրագրային եղանակով բեռնելու համար՝
+Զտիչները ծրագրային կերպով բեռնելու համար.
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Ընտրանքներ՝ customFiltersEnabled (բեռնել օգտատիրոջ/նախագծի զտիչները, լռելյայն՝ միացված),
-// trustProjectFilters, refresh։
+// Options: customFiltersEnabled (load user/project filters, default on),
+// trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Վավերացում
 
-Բեռնման ժամանակ զտիչները վավերացվում են Zod սխեմայի համաձայն։ Սխալ կառուցվածքով զտիչը չի բեռնվի, և սխալը կգրանցվի մատյանում․
+Զտիչները վավերացվում են բեռնվածության վրա Zod սխեմայի համեմատ: Վատ կառուցվածքով զտիչը չի կարող բեռնել և գրանցել սխալ.
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -625,39 +633,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-Բոլոր տեղադրված զտիչները վավերացնելու համար կանչեք `runRtkFilterTests()`-ը, որն արտահանվում է `open-sse/services/compression/engines/rtk/verify.ts`-ից։
+Բոլոր տեղադրված զտիչները վավերացնելու համար զանգահարեք `runRtkFilterTests()`, որն արտահանվում է `open-sse/services/compression/engines/rtk/verify.ts` ից:
 
-### Լավագույն գործելակերպեր
+### Լավագույն պրակտիկա
 
-1. **Միշտ ներառեք `tests[]`** — դրանք ապացուցում են, որ ձեր զտիչն աշխատում է, և կանխում են հետընթացները
-2. **Կարճ միացումների համար օգտագործեք `matchOutput`** — եթե մեկ տողը բավարար է ամբողջ իմաստը փոխանցելու համար, փոխարինեք ամբողջ բլոկը
-3. **Նախընտրեք `keep`-ը `strip`-ից** — «միշտ պահպանել» բացահայտ կանոններն ավելի անվտանգ են, քան «միշտ հեռացնել» կանոնները
-4. **Թեստավորեք ինտենսիվության բոլոր 3 մակարդակներում** — `minimal`-ը չպետք է որևէ գործողություն կատարի, իսկ `aggressive`-ը պետք է շարունակի պահպանել սխալները
-5. **Օգտագործեք `unless` դաշտը** — պաշտպանեք կարճ միացումները «չգործարկել, եթե առկա է X-ը» պայմանով
+1. **Միշտ ներառեք `tests[]`** — նրանք ապացուցում են, որ ձեր ֆիլտրն աշխատում է և կանխում է հետընթացը
+2. **Օգտագործեք `matchOutput` կարճ միացումների համար** — եթե մեկ տող պատմում է պատմությունը, փոխարինեք ամբողջ բլոկը
+3. **Նախընտրիր `keep` `strip` ից** — բացահայտ «միշտ պահպանել» կանոններն ավելի անվտանգ են, քան «միշտ հեռացնել»
+4. **Փորձարկում բոլոր 3 ինտենսիվության մակարդակներում** — `minimal` միայն ընդլայնում է գծի բյուջեն, այնպես որ ֆիլտրը, որը շատ է ջնջում, նույնքան տեսանելի է այնտեղ. `aggressive` դեռ պետք է պահպանի սխալները
+5. **Օգտագործեք `unless` դաշտը** — պաշտպանիչը կարճ միանում է «մի ձգան, եթե X-ն առկա է»
 
 ---
 
-## Չմշակված ելքի վերականգնում և ստուգման դարպաս
+## Հումքի ելքի վերականգնում և ստուգում դարպասը
 
-Երբ RTK-ն ագրեսիվորեն սեղմում է ելքը, վրիպազերծման, աուդիտի կամ վերարտադրման համար կարող եք **վերականգնել բնօրինակ տեքստը**։
+Երբ RTK ագրեսիվորեն սեղմում է արդյունքը, կարող եք** վերականգնել բնօրինակ տեքստը** վրիպազերծման, աուդիտի կամ վերարտադրման համար:
 
-### Ինչպես է աշխատում չմշակված ելքի վերականգնումը
+### Ինչպես է աշխատում հումքի ելքի վերականգնումը
 
 ```
-Բնօրինակ ելք (10K թոքեն)
+Original output (10K tokens)
         │
         ▼
-RTK սեղմում (rawOutput.enabled=true պարամետրով)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Սեղմված ելք (2K թոքեն)       ──▶ դեպի LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Բնօրինակ ելք (10K թոքեն)     ──▶ պահվում է DB-ում
-                                                  (կապակցված է request_id-ով)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Չմշակված ելքի պահեստավորման միացում
+### Միացնելով չմշակված ելքային պահեստը
 
-**Յուրաքանչյուր հարցման համար** (համակցված կարգավորումներում)․
+**Ըստ խնդրանքի** (combo config-ում):
 
 ```json
 {
@@ -666,43 +674,42 @@ RTK սեղմում (rawOutput.enabled=true պարամետրով)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 1MB սահմանաչափ
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Լռելյայն**՝ `rawOutput.enabled: false` (խնայում է պահեստային տարածքը)։
+**Կանխադրված** `rawOutput.enabled: false` (խնայում է պահեստը):
 
-### Պահեստավորման արժեքը
+### Պահպանման արժեքը
 
-| Յուրաքանչյուր հարցման համար | 1MB սահմանաչափ | 10MB սահմանաչափ |
-| --------------------------- | -------------- | --------------- |
-| Միջին սեղմված ելք           | ~5KB           | ~5KB            |
-| Պահված չմշակված ելք         | ~50-500KB      | ~500KB-5MB      |
-| Օրական 1000 հարցման դեպքում | 50-500MB/օր    | 500MB-5GB/օր    |
+| Ըստ խնդրանքի               | 1 ՄԲ գլխարկ  | 10 ՄԲ գլխարկ  |
+| -------------------------- | ------------ | ------------- |
+| Միջին սեղմված արտադրանքը   | ~ 5KB        | ~ 5KB         |
+| Պահպանված հումքի արդյունքը | ~ 50-500KB   | ~ 500KB-5MB   |
+| 1000 requests/day ով       | 50-500MB/day | 500MB-5GB/day |
 
-> **Խորհուրդ**․ Չմշակված ելքը միացրեք միայն **վրիպազերծման աշխատաշրջանների** կամ **ընտրանքային աուդիտի** համար, այլ ոչ թե մշտապես։
+> **Հանձնարարական** Միացնել միայն չմշակված արտադրանքի համար** վրիպազերծման նիստեր** կամ** ընտրանքային աուդիտ** , ոչ միշտ միացված:
 
 ### Բնօրինակի վերականգնում
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId-ը՝ սեղմման վիճակագրությունից
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId`-ը սեղմումից հետո վերադարձվում է `CompressionStats.rtkRawOutputPointers[]`-ում։
-Ֆունկցիայի ստորագրությունը տեսեք `open-sse/services/compression/engines/rtk/rawOutput.ts:102`-ում։
+The `pointerId` վերադարձվում է `CompressionStats.rtkRawOutputPointers[]` սեղմումից հետո: Տես `open-sse/services/compression/engines/rtk/rawOutput.ts:102` ֆունկցիայի ստորագրությունը:
 
-### Ստուգման դարպասը
+### Ստուգեք դարպասը
 
-**RTK զտիչների ստուգումը** (`open-sse/services/compression/engines/rtk/verify.ts`) վավերացնում է բոլոր զտիչները՝ ըստ դրանց `tests[]`-ի, և հավաստիանում, որ վարքագիծը ճիշտ է ինտենսիվության բոլոր 3 մակարդակներում։
+Այն**RTK ֆիլտրի ստուգում** (`open-sse/services/compression/engines/rtk/verify.ts`) վավերացնում է բոլոր զտիչները իրենց `tests[]` համեմատ և ապահովում է ճիշտ վարքագիծ բոլոր 3 ինտենսիվության մակարդակներում:
 
-Ստուգումը գործարկելու համար **կանչեք `runRtkFilterTests()`-ը**․
+**`runRtkFilterTests()` զանգեք** ստուգումը գործարկելու համար՝
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -722,26 +729,26 @@ if (!result.passed) {
 }
 ```
 
-**Ինչ է այն վավերացնում**․
+**Այն, ինչ հաստատում է** :
 
-1. Յուրաքանչյուր զտիչ բեռնվում և անցնում է սխեմայի վավերացումը
-2. `tests[]`-ի յուրաքանչյուր տարր ստեղծում է ակնկալվող ելքը
-3. `minimal` ինտենսիվությունը ոչինչ չի փոխում (պահպանում է բնօրինակը և կիրառում է միայն կառուցվածքային զտիչներ)
-4. `aggressive` ինտենսիվությունը պահպանում է սխալները, ձախողված թեստերը և կանչերի ստեկերը
-5. Սեղմված ելքը երբեք չի գերազանցում բնօրինակ մուտքի չափը
+1. Յուրաքանչյուր զտիչ բեռնում և անցնում է սխեմայի վավերացում
+2. `tests[]` յուրաքանչյուր մուտքն արտադրում է ակնկալվող արդյունք
+3. `minimal` ինտենսիվությունը ընդլայնում է գծի բյուջեն (x1,5), բայց այնուամենայնիվ կիրառում է ֆիլտրի յուրաքանչյուր փուլ
+4. `aggressive` ինտենսիվությունը պահպանում է սխալները, փորձարկման ձախողումները և կույտի հետքերը
+5. Սեղմված ելքը երբեք ավելի մեծ չէ, քան սկզբնական մուտքագրումը
 
-- Աղբյուր՝ `open-sse/services/compression/engines/rtk/` (63 ֆայլ, ~70KB)
+- Աղբյուր՝ `open-sse/services/compression/engines/rtk/` (շարժիչի մոդուլներ գումարած `filters/`)
 
-- **Զտիչի փոփոխությունը միավորելուց առաջ**՝ միշտ համոզվեք, որ թեստերն անցնում են
-- **RTK շարժիչը թարմացնելուց հետո**՝ սխեման կարող է փոխված լինել
-- **Պարբերաբար՝ մշտադիտարկման ընթացքում**՝ պաշտպանում է թեստային ամրագրումների շեղումից
-- **Նոր գործիքների/հրամանների ընտանիք ավելացնելիս**՝ ապացուցում է, որ նոր զտիչն աշխատում է
+- **Նախքան ֆիլտրի փոփոխությունը միաձուլելը** — միշտ ապահովում է թեստերի անցումը
+- **RTK շարժիչի արդիականացումից հետո** — սխեման կարող է փոխվել
+- **Պարբերաբար մոնիտորինգում** — պաշտպանում է թեստային հարմարանքների շեղումից
+- **Նոր tool/command ընտանիք ավելացնելիս** — ապացուցում է, որ նոր ֆիլտրն աշխատում է
 
 ---
 
-## Տե՛ս նաև
+## Տես նաև
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Սեղմման ամբողջական կոնվեյերի ընդհանուր նկարագրություն
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Շարժիչների ռեեստր և ներկառուցված շարժիչներ
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Օգտատիրոջ շարժիչներ, լեզվական փաթեթներ, շերտավորված կոնվեյերներ
-- Աղբյուր՝ `open-sse/services/compression/engines/rtk/` (63 ֆայլ, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Ամբողջական սեղմման խողովակաշարի ակնարկ
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Շարժիչի ռեգիստր և ներկառուցված շարժիչներ
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Պատվերով շարժիչներ, լեզվական փաթեթներ, կուտակված խողովակաշարեր
+- Աղբյուր՝ `open-sse/services/compression/engines/rtk/` (շարժիչի մոդուլներ գումարած `filters/`)

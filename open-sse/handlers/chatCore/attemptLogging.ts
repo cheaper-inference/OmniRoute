@@ -26,6 +26,7 @@ import { maybeLogToolCallSpecViolation } from "./toolCallSpecViolationAudit.ts";
 import type { RequestCompletedPayload, RequestFailedPayload } from "@/lib/events/types";
 import { saveCallLog, saveUpstreamHttpAttempt } from "@/lib/usageDb";
 import { captureReasoningSnapshotMeta } from "@/lib/usage/callLogs";
+import { projectOutboundRequestShape } from "@/lib/usage/outboundRequestShape";
 import type { VideoBridgeLogRedactionEntry } from "@/lib/guardrails/videoBridge";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import { FORMATS } from "../../translator/formats.ts";
@@ -42,6 +43,10 @@ import {
 } from "../../utils/proxyFetch.ts";
 import { discardSessionTurnAttempt } from "./sessionTurnAttempts.ts";
 import { clientSessionIdFromRawRequest } from "./clientSessionId.ts";
+import {
+  appendUpstreamErrorMetadata,
+  appendUpstreamProviderName,
+} from "./upstreamErrorCallLogDetail.ts";
 import {
   measureContextTokenCounts,
   type ContextTokenProvenance,
@@ -272,6 +277,8 @@ export type PersistAttemptLogsArgs = {
   responseBody?: unknown;
   error?: string | null;
   providerRequest?: unknown;
+  /** Only true when providerRequest is the captured send, never a translated fallback. */
+  providerRequestCaptured?: boolean;
   providerResponse?: unknown;
   clientResponse?: unknown;
   claudeCacheMeta?: Record<string, unknown>;
@@ -494,6 +501,19 @@ export function drainUpstreamHttpAttempts(
   }
 }
 
+function detailOutboundRequestShape(
+  args: PersistAttemptLogsArgs,
+  detailedLoggingEnabled: unknown,
+  keepPlainError: boolean
+) {
+  return detailedLoggingEnabled &&
+    !keepPlainError &&
+    args.status === 422 &&
+    args.providerRequestCaptured === true
+    ? projectOutboundRequestShape(args.providerRequest)
+    : null;
+}
+
 export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAttemptLogsContext) {
   const upstreamHttp = drainUpstreamHttpAttempts(ctx, args);
   const {
@@ -568,6 +588,17 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     ? { _omniroute_omitted: "video-transcript" }
     : (responseBody ?? (status >= 400 ? providerResponse : undefined));
   const retainedError = videoContentRemoved && error ? "[omitted: video transcript]" : error;
+  // #20520: only the persisted call log gets the upstream provider detail. The client body,
+  // the lifecycle event and no-log rows keep the plain error. The local detail keeps the
+  // excerpt of the upstream error; the summary column, which every log export carries even
+  // without bodies, gets only the provider name (#23272).
+  const keepPlainError = videoContentRemoved || Boolean(noLogEnabled) || status < 400;
+  const callLogError = keepPlainError
+    ? retainedError
+    : appendUpstreamErrorMetadata(retainedError, providerResponse);
+  const callLogErrorSummary = keepPlainError
+    ? retainedError
+    : appendUpstreamProviderName(retainedError, providerResponse);
   // Keep reasoning observability even though no-log policy discards all
   // request/response payloads. Only source and character-count scalars survive.
   const noLogReasoningSnapshot = noLogEnabled
@@ -637,12 +668,12 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     if (clientResponse !== undefined) {
       pipelinePayloads.clientResponse = clientResponse as Record<string, unknown>;
     }
-    if (retainedError) {
+    if (callLogError) {
       pipelinePayloads.error = {
         ...(typeof pipelinePayloads.error === "object" && pipelinePayloads.error
           ? (pipelinePayloads.error as Record<string, unknown>)
           : {}),
-        message: retainedError,
+        message: callLogError,
       };
     }
     // withEarlyStreamKeepalive writes keepalive/startup/error frames directly
@@ -731,7 +762,9 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
             usageEstimated: isEstimatedUsage(tokens) ? true : null,
           })
         ),
-    error: retainedError || null,
+    error: callLogError || null,
+    outboundRequestShape: detailOutboundRequestShape(args, detailedLoggingEnabled, keepPlainError),
+    errorSummary: callLogErrorSummary || null,
     sourceFormat,
     targetFormat,
     comboName,

@@ -22,18 +22,17 @@ Maraming provider ng AI ang nag-aalok ng ilang uri ng **libreng access**. Depend
 
 Ang mga provider na ito ay may paulit-ulit, walang key, o walang takip na libreng access na landas sa na-audit na catalog. Ang ibig sabihin ng “Uncapped” ay walang na-publish na token cap; maaari pa ring ilapat ang mga limitasyon sa rate, concurrency, account, rehiyonal, at patakaran:
 
-| Provider           | Mga modelo                                                                                                | Quota                                                                                                                                               | Paano Kumonekta                                                                         |
-| ------------------ | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| **Kiro AI**        | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, at iba pa                                                    | Tinatantya ng na-audit na catalog ang isang 25K-token na nakabahaging buwanang pool                                                                 | daloy ng OAuth/account ; Na-flag ng ToS `avoid` sa catalog                              |
-| **Mga polinasyon** | Kasalukuyang keyless model set; ang ilang mga dating modelo ay hindi na ipinagpatuloy o kailangan ng susi | Walang susi; walang na-publish na token cap                                                                                                         | Walang kredensyal ng provider para sa mga keyless na modelo                             |
-| **Logfare**        | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, at higit pa                                  | Libreng API key (walang mga limitasyon sa rate, walang card);** bawat kahilingan ay naka-log** para sa pananaliksik (opt out sa logfare.ai/consent) | Instant key sa logfare.ai/register; ToS/privacy at logfare.ai/tos at logfare.ai/privacy |
-| **Cloudflare AI**  | Katalogo ng mga manggagawa AI                                                                             | Tinatantya ng na-audit na pool ~ 23M tokens/month mula sa mga na-publish na unit ng paggamit (na-audit ang catalog noong 2026-11-23)                | Cloudflare account at mga kredensyal API                                                |
-| **Gemini**         | Gemini Flash pamilya                                                                                      | Mga limitasyon sa rate ng variable project/model ; walang nakapirming buwanang token grant na kasama sa headline                                    | Google AI Studio API key; suriin ang mga aktibong limitasyon ng proyekto                |
-| **Groq**           | Llama, GPT-OSS, at Qwen na mga modelo                                                                     | Ang na-audit na pool ay tinantyang ~ 24M tokens/month (4 na cap sa bawat modelo, na-audit ang catalog noong 2026-11-23)                             | Groq API key; nalalapat ang mga limitasyon sa rate                                      |
+| Provider           | Mga modelo                                                                                                | Quota                                                                                                                                | Paano Kumonekta                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| **Kiro AI**        | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, at iba pa                                                    | Tinatantya ng na-audit na catalog ang isang 25K-token na nakabahaging buwanang pool                                                  | daloy ng OAuth/account ; Na-flag ng ToS `avoid` sa catalog               |
+| **Mga polinasyon** | Kasalukuyang keyless model set; ang ilang mga dating modelo ay hindi na ipinagpatuloy o kailangan ng susi | Walang susi; walang na-publish na token cap                                                                                          | Walang kredensyal ng provider para sa mga keyless na modelo              |
+| **Cloudflare AI**  | Katalogo ng mga manggagawa AI                                                                             | Tinatantya ng na-audit na pool ~ 23M tokens/month mula sa mga na-publish na unit ng paggamit (na-audit ang catalog noong 2026-11-23) | Cloudflare account at mga kredensyal API                                 |
+| **Gemini**         | Gemini Flash pamilya                                                                                      | Mga limitasyon sa rate ng variable project/model ; walang nakapirming buwanang token grant na kasama sa headline                     | Google AI Studio API key; suriin ang mga aktibong limitasyon ng proyekto |
+| **Groq**           | Llama, GPT-OSS, at Qwen na mga modelo                                                                     | Ang na-audit na pool ay tinantyang ~ 24M tokens/month (4 na cap sa bawat modelo, na-audit ang catalog noong 2026-11-23)              | Groq API key; nalalapat ang mga limitasyon sa rate                       |
 
 ### Mga Grant sa Pag-signup at Mga Kredito na Partikular sa Provider
 
-Nag-aalok ang mga provider na ito ng mga grant sa pag-signup o mga kreditong pang-promosyon, na napapailalim sa kanilang mga panuntunan sa pagiging kwalipikado. Gaya ng na-verify noong 2026-10-08, [ang pagpepresyo ng Cerebras](https://www.cerebras.ai/pricing) ay nangangailangan ng paraan ng pagbabayad para sa isang beses na $5 na credit na mag-e-expire pagkalipas ng 30 araw; ito ay hindi isang umuulit na quota ng token. [Ang mga limitasyon sa rate ng Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) ay nag-iiba ayon sa proyekto, modelo, at tier, kaya hindi na-convert ang mga ito sa isang garantisadong buwanang token grant.
+Nag-aalok ang mga provider na ito ng mga grant sa pag-signup o mga kreditong pang-promosyon, na napapailalim sa kanilang mga panuntunan sa pagiging kwalipikado. Gaya ng na-verify noong 2026-10-08, [ang pagpepresyo ng Cerebras](https://www.cerebras.ai/pricing) ay nangangailangan ng paraan ng pagbabayad para sa isang beses na $5 na credit na mag-e-expire pagkalipas ng 30 araw; ito ay hindi isang umuulit na quota ng token. Nag-iiba-iba [ang mga limitasyon sa rate ng Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) ayon sa proyekto, modelo, at tier, kaya hindi na-convert ang mga ito sa isang garantisadong buwanang token grant.
 
 | Provider      | Libreng Credits                                                                                 | Mga modelo                      | Paano Kumuha                                                                            |
 | ------------- | ----------------------------------------------------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------- |
@@ -107,28 +106,6 @@ Ikonekta ang ilang provider na ang mga tuntunin at modelo ng privacy ay umaangko
 
 ---
 
-## Galing sa dsh "Ang Ating Libreng Modelo"
-
-Ang [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) na plugin para sa dsh agent host ay umaabot sa dalawang upstream. OmniRoute ay mayroon nang provider para sa bawat isa, ngunit isa lamang sa kanila ang isang libreng landas sa OmniRoute:
-
-| Plugin lane  | Upstream                                    | tagapagbigay ng OmniRoute   | Libre sa OmniRoute? | Paano kumonekta                                                                        |
-| ------------ | ------------------------------------------- | --------------------------- | ------------------- | -------------------------------------------------------------------------------------- |
-| Kilo channel | Kilo AI gateway (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Oo                  | API key opsyonal: hayaan itong walang laman upang magamit ang libreng pool ng gateway  |
-| Libreng lane | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | Hindi               | Ang iyong sariling OpenCode API key mula sa [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Tawagan ang libreng pool bilang `kilo-gateway/<model>` o `kg/<model>`, halimbawa `kg/kilo-auto/free` (libreng auto-router ng Kilo) o isa sa mga modelo ng `:free` ng gateway. Ang libreng set ay umiikot; `kilo-gateway` ay dumadaan sa mga model id na wala sa built-in na listahan ng OmniRoute, kaya ang isang modelo na nasa listahan ng gateway ngayon ay maaaring tawagan bago ito isama sa catalog. Ang mga libreng model card ng Kilo ay nagsasabi na ang mga senyas ay maaaring i-log ng upstream provider at gamitin upang pahusayin ang mga serbisyo nito, kaya huwag magpadala ng sensitibong data.
-
-**OpenCode.** Ang libreng lane ng plugin ay ang walang-susi na alok ng OpenCode. OmniRoute ay hindi nagbibigay ng alok na iyon bilang libreng pag-access:
-
-- Ang walang keyless na OpenCode provider ng OmniRoute ay inalis sa kahilingan ng operator ng OpenCode(tingnan ang [Mga Inalis na Provider](../reference/REMOVED_PROVIDERS.md) ).
-- Itinatali [ng dokumentasyon ng endpoint](https://opencode.ai/v2/docs/console/models/#endpoints) ng OpenCode ang mga libreng alok nito sa chat sa sariling kliyente ng OpenCode, kaya hindi binibilang o bina-badge OmniRoute ang mga ito bilang libre.
-
-Ang mga modelong id na ipinapakita ng plugin, gaya ng `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` at `nemotron-3.5-lightning-free`, ay nasa `opencode-zen` catalog. Ikonekta ang `opencode-zen` gamit ang sarili mong OpenCode key para magamit ang mga ito sa ilalim ng mga tuntunin ng iyong OpenCode account.
-
-**Ang lokal na port ng plugin.** Maaaring ilantad ng plugin ang mga modelo nito sa isang lokal na OpenAI-compatible port (default `18899`). Anumang ganoong endpoint ay maaaring idagdag bilang [custom na OpenAI-compatible provider](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ngunit hindi ini-install, sinisimulan o ina-update OmniRoute ang plugin, at ang plugin ang nagpapasya kung aling upstream ang nagsisilbi sa bawat kahilingan. Ang mga paghihigpit OpenCode sa itaas ay nalalapat sa alok ng OpenCode alinmang kliyente ang magpapadala ng kahilingan.
-
----
-
 ## Tamang Pagbasa sa Catalog
 
 - Ang `NOAUTH` ay nangangahulugang hindi ka hihingan ng OmniRoute ng kredensyal ng provider; hindi nito
@@ -176,10 +153,10 @@ quota o patakaran sa access ng provider.
 
 Ang live, pool-deduplicated catalog ay kasalukuyang nag-uulat ng:
 
-| Sukatan                         | Kasalukuyang na-audit na halaga | Interpretasyon                                                                                                    |
-| ------------------------------- | ------------------------------: | ----------------------------------------------------------------------------------------------------------------- |
-| Paulit-ulit na quantified grant | **~ 111M libreng tokens/month** | Ang mga shared pool ay binibilang ng isang beses; hindi kasama ang mga hindi naka-cap na provider mula sa kabuuan |
-| Unang buwan na may signup grant | **~ 111M sa iyong unang buwan** | Umuulit na kabuuang kasama ang isang beses at umuulit na mga kredito                                              |
+| Sukatan                                    | Kasalukuyang na-audit na halaga | Interpretasyon                                                                                                    |
+| ------------------------------------------ | ------------------------------: | ----------------------------------------------------------------------------------------------------------------- |
+| Paulit-ulit na quantified grant            | **~ 135M libreng tokens/month** | Ang mga shared pool ay binibilang ng isang beses; hindi kasama ang mga hindi naka-cap na provider mula sa kabuuan |
+| Unang buwan na may mga grant sa pag-signup | **~ 266M sa iyong unang buwan** | Umuulit na kabuuang kasama ang isang beses at umuulit na mga kredito                                              |
 
 Ito ay mga pagtatantya sa buong catalog sa magkakahiwalay na mga kwalipikadong account, hindi isang allowance na ibinibigay ng OmniRoute o isang hula para sa isang bagong pag-install. Ang iyong magagamit na kapasidad ay nakasalalay sa mga provider na iyong kinokonekta at sa kanilang mga kasalukuyang kondisyon. Ang mga halaga ay kinakalkula mula sa `open-sse/config/freeModelCatalog.ts`; tingnan ang [Free Tiers Reference](../reference/FREE_TIERS.md) para sa pool deduplication, ToS flag, itinigil na mga entry, at signup-credit methodology.
 

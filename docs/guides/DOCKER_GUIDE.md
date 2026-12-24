@@ -257,7 +257,7 @@ For an isolated production snapshot running alongside dev, use `docker-compose.p
 | Default dashboard port | `PROD_DASHBOARD_PORT=20130` (mapped to internal `${DASHBOARD_PORT:-20128}`)        |
 | Default API port       | `PROD_API_PORT=20131`                                                              |
 | Image                  | `omniroute:prod` (built from `runner-cli` target)                                  |
-| Redis container        | `omniroute-redis-prod` (`redis:8.6.2`, dedicated `redis-prod-data` volume)         |
+| Redis container        | `omniroute-redis-prod` (`redis:8.8.5`, dedicated `redis-prod-data` volume)         |
 | Data volume            | `omniroute-prod-data` (named, persisted across rebuilds)                           |
 | Healthchecks           | `node healthcheck.mjs` + `redis-cli ping`, with `depends_on` gated on Redis health |
 
@@ -533,10 +533,10 @@ Endpoint tunnel panels (Cloudflare, Tailscale, ngrok) can be shown or hidden fro
 
 ## Image Tags
 
-| Image                        | Tag      | Size   | Description                                          |
-| ---------------------------- | -------- | ------ | ---------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~250MB | Highest **published** stable SemVer (not git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~250MB | Pin this class of tag for GitOps                     |
+| Image                        | Tag      | Size               | Description                                          |
+| ---------------------------- | -------- | ------------------ | ---------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~530 MB compressed | Highest **published** stable SemVer (not git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~530 MB compressed | Pin this class of tag for GitOps                     |
 
 The same images are published to three repositories, with the same per-architecture digests:
 `cheaperinference/omniroute` (Docker Hub, the Cheaper Inference organization, from 3.8.53 on),

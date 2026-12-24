@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Sukurti nustatymus
 
-Prod kompozicija (`docker-compose.prod.yml`) naudoja `redis:8.6.2-alpine`. Pridėti:
+Prod kompozicija (`docker-compose.prod.yml`) naudoja `redis:8.8.5-alpine`. Pridėti:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -158,9 +158,9 @@ Pagrindinės metrikos, kurias reikia žiūrėti:
 
 ### 6. Redis suderinami serveriai
 
-Bet kuris čia naudojamas serveris turi paleisti Lua scenarijus: greičio ribotuvas yra vienas `EVAL`. Serveryje be Lua `checkRateLimit()` registruoja `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` ir skaičiuoja kiekvieną procesą, todėl kiekviena replika taiko apribojimą atskirai. Pasirenkama bendrinamo seanso giminingumo saugykla (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) taip pat nuskaito ir atnaujina kaiščius su `EVAL`; be Lua ji registruoja `[SESSION_AFFINITY] Redis error; falling back to SQLite.` ir kiekviena kopija turi savo kaiščius. Kiti darbo krūviai naudoja paprastas komandas (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, maišos ir rinkiniai), o semantinės talpyklos Redis backend nesiunčia `FT.*` komandų.
+Bet kuris čia naudojamas serveris turi paleisti Lua scenarijus: greičio ribotuvas yra vienas `EVAL`. Serveryje be Lua `checkRateLimit()` registruoja `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` ir skaičiuoja kiekvieną procesą, todėl kiekviena replika taiko apribojimą atskirai. Pasirinkimo bendrinamo seanso giminingumo saugykla (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) taip pat nuskaito ir atnaujina kaiščius su `EVAL`; be Lua ji registruoja `[SESSION_AFFINITY] Redis error; falling back to SQLite.` ir kiekviena kopija turi savo kaiščius. Kiti darbo krūviai naudoja paprastas komandas (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, maišos ir rinkiniai), o semantinės talpyklos Redis backend nesiunčia `FT.*` komandų.
 
-Išbandyta naudojant OmniRoute 3.8.52: KiviDB 1.2.0 su Lua vaizdu (`kividb/kividb:v1.2.0-lua`). Kainos ribotuvas (įskaitant antrąjį procesą, dalijantį skaitiklius), autentifikavimo talpykla, kvotų saugykla, pašildymo grandinės pertraukiklis, semantinės talpyklos saugykla ir `/v1/chat/completions` užklausa per pokalbių tvarkyklę išlaikė 18 iš 19 patikrų, atitinkančių Redis 8.10.3. Tas, kuris skiriasi: `INCRBYFLOAT` saugo `0.1 + 0.2` kaip `0.30000000000000004`, kur Redis saugo `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Kvotų saugykla analizuoja abu su `parseFloat`, bet du skaičiai skiriasi paskutiniais skaitmenimis, todėl palyginimas, kuris patenka tiksliai į kvotos ribą, gali pasirodyti kitaip. Seanso bendrų interesų parduotuvė nebuvo to vykdymo dalis. ( [sąranka](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [rezultatai](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+Išbandyta su OmniRoute 3.8.52: KiviDB 1.2.0 su Lua vaizdu (`kividb/kividb:v1.2.0-lua`). Kainos ribotuvas (įskaitant antrąjį procesą, dalijantį skaitiklius), autentifikavimo talpykla, kvotų saugykla, pašildymo grandinės pertraukiklis, semantinės talpyklos saugykla ir `/v1/chat/completions` užklausa per pokalbių tvarkyklę išlaikė 18 iš 19 patikrų, atitinkančių Redis 8.10.3. Tas, kuris skiriasi: `INCRBYFLOAT` saugo `0.1 + 0.2` kaip `0.30000000000000004`, kur Redis saugo `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Kvotų saugykla analizuoja abu su `parseFloat`, bet du skaičiai skiriasi paskutiniais skaitmenimis, todėl palyginimas, kuris patenka tiksliai į kvotos ribą, gali pasirodyti kitaip. Seanso bendrų interesų parduotuvė nebuvo to vykdymo dalis. ( [sąranka](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [rezultatai](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth talpyklos — Redis→SQLite atsarginis variantas                              |
 | `src/lib/quota/redisQuotaStore.ts` | Atskiras Redis klientas pasirenkamai kvotų parduotuvei                          |
 | `src/lib/quota/storeFactory.ts`    | Perjungia `sqlite` ir `redis` kvotos tvarkykles                                 |
-| `docker-compose.prod.yml`          | Prod Redis konteineris (vaizdas `redis:8.6.2-alpine`)                           |
+| `docker-compose.prod.yml`          | Prod Redis konteineris (vaizdas `redis:8.8.5-alpine`)                           |
 | `.env.example`                     | Redis env vars dokumentacija                                                    |
 | `src/app/api/local/redis/`         | API maršrutai, skirti dev konteinerių orkestravimui                             |
 | `bin/cli/commands/redis.mjs`       | CLI komandos, skirtos dev konteinerių orkestravimui                             |

@@ -63,6 +63,11 @@ let stallLastTick = 0;
 let stallCount = 0;
 let stallMaxMs = 0;
 let stallWarnedSampler = false;
+// In-flight count sampled on the last healthy tick. The stall line is written
+// when the loop resumes, and by then the request that froze it has usually
+// finished, so sampling at log time reports 0 even for a busy freeze (#22389).
+// Reporting the last pre-freeze sample keeps the number diagnostic.
+let inflightBeforeStall = 0;
 
 // Opt-in, count-only diagnostics for unusually large V8 heaps.
 // Default off; never retain request bodies, stack traces, or heap snapshots.
@@ -158,12 +163,20 @@ export function startEventLoopStallRecorder(opts: EventLoopStallRecorderOptions 
     const driftMs = Math.round(at - stallLastTick - EVENT_LOOP_STALL_INTERVAL_MS);
     stallLastTick = at;
     maybeRecordHighHeap(at, sampler, log);
-    if (!Number.isFinite(driftMs) || driftMs <= thresholdMs) return;
+    // Sample on every tick: a cheap in-memory counter, and the value read here
+    // is the count at the last healthy moment, i.e. what was in flight when the
+    // loop froze.
+    const inflightNow = readInflightSample(sampler, log);
+    if (!Number.isFinite(driftMs) || driftMs <= thresholdMs) {
+      inflightBeforeStall = inflightNow;
+      return;
+    }
     stallCount += 1;
     stallMaxMs = Math.max(stallMaxMs, driftMs);
     const seconds = Math.round(driftMs / 100) / 10;
     const memory = process.memoryUsage();
-    const inflight = readInflightSample(sampler, log);
+    const inflight = inflightBeforeStall;
+    inflightBeforeStall = inflightNow;
     log(
       `[HEALTHZ] event loop stalled ${seconds}s ` +
         `(rss=${Math.round(memory.rss)}, heapUsed=${Math.round(memory.heapUsed)}, ` +
@@ -193,6 +206,7 @@ export function resetEventLoopStallStatsForTests(): void {
   stallCount = 0;
   stallMaxMs = 0;
   stallWarnedSampler = false;
+  inflightBeforeStall = 0;
   lastHeapDiagnosticAt = Number.NEGATIVE_INFINITY;
 }
 

@@ -77,6 +77,14 @@ test.describe("Translator friendly redesign (plano 19)", () => {
       })
     );
 
+    // Send mode is the default only when the instance has an active connection (KEA-10222).
+    await page.route("**/api/providers", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ connections: [{ provider: "openai", isActive: true }] }),
+      })
+    );
+
     await gotoDashboardRoute(page, "/dashboard/translator", { timeoutMs: TIMEOUT_MS });
 
     await page.locator("textarea").first().fill("Olá, quem é você?");
@@ -92,6 +100,25 @@ test.describe("Translator friendly redesign (plano 19)", () => {
     await expect(page.getByText(/translated|traduzido|detected|detectado/i).first()).toBeVisible({
       timeout: 15_000,
     });
+  });
+
+  test("with no provider connection the Translate tab starts in preview mode (KEA-10222)", async ({
+    page,
+  }) => {
+    await page.route("**/api/providers", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ connections: [] }),
+      })
+    );
+
+    await gotoDashboardRoute(page, "/dashboard/translator", { timeoutMs: TIMEOUT_MS });
+
+    // The submit button names the mode: "Preview" / "Visualização" instead of "Send" / "Enviar".
+    await expect(
+      page.getByRole("button", { name: /^(preview|visualização)$/i }).first()
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: /^(send|enviar)$/i })).toHaveCount(0);
   });
 
   test("deep-link ?advanced=streamtransform expands the Stream Transformer accordion", async ({

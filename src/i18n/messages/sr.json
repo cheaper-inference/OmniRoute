@@ -40,6 +40,139 @@
     "error": "Nije moguće učitati naloge. Ponovo otvorite uređivač da biste pokušali ponovo.",
     "missing": "Nedostupan nalog ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "Групна правила",
+    "tabPeople": "Људи",
+    "loading": "Учитавање…",
+    "retry": "Покушајте поново",
+    "cancel": "Откажи",
+    "save": "Сачувај",
+    "close": "Затвори",
+    "errorfailed": "Нешто је пошло по злу. Покушајте поново.",
+    "errorunauthorized": "Ваша сесија је истекла. Пријавите се поново.",
+    "errorforbidden": "Немате дозволу за ово.",
+    "errornotFound": "Та ставка више не постоји. Освежите страницу.",
+    "errorconflict": "Правило за ову групу и период већ постоји.",
+    "unit_daily": "дан",
+    "unit_weekly": "недељу дана",
+    "unit_monthly": "месец",
+    "unit_total": "укупно",
+    "resets_daily": "Сваки дан",
+    "resets_weekly": "Сваке недеље",
+    "resets_monthly": "Сваки месец",
+    "resets_total": "Никада",
+    "periodOption_daily": "Сваки дан",
+    "periodOption_weekly": "Сваке недеље",
+    "periodOption_monthly": "Сваки месец",
+    "periodOption_total": "Једно укупно, никад се не ресетује",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} укупно",
+    "groupsIntro": "Групни буџет даје сваком члану исти додатак, или један заједнички фонд за целу групу.",
+    "addRule": "Додајте правило",
+    "editRule": "Уреди правило",
+    "deleteRule": "Избриши",
+    "edit": "Уреди",
+    "colGroup": "Односи се на",
+    "colType": "Тип",
+    "colAmount": "Износ",
+    "colResets": "Ресетује",
+    "colMembers": "Чланови",
+    "colActions": "Акције",
+    "kindPerMember": "Свака особа",
+    "kindPooled": "Заједнички базен",
+    "groupsEmpty": "Још нема правила групе. Додајте један да бисте целој групи дали буџет.",
+    "groupsEmptyNoGroups": "Још нема група. Прво направите групу на страници API кључева.",
+    "formGroup": "Група",
+    "formGroupPlaceholder": "Изаберите групу",
+    "formKind": "Тип буџета",
+    "formKindPerMember": "Сваки члан може потрошити…",
+    "formKindPooled": "Укупно групе (дељено)…",
+    "formAmount": "Износ (USD)",
+    "formPeriod": "Ресетује",
+    "formMembers": "{count, plural, one {# члан у овој групи} other {# чланови у овој групи}}",
+    "formGroupNote": "Групе такође контролишу које моделе њихови чланови могу да користе. Искључивањем групе искључује се и њен буџет.",
+    "invalidGroup": "Изаберите групу.",
+    "invalidAmount": "Унесите износ изнад нуле.",
+    "deleteTitle": "Желите ли да избришете ово правило?",
+    "deleteBody": "Људи у {group} више неће добити овај буџет.",
+    "deleteConfirm": "Избриши правило",
+    "inactiveOption": "{name} (искључено)",
+    "inactiveGroup": "Група је искључена, па је овај буџет искључен",
+    "peopleIntro": "Погледајте шта свака особа може потрошити. Подесите лични буџет који ће заменити буџет њихове групе.",
+    "search": "Претражите људе",
+    "filterLabel": "Схов",
+    "filterAll": "Сви",
+    "filterOverride": "Има лични буџет",
+    "filterExpiring": "Ускоро се завршава",
+    "filterNear": "Близу границе",
+    "filterBlocked": "Блокирано",
+    "colPerson": "Особа",
+    "colUsage": "Потрошено",
+    "colBudget": "Буџет",
+    "colStatus": "Статус",
+    "statusOk": "OK",
+    "statusNear": "Близу границе",
+    "statusBlocked": "Блокирано",
+    "statusExempt": "Нема ограничења",
+    "noBudget": "Нема буџета",
+    "personal": "Лично",
+    "selectPerson": "Изаберите {name}",
+    "selectAll": "Изаберите све на овој страници",
+    "setBudget": "Подесите лични буџет",
+    "removeBudget": "Уклоните лични буџет",
+    "removeTitle": "Уклоните личне буџете?",
+    "removeBody": "{count, plural, one {# особа ће изгубити свој лични буџет} other {# људи ће изгубити свој лични буџет}}. Поново важи правило њихове групе.",
+    "bulkSelected": "{count, plural, one {# особа изабрана} other {# људи изабрани}}",
+    "bulkSet": "Поставите буџет",
+    "bulkClear": "Обриши избор",
+    "peopleEmpty": "Нема људи који се подударају.",
+    "peopleEmptyFilter": "Нико не одговара овом филтеру. Покушајте са свима.",
+    "peopleEmptyNone": "Још нема API кључева.",
+    "prev": "Претходно",
+    "next": "Следеће",
+    "pageOf": "Страница {page} од {pages}",
+    "unnamed": "Неименовани кључ",
+    "personTitle": "Лични буџет",
+    "personTitleBulk": "Лични буџет за {count} људе",
+    "personFor": "За {name}",
+    "modeSet": "Одредите буџет",
+    "modeAdd": "Додајте тренутном буџету",
+    "modeNone": "Нема ограничења",
+    "modeBlock": "Блокирајте потрошњу",
+    "modeNoneHint": "Ова особа може слободно да троши, шта год правило њене групе каже.",
+    "modeBlockHint": "Ова особа не може потрошити ништа док се блок не уклони.",
+    "modeAddHint": "Додаје овај износ на оно што сада могу да потроше.",
+    "personMode": "Буџет",
+    "thisPerson": "Ова особа",
+    "personAmount": "Износ (USD)",
+    "personAmountAdd": "Додај (USD)",
+    "personPeriod": "Ресетује",
+    "personEndsAt": "Завршава се (опционо)",
+    "personEndsAtHint": "Након овог датума поново се примењује групни буџет.",
+    "invalidEndsAt": "Изаберите датум у будућности.",
+    "applied": "Сачувано за {count, plural, one {# персон} other {# људи}}.",
+    "skipped": "{count} је прескочен (кључ није пронађен).",
+    "removed": "Лични буџет је уклоњен.",
+    "cardTitle": "Шта ова особа може потрошити",
+    "cardEmpty": "Буџет се не односи на ову особу.",
+    "cardLoadError": "Није могуће учитати буџет ове особе.",
+    "cardExempt": "{name} нема ограничење потрошње.",
+    "cardCanSpend": "{name} може потрошити {amount}",
+    "cardReplaces": "замењује {label} {amount}",
+    "cardFrom": "од {label}",
+    "cardSpent": "Потрошено {amount}",
+    "cardRemaining": "{amount} лефт",
+    "cardResets": "Ресетује {date}",
+    "cardNeverResets": "Никада не ресетујте",
+    "cardPool": "{label} заједнички базен: {remaining} лево од {amount}",
+    "cardPoolEmpty": "{label} заједнички базен је потрошен",
+    "cardOthers": "Важе и друга ограничења: {list}",
+    "other_team_budget": "тимски буџет",
+    "other_key_usage_limit": "ограничење употребе кључа",
+    "other_key_quota": "кључна квота",
+    "other_dollar_budget": "старо ограничење странице буџета",
+    "personalLabel": "Лични буџет"
+  },
   "teamCosts": {
     "title": "Трошкови тима",
     "subtitle": "Управљајте заједничким меким буџетима и проценама трошкова из каталога.",
@@ -157,6 +290,7 @@
     "close": "Затвори",
     "localOnlyTitle": "Доступно само на локалној машини",
     "localOnlyDescription": "Ова функција је ограничена на рачунар на коме је инсталиран OmniRoute. Отворите контролну таблу (лоцалхост или ваша локална мрежа) да бисте је користили.",
+    "storeEditionUnavailable": "Није доступно у издању Microsoft Сторе-а.",
     "dialogTitleFallback": "Дијалог",
     "previousPage": "Претходна страница",
     "nextPage": "Следећа страница",
@@ -1386,6 +1520,7 @@
     "analyticsComboHealth": "Стање комбинације",
     "analyticsCompression": "Компресија",
     "costsBudget": "Буџет",
+    "costsBudgetRules": "Буџетска правила",
     "costsFreeTiers": "Буџет бесплатног нивоа",
     "costsFreeTiersSubtitle": "Месечне квоте бесплатних токена",
     "freeProviderRankings": "Рангирање бесплатних провајдера",
@@ -1473,6 +1608,7 @@
     "healthSubtitle": "Провера здравља система",
     "costsPricingSubtitle": "Правила цена по моделу",
     "costsBudgetSubtitle": "Ограничења буџета",
+    "costsBudgetRulesSubtitle": "Потрошња по особи",
     "costsQuotaShareSubtitle": "Дели квоте провајдера између кључева",
     "auditLogSubtitle": "Ревизија ауторизације",
     "auditMcpSubtitle": "Ревизија MCP сервера",
@@ -1881,6 +2017,7 @@
     "analyticsComboHealthDescription": "Здравље и перформансе комбинованих конфигурација рутирања у реалном времену",
     "analyticsCompressionDescription": "Аналитика компресије контекста и уштеде токена",
     "costsBudgetDescription": "Ограничења буџета и упозорења о потрошњи по API кључу и провајдеру",
+    "costsBudgetRulesDescription": "Подесите колико свака особа може да потроши, из групних правила или личног буџета",
     "costsPricingDescription": "Прилагођена конфигурација цена за обрачун трошкова токена",
     "logsProxyDescription": "Логови захтева узводног проксија и инспекција саобраћаја",
     "logsConsoleDescription": "Излаз конзоле апликације и логови за отклањање грешака",
@@ -2222,6 +2359,7 @@
     "cachedInputTokensHint": "Само пријављена читања из кеша, већ укључена у укупан број улазних токена.",
     "title": "Аналитика",
     "usageAnalyticsTitle": "Аналитика коришћења",
+    "reportTimedOut": "Учитавање извештаја о коришћењу трајало је предуго. Покушаће поново аутоматски.",
     "tokenDisplayCompact": "Компактно",
     "tokenDisplayExact": "Тачно",
     "tokenDisplayMode": "Режим приказа токена",
@@ -2298,6 +2436,8 @@
     "inputTokens": "Улазни токени",
     "outputTokens": "Излазни токени",
     "estCost": "Процењени трошак",
+    "costSplit": "Пријављено {reported} · процењено {estimated}",
+    "costSplitUnverified": "Пријављено {reported} · процењено {estimated} · непроверено {unknown}",
     "infraTitle": "Инфраструктура",
     "usedInPeriodTitle": "Користи се у овом периоду",
     "usedInPeriodHint": "Налози, провајдери, API кључеви и модели који су обрадили најмање један захтев у изабраном периоду. Везе и кључеви без саобраћаја се не рачунају.",
@@ -2582,9 +2722,9 @@
     "searchAnalyticsQueries": "упита",
     "searchAnalyticsEmptyDescription": "Користите <code>POST /v1/search</code> да бисте почели да рутирате веб претраге.",
     "searchAnalyticsFreeTier": "<strong>Доступан бесплатан план:</strong> Serper (2.500/мес), Brave (2.000/мес), Exa (1.000/мес), Tavily (1.000/мес) — укупно преко 6.500 бесплатних претрага месечно са аутоматским пребацивањем при грешци.",
+    "searchAnalyticsFreeTierSummary": "Ови провајдери нуде до {total} бесплатних претрага месечно заједно. {list}.",
     "autoRoutingNoDataAvailable": "Нема доступне аналитике аутоматског рутирања. Направите захтеве користећи префикс auto/ да бисте видели метрике.",
-    "defaultVariantLabel": "Подразумевано",
-    "freeTierAvailable": "Доступан бесплатан план"
+    "defaultVariantLabel": "Подразумевано"
   },
   "apiManager": {
     "tabGeneral": "Опште",
@@ -2676,6 +2816,7 @@
     "keyCreated": "API кључ направљен",
     "keyCreatedSuccess": "Кључ је успешно направљен!",
     "keyCreatedNote": "Копирајте и сачувајте овај кључ сада — неће бити поново приказан.",
+    "keyCreatedNoteRevealable": "Сада копирајте овај кључ. Такође можете да га погледате или копирате касније са листе кључева.",
     "done": "Готово",
     "savePermissions": "Сачувај дозволе",
     "endpointRestrictions": "Дозвољене крајње тачке",
@@ -2761,6 +2902,8 @@
     "restrictedComboCount": "Ограничено на {count, plural, one {# комбинацију} other {# комбинација}}.",
     "preservedComboRules": "{count, plural, one {# сачувани унос није} other {# сачуваних уноса нису}} у овој листи комбинација (на пример, правила рутирања) и биће задржани као сачувани.",
     "preservedComboRuleHint": "Задржано као сачувано. Овај унос није комбинација на горњој листи, тако да може бити измењен само преко API-ја.",
+    "namedCombosSkipBlockedModels": "{count, plural, one {# именована комбинација је изузета од} other {# именоване комбинације су изузете од}} блокирани модели овог кључа. Уклоните комбинацију да бисте на њу применили блокиране моделе.",
+    "removeNamedCombo": "Уклони {name}",
     "apiManagerCustomRateLimits": "Прилагођена ограничења брзине",
     "apiManagerCustomRateLimitsDesc": "Замени глобална подразумевана ограничења. Остави празно да користиш подразумевана.",
     "apiManagerRateLimitRequestsPlaceholder": "Захтеви",
@@ -2779,6 +2922,10 @@
     "keyExpiryPresetDays": "{days} даис",
     "keyExpiryEndOfDay": "До краја дана",
     "keyExpiryEndOfDayDesc": "Целодневно важење се завршава око 23:59 последњег дана, у временској зони овог прегледача. Искључено: тачно Н × 24 сата након креирања.",
+    "mcpConnectEnabled": "Повежите се на MCP",
+    "mcpConnectEnabledDesc": "само MCP везе; нема приступ менаџменту.",
+    "compressionReadEnabled": "Прочитајте садржај CCR",
+    "compressionReadEnabledDesc": "Прочитајте CCR садржај овог кључа; омогућите MCP везу одвојено.",
     "managementAccess": "Приступ управљању",
     "allowedConnections": "Дозвољене везе",
     "searchPlaceholder": "Претражи по имену или токену...",
@@ -3042,6 +3189,7 @@
     "videoDescription": "Направи видео-записе помоћу AnimateDiff, Stable Video Diffusion преко ComfyUI или SD WebUI.",
     "musicDescription": "Компонуј музику користећи Stable Audio Open или MusicGen преко ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Уграђивање",
       "image": "Слика",
       "imageToText": "Слика у текст",
@@ -3286,6 +3434,38 @@
     "compareEmptyDescription": "Rezultati će biti prikazani jedan pored drugog, uz latenciju, trošak i preklapanje URL-ova"
   },
   "cliTools": {
+    "ompRoleDefault": "Подразумевано",
+    "ompRoleDefaultDesc": "Главни модел за сваки Омп ћаскање и окретање агента",
+    "ompRoleSmol": "брзо (смол)",
+    "ompRoleSmolDesc": "Брзи рад: звучни подагент, преход, описи вештина; цоммит резервни",
+    "ompRoleSlow": "Размишљање (споро)",
+    "ompRoleSlowDesc": "Модел дубоког резоновања (омп --slow / --model спор)",
+    "ompRolePlan": "Архитекта (план)",
+    "ompRolePlanDesc": "Планирање и архитектура (омп --plan / план моде)",
+    "ompRoleVision": "Висион",
+    "ompRoleVisionDesc": "Описује приложене слике када је активни модел само текст",
+    "ompRoleTask": "Подзадатак (задатак)",
+    "ompRoleTaskDesc": "Подагенти опште намене које ствара алатка за задатак",
+    "ompRoleAdvisor": "саветник",
+    "ompRoleAdvisorDesc": "Време извођења саветника које прегледа сваки потез и убацује белешке",
+    "ompRoleCommit": "Цоммит",
+    "ompRoleCommitDesc": "омп генерисање поруке урезивања (враћа се на смол)",
+    "ompRoleTiny": "Тини",
+    "ompRoleTinyDesc": "Наслови сесија и класификација позадине (врати се на урезивање, а затим смол)",
+    "ompRoleMemory": "Меморија",
+    "ompRoleMemoryDesc": "Задаци позадинске меморије (омп меморијска улога)",
+    "ompUnset": "Није подешено (омп резервни)",
+    "ompOnDisk": "На диску",
+    "ompPending": "На чекању",
+    "ompVerified": "Верификовано на диску",
+    "ompApply": "Примените на Ох Ми Пи",
+    "ompConfirmApply": "Написати {count} промену(е) улоге у {path}? Чува се резервна копија са временским ознакама.",
+    "ompSavedVerified": "Сачувано у {path} и верификовано на диску ({count} улога(е) промењена). Нове ОМП сесије користе нове моделе.",
+    "ompSavedUnverified": "Сачувано у {path}, али повратно читање није одговарало — провери датотеку.",
+    "ompRolesWillUpdate": "{count} улоге ће се ажурирати",
+    "ompNoModels": "Нема активних OmniRoute модела за избор. Прво повежите провајдера.",
+    "ompNotInstalled": "Ох Ми Пи конфигурација није пронађена на {path}.",
+    "ompSaveDescription": "Уписује омнироуте провајдера у ~/.omp/agent/models.yml и само modelRoles вредности у власништву ОмниРоуте-а у ~/.omp/agent/config.yml (чувају се резервне копије са временским ознакама; датотека која се не може анализирати никада се не преписује). Улоге које указују на друге провајдере остају нетакнуте. Сопствени .omp/config.yml пројекта и даље замењује ове унутар тог пројекта.",
     "title": "CLI alati",
     "classifierCompatTitle": "Kompatibilnost klasifikatora za automatske dozvole",
     "classifierCompatDescription": "Заобиђи безбедносни класификатор опције <code>--permission-mode auto</code> у Claude Code-у синтетичким одговором којим се даје дозвола, како резервне руте не би подразумевано блокирале захтеве. Подразумевано је искључено.",
@@ -3304,6 +3484,8 @@
     "ccOnboardingCopied": "Копирано",
     "ccOnboardingKeyPlaceholder": "'<ваш OmniRoute API кључ>'",
     "ccOnboardingWindowNote": "Claude Code претпоставља контекстни прозор од 200K за сваки ID модела који не препознаје. За модел са другачијим стварним прозором додајте CLAUDE_CODE_AUTO_COMPACT_WINDOW одмах испод њега како се аутоматска компакција не би покренула прерано.",
+    "ccOnboardingWindowLabel": "Аутоматски компактни прозор (жетони, опционо)",
+    "ccOnboardingWindowInvalid": "Унесите цео број изнад 0 или оставите поље празно.",
     "failedSave": "Чување није успело",
     "profileSyncTitle": "Аутоматска синхронизација CLI профила",
     "profileSyncDescription": "Након синхронизације модела провајдера, аутоматски поново генериши профиле CLI алата из актуелног каталога. Подразумевано је искључено — записују се само датотеке профила; активна и подразумевана конфигурација никада се не мењају.",
@@ -3485,8 +3667,8 @@
     "piOmnirouteConfigured": "OmniRoute је конфигурисан као Пи прилагођени провајдер",
     "piModelHelp": "Пи не открива аутоматски моделе за прилагођене крајње тачке — модел који изаберете је експлицитно уписан у models.json.",
     "piManualConfigTitle": "Или уреди ~/.pi/agent/models.json ручно",
-    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
-    "piManualConfigHint": "Затим покрените Пи и изаберите omniroute провајдера. Подесите PI_CODING_AGENT_DIR да помери цео директоријум агента.",
+    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"compat\": {\n        \"promptCacheKeyMode\": \"enabled\",\n        \"sendSessionAffinityHeaders\": true,\n        \"sessionAffinityFormat\": \"openrouter\"\n      },\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
+    "piManualConfigHint": "Затим покрените Пи и изаберите omniroute провајдера. Цомпат блок чини да Пи пошаље prompt_cache_key (ид сесије) и x-session-id заглавље на сваки захтев. OmniRoute чита и као кључ сесије за комбиновано рутирање свесно на кеш, а афинитет сесије (Подешавања, подразумеване комбинације) везује једну сесију за један налог када је TTL изнад 0. Подесите PI_CODING_AGENT_DIR да помери цео директоријум агента.",
     "piUnownedNote": "Овај унос је додат изван OmniRoute (нпр. прилагођене крајње тачке пи-гуија). Примена ће га усвојити; Ресетовање уклања само уносе које је OmniRoute написао.",
     "whenToUseLabel": "Када користити",
     "openToolDocs": "Отвори документацију алата",
@@ -3508,6 +3690,7 @@
       "hermes": "Користите када вам је потребан лаган AI асистент прилагођен терминалу за брзе задатке.",
       "hermes-agent": "Користите када вам је потребан Hermes Agent (компаније Nousresearch), са подразумеваним моделом, моделима за делегирање, визуелним и помоћним моделима рутираним преко OmniRoute.",
       "whycodes": "Користите када желите WhyCodes као аутономног CLI агента опште намене (TUI, именовани агенти, меморија, swarm) усмереног на OmniRoute.",
+      "mistral-vibe": "Користите када желите Mistral Вибе CLI (`vibe` / `vibe-acp`) усмери кроз OmniRoute локалну крајњу тачку.",
       "custom": "Користите за прилагођене имплементације алата или опште OpenAI-компатибилне конфигурације."
     },
     "toolDescriptions": {
@@ -3550,9 +3733,18 @@
       "agent-deck": "Agent Deck orkestrator za više agenata",
       "5dive": "5dive — samostalno hostovana flota agenata za kodiranje; jedan profil za autentifikaciju ih sve usmerava na OmniRoute",
       "whycodes": "WhyCodes аутономни CLI агент са основним URL-ом компатибилним са OpenAI",
+      "mistral-vibe": "Mistral Вибе CLI & вибе-ацп агент за кодирање — прилагођени провајдер преко ~/.vibe/config.toml",
       "zed": "Zed уређивач кода — уграђени агент преко OpenAI-компатибилног провајдера"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.к: подесите провајдера са сопственом командом",
+            "desc": "Cline CLI 3.к држи свог провајдера у data/settings/providers.json (под ~/.цлине подразумевано). Приликом покретања увози старије globalState.json и secrets.json само за провајдере које providers.json још нема, тако да горња подешавања можда неће променити провајдера који користи. Да бисте поставили провајдера у Cline ов сопствени фајл, покрените ову команду једном. Подесите OMNIROUTE_API_KEY на свој OmniRoute API кључ и замените MODEL_ID ИД-ом модела из OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Za korišćenje ove funkcije potreban je Cursor Pro nalog.",
@@ -3607,26 +3799,56 @@
         "steps": {
           "1": {
             "title": "Инсталирај OpenCode",
-            "desc": "Инсталирај преко npm: npm install -g opencode-ai"
+            "desc": "Инсталирајте преко нпм-а: нпм инсталл -g @opencode/cli@ најновије"
           },
           "2": {
             "title": "API кључ"
           },
           "3": {
             "title": "Подеси Base URL",
-            "desc": "opencode config set baseUrl {baseUrl}"
+            "desc": "Подесите provider.omniroute.options.baseURL на {baseUrl} у вашој OpenCode конфигурационој датотеци (конфигурација испод то ради)"
           },
           "4": {
             "title": "Изабери модел"
           },
           "5": {
             "title": "Користи Thinking варијанту",
-            "desc": "За моделе са размишљањем, покрените са --variant high/low/max (пример команде испод)."
+            "desc": "За моделе који размишљају, додајте #high (или другу варијанту) имену модела у OpenCode 2.x; OpenCode 1.x користи --variant high (пример команде испод)."
           }
         },
         "notes": {
           "0": "OpenCode захтева конфигурацију API кључа.",
           "1": "Подесите основни URL на адресу своје OmniRoute крајње тачке."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Инсталирајте Ох Ми Пи",
+            "desc": "Инсталирајте преко цурл: цурл -fsSL https://omp.sh/install | (или преко бун: бун инсталл -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API Кеи"
+          },
+          "3": {
+            "title": "Конфигуришите OmniRoute",
+            "desc": "Покрени: омнироуте сетуп-омп — уписује омнироуте провајдера у ~/.omp/agent/models.yml и улоге модела у ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Изаберите Модел"
+          },
+          "5": {
+            "title": "Верифи Сетуп",
+            "desc": "Наведите моделе које је Ох Ми Пи открио из OmniRoute: омп модели омнироуте"
+          },
+          "6": {
+            "title": "Трчи"
+          }
+        },
+        "notes": {
+          "0": "Ох Ми Пи чита прилагођене ОпенАИ компатибилне провајдере из ~/.omp/agent/models.yml. OmniRoute се додаје као провајдер са аутоматским откривањем — модели се аутоматски појављују у омп-овом /модел менију.",
+          "1": "Путања конфигурације: ~/.omp/agent/models.yml (провајдери) и ~/.omp/agent/config.yml (улоге модела).",
+          "2": "омп-ов /модел бирач пресликава OmniRoute-ове /в1/моделе један-на-један (укључене комбинације и image/free-tier каталози). Сузите га помоћу `omp models find PATTERN` или закачите улоге помоћу `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -3648,6 +3870,29 @@
         },
         "notes": {
           "0": "Kiro захтева Amazon налог."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Инсталирајте Црусх",
+            "desc": "брев инсталл charmbracelet/tap/crush или нпм инсталл -g @charmland/crush"
+          },
+          "2": {
+            "title": "API Кеи",
+            "desc": "Извезите кључ као OMNIROUTE_API_KEY. Блок добављача га назива $OMNIROUTE_API_KEY, тако да кључ остаје ван crush.json."
+          },
+          "3": {
+            "title": "Басе URL",
+            "desc": "Опенаи-цомпат провајдер користи овај URL са /в1."
+          },
+          "4": {
+            "title": "Напишите провајдера",
+            "desc": "Покрените омнироуте сетуп-црусх. Додаје опенаи-цомпат провајдера по имену омнироуте у ~/.config/crush/crush.json и задржава остатак датотеке. Затим почните да рушите и изаберите OmniRoute модел."
+          }
+        },
+        "notes": {
+          "0": "Црусх добављач типа антхропиц (или мессагес) додаје /в1/мессагес свом басе_урл-у, тако да му дајте OmniRoute роот URL без /в1. Басе_урл који се завршава на /в1 шаље Црусх захтев /в1/в1/мессагес, који OmniRoute такође служи. Опенаи-цомпат добављач који сетуп-црусх уписује чува /в1."
         }
       },
       "windsurf": {
@@ -3828,6 +4073,9 @@
     "useDefaultKey": "Користите подразумевани кључ OmniRoute-а",
     "mainModelAria": "Главни модел",
     "manualConfigTitle": "Grok Build ручна конфигурација",
+    "mistralVibeInstallHint": "Директној примени је потребан Mistral Вибе CLI (`vibe` / `vibe-acp`) на овом рачунару. Ручна конфигурација остаје доступна.",
+    "mistralVibeManualConfigTitle": "Mistral Вибе ручна конфигурација",
+    "mistralVibeApiKeyMissing": "config.toml показује на OmniRoute, али {envPath} нема OMNIROUTE_API_KEY, тако да CLI не може да се аутентификује. Резервна копија садржи само config.toml, никада кључ. Кликните на Примени да поново упишете кључ.",
     "removeMapping": "Уклони мапирање"
   },
   "modelCatalog": {
@@ -4151,6 +4399,7 @@
     "contextRelayProviderNote": "Context Relay тренутно генерише предаје за ротацију Codex налога. Комбинујте га са више налога истог провајдера за најбољи континуитет.",
     "advancedHint": "Оставите празно да користите глобалне подразумеване вредности. Ова подешавања имају предност над подешавањима по провајдеру.",
     "failoverBeforeRetry": "Пребацивање на резерву пре поновног покушаја",
+    "demoteZeroOutputHeadroom": "Прво испробајте моделе са више излазног простора",
     "maxSetRetries": "Макс. број поновних покушаја сета",
     "setRetryDelayMs": "Одлагање поновног покушаја сета (ms)",
     "moveUp": "Помери горе",
@@ -4298,6 +4547,7 @@
       "concurrencyPerModel": "Максималан број симултаних захтева по моделу у round-robin режиму.",
       "queueTimeout": "Колико дуго захтев може чекати у реду пре истицања времена.",
       "failoverBeforeRetry": "Када је укључено, свака грешка на upstream страни одмах покреће failover на следећу мету у комбинацији, заобилазећи све покушаје понављања и резервне URL-ове.",
+      "demoteZeroOutputHeadroom": "Када се у захтеву за образложење тражи сва излазна граница модела, прво се испробавају модели са већим ограничењем. Ово не подиже клијентове мак_токене. Циљеви заштићени квотом и тежине 0 не напредују. Роунд-робин, јев, фусион и пипелине игноришу ову опцију.",
       "maxSetRetries": "Број покушаја понављања целог скупа мета када све мете не успеју. 0 = без покушаја понављања на нивоу скупа.",
       "setRetryDelayMs": "Кашњење између покушаја понављања на нивоу скупа, дајући времена да се пролазни проблеми реше.",
       "targetTimeoutMs": "Опционо временско ограничење по циљу. Ако је празно, наслеђује тренутно временско ограничење захтева; веће вредности се ограничавају на то временско ограничење.",
@@ -4623,6 +4873,8 @@
     "builderLegacyEntry": "Застарели унос",
     "builderStaleModel": "Није у активном каталогу",
     "builderHiddenModel": "Скривено",
+    "builderBatchOnlyModel": "Само серија",
+    "builderBatchOnlyModelHint": "Модел само у пакету: није рутабилан за захтеве за ћаскање",
     "reviewName": "Назив",
     "reviewStrategy": "Стратегија",
     "reviewSteps": "Кораци",
@@ -5506,7 +5758,11 @@
       "cleanupSuccess": "Број уклоњених тачака: {count}",
       "cleanupFailed": "Чишћење није успело",
       "hostLabel": "Хост",
-      "collectionLabel": "Колекција"
+      "collectionLabel": "Колекција",
+      "searchTestRequired": "Покрените успешан тест претраге пре него што омогућите. Он потврђује модел уграђивања и димензију колекције.",
+      "collectionCompatible": "Колекција је компатибилна са <strong>{vectorSize}</strong>-dimension векторима. Конфигурисани модел мора да произведе исту димензију.",
+      "collectionVectorName": "Име вектора: {vectorName}.",
+      "collectionMissing": "Збирка још не постоји. Биће креиран при првом упису користећи валидирани модел."
     },
     "rerank": {
       "enableLabel": "Омогући Rerank",
@@ -5995,6 +6251,7 @@
     "securityDesc": "Поставите лозинку да заштитите своју контролну таблу, или прескочите за сада.",
     "securityDescSkipWarning": "⚠️ Без лозинке нећете моћи да додајете провајдере током подешавања. Можете их додати касније са контролне табле након постављања лозинке.",
     "passwordAlreadySet": "Лозинка за контролну таблу је већ подешена. Можете је касније променити у Подешавањима.",
+    "passwordIsDefaultNotice": "Пријавили сте се са добро познатом подразумеваном лозинком (CHANGEME), коју свако може да погоди. Изаберите свој сада.",
     "providerDesc": "Повежите свог првог AI провајдера. Можете додати још касније.",
     "providerRequiresPassword": "Да бисте додали провајдере, прво морате да поставите лозинку. Вратите се на корак безбедности и поставите лозинку или додајте провајдере касније са контролне табле.",
     "apiKeyRequired": "API кључ (обавезно)",
@@ -6387,6 +6644,10 @@
     "batchDeactivateSuccess": "Деактивиране везе: {count}",
     "batchUpdatePartial": "{count} ажурирано, {skipped} прескочено (више не постоје)",
     "batchUpdateNone": "Ниједна веза није ажурирана (можда више не постоје)",
+    "connectionActivationBlocked": "Веза остаје онемогућена јер је активација блокирана.",
+    "batchUpdateBlocked": "{count} је ажуриран, {blocked} блокиран, {missing} више не постоји.",
+    "batchUpdateInterrupted": "Група заустављена: {count} ажуриран, {blocked} блокиран, {missing} више не постоји у потврђеним серијама. {reason}",
+    "batchUpdateStatusUnconfirmed": "Статус везе није потврђен јер освежавање није успело.",
     "batchRetestLimit": "Поново тестирај до {max} веза одједном",
     "noConnectionsToTest": "Нема одговарајућих веза за тестирање",
     "batchDeleteConfirmTitle": "Обриши везе",
@@ -6432,6 +6693,8 @@
     "modelsNoLongerListed": "{count, plural, one {# модел више није наведен} few {# модела више нису наведена} other {# модела више није наведено}} код добављача",
     "noNewModelsToImport": "Нема нових модела за увоз — сви модели су већ у регистру или на листи прилагођених модела",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Није у живом каталогу",
+    "liveCatalogMissingHint": "Провајдерева листа модела уживо више не укључује овај модел, тако да се захтеви за њега одбијају.",
     "discoveryDegradedStatus": "Откривање модела није успело {time}",
     "skippingExistingModels": "Прескакање {count} постојећих модела",
     "autoSync": "Ауто-синхронизација",
@@ -6633,6 +6896,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Прилагођени модели",
     "customModelsHint": "Додајте ID-јеве модела који нису на подразумеваној листи. Они ће бити доступни за рутирање.",
+    "discoveredModel": "Откривено",
+    "discoveredModelHint": "Увезено са листе модела добављача, а нисте ви откуцали",
     "normalizeToolCallIdLabel": "Нормализуј ID-јеве позива алата на 9 знакова (нпр. Mistral)",
     "preserveDeveloperRoleLabel": "Задржи OpenAI Responses улогу „developer“ (не мапирај у „system“)",
     "compatAdjustmentsTitle": "Компатибилност",
@@ -6708,9 +6973,12 @@
     "paramFiltersResetSuccess": "Конфигурација филтера параметара је враћена на подразумеване вредности",
     "paramFiltersResetError": "Ресетовање конфигурације филтера параметара није успело: {error}",
     "interceptionSectionTitle": "Пресретање веб алата",
-    "interceptionSectionHint": "Усмерите изворне позиве алата web_search / web_fetch овог добављача кроз сопствене OmniRoute крајње тачке за претрагу и преузимање, уместо да их добављач извршава изворно. Подразумевано искључено — постојеће понашање остаје непромењено.",
+    "interceptionSectionDefaultsHint": "Усмерите изворне позиве алата веб_сеарцх / веб_фетцх овог провајдера кроз OmniRoute сопствене крајње тачке претраге и преузимања уместо да дозволите провајдеру да их покреће изворно. Сваки прекидач показује шта се сада примењује: сачувано подешавање или подразумевано подешавање овог провајдера када ништа није сачувано.",
     "interceptSearchLabel": "Пресретни web_search",
     "interceptSearchHint": "Преусмери изворне позиве алата web_search на OmniRoute-ов /v1/search.",
+    "interceptSearchDefaultHint": "Подразумевано укључено: овај провајдер не покреће сам веб_сеарцх, тако да његови позиви алатке веб_сеарцх иду на OmniRoute/в1/сеарцх осим ако правило не каже другачије.",
+    "interceptSearchDefaultOffHint": "Подразумевано искључено: овај провајдер сам покреће веб_сеарцх.",
+    "interceptSearchDefaultClientHint": "Подразумевано зависи од клијента: неки клијенти добијају сопствену веб_сеарцх од провајдера, други добијају OmniRoute-ов /в1/сеарцх. Ако га укључите, клијенти за стримовање порука као што је Цлауде Цоде могу да изгубе претрагу веба на овом провајдеру.",
     "interceptFetchLabel": "Пресретни web_fetch",
     "interceptFetchHint": "Преусмери изворне позиве алата web_fetch на OmniRoute-ов /v1/web/fetch.",
     "interceptionLoadError": "Учитавање подешавања пресретања није успело: {error}",
@@ -6782,6 +7050,7 @@
     "check": "Провери",
     "valid": "Важи",
     "invalid": "Не важи",
+    "localOnly": "Само локално",
     "creating": "Креирање...",
     "validationChecksAnthropicCompatible": "Провера валидности проверава {provider} путем API кључа.",
     "validationChecksOpenAiCompatible": "Провера валидности проверава {provider} преко /models на вашој базној адреси (Base URL).",
@@ -6817,6 +7086,43 @@
     "exportClaudeAuthFile": "Извези ауторизацију",
     "importClaudeAuth": "Увези ауторизацију",
     "importAgyAuth": "Увези ауторизацију",
+    "importMistralVibeAuth": "Увоз аут",
+    "mistralVibeSectionTitle": "Mistral Вибе Транспорт & Рунтиме",
+    "mistralVibePlanBadge": "План: {planType}",
+    "mistralVibeTransportLabel": "Транспорт Моде",
+    "mistralVibeTransportAcp": "ACP појас (препоручује се вибе-ацп — )",
+    "mistralVibeTransportHttp": "Директно HTTP (апи.мистрал.аи)",
+    "mistralVibeTransportHintAcp": "Покреће Mistral ов званични вибе-ацп стдио упртач, тако да се захтеви рачунају у буџет претплате на Вибе.",
+    "mistralVibeTransportHintHttp": "Шаље директне /в1/цхат/цомплетионс захтеве на апи.мистрал.аи (рачуни према апи_будгету осим ако је Вибе приписивање омогућено).",
+    "mistralVibeAcpTextOnlyNotice": "Унос слике и позивање алата раде само преко Дирецт HTTP. ACP сноп прима једну текстуалну промпт, тако да OmniRoute изоставља слике и алате из захтева, бележи шта је урадио и не наводи ниједну могућност за овог провајдера док веза користи ACP.",
+    "mistralVibeRuntimeReady": "спреман за вибе-ацп ({command})",
+    "mistralVibeRuntimeMissing": "вибе-ацп бинарни фајл није откривен на PATH или подразумеваним путањама за инсталацију. Инсталирајте мистрал-вибе или поставите VIBE_ACP_BIN на сервер за другу локацију.",
+    "mistralVibeAcpBinaryLabel": "ACP Бинари Оверриде",
+    "mistralVibeAcpBinaryPlaceholder": "вибе-ацп (аутоматски откривен)",
+    "mistralVibeHomeLabel": "VIBE_HOME Оверриде",
+    "mistralVibeHomePlaceholder": "~/.вибе",
+    "mistralVibeCallSourceLabel": "Печат метадата.цалл_соурце = вибе_цоде (опт-ин)",
+    "mistralVibeCallSourceHint": "Примењује се само у HTTP режиму када је MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED укључен и вхоами пријављује план_типе = цхат.",
+    "mistralVibeCallSourceFlagOffNotice": "Глобална заставица функције MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED је тренутно онемогућена на овој OmniRoute инстанци, тако да ће HTTP цалл_соурце означавање остати искључено.",
+    "mistralVibeImportTitle": "Увези Mistral Вибе Аутх",
+    "mistralVibeImportDescription": "Увезите свој Mistral Вибе CLI кључ из <envPath>$VIBE_HOME/.енв</envPath> или налепите Вибе API кључ са цонсоле.мистрал.аи.",
+    "mistralVibeTabAutoDetect": "1-Кликните на Лоцал CLI",
+    "mistralVibeTabUpload": "Отпреми .енв",
+    "mistralVibeTabPaste": "Пасте Кеи / .енв",
+    "mistralVibeLocalEnvFound": "Пронађен MISTRAL_API_KEY у {envPath}.",
+    "mistralVibeLocalEnvMissing": "Ниједан MISTRAL_API_KEY није пронађен на {envPath}.",
+    "mistralVibeAutoImportButton": "Увоз из локалне CLI",
+    "mistralVibeAutoImportFailed": "Аутоматски увоз Mistral Вибе акредитива није успео",
+    "mistralVibeAutoImportSuccess": "Mistral Вибе акредитиви увезени из локалног CLI",
+    "mistralVibeUploadLabel": "Отпремите .енв датотеку",
+    "mistralVibePasteLabel": "Налепите садржај MISTRAL_API_KEY или .енв",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... или необрађени кључ",
+    "mistralVibeInvalidInput": "Није могуће пронаћи важећу MISTRAL_API_KEY вредност.",
+    "mistralVibeValidKeyDetected": "Откривен је важећи Mistral Вибе кључ.",
+    "mistralVibeImportFailed": "Увоз Mistral Вибе кључа није успео",
+    "mistralVibeImportSuccess": "Mistral Вибе веза је успешно увезена",
+    "mistralVibeSaving": "Чување…",
+    "mistralVibeSaveConnection": "Сачувај везу",
     "agyImportTitle": "Повежи Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Кликните на Лоцал CLI",
     "agyImportTabSingle": "Филе / Пасте Токен",
@@ -7061,6 +7367,10 @@
     "requireUserLastMessageLabel": "Захтевај да се конверзација заврши корисничком поруком",
     "strictChatHistoryDescription": "Поправља прекинуте низове позива алата и спаја узастопне поруке асистента пре слања пружаоцима услуга компатибилним са OpenAI који примењују строга правила.",
     "strictChatHistoryLabel": "Поправка историје ћаскања за строге пружаоце услуга",
+    "cacheControlPassthroughLabel": "Пролаз контроле кеша",
+    "cacheControlPassthroughHint": "Задржите маркере цацхе_цонтрол клијента у захтевима у ОпенАИ формату за упстреам који их прихватају, као што су LiteLLM или прокси компатибилни са Антропиком.",
+    "cacheControlPassthroughDefault": "Подразумевано (искључено)",
+    "cacheControlPassthroughOpenAIFormat": "опенаи-формат",
     "bulkPasteAdded": "{count, plural, one {Додат је 1 кључ} other {Додато је # кључева}}",
     "bulkPasteDuplicatesIgnored": "{count, plural, one {1 дупликат прескочен} other {# дупликата прескочено}}",
     "bulkPasteHint": "Налепите по један API кључ у сваком реду. Празни редови се игноришу, а дупликати кључева се прескачу.",
@@ -7261,6 +7571,7 @@
     "snowflakeBaseUrlHint": "Наговештај основног URL-а за Snowflake",
     "supportedEndpointAudio": "Аудио",
     "supportedEndpointChat": "Ћаскање",
+    "supportedEndpointDecisions": "Одлуке",
     "supportedEndpointEmbeddings": "Уграђивања",
     "supportedEndpointImages": "Слике",
     "supportedEndpointsLabel": "Подржане крајње тачке",
@@ -7458,7 +7769,7 @@
     "onboardingProviderDescriptions": {
       "360ai": "Preuzmite API ključ na ai.360.cn",
       "agentrouter": "Региструјте се на https://agentrouter.org/register. Дневни кредит од $25 за пријављивање; корисници који се региструју помоћу позивног кода добијају још $50 (проверено 2026-11-28).",
-      "unorouter": "Napravite API ključ na https://unorouter.ai, zatim ga ovde nalepite kao Bearer token.",
+      "unorouter": "Креирајте API кључ на https://unorouter.com, а затим га налепите овде као токен носиоца.",
       "agnes": "Користите API кључ издат за apihub.agnes-ai.com. Пробне цене зависе од вашег налога.",
       "agnes-cn": "Користите API кључ издат за api.agnes-ai.cn. Пробне цене зависе од вашег налога.",
       "aimlapi": "Besplatni nivo je pauziran (2026) — AI/ML API se sada plaća isključivo po korišćenju (minimalna dopuna je 20 $); nema redovnih besplatnih kredita.",
@@ -7471,13 +7782,16 @@
       "ant-ling": "Registrujte se i napravite API ključ u Ant Ling API konzoli (https://chat.ant-ling.com/open), zatim ga ovde nalepite. OmniRoute usmerava saobraćaj ćaskanja na https://api.ant-ling.com/v1/chat/completions; provajder je kompatibilan sa OpenAI, a takođe izlaže i Anthropic-kompatibilan interfejs.",
       "api-airforce": "Preuzmite svoj API ključ sa https://panel.api.airforce — OpenAI-kompatibilna krajnja tačka na https://api.airforce/v1",
       "arcee-ai": "Preuzmite API ključ na arcee.ai",
+      "ashna": "Направите API кључ на https://app.ashna.ai (налог → API), а затим га налепите овде. OmniRoute усмерава саобраћај ћаскања на https://api.ashna.ai/v1/api/chat/completions; домаћин такође говори антропске поруке и OpenAI одговоре, а каталог уживо /моделс (~ 88 ид) је откривен од узводно.",
+      "gapgpt": "Купите API кључ у https://gapgpt.app (персијски излог; кључеви за неколико минута), а затим га налепите овде. OmniRoute усмерава саобраћај ћаскања до https://api.gapgpt.app/v1/chat/completions; ~ 129-ид каталог уживо је откривен од узводно. Релеј — са иранским домаћином који се може користити из Ирана где је директан приступ OpenAI/Anthropic блокиран.",
+      "hooshyar": "ОпенАИ компатибилан мрежни пролаз који хостује Иран. Кључеве издаје оператер услуге (у време писања писања није документована регистрација за јавну самоуслугу) и издати токени истичу, тако да их обновите када се позиви врате 402. OmniRoute усмерава саобраћај ћаскања до https://wqai.morvism.ir/v1/chat/completions; 10-ид каталог уживо је откривен од узводно.",
       "azure-ai": "Foundry koristi OpenAI v1 interfejs sa nazivima raspoređivanja kao modelima. OmniRoute normalizuje osnovne URL-ove resursa na v1 chat i /models krajnje tačke.",
       "azure-openai": "Koristite svoj Azure OpenAI API ključ. Osnovni URL treba da bude krajnja tačka vašeg resursa, na primer https://my-resource.openai.azure.com.",
       "bai": "Bearer API ključ za b.ai OpenAI-kompatibilni LLM gateway (različit od TheB.AI). Napravite ključ na https://docs.b.ai, zatim koristite https://api.b.ai/v1 kao OpenAI-kompatibilan osnovni URL.",
       "baichuan": "Preuzmite API ključ na platform.baichuan-ai.com",
       "baidu": "Направите Qianfan API кључ у Baidu Cloud конзоли.",
       "qianfan": "Koristite Qianfan API ključ sa Baidu AI Cloud. Podrazumevana krajnja tačka je OpenAI-kompatibilna v2.",
-      "baseten": "$30 besplatnih probnih kredita za GPU zaključivanje",
+      "baseten": "Нови налози добијају пробне кредите за тестирање примене. Износ није објављен.",
       "bazaarlink": "Napravite besplatan API ključ na https://bazaarlink.ai — model 'auto:free' usmerava na zaključivanje bez troška. Svi modeli koriste format provider/model-name, npr. xiaomi/mimo-v2.5-pro.",
       "black-forest-labs": "Povežite Black Forest Labs pomoću API ključa.",
       "blackbox": "Blackbox Enterprise захтева организациони API кључ и дељене кредите.",
@@ -7507,7 +7821,7 @@
       "empower": "Empower нуди OpenAI-компатибилно ћаскање на https://app.empower.dev/api/v1 са подршком за позивање алата на empower-functions.",
       "factory": "Набавите свој Factory API кључ на https://app.factory.ai/settings/api-keys, а затим га налепите као Bearer токен. OpenAI-компатибилна крајња тачка је на https://api.factory.ai/v1.",
       "fal-ai": "Повежите Fal.ai помоћу API кључа.",
-      "featherless-ai": "Доступан бесплатан ниво — без потребе за кредитном картицом",
+      "featherless-ai": "Коришћење API се плаћа унапред, са допунама од 5 УСД.",
       "fenayai": "Bearer API кључ за FenayAI OpenAI-компатибилни гејтвеј.",
       "firecrawl": "Повежите Firecrawl помоћу API кључа.",
       "fireworks": "Додајте начин плаћања и унапред плаћене кредите за инференцију без сервера.",
@@ -7535,7 +7849,7 @@
       "iflytek": "Користите APIPassword из акредитива HTTP услуге на console.xfyun.cn.",
       "inception": "Inception Labs је компатибилан са OpenAI-јем на https://api.inceptionlabs.ai/v1. mercury-2 је први дифузиони LLM (dLLM) у каталогу — генерише 5–10 пута брже од упоредивих ауторегресивних модела, уз позивање алата, json_mode и структуриране излазе.",
       "inference-net": "Користите Inference.net API кључ са уплаћеним средствима на стању мрежног пролаза.",
-      "internlm": "Бесплатна месечна квота ~1M улазних / 3M излазних токена (~10 RPM)",
+      "internlm": "Наслеђени InternLM API усмерава се на Intern-S2 и повлачи се 26.01.2027.",
       "jina-ai": "Bearer API кључ за api.jina.ai (embeddings, rerank, classify, segment, search). Није картица Reader / r.jina.ai. Кључеви са контролне табле имају приоритет над JINA_AI_API_KEY.",
       "jina-reader": "Bearer API кључ само за претварање URL-а у markdown помоћу r.jina.ai. Не опслужује /v1/embeddings нити /v1/rerank. Ради исти Jina токен као за Foundation API.",
       "kenari": "Kenari излаже OpenAI-компатибилну крајњу тачку за довршавање ћаскања на https://kenari.id/v1/chat/completions, као и активни каталог /v1/models који обухвата Claude, GPT, DeepSeek, GLM, Kimi и друге. OmniRoute користи OpenAI протокол и наводи моделе путем директног прослеђивања.",
@@ -7550,7 +7864,7 @@
       "llamagate": "Повежите LlamaGate помоћу API кључа.",
       "llm7": "Крајња тачка компатибилна са OpenAI налази се на https://api.llm7.io/v1. Преузмите API кључ на token.llm7.io; званична бесплатна квота није објављена (проверено 2026-11-23).",
       "longcat": "Преузмите API кључ из LongCat конзоле и уплатите средства на налог за инференцију.",
-      "maritalk": "Повежите Maritalk помоћу API кључа.",
+      "maritalk": "Повежите кључ Маритаца API. Проверите тренутне цене модела пре него што поднесете захтеве.",
       "meta-llama": "Повежите Meta Llama API помоћу API кључа.",
       "minimax-cn": "Повежите Minimax (Кина) помоћу API кључа.",
       "minimax": "Повежите Minimax Coding помоћу API кључа.",
@@ -7565,7 +7879,7 @@
       "nebius": "За почетно подешавање је потребна банковна картица ради наплате; бесплатни кредити се добијају путем промотивних кодова (проверено 2026-11-23).",
       "nlpcloud": "Постојећи налози могу да користе ограничени Free план. Нови налози су на листи чекања. OmniRoute преводи захтеве за NLP Cloud API чет-бота.",
       "nomic": "Преузмите API кључ на atlas.nomic.ai",
-      "nous-research": "Nous излаже OpenAI-компатибилан /v1 интерфејс са великим удаљеним /models каталогом. Крајња тачка /chat/completions захтева важећи API кључ за програмско закључивање.",
+      "nous-research": "Користите API кључ Ноус Портал за захтеве компатибилне са ОпенАИ. API кључеви користе кредите који се плаћају одвојено од Хермес плана.",
       "novita": "Направите API кључ и проверите стање. Успешне препоруке доносе $10 API кредита.",
       "nscale": "Купите кредите и направите API кључ у Nscale конзоли.",
       "nube": "Повежите Nube.sh помоћу API кључа.",
@@ -7598,7 +7912,7 @@
       "sarvam": "Sarvam AI је компатибилан са OpenAI на /v1. OmniRoute проверава /v1/models и усмерава саобраћај ћаскања на /v1/chat/completions. Модели су прилагођени индијским језицима.",
       "scaleway": "Додајте начин плаћања пре коришћења заједничког Serverless додатка од 1 милион токена.",
       "sensenova": "Набавите API кључ на platform.sensenova.cn",
-      "siliconflow": "$1 бесплатних кредита, као и трајно бесплатни модели након верификације идентитета",
+      "siliconflow": "Међународни сајт нуди једнократни почетни кредит од 1 УСД. Модели по цени од ¥0 су на siliconflow.cn и захтевају кинеску верификацију идентитета.",
       "snowflake": "Повежите Snowflake Cortex помоћу API кључа.",
       "sparkdesk": "Користите APIPassword из акредитива HTTP услуге на console.xfyun.cn. Нови налози захтевају верификацију телефона.",
       "stability-ai": "Повежите Stability AI помоћу API кључа.",
@@ -7609,9 +7923,9 @@
       "thebai": "Bearer API кључ за TheB.AI мрежни пролаз компатибилан са OpenAI.",
       "tinyfish": "X-API-Key са agent.tinyfish.ai/api-keys",
       "together": "Повежите Together AI помоћу API кључа.",
-      "tokenrouter": "TokenRouter пружа крајњу тачку компатибилну са OpenAI за chat completions на https://api.tokenrouter.com/v1/chat/completions, као и функционалан каталог /v1/models. OmniRoute користи OpenAI протокол.",
+      "tokenrouter": "Користите TokenRouter API кључ на https://api.tokenrouter.com/v1. Проверите стање новчаника и цене модела уживо пре слања захтева.",
       "topaz": "Повежите Topaz помоћу API кључа.",
-      "typhoon": "Typhoon је OpenAI-компатибилан на /v1. Развијен од SCB 10X (Тајланд); typhoon-v2.5-30b-a3b-instruct је вишејезички модел са приоритетом тајландског језика.",
+      "typhoon": "Направите бесплатни кључ за Типхоон API и користите typhoon-v2.5-30б-а3б-инструцт. Типхоон користи API улазе да побољша своје моделе.",
       "udio": "Налепите колачић сесије са udio.com (Supabase аутентификација)",
       "uncloseai": "Аутентикација није потребна. API прихвата било који непразан низ знакова као кључ за идентификацију.",
       "upstage": "Повежите Upstage помоћу API кључа.",
@@ -7623,13 +7937,13 @@
       "volcengine": "Повежите Volcengine помоћу API кључа.",
       "voyage-ai": "Bearer API кључ за Voyage AI API-је за embeddings и rerank.",
       "wafer": "API кључ са https://wafer.ai",
-      "wandb": "Повежите Weights & Biases Inference помоћу API кључа.",
+      "wandb": "Користите CoreWeave Форге API кључ. Омогућите аутоматско преузимање узводних модела да бисте учитали тренутни каталог.",
       "writer": "Writer Palmyra је OpenAI-компатибилан на https://api.writer.com/v1. palmyra-x5 нуди контекстни прозор од 1M токена.",
       "x5lab": "X5Lab пружа крајњу тачку компатибилну са OpenAI за chat completions на https://api.x5lab.dev/v1/chat/completions, као и ажуран каталог /v1/models. OmniRoute користи OpenAI протокол и приказује моделе путем директног прослеђивања (passthrough).",
       "xai": "Повежите xAI (Grok) помоћу API кључа.",
       "xiaomi-mimo": "Повежите Xiaomi MiMo помоћу API кључа.",
       "yi": "Набавите API кључ на platform.lingyiwanwu.com",
-      "zai": "API кључ са https://open.bigmodel.cn/usercenter/apikeys",
+      "zai": "GLM 4.7 Фласх, GLM 4.5 Фласх и GLM 4.6В Фласх користе стандардни API. Креирајте стандардни API кључ на https://z.ai/manage-apikey/apikey-list.",
       "zenmux": "ZenMux излаже OpenAI-компатибилну крајњу тачку за chat completions на /api/v1/chat/completions, као и протоколске интерфејсе Anthropic Messages (/api/anthropic/v1/messages) и Google Gemini (/api/vertex-ai). OmniRoute користи OpenAI протокол.",
       "galadriel": "Повежите Galadriel помоћу API кључа.",
       "predibase": "Производ је укинут; predibase.com сада преусмерава на други производ (проверено 2026-11-23).",
@@ -7644,8 +7958,8 @@
       "mixedbread": "Креирајте векторске репрезентације помоћу Mixedbread API-ја.",
       "segmind": "Генеришите слике и видео записе помоћу Segmind-ових хостованих модела.",
       "amazon-q": "Користи исти AWS Builder ID или увезени refresh-token ток као Kiro, али држи Amazon Q везе одвојено.",
-      "antigravity": "Повежите Antigravity помоћу постојећег OAuth тока.",
-      "agy": "Увезите своју Antigravity CLI пријаву, користите откривену локалну пријаву или се пријавите преко Google-а. Прегледајте Antigravity услове пре повезивања.",
+      "antigravity": "Повежите Антигравитацију са постојећим OAuth протоком. Ризик за налог: Google може третирати коришћење антигравитације од стране треће стране као основ за суспендовање тог налога, а OmniRoute чита његову квоту са истим пријављивањем.",
+      "agy": "Увезите своје Антигравити CLI податке за пријаву, користите откривену локалну пријаву или се пријавите помоћу Google. Прегледајте услове Антигравитације пре повезивања. Ризик за налог: Google може третирати коришћење антигравитације од треће стране као основ за суспендовање тог налога, а OmniRoute чита његову квоту са истим пријављивањем.",
       "claude": "Повежите Claude Code помоћу постојећег OAuth тока.",
       "cline": "Повежите Cline помоћу постојећег OAuth тока.",
       "cursor": "Повежите Cursor IDE помоћу постојећег OAuth тока.",
@@ -7658,6 +7972,7 @@
       "codex": "Повежите OpenAI Codex помоћу постојећег OAuth тока.",
       "qwen": "Повежите Qwen Code помоћу постојећег OAuth тока.",
       "github-models": "Направите GitHub PAT са обимом 'models: read' на github.com/settings/tokens",
+      "mistral-vibe": "Повежите Mistral Вибе CLI преко прегледача PKCE пријављивање, увезите свој локални ~/.vibe/.env тастер, или налепите Вибе API тастер.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} прихвата ID-ове модела нативне за добавача. Увезите из /models или додајте прилагођене ID-ове за рутирање.",
@@ -7908,7 +8223,21 @@
     "customJsonFieldInvalidJson": "Поље {name} мора да садржи важећи JSON.",
     "customJsonTemplateInvalidJson": "Шаблон захтева мора бити важећи JSON.",
     "customJsonConfigInvalid": "Неважећа прилагођена JSON конфигурација: {detail}",
-    "customJsonFieldsModeUnavailable": "Овај шаблон не шаље подразумевана поља model и messages; наставите да га уређујете као цео JSON."
+    "customJsonFieldsModeUnavailable": "Овај шаблон не шаље подразумевана поља model и messages; наставите да га уређујете као цео JSON.",
+    "rosebudPanel": {
+      "title": "Претплата на Росебуд",
+      "description": "Овластите сваки налог једном. Креирање слика, звука или видео записа троши постојеће Росебуд кредите тог налога.",
+      "connect": "Повежите Росебуд налог",
+      "approve": "Одобре на Росебуд",
+      "checkAccount": "Проверите овлашћење и кредите",
+      "reauthorize": "Поново овластити",
+      "refreshModels": "Освежите моделе",
+      "defaultAccountName": "Росебуд аццоунт",
+      "balanceUnavailable": "недоступан",
+      "accountStatus": "{status}: {account} — {balance} кредити",
+      "modelsDiscovered": "{count} модели откривени. Цене су у Росебуд кредитима.",
+      "requestFailed": "Није могуће довршити овај захтев. Росебуд ауторизација ради на OmniRoute серверу и захтева локални или LAN приступ."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8422,13 +8751,14 @@
     "proxyDocumentationBulkDesc": "Поља раздвојена усправном цртом (|):",
     "proxyDocumentationSocks5DescBefore": "SOCKS5 проксији су подразумевано онемогућени. Подесите",
     "proxyDocumentationFreePoolDesc": "Картица „Бесплатни фонд“ обједињује проксије из 1proxy, Proxifly и IPLocate. Користите ⊕ да тестирате прокси и додате га у свој регистар. Додају се само проксији који прођу тест повезивости.",
-    "proxyDocumentationVercelRelayDescBefore": "Vercel релеј је излазни рубни релеј — не улазни тунел. Пуштањем у рад шаљете позиве LLM API-ја преко Vercel-ових динамичких IP адреса, заобилазећи географске блокаде IP адреса центара података и ограничења броја захтева. Релеј је заштићен генерисаним тајним заглављем",
+    "proxyDocumentationVercelRelayDescBefore": "Vercel Релаи прослеђује захтеве модела преко Node.js функције. OmniRoute штити релеј генерисаним заглављем",
     "proxyDocumentationVercelRelayDescAfter": "Ваш Vercel токен се користи само приликом пуштања у рад и никада се не чува.",
     "vercelRelayTokenRequired": "Токен је обавезан",
     "vercelRelayDeployFailed": "Пуштање у рад није успело",
     "vercelRelayTokenHint": "Токен се користи само приликом пуштања у рад — никада се не чува.",
     "denoRelayTokenRequired": "Deno Deploy токен је обавезан",
     "denoRelayOrgDomainRequired": "Домен организације је обавезан",
+    "denoRelaySuccess": "Дено релеј је распоређен",
     "denoRelayDeployFailed": "Пуштање на Deno Deploy није успело",
     "denoRelayTokenHint": "Токен организације (префикс ddo_) са console.deno.com → Organization → Settings → Organization Tokens. Користи се једнократно за пуштање у рад и никада се не чува.",
     "denoRelayOrgDomainHint": "Подразумевани домен ваше Deno Deploy организације (нпр. acme.deno.net). Релеј ће бити доступан на https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9704,6 +10034,13 @@
         "CLIENT_API": "Клијентски API",
         "PUBLIC": "Јавно"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Руте само за повратну петљу. Спавн цхилд процесе; излагање не-локалном саобраћају је позната CVE класа (GHSA-fhh6-4qxv-rpqj). Неки уноси се могу заобићи преко опсега управљања (килл-свитцх гатед).",
+        "ALWAYS_PROTECTED": "Аутх је безусловно потребан, чак и када requireLogin= лажно. Покрива деструктивне / неповратне операције (гашење, подешавања базе података).",
+        "MANAGEMENT": "Подразумевани ниво за /апи/* крајње тачке администратора. Потврда је потребна осим ако requireLogin= нетачно. PATCHes додиривање кључева који утичу на безбедност захтева currentPassword поновну аутентификацију.",
+        "CLIENT_API": "Закључак окренут клијенту APIs. Прихватите Беарер API кључеве; није затворен сесијама контролне табле.",
+        "PUBLIC": "Неауторизоване руте: здравствене сонде, јавна средства, инбоардинг боотстрап."
+      },
       "bypass": {
         "section": "Заобилажење у оквиру опсега управљања",
         "kill_switch": {
@@ -9826,7 +10163,7 @@
     "vercelRelayWarning": "Упозорење: Потребан је Vercel токен за примену. Овај токен ће се користити само за креирање serverless релеја и OmniRoute га никада неће чувати.",
     "vercelRelayTokenLabel": "Vercel приступни токен",
     "vercelRelayProjectNameLabel": "Име Vercel пројекта",
-    "vercelRelayFreeTierNote": "Релеји су лагане прокси крајње тачке постављене на бесплатном нивоу Vercel-а ради превазилажења ограничења локалне мреже или региона.",
+    "vercelRelayFreeTierNote": "Нови релеји користе Node.js и Флуид цомпуте. Временско ограничење укључује стримовање и зависи од вашег плана (300 секунди за Хобби, до 800 за Про и Ентерприсе). Поново распоредите постојеће Едге релеје за пребацивање.",
     "vercelRelayDeploying": "Постављање у току...",
     "vercelRelayDeploy": "Постави",
     "deployRelayButton": "Постави релеј",
@@ -9883,8 +10220,8 @@
     "disableSessionStickinessDesc": "Round-robin и random комбинације прелазе на другу везу при сваком захтеву, уместо да цео разговор везују за једну везу на основу хеша прве поруке. Оставите искључено да бисте очували поготке у prompt-cache-у за разговоре у више корака. Подешавања за појединачне комбинације имају приоритет.",
     "promptCacheAffinity": "Рутирање према локалности prompt-cache-а",
     "promptCacheAffinityDesc": "Дајте предност истом налогу провајдера за одговарајуће prompt-cache кључеве, уз задржавање пребацивања у случају проблема са доступношћу или квотом.",
-    "geminiPromptCacheMode": "Антигравитација Гемини имплицитно брзо кеширање",
-    "geminiPromptCacheModeDesc": "Подразумевано искључено. Када су укључени, захтеви Антигравити Гемини користе имплицитно брзо кеширање и компресија одржава њихов системски промпт који се може кеширати нетакнутим.",
+    "geminiPromptCacheMode": "Близанци имплицитна промпт-цацхе заштита",
+    "geminiPromptCacheModeDesc": "Подразумевано искључено. Када је омогућена, компресија штити кеширани префикс за Гемини, Вертек AI Гемини и Антигравити Гемини захтеве. Компресија у живој зони чува ранија окретања нетакнута у случају промашаја кеша.",
     "reasoningTokenBuffer": "Бафер токена за резоновање",
     "reasoningTokenBufferDesc": "Дозволи рутирању комбинација да дода резервни простор у max_tokens само за познате моделе за резоновање када цео бафер може да стане у познато ограничење излаза.",
     "zeroLatencyOptimizations": "Оптимизације нулте латенције",
@@ -10058,9 +10395,11 @@
     "qdrantCollection": "Колекција",
     "catalogVisibilityHint": "Скривени ID-јеви модела и даље се могу позивати уз исте дозволе приступа.",
     "exposeCombosOnly": "Прикажи само комбинације у /v1/models",
+    "exposeCombosOnlyDesc": "Клијенти који аутоматски откривају моделе виде ваше комбинације (и auto/* осим ако нису скривене) уместо сирових модела провајдера. Експлицитни provider/model ID-ови се и даље рутирају.",
     "leanCatalog": "Леан каталог у /в1/моделс",
     "leanCatalogDesc": "Један прекидач за чисту листу: сакрива ауто/* , но-тхинк/* и ид-ове суфикса напора (-low/-medium/-high) и наводи сваки модел једном под његовим канонским префиксом добављача. Ваше сопствене комбинације остају. Скривени ИД-ови настављају да рутирају када се експлицитно шаљу.",
-    "exposeCombosOnlyDesc": "Клијенти који аутоматски откривају моделе виде ваше комбинације (и auto/* осим ако нису скривене) уместо сирових модела провајдера. Експлицитни provider/model ID-ови се и даље рутирају.",
+    "catalogProviderInName": "Прикажи добављача у називима модела",
+    "catalogProviderInNameDesc": "Завршава свако име модела у /в1/моделс код провајдера који га опслужује, на пример \"Цлауде Хаику 5.5 · OpenRouter\". Помаже клијентима који приказују само име. Ид-ови и рутирање су непромењени.",
     "catalogScopeTitle": "Листа Models API-ја",
     "catalogScopeDesc": "Шта GET /v1/models приказује за овај кључ. Сужавање листе никада не мења шта кључ може да позове.",
     "catalogScopeAll": "Оба",
@@ -10114,6 +10453,11 @@
     "semanticCacheDefaultUrl": "Подразумевани URL",
     "semanticCacheModelDimensions": "{name} ({count, number} димензија)",
     "semanticCacheDimensions": "Димензије: {count, number}",
+    "semanticCacheEmbeddingDimension": "Ембеддинг Дименсион",
+    "semanticCacheEmbeddingDimensionHint": "Величина вектора коју је вратио модел за уграђивање. Мора се тачно подударати; тест везе показује праву величину.",
+    "semanticCacheDimensionEnvHint": "Замећено од стране OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: време извођења користи {count, number} димензије. Промените променљиву окружења да бисте је уредили.",
+    "semanticCacheDimensionDetected": "Коришћење {count, number} димензија откривених тестом везе.",
+    "semanticCacheDimensionMismatch": "Крајња тачка је вратила {detected, number} димензије, али {configured, number} је конфигурисан. Конфигурисана вредност је задржана; поставите га на {detected, number} да бисте избегли празна подударања вектора.",
     "semanticCacheMaxTokens": "Највећи број токена: {count, number}",
     "semanticCacheInputTypes": "Улаз: {types}",
     "semanticCacheHideAdvanced": "Сакриј напредна прилагођавања крајње тачке",
@@ -10704,6 +11048,8 @@
     "installing": "Инсталира се…",
     "autoStart": "Аутоматско покретање",
     "autoStartDescription": "Аутоматски покрени {name} када се OmniRoute покрене",
+    "autoRestartAdopted": "Усвојен процес аутоматског поновног покретања",
+    "autoRestartAdoptedDescription": "Ако се утврди да је ова услуга већ покренута (усвојена уместо да је покренута изнова), аутоматски је укините и поново покрените како би се евиденције могле снимити. Подразумевано искључено.",
     "apiKey": "API кључ",
     "apiKeyDescription": "Кључ који OmniRoute користи за аутентификацију при повезивању са {name}",
     "keyRotated": "Кључ је ротиран — {name} је поново покренут ради примене новог кључа",
@@ -11099,8 +11445,8 @@
     "advancedTestBenchSubtitle": "Покреће све сценарије и извештава о успеху/неуспеху + компатибилности у %.",
     "advancedCompressionTitle": "Преглед компресије",
     "advancedCompressionSubtitle": "Процените уштеду токена у различитим режимима компресије.",
-    "monitorOriginHint": "Догађаји које генеришу Translate или главни пајплајн приказују се овде у реалном времену.",
-    "monitorEmptyCta": "Идите на картицу Translate и пошаљите захтев — појавиће се овде.",
+    "monitorOriginHint": "Захтеви послати из Преводиоца или преко главног цевовода појављују се овде у реалном времену. Прегледи само за превод се не снимају.",
+    "monitorEmptyCta": "Идите на картицу Преводилац, изаберите „Пошаљи и погледај одговор“ и пошаљите захтев. Овде ће се појавити.",
     "monitorOpenTranslateButton": "Идите на Translate",
     "pipelineStepClientRequest": "Захтев клијента",
     "pipelineStepClientRequestDesc": "Захтев примљен у формату клијента",
@@ -11385,6 +11731,10 @@
     "purchaseOauthFree": "Бесплатни OAuth",
     "purchaseApiKey": "API кључ",
     "creditsLabel": "Кредити",
+    "claudeMonthlySpendRemaining": "Преостала месечна потрошња",
+    "claudeMonthlySpendUnavailable": "Није пријављено",
+    "claudeMonthlySpendUnavailableReason": "Захтева пријављено месечно ограничење и коришћени износ.",
+    "openClaudeUsageSettings": "Отворите подешавања коришћења Клода",
     "aiCreditsUsed": "Потрошено {count} AI Credits",
     "creditBalanceHint": "Преостали салдо",
     "unlimitedLabel": "Неограничено",
@@ -11394,6 +11744,7 @@
     "editCutoffs": "Уреди граничне вредности",
     "forceRefresh": "Освежи сада",
     "resetCreditsLabel": "Ресетуј кредите",
+    "resetCreditsAwaitingRefresh": "Чека се освежавање",
     "redeemResetCredit": "Искористи кредит за ресетовање",
     "manageResetCredits": "Прикажи кредите",
     "viewResetCredits": "Прикажи кредите за ресетовање",
@@ -11544,6 +11895,19 @@
     "quotaCutoffsDefaultHint": "Подразумевани минимум преостале квоте: {default}%",
     "quotaCutoffsResetAll": "Ресетуј све",
     "quotaCutoffsNoWindows": "За овај налог још нема доступних прозора квоте.",
+    "quotaCutoffsDisabledBothTitle": "Провере квота су онемогућене за овај налог",
+    "quotaCutoffsDisabledBothDesc": "Онемогућене су ограничења пре почетка рада (quotaPreflightEnabled: фалсе) и политика локалног ограничења (limitPolicy.енаблед: фалсе). Конфигурисана ограничења се тренутно занемарују док се поново не омогући или не сачува.",
+    "quotaCutoffsDisabledTitle": "Ограничења квота су онемогућена за овај налог",
+    "quotaCutoffsDisabledDesc": "Процена граничне вредности пре лета је искључена (quotaPreflightEnabled: нетачно). Конфигурисана ограничења се тренутно занемарују док се поново не омогући или не сачува.",
+    "quotaLimitPolicyDisabledTitle": "Политика ограничења локалне квоте је онемогућена",
+    "quotaLimitPolicyDisabledDesc": "Спровођење политике локалног ограничења је онемогућено (limitPolicy.енаблед: фалсе) на овом налогу. Поново га омогућите да бисте поново укључили провере локалних ограничења.",
+    "quotaCutoffsReenableButton": "Поново омогућите проверу квота",
+    "quotaCutoffsDisabledBadge": "Ограничења квота су онемогућена",
+    "quotaCutoffsDisabledCardHint": "Прекидања пре лета су онемогућена (quotaPreflightEnabled: нетачно). Отворите Едит цутоффс да бисте поново омогућили.",
+    "quotaLimitPolicyDisabledBadge": "Политика ограничења је онемогућена",
+    "quotaLimitPolicyDisabledCardHint": "Политика ограничења локалне квоте је онемогућена (limitPolicy.енаблед: фалсе). Отворите Едит цутоффс да бисте поново омогућили.",
+    "healthQuotaCutoffsDisabled": "Ограничења квота су онемогућена за овај налог (quotaPreflightEnabled: нетачно).",
+    "healthLimitPolicyDisabled": "Локална политика ограничења квоте је онемогућена за овај налог (limitPolicy.енаблед: фалсе).",
     "quotaThresholdInvalid": "Унесите цео број од 0 до 100.",
     "budgetKpiToday": "Данас",
     "budgetKpiThisMonth": "Овог месеца",
@@ -11863,6 +12227,9 @@
     "backToLogin": "Назад на пријаву",
     "forgotPassword": "Заборавили сте лозинку?",
     "continueWithOidc": "Настави са OIDC",
+    "oidcAccessDenied": "Ваш налог нема приступ овој контролној табли. Обратите се администратору.",
+    "oidcSignInIncomplete": "Пријављивање није завршено. Покушајте поново.",
+    "oidcSignInUnavailable": "OIDC пријављивање није доступно. Обратите се администратору.",
     "defaultPasswordHint": "Подразумевана лозинка: CHANGEME (осим ако INITIAL_PASSWORD није постављен)",
     "Authorization": "Ауторизација",
     "Content-Disposition": "Content-Disposition",
@@ -12302,32 +12669,35 @@
     "termsMetadataDescription": "Услови коришћења за AI API прокси рутер OmniRoute.",
     "backToHome": "Назад на почетну",
     "lastUpdated": "Последње ажурирано: {date}",
-    "policyLastUpdatedDate": "13. фебруара 2026.",
+    "policyLastUpdatedDate": "8. децембра 2026. године",
     "listSeparator": "-",
     "questionsVisit": "Имате питања? Посетите наш",
     "githubRepository": "GitHub репозиторијум",
     "privacySection1Title": "1. Локално оријентисана архитектура",
-    "privacySection1Text": "OmniRoute је осмишљен као апликација која функционише пре свега локално. Сва обрада и складиштење података одвијају се искључиво на вашем рачунару. Не постоји централизовани сервер који прикупља ваше податке.",
+    "privacySection1Text": "OmniRoute је дизајнирана као локална апликација. Ради на вашој машини и тамо чува своје податке. Захтеви које шаљете преко њега се прослеђују AI провајдерима које користите (одељак 4), а апликација сама врши неке одлазне претраге (одељак 3).",
     "privacySection2Title": "2. Подаци које чувамо",
     "privacyDataStoredIn": "Следећи подаци се чувају локално у",
     "privacyDataProviderConfigurationsDesc": "URL-ови за повезивање, типови провајдера и подешавања приоритета",
     "privacyDataApiKeysDesc": "шифровани и локално ускладиштени ради аутентификације код AI провајдера",
-    "privacyDataUsageLogsDesc": "број захтева, потрошња токена, називи модела, временске ознаке и времена одзива",
+    "privacyDataUsageLogsDesc": "броја захтева, употребе токена, имена модела, временске ознаке и времена одговора. Подразумевано се садржај сваког захтева и одговора такође чува, као датотеке у call_logs фасцикли директоријума података, и брише се након 7 дана (погледајте одељак 6)",
     "privacyDataApplicationSettingsDesc": "подешавања теме, стратегија рутирања и конфигурације комбинација",
-    "privacySection3Title": "3. Без телеметрије",
-    "privacySection3Text": "OmniRoute не прикупља телеметрију, аналитику ни извештаје о рушењима. Никакви подаци се не шаљу нама ни трећим странама. Ваши обрасци коришћења, API позиви и конфигурације остају потпуно приватни.",
+    "privacyDataRadarStar": "<strong>Откључавање радарске звезде</strong>, само ако сте откључали: своје GitHub корисничко име, пропусницу и GitHub ауторизацију, тако да OmniRoute може да обнови пропусницу око 7 дана пре него што истекне без да вас поново пита. Пропусница и ауторизација су шифровани на исти начин као и акредитиви провајдера.",
+    "privacySection3Title": "3. Телеметрија и излазне везе",
+    "privacySection3Text": "OmniRoute нам не шаље аналитику, телеметрију или извештаје о паду. Без укључене опционалне функције, и даље самостално поставља неке одлазне захтеве. То укључује: проверу нпм регистра и GitHub за нове верзије и најаве издања; преузимање јавног рангирања модела (референтна табла Арене, са Хуггинг Фаце као резервним извором); преузимање статистике јавног провајдера са OpenRouter; преузимање јавне листе модела слика са AI Хорде, бесплатног провајдера који је доступан без налога, када се направи листа модела; и, када отворите уграђену документацију на језику који није енглески, преузимате ту страницу са GitHub. Ови захтеви не садрже ваше упите, одговоре, API кључеве или конфигурацију; као и сваки интернет захтев, они показују вашу IP адресу служби која их прима. Преузимања рангирања и статистике могу се искључити помоћу променљивих окружења ARENA_ELO_SYNC_ENABLED=false и OPENROUTER_PROVIDER_STATS_ENABLED=false, а провера верзије сервера и CLI помоћу OMNIROUTE_NO_UPDATE_NOTIFIER=1. Апликација за десктоп проверава GitHub има ажурирања када се покрене.",
+    "privacyRadarStarSent": "<strong>Откључавање радарске звезде (само ако одлучите да откључате).</strong> Радар може тражити GitHub звездицу у OmniRoute спремишту пре него што пошаље феедове уживо. Ако одлучите да откључате, OmniRoute тражи од вас да га овластите на гитхуб.цом; не захтева додатне дозволе (нема OAuth опсега), тако да ауторизација даје само приступ за читање јавних информација. OmniRoute шаље то овлашћење на радар.омнироуте.онлине једном да провери вашу звездицу. Наш сервер га користи да тражи од GitHub ваш налог ID, ваше корисничко име и да ли сте означили спремиште звездицом, а затим га одбацује: наш софтвер га не чува нити евидентира. Ако сте означили звездицом, наш сервер враћа потписану пропусницу која садржи ваш GitHub налог ID и корисничко име, спремиште и време када је издат и истиче. Пропусница важи 30 дана. Наш сервер не чува копију тога. Ваш OmniRoute шаље пропусницу у заглављу захтева са сваким захтевом за Радар феед, а наш софтвер то не бележи. Наш хостинг провајдер, Vercel, чува стандардне евиденције захтева (метод захтева, путању, параметре упита, статусни код, време, кориснички агент и регион) до 1 дана; ни овлашћење ни пропусница нису део тих дневника. Vercel такође може обрадити вашу IP адресу да испоручи и заштити услугу, у складу са својом политиком приватности. GitHub обрађује овлашћење у складу са својом изјавом о приватности.",
     "privacySection4Title": "4. AI провајдери трећих страна",
-    "privacySection4Text": "Када упућујете API позиве кроз OmniRoute, ваши захтеви се прослеђују AI провајдерима које сте конфигурисали (на пример: OpenAI, Anthropic, Google). Ти провајдери имају своје политике приватности које регулишу поступање са вашим подацима. Молимо прегледајте:",
+    "privacySection4Text": "Када упућујете API позиве преко OmniRoute, ваши захтеви се прослеђују AI провајдерима које користите (на пример: OpenAI, Антхропиц, Google). Ови провајдери имају сопствене политике приватности које регулишу начин на који рукују вашим подацима. Када захтев садржи слику или звук који модел који сте изабрали не може да обради, или слику за модел чију подршку за слике OmniRoute не може да потврди, OmniRoute подразумевано шаље ту слику или звук другом моделу коме ваше везе дају приступ и наставља са резултујућим описом или транскриптом. Подразумевано, такође шаље до првих 500 знакова ваше најновије поруке заједно са сликом, тако да се опис фокусира на оно што сте тражили. У неким случајевима, на пример када користите аутоматски избор модела, цео захтев се шаље моделу који уместо тога може да чита слике. У сваком случају, садржај може доћи до добављача који није онај који сте изабрали. Ове мостове можете искључити у подешавањима. Молимо прегледајте:",
     "privacyOpenAiPolicy": "Политика приватности компаније OpenAI",
     "privacyAnthropicPolicy": "Политика приватности компаније Anthropic",
     "privacyGooglePolicy": "Политика приватности компаније Google",
     "privacySection5Title": "5. Синхронизација у облаку (опционо)",
     "privacySection5Text": "Ако омогућите опциону функцију синхронизације у облаку, конфигурације провајдера и API кључеви могу бити пренети на конфигурисану крајњу тачку у облаку. Ова функција је подразумевано онемогућена и захтева изричито пристајање.",
     "privacySection6Title": "6. Евидентирање",
-    "privacyLoggingIntro": "Евиденције захтева могу се конфигурисати кроз подешавања контролне табле. Можете да:",
+    "privacyLoggingIntro": "Подразумевано, OmniRoute чува садржај захтева и одговора на вашој машини и брише га након 7 дана. Да бисте зауставили чување садржаја, укључите опцију Но-Лог Паилоад Приваци за API кључ или пошаљите заглавље x-omniroute-no-log: труе са захтевом; захтев се и даље рачуна, али његов садржај није сачуван у евиденцији захтева. Дневници захтева се такође могу конфигурисати кроз подешавања контролне табле. можете:",
     "privacySection7Title": "7. Ваша права",
     "privacySection7TextStart": "Пошто се сви подаци чувају локално, имате потпуну контролу. Своје податке можете обрисати у било ком тренутку уклањањем",
     "privacySection7TextEnd": "директоријума или коришћењем функција за резервну копију и враћање базе података у контролној табли.",
+    "privacyRadarStarForget": "Искључивање радара или покретање <code>омнироуте радар звезда --forget</code> брише корисничко име, пропусницу и GitHub ауторизацију са ваше машине. Да бисте опозвали и овлашћење за GitHub, уклоните га у подешавањима GitHub у оквиру Апликације.",
     "termsSection1Title": "1. Преглед",
     "termsSection1Text": "OmniRoute је локално оријентисан AI API прокси рутер који ради искључиво на вашем рачунару. Он усмерава захтеве ка више AI провајдера уз балансирање оптерећења, пребацивање у случају отказа и праћење потрошње.",
     "termsSection2Title": "2. Одговорности корисника",
@@ -12335,10 +12705,10 @@
     "termsResponsibilityCompliance": "Морате поштовати услове коришћења сваког AI провајдера чијем API-ју приступате кроз OmniRoute.",
     "termsResponsibilitySecurity": "Ви сте одговорни за безбедност ваше локалне инсталације OmniRoute-а, укључујући постављање лозинке и ограничавање мрежног приступа.",
     "termsSection3Title": "3. Како функционише",
-    "termsSection3Text": "OmniRoute функционише као посреднички прокси. API позиви послати ка OmniRoute-у преводе се и прослеђују вашим конфигурисаним AI провајдерима. OmniRoute не мења садржај ваших захтева или одговора осим у мери неопходној за превод протокола.",
+    "termsSection3Text": "OmniRoute делује као посредник. API позиви послати на OmniRoute се преводе и прослеђују AI провајдерима које користите. Осим неопходног превода протокола, OmniRoute може да промени садржај ваших захтева или одговора када је функција која то чини активна, као што је компресија контекста, меморија, заштитна ограда или PII редакција. Подразумевано, када пошаљете слику или аудио моделу који не може да их обради, или слику моделу чија подршка за слике OmniRoute не може да потврди, OmniRoute га замењује описом или транскриптом добијеним од другог модела коме имате приступ или, за слике, може да усмери захтев на модел који може да их чита; ово можете искључити у подешавањима.",
     "termsSection4Title": "4. Руковање подацима",
-    "termsDataStoredLocally": "Сви подаци се чувају локално на вашем рачунару у SQLite бази података.",
-    "termsNoTransmission": "OmniRoute не преноси никакве податке на спољне сервере осим ако изричито не активирате функције синхронизације у облаку.",
+    "termsDataStoredLocally": "OmniRoute чува своје податке локално на вашој машини, у SQLite бази података иу датотекама у директоријуму података.",
+    "termsNoTransmission": "OmniRoute прослеђује ваше захтеве AI провајдерима које користите. Такође врши претраге описане у одељку 3 Политике приватности, а опциона функција коју укључите (као што је синхронизација у облаку) може да шаље податке услузи коју ова функција користи.",
     "termsDataLocationText": "Логови коришћења, API кључеви и конфигурација се чувају у",
     "termsSection5Title": "5. Одрицање од одговорности",
     "termsSection5Text": "OmniRoute се пружа „као што јест“, без гаранције било које врсте. Нисмо одговорни за трошкове настале коришћењем API-ја, прекиде услуге или губитак података. Увек правите резервне копије своје конфигурације.",
@@ -12720,6 +13090,7 @@
     "errorClearSavedProxy": "Брисање сачуваног проксија није успело",
     "errorSaveProxy": "Чување конфигурације проксија није успело",
     "errorClearProxy": "Брисање конфигурације проксија није успело",
+    "errorRedactedCredentials": "Сачувано корисничко име и лозинка су скривени. Унесите их поново да бисте тестирали или сачували овај прокси овде.",
     "errorSocks5Hidden": "SOCKS5 је конфигурисан, али је скривен јер је NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12814,6 +13185,7 @@
     "gheDescription": "Унесите основни URL своје GitHub Enterprise инстанце (нпр. <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "URL за GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "QwenWork Ентерприсе име хоста",
     "gheUrlRequired": "GitHub Enterprise URL је обавезан",
     "gitlabDuoSetupTitle": "Подешавање GitLab Duo OAuth-а",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth није подешен. Региструјте OAuth апликацију на {applicationsUrl} са redirect URI {redirectUri} и обимима „{scopes}“, затим подесите {clientIdEnv} (и опционо {clientSecretEnv}) и поново покрените.",
@@ -12829,7 +13201,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Рефресх Токен",
     "antigravityRefreshTokenDescription": "Налепите свој токен за освежавање OAuth Google за Antigravity. OmniRoute га потврђује и размењује пре чувања.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Налепите свој Mistral Вибе API кључ (са цонсоле.мистрал.аи → код → Вибе CLI, или MISTRAL_API_KEY у ~/.vibe/.env). OmniRoute га проверава у односу на Mistral-ову вхоами крајњу тачку пре чувања.",
+    "mistralVibeTokenPlaceholder": "Пасте MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Повежи Cursor",
@@ -13136,6 +13510,10 @@
     "thinking": "Размишљање",
     "effort": "Напор",
     "effortDefault": "Подразумевано",
+    "persistentMode": "Трајни режим (24 сата)",
+    "persistentModeHint": "Продужено аутономно размишљање до 24х; онемогућава фиксни напор и повећава употребу.",
+    "persistentModeStatus": "Упорно: {status}",
+    "persistentModeCancel": "Откажи задатак",
     "seedPlaceholder": "Насумично (оставите празно)",
     "presetsLabel": "Пресети",
     "loadPreset": "Учитај пресет",
@@ -13357,6 +13735,7 @@
     "filteredTotals": {
       "title": "Филтрирани укупни износи на свим страницама",
       "entries": "{count, plural, one {# је сачувао унос на свим страницама} other {# чува уносе на свим страницама}}",
+      "retention": "Захтеви се чувају до {days, plural, one {# даи} other {# даис}}. Укупни трошкови и трошкови на другим страницама могу укључивати старије.",
       "input": "Улазни токени",
       "output": "Излазни токени",
       "cacheRead": "Кеш читања токена",
@@ -14197,7 +14576,7 @@
     "title": "Активност",
     "description": "Ток недавних догађаја",
     "emptyTitle": "Још нема активности",
-    "emptyDescription": "Када додате провајдере, направите комбинације или ротирате кључеве, догађаји ће се приказати овде.",
+    "emptyDescription": "Када додате добављаче или ротирате тастере, догађаји ће се појавити овде. Комбиновани догађаји долазе из синхронизације модела, када модел напусти каталог.",
     "todayHeader": "Данас",
     "yesterdayHeader": "Јуче",
     "filterAll": "Све",
@@ -14231,6 +14610,16 @@
       "apiKeyCreated": "{actor} је креирао API кључ {target}",
       "apiKeyRevoked": "{actor} је опозвао API кључ {target}",
       "apiKeyRotated": "{actor} је ротирао API кључ {target}",
+      "apiKeyBanned": "{actor} забрањен API кључ {target}",
+      "apiKeyUnbanned": "{actor} унбаннед API кључ {target}",
+      "apiKeyActivated": "{actor} активиран API кључ {target}",
+      "apiKeyDeactivated": "{actor} деактивиран API кључ {target}",
+      "apiKeyScopesGranted": "{actor} је доделио опсег управљања API кључу {target}",
+      "apiKeyScopesRevoked": "{actor} је уклонио опсег управљања из API кључа {target}",
+      "apiKeyScopesUpdated": "{actor} је променио опсег API кључа {target}",
+      "apiKeyDeleted": "{actor} обрисао API кључ {target}",
+      "comboStaleModelPruned": "{actor} је уклонио модел који је напустио каталог из комбинације {target}",
+      "comboStaleModelsFlagged": "{actor} означене комбинације користећи моделе који су напустили {target} каталог",
       "budgetThreshold": "Достигнут је буџетски праг за {target}",
       "settingUpdated": "{actor} је ажурирао подешавање {target}",
       "authLogin": "{actor} се пријавио",
@@ -14239,6 +14628,7 @@
       "mcpToolRegistered": "MCP алатка {target} је регистрована",
       "webhookCreated": "{actor} је креирао webhook {target}",
       "webhookDeleted": "{actor} је уклонио webhook {target}",
+      "webhookUpdated": "{actor} упдатед вебхоок {target}",
       "quotaPoolCreated": "{actor} је креирао базен квота {target}",
       "quotaPoolUpdated": "{actor} је ажурирао базен квота {target}",
       "quotaPoolDeleted": "{actor} је уклонио базен квота {target}",
@@ -14257,6 +14647,7 @@
       "providerCredentialsBulkCreated": "{actor} је масовно креирао креденцијале",
       "providerCredentialsBulkImported": "{actor} је масовно увезао креденцијале",
       "providerCredentialsImported": "{actor} је увезао креденцијале",
+      "providerCredentialsExported": "{actor} извезене акредитиве провајдера",
       "providerSsrfBlocked": "SSRF покушај је блокиран за {target}",
       "authLoginSuccess": "{actor} се пријавио",
       "authLoginError": "Грешка при пријави за {actor}",
@@ -14865,7 +15256,7 @@
       },
       "omni-mcp": {
         "name": "MCP server",
-        "description": "Povežite se sa OmniRoute MCP serverom (110 alata, 3 transporta: SSE/stdio/HTTP). Obuhvata alate za rutiranje, keš, kompresiju, memoriju, veštine, provajdere i reviziju u okviru 33 obima ovlašćenja."
+        "description": "Повежите се на OmniRoute MCP сервер (129 алата, 3 транспорта: SSE/stdio/HTTP). Покрива рутирање, кеш, компресију, меморију, вештине, добављаче и алате за ревизију у 34 опсега дозвола."
       },
       "omni-agents-a2a": {
         "name": "Agenti i A2A protokol",
@@ -15730,9 +16121,21 @@
         "label": "Аутоматско чишћење batch и фајлова",
         "description": "Дозволите аутоматском процесу чишћења да обрише терминалне (завршене/неуспеле/отказане/истекле) Batch API послове старије од OMNIROUTE_BATCH_RETENTION_DAYS, заједно са њиховим цхецкпоинтовима по редовима, и да испразни BLOB садржај отпремљених фајлова који су прошли своју expires_at. Искључено по подразумеваном: свака постојећа инсталација задржава ове податке тачно као и раније док оператор не одлучи другачије. Руту за брисање коју покреће оператор, DELETE /api/v1/batches/delete-completed, то не утиче ни на који начин – она је одвојени, безусловни јавни API уговор."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Антигравитација OAuth PKCE",
+        "description": "Пошаљите изазов кода PKCE (С256) у Антигравити и аги претраживачу за пријаву и верификатор одговарајућег кода у захтеву за токен. Подразумевано искључено: пријављивање не шаље никакав изазов нити верификатор, баш као раније, јер је раније пријављивање које је комбиновало PKCE са опенид опсегом зауставило Google екран сагласности за десктоп клијента. Укључите га да испробате PKCE са тренутним опсегом; ако се екран сагласности заустави, поново га искључите."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity изнајмљивање налога",
         "description": "Резервишите одабрани Antigravity налог за животни циклус стримовања захтева који га је изабрао, тако да паралелни поновни покушај или пренос веродајних података не могу поново изабрати налог који је већ закључан за стрим у току. Резервација је обухваћена (веза, позива горњи модел), тако да један налог може и даље да служи два различита модела одједном. Када је сваки способан налог већ изнајмљен за тај модел, захтев враћа структурирано 503 POOL_BUSY са ограниченим Retry-After уместо да се нагомилава на заузетом налогу. Искључено по подразумеваном: избор налога остаје тачно као и раније, и не узима се ниједна резервација."
+      },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Упозорење о породичним квотама за антигравитацију",
+        "description": "Ограничите аутоматско изузимање Антигравити налога на квоту захтеваног модела. Породична сесија и недељни укупни износи постају саветодавни, а одговори на претходним 429 и даље изазивају хлађење. Подразумевано искључено. Када је онемогућено, исцрпљени породични прозор може да искључи налог."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "Прелазак на грешку налога за антигравитациони капацитет",
+        "description": "Када Google одговори на захтев Антигравити са 503 MODEL_CAPACITY_EXHAUSTED и други одговарајући Антигравити налог би то могао да прихвати, преместите захтев на тај налог одједном уместо да чекате одлагање поновног покушаја Google на истом налогу. Подразумевано искључено: захтев чека и покушава поново на истом налогу, као и раније."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Аутоматско чишћење застаралих Combo корака",
@@ -15744,7 +16147,7 @@
       },
       "KIRO_TOOL_CALL_REPAIR_ENABLED": {
         "label": "Поправка позива алата Kiro",
-        "description": "Када стриминг Kiro одговор генерише неисправан tool_call омотач (недостаје input.name или input.arguments) пре било каквог видљивог излаза, потисни га и поново пошаљи захтев једном са корективном инструкцијом, уместо да окончаш туру са invalid_kiro_tool_call. Поновљено слање кошта један додатни Kiro захтев; друго неуспешно понављање окончава туру са kiro_tool_call_repair_retry_failed. Укључено по подразумеваном. Поставите на false да бисте окончили туру код првог неисправног омотача."
+        "description": "Поправите неисправан Kiro tool_call (недостаје input.name или input.arguments): потисните га и поново пошаљите захтев једном са корективном инструкцијом уместо да завршите окрет са invalid_kiro_tool_call. Стреам одговор се поправља само пре него што било који текст, образложење или позив алата стигну до клијента. Одговор без стримовања задржава сваки покушај у целини, тако да се поправља чак и након текста. Поновни покушај кошта један додатни Kiro захтев; други неуспех завршава окрет са kiro_tool_call_repair_retry_failed. Подразумевано укључено. Подесите на false да не бисте упалили први неисправан омотач."
       },
       "MODELS_DEV_EFFORT_TIERS_ENABLED": {
         "label": "models.dev нивои напора",
@@ -15769,6 +16172,10 @@
       "CATALOG_MIRROR_REFINEMENTS_ENABLED": {
         "label": "Унапређења огледала каталога",
         "description": "Унапредите откривање claude/ и огледала функционалних gateway-ја на /v1/models. Подразумевано искључено: оба пролаза огледала раде тачно као пре. Укључено: огледала за откривање claude/ такође покривају наведене варијанте напора размишљања (-low/-medium/-high/-xhigh), прескачу уграђене auto/* ID-ове које путања захтева не може материјализовати и прескачу већ наведен алијас; огледала функционалних gateway-ја прескачу комбинације и ID-ове синтезоване од стране OmniRoute-а (claude/, no-think/), узимају власника из owned_by, никада не користе власника као свој gateway, прескачу gateway-је онемогућене у blockedProviders и моделе ван ауторитативног живог каталога gateway-ја."
+      },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax М3.1 Фласх Форцед Адаптиве Тхинкинг",
+        "description": "За захтеве MiniMax-M3.1-Фласх, примените само адаптивно размишљање модела: испустите тхинкинг.типе „дисаблед“ тако да се примењује адаптивна подразумевана вредност модела, препишите „енаблед“ у „адаптиве“, избаците будгет_токенс и мак_токенс из размишљања и повећајте аргументинг_еффорт ноне, искључено или минимално на ниско. Захтев затим производи образложење чак и када клијент није тражио ништа, што додаје излазне токене, кашњење и цену. Подразумевано искључено: захтев стиже до MiniMax са размишљањем и резоновањем које је клијент послао (ултра је и даље стегнута на максимум у сваком случају)."
       },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Здравље проксија: Одбијање ресетује низ неуспеха",
@@ -15802,9 +16209,45 @@
         "label": "Auto-Combo: Keyless транспорт gate",
         "description": "Искључи keyless (без-auth) провидере чији транспорт захтева локални browser (browserBacked) или локално инсталирану CLI (isLocalCli) из auto/* кандидате, како заглављани члан не би задржао auto захтев до краја per-target тимаоута (#17036). Искључено по подразумеваном: сваки без-auth provider са емулованим tool calling-ом остаје у поолу тачно као раније. Директни '<alias>'/'<model>' позиви раде у оба случаја."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Задржите упстреам-ресет блокаде након успеха",
+        "description": "Након успешног одговора на ћаскање, задржите закључавања модела чије је хлађење верификовано узводно ресетовање (Ретри-Афтер, Кс-РатеЛимит-Ресет или RetryInfo) до декларисаног тренутка, и пустите интерне сонде за тестирање уживо да обришу без закључавања нити да обележе квоту здравом. Подразумевано искључено: сваки успех брише закључавање модела и означава квоту здравом, као и раније."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Одговори: Неуспех доводи до краја са разлогом за прекид завршетка",
+        "description": "Завршите ток одговора са респонсе.фаилед (502 упстреам_абортед) када се узводно скретање заврши разлогом завршетка прекида као што је Гемини FINISH_REASON_UNSPECIFIED или OTHER, уместо одговора.довршено делимичним текстом (#22154). Клијент може поново да покуша те окрете. Подразумевано искључено: такви окрети се и даље завршавају као завршени, као и раније."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex сервера апликација ослобађа хлађење",
+        "description": "Нека потврђено враћање кредита за ресетовање Codex Апп Сервера очисти локално хлађење Codex квоте везе и закључавање модела породице квоте раније, када ново очитавање са истог демона и налога каже да је уобичајена употреба поново дозвољена. Искључено: приказ употребе и искоришћавање и даље раде, а хлађење истиче само од себе."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Гемини Веб строго везивање алата",
+        "description": "Прихватите позив Гемини Веб алата само као омотач алата на сопственој линији, изван блокова кода, који носи везивање тренутног окрета, именује тражени алат и са аргументима који пролазе декларисану JSON шему алата. Све остало се враћа као обичан текст. Искључено: користи се претходни анализатор позива алата. Исправке ИД позива и текста се примењују на било који начин."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Неуспели одговори исечени пре коначног кадра",
+        "description": "Третирајте SYNTX одговор који се завршава пре оквира усаге_финал или [DONE] као неуспешно читање узводно: захтев који није у стриму одговара 502, а захтев за ток грешака, тако да се прекинута веза може поново покушати или пасти на следећи комбиновани циљ (#22162). Подразумевано искључено: исечени одговор се враћа као готов одговор, као и раније."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Реасонинг Реасонинг Суммари Рецовери",
+        "description": "Резиме резоновања стримова који се први пут појављују у одговору терминала.завршен снимак зка OpenAI одговора, а на клијентима Цлауде формата задржавају образложење које стиже док су позиви алата отворени док се ти блокови алата не затворе. Подразумевано искључено: резоновање које се види само у респонсе.цомплетед се не стримује, а клијенти Цлаудеа добијају делте размишљања како стигну."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Антропска заглавља налога на порукама које се не стримују",
+        "description": "Такође проследите упстреам антхропиц-рателимит-* и антхропиц-организатион-ид заглавља на одговоре /в1/мессагес који се не стримују, под истим смерницама по кључу као и стриминг (проследи, аутоматски или стрип). Подразумевано искључено: одговори који се не емитују не садрже упстреам Антхропиц заглавља налога, као раније."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "Освежавање квоте АПИ-кључа и наслеђивање прага Kimi",
+        "description": "Освежите квоту у позадини за везе са АПИ кључем чији провајдер пријављује квоту, као што је кими-цодинг-апикеи, уместо да их избацује из кеша квота, и пустите кими-цодинг-апикеи да наследи прагове квоте за кими-кодирање по прозору (своји сопствени прагови побеђују). Подразумевано искључено: освежавају се само OAuth везе и кими-цодинг-апикеи користи само сопствене прагове."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline поново репродукција размишљања",
         "description": "За CodeBuddy CN моделе за размишљање (породице DeepSeek-V4 / Kimi-K2 које захтевају поновну репродукцију размишљања), свако поново репродуковано assistant reasoning_content убаци као видљив '<thought>' блок на почетку садржаја поруке, тако да преживи gateway који искључи reasoning_content поље (#13632). Подразумевано искључено: CodeBuddy CN захтеви се шаљу непромењени; сам reasoning_content поље се увек чува."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Антропски транспорт: Маркери брзог кеша",
+        "description": "Додајте маркере промпт-кеша (цацхе_цонтрол ефемерно, 5м, без ттл поља) захтевима који се шаљу З.аи Антхропиц крајњој тачки провајдера глм-а: последњи системски блок, последња алатка, претпоследње окретање корисника и последње окретање помоћника, највише четири. ZCode шаље исту врсту маркера тој крајњој тачки. Подразумевано искључено: сваки маркер се уклања из глм Антхропиц захтева, као и раније. Стопа погодака кеша на З.аи још није потврђена."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Сигурност пружалаца: Терминални заустав",
@@ -15816,7 +16259,7 @@
       },
       "CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY": {
         "label": "Врата креденцијала: Само дијагноза аутентификације",
-        "description": "Сузи combo ограничење креденцијала тако да кеширана неуспешна провјера креденцијала блокира конекцију само када њена дијагноза докаже лоше креденцијале (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required). Нелошиве неуспесе (истекло време, ограничења стопа, сметње, неподржане провере и неразврстане скенер грешке) тада се третирају као непознате, а конекција наставља да прима промет. Подразумевано искључено: било која кеширана грешка провере блокира конекцију за век трајања кеша (5 минута)."
+        "description": "Сузите комбиновану капију акредитива тако да кеширана неуспела сонда акредитива блокира везу само када њена дијагноза докаже лоше акредитиве (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required). Неуверљиви кварови (временска ограничења, ограничења брзине, застоји, неподржане пробе и неукуцане грешке планера) се тада третирају као непознате и веза наставља да прима саобраћај. Подразумевано укључено (#20256): подесите на false да бисте вратили строгу застарелу капију где било која кеширана грешка сонде блокира везу за кеш TTL (5 минута)."
       },
       "CONTENT_POLICY_REFUSAL_COMBO_STOP_ENABLED": {
         "label": "Combo: Заустави на одбијању политике садржаја",
@@ -15837,8 +16280,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "Освежи позадину каталога слика AI Хорде",
         "description": "Наведите моделе слика AI Хорде са последњег успешног снимка док се каталог освежава у позадини. AI Хорде модели слика су одсутни са листе док прво освежавање не успе. Подразумевано искључено."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Антигравитација CLI: Го crypto/tls HTTP/1.1 Транспорт",
+        "description": "Усмерите одлазне захтеве Антигравити CLI преко опционе Го HTTP/1.1 приколице. Приколица мора бити доступна при покретању. Стандардно преузимање се користи када је приколица недоступна или је поновни покушај безбедан. Подразумевано искључено."
       }
-    }
+    },
+    "envOnlyHint": "Читајте из окружења за примену. Контролна табла то не може променити."
   },
   "combo": {
     "sort": {
@@ -15930,6 +16378,7 @@
       "trackMetrics": "Пратите метрику",
       "reasoningTokenBufferEnabled": "Бафер токена за образложење",
       "outputLimitAdvisory": "Ограничење излаза је саветодавно",
+      "demoteZeroOutputHeadroom": "Прво испробајте моделе са више излазног простора",
       "reasoningTransportFallback": "Замена за транспорт",
       "compressionMode": "Режим компресије",
       "comboCooldownWaitEnabled": "Сачекајте хлађење",
@@ -16109,18 +16558,18 @@
       "bigNote": "* Збир сваког реда у каталогу, укључујући завршене понуде, начин на који се рачунају бесплатни каталози. Рачунајући сваку заједничку квоту једном, један налог по провајдеру данас достиже око {real} месечно.",
       "realOnly": "{real} бесплатни токени / месец, свака дељена квота се рачуна једном",
       "howWeCount": "Како рачунамо →",
-      "freeHere": "Овде је све бесплатно. Нема паивалл-а.",
-      "priceCompare": "Други каталози наплаћују од US$ {yearly} годишње до US$ {lifetime} за доживотни приступ живим подацима. Овде је све бесплатно.",
+      "freeHere": "Овде је све бесплатно. Каталог уживо тражи једну GitHub звездицу.",
+      "priceCompare": "Други каталози наплаћују од US$ {yearly} годишње до US$ {lifetime} за доживотни приступ живим подацима. Овде кошта једна GitHub звезда.",
       "priceCheckedOn": "Цене проверене на {date}.",
-      "starInvite": "Свиђа ти се? Звезда нас на GitHub",
+      "starInvite": "Откључајте помоћу GitHub",
       "growth": "Нове бесплатне понуде и промоције се додају сваке недеље. Гледајте како прави број расте на Радару.",
       "socialGated": "+{tokens}/мо више иза телефона, Telegram или Discord регистрација, не рачуна се горе",
       "methodTitle": "Како рачунамо",
       "methodReal": "Периодични додаци са сопствене странице са ценама сваког провајдера. Без картице, депозита или ID чека, и без временски ограничених промоција.",
       "methodLive": "{tokens} само за каталог уживо, са сваким наведеним редом модела који се рачуна засебно",
       "methodRetiredShare": "{share} од веће цифре потиче од понуда које су истекле у последњих 12 месеци",
-      "bannerTitle": "Одржавајте ову страницу ажурном. Бесплатно, потписано и само за читање.",
-      "bannerBody": "OmniRoute Радар преузима потписани бесплатни каталог отприлике једном дневно. Не шаље се ништа о вама, вашим кључевима или вашем саобраћају.",
+      "bannerTitle": "Одржавајте ову страницу ажурном са потписаним Радар каталогом.",
+      "bannerBody": "Каталог уживо тражи једну GitHub звездицу. Ваша инсталација проверава да ли има потписаних ажурирања отприлике једном дневно. Радар прима ваш GitHub токен да верификује вашу звездицу и пропусницу која садржи вашег GitHub корисника ID и корисничко име са сваком заштићеном синхронизацијом.",
       "bannerAccept": "Нека буде ажурирано",
       "bannerDecline": "Не сада",
       "bannerFooter": "Ово можете да искључите било када у подешавањима радара.",
@@ -16428,14 +16877,14 @@
     "feedVersion": "Верзија фида",
     "feedFetched": "Последње преузимање",
     "activateTitle": "Активирајте Radar",
-    "activateDescription": "Radar преузима потписани каталог бесплатних нивоа, понуде и Intel податке отприлике једном дневно, а линкове за препоруке сваких неколико сати. Бесплатан је за све и не шаље ништа о вама, вашим кључевима или вашем саобраћају.",
+    "activateDescription": "Радар каталог уживо и клуб понуда су бесплатни. Заузврат, тражимо звезду на GitHub. Радар проверава да ли има потписаних каталога, понуда и Интелових ажурирања отприлике једном дневно и проверава линкове за препоруке сваких неколико сати.",
     "accessScaleTitle": "Шта вам Radar пружа",
-    "accessScaleIntro": "Radar не упућује мрежне позиве док га не укључите. Након тога, свака инсталација добија исте податке.",
-    "accessEveryoneRule": "Сви добијају уживо потписани каталог, понуде и Интел. Без кључа, без плаћеног нивоа, без кашњења.",
+    "accessScaleIntro": "Радар не обавља мрежне позиве док га не укључите. GitHub звезда откључава ажурирања уживо. Каталог који је испоручен са вашим издањем остаје доступан.",
+    "accessEveryoneRule": "GitHub звезда откључава потписани каталог уживо, промоције, понуде и Интел. Нема накнаде или периода чекања. Референтне везе остају отворене.",
     "accessOffersRule": "Свака понуда се ручно проверава пре објављивања. Понуде нестају када истекну.",
     "privacyTitle": "Шта Radar размењује",
     "privacyDownloadsRule": "Преузима: потписане датотеке каталога, препорука, понуда и Intel података. Ваша инсталација проверава сваки потпис пре њиховог коришћења.",
-    "privacySendsRule": "Шаље: обичан HTTPS захтев, без кључа, налога или идентификатора.",
+    "privacySendsRule": "Radar прима ваш GitHub токен када потврди вашу звездицу. Уз сваку заштићену синхронизацију, такође добија приступну пропусницу која садржи вашег GitHub корисника ID и корисничко име. GitHub пријављивање не захтева никакве дозволе. Radar не чува токен на својим серверима. Radar не чува приступну пропусницу на својим серверима.",
     "privacyNeverRule": "Никада се не прикупљају — упити, одговори, разговори, акредитиви провајдера, саобраћај модела, време непрекидног рада, кашњење и локална конфигурација провајдера никада се не шаљу систему Radar.",
     "activateButton": "Одржавајте каталог ажурним",
     "activating": "Активирање...",
@@ -16483,15 +16932,15 @@
     "intel": "Увиди"
   },
   "starInvite": {
-    "title": "Овде је све бесплатно. Нема паивалл-а.",
-    "body": "Ако вам OmniRoute штеди време или новац, звездица на GitHub помаже другим људима да је пронађу.",
-    "button": "Свиђа ти се? Звезда нас на GitHub",
+    "title": "Откључајте каталог уживо са GitHub звездом",
+    "body": "Радар каталог уживо и клуб понуда су бесплатни. Заузврат, тражимо звезду на GitHub. Не тражимо никакве дозволе и не чувамо ни токен ни пропусницу на нашим серверима.",
+    "button": "Откључајте помоћу GitHub",
     "reportChange": "Пронашли сте бесплатни ниво који се променио? Реци нам",
     "dismiss": "Одбаци"
   },
   "starUnlock": {
     "title": "Откључајте каталог уживо са GitHub звездом",
-    "body": "Радар каталог уживо и клуб понуда су бесплатни. Тражимо једно заузврат: звезда на GitHub. Не тражимо никакве дозволе и ништа не чувамо на нашим серверима.",
+    "body": "Радар каталог уживо и клуб понуда су бесплатни. Заузврат, тражимо звезду на GitHub. Не тражимо никакве дозволе и не чувамо ни токен ни пропусницу на нашим серверима.",
     "button": "Откључајте помоћу GitHub",
     "announced": "Од {date}, ажурирања радара уживо ће тражити GitHub звезду. Откључајте сада да бисте их задржали.",
     "deviceCode": "Унесите овај код на GitHub:",
@@ -17069,7 +17518,9 @@
     "headersAfter": "Zaglavlja nakon",
     "firstChunkAfter": "Prvi deo nakon",
     "servedBy": "Poslužuje",
-    "correlationId": "ID korelacije"
+    "correlationId": "ID korelacije",
+    "attemptNumber": "Покушај",
+    "attemptIssue": "{issue, select, served {служио} abandoned {напуштени} other {—}}"
   },
   "requestTimeline": {
     "title": "Vremenska linija zahteva",
@@ -17170,6 +17621,7 @@
     "voiceSpeaking": "говори…",
     "sttFailed": "Транскрипција није успела (проверите STT модел/провајдера)",
     "ttsFailed": "Синтеза говора није успела (проверите TTS модел/провајдера)",
+    "ttsModelRequired": "Да бисте чули одговоре, унесите TTS модел испод „Гласовни модели“. До тада, одговори остају у тексту.",
     "micDenied": "Микрофон није доступан или дозвола је одбијена"
   },
   "orchestration": {

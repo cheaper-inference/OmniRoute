@@ -22,14 +22,13 @@ OmniRoute **sujungia** sukonfigūruotus ryšius į vieną galinį tašką. Vis t
 
 Šie paslaugų teikėjai turi pasikartojantį, berakčių arba neapribotą laisvos prieigos kelią patikrintame kataloge. „Neuždengta“ reiškia, kad nepaskelbta žetonų riba; kurso, lygiagretumo, paskyros, regiono ir politikos apribojimai vis tiek gali būti taikomi:
 
-| Teikėjas          | Modeliai                                                                                                   | Kvota                                                                                                                               | Kaip prisijungti                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ir kt.                                                         | Audituotame kataloge apskaičiuota, kad bendras mėnesinis fondas yra 25 tūkst                                                        | OAuth/account srautas; ToS pažymėtas `avoid` kataloge                                      |
-| **Apdulkinimai**  | Dabartinis berakčių modelių komplektas; kai kurių buvusių modelių gamyba nutraukta arba jiems reikia rakto | Be rakto; nėra paskelbto žetonų dangtelio                                                                                           | Berakčių modelių teikėjo kredencialų nėra                                                  |
-| **Rąstai**        | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 ir kt.                                         | Nemokamas API raktas (be tarifo limitų, be kortelės);** kiekviena užklausa registruojama** tyrimams (atsisakyti logfare.ai/consent) | Momentinis raktas logfare.ai/register; ToS/privacy ir logfare.ai/tos ir logfare.ai/privacy |
-| **Cloudflare AI** | Darbininkų AI katalogas                                                                                    | Audituotas telkinio įvertinimas ~ 23M tokens/month iš paskelbtų naudojimo vienetų (katalogas tikrintas 2026-11-23)                  | Cloudflare paskyra ir API kredencialai                                                     |
-| **Gemini**        | Gemini Flash šeima                                                                                         | Kintamos project/model normos ribos; antraštėje nėra fiksuotos mėnesinės žetonų dotacijos                                           | Google AI Studio API raktas; patikrinti projekto aktyvumo ribas                            |
-| **Groq**          | Llama, GPT-OSS ir Qwen modeliai                                                                            | Audituotas baseino įvertinimas ~ 24M tokens/month (4 modelio dangteliai, katalogas patikrintas 2026-11-23)                          | Groq API raktas; taikomi tarifų limitai                                                    |
+| Teikėjas          | Modeliai                                                                                                   | Kvota                                                                                                              | Kaip prisijungti                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ir kt.                                                         | Audituotame kataloge apskaičiuota, kad bendras mėnesinis fondas yra 25 tūkst                                       | OAuth/account srautas; ToS pažymėtas `avoid` kataloge           |
+| **Apdulkinimai**  | Dabartinis berakčių modelių komplektas; kai kurių buvusių modelių gamyba nutraukta arba jiems reikia rakto | Be rakto; nėra paskelbto žetonų dangtelio                                                                          | Berakčių modelių teikėjo kredencialų nėra                       |
+| **Cloudflare AI** | Darbininkų AI katalogas                                                                                    | Audituotas telkinio įvertinimas ~ 23M tokens/month iš paskelbtų naudojimo vienetų (katalogas tikrintas 2026-11-23) | Cloudflare paskyra ir API kredencialai                          |
+| **Gemini**        | Gemini Flash šeima                                                                                         | Kintamos project/model normos ribos; antraštėje nėra fiksuotos mėnesinės žetonų dotacijos                          | Google AI Studio API raktas; patikrinti projekto aktyvumo ribas |
+| **Groq**          | Llama, GPT-OSS ir Qwen modeliai                                                                            | Audituotas baseino įvertinimas ~ 24M tokens/month (4 modelio dangteliai, katalogas patikrintas 2026-11-23)         | Groq API raktas; taikomi tarifų limitai                         |
 
 ### Registracijos dotacijos ir konkretūs teikėjo kreditai
 
@@ -107,28 +106,6 @@ Prijunkite kelis teikėjus, kurių sąlygos ir privatumo modelis atitinka jūsų
 
 ---
 
-## Iš dsh „Mūsų nemokamas modelis“
-
-[dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) papildinys, skirtas dsh agento prieglobai, pasiekia du prieš srovę. OmniRoute jau turi tiekėją kiekvienam, bet tik vienas iš jų yra laisvas kelias OmniRoute:
-
-| Įskiepio juosta | Prieš srovę                                | OmniRoute teikėjas          | Nemokamas OmniRoute? | Kaip prisijungti                                                                             |
-| --------------- | ------------------------------------------ | --------------------------- | -------------------- | -------------------------------------------------------------------------------------------- |
-| Kilo kanalas    | Kilo AI vartai (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Taip                 | API klavišas neprivalomas: palikite jį tuščią, kad galėtumėte naudotis laisvu šliuzo baseinu |
-| Laisva juosta   | OpenCode Zen (`opencode.ai`)               | `opencode-zen`              | Nr                   | Jūsų nuosavas OpenCode API raktas iš [opencode.ai/zen](https://opencode.ai/zen)              |
-
-**Kilo.** Nemokamą telkinį vadinkite `kilo-gateway/<model>` arba `kg/<model>`, pavyzdžiui, `kg/kilo-auto/free` (nemokamas „Kilo“ automatinis maršruto parinktuvas) arba vienu iš šliuzo `:free` modelių. Laisvas rinkinys sukasi; `kilo-gateway` praeina per modelio ID, kurių nėra OmniRoute integruotame sąraše, todėl šiandien šliuzo sąrašuose esantis modelis gali būti iškviestas prieš įtraukiant jį į katalogą. „Kilo“ nemokamose modelių kortelėse rašoma, kad raginimus gali užregistruoti tiekėjas, kuris gali būti naudojamas savo paslaugoms tobulinti, todėl neskelbkite slaptų duomenų.
-
-**OpenCode.** Papildinio nemokama juosta yra OpenCode pasiūlymas be raktų. OmniRoute neteikia šio pasiūlymo kaip nemokamos prieigos:
-
-- OmniRoute berakčių OpenCode paslaugų teikėjas buvo pašalintas OpenCode operatoriaus prašymu (žr. [Pašalinti teikėjai](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode[galutinio taško dokumentacija](https://opencode.ai/v2/docs/console/models/#endpoints) susieja nemokamus pokalbių pasiūlymus su paties OpenCode klientu, todėl OmniRoute jų neskaičiuoja ir neskiria nemokamiems.
-
-Modelių ID, kuriuos rodo papildinys, pvz. `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` ir `nemotron-3.5-lightning-free`, yra `opencode-zen` kataloge. Prijunkite `opencode-zen` su savo OpenCode raktu, kad galėtumėte juos naudoti pagal savo OpenCode paskyros sąlygas.
-
-**Papildinio vietinis prievadas.** Papildinys gali atskleisti savo modelius vietiniame su OpenAI suderinamame prievade (numatytasis `18899`). Bet kuris toks galutinis taškas gali būti pridėtas kaip [tinkintas su OpenAI suderinamas teikėjas](../guides/USER_GUIDE.md#custom-openai-compatible-providers), tačiau OmniRoute neįdiegė, nepaleidžia ir neatnaujina papildinio, o papildinys nusprendžia, kuris ankstesnis taškas aptarnauja kiekvieną užklausą. Pirmiau nurodyti OpenCode apribojimai taikomi OpenCode pasiūlymui, neatsižvelgiant į tai, kuris klientas siunčia užklausą.
-
----
-
 ## Kaip teisingai skaityti katalogą
 
 - `NOAUTH` reiškia, kad OmniRoute neprašo pateikti paslaugų teikėjo prisijungimo duomenų; tai
@@ -178,8 +155,8 @@ Dabartinis katalogas, kurio pasikartojimai yra panaikinti, šiuo metu praneša:
 
 | Metrika                                     |         Dabartinė audituota vertė | Interpretacija                                                                              |
 | ------------------------------------------- | --------------------------------: | ------------------------------------------------------------------------------------------- |
-| Pasikartojanti kiekybinė dotacija           | **~ 111m nemokamai tokens/month** | Bendri baseinai skaičiuojami vieną kartą; į sumos neįtraukiami neapriboti paslaugų teikėjai |
-| Pirmasis mėnuo su registracijos dotacijomis |     **~ 111M per pirmąjį mėnesį** | Iš viso pasikartojantys ir vienkartiniai bei pasikartojantys kreditai                       |
+| Pasikartojanti kiekybinė dotacija           | **~ 135M nemokamai tokens/month** | Bendri baseinai skaičiuojami vieną kartą; į sumos neįtraukiami neapriboti paslaugų teikėjai |
+| Pirmasis mėnuo su registracijos dotacijomis |     **~ 266M per pirmąjį mėnesį** | Iš viso pasikartojantys ir vienkartiniai bei pasikartojantys kreditai                       |
 
 Tai yra viso katalogo apskaičiavimai atskirose tinkamose sąskaitose, o ne OmniRoute teikiamas leidimas ar naujo įrenginio numatymas. Jūsų naudojamas pajėgumas priklauso nuo jūsų prijungtų paslaugų teikėjų ir jų dabartinių sąlygų. Reikšmės apskaičiuojamos pagal `open-sse/config/freeModelCatalog.ts`; Žr. [nemokamų pakopų nuorodą,](../reference/FREE_TIERS.md) kad sužinotumėte apie baseino dubliavimo panaikinimą, ToS vėliavėles, nutrauktus įrašus ir prisiregistravimo kredito metodiką.
 

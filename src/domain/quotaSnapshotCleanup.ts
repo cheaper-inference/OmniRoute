@@ -9,6 +9,7 @@
  * its throttle forward on success, so the next tick tries again.
  */
 
+import { getPersistedQuotaSnapshotRetentionDays } from "@/lib/db/databaseSettings";
 import { cleanupOldSnapshots } from "@/lib/db/quotaSnapshots";
 import { isWriteLockError } from "@/lib/usage/usageWriteRetry";
 
@@ -16,20 +17,33 @@ import { isWriteLockError } from "@/lib/usage/usageWriteRetry";
 export const SNAPSHOT_CLEANUP_BACKOFF_MS = [250, 1000] as const;
 
 type CleanupDeps = {
-  cleanup?: () => number;
+  cleanup?: () => number | Promise<number>;
   sleep?: (ms: number) => Promise<void>;
 };
 
 const defaultSleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms).unref?.());
 
+/**
+ * Only a saved quota retention replaces the sweep's built-in 90-day cutoff.
+ */
+function cleanupWithConfiguredRetention(): Promise<number> {
+  let retentionDays: number | undefined;
+  try {
+    retentionDays = getPersistedQuotaSnapshotRetentionDays() ?? undefined;
+  } catch {
+    retentionDays = undefined;
+  }
+  return cleanupOldSnapshots(retentionDays);
+}
+
 /** Returns false when the cleanup still failed after the last attempt. Never throws. */
 export async function runQuotaSnapshotCleanup(deps: CleanupDeps = {}): Promise<boolean> {
-  const cleanup = deps.cleanup ?? cleanupOldSnapshots;
+  const cleanup = deps.cleanup ?? cleanupWithConfiguredRetention;
   const sleep = deps.sleep ?? defaultSleep;
   for (let attempt = 0; ; attempt++) {
     try {
-      cleanup();
+      await cleanup();
       return true;
     } catch (error) {
       const delay = SNAPSHOT_CLEANUP_BACKOFF_MS[attempt];

@@ -29,6 +29,7 @@ export function createChatStreamController<TScope>({
   model,
   connectionId,
   pendingRequestId,
+  finalizePendingRow,
   clientResponseFormat,
   clientAbortSignal,
   allowCompletedToolHandoffGrace,
@@ -45,6 +46,7 @@ export function createChatStreamController<TScope>({
   model: string;
   connectionId: string | null | undefined;
   pendingRequestId: string;
+  finalizePendingRow: () => void;
   clientResponseFormat: string | null | undefined;
   clientAbortSignal: AbortSignal | null | undefined;
   allowCompletedToolHandoffGrace: boolean;
@@ -75,6 +77,7 @@ export function createChatStreamController<TScope>({
     model,
     connectionId: pendingScope.connectionId ?? connectionId,
     pendingRequestId: pendingScope.owner ?? pendingRequestId,
+    finalizePendingRow,
     clientResponseFormat,
     clientAbortSignal,
     allowCompletedToolHandoffGrace,

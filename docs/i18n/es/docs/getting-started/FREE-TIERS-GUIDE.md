@@ -22,14 +22,13 @@ OmniRoute **agrega** las conexiones configuradas en un único endpoint. Aun así
 
 Estos proveedores tienen una ruta de acceso gratuito recurrente, sin llave o sin límites en el catálogo auditado. "Sin límite" significa que no hay límite de token publicado; Aún se pueden aplicar límites de tasa, simultaneidad, cuenta, región y póliza:
 
-| Proveedor              | Modelos                                                                                                   | Cuota                                                                                                                                                       | Cómo conectarse                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **Kiro AI**            | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 y otros                                                       | El catálogo auditado estima un fondo mensual compartido de 25.000 tokens                                                                                    | flujo OAuth/account ; ToS marcó `avoid` en el catálogo                                       |
-| **Polinizaciones**     | Conjunto de modelos actuales sin llave; algunos modelos anteriores están descontinuados o requieren llave | Sin claves; sin límite de token publicado                                                                                                                   | Sin credencial de proveedor para los modelos sin llave                                       |
-| **Tarifa de registro** | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 y más                                         | Clave API gratuita (sin límites de tarifas, sin tarjeta);** cada solicitud se registra** para investigación (optar por no participar en logfare.ai/consent) | Clave instantánea en logfare.ai/register; ToS/privacy en logfare.ai/tos y logfare.ai/privacy |
-| **Cloudflare AI**      | Catálogo de trabajadores AI.                                                                              | El grupo auditado estima ~ 23 millones tokens/month a partir de unidades de uso publicadas (catálogo auditado el 23 de noviembre de 2026)                   | cuenta Cloudflare y credenciales API                                                         |
-| **Gemini**             | familia flash Gemini                                                                                      | Límites de tasa project/model variables; no se incluye ninguna subvención simbólica mensual fija en el título                                               | clave Google AI Studio API ; comprobar los límites activos del proyecto                      |
-| **Groq**               | Modelos Llama, GPT-OSS y Qwen                                                                             | Estimaciones del grupo auditado ~ 24 millones tokens/month (4 límites por modelo, catálogo auditado el 23 de noviembre de 2026)                             | clave Groq API se aplican límites de tarifa                                                  |
+| Proveedor          | Modelos                                                                                                   | Cuota                                                                                                                                     | Cómo conectarse                                                         |
+| ------------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Kiro AI**        | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 y otros                                                       | El catálogo auditado estima un fondo mensual compartido de 25.000 tokens                                                                  | flujo OAuth/account ; ToS marcó `avoid` en el catálogo                  |
+| **Polinizaciones** | Conjunto de modelos actuales sin llave; algunos modelos anteriores están descontinuados o requieren llave | Sin claves; sin límite de token publicado                                                                                                 | Sin credencial de proveedor para los modelos sin llave                  |
+| **Cloudflare AI**  | Catálogo de trabajadores AI.                                                                              | El grupo auditado estima ~ 23 millones tokens/month a partir de unidades de uso publicadas (catálogo auditado el 23 de noviembre de 2026) | cuenta Cloudflare y credenciales API                                    |
+| **Gemini**         | familia flash Gemini                                                                                      | Límites de tasa project/model variables; no se incluye ninguna subvención simbólica mensual fija en el título                             | clave Google AI Studio API ; comprobar los límites activos del proyecto |
+| **Groq**           | Modelos Llama, GPT-OSS y Qwen                                                                             | Estimaciones del grupo auditado ~ 24 millones tokens/month (4 límites por modelo, catálogo auditado el 23 de noviembre de 2026)           | clave Groq API se aplican límites de tarifas                            |
 
 ### Subvenciones de inscripción y créditos específicos de proveedores
 
@@ -107,28 +106,6 @@ Conecte varios proveedores cuyos términos y modelo de privacidad se ajusten a s
 
 ---
 
-## Procedente de dsh "Nuestro modelo gratuito"
-
-El complemento [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) para el host del agente dsh llega a dos canales ascendentes. OmniRoute ya tiene un proveedor para cada uno, pero sólo uno de ellos es una ruta libre en OmniRoute:
-
-| Carril de complementos | Río arriba                                           | proveedor OmniRoute         | Gratis en OmniRoute? | Cómo conectarse                                                                     |
-| ---------------------- | ---------------------------------------------------- | --------------------------- | -------------------- | ----------------------------------------------------------------------------------- |
-| canal kilo             | Puerta de enlace kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Sí                   | Clave API opcional: déjela vacía para usar el grupo gratuito de la puerta de enlace |
-| carril libre           | OpenCode Zen (`opencode.ai`)                         | `opencode-zen`              | No                   | Tu propia clave OpenCode API de [opencode.ai/zen](https://opencode.ai/zen)          |
-
-**Kilo.** Llame al grupo gratuito como `kilo-gateway/<model>` o `kg/<model>`, por ejemplo `kg/kilo-auto/free` (el enrutador automático gratuito de Kilo) o uno de los modelos `:free` de la puerta de enlace. El conjunto gratuito gira; `kilo-gateway` pasa a través de identificadores de modelo que no están en la lista integrada de OmniRoute, por lo que se puede llamar a un modelo que la puerta de enlace enumera hoy antes de que el catálogo lo incluya. Las tarjetas modelo gratuitas de Kilo dicen que el proveedor inicial puede registrar las indicaciones y utilizarlas para mejorar sus servicios, por lo que no envíe datos confidenciales.
-
-**OpenCode.** El carril gratuito del complemento es la oferta sin clave de OpenCode. OmniRoute no ofrece esa oferta como acceso gratuito:
-
-- El proveedor OpenCode sin llave de OmniRoute se eliminó a petición del operador de OpenCode(consulte [Proveedores eliminados](../reference/REMOVED_PROVIDERS.md) ).
-- [La documentación del punto final](https://opencode.ai/v2/docs/console/models/#endpoints) de OpenCode vincula sus ofertas de chat gratuito con el propio cliente de OpenCode, por lo que OmniRoute no las cuenta ni las identifica como gratuitas.
-
-Los identificadores de modelo que muestra el complemento, como `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` y `nemotron-3.5-lightning-free`, se encuentran en el catálogo `opencode-zen`. Conecte `opencode-zen` con su propia clave OpenCode para usarlas según los términos de su cuenta OpenCode.
-
-**El puerto local del complemento.** El complemento puede exponer sus modelos en un puerto local compatible con OpenAI ( `18899` predeterminado). Cualquier punto final de este tipo se puede agregar como un [proveedor personalizado compatible con OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), pero OmniRoute no instala, inicia ni actualiza el complemento, y el complemento decide qué flujo ascendente atiende cada solicitud. Las restricciones OpenCode anteriores se aplican a la oferta de OpenCode independientemente del cliente que envíe la solicitud.
-
----
-
 ## Leer el catálogo correctamente
 
 - `NOAUTH` significa que OmniRoute no solicita una credencial del proveedor; no
@@ -178,8 +155,8 @@ El catálogo activo y deduplicado del grupo informa actualmente:
 
 | Métrico                                 |          Valor auditado actual | Interpretación                                                                             |
 | --------------------------------------- | -----------------------------: | ------------------------------------------------------------------------------------------ |
-| Subvención cuantificada recurrente      | **~ 111M tokens/month gratis** | Los grupos compartidos se cuentan una vez; excluye a los proveedores sin límite de la suma |
-| Primer mes con subvenciones de registro |    **~ 111M en tu primer mes** | Total recurrente más créditos únicos y recurrentes                                         |
+| Subvención cuantificada recurrente      | **~ 135M tokens/month gratis** | Los grupos compartidos se cuentan una vez; excluye a los proveedores sin límite de la suma |
+| Primer mes con subvenciones de registro |    **~ 266M en tu primer mes** | Total recurrente más créditos únicos y recurrentes                                         |
 
 Estas son estimaciones de todo el catálogo para cuentas elegibles separadas, no una asignación proporcionada por OmniRoute ni una predicción para una instalación nueva. Su capacidad utilizable depende de los proveedores que conecte y sus condiciones actuales. Los valores se calculan a partir de `open-sse/config/freeModelCatalog.ts`; consulte la [Referencia de niveles gratuitos](../reference/FREE_TIERS.md) para obtener información sobre la deduplicación de grupos, indicadores ToS, entradas discontinuadas y metodología de crédito de registro.
 

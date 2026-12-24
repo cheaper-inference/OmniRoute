@@ -57,4 +57,23 @@ export function HiddenComboStepBadge({
   return <HiddenModelBadge label={label} />;
 }
 
+export function BatchOnlyComboStepBadge({
+  entry,
+  batchOnlyModels,
+  label,
+  hint,
+}: {
+  entry: unknown;
+  batchOnlyModels: Set<string>;
+  label: string;
+  hint: string;
+}) {
+  if (!isHiddenComboStep(entry, batchOnlyModels)) return null;
+  return (
+    <Badge variant="warning" size="sm" icon="schedule" title={hint} className="shrink-0">
+      {label}
+    </Badge>
+  );
+}
+
 export { buildHiddenModelSet };

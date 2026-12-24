@@ -72,7 +72,7 @@ test("Antigravity shared catalog advertises all Neon tiers with tools and vision
     assert.equal(m.toolCalling, true);
     assert.equal(m.supportsVision, true);
     assert.equal(m.supportsReasoning, true);
-    assert.equal(m.maxOutputTokens, 65535);
+    assert.equal(m.maxOutputTokens, 262144);
     assert.equal(m.contextLength, 1048576);
   }
 });
@@ -106,8 +106,8 @@ test("Neon tiers bill against the Gemini quota family, not Argon (#20857)", () =
   }
 });
 
-test("Antigravity executor caps Neon tiers at the declared 65535, not the 16384 fallback", async () => {
+test("Antigravity executor caps Neon tiers at the declared 262144, not the 16384 fallback", async () => {
   const { resolveAntigravityOutputCap } =
     await import("../../open-sse/executors/antigravityOutputCap.ts");
-  for (const id of TIERS) assert.equal(resolveAntigravityOutputCap(id), 65535, id);
+  for (const id of TIERS) assert.equal(resolveAntigravityOutputCap(id), 262144, id);
 });

@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { useDecollidedMigrationsDir } from "./helpers/decollidedMigrationsDir.ts";
+import { openDirectoryHandlesUnder } from "./helpers/openDirectoryHandles.ts";
 
 useDecollidedMigrationsDir();
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-call-log-files-"));
@@ -20,6 +21,7 @@ process.env.CALL_LOG_MAX_ENTRIES = "2";
 const core = await import("../../src/lib/db/core.ts");
 const { rotateCallLogs, cleanupOverflowCallLogFiles, cleanupOrphanCallLogFiles } =
   await import("../../src/lib/usage/callLogs.ts");
+const { closeOrphanScanCursor } = await import("../../src/lib/usage/callLogRotation.ts");
 const { getCallLogsDir, deleteCallArtifact } =
   await import("../../src/lib/usage/callLogArtifacts.ts");
 const CALL_LOGS_DIR = getCallLogsDir();
@@ -648,6 +650,84 @@ test("orphan traversal bounds every directory operation and resumes", () => {
   assert.equal(deleted, 10);
   assert.equal(fs.readdirSync(dayDir).filter((entry) => entry.endsWith(".json")).length, 0);
 });
+
+test("orphan traversal resumes a large day across bounded passes", () => {
+  const baseDir = path.join(TEST_DATA_DIR, "big-artifact-day");
+  const dayDir = path.join(baseDir, "2026-04-11");
+  fs.mkdirSync(dayDir, { recursive: true });
+  const old = new Date(Date.now() - 10 * 60_000);
+  for (let i = 0; i < 250; i++) {
+    const file = path.join(dayDir, `${String(i).padStart(4, "0")}.json`);
+    fs.writeFileSync(file, "{}");
+    fs.utimesSync(file, old, old);
+  }
+
+  const passDeletes: number[] = [];
+  for (let pass = 0; pass < 10; pass++) {
+    const deleted = cleanupOrphanCallLogFiles(baseDir, {
+      maxCandidates: 100,
+      maxScanEntries: 100,
+      minAgeMs: 0,
+    });
+    passDeletes.push(deleted);
+    if (deleted === 0) break;
+  }
+
+  // Every bounded pass continues where the previous one stopped, so nothing is skipped and
+  // nothing is rescanned.
+  for (const deleted of passDeletes.slice(0, -1)) {
+    assert.ok(deleted > 0 && deleted <= 100, `bounded pass deleted ${deleted}`);
+  }
+  assert.ok(passDeletes.length >= 3, `expected several passes, got ${passDeletes.join(",")}`);
+  assert.equal(
+    passDeletes.reduce((sum, deleted) => sum + deleted, 0),
+    250
+  );
+  // Deleting a day's last artifact also removes the now-empty day directory.
+  assert.equal(fs.existsSync(dayDir) ? fs.readdirSync(dayDir).length : 0, 0);
+});
+
+test(
+  "closing the orphan scan cursor releases its directory handles",
+  { skip: process.platform === "linux" ? false : "requires /proc/self/fd (Linux only)" },
+  () => {
+    const baseDir = path.join(TEST_DATA_DIR, "fd-release-artifacts");
+    const dayDir = path.join(baseDir, "2026-04-12");
+    fs.mkdirSync(dayDir, { recursive: true });
+    const old = new Date(Date.now() - 10 * 60_000);
+    for (let i = 0; i < 40; i++) {
+      const file = path.join(dayDir, `${String(i).padStart(4, "0")}.json`);
+      fs.writeFileSync(file, "{}");
+      fs.utimesSync(file, old, old);
+    }
+    assert.deepEqual(openDirectoryHandlesUnder(baseDir), []);
+
+    // A pass smaller than the day keeps the streaming cursor so the next pass resumes without
+    // rescanning: at most the base directory and the current day directory stay open.
+    const deleted = cleanupOrphanCallLogFiles(baseDir, {
+      maxCandidates: 10,
+      maxScanEntries: 10,
+      minAgeMs: 0,
+    });
+    assert.ok(deleted > 0 && deleted < 40, `expected a bounded pass, deleted ${deleted}`);
+    const held = openDirectoryHandlesUnder(baseDir);
+    assert.ok(held.length > 0 && held.length <= 2, `handles between passes: ${held.join(", ")}`);
+
+    // Shutdown closes the cursor: no call-log directory stays open after it.
+    closeOrphanScanCursor();
+    assert.deepEqual(openDirectoryHandlesUnder(baseDir), []);
+
+    // The next pass starts a new scan, and a drained cycle leaves nothing open either.
+    while (
+      cleanupOrphanCallLogFiles(baseDir, { maxCandidates: 100, maxScanEntries: 100, minAgeMs: 0 }) >
+      0
+    ) {
+      // Drain the cycle.
+    }
+    assert.deepEqual(openDirectoryHandlesUnder(baseDir), []);
+    assert.equal(fs.existsSync(dayDir) ? fs.readdirSync(dayDir).length : 0, 0);
+  }
+);
 
 test("hot rotation avoids full artifact listing and bounds stat calls", () => {
   assert.ok(CALL_LOGS_DIR);

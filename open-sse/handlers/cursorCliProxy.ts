@@ -13,10 +13,16 @@
  *      API key and hands back an OmniRoute-minted session JWT. The CLI reads
  *      `exp` from whatever JWT it receives and re-exchanges when the token is
  *      opaque or expired, so the minted token must be a real JWT with `exp`.
- *   2. Every other path verifies that JWT, resolves an active `cursor-api`
- *      connection (the crsr_ key is exchanged for a session token), swaps the
- *      Authorization header and streams the upstream reply back unchanged.
- *      Each hop is recorded in call_logs.
+ *   2. Every documented path (`/aiserver.v1.*`, `/agent.v1.*`, `/v1/traces`)
+ *      verifies that JWT, resolves an active `cursor-api` connection (the
+ *      crsr_ key is exchanged for a session token), swaps the Authorization
+ *      header and streams the upstream reply back unchanged. Any other path is
+ *      answered 404 and never reaches the upstream. Each hop is recorded in
+ *      call_logs.
+ *
+ * The connection comes from the caller key's `allowedConnections` scope, the
+ * same scope chat applies: a key limited to other connections is refused with
+ * a 403 instead of borrowing the stored account.
  */
 
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
@@ -25,6 +31,7 @@ import { getApiKeyById, getApiKeyMetadata, validateApiKey } from "@/lib/db/apiKe
 import { getProviderConnections } from "@/lib/db/providers";
 import { saveCallLog } from "@/lib/usage/callLogs";
 import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
+import { resolveKeyConnectionScope } from "@/sse/services/keyConnectionScope";
 import { HTTP_STATUS } from "../config/constants.ts";
 import {
   CURSOR_API_BASE_URL,
@@ -34,6 +41,7 @@ import {
   isCursorApiKey,
   resolveCursorBearerToken,
 } from "../services/cursorApiKeyAuth.ts";
+import { keyScopeBlockedResponse } from "../services/comboKeyScope.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 
 export const CURSOR_CLI_PROXY_PREFIX = "/api/cursor-cli";
@@ -43,6 +51,10 @@ export const CURSOR_CLI_SESSION_TTL_SECONDS = 60 * 60;
 export const CURSOR_CLI_REQUEST_TYPE = "cursor-cli";
 const ANONYMOUS_SUBJECT = "anonymous";
 const PROVIDER_ID = "cursor-api";
+
+// The paths the Cursor CLI uses (see the header comment). Anything else is not forwarded.
+const FORWARDED_PATH_PREFIXES = ["/aiserver.v1.", "/agent.v1."] as const;
+const FORWARDED_EXACT_PATHS = new Set(["/v1/traces"]);
 
 const REQUEST_HEADER_DENYLIST = new Set([
   "authorization",
@@ -99,13 +111,20 @@ export type CursorCliConnectionLike = {
   rateLimitedUntil?: unknown;
 };
 
+export type CursorCliKeyRow = {
+  isActive?: unknown;
+  revokedAt?: unknown;
+  allowedConnections?: unknown;
+  allowedQuotas?: unknown;
+};
+
 export type CursorCliProxyDeps = {
   fetchImpl: typeof fetch;
   now: () => number;
   getSecret: () => string | undefined;
   validateApiKey: (key: string) => Promise<boolean>;
   getApiKeyMetadata: (key: string) => Promise<{ id: string; name: string } | null>;
-  getApiKeyById: (id: string) => Promise<{ isActive?: unknown; revokedAt?: unknown } | null>;
+  getApiKeyById: (id: string) => Promise<CursorCliKeyRow | null>;
   requireApiKey: () => boolean;
   listCursorConnections: () => Promise<CursorCliConnectionLike[]>;
   resolveBearer: (credentials: {
@@ -162,6 +181,19 @@ function secretKey(secret: string): Uint8Array {
 
 export function normalizeCursorCliPath(segments: readonly string[]): string {
   return "/" + segments.map((segment) => encodeURIComponent(decodeURIComponent(segment))).join("/");
+}
+
+/**
+ * True for the documented paths only. An encoded slash or a `.`/`..` segment could make the
+ * upstream resolve a different path than the prefix that was checked here.
+ */
+function isForwardedPath(path: string): boolean {
+  if (/%2f|%5c/i.test(path)) return false;
+  if (path.split("/").some((segment) => segment === "." || segment === "..")) return false;
+  return (
+    FORWARDED_EXACT_PATHS.has(path) ||
+    FORWARDED_PATH_PREFIXES.some((prefix) => path.startsWith(prefix))
+  );
 }
 
 async function authenticateExchange(
@@ -222,15 +254,24 @@ async function verifyCursorCliSessionToken(
   };
 }
 
-async function isPrincipalStillValid(
-  principal: CursorCliPrincipal,
+/** The principal's key row while the session may still be used, else null (a keyless session gets an empty row). */
+async function loadActiveKey(
+  principal: CursorCliPrincipal | null,
   deps: CursorCliProxyDeps
-): Promise<boolean> {
-  if (!principal.apiKeyId) return !deps.requireApiKey();
+): Promise<CursorCliKeyRow | null> {
+  if (!principal) return null;
+  if (!principal.apiKeyId) return deps.requireApiKey() ? null : {};
   const row = await deps.getApiKeyById(principal.apiKeyId);
-  if (!row) return false;
-  if (row.isActive === false) return false;
-  return !(typeof row.revokedAt === "string" && row.revokedAt.trim() !== "");
+  if (!row) return null;
+  if (row.isActive === false) return null;
+  return typeof row.revokedAt === "string" && row.revokedAt.trim() !== "" ? null : row;
+}
+
+/** Chat's refusal for a key scope that hides the stored account, in this handler's Connect error shape. */
+async function connectScopeRefusal(refusal: Response): Promise<Response> {
+  const body = (await refusal.json().catch(() => null)) as { error?: { message?: string } } | null;
+  const code = refusal.status === HTTP_STATUS.FORBIDDEN ? "permission_denied" : "unavailable";
+  return connectError(refusal.status, code, body?.error?.message ?? "API key connection scope");
 }
 
 type ResolvedConnection = {
@@ -249,10 +290,30 @@ function isCoolingDown(connection: CursorCliConnectionLike, nowMs: number): bool
   return Number.isFinite(until) && until > nowMs;
 }
 
+/** The connections a key may use: all of them when the key has no connection list. */
+function filterByKeyScope(
+  connections: CursorCliConnectionLike[],
+  allowedConnections: string[] | null
+): CursorCliConnectionLike[] {
+  if (!allowedConnections) return connections;
+  return connections.filter((c) => typeof c.id === "string" && allowedConnections.includes(c.id));
+}
+
 async function resolveUpstreamConnection(
-  deps: CursorCliProxyDeps
+  deps: CursorCliProxyDeps,
+  allowedConnections: string[] | null
 ): Promise<ResolvedConnection | Response> {
-  const connections = (await deps.listCursorConnections())
+  const listed = await deps.listCursorConnections();
+  const inScope = filterByKeyScope(listed, allowedConnections);
+  if (listed.length > 0 && inScope.length === 0) {
+    return connectScopeRefusal(
+      keyScopeBlockedResponse(PROVIDER_ID, {
+        blockedByKeyPolicy: true,
+        blockedCount: listed.length,
+      })
+    );
+  }
+  const connections = inScope
     .filter((connection) => !isCoolingDown(connection, deps.now()))
     .sort((a, b) => connectionPriority(a) - connectionPriority(b));
   if (connections.length === 0) {
@@ -427,6 +488,39 @@ async function handleExchange(
   return jsonResponse(200, { accessToken: token, refreshToken: token });
 }
 
+function refuseUnforwardedPath(
+  request: Request,
+  path: string,
+  startedAt: number,
+  principal: CursorCliPrincipal,
+  deps: CursorCliProxyDeps
+): Response {
+  recordCall(deps, {
+    method: request.method,
+    path,
+    status: HTTP_STATUS.NOT_FOUND,
+    startedAt,
+    principal,
+    connectionId: null,
+    error: "Path is not forwarded",
+  });
+  return connectError(
+    HTTP_STATUS.NOT_FOUND,
+    "unimplemented",
+    "Path is not served by this endpoint"
+  );
+}
+
+/** Picks the upstream connection inside the calling key's connection scope (chat's scope, via the shared helper). */
+async function resolveKeyConnection(
+  key: CursorCliKeyRow,
+  deps: CursorCliProxyDeps
+): Promise<ResolvedConnection | Response> {
+  const scope = await resolveKeyConnectionScope(key);
+  if (scope.rejection) return connectScopeRefusal(scope.rejection);
+  return resolveUpstreamConnection(deps, scope.allowedConnections);
+}
+
 async function handleForward(
   request: Request,
   path: string,
@@ -437,7 +531,8 @@ async function handleForward(
   const bearer = extractBearer(request);
   const principal =
     bearer && secret ? await verifyCursorCliSessionToken(bearer, secret, deps.now()) : null;
-  if (!principal || !(await isPrincipalStillValid(principal, deps))) {
+  const key = await loadActiveKey(principal, deps);
+  if (!principal || !key) {
     return connectError(
       HTTP_STATUS.UNAUTHORIZED,
       "unauthenticated",
@@ -445,7 +540,11 @@ async function handleForward(
     );
   }
 
-  const resolved = await resolveUpstreamConnection(deps);
+  if (!isForwardedPath(path)) {
+    return refuseUnforwardedPath(request, path, startedAt, principal, deps);
+  }
+
+  const resolved = await resolveKeyConnection(key, deps);
   if (resolved instanceof Response) {
     recordCall(deps, {
       method: request.method,
@@ -459,8 +558,7 @@ async function handleForward(
     return resolved;
   }
 
-  const search = new URL(request.url).search;
-  const upstreamUrl = `${deps.upstreamBaseUrl}${path}${search}`;
+  const upstreamUrl = `${deps.upstreamBaseUrl}${path}${new URL(request.url).search}`;
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   let upstream: Response;
   try {

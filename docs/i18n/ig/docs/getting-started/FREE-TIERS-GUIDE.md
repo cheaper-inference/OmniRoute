@@ -22,14 +22,13 @@ OmniRoute na-**achịkọta** njikọ ndị ahaziri ka ha bụrụ otu endpoint.
 
 Ndị na-enye ndị a nwere ụzọ nnweta ugboro ugboro, enweghị isi, ma ọ bụ enweghị mkpuchi n'ime katalọgụ nyochara. "Enweghị mkpuchi" pụtara enweghị okpu akara ebipụtara; ọnụego, concurrency, akaụntụ, mpaghara, na oke amụma ka nwere ike itinye:
 
-| Onye na-enye      | Ụdị                                                                                | Oke                                                                                                                    | Otu esi jikọọ                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, na ndị ọzọ                            | Katalọgụ edeziri ahazi na-eme atụmatụ ọdọ mmiri na-ekekọrịta 25K kwa ọnwa                                              | OAuth/account eruba; ToS nwere akara `avoid` na katalọgụ                                    |
-| **Mgbasa ozi**    | Ihe nlereanya enweghị igodo dị ugbu a; Akwụsịla ma ọ bụ igodo achọrọ ụfọdụ ụdị mbụ | Enweghị igodo; enweghị okpu akara ebipụtara                                                                            | Enweghị nzere onye na-eweta maka ụdị enweghị igodo                                          |
-| **Logfere**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, na ndị ọzọ            | Igodo API efu (enweghị oke ọnụego, enweghị kaadị);** abanyela arịrịọ ọ bụla** maka nyocha (wepụ na logfare.ai/consent) | igodo ngwa ngwa na logfare.ai/register; ToS/privacy na logfare.ai/tos na logfare.ai/privacy |
-| **Cloudflare AI** | Ndị ọrụ AI katalọgụ                                                                | Ọdọ mmiri agbadoro atụmatụ ~ 23M tokens/month sitere na nkeji ojiji ebipụtara (katalọgụ nyochara 2026-11-23)           | akaụntụ Cloudflare na nzere API                                                             |
-| **Gemini**        | Gemini Flash ezinụlọ                                                               | Oke ọnụego project/model mgbanwe; ọnweghị ego akara ngosi ọnwa ọ bụla etinyere na isi okwu                             | Google AI Studio API igodo; lelee oke ọrụ nke oru ngo                                       |
-| **Groq**          | Llama, GPT-OSS, na ụdị Qwen                                                        | Atụmatụ ọdọ mmiri agbadoro ~ 24M tokens/month (okpu 4 kwa ụdị, katalọgụ nyochara 2026-11-23)                           | API Groq emetụta oke ọnụego                                                                 |
+| Onye na-enye      | Ụdị                                                                                | Oke                                                                                                          | Otu esi jikọọ                                            |
+| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, na ndị ọzọ                            | Katalọgụ edeziri ahazi na-eme atụmatụ ọdọ mmiri na-ekekọrịta 25K kwa ọnwa                                    | OAuth/account eruba; ToS nwere akara `avoid` na katalọgụ |
+| **Mgbasa ozi**    | Ihe nlereanya enweghị igodo dị ugbu a; Akwụsịla ma ọ bụ igodo achọrọ ụfọdụ ụdị mbụ | Enweghị igodo; enweghị okpu akara ebipụtara                                                                  | Enweghị nzere onye na-eweta maka ụdị enweghị igodo       |
+| **Cloudflare AI** | Ndị ọrụ AI katalọgụ                                                                | Ọdọ mmiri agbadoro atụmatụ ~ 23M tokens/month sitere na nkeji ojiji ebipụtara (katalọgụ nyochara 2026-11-23) | akaụntụ Cloudflare na nzere API                          |
+| **Gemini**        | Gemini Flash ezinụlọ                                                               | Oke ọnụego project/model mgbanwe; ọnweghị ego akara ngosi ọnwa ọ bụla etinyere na isi okwu                   | Google AI Studio API igodo; lelee oke ọrụ nke oru ngo    |
+| **Groq**          | Llama, GPT-OSS, na ụdị Qwen                                                        | Atụmatụ ọdọ mmiri agbadoro ~ 24M tokens/month (okpu 4 kwa ụdị, katalọgụ nyochara 2026-11-23)                 | API Groq emetụta oke ọnụego                              |
 
 ### Onyinye ndebanye aha na kredit akọwapụtara nke onye na-eweta ya
 
@@ -107,28 +106,6 @@ Jikọọ ọtụtụ ndị na-eweta usoro ha na ụdị nzuzo ha dabara n'okwu 
 
 ---
 
-## Na-abịa site na dsh "Ihe Nlereanya efu anyị"
-
-Ngwa mgbakwunye [dsh-anyị anaghị akwụ ụgwọ](https://github.com/Ebony-Vinyl/dsh-our-free-model) maka onye nnabata dsh na-erute elu mmiri abụọ. OmniRoute enweelarị onye na-eweta onye ọ bụla, mana naanị otu n'ime ha bụ ụzọ efu na OmniRoute:
-
-| Ụzọ nkwụnye | Mgbago elu                                      | onye na-OmniRoute             | Free na OmniRoute? | Otu esi jikọọ                                                                            |
-| ----------- | ----------------------------------------------- | ----------------------------- | ------------------ | ---------------------------------------------------------------------------------------- |
-| Ọwa kilo    | Ọnụ ụzọ ámá Kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (utu aha `kg`) | Ee                 | Nhọrọ nke igodo API : hapụ ya ka ọ tọgbọrọ chakoo iji jiri ọdọ mmiri efu nke ọnụ ụzọ ámá |
-| Ụzọ efu     | OpenCode Zen (`opencode.ai`)                    | `opencode-zen`                | Mba                | Igodo OpenCode API nke gị sitere na [opencode.ai/zen](https://opencode.ai/zen)           |
-
-**Kilo.** Kpọọ ọdọ mmiri efu dị ka `kilo-gateway/<model>` ma ọ bụ `kg/<model>`, dịka ọmụmaatụ `kg/kilo-auto/free` (Router akpaaka Kilo) ma ọ bụ otu n'ime ụdị `:free` nke ọnụ ụzọ ámá. The free set na-atụgharị; `kilo-gateway` na-agafe ụdị ids ndị na-anọghị na listi arụnyere OmniRoute, yabụ enwere ike ịkpọ ụdị ndepụta ọnụ ụzọ ámá taa tupu katalọgụ etinye ya. Kaadị ụdị efu nke Kilo na-ekwu na ndị na-eweta ihe nwere ike ịbanye mkpasu iwe wee jiri kwalite ọrụ ya, yabụ ezipụla data nwere mmetụta.
-
-**OpenCode.** Ụzọ n'efu nke ngwa mgbakwunye bụ onyinye na-enweghị igodo OpenCode. OmniRoute anaghị enye onyinye ahụ dị ka ohere efu:
-
-- ewepụrụ onye na-eweta OpenCode enweghị igodo OmniRoute na arịrịọ nke onye ọrụ OpenCode(lee [Ndị na-enye ewepụrụ](../reference/REMOVED_PROVIDERS.md) ).
-- [Akwụkwọ njedebe](https://opencode.ai/v2/docs/console/models/#endpoints) nke OpenCode na-ejikọta nkata n'efu na-enye onye ahịa OpenCode, yabụ OmniRoute anaghị agụta ma ọ bụ baajị ha dị ka n'efu.
-
-Ihe nlereanya ids ngwa mgbakwunye na-egosi, dị ka `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` na `nemotron-3.5-lightning-free`, dị na `opencode-zen` katalọgụ. Jikọọ `opencode-zen` na igodo OpenCode nke gị iji jiri ha n'okpuru usoro akaụntụ OpenCode gị.
-
-**Ọdụ ụgbọ mmiri mpaghara ngwa mgbakwunye ahụ.** Ngwa mgbakwunye nwere ike ikpughe ụdị ya na ọdụ ụgbọ mmiri dakọtara na OpenAI ( `18899` ndabara). Enwere ike ịgbakwunye njedebe dị otú ahụ dị ka [omenala OpenAI-compatible provider](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ma OmniRoute anaghị wụnye, malite ma ọ bụ melite ngwa mgbakwunye, na ngwa mgbakwunye na-ekpebi nke upstream na-eje ozi ọ bụla arịrịọ. Mmachi OpenCode dị n'elu na-emetụta onyinye OpenCode ọ bụla onye ahịa zitere arịrịọ ahụ.
-
----
-
 ## Ịgụ Katalọgụ ahụ nke Ọma
 
 - `NOAUTH` pụtara na OmniRoute anaghị arịọ gị maka nzere onye na-eweta ọrụ; nke a anaghị
@@ -178,8 +155,8 @@ Katalọgụ dị ndụ, ọdọ mmiri ewepụtara na-akọ ugbu a:
 
 | Metric                            |    Ọnụ ahịa nyochara ugbu a | Nkọwa                                                                                          |
 | --------------------------------- | --------------------------: | ---------------------------------------------------------------------------------------------- |
-| Enyemaka ọnụọgụgụ ugboro ugboro   | **~ 111M tokens/month efu** | Ọdọ mmiri ndị e kekọrịtara agụta otu ugboro; na-ewepu ndị na-eweta enweghị mkpuchi na nchikota |
-| Ọnwa mbụ nwere onyinye ntinye aka |    **~ 111M n'ọnwa mbụ gị** | Ngụkọta ugboro ugboro gbakwunyere otu oge na kredit ugboro ugboro                              |
+| Enyemaka ọnụọgụgụ ugboro ugboro   | **~ 135M tokens/month efu** | Ọdọ mmiri ndị e kekọrịtara agụta otu ugboro; na-ewepu ndị na-eweta enweghị mkpuchi na nchikota |
+| Ọnwa mbụ nwere onyinye ntinye aka |    **~ 266M n'ọnwa mbụ gị** | Ngụkọta ugboro ugboro gbakwunyere otu oge na kredit ugboro ugboro                              |
 
 Ndị a bụ atụmatụ katalọgụ zuru oke n'ofe akaụntụ ntozu dị iche iche, ọbụghị ikike nke OmniRoute wetara ma ọ bụ amụma maka nrụnye ọhụrụ. Ikike eji arụ ọrụ dabere na ndị na-eweta ndị ị jikọtara yana ọnọdụ ha ugbu a. A na-agbakọ ụkpụrụ ndị ahụ site na `open-sse/config/freeModelCatalog.ts`; lee [ntụaka Tiers efu](../reference/FREE_TIERS.md) maka mwepu ọdọ mmiri, ọkọlọtọ ToS, ndenye kwụsịrị, yana usoro ndebanye aha-kredit.
 

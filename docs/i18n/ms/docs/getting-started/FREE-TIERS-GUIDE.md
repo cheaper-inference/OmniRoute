@@ -25,14 +25,13 @@ OmniRoute **mengagregatkan** sambungan yang dikonfigurasikan ke dalam satu titik
 
 Penyedia ini mempunyai laluan akses percuma berulang, tanpa kunci atau tidak berhad dalam katalog yang diaudit. “Tidak berhad” bermaksud tiada had token yang diterbitkan; had kadar, konkurensi, akaun, wilayah dan dasar masih boleh digunakan:
 
-| Pembekal          | model                                                                                     | Kuota                                                                                                                                    | Cara Menyambung                                                                             |
-| ----------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 dan lain-lain                                 | Katalog yang diaudit menganggarkan kumpulan bulanan kongsi 25K-token                                                                     | aliran OAuth/account ; ToS menandakan `avoid` dalam katalog                                 |
-| **Pendebungaan**  | Set model tanpa kunci semasa; beberapa model bekas telah dihentikan atau memerlukan kunci | Tanpa kunci; tiada had token diterbitkan                                                                                                 | Tiada bukti kelayakan pembekal untuk model tanpa kunci                                      |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, dan banyak lagi              | Kunci API percuma (tiada had kadar, tiada kad);** setiap permintaan direkodkan** untuk penyelidikan (pilih keluar di logfare.ai/consent) | Kunci segera di logfare.ai/register; ToS/privacy pada logfare.ai/tos dan logfare.ai/privacy |
-| **Cloudflare AI** | Katalog AI pekerja                                                                        | Kumpulan yang diaudit menganggarkan ~ 23M tokens/month daripada unit penggunaan yang diterbitkan (katalog diaudit 2026-11-23)            | akaun Cloudflare dan kelayakan API                                                          |
-| **Gemini**        | keluarga Gemini Flash                                                                     | Had kadar project/model berubah; tiada pemberian token bulanan tetap disertakan dalam tajuk                                              | Google AI Studio API kunci; semak had aktif projek                                          |
-| **Groq**          | model Llama, GPT-OSS dan Qwen                                                             | Anggaran kumpulan yang diaudit ~ 24M tokens/month (4 penutup setiap model, katalog diaudit 2026-11-23)                                   | kunci Groq API ; had kadar dikenakan                                                        |
+| Pembekal          | model                                                                                     | Kuota                                                                                                                         | Cara Menyambung                                             |
+| ----------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 dan lain-lain                                 | Katalog yang diaudit menganggarkan kumpulan bulanan kongsi 25K-token                                                          | aliran OAuth/account ; ToS menandakan `avoid` dalam katalog |
+| **Pendebungaan**  | Set model tanpa kunci semasa; beberapa model bekas telah dihentikan atau memerlukan kunci | Tanpa kunci; tiada had token diterbitkan                                                                                      | Tiada bukti kelayakan pembekal untuk model tanpa kunci      |
+| **Cloudflare AI** | Katalog AI pekerja                                                                        | Kumpulan yang diaudit menganggarkan ~ 23M tokens/month daripada unit penggunaan yang diterbitkan (katalog diaudit 2026-11-23) | akaun Cloudflare dan kelayakan API                          |
+| **Gemini**        | keluarga Gemini Flash                                                                     | Had kadar project/model berubah; tiada pemberian token bulanan tetap disertakan dalam tajuk                                   | Google AI Studio API kunci; semak had aktif projek          |
+| **Groq**          | model Llama, GPT-OSS dan Qwen                                                             | Anggaran kumpulan yang diaudit ~ 24M tokens/month (4 penutup setiap model, katalog diaudit 2026-11-23)                        | kunci Groq API ; had kadar dikenakan                        |
 
 ### Geran Pendaftaran dan Kredit Khusus Pembekal
 
@@ -110,28 +109,6 @@ Sambungkan beberapa pembekal yang syarat dan model privasinya sesuai dengan kes 
 
 ---
 
-## Datang Dari dsh "Model Percuma Kami"
-
-Pemalam [model bebas-dsh-kami](https://github.com/Ebony-Vinyl/dsh-our-free-model) untuk hos ejen dsh mencapai dua huluan. OmniRoute sudah mempunyai pembekal untuk setiap satu, tetapi hanya satu daripadanya adalah laluan percuma dalam OmniRoute:
-
-| lorong pemalam | Hulu                                        | OmniRoute                   | Percuma di OmniRoute? | Bagaimana untuk menyambung                                                      |
-| -------------- | ------------------------------------------- | --------------------------- | --------------------- | ------------------------------------------------------------------------------- |
-| Saluran kilo   | Gerbang kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | ya                    | API key pilihan: biarkan ia kosong untuk menggunakan kolam percuma get laluan   |
-| Lorong bebas   | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | Tidak                 | Kunci OpenCode API anda sendiri dari [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Panggil kolam percuma sebagai `kilo-gateway/<model>` atau `kg/<model>`, contohnya `kg/kilo-auto/free` (penghala automatik percuma Kilo) atau salah satu model `:free` get laluan. Set percuma berputar; `kilo-gateway` melalui id model yang tiada dalam senarai terbina dalam OmniRoute, jadi model yang disenaraikan get laluan hari ini boleh dipanggil sebelum katalog memasukkannya. Kad model percuma Kilo menyatakan gesaan mungkin dilog oleh penyedia huluan dan digunakan untuk meningkatkan perkhidmatannya, jadi jangan hantar data sensitif.
-
-**OpenCode.** Lorong percuma pemalam ialah tawaran tanpa kunci OpenCode. OmniRoute tidak menyediakan tawaran itu sebagai akses percuma:
-
-- Pembekal OpenCode tanpa kunci OmniRoute telah dialih keluar atas permintaan pengendali OpenCode(lihat [Penyedia Dialih Keluar](../reference/REMOVED_PROVIDERS.md) ).
-- [Dokumentasi titik akhir](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode mengikat tawaran sembang percumanya kepada pelanggan OpenCode sendiri, jadi OmniRoute tidak mengira atau meletakkannya sebagai percuma.
-
-Model id yang ditunjukkan oleh pemalam, seperti `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` dan `nemotron-3.5-lightning-free`, berada dalam katalog `opencode-zen`. Sambungkan `opencode-zen` dengan kunci OpenCode anda sendiri untuk menggunakannya di bawah syarat akaun OpenCode anda.
-
-**Pelabuhan tempatan pemalam.** Pemalam boleh mendedahkan modelnya pada port serasi OpenAI setempat ( lalai `18899`). Mana-mana titik akhir sedemikian boleh ditambah sebagai [pembekal serasi OpenAI tersuai](../guides/USER_GUIDE.md#custom-openai-compatible-providers), tetapi OmniRoute tidak memasang, memulakan atau mengemas kini pemalam dan pemalam memutuskan huluan yang menyediakan setiap permintaan. Sekatan OpenCode di atas dikenakan pada tawaran OpenCode mana-mana pelanggan yang menghantar permintaan.
-
----
-
 ## Membaca Katalog dengan Betul
 
 - `NOAUTH` bermaksud OmniRoute tidak meminta kelayakan penyedia daripada anda; ini tidak
@@ -181,8 +158,8 @@ Katalog pendua kumpulan langsung melaporkan:
 
 | Metrik                                 |               Nilai diaudit semasa | Tafsiran                                                                                 |
 | -------------------------------------- | ---------------------------------: | ---------------------------------------------------------------------------------------- |
-| Pemberian kuantiti berulang            |    **~ 111M percuma tokens/month** | Kolam kongsi dikira sekali; mengecualikan penyedia tidak terhad daripada jumlah tersebut |
-| Bulan pertama dengan geran pendaftaran | **~ 111M pada bulan pertama anda** | Jumlah berulang tambah sekali dan kredit berulang                                        |
+| Pemberian kuantiti berulang            |    **~ 135J percuma tokens/month** | Kolam kongsi dikira sekali; mengecualikan penyedia tidak terhad daripada jumlah tersebut |
+| Bulan pertama dengan geran pendaftaran | **~ 266M pada bulan pertama anda** | Jumlah berulang tambah sekali dan kredit berulang                                        |
 
 Ini adalah anggaran seluruh katalog merentas akaun layak yang berasingan, bukan elaun yang dibekalkan oleh OmniRoute atau ramalan untuk pemasangan baharu. Kapasiti boleh guna anda bergantung pada pembekal yang anda sambungkan dan keadaan semasa mereka. Nilai dikira daripada `open-sse/config/freeModelCatalog.ts`; lihat [Rujukan Peringkat Percuma](../reference/FREE_TIERS.md) untuk penyahduplikasian kumpulan, bendera ToS, penyertaan yang dihentikan dan metodologi kredit pendaftaran.
 

@@ -22,6 +22,7 @@ import Icon from "@/shared/components/Icon";
 import Badge from "@/shared/components/Badge";
 import Card from "@/shared/components/Card";
 import type { FreeTierSummaryRow } from "@/shared/types/freeTierSummary";
+import { compareStringsByCodeUnit } from "@/shared/utils/compareStringsByCodeUnit";
 import { matchesSearch } from "@/shared/utils/turkishText";
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -729,7 +730,10 @@ export default function FreeBudgetCard({ data, nowMs }: { data: FreeTierSummary;
   const [keylessOnly, setKeylessOnly] = useState(false);
 
   const providers = useMemo(
-    () => Array.from(new Set(data.perModel.map((model) => model.provider))).sort(),
+    () =>
+      Array.from(new Set(data.perModel.map((model) => model.provider))).sort(
+        compareStringsByCodeUnit
+      ),
     [data.perModel]
   );
 

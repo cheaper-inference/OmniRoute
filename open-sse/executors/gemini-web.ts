@@ -32,6 +32,8 @@ import {
 } from "./gemini-web/domReply.ts";
 import { normalizeGeminiCookieInput } from "../utils/geminiCookies.ts";
 import { prepareToolMessages } from "../translator/webTools.ts";
+import { buildBoundWebToolResult } from "../translator/boundWebToolCalls.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { buildToolModeResponse } from "./chatgptWebTools.ts";
 import {
   checkGeminiWebUnsupportedControls,
@@ -259,6 +261,13 @@ export function buildGeminiToolPrompt(
         const id = typeof m.tool_call_id === "string" ? m.tool_call_id : "";
         prior.push(id ? `Tool result [${id}]: ${content}` : `Tool result: ${content}`);
       }
+    } else if (
+      m.role === "tool" &&
+      typeof m.content === "string" &&
+      typeof m.tool_call_id === "string" &&
+      m.tool_call_id.trim()
+    ) {
+      prior.push(`Tool result [${m.tool_call_id}]: [empty result]`);
     }
     const calls = Array.isArray(m.tool_calls) ? m.tool_calls : [];
     for (const entry of calls) {
@@ -280,6 +289,48 @@ export function buildGeminiToolPrompt(
   return parts.join("\n\n");
 }
 
+/** True when the history holds a tool round: an assistant tool call or a `role: "tool"` result. */
+function hasGeminiToolHistory(
+  messages: Array<{ role: string; content: unknown; tool_calls?: unknown }>
+): boolean {
+  return messages.some(
+    (m) =>
+      m.role === "tool" ||
+      (m.role === "assistant" && Array.isArray(m.tool_calls) && m.tool_calls.length > 0)
+  );
+}
+
+/**
+ * Pick the prompt typed into the Gemini web UI. `toolShapedPrompt` is true when the
+ * tool-shaped builder ran, which sends only the LAST user turn as the current ask.
+ *
+ * hasTools === false: flatten the full multi-turn history into the single
+ * prompt so gemini-web (a stateless web-cookie provider that captures only
+ * the first StreamGenerate response) preserves prior context across turns
+ * (#8371). Single-turn requests with no system message stay byte-for-byte
+ * identical to the original derivation; a single-turn system message is
+ * now prepended instead of silently dropped (#13380).
+ *
+ * Tools declared with tool_choice "none" also arrive with hasTools === false (no
+ * contract, no <tool> parsing), but buildGeminiPrompt() keeps only plain text turns
+ * and would drop an earlier tool round. When the history carries one, render it with
+ * buildGeminiToolPrompt() on the untouched messages: they hold no contract, so the
+ * model sees the call and its result and nothing else (#22167).
+ */
+function selectGeminiPrompt(
+  hasTools: boolean,
+  requestedTools: unknown,
+  messages: Array<{ role: string; content: unknown }>,
+  effectiveMessages: Array<{ role: string; content: unknown }>
+): { prompt: string; toolShapedPrompt: boolean } {
+  if (hasTools) return { prompt: buildGeminiToolPrompt(effectiveMessages), toolShapedPrompt: true };
+  const toolsDeclared = Array.isArray(requestedTools) && requestedTools.length > 0;
+  if (toolsDeclared && hasGeminiToolHistory(messages)) {
+    return { prompt: buildGeminiToolPrompt(messages), toolShapedPrompt: true };
+  }
+  return { prompt: buildGeminiPrompt(messages), toolShapedPrompt: false };
+}
+
 /**
  * Tool mode: wrap the buffered Gemini response text in the standard OpenAI
  * completion shape, then delegate to the shared `buildToolModeResponse()`
@@ -297,15 +348,22 @@ export async function buildGeminiToolResponse(
   cid: string,
   created: number
 ): Promise<Response> {
-  const bufferedJson = new Response(JSON.stringify(formatChatCompletion(responseText, model)), {
-    status: 200,
-    headers: { "Content-Type": "application/json" },
+  const bufferedJson = Response.json({
+    ...formatChatCompletion(responseText, model),
+    id: cid,
+    created,
   });
   return buildToolModeResponse(bufferedJson, requestedTools, stream, {
     cid,
     created,
     model,
-    idSeed: "gwe",
+    idSeed: cid,
+    // Default off (#22350): the strict, schema-validated parser is opt-in; without the flag
+    // the shared parser (buildToolAwareResult) reads the calls.
+    readCalls: isRegisteredFeatureFlagEnabled("GEMINI_WEB_STRICT_TOOL_BINDING")
+      ? buildBoundWebToolResult
+      : undefined,
+    preserveText: true,
   });
 }
 
@@ -593,15 +651,12 @@ export class GeminiWebExecutor extends BaseExecutor {
       messages
     );
 
-    // hasTools === false: flatten the full multi-turn history into the single
-    // prompt so gemini-web (a stateless web-cookie provider that captures only
-    // the first StreamGenerate response) preserves prior context across turns
-    // (#8371). Single-turn requests with no system message stay byte-for-byte
-    // identical to the original derivation; a single-turn system message is
-    // now prepended instead of silently dropped (#13380).
-    const prompt = hasTools
-      ? buildGeminiToolPrompt(effectiveMessages)
-      : buildGeminiPrompt(messages);
+    const { prompt, toolShapedPrompt } = selectGeminiPrompt(
+      hasTools,
+      requestedTools,
+      messages,
+      effectiveMessages
+    );
 
     // A user turn counts when it has readable text or attachments we can upload.
     const isReadableUserContent = (content: unknown) => {
@@ -626,7 +681,7 @@ export class GeminiWebExecutor extends BaseExecutor {
     const unreadableLastUserArray =
       Array.isArray(lastUserContent) &&
       !isReadableUserContent(lastUserContent) &&
-      (hasTools || hasGeminiWebAttachmentParts(lastUserContent));
+      (toolShapedPrompt || hasGeminiWebAttachmentParts(lastUserContent));
 
     const attachmentError = (error: GeminiWebAttachmentError) => {
       log?.warn?.("GEMINI-WEB", `Rejected attachment: ${error.message}`);

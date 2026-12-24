@@ -70,7 +70,10 @@ test("classifyProviderError: 429 without billing signal => RATE_LIMITED", () => 
 
 test("classifyProviderError: 429 with billing signal and no provider keeps legacy QUOTA_EXHAUSTED", () => {
   const result = classifyProviderError(429, {
-    error: { message: "insufficient_quota: exceeded your current quota" },
+    error: {
+      message: "insufficient_quota: exceeded your current quota",
+      code: "insufficient_quota",
+    },
   });
   assert.equal(result, PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED);
 });
@@ -90,7 +93,10 @@ test("classifyProviderError: OAuth provider 429 with billing signal => QUOTA_EXH
   const result = classifyProviderError(
     429,
     {
-      error: { message: "insufficient_quota: exceeded your current quota" },
+      error: {
+        message: "insufficient_quota: exceeded your current quota",
+        code: "insufficient_quota",
+      },
     },
     "codex"
   );
@@ -562,6 +568,37 @@ test("classifyProviderError: other claude 403 bodies still classify as before", 
     ),
     PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED
   );
+});
+
+test("classifyProviderError: claude 403 'OAuth authentication is currently not allowed for this organization' => REQUEST_REJECTED, never FORBIDDEN", () => {
+  // Verbatim body seen on a Claude Max OAuth connection: one 403 between 25 straight 200s on the
+  // same token. The generic 403 fall-through banned the connection permanently; it served again
+  // as soon as it was re-enabled, with no re-login.
+  const body = JSON.stringify({
+    type: "error",
+    error: {
+      type: "permission_error",
+      message: "OAuth authentication is currently not allowed for this organization.",
+    },
+  });
+  const result = classifyProviderError(403, body, "claude");
+  assert.equal(result, PROVIDER_ERROR_TYPES.REQUEST_REJECTED);
+  assert.notEqual(result, PROVIDER_ERROR_TYPES.FORBIDDEN, "must not ban the connection");
+  assert.equal(
+    classifyProviderError(
+      403,
+      "[403]: OAuth authentication is currently not allowed for this organization.",
+      "claude"
+    ),
+    PROVIDER_ERROR_TYPES.REQUEST_REJECTED
+  );
+});
+
+test("classifyProviderError: org-level OAuth refusal from a non-Anthropic provider keeps its 403 semantics", () => {
+  const body = JSON.stringify({
+    error: { message: "OAuth authentication is currently not allowed for this organization." },
+  });
+  assert.equal(classifyProviderError(403, body, "codex"), PROVIDER_ERROR_TYPES.FORBIDDEN);
 });
 
 test("isAnthropicRequestNotAllowed / isAnthropicOAuthProvider helpers", () => {

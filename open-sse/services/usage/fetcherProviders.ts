@@ -21,18 +21,22 @@
  * If you add a new provider to the switch in `services/usage.ts`, add it here too.
  */
 export const USAGE_FETCHER_PROVIDERS = [
+  "rosebud",
   "github",
   "antigravity",
   "agy",
   "claude",
   "anthropic",
   "codex",
+  "codex-app-server",
   "cursor",
   "kiro",
   "amazon-q",
   "kimi-coding",
   "kimi-coding-apikey",
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "glm",
   "glm-cn",
   "zai",
@@ -44,6 +48,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "crof",
   // Mistral vibe/API budgets (GET api.mistral.ai/v1/billing/budget) + plan (console whoami)
   "mistral",
+  // Mistral Vibe CLI plan keys read the same two endpoints (vibe_budget/api_budget).
+  "mistral-vibe",
   // ClinePass 5-hour / weekly / monthly limits (GET /api/v1/users/me/plan/usage-limits)
   "clinepass",
   "bailian-coding-plan",
@@ -107,6 +113,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "conol-web",
   "cnl",
   "synthetic",
+  // OpenAdapter 5h/7d/30d plan windows (GET /v1/usage)
+  "openadapter",
   "syntx",
   "stx",
   // AgentRouter (New-API) console balance (GET /api/user/self)
@@ -117,6 +125,9 @@ export const USAGE_FETCHER_PROVIDERS = [
   // StepFun account balance (GET /v1/accounts; base URL override selects
   // China vs international platform, mirroring the chat path)
   "stepfun",
+  // InfCode (Token Infinity) seat credit balance
+  // (GET {userCenter}/api/user_center/v1/dashboard/personal/quotas, bearer OAuth token)
+  "inf-code",
   // MegaBrain plan session + weekly limits (GET /api/profile/limits)
   "megabrain",
   "mb",

@@ -26,21 +26,19 @@ Pagsubaybay          ← MULING INAYOS (Group B, plan 16)
 
 ---
 
-## Seksyon ng Mga Gastos (bago, antas 1)
+## Seksyon ng mga gastos (bago, antas 1)
 
-Prefix ng path: `/dashboard/costs/`
+Path prefix: `/dashboard/costs/`
 
-| Item                  | URL                                  | Paglalarawan                                                      |
-| --------------------- | ------------------------------------ | ----------------------------------------------------------------- |
-| Pangkalahatang-ideya  | `/dashboard/costs`                   | Pinagsama-samang dashboard ng gastos (inilipat mula sa Analytics) |
-| Pagpepresyo           | `/dashboard/costs/pricing`           | Talahanayan ng pagpepresyo bawat modelo                           |
-| Badyet                | `/dashboard/costs/budget`            | Mga threshold ng badyet + mga alerto                              |
-| Pagbabahagi ng Quota  | `/dashboard/costs/quota-share`       | Mga pool ng Quota Share + paggamit                                |
-| Configuration ng Plan | `/dashboard/costs/quota-share/plans` | Mga override ng plan bawat provider                               |
+| item                 | URL                                  | Paglalarawan                                                      |
+| -------------------- | ------------------------------------ | ----------------------------------------------------------------- |
+| Pangkalahatang-ideya | `/dashboard/costs`                   | Pinagsama-samang dashboard ng gastos (inilipat mula sa Analytics) |
+| Pagpepresyo          | `/dashboard/costs/pricing`           | Per-modelo na talahanayan ng pagpepresyo                          |
+| Badyet               | `/dashboard/costs/budget`            | Mga alerto + sa mga limitasyon ng badyet                          |
+| Pagbabahagi ng Quota | `/dashboard/costs/quota-share`       | Quota Share pool + paggamit                                       |
+| Plan Config          | `/dashboard/costs/quota-share/plans` | Ino-override ang plano ng bawat provider                          |
 
-**Dahilan**: Ang Pagpepresyo, Badyet, at Pagbabahagi ng Quota ay dating nasa ilalim ng
-`Pagsubaybay > Mga Parameter ng Gastos`. Ang paglipat sa mga ito sa isang nakalaang seksyon sa pinakamataas na antas
-ay ginagawang mas madaling mahanap ang mga ito nang hindi kailangang dumaan sa tooling para sa observability.
+**Katuwiran** : Ang Pagpepresyo, Badyet, at Pagbabahagi ng Quota ay dating nasa ilalim `Monitoring > Costs Parameters`. Ang paglipat sa kanila sa isang nakalaang top-level na seksyon ay ginagawa silang matuklasan nang hindi nagna-navigate sa pamamagitan ng observability tooling.
 
 ---
 
@@ -74,44 +72,38 @@ Pagsubaybay
 
 ---
 
-## Aktibidad kumpara sa Log ng Audit
+## Aktibidad vs Audit Log
 
-Magkaiba na ngayon ang dalawang ito:
+Ang dalawang ito ay naiiba na ngayon:
 
-| Dimensyon                    | Aktibidad (`/dashboard/activity`)                                             | Log ng Audit (`/dashboard/audit`)                  |
-| ---------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------- |
-| **Layunin**                  | Feed ng event para sa user ("ano ang nangyari kamakailan")                    | Log para sa pagsunod sa regulasyon / seguridad     |
-| **Pinagmulan ng data**       | `GET /api/compliance/audit-log?level=high`                                    | `GET /api/compliance/audit-log?level=all`          |
-| **Format**                   | Timeline, pinangkat ayon sa araw, mga pandiwang madaling maunawaan + mga icon | Siksik na talahanayang hinati sa mga page, 50/page |
-| **Mga filter**               | Kategorya ng uri ng event                                                     | Aksyon, tindi, actor, saklaw ng petsa              |
-| **Pag-export**               | Hindi available                                                               | Pag-export bilang JSON                             |
-| **Filter ng actor**          | Hindi naaangkop                                                               | Maaaring i-filter ayon sa actor                    |
-| **Mga event na ipinapakita** | Mga mataas na antas na aksyon lamang (allowlist)                              | Lahat ng event ng audit                            |
+| Dimensyon                    | Aktibidad (`/dashboard/activity`)                                                   | Log ng Audit (`/dashboard/audit`)         |
+| ---------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------- |
+| **Layunin**                  | Feed ng kaganapan na nakaharap sa user ("ano ang nangyari kamakailan")              | Pagsunod / log ng seguridad               |
+| **Pinagmulan ng data**       | `GET /api/compliance/audit-log?level=high`                                          | `GET /api/compliance/audit-log?level=all` |
+| **Format**                   | Timeline, nakapangkat ayon sa araw, mga icon na + na nababasa ng mga pandiwa ng tao | Siksikan paginaged table, 50/page         |
+| **Mga filter**               | Kategorya ng uri ng kaganapan                                                       | Aksyon, kalubhaan, aktor, hanay ng petsa  |
+| **I-export**                 | Hindi available                                                                     | JSON export                               |
+| **Filter ng aktor**          | Hindi naaangkop                                                                     | Nai-filter ng aktor                       |
+| **Mga kaganapang ipinakita** | Mga pagkilos na may mataas na antas lamang (allowlist)                              | Lahat ng mga kaganapan sa pag-audit       |
 
-### Allowlist ng Mga Mataas na Antas na Aksyon
+### High-Level Actions allowlist
 
-Tinukoy sa `src/lib/audit/highLevelActions.ts`. Kinokontrol nito kung aling mga event ang lilitaw sa
-feed ng Aktibidad. Kabilang sa allowlist ang:
+Tinukoy sa `src/lib/audit/highLevelActions.ts`. Kinokontrol kung aling mga kaganapan ang lalabas sa feed ng Aktibidad. Kasama sa allowlist ang:
 
-- Mga event ng pagdagdag/pag-alis/pagsubok ng provider
-- Paglikha/pag-update/pagtanggal ng combo
-- Lifecycle ng API key (paglikha, pagbawi, pag-rotate)
-- Pag-abot sa threshold ng badyet
-- Pag-login/pag-logout sa auth
-- Paglikha ng session ng cloud agent
-- Pagpaparehistro ng MCP tool
-- Paglikha/pagtanggal ng webhook
-- Mga pagbabago sa quota pool/plan (`quota.*` actions, Group B)
-- Mga event ng platform (pag-update, pag-deploy)
-- Pag-install/pag-alis ng skill
+- Mga kredensyal ng provider na ginawa, inilapat, na-update, binawi, na-import o na-export, at na-block ang mga pagtatangka SSRF
+- Ang mga API key na ginawa, na-regenerate, na-delete, na-ban, na-unban, na-activate o na-deactivate, at mga pagbabago sa saklaw
+- Mga combo na nawala o gumagamit pa rin ng isang modelo na umalis sa catalog ng provider, na nakita ng pag-sync ng modelo. Ang paggawa, pag-edit at pagtanggal ng combo ay hindi nagtatala ng kaganapan
+- Pag-sign in ng password, karamihan sa mga nabigong pagtatangka at pag-logout. Ang `auth.passkey.*`, `auth.mfa.*` at `cli.connect.*` na kaganapan ay nasa Audit Log lamang
+- Mga update sa mga setting, kabilang ang mga nabigo
+- Webhook create/update/delete
+- Quota pool, plano at mga pagbabago sa tindahan (`quota.*` actions, Group B)
+- I-sync ang mga token na ginawa o binawi, at nagpapakita ng isang service API key
 
-Ang mga event na wala sa listahang ito ay lilitaw lamang sa Log ng Audit.
+Ang mga kaganapang wala sa listahang ito ay lalabas lamang sa Audit Log.
 
-### Pagdaragdag ng bagong mataas na antas na aksyon
+### Pagdaragdag ng bagong high-level na pagkilos
 
-I-edit ang `src/lib/audit/highLevelActions.ts` at idagdag ang string ng aksyon sa
-`HIGH_LEVEL_ACTIONS`. Nangangailangan ito ng PR (code ang listahan, hindi ito maaaring i-configure sa DB).
-Maaaring idagdag ang katumbas na icon sa `src/lib/audit/activityIcons.ts`.
+I-edit `src/lib/audit/highLevelActions.ts` at idagdag ang action string sa `HIGH_LEVEL_ACTIONS`. Nangangailangan ito ng PR (ang listahan ay code, hindi DB-configure). Maaaring idagdag ang kaukulang icon sa `src/lib/audit/activityIcons.ts`.
 
 ---
 

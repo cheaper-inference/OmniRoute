@@ -13,13 +13,24 @@ Varsayılan çapraz sağlayıcı politikası, en fazla üç sağlayıcı girişi
 ## Nerede geçerlidir?
 
 - **Kombinasyonlar** kombonun kendi stratejisine ve ayarlarına göre hedefleri arasında yük devretme.
-- **Çıplak model kimliği** ( `provider/` öneki yok) birden fazla aktif sağlayıcının tam olarak aynı adın birleşimi olmadan hizmet verdiği, ilk olarak sağlayıcı çıkarım seçimlerine gönderilir. Bu girişim, politikanın yük devretmesi şeklinde başarısız olursa, aynı istek, kimliğe hizmet veren bir sonraki aktif sağlayıcıya gönderilir. Yanıt, yanıtlayandan önce denenen sağlayıcıların sayısını içeren `x-omniroute-fallback-attempts` taşır.
+- **Çıplak model kimliği** ( `provider/` öneki yok) birden fazla aktif sağlayıcının hizmet verdiği, tam adın birleşimi olmadan, ilk olarak sağlayıcı çıkarım seçimlerine gönderilir. Bu girişim, politikanın yük devretmesi şeklinde başarısız olursa, aynı istek, kimliğe hizmet veren bir sonraki aktif sağlayıcıya gönderilir. Yanıt, yanıtlayandan önce denenen sağlayıcıların sayısını içeren `x-omniroute-fallback-attempts` taşır.
   - Her bir yedek, sanki çıkarım onu seçmiş gibi yetkilendirilmiştir. API anahtarının engellediği veya kabul etmediği bir hedef, yukarı akış çağrısı olmadan atlanır ve istemci, hiç adlandırmadığı bir hedef için politika reddi değil, gerçek yukarı akış hatasını alır.
   - Yalnızca başarısız bir yanıt devam eder: aktarılan ilk bayttan sonra hiçbir şey devredilmez.
   - Acil durum geri dönüş modeli değişimi, yalnızca talep edilen modelin tüm sağlayıcılarının başarısız olması durumunda geçerlidir.
   - Bir bağlantıya sabitlenen istek (`x-omniroute-connection`) üzerinde kalır.
   - Ön ekli kimlik (`provider/model`) hiçbir zaman başka bir sağlayıcıya yönlendirilmez.
 
+## Çıplak model kimliği sağlayıcısını nasıl seçer?
+
+`provider/` öneki olmayan bir model kimliği, OmniRoute anlayabileceği modelin kendi satıcısına gider. Kurallar `resolveModelByProviderInference` (`open-sse/services/model.ts`) içinde bulunur ve yalnızca Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic ve Gemini isimlerini verir. Hiçbir kural sponsor sağlayıcıyı adlandırmaz; Eğer biri bunu yaparsa `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` başarısız olur.
+
+- OpenAI kataloğundaki `gpt-5.5` gibi bir kimlik, OpenAI bağlantınız olmadığında bile OpenAI gider. Bunun istisnası Codex. Codex bağlantısı etkinken, Codex CLI `gpt-5.5` gibi varsayılan modelleri, OpenAI de bağlı olsa bile Codex gider ve her iki kataloğun paylaştığı diğer kimlikler, OpenAI bağlı olmadığında Codex gider.
+- Claude Kodu yalnızca `claude-*` kimliklerini yalnızca açtığınızda alır**Claude Kodu varsayılanı** Claude Code sağlayıcı sayfasında geçiş yapın. Varsayılan olarak kapalıdır.
+- Claude Code'un `claude-sonnet-4-6` gibi tireli kimlikleri, diğer kataloglarda kullanılan noktalı biçimle de (`claude-sonnet-4.6`) eşleşir. Etkin bir sağlayıcı noktalı formu sunuyorsa isteği alır. Eğer birkaç kişi bunu yaparsa ve Anthropic bunlardan biri ise, Anthropic bunu alır. Aksi takdirde ilk bağladığınız sağlayıcı bunu alır ve diğerleri yük devretme hedefi haline gelir. Aynı milisaniyede oluşturulan bağlantılar katalog sırasını korur. Hiçbiri etkin olmadığında kimlik belirsizdir ve bir önek gerektirir.
+- Hiçbir kural geçerli olmadığında, katalog sırasındaki ilk etkin sağlayıcı kimliği sunar: OmniRoute yerleşik model kataloğunun sırası, ardından senkronize edilmiş model listesi kimliğe sahip olan sağlayıcılar. Ona hizmet eden diğer aktif sağlayıcılar yük devretme hedefleri haline gelir (yukarıya bakın). Birkaç aday varken hiçbiri aktif değilken, istek belirsiz olduğu için başarısız oluyor.
+- Kimliği yalnızca kendi senkronize veya özel model listelerinde listeleyen sağlayıcılar, her biri için en eski etkin bağlantınıza göre sıralanır, böylece ilk bağladığınız sağlayıcı ilk sırada yer alır.
+- Bir `provider/model` öneki her zaman kazanır.
+
 Devre durumları `closed`, `open` ve `half_open`. Bir bekleme süresi sınırlı bir araştırmayı planlar; Başarılı bir prob devreyi kapatır ve başarısız bir prob onu yeniden açar.
 
-Sağlayıcı yük devretme ağ geçidinin içinde çalışır. Bkz. Bir ağ geçidi kesintisi sırasında [OmniRoute kendisine istemci davranışı açısından erişilemez olması](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).
+Sağlayıcı yük devretme ağ geçidinin içinde çalışır. Bkz. Ağ geçidi kesintisi sırasında istemci davranışı açısından [OmniRoute kendisine erişilemediğinde](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).

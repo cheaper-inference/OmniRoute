@@ -25,18 +25,17 @@ OmniRoute **jiġbor flimkien** il-konnessjonijiet ikkonfigurati f’endpoint wie
 
 Dawn il-fornituri għandhom mogħdija ta' aċċess ħieles rikorrenti, mingħajr ċavetta jew bla limitu fil-katalgu awditjat. “Mhux limitu” tfisser l-ebda token cap ippubblikat; limiti tar-rata, tal-konkorrenza, tal-kont, reġjonali u tal-politika xorta jistgħu japplikaw:
 
-| Fornitur              | Mudelli                                                                                              | Kwota                                                                                                                                  | Kif Tqabbad                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| **Kiro AI**           | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, u oħrajn                                                | Il-katalgu awditjat jistma ġabra ta' kull xahar kondiviża ta' 25K token                                                                | OAuth/account flow; ToS immarka `avoid` fil-katalgu                                    |
-| **Pollinazzjonijiet** | Sett kurrenti tal-mudell bla ċavetta; xi mudelli preċedenti ma jitkomplewx jew huma meħtieġa ċavetta | Bla ċavetta; ebda token cap ippubblikat                                                                                                | L-ebda kredenzjali tal-fornitur għall-mudelli bla ċavetta                              |
-| **Logfare**           | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, u aktar                                 | Ċavetta API b'xejn (l-ebda limiti tar-rata, l-ebda karta);** kull talba hija illoggjata** għar-riċerka (opt out at logfare.ai/consent) | Instant key at logfare.ai/register; ToS/privacy fi logfare.ai/tos u logfare.ai/privacy |
-| **Cloudflare AI**     | Ħaddiema AI katalogu                                                                                 | Stimi tal-grupp awditjat ~ 23M tokens/month minn unitajiet tal-użu ppubblikati (katalgu awditjat 2026-11-23)                           | kont Cloudflare u kredenzjali API                                                      |
-| **Gemini**            | Gemini Familja Flash                                                                                 | Limiti tar-rata project/model varjabbli; l-ebda għotja fissa fix-xahar ta' token ma hija inkluża fit-titlu                             | Google AI Studio API key; iċċekkja l-limiti attivi tal-proġett                         |
-| **Groq**              | Llama, GPT-OSS, u Qwen                                                                               | Stimi tal-grupp awditjat ~ 24M tokens/month (4 limiti għal kull mudell, katalogu awditjat 2026-11-23)                                  | Groq API key; limiti tar-rata japplikaw                                                |
+| Fornitur              | Mudelli                                                                                              | Kwota                                                                                                        | Kif Tqabbad                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| **Kiro AI**           | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, u oħrajn                                                | Il-katalgu awditjat jistma ġabra ta' kull xahar kondiviża ta' 25K token                                      | OAuth/account flow; ToS immarka `avoid` fil-katalgu            |
+| **Pollinazzjonijiet** | Sett kurrenti tal-mudell bla ċavetta; xi mudelli preċedenti ma jitkomplewx jew huma meħtieġa ċavetta | Bla ċavetta; ebda token cap ippubblikat                                                                      | L-ebda kredenzjali tal-fornitur għall-mudelli bla ċavetta      |
+| **Cloudflare AI**     | Ħaddiema AI katalgu                                                                                  | Stimi tal-grupp awditjat ~ 23M tokens/month minn unitajiet tal-użu ppubblikati (katalgu awditjat 2026-11-23) | kont Cloudflare u kredenzjali API                              |
+| **Gemini**            | Gemini Familja Flash                                                                                 | Limiti tar-rata project/model varjabbli; l-ebda għotja fissa fix-xahar ta' token ma hija inkluża fit-titlu   | Google AI Studio API key; iċċekkja l-limiti attivi tal-proġett |
+| **Groq**              | Llama, GPT-OSS, u Qwen                                                                               | Stimi tal-grupp awditjat ~ 24M tokens/month (4 limiti għal kull mudell, katalogu awditjat 2026-11-23)        | Groq API key; limiti tar-rata japplikaw                        |
 
 ### Għotjiet ta' Signup u Krediti Speċifiċi għall-Fornitur
 
-Dawn il-fornituri joffru għotjiet ta' reġistrazzjoni jew krediti promozzjonali, soġġetti għar-regoli ta' eliġibilità tagħhom. Kif ivverifikat fl-2026-10-08, [l-ipprezzar Cerebras](https://www.cerebras.ai/pricing) jeħtieġ metodu ta' ħlas għal kreditu ta' $5 ta' darba li jiskadi wara 30 jum; mhix kwota token rikorrenti. [Il-limiti tar-rata Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) ivarjaw skont il-proġett, il-mudell u l-livell, u għalhekk ma jiġux konvertiti f’għotja ta’ token garantita ta’ kull xahar.
+Dawn il-fornituri joffru għotjiet ta' reġistrazzjoni jew krediti promozzjonali, soġġetti għar-regoli ta' eliġibilità tagħhom. Kif ivverifikat fl-2026-10-08, [l-ipprezzar Cerebras](https://www.cerebras.ai/pricing) jeħtieġ metodu ta' ħlas għal kreditu ta' $5 ta' darba li jiskadi wara 30 jum; mhijiex kwota token rikorrenti. [Il-limiti tar-rata Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) ivarjaw skont il-proġett, il-mudell u l-livell, u għalhekk ma jiġux konvertiti f’għotja ta’ token garantita ta’ kull xahar.
 
 | Fornitur      | Krediti Ħieles                                                                            | Mudelli                    | Kif tikseb                                                                |
 | ------------- | ----------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------- |
@@ -47,7 +46,7 @@ Dawn il-fornituri joffru għotjiet ta' reġistrazzjoni jew krediti promozzjonali
 
 ### Aċċess Limitat ieħor
 
-Dawn il-fornituri għandhom** saffi b'xejn** b'limiti speċifiċi:
+Dawn il-fornituri għandhom** saffi ħielsa** b'limiti speċifiċi:
 
 | Fornitur                      | Limitu Ħieles                                                                                  | Mudelli                          | Aħjar Għal |
 | ----------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------- | ---------- |
@@ -110,28 +109,6 @@ Qabbad diversi fornituri li t-termini u l-mudell tal-privatezza tagħhom jaqblu 
 
 ---
 
-## Ġej Minn dsh "Il-Mudell Ħieles Tagħna"
-
-Il-plugin [dsh-our-free-mudell](https://github.com/Ebony-Vinyl/dsh-our-free-model) għall-ospitant tal-aġent dsh jilħaq żewġ upstreams. OmniRoute diġà għandu fornitur għal kull wieħed, iżda wieħed biss minnhom huwa passaġġ ħieles OmniRoute:
-
-| Korsija tal-plugin | Upstream                                    | OmniRoute provider          | Free in OmniRoute? | Kif tikkonnettja                                                                      |
-| ------------------ | ------------------------------------------- | --------------------------- | ------------------ | ------------------------------------------------------------------------------------- |
-| Kilo kanal         | Kilo AI gateway (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Iva                | API key fakultattiva: ħalliha vojta biex tuża l-pool b'xejn tal-gateway               |
-| Korsija ħielsa     | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | Nru                | Iċ-ċavetta OpenCode API tiegħek stess minn [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Ċempel il-pool b'xejn bħala `kilo-gateway/<model>` jew `kg/<model>`, pereżempju `kg/kilo-auto/free` (l-awto-router b'xejn ta' Kilo) jew wieħed mill-mudelli `:free` tal-gateway. Is-sett ħieles idur; `kilo-gateway` jgħaddi minn mudelli ids li mhumiex fil-lista integrata ta' OmniRoute, għalhekk mudell li jelenka l-portal illum jista' jissejjaħ qabel ma l-katalgu jinkludih. Il-karti tal-mudell b'xejn ta' Kilo jgħidu li l-prompts jistgħu jiġu illoggjati mill-fornitur upstream u użati biex itejbu s-servizzi tiegħu, għalhekk ma tibgħatx data sensittiva.
-
-**OpenCode.** Il-korsija ħielsa tal-plugin hija l-offerta mingħajr ċavetta ta' OpenCode. OmniRoute ma jipprovdix dik l-offerta bħala aċċess bla ħlas:
-
-- Il-fornitur OpenCode bla ċavetta ta'OmniRoute tneħħa fuq talba tal-operatur ta' OpenCode(ara [Fornituri Mneħħija](../reference/REMOVED_PROVIDERS.md) ).
-- [Id-dokumentazzjoni tal-endpoint](https://opencode.ai/v2/docs/console/models/#endpoints) ta'OpenCode torbot l-offerti taċ-chat b'xejn tagħha mal-klijent ta' OpenCode stess, u għalhekk OmniRoute ma jgħoddx jew badge minnhom bħala ħielsa.
-
-L-ids tal-mudell li juri l-plugin, bħal `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` u `nemotron-3.5-lightning-free`, jinsabu fil-katalgu `opencode-zen`. Qabbad `opencode-zen` maċ-ċavetta OpenCode tiegħek stess biex tużahom taħt it-termini tal-kont OpenCode tiegħek.
-
-**Il-port lokali tal-plugin.** Il-plugin jista’ jesponi l-mudelli tiegħu fuq port lokali kompatibbli ma’ OpenAI (default `18899`). Kwalunkwe endpoint bħal dan jista 'jiġi miżjud bħala [fornitur kompatibbli mal-OpenAI tad-dwana](../guides/USER_GUIDE.md#custom-openai-compatible-providers), iżda OmniRoute ma jinstallax, jibda jew jaġġorna l-plugin, u l-plugin jiddeċiedi liema upstream jaqdi kull talba. Ir-restrizzjonijiet OpenCode hawn fuq japplikaw għall-offerta ta' OpenCode ikun liema klijent jibgħat it-talba.
-
----
-
 ## Kif Taqra l-Katalgu B'mod Korrett
 
 - `NOAUTH` tfisser li OmniRoute ma titolbokx kredenzjali ta' fornitur; ma
@@ -181,8 +158,8 @@ Il-katalgu ħaj, deduplikat mill-pool bħalissa jirrapporta:
 
 | Metriku                                     |            Valur attwali awditjat | Interpretazzjoni                                                         |
 | ------------------------------------------- | --------------------------------: | ------------------------------------------------------------------------ |
-| Għotja kwantifikata rikorrenti              |    **~ 111M b'xejn tokens/month** | Pools maqsuma magħduda darba; jeskludi fornituri mhux limitati mis-somma |
-| L-ewwel xahar b'għotjiet ta' reġistrazzjoni | **~ 111M fl-ewwel xahar tieghek** | Total rikorrenti flimkien ma' krediti ta' darba u rikorrenti             |
+| Għotja kwantifikata rikorrenti              |    **~ 135M b'xejn tokens/month** | Pools maqsuma magħduda darba; jeskludi fornituri mhux limitati mis-somma |
+| L-ewwel xahar b'għotjiet ta' reġistrazzjoni | **~ 266M fl-ewwel xahar tieghek** | Total rikorrenti flimkien ma' krediti ta' darba u rikorrenti             |
 
 Dawn huma stimi mal-katalgu kollu fuq kontijiet eliġibbli separati, mhux allowance fornuta minn OmniRoute jew tbassir għal installazzjoni ġdida. Il-kapaċità użabbli tiegħek tiddependi fuq il-fornituri li tikkonnettja u l-kundizzjonijiet attwali tagħhom. Il-valuri huma kkalkulati minn `open-sse/config/freeModelCatalog.ts`; ara r [-Referenza tal-Livelli Ħieles](../reference/FREE_TIERS.md) għad-deduplikazzjoni tal-pool, bnadar ToS, entrati li ma tkomplewx, u metodoloġija ta' reġistrazzjoni ta' kreditu.
 

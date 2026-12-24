@@ -1,14 +1,28 @@
 import { CONTEXT_LENGTH_EXCEEDED_CODE, ERROR_TYPES } from "../config/errorConfig.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { isContentPolicyRefusal } from "./contentPolicyError.ts";
-import { buildErrorBody, readErrorBodyText, sanitizeErrorMessage } from "./error.ts";
+import {
+  buildErrorBody,
+  readErrorBodyText,
+  resolveRetryAfterInstant,
+  sanitizeErrorMessage,
+} from "./error.ts";
 import { classifyProviderSafetyError, isProviderSafetyStopsEnabled } from "./providerSafety.ts";
 import { projectResponsesFailureOutput } from "./responsesFailureOutput.ts";
+import {
+  MAX_SHORT_RETRY_HINT_MS,
+  parseDetailedRetryHintFromJsonBody,
+} from "../services/retryAfterJson.ts";
 import {
   SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
   withResponsesFailureContext,
   type ResponsesStreamContext,
 } from "./responsesSequence.ts";
+import {
+  CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE,
+  isChatGPTSubscriptionSharingQuotaCode,
+  isChatGPTSubscriptionSharingQuotaText,
+} from "../services/accountFallback/chatgptSubscriptionQuota.ts";
 
 /**
  * Upstream stream-failure normalization + client-format error framing.
@@ -31,6 +45,8 @@ export type StreamFailurePayload = {
   type?: string;
   /** The stream had already forwarded text/reasoning/tool output to the client. */
   outputEmitted?: boolean;
+  /** Detected only after the stream had already been recorded as completed (#22014). */
+  afterCompletion?: boolean;
   streamSnapshot?: StreamFailureSnapshot;
 };
 
@@ -185,6 +201,46 @@ function looksLikeStreamRateLimit(code: string, type: string, message: string): 
   );
 }
 
+function isSubscriptionSharingStreamQuota(
+  type: string | undefined,
+  code: string,
+  message: string,
+  explicitStatus: number | null
+): boolean {
+  if (isChatGPTSubscriptionSharingQuotaCode(code) || isChatGPTSubscriptionSharingQuotaCode(type)) {
+    return true;
+  }
+  if (!isChatGPTSubscriptionSharingQuotaText(message)) return false;
+  // Prose only identifies the quota on a stream failure (no explicit status) or
+  // 200/429; an explicit 400 repeating caller text must stay request-scoped.
+  return explicitStatus == null || explicitStatus === 200 || explicitStatus === 429;
+}
+
+function resolveSubscriptionSharingStreamCode(code: string, type: string | undefined): string {
+  if (isChatGPTSubscriptionSharingQuotaCode(code)) return code;
+  return isChatGPTSubscriptionSharingQuotaCode(type)
+    ? CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE
+    : code;
+}
+
+function isRequestScopedStreamInputFailure(
+  error: JsonRecord,
+  type: string | undefined,
+  code: string
+): boolean {
+  return (
+    isContentPolicyRefusal(error) ||
+    type === "invalid_request" ||
+    code === "invalid_request" ||
+    type === "invalid_request_error" ||
+    code === "invalid_request_error" ||
+    type === "context_length_exceeded" ||
+    code === "context_length_exceeded" ||
+    type === "context_window_exceeded" ||
+    code === "context_window_exceeded"
+  );
+}
+
 export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePayload | null {
   const record = payload && typeof payload === "object" ? (payload as JsonRecord) : {};
   const response = asRecord(record.response);
@@ -212,16 +268,6 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
             : typeof record.message === "string" && record.message.trim()
               ? record.message
               : "Upstream failure";
-  const requestScopedInputFailure =
-    isContentPolicyRefusal(error) ||
-    type === "invalid_request" ||
-    code === "invalid_request" ||
-    type === "invalid_request_error" ||
-    code === "invalid_request_error" ||
-    type === "context_length_exceeded" ||
-    code === "context_length_exceeded" ||
-    type === "context_window_exceeded" ||
-    code === "context_window_exceeded";
   const explicitStatus =
     toStreamFailureStatus(error.status_code) ??
     toStreamFailureStatus(error.status) ??
@@ -229,30 +275,46 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
     toStreamFailureStatus(response.status) ??
     toStreamFailureStatus(record.status_code) ??
     toStreamFailureStatus(record.status);
+  const subscriptionSharingQuota = isSubscriptionSharingStreamQuota(
+    type,
+    code,
+    message,
+    explicitStatus
+  );
+  const subscriptionSharingCode = resolveSubscriptionSharingStreamCode(code, type);
+  const requestScopedInputFailure =
+    !subscriptionSharingQuota && isRequestScopedStreamInputFailure(error, type, code);
   const safety = classifyProviderSafetyError({
     status: explicitStatus,
     code: error.code,
     type,
     message,
   });
-  const status =
-    explicitStatus ??
-    safety?.status ??
-    (requestScopedInputFailure
-      ? 400
-      : type === "authentication_error" || code === "invalid_api_key"
-        ? 401
-        : type === "permission_error" || code === "permission_denied"
-          ? 403
-          : looksLikeStreamRateLimit(code, type || "", message)
-            ? 429
-            : 502);
+  const status = subscriptionSharingQuota
+    ? 429
+    : (explicitStatus ??
+      safety?.status ??
+      (requestScopedInputFailure
+        ? 400
+        : type === "authentication_error" || code === "invalid_api_key"
+          ? 401
+          : type === "permission_error" || code === "permission_denied"
+            ? 403
+            : looksLikeStreamRateLimit(code, type || "", message)
+              ? 429
+              : 502));
 
   return {
     status,
     message,
-    code: safety?.code ?? code,
-    ...(safety ? { type: "invalid_request_error" } : type ? { type } : {}),
+    code: safety?.code ?? subscriptionSharingCode,
+    ...(safety
+      ? { type: "invalid_request_error" }
+      : subscriptionSharingQuota
+        ? { type: "rate_limit_error" }
+        : type
+          ? { type }
+          : {}),
     ...copyFailureSnapshot(record),
   };
 }
@@ -278,11 +340,96 @@ export function resolveStreamErrorFrameStatus(error: unknown): number {
   return byCode ?? normalizeStreamFailurePayload({ error: record })?.status ?? 502;
 }
 
+// A gateway controls the frame: the walk over `detail` is bounded in depth, in entries and in length.
+const CHOICELESS_TEXT_MAX_DEPTH = 4;
+const CHOICELESS_TEXT_MAX_ITEMS = 20;
+const CHOICELESS_TEXT_MAX_CHARS = 1000;
+
+/** Readable text of an error field that may be a string, a list (FastAPI `detail`) or an object. */
+function choicelessErrorText(value: unknown, depth = 0): string | undefined {
+  if (value == null || depth > CHOICELESS_TEXT_MAX_DEPTH) return undefined;
+  if (Array.isArray(value)) {
+    const parts = value
+      .slice(0, CHOICELESS_TEXT_MAX_ITEMS)
+      .map((item) => choicelessErrorText(item, depth + 1))
+      .filter((part): part is string => Boolean(part));
+    return parts.length > 0 ? parts.join("; ").slice(0, CHOICELESS_TEXT_MAX_CHARS) : undefined;
+  }
+  if (typeof value === "object") {
+    const { msg, message } = value as JsonRecord;
+    const named = choicelessErrorText(msg ?? message, depth + 1);
+    if (named) return named;
+    try {
+      return JSON.stringify(value).slice(0, CHOICELESS_TEXT_MAX_CHARS);
+    } catch {
+      return undefined;
+    }
+  }
+  return String(value).trim().slice(0, CHOICELESS_TEXT_MAX_CHARS) || undefined;
+}
+
+/**
+ * Error signal of a choice-less SSE frame: a status of 400-599 in `status`, `statusCode` or `code`
+ * (Azure APIM answers a rate limit with `{"statusCode":429,"message":...}` on HTTP 200), an
+ * `object` or `type` of "error", or a FastAPI `detail`. Prose alone is not a signal: gateways also
+ * send informational frames such as `{"message":"processing"}`. Frames with a `choices` key (even an
+ * empty one) or an `error` key are not classified here.
+ */
+type ChoicelessFrame = { message: string; status?: number; code?: string; type?: string };
+
+const nonEmptyString = (value: unknown): string | undefined =>
+  typeof value === "string" && value.trim() ? value : undefined;
+
+export function classifyChoicelessErrorFrame(frame: unknown): ChoicelessFrame | null {
+  const record = asRecord(frame);
+  if ("choices" in record || record.error != null) return null;
+  const status = [record.status, record.statusCode, record.code]
+    .map(toStreamFailureStatus)
+    .find((value) => value !== null);
+  const typed = record.object === "error" || record.type === "error";
+  if (status == null && record.detail == null && !typed) return null;
+  const message =
+    choicelessErrorText(record.message) ??
+    choicelessErrorText(record.detail) ??
+    (status ? `Gateway returned status ${status} mid-stream` : "Unknown server error");
+  // The provider's own textual code and type: they pick the error class when no status is given.
+  const code = nonEmptyString(record.code);
+  const type = record.type === "error" ? undefined : nonEmptyString(record.type);
+  return {
+    message,
+    ...(status ? { status } : {}),
+    ...(code ? { code } : {}),
+    ...(type ? { type } : {}),
+  };
+}
+
+/** The `{ error }` record a classified choice-less frame is rebuilt as. */
+function choicelessFrameRecord(frame: ChoicelessFrame): JsonRecord {
+  return {
+    error: {
+      message: frame.message,
+      ...(frame.status ? { status_code: frame.status } : {}),
+      ...(frame.code ? { code: frame.code } : {}),
+      ...(frame.type ? { type: frame.type } : {}),
+    },
+  };
+}
+
 export function prepareTranslatedStreamFailure(
-  payload: unknown
+  payload: unknown,
+  choicelessErrors = false
 ): PreparedTranslatedStreamFailure | null {
-  const record = asRecord(payload);
-  const projected = projectStreamFailureEvent(record);
+  let record = asRecord(payload);
+  let projected = projectStreamFailureEvent(record);
+  // OpenAI-format gateways report in-stream failures without a `choices` array. A bare
+  // `{ type: "error" }` frame is read as a Claude failure above, which ignores `statusCode` and a
+  // numeric `code`, so it takes this path too.
+  const classify = choicelessErrors && (!projected || record.type === "error");
+  const choiceless = classify ? classifyChoicelessErrorFrame(record) : null;
+  if (choiceless) {
+    record = choicelessFrameRecord(choiceless);
+    projected = projectStreamFailureEvent(record);
+  }
   if (!projected && !record.error) return null;
   return {
     record,
@@ -367,7 +514,7 @@ const ANTHROPIC_ERROR_TYPES = new Set([
 ]);
 
 /** Map a stream failure onto Anthropic's error-type vocabulary (status table per the API docs). */
-function toAnthropicErrorType(type: unknown, status: number): string {
+export function toAnthropicErrorType(type: unknown, status: number): string {
   if (typeof type === "string" && ANTHROPIC_ERROR_TYPES.has(type)) return type;
   if (status === 400) return "invalid_request_error";
   if (status === 401) return "authentication_error";
@@ -421,7 +568,11 @@ export function formatTranslatedStreamError(
     return `event: error\ndata: ${JSON.stringify({ type: "error", error })}\n\n`;
   }
 
-  return `data: ${JSON.stringify(errorBody)}\n\ndata: [DONE]\n\n`;
+  // Keep the upstream's retry hint (retry_after seconds or google.rpc.RetryInfo) on this frame.
+  const hint = parseDetailedRetryHintFromJsonBody(payload, MAX_SHORT_RETRY_HINT_MS);
+  const retry = hint ? resolveRetryAfterInstant(hint.retryAfterMs / 1000) : null;
+  const frame = retry ? { ...errorBody, error: { ...errorBody.error, ...retry } } : errorBody;
+  return `data: ${JSON.stringify(frame)}\n\ndata: [DONE]\n\n`;
 }
 
 function readStartupFrameContext(frame: Uint8Array): ResponsesStreamContext | undefined {

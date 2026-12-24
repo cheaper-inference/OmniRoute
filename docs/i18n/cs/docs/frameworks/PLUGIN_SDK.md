@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Výsledkem háku je patch s pevným rozsahem. `stream` vždy zachovává hodnotu, se kterou byl požadavek přijat, takže hák nemůže přepínat volání mezi streamováním a nestreamováním. Hák, který mění `model` je znovu zkontrolován proti pravidlům modelu klíče API : je použit model, který klíč může používat, a model, který klíč nesmí používat, zablokuje požadavek s označením 403 `plugin_block` (řádek protokolu `plugin_body_patch_denied` jej zaznamená). Požadavek bez klíče API nebo klíče bez pravidla modelu není omezen. Zprávy a vzorkovací pole lze stále měnit.
+
 ### `addMetadata(metadata): PluginResult`
 
 Připojte metadata ke kontextu požadavku.
@@ -164,9 +166,9 @@ Datový adresář pluginu je `plugin-data/<plugin-name>` vedle kořenového adre
 
 Zapnutí příznaku přeruší zásuvné moduly, které čtou soubory mimo svůj vlastní adresář (například modul přeložený z nadřazeného `node_modules`), zapisují kamkoli kromě svého datového adresáře nebo vytvářejí procesy bez deklarace `exec`. I s příznakem na pluginu si zachovává přístup k síti a běží jako uživatel OmniRoute, takže instalujte pouze pluginy, jejichž zdroji důvěřujete.
 
-## Schéma konfigurace
+## Konfigurační schéma
 
-Konfigurovatelná nastavení definujte v `configSchema`:
+Definujte konfigurovatelná nastavení v `configSchema`:
 
 ```json
 {
@@ -181,9 +183,13 @@ Konfigurovatelná nastavení definujte v `configSchema`:
 
 Typy polí: `string`, `number`, `boolean`, `select`
 
-Možnosti polí: `default`, `min`, `max`, `enum`, `description`
+Možnosti pole: `default`, `min`, `max`, `enum`, `description`
 
-Hodnoty konfigurace jsou uloženy v databázi a dostupné prostřednictvím konfigurační stránky řídicího panelu.
+Hodnoty konfigurace zůstávají v databázi a jsou přístupné prostřednictvím konfigurační stránky řídicího panelu.
+
+Zásuvný modul nainstalovaný na disku obdrží svou vlastní konfiguraci jako `ctx.config` na každém háku: výchozí hodnoty `configSchema` jsou přepsány uloženými hodnotami, načtenými při volání. `onResponse` se nazývá `(ctx, response)` a `onError` jako `(ctx, error)`, přičemž `error` je redukováno na `{ name, message }`; obě hodnoty jsou také dostupné jako `ctx.response` a `ctx.error`.
+
+Co `onRequest` zapíše do `ctx.metadata`, vrácené nebo ne, je viditelné pro `onResponse` a `onError` stejného požadavku klienta, včetně pokusu o převzetí služeb při selhání, který přeskočí `onRequest`. Událost dokončení streamu nenese žádná metadata: korelujte je pomocí `requestId`.
 
 ## Vestavěné události
 

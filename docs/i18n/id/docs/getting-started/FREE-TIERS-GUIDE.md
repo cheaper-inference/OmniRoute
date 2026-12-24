@@ -22,14 +22,13 @@ OmniRoute **mengagregasikan** koneksi yang dikonfigurasi ke dalam satu endpoint.
 
 Penyedia ini memiliki jalur akses gratis yang berulang, tanpa kunci, atau tidak dibatasi dalam katalog yang diaudit. “Tidak dibatasi” berarti tidak ada batasan token yang dipublikasikan; batasan tarif, konkurensi, akun, regional, dan kebijakan masih dapat berlaku:
 
-| Penyedia          | Model                                                                                           | Kuota                                                                                                                                | Bagaimana Menghubungkan                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Soneta 4.5, Haiku 4.5, DeepSeek V3.2, dan lainnya                                        | Katalog yang diaudit memperkirakan kumpulan bulanan bersama sebesar 25 ribu token                                                    | aliran OAuth/account ; ToS menandai `avoid` di katalog                                    |
-| **Penyerbukan**   | Kumpulan model tanpa kunci saat ini; beberapa model sebelumnya dihentikan atau diperlukan kunci | Tanpa kunci; tidak ada batasan token yang dipublikasikan                                                                             | Tidak ada kredensial penyedia untuk model tanpa kunci                                     |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, dan banyak lagi                    | Kunci API gratis (tanpa batasan tarif, tanpa kartu);** setiap permintaan dicatat** untuk penelitian (menyisih di logfare.ai/consent) | Kunci instan di logfare.ai/register; ToS/privacy di logfare.ai/tos dan logfare.ai/privacy |
-| **Cloudflare AI** | Katalog AI pekerja                                                                              | Kumpulan yang diaudit memperkirakan ~ 23 juta tokens/month dari unit penggunaan yang dipublikasikan (katalog diaudit 23-11-2026)     | akun Cloudflare dan kredensial API                                                        |
-| **Gemini**        | keluarga Gemini Flash                                                                           | Batas laju project/model variabel; tidak ada pemberian token bulanan tetap yang disertakan dalam judul                               | kunci Google AI Studio API ; periksa batas aktif proyek                                   |
-| **Groq**          | model Llama, GPT-OSS, dan Qwen                                                                  | Perkiraan kumpulan yang diaudit ~ 24 juta tokens/month (4 batas per model, katalog diaudit 23-11-2026)                               | kunci Groq API ; batas tarif berlaku                                                      |
+| Penyedia          | Model                                                                                           | Kuota                                                                                                                            | Bagaimana Menghubungkan                                 |
+| ----------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Kiro AI**       | Claude Soneta 4.5, Haiku 4.5, DeepSeek V3.2, dan lainnya                                        | Katalog yang diaudit memperkirakan kumpulan bulanan bersama sebesar 25 ribu token                                                | aliran OAuth/account ; ToS menandai `avoid` di katalog  |
+| **Penyerbukan**   | Kumpulan model tanpa kunci saat ini; beberapa model sebelumnya dihentikan atau diperlukan kunci | Tanpa kunci; tidak ada batasan token yang dipublikasikan                                                                         | Tidak ada kredensial penyedia untuk model tanpa kunci   |
+| **Cloudflare AI** | Katalog AI pekerja                                                                              | Kumpulan yang diaudit memperkirakan ~ 23 juta tokens/month dari unit penggunaan yang dipublikasikan (katalog diaudit 23-11-2026) | akun Cloudflare dan kredensial API                      |
+| **Gemini**        | keluarga Gemini Flash                                                                           | Batas laju project/model variabel; tidak ada pemberian token bulanan tetap yang disertakan dalam judul                           | kunci Google AI Studio API ; periksa batas aktif proyek |
+| **Groq**          | model Llama, GPT-OSS, dan Qwen                                                                  | Perkiraan kumpulan yang diaudit ~ 24 juta tokens/month (4 batas per model, katalog diaudit 23-11-2026)                           | kunci Groq API ; batas tarif berlaku                    |
 
 ### Hibah Pendaftaran dan Kredit Khusus Penyedia
 
@@ -107,28 +106,6 @@ Hubungkan beberapa penyedia yang persyaratan dan model privasinya sesuai dengan 
 
 ---
 
-## Berasal Dari dsh "Model Gratis Kami"
-
-Plugin [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) untuk host agen dsh mencapai dua upstream. OmniRoute sudah memiliki penyedia untuk masing-masingnya, tetapi hanya satu yang merupakan jalur gratis di OmniRoute:
-
-| jalur plugin | Hulu                                        | penyedia OmniRoute          | Gratis di OmniRoute? | Bagaimana cara menghubungkan                                                    |
-| ------------ | ------------------------------------------- | --------------------------- | -------------------- | ------------------------------------------------------------------------------- |
-| saluran kilo | Kilo gerbang AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Ya                   | kunci API opsional: biarkan kosong untuk menggunakan kumpulan gratis gateway    |
-| jalur bebas  | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | TIDAK                | Kunci OpenCode API Anda sendiri dari [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Panggil kumpulan gratis sebagai `kilo-gateway/<model>` atau `kg/<model>`, misalnya `kg/kilo-auto/free` (router otomatis gratis Kilo) atau salah satu model `:free` gateway. Set bebas berputar; `kilo-gateway` melewati id model yang tidak ada dalam daftar bawaan OmniRoute, sehingga model yang ada dalam daftar gateway saat ini dapat dipanggil sebelum katalog menyertakannya. Kartu model gratis Kilo menyatakan bahwa perintah dapat dicatat oleh penyedia hulu dan digunakan untuk meningkatkan layanannya, jadi jangan mengirimkan data sensitif.
-
-**OpenCode.** Jalur gratis plugin adalah penawaran bebas kunci OpenCode. OmniRoute tidak memberikan tawaran itu sebagai akses gratis:
-
-- Penyedia OpenCode tanpa kunci OmniRoute telah dihapus atas permintaan operator OpenCode(lihat [Penyedia yang Dihapus](../reference/REMOVED_PROVIDERS.md) ).
-- [Dokumentasi titik akhir](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode mengikat penawaran obrolan gratisnya dengan klien OpenCode sendiri, jadi OmniRoute tidak menghitung atau memberi lencana pada mereka sebagai gratis.
-
-Id model yang ditampilkan plugin, seperti `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` dan `nemotron-3.5-lightning-free`, ada di katalog `opencode-zen`. Hubungkan `opencode-zen` dengan kunci OpenCode Anda sendiri untuk menggunakannya berdasarkan ketentuan akun OpenCode Anda.
-
-**Port lokal plugin.** Plugin dapat mengekspos modelnya pada port lokal yang kompatibel dengan OpenAI (default `18899`). Titik akhir apa pun dapat ditambahkan sebagai [penyedia khusus yang kompatibel dengan OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), tetapi OmniRoute tidak menginstal, memulai, atau memperbarui plugin, dan plugin memutuskan upstream mana yang melayani setiap permintaan. Pembatasan OpenCode di atas berlaku untuk penawaran OpenCode, klien mana pun yang mengirimkan permintaan.
-
----
-
 ## Membaca Katalog dengan Benar
 
 - `NOAUTH` berarti OmniRoute tidak meminta kredensial penyedia dari Anda; hal ini tidak
@@ -178,8 +155,8 @@ Katalog langsung yang diduplikasi kumpulan saat ini melaporkan:
 
 | Metrik                                 |      Nilai yang diaudit saat ini | Interpretasi                                                                                          |
 | -------------------------------------- | -------------------------------: | ----------------------------------------------------------------------------------------------------- |
-| Hibah terukur yang berulang            |   **~ 111M tokens/month gratis** | Kumpulan bersama dihitung satu kali; tidak termasuk penyedia yang belum dibatasi dari jumlah tersebut |
-| Bulan pertama dengan hibah pendaftaran | **~ 111M di bulan pertama Anda** | Total berulang ditambah kredit satu kali dan berulang                                                 |
+| Hibah terukur yang berulang            |   **~ 135M tokens/month gratis** | Kumpulan bersama dihitung satu kali; tidak termasuk penyedia yang belum dibatasi dari jumlah tersebut |
+| Bulan pertama dengan hibah pendaftaran | **~ 266M di bulan pertama Anda** | Total berulang ditambah kredit satu kali dan berulang                                                 |
 
 Ini adalah perkiraan katalog seluruh akun terpisah yang memenuhi syarat, bukan tunjangan yang diberikan oleh OmniRoute atau prediksi untuk instalasi baru. Kapasitas yang dapat digunakan bergantung pada penyedia yang Anda sambungkan dan kondisinya saat ini. Nilai dihitung dari `open-sse/config/freeModelCatalog.ts`; lihat [Referensi Tingkat Gratis](../reference/FREE_TIERS.md) untuk deduplikasi kumpulan, tanda ToS, entri yang dihentikan, dan metodologi kredit pendaftaran.
 

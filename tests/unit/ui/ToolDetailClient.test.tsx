@@ -149,6 +149,8 @@ vi.mock("../../../src/app/(dashboard)/dashboard/cli-code/components/index", () =
   HermesAgentToolCard: () => <div data-testid="HermesAgentToolCard" />,
   GrokBuildToolCard: () => <div data-testid="GrokBuildToolCard" />,
   PiToolCard: () => <div data-testid="PiToolCard" />,
+  MistralVibeToolCard: () => <div data-testid="MistralVibeToolCard" />,
+  OmpToolCard: () => <div data-testid="OmpToolCard" />,
 }));
 
 vi.mock("../../../src/app/(dashboard)/dashboard/cli-code/components/CliproxyapiToolCard", () => ({

@@ -47,96 +47,75 @@ OmniRoute nikada ne delegira odluku: adapter fiksira pristup modelu na najrestri
 opseg paketa, tako da postavke host okruženja mogu samo suziti dopuštenu listu, nikada je
 proširiti izvan OmniRouteovih izmjerenih računa.
 
-## Registar mehanizama
+## Registar motora
 
-Registar se nalazi u `open-sse/services/compression/engines/registry.ts`. Mehanizmi izlažu zajednički
-ugovor:
+Registar živi u `open-sse/services/compression/engines/registry.ts`. Motori izlažu zajednički ugovor:
 
-- `id`: stabilni ID mehanizma, kao što je `caveman` ili `rtk`
-- `apply(text, config)`: zastarjeli put izvršavanja koji upotrebljavaju složeni cjevovodi
-- `compress(input, config)`: primarni put izvršavanja koji vraća tekst i statistiku
-- `getConfigSchema()`: vraća strukturu valjane konfiguracije nalik JSON shemi
+- `id`: ID stabilnog motora kao što je `caveman` ili `rtk`
+- `apply(text, config)`: naslijeđeni put izvršenja koji koriste naslagani cjevovodi
+- `compress(input, config)`: primarni put izvršavanja koji vraća tekst + statistike
+- `getConfigSchema()`: vraća oblik valjane konfiguracije sličan JSON-shemi
 - `validateConfig(config)`: vraća `{ valid, errors[] }`
 
-Registracija se izvodi pomoću `registerCompressionEngine(engine)` (ili `registerEngine` za napredne slučajeve),
-koji prije prihvaćanja poziva `assertValidEngine()` i `validateConfig(defaultConfig)`.
-Upotrijebite `unregisterCompressionEngine(id)` za uklanjanje mehanizma tijekom izvođenja.
+Registracija koristi `registerCompressionEngine(engine)` (ili `registerEngine` za napredne slučajeve), koji poziva `assertValidEngine()` i `validateConfig(defaultConfig)` prije prihvaćanja. Koristite `unregisterCompressionEngine(id)` za uklanjanje motora tijekom izvođenja.
 
-`strategySelector.ts` registrira ugrađene mehanizme prije pokretanja kompresije. To omogućuje pretpregledu,
-kompresiji tijekom izvođenja, složenom načinu rada, testovima i budućim mehanizmima da upotrebljavaju isti put izvršavanja.
+`strategySelector.ts` registrira ugrađene motore prije pokretanja kompresije. To omogućuje pregled, kompresiju vremena izvođenja, složeni način rada, testove i buduće motore koji koriste isti put izvršenja.
 
-### Kompresija MCP opisa (povezano)
+### MCP kompresija opisa (povezano)
 
-Zaseban registar komprimira metapodatke opisa MCP alata na razini registra — pogledajte
-`open-sse/mcp-server/descriptionCompressor.ts` i [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Ponovno upotrebljava
-pravila Cavemana, ali djeluje na metapodacima alata, a ne na sadržaju zahtjeva.
+Odvojeni registar sažima metapodatke opisa MCP alata na razini registra — pogledajte `open-sse/mcp-server/descriptionCompressor.ts` i [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Ponovno koristi pravila Cavemana, ali radi na metapodacima alata, a ne na zahtjevima.
 
-### Dodatni ugrađeni mehanizmi
+### Dodatni ugrađeni motori
 
-Uz Caveman, RTK i LLMLingua-2, registar uključuje nekoliko specijaliziranih mehanizama bez gubitaka /
-strukturnih mehanizama (koje upotrebljavaju složeni cjevovodi, razvojno okruženje i testovi):
+Osim Cavemana, RTK i LLMLingua-2, registar isporučuje nekoliko specijaliziranih bez gubitaka / strukturnih motora (koje koriste naslagani cjevovodi, igralište i testovi):
 
-| Mehanizam     | Id              | Što radi                                                                                                                                                                                |
-| ------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): zamjenjuje velike susjedne blokove teksta referencama adresiranima sadržajem, tako da se ponovljeni/veliki blokovi šalju jednom, a zatim referenciraju. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): tablična kompakcija bez gubitaka homogenih sadržaja JSON polja u stupčani oblik `[N rows]`.                                                                     |
-| ionizer       | `ionizer`       | Uzorkovanje redaka s početka/sredine/kraja za vrlo velike homogene blokove, uz pohranu izostavljene sredine kao CCR reference adresirane sadržajem.                                     |
-| session-dedup | `session-dedup` | Deduplikacija između interakcija adresirana sadržajem (nadahnuta TokenMizerom): izostavlja tekst koji se već pojavio u ranijim interakcijama iste sesije.                               |
+| Motor                  | Id               | Što radi                                                                                                                                                                                                         |
+| ---------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                    | `ccr`            | Content-Compress-Retrieve (H4): zamjenjuje velike kontinuirane tekstualne blokove referencama adresiranim na sadržaj, tako da se repeated/large blokovi šalju jednom i referenciraju nakon toga.                 |
+| prostor za glavu       | `headroom`       | SmartCrusher (H3 + N5): tablično sažimanje bez gubitaka korisnih opterećenja homogenog JSON polja u stupčasti `[N rows]` oblik.                                                                                  |
+| ionizator              | `ionizer`        | Head/middle/tail uzorkovanje redaka za vrlo velike homogene blokove, pohranjivanje elidirane sredine kao CCR reference adresirane na sadržaj.                                                                    |
+| sesija-dedup           | `session-dedup`  | Deduplikacija unakrsnog zaokreta usmjerena na sadržaj (nadahnuto TokenMizerom): uklanja tekst koji je već viđen u ranijim zaokretima iste sesije.                                                                |
+| životni ciklus čitanja | `read-lifecycle` | Uključivanje, zadano isključeno. Sažima rezultat alata za čitanje u kratki okrajak nakon što striktno kasniji Read/Write dodirne istu putanju. Gubitak i semantika: prepisuje poruku koja je ranije već poslana. |
 
-**Uputa protokola dohvaćanja CCR-a (#8033):** kada CCR prvi put zamijeni ≥1 blok u
-zahtjevu, mehanizam dodaje na početak jednu idempotentnu poruku `system` (koja počinje
-sentinelom `[CCR protocol]`) i poučava pozivatelja ugovoru oznaka → alat: što znači
-oznaka `[CCR retrieve hash=<24hex> chars=N]`, da se hash mora kopirati doslovno
-(svih 24 heksadecimalnih znakova — pogrešno kopirani hashovi vjerojatan su uzrok pogrešaka
-"block not found") te da oznaka `[dedup:ref sha=...]` znači "pogledaj unatrag u povijest", a ne "pozovi
-alat". Napomena se umeće **samo kada oglašeni `tools[]` pozivatelja dokazuje da on doista može
-pristupiti `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` u
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — običan
-pozivatelj kompatibilan s OpenAI-jem bez tog alata nikada ne prima uputu da pozove nešto
-čemu ne može pristupiti. Idempotentnost se osigurava pretraživanjem povijesti poruka u potrazi za sentinelom
-prije umetanja, tako da zahtjevi s više interakcija (koji ponovno reproduciraju prethodne poruke) ne gomilaju
-napomenu jednom po interakciji.
+**CCR instrukcija protokola dohvaćanja (#8033):** prvi put kada CCR zamijeni ≥ 1 blok u zahtjevu, motor ispred jedne, idempotentne `system` poruke (koje vodi `[CCR protocol]` sentinel) poučava pozivatelja markeru ugovor → alata: što `[CCR retrieve hash=<24hex> chars=N]` marker znači, da se hash mora kopirati doslovce (sva 24 heksadecimalna znaka — krivo kopirani hashovi su vjerojatni uzrok promašaja "blok nije pronađen"), i da oznaka `[dedup:ref sha=...]` znači "pogledaj u prošlost", a ne "pozovi alat". Bilješka je ubrizgana** samo kada oglašeni `tools[]` pozivatelja dokaže da zapravo može doseći `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` u `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — običan OpenAI-kompatibilan pozivatelj bez tog alata nikada ne prima instrukcije da pozove nešto što ne može dosegnuti. Idempotencija se provodi skeniranjem povijesti poruka za stražara prije ubacivanja, tako da višestruki zahtjevi (koji ponavljaju prethodne poruke) ne slažu bilješku jednom po potezu.
 
-## Caveman
+### Relevantnost
 
-Način rada Caveman usmjeren je na semantičko sažimanje obične proze:
+Postavka koraka `compressToolResults` isključena je prema zadanim postavkama. Ovo uključivanje s gubitkom daje samo tekstualne rezultate OpenAI chata i Anthropic alata od najmanje 1000 znakova u usporedbi s zadnjim korisničkim okretom s tekstom. Održava rezultate označene kao pogreške i izlaz koji izgleda kao izvorni kod netaknut. Prazni redovi, Markdown zaglavlja, ugrađeni kod, ograđeni blokovi koda i redovi s brojevima, stazama, URLs, prefiksima pogrešaka, okvirima snopa ili `key=value` parovima zadržavaju se izvan proračuna znakova.
 
-- čuva blokove koda, URL-ove, JSON, putanje i strukturirane podatke
-- uklanja poštapalice, ublažavajuće izraze, ponovljeni kontekst i opširne povezne formulacije
-- podržava jezično prilagođene pakete pravila za datoteke u `open-sse/services/compression/rules/`
+## Pećinski čovjek
+
+Način Caveman usredotočen je na semantičku kondenzaciju normalne proze:
+
+- čuva ograđene blokove koda, URLs, JSON, staze i strukturirane podatke; neograđeni višelinijski kod je zaštićen samo kada velika većina njegovih redaka izgleda kao kod (`caveman.ts:241`)
+- uklanja ispunu, zaštitu, ponovljeni kontekst i opširno vezivno fraziranje
+- podržava pakete pravila za datoteke s obzirom na jezik u `open-sse/services/compression/rules/`
 - ostaje dostupan putem naslijeđenih načina rada `standard`, `aggressive` i `ultra`
 
-Površina nadzorne ploče nalazi se na `Dashboard -> Context & Cache -> Caveman`.
+Površina armaturne ploče je `Dashboard -> Context & Cache -> Caveman`.
 
-Izvorni Caveman navodi `~75%` manje izlaznih tokena, prosječnu uštedu izlaza od `65%` u referentnim testovima
-s rasponom od `22-87%` te alat za kompresiju ulaza od `~46%`. OmniRoute upotrebljava broj
-za ulaznu kompresiju Cavemana pri dokumentiranju kombiniranih ušteda na upitima/kontekstu; izlazni način
-Cavemana ostaje zasebna značajka ponašanja odgovora.
+Caveman uzvodno izvještava `~75%` manje izlaznih tokena, `65%` prosječnim uštedama izlaza u referentnim vrijednostima sa `22-87%` rasponom i `~46%` alatom za kompresiju unosa. OmniRoute koristi Caveman broj ulazne strane kada dokumentira naslagane prompt/context uštede; Način izlaza Caveman ostaje zasebna značajka ponašanja odgovora.
 
 ## RTK
 
-Način rada RTK usmjeren je na izlaz naredbi i alata:
+RTK način rada fokusiran je na izlaz naredbi i alata:
 
-- otkriva klase izlaza kao što su `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go testovi, TypeScript/Vite/Webpack međuverzije, ESLint, npm provjere/instalacije, Docker zapisnici,
-  `find`/`grep` ljuske, tragovi stoga i generički zapisnici
-- primjenjuje 49 JSON filtara iz `open-sse/services/compression/engines/rtk/filters/`
-- podržava deklarativni cjevovod u stilu RTK-a: uklanjanje ANSI-ja, zamjenu, prečac za podudaranje izlaza,
-  uklanjanje/zadržavanje redaka, skraćivanje po retku, skraćivanje početka/kraja/maksimalnog broja redaka i pričuvni sadržaj za prazan rezultat
-- podržava projektne filtre uvjetovane povjerenjem u `.rtk/filters.json` i globalne filtre u
-  `DATA_DIR/rtk/filters.json`
-- uklanja ANSI sekvence, šum pokazatelja napretka, ponovljene retke i nekorisni tipski tekst
-- čuva pogreške na temelju kojih se može djelovati, upozorenja, sažetke, promijenjene datoteke i završni kontekst
-- po želji može zadržati redigirani neobrađeni izlaz za oporavak/otklanjanje pogrešaka putem autentificiranih
-  ruta za upravljanje
+- detektira izlazne klase kao što su `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testovi, TypeScript/Vite/Webpack builds, ESLint, npm audit/installs, Docker zapisnici, shell `find`/`grep`, tragovi steka i generički zapisnici
+- primjenjuje ugrađene JSON filtre iz `open-sse/services/compression/engines/rtk/filters/` (pokrenite `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` za brojanje)
+- podržava deklarativni cjevovod u stilu RTK-a: skidanje ANSI, zamjena, kratki spoj podudaranja izlaza, strip/keep linije, skraćivanje po retku, skraćivanje head/tail/max-line i povrat na prazno
+- podržava projektne filtre zaštićene povjerenjem u `.rtk/filters.json` i globalne filtre u `DATA_DIR/rtk/filters.json`
+- uklanja ANSI sekvence, šum napretka, ponovljene retke i beskorisnu šablonu
+- čuva djelotvorne pogreške, upozorenja, sažetke, promijenjene datoteke i zadnji kontekst
+- čuva linije ishoda izvođenja (`VET_OK`, `exit code 0`, `SUCCESS`, vlastiti `[rtk:...]` markeri) kroz faze linije: prije je bila zaštićena samo dijagnostika stila `error`/`fail`, tako da je popis uključivanja koji odgovara jednoj `warning:` liniji izbrisao jedini dokaz da je izvođenje prošlo
+- pokreće faze brisanja retka filtra (`includePatterns` / `dropPatterns` / `collapsePatterns`) samo kada je naredba potvrđena (pouzdanost detektora `>= 0.5` ili odgovarajući uzorak naredbe filtra), jer se odabir filtra također vraća na regularne izraze sadržaja i jedan pogodak sadržaja je pouzdanost `0.25`: `cat README.md` se vraćao kao dvije `* bullet` linije koje su odgovarale `git-branch` filtru
+- elides rezultat alata koji spaja nekoliko datoteka po datoteci (`--- path ---`, `=== path ===`, `<file path=...>`), tako da datoteke u sredini zadržavaju svoje zaglavlje i sadržaj umjesto da nestanu iza jednog cijelog head/tail izreza
+- može izborno zadržati redigirani neobrađeni izlaz za recovery/debugging kroz provjerene rute upravljanja
 
-Površina nadzorne ploče nalazi se na `Dashboard -> Context & Cache -> RTK`.
+Površina armaturne ploče je `Dashboard -> Context & Cache -> RTK`.
 
-Operativne pojedinosti o prilagođenim filtrima, povjerenju, provjeri i oporavku neobrađenog izlaza nalaze se u
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Operativni detalji za prilagođene filtre, pouzdanost, provjeru i oporavak neobrađenog izlaza uživo u [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Izvorni RTK navodi uštedu od `60-90%` pri kompresiji izlaza naredbi. Primjer u njegovoj datoteci README prikazuje
-kako se 30-minutna sesija Claude Codea smanjuje s `~118,000` tokena na `~23,900`, odnosno uštedu od `79.7%`.
+RTK uzvodno izvještava o uštedama `60-90%` za kompresiju naredbenog izlaza. Njegov README primjer prikazuje 30-minutnu sesiju Claude koda koja ide od `~118,000` tokena do `~23,900` ili `79.7%` saved.
 
 ## LLMLingua-2 (semantičko obrezivanje)
 

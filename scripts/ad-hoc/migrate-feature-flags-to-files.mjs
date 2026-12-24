@@ -378,7 +378,7 @@ export async function migrate({ root = SCRIPT_ROOT, log = console.log } = {}) {
   return { written: loaded.length, deleted };
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename;
 if (isMain) {
   migrate(parseArgs(process.argv.slice(2))).catch((error) => {
     console.error(`[migrate-feature-flags] ${error instanceof Error ? error.message : error}`);

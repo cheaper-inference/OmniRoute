@@ -94,7 +94,7 @@ export function resolveAntigravityQuotaGroups(
   if (effectiveClaudeSession || claudeWeekly || claudeModels.length > 0) {
     groups.push({
       id: "claude_gpt",
-      displayName: "Claude & GPT Models",
+      displayName: "Claude Models",
       windows: {
         ...(effectiveClaudeSession
           ? {
