@@ -102,8 +102,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 7,
-    "ciRuns": 7,
+    "batchSeq": 8,
+    "ciRuns": 8,
     "landedPrs": 7,
     "landedBatches": 6,
     "redBatches": 0,
@@ -415,8 +415,82 @@
       ],
       "sha": "b3351d586ed2a9910c724182415fd20ea5ecd722",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51639931639"
+    },
+    {
+      "at": "2026-12-24T18:15:39.546Z",
+      "type": "batch-started",
+      "batchId": "b8",
+      "prs": [
+        23950
+      ],
+      "sha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
+      "detail": "1 PR(s) on 2dabbec7c91f; window 6; stacked on b7, compared with 9be4a7db2124",
+      "labeledAt": {
+        "23950": "2026-12-24T18:14:16Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51641719800"
     }
   ],
-  "updatedAt": "2026-12-24T18:03:50.880Z",
-  "lastFullReadAt": "2026-12-24T18:03:46.596Z"
+  "updatedAt": "2026-12-24T18:15:41.135Z",
+  "lastFullReadAt": "2026-12-24T18:15:01.255Z",
+  "stack": [
+    {
+      "batchId": "b8",
+      "candidateRef": "omni-queue/release-v3.8.57/b8-fa54a80a7b96",
+      "candidateSha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
+      "baseSha": "2dabbec7c91f5a9b144dbfb6d194151c6dbc6fc6",
+      "compareSha": "9be4a7db2124d138ec73051ddee96c16168cf017",
+      "treeSha": "edeccba3325814d667dfcce7e6ce4475c3c06f19",
+      "prs": [
+        {
+          "n": 23950,
+          "head": "48e225a15c92cd70c3b7a1700c44cc6a065acf23",
+          "title": "fix(bedrock): send visible text for an empty turn or tool result",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-24T18:14:16Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23992,
+          "head": "bd3b4468b2adc995ecccd829d0c0f0d542fa2af4",
+          "title": "feat(pii): support explicit bounded custom pattern admission",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-24T17:28:43Z"
+        },
+        {
+          "n": 23985,
+          "head": "36294c64e6b1357cdfa210fa37843283ea1a57c9",
+          "title": "fix(cli): print startup notices on stderr",
+          "author": "adityabrabb",
+          "labeledAt": "2026-12-24T17:29:16Z"
+        },
+        {
+          "n": 23983,
+          "head": "94f46494d17f6b90b07496a9c64da9d9e8eddce4",
+          "title": "fix(dashboard): show the cache-read percentage in request logs again",
+          "author": "b3nw",
+          "labeledAt": "2026-12-24T17:29:49Z"
+        },
+        {
+          "n": 24010,
+          "head": "9e48a797f4868b4cfe3d989d6ef75fbbe5b18a4c",
+          "title": "fix(ci): explain failed DigitalOcean smoke tests and stop false green reruns",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T17:45:42Z"
+        },
+        {
+          "n": 23941,
+          "head": "bd8e3e46a67d833e81d978abd5a9e909062634b7",
+          "title": "fix(executors): retry once without stream_options or cache_control when a gateway refuses it",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-24T17:46:16Z"
+        }
+      ],
+      "startedAt": "2026-12-24T18:15:35.398Z",
+      "status": "testing"
+    }
+  ]
 }
