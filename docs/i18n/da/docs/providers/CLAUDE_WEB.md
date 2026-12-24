@@ -6,139 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` sender chatanmodninger i OpenAI-format gennem en godkendt `claude.ai`-browsersession. Eksekveringskomponenten normaliserer den angivne cookie, finder én godkendt organisation, forbereder samtaletilstanden, vælger en direkte transport eller browsertransport og oversætter strengt upstream-SSE-svaret. Orkestreringen findes i `open-sse/executors/claude-web.ts:320`.
+`claude-web` sender chatforespørgsler i OpenAI-format gennem en autentificeret `claude.ai` browsersession. Eksekveren normaliserer den leverede cookie, løser én autentificeret organisation, forbereder samtaletilstand, vælger en direkte eller browsertransport og oversætter strengt opstrøms SSE svaret. Orkestrationen er i `open-sse/executors/claude-web.ts:320`.
 
-> **Ny bruger af webcookie-udbydere?**
+> **Ny hos Web Cookie-udbydere?**
 >
-> Læs **`docs/getting-started/WEB-COOKIE-GUIDE.md`** for den generelle opsætningsproces, vejledning om godkendelse, begrænsninger og fejlfinding, før du følger denne udbyderspecifikke vejledning.
+> Læse**`docs/getting-started/WEB-COOKIE-GUIDE.md`** for den generelle opsætningsproces, godkendelsesvejledning, begrænsninger og fejlfinding, før du følger denne udbyderspecifikke vejledning.
 
-### Modelkatalog
+### Model katalog
 
-Udbyderregistret eksponerer i øjeblikket præcis disse syv statiske model-id'er (`open-sse/config/providers/registry/claude/web/index.ts:11`):
+Udbyderregistret afslører præcis disse fire statiske modeller IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| Model-id                    | Vist navn               |
-| --------------------------- | ----------------------- |
-| `claude-fable-5`            | Claude Fable 5 (web)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (web)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (web)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (web)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (web)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (web)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (web) |
+| Model ID                 | Vist navn               |
+| ------------------------ | ----------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (web) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (web)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (web)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (web)     |
 
-Dynamisk modelregistrering er ikke implementeret for denne udbyder. Ovenstående liste er kørselstidskataloget.
+Enhver anden model ID afvises med en 400 før noget sendes til `claude.ai`.
 
-### Legitimationsoplysninger og organisationsbestemmelse
+> **Pensioneret model:** `claude-sonnet-4-6` tilbydes ikke længere af den gratis claude.ai-vælger (den blev opført som tilbagetrækning i 2026-12-07-fangsten og fjernet inden 2026-12-15), så den er ikke i registreringsdatabasen. Anmodninger fastgjort til `cw/claude-sonnet-4-6` returnerer nu en 400; brug i stedet en listet model (`claude-haiku-5-5` er standard).
 
-Angiv enten den fulde Cookie-header fra `claude.ai` eller en ren sessionsværdi. Rene værdier normaliseres til `sessionKey`; andre cookies bevares, hvis de angives. Eksekveringskomponenten accepterer cookien via `cookie` eller `apiKey` og læser valgfrie værdier for `deviceId` og `orgId` fra forbindelsesdataene (`open-sse/executors/claude-web.ts:72`).
+Dynamisk modelopdagelse er ikke implementeret for denne udbyder. Listen ovenfor er runtime-kataloget.
 
-Hvis `orgId` mangler, kalder eksekveringskomponenten `GET https://claude.ai/api/organizations` og bruger den første organisation, der returneres af den godkendte Claude Web-session (`open-sse/executors/claude-web.ts:141`). Den afbryder sikkert, når der ikke returneres en gyldig organisation, rapporterer afvist sessionsgodkendelse som 401 og skelner mellem en Cloudflare-udfordring og en godkendelsesfejl.
+> [!WARNING]
+> **Claude Web er en måde for gratis claude.ai-brugere at nå Claude, ikke en måde for betalte brugere.** En betalt konto, der bruger den, vil med stor sandsynlighed blive permanent forbudt for at overtræde servicevilkårene. Af den grund indeholder denne udbyders modelliste kun de modeller, som en gratis konto kan bruge, plus Opus 3, som Claude Code ikke tilbyder.** Betalte brugere anbefales på det kraftigste at bruge Claude koden eller Anthropic API i stedet** , medmindre de har brug for Opus 3.
 
-### Samtalehandlinger
+### Legitimationsoplysninger og organisationsopløsning
 
-Det valgfrie `claude_web`-objekt på øverste niveau er strengt. Ukendte felter afvises. De accepterede felter er defineret i `open-sse/executors/claude-web/session.ts:50`:
+Angiv enten den fulde `claude.ai` Cookie-header eller en blot sessionsværdi. Bare værdier er normaliseret til `sessionKey`; andre cookies bevares, hvis de leveres. Eksekveren accepterer cookien gennem `cookie` eller `apiKey` og læser valgfri `deviceId` og `orgId` værdier fra forbindelsesdataene (`open-sse/executors/claude-web.ts:72`).
 
-| Felt                  | Betydning                                                          |
-| --------------------- | ------------------------------------------------------------------ |
-| `operation`           | `completion` som standard; brug `retry` til et nyt forsøg          |
-| `conversation_id`     | Eksplicit UUID for en eksisterende samtale                         |
-| `parent_message_uuid` | Eksplicit UUID for den overordnede assistentbesked                 |
-| `timezone`            | Gyldigt IANA-tidszonenavn                                          |
-| `locale`              | Strukturelt gyldig landestandard                                   |
-| `tool_states`         | Valgfri matrix med værktøjstilstande for kontoen, maks. 128 poster |
+Hvis `orgId` er fraværende, kalder eksekveren `GET https://claude.ai/api/organizations` og bruger den første organisation, der returneres af den autentificerede Claude websession (`open-sse/executors/claude-web.ts:141`). Den lukker ikke, når ingen gyldig organisation returneres, rapporterer afvist sessionsgodkendelse som 401 og skelner en Cloudflare udfordring fra en godkendelsesfejl.
 
-Forberedte anmodninger bruger ét af to upstream-slutpunkter (`open-sse/executors/claude-web.ts:203`):
+### Samtale operationer
 
-- En ny eller opfølgende tur sendes til
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- Et nyt forsøg sendes til
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+Det valgfrie `claude_web` objekt på øverste niveau er strengt. Ukendte felter afvises. Dets accepterede felter er defineret i `open-sse/executors/claude-web/session.ts:50`:
 
-En ny tur inkluderer `create_conversation_params`. En cachelagret eller eksplicit sammenkædet opfølgning inkluderer `parent_message_uuid` og udelader `create_conversation_params`. Et nyt forsøg kræver både samtale- og overordnet beskedtilstand og sender ingen prompt (`open-sse/executors/claude-web/session.ts:254`). Nye samtaler åbner den godkendte brugergrænseflade på `/new`; cachelagrede eller eksplicit sammenkædede opfølgninger åbner den nøjagtige samtaleside (`open-sse/executors/claude-web/session.ts:324`).
+| Felt                  | Mening                                                        |
+| --------------------- | ------------------------------------------------------------- |
+| `operation`           | `completion` som standard; brug `retry` til at prøve igen     |
+| `conversation_id`     | Eksplicit UUID for en eksisterende samtale                    |
+| `parent_message_uuid` | Eksplicit UUID for forældreassistent-meddelelsen              |
+| `timezone`            | Gyldigt IANA -tidszonenavn                                    |
+| `locale`              | Strukturelt gyldig lokalitet                                  |
+| `tool_states`         | Valgfri kontoværktøj-tilstand array, begrænset til 128 poster |
 
-Samtaletilstanden er en cache i hukommelsen, som er nøgleindekseret efter et SHA-256-kontoområde og den kanoniske udskrift fra kalderen. Poster udløber efter 30 minutter, og cachen er begrænset til 5.000 poster (`open-sse/executors/claude-web/session.ts:12`). Tilstanden lagres først, efter at den strenge stream-parser har observeret `message_stop`; procesgenstarter kasserer den. Ved en cache-fejl serialiseres en anmodning med flere beskeder til én gendannelsesprompt i stedet for lydløst at udelade tidligere beskeder.
+Forberedte anmodninger bruger et af to opstrømsendepunkter (`open-sse/executors/claude-web.ts:203`):
 
-Landestandard og tidszone bruger denne prioritetsrækkefølge: anmodningens `claude_web`-værdi, forbindelsesværdi, kørselstidsværdi og derefter `en-US` for landestandard eller `UTC` for tidszone (`open-sse/executors/claude-web/session.ts:218`).
+- En ny eller opfølgende tur sender til `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
+- A prøv igen at sende til `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
 
-### Værktøjer og anmodningspayloads
+En ny tur inkluderer `create_conversation_params`. En cachelagret eller eksplicit linket opfølgning inkluderer `parent_message_uuid` og udelader `create_conversation_params`. Forsøg igen kræver både samtale og forældremeddelelsestilstand og sender ingen prompt (`open-sse/executors/claude-web/session.ts:254`). Nye samtaler åbner den autentificerede UI ved `/new`; cachelagrede eller eksplicit linkede opfølgninger åbner den nøjagtige samtaleside (`open-sse/executors/claude-web/session.ts:324`).
 
-Direkte anmodninger transformerer kun strukturelt gyldige OpenAI-funktionsværktøjer, som kalderen har angivet. Der oprettes ingen kunstig statisk standardliste over værktøjer (`open-sse/executors/claude-web/payload.ts:102`).
+Samtaletilstand er en cache i hukommelsen tastet af et SHA-256 kontoomfang og det kanoniske opkaldsudskrift. Indgange udløber efter 30 minutter, og cachen er begrænset til 5.000 poster (`open-sse/executors/claude-web/session.ts:12`). Tilstand er kun begået efter at den strenge strømparser observerer `message_stop`; processen genstarter kasser den. Ved en cache-miss bliver en anmodning om flere meddelelser serialiseret i én gendannelsesprompt i stedet for at droppe tidligere meddelelser.
 
-Browseranmodninger opfanger i stedet den godkendte anmodning fra brugergrænsefladen og bevarer dens kontoværktøjer, værktøjstilstande og personligt tilpassede stile. Forberedte felter for samtale, model, ræsonnement, prompt og besked-UUID tilsidesætter stadig den opfangede anmodning (`open-sse/executors/claude-web/browserTransport.ts:175`). Browserskabeloner afgrænses af en hash af konto, organisation, cookie, landestandard og tidszone og udløber efter 30 minutter (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Når en direkte anmodning ikke indeholder værktøjer fra kalderen, kan den genbruge den afgrænsede skabelon; eksplicitte værktøjer fra kalderen har forrang (`open-sse/executors/claude-web/browserTransport.ts:214`).
+Landestandard og tidszone bruger denne forrang: anmod om `claude_web` værdi, forbindelsesværdi, runtime-værdi, derefter `en-US` for lokalitet eller `UTC` for tidszone (`open-sse/executors/claude-web/session.ts:218`).
+
+### Værktøjer og forespørgselsnyttelast
+
+Direkte anmodninger transformerer kun strukturelt gyldige OpenAI -funktionsværktøjer leveret af den, der ringer. Der er ingen fremstillet statisk standardværktøjsliste (`open-sse/executors/claude-web/payload.ts:102`).
+
+Browseranmodninger fanger i stedet den autentificerede UI -anmodning og beholder dens kontoværktøjer, værktøjstilstande og personlige stilarter. Forberedte samtale-, model-, begrundelses-, prompt- og meddelelses- UUID felter tilsidesætter stadig den registrerede anmodning (`open-sse/executors/claude-web/browserTransport.ts:175`). Browserskabeloner er omfattet af en hash af konto, organisation, cookie, landestandard og tidszone og udløber efter 30 minutter (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Når en direkte anmodning ikke har nogen opkaldsværktøjer, kan den genbruge den pågældende skabelon. Eksplicitte opkaldsværktøjer har forrang (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
 ### Transportvalg
 
-Standardstien er `sendClaudeWebDirect()`, som kalder `tlsFetchClaude()` med den konfigurerede Chrome 146-profil og den angivne cookie (`open-sse/services/claudeTlsClient.ts:23`). Den starter ikke en solver og fremstiller ikke en erstatningscookie.
+Standardstien er `sendClaudeWebDirect()`, som kalder `tlsFetchClaude()` med den konfigurerede Chrome 146-profil og den medfølgende cookie (`open-sse/services/claudeTlsClient.ts:23`). Den starter ikke en solver eller fremstiller en erstatningscookie.
 
-Indstil `WEB_COOKIE_USE_BROWSER` til `1`, `true` eller `on` for at gøre den kontospecifikke browseradapter
-til den primære transport. Indstil `OMNIROUTE_BROWSER_POOL` til en af de samme værdier for at
-tillade, at en genkendt Cloudflare 403-udfordring falder tilbage fra direkte transport til
-browseradapteren (`open-sse/executors/claude-web.ts:195`). Andre HTTP-fejl udløser ikke
-dette fallback.
+Indstil `WEB_COOKIE_USE_BROWSER` til `1`, `true` eller `on` for at gøre den kontoomfattede browseradapter til den primære transport. Indstil `OMNIROUTE_BROWSER_POOL` til en af de samme værdier for at tillade en anerkendt Cloudflare 403-udfordring at falde tilbage fra direkte transport til browseradapteren (`open-sse/executors/claude-web.ts:195`). Andre HTTP fejl udløser ikke dette tilbagefald.
 
-Browseradapteren opbevarer cookies i den samme poolede Playwright-kontekst, bruger den afgrænsede
-hashnøgle, der er beskrevet ovenfor, og sender fuldførelsen fra denne kontekst
-(`open-sse/executors/claude-web/browserTransport.ts:444`). Den eksporterer aldrig en cookie, som
-browseren har løst, til den direkte TLS-klient. Browserforsøg kræver en UI-skabelon, der ikke er
-udløbet, og som er bundet til den samme faktiske Playwright-kontekst
-(`open-sse/executors/claude-web/browserTransport.ts:467`). Læsning af browsersvar kører trinvist
-på den godkendte side, respekterer annullering af anmodningen og annullerer upstream-bodyen, så
-snart den overstiger 16 MiB
-(`open-sse/executors/claude-web/browserTransport.ts:259`).
+Browseradapteren opbevarer cookies i den samme poolede Playwright kontekst, bruger den hash-kodede nøgle, der er beskrevet ovenfor, og sender færdiggørelsen fra den kontekst (`open-sse/executors/claude-web/browserTransport.ts:444`). Den eksporterer aldrig en browser-løst cookie til den direkte TLS klient. Browserforsøg kræver en ikke-udløbet UI skabelon bundet til den samme faktiske Playwright kontekst (`open-sse/executors/claude-web/browserTransport.ts:467`). Browsersvarslæsninger kører trinvist på den godkendte side, imødekommer anmodning om annullering og annullerer opstrømsteksten, så snart den overstiger 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-Eksekveringskomponenten returnerer en redigeret auditprojektion til den fælles anmodningslogger:
-organisations-, samtale- og besked-UUID'er, prompttekst, værktøjsdefinitioner, cookies og
-enhedsidentifikatorer er udeladt (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). Transportundtagelser returnerer også en generisk
-forbindelsesfejl i stedet for den kastede meddelelse.
+Eksekveren returnerer en redigeret revisionsprojektion til den delte anmodningslogger: organisation, samtale og besked UUIDs, prompttekst, værktøjsdefinitioner, cookies og enhedsidentifikatorer er udelukket (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Transportundtagelser returnerer også en generisk forbindelsesfejl i stedet for den kastede meddelelse.
 
-### SSE-adfærd
+### SSE adfærd
 
-`createClaudeWebResponse()` håndterer LF- eller CRLF-indramning og flerlinjede `data:`-felter.
-Den knytter tekstdeltaer til `content`, ræsonneringsdeltaer til `reasoning_content` og kendte
-metadatahændelser til svarudvidelsen `claude_web`. Hver metadatahændelse projiceres gennem sin
-egen liste over tilladte felter (`open-sse/executors/claude-web/stream.ts:37`). Metadata for
-samtale, overordnet besked, assistentbesked og handling returneres også i
-`X-OmniRoute-Claude-Web-*`-headere (`open-sse/executors/claude-web/stream.ts:364`).
+`createClaudeWebResponse()` håndterer LF eller CRLF framing og multiline `data:` felter. Den kortlægger tekstdeltaer til `content`, tænker deltaer til `reasoning_content`, og kendte metadatahændelser til `claude_web` svarudvidelsen. Hver metadatahændelse projiceres gennem sin egen felttilladelsesliste (`open-sse/executors/claude-web/stream.ts:37`). Metadataene for samtalen, forældremeddelelsen, assistentmeddelelsen og operationen returneres også i `X-OmniRoute-Claude-Web-*` headers (`open-sse/executors/claude-web/stream.ts:364`).
 
-Parseren afviser ved ugyldig JSON, upstream-`error`-hændelser, ukendte hændelsestyper, ugyldig
-rækkefølge, uoverensstemmelser mellem indholdsblokke eller EOF før `message_stop`. Streamingoutput
-udsender én afslutningsblok og én `[DONE]`; bufferet output bruger den samme parser. Parseren
-behandler straks `message_stop` som terminal, annullerer efterfølgende upstream-data og videresender
-downstream-annullering til upstream-læseren (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). Uafsluttede SSE-linjer og akkumulerede hændelser
-er begrænset til 1 MiB (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+Parseren mislykkes lukket på misformet JSON, upstream `error` hændelser, ukendte hændelsestyper, ugyldig rækkefølge, indholdsblok-uoverensstemmelser eller EOF før `message_stop`. Streaming output udsender en finish chunk og en `[DONE]`; bufferet output bruger den samme parser. Parseren behandler `message_stop` som terminal med det samme, annullerer efterfølgende opstrømsdata og udbreder nedstrømsannullering til opstrømslæseren (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Uterminerede SSE linjer og akkumulerede hændelser er begrænset til 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
 
 ### Filer
 
-| Fil                                                      | Formål                                 |
-| -------------------------------------------------------- | -------------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Statisk modelregister for udbyder      |
-| `open-sse/executors/claude-web.ts`                       | Orkestrering af eksekvering            |
-| `open-sse/executors/claude-web/payload.ts`               | Transformation af payload og værktøjer |
-| `open-sse/executors/claude-web/session.ts`               | Tilstand for tur og transkriptcache    |
-| `open-sse/executors/claude-web/transport.ts`             | Adapter til direkte transport          |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Kontospecifik browseradapter           |
-| `open-sse/executors/claude-web/stream.ts`                | Streng SSE-oversættelse                |
-| `open-sse/services/claudeTlsClient.ts`                   | Integreret TLS-transport               |
-| `open-sse/services/browserPool.ts`                       | Poolede Playwright-kontekster          |
+| Fil                                                      | Formål                                |
+| -------------------------------------------------------- | ------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Statisk udbydermodelregistrering      |
+| `open-sse/executors/claude-web.ts`                       | Eksekutør orkestrering                |
+| `open-sse/executors/claude-web/payload.ts`               | Nyttelast og værktøjstransformation   |
+| `open-sse/executors/claude-web/session.ts`               | Drej tilstand og transskriptionscache |
+| `open-sse/executors/claude-web/transport.ts`             | Direkte transportadapter              |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Kontobaseret browseradapter           |
+| `open-sse/executors/claude-web/stream.ts`                | Streng SSE -oversættelse              |
+| `open-sse/services/claudeTlsClient.ts`                   | Native TLS transport                  |
+| `open-sse/services/browserPool.ts`                       | Poolede Playwright sammenhænge        |
 
-### Test
+### Afprøvning
 
-Kør den deterministiske Claude Web-testsuite uden rigtige legitimationsoplysninger:
+Kør den deterministiske Claude websuite uden rigtige legitimationsoplysninger:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-De Playwright-afhængige testtilfælde i `tests/unit/claude-web-auto-refresh.test.ts` springes
-eksplicit over. Dette repository definerer i øjeblikket ikke et Claude Web-livetestscript med
-legitimationsoplysninger, så de oversprungne testtilfælde er ikke bevis for funktion ved kørsel.
+De dramatikerafhængige cases i `tests/unit/claude-web-auto-refresh.test.ts` springes eksplicit over. Dette lager definerer i øjeblikket ikke et legitimationsregistreret Claude Web live-test script, så disse oversprungne tilfælde er ikke runtime bevis.
 
 ### Opsætning
 
-1. Start OmniRoute med `npm run dev` eller en bygget installation.
-2. Åbn Dashboard → Providers → Add Provider.
+1. Start OmniRoute med `npm run dev` eller en indbygget installation.
+2. Åbn Dashboard → Providers → Tilføj udbyder.
 3. Vælg kategorien Web Cookie og Claude Web.
-4. Indsæt hele Cookie-headeren, der er kopieret fra en godkendt `claude.ai`-anmodning.
+4. Indsæt den fulde cookie-header, der er kopieret fra en godkendt `claude.ai` anmodning.

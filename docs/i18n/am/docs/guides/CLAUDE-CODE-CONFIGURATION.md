@@ -130,10 +130,9 @@ glm/glm-5.2              →  claude/glm/glm-5.2         "GLM 5.2 (OmniRoute)"
 
 ---
 
-## በዳሽቦርዱ ላይ ያለው የመጀመሪያ ማዋቀሪያ ብሎክ
+## በዳሽቦርዱ ላይ የመሳፈሪያ እገዳ
 
-የClaude መሣሪያ ካርድ (**Dashboard → CLI Code**) ለዚህ instance ትክክለኛውን የ`settings.json` ክፍል
-ከdiscovery-alias መረጃ አዝራሩ አጠገብ፣ ከቅጂ አዝራር ጋር ያሳያል፦
+የ Claude መሣሪያ ካርድ (** ዳሽቦርድ → CLI ኮድ** ) ለዚህ ምሳሌ ትክክለኛውን `settings.json` ክፍልፋይ ከግኝት-ተለዋጭ ስም መረጃ ቁልፍ ቀጥሎ በቅጂ ቁልፍ ያቀርባል፡-
 
 ```jsonc
 {
@@ -145,31 +144,21 @@ glm/glm-5.2              →  claude/glm/glm-5.2         "GLM 5.2 (OmniRoute)"
 }
 ```
 
-የመሠረት URL በካርዱ የተወሰነው ነው (እርስዎ ያስገቡትን ብጁ override ጨምሮ)፣ እና አስቀድሞ
-normalized ተደርጓል — የ`/v1` ቅጥያም ሆነ የመጨረሻ slash የለውም። **ቁልፉ ፈጽሞ አይታይም**፦ ብሎኩ
-placeholder ይዞ ይመጣል፣ ስለዚህ screenshot ወይም የተለጠፈ snippet ቁልፍን ሊያጋልጥ አይችልም። ቁልፍዎን በእሱ ላይ ይለጥፉ።
+ቤዝ URL በካርዱ የሚፈታ ነው (የተየቡትን ብጁ መሻርን ጨምሮ)፣ ቀድሞውንም መደበኛ — ምንም `/v1` ቅጥያ፣ ምንም ተከታይ slash የለም።** ቁልፉ በጭራሽ አልተሰራም።** ፦ ማገጃው ቦታ ያዥን ይልካል።ስለዚህ ቅጽበታዊ ገጽ እይታ ወይም የተለጠፈ ቅንጣቢ ሊያፈስ አይችልም። ቁልፉን በላዩ ላይ ለጥፍ።
 
-ትክክለኛው context window 200K ላልሆነ ማንኛውም model፣ `CLAUDE_CODE_AUTO_COMPACT_WINDOW`ን በተመሳሳዩ
-የ`env` ብሎክ ስር ያክሉ — Claude Code ለማያውቀው እያንዳንዱ id 200K እንዳለው ይገምታል፣ ስለዚህ
-ካልታከለ auto-compaction በተሳሳተ ቦታ ይጀምራል (ባለፈው ክፍል ያለውን ማስጠንቀቂያ ይመልከቱ)።
-የsnippet builder ይህን እሴትም ይቀበላል፣ ስለዚህ የዒላማ model windowን የሚያውቅ caller
-በቀጥታ ሊያመነጨው ይችላል።
+ትክክለኛ አውድ መስኮቱ 200K — Claude ላልሆነ ሞዴል በተመሳሳይ `env` ብሎክ ስር `CLAUDE_CODE_AUTO_COMPACT_WINDOW` ጨምር ለማያውቀው ለእያንዳንዱ መታወቂያ ኮድ 200K ያስባል፣ስለዚህ በራስ-መጠቅለል ያለበለዚያ በተሳሳተ ቦታ ይቃጠላል (የቀደመው ክፍል ላይ ያለውን ማስጠንቀቂያ ይመልከቱ)። ብሎኩ እንዲጽፍልዎት፣ ይሙሉ** በራስ-የታመቀ መስኮት (ቶከኖች፣ አማራጭ)** ከ 0 በላይ ባለው ሙሉ ቁጥር; የተቀዳው ቅንጣቢ ከዚያም ተለዋዋጭውን ያካትታል። መስኩ ባዶ ይጀምራል እና አሃዞችን ብቻ ይወስዳል; 0 ተጠቁሟል እና ከቅንጣው ወጥቷል።
 
-ምንጭ፦ `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (ንጹሕ
-builder፣ unit-tested) በ`ClaudeGatewayOnboardingBlock` የሚታይ።
+ምንጭ `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (ንፁህ ግንበኛ፣ ክፍል-የተፈተነ) በ `ClaudeGatewayOnboardingBlock` የተሰራ።
 
-### አንድ መለያ ይሰኩ (አማራጭ)
+### አንድ መለያ ይሰኩት (አማራጭ)
 
-እያንዳንዱን የClaude Code request በአንድ የተወሰነ provider account በኩል ለመላክ፣ በተመሳሳዩ የ`env` ብሎክ
-ውስጥ `ANTHROPIC_CUSTOM_HEADERS`ን በመጠቀም የ`x-omniroute-connection` headerን ያክሉ፦
+እያንዳንዱን Claude ኮድ ጥያቄ በአንድ የተወሰነ የአቅራቢ መለያ ለመላክ፣ `x-omniroute-connection` አርዕስትን በ `ANTHROPIC_CUSTOM_HEADERS` በኩል በተመሳሳይ `env` ብሎክ ያክሉ።
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-idውን በprovider ገጽ ላይ ካለው የconnection ረድፍ `xxxxxxxx…` chip ይቅዱ። pinኑ የሚሠራው
-ለsingle-model ids (`provider/model`) ብቻ ነው፣ ለcombos አይደለም። ትክክለኛውን fallback ባህሪ ለማየት
-[በእያንዳንዱ request የመለያ መሰካት](../reference/API_REFERENCE.md#account-pinning-per-request)ን ይመልከቱ።
+በአቅራቢው ገጽ የግንኙነት ረድፍ ላይ መታወቂያውን ከ `xxxxxxxx…` ቺፕ ይቅዱ። ፒኑ የሚመለከተው በነጠላ ሞዴል መታወቂያዎች (`provider/model`) ላይ ብቻ ነው እንጂ ለኮምቦዎች አይደለም። ለትክክለኛው የመውደቅ ባህሪ [በጥያቄ የመለያ መሰካትን](../reference/API_REFERENCE.md#account-pinning-per-request) ይመልከቱ።
 
 ---
 
@@ -256,11 +245,17 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## መላ መፈለግ
 
+### የዘገዩ የመሳሪያዎች ትርጓሜዎች በ Anthropic ውድቅ ተደረገ
+
+የመሃል-ውይይት `tool_addition` ሙሉ የመሳሪያውን ትርጉም የሚይዝ የ Anthropic `inline-tools-2026-09-15` ቤታ ያስፈልገዋል። OmniRoute ያንን ብሎክ ወደ ይፋዊው Anthropic መልእክቶች የመጨረሻ ነጥብ ሲልክ፣ ኦፕሬተር ሌሎች የቅድመ-ይሁንታ ቶከኖችን ቢያዋቅርም አስፈላጊውን ቤታ በመጨረሻው ጥያቄ ላይ ያስቀምጣል። ይህ በቀጥታ በ Anthropic ኦፊሴላዊ የመጨረሻ ነጥብ ላይ የሚያመለክቱ ተኳሃኝ ግንኙነቶችንም ይመለከታል። በጥያቄው ውስጥ አስቀድሞ የተገለጸውን መሳሪያ ማጣቀሻ በምትኩ በደንበኛው የተደራደረ `mid-conversation-tool-changes-2026-07-01` ቤታ ማቆየት ይችላል፣ ይህም OmniRoute ወደ ይፋዊው Anthropic መልእክቶች የመጨረሻ ነጥብ ብቻ ያስተላልፋል።
+
+ለሶስተኛ ወገን አንትሮፖክ-ተኳሃኝ የመጨረሻ ነጥቦች፣ OmniRoute ከ `mid-conversation-tool-changes-2026-07-01` በስተቀር በደንበኛ የተደራደሩ ቤታዎችን ያስተላልፋል፣ እና ከጥያቄው የመስመር ውስጥ መሳሪያዎች ድጋፍ አይሰጥም። ተገኝነት እና የሚደገፉ ቅርጸቶችን ለማግኘት [Anthropic መካከለኛ የውይይት መሣሪያ ለውጦች መመሪያን](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) ይመልከቱ።
+
 **Claude ኮድ የመግቢያ መንገዱን ችላ ይላል።** — አረጋግጥ `ANTHROPIC_BASE_URL` እንዳለው** `/v1` የለም** እና `claude` እንደገና ያስጀምሩ (env በሚነሳበት ጊዜ አንድ ጊዜ ይነበባል)። `omniroute launch` ይህንን ለእርስዎ ያስተናግዳል።
 
 **`/model` መራጭ ባዶ ነው / የጎደሉ የጌትዌይ ሞዴሎች** — Claude ኮድ v2.1.219 + እና `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` ያስፈልገዋል። በቃሚው ውስጥ `claude*` / `anthropic*` ሞዴል IDs ብቻ ይታያል; ማንኛውንም ሌላ ሞዴል በ `ANTHROPIC_MODEL=<id>` ያስገድዱ (ይህ መገለጫዎች የሚያደርጉት ነው)።
 
-**`400 Ambiguous model 'claude-…'`** — Claude ኮድ ሁልጊዜ ይልካል** ቅድመ ቅጥያ የሌለው** ሞዴል IDs (ለምሳሌ `claude-opus-4-8`)፣ ስለዚህ ሁለቱም የ Claude ኮድ (`cc/…`) እና Claude (`claude/…`) አቅራቢዎች ሲገናኙ ባዶ መታወቂያው ከሁለት መንገዶች ጋር ይዛመዳል እና OmniRoute ለመገመት ፈቃደኛ አይሆንም። በማንኛውም መንገድ አስተካክሉት፡ ቅድመ ቅጥያ መታወቂያን በ `ANTHROPIC_MODEL=cc/claude-opus-4-8` ይሰኩት ወይም አንቃ** ላልተቀየሙ Claude ሞዴሎች Claude ኮድን ይምረጡ** — በ Claude አቅራቢ ገጽ ላይ ያለውን መቀያየር፣ ወይም `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (ነባሪ ጠፍቷል፣ [አካባቢን](../reference/ENVIRONMENT.md) ይመልከቱ) — በምትኩ ባዶ `claude-*` IDs ወደ Claude ኮድ የሚያመራው። ግልጽ የሆኑ የአቅራቢዎች ቅድመ ቅጥያዎች ሁልጊዜ ያሸንፋሉ።
+**`400 Ambiguous model 'claude-…'`** — Claude ኮድ ሁልጊዜ ይልካል** ቅድመ ቅጥያ የሌለው** ሞዴል IDs (ለምሳሌ `claude-opus-4-8`)፣ ስለዚህ ሁለቱም የ Claude ኮድ (`cc/…`) እና Claude (`claude/…`) አቅራቢዎች ሲገናኙ ባዶ መታወቂያው ከሁለት መንገዶች ጋር ይዛመዳል እና OmniRoute ለመገመት ፈቃደኛ አይሆንም። በማንኛውም መንገድ አስተካክሉት፡ ቅድመ ቅጥያ መታወቂያን በ `ANTHROPIC_MODEL=cc/claude-opus-4-8` ይሰኩት ወይም ያብሩት።**Claude ኮድ ነባሪ** — በ Claude ኮድ አቅራቢ ገጽ ላይ ያለውን መቀያየር፣ ወይም `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (ነባሪ ጠፍቷል፣ [አካባቢን](../reference/ENVIRONMENT.md) ይመልከቱ) — በምትኩ ባዶ `claude-*` IDs ወደ Claude ኮድ የሚወስደው። ግልጽ የሆኑ የአቅራቢዎች ቅድመ ቅጥያዎች ሁልጊዜ ያሸንፋሉ። ከሁለቱም ጋር ያልተገናኘ፣ እንደ `claude-sonnet-4-6` ያለ የተሰረዘ መታወቂያ እንዲሁ ከተጠቆመው ቅጽ ጋር ይዛመዳል ሌሎች አቅራቢዎች ዝርዝር (`claude-sonnet-4.6`): እሱን የሚያገለግል አንድ ንቁ አቅራቢ ጥያቄውን ያገኛል። ብዙዎች ሲያደርጉ፣ Anthropic ከነሱ አንዱ ከሆነ ያገኛል፣ እና ያለበለዚያ እርስዎ ያገናኙት አቅራቢ መጀመሪያ ያገኛል፣ ሌሎቹ ደግሞ ያልተሳካላቸው ኢላማዎች ናቸው ( [ባዶ የሞዴል መታወቂያ አቅራቢውን እንዴት እንደሚመርጥ](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) )። በተመሳሳዩ ሚሊሰከንድ ውስጥ የተፈጠሩ ግንኙነቶች የካታሎግ ቅደም ተከተሎችን ይጠብቃሉ።
 
 **"ራስ-ሰር ሁነታ… ይህ ክፍለ ጊዜ ብቁ አይደለም" (የክላሲፋየር ጥያቄዎች ተከፍለዋል)** — በራስ ሁነታ Claude ኮድ አገልጋዩ በራሱ የሞዴል ጥያቄዎች ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ) ውስጥ ያሉትን ድርጊቶች እንዲገመግም ይጠይቃል። ያ `anthropic-beta` እሴት `dangerous-tool-use-2026-09-03` እና `safeguards` አካል መስክ Anthropic እንደ ጥንድ ለመድረስ ያስፈልገዋል፣ እና `safeguard_results` እና የላይኛው መሳሪያ አጠቃቀም IDs ሳይለወጥ ተመልሶ ይመጣል። OmniRoute ይህን የሚያደርገው ጥያቄው ወደ ቤተኛ `claude` አቅራቢ ወይም ወደ `anthropic-compatible-*` መስቀለኛ መንገድ ሲተላለፍ፣ ሲተላለፍም ባይሆንም (የመመለሻ ጠባቂ `tests/integration/claude-auto-mode-classifier-e2e.test.ts`)። ሌሎች ኢላማዎች ግምገማውን መመለስ አይችሉም፣ ስለዚህ Claude ኮድ ወደ ራሱ የክላሲፋየር ጥያቄዎች ይመለሳል እና ማስታወቂያውን ያሳያል፡-
 

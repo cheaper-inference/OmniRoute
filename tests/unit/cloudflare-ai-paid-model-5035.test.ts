@@ -244,3 +244,42 @@ test("handleChat: a 5035 403 on one model leaves another model on the same conne
     globalThis.fetch = originalFetch;
   }
 });
+
+test("handleChat: an authentication rejection in errors[] persists the dispatched key failure", async () => {
+  await resetStorage();
+  const connId = await seedConnection();
+  const { getAllKeyHealth } = await import("../../open-sse/services/apiKeyRotator.ts");
+  let sends = 0;
+  globalThis.fetch = async () => {
+    sends++;
+    return Response.json(
+      { errors: [{ code: 10000, message: "Authentication error" }], success: false },
+      { status: 403 }
+    );
+  };
+  try {
+    const response = await handleChat(
+      new Request("http://localhost/v1/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          model: `cloudflare-ai/${FREE_MODEL}`,
+          stream: false,
+          messages: [{ role: "user", content: "auth failure" }],
+        }),
+      })
+    );
+    assert.equal(response.status, 403);
+    assert.ok(sends > 0);
+    const after = await providersDb.getProviderConnectionById(connId);
+    const stored = after?.providerSpecificData?.apiKeyHealth as
+      Record<string, { failures: number }> | undefined;
+    // The real route may retry authentication. The one-verdict counter is
+    // tested separately; here the credential rejection must reach both stores.
+    const failures = stored?.primary?.failures ?? 0;
+    assert.ok(failures > 0);
+    assert.equal(getAllKeyHealth()[`${connId}:primary`]?.failures, failures);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

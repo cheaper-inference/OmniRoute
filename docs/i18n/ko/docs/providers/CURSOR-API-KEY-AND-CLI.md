@@ -54,37 +54,35 @@ Cursor 실행기는 라이브 카탈로그와 정확히 일치하는 항목을 �
 
 이는 직접 Claude, Claude 호환 또는 Vertex 경로의 effort 정규화를 변경하지 않습니다. 사용 가능 여부는 여전히 선택한 Cursor 계정의 카탈로그와 권한에 따라 달라집니다.
 
+## 토큰 사용량 및 캐시된 토큰
+
+Cursor 차례를 닫는 `turn_ended` 업데이트에서만 정확한 토큰 수, 캐시 읽기 및 캐시 쓰기를 보고하며 해당 업데이트는 전체 실행을 합산합니다. `tool_calls` 에서 일시 중지하고 동일한 스트림에서 다시 시작하는 세그먼트에는 그러한 업데이트가 없으므로 OmniRoute 해당 사용량을 추정합니다. `usage.estimated` 는 `true` 이고 프롬프트는 요청에서 계산되며 `prompt_tokens_details.cached_tokens` 이전 세그먼트의 프롬프트이며 이 세그먼트의 프롬프트로 제한됩니다(첫 번째 세그먼트는 캐시된 토큰을 보고하지 않음). 재개된 회전의 마지막 세그먼트는 동일한 방식으로 추정됩니다. 즉, Cursor 의 실행 합계를 무시하고 자체 프롬프트(`buildCursorUsage` in `open-sse/executors/cursor.ts`)를 보고합니다. 실행 총계에서 이전 세그먼트가 보고한 금액을 뺀 금액은 해당 세그먼트의 프롬프트 크기가 아니라 청구 잔액이며 클라이언트는 `prompt_tokens` 에서 컨텍스트 크기를 조정합니다. Cursor 자체 수치가 아닌 추정치로 `estimated: true` 있는 세그먼트에서 `cached_tokens` 처리합니다.
+
 ## Cursor CLI 패스스루
 
-경로: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. `/api/cursor-cli/` 접두사는 핸들러가
-자체 인증을 수행하므로 `src/shared/constants/publicApiRoutes.ts`에
-등록되어 있습니다.
+경로: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. 처리기가 자체 인증을 시행하기 때문에 접두사 `/api/cursor-cli/` `src/shared/constants/publicApiRoutes.ts` 에 등록됩니다.
 
-| 경로                                                                                                                        | CLI에서 요구되는 인증        | OmniRoute가 수행하는 작업                                                                                                                     |
-| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                          | `Bearer <OmniRoute API key>` | 키를 검증하고, `JWT_SECRET`으로 서명된 1시간 유효 HS256 JWT를 발급하여 반환합니다                                                             |
-| 그 외 모든 경로 (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <해당 JWT>`          | 발급자/대상/만료를 검증하고, 활성 `cursor-api` 연결을 선택한 뒤 Authorization 헤더를 교환된 Cursor 토큰으로 바꾸고 응답을 다시 스트리밍합니다 |
+| 길                                                                                                                          | CLI 에서 인증이 예상됩니다.  | OmniRoute 하는 일                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                          | `Bearer <OmniRoute API key>` | 키를 검증하고 1시간 동안 HS256 JWT ( `JWT_SECRET` 로 서명됨)를 발행한 후 반환합니다.                                                                 |
+| 다른 모든 경로(`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, ...) | `Bearer <that JWT>`          | issuer/audience/expiry 확인하고, 활성 `cursor-api` 연결을 선택하고, Authorization 헤더를 교환된 Cursor 토큰으로 교체하고 응답을 다시 스트리밍합니다. |
 
-CLI는 수신한 모든 토큰에서 `exp`를 디코딩하므로, 불투명 토큰을 전달하면
-거의 모든 요청 전에 토큰 교환을 다시 수행합니다. 발급된 JWT는 이를
-방지합니다. OmniRoute에서 401 응답을 받으면 CLI는 토큰을 다시 교환합니다.
+`/aiserver.v1.*`, `/agent.v1.*` 및 `/v1/traces` 만 전달됩니다. 다른 경로는 404로 응답하고 Cursor 로 전송되지 않습니다. 연결은 OmniRoute API 키가 사용하도록 허용된 `cursor-api` 연결(채팅의 경우 `allowedConnections` 목록)에서 선택됩니다. 해당 목록이 없는 키는 그 중 하나를 사용할 수 있습니다.
+
+CLI 수신한 모든 토큰에서 `exp` 디코딩하므로 불투명 토큰을 전달하면 거의 모든 요청 전에 재교환됩니다. 발행된 JWT 는 이를 방지합니다. OmniRoute 의 401은 CLI 교환을 다시 만듭니다.
 
 ### 설정
 
-1. OmniRoute API 키(Dashboard → API keys)와 `cursor-api`
-   연결을 생성합니다.
-2. CLI가 에이전트 스트림에 HTTP/1.1을 사용하도록 설정합니다.
-   `~/.cursor/cli-config.json`에서 다음과 같이 설정합니다.
+1. OmniRoute API 키(대시보드 → API 키)와 `cursor-api` 연결을 만듭니다.
+2. 에이전트 스트림에 HTTP/1.1 사용하도록 CLI 에 지시합니다. `~/.cursor/cli-config.json` 에서 :
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   이 설정이 없으면 CLI는 별도로 구성된 에이전트 호스트에 HTTP/2로
-   에이전트 턴을 열며, 제어 플레인 RPC만 해당 엔드포인트를 통과합니다.
+   이것이 없으면 CLI 는 에이전트를 열고 HTTP/2 별도로 구성된 에이전트 호스트로 전환하고 제어 평면 RPCs 만 엔드포인트를 통과합니다.
 
-3. OmniRoute를 대상으로 CLI를 실행합니다.
+3. OmniRoute 에 대해 CLI 실행합니다.
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -92,19 +90,19 @@ CLI는 수신한 모든 토큰에서 `exp`를 디코딩하므로, 불투명 토�
    agent -p --trust "Reply with exactly OK"
    ```
 
-모든 홉은 제공자 `cursor-api`, 요청 유형 `cursor-cli`, 경로
-`/api/cursor-cli/<rpc>`로 Logs에 기록되며, OmniRoute API 키와 해당 요청을
-처리한 연결에 귀속됩니다.
+모든 홉은 OmniRoute API 키와 이를 제공한 연결에 기인한 공급자 `cursor-api`, 요청 유형 `cursor-cli`, 경로 `/api/cursor-cli/<rpc>` 로 로그에 저장됩니다.
 
 ### 실패 모드
 
-| 상황                                               | CLI에 대한 응답                         |
-| -------------------------------------------------- | --------------------------------------- |
-| 알 수 없는 OmniRoute 키 및 `REQUIRE_API_KEY=true`  | 교환 시 401 `unauthenticated`           |
-| `REQUIRE_API_KEY=false`                            | 익명 세션(`/v1/*` 동작과 동일)          |
-| 만료되었거나 외부에서 발급되었거나 변조된 세션 JWT | 401, CLI가 다시 교환                    |
-| 교환 후 OmniRoute API 키가 취소됨                  | 다음 RPC에서 401                        |
-| 활성 `cursor-api` 연결 없음                        | 503 `unavailable`                       |
-| Cursor가 연결의 키를 거부함                        | 401 `unauthenticated`, 캐시된 세션 삭제 |
-| 업스트림에 연결할 수 없음                          | 502 `unavailable`(정제된 메시지)        |
-| `JWT_SECRET` 미설정                                | 교환 시 503                             |
+| 상황                                              | CLI 에 대한 반응                                     |
+| ------------------------------------------------- | ---------------------------------------------------- |
+| 알 수 없는 OmniRoute 키 및 `REQUIRE_API_KEY=true` | 401 `unauthenticated` 교환 중                        |
+| `REQUIRE_API_KEY=false`                           | 익명 세션( `/v1/*` 동작 미러링)                      |
+| 만료된 / 외부 / 변조된 세션 JWT                   | 401, CLI 재교환됩니다.                               |
+| 교환 후 OmniRoute API 키가 취소되었습니다.        | 다음 RPC 의 401                                      |
+| 활성 `cursor-api` 연결이 없습니다.                | 503 `unavailable`                                    |
+| 키는 다른 연결에만 허용됩니다.                    | 403 `permission_denied`                              |
+| 전달된 접두사 외부의 경로                         | 404 `unimplemented`                                  |
+| Cursor 연결 키를 거부합니다.                      | 401 `unauthenticated`, 캐시된 세션이 삭제되었습니다. |
+| 업스트림에 연결할 수 없음                         | 502 `unavailable` (삭제된 메시지)                    |
+| `JWT_SECRET` 설정되지 않음                        | 503 교환 중                                          |

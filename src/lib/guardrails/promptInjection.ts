@@ -1,10 +1,10 @@
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
+import { resolveInjectionMode, type InjectionMode } from "./injectionMode";
 import {
   buildInjectionScanText,
   extractMessageContents,
   sanitizeRequest,
 } from "@/shared/utils/inputSanitizer";
-import { getFeatureFlagOverride } from "@/lib/db/featureFlags";
 import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import {
   resolveBlockThreshold,
@@ -33,7 +33,7 @@ export interface PromptInjectionGuardrailOptions {
   customPatterns?: PatternLike[];
   enabled?: boolean;
   logger?: GuardrailContext["log"];
-  mode?: "block" | "warn" | "log";
+  mode?: InjectionMode;
   priority?: number;
 }
 
@@ -165,26 +165,6 @@ function emitGuardrailLog(
   target.call(logger, "GUARDRAIL", message, meta);
 }
 
-function getMode(options: PromptInjectionGuardrailOptions) {
-  // A dashboard-set DB override for INJECTION_GUARD_MODE wins over env vars, so the
-  // Feature Flags UI actually controls this guard (DB > ENV > default, matching
-  // resolveFeatureFlag). Read DB-only here to preserve the existing env fallback
-  // chain and "warn" default when no override is set — i.e. behavior is unchanged
-  // for every deployment that has not explicitly set the flag. Fail-safe: any DB
-  // read error falls back to the env-based behavior.
-  let dbOverride: string | undefined;
-  try {
-    dbOverride = getFeatureFlagOverride("INJECTION_GUARD_MODE");
-  } catch {
-    dbOverride = undefined;
-  }
-  return (options.mode ||
-    dbOverride ||
-    process.env.INJECTION_GUARD_MODE ||
-    process.env.INPUT_SANITIZER_MODE ||
-    "warn") as "block" | "warn" | "log";
-}
-
 function getThreshold(options: PromptInjectionGuardrailOptions) {
   return resolveBlockThreshold(options.blockThreshold);
 }
@@ -210,7 +190,7 @@ export function evaluatePromptInjection(
   }
 
   const logger = getLogger(options, context);
-  const mode = getMode(options);
+  const mode = resolveInjectionMode(options.mode);
   const threshold = getThreshold(options);
   const patterns = normalizeGuardPatterns(options.customPatterns || [], logger);
 

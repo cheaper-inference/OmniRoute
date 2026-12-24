@@ -251,6 +251,39 @@ test("provider health matrix treats recovered models as degraded instead of erro
   assert.equal(model.status, "degraded");
 });
 
+test("provider health matrix never scores a provider above its success rate", async () => {
+  const connection = (await providersDb.createProviderConnection({
+    provider: PROVIDER,
+    authType: "apikey",
+    name: "matrix-key",
+    apiKey: "test-key",
+    isActive: true,
+  })) as Record<string, unknown>;
+  const connectionId = String(connection.id);
+  const readProvider = async () => {
+    core.resetDbInstance(); // drops the cached call stats
+    const report = await matrix.buildProviderHealthMatrix({ provider: PROVIDER, range: "24h" });
+    const { score, successRate } = report.providers[0];
+    return { score, successRate };
+  };
+  const call = (status: number) =>
+    callLogs.saveCallLog({ status, provider: PROVIDER, connectionId, model: "matrix-model" });
+
+  assert.deepEqual(await readProvider(), { score: 1, successRate: null });
+
+  await call(503);
+  assert.deepEqual(await readProvider(), { score: 0, successRate: 0 });
+
+  await call(200);
+  assert.deepEqual(await readProvider(), { score: 0.5, successRate: 50 });
+
+  // The other penalties still lower the score when they weigh more than the failures.
+  await call(200);
+  await call(200);
+  await providersDb.updateProviderConnection(connectionId, { testStatus: "expired" });
+  assert.deepEqual(await readProvider(), { score: 0.7, successRate: 75 });
+});
+
 test("provider health matrix route requires management auth", async () => {
   await enableManagementAuth();
   await providersDb.createProviderConnection({

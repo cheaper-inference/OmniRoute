@@ -104,27 +104,20 @@ Các chỉ mục được tạo trên `timestamp`, `action`, `actor`, `resource_
 
 ## Lưu giữ & Dọn dẹp
 
-Hai khoảng thời gian lưu giữ riêng biệt được áp dụng:
+Hai cửa sổ lưu giữ riêng biệt được vinh danh:
 
-| Biến môi trường             | Mặc định | Áp dụng cho                                                       |
+| biến thể Env                | Mặc định | Áp dụng cho                                                       |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Giới hạn số hàng cho `call_logs`                                  |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Giới hạn số hàng cho `proxy_logs`                                 |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Trang trí nắp hàng cho `call_logs`                                |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Trang trí nắp hàng cho `proxy_logs`                               |
 
-`cleanupExpiredLogs()` chạy quy trình lưu giữ. Hàm này được gọi khi máy chủ khởi động
-từ `src/instrumentation-node.ts`. Mỗi lần chạy sẽ ghi một sự kiện kiểm tra
-`compliance.cleanup` cùng với số lượng bản ghi đã xóa theo từng bảng. Việc cắt giảm nhật ký proxy/cuộc gọi
-được thực hiện theo lô (`BATCH_SIZE = 5000`) để tránh khóa ghi kéo dài.
+`cleanupExpiredLogs()` chạy thẻ lưu giữ. Nó được lên lịch sau khi máy chủ khởi động từ `src/instrumentation-node.ts` mà không phải chờ đợi, vì vậy quá trình khởi động không đợi một lượng lớn `usage_history` tồn đọng đã hết hạn được cuộn lại và xóa. Thẻ chạy trong nền một UTC ngày cho mỗi câu lệnh và tạo ra giữa các ngày (việc tổng hợp và xóa mỗi ngày vẫn thực thi đồng bộ trên SQLite) và thẻ lưu giữ theo lịch trình sẽ tuần tự hóa phía sau nó thay vì chồng chéo. Mỗi lần chạy sẽ ghi lại một sự kiện kiểm tra `compliance.cleanup` với số lần xóa trên mỗi bảng và thẻ lịch sử sử dụng sẽ ghi lại một dòng tiến trình cho mỗi ngày đã xóa. Việc cắt nhật ký proxy được thực hiện theo đợt (`BATCH_SIZE = 5000`) để tránh các khóa ghi dài. Các hàng `call_logs` đã hết hạn và các hàng trên giới hạn `call_logs` sẽ bị xóa 500 hàng mỗi lần. Quá trình chuyển đến vòng lặp sự kiện sau mỗi đợt này, vì vậy các yêu cầu sẽ được phân phát ở giữa.
 
-Việc dọn dẹp thủ công lịch sử yêu cầu tách biệt với cơ chế lưu giữ. Trang Nhật ký yêu cầu
-gọi `POST /api/settings/purge-request-history`, thao tác này sẽ xóa `call_logs`,
-`request_detail_logs` cũ và các tệp tạo tác yêu cầu cục bộ trong
-`${DATA_DIR}/call_logs/`.
+Việc dọn dẹp lịch sử yêu cầu thủ công tách biệt với việc lưu giữ. Trang Nhật ký yêu cầu gọi `POST /api/settings/purge-request-history`, xóa `call_logs`, `request_detail_logs` cũ và các tạo phẩm yêu cầu cục bộ trong `${DATA_DIR}/call_logs/`.
 
-Các giá trị mặc định được định nghĩa trong `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Giá trị mặc định được xác định bằng `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## Chọn không tham gia `noLog` (mỗi khóa API )
 

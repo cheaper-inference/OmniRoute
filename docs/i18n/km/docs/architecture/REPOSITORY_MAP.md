@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | ការបង្ក្រាប ESLint ដែលបង្កកបានអនុវត្តដោយ `npm run lint`                                                        |
 | `quality/gate-manifest.json`             | ច្រកទ្វារដែលត្រួតពិនិត្យដោយ `scripts/quality/gate-manifest.mjs`                                                |
 | `quality/vitest-exclusions.json`         | សារពើភ័ណ្ឌដែលដាក់ឱ្យនៅដាច់ពីគេសម្រាប់ `vitest.quarantine.config.ts`                                            |
-| `quality/skill-templates/`               | គំរូ SKILL.md Canonical បានពិនិត្យដោយ `scripts/quality/check-skill-contract.mjs`                               |
 | `quality/release-acceptance.schema.json` | គ្រោងការណ៍ការទទួលយកភស្តុតាងនៃការចេញផ្សាយ — សូមមើល [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md) |
 | `release/`                               | ការផ្សះផ្សា Changelog និង manifest ដើម wreq-js សារពើភ័ណ្ឌអាជ្ញាប័ណ្ណ និងការជូនដំណឹង                            |
 

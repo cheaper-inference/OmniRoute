@@ -10,16 +10,17 @@ OmniRoute ships a family of `setup-*` commands that configure a coding CLI (Code
 
 కేటలాగ్ మరియు ఆటోమేషన్ ఆదేశాలు వివిధ రకాల సాధనాలను కవర్ చేస్తాయి:
 
-| ఉపరితలం                        | లెక్కించు | దాని అర్థం ఏమిటి                                                                          |
-| ------------------------------ | --------- | ----------------------------------------------------------------------------------------- |
-| టూల్ కేటలాగ్                   | 39        | మాన్యువల్ మరియు IDE ఇంటిగ్రేషన్లతో సహా డాక్యుమెంట్ చేయబడిన కోడింగ్ సాధనాలు మరియు ఏజెంట్లు |
-| `omniroute run <target>`       | 8         | లక్ష్యం యొక్క ముగింపు స్థానం, ఆధారాలు మరియు మోడల్ను సరఫరా చేసే అడాప్టర్లను ప్రారంభించండి  |
-| `omniroute configure <target>` | 12        | ఇంటరాక్టివ్ కాన్ఫిగరేషన్ వంటకాలు `setup-*` కమాండ్లచే మద్దతు ఇవ్వబడ్డాయి                   |
-| `setup-*` ఆదేశాలు              | 16        | guided/manual ఎడిటర్ సెటప్తో సహా నమోదు చేయబడిన సెటప్ ఆదేశాలు                              |
+| ఉపరితలం                        | లెక్కించు         | దాని అర్థం ఏమిటి                                                                                                                     |
+| ------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| టూల్ కేటలాగ్                   | 39                | మాన్యువల్ మరియు IDE ఇంటిగ్రేషన్లతో సహా డాక్యుమెంట్ చేయబడిన కోడింగ్ సాధనాలు మరియు ఏజెంట్లు                                            |
+| `omniroute setup-omp`          | ఓహ్ మై పై (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, env-var NAME ద్వారా కీ) + ఐచ్ఛికం `modelRoles` `~/.omp/agent/config.yml` లో విలీనం | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | రెండూ |
+| `omniroute run <target>`       | 8                 | లక్ష్యం యొక్క ముగింపు స్థానం, ఆధారాలు మరియు మోడల్ను సరఫరా చేసే అడాప్టర్లను ప్రారంభించండి                                             |
+| `omniroute configure <target>` | 12                | ఇంటరాక్టివ్ కాన్ఫిగరేషన్ వంటకాలు `setup-*` కమాండ్లచే మద్దతు ఇవ్వబడ్డాయి                                                              |
+| `setup-*` ఆదేశాలు              | 16                | guided/manual ఎడిటర్ సెటప్తో సహా నమోదు చేయబడిన సెటప్ ఆదేశాలు                                                                         |
 
 గణనలు 2026-11-17న [టూల్ మానిఫెస్ట్](../../config/cli-tools-manifest.json) మరియు [కమాండ్ రిజిస్ట్రీని](../../bin/cli/commands/registry.mjs) ప్రతిబింబిస్తాయి. కేటలాగ్ ఎంట్రీ లాంచ్ అడాప్టర్ని సూచించదు. పూర్తి జాబితా కోసం [CLI టూల్ కేటలాగ్ని](../reference/CLI-TOOLS.md) చూడండి.
 
-జెనరిక్ లాంచర్ — `omniroute run <target>` — కూడా ఉంది, ఇది `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` లేదా `whycodes` ని సరైన env ఇంజెక్ట్ చేసి, ఏ కాన్ఫిగరేషన్ను వ్రాయకుండానే చేస్తుంది. లక్ష్యాలు మరియు వాటి మారుపేర్లు కానానికల్ మానిఫెస్ట్ `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`) నుండి వచ్చాయి మరియు `omniroute completion` అదే మానిఫెస్ట్-ఉత్పన్న లక్ష్య పదాలను అందిస్తుంది. `omniroute launch <tool>` ప్రతి-లాంచ్ సెషన్ టోకెన్ మరియు మీరు కనెక్ట్ చేసిన ప్రొవైడర్ల నుండి రూపొందించబడిన మోడల్ జాబితాతో మద్దతు ఉన్న కోడింగ్ సాధనాన్ని ప్రారంభిస్తుంది మరియు ఏదీ అమలు చేయనప్పుడు స్థానిక గేట్వేని స్వయంచాలకంగా ప్రారంభిస్తుంది ( [LAUNCH.md](./LAUNCH.md) చూడండి). టూల్ పేరు (Claude కోడ్) మరియు `omniroute launch-codex` (Codex) — లేకుండా లెగసీ పర్-టూల్ లాంచర్లు — `omniroute launch` అందుబాటులో ఉన్నాయి.
+జెనరిక్ లాంచర్ — `omniroute run <target>` — కూడా ఉంది, ఇది `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` లేదా `omp` ని సరైన env ఇంజెక్ట్తో, ఏ కాన్ఫిగరేషన్ను వ్రాయకుండానే చేస్తుంది. లక్ష్యాలు మరియు వాటి మారుపేర్లు కానానికల్ మానిఫెస్ట్ `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`) నుండి వచ్చాయి మరియు `omniroute completion` అదే మానిఫెస్ట్-ఉత్పన్న లక్ష్య పదాలను అందిస్తుంది. `omniroute launch <tool>` పర్-లాంచ్ సెషన్ టోకెన్ మరియు మీరు కనెక్ట్ చేసిన ప్రొవైడర్ల నుండి రూపొందించబడిన మోడల్ జాబితాతో మద్దతు ఉన్న కోడింగ్ సాధనాన్ని ప్రారంభిస్తుంది మరియు ఏదీ అమలు చేయనప్పుడు స్థానిక గేట్వేని స్వయంచాలకంగా ప్రారంభిస్తుంది ( [LAUNCH.md](./LAUNCH.md) చూడండి). టూల్ పేరు (Claude కోడ్) మరియు `omniroute launch-codex` (Codex) — లేకుండా లెగసీ పర్-టూల్ లాంచర్లు — `omniroute launch` అందుబాటులో ఉన్నాయి.
 
 అదే local/remote సందర్భం నుండి ప్రొవైడర్ ఆన్బోర్డింగ్ అందుబాటులో ఉంది. దిగువన ఉన్న API-మొదటి కమాండ్లు నిర్వహణ ప్రమాణీకరణను ప్రొవైడర్ ఆధారాల నుండి వేరుగా ఉంచుతాయి మరియు నిర్మాణాత్మక అవుట్పుట్లో క్రెడెన్షియల్ను ఎప్పుడూ ముద్రించవు:
 
@@ -76,8 +77,8 @@ omniroute providers remove <connection-id> --yes
 - `--remote <url>` — రిమోట్ OmniRoute ఉపయోగిస్తుంది ( `--port` మరియు క్రియాశీల సందర్భాన్ని భర్తీ చేస్తుంది). `--api-key <key>` ఆ సర్వర్కు ఆధారాలను అందిస్తుంది ( `OMNIROUTE_API_KEY` env var లేదా యాక్టివ్ కాంటెక్స్ట్ యొక్క టోకెన్కు డిఫాల్ట్).
 - `--only <patterns>` — కామాతో వేరు చేయబడిన సబ్స్ట్రింగ్లు; సరిపోలే మోడల్ IDs మాత్రమే ఉంచండి (ఉదా `--only glm,kimi`). `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed` లో అందుబాటులో ఉంది.
 - `--dry-run` — ఫైల్సిస్టమ్ను తాకకుండా సరిగ్గా ఏమి వ్రాయబడుతుందో ముద్రించండి. ప్రతి `setup-*` కమాండ్లో అందుబాటులో ఉంటుంది** తప్ప** `setup-cursor` (ఇది ఎప్పుడూ ఫైల్ను వ్రాయదు).
-- మోడల్ స్వీయ-ఆవిష్కరణ లేని సాధనాల కోసం`--model <id>` — అవసరం (లేదా ఇంటరాక్టివ్గా ఎంపిక చేయబడింది): Cline, కిలో, రూ, గూస్, Qwen, Gemini, Aider, 5dive, WhyCodes. ఆ సాధనాలు నాన్-ఇంటరాక్టివ్ పరుగుల కోసం `--yes` కూడా అంగీకరిస్తాయి (దీనికి `--model` అవసరం). డిఫాల్ట్ టాప్-లెవల్ మోడల్ను సెట్ చేయడానికి `setup-opencode` `--model` ని తీసుకుంటుంది.
-- `omniroute run` లో`--model <id>` మానిఫెస్ట్ యొక్క పర్-టార్గెట్ వైరింగ్ (`bin/cli/cli-manifest.mjs`)ని అనుసరిస్తుంది:** సహాయకుడు** `--model openai/<id>` అందుకుంటుంది మరియు** ఓపెన్ కోడ్** `--model omniroute/<id>` (ఐడి ఇప్పటికే దానిని కలిగి లేనప్పుడు మాత్రమే ఉపసర్గ జోడించబడుతుంది);** qwen** మరియు** మిధున రాశి** ఐడిని యథాతథంగా స్వీకరించండి;** క్లాడ్** `ANTHROPIC_MODEL` ద్వారా పొందుతుంది,** గూస్** `GOOSE_MODEL` ద్వారా,** ఎందుకు కోడ్లు** `-P omniroute -m <id>` ద్వారా, మరియు** కోడెక్స్** `-c model_providers.omniroute.*` args ద్వారా.**Qwen అనేది కష్టతరమైన `--model` అవసరమయ్యే ఏకైక పరుగు లక్ష్యం** — `omniroute run qwen` లేకుండా `2` స్పష్టమైన లోపంతో నిష్క్రమిస్తుంది.
+- మోడల్ స్వీయ-ఆవిష్కరణ లేని సాధనాల కోసం`--model <id>` — అవసరం (లేదా ఇంటరాక్టివ్గా ఎంపిక చేయబడింది): Cline, కిలో, రూ, గూస్, Qwen, Gemini, Aider, 5dive, WhyCodes. ఆ సాధనాలు నాన్-ఇంటరాక్టివ్ పరుగుల కోసం `--yes` కూడా అంగీకరిస్తాయి (దీనికి `--model` అవసరం). డిఫాల్ట్ టాప్-లెవల్ మోడల్ను సెట్ చేయడానికి `setup-opencode` `--model` ని తీసుకుంటుంది. `setup-omp` మోడల్ స్వీయ-ఆవిష్కరణను కలిగి ఉంది, కాబట్టి ఫ్లాగ్ అవసరం లేదు: `--model` `default` పాత్రను పిన్స్ చేస్తుంది మరియు `--role <name>=<id[:thinking]>` (పునరావృతం లేదా `--roles-all`) ప్రతి పాత్ర పిన్లను `modelRoles` లోకి విలీనం చేస్తుంది ; `@alias` విలువలు వ్రాసిన YAML లో కోట్ చేయబడ్డాయి.
+- `omniroute run` లో`--model <id>` మానిఫెస్ట్ యొక్క పర్-టార్గెట్ వైరింగ్ (`bin/cli/cli-manifest.mjs`)ని అనుసరిస్తుంది:** సహాయకుడు** `--model openai/<id>` అందుకుంటుంది , మరియు** ఓపెన్ కోడ్** మరియు** omp** `--model omniroute/<id>` స్వీకరించండి (ఐడి ఇప్పటికే దానిని కలిగి లేనప్పుడు మాత్రమే ఉపసర్గ జోడించబడుతుంది);** qwen** మరియు** మిధున రాశి** ఐడిని యథాతథంగా స్వీకరించండి;** క్లాడ్** `ANTHROPIC_MODEL` ద్వారా పొందుతుంది,** గూస్** `GOOSE_MODEL` ద్వారా,** ఎందుకు కోడ్లు** `-P omniroute -m <id>` ద్వారా, మరియు** కోడెక్స్** `-c model_providers.omniroute.*` args ద్వారా.**Qwen అనేది కష్టతరమైన `--model` అవసరమయ్యే ఏకైక పరుగు లక్ష్యం** — `omniroute run qwen` లేకుండా `2` స్పష్టమైన లోపంతో నిష్క్రమిస్తుంది.
 - `--port <port>` — లోకల్ OmniRoute పోర్ట్ (డిఫాల్ట్ `20128`, `--remote` సెట్ చేసినప్పుడు విస్మరించబడుతుంది). అన్ని `setup-*` మరియు రెండు లాంచర్లలో ప్రదర్శించండి.
 - `omniroute run` నిష్క్రమణ కోడ్లు: చైల్డ్ CLI యొక్క స్వంత నిష్క్రమణ కోడ్ పదజాలంగా ప్రచారం చేయబడింది; `2` = చెల్లని ఆర్గ్యుమెంట్లు (మద్దతు లేని లక్ష్యం, అవసరం లేని `--model`, కంటైనర్ గార్డ్); `127` = లక్ష్యం బైనరీ `PATH` లో లేదు; `130`/`143`/`129` లాంచ్ `SIGINT`/`SIGTERM`/`SIGHUP` ద్వారా ముగిసినప్పుడు ; `1` = ఇతర రన్టైమ్ ప్రయోగ వైఫల్యం.
 - రెండు లాంచర్లు (`launch`, `launch-codex`) `setup-claude` / `setup-codex` ద్వారా వ్రాసిన ప్రొఫైల్ను ఎంచుకోవడానికి `--profile <name>` అంగీకరిస్తాయి మరియు అంతర్లీన `claude` / `codex` బైనరీకి పాస్-త్రూ ఆర్గ్లు ఉంటాయి.
@@ -91,9 +92,10 @@ omniroute configure opencode --provider glm
 omniroute configure qwen --model qwen/qwen3.8-max-preview --yes
 omniroute configure gemini
 omniroute configure whycodes
+omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
-`configure` ప్రస్తుతం `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, మరియు `whycodes` కోసం పరీక్షించిన వంటకాలకు ప్రతినిధిగా ఉంది. IDE-మాత్రమే, MITM, మరియు గైడ్-మాత్రమే కేటలాగ్ ఎంట్రీలు స్పష్టమైన `setup-*`/మాన్యువల్ ఫ్లోలుగా ఉంటాయి మరియు ప్రారంభించదగిన లక్ష్యాలుగా ప్రదర్శించబడవు.
+`configure` ప్రస్తుతం `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes` మరియు `omp` కోసం పరీక్షించిన వంటకాలకు ప్రతినిధిగా ఉంది. IDE-మాత్రమే, MITM, మరియు గైడ్-మాత్రమే కేటలాగ్ ఎంట్రీలు స్పష్టమైన `setup-*`/మాన్యువల్ ఫ్లోలుగా ఉంటాయి మరియు ప్రారంభించదగిన లక్ష్యాలుగా ప్రదర్శించబడవు.
 
 > `setup-opencode` అనేది** తేలికైన openai-అనుకూలమైనది** OpenCode ఇంటిగ్రేషన్. `@omniroute/opencode-plugin` ని ఇన్స్టాల్ చేసే రిచ్ ప్లగిన్ ఇంటిగ్రేషన్ — `omniroute setup opencode` — కూడా ఉంది. అవి వేర్వేరు ఆదేశాలు; పత్రాల పైన పట్టిక `setup-opencode`.
 >
@@ -101,37 +103,81 @@ omniroute configure whycodes
 
 ---
 
+## OpenCode 2.x: మోడల్ అనుకూలత సెట్టింగ్లు
+
+OpenCode 2.x (2.4.5లో తనిఖీ చేయబడింది) ప్రతి మోడల్లో ఐచ్ఛిక `compatibility` బ్లాక్ను చదువుతుంది. ఇది ఆ మోడల్ వెనుక ఉన్న API యొక్క విచిత్రాల గురించి OpenCode చెబుతుంది. `setup-opencode` ఏదీ వ్రాయలేదు. బ్లాక్ 2.x `providers` మ్యాప్లో మాత్రమే ఉంది. `setup-opencode` వ్రాసే `provider` ఎంట్రీకి దాని మోడల్లలో `compatibility` ఫీల్డ్ లేదు, కాబట్టి `omniroute-compat` వంటి కొత్త ఐడి క్రింద రెండవ ప్రొవైడర్ని జోడించండి.
+
+| సెట్టింగ్                             | దీని కోసం సెట్ చేయండి                                                     | OmniRoute దానితో ఏమి చేస్తుంది                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reasoningField: "reasoning_content"` | DeepSeek, Kimi వంటి వారి తార్కికం అవసరమైన ఆలోచనా నమూనాలు తిరిగి పంపబడతాయి | OpenCode ప్రతి మునుపటి సహాయక సందేశానికి తార్కిక ఫీల్డ్ను పంపుతుంది. ఇది `requireReasoning` కూడా ఆన్ చేస్తుంది, ఇది DeepSeek మోడల్ ఐడిల కోసం OpenCode ఇప్పటికే ఆన్ చేస్తుంది. OmniRoute అవసరమైన ప్రొవైడర్ల కోసం మునుపటి టూల్-కాల్ టర్న్లలో `reasoning_content` ఉంచుతుంది.                                                                                                                  |
+| `supportsPromptCacheKey: true`        | అప్స్ట్రీమ్ `prompt_cache_key` ఆమోదించే మోడల్లు                           | OpenCode అప్పుడు స్థిరమైన `prompt_cache_key` ని పంపుతుంది. OmniRoute క్లయింట్ తన స్వంతం చేసుకోవడానికి బదులుగా పంపిన కీని ఉంచుతుంది, కాష్ హిట్ల కోసం కాంబో ఆర్డర్ చేసినప్పుడు దాన్ని అనుబంధ కీగా ఉపయోగిస్తుంది మరియు దానిని OpenAI-ఫార్మాట్ బాడీలో ఉంచుతుంది. ఇది NVIDIA NIM కోసం కీని వదులుతుంది. అప్స్ట్రీమ్ తెలియని శరీర ఫీల్డ్లను తిరస్కరించినప్పుడు దాన్ని సెట్ చేయకుండా వదిలివేయండి. |
+
+డిఫాల్ట్ మోడ్లో OmniRoute అందించిన Claude మోడల్లకు`cacheFormat` ప్రభావం ఉండదు. OmniRoute దాని స్వంత కాష్ బ్రేక్పాయింట్లను Claude అభ్యర్థనలపై ఉంచుతుంది మరియు OpenCode జోడించే `cache_control` గుర్తులను తగ్గిస్తుంది, ఎందుకంటే ఇది క్లయింట్ గుర్తులను Claude కోడ్కు మాత్రమే ఉంచుతుంది (మరియు DigitalOcean లక్ష్యాలపై స్పష్టమైన మార్కర్ల కోసం). `Always Preserve Client Cache` సెట్టింగ్ OpenAI-ఫార్మాట్ మార్కర్లను ఆమోదించే ప్రొవైడర్ల కోసం మారుతుంది.
+
+```json
+{
+  "providers": {
+    "omniroute-compat": {
+      "name": "OmniRoute",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": {
+        "<deepseek or kimi model id>": {
+          "compatibility": { "reasoningField": "reasoning_content" }
+        },
+        "<model id whose upstream accepts prompt_cache_key>": {
+          "compatibility": { "supportsPromptCacheKey": true }
+        }
+      }
+    }
+  }
+}
+```
+
+`/v1/models` నుండి మోడల్ ఐడిలను ఉపయోగించండి. `opencode -m omniroute-compat/<model id>` తో ఒకదాన్ని ఎంచుకోండి. క్లయింట్ పడిపోయే తార్కికతను OmniRoute ఎలా పునరుద్ధరిస్తుందో తెలుసుకోవడానికి [రీజనింగ్ రీప్లే కాష్ని](../routing/REASONING_REPLAY.md) చూడండి.
+
+---
+
 ## స్థానిక వినియోగం
 
-OmniRoute `localhost:20128`లో నడుస్తున్నప్పుడు, మీ సాధనం కోసం సెటప్ కమాండ్ను అమలు చేయండి. కేటలాగ్ స్థానిక సర్వర్ నుండి పొందబడుతుంది.
+OmniRoute `localhost:20128` లో నడుస్తున్నప్పుడు, మీ సాధనం కోసం సెటప్ ఆదేశాన్ని అమలు చేయండి. కేటలాగ్ స్థానిక సర్వర్ నుండి పొందబడింది.
 
 ```bash
-# Codex: సరిపోలిన ప్రతి మోడల్కు ఒక ప్రొఫైల్ను ~/.codex/లో వ్రాయండి
+# Codex: write a profile per matched model into ~/.codex/
 omniroute setup-codex
-codex --profile glm52            # రూపొందించిన ప్రొఫైల్ను ఉపయోగించండి
+codex --profile glm52            # use a generated profile
 
-# Claude Code: ప్రతి మోడల్కు ప్రొఫైల్లను వ్రాసి, ఆపై ఒకదాన్ని ప్రారంభించండి
+# Claude Code: write per-model profiles, then launch one
 omniroute setup-claude
 omniroute launch --profile glm52
 
-# OpenCode: అన్ని కేటలాగ్ మోడల్లతో openai-అనుకూల ప్రొవైడర్ను వ్రాయండి
+# OpenCode: write the openai-compatible provider with all catalog models
 omniroute setup-opencode
-export OMNIROUTE_API_KEY=sk-...  # {env:OMNIROUTE_API_KEY} ద్వారా సూచించబడుతుంది, డిస్క్లో ఎప్పుడూ ఉండదు
+export OMNIROUTE_API_KEY=sk-...  # referenced via {env:OMNIROUTE_API_KEY}, never on disk
 opencode -m omniroute/glm/glm-5.2 "..."
 
-# స్వయంచాలక గుర్తింపు లేని సాధనాలకు స్పష్టమైన మోడల్ అవసరం:
+# Oh My Pi: write providers.omniroute into ~/.omp/agent/models.yml (+ optional role pins)
+omniroute setup-omp --model glm/glm-5.2
+omp -p "..."                   # key read from $OMNIROUTE_API_KEY, never on disk
+# omp's /model picker mirrors /v1/models one-to-one (combos, image and free-tier
+# catalogs included) — narrow with `omp models find <pattern>` or pin roles.
+
+# Tools without auto-discovery need an explicit model:
 omniroute setup-aider --model glm/glm-5.2
 omniroute setup-qwen --model qwen/qwen3.8-max-preview
 
-# ఏదీ వ్రాయకుండా ప్రివ్యూ చేయండి:
+# Preview without writing anything:
 omniroute setup-continue --dry-run
 ```
 
-ఎటువంటి కాన్ఫిగ్ను వ్రాయకుండానే ప్రారంభించండి (env-ఇంజెక్షన్ మాత్రమే):
+ఎటువంటి కాన్ఫిగరేషన్ రాయకుండానే ప్రారంభించండి (env-ఇంజెక్షన్ మాత్రమే):
 
 ```bash
-omniroute launch                 # Claude Code → స్థానిక OmniRoute
-omniroute launch-codex           # Codex CLI → స్థానిక OmniRoute
+omniroute launch                 # Claude Code → local OmniRoute
+omniroute launch-codex           # Codex CLI → local OmniRoute
 omniroute launch-codex --profile glm52
 omniroute run claude --model openai/gpt-5.4
 omniroute run codex --model openai/gpt-5.4 --dry-run --json
@@ -140,8 +186,9 @@ omniroute run goose --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp --model glm/glm-5.2 -- -p "reply OK"
 
-# స్పష్టమైన కమాండ్ పాత్: -- తర్వాత వచ్చే దేనినైనా యథాతథంగా పంపండి
+# Explicit command path: pass through whatever comes after --
 omniroute run claude -- --print-system-prompt "review this diff"
 ```
 
@@ -199,23 +246,122 @@ API కీ 5డైవ్కి అప్పగించబడింది** stdi
 
 ---
 
+## Qoder CLI కస్టమ్ ప్రొవైడర్గా (చేతితో)
+
+Qoder CLI (`qodercli`) మీరు కస్టమ్ ప్రొవైడర్గా ప్రకటించే OpenAI-అనుకూల ముగింపు పాయింట్కి దాని అభ్యర్థనలను పంపవచ్చు. దీనికి `setup-*` కమాండ్ లేదు మరియు డాష్బోర్డ్ కార్డ్ లేదు, కాబట్టి మీరు సెట్టింగ్ల ఫైల్ను మీరే సవరించండి. ఈ విభాగం Qoder CLI గురించి OmniRoute క్లయింట్గా ఉంటుంది. OmniRoute కాల్ చేసే Qoder ప్రొవైడర్ [ప్రొవైడర్ల గైడ్లో](../getting-started/PROVIDERS-GUIDE.md) వివరించబడింది.
+
+ప్రొవైడర్ను `~/.qoder/settings.json` కి జోడించి, ఇప్పటికే ఉన్న కీలను ఉంచండి:
+
+```json
+{
+  "providers": {
+    "omniroute": {
+      "protocol": "openai",
+      "authType": "bearer",
+      "baseUrl": "http://localhost:20128/v1",
+      "apiKey": "$OMNIROUTE_API_KEY",
+      "model": "<OmniRoute model id>",
+      "models": [{ "model": "<OmniRoute model id>", "contextWindow": 200000 }]
+    }
+  }
+}
+```
+
+ఆపై కీని ఎగుమతి చేయండి మరియు `-m <provider id>/<model id>` తో మోడల్ను ఎంచుకోండి. ఒక-షాట్ రన్ కోసం `-p` జోడించండి:
+
+```bash
+export OMNIROUTE_API_KEY=<your OmniRoute key>
+qodercli -m omniroute/<OmniRoute model id> -p "Reply with exactly OK"
+```
+
+- **బేస్ URL.** పైన పేర్కొన్న విధంగా `/v1` తో OpenAI ఫారమ్ని ఉపయోగించండి. Qoder `baseUrl` మార్గానికి `/chat/completions` జోడిస్తుంది. ఆధారాలు, ప్రశ్న లేదా భాగం లేకుండా విలువ తప్పనిసరిగా HTTP(S) URL ఉండాలి.
+- **కీ.** `apiKey` అవసరం, మరియు క్లయింట్ `$OMNIROUTE_API_KEY` వంటి ఎన్విరాన్మెంట్ రిఫరెన్స్ని సిఫార్సు చేస్తాడు కాబట్టి కీ ఫైల్కు దూరంగా ఉంటుంది. దీన్ని బేరర్ టోకెన్గా పంపండి (`authType: "bearer"`, డిఫాల్ట్).
+- **ప్రొవైడర్ ఐడి మరియు మోడల్ కీ.** id (పైన `omniroute` ) అక్షరం లేదా అంకెతో ప్రారంభమవుతుంది మరియు అక్షరాలు, అంకెలు, చుక్కలు, అండర్స్కోర్ మరియు డాష్లను మాత్రమే కలిగి ఉంటుంది. `qoder` మరియు `qwen-subscription` రిజర్వు చేయబడ్డాయి. Qoder మొదటి `/` వద్ద `-m` విలువను విభజిస్తుంది: ఎడమ భాగం ప్రొవైడర్ను ఎంచుకుంటుంది మరియు కుడి భాగం మోడల్ id, కాబట్టి `-m omniroute/glm/glm-5.2` మోడల్ `glm/glm-5.2` ఎంచుకుంటుంది.
+- **సందర్భ విండో.** `models` ఎంట్రీ లేని మోడల్ క్లయింట్ యొక్క కన్జర్వేటివ్ డిఫాల్ట్లను పొందుతుంది. మీరు ఉపయోగించే ప్రతి మోడల్ను జాబితా చేయండి మరియు `GET /v1/models` నుండి `contextWindow` దాని `context_length` కి సెట్ చేయండి.
+- **ఖాతా అవసరం.** Qoder 2 లేదా అంతకంటే ఎక్కువ స్థాయిలో `allow_byok` ఫీచర్ స్విచ్ని కలిగి ఉన్న లాగిన్ చేసిన ఖాతా కోసం మాత్రమే కస్టమ్ ప్రొవైడర్ మోడల్ను అమలు చేయడానికి అనుమతిస్తుంది. ఏదైనా అభ్యర్థన OmniRoute చేరుకోవడానికి ముందు ఇతర ఖాతాలు మరియు సేవా ఖాతాలు తిరస్కరించబడతాయి. `--bare` పరుగులలో కస్టమ్ ప్రొవైడర్లు కూడా ఆఫ్లో ఉన్నారు. ఇది క్లయింట్ మూలం నుండి చదవబడుతుంది మరియు ప్రత్యక్ష ఖాతాతో పరీక్షించబడదు.
+
+---
+
 ## బేస్ URL సమావేశాలు (ఏ సాధనాలు `/v1` కావాలి)
 
 OmniRoute `/v1` వద్ద OpenAI ఉపరితలాన్ని, రూట్ వద్ద Anthropic ఉపరితలాన్ని మరియు `/v1beta` వద్ద స్థానిక Gemini ఉపరితలాన్ని బహిర్గతం చేస్తుంది. ప్రతి ఇంటిగ్రేషన్ దాని సాధనం ఆశించే రూపానికి వైర్ చేయబడింది (కమాండ్ సోర్స్లో ధృవీకరించబడింది):
 
 | ఇంటిగ్రేషన్                                                                | బేస్ URL వ్రాయబడింది | `/v1`?                                        |
 | -------------------------------------------------------------------------- | -------------------- | --------------------------------------------- |
-| `setup-cline` (`openAiBaseUrl`)                                            | రూట్                 | కాదు — Cline అనుబంధం `/v1/chat/completions`   |
-| `setup-goose` (`OPENAI_HOST`)                                              | రూట్                 | లేదు - గూస్ మార్గాన్ని జతచేస్తుంది            |
-| `setup-aider` (`OPENAI_API_BASE`)                                          | రూట్                 | కాదు — LiteLLM అనుబంధం `/v1/chat/completions` |
+| `setup-cline` (`openAiBaseUrl`)                                            | రూట్                 | — Cline ఏదీ `/v1/chat/completions` జోడించదు   |
+| `setup-goose` (`OPENAI_HOST`)                                              | రూట్                 | — గూస్ మార్గాన్ని జోడించలేదు                  |
+| `setup-aider` (`OPENAI_API_BASE`)                                          | రూట్                 | — LiteLLM ఏదీ `/v1/chat/completions` జోడించదు |
 | `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` తో             | అవును                                         |
+| క్రష్, చేతితో తయారు చేసిన `anthropic` ప్రొవైడర్ (`base_url`)               | రూట్                 | — క్రష్ `/v1/messages` జోడించదు               |
 | `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` తో             | అవును                                         |
-| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | రూట్                 | లేదు — Claude కోడ్ `/v1/messages` కలుపుతుంది  |
+| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | రూట్                 | — Claude కోడ్ `/v1/messages` జోడించదు         |
 | `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` తో             | అవును                                         |
 | `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` తో             | అవును                                         |
-| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | రూట్                 | లేదు — SDK అనుబంధం `/v1beta/models/…`         |
-| `setup-5dive` ( auth ప్రొఫైల్లో`ANTHROPIC_BASE_URL` )                      | రూట్                 | లేదు — Claude కోడ్ `/v1/messages` కలుపుతుంది  |
+| `setup-omp` (`providers.omniroute.baseUrl` లో `~/.omp/agent/models.yml`)   | `/v1` తో             | అవును                                         |
+| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | రూట్                 | — లేదు, SDK `/v1beta/models/…` కలుపుతుంది     |
+| `setup-5dive` ( auth ప్రొఫైల్లో`ANTHROPIC_BASE_URL` )                      | రూట్                 | — Claude కోడ్ `/v1/messages` జోడించదు         |
 | `setup-whycodes` (`[providers.omniroute].base_url`)                        | `/v1` తో             | అవును — WhyCodes పోస్ట్లు `/chat/completions` |
+
+క్రష్ నోట్: `anthropic` (లేదా `messages`) రకం క్రష్ ప్రొవైడర్ దాని `base_url` నుండి `/v1` తీసివేయదు, కాబట్టి `/v1` తో ముగిసే బేస్ URL క్రష్ పోస్ట్ `/v1/v1/messages` చేస్తుంది. OmniRoute ఆ రెట్టింపు మార్గాన్ని కూడా అందిస్తుంది (ఇది `/v1/messages` కి తిరిగి వ్రాయబడింది), కానీ రూట్ URL క్లీన్ ఫారమ్. `setup-crush` వ్రాసే `openai-compat` ప్రొవైడర్ వేరే రకం మరియు `/v1` ఉంచుతుంది.
+
+---
+
+## కస్టమ్ ప్రొవైడర్ల కోసంAnthropic సందేశాల ఫార్మాట్
+
+Cline, jcode మరియు OpenCode కూడా Anthropic సందేశాల ఆకృతిలో OmniRoute తో మాట్లాడగలవు. ఏ `setup-*` కమాండ్ ఈ ఫారమ్ను వ్రాయదు, కాబట్టి మీరు దీన్ని చేతితో సెట్ చేయండి. రెండు నియమాలు వాటన్నింటినీ కవర్ చేస్తాయి:
+
+- **ఆధారం URL తప్పనిసరిగా `/v1` తో ముగుస్తుంది.** ఈ క్లయింట్లు `/messages` బేస్ URL కి జతచేస్తారు మరియు OmniRoute `/v1/messages` మాత్రమే సేవలు అందిస్తుంది. దీనికి బేర్ `/messages` మార్గం లేదా తిరిగి వ్రాయడం లేదు, కాబట్టి `/v1` లేని `http://localhost:20128` పని చేయదు.
+- **OmniRoute కీని `x-api-key` గా పంపండి** `anthropic-version` హెడర్తో కలిపి. ముగ్గురు క్లయింట్లు రెండింటినీ పంపుతారు. `Authorization: Bearer` కూడా ఆమోదించబడింది.
+
+| క్లయింట్         | ఎక్కడ సెట్ చేయాలి                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| Cline CLI 3.0.76 | `settings/providers.json`: `anthropic` ప్రొవైడర్ యొక్క `baseUrl` (క్రింద చూడండి)                    |
+| jcode            | `ANTHROPIC_BASE_URL=http://localhost:20128/v1`, API-కీ మోడ్ (ఒక OAuth లాగిన్ దానిని విస్మరిస్తుంది) |
+| OpenCode 2.4.5   | `@ai-sdk/anthropic` ని ఉపయోగించే ప్రొవైడర్ యొక్క `options.baseURL` (క్రింద చూడండి)                  |
+
+**Cline** `cline auth` `anthropic` ప్రొవైడర్ కోసం `--baseurl` తిరస్కరిస్తుంది, కాబట్టి Cline డేటా డైరెక్టరీలోని `settings/providers.json` ఫైల్లో బేస్ URL వ్రాయండి. ఫైల్లో ఇప్పటికే ఏదైనా ఇతర ప్రొవైడర్లను ఉంచండి:
+
+```json
+{
+  "version": 1,
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "provider": "anthropic",
+        "apiKey": "<your OmniRoute key>",
+        "baseUrl": "http://localhost:20128/v1",
+        "model": "<OmniRoute model id or combo>"
+      },
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "tokenSource": "manual"
+    }
+  }
+}
+```
+
+Cline కోసం `setup-cline` వ్రాసిన OpenAI-అనుకూల మార్గం డిఫాల్ట్గా ఉంటుంది. మీకు సందేశాల ఫార్మాట్ కావాలనుకున్నప్పుడు మాత్రమే పై ఫారమ్ని ఉపయోగించండి.
+
+**jcode.** API-కీ మోడ్లో `x-api-key` మరియు `anthropic-version` తో `$ANTHROPIC_BASE_URL/messages` కి jcode పోస్ట్లు. Anthropic API కీ ( `ANTHROPIC_API_KEY` వేరియబుల్) కోసం jcode ఆశించిన విధంగా కీని సెట్ చేయండి మరియు OmniRoute కీని అక్కడ ఉంచండి. `ANTHROPIC_AUTH_TOKEN` సెట్ చేయబడితే, jcode బదులుగా ఆ విలువను ఉపయోగిస్తుంది మరియు దానిని `Authorization: Bearer` గా పంపుతుంది.
+
+**OpenCode** ఒక `setup-opencode` వ్రాసే ప్రక్కన రెండవ ప్రొవైడర్ని జోడించండి. `{env:OMNIROUTE_API_KEY}` సూచనను ఉంచండి, తద్వారా కీ ఫైల్కు దూరంగా ఉంటుంది:
+
+```json
+{
+  "provider": {
+    "omniroute-anthropic": {
+      "npm": "@ai-sdk/anthropic",
+      "name": "OmniRoute (Anthropic format)",
+      "options": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": { "<OmniRoute model id or combo>": { "name": "<OmniRoute model id or combo>" } }
+    }
+  }
+}
+```
+
+OpenCode బేస్ URL నుండి వెనుకంజలో ఉన్న `/` స్ట్రిప్ చేస్తుంది మరియు `/messages` జతచేస్తుంది. ఇది `/v1` జోడించదు, కాబట్టి మీరే వ్రాయండి. `opencode -m omniroute-anthropic/<model>` తో మోడల్ని ఎంచుకోండి.
 
 ---
 
@@ -289,16 +435,57 @@ omniroute run gemini --model glm/glm-5.2 -- --skip-trust -p "hello"
 
 ---
 
-## వాస్తవ స్మోక్ స్వీప్ (ఎంపిక చేసుకుంటే)
+## ఇన్స్టాల్ చేయబడిన Antigravity CLI ని అప్డేట్ చేయండి
 
-నిర్ణీత లాంచ్-ప్లాన్ రిగ్రెషన్ CIలో అమలవుతుంది (`tests/unit/cli/run-command.test.ts`,
-`tests/unit/cli/run-execution.test.ts`). వాస్తవ OmniRoute సర్వర్తో వాస్తవ బైనరీలను ధృవీకరించడానికి,
-ఎంపిక చేసుకోగల హార్నెస్ `tests/integration/upstream-cli-smoke.int.test.ts` వద్ద ఉంది.
-ఇది ఎప్పుడూ స్వయంచాలకంగా అమలు కాదు (`RUN_CLI_SMOKE=1` అయితే తప్ప ప్రతి ఉప-పరీక్ష
-దాటవేయబడుతుంది), క్రెడెన్షియల్ను env-var పేరు ద్వారా పంపుతుంది (విలువ ద్వారా ఎన్నడూ కాదు),
-రికార్డ్ చేసిన ఏ అవుట్పుట్ నుంచైనా కీ ఆకారంలోని స్ట్రింగ్లను దాచిపెడుతుంది, బైనరీ ఇన్స్టాల్
-చేయబడని లక్ష్యాలను దాటవేస్తుంది, అలాగే వైఫల్యాలను కేవలం బూలియన్గా కాకుండా
-auth / upstream / configగా వర్గీకరిస్తుంది:
+మీరు Antigravity CLI అమలు చేసే మెషీన్లో, ఉపయోగించండి:
+
+```bash
+omniroute runtime update-agy
+agy --version
+```
+
+కమాండ్ మీ టెర్మినల్ యొక్క PATH (`agy.exe` పై Windows) పై `agy` కనుగొంటుంది మరియు Google యొక్క [స్థానిక నవీకరణను](https://antigravity.google/docs/cli/reference#command-line-subcommands) అమలు చేస్తుంది. అప్డేటర్ సరికొత్త విడుదలను ఎంచుకుని, మీ టెర్మినల్లో ఫలితాన్ని నివేదిస్తుంది. దీనికి Google కి నెట్వర్క్ యాక్సెస్ మరియు ఇన్స్టాలేషన్ కోసం రైట్ అనుమతి అవసరం. మీ నెట్వర్క్కి ప్రాక్సీ అవసరమైతే ఆదేశాన్ని అమలు చేయడానికి ముందు మీ టెర్మినల్లో `HTTPS_PROXY` సెట్ చేయండి. అప్డేట్ పూర్తయిన తర్వాత అమలులో ఉన్న ఏవైనా Antigravity సెషన్లను పునఃప్రారంభించండి.
+
+---
+
+## DeepSeek హార్నెస్ (`dsh`) చేతితో
+
+`omniroute launch deepseek` మీ ఫైల్లను తాకకుండా ఒక సెషన్ కోసం DeepSeek హార్నెస్ను కాన్ఫిగర్ చేస్తుంది ( [LAUNCH.md](./LAUNCH.md) చూడండి). బదులుగా నిరంతర సెటప్ని ఉపయోగించడానికి, జీనుని మీరే OmniRoute వద్ద సూచించండి. దీనికి `setup-*` కమాండ్ లేదు మరియు డాష్బోర్డ్ కార్డ్ లేదు.
+
+DeepSeek హార్నెస్ DeepSeek సందేశాలు API ( Anthropic సందేశాల ఆకృతి)తో మాట్లాడుతుంది మరియు `<base>/v1/messages` కి పోస్ట్ చేస్తుంది. OmniRoute ఆ మార్గంలో సేవలు అందిస్తుంది.
+
+```bash
+export DEEPSEEK_BASE_URL=http://127.0.0.1:20128   # the OmniRoute root
+export DEEPSEEK_API_KEY=<your OmniRoute key>
+dsh web
+```
+
+- **బేస్ URL.** పైన పేర్కొన్న విధంగా `/v1` లేకుండా OmniRoute రూట్ని ఉపయోగించండి. జీను `/v1/messages` జోడిస్తుంది. ఇది ఖచ్చితమైన చివరి `/v1` విభాగాన్ని మళ్లీ ఉపయోగిస్తుంది, కాబట్టి `http://127.0.0.1:20128/v1` అదే URL ఇస్తుంది. ఏదైనా ఇతర మార్గం ఉపసర్గ `/v1/messages` ముందు ఉంటుంది: `http://host/api` పోస్ట్లు `/api/v1/messages` కి. విలువ తప్పనిసరిగా ఆధారాలు, ప్రశ్న లేదా భాగం లేకుండా HTTP(S) URL ఉండాలి.
+- **ఎక్కడ చదివారు.** జీను `dsh` లేదా `$DSH_HOME/.env` నుండి ప్రారంభమయ్యే వాతావరణం నుండి వేరియబుల్ని చదువుతుంది. ప్రాజెక్ట్ డైరెక్టరీలోని `.env` ఉద్దేశపూర్వకంగా విస్మరించబడుతుంది.
+- **కీ.** `DEEPSEEK_API_KEY` `anthropic-version` తో కలిపి `x-api-key` గా పంపబడుతుంది. OmniRoute ఆ జతని API కీగా అంగీకరిస్తుంది, కాబట్టి అక్కడ OmniRoute కీని ఉంచండి.
+- **మోడల్ జాబితా.** జీను అధికారిక DeepSeek మూలం మీద మాత్రమే `/models` కోసం అడుగుతుంది. OmniRoute ద్వారా ఇది మోడల్లను జాబితా చేయదు, కాబట్టి `$DSH_HOME/profiles/<profile>/cordis.patch.yml` యొక్క `llm-deepseek` ఎంట్రీలో మీకు కావలసిన వాటిని ప్రకటించండి మరియు మీరు ఉంచిన ఫీల్డ్లను మళ్లీ పేర్కొనండి:
+
+  ```yaml
+  - id: llm-deepseek
+    name: "@deepseek-ai/dsh-llm-deepseek-api-key"
+    config:
+      baseURL: http://127.0.0.1:20128
+      apiKeyEnv: DEEPSEEK_API_KEY
+      models:
+        - id: <OmniRoute model id>
+          name: <label>
+          contextWindow: <tokens>
+  ```
+
+  `models` ని భర్తీ చేయడం మొత్తం జాబితాను భర్తీ చేస్తుంది. మోడల్ ఐడి OmniRoute కి మారదు.
+
+- **సెషన్ ఐడి.** జీను దాని సెషన్ ఐడిని `x-deepseek-harness-session-id` లో పంపుతుంది. OmniRoute ఆ శీర్షికను చదవలేదు, కాబట్టి సెషన్ ద్వారా ఖాతా పిన్ చేయడం సంభాషణ యొక్క మొదటి సందేశానికి తిరిగి వస్తుంది.
+
+---
+
+## నిజమైన పొగ స్వీప్ (ఆప్ట్-ఇన్)
+
+డిటర్మినిస్టిక్ లాంచ్-ప్లాన్ రిగ్రెషన్ CI (`tests/unit/cli/run-command.test.ts`, `tests/unit/cli/run-execution.test.ts`)లో నడుస్తుంది. REAL OmniRoute సర్వర్కు వ్యతిరేకంగా REAL బైనరీలను ధృవీకరించడానికి, `tests/integration/upstream-cli-smoke.int.test.ts` వద్ద ఒక ఆప్ట్-ఇన్ జీను ఉంది. ఇది ఎప్పటికీ స్వయంచాలకంగా నడుస్తుంది ( `RUN_CLI_SMOKE=1` తప్ప ప్రతి ఉప-పరీక్ష దాటవేయబడుతుంది), env-var NAME (ఎప్పుడూ విలువ ద్వారా కాదు), క్రెడెన్షియల్ను పాస్ చేస్తుంది, ఏదైనా రికార్డ్ చేయబడిన అవుట్పుట్ నుండి కీ-ఆకారపు స్ట్రింగ్లను రీడిక్ట్ చేస్తుంది, బైనరీ ఇన్స్టాల్ చేయని లక్ష్యాలను దాటవేస్తుంది మరియు వైఫల్యాలను బేర్ బూలియన్కు బదులుగా auth / upstream / config: వర్గీకరిస్తుంది
 
 ```bash
 RUN_CLI_SMOKE=1 \
@@ -308,15 +495,24 @@ OMNIROUTE_SMOKE_API_KEY_ENV="OMNIROUTE_API_KEY" \
 node --import tsx/esm --test tests/integration/upstream-cli-smoke.int.test.ts
 ```
 
-ఐచ్ఛికం: `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen"` స్వీప్ను పరిమితం చేస్తుంది;
-`OMNIROUTE_SMOKE_TIMEOUT_MS` ప్రతి లక్ష్యానికి ఉన్న 120s గడువును భర్తీ చేస్తుంది.
+ఐచ్ఛికం: `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen,omp"` స్వీప్ను పరిమితం చేస్తుంది; `OMNIROUTE_SMOKE_TIMEOUT_MS` ప్రతి-లక్ష్యానికి 120ల సమయం ముగిసింది.
 
 ---
 
-## ఇవి కూడా చూడండి
+## డిస్కనెక్ట్ చేయండి, మళ్లీ కనెక్ట్ చేయండి లేదా అన్ఇన్స్టాల్ చేయండి
 
-- [Claude Code కాన్ఫిగరేషన్](./CLAUDE-CODE-CONFIGURATION.md) — మరింత లోతైన Claude Code మార్గదర్శిని
-- [Codex CLI కాన్ఫిగరేషన్](./CODEX-CLI-CONFIGURATION.md) — ఒక్కసారి చేయాల్సిన `[model_providers.omniroute]` ప్రాథమిక సెటప్
-- [రిమోట్ మోడ్](./REMOTE-MODE.md) — సందర్భాలు, పరిమిత పరిధి యాక్సెస్ టోకెన్లు, రిమోట్ సర్వర్ను నడిపించడం
-- [CLI సాధనాల సూచిక](../reference/CLI-TOOLS.md) — మద్దతు ఉన్న సాధనాలు + డ్యాష్బోర్డ్ పేజీల పూర్తి జాబితా
-- [సెటప్ మార్గదర్శిని](./SETUP_GUIDE.md) — ఇన్స్టాల్ పద్ధతులు మరియు మొదటి అమలు ఆన్బోర్డింగ్
+`omniroute config disconnect <tool>` OmniRoute Claude కోడ్ (`claude`) లేదా Codex (`codex`) నుండి తీసుకుంటుంది. OmniRoute ముందు నుండి బ్యాకప్ ఉన్నప్పుడు, అది ఆ సెట్టింగ్లు కలిగి ఉన్న విలువలను తిరిగి ఉంచుతుంది. `~/.codex/auth.json` లోని Codex `OPENAI_API_KEY` మినహాయింపు: ఇది తీసివేయబడింది, పునరుద్ధరించబడదు, కాబట్టి మీ స్వంత కీ ఒకటి ఉంటే మీరే తిరిగి ఉంచండి. `omniroute config reconnect <tool>` సాధనం కనెక్ట్ చేయబడినప్పుడు తీసిన సరికొత్త బ్యాకప్ నుండి OmniRoute సెట్టింగ్లను తిరిగి కాపీ చేస్తుంది. రెండూ OmniRoute తో పని చేయడం ఆగిపోయింది: అవి సాధనం యొక్క స్వంత ఫైల్లను ఎడిట్ చేస్తాయి మరియు `<DATA_DIR>/backups/<tool>/` లో బ్యాకప్లను మళ్లీ ఉపయోగిస్తాయి. [OmniRoute ఎప్పుడు చేరుకోలేదో](../architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) చూడండి.
+
+Claude కోడ్ దాని `env.ANTHROPIC_BASE_URL` OmniRoute పోర్ట్లో స్థానిక హోస్ట్ చిరునామా అయినప్పుడు OmniRoute కి కనెక్ట్ చేయబడినట్లు గణించబడుతుంది లేదా URL OmniRoute అక్కడే వ్రాసి ఉంటుంది: డాష్బోర్డ్ వర్తించు మరియు `omniroute config set claude` వారు `<DATA_DIR>/cli-tools/claude-gateway-urls.json` లో వ్రాసే ప్రతి URL రికార్డ్ చేస్తుంది. ఏదైనా ఇతర URL మీ స్వంత ప్రొవైడర్, ఇది `disconnect` పునరుద్ధరించబడుతుంది మరియు `reconnect` భర్తీ చేస్తుంది. డాష్బోర్డ్ కార్డ్ అదే పరీక్షను ఉపయోగిస్తుంది. మీరు చేతితో `settings.json` లో టైప్ చేసిన రిమోట్ లేదా టన్నెల్ URL మీరు OmniRoute నుండి దరఖాస్తు చేసిన తర్వాత లెక్కించబడుతుంది.
+
+`omniroute uninstall` గ్లోబల్ npm ప్యాకేజీని తీసివేస్తుంది మరియు డేటా డైరెక్టరీని ఉంచుతుంది. క్లయింట్ కాన్ఫిగరేషన్ బ్యాకప్లను కాపీ చేసిన తర్వాత `omniroute uninstall --full` డేటా డైరెక్టరీని కూడా చెరిపివేస్తుంది. [అన్ఇన్స్టాల్ గైడ్ని](./UNINSTALL.md) చూడండి.
+
+## కూడా చూడండి
+
+- [Claude కోడ్ కాన్ఫిగరేషన్](./CLAUDE-CODE-CONFIGURATION.md) — లోతైన Claude కోడ్ గైడ్
+- [Codex CLI కాన్ఫిగరేషన్](./CODEX-CLI-CONFIGURATION.md) — వన్-టైమ్ `[model_providers.omniroute]` బేస్ సెటప్
+- [రిమోట్ మోడ్](./REMOTE-MODE.md) — సందర్భాలు, స్కోప్డ్ యాక్సెస్ టోకెన్లు, రిమోట్ సర్వర్ను డ్రైవింగ్ చేయడం
+- [CLI సాధనాల సూచన](../reference/CLI-TOOLS.md) — మద్దతు ఉన్న సాధనాల పూర్తి జాబితా + డాష్బోర్డ్ పేజీలు
+- [సెటప్ గైడ్](./SETUP_GUIDE.md) — ఇన్స్టాల్ మెథడ్స్ మరియు మొదటి-రన్ ఆన్బోర్డింగ్
+- [సెషన్ అనుబంధం](./CODEX-CLI-CONFIGURATION.md#1-session-affinity--pin-one-conversation-to-one-account) — `sessionAffinityTtlMs` Qoder తో సహా ఏదైనా ప్రొవైడర్ కోసం సెషన్కు ఒక ఖాతాను ఉంచుతుంది; డిఫాల్ట్ `0` దాన్ని వదిలివేస్తుంది
+- [గైడ్ని అన్ఇన్స్టాల్ చేయండి](./UNINSTALL.md) — రివర్ట్ క్లయింట్ కాన్ఫిగరేషన్ మరియు OmniRoute తీసివేయండి

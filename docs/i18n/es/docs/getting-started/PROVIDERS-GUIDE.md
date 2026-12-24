@@ -26,6 +26,23 @@ Piensa en un proveedor como una **operadora telefónica**. Al igual que necesita
 Consulta **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** para obtener instrucciones generales de configuración, conocer las limitaciones, solucionar problemas y consultar las indicaciones de autenticación específicas de cada proveedor.
 ---
 
+## compatibilidad Kimi API
+
+La plataforma abierta Moonshot API utiliza el proveedor ID y el prefijo de modelo `kimi`, por ejemplo `kimi/k3`. Las solicitudes `moonshot/...` existentes todavía funcionan. Kimi Code, Kimi Code API-key y Kimi Web siguen siendo integraciones separadas.
+
+Las conexiones de clave API de Código Kimi y Código Kimi también pueden usar el punto final de Respuestas de Kimi. Edite la conexión y configure** protocolo API** a** Compatible con respuestas** . Las conexiones sin esa opción mantienen su protocolo actual.
+
+Al actualizar, la migración `20261115232030_canonical_kimi_provider` conserva la conexión IDs, las credenciales y la base personalizada URLs mientras fusiona la configuración guardada del proveedor API, los objetivos de enrutamiento, las reglas de acceso y los presupuestos del proveedor. El uso histórico y los registros de llamadas mantienen sus nombres registrados. Las configuraciones Kimi explícitas ganan conflictos ordinarios; las anulaciones manuales de modelos conservan la prioridad. Los presupuestos de tokens de proveedores conservan el uso gastado y el límite habilitado más estricto. Las políticas de tokens modelo mantienen cadenas de alcance exactas, IDs, límites, programaciones, contadores y registros de restablecimiento de forma independiente. Programaciones de restablecimiento de proveedores habilitados incompatibles, ventanas de cuotas Kimi activas en conflicto o un conflicto de selector de Caos que ampliaría la selección de cuentas detendrían la migración de forma atómica; resuelva esos conflictos antes de volver a intentar la actualización. Se conserva el legado ilegible JSON. Una anulación de Caos almacenada llamada `kimi` o `moonshot` también detiene la migración cuando una conexión ID coincide con ese nombre y otra conexión previa a la actualización usa el mismo nombre de proveedor sin formato, incluidas las anulaciones deshabilitadas y las conexiones inactivas; cambie el nombre de la conexión en colisión o resuelva la anulación antes de volver a intentarlo.
+
+El descubrimiento de modelos utiliza la base URL de la conexión seleccionada, incluidos los puntos finales CN. Tanto los clientes de flujo como los que no lo son usan SSE ascendente; los clientes que no son de transmisión reciben JSON almacenado en búfer.
+
+## Proveedores utilizados por prefijo
+
+Estos proveedores utilizan una conexión de clave API y sus modelos de chat necesitan el prefijo del proveedor:
+
+- **LunaRoute** (`lunaroute/` o `lr/`) cubre chat, respuestas, mensajes, incrustaciones, reclasificación, transcripción de audio, generación de imágenes y edición de imágenes con una sola tecla. Por ejemplo, `lunaroute/glm-5.3-flash` funciona en `/v1/chat/completions`. La edición de imágenes acepta hasta 4 imágenes de referencia. Sus modelos de decisión se enumeran en [Decisiones tipificadas](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) ofrece `scaledown/summarize` y `scaledown/extract` en `/v1/chat/completions`.
+
 ## Inicio rápido: conecta tu primer proveedor
 
 ### Configuración opcional de proveedores gratuitos durante el primer inicio
