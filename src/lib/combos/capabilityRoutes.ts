@@ -39,7 +39,6 @@ export function normalizeComboCapabilityRoutes(
 export type ComboCapabilityRouteSummary = {
   endpoint: ComboEndpoint;
   targetCount: number;
-  strategy: string;
 };
 
 /**
@@ -54,11 +53,7 @@ export function summarizeCapabilityRoutes(routes: unknown): ComboCapabilityRoute
     if (endpoint === "chat") continue;
     const route = routes[endpoint];
     if (!isRecord(route) || !Array.isArray(route.models) || route.models.length === 0) continue;
-    summaries.push({
-      endpoint,
-      targetCount: route.models.length,
-      strategy: typeof route.strategy === "string" ? route.strategy : "priority",
-    });
+    summaries.push({ endpoint, targetCount: route.models.length });
   }
   return summaries;
 }

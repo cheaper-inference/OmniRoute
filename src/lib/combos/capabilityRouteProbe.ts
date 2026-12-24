@@ -20,17 +20,26 @@ export type CapabilityRouteTarget = {
   target: ResolvedComboTarget;
 };
 
-/** Query sent to /v1/search for a search target. */
-export const CAPABILITY_SEARCH_PROBE_QUERY = "OmniRoute combo test";
-/** URL sent to /v1/web/fetch for a fetch target. */
-export const CAPABILITY_FETCH_PROBE_URL = "https://example.com";
+const CAPABILITY_SEARCH_PROBE_QUERY = "OmniRoute combo test";
+const CAPABILITY_FETCH_PROBE_URL = "https://example.com";
+/** context7 takes a library reference, not a page URL (see executors/context7-fetch.ts). */
+const CONTEXT7_PROBE_URL = "https://context7.com/reactjs/react.dev";
 
 /**
  * Unique probe query. /v1/search caches by query + provider for the provider's cacheTTLMs and
  * reads no no-cache header, so a constant query would be answered from cache on a repeat test.
  */
-export function buildCapabilitySearchProbeQuery(): string {
+function buildCapabilitySearchProbeQuery(): string {
   return `${CAPABILITY_SEARCH_PROBE_QUERY} ${randomUUID().slice(0, 8)}`;
+}
+
+/** Unique fetch URL: a provider may cache a page by URL, so vary a harmless query parameter. */
+function buildCapabilityFetchProbeUrl(): string {
+  return `${CAPABILITY_FETCH_PROBE_URL}/?omniroute-probe=${randomUUID().slice(0, 8)}`;
+}
+
+function fetchProbeUrlFor(provider: string): string {
+  return provider === "context7" ? CONTEXT7_PROBE_URL : buildCapabilityFetchProbeUrl();
 }
 
 /** Every target of the probeable capability routes, in route order. */
@@ -66,11 +75,24 @@ export function buildCapabilityProbeRequest(
   }
   return {
     path: "/v1/web/fetch",
-    body: { url: CAPABILITY_FETCH_PROBE_URL, provider: target.provider, format: "markdown" },
+    body: { url: fetchProbeUrlFor(target.provider), provider: target.provider, format: "markdown" },
   };
 }
 
-/** Short text describing a healthy probe response, or "" when the body is not a usable answer. */
+/** Provider the endpoint says answered, when the body names one. */
+export function capabilityProbeResponseProvider(body: unknown): string | null {
+  const record = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
+  return record && typeof record.provider === "string" && record.provider ? record.provider : null;
+}
+
+/**
+ * Short text describing a healthy probe response, or "" when the body is not a usable answer.
+ *
+ * Search: a well-formed `results` array is the health signal. The probe query is nonsense, so a
+ * healthy provider may legitimately return zero results; that is not a failure.
+ * Fetch: the page body (or its link list) must be non-empty. A response that only echoes the URL
+ * says the provider answered but not that it fetched anything.
+ */
 export function capabilityProbeResponseText(
   endpoint: CapabilityProbeEndpoint,
   body: unknown
@@ -81,7 +103,11 @@ export function capabilityProbeResponseText(
     if (!Array.isArray(record.results)) return "";
     return `${record.results.length} result${record.results.length === 1 ? "" : "s"}`;
   }
-  if (typeof record.content === "string") return `${record.content.length} chars`;
-  if (Array.isArray(record.links)) return `${record.links.length} links`;
-  return typeof record.url === "string" ? "ok" : "";
+  if (typeof record.content === "string" && record.content.trim().length > 0) {
+    return `${record.content.length} chars`;
+  }
+  if (Array.isArray(record.links) && record.links.length > 0) {
+    return `${record.links.length} links`;
+  }
+  return "";
 }

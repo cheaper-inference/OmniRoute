@@ -84,8 +84,8 @@ test("summarizeCapabilityRoutes reports non-chat routes that hold targets", () =
       embeddings: { models: [{ id: "e1", model: "openai/text-embedding-3-small" }] },
     }),
     [
-      { endpoint: "search", targetCount: 2, strategy: "fill-first" },
-      { endpoint: "embeddings", targetCount: 1, strategy: "priority" },
+      { endpoint: "search", targetCount: 2 },
+      { endpoint: "embeddings", targetCount: 1 },
     ]
   );
   assert.deepEqual(summarizeCapabilityRoutes(null), []);

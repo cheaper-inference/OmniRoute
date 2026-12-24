@@ -15,8 +15,10 @@ import {
   isChatProbeRefusal,
 } from "@/lib/providers/chatProbePolicy";
 import { resolveNestedComboTargets } from "@omniroute/open-sse/services/combo.ts";
+import { summarizeCapabilityRoutes } from "@/lib/combos/capabilityRoutes";
 import {
   buildCapabilityProbeRequest,
+  capabilityProbeResponseProvider,
   capabilityProbeResponseText,
   resolveCapabilityRouteTargets,
   type CapabilityProbeEndpoint,
@@ -310,6 +312,9 @@ async function testCapabilityComboTarget(
         [SELF_HOP_HEADER]: ownListenerSelfHopToken(),
         "X-OmniRoute-No-Cache": "true",
         "X-OmniRoute-Compression": "off",
+        // The pin must ride on the request: /v1/search and /v1/web/fetch narrow the key's
+        // connection scope to it, the same way a named combo narrows to a step's pin.
+        ...(target.connectionId ? { "X-OmniRoute-Connection": target.connectionId } : {}),
         "X-Request-Id": `combo-test-${randomUUID()}`,
       },
       body: JSON.stringify(probe.body),
@@ -317,8 +322,23 @@ async function testCapabilityComboTarget(
     });
 
     if (res.ok) {
+      // Parse before the deadline check so a body read that outlived the deadline is a
+      // timeout, not a success; latency then covers the whole response.
+      const body = await res.json();
+      if (timedOut) throw new Error("Model test deadline exceeded");
       const latencyMs = Date.now() - startTime;
-      const responseText = capabilityProbeResponseText(endpoint, await res.json());
+      // An explicit provider never falls back, but a provider that answers under another
+      // name would attribute a green result to the wrong target.
+      const answeredBy = capabilityProbeResponseProvider(body);
+      if (answeredBy && answeredBy !== target.provider) {
+        return buildComboTestResult(target, {
+          status: "error",
+          statusCode: res.status,
+          error: `Probe answered by ${answeredBy}, not ${target.provider}.`,
+          latencyMs,
+        });
+      }
+      const responseText = capabilityProbeResponseText(endpoint, body);
       if (!responseText) {
         return buildComboTestResult(target, {
           status: "error",
@@ -449,7 +469,17 @@ export async function POST(request) {
         : [];
 
     if (targets.length === 0 && capabilityTargets.length === 0) {
-      return NextResponse.json({ error: "Combo has no models" }, { status: 400 });
+      // A combo can hold routes that have no probe endpoint yet (embeddings, images, …).
+      // Saying "no models" there contradicts the card, which shows those route targets.
+      const hasUnprobeableRoutes = summarizeCapabilityRoutes(combo.routes).length > 0;
+      return NextResponse.json(
+        {
+          error: hasUnprobeableRoutes
+            ? "Combo has no testable targets: its routes have no probe endpoint yet"
+            : "Combo has no models",
+        },
+        { status: 400 }
+      );
     }
 
     const baseInternalUrl = getInternalBaseUrl();

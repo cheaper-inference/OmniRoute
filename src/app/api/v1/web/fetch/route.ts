@@ -32,6 +32,7 @@ import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import { enforceApiKeyPolicyWithScope } from "@/app/api/v1/_shared/keyScopedRoute";
 import {
   keyAdmitsKeylessProviders,
+  narrowConnectionScope,
   withoutKeyScopeBlocked,
 } from "@/sse/services/keyConnectionScope";
 import { v1WebFetchSchema } from "@/shared/validation/schemas";
@@ -345,6 +346,13 @@ export async function POST(request: Request) {
   });
   if (scope.rejection) return scope.rejection;
 
+  // A request may pin one connection (`x-omniroute-connection`, chat's contract). The pin can
+  // only narrow the key's scope, never widen it.
+  const pinnedConnectionId = request.headers.get("x-omniroute-connection")?.trim() || null;
+  const allowedConnections = pinnedConnectionId
+    ? narrowConnectionScope(scope.allowedConnections, [pinnedConnectionId])
+    : scope.allowedConnections;
+
   if (body.model) {
     return runWebEndpointCombo({
       name: body.model,
@@ -352,7 +360,7 @@ export async function POST(request: Request) {
       request,
       body,
       policy: scope.policy,
-      allowedConnections: scope.allowedConnections,
+      allowedConnections,
       settings: await getSettings(),
       dispatch: (provider, allowedConnections) =>
         executeWebFetchBody(
@@ -362,7 +370,7 @@ export async function POST(request: Request) {
         ),
     });
   }
-  return executeWebFetchBody(body, scope.allowedConnections, scope.policy.apiKeyInfo);
+  return executeWebFetchBody(body, allowedConnections, scope.policy.apiKeyInfo);
 }
 
 /** Execute a validated page-fetch body through a direct provider or named combo. */

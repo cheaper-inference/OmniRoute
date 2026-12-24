@@ -180,6 +180,15 @@ test("combo test probes search and fetch route targets through their own endpoin
     (fetchCalls[0].init.headers as Record<string, string>)["X-Internal-Test"],
     "combo-health-check"
   );
+  // The step pins conn-keenable: the probe must carry the pin so the route narrows to it.
+  assert.equal(
+    (fetchCalls[0].init.headers as Record<string, string>)["X-OmniRoute-Connection"],
+    "conn-keenable"
+  );
+  assert.equal(
+    (fetchCalls[1].init.headers as Record<string, string>)["X-OmniRoute-Connection"],
+    undefined
+  );
   assert.ok(
     isOwnListenerSelfHop((fetchCalls[0].init.headers as Record<string, string>)[SELF_HOP_HEADER])
   );
@@ -187,7 +196,7 @@ test("combo test probes search and fetch route targets through their own endpoin
   const fetchBody = JSON.parse(String(fetchCalls[2].init.body));
   assert.equal(fetchBody.provider, "firecrawl");
   assert.equal(fetchBody.format, "markdown");
-  assert.equal(fetchBody.url, "https://example.com");
+  assert.match(fetchBody.url, /^https:\/\/example\.com\/\?omniroute-probe=[0-9a-f]{8}$/);
 
   assert.equal(body.results.length, 3);
   assert.equal(body.results[0].status, "ok");
@@ -234,5 +243,78 @@ test("combo test still rejects a combo with no chat models and no probeable rout
   const body = (await response.json()) as { error: string };
 
   assert.equal(response.status, 400);
+  assert.equal(
+    body.error,
+    "Combo has no testable targets: its routes have no probe endpoint yet"
+  );
+});
+
+test("combo test keeps 'Combo has no models' for a combo with no targets at all", async () => {
+  await combosDb.createCombo({ name: "empty-combo", models: [], strategy: "priority" });
+
+  const response = await route.POST(makeRequest("empty-combo"));
+  const body = (await response.json()) as { error: string };
+
+  assert.equal(response.status, 400);
   assert.equal(body.error, "Combo has no models");
+});
+
+test("combo test does not count an empty fetch body as a healthy fetch", async () => {
+  await createRoutesOnlyCombo();
+
+  globalThis.fetch = async (url) =>
+    String(url).endsWith("/v1/search")
+      ? new Response(JSON.stringify({ results: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        })
+      : new Response(JSON.stringify({ provider: "firecrawl", url: "https://example.com" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+
+  const response = await route.POST(makeRequest("search-only"));
+  const body = (await response.json()) as ComboTestBody;
+
+  // Search with no hits is still a healthy provider (the probe query is nonsense).
+  assert.equal(body.results[0].status, "ok");
+  assert.equal(body.results[0].responseText, "0 results");
+  // A fetch that returned only its own URL fetched nothing.
+  assert.equal(body.results[2].status, "error");
+  assert.match(String(body.results[2].error), /no web-fetch answer/);
+});
+
+test("combo test rejects a probe answered by a different provider", async () => {
+  await createRoutesOnlyCombo();
+
+  globalThis.fetch = async (url) =>
+    String(url).endsWith("/v1/search")
+      ? new Response(JSON.stringify({ results: [{ title: "x", url: "https://example.com" }] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        })
+      : new Response(JSON.stringify({ provider: "jina-reader", content: "# Example" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+
+  const response = await route.POST(makeRequest("search-only"));
+  const body = (await response.json()) as ComboTestBody;
+
+  assert.equal(body.results[2].status, "error");
+  assert.match(String(body.results[2].error), /answered by jina-reader, not firecrawl/);
+});
+
+test("search probes use a fresh query per call so the search cache cannot answer them", async () => {
+  const queries = new Set<string>();
+  const first = probeHelpers.buildCapabilityProbeRequest("search", {
+    provider: "keenable-search",
+  } as never);
+  const second = probeHelpers.buildCapabilityProbeRequest("search", {
+    provider: "keenable-search",
+  } as never);
+  queries.add(String(first.body.query));
+  queries.add(String(second.body.query));
+  assert.equal(queries.size, 2);
+  assert.equal(first.body.query === second.body.query, false);
 });
