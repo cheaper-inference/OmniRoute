@@ -4,55 +4,27 @@
 
 ---
 
-Hinahayaan ng `devin-cli-agentic` ang tunay na Claude Code runtime na gamitin ang lokal na Anthropic
-Messages endpoint ng OmniRoute habang ibinibigay ng opisyal na Devin CLI ang mga tugon ng modelo sa
-pamamagitan ng ACP stdio. Hindi nito binabago ang mga kasalukuyang Anthropic, Claude OAuth, Claude Web,
-o `devin-cli` provider.
+Hinahayaan `devin-cli-agentic` ang totoong Claude Code runtime na gamitin ang lokal Anthropic Messages endpoint ng OmniRoute habang ang opisyal Devin CLI ay nagbibigay ng mga tugon ng modelo sa ACP stdio. Hindi nito binabago ang umiiral na Anthropic, Claude OAuth, Claude Web, o `devin-cli` provider.
 
-Para sa mga tool call na pagmamay-ari ng client, mag-route sa pamamagitan ng `devin-cli-agentic` (alias na `dva`),
-ang provider na may format na Claude at sumusuporta sa mga tool. Text-only ang legacy na `devin-cli` (`dv`)
-ACP executor: pinapatakbo nito ang no-tools summarizer ng Devin at hindi ito makapagbabalik ng mga tool call.
-Minarkahan nang naaayon ang metadata ng modelo nito upang iwasan ito ng combo routing na nangangailangan ng tool.
+Para sa mga tawag sa tool na pagmamay-ari ng kliyente, ruta sa `devin-cli-agentic` (alias `dva`), ang Claude-format tool-capable provider. Ang legacy `devin-cli` (`dv`) ACP executor ay text-only: nagpapatakbo ito ng no-tools summarizer ng Devin at hindi makakabalik ng mga tool call. Ang metadata ng modelo nito ay minarkahan nang naaayon kaya maiiwasan ito ng combo routing na kinakailangan ng tool.
 
-> **Kasalukuyang katayuan: naka-pin sa Claude Code `2.1.258`; huling naitala ang offline at live na
-> validation sa `2.1.220`.** Nakumpleto ng `2.1.220` pin ang tatlong nakahiwalay na scenario sa pamamagitan
-> ng Devin CLI `3000.2.17` at modelong `swe-1-7-lightning`; pinatunayan ng huling live run na iyon ang mga
-> client-owned na `Read`, `Edit`, at `Bash` turn, matagumpay na mga resulta ng `npm test`, pagtuklas ng
-> project command at skill, Devin-only routing, at zero Claude egress. Pagkatapos ay itinaas ang pin sa
-> `2.1.258` (ang henerasyon ng CLI na ginagaya ng Claude identity ng OmniRoute, at ang unang linya na
-> native na naglalaman ng Fable 5.1 tier). Sa bagong pin, na-verify ang installation layer at
-> `claude --version` sa naka-pin na base image, at pumapasa ang bridge unit suite, `compose config`, at
-> static isolation proof — ngunit hindi pa muling pinapatakbo ang offline mock scenario at ang live na
-> three-scenario suite. Muling patakbuhin ang mga ito (tingnan ang "Pag-update ng mga naka-pin na tool")
-> bago umasa sa bridge gamit ang pin na ito.
+> **Kasalukuyang status: naka-pin na Claude Code `2.1.337` at Devin CLI `3000.16.16`; offline at live na validation huling naitala noong `2.1.220`.** Nakumpleto ng `2.1.220` pin ang tatlong nakahiwalay na mga sitwasyon sa pamamagitan ng Devin CLI `3000.2.17` at modelong `swe-1-7-lightning`; napatunayan ng huling live run na pag-aari ng kliyente `Read`, `Edit`, at `Bash` turns, matagumpay na mga resulta `npm test`, project command at pagtuklas ng kasanayan, Devin-only routing, at zero Claude egress. Pagkatapos ay itinaas ang mga pin sa `2.1.258` at pagkatapos ay sa `2.1.337` na may Devin CLI `3000.16.16` at Node `26.15.1`. Ang naunang lokal na pagpapatunay sa naka-pin na batayang larawan (linux/arm64) ay sumasaklaw sa mga layer ng tool-install, ang Devin archive checksum, `claude --version` / `devin --version`, at `compose config`; nakabinbin pa rin ang validation sa Node `26.15.1`. Ang offline mock scenario at ang live na tatlong-scenario suite ay hindi na muling pinapatakbo mula noong `2.1.220`. Patakbuhin muli ang mga ito (tingnan ang "Pag-update ng mga naka-pin na tool") bago umasa sa tulay gamit ang mga pin na ito.
 
 ## Arkitektura
 
 ```text
-Claude Code 2.1.258 (nakahiwalay na non-root Linux container)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
   -> devin-cli-agentic (Claude-format, no-auth provider)
-  -> devin acp --agent-type summarizer (opisyal na ACP stdio, walang Devin tools)
-  -> Devin account sa nakalaang devin-auth volume
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Maaaring magpatakbo ang default na ACP agent ng opisyal na CLI ng sarili nitong mga tool, kaya hindi ito
-ginagamit ng bridge na ito. Sinisimulan nito ang nakapirming `summarizer` ACP agent, na walang mga tool sa
-opisyal na CLI mode nito, at binabalangkas ang serialized na Anthropic request bilang isang execution trace.
-Kapag kailangan ng isa pang action na pagmamay-ari ng Claude, dapat maglaman ang tugon ng eksaktong isang
-client tool envelope. Tinatanggihan ang anumang ACP `tool_call` o `tool_call_update` bago maiulat na
-matagumpay ang isang tugon.
+Ang default ACP agent ng opisyal CLI ay maaaring magsagawa ng sarili nitong mga tool, kaya hindi ito ginagamit ng tulay na ito. Sinisimulan nito ang nakapirming `summarizer` ACP agent, na ang opisyal CLI mode ay walang mga tool, at ibina-frame ang serialized na kahilingan Anthropic bilang isang execution trace. Kapag kailangan ang isa pang pagkilos na pagmamay-ari ni Claude, ang tugon ay dapat maglaman ng eksaktong isang client tool envelope. Anumang ACP `tool_call` o `tool_call_update` ay tinanggihan bago maiulat ang isang tugon bilang matagumpay.
 
-Pinapanatili ng serializer sa `open-sse/executors/devin-agentic/serializer.ts` ang `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, at ang
-mga tool na ibinigay ng Claude Code. Tahasang nagdudulot ng failure ang mga image at hindi kilalang block.
-Gumagamit ang malalaking tool result ng nakikitang truncation marker.
+Ang serializer sa `open-sse/executors/devin-agentic/serializer.ts` ay nagpapanatili `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, at ang mga tool na ibinibigay ng Claude Code. Ang mga larawan at hindi kilalang mga bloke ay tahasang nabigo. Gumagamit ang malalaking resulta ng tool ng nakikitang truncation marker.
 
-Tumatanggap ang parser ng isang hiwalay na `<tool>{...}</tool>` envelope sa bawat model turn. Sinusuri
-nito ang pangalan laban sa listahan ng mga tool ng request, vina-validate ang mga argument laban sa JSON
-Schema ng tool na iyon, tinatanggihan ang pinaghalong narrative/action, at nagpapahintulot ng isang bounded
-repair. Pagkatapos, lokal na pinapatakbo ng Claude Code ang resultang Anthropic `tool_use` at ipinadadala
-pabalik ang `tool_result` sa pamamagitan ng OmniRoute.
+Tumatanggap ang parser ng isang standalone `<tool>{...}</tool>` envelope sa bawat pagliko ng modelo. Sinusuri nito ang pangalan laban sa listahan ng tool ng kahilingan, pinapatunayan ang mga argumento laban sa JSON Schema ng tool na iyon, tinatanggihan ang pinaghalong narrative/actions, at pinahihintulutan ang isang limitadong pagkumpuni. Claude Code pagkatapos ay ipapatupad ang resultang Anthropic `tool_use` nang lokal at ipapadala ang `tool_result` pabalik sa pamamagitan ng OmniRoute.
 
 ## Awtomatikong pag-route
 
@@ -188,15 +160,9 @@ Alisin ang kumpletong environment na pag-aari ng bridge, kabilang ang mga pinang
 
 ## Mga limitasyon
 
-- Umaasa ang bridge sa nakapirming no-tools na role na `summarizer` dahil hindi
-  naglalantad ang Devin CLI `3000.2.17` ng neutral na no-tools ACP agent. Binabawi ng adapter
-  ang mga intermediate response na kahugis ng summary, ngunit maaari pa ring tahasang mabigo ang isang
-  limitadong repair.
-- Maaaring magbalik ang mga live ACP call ng pansamantalang `502`/`504` na response. Nilalagyan ng harness ng pagitan ang mga scenario;
-  ang patuloy na pagkabigo ay nananatiling fail-closed at hindi kailanman pumipili ng ibang provider.
-- Muling binubuo ang ACP context mula sa bawat Anthropic request; walang affinity sa process/session.
-- Isang tool call ang sinusuportahan sa bawat model response; tinatanggihan ang mga parallel call.
-- Tahasang hindi sinusuportahan ang mga image. Hindi ina-advertise ang vision, thinking output, effort control, at 1M
-  context window.
-- Gumagamit ang SSE ng mga wastong Anthropic lifecycle event ngunit inilalabas lamang matapos
-  makolekta ang limitadong ACP turn; hindi ipinapasa nang incremental ang mga ACP chunk.
+- Ang tulay ay umaasa sa nakapirming walang-tool `summarizer` na tungkulin dahil Devin CLI (nasuri sa `3000.2.17`) ay hindi naglalantad ng neutral na no-tools ACP agent. Binabayaran ng adapter ang mga intermediate na tugon na hugis buod, ngunit ang isang limitadong pag-aayos ay maaari pa ring tahasang mabigo.
+- Ang mga live ACP na tawag ay maaaring magbalik ng mga lumilipas na `502`/`504` na tugon. Ang harness spaces scenario; ang patuloy na kabiguan ay nananatiling nabigo-sarado at hindi na pipili ng ibang provider.
+- Ang konteksto ACP ay muling binuo mula sa bawat kahilingan Anthropic ; walang process/session affinity.
+- Isang tool call ang sinusuportahan sa bawat tugon ng modelo; ang mga parallel na tawag ay tinatanggihan.
+- Ang mga larawan ay tahasang hindi suportado. Hindi ina-advertise ang vision, thinking output, effort controls, at 1M context window.
+- Gumagamit SSE ng mga wastong kaganapan sa lifecycle Anthropic ngunit inilalabas pagkatapos makolekta ang bounded ACP turn; ACP chunks ay hindi ipinapasa nang paunti-unti.

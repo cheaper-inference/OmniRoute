@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Przechwytywanie odbywa się w `open-sse/handlers/chatCore.ts` (dwa miejsca, w dwóch miejscach wywołań `cacheReasoningFromAssistantMessage` ). Powtórka odbywa się w `open-sse/translator/index.ts` po wymuszeniu schematu, ale przed wysłaniem.
 
-Wpisy wywołań narzędzi są przechowywane w `buildToolCallCacheKey()`, podsumowaniu zakresu żądania i identyfikatorze wywołania narzędzia, więc ten sam identyfikator używany przez inny klucz API lub sesję nie wybiera wpisu. Zakres pochodzi z `buildReasoningCacheScope()`: identyfikator klucza API plus klucz sesji, jeśli żądanie go zawiera. Dlatego kolumna `tool_call_id` i pulpit nawigacyjny pokazują podsumowanie tych wpisów.
+Wpisy wywołań narzędzi są przechowywane w `buildToolCallCacheKey()`, podsumowaniu zakresu żądania, dostawcy i modelu oraz identyfikatorze wywołania narzędzia, więc ten sam identyfikator używany przez inny klucz API, sesję lub cel nie wybiera ani nie zastępuje wpisu. Zakres pochodzi z `buildReasoningCacheScope()`: identyfikator klucza API plus klucz sesji, jeśli żądanie go zawiera. Dlatego kolumna `tool_call_id` i pulpit nawigacyjny pokazują podsumowanie tych wpisów. Zarówno przechwytywanie, jak i odtwarzanie wykorzystują żądaną tożsamość provider/model, zanim aliasy cyklu życia lub normalizacja wariantów wysiłku zmienią model nadrzędny, więc obie strony kluczują i sprawdzają ten sam wpis.
 
-Zwykłe (nie wymagające wywoływania narzędzi) tury asystenta są kluczowane inaczej: `buildAssistantMessageCacheKey()` trawi zakres sesji plus znormalizowany transkrypt w formacie OpenAI aż do tej tury, ponieważ DeepSeek wymaga rozumowania _każdej_ poprzedniej tury, gdy `tools` jest obecne. W przypadku celów Responses-API (na przykład `opencode-go/deepseek-v4-flash`, kierowanych do `/responses`) treść nadrzędna przenosi `input`, a nie `messages`, więc `translateRequest()` (`open-sse/translator/index.ts`) zgłasza transkrypt przestawny, który strawił za pomocą opcji wywołania zwrotnego, a miejsca przechwytywania trawią ten sam transkrypt. Przepustka odtwarzania odpowiedzi działa na osi OpenAI dla każdego formatu źródłowego, więc klienci Anthropic Messages (Claude → OpenAI → Responses) również są odtwarzani.
+Zwykłe (nie wymagające wywoływania narzędzi) tury asystenta są kluczowane inaczej: `buildAssistantMessageCacheKey()` trawi zakres sesji, dostawcę i model, a także znormalizowany transkrypcję w formacie OpenAI aż do tej tury, ponieważ DeepSeek wymaga rozumowania _każdej_ poprzedniej tury, gdy `tools` jest obecny. W przypadku celów Responses-API (na przykład `opencode-go/deepseek-v4-flash`, kierowanych do `/responses`) treść nadrzędna przenosi `input`, a nie `messages`, więc `translateRequest()` (`open-sse/translator/index.ts`) zgłasza transkrypt przestawny, który strawił za pomocą opcji wywołania zwrotnego, a miejsca przechwytywania trawią ten sam transkrypt. Przepustka odtwarzania odpowiedzi działa na osi OpenAI dla każdego formatu źródłowego, więc klienci Anthropic Messages (Claude → OpenAI → Responses) również są odtwarzani.
 
 ## Pamięć masowa — Pamięć hybrydowa + SQLite
 
@@ -158,6 +158,7 @@ Pamięć podręczna udostępnia dwa punkty końcowe w obszarze `src/app/api/cach
 
 - **Posprzątać:** `cleanupReasoningCache()` usuwa wygasłe wpisy pamięci i uruchamia `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Pracownicy kontroli stanu zdrowia dzwonią pod ten numer okresowo.
 - **Odzyskiwanie po awarii:** Po ponownym uruchomieniu pamięć jest pusta, ale DB nadal przechowuje niewygasłe wpisy. Pierwszym wyszukiwaniem danego `tool_call_id` jest trafienie DB ; kolejne wyszukiwania to trafienia w pamięć.
+- **Uwaga dotycząca aktualizacji:** wpisy, które przetrwały przed zmianą przestrzeni nazw provider/model korzystają z poprzedniego skrótu i nie są już zgodne; pozostają w SQLite aż do wygaśnięcia ich 2 godzin TTL, a następnie są oczyszczane.
 - **Bez rozumowania, bez pamięci podręcznej:** `cacheReasoningFromAssistantMessage` zwraca `0` gdy wiadomość asystenta nie zawiera pola `reasoning_content` / `reasoning`, więc niemyślące odpowiedzi nic nie kosztują.
 - **Zapis też jest zamknięty:** obie strony wywołujące w `chatCore.ts` (nie przesyłające strumieniowo i przesyłające strumieniowo) wywołują `cacheReasoningFromAssistantMessage()` tylko wtedy, gdy `requiresReasoningReplay(provider, model)` to `true` — to samo predykuje kontrole strony odczytu. Instalacje, które nigdy nie dotykają dostawcy powtórek, przestają płacić za zapis, aktualizację indeksu i try/catch za każdą uzasadnioną odpowiedź.
 - **Dostawcy nierygorystyczny:** Gdy `requiresReasoningReplay` to `false`, a formatem docelowym jest OpenAI, tłumacz** paski** jakiekolwiek pole `reasoning_content` z wiadomości wychodzących — OpenAI Chat Completions nie akceptuje tego.

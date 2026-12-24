@@ -4,21 +4,13 @@
 
 ---
 
-> **Orísun òtítọ́:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Ààlà ẹ̀rí iṣẹ́ tí a gbàlejò:** àwọn òfin tó ń ṣiṣẹ́ ní ẹgbẹ́ server tí a ṣàyẹ̀wò ní
-> 2026-09-01 lòdì sí Radar server aládàáni pátápátá, ní àtúnyẹ̀wò pàtó
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Ìmúlò yẹn kò pín
-> nínú ibi ìkópa OSS yìí; wíwà iṣẹ́ tí a gbàlejò ṣì jẹ́ ipò iṣàkóso ọ̀tọ̀.
+> **Orisun otitọ:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Ààlà ẹ̀rí iṣẹ́ tí a ti gbalejo:** Awọn ofin ẹgbẹ olupin ti a ṣalaye nibi ni a rii daju ni ọdun 2026-12-18 lodi si olupin Radar ikọkọ ti o mọmọ ni atunyẹwo gangan `main@13c768c1649439566a4979a67dc0b388df09d224`. A ko pin imuse yẹn ni ibi ipamọ OSS yii; ti gbalejo wiwa si maa wa kan lọtọ operational ipinle.
+>
+> **Oju-iwe ti gbogbo eniyan:** [radar.omniroute.online](https://radar.omniroute.online/) ṣe afihan katalogi laaye ni Gẹẹsi, pẹlu tabili kikun ni [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). Oju-iwe Portuguese jẹ [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar jẹ́ **àfikún tí ó jẹ́ àṣàyàn** tó máa ń bo ìlànà ìtẹ̀jáde pẹ̀lú katalogi àwọn
-àwòṣe ọ̀fẹ́ tí a fọwọ́ sí, tí a sì tún ṣètò láìpẹ́, lórí ìpìlẹ̀ ìtẹ̀jáde (`FREE_MODEL_BUDGETS` nínú
-`open-sse/config/freeModelCatalog.data.ts`). Ó wà nítorí pé àgbègbè ìpèsè ọ̀fẹ́ ń yí padà
-yára ju ìṣètò ìtẹ̀jáde lọ — àwọn olùpèsè máa ń ṣàfikún, dín kù, tàbí dá àwọn ìpín ọ̀fẹ́ dúró láàárín
-àwọn ìtẹ̀jáde, àti pé katalogi ìpìlẹ̀ lè jẹ́ títúnṣe nìkan nígbà tí ẹ̀dà tuntun bá jáde.
+Radar jẹ ẹya** iyan fi-lori** ti o bori iwe-iṣowo ti a fowo si, titun-aṣatunṣe-ọfẹ-ọfẹ lori oke ipilẹ itusilẹ (`FREE_MODEL_BUDGETS` ni `open-sse/config/freeModelCatalog.data.ts`). O wa nitori pe ala-ilẹ-ọfẹ n lọ ni iyara ju awọn olupese — cadence silẹ lati ṣafikun, isunki, tabi dawọ awọn ipin ọfẹ laarin awọn idasilẹ, ati pe katalogi ipilẹ le jẹ isọdọtun nigbati ẹya tuntun ba gbejade.
 
-Katalogi ìtẹ̀jáde wà láìsí ìràwọ̀ GitHub. Radar máa ń tún àwọn ààlà àti ipò ṣe nígbà ìkàwé, ó sì
-lè ṣàfikún àwọn àwòṣe tuntun tí a ṣàwárí láàárín àwọn ìtẹ̀jáde. Àwọn alákóso lè fi àwọn àwòṣe pamọ́
-kí wọ́n sì tún mú wọn padà wá ní àdúgbò. Wo [Àwọn òfin ìdapọ̀ àfikún nígbà ìkàwé](#read-time-overlay-merge-rules).
+Katalogi itusilẹ wa laisi irawọ GitHub kan. Rada ntu awọn opin ati ipo ni akoko kika ati pe o le ṣafikun awọn awoṣe tuntun ti a ṣe awari laarin awọn idasilẹ. Awọn oniṣẹ le tọju ati mu pada awọn awoṣe ni agbegbe. Wo [Awọn ofin idapọmọra akoko kika-akoko](#read-time-overlay-merge-rules).
 
 ---
 
@@ -161,172 +153,160 @@ Lo URL HTTPS kan fún tunnel/tailnet tí kò nílò ẹ̀rí ìwọlé. A máa g
 
 ---
 
-## Àwòṣe ààbò
+## Aabo awoṣe
 
-### Ìbuwọlu Ed25519 lórí àwọn báítì pàtó
+### Ibuwọlu Ed25519 lori awọn baiti gangan
 
-A fi Ed25519 fọwọ́ sí payload ìṣàn data náà. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) máa ń ṣàyẹ̀wò ìbuwọlu náà lórí **àwọn báítì ìdáhùn gangan**
-tí a gbà lórí nẹ́tíwọ̀ọ̀kì — a kì í tún ṣe àtúnkọ payload náà kí a tó ṣàyẹ̀wò, nítorí náà
-àtúnṣe sí i báítì-lọ́ọ̀kan kò lè mú kí àyẹ̀wò ìbuwọlu ṣàìṣiṣẹ́ tàbí kọjá ní ìkọ̀kọ̀.
-Ìkùnà àyẹ̀wò (`invalid_signature`) máa ń dá ìṣiṣẹ́pọ̀ dúró kí a tó ṣe àtúpalẹ̀ tàbí
-ṣàkójọ payload náà rárá.
+Ẹru isanwo ifunni ti fowo si pẹlu Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) ṣe idaniloju ibuwọlu lori awọn** gangan baiti esi** ti a gba lori — waya fifuye isanwo ko ni tun-serialed ṣaaju ṣiṣe iṣeduro, nitorinaa baiti-fun-baiti atunwi koodu ko le dakẹjẹ sọ di asan tabi fori ayẹwo ibuwọlu naa. Ikuna ijẹrisi (`invalid_signature`) fagile amuṣiṣẹpọ ṣaaju ki o to ṣagbeye fifuye isanwo tabi ti fipamọ.
 
-### Bọtini gbogbogbò tí a dì mọ́ + yíyípadà
+### Pinned public key + rotation
 
-A ti dì àwọn bọtini gbogbogbò tí ń ṣàyẹ̀wò mọ́ inú `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Bọtini tí ń fọwọ́ sí i lónìí wà ní ìbẹ̀rẹ̀, bọtini ìpamọ́
-tí kò nílò nẹ́tíwọ̀ọ̀kì sì ti wà lẹ́yìn rẹ̀ tẹ́lẹ̀, nítorí náà yíyípadà kò dúró de ìtújáde
-oníbàárà tuntun. Ìṣàn data kan máa ń kọjá àyẹ̀wò tí bọtini èyíkéyìí nínú àwọn bọtini tí a dì mọ́ bá gba
-ìbuwọlu rẹ̀. Nígbà yíyípadà, bọtini ìfọwọ́sí tuntun máa ń lọ sí iwájú, bọtini àtijọ́ sì máa ń dúró títí
-gbogbo ìṣàn data tí a kó sínú kaṣe yóò fi tún ní ìbuwọlu. `RADAR_FEED_PUBKEY` máa ń rọ́pò gbogbo
-àkójọpọ̀ náà, nítorí náà fork kò ní jogún bọtini ìpamọ́ náà.
+Awọn bọtini ita gbangba ti o jẹrisi jẹ ṣonṣo ni `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Bọtini ti o forukọsilẹ loni wa ni akọkọ, ati bọtini ifiṣura aisinipo ti wa ni pinni tẹlẹ lẹhin rẹ, nitorinaa iyipo ko duro fun itusilẹ alabara. A kikọ sii wadi nigbati eyikeyi pinned bọtini gba awọn oniwe-Ibuwọlu. Ni yiyi, bọtini fawabale tuntun n lọ si iwaju ati pe eyi ti ogbo duro titi gbogbo ifunni ti a fipamọ yoo ti tun fowo si. `RADAR_FEED_PUBKEY` rọpo gbogbo orun, nitorina orita kan ko jogun bọtini ifiṣura.
 
-### Àwọn àtúnṣe env tó bá fork mu
+### Orita-ore env idojuk
 
-Àwọn oníyípadà env méjì máa ń jẹ́ kí àwọn fork àti àwọn tó ń gbé iṣẹ́ sílé tọ́ka sí ìṣàn data tiwọn dípò
-iṣẹ́ OmniRoute àiyé — wo
-[Bí a ṣe ń gbé ìṣàn data sílé fúnra rẹ](#how-to-self-host-a-feed) ní ìsàlẹ̀:
+Meji env vars jẹ ki awọn orita ati awọn oluṣe-ara-ẹni tọka si alabara ni kikọ sii tiwọn dipo iṣẹ OmniRoute aiyipada — wo [Bii o ṣe le gbalejo ifunni ararẹ](#how-to-self-host-a-feed) ni isalẹ:
 
-| Var                 | Purpose                                                                                                                       |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Máa ń kọjá URL ìpìlẹ̀ ìṣàn data (àiyé `https://radar.omniroute.online`).                                                       |
-| `RADAR_FEED_PUBKEY` | Máa ń kọjá bọtini gbogbogbò tí a dì mọ́ (base64-DER SPKI tàbí PEM), ó sì máa ń rọ́pò àkójọpọ̀ inú pẹpẹ pẹ̀lú bọtini kan ṣoṣo yìí. |
+| Var                 | Idi                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Daju ipilẹ kikọ sii URL (aiyipada `https://radar.omniroute.online`).                                        |
+| `RADAR_FEED_PUBKEY` | Yipada bọtini ita gbangba ti a pinni (base64-DER SPKI tabi PEM), rọpo akojọpọ-itumọ pẹlu bọtini ẹyọkan yii. |
 
-### Ààlà ẹ̀dà
+### pakà Version
 
-`syncRadar()` máa ń kọ́ ìṣàn data tí a gba sílẹ̀ tí `version` rẹ̀ kò bá ju ẹ̀dà tí a ti kó sínú kaṣe lọ
-lọ́nà tí ó muna (`compareVersions()`, ìfiwéra `YYYY.MM.DD.n` tó pín pẹ̀lú àmì àkàtọ̀) —
-`{ status: "stale" }`. Èyí máa ń dí ibùdó ìṣàn data tí a ti bàjẹ́ tàbí tí a ṣètò lọ́nà tí kò tọ́ dúró kí ó
-má bàa dá oníbàárà padà sí payload àgbà tí ìbuwọlu rẹ̀ yàtọ̀.
+`syncRadar()` ṣe afiwe `version` ti a fowo si ti katalogi ti a ṣe igbasilẹ pẹlu ẹya cache. `compareVersions()` ka `YYYY.MM.DD.n` paati nomba kan ni akoko kan. Ẹya ti o ga julọ rọpo kaṣe. Ẹya ti o ti dagba tabi dọgba da `{ status: "stale" }` pada ati pe fifuye isanwo cache duro. Ti o ntọju a gbogun tabi misconfigured kikọ sii endpoint lati sẹsẹ a ose pada si ohun agbalagba payload. Ẹya dogba ti yoo ṣiṣẹ pẹlu ipele kanna tun tun ṣe atunṣe `fetchedAt`.
 
-### Ọjọ́ méjì, àti ìdí tí a fi ń pa àwọn méjèèjì mọ́
+Awọn ọran ibaramu meji rọpo kaṣe ni tabi isalẹ ilẹ:
 
-Ìṣàn data tí a kó sínú kaṣe ní ọjọ́ méjì ọ̀tọ̀ọ̀tọ̀, ìdàrúdàpọ̀ wọn sì ni ohun tí ó mú kí a pa àwọn méjèèjì mọ́:
+- Iwe katalogi ti o ṣiṣẹ bi `community` rọpo katalogi `live` ti a fipamọ, paapaa nigbati ẹya rẹ ba dagba.
+- Katalogi schema v2 rọpo katalogi schema v1 cache pẹlu ẹya kanna ati ipele iṣẹ.
 
-| Field         | Comes from                 | Answers                                            |
-| ------------- | -------------------------- | -------------------------------------------------- |
-| `generatedAt` | ara ìṣàn data tí a fọwọ́ sí | ọjọ́-ori **data** náà                               |
-| `fetchedAt`   | aago fifi sori ẹrọ yìí     | ìgbà tí fifi sori ẹrọ yìí fi jẹ́rìí kaṣe náà gbẹ̀yìn |
+### Meji ọjọ, ati idi ti awọn mejeeji ti wa ni pa
 
-Ìṣàn data tí a gba ní ìṣẹ́jú díẹ̀ sẹ́yìn lè ní àwọn nọ́mbà ọ̀sẹ̀ mélòó kan sẹ́yìn, nítorí náà `fetchedAt`
-nìkan kò lè sọ fún alábòójútó bóyá overlay náà túbọ̀ tuntun ju baseline tí ó wà lórí rẹ̀ lọ. A máa ń
-tẹ́jú àwọn méjèèjì sínú `radar_feed_cache`, a máa ń dá wọn padà láti `getRadarCatalog().meta`, a sì máa ń
-ròyìn wọn lọ́tọ̀ọ̀tọ̀ nípasẹ̀ `GET /api/radar/status`. Ìlà kan tí a kó sínú kaṣe kí ọ̀wọ̀n `generated_at`
-tó wà (migration 163) máa ń padà wá bí `null` — a máa ń fi àìmọ̀ sílẹ̀ gẹ́gẹ́ bí àìmọ̀ dípò kí a ya àkókò
-gbígba náà. `radar_referrals_cache` ti ń pa `generated_at` tirẹ̀ mọ́ láti migration 142.
+Ifunni ti a fi pamọ gbe awọn ọjọ ọtọtọ meji, ati iruju wọn ni gbogbo aaye ti fifi awọn mejeeji pamọ:
 
-Ààlà ẹ̀dà tó wà lókè máa ń fi `version` wéra, kì í ṣe ọjọ́ méjèèjì.
+| Aaye          | Wa lati                | Awọn idahun                                 |
+| ------------- | ---------------------- | ------------------------------------------- |
+| `generatedAt` | ara kikọ sii wole      | bi o ti atijọ awọn** data** ni              |
+| `fetchedAt`   | aago fifi sori ẹrọ yii | nigbati yi fi sori ẹrọ kẹhin timo awọn kaṣe |
 
-Pẹpẹ ìṣàkóso máa ń fi `Last fetched` hàn. Àwọn kaṣe offers àti Intel máa ń tọ́jú `fetchedAt` nìkan, nítorí náà
-àwọn àkọsílẹ̀ wọn nínú `GET /api/radar/status` kì í ní `generatedAt`.
+Ifunni ti o mu awọn iṣẹju sẹyin le gbe awọn isiro-ọsẹ-ọsẹ, nitorinaa `fetchedAt` nikan ko le sọ fun oniṣẹ kan boya apọju jẹ alabapade ju ipilẹ ti o joko lori. Mejeeji duro ni `radar_feed_cache`, da pada nipasẹ `getRadarCatalog().meta`, ati royin lọtọ nipasẹ `GET /api/radar/status`. Ila kan ti a fipamọ ṣaaju ki iwe `generated_at` wa (iṣiwa 163) ka pada bi `null` — aimọ duro aimọ kuku ju yiya akoko gbigba. `radar_referrals_cache` ti tọju `generated_at` tirẹ lati igba iṣiwa 142.
 
-### Ìmúdájú schema
+Ilẹ ti ikede ti o wa loke ṣe afiwe `version`, kii ṣe boya ọjọ.
 
-A máa ń tú àwọn báítì tí a gbà sílẹ̀ tú ká, a sì máa ń fìdí wọn múlẹ̀ lòdì sí
-`RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, schema Zod kan) **lẹ́yìn** àyẹ̀wò ìbuwọlu. Àìbáramu schema máa ń dá
-`{ status: "invalid_schema" }` padà, a sì máa ń fi kaṣe náà sílẹ̀ láìfọwọ́kan. A tún máa ń ṣe
-ìmúdájú ààbò lórí payload tí a kó sínú kaṣe ní gbogbo ìkàwé
-(`getRadarCatalog()`) — ìlà kaṣe tí ó bàjẹ́ tàbí tí a ṣàtúnṣe pẹ̀lú ọwọ́ máa ń padà sí baseline dípò kí a
-firanṣẹ́ rẹ̀.
+Dasibodu naa fihan `Last fetched`. Awọn ipese ati awọn caches Intel tọju `fetchedAt` nikan, nitorina awọn titẹ sii wọn ni `GET /api/radar/status` yọ `generatedAt`.
 
-### Ààlà ìwọn ìdáhùn (10 MB)
+### Afọwọsi ero
 
-`syncRadar()` máa ń fi ààlà líle **10 MB** sí ara ìdáhùn ìṣàn data — ìṣàn data tí a fọwọ́ sí jẹ́
-ìwé JSON kékeré tó wà ní ìwọ̀n KB, nítorí náà ohunkóhun tó bá kọjá èyí ń tọ́ka sí
-`RADAR_FEED_URL` tí a ṣètò lọ́nà tí kò tọ́ tàbí tó lewu (tàbí olupèsè òkè tó ń pèsè pàǹtírí), kì í ṣe
-kátálógù tó bófin mu. A ń mú un ṣiṣẹ́ ní ọ̀nà méjì:
+Awọn baiti ti a ṣe igbasilẹ jẹ ṣitumọ ati ifọwọsi lodi si `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, eto Zod kan)** lẹhin** ijerisi Ibuwọlu. Aiṣedeede apẹrẹ kan da `{ status: "invalid_schema" }` pada ati pe kaṣe naa ko ni ọwọ. Ẹru isanwo ti a fi pamọ jẹ tun-fifidi lẹẹkansii lori gbogbo kika (`getRadarCatalog()`) — laini kaṣe ti o bajẹ tabi ti a ṣatunkọ ni ọwọ ṣubu pada si laini ipilẹ dipo ki a sin.
 
-1. Àyẹ̀wò àkọ́kọ́ `Content-Length` máa ń fo kíka ara ìdáhùn náà tí akọ́lé náà bá ti kéde iye tó kọjá ààlà náà.
-2. Àyẹ̀wò àpapọ̀ tó ń lọ nígbà tí a ń ka ara ìdáhùn náà máa ń fi ààlà náà múlẹ̀ bóyá `Content-Length` kò sí tàbí ó dín iye gidi kù — a kì í gbẹ́kẹ̀lé akọ́lé náà nìkan rárá. Àpapọ̀ àwọn chunks tí a kó jọ máa ń pa àwọn báítì gangan tí a nílò fún àyẹ̀wò ìbuwọlu Ed25519 lẹ́yìn náà mọ́.
+### Iwọn idahun (10 MB)
 
-Kíkọjá ààlà náà máa ń dá `{ status: "too_large" }` padà, ó sì máa ń fi kaṣe náà sílẹ̀ láìfọwọ́kan,
-ní títẹ̀lé àwòṣe tí kì í ba data jẹ́ gẹ́gẹ́ bí gbogbo ìkùnà ìṣiṣẹ́pọ̀ míì
-(`invalid_signature`, `invalid_schema`, `stale`).
+`syncRadar()` fi agbara mu a** 10 MB fila lile** lori idahun kikọ sii ara — kikọ sii ti a fowo si jẹ iwe-aṣẹ JSON KB-iwọn, nitorinaa ohunkohun ti o kọja awọn aaye yii ni ṣiṣatunṣe tabi ṣodi si `RADAR_FEED_URL` (tabi idọti ti oke ṣiṣan), kii ṣe katalogi ti o tọ. Imudani jẹ sipo meji:
+
+1. Ayẹwo iṣaju `Content-Length` kan fo kika ara patapata nigbati akọsori ti sọ iye kan tẹlẹ lori fila naa.
+2. Ayẹwo-lapapọ ti nṣiṣẹ lakoko kika ara n fi agbara mu fila paapaa nigba ti `Content-Length` ko ba si tabi ṣe aiṣedeede iwọn gidi — akọsori ko ni igbẹkẹle rara fun ara rẹ. Iṣakojọpọ awọn ege ti a kojọpọ ṣe itọju awọn baiti deede ti o nilo fun ayẹwo ibuwọlu Ed25519 lẹhinna.
+
+Ti o kọja fila naa pada `{ status: "too_large" }` o si fi kaṣe silẹ laifọwọkan, tẹle ilana kanna ti kii ṣe iparun gẹgẹbi gbogbo ikuna amuṣiṣẹpọ miiran (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Àwọn ìpele: `community` àti `live`
+## Alejo ati adehun kikọ sii
 
-Ètò catalog gba `community` àti `live`. Àwọn feed àgbà lè ṣì máa pèsè
-snapshot `community`. Nígbà tí ìfipá mú ìràwọ̀ bá ṣiṣẹ́, ìbéèrè sí live feed
-ní láti ní pass tó wúlò. Tí iṣẹ́ náà bá kọ ìbéèrè náà nítorí àìní pass tó wúlò,
-sync lè dá `star_required` padà, ó sì máa pa cache tó wà tẹ́lẹ̀ mọ́.
+Gbalejo Reda osise jẹ aaye aimi kan. O ṣe atẹjade awọn faili JSON ti o fowo si ko si gba ipinnu ibeere-kọọkan nipa akoonu wọn. OmniRoute ṣe idaniloju ibuwọlu Ed25519 lori awọn baiti esi gangan ṣaaju ki o to sọ tabi ṣafipamọ ifunni kan. Wo [awoṣe Aabo](#security-model).
 
-### Bí OmniRoute ṣe ń ka ìpele tí a pèsè
+Alejo kikọ sii dahun awọn ibeere wọnyi. Katalogi nikan ni o nilo.
 
-`syncRadar()` gba `community` tàbí `live` láti inú response header
-`x-omniroute-feed-tier`. Tí header náà bá sọnù tàbí kò bá bófin mu, ó máa lo
-field `tier` inú ara tí a fọwọ́sí. OmniRoute máa ṣe cache iye tí a yanjú, ó sì máa
-fihàn án nínú dashboard.
+| Ibere                       | Ohun ti OmniRoute ka                                  |
+| --------------------------- | ----------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Katalogi awoṣe-ọfẹ ti o fowo si.                      |
+| `GET /v1/referrals/latest`  | Awọn ifunni awọn ọna asopọ itọkasi ti o fowo si.      |
+| `GET /v1/promotions/latest` | Awọn ifunni ipolowo ti o fowo si.                     |
+| `GET /v1/offers/latest`     | Awọn wole iní nfun kikọ sii.                          |
+| `GET /v1/intel/latest`      | The wole Intel kikọ sii.                              |
+| `GET /health`               | Ipo ibode irawọ ni `starGate`. Idahun yii ko fowo si. |
 
-## Ṣíiṣí pẹ̀lú irawọ̀
+Adehun naa nlo awọn akọle mẹta.
 
-`GET /health` ti feed ń ròyìn `starGate` pẹ̀lú `mode` (`off` tàbí `enforce`) àti
-`enforceAfter` (timestamp tàbí `null`). Gate náà wà ní `off` lọ́wọ́lọ́wọ́. Àyípadà
-ìráyè máa ń ṣẹlẹ̀ nìkan nígbà tí server feed bá ṣètò `mode` sí `enforce` tí
-timestamp `enforceAfter` kankan bá ti dé. Tí a bá ṣètò `enforceAfter` sí `null`,
-ìfipá mú máa bẹ̀rẹ̀ lẹ́sẹ̀kẹsẹ̀.
+| Akọsori                      | Itọsọna         | Adehun                                                                                 |
+| ---------------------------- | --------------- | -------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Idahun          | Base64 Ed25519 Ibuwọlu ti awọn baiti ara gangan, lori gbogbo kikọ sii wole.            |
+| `x-omniroute-feed-tier`      | Idahun          | Aami ibamu. Wo [Awọn ipele](#tiers-community-and-live).                                |
+| `x-omniroute-radar-schema`   | Katalogi ìbéèrè | OmniRoute rán `2`. Gbalejo osise n ṣe iranṣẹ faili v2 sikema kanna pẹlu tabi laisi rẹ. |
 
-Lẹ́yìn tí ìfipá mú bá bẹ̀rẹ̀, àwọn ìmúdójúìwọ̀n katalogi alààyè, àwọn ìgbéga,
-àwọn ìfilọ̀, àti Intel nílò irawọ̀ kan lórí [ibi ìpamọ́ OmniRoute GitHub](https://github.com/cheaper-inference/OmniRoute).
-Àwọn ojú-ìwé gbogbogbòò, àpapọ̀ katalogi àti ọ̀nà ìṣirò rẹ̀, àwọn ìtọ́kasí, àti
-ìlera feed ṣí sílẹ̀ láìsí irawọ̀. Katalogi ìtújáde náà tún máa wà. Ìtọ́jú,
-`/v1/models`, àti `auto` máa ń lo katalogi ìtújáde.
+### Awọn ẹya ati ikede cadence
 
-### Fún àṣẹ kí o sì jẹ́rìí
+Olutẹwe osise n gba `version` katalogi lati iṣẹju UTC ti ikede. Ọna kika jẹ `YYYY.MM.DD.n`, nibiti `n` jẹ 100 pẹlu awọn iṣẹju ti o kọja lati ọganjọ UTC. Iṣẹju kan nigbamii yoo fun ẹya ti o ga julọ, nitorinaa atẹjade kọọkan kọja [ilẹ ti ikede](#version-floor) paapaa nigbati data katalogi ko yipada. Agbalejo osise n gbejade o kere ju lẹẹkan lojoojumọ.
 
-1. Yan **Ṣíiṣí pẹ̀lú GitHub** lórí dashboard Radar tàbí Free Tiers nígbà tí
-   káàdì ṣíiṣí bá hàn. Nínú ebute, ṣiṣẹ́ `omniroute radar star`.
-2. Tẹ kóòdù tí a ṣàfihàn sí [github.com/login/device](https://github.com/login/device)
-   kí o sì fún ẹ̀rọ náà ní àṣẹ. Ìṣàn ẹ̀rọ GitHub kò béèrè fún OAuth scopes kankan.
-3. OmniRoute rán token náà sí server feed Radar. Radar ṣàyẹ̀wò irawọ̀ rẹ̀, ó sì
-   dá pass tí a fọwọ́ sí padà. Dashboard máa tún gbìyànjú sync nígbà tí àyẹ̀wò bá
-   ṣàṣeyọrí tí sync sì ti ṣiṣẹ́. Tí Radar kò bá rí irawọ̀ náà, fi irawọ̀ sí
-   ibi ìpamọ́ náà, kí o sì yan **Ṣàyẹ̀wò lẹ́ẹ̀kansi** tàbí lo `--recheck` láti
-   tún lo token tí a ti pamọ́.
+Lẹhin ijade, OmniRoute ṣayẹwo ọjọ-ori awọn caches rẹ ni gbogbo wakati. O ṣe igbasilẹ katalogi, awọn ipese julọ ati Intel lẹẹkansi lẹhin awọn wakati 24. Awọn itọkasi ati awọn igbega ni ferese wakati mẹfa.
 
-OmniRoute ń pe `POST https://github.com/login/device/code` láti béèrè fún kóòdù náà, ó sì
-ń pe `POST https://github.com/login/oauth/access_token` láti máa ṣàyẹ̀wò fún token náà. Radar
-ń ṣe àyẹ̀wò irawọ̀ ibi ìpamọ́ náà lórí feed server rẹ̀. Nígbà sync, OmniRoute
-ń gbìyànjú láti tún pass ṣe nítòsí àkókò tí yóò parí tàbí lẹ́yìn tí feed bá ròyìn
-pé ó ti parí.
+### Awọn aaye katalogi aropo
 
-### Ìpamọ́ àti yíyọ kúrò
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` ati `priceReference` jẹ awọn afikun iyan si katalogi naa. Ti ọkan ninu wọn ba kuna afọwọsi, alabara ṣe itọju rẹ bi ko si ati tun gba ifunni naa. `priceReference` jẹ ohun kan pẹlu awọn nọmba rere meji, `yearlyUsd` ati `lifetimeUsd`, ati ọjọ `checkedAt` kan ni ọna kika `YYYY-MM-DD`.
 
-OmniRoute ń pamọ́ pass, token GitHub, ìwọlé, àti àkókò ìparí pass sínú tábìlì
-SQLite `radar_settings` ti ẹ̀rọ agbègbè. Ó ń paríkọ́ọ̀dù pass àti token nígbà tí
-a bá ń pamọ́ wọn tí a bá ṣètò `STORAGE_ENCRYPTION_KEY`. Láìsí kọ́kọ́rọ́ yẹn, ó ń
-pamọ́ wọn gẹ́gẹ́ bí plaintext. Feed server kò ń pamọ́ token tàbí pass náà sílẹ̀.
+### Awọn ori ila pẹlu ẹnu-bode
 
-Láti yọ àṣẹ àṣẹ náà kúrò, ṣiṣẹ́ `omniroute radar star --forget`, tàbí rán
-`DELETE /api/radar/star` tí a ti fọwọ́ sí sí dashboard. Méjèèjì máa ń pa
-pass àti token tí a pamọ́ rẹ́, pẹ̀lú ìwọlé àti àkókò ìparí pass. Pípá sync Radar
-kúrò tún máa ń pa wọ́n rẹ́.
+Olutẹwe osise n funni ni ila katalogi kan ti o ṣe atokọ `gates` a `budget.kind` ti `rate_only`, eyiti ko ni ipinfunni oṣooṣu. Nigba ti a ba mọ ipin gated, ila naa gbe e lọ lọtọ ni `gatedTokensPerMonth`, pẹlu `gatedPoolId` iyan. OmniRoute nlo iye yẹn nikan nigbati ila ba ni ẹnu-ọna miiran ju `new-accounts-only`.
 
-### Àwọn àṣàyàn CLI
+---
 
-| Àṣàyàn      | Ìhùwàsí                                                |
-| ----------- | ------------------------------------------------------ |
-| `--status`  | Ṣàfihàn ipò ṣíiṣí lọ́wọ́lọ́wọ́.                            |
-| `--forget`  | Pa àṣẹ agbègbè rẹ́.                                     |
-| `--recheck` | Ṣàyẹ̀wò irawọ̀ náà lẹ́ẹ̀kansi pẹ̀lú token tí a pamọ́.        |
-| `--json`    | Kọ àbájáde náà gẹ́gẹ́ bí JSON. Rán ìbéèrè ẹ̀rọ sí stderr. |
+## Awọn ipele: `community` ati `live`
 
-Lo ọ̀kan nínú `--status`, `--forget`, tàbí `--recheck` fún invocation kọ̀ọ̀kan.
-A lè darapọ̀ `--json` pẹ̀lú ọ̀kankan nínú wọn.
+Olugbalejo aimi ṣe atẹjade faili kan ti o fowo si fun kikọ sii. Gbogbo alabara ti o le gba ifunni gba akoonu kanna. Ipele naa jẹ aami ibamu. Gbalejo naa firanṣẹ `community` pẹlu katalogi ati awọn itọkasi, ati `live` pẹlu awọn igbega, awọn ipese julọ ati Intel. Eto katalogi ṣi gba awọn iye mejeeji.
 
-### Àwọn ọ̀nà dashboard agbègbè
+Pẹlu imuṣiṣẹ irawọ ti nṣiṣe lọwọ, ibeere kan si ifunni irawọ kan nilo iwe-iwọle to wulo. Ti iṣẹ naa ba kọ ibeere fun aini iwe-iwọle to wulo, amuṣiṣẹpọ le da `star_required` pada ki o tọju kaṣe ti o wa tẹlẹ.
 
-Àwọn ọ̀nà wọ̀nyí nílò ìfàṣẹsí àti flag `RADAR_ENABLED` tí ó ti ṣiṣẹ́.
+### Bawo ni OmniRoute ṣe ka ipele ti a ti ṣiṣẹ
 
-| Ọ̀nà      | Route                     | Ìhùwàsí                                     |
-| -------- | ------------------------- | ------------------------------------------- |
-| `POST`   | `/api/radar/star/start`   | Bẹ̀rẹ̀ àṣẹ ẹ̀rọ kí o sì dá kóòdù aṣàmúlò padà. |
-| `POST`   | `/api/radar/star/poll`    | Máa ṣàyẹ̀wò àṣẹ kí o sì jẹ́rìí irawọ̀ náà.     |
-| `POST`   | `/api/radar/star/recheck` | Jẹ́rìí irawọ̀ náà ní lílo token tí a ti pamọ́. |
-| `DELETE` | `/api/radar/star`         | Pa àṣẹ tí a ti pamọ́ rẹ́.                     |
+Ipele iṣẹ naa wa lati akọsori esi `x-omniroute-feed-tier`. Lori agbalejo osise, ara iwe akọọlẹ ti o fowo si sọ `live` ati akọsori sọ `community`. OmniRoute gbẹkẹle akọsori.
+
+Fun katalogi ati awọn itọkasi, `parseServedTierHeader()` gba `community` tabi `live`. Ti akọsori ba sonu tabi ko wulo, oluka katalogi nlo aaye `tier` ti ara ti o fowo si ati oluka itọkasi nlo `community`. OmniRoute ṣaṣeye iye ipinnu ati fihan ninu dasibodu naa.
+
+Awọn igbega nilo `live` ninu akọsori ati pada `wrong_tier` fun eyikeyi iye miiran. Awọn ipese Legacy ati Intel ko ka akọsori. Wọn tọju `live` ni kete ti wọn ba gba ifunni ti o fowo si.
+
+---
+
+## Star Ṣii silẹ
+
+Awọn kikọ sii `GET /health` n ṣe ijabọ `starGate` pẹlu `mode` (`off` tabi `enforce`) ati `enforceAfter` (akoko akoko tabi `null`). Wiwọle yipada nikan nigbati olupin ifunni ṣeto `mode` si `enforce` ati pe eyikeyi akoko `enforceAfter` ti de. Pẹlu `enforceAfter` ṣeto si `null`, imuṣiṣẹ bẹrẹ lẹsẹkẹsẹ.
+
+Ni kete ti imuṣẹ bẹrẹ, awọn imudojuiwọn katalogi laaye, awọn igbega, awọn ipese, ati Intel nilo irawọ kan lori [ibi ipamọ OmniRoute GitHub](https://github.com/cheaper-inference/OmniRoute). Awọn oju-iwe ti gbogbo eniyan, awọn akopọ katalogi ati ilana, awọn itọkasi, ati ilera ifunni wa ni sisi laisi irawọ kan. Katalogi itusilẹ tun wa. Ipa ọna, `/v1/models`, ati `auto` lo katalogi itusilẹ.
+
+### Fun laṣẹ ati daju
+
+1. Yan** Ṣii silẹ pẹlu GitHub** lori Radar tabi Dasibodu Tiers Ọfẹ nigbati kaadi ṣiṣi ba han. Ninu ebute, ṣiṣe `omniroute radar star`.
+2. Tẹ koodu ti o han ni [github.com/login/device](https://github.com/login/device) ki o fun ẹrọ laṣẹ. Awọn ibeere sisan ẹrọ GitHub ko si awọn aaye OAuth.
+3. OmniRoute fi aami ranṣẹ si olupin kikọ sii Radar. Reda ṣayẹwo irawọ rẹ ati da iwe-iwọle ti o fowo si pada. Dasibodu naa n gbiyanju amuṣiṣẹpọ nigbati ayẹwo ba ṣaṣeyọri ati mimuṣiṣẹpọ ti ṣiṣẹ. Ti Reda ko ba le ri irawo, Star ibi ipamọ ko si yan** Ṣayẹwo lẹẹkansi** tabi lo `--recheck` lati tun lo aami ti o fipamọ.
+
+OmniRoute pe `POST https://github.com/login/device/code` lati beere koodu ati `POST https://github.com/login/oauth/access_token` si idibo fun ami naa. Rada n ṣakoso ayẹwo-irawọ ibi ipamọ lori olupin kikọ sii rẹ. Lakoko imuṣiṣẹpọ, OmniRoute ngbiyanju lati tunse iwe-iwọle kan nitosi ipari tabi lẹhin ijabọ ifunni ti pari.
+
+### Ibi ipamọ ati yiyọ kuro
+
+OmniRoute tọju iwe-iwọle, ami GitHub, buwolu wọle, ati ipari ipari ni tabili SQLite `radar_settings` agbegbe. O encrypts awọn kọja ati àmi ni isinmi nigbati `STORAGE_ENCRYPTION_KEY` ti wa ni tunto. Laisi bọtini yẹn, o tọju wọn bi ọrọ asọye. Olupin ifunni ko duro ni ami tabi kọja.
+
+Lati yọ aṣẹ kuro, ṣiṣe `omniroute radar star --forget`, tabi fi `DELETE /api/radar/star` ti o jẹri ranṣẹ si dasibodu naa. Mejeeji ko iwe-iwọle ti o fipamọ silẹ ati ami, pẹlu iwọle ati ipari ipari. Titan amuṣiṣẹpọ Radar kuro tun ko wọn kuro.
+
+### CLI awọn aṣayan
+
+| Aṣayan      | Iwa                                              |
+| ----------- | ------------------------------------------------ |
+| `--status`  | Ṣe afihan ipo ṣiṣi silẹ lọwọlọwọ.                |
+| `--forget`  | Ko aṣẹ agbegbe kuro.                             |
+| `--recheck` | Daju star lẹẹkansi pẹlu awọn ti o ti fipamọ àmi. |
+| `--json`    | Kọ abajade bi JSON. Firanṣẹ tọ ẹrọ si stderr.    |
+
+Lo ọkan ninu `--status`, `--forget`, tabi `--recheck` fun epe. `--json` le ni idapo pelu eyikeyi ninu wọn.
+
+### Awọn ipa ọna Dasibodu agbegbe
+
+Awọn ipa-ọna wọnyi nilo ijẹrisi ati asia `RADAR_ENABLED` ti o ṣiṣẹ.
+
+| Ọna      | Ona                       | Iwa                                        |
+| -------- | ------------------------- | ------------------------------------------ |
+| `POST`   | `/api/radar/star/start`   | Bẹrẹ aṣẹ ẹrọ ki o da koodu olumulo pada.   |
+| `POST`   | `/api/radar/star/poll`    | Idibo fun ašẹ ati ki o mọ daju awọn star.  |
+| `POST`   | `/api/radar/star/recheck` | Daju irawọ naa nipa lilo aami ti o fipamọ. |
+| `DELETE` | `/api/radar/star`         | Ko aṣẹ ti o fipamọ kuro.                   |
 
 ---
 
@@ -389,143 +369,98 @@ Gbogbo entry tí a dapọ̀ máa ń ní pápá `origin` tí UI ń ṣàfihàn g�
 
 ---
 
-## Àwọn surface agbegbe — kì í ṣe aṣojú feed rí
+## Agbegbe roboto — kò a aṣoju kikọ sii
 
-Àwọn ìdílé route Radar agbegbe tó wà nísàlẹ̀ ló ń ṣe àtìlẹ́yìn fún UI tó wà lábẹ́ `src/app/api/radar/`:
+Awọn idile ipa ọna Reda agbegbe ni isalẹ ṣe afẹyinti UI labẹ `src/app/api/radar/`:
 
-| Route                                 | Method | Purpose                                                                                                                           |
+| Ona                                   | Ọna    | Idi                                                                                                                               |
 | ------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`                  | GET    | Ó dá katalogi tí a so pọ̀ (`getRadarCatalog()`) padà láti inú cache agbegbe.                                                       |
-| `/api/radar/sync`                     | POST   | Ó bẹ̀rẹ̀ `syncRadar()` ní ẹgbẹ́ server; ó sì dá status tó yọrí sí padà.                                                              |
-| `/api/radar/settings`                 | GET    | Ó dá `{ optIn }` padà.                                                                                                            |
-| `/api/radar/settings`                 | POST   | Ó ṣètò opt-in láti inú `{ optIn: boolean }`.                                                                                      |
-| `/api/radar/referrals`                | GET    | Ó dá `{ fixed, campaigns, tier }` padà láti inú cache agbegbe — wo [Àwọn ìjápọ̀ referral](#referral-links-free-credits) ní ìsàlẹ̀.  |
-| `/api/radar/promotions`               | GET    | Ó dá `{ promotions, meta }` padà láti inú cache promotions agbegbe.                                                               |
-| `/api/radar/promotions/sync`          | POST   | Ó ń ṣiṣẹ́ `syncRadarPromotions()` ní ẹgbẹ́ server nígbà tí a bá ti gba opt-in.                                                      |
-| `/api/radar/promotions/{id}/feedback` | POST   | Ó ń fi ibo aláìlórúkọ `works` tàbí `ended` ránṣẹ́ nígbà tí a bá ti gba opt-in sí Radar sync.                                       |
-| `/api/radar/offers`                   | GET    | Ó dá àwọn àkọsílẹ̀ tó ń ṣiṣẹ́ padà láti inú cache offers ogún.                                                                      |
-| `/api/radar/offers/sync`              | POST   | Ó ń ṣiṣẹ́ `syncRadarOffers()` ní ẹgbẹ́ server nígbà tí a bá ti gba opt-in.                                                          |
-| `/api/radar/intel`                    | GET    | Ó dá Intel agbegbe tí a ti ṣàyẹ̀wò àti metadata cache rẹ̀ padà.                                                                     |
-| `/api/radar/intel/sync`               | POST   | Ó bẹ̀rẹ̀ `syncRadarIntel()` ní ẹgbẹ́ server nígbà tí a bá ti gba opt-in.                                                             |
-| `/api/radar/status`                   | GET    | Ó dá status àwọn settings/cache agbegbe tí a kàn lè kà padà fún katalogi, referrals, offers, àti Intel, láìsí secrets.            |
-| `/api/radar/sync-all`                 | POST   | Ó ń ṣiṣẹ́ sync ní ẹgbẹ́ server fún katalogi, referrals, offers ogún, promotions, àti Intel. Ó ń dá status kan padà fún feed kọ̀ọ̀kan. |
-| `/api/radar/local-model-state`        | GET    | Ó ń ṣe àkójọ àwọn overrides àti tombstones tí a fi pamọ́ fún àwọn iṣàkóso àtúnṣe/padà sípò.                                        |
-| `/api/radar/local-model-state`        | PATCH  | Ó ń ṣètò tàbí ń pa àwọn pápá override `displayName`/`enabled` tí a ti fọwọ́si rẹ̀ rẹ́.                                               |
-| `/api/radar/local-model-state`        | PUT    | Ó ń ṣẹ̀dá tàbí ń yọ tombstone kúrò pẹ̀lú `{ provider, modelId, tombstoned }`.                                                       |
-| `/api/radar/local-model-state`        | DELETE | Ó ń pa àwọn pápá override tí a lè ṣàtúnṣe rẹ́, nígbà tó ń dá tombstone èyíkéyìí dúró.                                              |
+| `/api/radar/catalog`                  | GET    | Pada katalogi ti a dapọ (`getRadarCatalog()`) pada lati kaṣe agbegbe.                                                             |
+| `/api/radar/sync`                     | POST   | Awọn okunfa `syncRadar()` olupin-ẹgbẹ; pada awọn Abajade ipo.                                                                     |
+| `/api/radar/settings`                 | GET    | `{ optIn }` pada.                                                                                                                 |
+| `/api/radar/settings`                 | POST   | Ṣeto ijade lati `{ optIn: boolean }`.                                                                                             |
+| `/api/radar/referrals`                | GET    | Pada `{ fixed, campaigns, tier }` pada lati kaṣe agbegbe — wo [awọn ọna asopọ itọkasi](#referral-links-free-credits) ni isalẹ.    |
+| `/api/radar/promotions`               | GET    | Pada `{ promotions, meta }` lati kaṣe igbega agbegbe.                                                                             |
+| `/api/radar/promotions/sync`          | POST   | Ṣiṣẹ `syncRadarPromotions()` -ẹgbẹ olupin nigbati o ba wọle.                                                                      |
+| `/api/radar/promotions/{id}/feedback` | POST   | Fi `works` tabi idibo `ended` alailorukọ silẹ nigbati o wọle si amuṣiṣẹpọ Radar.                                                  |
+| `/api/radar/offers`                   | GET    | Da awọn titẹ sii ti nṣiṣe lọwọ pada lati inu ogún nfun kaṣe.                                                                      |
+| `/api/radar/offers/sync`              | POST   | Ṣiṣẹ `syncRadarOffers()` -ẹgbẹ olupin nigbati o ba wọle.                                                                          |
+| `/api/radar/intel`                    | GET    | Pada Intel ti agbegbe ti o rii daju ati awọn metadata kaṣe rẹ.                                                                    |
+| `/api/radar/intel/sync`               | POST   | Awọn okunfa `syncRadarIntel()` -ẹgbẹ olupin nigbati o wọle.                                                                       |
+| `/api/radar/status`                   | GET    | Pada ipo settings/cache agbegbe kika-nikan fun katalogi, awọn itọkasi, awọn ipese, ati Intel, laisi awọn aṣiri.                   |
+| `/api/radar/sync-all`                 | POST   | Ṣiṣe amuṣiṣẹpọ-ẹgbẹ olupin fun katalogi, awọn itọkasi, awọn ipese julọ, awọn igbega, ati Intel. Pada ipo kan fun kikọ sii kọọkan. |
+| `/api/radar/local-model-state`        | GET    | Awọn atokọ taku awọn ipadasẹhin ati awọn okuta ibojì fun awọn iṣakoso edit/restore.                                               |
+| `/api/radar/local-model-state`        | PATCH  | Ṣeto tabi nu awọn aaye ti a fọwọsi `displayName`/`enabled` danu.                                                                  |
+| `/api/radar/local-model-state`        | PUT    | Ṣẹda tabi yọ okuta ibojì kuro pẹlu `{ provider, modelId, tombstoned }`.                                                           |
+| `/api/radar/local-model-state`        | DELETE | Pa awọn aaye ifasilẹ ti o le ṣatunṣe kuro lakoko ti o tọju eyikeyi okuta ibojì.                                                   |
 
-Ẹrọ aṣàwákiri ń bá server OmniRoute agbegbe sọ̀rọ̀. Àwọn ìgbàsílẹ̀ feed ń ṣiṣẹ́ ní ẹgbẹ́ server nínú
-`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts`, àti
-`intelSync.ts`.
+Ẹrọ aṣawakiri naa sọrọ si olupin OmniRoute agbegbe. Awọn igbasilẹ kikọ sii nṣiṣẹ-ẹgbẹ olupin ni `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts`, ati `intelSync.ts`.
 
-Gbogbo àwọn endpoint Radar máa ń dá `404` padà nígbà tí `RADAR_ENABLED` bá wà ní pipa (wo
-[Flag](#flag-radar_enabled-default-off) lókè), àti pé àwọn ìdáhùn aṣìṣe route ń gba
-`buildErrorBody()`/`sanitizeErrorMessage()` kọjá gẹ́gẹ́ bí òfin ìmọ́tótó aṣìṣe gbogbo repo
-(`docs/security/ERROR_SANITIZATION.md`).
+Gbogbo awọn aaye ipari Radar da `404` pada nigbati `RADAR_ENABLED` wa ni pipa (wo [Flag](#flag-radar_enabled-default-off) loke), ati awọn idahun aṣiṣe ipa ọna nipasẹ `buildErrorBody()`/`sanitizeErrorMessage()` fun ilana isọdọtun-aṣiṣe-jakejado repo (`docs/security/ERROR_SANITIZATION.md`).
 
-### Ìmúdájú
+### Ijeri
 
-Gbogbo àwọn endpoint Radar nílò ìmúdájú nípasẹ̀ `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — cookie session dashboard tàbí API key tí a so mọ́ management, ẹnu-ọ̀nà kan náà tó ń dáàbò bo ìyókù `/api/settings/*`. Àyẹ̀wò
-`404` flag-off máa ń ṣẹlẹ̀ **ṣáájú** àyẹ̀wò auth, nítorí náà fifi sori tí `RADAR_ENABLED`
-wà ní pipa máa ń dúró ní báìtì kan náà (kò sí ìbéèrè auth kankan kàn láti mọ̀ pé surface náà kò sí);
-nígbà tí flag bá wà ní titan, ìbéèrè tí kò ní ìmúdájú máa ń gba `401` ṣáájú kíkà tàbí
-kíkọ̀ sí DB.
+Gbogbo awọn aaye ipari Radar nilo ijẹrisi nipasẹ `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — kuki igba dasibodu tabi bọtini API ti iṣakoso, ẹnu-ọna kanna ti o daabobo iyoku `/api/settings/*`. Ṣiṣayẹwo asia-pipa `404` nigbagbogbo nṣiṣẹ** ṣaaju ki o to** awọn auth ayẹwo, ki a fi sori ẹrọ pẹlu `RADAR_ENABLED` pa duro baiti-aami (ko si auth tọ kan lati ko awọn dada ko ni tẹlẹ); ni kete ti asia ba wa ni titan, ibeere ti ko ni ijẹrisi gba `401` ṣaaju ki eyikeyi DB ka tabi kọ.
 
-`GET /api/free-tier/summary` ń pèsè katalogi free-tier tí dashboard ń lò.
-Overlay Radar tó wà lọ́wọ́lọ́wọ́ wà fún gbogbo olùpè. Katalogi release ń ṣiṣẹ́ gẹ́gẹ́ bí àfidípò
-nígbà tí overlay tó wà lọ́wọ́lọ́wọ́ kò bá sí.
-Àpapọ̀ tó wà tẹ́lẹ̀ àti `perModel` ń bọ̀wọ̀ fún `?excludeTosAvoid=1`. Lílò instance àti àwọn token tó kù
-wà fún àwọn tó ní ìmúdájú nìkan.
+`GET /api/free-tier/summary` nṣe iranṣẹ katalogi ti ipele ọfẹ ti a lo nipasẹ dasibodu naa. Iboju Reda lọwọlọwọ wa fun gbogbo olupe. Katalogi itusilẹ ṣiṣẹ bi ipadasẹhin nigbati agbekọja lọwọlọwọ ko si. Awọn lapapọ ti o wa tẹlẹ ati `perModel` ọlá `?excludeTosAvoid=1`. Lilo apẹẹrẹ ati awọn ami-ami ti o ku wa pẹlu ijẹrisi nikan.
 
-- `source` ń fúnni ní `kind` katalogi (`release` tàbí `radar`), `version`,
-  `generatedAt`, àti `servedAt` ní UTC. Fún release, `version` jẹ́ `null`, àti
-  `generatedAt` ni ọjọ́ tí a ṣe àtúnṣe katalogi release.
-- `realTokens` ń ka àwọn token tí ó yẹ fún lílo tí ń tún ara wọn ṣe, pẹ̀lú kí a ka quota tí a pín lẹ́ẹ̀kan ṣoṣo,
-  láìka àwọn àkọsílẹ̀ ToS-`avoid` sí. `socialGatedTokens` ń ròyìn àpapọ̀ mìíràn tí ó wà lẹ́yìn àwọn ìdènà àwùjọ.
-  Méjèèjì ń lo katalogi tí a sìn, wọ́n sì ń lo àwọn òfin àkọlé gbogbogbò láìka àlẹ̀mọ́ ìbéèrè sí.
-- `rowSum` ní ọ̀nà `row-sum-v1`, `liveTokens`, `retiredTokens`,
-  `totalTokens`, àti `retiredShare`. Ó ń ṣàfikún quotas tí ń tún ara wọn ṣe ní ìlà kọ̀ọ̀kan, títí kan àwọn ìfilọ́ tí ó yẹ tí àkókò wọn ti parí.
-  `rowSumSource` ń tọ́ka sí feed tàbí ìṣirò release.
-  Feed method tí kò sí tàbí tí a kò ṣe àtìlẹ́yìn fún ń lo ìṣirò release. Àwọn oníbàárà
-  yẹ kí wọ́n ṣàfihàn àpapọ̀ ìlà lẹ́gbẹ̀ẹ́ `realTokens` nìkan nígbà tí `rowSumSource`
-  bá bá `source.kind` mu.
-- `priceReference` jẹ́ `{ yearlyUsd, lifetimeUsd, checkedAt }` nígbà tí feed Radar tí a sìn bá ní ìtọ́kasí tó wúlò. Ó jẹ́ `null` bí bẹ́ẹ̀ kọ́. `checkedAt` ń lo
-  `YYYY-MM-DD`.
-- Ìlà `perModel` kọ̀ọ̀kan ní `inRelease` fún jíjẹ́ ọmọ ẹgbẹ́ nínú katalogi free-model tí a kó jáde àti `routable` fún jíjẹ́ ọmọ ẹgbẹ́ provider nínú registry àdúgbò.
-- `activePromotions` ń ròyìn `{ tokens, count, nextExpiry, asOf }` láti inú cache promotions àdúgbò. Ó jẹ́ `null` nígbà tí Radar bá di aláìṣiṣẹ́ tàbí tí cache kò bá sí.
-  Àwọn òfin yíyẹ wà lábẹ́ [Promotions](#promotions).
+- `source` funni ni `kind` katalogi (`release` tabi `radar`), `version`, `generatedAt`, ati `servedAt` UTC. Fun itusilẹ kan, `version` jẹ `null` ati `generatedAt` ni ọjọ isọdọtun katalogi itusilẹ.
+- `realTokens` ka awọn ami loorekoore ti o yẹ pẹlu ipin ipin kọọkan ti a ka ni ẹẹkan, laisi awọn titẹ sii ToS-`avoid`. `socialGatedTokens` Ijabọ lapapọ lọtọ sile awujo ibode. Mejeeji lo katalogi ti o ṣiṣẹ ati lo awọn ofin akọle gbogbo eniyan laibikita àlẹmọ ibeere.
+- `rowSum` ni ọna `row-sum-v1` ninu, `liveTokens`, `retiredTokens`, `totalTokens`, ati `retiredShare`. O ṣe afikun loorekoore laini ila, pẹlu awọn ipese ipari ti o yẹ. `rowSumSource` ṣe idanimọ ifunni tabi iṣiro itusilẹ. Ọna ifunni ti nsọnu tabi ti ko ṣe atilẹyin nlo iṣiro itusilẹ. Awọn alabara yẹ ki o ṣafihan apao kana lẹgbẹẹ `realTokens` nikan nigbati `rowSumSource` ba baamu `source.kind`.
+- `priceReference` jẹ `{ yearlyUsd, lifetimeUsd, checkedAt }` nigbati ifunni Radar ti a sin pẹlu itọkasi to wulo. O jẹ `null` bibẹẹkọ. `checkedAt` nlo `YYYY-MM-DD`.
+- Laini `perModel` kọọkan pẹlu `inRelease` fun ọmọ ẹgbẹ ninu katalogi awoṣe ọfẹ ti a firanṣẹ ati `routable` fun ẹgbẹ olupese ni iforukọsilẹ agbegbe.
+- `activePromotions` ṣe ijabọ `{ tokens, count, nextExpiry, asOf }` lati kaṣe igbega agbegbe. O jẹ `null` nigbati Radar jẹ alaabo tabi kaṣe ko si. Awọn ofin yiyẹ ni a ṣe akojọ labẹ [Awọn igbega](#promotions).
 
-### Bí a ṣe lè rán ìmọ̀ràn ìfilọ́ kan
+### Bii o ṣe le firanṣẹ itọsọna igbega kan
 
-Lo [fọ́ọ̀mù ìmọ̀ràn ìfilọ́ Radar lórí GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
-láti sọ fún wa nípa ìfilọ́ provider kan. Tẹ orúkọ provider náà, ọ̀nà asopọ̀ sí ìfilọ́ náà lórí ojúlé tirẹ̀, àti
-ohun tí ìfilọ́ náà ní. Tí provider náà kò bá ní ojú-ìwé ìfilọ́, so mọ́ ojú-ìwé àkọ́kọ́ rẹ̀, kí o sì ṣàlàyé
-ibi tí o ti rí ìfilọ́ náà nínú àwọn àlàyé.
+Lo [fọọmu asiwaju igbega Radar lori GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml) lati sọ fun wa nipa ipese olupese kan. Tẹ orukọ olupese sii, ọna asopọ ipese lori aaye tirẹ, ati kini ipese pẹlu. Ti olupese ko ba ni oju-iwe ipese, sopọ si oju-iwe akọkọ rẹ ki o ṣalaye ibiti o ti rii ipese ni awọn alaye.
 
-Fi ọjọ́ ìparí kún un tí o bá mọ̀ ọ́n, ibi tí o ti rí ìfilọ́ náà, àti ọ̀nà asopọ̀ orísun mìíràn tí o bá
-ní. Parí ìjẹ́rìísí méjèèjì. Àpótí àmì ẹ̀bùn jẹ́ àṣàyàn.
-Àwọn pápá ọ̀nà asopọ̀ referral àti àwọn òfin ètò referral jẹ́ àṣàyàn, wọ́n sì jẹ́ gbangba.
+Ṣafikun ọjọ ipari ti o ba mọ, nibiti o ti rii ipese, ati ọna asopọ orisun lọtọ ti o ba ni ọkan. Pari awọn ijẹrisi mejeeji. Apoti ẹsan jẹ iyan. Ọna asopọ itọkasi ati awọn aaye awọn ofin eto itọkasi jẹ aṣayan mejeeji ati ti gbogbo eniyan.
 
-Ẹnìkan máa ń ṣàyẹ̀wò ìmọ̀ràn kọ̀ọ̀kan kí a tó tẹ̀jáde ìfilọ́ kankan.
+Eniyan ṣayẹwo itọsọna kọọkan ṣaaju ki o to gbejade eyikeyi ipese.
 
-### Ìlànà ẹgbẹ́ Offers
+### Nfun club imulo
 
-1. Ìfìwéránṣẹ́ jẹ́ ìmọ̀ràn, kì í ṣe ẹ̀rí. A máa ń ṣàyẹ̀wò gbogbo ìfilọ́ kí ó tó lọ sórí àtòjọ. Tí a bá rí i lórí ojúlé provider fúnra rẹ̀, ó máa gba àmì “A fìdí rẹ̀ múlẹ̀” àti ọjọ́ tí a ṣàyẹ̀wò rẹ̀. Tí a kò bá rí i níbẹ̀, ó tún lè lọ sórí àtòjọ, ṣùgbọ́n a máa samisi rẹ̀ pé a kò fìdí rẹ̀ múlẹ̀.
-2. Ohun tí ó lè wọlé: àwọn kírẹ́dìtì ìforúkọsílẹ̀, àwọn kírẹ́dìtì tí ń tún ara wọn ṣe, àwọn ìpolówó tí àkókò wọn mọ́, àwọn model tí ó jẹ́ ọ̀fẹ́ fún àkókò díẹ̀, àwọn ẹ̀bùn láti inú ètò referral osìṣẹ́ provider, àti àwọn ìdúnàdúrà tí àwa fúnra wa bá ṣe ìfọ̀rọ̀wérọ̀ lórí wọn.
-3. Ohun tí kò ní wọlé rárá: àwọn kóòdù ẹni kẹta, àwọn kọ́kọ́rọ́ tí a pín, àwọn ọ̀nà asopọ̀ tí a dín kù, àwọn ọ̀nà asopọ̀ tí ó wà lẹ́yìn àgbègbè provider, ẹ̀tàn ọ̀pọ̀-account, àwọn ọ̀nà yíyí òfin ìsanwó ká, àwọn ìfilọ́ “so wallet rẹ pọ̀”, àti ohunkóhun tí ó nílò software ẹni kẹta. Àwọn ìfilọ́ gidi nìkan. Kò sí ẹ̀tàn.
-4. Díẹ̀ lára àwọn ọ̀nà asopọ̀ jẹ́ ọ̀nà asopọ̀ referral. Ọ̀pọ̀ jù lọ jẹ́ tiwa. Tí o bá dábàá ìfilọ́ tí a fọwọ́sí, tí o sì fi ọ̀nà asopọ̀ referral tirẹ̀ ránṣẹ́ pẹ̀lú rẹ̀, a máa ṣàfihàn ọ̀nà asopọ̀ rẹ lórí ìfilọ́ náà fún ọjọ́ 7, níwọ̀n bí àwọn òfin ètò náà bá gba ìfìwéránṣẹ́ gbangba láyè. Lẹ́yìn náà, ìfilọ́ náà máa padà sí ọ̀nà asopọ̀ wa tàbí sí ojú-ìwé osìṣẹ́. Gbogbo ọ̀nà asopọ̀ referral ní “Ọ̀nà asopọ̀ referral” lẹ́gbẹ̀ẹ́ bọ́tìnì náà, pẹ̀lú ọ̀nà asopọ̀ osìṣẹ́ lẹ́gbẹ̀ẹ́ rẹ̀. A máa ṣe àtòjọ àwọn ètò referral nìkan tí àwọn òfin wọn bá gba ìfìwéránṣẹ́ gbangba láyè.
-5. Promotions kò yí iye free-token wa padà. Nígbà tí promotion bá ń ṣiṣẹ́, ó máa hàn gẹ́gẹ́ bí àfikún tí a samisi lórí iye osìṣẹ́, ó sì máa pòórá nígbà tí promotion bá parí. Promotions tí provider bá sọ ní tokens nìkan ni a kà sí àfikún náà. Kírẹ́dìtì dọ́là máa dúró ní dọ́là.
-6. Bots ń wá àwọn ìfilọ́ nìkan. Ẹnìkan máa ń fọwọ́sí ọ̀kọ̀ọ̀kan. Bot máa ń yọ ìfilọ́ kúrò nìkan nígbà tí ó bá parí tàbí nígbà tí ojú-ìwé tí a ṣàyẹ̀wò bá wà ní isalẹ̀ lẹ́ẹ̀mejì lẹ́sẹ̀kẹsẹ̀.
-7. Ní àìpẹ̀yà, a kì í pa orúkọ, handle tàbí ọ̀rọ̀ ẹni tí ó rán ìmọ̀ràn sí wa mọ́. Ṣé o fẹ́ ẹ̀bùn? Samisi àpótí náà nínú fọ́ọ̀mù ìmọ̀ràn, fi ọ̀nà asopọ̀ referral rẹ kún un, tàbí ṣe méjèèjì. Ẹni àkọ́kọ́ tí ó rán ìfilọ́ tí ó wá jẹ́ wúlò ni yóò gba ẹ̀bùn nígbà tí ìfilọ́ náà bá di gbangba. Ọ̀nà asopọ̀ referral tí o bá ránṣẹ́ máa dúró lórí ìfilọ́ náà fún ọjọ́ 7 (wo kókó 4), àti ohunkóhun tí ètò náà bá san fún àwọn ìforúkọsílẹ̀ tí ó wá láti inú rẹ̀ yóò lọ sí ọ. Àwọn pápá referral méjèèjì jẹ́ gbangba, gẹ́gẹ́ bí ìyókù issue náà.
-8. Ẹnikẹ́ni lè samisi ìfilọ́ kan “Ó ń ṣiṣẹ́” tàbí “Ó ti parí”. Àwọn iye náà máa hàn lórí káàdì náà, wọ́n sì máa bẹ̀rẹ̀ láti ìbẹ̀rẹ̀ ní gbogbo ìgbà tí a bá tún ṣàyẹ̀wò ìfilọ́ náà. Ìdìbò “Ó ti parí” mẹ́ta tàbí jù bẹ́ẹ̀ lọ, tí ó bá ju “Ó ń ṣiṣẹ́” lọ, máa gbe ìfilọ́ náà sí iwájú àwọn ìṣàyẹ̀wò wa, ó sì máa fi àkíyèsí “A ń ṣàyẹ̀wò” kún un. Ìdìbò kì í yọ ìfilọ́ kúrò láé. A kì í tọ́jú ẹni tí ó dìbò mọ́. Ìdìbò máa pa ID tí a dàrú mọ́ nìkan, àti pé ààlà ìdènà ìlòkulò máa pa irú àdàkọ IP address rẹ tí a dàrú mọ́ fún ìṣẹ́jú 10.
-
-## Àwọn ìfilọ́wọ́
-
-Ṣí **Àwọn ìfilọ́wọ́** nínú Radar láti rí àwọn ìfilọ́wọ́ láti inú
-feed `GET /v1/promotions/latest` tí a fọwọ́ sí. Ojú-ewé dashboard jẹ́
-`/dashboard/radar/offers`. Ó máa fi àwọn àkọsílẹ̀ tí àkókò ìparí wọn bá dé pamọ́, ó sì máa
-fihàn àwọn ọjọ́ ìbẹ̀rẹ̀ àti ìparí nígbà tí feed bá pèsè wọn.
-
-Káàdì kọ̀ọ̀kan máa ṣe àkójọ àwọn àṣẹ̀dá, pẹ̀lú àwọn ààlà bíi káàdì tí a nílò tàbí nọ́ńbà fóònù.
-Àwọn ìfilọ́wọ́ tí ó wà nínú irinṣẹ́ olupese nìkan máa ní báàjì **Nínú irinṣẹ́ nìkan**.
-Àwọn káàdì máa fihàn **A ti fìdí rẹ̀ múlẹ̀ lórí ojú-ewé olupese** tàbí **A kò fìdí rẹ̀ múlẹ̀**
-ní ìbámu pẹ̀lú `verified`. Ọjọ́ ìṣàyẹ̀wò máa hàn lọ́tọ̀ lẹ́yìn **A ṣàyẹ̀wò lórí ojú-ewé olupese ní**
-tàbí **A ṣàyẹ̀wò pẹ̀lú ọwọ́ ní**, gẹ́gẹ́ bí ọ̀nà ìṣàyẹ̀wò náà ṣe rí.
-Àwọn kírẹ́dì tí a sọ ní dọ́là máa hàn ní dọ́là.
-Nígbà tí káàdì bá ní ìjápọ̀ ìtọ́kasí, **Ìjápọ̀ ìtọ́kasí** máa hàn lẹ́gbẹ̀ẹ́ **Forúkọsílẹ̀**.
-Ìjápọ̀ **Ojú-ewé ọ̀gá (kò sí ìtọ́kasí)** máa wà lẹ́gbẹ̀ẹ́ rẹ̀.
-
-Ẹ̀rọ aṣàwákiri máa ka `GET /api/radar/promotions` láti gbé kásì àdúgbò jáde. Ó lè béèrè
-ìtúnṣe nípasẹ̀ `POST /api/radar/promotions/sync`. `syncRadarPromotions()` máa gba feed náà
-lẹ́yìn ìfọwọ́sí, ó sì máa ṣàyẹ̀wò ìfọwọ́sí náà kí ó tó túbọ̀ ṣàtúpalẹ̀ àti kásì payload náà.
-Olùṣètò wákàtí máa tún kásì àwọn ìfilọ́wọ́ ṣe lẹ́ẹ̀kan nígbà tí ó bá ti pé ó kéré tán wákàtí mẹ́fà.
-Ẹ̀dà feed tó bá dọ́gba máa ṣe àfikún sí àkókò gbígba. Ìtúnṣe tí ó kùnà kò ní mú kí kásì náà
-kò sí mọ́.
-
-`GET /api/free-tier/summary` máa ka àwọn ìfilọ́wọ́ tó ń ṣiṣẹ́ lọ́tọ̀ nínú `activePromotions`.
-Ìfilọ́wọ́ kan yẹ fún ìkà tí ó bá ti bẹ̀rẹ̀, tí ó bá ní ọjọ́ ìparí ọjọ́ iwájú, tí ó bá pèsè
-àwọn token API, tí kò sì ní àwọn ààlà. Àpapọ̀ náà gba iye token ojoojúmọ́, oṣooṣù, àti ẹ̀ẹ̀kan ṣoṣo.
-Àwọn iye ojoojúmọ́ máa ń lo ọjọ́ 30. Fún olùpèsè kọ̀ọ̀kan, àpapọ̀ náà máa gba iye tó tóbi jù
-lára àwọn iye tó yẹ. Àwọn ipò ìfìdí-múlẹ̀ méjèèjì lè yẹ. Àwòrán tó ń tún ara rẹ̀ ṣe,
-`rowSum`, àti `socialGatedTokens` ni a máa ṣírò láti inú kátálọ́gù free-tier.
-
-## Radar Intel, báájì alátìlẹ́yìn, àti CLI
-
-Intel jẹ́ àrìnrìn tí a fọwọ́ sí ní `GET /v1/intel/latest`. Síkímà `RadarIntelFeedSchema` tí a ti pa mọ́ gba àwọn ìṣírò ELO tí Radar nìkan ní, tí olùtọ́jú aládàáni ṣe àgbékalẹ̀ láti inú àwọn ìfiwéra tí a ti jẹ́rìí, àti àwọn ìyàtọ̀ ọjọ́-ori/ìye katalogi tó jẹ́ òtítọ́ tí a yọ̀ láti inú àwọn àwòrán katalogi tí a fọwọ́ sí. Ọ̀nà iṣẹ́ náà dúró ṣinṣin pẹ̀lú ìwọ̀n ìbẹ̀rẹ̀ 1000 àti K=32. Ìṣírò tí ó ṣófo jẹ́ àṣẹ́wọ̀n nígbà tí a kò bá tíì jẹ́rìí ìfiwéra kankan; oníbàárà kì í ṣe irú ìṣírò bẹ́ẹ̀ fúnra rẹ̀.
-
-`syncRadarIntel()` máa ń ṣe igbasilẹ ìkànnì gbogbo ènìyàn lẹ́yìn ìfọwọ́sí, ó sì máa ń ṣàyẹ̀wò àwọn báítì èsì gan-an pẹ̀lú Ed25519 kí ó tó ṣe ìmúdájú síkímà. Ẹ̀dà tuntun máa ń rọ́pò àwòrán àdúgbò, ẹ̀dà tó bá dọ́gba sì máa ń ṣe àfikún àkókò gbígba rẹ̀ nìkan. `404` láti ọ̀dọ̀ upstream máa ń da `{ status: "unpublished" }` padà, ó sì máa ń pa kaṣe Intel rẹ́. Àwọn àṣìṣe HTTP mìíràn máa ń dá kaṣe náà dúró. Ojú-ewé Radar pàtàkì máa ń fi ìjápọ̀ Intel hàn nígbà tí ipò àdúgbò bá ròyìn pé kaṣe tó wà. Ṣíṣí `/dashboard/radar/intel` tààràtà máa ń fi ipò òfo hàn nígbà tí àwòrán kankan kò bá sí.
-
-Báájì `radar-supporter` máa ń dá àwọn alátìlẹ́yìn Radar àkọ́kọ́ mọ̀. Àwọn ẹ̀bùn tó wà tẹ́lẹ̀ máa ń ṣì wà nínú àkọsílẹ̀. Amuṣiṣẹpọ Radar kò tún máa ń fúnni ní báájì náà.
-
-CLI máa ń ṣí `omniroute radar status` àti `omniroute radar sync`. Àwọn méjèèjì máa ń bá API OmniRoute àdúgbò sọ̀rọ̀. `status` máa ń ka `GET /api/radar/status`. `sync` máa ń rán `POST /api/radar/sync-all` kan ṣoṣo, ó sì máa ń tẹ èsì fún ìkànnì kọ̀ọ̀kan jáde.
+1. Ifiweranṣẹ jẹ asiwaju, kii ṣe ẹri. A ṣayẹwo gbogbo ipese ṣaaju ki o to lọ lori atokọ naa. Ti a ba rii lori aaye ti olupese ti ara rẹ, o gba aami “Ṣidii” ati ọjọ ti a ṣayẹwo. Ti a ko ba le rii nibẹ, o tun le lọ si atokọ, ti samisi bi ko ṣe rii daju.
+2. Ohun ti n wọle: awọn kirẹditi iforukọsilẹ, awọn kirẹditi loorekoore, awọn ipolowo to lopin akoko, awọn awoṣe ti o jẹ ọfẹ fun akoko to lopin, awọn ẹbun lati inu eto itọkasi osise ti olupese, ati awọn iṣowo ti a ṣe adehun funrara wa.
+3. Ohun ti ko gba wọle: awọn koodu ẹni-kẹta, awọn bọtini pinpin, awọn ọna asopọ kuru, awọn ọna asopọ ni ita agbegbe olupese, awọn ẹtan akọọlẹ pupọ, awọn idii ìdíyelé, awọn ipese “so apamọwọ rẹ pọ”, ati ohunkohun ti o nilo sọfitiwia ẹnikẹta. Awọn ipese gidi nikan. Ko si ẹtan.
+4. Diẹ ninu awọn ọna asopọ jẹ awọn ọna asopọ itọkasi. Pupọ jẹ tiwa. Ti o ba daba ipese kan ti a fọwọsi ati firanṣẹ ọna asopọ itọkasi tirẹ, a ṣafihan ọna asopọ rẹ lori ipese yẹn fun awọn ọjọ 7, niwọn igba ti awọn ofin eto naa gba ipolowo ni gbangba laaye. Lẹhin iyẹn, ipese naa pada si ọna asopọ wa tabi si oju-iwe osise. Gbogbo ọna asopọ itọkasi sọ “ọna asopọ itọkasi” lẹgbẹẹ bọtini, pẹlu ọna asopọ osise lẹgbẹẹ rẹ. A ṣe atokọ awọn eto ifọkasi nikan ti awọn ofin wọn gba ipolowo ni gbangba laaye.
+5. Awọn igbega ko yipada awọn nọmba ami-ọfẹ wa. Lakoko ti igbega kan n ṣiṣẹ, o fihan bi afikun aami lori oke nọmba osise, ati pe o lọ nigbati igbega ba pari. Awọn igbega nikan ni olupese sọ ni awọn ami-ami ka si afikun yẹn. Awọn kirẹditi dola duro ni awọn dọla.
+6. Bots nikan wa awọn ipese. Eniyan fọwọ si ọkọọkan, ọkan ni akoko kan. Boti kan gba ifunni nikan nigbati o ba pari tabi nigbati oju-iwe ti a ṣayẹwo ba wa ni isalẹ lẹẹmeji ni ọna kan.
+7. Nipa aiyipada a ko tọju orukọ, mu tabi ọrọ ti ẹnikẹni ti o firanṣẹ asiwaju. Fẹ ere kan? Fi ami si apoti ni fọọmu asiwaju, ṣafikun ọna asopọ itọkasi rẹ, tabi mejeeji. Ẹni akọkọ ti o fi ipese ranṣẹ ti o jẹ pe o wulo gba ere kan ni kete ti ipese naa ba lọ laaye. Ọna asopọ itọkasi ti o firanṣẹ duro lori ipese fun awọn ọjọ 7 (wo aaye 4), ati ohunkohun ti eto naa ba sanwo fun awọn iforukọsilẹ nipasẹ o lọ si ọdọ rẹ. Mejeeji awọn aaye itọkasi jẹ ti gbogbo eniyan, bii iyoku ọrọ naa.
+8. Ẹnikẹni le samisi ipese "Ṣiṣẹ" tabi "Ti pari". Awọn iṣiro naa han lori kaadi ati tunto nigbati ipese ba yipada tabi ọmọ ẹgbẹ kan tun fọwọsi lẹẹkansi. Awọn ibo “Pari” mẹta tabi diẹ sii, ju “Awọn iṣẹ ṣiṣẹ” lọ, gbe ipese naa si iwaju awọn sọwedowo wa ki o ṣafikun akọsilẹ “A n ṣayẹwo”. Awọn ibo kò gba ohun ìfilọ si isalẹ. A ko tọju awọn ti o dibo. Idibo kan ntọju ID scrambled nikan, ati opin ilokulo ilokulo kan di fọọmu scrambled ti adirẹsi IP rẹ fun iṣẹju mẹwa 10.
 
 ---
 
-## Àwọn ọna ìtọ́kasí (kirẹditi ọfẹ)
+## Awọn igbega
 
-Radar máa ń ṣàfihàn àwọn ọna ìtọ́kasí láti inú ifunni adádúróṣinṣin `GET /v1/referrals/latest`
-gẹ́gẹ́ bí ìṣètò tirẹ̀. Ifunni náà ṣí sílẹ̀ láìsí ìràwọ̀ GitHub.
+Ṣii** Awọn igbega** ni Reda lati wo awọn ipese lati ifunni `GET /v1/promotions/latest` ti o fowo si. Oju-iwe dasibodu naa jẹ `/dashboard/radar/offers`. O tọju awọn titẹ sii ni akoko ipari wọn ati ṣafihan awọn ibẹrẹ ati awọn ọjọ ipari nigbati kikọ sii pese wọn.
+
+Kaadi kọọkan ṣe atokọ awọn ipo, pẹlu awọn ẹnu-ọna bii kaadi ti a beere tabi nọmba foonu. Awọn ipese wa nikan inu ohun elo olupese kan gbe awọn** Nikan inu ọpa** baaji. Awọn kaadi fihan** Jẹrisi lori oju-iwe olupese** tabi** Ko ṣe idaniloju** da lori `verified`. Ọjọ ayẹwo yoo han lọtọ lẹhin** Ti ṣayẹwo lori oju-iwe olupese lori** tabi** Ti ṣayẹwo pẹlu ọwọ lori** , da lori ọna ayẹwo. Awọn kirediti ti a sọ ni awọn dọla ti han ni awọn dọla. Nigbati kaadi ba ni ọna asopọ itọkasi,** Ọna asopọ itọkasi** han lẹgbẹẹ** forukọsilẹ** . Awọn** Oju-iwe osise (ko si itọkasi)** ọna asopọ joko lẹgbẹẹ rẹ.
+
+Aṣàwákiri naa ka `GET /api/radar/promotions` lati ṣajọ kaṣe agbegbe naa. O le beere fun isọdọtun nipasẹ `POST /api/radar/promotions/sync`. `syncRadarPromotions()` ṣe igbasilẹ kikọ sii lẹhin ijade ati ṣayẹwo ibuwọlu ṣaaju ṣiṣe itupalẹ ati ṣiṣafipamọ fifuye isanwo naa. Oluṣeto wakati tun sọ kaṣe igbega ni kete ti o kere ju wakati mẹfa lọ. Ẹya kikọ sii dogba ṣe imudojuiwọn akoko wiwa. Isọdọtun ti kuna fi kaṣe ti o wa silẹ.
+
+`GET /api/free-tier/summary` ka awọn igbega lọwọ lọtọ ni `activePromotions`. Ipese kan ṣe deede ti o ba ti bẹrẹ, ni ọjọ ipari ọjọ iwaju, pese awọn ami API, ko si ni ẹnu-bode. Apapọ gba lojoojumọ, oṣooṣu, ati awọn iye ami ami-akoko kan. Awọn iye ojoojumọ lo awọn ọjọ 30. Fun olupese kọọkan, apao gba iye ti o yẹ julọ. Awọn ipinlẹ ijẹrisi mejeeji le yẹ. Nọmba loorekoore, `rowSum`, ati `socialGatedTokens` jẹ iṣiro lati inu katalogi-ipele ọfẹ.
+
+Awọn ipese lo iṣẹ-ọnà ti wọn fowo si, `GET /v1/offers/latest`, ati kaṣe lọtọ. `syncRadarOffers()` ṣe igbasilẹ kikọ sii nigbati asia ẹya ba ṣiṣẹ ati oniṣẹ ti jade lẹhin gige, ifunni tun nilo iwe-iwọle Radar ti o wulo.
+
+---
+
+## Radar Intel, baaji alatilẹyin, ati CLI
+
+Intel jẹ ohun-ọṣọ ti o fowo si ni `GET /v1/intel/latest`. `RadarIntelFeedSchema` pipade gba awọn ipo ELO ti o ni Radar nikan ti o jẹri nipasẹ olutọju aladani lati awọn afiwera ti o jẹrisi ati iwe-akọọlẹ age/count deltas ti o daju ti o jade lati awọn aworan ifọkasi katalogi ti fowo si. Awọn ilana ti wa ni ti o wa titi ni ibẹrẹ Rating 1000 ati K = 32. Ohun ṣofo ranking jẹ wulo nigbati ko si lafiwe ti a timo; awọn ose kò synthesizes ọkan.
+
+`syncRadarIntel()` ṣe igbasilẹ ifunni lẹhin ijade-iwọle ati ṣe idaniloju awọn baiti esi gangan pẹlu Ed25519 ṣaaju afọwọsi ero. Lẹhin gige, ifunni tun nilo iwe-iwọle Radar ti o wulo. Ẹya tuntun kan rọpo aworan agbegbe, ati pe ẹya dogba ṣe imudojuiwọn akoko wiwa nikan. `404` ti oke kan da `{ status: "unpublished" }` pada ati ki o ko kaṣe Intel kuro. Awọn aṣiṣe HTTP miiran ṣe itọju kaṣe naa. Oju-iwe Radar akọkọ fihan ọna asopọ Intel nigbati ipo agbegbe ṣe ijabọ kaṣe to wa. Ṣiṣii `/dashboard/radar/intel` taara fihan ipo ofo nigbati ko si aworan kan wa.
+
+Baaji `radar-supporter` ṣe idanimọ awọn alatilẹyin Radar ni kutukutu. Awọn ẹbun ti o wa tẹlẹ wa ni igbasilẹ. Amuṣiṣẹpọ Radar ko tun fun baaji naa mọ.
+
+CLI naa ṣafihan `omniroute radar status` ati `omniroute radar sync`. Mejeeji ibasọrọ pẹlu agbegbe OmniRoute API. `status` ka `GET /api/radar/status`. `sync` ran `POST /api/radar/sync-all` kan o si tẹjade abajade fun kikọ sii kọọkan.
+
+---
+
+## Awọn ọna asopọ itọkasi (awọn kirẹditi ọfẹ)
+
+Reda muuṣiṣẹpọ awọn ọna asopọ itọkasi lati ifunni `GET /v1/referrals/latest` iduro lori iṣeto tirẹ. Ifunni naa wa ni sisi laisi irawọ GitHub.
 
 ```ts
 // GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
@@ -533,9 +468,7 @@ gẹ́gẹ́ bí ìṣètò tirẹ̀. Ifunni náà ṣí sílẹ̀ láìsí ìr�
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministic: max(updatedAt) across referral
-                                  // links, so two identical requests produce the exact
-                                  // same signed bytes/signature
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
     fixed: RadarReferralWithDisclosure[],
     campaigns: RadarReferralWithDisclosure[],
@@ -544,169 +477,72 @@ gẹ́gẹ́ bí ìṣètò tirẹ̀. Ifunni náà ṣí sílẹ̀ láìsí ìr�
 // RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Ara náà kò ní pápá `tier`. Àkòrí ìdáhùn `x-omniroute-feed-tier` ni orísun fún ipele tí a
-ń pèsè
-(`referralsSync.ts::syncRadarReferrals`); tí àkòrí náà bá sonù tàbí tí a kò bá mọ̀ ọ́n, ó
-ń dín sí
-`"community"`, èyí tí ó jẹ́ àfojúsùn oní àṣẹ kéré jù. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) máa ń fọwọ́sí gbogbo ara náà. Àwọn àtòjọ méjèèjì
-máa ń lo `RadarReferralWithDisclosureSchema`, èyí tí ó ń fa àwọn pápá àṣà `officialUrl`,
-`userBenefit`, `projectBenefit`, àti `termsUrl` kún `RadarReferralSchema`. Olùṣàlàyé máa ń
-foju kọ́ pápá àṣà tí ó bàjẹ́, ó sì ń pa ìyókù àkọsílẹ̀ mọ́. URL ìtọ́kasí kọ̀ọ̀kan gbọ́dọ̀ lo
-HTTPS.
+Ara ko gbe aaye `tier`. Akọsori esi `x-omniroute-feed-tier` jẹ orisun fun ipele iṣẹ (`referralsSync.ts::syncRadarReferrals`); akọsori absent/unrecognized degrades si `"community"`, arosinu ti o kere ju. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) jẹri gbogbo ara. Awọn atokọ mejeeji lo `RadarReferralWithDisclosureSchema`, eyiti o gbooro `RadarReferralSchema` pẹlu aṣayan `officialUrl`, `userBenefit`, `projectBenefit`, ati awọn aaye `termsUrl`. Atọka foju kọ aaye iyan aiṣedeede ati tọju iyoku titẹsi naa. Itọkasi kọọkan URL gbọdọ lo HTTPS.
 
-Pápá `referrals` tí OLD catalog-embedded wà lórí `RadarFeedSchema` (`feedSchema.ts`) ni a
-fi sílẹ̀ fún ìbámu sẹ́yìn pẹ̀lú àwọn catalog feed tí a ti fipamọ́ tẹ́lẹ̀, ṣùgbọ́n
-`getRadarReferrals()` kò tún ka a mọ́ — wo [Accessor](#accessor) ní ìsàlẹ̀.
+Aaye OLD katalogi ifibọ `referrals` lori `RadarFeedSchema` (`feedSchema.ts`) ti wa ni ipamọ fun sẹhin-compat pẹlu awọn kikọ sii katalogi ti a ti fipamọ tẹlẹ, ṣugbọn `getRadarReferrals()` ko tun ka rẹ — wo [Accessor](#accessor) ni isalẹ.
 
-### Ṣíṣiṣẹ́pọ̀
+### Amuṣiṣẹpọ
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) ni modulu KÌKAN tí ó ń kan nẹ́tíwọ̀ọ̀kì
-fún àwọn ìtọ́kasí, ó sì ń tẹ̀lé àdéhùn `syncRadar()` gan-an: àsíá bá wa ní pipa →
-`disabled`; ìfọwọ́sí-ẹni bá jẹ́ irọ́ → `opt_out`; ó ń gba
-`${RADAR_FEED_URL}/v1/referrals/latest` (àwọn àyípadà fork `RADAR_FEED_URL`/
-`RADAR_FEED_PUBKEY` kan náà pẹ̀lú catalog), ó ń jẹ́rìí ìbuwọlu Ed25519 lórí àwọn báìtì ìdáhùn
-gangan (`verifyFeedBytes`), ó ń fọwọ́sí rẹ̀ lòdì sí `RadarReferralsFeedSchema`, ó sì ń fi pamọ́ sínú
-tábìlì `radar_referrals_cache`
-(migration `142_radar_referrals_cache.sql`) — tábìlì tí ó yàtọ̀ pátápátá sí
-`radar_feed_cache` ti catalog. Ààlà ìdáhùn 10 MB àti ilẹ̀ `generatedAt` máa ń kọ́ ifunni
-tí ń bọ̀ tí ó bá ti dàgbà ju èyí tí a fipamọ́ lọ, láti dáàbò bo lòdì sí àtúnṣe ohun àfọwọ́kọ
-àgbà tí a ti fọwọ́ sí. Àkókò tí ó dọ́gba ni a gbà: olupèsè mọ̀ọ́mọ̀ fún community àti àwọn
-àyípadà ìtọ́kasí tó wà lórí ayé ní `generatedAt` ìpinnu kan náà, nítorí náà payload tí a
-fọwọ́ sí àti ipele tí a ń pèsè lè yí padà láìsí àyípadà nínú àkójọpọ̀ ọna ìtọ́kasí. Kò gbọ́dọ̀
-jabọ́ aṣìṣe rí — ó máa ń da ohun status padà ní gbogbo ìgbà; àwọn aṣìṣe kò gbọ́dọ̀ ní
-stack trace nínú `reason`.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) n ṣakoso awọn ibeere nẹtiwọki fun awọn itọkasi. O da `disabled` pada nigbati asia ba wa ni pipa ati `opt_out` nigbati amuṣiṣẹpọ ba wa ni pipa. O ṣe igbasilẹ `${RADAR_FEED_URL}/v1/referrals/latest` ni lilo `RADAR_FEED_URL` kanna ati `RADAR_FEED_PUBKEY` orita dopin bi katalogi naa. Awọn ifunni awọn itọkasi wa ni sisi laisi iwe-iwọle Radar kan. Onibara ṣe idaniloju ibuwọlu Ed25519 lori awọn baiti esi gangan (`verifyFeedBytes`), jẹri kikọ sii lodi si `RadarReferralsFeedSchema`, o si fi pamọ sinu tabili `radar_referrals_cache` (migration `142_radar_referrals_cache.sql`), yato si `radar_feed_cache`. Fila idahun 10 MB kan ati ilẹ `generatedAt` kan kọ kikọ sii ti nwọle ti o dagba ju eyiti a fipamọ lọ, ni aabo lodi si atunwi ti ohun-ọṣọ ti o dagba ti o fowo si. A gba aami akoko dogba: agbalejo osise ṣe atẹjade faili itọkasi kan fun atẹjade, yoo ṣiṣẹ pẹlu ipele `community` ati titẹ pẹlu `generatedAt` ti ikede yẹn, nitorinaa mimu atẹjade kanna pada lẹẹkansii akoko kanna. Maṣe ju — nigbagbogbo da ohun ipo pada; awọn aṣiṣe ko gbe itọpa akopọ ni `reason`.
 
-Àwọn ohun tí ń fa ìmúgbóná cache ìtọ́kasí jẹ́ méjì, wọ́n sì dáàbò bo ara wọn kúrò nínú
-ìgbà 24 wákàtí ti catalog:
+Awọn okunfa meji jẹ ki kaṣe awọn itọkasi gbona, mejeeji ni ominira ti katalogi ti ara 24h cadence:
 
-- **Ṣíṣiṣẹ́pọ̀ nígbà kíkà** — lẹ́yìn ìfọwọ́sí-ẹni, `GET /api/radar/referrals` máa ń pe
-  `syncRadarReferrals()` ní tààrà nígbà tí cache bá sọnù tàbí tí ó bá ti di àgbà tó
-  `REFERRALS_STALE_MS` (wákàtí 6,
-  `shouldSyncReferralsOnRead()`), kí ó tó pèsè ìdáhùn. Èyí ló ń jẹ́ kí àwọn ọna ìtọ́kasí
-  tó wa titi di “ó máa ń wà lójú-ọjọ́” fún ìkókọ dashboard tó tẹ̀lé gan-an, láìní láti
-  dúró de aago abẹ́lẹ̀ kankan.
-- **Ìṣọ̀pọ̀ ẹgbẹ́ scheduler** — `radarSchedulerTick()` (`scheduler.ts`) máa ń ṣe àyẹ̀wò
-  àgbà-ọjọ́ àwọn ìtọ́kasí lọ́tọ̀ lórí ìkọ́lu wákàtí kan náà tí a ń lò fún catalog, ó sì máa ń pe
-  `syncRadarReferrals()` nígbà tí ó bá yẹ. Èyí máa ń ṣiṣẹ́ láìka bóyá catalog fúnra rẹ̀ yẹ
-  ní ìkọ́lu yẹn, kò sì yí irisi `RadarTickResult` padà (ipa ẹgbẹ́ tí ó dá lórí ìgbìyànjú
-  nìkan, tí a sì ń pa mọ́ nígbà aṣìṣe).
+- **Amuṣiṣẹpọ-lori-kika** — lẹhin ijade-inu, `GET /api/radar/referrals` n pe `syncRadarReferrals()` inline nigbakugba ti kaṣe sonu tabi o kere ju `REFERRALS_STALE_MS` atijọ (6h, `shouldSyncReferralsOnRead()`), ṣaaju ṣiṣe esi. Eyi ni ohun ti o jẹ ki awọn ọna asopọ ti o wa titi “nigbagbogbo lọwọlọwọ” fun fifuye dasibodu ti o tẹle, laisi iduro lori aago eyikeyi lẹhin.
+- **Scheduler ẹgbẹ-ìsiṣẹpọ** — `radarSchedulerTick()` (`scheduler.ts`) ni ominira ṣe iṣiro awọn ifọkansi iduro lori ami wakati wakati kanna ti a lo fun katalogi, pipe `syncRadarReferrals()` nigbati o yẹ. Eyi n ṣiṣẹ laibikita boya katalogi funrararẹ jẹ nitori ami yẹn, ati pe ko kan apẹrẹ `RadarTickResult`(ipa-ipa ti o dara julọ nikan, gbe lori aṣiṣe).
 
-### Olùpèsè
+### Ẹya ara ẹrọ
 
-`src/lib/radar/index.ts` ń gbé àwọn olùpèsè kíkà-nìkan méjì jáde. Wọ́n máa ń da àbájáde òfo
-padà nígbà tí àsíá bá wà ní pipa, ìṣọ̀pọ̀ kò bá ní ìfohùnṣọ̀kan, tàbí tí cache bá sọnù tàbí
-tí ó bàjẹ́.
+`src/lib/radar/index.ts` okeere meji ka-nikan awọn ẹya ẹrọ. Wọn da awọn abajade ofo pada nigbati asia ba wa ni pipa, amuṣiṣẹpọ ko ni ifọkansi, tabi kaṣe sonu tabi ko wulo.
 
-- `getRadarReferrals()` máa ń ka àwọn ọna ìtọ́kasí tó wa titi àti àwọn campaign láti inú
-  `radar_referrals_cache`, ó sì máa ń fọwọ́sí wọn pẹ̀lú `RadarReferralsFeedSchema`.
-  `filterLiveCampaigns()` máa ń pa àwọn campaign tí kò ní ọjọ́ ìparí mọ́ àti àwọn tí
-  `validUntil` wọn wà ní ọjọ́ iwájú. Campaign máa ń kúrò nínú ìdáhùn ní àkókò ìparí rẹ̀.
-- `getDefaultReferralFor(provider)` → ìtọ́kasí `fixed` tí ó ní `isDefault: true` fún
-  provider náà, tàbí `null`. Ó ń wo `fixed` nìkan — a kì í lo campaign rí gẹ́gẹ́ bí ọna
-  ìtọ́kasí “àìyípadà” provider kan.
+- `getRadarReferrals()` ka awọn ọna asopọ ti o wa titi ati awọn ipolongo lati `radar_referrals_cache` ati pe o fọwọsi wọn pẹlu `RadarReferralsFeedSchema`. `filterLiveCampaigns()` tọju awọn ipolongo laisi ọjọ ipari ati awọn ti `validUntil` wa ni ọjọ iwaju. Ipolongo kan ṣubu lati idahun ni akoko ipari rẹ.
+- `getDefaultReferralFor(provider)` → itọkasi `fixed` pẹlu `isDefault: true` fun olupese naa, tabi `null`. Nikan wo `fixed` — ipolongo kan ko ni lo bi ọna asopọ “aiyipada” olupese kan.
 
-Òfin gangan fún “ìtọ́kasí wo ni àìyípadà fún provider kan” wà nínú
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`), iṣẹ́ kékeré mímọ́ kan tí kò ní
-**DB import** — ó bójú mu láti wọlé sí i nínú abala `"use client"`. `getRadarReferrals`/
-`getDefaultReferralFor` (nínú `index.ts`) máa ń fa `@/lib/db/radar` wọlé, nítorí náà wọ́n
-gbọ́dọ̀ dúró ní ẹgbẹ́ server-nìkan; dashboard providers máa ń gbe `referrals.ts` wọlé
-taara dípò `index.ts` (wo ìsàlẹ̀) láti yàgò fún fífi `better-sqlite3` sínú browser bundle.
+Itọkasi gangan "eyi ti itọkasi jẹ aiyipada fun olupese" ofin ngbe ni `findDefaultReferral()` (`src/lib/radar/referrals.ts`), iṣẹ mimọ kekere kan pẹlu** ko DB gbe wọle** — o jẹ ailewu lati gbe wọle sinu paati `"use client"` kan. `getRadarReferrals`/ `getDefaultReferralFor` (ni `index.ts`) fa ni `@/lib/db/radar` ati nitorina duro olupin-nikan; Dasibodu olupese n gbe `referrals.ts` wọle taara dipo `index.ts` (wo isalẹ) lati yago fun sisọ `better-sqlite3` sinu ẹrọ aṣawakiri.
 
 ### `GET /api/radar/referrals`
 
-Ó ń tẹ̀lé àṣẹ ẹnubodè kan náà gan-an bí gbogbo ọ̀nà Radar mìíràn: `RADAR_ENABLED` bá wà ní
-pipa →
-`404` (a máa ń ṣàyẹ̀wò èyí kọ́kọ́, inertia báìtì-dé-báìtì); ẹni tí kò wọlé → `401`; bí bẹ́ẹ̀
-kọ́, ó máa ń fa ìṣọ̀pọ̀ nígbà kíkà (wo lókè) nígbà tí cache bá ti dàgbà, lẹ́yìn náà `200`
-pẹ̀lú
-`{ fixed, campaigns, tier }` — `tier` máa ń wá taara láti inú àkọsílẹ̀ cache (èyí tí ó lè
-ti ṣẹ̀ṣẹ̀ tún yọ̀), ó sì jẹ́ fún ìmọ̀ nìkan. Kò máa ń ṣe proxy sí olupèsè feed tààrà rí —
-orísun route fúnra rẹ̀ kò ní ìpè `fetch(` kankan;
-nẹ́tíwọ̀ọ̀kì máa ń ṣẹlẹ̀ nínú `syncRadarReferrals()` nìkan, gẹ́gẹ́ bí ìlànà cache-agbegbe-nìkan
-ti `/api/radar/catalog`.
+Tẹle aṣẹ ẹnu-ọna gangan bi gbogbo ipa ọna Radar miiran: `RADAR_ENABLED` pa → `404` (ṣayẹwo akọkọ, baiti-aami inertia); aijẹri → `401`; bibẹẹkọ nfa imuṣiṣẹpọ-lori-ka (wo loke) nigbati o ba duro, lẹhinna `200` pẹlu `{ fixed, campaigns, tier }` — `tier` wa taara lati ori ila kaṣe (o ṣee ṣe-itura) ati pe o jẹ alaye lasan. Maṣe ṣe aṣoju olupin ifunni taara — orisun ti ipa ọna ko ni ipe `fetch(` ; Nẹtiwọọki nikan n ṣẹlẹ laarin `syncRadarReferrals()`, ilana agbegbe-cache-nikan bi `/api/radar/catalog`.
 
-### UI Dashboard — taabu “Kirẹditi ọfẹ” lórí `/dashboard/radar`
+### Dashboard UI — "Awọn kirẹditi ọfẹ" taabu lori `/dashboard/radar`
 
-Ó tún ń lo ojú-ìwé Radar tó wà tẹ́lẹ̀ (`src/app/(dashboard)/dashboard/radar/page.tsx`) gẹ́gẹ́
-bí taabu kejì dípò route tuntun — èyí dín ojú-ọ̀nà routing/i18n kù fún àfidámọ́ tí ó jẹ́
-àyípadà lórí data tí ojú-ìwé náà ti ń gba tẹ́lẹ̀. Lẹ́yìn tí a bá ti fọwọ́sí, ọ̀pá taabu máa ń
-fúnni ní **Catalog** (tábìlì tó wà tẹ́lẹ̀) àti **Kirẹditi ọfẹ**:
+Tun lo oju-iwe Radar ti o wa tẹlẹ (`src/app/(dashboard)/dashboard/radar/page.tsx`) bi taabu keji dipo ipa ọna tuntun — kere si dada routing/i18n fun ẹya ti o jẹ iyatọ lori data ti oju-iwe ti n mu tẹlẹ. Ni kete ti o wọle, ọpa taabu nfunni** Katalogi** (tabili ti o wa tẹlẹ) ati** Awọn kirediti ọfẹ** :
 
-- Àwọn káàdì tí `requiredAction` wọn bẹ̀rẹ̀ pẹ̀lú `Referral link · Prefer no referral?` máa ń fi
-  **Ìjápọ̀ ìtọ́kasí** hàn lẹ́gbẹ̀ẹ́ **Forúkọsílẹ̀**, pẹ̀lú **Ojú-ìwé òṣìṣẹ́ (láìsí ìtọ́kasí)** lẹ́gbẹ̀ẹ́ rẹ̀.
-  Ìjápọ̀ òṣìṣẹ́ ni iṣẹ́ pàtàkì nígbà tí `userBenefit` kò bá sí tàbí tí ó bá jẹ́ `null`. Àwọn òfin
-  ètò ní ìjápọ̀ tiwọn nígbà tí ó bá wà.
-- Àwọn káàdì tí ìṣe wọn bá bẹ̀rẹ̀ pẹ̀lú `No referral ·` máa ń fi ìjápọ̀ òṣìṣẹ́ nìkan hàn. Àwọn
-  káàdì àtijọ́ máa ń fi àwọn ìtọ́ni tó wà tẹ́lẹ̀ àti ìjápọ̀ **Gba àwọn kírẹ́dì** hàn.
-- Àwọn ìpolongo máa ń fi ọjọ́ ìparí hàn nígbà tí ó bá wà. Àwọn ìjápọ̀ máa ń ṣí nínú taabu tuntun pẹ̀lú `noopener noreferrer`.
+- Awọn kaadi ti `requiredAction` bẹrẹ pẹlu `Referral link · Prefer no referral?` show** Ọna asopọ itọkasi** lẹgbẹẹ** forukọsilẹ** , pẹlu** Oju-iwe osise (ko si itọkasi)** lẹgbẹẹ rẹ. Ọna asopọ osise jẹ akọkọ nigbati `userBenefit` ko si tabi `null`. Awọn ofin eto ni ọna asopọ tiwọn nigbati o wa.
+- Awọn kaadi ti iṣẹ wọn bẹrẹ pẹlu `No referral ·` fihan ọna asopọ osise nikan. Legacy awọn kaadi fi wọn tẹlẹ ilana ati a** Awọn kirediti ẹtọ** ọna asopọ.
+- Awọn ipolongo fihan ọjọ ipari nigbati o wa. Awọn ọna asopọ ṣii ni taabu tuntun pẹlu `noopener noreferrer`.
 
-### Àkọsílẹ̀ olupese
+### Akọsori olupese
 
-Orúkọ olupese máa ń tọ́ka sí ojúlé wẹ́ẹ̀bù òṣìṣẹ́. Nígbà tí ìtọ́kasí bá wà,
-`ReferralDisclosure` máa ń fi **Ìjápọ̀ ìtọ́kasí** hàn lẹ́gbẹ̀ẹ́ **Forúkọsílẹ̀**. Ojú-ìwé òṣìṣẹ́
-ni ìṣe pàtàkì. Àwọn òfin ètò ní ìjápọ̀ tiwọn nígbà tí ó bá wà.
+Orukọ olupese naa ṣe asopọ si oju opo wẹẹbu osise. Nigbati itọkasi ba wa, `ReferralDisclosure` fihan** Ọna asopọ itọkasi** lẹgbẹẹ** forukọsilẹ** . Oju-iwe osise ni iṣe akọkọ. Awọn ofin eto ni ọna asopọ tiwọn nigbati o wa.
 
-`ProviderDetailPageClient` máa ń ka àtòjọ tí a ti ṣètò láti `GET /api/radar/referrals`.
-Àkọsílẹ̀ Radar máa ń pèsè àwọn ìjápọ̀ àkọsílẹ̀ nígbà tí irú rẹ̀ bá jẹ́ `fixo`, `isDefault` bá jẹ́ `true`,
-`referralDisclosureOf(requiredAction)` bá da `"referral"` padà, tí `officialUrl` sì bá wà.
-URL òṣìṣẹ́ rẹ̀ àti ìtọ́kasí rẹ̀ máa ń ṣáájú àwọn ìjápọ̀ kátálọ́gì.
+`ProviderDetailPageClient` ka atokọ ti o wa titi lati `GET /api/radar/referrals`. Akọsilẹ Radar n pese awọn ọna asopọ akọsori nigbati iru rẹ jẹ `fixo`, `isDefault` jẹ otitọ, `referralDisclosureOf(requiredAction)` da `"referral"` pada, ati `officialUrl` wa. URL osise rẹ ati itọkasi gba iṣaaju lori awọn ọna asopọ katalogi.
 
-Tí kò bá sí àkọsílẹ̀ Radar tó bá yẹ, `resolveProviderHeaderLinks()` máa ń lo
-`website` kátálọ́gì àti `referral` tí ó lè wà. Èyí bo Radar tí a pa, ìmúṣiṣẹ́pọ̀ láìsí ìfohùnṣọ̀kan,
-kásì òfo àti olupese tí kò ní ìtọ́kasí àìyípadà. Àwọn ìjápọ̀ onígbọwọ́ àtijọ́ máa ń lo URL kátálọ́gì.
+Ti ko ba si titẹsi Radar ti o yẹ, `resolveProviderHeaderLinks()` nlo `website` katalogi ati `referral` iyan. Eyi ni wiwa Reda alaabo, amuṣiṣẹpọ laisi aṣẹ, kaṣe ti o ṣofo ati olupese ti ko ni itọkasi aiyipada. Awọn ọna asopọ onigbowo Legacy lo URL katalogi.
 
-`ProviderSchema` máa ń fọwọ́sí pápá `referral` àṣàyàn lórí àwọn constant olupese:
+`ProviderSchema` fọwọsi aaye `referral` iyan lori awọn iduro ti olupese:
 
-- `url` ni URL HTTPS ìtọ́kasí.
-- `userBenefitKey` jẹ́ kọ́kọ́rọ́ nínú àwọn ìfiránṣẹ́ UI Gẹ̀ẹ́sì tàbí `null`.
-- `termsUrl` jẹ́ URL HTTPS tí a nílò fún àwọn òfin ètò.
+- `url` ni HTTPS referral URL.
+- `userBenefitKey` jẹ bọtini kan ninu awọn ifiranṣẹ UI Gẹẹsi tabi `null`.
+- `termsUrl` jẹ HTTPS URL ti a beere fun awọn ofin eto naa.
 
-## Bí a ṣe lè gbé feed sí olupin tirẹ
+---
 
-Fork kan tàbí ẹni tó gbé iṣẹ́ náà sí olupin tirẹ̀ tó fẹ́ ní ìṣàkóso kíkún lórí katalogi lè ṣiṣẹ́
-ìṣẹ́ feed tirẹ̀ láì fọwọ́kan kóòdù client:
+## Bii o ṣe le gba kikọ sii funrararẹ
 
-1. Pèsè endpoint `GET /v1/catalog/latest` tó ń dá ara JSON padà tí ó bá
-   `RadarFeedSchema` mu (`src/lib/radar/feedSchema.ts`) — `feed` ipele-oke:
-   `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, àti `totals`. Bọ̀wọ̀ fún `x-omniroute-radar-schema: 2`; server tó bá fẹ́
-   bá ìyípadà mu yẹ kí ó fi àwọn ìbéèrè tí kò ní i sílẹ̀ lọ sí artifact v1 tí a fọwọ́ sí
-   lọ́tọ̀.
-2. Fi bọtini Ed25519 kan àti méjì (key pair) fọwọ́ sí àwọn báaiti ìdáhùn gan-an, kí o sì
-   dá signature náà padà ní base64 nínú response header
-   `x-omniroute-feed-signature`.
-3. Ṣètò `RADAR_FEED_URL` sí URL base tuntun náà, àti `RADAR_FEED_PUBKEY` sí bọtini
-   gbogbogbò tó bá a mu (base64-DER SPKI tàbí PEM) — wo
-   [ìtọ́kasí àwọn oníyípadà ayíká](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Nígbà tí àwọn ojú-ìwé Radar bá ṣiṣẹ́, yan láti kópa nípasẹ̀
-   `POST /api/radar/settings` (`{ optIn: true }`).
+Orita tabi alalejo ara ẹni ti o fẹ iṣakoso ni kikun lori katalogi le ṣe atẹjade kikọ sii tiwọn laisi fọwọkan koodu alabara. Eyikeyi ogun aimi ti o ṣeto awọn akọle idahun fun ọna kan le ṣe iranṣẹ rẹ.
 
-Kò sí ìyípadà kóòdù míì tó nílò — `verifyFeedBytes()` máa ń gba ìyípadà náà
-láìsí ìṣe àfikún (`getFeedPublicKeys()` nínú `src/lib/radar/pinnedKeys.ts`), àti ìfiwéra
-ẹ̀dà, ìmúdájú schema, àti àwọn òfin àpapọ̀ máa ń ṣiṣẹ́ bákan náà fún feed tí a gbé sí
-olupin tirẹ̀.
+1. Kọ JSON katalogi ti o ni itẹlọrun `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) pẹlu `schemaVersion: 2`. Fun aworan tuntun kọọkan ni `version` ti o ga ju ti iṣaaju lọ. Wo [pakà Version](#version-floor).
+2. Wole awọn baiti faili gangan pẹlu bọtini bata Ed25519 kan. Sin faili ni `GET /v1/catalog/latest` pẹlu ibuwọlu base64 ninu akọsori esi `x-omniroute-feed-signature`. Ṣe atẹjade faili naa ati ibuwọlu rẹ papọ, nitori OmniRoute kọ ara ti ko baamu ibuwọlu rẹ. Ṣeto `x-omniroute-feed-tier` si `community` pẹlu. Laisi akọsori yẹn, OmniRoute nlo aaye `tier` ti ara ti o fowo si. OmniRoute firanṣẹ `x-omniroute-radar-schema: 2` pẹlu ibeere katalogi, ati pe agbalejo aimi le foju rẹ.
+3. Ṣeto `RADAR_FEED_URL` si ipilẹ tuntun URL ati `RADAR_FEED_PUBKEY` si bọtini ita gbangba ti o baamu (base64-DER SPKI tabi PEM) — wo [itọkasi env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Pẹlu awọn iboju Radar ṣiṣẹ, jade nipasẹ `POST /api/radar/settings` (`{ optIn: true }`).
 
-Àwọn ìjápọ̀ referral (wo [Àwọn ìjápọ̀ referral (awọn kirẹditi ọ̀fẹ́)](#referral-links-free-credits)
-lókè) jẹ́ artifact àtọ̀ọ̀tọ̀ tí kò pọ̀ndandan: fork kan tó ń pèsè `/v1/catalog/latest` nìkan
-ṣì ń ṣiṣẹ́ dáadáa — `syncRadarReferrals()` máa ń yí padà sí `{ status: "error" }` nígbà tí
-`/v1/referrals/latest` bá dá `404` padà, cache náà á sì kàn wà ní òfo, nítorí náà
-`GET /api/radar/referrals` ṣì máa ń dá `{ fixed: [], campaigns: [], tier: null }` padà
-dípò kí ó fa kí ìyókù ojú-ìwé náà kọ́. Tí o bá tún fẹ́ pèsè àwọn ìjápọ̀ referral, pèsè
-`GET /v1/referrals/latest` tó bá `RadarReferralsFeedSchema` mu
-(`src/lib/radar/referralsFeedSchema.ts`), kí o sì fi bọtini Ed25519 key pair kan náà
-tí a lò fún catalog feed náà fọwọ́ sí i.
+Ko si awọn iyipada koodu miiran ti o nilo — `verifyFeedBytes()` mu imukuro laifọwọyi (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), ati lafiwe ẹya, ijẹrisi ero, ati awọn ofin apapọ kan lo ni aami si kikọ sii ti a gbalejo.
 
-Àwọn ìgbéga máa ń lo artifact àṣàyàn `GET /v1/promotions/latest`. Pèsè irú data tí
-`parseRadarPromotionsFeed()` nínú `src/lib/radar/promotionsSchema.ts` gbà.
-Ṣètò response header `x-omniroute-feed-tier` sí `live`, kí o sì fi bọtini kan náà
-fọwọ́ sí àwọn báaiti náà gan-an.
+Awọn ọna asopọ ifọkasi (wo [Awọn ọna asopọ Ifiranṣẹ (awọn kirẹditi ọfẹ)](#referral-links-free-credits) loke) jẹ iyatọ, ohun elo yiyan: orita ti o nṣe iranṣẹ `/v1/catalog/latest` nikan tun ṣiṣẹ ni kikun — `syncRadarReferrals()` degrades si `{ status: "error" }` lori `404` lati `/v1/referrals/latest` ati pe kaṣe naa wa ni ṣofo, nitorinaa `GET /api/radar/referrals` ntọju pada `{ fixed: [], campaigns: [], tier: null }` dipo kiko iyoku oju-iwe naa. Lati tun funni ni awọn ọna asopọ itọkasi, sin `GET /v1/referrals/latest` itẹlọrun `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) ki o forukọsilẹ pẹlu bata bọtini Ed25519 kanna gẹgẹbi ifunni katalogi.
 
-Intel jẹ́ àṣàyàn ní ọ̀nà kan náà. Ẹni tó gbé iṣẹ́ náà sí olupin tirẹ̀ lè pèsè
-`GET /v1/intel/latest` ní lílo `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`)
-kí o sì fi bọtini Ed25519 tí a pín náà fọwọ́ sí àwọn báaiti náà gan-an. `404` láti ọ̀dọ̀
-endpoint yìí máa ń pa cache Intel agbègbè rẹ́ rẹ́.
+Awọn igbega lo iṣẹ-ọnà `GET /v1/promotions/latest` yiyan. Sin apẹrẹ ti a gba nipasẹ `parseRadarPromotionsFeed()` ni `src/lib/radar/promotionsSchema.ts`. Ṣeto akọsori esi `x-omniroute-feed-tier` si `live` ki o forukọsilẹ awọn baiti gangan pẹlu bọtini kanna.
+
+Intel jẹ iyan ni ọna kanna. Olugbala ara ẹni le sin `GET /v1/intel/latest` nipa lilo `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) ki o si fowo si awọn baiti gangan pẹlu bọtini Ed25519 pín. A `404` lati aaye ipari yii n pa kaṣe Intel agbegbe kuro.
 
 ---
 

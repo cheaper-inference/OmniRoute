@@ -1,1 +1,0 @@
-- **fix(responses):** when a Chat Completions upstream ends with `finish_reason: "error"` and no error object, emit one `/v1/responses` `response.failed` event with an error object and record the failure in the call log ([#22219](https://github.com/cheaper-inference/OmniRoute/pull/22219))

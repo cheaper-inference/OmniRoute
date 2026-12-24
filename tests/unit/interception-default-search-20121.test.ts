@@ -2,7 +2,8 @@
  * #20121 follow-up: the provider page's "Intercept web_search" switch showed off for GitHub
  * Copilot when no interception rule was stored, while the pipeline converts its built-in
  * web_search tool to the omniroute_web_search fallback on every route. The GET now reports
- * that default, and it has to agree with supportsNativeWebSearchFallbackBypass().
+ * that default, and it has to agree with supportsNativeWebSearchFallbackBypass(). The whole
+ * registry is compared in web-search-interception-default-matches-pipeline.test.ts.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -22,8 +23,10 @@ const core = await import("../../src/lib/db/core.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const { setInterceptionRules } = await import("../../src/lib/db/interceptionRules.ts");
 const route = await import("../../src/app/api/providers/[id]/interception-rules/route.ts");
-const { interceptsWebSearchByDefault, supportsNativeWebSearchFallbackBypass } =
+const { supportsNativeWebSearchFallbackBypass } =
   await import("../../open-sse/services/webSearchFallback.ts");
+const { resolveWebSearchInterceptionDefault } =
+  await import("../../open-sse/handlers/chatCore/webSearchDefault.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 async function getRules(provider: string): Promise<Record<string, unknown>> {
@@ -51,15 +54,19 @@ test.after(() => {
 test("GET reports web_search interception on by default for github and minimax", async () => {
   for (const provider of ["github", "minimax"]) {
     const body = await getRules(provider);
-    assert.deepEqual(body.defaults, { interceptSearch: true }, provider);
+    assert.deepEqual(body.defaults, { interceptSearch: "on" }, provider);
     assert.equal("interceptSearch" in body, false, `${provider}: no stored rule`);
   }
 });
 
-test("GET reports it off by default for providers with a native web_search path", async () => {
-  for (const provider of ["anthropic", "gemini", "codex"]) {
+test("GET reports the native web_search path of a provider, for all clients or for some", async () => {
+  for (const [provider, interceptSearch] of [
+    ["anthropic", "client"],
+    ["gemini", "off"],
+    ["codex", "client"],
+  ]) {
     const body = await getRules(provider);
-    assert.deepEqual(body.defaults, { interceptSearch: false }, provider);
+    assert.deepEqual(body.defaults, { interceptSearch }, provider);
   }
 });
 
@@ -68,7 +75,7 @@ test("a stored rule is returned as stored, next to the default", async () => {
   const body = await getRules("github");
   assert.equal(body.interceptSearch, false);
   assert.equal(body.interceptFetch, true);
-  assert.deepEqual(body.defaults, { interceptSearch: true });
+  assert.deepEqual(body.defaults, { interceptSearch: "on" });
 });
 
 test("the default agrees with the pipeline's native-bypass decision", () => {
@@ -78,7 +85,7 @@ test("the default agrees with the pipeline's native-bypass decision", () => {
     { sourceFormat: FORMATS.OPENAI, targetFormat: FORMATS.OPENAI },
   ];
   for (const provider of ["github", "minimax"]) {
-    assert.equal(interceptsWebSearchByDefault(provider), true, provider);
+    assert.equal(resolveWebSearchInterceptionDefault(provider), "on", provider);
     for (const formats of routes) {
       assert.equal(
         supportsNativeWebSearchFallbackBypass({
@@ -91,7 +98,7 @@ test("the default agrees with the pipeline's native-bypass decision", () => {
       );
     }
   }
-  assert.equal(interceptsWebSearchByDefault("anthropic"), false);
+  assert.equal(resolveWebSearchInterceptionDefault("anthropic"), "client");
   assert.equal(
     supportsNativeWebSearchFallbackBypass({
       provider: "anthropic",
@@ -101,6 +108,14 @@ test("the default agrees with the pipeline's native-bypass decision", () => {
     }),
     true
   );
-  assert.equal(interceptsWebSearchByDefault(null), false);
-  assert.equal(interceptsWebSearchByDefault(undefined), false);
+  assert.equal(
+    supportsNativeWebSearchFallbackBypass({
+      provider: "anthropic",
+      nativeCodexPassthrough: false,
+      sourceFormat: FORMATS.OPENAI,
+      targetFormat: FORMATS.CLAUDE,
+    }),
+    false
+  );
+  assert.equal(resolveWebSearchInterceptionDefault("gemini"), "off");
 });

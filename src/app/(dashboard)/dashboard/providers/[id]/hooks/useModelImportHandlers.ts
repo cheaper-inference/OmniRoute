@@ -25,7 +25,9 @@ import { providerText, type ProviderMessageTranslator } from "../providerPageHel
 import {
   classifyModelImport,
   classifyModelSync,
+  extractPrefixOnlyModelIds,
   phaseOfModelSync,
+  planBareAliases,
   resolveNoNewModelsPhase,
 } from "./modelImportWarning";
 
@@ -270,6 +272,7 @@ export function useModelImportHandlers({
         ],
       }));
 
+      const prefixOnly = extractPrefixOnlyModelIds(data);
       let importedCount = 0;
       const failures: string[] = [];
       for (let i = 0; i < newModels.length; i++) {
@@ -340,7 +343,7 @@ export function useModelImportHandlers({
           }));
           continue;
         }
-        if (!modelAliases[baseAlias]) {
+        if (!modelAliases[baseAlias] && !prefixOnly.has(modelId)) {
           await handleSetAlias(modelId, baseAlias, providerStorageAlias);
         }
         importedCount += 1;
@@ -471,14 +474,13 @@ export function useModelImportHandlers({
       const added = outcome.addedModelIds;
       const removed = outcome.kind === "synced" ? outcome.removedModelIds : [];
       // A model the import adds keeps its bare-id alias, as the per-model import did.
-      // Two added ids can share a last segment (`a/foo`, `b/foo`): the first one
-      // keeps the alias, and the import never overwrites one it just set.
-      const claimedAliases = new Set(Object.keys(modelAliases));
-      for (const modelId of added) {
-        const baseAlias = modelId.split("/").pop() || modelId;
-        if (claimedAliases.has(baseAlias)) continue;
-        claimedAliases.add(baseAlias);
-        await handleSetAlias(modelId, baseAlias, providerStorageAlias);
+      const bareAliases = planBareAliases(
+        added,
+        extractPrefixOnlyModelIds(data),
+        Object.keys(modelAliases)
+      );
+      for (const { modelId, alias } of bareAliases) {
+        await handleSetAlias(modelId, alias, providerStorageAlias);
       }
       await fetchAliases();
 

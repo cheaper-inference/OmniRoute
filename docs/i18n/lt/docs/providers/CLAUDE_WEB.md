@@ -6,187 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` siunčia OpenAI formato pokalbių užklausas per autentifikuotą `claude.ai`
-naršyklės sesiją. Vykdyklė normalizuoja pateiktą slapuką, nustato vieną autentifikuotą
-organizaciją, paruošia pokalbio būseną, pasirenka tiesioginį arba naršyklės transportą ir
-griežtai transformuoja iš pirminio šaltinio gautą SSE atsakymą. Orkestravimo logika yra
-`open-sse/executors/claude-web.ts:320`.
+`claude-web` siunčia OpenAI formato pokalbių užklausas per autentifikuotą `claude.ai` naršyklės seansą. Vykdytojas normalizuoja pateiktą slapuką, išsprendžia vieną autentifikuotą organizaciją, paruošia pokalbio būseną, pasirenka tiesioginį arba naršyklės transportavimą ir griežtai išverčia SSE atsakymą. Orkestravimas yra `open-sse/executors/claude-web.ts:320`.
 
-> **Pirmą kartą naudojate žiniatinklio slapukų teikėjus?**
+> **Naujas žiniatinklio slapukų teikėjas?**
 >
-> Prieš vadovaudamiesi šiuo konkrečiam teikėjui skirtu vadovu, perskaitykite **`docs/getting-started/WEB-COOKIE-GUIDE.md`**, kuriame aprašytas bendras sąrankos procesas, autentifikavimo rekomendacijos, apribojimai ir trikčių šalinimas.
+> Skaityti**`docs/getting-started/WEB-COOKIE-GUIDE.md`** apie bendrą sąrankos procesą, autentifikavimo nurodymus, apribojimus ir trikčių diagnostiką, prieš vadovaudamiesi šiuo konkretaus teikėjo vadovu.
 
 ### Modelių katalogas
 
-Šiuo metu teikėjų registras pateikia būtent šiuos septynis statinius modelių ID
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+Teikėjų registre pateikiami būtent šie keturi statiniai modeliai IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| Modelio ID                  | Rodomas pavadinimas              |
-| --------------------------- | -------------------------------- |
-| `claude-fable-5`            | Claude Fable 5 (žiniatinklis)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (žiniatinklis)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (žiniatinklis)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (žiniatinklis)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (žiniatinklis)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (žiniatinklis)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (žiniatinklis) |
+| Modelis ID               | Rodomas vardas                   |
+| ------------------------ | -------------------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (žiniatinklis) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (žiniatinklis)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (žiniatinklis)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (žiniatinklis)     |
 
-Dinaminis modelių aptikimas šiam teikėjui neįgyvendintas. Pirmiau pateiktas sąrašas yra
-vykdymo metu naudojamas katalogas.
+Bet kurio kito modelio ID atsisakoma su 400 prieš ką nors siunčiant į `claude.ai`.
 
-### Prisijungimo duomenys ir organizacijos nustatymas
+> **Išėjęs į pensiją modelis:** `claude-sonnet-4-6` nebesiūlo nemokamas claude.ai rinkiklis (2026-12-07 fiksuojant jis buvo įtrauktas į sąrašą ir pašalintas iki 2026-12-15), todėl jo nėra registre. Užklausos, prisegtos prie `cw/claude-sonnet-4-6`, dabar grąžina 400; vietoj to naudokite nurodytą modelį (numatytasis yra `claude-haiku-5-5` ).
 
-Pateikite visą `claude.ai` Cookie antraštę arba tik sesijos reikšmę. Atskiros reikšmės
-normalizuojamos į `sessionKey`; jei pateikiami kiti slapukai, jie išsaugomi. Vykdyklė priima
-slapuką per `cookie` arba `apiKey` ir iš ryšio duomenų nuskaito pasirenkamas `deviceId` bei
-`orgId` reikšmes
-(`open-sse/executors/claude-web.ts:72`).
+Dinaminis modelio atradimas neįdiegtas šiam teikėjui. Aukščiau pateiktas sąrašas yra vykdymo laiko katalogas.
 
-Jei `orgId` nėra, vykdyklė iškviečia `GET https://claude.ai/api/organizations` ir naudoja pirmą
-organizaciją, kurią grąžina autentifikuota Claude Web sesija
-(`open-sse/executors/claude-web.ts:141`). Jei negrąžinama jokia tinkama organizacija, vykdymas
-saugiai nutraukiamas; atmesta sesijos autorizacija pateikiama kaip 401, o Cloudflare iššūkis
-atskiriamas nuo autentifikavimo klaidos.
+> [!WARNING]
+> **Claude Web yra būdas nemokamai claude.ai vartotojams pasiekti Claude, o ne mokamų vartotojų būdas.** Labai tikėtina, kad ją naudojanti mokama paskyra bus visam laikui užblokuota dėl paslaugų teikimo sąlygų pažeidimo. Dėl šios priežasties šio teikėjo modelių sąraše yra tik modeliai, kuriuos gali naudoti nemokama paskyra, taip pat Opus 3, kurio Claude kodas nesiūlo.** Mokamiems vartotojams labai primygtinai rekomenduojama naudoti Claude kodą arba Anthropic API** , nebent jiems reikia „Opus 3“.
 
-### Pokalbių operacijos
+### Įgaliojimai ir organizacijos sprendimas
 
-Pasirenkamas aukščiausio lygio `claude_web` objektas yra griežtas. Nežinomi laukai atmetami. Jo
-priimami laukai apibrėžti `open-sse/executors/claude-web/session.ts:50`:
+Pateikite visą `claude.ai` slapuko antraštę arba tuščią seanso reikšmę. Grynosios reikšmės normalizuojamos į `sessionKey`; kiti slapukai išsaugomi, jei jie pateikiami. Vykdytojas priima slapuką per `cookie` arba `apiKey` ir nuskaito pasirenkamas `deviceId` ir `orgId` reikšmes iš ryšio duomenų (`open-sse/executors/claude-web.ts:72`).
 
-| Laukas                | Reikšmė                                                                     |
-| --------------------- | --------------------------------------------------------------------------- |
-| `operation`           | Numatytoji reikšmė – `completion`; pakartotiniam bandymui naudokite `retry` |
-| `conversation_id`     | Aiškiai nurodytas esamo pokalbio UUID                                       |
-| `parent_message_uuid` | Aiškiai nurodytas pirminio asistento pranešimo UUID                         |
-| `timezone`            | Tinkamas IANA laiko juostos pavadinimas                                     |
-| `locale`              | Struktūriškai tinkama lokalė                                                |
-| `tool_states`         | Pasirenkamas paskyros įrankių būsenų masyvas, ne daugiau kaip 128 įrašai    |
+Jei `orgId` nėra, vykdytojas iškviečia `GET https://claude.ai/api/organizations` ir naudoja pirmąją organizaciją, kurią grąžina autentifikuota Claude žiniatinklio sesija (`open-sse/executors/claude-web.ts:141`). Jis nepavyksta uždaryti, kai negrąžinama jokia tinkama organizacija, pranešama apie atmestą seanso įgaliojimą kaip 401 ir atskiria Cloudflare iššūkį nuo autentifikavimo gedimo.
 
-Paruoštose užklausose naudojamas vienas iš dviejų pirminio šaltinio galinių taškų
-(`open-sse/executors/claude-web.ts:203`):
+### Pokalbio operacijos
 
-- Nauja arba tęstinė sąveika siunčiama į
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- Pakartotinis bandymas siunčiamas į
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+Pasirenkamas aukščiausio lygio `claude_web` objektas yra griežtas. Nežinomi laukai atmetami. Jo priimti laukai yra apibrėžti `open-sse/executors/claude-web/session.ts:50`:
 
-Naujoje sąveikoje įtraukiamas `create_conversation_params`. Iš podėlio paimtoje arba aiškiai
-susietoje tęstinėje sąveikoje įtraukiamas `parent_message_uuid`, o
-`create_conversation_params` praleidžiamas. Pakartotiniam bandymui būtina ir pokalbio, ir
-pirminio pranešimo būsena, o raginimas nesiunčiamas
-(`open-sse/executors/claude-web/session.ts:254`). Nauji pokalbiai autentifikuotoje naudotojo
-sąsajoje atidaromi adresu `/new`; iš podėlio paimtos arba aiškiai susietos tęstinės sąveikos
-atveria tikslų pokalbio puslapį
-(`open-sse/executors/claude-web/session.ts:324`).
+| Laukas                | Reikšmė                                                                 |
+| --------------------- | ----------------------------------------------------------------------- |
+| `operation`           | `completion` pagal nutylėjimą; naudokite `retry` pakartotiniam posūkiui |
+| `conversation_id`     | Aiškus UUID esamam pokalbiui                                            |
+| `parent_message_uuid` | Aiškus UUID tėvų padėjėjo pranešimui                                    |
+| `timezone`            | Tinkamas IANA laiko juostos pavadinimas                                 |
+| `locale`              | Struktūriškai tinkama lokalė                                            |
+| `tool_states`         | Pasirenkamas paskyros įrankių būsenos masyvas, apribotas iki 128 įrašų  |
 
-Pokalbio būsena saugoma atminties podėlyje, kurio raktą sudaro SHA-256 paskyros sritis ir
-kanoninė kviečiančiosios šalies pokalbio išklotinė. Įrašai nustoja galioti po 30 minučių, o
-podėlyje gali būti ne daugiau kaip 5 000 įrašų
-(`open-sse/executors/claude-web/session.ts:12`). Būsena patvirtinama tik tada, kai griežtas
-srauto analizatorius aptinka `message_stop`; paleidus procesą iš naujo, ji prarandama. Jei
-podėlyje įrašo nėra, kelių pranešimų užklausa nuoseklizuojama į vieną atkūrimo raginimą,
-užuot tyliai atmetus ankstesnius pranešimus.
+Parengtose užklausose naudojamas vienas iš dviejų galutinių taškų (`open-sse/executors/claude-web.ts:203`):
 
-Lokalei ir laiko juostai taikoma tokia pirmenybės tvarka: užklausos `claude_web` reikšmė,
-ryšio reikšmė, vykdymo aplinkos reikšmė, tada `en-US` lokalei arba `UTC` laiko juostai
-(`open-sse/executors/claude-web/session.ts:218`).
+- Naujas arba tolesnis posūkis skelbiamas į `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
+- Bandymas iš naujo paskelbti `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
 
-### Įrankiai ir užklausų naudingieji duomenys
+Naujas posūkis apima `create_conversation_params`. Talpykloje saugomas arba aiškiai susietas tolesnis veiksmas apima `parent_message_uuid` ir praleidžia `create_conversation_params`. Bandant dar kartą reikia ir pokalbio, ir pirminio pranešimo būsenos, o raginimas nesiunčiamas (`open-sse/executors/claude-web/session.ts:254`). Nauji pokalbiai atidaro autentifikuotą UI adresu `/new`; talpykloje saugomi arba aiškiai susieti tolesni veiksmai atveria tikslų pokalbio puslapį (`open-sse/executors/claude-web/session.ts:324`).
 
-Tiesioginės užklausos transformuoja tik struktūriškai tinkamus OpenAI funkcijų įrankius,
-kuriuos pateikia kviečiančioji šalis. Išgalvotas statinis numatytųjų įrankių sąrašas
-nesukuriamas
-(`open-sse/executors/claude-web/payload.ts:102`).
+Pokalbio būsena yra atmintyje esanti talpykla, pažymėta SHA-256 paskyros apimtimi ir kanoniniu skambinančiojo nuorašu. Įrašų galiojimo laikas baigiasi po 30 minučių, o talpykla yra apribota iki 5000 įrašų (`open-sse/executors/claude-web/session.ts:12`). Būsena nustatoma tik po to, kai griežtas srauto analizatorius pastebi `message_stop`; procesas paleidžiamas iš naujo, išmeskite jį. Praleidus talpyklą, kelių pranešimų užklausa suskirstoma į vieną atkūrimo raginimą, o ne tyliai atmetami ankstesni pranešimai.
 
-Naršyklės užklausos vietoje to perima autentifikuotos naudotojo sąsajos užklausą ir išlaiko jos
-paskyros įrankius, įrankių būsenas bei suasmenintus stilius. Paruošto pokalbio, modelio,
-samprotavimo, raginimo ir pranešimo UUID laukai vis tiek pakeičia perimtos užklausos laukus
-(`open-sse/executors/claude-web/browserTransport.ts:175`). Naršyklės šablonų taikymo sritis
-nustatoma pagal paskyros, organizacijos, slapuko, lokalės ir laiko juostos maišos reikšmę, o
-patys šablonai nustoja galioti po 30 minučių
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`). Kai tiesioginėje užklausoje nėra
-kviečiančiosios šalies įrankių, ji gali pakartotinai naudoti tą konkrečiai sričiai skirtą
-šabloną; aiškiai pateikti kviečiančiosios šalies įrankiai turi pirmenybę
-(`open-sse/executors/claude-web/browserTransport.ts:214`).
+Lokalėje ir laiko juostoje naudojama ši pirmenybė: užklausa `claude_web` reikšmė, ryšio reikšmė, vykdymo trukmė, tada `en-US` lokalei arba `UTC` laiko juostai (`open-sse/executors/claude-web/session.ts:218`).
+
+### Įrankiai ir užklausa naudingos apkrovos
+
+Tiesioginės užklausos transformuoja tik struktūriškai galiojančius skambinančiojo pateiktus OpenAI funkcijos įrankius. Nėra sukurto statinio numatytųjų įrankių sąrašo (`open-sse/executors/claude-web/payload.ts:102`).
+
+Vietoj to, naršyklės užklausos užfiksuoja autentifikuotą UI užklausą ir išlaiko paskyros įrankius, įrankių būsenas ir suasmenintus stilius. Parengti pokalbio, modelio, samprotavimų, raginimo ir pranešimo UUID laukai vis tiek nepaiso užfiksuotos užklausos (`open-sse/executors/claude-web/browserTransport.ts:175`). Naršyklės šablonai priklauso nuo paskyros, organizacijos, slapuko, lokalės ir laiko juostos maišos ir nustoja galioti po 30 minučių (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Kai tiesioginėje užklausoje nėra skambinančiojo įrankių, ji gali pakartotinai naudoti tą aprėpties šabloną; aiškaus skambintojo įrankiai turi pirmenybę (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
 ### Transporto pasirinkimas
 
-Numatytasis kelias yra `sendClaudeWebDirect()`, kuris iškviečia `tlsFetchClaude()` naudodamas
-sukonfigūruotą Chrome 146 profilį ir pateiktą slapuką
-(`open-sse/services/claudeTlsClient.ts:23`). Jis nepaleidžia iššūkių sprendimo priemonės ir
-negeneruoja pakaitinio slapuko.
+Numatytasis kelias yra `sendClaudeWebDirect()`, kuris iškviečia `tlsFetchClaude()` su sukonfigūruotu Chrome 146 profiliu ir pateiktu slapuku (`open-sse/services/claudeTlsClient.ts:23`). Ji nepaleidžia sprendiklio ir negamina pakaitinio slapuko.
 
-Nustatykite `WEB_COOKIE_USE_BROWSER` į `1`, `true` arba `on`, kad paskyros aprėpties naršyklės
-adapteris taptų pagrindiniu transportu. Nustatykite `OMNIROUTE_BROWSER_POOL` į vieną iš tų pačių
-reikšmių, kad atpažinus Cloudflare 403 iššūkį būtų galima nuo tiesioginio transporto pereiti prie
-naršyklės adapterio (`open-sse/executors/claude-web.ts:195`). Kitos HTTP klaidos tokio perėjimo
-nesuaktyvina.
+Nustatykite `WEB_COOKIE_USE_BROWSER` į `1`, `true` arba `on` kad paskyros apimties naršyklės adapteris taptų pirminiu transportavimu. Nustatykite `OMNIROUTE_BROWSER_POOL` į vieną iš tų pačių reikšmių, kad atpažintas Cloudflare 403 iššūkis sugrįžtų nuo tiesioginio perkėlimo į naršyklės adapterį (`open-sse/executors/claude-web.ts:195`). Kiti HTTP gedimai nesuaktyvina to atsarginio režimo.
 
-Naršyklės adapteris saugo slapukus tame pačiame bendrinamame Playwright kontekste, naudoja pirmiau
-aprašytą aprėpties maišos raktą ir siunčia užbaigimo rezultatą iš to konteksto
-(`open-sse/executors/claude-web/browserTransport.ts:444`). Jis niekada neeksportuoja naršyklėje
-gauto slapuko į tiesioginį TLS klientą. Pakartotiniams naršyklės bandymams reikalingas nepasibaigusio
-galiojimo UI šablonas, susietas su tuo pačiu faktiniu Playwright kontekstu
-(`open-sse/executors/claude-web/browserTransport.ts:467`). Naršyklės atsakymai autentifikuotame
-puslapyje skaitomi palaipsniui, atsižvelgiama į užklausos atšaukimą, o pirminio šaltinio atsakymo
-turinys atšaukiamas iškart, kai jo dydis viršija 16 MiB
-(`open-sse/executors/claude-web/browserTransport.ts:259`).
+Naršyklės adapteris saugo slapukus tame pačiame sutelktame Playwright kontekste, naudoja anksčiau aprašytą taikymo srities maišos raktą ir siunčia užbaigimą iš to konteksto (`open-sse/executors/claude-web/browserTransport.ts:444`). Ji niekada neeksportuoja naršyklės išspręsto slapuko į tiesioginį TLS klientą. Naršyklės kartojimui reikalingas nepasibaigęs UI šablonas, susietas su tuo pačiu faktiniu Playwright kontekstu (`open-sse/executors/claude-web/browserTransport.ts:467`). Naršyklės atsako skaitymai paleidžiami laipsniškai autentifikuotame puslapyje, atšaukiama garbės užklausa ir atšaukiamas ankstesnis tekstas, kai tik jis viršija 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-Vykdyklė bendrinamai užklausų registravimo sistemai grąžina nuasmenintą audito projekciją:
-organizacijos, pokalbio ir pranešimų UUID, raginimo tekstas, įrankių apibrėžtys, slapukai ir
-įrenginių identifikatoriai neįtraukiami (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). Įvykus transporto išimtims taip pat grąžinama bendro
-pobūdžio ryšio klaida, o ne išmestas pranešimas.
+Vykdytojas grąžina redaguotą audito projekciją į bendrinamą užklausų registratorių: organizacija, pokalbis ir pranešimas UUIDs, raginimas tekstas, įrankių apibrėžimai, slapukai ir įrenginio identifikatoriai neįtraukiami (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Transporto išimtys taip pat pateikia bendrąją ryšio klaidą, o ne išmestą pranešimą.
 
-### SSE veikimas
+### SSE elgesys
 
-`createClaudeWebResponse()` apdoroja LF arba CRLF įrėminimą ir kelių eilučių `data:` laukus. Teksto
-deltas jis susieja su `content`, samprotavimo deltas – su `reasoning_content`, o žinomus metaduomenų
-įvykius – su atsakymo plėtiniu `claude_web`. Kiekvienas metaduomenų įvykis projektuojamas pagal
-atskirą jam leidžiamų laukų sąrašą (`open-sse/executors/claude-web/stream.ts:37`). Pokalbio,
-pirminio pranešimo, asistento pranešimo ir operacijos metaduomenys taip pat grąžinami
-`X-OmniRoute-Claude-Web-*` antraštėse (`open-sse/executors/claude-web/stream.ts:364`).
+`createClaudeWebResponse()` tvarko LF arba CRLF kadravimą ir kelių eilučių `data:` laukus. Jis susieja teksto deltus su `content`, mąstymo deltus į `reasoning_content` ir žinomus metaduomenų įvykius su `claude_web` atsako plėtiniu. Kiekvienas metaduomenų įvykis projektuojamas per savo lauko leidžiamųjų sąrašą (`open-sse/executors/claude-web/stream.ts:37`). Pokalbio, tėvų pranešimo, asistento pranešimo ir operacijos metaduomenys taip pat pateikiami `X-OmniRoute-Claude-Web-*` antraštėse (`open-sse/executors/claude-web/stream.ts:364`).
 
-Analizatorius saugiai nutraukia darbą aptikęs netinkamai suformuotą JSON, pirminio šaltinio `error`
-įvykius, nežinomus įvykių tipus, netinkamą eiliškumą, turinio blokų neatitikimus arba EOF prieš
-`message_stop`. Srautiniu režimu išvedamas vienas užbaigimo fragmentas ir vienas `[DONE]`; buferinė
-išvestis naudoja tą patį analizatorių. Analizatorius `message_stop` iškart laiko baigiamuoju įvykiu,
-atšaukia tolesnius pirminio šaltinio duomenis ir perduoda galutinio gavėjo atšaukimą pirminio
-šaltinio skaitytuvui (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). Neužbaigtoms SSE eilutėms ir sukauptiems įvykiams
-taikoma 1 MiB riba (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+Analizatorius nepavyksta uždaryti netinkamai suformuotų JSON, prieš srovę vykstančių `error` įvykių, nežinomų įvykių tipų, netinkamo išdėstymo, turinio blokų neatitikimų arba EOF prieš `message_stop`. Srautinio perdavimo išvestis skleidžia vieną apdailos gabalą ir vieną `[DONE]`; buferinė išvestis naudoja tą patį analizatorių. Analizatorius nedelsdamas traktuoja `message_stop` kaip terminalą, atšaukia paskutinius duomenis ir perduoda pasroviui skirtą atšaukimą į priešsrovės skaitytuvą (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Nenutrauktos SSE eilutės ir sukaupti įvykiai apribojami iki 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
 
 ### Failai
 
-| Failas                                                   | Paskirtis                                 |
-| -------------------------------------------------------- | ----------------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Statinis teikėjo modelių registras        |
-| `open-sse/executors/claude-web.ts`                       | Vykdyklės koordinavimas                   |
-| `open-sse/executors/claude-web/payload.ts`               | Naudingosios apkrovos ir įrankių keitimas |
-| `open-sse/executors/claude-web/session.ts`               | Eigos būsena ir transkripcijos podėlis    |
-| `open-sse/executors/claude-web/transport.ts`             | Tiesioginio transporto adapteris          |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Paskyros aprėpties naršyklės adapteris    |
-| `open-sse/executors/claude-web/stream.ts`                | Griežtas SSE vertimas                     |
-| `open-sse/services/claudeTlsClient.ts`                   | Savitasis TLS transportas                 |
-| `open-sse/services/browserPool.ts`                       | Bendrinami Playwright kontekstai          |
+| Failas                                                   | Tikslas                                          |
+| -------------------------------------------------------- | ------------------------------------------------ |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Statinis teikėjo modelių registras               |
+| `open-sse/executors/claude-web.ts`                       | Vykdytojo orkestruotė                            |
+| `open-sse/executors/claude-web/payload.ts`               | Naudingosios apkrovos ir įrankių transformavimas |
+| `open-sse/executors/claude-web/session.ts`               | Pasukite būseną ir nuorašo talpyklą              |
+| `open-sse/executors/claude-web/transport.ts`             | Tiesioginio transportavimo adapteris             |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Paskyros apimties naršyklės adapteris            |
+| `open-sse/executors/claude-web/stream.ts`                | Griežtas SSE vertimas                            |
+| `open-sse/services/claudeTlsClient.ts`                   | Vietinis TLS transportas                         |
+| `open-sse/services/browserPool.ts`                       | Sujungti Playwright kontekstai                   |
 
 ### Testavimas
 
-Paleiskite deterministinį Claude Web testų rinkinį be tikrų prisijungimo duomenų:
+Paleiskite deterministinį Claude žiniatinklio rinkinį be tikrų kredencialų:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-Nuo Playwright priklausantys atvejai faile `tests/unit/claude-web-auto-refresh.test.ts` yra aiškiai
-praleidžiami. Šiuo metu šioje saugykloje nėra apibrėžto Claude Web tiesioginio testavimo scenarijaus
-su prisijungimo duomenimis, todėl šie praleisti atvejai nėra veikimo vykdymo aplinkoje įrodymas.
+Nuo dramaturgo priklausomi atvejai `tests/unit/claude-web-auto-refresh.test.ts` yra aiškiai praleisti. Ši saugykla šiuo metu neapibrėžia kredencialų turinčio Claude žiniatinklio tiesioginio testavimo scenarijaus, todėl šie praleisti atvejai nėra laikomi įrodymais.
 
 ### Sąranka
 
-1. Paleiskite OmniRoute naudodami `npm run dev` arba įdiegtą sukompiliuotą versiją.
-2. Atidarykite Dashboard → Providers → Add Provider.
+1. Pradėkite OmniRoute su `npm run dev` arba įmontuotu įrenginiu.
+2. Atidaryti prietaisų skydelį → Providers → Pridėti teikėją.
 3. Pasirinkite Web Cookie kategoriją ir Claude Web.
-4. Įklijuokite visą Cookie antraštę, nukopijuotą iš autentifikuotos `claude.ai` užklausos.
+4. Įklijuokite visą slapuko antraštę, nukopijuotą iš autentifikuotos `claude.ai` užklausos.

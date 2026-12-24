@@ -8,7 +8,7 @@
 
 OmniRoute dil modellərinə (və operatorlara) fayl sistemi oxunuşlarından və HTTP sorğularından qum qutusunda kod icrasına və seçilmiş bazar bacarıqlarına qədər təkrar istifadə edilə bilən imkanları — təşkil etməyə imkan verən genişləndirilə bilən Bacarıqlar çərçivəsini ifşa edir.
 
-Bacarıq versiyalı, sxemlə müəyyən edilmiş iş vahididir. OmniRoute çıxış sorğularına alət tərifləri kimi bacarıqlar daxil edə, modeldən geri gələn alət zənglərinə müdaxilə edə, uyğun işləyicini işə sala və nəticəni modelə qaytara bilər ki, söhbət davam etsin. Model heç vaxt tətbiqi — yalnız alət interfeysini görmür.
+Bacarıq versiyalı, sxemlə müəyyən edilmiş iş vahididir. OmniRoute, xaricdən gələn sorğulara alət tərifləri kimi bacarıqlar yeridə, modeldən geri gələn alət zənglərini ələ keçirə, uyğun işləyicini işə sala və serverə məxsus alətlər dövrəsinin aktiv olduğu axınsız sorğularda nəticəni modelə qaytara bilər ki, söhbət davam etsin (bax: [Yayım və Serverə məxsus Alət Döngəsi](#streaming-and-the-server-owned-tool-loop) ). Model heç vaxt tətbiqi — yalnız alət interfeysini görmür.
 
 ---
 
@@ -34,43 +34,44 @@ Agent Bacarıqları kataloqu, generator, MCP alətləri və A2A bacarığı üç
 
 ---
 
-## Anlayışlar
+## Konsepsiyalar
 
 ### Bacarıq mənbələri
 
 Eyni reyestrdə üç bacarıq mənbəyi birlikdə mövcuddur:
 
-1. **Daxili bacarıqlar** (`src/lib/skills/builtins.ts`) — OmniRoute ilə birlikdə təqdim olunur. Ümumi istifadə hallarını əhatə edir:
-   - `file_read`, `file_write` — `<DATA_DIR>/skills/workspaces/<hashed-key>/` altında hər API açarı üçün ayrıca izolyasiya edilmiş iş sahəsi
-   - `http_request` — `guard: "public-only"` ilə `safeOutboundFetch` üzərindən gedən HTTP sorğuları
-   - `web_search` — keşləmə ilə dəyişdirilə bilən axtarış provayderi (`executeWebSearch`)
-   - `eval_code` — Docker-də izolyasiya edilmiş `node` və ya `python` icrası
-   - `execute_command` — Docker-də izolyasiya edilmiş shell əmrinin icrası
-   - `browser` — Playwright əsaslı ilkin struktur, standart olaraq deaktivdir (`builtin/browser.ts`)
-2. **SkillsMP** (OmniRoute Marketplace) — `https://skillsmp.com/api/v1/skills/search` ünvanından əldə edilir. Parametrlərdə `skillsmpApiKey` tələb olunur.
-3. **SkillsSH** (`skills.sh` icma kataloqu) — `https://skills.sh/api/search` ünvanından əldə edilir. Autentifikasiya tələb olunmur; SKILL.md məzmunu birbaşa GitHub raw-dan alınır.
+1. **Daxili bacarıqlar** (`src/lib/skills/builtins.ts`) — OmniRoute ilə göndərilir . Ümumi halları əhatə edin:
+   - `file_read`, `file_write` — `<DATA_DIR>/skills/workspaces/<hashed-key>/` altında hər API açarı üçün sandbox iş sahəsi
+   - `http_request` — gedən HTTP `safeOutboundFetch` vasitəsilə `guard: "public-only"` ilə
+   - `web_search` — əlavə edilə bilən axtarış provayderi keşləmə (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` və ya `python` icrası
+   - `execute_command` — Docker-sandboxed shell əmri
+2. **SkillsMP** ( OmniRoute Marketplace) — `https://skillsmp.com/api/v1/skills/search`-dən alındı. Parametrlərdə `skillsmpApiKey` tələb edir.
+3. **SkillsSH** (`skills.sh` icma kataloqu) — `https://skills.sh/api/search`-dən götürüldü. Doğrulama tələb olunmur; SKILL.md məzmunu GitHub xammalından götürüldü.
 
-Tək bir "aktiv provayder" idarəetmə panelinin hansı kataloqdan quraşdırma apardığını idarə edir (`src/lib/skills/providerSettings.ts`). Onu **Parametrlər → Yaddaş və Bacarıqlar** bölməsində dəyişdirin. Standart: `skillsmp`.
+Vahid "aktiv provayder" tablosunun hansı kataloqdan (`src/lib/skills/providerSettings.ts`) quraşdırılmasına nəzarət edir. Altına keçin** Parametrlər → Yaddaş və Bacarıqlar** . Defolt: `skillsmp`.
 
-### Bacarıq identikliyi
+### Bacarıq şəxsiyyəti
 
-Bacarıqlar yaddaşdaxili reyestrdə (`src/lib/skills/registry.ts`) `name@version` ilə açarlanır. Versiya semver formatında olmalıdır (`^\d+\.\d+\.\d+$`). `resolveVersion()` `^`, `~`, `>`, `>=`, `<`, `<=`, `==` və dəqiq uyğunluq məhdudiyyətlərini anlayır.
+Bacarıqlar yaddaşdaxili reyestrdə (`src/lib/skills/registry.ts`) `name@version` ilə qeyd olunur. Versiya semver (`^\d+\.\d+\.\d+$`) olmalıdır. `resolveVersion()` `^`, `~`, `>`, `>=`, `<`, `<=`, `==` və dəqiq uyğunluq məhdudiyyətlərini başa düşür.
 
 ### Bacarıq rejimi
 
-Hər bacarığın onun nə vaxt daxil ediləcəyini idarə edən iş vaxtı rejimi var:
+Hər bir bacarığın yeridildiyi vaxta nəzarət edən iş vaxtı rejimi var:
 
-| Rejim  | Davranış                                                                                                           |
-| ------ | ------------------------------------------------------------------------------------------------------------------ |
-| `on`   | Həmişə alət tərifi kimi daxil edilir                                                                               |
-| `off`  | Heç vaxt daxil edilmir və heç vaxt icra edilə bilməz                                                               |
-| `auto` | Daxil olan sorğuya əsasən qiymətləndirilir; yalnız xal ≥ `AUTO_MIN_SCORE` (standart olaraq 3) olduqda daxil edilir |
+| Rejim  | Davranış                                                                               |
+| ------ | -------------------------------------------------------------------------------------- |
+| `on`   | Həmişə alət tərifi kimi vurulur                                                        |
+| `off`  | Heç vaxt inyeksiya edilmir, heç vaxt icra edilə bilməz                                 |
+| `auto` | Daxil olan sorğuya qarşı bal; yalnız ≥ `AUTO_MIN_SCORE` bal olduqda vurulur (defolt 3) |
 
-`auto` marketplace-dən quraşdırılmış bacarıqlar üçün standart rejimdir. `enabled=true` və `mode="off"` birlikdə "qeydiyyata alınıb, lakin aktiv deyil" deməkdir — köhnə kod yollarının uyğunluğunu qorumaq üçün köhnə sütun vasitəsilə `enabled` dəyişdirildikdə `mode` da yenilənir (`src/app/api/skills/[id]/route.ts`).
+`auto` bazarda quraşdırılmış bacarıqlar üçün standartdır. `enabled=true` `mode` `mode="off"` birlikdə “qeydiyyatdan `enabled` `src/app/api/skills/[id]/route.ts` lakin qeyri-aktiv” deməkdir —
 
-### Status (icralar)
+Bacarıqlar yalnız OmniRoute axın etməyən sorğulara yeridilir, ona görə də rejimdən asılı olmayaraq `"stream": true` ilə sorğu normal olaraq heç birini almır. [Yayım və Serverə məxsus Alət Loopuna](#streaming-and-the-server-owned-tool-loop) baxın.
 
-Bacarıq icraları `skill_executions` cədvəlində aşağıdakı statuslarla izlənilir (`src/lib/skills/types.ts`):
+### Vəziyyət (edamlar)
+
+Bacarıqların icrası aşağıdakı statuslarla (`src/lib/skills/types.ts`) `skill_executions` cədvəlində izlənilir:
 
 ```ts
 enum SkillStatus {
@@ -82,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Reyestr keşi
+### Reyestr Keşi
 
-`SkillRegistry` 60 saniyəlik TTL keşinə malik singleton-dur (`registry.ts:14`). `loadFromDatabase()` idempotentdir və `pendingLoad` vasitəsilə eyni vaxtda edilən çağırışların təkrarlanmasını aradan qaldırır. İstənilən yazma əməliyyatı (`register`/`unregister`/`unregisterById`) keşi etibarsızlaşdırır. Versiyaları `getSkillVersions(name)` və `resolveVersion(name, constraint)` vasitəsilə axtarın.
+`SkillRegistry` 60 saniyəlik TTL keş (`registry.ts:14`) olan təktondur. `loadFromDatabase()` idempotentdir və `pendingLoad` vasitəsilə paralel zəngləri dedupes edir. İstənilən yazma (`register`/`unregister`/`unregisterById`) önbelleği etibarsız edir. `getSkillVersions(name)` və `resolveVersion(name, constraint)` vasitəsilə versiyaları axtarın.
 
-### Provayderdən asılı daxiletmə
+### Provayderdən xəbərdar olan inyeksiya
 
-`src/lib/skills/injection.ts` daxilindəki `injectSkills()` qeydiyyata alınmış bacarıqları provayderə xas alət təriflərinə çevirən giriş nöqtəsidir:
+`src/lib/skills/injection.ts` -də `injectSkills()` qeydiyyatdan keçmiş bacarıqları provayder üçün xüsusi alət təriflərinə çevirən giriş nöqtəsidir:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Alət adı `name@version` kimi kodlaşdırılır ki, model onu geri çağırdıqda emalçı düzgün versiyanı seçə bilsin.
+Alətin adı `name@version` kimi kodlaşdırılıb ki, model onu geri çağırdıqda işləyici düzgün versiyanı seçə bilsin.
 
-### AUTO Qiymətləndirilməsi
+### AUTO Qiymətləndirmə
 
-`mode="auto"` olduqda, hər bir namizəd bacarıq sorğu kontekstinə əsasən qiymətləndirilir (`injection.ts` faylındakı `scoreAutoSkill()`):
+`mode="auto"` olduqda, hər bir namizəd bacarığı sorğu kontekstinə qarşı qiymətləndirilir (`scoreAutoSkill()` -də `injection.ts`):
 
-| Siqnal                                                 | Xallar        |
-| ------------------------------------------------------ | ------------- |
-| Bacarıq adı kontekstdə olduğu kimi görünür             | +6            |
-| Hər ad tokeni kontekst tokeninə uyğun gəlir            | +2            |
-| Hər teq alt sətri kontekstlə uyğun gəlir               | +3            |
-| Hər təsvir tokeni kontekstlə uyğun gəlir               | +1            |
-| Arxa plan səbəbi ad tokeninə uyğun gəlir               | Hər tokenə +2 |
-| Arxa plan səbəbi teqə uyğun gəlir                      | Hər tokenə +2 |
-| Teqlərdəki provayder ipucu sorğu provayderinə uyğundur | +2 / −2       |
+| Siqnal                                                      | Xallar         |
+| ----------------------------------------------------------- | -------------- |
+| Bacarıq adı kontekstdə hərfi görünür                        | +6             |
+| Hər bir ad işarəsi kontekst işarəsinə uyğun gəlir           | +2             |
+| Hər bir teq alt sətri kontekstlə uyğun gəlir                | +3             |
+| Hər bir təsvir nişanı kontekstlə uyğun gəlir                | +1             |
+| Fon səbəbi ad işarəsinə uyğun gəlir                         | token üçün + 2 |
+| Arxa fon səbəbi etiketə uyğun gəlir                         | token üçün + 2 |
+| Teqlərdəki provayder işarəsi sorğu provayderinə uyğun gəlir | +2 / −2        |
 
-`score >= AUTO_MIN_SCORE = 3` olan ən yaxşı `AUTO_MAX_SKILLS = 5` bacarıq daxil edilir. Bərabərliklər əvvəlcə `installCount` (azalan sıra ilə), sonra isə əlifba sırası ilə ada əsasən həll edilir (`injection.ts:225-235`).
+`score >= AUTO_MIN_SCORE = 3` ilə ən yaxşı `AUTO_MAX_SKILLS = 5` bacarıqları tətbiq olunur. Əlaqələr `installCount` (az), sonra əlifba adı (`injection.ts:225-235`) ilə kəsilir.
 
-### Alət Çağırışlarının Tutulması
+### Alət Zənginin Tutulması
 
-`src/lib/skills/interception.ts` faylındakı `handleToolCallExecution()` yuxarı axın alət çağırışı olan cavab qaytardıqdan sonra çat emalçısı tərəfindən çağırılır:
+`handleToolCallExecution()` -də `src/lib/skills/interception.ts` yuxarı axın alət çağırış cavabını qaytardıqdan sonra söhbət idarəçisi tərəfindən işə salınır:
 
-1. `extractToolCalls()` provayderə xas strukturları oxuyur (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Daxili alət aliasları (məsələn, `omniroute_web_search` → `web_search`) əvvəlcə həll edilir. Daxili emalçılar birbaşa işlədilir.
-3. Qalan hər şey `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` vasitəsilə yönləndirilir.
-4. Nəticələr müvafiq qaydada cavaba əlavə edilir — `tool_results`, `function_call_output` elementləri və ya Anthropic `tool_result` blokları.
+1. `extractToolCalls()` provayderə məxsus formaları oxuyur (OpenAI `tool_calls` / Cavablar `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Daxili alət ləqəbləri (məsələn `omniroute_web_search` → `web_search`) əvvəlcə həll edilir. Quraşdırılmış işləyicilər inline işləyir.
+3. Başqa hər şey `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` vasitəsilə gedir.
+4. Nəticələr cavaba əlavə olunur: Çat Tamamlamalarında `tool_results` massivi, Cavablardakı `function_call_output` elementləri API və Anthropic Mesajlarında sadə köməkçi mətn blokları, çünki Anthropic yalnız istifadəçi mesajlarında `tool_result` bloklarını qəbul edir. İstisna `server_tool_use` + `web_search_tool_result` cütlüyünə çevrilən `omniroute_web_search` dir.
 
-İcra kontekstindəki `customSkillExecutionEnabled` yalnız daxili tutmaya icazə vermək üçün `false` olaraq təyin edilə bilər (istifadəçi tərəfindən müəyyən edilmiş emalçıları açıq şəkildə deaktiv edən sorğu yollarında istifadə olunur).
+icra kontekstində `customSkillExecutionEnabled` yalnız daxili ələ keçirməyə icazə vermək üçün `false` olaraq təyin edilə bilər (istifadəçi tərəfindən müəyyən edilmiş işləyiciləri açıq şəkildə söndürən sorğu yolları tərəfindən istifadə olunur).
+
+### Axın və Serverə məxsus Alət Döngəsi
+
+Bacarıqlar və daxili yaddaş alətləri yalnız OmniRoute axınsız (`open-sse/handlers/chatCore/memorySkillsInjection.ts`) işlədiyi sorğulara daxil edilir. OmniRoute alət çağırışlarını yalnız yayımlanmayan yolda kəsir və axın müştərisi öz alətlərini özü işlədir, beləliklə, `"stream": true` ilə sorğu heç bir inyeksiya edilmiş alət əldə etmir və heç vaxt bəyan etmədiyi alətə verilmir. İstisna axın Cavabları API müştərisi və ya Cursor yönləndirilmiş Claude klientidir ki, `web_search` alətini OmniRoute öz ehtiyatı ilə əvəz etdiyini bəyan edir: OmniRoute axınsız sorğunu həyata keçirir və yekun cavabı SSE (`open-sse/handlers/chatCore.ts`) kimi təkrarlayır, ona görə də o, aşağıdakı yayımlanmayan qaydalara əməl edir. Bacarıqlara və ya yaddaşa ehtiyacı olan axın agenti `omniroute_skills_*` alətləri (bax: [MCP Tools](#mcp-tools) ) və `omniroute_memory_*` alətləri ilə əvəzinə onları MCP üzərindən çağıra bilər.
+
+Streaming olmayan sorğuda, model inyeksiya edilmiş bacarığı çağırdıqdan sonra baş verənlər defolt olaraq deaktiv olan `SERVER_OWNED_TOOL_LOOP_ENABLED` funksiya bayrağından ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ) asılıdır:
+
+- **Bayraq deaktivdir (defolt).** OmniRoute bacarığı işlədir və [Alət Zənginin Müdaxiləsində](#tool-call-interception) təsvir olunduğu kimi nəticəni cavaba əlavə edir, lakin o, modeli yenidən çağırmır, buna görə də model heç vaxt nəticəni görmür. Chat Completions-da cavab hələ də modelin alət çağırışı (`finish_reason: "tool_calls"`) ilə başa çatır və çıxışı `tool_results`-də daşıyır. Davam etmək üçün müştəri nəticəni özü geri göndərməlidir.
+- **Bayraq.** Söhbət Tamamlamaları (`/v1/chat/completions`) və Anthropic Mesajları (`/v1/messages`) üçün OmniRoute bacarıq nəticələrini yenidən modelə göndərir və modelin növbəti cavabını (`src/lib/skills/serverOwnedToolLoop.ts`) qaytarır. 120 saniyəlik büdcə (`LOOP_BUDGET_MS`) daxilində ən çox 3 təqib zəngi (`MAX_FOLLOW_UPS`) edir. Döngü erkən dayanır və cavab model müştərinin elan etdiyi aləti də çağırdıqda, alət çıxışı öz ölçü limitinə çatdıqda və ya təqib sayı və ya vaxt büdcəsi bitdikdə indiyə qədər toplanmış bacarıq nəticələrini daşıyır.
+
+Döngü yalnız bu iki APIs üçün işləyir. Bayraq nə desə (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`) heç vaxt axın sorğuları və ya Cavablar API (`/v1/responses`) üçün işləmir. Onun axın sorğularında icrası [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478) -də izlənilir.
 
 ---
 
@@ -183,12 +195,6 @@ Standart icazə verilən obrazlar: `alpine:3.20`, `node:22-alpine`, `python:3.12
 
 ---
 
-## Hibrid İcraedici (önbaxış)
-
-`src/lib/skills/hybrid.ts` hər çağırış üçün `direct` (prosesdaxili) və `sandbox` icrası arasında seçim edən, vaxt aşımı/yaddaş xətaları zamanı `autoUpgrade` ilə təkrar cəhd yoluna malik `HybridExecutor` müəyyən edir. Daxil edilmiş `directExecutor` / `sandboxRunner` reallaşdırmaları qaralamalardır (`executeDirect`, `executeInSandbox` müvəqqəti obyektlər qaytarır) — bu modulu hazırlanmaqda olan müqavilə kimi qəbul edin. Faktiki icra hələ də `skillExecutor` + `SandboxRunner` vasitəsilə həyata keçirilir.
-
----
-
 ## Saxlama
 
 Sxem iki miqrasiyada yerləşir:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` sətri adır** işləyici adı axtarışı** — icra edilə bilən kod deyil. İcraçı onu `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) vasitəsilə xəritələşdirir. Marketplace quraşdırmaları SKILL.md mətnini bu sahədə sənədləşdirmə və model tərəfindən yaradılan alət çağırışları vasitəsilə marşrut icrası kimi saxlayır. İstənilən istifadəçi tərəfindən təmin edilmiş mənbə qiymətləndirilmir.
+`handlerCode` sətri adır** işləyici adı axtarışı** — icra edilə bilən kod deyil. İcraçı onu `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`) vasitəsilə xəritələşdirir. Marketplace quraşdırmaları bunun əvəzinə `SKILL.md` mətnini bu sahədə saxlayır: model belə bir aləti çağırdıqda, OmniRoute həmin mətni alətin nəticəsi olaraq, 32.000 simvola qədər və kəsildiyi zaman bildirişlə qaytarır. İstənilən istifadəçi tərəfindən təmin edilən mənbə qiymətləndirilmir və bazardan heç bir kod icra edilmir.
 
 ---
 
@@ -257,21 +263,15 @@ Nəqliyyat sazlanması və əhatə dairəsi təyinatları üçün [MCP-SERVER.md
 
 ---
 
-## A2A İnteqrasiyası
+## Yeni Daxili Bacarıq əlavə etmək
 
-`src/lib/skills/a2a.ts`, `memory_aware_routing` A2A bacarıq deskriptorunu və `registerA2ASkill(registry)` köməkçi funksiyasını ixrac edir. Xüsusi A2A bacarıqları `src/lib/a2a/skills/` daxilində yerləşir və `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`) vasitəsilə yönləndirilir. Tapşırığın tam həyat dövrü üçün [A2A-SERVER.md](./A2A-SERVER.md) sənədinə baxın.
-
----
-
-## Yeni Daxili Bacarığın Əlavə Edilməsi
-
-1. **İşləyicini müəyyənləşdirin:** `src/lib/skills/builtins.ts` daxilində (və ya `src/lib/skills/builtin/` altındakı eyni səviyyəli faylda). Siqnatura: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **İzolyasiya edilmiş kod yolu?** `sandboxRunner.run(image, command, env, sandboxConfig({...}))` çağırın. İcazə siyahısına uyğunluğu yoxlamaq üçün `normalizeImage()` istifadə edin.
-3. **Fayl sistemi yolu?** Diskə müraciət etməzdən əvvəl yolu həmişə `resolveWorkspacePath(input, context)` vasitəsilə ötürün.
-4. **Şəbəkə çağırışı?** `guard: "public-only"` ilə `safeOutboundFetch` istifadə edin; başlıqları `sanitizeHeaders()` vasitəsilə təhlükəsizləşdirin.
-5. **Qeydiyyatdan keçirin:** qeydi `builtinSkills` daxilinə əlavə edin (və ya sistem işə salınarkən `registerBrowserSkill(executor)` üslubunda çağırış edin).
-6. Yuxarı axın modeli fərqli ad qaytarırsa, **daxili alət aliaslarını əlaqələndirin** (ixtiyari) — `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) daxilində.
-7. **Testləri** `src/lib/skills/__tests__/` daxilində yazın (Vitest).
+1. **İşləyicini müəyyənləşdirin** `src/lib/skills/builtins.ts`. İmza: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Sandbox kod yolu?** `sandboxRunner.run(image, command, env, sandboxConfig({...}))` zəng edin. İcazə siyahısına qarşı `normalizeImage()` istifadə edin.
+3. **Fayl sistemi yolu?** Diskə toxunmazdan əvvəl həmişə `resolveWorkspacePath(input, context)` dan keçin.
+4. **Şəbəkə zəngi?** `guard: "public-only"` ilə `safeOutboundFetch` istifadə edin; `sanitizeHeaders()` vasitəsilə başlıqları təmizləyin.
+5. **Qeydiyyatdan keçin** `builtinSkills`-ya giriş əlavə etməklə.
+6. **Quraşdırılmış alət ləqəblərini tel** (optional) `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) ilə yuxarı axın modeli fərqli ad verirsə.
+7. **Testlər** `src/lib/skills/__tests__/` (Vitest) ilə.
 
 ---
 
@@ -297,93 +297,89 @@ Nəqliyyat sazlanması və əhatə dairəsi təyinatları üçün [MCP-SERVER.md
 
 ---
 
-## İcra Həyat Dövrü (v3.8.16+)
+## İcra müddəti (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) hər bir bacarıq çağırışını idarə edən **singleton**-dur. Onun həyat dövrünü anlamaq vaxt aşımı, təkrar cəhdlər və icra vəziyyətindəki problemləri sazlamaq üçün vacibdir.
+`SkillExecutor` (`src/lib/skills/executor.ts`) a-dır** singleton** bu, hər bir bacarıq çağırışını idarə edir. Onun həyat dövrünü başa düşmək fasilələrin aradan qaldırılması, təkrar cəhdlər və icra vəziyyəti üçün vacibdir.
 
 ### 5 Mərhələli Həyat Dövrü
 
 ```
-   execute() çağırıldı
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← növbəyə alınıb, hələ başlamayıb (DB sətri yaradılıb)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ işləyicini başlat
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← işləyici vaxt aşımı ilə çağırılıb
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (başqa yol yoxdur — ana proses tərəfindən dayandırılıb)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   DB sətri status, çıxış və durationMs ilə yenilənib
+   DB row updated with status, output, durationMs
 ```
 
-### Standart Konfiqurasiya
+### Defolt Konfiqurasiya
 
-| Parametr     | Standart          | Aşağıdakının vasitəsilə konfiqurasiya edilə bilər |
-| ------------ | ----------------- | ------------------------------------------------- |
-| `timeout`    | `30000` (30 san.) | `skillExecutor.setTimeout(ms)`                    |
-| `maxRetries` | `3`               | `skillExecutor.setMaxRetries(count)`              |
+| Parametr  | Defolt        | vasitəsilə konfiqurasiya edilə bilər |
+| --------- | ------------- | ------------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
 
-> **Vacibdir**: İcraçı singleton-dur — `setTimeout()` çağırılması sonrakı bütün çağırışlara qlobal şəkildə təsir edir. Hazırda hər bacarıq üçün ayrıca vaxt aşımı dəstəklənmir; hər bacarıq üçün fərqli vaxt aşımına ehtiyacınız varsa, ayrıca proseslər başladın və ya icraçının forkunu yaradın.
+> **Əhəmiyyətli** : İcraçı `setTimeout()` çağıran singleton —, qlobal olaraq bütün sonrakı çağırışlara təsir edir. Bacarıq başına fasilələr hazırda dəstəklənmir; Əgər hər bir bacarıq üçün fərqli fasilələrə ehtiyacınız varsa, ayrı-ayrı proseslər təqdim edin və ya icraçı ilə əlaqə saxlayın.
 
 ### Status Dəyərləri
 
-`src/lib/skills/types.ts` faylından:
+`src/lib/skills/types.ts` dan:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Növbəyə alınıb, hələ başlamayıb
-  RUNNING = "running", // İşləyici çağırılıb
-  SUCCESS = "success", // İşləyici etibarlı çıxış qaytarıb
-  ERROR = "error", // İşləyici istisna yaradıb
-  TIMEOUT = "timeout", // İcraçının vaxt aşımı həddi keçilib
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Qeyd**: `TIMEOUT` statusu enum-da müəyyən edilib, lakin cari icraçı tətbiqi tərəfindən **faktiki olaraq DB-yə yazılmır** — vaxt aşımları `"Skill execution timed out"` mesajı ilə `ERROR` kimi göstərilir. Status enum-u gələcək istifadə üçün saxlanılıb.
+> **Qeyd** : `TIMEOUT` statusu enumda müəyyən edilir, lakin belədir** əslində DB yə yazılmayıb** cari icraçı icrası ilə — timeouts `"Skill execution timed out"` mesajı ilə `ERROR` kimi səthə çıxır. Status nömrəsi gələcək istifadə üçün qorunur.
 
-### İcraların Yoxlanılması
+### İcraların yoxlanılması
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// ID üzrə konkret icranı əldə edin
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// API açarı üçün son icraları siyahıya alın
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// İcraların ümumi sayını hesablayın
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Təkrar Cəhd Davranışı
+### Davranışı təkrar sınayın
 
-`maxRetries` parametri saxlanılır, lakin icraçının `execute()` metodu tərəfindən **hazırda istifadə edilmir** — o, yalnız bir cəhd həyata keçirir. `maxRetries` dəyəri gələcək tətbiq üçün və onu oxumaq istəyən hook-lar üçün əlçatandır.
+İcraçı təkrar cəhd etmir. Onun `execute()` metodu tək cəhd edir. `maxRetries` hələ də bacarıq konfiqurasiyasının sahəsidir (`SkillConfigSchema` -də `src/lib/skills/schemas.ts`, default `3`), lakin icraçı onu oxumur.
 
-Hazırda təkrar cəhdlər bacarıq işləyicisinin daxilində tətbiq edilməlidir. Daxili
-bacarıqlar icraçıda qeydiyyata alınır (məsələn, `src/lib/skills/builtin/` daxilində
-`registerBuiltinSkills(executor)` / `registerBrowserSkill(executor)`); qeydiyyata
-aldığınız istənilən işləyici öz təkrar cəhd dövrünü əhatə edə bilər:
+Hələlik təkrar cəhdlər bacarıq işləyicisinin özündə həyata keçirilməlidir. Daxili bacarıqlar icraçıya qarşı qeydə alınır (məsələn, `registerBuiltinSkills(executor)`); Qeydiyyatdan keçən hansı idarəçi özünün təkrar cəhd dövrəsini bağlaya bilər:
 
 ```ts
-// bacarıq işləyicisinin daxilində
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -441,36 +437,21 @@ bölməsində baxın; `0.6` tipli onluq hədd və `registry.ts` daxilində qiym�
 
 ## Daxili Bacarıqlar Kataloqu
 
-OmniRoute `src/lib/skills/builtin/` daxilində seçilmiş daxili bacarıqlar dəsti ilə təqdim olunur. Ən çox istifadə olunanlar:
-
-### Brauzer Avtomatlaşdırma Bacarığı
-
-Brauzer bacarığı (`src/lib/skills/builtin/browser.ts`) Playwright/Puppeteer vasitəsilə qrafik interfeyssiz brauzer avtomatlaşdırması təmin edir. **O, reallaşdırılıb, lakin standart bacarıqlar kataloquna daxil deyil** — istifadə etmək üçün brauzer genişləndirməsi plaginini ayrıca quraşdırın.
-
-```ts
-// Konfiqurasiyanızda aktivləşdirin
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Həmişə açıq çağırış tələb edin
-  allowedSkills: ["browser"],
-  timeout: 60000, // Səhifə yükləmələri üçün 60 saniyə
-  maxRetries: 1,
-};
-```
+OmniRoute seçilmiş daxili bacarıqlar dəsti ilə göndərilir (`src/lib/skills/builtins.ts`). Ən ümumi olanlar:
 
 ### Digər Daxili Kateqoriyalar
 
-| Kateqoriya   | Bacarıqlar                                         | Rejim  |
-| ------------ | -------------------------------------------------- | ------ |
-| Fayl G/Ç     | `file_read`, `file_write`                          | AUTO   |
-| HTTP         | `http_request`                                     | AUTO   |
-| Axtarış      | `web_search`                                       | AUTO   |
-| Kodun icrası | `eval_code` (izolyasiya edilmiş JavaScript/Python) | HYBRID |
-| Sistem       | `execute_command` (izolyasiya edilmiş CLI icrası)  | MANUAL |
+| Kateqoriya | Bacarıqlar                                   | Rejim  |
+| ---------- | -------------------------------------------- | ------ |
+| Fayl I/O   | `file_read`, `file_write`                    | AUTO   |
+| HTTP       | `http_request`                               | AUTO   |
+| Axtar      | `web_search`                                 | AUTO   |
+| Code Exec  | `eval_code` (qum qutusu JavaScript/Python)   | HYBRID |
+| Sistem     | `execute_command` (qum qutusunda CLI icrası) | MANUAL |
 
-### Fərdi Bacarığın Əlavə Edilməsi
+### Xüsusi Bacarıq əlavə etmək
 
-Plagin sistemi vasitəsilə fərdi bacarığın necə əlavə ediləcəyini öyrənmək üçün [Plugin SDK və Bacarıqların İnteqrasiyası](./PLUGIN_SDK.md) sənədinə baxın.
+Plugin sistemi vasitəsilə fərdi bacarıq əlavə etmək üçün [Plugin SDK & Skills Integration-a](./PLUGIN_SDK.md) baxın.
 
 ---
 

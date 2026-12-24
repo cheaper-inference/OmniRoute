@@ -59,9 +59,19 @@ Mtiririko wa kazi wa npm-publish hauchapishi tena moja kwa moja: hupakia tarball
 
 **Docker Hub `latest` (inahitajika kwa kila uchapishaji SemVer thabiti):** mtiririko wa kazi `docker-publish` lazima uweke alama** zote mbili** `X.Y.Z` na, `should-promote-latest.sh` inapokubali hii ndiyo SemVer imara zaidi, `:latest` pamoja na** digest sawa** . Baada ya kazi: Hub `latest` digest ni sawa na SemVer digest na `last_updated` kusogezwa. Usiache `:latest` kwenye muundo wa zamani wakati maelezo ya kutolewa yanazungumza juu ya marekebisho ambayo yanapatikana tu kwenye git. Tunga vianzio vya haraka tumia `:latest`; GitOps inapaswa kuendelea kubana `X.Y.Z`. Tazama [njia za kutolewa za Docker](../guides/DOCKER_GUIDE.md#release-channels) na #10317.
 
-**Docker Hub hazina ya shirika (`cheaperinference/omniroute`):** Docker Hub haiwezi kuhamisha hazina kati ya nafasi za majina, kwa hivyo `diegosouzapw/omniroute` huhifadhi historia yake ya kuvuta na kila toleo, na kazi ya `mirror-org-dockerhub` ya nakala za `docker-publish` kila toleo lililotolewa (na `:latest` linapokuzwa) kutoka `ghcr.io/cheaper-inference/omniroute` hadi hazina ya shirika. Inahitaji siri za `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bila wao kazi inabaki kuwa ya kijani na onyo la "Docker Hub org mirror" na sajili zingine huchapisha kawaida. Ili kuchapisha toleo lililotolewa hapo baadaye, endesha** Vitendo → Vioo Docker picha kwa Docker Hub org → Endesha mtiririko wa kazi** na `version=X.Y.Z` (na `promote_latest` kwa toleo thabiti zaidi): inakili picha zilizopo, hakuna uundaji upya. Muhtasari wa Docker Hub ya hazina hiyo umewekwa kwa mkono: API ambazo huihariri hukataa Ishara za Ufikiaji wa Shirika.
+**Docker Hub hazina ya shirika (`cheaperinference/omniroute`):** Docker Hub haiwezi kuhamisha hazina kati ya nafasi za majina, kwa hivyo `diegosouzapw/omniroute` huhifadhi historia yake ya kuvuta na kila toleo, na kazi ya `mirror-org-dockerhub` ya nakala za `docker-publish` kila toleo lililotolewa (na `:latest` linapokuzwa) kutoka `ghcr.io/cheaper-inference/omniroute` hadi hazina ya shirika. Inahitaji siri za `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bila wao kazi inabaki kuwa ya kijani na onyo la "Docker Hub org mirror" na sajili zingine huchapisha kawaida. Ili kuchapisha toleo lililotolewa hapo baadaye, endesha** Vitendo → Vioo Docker picha kwa Docker Hub org → Endesha mtiririko wa kazi** na `version=X.Y.Z` (na `promote_latest` kwa toleo thabiti zaidi): inakili picha zilizopo, hakuna ujenzi tena. Muhtasari wa Docker Hub ya hazina hiyo umewekwa kwa mkono: API ambazo huihariri hukataa Ishara za Ufikiaji wa Shirika. Bandika yaliyomo katika `deploy/dockerhub/README.md`, faili sawa na uchapishaji wa kazi hutuma kwa `diegosouzapw/omniroute`.
 
 Mtiririko sawa wa kazi pia hunakili kila toleo kwenye kifurushi cha zamani cha GHCR `ghcr.io/diegosouzapw/omniroute` hadi 2027-06-30, kwa hivyo usakinishaji ambao bado umebandikwa uendelee kusasishwa; faharisi yake hubeba maelezo ya "kuhamishwa hadi `ghcr.io/cheaper-inference/omniroute`". Inahitaji siri `GHCR_LEGACY_TOKEN` (ishara ya kawaida ya ufikiaji wa kibinafsi ya `diegosouzapw` na `write:packages`); bila hiyo kazi hiyo inaruka na onyo la "Legacy GHCR rukaruka" onyo.
+
+### Picha ya mgombea wa toleo lililogandishwa
+
+`docker-publish` skips inasukuma kwa tawi la kutolewa mara inapoacha kuwa tawi chaguo-msingi. Kabla ya kuweka lebo, endesha kwa mikono** picha ya mgombea wa Docker** na `ref` iliyowekwa kwa tawi la kutolewa lililogandishwa au ahadi kamili SHA. Mtiririko wa kazi huunda picha, kuingia kwa majaribio ya moshi na funguo za siri, na kwa chaguo-msingi huweka picha kama vizalia vya programu ya siku 3 bila kuichapisha.
+
+### DigitalOcean picha ya Soko
+
+Mara tu mtiririko wa kazi unapofikia tawi chaguo-msingi, [utiririshaji wa picha wa DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) unaweza kufuata mafanikio** Chapisha kwa Docker Hub** kimbia kwa lebo thabiti. Tofauti ya hazina `DO_MARKETPLACE_AUTO` hubadilika kuwa utumaji mwenyewe wakati tu haijawekwa au `off`. Tumia `build` kwa muhtasari na jaribio la moshi HTTPS au `submit` pia kutuma picha iliyojaribiwa kwa ukaguzi. Kiotomatiki huendesha matoleo ya kuruka na muhtasari uliopo.
+
+Tuma mwenyewe na toleo la toleo ili kuunda upya. `submit=false` chaguo-msingi hujenga na kupima moshi; `submit=true` pia inawasilisha. Vichochezi vyote viwili vinahitaji muhtasari unaolingana wa lebo ya kutolewa na `cheaperinference/omniroute:latest`. Tazama [kifurushi cha picha](../../deploy/digitalocean/README.md) kwa vitambulisho na uthibitishaji wa uorodheshaji.
 
 ## Njia ya Haraka ya Hotfix (lebo `hotfix`)
 
@@ -93,7 +103,7 @@ kiotomatiki, bila lebo yoyote.
 - [ ] Vipengee vyote Linear/issue vilivyofunguliwa kwa toleo hili vimefungwa au kusukumwa hadi hatua inayofuata
 - [ ] CI kijani kwenye tawi la `release/vX.Y.0`
 - [ ] Hakuna alama `TODO(release)` katika msimbo: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] picha ya msingi Docker imesasishwa (kwa sasa `node:24.15.0-trixie-slim`)
+- [ ] picha ya msingi ya Docker `runtime-os` imesasishwa (kwa sasa `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Toleo & Changelog
 

@@ -1,1 +1,0 @@
-- **fix(healthz):** Sample the in-flight request count on every tick and report the last pre-freeze value in the `event loop stalled` line; sampling at resume always read 0 because the request had already finished (#22389).

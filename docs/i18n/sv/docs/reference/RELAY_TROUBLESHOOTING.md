@@ -4,11 +4,21 @@
 
 ---
 
-Reläer (Vercel, Deno, Cloudflare) avslutar uppströmsanslutningen i en
-serverlös backend så att OmniRoute kan skicka utgående trafik från en stabil region samtidigt som
-leverantörens API-nyckel hålls på serversidan. Det här dokumentet beskriver de två fellägen
-som operatörer stöter på i produktion och de återställningsvägar som OmniRoute tillhandahåller för
-vart och ett.
+Reläer (Vercel, Deno, Cloudflare) avslutar uppströmsanslutningen på en serverlös backend så att OmniRoute kan komma ut från en stabil region samtidigt som leverantörens API nyckel serversida. Det här dokumentet täcker lokal verifiering av autentiseringsuppgifter, direkt Cloudflare utmaningsdiagnos och återställningsvägar.
+
+## Kontrollera först den valda raden
+
+I** Inställningar → Proxy Pool** , hitta den slutpunkt som används av din uppgift och klicka** Testa** (`POST /api/settings/proxy/test` med `proxyId`). När `proxyId` tillhandahålls löser sonden den sparade värd-, typ- och autentiseringsuppgifterna på serversidan tillsammans från databasen istället för att låta fält som tillhandahålls av anroparen åsidosätta destinationen.
+
+| Fynd                                | Betydelse / `authStatus`                                                                                                           |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Auth saknas eller är maskerad       | Töm eller redigerat (`***`) värde — `authStatus: "missing"` innan du kontaktar reläet.                                             |
+| Kan inte dekryptera lokalt          | Lagrade `relayAuthEnc` kan inte dekrypteras med `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` innan reläet kontaktas.   |
+| Relay avvisade sin legitimation     | Cloudflare Worker avvisade den direkta, målfria utmaningen (`x-omniroute-relay-check`) med `401` — `authStatus: "rejected"`.       |
+| Relay accepterade sin legitimation  | Cloudflare Worker klarade den direkta utmaningen (`204`) — `authStatus: "accepted"` (401/403 kom från värdpolicy eller uppströms). |
+| Okänt ursprung för en 401 eller 403 | Inget testbevis returnerades (t.ex. äldre Worker, Deno, Vercel) — `authStatus: "unknown"`.                                         |
+
+Uppdaterade Cloudflare arbetare binder relähemligheten via Worker `secret_text` bindning `OMNIROUTE_RELAY_AUTH` istället för att bädda in token i den uppladdade skriptkroppen och svarar på en direkt målfri `GET` sond som bär `x-omniroute-relay-check`.
 
 ## Så lagras reläautentisering
 
@@ -22,48 +32,29 @@ lagrar distributionsflödet reläets autentiseringstoken i proxyobjektets JSON-f
 Vid en begäran returnerar `extractRelayAuth(notes)` den form som finns,
 så att reläet fortsätter fungera efter omstarter.
 
-## Felläge 1 — token kan inte dekrypteras efter nyckelrotation
+## Felläge 1 — undecryptable token efter nyckelrotation
 
-**Symptom:** reläer som tidigare fungerade returnerar nu `401`-fel eller
-autentiseringsfel från uppströmsleverantören efter att `STORAGE_ENCRYPTION_KEY`
-har roterats i miljön eller hemlighetshanteraren. Den lagrade `relayAuthEnc`-blobben
-kan inte längre dekrypteras, så `extractRelayAuth` returnerar en tom sträng och
-reläet skickar ingen autentisering.
+**Symptom:** reläer som tidigare fungerade returnerar nu uppströms `401`/auth-fel efter en miljö eller secret-manager-rotation av `STORAGE_ENCRYPTION_KEY`. Den lagrade `relayAuthEnc` blobben kan inte längre dekrypteras, så `extractRelayAuth` returnerar den tomma strängen och reläet skickar ingen autentisering.
 
-**Återställning — reparera på plats (ingen omdistribution):**
+**Recovery — reparation på plats (ingen omplacering):**
 
-1. Öppna **Inställningar → Proxypool**.
-2. Relärader som saknar autentisering visar en gul etikett med `autentisering saknas`
-   och knappen **Reparera**.
-3. Klicka på **Reparera**. OmniRoute anropar
-   `POST /api/settings/proxies/[id]/repair-relay`, som:
-   - dekrypterar `relayAuthEnc` med den **aktuella** nyckeln,
-   - skriver tillbaka `relayAuth` i klartext till `notes`,
-   - returnerar `{ repaired: true, mode: "recovered" }`.
+1. Öppna** Inställningar → Proxy Pool** .
+2. Relärader vars auth saknas visar ett gult `auth missing` -märke och en** Reparera** knapp.
+3. Klick** Reparera** . OmniRoute anropar `POST /api/settings/proxies/[id]/repair-relay` för att kontrollera lokal läsbarhet:
+   - om det finns en läsbar klartext eller krypterad referens, returnerar den `200 { repaired: false, mode: "noop" }` utan att mutera lagrade anteckningar;
+   - om autentiseringsuppgifterna saknas eller inte kan krypteras (`STORAGE_ENCRYPTION_KEY` missmatch eller förlust) returnerar den `409` med `error.details.mode: "redeploy"` och `error.details.authState` så att återställningen explicit kan omdistribueras.
 
-Reläet börjar åter hantera trafik utan att du behöver ange några
-distributionsautentiseringsuppgifter på nytt.
+Detta fungerar bara om den nuvarande `STORAGE_ENCRYPTION_KEY` fortfarande kan dekryptera klumpen. Om du vrider på nyckeln** utan** en migration, är klumpen omöjlig att återställa.
 
-Detta fungerar endast om den aktuella `STORAGE_ENCRYPTION_KEY` fortfarande kan
-dekryptera blobben. Om du roterade nyckeln **utan** en migrering kan blobben
-inte återställas.
+## Felläge 2 — oåterställbar token (nyckeln roterad bort)
 
-## Felläge 2 — token kan inte återställas (nyckeln har roterats bort)
+**Symptom:** du klickade** Reparera** och fick `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-**Symptom:** du klickade på **Reparera** och fick
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+**Recovery — omplacering:**
 
-**Återställning — distribuera om:**
+Den lagrade token kan inte återställas med den aktuella nyckeln. Distribuera om reläet från samma modal som du använde ursprungligen (** Distribuera relä** menyn → Vercel / Deno / Cloudflare). Implementeringsflödet skriver en ny token (krypterad med den aktuella nyckeln) och radens `auth missing` -märke rensas.
 
-Den lagrade token kan inte återställas med den aktuella nyckeln. Distribuera om
-reläet via samma dialogruta som du använde från början (menyn **Distribuera relä**
-→ Vercel / Deno / Cloudflare). Distributionsflödet skriver en ny token
-(krypterad med den aktuella nyckeln), och radens etikett `autentisering saknas`
-försvinner.
-
-I användargränssnittet öppnar knappen **Reparera** automatiskt dialogrutan för
-omdistribution när token inte kan återställas, så du behöver aldrig leta efter
-den manuellt.
+I UI, den** Reparera** knappen själv utlöser omplaceringsmodalen när token inte går att återställa, så du behöver aldrig leta efter den manuellt.
 
 ## Felläge 3 — reläet är nåbart men fungerar inte korrekt
 
@@ -85,13 +76,10 @@ innebär att sidecar-backend-tjänsten inte fungerar korrekt. Du bör då anting
 åtgärda den eller ändra reläets backend-strategi till `ts` (se
 `RELAY_BACKEND_STRATEGY.md`).
 
-## API-referens
+## API referens
 
-| Metod  | Sökväg                                    | Brödtext                | Lyckat resultat                                                                                                                          | Fel                                                                                         |
-| ------ | ----------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` när värdet härleds på nytt; `200 { repaired: false, mode: "noop" }` när klartext redan finns | `409 { mode: "redeploy" }` kan inte återställas; `400` inte en relätyp; `404` hittades inte |
+| Metod  | Väg                                       | Kropp                   | Framgång                                                                                            | Fel                                                                                                                   |
+| ------ | ----------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` när klartext eller krypterad autentisering är läsbar lokalt | `409 { mode: "redeploy", details: { authState } }` omöjlig att återställa; `400` inte en relätyp; `404` hittades inte |
 
-Listrutten `GET /api/settings/proxies` lägger till ett hemlighetsfritt
-`relayInfo: { isRelay, authMissing, repairMode }` för varje objekt så att
-instrumentpanelen kan visa reparationsalternativet utan att någonsin exponera
-token.
+Listrutten `GET /api/settings/proxies` bifogar en hemlighetsfri `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` till varje objekt så att instrumentpanelen kan göra reparationskostnader och redigera användaranteckningar utan att någonsin exponera token.

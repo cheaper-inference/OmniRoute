@@ -71,7 +71,7 @@ OmniRoute با ارائه دهندگانی که لبه های آنها به طو
 
 ## Claude Code Stealth Bundle
 
-وقتی `cliCompatMode` روشن است، OmniRoute درخواستهای خروجی Claude را تغییر شکل میدهد تا از ترافیک `claude-cli` قابل تشخیص نباشند. سه ماژول با هم همکاری می کنند:
+وقتی `cliCompatMode` روشن است، OmniRoute درخواستهای Claude خروجی را تغییر شکل میدهد تا از ترافیک `claude-cli` قابل تشخیص نباشند. سه ماژول با هم همکاری می کنند:
 
 ### `claudeCodeFingerprint.ts`
 
@@ -117,9 +117,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 برای رلههای شخص ثالث Anthropic که فقط ترافیک «کد Claude واقعی» را میپذیرند:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` به صورت پیش فرض
 - کلید "Enable redact-thinking beta" در هر اتصال زمانی که یک CC Compatible به طور خاص به جریان های تفکر ویرایش شده نیاز دارد، `redact-thinking-2026-02-12` اضافه می کند.
 - کلید "فعال کردن نمایش تفکر خلاصه شده" در هر اتصال، `providerSpecificData.requestDefaults.summarizeThinking` را ذخیره می کند و `display: "summarized"` را به CC اضافه می کند درخواست های تفکر سازگار که قبلاً حالت نمایش را تنظیم نکرده اند
@@ -148,7 +148,7 @@ aider, continue.dev, copilot, avante, codecompanion
 
 اجرای بالادستی فعال است** سمت Google** ، هیچ چیزی OmniRoute نمی تواند مانع شود. نام env var و اسناد موجود آن را مانند یک دستگیره امن برای چرخاندن به نظر میرساند. این نیست
 
-**چرا این امر تشخیص سوء استفاده را شدیدتر از استفاده فقط در لایه آزاد می کند:**
+**چرا این امر تشخیص سوء استفاده را شدیدتر از استفاده فقط لایه آزاد می کند:**
 
 - هزینههای خودکار پایدار روی یک حساب Google متفاوت از بازدیدها-سهمیه-و-توقفهای سطح رایگان است.
 - مازاد اعتبار سقف نرخ ندارد، بنابراین یک مشتری با پیکربندی اشتباه میتواند در عرض چند دقیقه صدها USD بسوزاند و شبیه فروش مجدد کلید API یا ترافیک ربات باشد.
@@ -156,7 +156,7 @@ aider, continue.dev, copilot, avante, codecompanion
 
 **وضعیت توصیه شده:**
 
-1. `ANTIGRAVITY_CREDITS=off` پیش فرض را حفظ کنید، مگر اینکه اپراتور به صراحت ریسک اعتبار پرداختی و اجرای حساب را بپذیرد. `retry` ابتدا درخواست عادی را ارسال می کند و حداکثر یک بار پس از سهمیه واجد شرایط 429 اعتبار را تزریق می کند. `always` در اولین درخواست اعتبار تزریق می کند.
+1. `ANTIGRAVITY_CREDITS=off` پیشفرض را حفظ کنید مگر اینکه اپراتور صراحتاً ریسک اعتبار پرداختی و اجرای حساب را بپذیرد. `retry` ابتدا درخواست عادی را ارسال می کند و حداکثر یک بار پس از سهمیه واجد شرایط 429 اعتبار را تزریق می کند. `always` در اولین درخواست اعتبار تزریق می کند.
 2. **از طریق Auto-Combo بار را در بین ارائه دهندگان پخش کنید** (`model: "auto"` یا `kr/glm/etc` -combo) به جای اشباع یک حساب Antigravity.
 3. **محدودیت های RPM در هر اتصال را تنظیم کنید** در صفحه ویرایش ارائهدهنده Antigravity (Dashboard → Providers → Antigravity → اتصال → محدودیت نرخ). 30-60 RPM یک حد بالایی قابل دفاع برای استفاده پایدار است.
 4. **از شبکه بالادستی پایدار و تحت کنترل اپراتور استفاده کنید** و از اشتراک گذاری یک حساب در میان کاربران غیر مرتبط یا حجم کاری خودداری کنید.
@@ -175,14 +175,14 @@ Please submit an appeal to continue using this product.
 
 هر دو ارائهدهنده با جلسه Antigravity محصول OAuth احراز هویت میکنند، این موردی است که هشدار خطر داشبورد ("این ارائهدهنده از محصول رسمی session/OAuth شما استفاده میکند، که برای استفاده proxy/router مجاز نیست") قبل از افزودن اتصال هشدار میدهد. هیچ یک از توصیه های بالا این استفاده را مجاز نمی کند. آنها فقط میزان ترافیک یک حساب را کاهش می دهند.
 
-**رابط های مجاز API برای مدل های Gemini.** Google دسترسی برنامهای به Gemini را از طریق APIs خود ارائه میکند که OmniRoute به عنوان ارائهدهندههای معمولی کلید API از آن پشتیبانی میکند:
+**رابط های مجاز API برای مدل های Gemini.** Google دسترسی برنامهریزی شده به Gemini را از طریق APIs ارائه میدهد، که OmniRoute به عنوان ارائهدهندههای معمولی کلید API از آن پشتیبانی میکند:
 
 | شناسه ارائه دهنده | نام داشبورد                  | اعتبارنامه                                                            |
 | ----------------- | ---------------------------- | --------------------------------------------------------------------- |
 | `gemini`          | Gemini ( استودیو Google AI ) | کلید Gemini API از استودیو Google AI (سطح رایگان موجود است)           |
 | `vertex`          | AI                           | حساب سرویس JSON، رمز دسترسی OAuth یا کلید API Vertex Express (Gemini) |
 
-این ارائه دهندگان بر خلاف جلسه محصول Antigravity از مسائل مربوط به اعتبار Google برای دسترسی API استفاده می کنند. آنها هر استفادهای را منطبق نمیکنند یا خطر اجرا را از بین نمیبرند: هرکدام تحت شرایط خاص خود هستند که اپراتور باید آنها را برای استقرار آنها بررسی کند. به عنوان مثال، [شرایط خدمات اضافی Gemini API](https://ai.google.dev/gemini-api/terms) زمانی که مشتریان API در دسترس کاربران منطقه اقتصادی اروپا، سوئیس یا بریتانیا قرار میگیرند، فقط خدمات پولی را مجاز میکند و محتوای ارسال شده به خدمات بدون پرداخت ممکن است برای بهبود محصولات Google استفاده شود. در عوض Vertex AI تحت شرایط ابر Google قرار میگیرد ( [شرایط خاص سرویس](https://cloud.google.com/terms/service-terms) ). قیمت گذاری و سهمیه ها به جای اشتراک Antigravity از شرایط API پیروی می کنند.
+این ارائه دهندگان بر خلاف جلسه محصول Antigravity از مسائل مربوط به اعتبار Google برای دسترسی API استفاده می کنند. آنها هر استفادهای را منطبق نمیکنند یا خطر اجرا را از بین نمیبرند: هرکدام تحت شرایط خاص خود هستند که اپراتور باید آنها را برای استقرار آنها بررسی کند. به عنوان مثال، [شرایط خدمات اضافی Gemini API](https://ai.google.dev/gemini-api/terms) زمانی که مشتریان API در دسترس کاربران منطقه اقتصادی اروپا، سوئیس یا بریتانیا قرار میگیرند، فقط خدمات پولی را مجاز میکند و محتوای ارسال شده به خدمات بدون پرداخت ممکن است برای بهبود محصولات Google استفاده شود. Vertex AI در عوض تحت شرایط Google Cloud قرار می گیرد ( [شرایط خاص سرویس](https://cloud.google.com/terms/service-terms) ). قیمت گذاری و سهمیه ها به جای اشتراک Antigravity از آن شرایط API پیروی می کنند.
 
 اپراتورهایی که می خواهند از تعلیق Antigravity که در بالا توضیح داده شد اجتناب کنند، باید ترافیک Gemini را به جای `antigravity` / `agy` از طریق یکی از این ارائه دهندگان هدایت کنند، پس از بررسی اینکه استفاده از آنها با شرایط ارائه دهنده مطابقت دارد.
 
@@ -191,6 +191,30 @@ Please submit an appeal to continue using this product.
 - `open-sse/executors/antigravity.ts` — می خواند `process.env.ANTIGRAVITY_CREDITS`
 - لوله کشی اعتباری `src/lib/oauth/providers/antigravity.ts` —
 - گزارش اصلی حادثه: بحث [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### اختیاری Go TLS sidecar برای نمایه `cli`
+
+پرچم ویژگی `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (پیشفرض `false`) درخواستهای HTTP خروجی نمایه مشتری `cli` ارائهدهندگان `antigravity` و `agy` را از طریق یک Go Helper کوچک ارسال میکند، بنابراین دست دادن TLS و کادربندی HTTP/1.1 از کتابخانه استاندارد Go میآیند، همانطور که برای خود Antigravity CLI انجام میدهند. سایر پروفایل های مشتری و سایر ارائه دهندگان هرگز از آن استفاده نمی کنند. این در #21477 به عنوان یک حمل و نقل انتخابی ارسال می شود (بررسی پشتیبانی: #22565)، و یادداشت های ریسک حساب در بالا را تغییر نمی دهد.
+
+**محیط های پشتیبانی شده**
+
+- کمک کننده یک باینری جداگانه است که از `open-sse/native/antigravity-go-tls/` با Go 1.22 یا جدیدتر ساخته شده است، برای پلتفرم build host زمانی که Linux، macOS یا Windows در x64 یا arm64 باشد. `npm run build` وقتی `go` روی PATH است آن را میسازد و آن را در بستهای مستقل کپی میکند. بدون Go، بیلد `Antigravity Go TLS sidecar skipped` را ثبت می کند و ادامه می یابد. در یک پرداخت منبع، `npm run build:native:antigravity-go-tls` آن را در جای خود میسازد.
+- در هنگام راهاندازی، OmniRoute به دنبال `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` در Windows) در زیر ریشه برنامه میگردد: مجموعه ریشه پروژه در `next.config.mjs`، یا فهرست راهنمای `server.js` در ساخت مستقل.
+- تصاویر ساخته شده از مخزن `Dockerfile` حاوی کمک کننده نیستند، زیرا مرحله ساخت فاقد زنجیره ابزار Go است. آنجا پرچم هیچ تاثیری ندارد.
+
+**محدودیت های شناخته شده**
+
+- Helper فقط زمانی شروع می شود که سرور بوت می شود، بنابراین روشن کردن پرچم نیاز به راه اندازی مجدد دارد.
+- اگر باینری گم شده باشد، در عرض 5 ثانیه آماده گزارش نشود، یا بعداً خارج شود، درخواستها از مسیر استاندارد `fetch` استفاده میکنند. OmniRoute تا زمانی که سرور راه اندازی مجدد نشود Helper را راه اندازی مجدد نمی کند.
+- A request also uses the standard `fetch` path when it goes through a relay proxy or a proxy whose scheme is not `http`, `https`, `socks5` or `socks5h`, when its body is a stream or `FormData`, or when it needs a custom dispatcher or DNS pinning.
+- یک درخواست زمانی به مسیر استاندارد `fetch` برمی گردد که هرگز به کمک کننده نرسید، یا زمانی که کمک کننده خطایی را گزارش می کند که نشان می دهد هیچ چیزی در بالادست ارسال نشده است: اتصال رد شد، میزبان یافت نشد، یک گواهی TLS رد شده، یک تنظیم پراکسی غیرقابل استفاده، یا فراداده درخواستی که نمی تواند آن را بخواند. درخواستی که تماس گیرنده لغو کرده است، مقصدی که توسط محافظ خروجی مسدود شده است، و تغییر مسیر درخواست اجازه شکست را نمی دهد. پس از هر خطای دیگری، زمانبندیها گنجانده شده است، فقط درخواستهای `GET`، `HEAD` و `OPTIONS` دوباره امتحان میشوند. هر درخواست دیگری، مانند چت `POST`، به جای ارسال دوبار با شکست مواجه می شود.
+- کمک کننده فقط به `127.0.0.1` گوش می دهد، در پورتی که OS اختصاص می دهد، و فقط درخواست هایی را می پذیرد که رمز عبور OmniRoute را هنگام راه اندازی به آن منتقل می کنند.
+
+نقاط لمسی:
+
+- `open-sse/utils/antigravityGoFetch.ts` — که درخواست ها از کمک کننده استفاده می کند و قوانین بازگشتی
+- جستجو و راه اندازی باینری `open-sse/utils/antigravityGoTlsStartup.ts` —
+- `scripts/build/build-antigravity-go-tls.mjs` — ساخت اختیاری
 
 ---
 
@@ -263,14 +287,16 @@ interface CliFingerprint {
 
 | متغیر               | پیش فرض                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(تنظیم نشده؛ به یادداشت زیر مراجعه کنید)_    |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 توسط `open-sse/executors/base.ts::buildHeaders()` از طریق جستجوی پویا مصرف می شود.** هنگامی که ارائه دهندگان نسخه های جدید CLI را منتشر می کنند، این موارد را افزایش دهید** — کهنه رشته های UA شروع به رد شدن به عنوان مشتری های قدیمی می کنند.
+
+Kiro هویت خود را در `open-sse/shared/kiroIdentity.ts` میسازد (`KiroIDE-<version>-<machineId>`، machineId یک هش شناسه حساب) و `KIRO_USER_AGENT` را در `open-sse/executors/kiro.ts` فقط زمانی اعمال میکند که نسخه Kiro IDE جدیدتر از پین را نامگذاری کند. برای دنبال کردن یک برآمدگی کف نسخه Kiro ، به جای آن `KIRO_IDE_VERSION` را تنظیم کنید.
 
 ## کلیدهای تغییر حالت سازگاری CLI (بخش 13 فایل `.env.example`)
 
