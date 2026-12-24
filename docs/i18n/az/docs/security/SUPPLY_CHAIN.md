@@ -10,7 +10,7 @@ OmniRoute npm + Docker artefaktlarını dərc edir. Bu qapılar buraxılış iş
 | ---------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------- | --------------------------------------------------------- |
 | SLSA mənşəsi (npm)     | `npm --provenance` (OIDC)                                                                      | `npm-publish.yml`                                  | yalnız dərc uğursuz olarsa    | nişan npmjs / `npm audit signatures`                      |
 | SBOM npm               | `@cyclonedx/cyclonedx-npm`                                                                     | `npm-publish.yml`                                  | yalnız nəsil uğursuz olarsa   | Aktiv + artefaktını buraxın                               |
-| SBOM şəkli             | `anchore/sbom-action` (syft)                                                                   | `docker-publish.yml` (birləşmə)                    | məsləhət                      | CycloneDX artefaktı                                       |
+| SBOM şəkli             | `anchore/sbom-action` (syft)                                                                   | `docker-publish.yml` (birləşmə)                    | məsləhət                      | CycloneDX iş axını artefaktı                              |
 | SBOM şəkil sertifikatı | `docker/build-push-action` vasitəsilə BuildKit (`sbom: generator=…`, bərkidilmiş syft skaneri) | `docker-publish.yml` (quraşdırma, bütün 4 variant) | yalnız tikinti uğursuz olarsa | SPDX SBOM reyestrdəki şəkil indeksinə əlavə olunur        |
 | Mənbə şəklinin təsdiqi | BuildKit vasitəsilə `docker/build-push-action` (`provenance: mode=max`)                        | `docker-publish.yml` (quraşdırma, bütün 4 variant) | yalnız tikinti uğursuz olarsa | SLSA mənşəyi reyestrdəki şəkil indeksinə əlavə edilmişdir |
 | Trivy CVE (SARIF)      | `aquasecurity/trivy-action`                                                                    | `docker-publish.yml` (birləşmə)                    | məsləhət                      | SARIF (HIGH+CRITICAL) → Təhlükəsizlik nişanı              |
@@ -24,7 +24,7 @@ Həm `audit:deps`, həm də `check:vuln-ratchet`, `config/quality/dependency-aud
 
 ## Şəkil sertifikatlarının yoxlanılması
 
-Təsdiqlənmiş SPDX SBOM BuildKit defolt olan son təsvir mərhələsini əhatə edir. `merge` işi hələ də `main` dan başqa versiyalar üçün iş axınının icrası artefaktı kimi tamamlayıcı CycloneDX SBOM dərc etmək üçün `anchore/sbom-action` istifadə edir.
+Təsdiqlənmiş SPDX SBOM BuildKit defolt olan son təsvir mərhələsini əhatə edir. `merge` işi hələ də `main` dan başqa versiyalar üçün iş axınının icrası artefaktı kimi tamamlayıcı CycloneDX SBOM dərc etmək üçün `anchore/sbom-action` istifadə edir. O GitHub Release-ə əlavə edilməyib: işdə yalnız `contents: read` var, ona görə də fəaliyyətin buraxılış yükləməsi söndürülüb.
 
 `<version>` sertifikatları ehtiva edən nəşr edilmiş versiya ilə əvəz edin və bu əmrləri yerinə yetirin.
 

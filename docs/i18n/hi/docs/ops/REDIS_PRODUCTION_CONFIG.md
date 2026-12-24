@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker लिखें सेटिंग्स
 
-उत्पाद कंपोज़ (`docker-compose.prod.yml`) `redis:8.6.2-alpine` का उपयोग करता है। जोड़ना:
+उत्पाद कंपोज़ (`docker-compose.prod.yml`) `redis:8.8.5-alpine` का उपयोग करता है। जोड़ना:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -168,7 +168,7 @@ redis:
 
 यहां उपयोग किए जाने वाले किसी भी सर्वर को लुआ स्क्रिप्ट चलानी होगी: दर सीमक एक `EVAL` है। लुआ के बिना सर्वर पर, `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` को लॉग करता है और प्रति प्रक्रिया की गणना करता है, इसलिए प्रत्येक प्रतिकृति अपने आप ही सीमा लागू करती है। ऑप्ट-इन साझा सत्र-एफ़िनिटी स्टोर (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) `EVAL` के साथ पिन भी पढ़ता है और अपडेट करता है; लुआ के बिना यह `[SESSION_AFFINITY] Redis error; falling back to SQLite.` लॉग करता है और प्रत्येक प्रतिकृति अपने स्वयं के पिन रखती है। अन्य वर्कलोड सादे कमांड (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, हैश और सेट) का उपयोग करते हैं, और सिमेंटिक कैश का Redis बैकएंड कोई `FT.*` कमांड नहीं भेजता है।
 
-OmniRoute 3.8.52 के साथ परीक्षण किया गया: KiviDB 1.2.0 इसकी लुआ छवि (`kividb/kividb:v1.2.0-lua`) के साथ। रेट लिमिटर (काउंटर साझा करने वाली दूसरी प्रक्रिया सहित), ऑथ कैश, कोटा स्टोर, वार्मअप सर्किट ब्रेकर, सिमेंटिक कैश स्टोर और चैट हैंडलर के माध्यम से एक `/v1/chat/completions` अनुरोध Redis 8.10.3 पर पास होने वाले 19 में से 18 चेक पास कर गया। वह जो भिन्न है: `INCRBYFLOAT` `0.1 + 0.2` `0.30000000000000004` के रूप में संग्रहीत करता है जहां Redis `0.3` संग्रहीत करता है ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) )। कोटा स्टोर दोनों को `parseFloat` के साथ पार्स करता है, लेकिन दोनों संख्याएँ अंतिम अंकों में भिन्न होती हैं, इसलिए कोटा सीमा पर सटीक तुलना करने पर अलग-अलग परिणाम आ सकते हैं। सत्र-एफ़िनिटी स्टोर उस रन का हिस्सा नहीं था। ( [सेटअप](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [परिणाम](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+OmniRoute 3.8.52 के साथ परीक्षण किया गया: KiviDB 1.2.0 इसकी लुआ छवि (`kividb/kividb:v1.2.0-lua`) के साथ। रेट लिमिटर (काउंटर साझा करने वाली दूसरी प्रक्रिया सहित), ऑथ कैश, कोटा स्टोर, वार्मअप सर्किट ब्रेकर, सिमेंटिक कैश स्टोर और चैट हैंडलर के माध्यम से एक `/v1/chat/completions` अनुरोध ने Redis 8.10.3 पर पास होने वाले 19 में से 18 चेक पास कर दिए। वह जो भिन्न है: `INCRBYFLOAT` `0.1 + 0.2` `0.30000000000000004` के रूप में संग्रहीत करता है जहां Redis `0.3` संग्रहीत करता है ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) )। कोटा स्टोर दोनों को `parseFloat` के साथ पार्स करता है, लेकिन दोनों संख्याएँ अंतिम अंकों में भिन्न होती हैं, इसलिए एक तुलना जो बिल्कुल कोटा सीमा पर आती है, अलग-अलग आ सकती है। सत्र-एफ़िनिटी स्टोर उस रन का हिस्सा नहीं था। ( [सेटअप](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [परिणाम](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | प्रामाणिक कैश — Redis→SQLite फ़ॉलबैक                             |
 | `src/lib/quota/redisQuotaStore.ts` | वैकल्पिक कोटा स्टोर के लिए अलग Redis क्लाइंट                     |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` और `redis` कोटा ड्राइवरों के बीच स्विच करता है          |
-| `docker-compose.prod.yml`          | उत्पाद Redis कंटेनर (छवि `redis:8.6.2-alpine`)                   |
+| `docker-compose.prod.yml`          | उत्पाद Redis कंटेनर (छवि `redis:8.8.5-alpine`)                   |
 | `.env.example`                     | Redis env vars दस्तावेज़ीकरण                                     |
 | `src/app/api/local/redis/`         | डेव कंटेनर ऑर्केस्ट्रेशन के लिए API मार्ग                        |
 | `bin/cli/commands/redis.mjs`       | डेव कंटेनर ऑर्केस्ट्रेशन के लिए CLI कमांड                        |

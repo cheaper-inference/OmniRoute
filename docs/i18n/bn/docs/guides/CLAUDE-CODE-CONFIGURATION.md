@@ -155,7 +155,7 @@ glm/glm-5.2              →  claude/glm/glm-5.2         "GLM 5.2 (OmniRoute)"
 
 ## ড্যাশবোর্ডে অনবোর্ডিং ব্লক
 
-Claude টুল কার্ডটি (**Dashboard → CLI Code**) কপি বাটনসহ, ডিসকভারি-অ্যালিয়াস তথ্য বাটনের পাশে, এই ইনস্ট্যান্সের জন্য সঠিক `settings.json` ফ্র্যাগমেন্টটি রেন্ডার করে:
+Claude টুল কার্ড (** ড্যাশবোর্ড → CLI কোড** ) এই উদাহরণের জন্য সঠিক `settings.json` খণ্ডটি রেন্ডার করে, একটি অনুলিপি বোতাম সহ, আবিষ্কার-অরফে তথ্য বোতামের পাশে:
 
 ```jsonc
 {
@@ -167,21 +167,21 @@ Claude টুল কার্ডটি (**Dashboard → CLI Code**) কপি �
 }
 ```
 
-বেস URL-টি কার্ড দ্বারা সমাধান করা URL (আপনার টাইপ করা কাস্টম ওভাররাইডসহ), যা ইতিমধ্যেই স্বাভাবিকীকৃত—কোনো `/v1` সাফিক্স বা শেষে স্ল্যাশ নেই। **কী কখনোই রেন্ডার করা হয় না**: ব্লকটিতে একটি প্লেসহোল্ডার থাকে, তাই কোনো স্ক্রিনশট বা পেস্ট করা স্নিপেট থেকে কী ফাঁস হতে পারে না। প্লেসহোল্ডারের জায়গায় আপনার কী পেস্ট করুন।
+বেস URL হল কার্ড দ্বারা সমাধান করা (আপনার টাইপ করা একটি কাস্টম ওভাররাইড সহ), ইতিমধ্যেই স্বাভাবিক করা হয়েছে — কোন `/v1` প্রত্যয় নেই, কোন ট্রেলিং স্ল্যাশ নেই।** কী রেন্ডার করা হয় না** : ব্লকটি একটি স্থানধারক প্রেরণ করে, তাই একটি স্ক্রিনশট বা আটকানো স্নিপেট একটি ফাঁস করতে পারে না৷ এটির উপর আপনার কী আটকান।
 
-যে মডেলের প্রকৃত কনটেক্সট উইন্ডো 200K নয়, তার জন্য একই `env` ব্লকের অধীনে `CLAUDE_CODE_AUTO_COMPACT_WINDOW` যোগ করুন—Claude Code তার অচেনা প্রতিটি id-এর জন্য 200K ধরে নেয়, ফলে অন্যথায় অটো-কমপ্যাকশন ভুল সময়ে শুরু হয় (আগের বিভাগের সতর্কতাটি দেখুন)। স্নিপেট বিল্ডারটিও এই মান গ্রহণ করে, তাই টার্গেট মডেলের উইন্ডো জানা থাকলে কোনো কলার সরাসরি এটি নির্গত করতে পারে।
+যেকোন মডেলের জন্য একই `env` ব্লকের অধীনে `CLAUDE_CODE_AUTO_COMPACT_WINDOW` যোগ করুন যার বাস্তব প্রসঙ্গ উইন্ডো 200K নয় — Claude কোড প্রতিটি আইডির জন্য 200K অনুমান করে যে এটি চিনতে পারে না, তাই স্বয়ংক্রিয়-কম্প্যাকশন অন্যথায় ভুল পয়েন্টে ফায়ার করে (আগের বিভাগে সতর্কতা দেখুন)। ব্লক আপনার জন্য লিখতে, পূরণ করুন** অটো-কম্প্যাক্ট উইন্ডো (টোকেন, ঐচ্ছিক)** 0 এর উপরে একটি পূর্ণ সংখ্যা সহ; অনুলিপি করা স্নিপেট তারপর পরিবর্তনশীল অন্তর্ভুক্ত. ক্ষেত্রটি খালি শুরু হয় এবং শুধুমাত্র সংখ্যা লাগে; 0 পতাকাঙ্কিত এবং স্নিপেট থেকে বাদ দেওয়া হয়েছে।
 
-সোর্স: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (বিশুদ্ধ বিল্ডার, ইউনিট-পরীক্ষিত), যা `ClaudeGatewayOnboardingBlock` দ্বারা রেন্ডার করা হয়।
+উত্স: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (বিশুদ্ধ নির্মাতা, ইউনিট-পরীক্ষিত) `ClaudeGatewayOnboardingBlock` দ্বারা রেন্ডার করা হয়েছে।
 
 ### একটি অ্যাকাউন্ট পিন করুন (ঐচ্ছিক)
 
-প্রতিটি Claude Code অনুরোধ একটি নির্দিষ্ট প্রোভাইডার অ্যাকাউন্টের মাধ্যমে পাঠাতে, একই `env` ব্লকে `ANTHROPIC_CUSTOM_HEADERS` ব্যবহার করে `x-omniroute-connection` হেডারটি যোগ করুন:
+একটি নির্দিষ্ট প্রদানকারী অ্যাকাউন্টের মাধ্যমে প্রতিটি Claude কোড অনুরোধ পাঠাতে, একই `env` ব্লকে `ANTHROPIC_CUSTOM_HEADERS` এর মাধ্যমে `x-omniroute-connection` হেডার যোগ করুন:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-প্রোভাইডার পৃষ্ঠার কানেকশন সারিতে থাকা `xxxxxxxx…` চিপ থেকে id-টি কপি করুন। পিনটি শুধু একক-মডেল id (`provider/model`)-এর ক্ষেত্রে প্রযোজ্য, কম্বোর ক্ষেত্রে নয়। সঠিক ফলব্যাক আচরণের জন্য [প্রতি অনুরোধে অ্যাকাউন্ট পিনিং](../reference/API_REFERENCE.md#account-pinning-per-request) দেখুন।
+প্রদানকারী পৃষ্ঠার সংযোগ সারিতে `xxxxxxxx…` চিপ থেকে আইডিটি অনুলিপি করুন। পিনটি শুধুমাত্র একক-মডেল আইডিতে (`provider/model`) প্রযোজ্য, কম্বোতে নয়। সঠিক ফলব্যাক আচরণের জন্য [অনুরোধ প্রতি অ্যাকাউন্ট পিনিং](../reference/API_REFERENCE.md#account-pinning-per-request) দেখুন।
 
 ---
 
@@ -275,11 +275,17 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## সমস্যা সমাধান
 
+### বিলম্বিত টুল সংজ্ঞা Anthropic দ্বারা প্রত্যাখ্যাত
+
+একটি মধ্য-কথোপকথন `tool_addition` যা একটি সম্পূর্ণ টুল সংজ্ঞা বহন করে তার জন্য Anthropic এর `inline-tools-2026-09-15` বিটা প্রয়োজন। যখন OmniRoute সেই ব্লকটিকে অফিসিয়াল Anthropic মেসেজ এন্ডপয়েন্টে পাঠায়, তখন এটি চূড়ান্ত অনুরোধে প্রয়োজনীয় বিটা রাখে এমনকি যখন কোনো অপারেটর অন্যান্য বিটা টোকেন কনফিগার করে। এটি সামঞ্জস্যপূর্ণ সংযোগের ক্ষেত্রেও প্রযোজ্য যা সরাসরি Anthropic এর অফিসিয়াল এন্ডপয়েন্টে নির্দেশ করে। অনুরোধে ইতিমধ্যে ঘোষিত একটি টুলের একটি রেফারেন্স পরিবর্তে ক্লায়েন্ট-নেগোসিয়েটেড `mid-conversation-tool-changes-2026-07-01` বিটা রাখতে পারে, যা OmniRoute শুধুমাত্র অফিসিয়াল Anthropic মেসেজ এন্ডপয়েন্টে ফরোয়ার্ড করে।
+
+থার্ড-পার্টি অ্যানথ্রোপিক-সামঞ্জস্যপূর্ণ এন্ডপয়েন্টের জন্য, OmniRoute ফরোয়ার্ড `mid-conversation-tool-changes-2026-07-01` ব্যতীত ক্লায়েন্ট-নেগোসিয়েটেড বিটা সমর্থিত, এবং অনুরোধ থেকে ইনলাইন-টুল সমর্থন অনুমান করে না। উপলব্ধতা এবং সমর্থিত বিন্যাসের জন্য [Anthropic এর মধ্য-কথোপকথন সরঞ্জাম পরিবর্তন নির্দেশিকা](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) দেখুন।
+
 **Claude কোড গেটওয়ে উপেক্ষা করে** — নিশ্চিত `ANTHROPIC_BASE_URL` আছে** কোন `/v1`** এবং `claude` পুনরায় চালু করুন (এনভি একবার স্টার্টআপে পড়া হয়)। `omniroute launch` আপনার জন্য এটি পরিচালনা করে।
 
 **`/model` পিকার খালি/অনুপস্থিত গেটওয়ে মডেল** — Claude কোড v2.1.219 + এবং `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` প্রয়োজন। শুধুমাত্র `claude*` / `anthropic*` মডেল IDs পিকারে উপস্থিত হয়; `ANTHROPIC_MODEL=<id>` এর সাথে অন্য কোন মডেলকে জোর করুন (প্রোফাইলগুলি এটিই করে)।
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code always sends **unprefixed** model IDs (e.g. `claude-opus-4-8`), so when both the Claude Code (`cc/…`) and Claude (`claude/…`) providers are connected the bare id matches two routes and OmniRoute refuses to guess. Fix it either way: pin a prefixed id with `ANTHROPIC_MODEL=cc/claude-opus-4-8`, or enable **Prefer Claude Code for unprefixed Claude models** — the toggle on the Claude provider page, or `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (default off; see [Environment](../reference/ENVIRONMENT.md)) — which routes bare `claude-*` IDs to Claude Code instead. Explicit provider prefixes always win.
+**`400 Ambiguous model 'claude-…'`** — Claude কোড সবসময় পাঠায়** unprefixed** মডেল IDs (যেমন `claude-opus-4-8`), তাই যখন Claude কোড (`cc/…`) এবং Claude (`claude/…`) প্রদানকারী উভয়ই সংযুক্ত থাকে তখন বেয়ার আইডি দুটি রুটের সাথে মেলে এবং OmniRoute অনুমান করতে অস্বীকার করে। যেকোনো উপায়ে এটি ঠিক করুন: `ANTHROPIC_MODEL=cc/claude-opus-4-8` দিয়ে একটি প্রিফিক্সড আইডি পিন করুন বা চালু করুন**Claude কোড ডিফল্ট** Claude কোড প্রদানকারী পৃষ্ঠায় — টগল করুন, অথবা `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (ডিফল্ট বন্ধ; [পরিবেশ](../reference/ENVIRONMENT.md) দেখুন ) — যা বেয়ার `claude-*` IDs থেকে Claude কোডে রুট করে। স্পষ্ট প্রদানকারী উপসর্গ সবসময় জয়ী হয়। কোনোটিই সংযুক্ত না থাকলে, `claude-sonnet-4-6` এর মতো একটি হাইফেনযুক্ত আইডিও ডটেড ফর্ম অন্যান্য প্রদানকারীর তালিকার সাথে মেলে (`claude-sonnet-4.6`): এটি পরিবেশনকারী একজন সক্রিয় প্রদানকারী অনুরোধটি পায়। যখন অনেকগুলি করে, Anthropic এটি পায় যদি এটি তাদের মধ্যে একটি হয়, এবং অন্যথায় আপনি যে সরবরাহকারীকে প্রথমে সংযুক্ত করেছেন তারা এটি পায়, অন্যদের সাথে ফেইলওভার টার্গেট ( [কীভাবে একটি বেয়ার মডেল আইডি তার প্রদানকারীকে বেছে নেয়](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) )। একই মিলিসেকেন্ডে তৈরি সংযোগগুলি ক্যাটালগ ক্রম বজায় রাখে।
 
 **"স্বয়ংক্রিয় মোড … এই সেশনটি যোগ্য নয়" (শ্রেণীবিভাগের অনুরোধের বিল করা হয়েছে)** স্বয়ংক্রিয় মোডে — Claude কোড সার্ভারকে তার নিজস্ব মডেল অনুরোধের ( [Anthropic ডক্স](https://code.claude.com/docs/en/auto-mode-classifier-billing) ) মধ্যে ক্রিয়া পর্যালোচনা করতে বলে। এটি একটি জোড়া হিসাবে Anthropic পৌঁছানোর জন্য `anthropic-beta` মান `dangerous-tool-use-2026-09-03` এবং `safeguards` বডি ফিল্ড প্রয়োজন এবং `safeguard_results` প্লাস আপস্ট্রিম টুল- অপরিবর্তিত ফিরে আসার জন্য IDs ব্যবহার করুন। OmniRoute এটি করে যখন অনুরোধটি নেটিভ `claude` প্রদানকারীর কাছে বা একটি `anthropic-compatible-*` নোডে পাঠানো হয়, স্ট্রিম করা হয় বা না হয় (রিগ্রেশন গার্ড: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`)। অন্যান্য লক্ষ্যগুলি পর্যালোচনাটি ফেরত দিতে পারে না, তাই Claude কোডটি তার নিজস্ব শ্রেণিবদ্ধ অনুরোধে ফিরে আসে এবং বিজ্ঞপ্তিটি দেখায়:
 

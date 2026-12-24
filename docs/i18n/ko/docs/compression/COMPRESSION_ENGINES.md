@@ -39,93 +39,73 @@ OmniRoute 압축은 엔진 계약을 중심으로 구축됩니다. 모드는 하
 
 ## 엔진 레지스트리
 
-레지스트리는 `open-sse/services/compression/engines/registry.ts`에 있습니다. 엔진은 다음과 같은 공통
-계약을 제공합니다.
+레지스트리는 `open-sse/services/compression/engines/registry.ts` 에 있습니다. 엔진은 공유 계약을 노출합니다.
 
-- `id`: `caveman` 또는 `rtk`와 같은 안정적인 엔진 ID
-- `apply(text, config)`: 스택형 파이프라인에서 사용하는 레거시 실행 경로
-- `compress(input, config)`: 텍스트 + 통계를 반환하는 기본 실행 경로
-- `getConfigSchema()`: 유효한 설정의 JSON-Schema 유사 구조를 반환
-- `validateConfig(config)`: `{ valid, errors[] }`를 반환
+- `id`: `caveman` 또는 `rtk` 와 같은 안정적인 엔진 ID
+- `apply(text, config)`: 스택 파이프라인에서 사용되는 레거시 실행 경로
+- `compress(input, config)`: 텍스트를 반환하는 기본 실행 경로 + stats
+- `getConfigSchema()`: JSON 스키마와 유사한 유효한 구성 형태를 반환합니다.
+- `validateConfig(config)`: `{ valid, errors[] }` 반환합니다.
 
-등록에는 `registerCompressionEngine(engine)`(고급 사용 사례의 경우 `registerEngine`)을 사용하며,
-이 함수는 엔진을 수락하기 전에 `assertValidEngine()`과 `validateConfig(defaultConfig)`를 호출합니다.
-런타임에 엔진을 제거하려면 `unregisterCompressionEngine(id)`를 사용하세요.
+등록은 수락하기 전에 `assertValidEngine()` 및 `validateConfig(defaultConfig)` 호출하는 `registerCompressionEngine(engine)` (또는 고급 사례의 경우 `registerEngine` )를 사용합니다. 런타임에 엔진을 제거하려면 `unregisterCompressionEngine(id)` 사용하십시오.
 
-`strategySelector.ts`는 압축이 실행되기 전에 기본 제공 엔진을 등록합니다. 이를 통해 미리보기,
-런타임 압축, 스택형 모드, 테스트 및 향후 엔진이 동일한 실행 경로를 사용할 수 있습니다.
+`strategySelector.ts` 압축이 실행되기 전에 내장 엔진을 등록합니다. 이를 통해 미리보기, 런타임 압축, 스택 모드, 테스트 및 향후 엔진이 동일한 실행 경로를 사용할 수 있습니다.
 
-### MCP 설명 압축(관련 항목)
+### MCP 설명 압축(관련)
 
-별도의 레지스트리가 레지스트리 수준에서 MCP 도구 설명 메타데이터를 압축합니다. 자세한 내용은
-`open-sse/mcp-server/descriptionCompressor.ts` 및 [MCP-SERVER.md](../frameworks/MCP-SERVER.md)를 참조하세요. 이 레지스트리는
-Caveman 규칙을 재사용하지만 요청 페이로드가 아닌 도구 메타데이터를 대상으로 작동합니다.
+별도의 레지스트리는 레지스트리 수준 — 에서 MCP 도구 설명 메타데이터를 압축합니다. `open-sse/mcp-server/descriptionCompressor.ts` 및 [MCP-SERVER.md](../frameworks/MCP-SERVER.md) 참조하세요. Caveman 규칙을 재사용하지만 요청 페이로드가 아닌 도구 메타데이터에서 작동합니다.
 
-### 추가 기본 제공 엔진
+### 추가 내장 엔진
 
-Caveman, RTK 및 LLMLingua-2 외에도 레지스트리는 여러 특수 무손실 /
-구조적 엔진을 제공합니다(스택형 파이프라인, 플레이그라운드 및 테스트에서 사용).
+Caveman, RTK 및 LLMLingua-2 외에도 레지스트리는 여러 특수 무손실/구조적 엔진(스택 파이프라인, 플레이그라운드 및 테스트에서 사용)을 제공합니다.
 
-| 엔진          | ID              | 기능                                                                                                                                                           |
-| ------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve(H4): 연속된 대용량 텍스트 블록을 콘텐츠 주소 기반 참조로 대체하여, 반복되거나 큰 블록을 한 번만 전송하고 이후에는 참조하도록 합니다. |
-| headroom      | `headroom`      | SmartCrusher(H3 + N5): 동종 JSON 배열 페이로드를 열 기반 `[N rows]` 형식으로 무손실 표 압축합니다.                                                             |
-| ionizer       | `ionizer`       | 매우 큰 동종 블록의 처음/중간/마지막 행을 샘플링하고, 생략된 중간 부분을 CCR 콘텐츠 주소 기반 참조로 저장합니다.                                               |
-| session-dedup | `session-dedup` | 콘텐츠 주소 기반 턴 간 중복 제거(TokenMizer에서 영감 받음): 동일한 세션의 이전 턴에서 이미 나타난 텍스트를 생략합니다.                                         |
+| 엔진           | ID               | 기능                                                                                                                                                                                   |
+| -------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR            | `ccr`            | Content-Compress-Retrieve(H4): 큰 연속 텍스트 블록을 콘텐츠 주소 지정 참조로 대체하므로 repeated/large 블록이 한 번 전송되고 이후에 참조됩니다.                                        |
+| 헤드룸         | `headroom`       | SmartCrusher (H3 + N5): 동종 JSON 배열 페이로드를 열형 `[N rows]` 형식으로 무손실 표 형식으로 압축합니다.                                                                              |
+| 이온화 장치    | `ionizer`        | 매우 큰 동종 블록에 대한 Head/middle/tail 행 샘플링. 생략된 중간 부분을 CCR 콘텐츠 주소 참조로 저장합니다.                                                                             |
+| 세션 중복 제거 | `session-dedup`  | 콘텐츠 주소 지정 교차 중복 제거(TokenMizer에서 영감을 받음): 동일한 세션의 이전 차례에서 이미 표시된 텍스트를 제거합니다.                                                              |
+| 읽기 수명주기  | `read-lifecycle` | 선택, 기본값은 꺼져 있습니다. 엄격히 나중의 Read/Write 동일한 경로에 닿으면 읽기 도구 결과를 짧은 스텁으로 축소합니다. 손실 및 의미: 이전 차례에 이미 전송된 메시지를 다시 작성합니다. |
 
-**CCR 검색 프로토콜 지침(#8033):** CCR이 요청에서 처음으로 1개 이상의 블록을 대체하면,
-엔진은 마커 → 도구 계약을 호출자에게 알려 주는 단일 멱등성 `system` 메시지
-(`[CCR protocol]` 센티널로 시작)를 앞에 추가합니다. 이 메시지는
-`[CCR retrieve hash=<24hex> chars=N]` 마커의 의미, 해시를 그대로 복사해야 한다는 점
-(16진수 24자 전체 — 해시를 잘못 복사하는 것이 "block not found" 오류의 주요 원인),
-그리고 `[dedup:ref sha=...]` 마커는 "도구를 호출하라"가 아니라 "기록을 되돌아보라"는
-의미임을 설명합니다. 이 안내는 호출자가 제공한다고 명시한 `tools[]`를 통해
-실제로 `omniroute_ccr_retrieve`에 접근할 수 있음이 입증된 경우에만 삽입됩니다
-(`open-sse/services/compression/engines/ccr/protocolInstruction.ts`의
-`callerSupportsCcrRetrieve()`). 해당 도구가 없는 일반 OpenAI 호환 호출자에게는
-접근할 수 없는 대상을 호출하라는 지침이 전달되지 않습니다. 삽입 전에 메시지 기록에서
-센티널을 검색하여 멱등성을 보장하므로, 이전 메시지를 다시 보내는 멀티턴 요청에서도
-턴마다 안내가 중복으로 쌓이지 않습니다.
+**CCR 검색 프로토콜 명령(#8033):** CCR 요청에서 처음으로 ≥ 1 블록을 대체할 때 엔진은 호출자에게 마커를 가르치는 단일 멱등성 `system` 메시지( `[CCR protocol]` 센티넬로 이어짐)를 앞에 추가합니다. → 도구 계약: `[CCR retrieve hash=<24hex> chars=N]` 마커의 의미, 해시는 그대로 복사해야 한다는 것(모든 24개의 16진수 문자 — 잘못 복사된 해시는 "블록을 찾을 수 없음" 누락의 원인일 수 있음), `[dedup:ref sha=...]` 마커 "도구 호출"이 아니라 "역사를 되돌아보기"를 의미합니다. 메모가 주입됩니다.** 호출자가 광고한 `tools[]` 실제로 `omniroute_ccr_retrieve` 에 도달할 수 있음을 증명할 때만** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — 해당 도구가 없는 일반 OpenAI 호환 호출자는 도달할 수 없는 것을 호출하라는 명령을 결코 받지 않습니다. 멱등성은 삽입하기 전에 센티넬에 대한 메시지 기록을 스캔하여 적용되므로 다중 턴 요청(이전 메시지를 재생함)은 턴당 한 번씩 메모를 쌓지 않습니다.
 
-## Caveman
+### 관련성
 
-Caveman 모드는 일반 산문의 의미론적 압축에 중점을 둡니다:
+`compressToolResults` 단계 설정은 기본적으로 꺼져 있습니다. 이 손실 옵트인은 텍스트가 포함된 최신 사용자 차례에 대해 최소 1,000자에 대한 텍스트 전용 OpenAI 채팅 및 Anthropic 도구 결과를 기록합니다. 오류로 표시된 결과와 소스 코드처럼 보이는 출력을 그대로 유지합니다. 빈 줄, 마크다운 제목, 인라인 코드, 분리된 코드 블록, 숫자, 경로, URLs, 오류 접두사, 스택 프레임 또는 `key=value` 쌍이 있는 줄은 문자 예산 외부에 유지됩니다.
 
-- 코드 블록, URL, JSON, 경로 및 구조화된 데이터를 보존합니다
-- 군더더기, 유보적 표현, 반복되는 맥락 및 장황한 연결 표현을 제거합니다
-- `open-sse/services/compression/rules/`에서 언어별 파일 규칙 팩을 지원합니다
-- 레거시 `standard`, `aggressive`, `ultra` 모드에서도 계속 사용할 수 있습니다
+## 동굴 탐험가
 
-대시보드 경로는 `Dashboard -> Context & Cache -> Caveman`입니다.
+Caveman 모드는 일반적인 산문의 의미론적 압축에 중점을 둡니다.
 
-Caveman 업스트림은 출력 토큰이 `~75%` 감소하고, 벤치마크에서 평균 출력 절감률이
-`65%`이며 범위는 `22-87%`라고 보고합니다. 또한 입력 압축 도구의 절감률은 `~46%`입니다.
-OmniRoute는 중첩된 프롬프트/컨텍스트 절감 효과를 문서화할 때 Caveman의 입력 측 수치를
-사용합니다. Caveman 출력 모드는 별도의 응답 동작 기능으로 유지됩니다.
+- 분리된 코드 블록, URLs, JSON, 경로 및 구조화된 데이터를 보존합니다. 울타리가 없는 여러 줄 코드는 대부분의 줄이 코드처럼 보이는 경우에만 보호됩니다(`caveman.ts:241`).
+- 필러, 헤징, 반복되는 문맥 및 장황한 연결 표현을 제거합니다.
+- `open-sse/services/compression/rules/` 에서 언어 인식 파일 규칙 팩을 지원합니다.
+- 레거시 `standard`, `aggressive` 및 `ultra` 모드를 통해 계속 사용할 수 있습니다.
+
+대시보드 표면은 `Dashboard -> Context & Cache -> Caveman` 입니다.
+
+Caveman 업스트림은 `~75%` 더 적은 출력 토큰, `22-87%` 범위의 벤치마크에서 `65%` 평균 출력 절감 및 `~46%` 입력 압축 도구를 보고합니다. OmniRoute 누적된 prompt/context 절감액을 문서화할 때 Caveman 입력 측 번호를 사용합니다. Caveman 출력 모드는 별도의 응답 동작 기능으로 유지됩니다.
 
 ## RTK
 
-RTK 모드는 명령 및 도구 출력에 중점을 둡니다:
+RTK 모드는 명령 및 도구 출력에 중점을 둡니다.
 
-- `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go 테스트,
-  TypeScript/Vite/Webpack 빌드, ESLint, npm 감사/설치, Docker 로그, 셸
-  `find`/`grep`, 스택 추적 및 일반 로그와 같은 출력 클래스를 감지합니다
-- `open-sse/services/compression/engines/rtk/filters/`의 49개 JSON 필터를 적용합니다
-- ANSI 제거, 치환, 출력 일치 시 단락 평가, 줄 제거/유지, 줄별 잘라내기,
-  머리/꼬리/최대 줄 수 잘라내기 및 비어 있을 때의 폴백으로 구성된 RTK 스타일 선언적 파이프라인을 지원합니다
-- `.rtk/filters.json`의 신뢰 기반 프로젝트 필터와
-  `DATA_DIR/rtk/filters.json`의 전역 필터를 지원합니다
-- ANSI 시퀀스, 진행 상태 노이즈, 반복된 줄 및 불필요한 상용구를 제거합니다
-- 조치 가능한 실패, 경고, 요약, 변경된 파일 및 마지막 부분의 맥락을 보존합니다
-- 인증된 관리 경로를 통한 복구/디버깅을 위해 수정 처리된 원시 출력을 선택적으로 보존할 수 있습니다
+- `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go 테스트, TypeScript/Vite/Webpack 빌드, ESLint, npm audit/installs, Docker 로그, 쉘 `find`/`grep`, 스택 추적 및 일반 로그와 같은 출력 클래스를 감지합니다.
+- `open-sse/services/compression/engines/rtk/filters/` 의 내장 JSON 필터를 적용합니다(수를 확인하려면 `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` 실행하세요).
+- RTK 스타일 선언적 파이프라인 지원: ANSI 스트리핑, 대체, 일치 출력 단락, strip/keep 라인, 라인별 잘림, head/tail/max-line 잘림 및 비어 있는 경우 폴백
+- `.rtk/filters.json` 의 신뢰 제어 프로젝트 필터와 `DATA_DIR/rtk/filters.json` 의 전역 필터를 지원합니다.
+- ANSI 시퀀스, 진행 노이즈, 반복되는 줄 및 도움이 되지 않는 상용구를 제거합니다.
+- 조치 가능한 오류, 경고, 요약, 변경된 파일 및 테일 컨텍스트를 보존합니다.
+- 라인 단계를 통해 실행 결과 라인(`VET_OK`, `exit code 0`, `SUCCESS`, 자체 `[rtk:...]` 마커)을 유지합니다. 이전에는 `error`/`fail` 스타일 진단만 보호되었으므로 하나의 `warning:` 라인과 일치하는 포함 목록이 실행이 통과했다는 유일한 증거를 삭제했습니다.
+- 명령이 확인된 경우에만(검출기 신뢰도 `>= 0.5` 또는 필터의 자체 명령 패턴 일치) 필터의 줄 삭제 단계(`includePatterns` / `dropPatterns` / `collapsePatterns`)를 실행합니다. 필터 선택도 콘텐츠 정규 표현식으로 대체되고 한 콘텐츠 적중은 신뢰도 `0.25`: `cat README.md` `git-branch` 필터와 일치하는 두 개의 `* bullet` 줄로 돌아오고 있었기 때문입니다.
+- 파일당 여러 파일(`--- path ---`, `=== path ===`, `<file path=...>`)을 연결하는 도구 결과를 제거하므로 중간에 있는 파일은 하나의 전체 blob head/tail 컷 뒤로 사라지는 대신 헤더와 콘텐츠를 유지합니다.
+- 인증된 관리 경로를 통해 선택적으로 recovery/debugging 에 대한 수정된 원시 출력을 유지할 수 있습니다.
 
-대시보드 경로는 `Dashboard -> Context & Cache -> RTK`입니다.
+대시보드 표면은 `Dashboard -> Context & Cache -> RTK` 입니다.
 
-사용자 정의 필터, 신뢰, 검증 및 원시 출력 복구에 관한 운영 세부 정보는
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md)에 있습니다.
+사용자 정의 필터, 신뢰, 검증 및 원시 출력 복구에 대한 운영 세부 사항은 [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) 에 있습니다.
 
-RTK 업스트림은 명령 출력 압축에서 `60-90%`의 절감률을 보고합니다. README 예시에서는
-30분간의 Claude Code 세션이 `~118,000`개 토큰에서 `~23,900`개로 감소하여 `79.7%`가 절감됩니다.
+RTK upstream은 명령 출력 압축에 대한 `60-90%` 절감을 보고합니다. README 예제는 `~118,000` 토큰에서 `~23,900` 또는 `79.7%` 로 저장되는 30분 Claude 코드 세션을 보여줍니다.
 
 ## LLMLingua-2 (의미적 가지치기)
 

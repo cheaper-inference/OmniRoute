@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Encriptação de Dados em Repouso
+## Encriptação em repouso
 
-Os campos confidenciais (chaves de API, tokens OAuth, cadeias de ligação) são encriptados em repouso através de **AES-256-GCM**.
+Os campos confidenciais (chaves API, tokens OAuth, cadeias de ligação) são encriptados em repouso utilizando**AES-256-GCM** .
 
-### Como Funciona
+### Como funciona
 
 ```ts
-// src/lib/db/encryption.ts (simplificado)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Onde É Utilizada
+### Onde é utilizado
 
-- `provider_connections.api_key` — encriptado ao nível da aplicação
-- `provider_connections.access_token`, `refresh_token`, `id_token` — encriptados ao nível da aplicação
-- Entradas `key_value` com `namespace = "secrets"` — encriptadas ao nível da aplicação
-- `proxy_registry.auth` — encriptado ao nível da aplicação (se existir)
+- `provider_connections.api_key` — encriptado ao nível do aplicativo
+- `provider_connections.access_token`, `refresh_token`, `id_token` — encriptado ao nível da aplicação
+- entradas `key_value` com `namespace = "secrets"` — encriptadas ao nível da aplicação
+- `proxy_registry.password` — encriptado ao nível do aplicativo
+- `webhooks.secret` — encriptado ao nível da aplicação (a chave com a qual a assinatura do webhook é feita)
 
-### Chave de Encriptação
+As palavras-passe de proxy e os segredos de webhook são encriptados quando guardados com `STORAGE_ENCRYPTION_KEY` set. As linhas guardadas antes da chave ser definida não são reescritas no arranque: permanecem em texto não encriptado até serem editadas e guardadas novamente, e continuam a funcionar entretanto. Para encriptar uma linha antiga, abra o proxy ou webhook no painel e guarde-o novamente.
 
-A chave de encriptação é derivada de uma **frase secreta** (definida através da variável de ambiente `STORAGE_ENCRYPTION_KEY`) e de um **salt** (armazenado na base de dados). Ambos são necessários para desencriptar os dados.
+### Chave de encriptação
+
+A chave de encriptação é derivada de um** senha** (definido através de `STORAGE_ENCRYPTION_KEY` env var) e um** sal** (armazenado no DB). Ambos são necessários para desencriptar dados.
 
 ```bash
-# Gerar uma frase secreta segura
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Definir em .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Crítico**: perder a chave de encriptação significa perder o acesso a todos os dados encriptados. **Crie uma cópia de segurança da chave separadamente da base de dados**.
+> **Crítico** : Perder a chave de encriptação significa perder o acesso a todos os dados encriptados.** Faça o backup da chave separadamente da base de dados** .
 
-### O Que NÃO É Encriptado
+### O que é NOT encriptado
 
-Por motivos de desempenho, os seguintes elementos são armazenados em texto simples:
+Por motivos de desempenho, o seguinte é armazenado em texto não encriptado:
 
-- Nomes de apresentação dos fornecedores
-- Definições de modelos (já são públicas)
+- Nomes de visualização do provedor
+- Definições do modelo (já públicas)
 - Regras de encaminhamento
-- Registos de utilização (sem dados pessoais)
+- Registos de utilização (sem PII)
 
 ---
 

@@ -1,1 +1,0 @@
-- **fix(codex):** The merged `x-codex-turn-metadata` value now keeps every non-ASCII character escaped as `\uXXXX`, as the Codex CLI sends it, so a Codex session in a repository with a Cyrillic, CJK or emoji path no longer fails before the request leaves OmniRoute with "Cannot convert argument to a ByteString". ([#22846](https://github.com/cheaper-inference/OmniRoute/pull/22846))

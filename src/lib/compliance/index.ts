@@ -638,11 +638,12 @@ async function cleanupExpiredLogsUnlocked() {
 
   const deleteTableBeforeWithPartialCount = async (
     target: Parameters<typeof deleteFromTableBeforeInBatches>[0],
-    cutoffIso: string
+    cutoffIso: string,
+    batchSize?: number
   ): Promise<number> => {
     const progress = { deleted: 0 };
     try {
-      await deleteFromTableBeforeInBatches(target, cutoffIso, { progress });
+      await deleteFromTableBeforeInBatches(target, cutoffIso, { batchSize, progress });
     } catch {
       /* table may not exist or later batch failed after earlier batches committed */
     }
@@ -701,13 +702,13 @@ async function cleanupExpiredLogsUnlocked() {
     console.error("[compliance] could not reach usage_history", error);
   }
 
-  try {
-    const { deleteCallLogsBefore } = await import("../usage/callLogs");
-    const r2 = deleteCallLogsBefore(callCutoff);
-    deletedCallLogs = r2.deletedRows;
-  } catch {
-    /* table may not exist */
-  }
+  // Each call_logs row can also remove a body file, so its batches are smaller.
+  const CALL_LOG_DELETE_BATCH_SIZE = 500;
+  deletedCallLogs = await deleteTableBeforeWithPartialCount(
+    { table: "call_logs", column: "timestamp", cutoff: "iso" },
+    callCutoff,
+    CALL_LOG_DELETE_BATCH_SIZE
+  );
 
   deletedProxyLogs = await deleteTableBeforeWithPartialCount(
     { table: "proxy_logs", column: "timestamp", cutoff: "iso" },
@@ -730,8 +731,8 @@ async function cleanupExpiredLogsUnlocked() {
   const BATCH_SIZE = 5000;
   if (callLogsMaxRows > 0) {
     try {
-      const { trimCallLogsToMaxRows } = await import("../usage/callLogs");
-      const trimmed = trimCallLogsToMaxRows(callLogsMaxRows);
+      const { trimCallLogsToMaxRowsInBatches } = await import("../usage/callLogRotation");
+      const trimmed = await trimCallLogsToMaxRowsInBatches(callLogsMaxRows);
       trimmedCallLogs = trimmed.deletedRows;
     } catch {
       /* best effort */

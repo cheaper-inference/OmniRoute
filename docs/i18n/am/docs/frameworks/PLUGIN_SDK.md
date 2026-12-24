@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+መንጠቆ ውጤቱ ቋሚ ወሰን ያለው ንጣፍ ነው። `stream` ሁል ጊዜ ጥያቄው የተቀበለውን እሴት ያቆያል፣ ስለዚህ መንጠቆ በዥረት እና በዥረት ባልተለቀቀ መካከል ጥሪን መቀየር አይችልም። `model` የሚለውጥ መንጠቆ እንደገና ከ API ቁልፍ የሞዴል ህግጋቶች ጋር ይጣመራል፡ ቁልፉ ሊጠቀምበት የሚችል ሞዴል ተተግብሯል እና ቁልፉ የማይጠቀምበት ሞዴል 403 `plugin_block` (የሎግ መስመር `plugin_body_patch_denied` ይመዘግባል) ያለውን ጥያቄ ያግዳል። API ቁልፍ የሌለው ወይም የሞዴል ህግ የሌለው ቁልፍ አይገደብም። መልዕክቶች እና የናሙና መስኮች አሁንም ሊለወጡ ይችላሉ።
+
 ### `addMetadata(metadata): PluginResult`
 
 ከጥያቄው አውድ ጋር ሜታዳታን ያያይዙ።
@@ -164,14 +166,14 @@ Hooks በቅድሚያ ሊዋቀሩ ይችላሉ (ዝቅተኛ = ቀድሞ ይሰ
 
 ከራሳቸው ማውጫ ውጭ ፋይሎችን የሚያነቡ (ለምሳሌ ከወላጅ `node_modules` የተፈታ ሞጁል)፣ ከውሂባቸው ማውጫ በስተቀር የትኛውም ቦታ ይፃፉ፣ ወይም `exec` ሳያስታውቁ የሚፈልጓቸውን ፕለጊኖች ባንዲራውን በእረፍት ላይ ማብራት። በተሰኪው ላይ ባንዲራ ቢኖረውም የኔትወርክ መዳረሻን ያቆያል እና እንደ OmniRoute ተጠቃሚ ይሰራል፣ ስለዚህ ምንጫቸውን የሚያምኗቸውን ፕለጊኖች ብቻ ይጫኑ።
 
-## የውቅረት Schema
+## ንድፍ አዋቅር
 
-ሊዋቀሩ የሚችሉ ቅንብሮችን በ`configSchema` ውስጥ ይግለጹ፦
+በ `configSchema` ውስጥ የሚዋቀሩ ቅንብሮችን ይግለጹ
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "የውጫዊ API ቁልፍ" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -179,11 +181,15 @@ Hooks በቅድሚያ ሊዋቀሩ ይችላሉ (ዝቅተኛ = ቀድሞ ይሰ
 }
 ```
 
-የመስክ አይነቶች፦ `string`፣ `number`፣ `boolean`፣ `select`
+የመስክ ዓይነቶች `string`, `number`, `boolean`, `select`
 
-የመስክ አማራጮች፦ `default`፣ `min`፣ `max`፣ `enum`፣ `description`
+የመስክ አማራጮች `default`, `min`, `max`, `enum`, `description`
 
-የውቅረት እሴቶች በውሂብ ጎታው ውስጥ ይቀመጣሉ፣ እንዲሁም በdashboard የውቅረት ገጽ በኩል ማግኘት ይቻላል።
+የማዋቀር እሴቶች በዳታቤዝ ውስጥ የሚቆዩ እና በዳሽቦርድ ውቅረት ገጽ በኩል ይገኛሉ።
+
+በዲስክ የተጫነ ፕለጊን በእያንዳንዱ መንጠቆ ላይ የራሱን ውቅረት `ctx.config` ይቀበላል፡ የ `configSchema` ነባሪዎች በተቀመጡት እሴቶች ተሽረዋል፣ በጥሪ ጊዜ ያንብቡ። `onResponse` እንደ `(ctx, response)` እና `onError` እንደ `(ctx, error)` ይባላል, `error` ወደ `{ name, message }` ተቀንሷል; ሁለቱም እሴቶች እንደ `ctx.response` እና `ctx.error` ይገኛሉ።
+
+`onRequest` ወደ `ctx.metadata` የሚጽፈው፣ የተመለሰም ሆነ ያልተመለሰ፣ ለ `onResponse` እና `onError` ለተመሳሳይ የደንበኛ ጥያቄ፣ `onRequest` የዘለለ ያልተሳካ ሙከራን ጨምሮ ይታያል። የዥረቱ ማጠናቀቅ ክስተት ምንም ሜታዳታ የለውም፡ በ `requestId` ያዛምዱት።
 
 ## አብረው የተካተቱ ክስተቶች
 

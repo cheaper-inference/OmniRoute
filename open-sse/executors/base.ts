@@ -371,6 +371,8 @@ export type ExecutorExecuteResult =
       headers?: Record<string, string>;
       transformedBody?: unknown;
       transport?: string;
+      /** Internal slot selected on the credentials used to build the sending headers. */
+      selectedApiKeySlot?: string;
       /** Wire model id actually sent upstream (from the serialized body). */
       model?: unknown;
       /**
@@ -1002,6 +1004,7 @@ export class BaseExecutor {
         undefined,
         body
       );
+      const selectedApiKeySlot = requestCredentials?.providerSpecificData?.selectedKeyId;
       const sanitizeAnthropicApiKeyIdentity = isOfficialAnthropicApiKeyRequest(
         this.provider,
         url,
@@ -1763,8 +1766,6 @@ export class BaseExecutor {
           headers: finalHeaders,
           body: bodyString,
           ...(nonReplayableRequest ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
-          // A followed 307/308 would re-send the chat body, even to an http:// target.
-          ...(this.provider === "infomaniak" ? { redirect: "error" as const } : {}),
         };
 
         // OpenRouter `:free`-variant local window (#6842): record every dispatch
@@ -2147,6 +2148,7 @@ export class BaseExecutor {
           url,
           headers: finalHeaders,
           transformedBody: serializedBody,
+          ...(typeof selectedApiKeySlot === "string" ? { selectedApiKeySlot } : {}),
           model: (serializedBody as Record<string, unknown> | null)?.model,
         };
       } catch (error) {

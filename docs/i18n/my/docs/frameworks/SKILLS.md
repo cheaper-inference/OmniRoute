@@ -8,7 +8,7 @@
 
 OmniRoute သည် ဘာသာစကားမော်ဒယ်များ (နှင့် အော်ပရေတာများ) ကို ဖိုင်စနစ်ဖတ်ရှုခြင်းနှင့် HTTP တောင်းဆိုချက်များမှ ပြန်လည်အသုံးပြုနိုင်သော စွမ်းရည်များကို သဲပုံးဖြင့်ပြုလုပ်ထားသော ကုဒ်လုပ်ဆောင်မှုနှင့် ခွဲထုတ်ထားသော စျေးကွက်ကျွမ်းကျင်မှုများအထိ ချဲ့ထွင်နိုင်စေသည့် — နိုင်သော ကျွမ်းကျင်မှုဘောင်ကို ဖော်ထုတ်ပေးပါသည်။
 
-ကျွမ်းကျင်မှုဆိုသည်မှာ ဗားရှင်းပုံစံ၊ စီချယ်သတ်မှတ်ထားသော အလုပ်တစ်ခုဖြစ်သည်။ OmniRoute ကိရိယာ၏ အဓိပ္ပါယ်ဖွင့်ဆိုချက်များကို ပြင်ပတောင်းဆိုမှုများတွင် ထည့်သွင်းနိုင်ပြီး၊ မော်ဒယ်မှ ပြန်လာသော တူးလ်ခေါ်ဆိုမှုများကို ကြားဖြတ်၊ ကိုက်ညီသော ကိုင်တွယ်သူကို ဖွင့်ကာ ရလဒ်ကို မော်ဒယ်သို့ ပြန်ပို့ပေးနိုင်သောကြောင့် စကားဝိုင်းကို ဆက်လက်လုပ်ဆောင်နိုင်သည်။ မော်ဒယ်သည် အကောင်အထည်ဖော်မှု — ကိုတူးလ်အင်တာဖေ့စ်တစ်ခုတည်းကိုသာ မမြင်ပါ။
+ကျွမ်းကျင်မှုဆိုသည်မှာ ဗားရှင်းပုံစံ၊ စီချယ်သတ်မှတ်ထားသော အလုပ်တစ်ခုဖြစ်သည်။ OmniRoute ကိရိယာ၏ အဓိပ္ပါယ်ဖွင့်ဆိုချက်များကို ပြင်ပတောင်းဆိုမှုများတွင် ထည့်သွင်းနိုင်ပြီး၊ မော်ဒယ်မှ ပြန်လာသော တူးလ်ခေါ်ဆိုမှုများကို ကြားဖြတ်ကာ၊ ကိုက်ညီသည့် ကိုင်တွယ်သူကို ဖွင့်ကာ၊ ဆာဗာပိုင်တူးလ်စက်ကွင်းကို ဖွင့်ထားခြင်းဖြင့် ထုတ်လွှင့်ခြင်းမဟုတ်သည့် တောင်းဆိုမှုများတွင်၊ စကားဝိုင်းကို ဆက်လက်လုပ်ဆောင်နိုင်စေရန် ရလဒ်ကို မော်ဒယ်သို့ ပြန်လည်ပေးပို့နိုင်သည် ( [လွှင့်ထုတ်ခြင်းနှင့် ဆာဗာပိုင်တူးလ်ကွင်းကို](#streaming-and-the-server-owned-tool-loop) ကြည့်ပါ)။ မော်ဒယ်သည် အကောင်အထည်ဖော်မှု — ကိုတူးလ်အင်တာဖေ့စ်တစ်ခုတည်းကိုသာ မမြင်ပါ။
 
 ---
 
@@ -34,43 +34,44 @@ Agent Skills catalog၊ generator၊ MCP tools နှင့် A2A skill အတ�
 
 ---
 
-## သဘောတရားများ
+## အယူအဆများ
 
-### Skill ရင်းမြစ်များ
+### ကျွမ်းကျင်မှုအရင်းအမြစ်များ
 
-Skill ရင်းမြစ်သုံးမျိုးသည် registry တစ်ခုတည်းတွင် အတူတကွ တည်ရှိသည်-
+တူညီသော မှတ်ပုံတင်ခြင်းတွင် ကျွမ်းကျင်မှုရင်းမြစ် သုံးခုသည် အတူရှိနေသည်-
 
-1. **Built-in skill များ** (`src/lib/skills/builtins.ts`) — OmniRoute နှင့်အတူ ထည့်သွင်းပေးထားသည်။ အသုံးများသော အခြေအနေများကို ဖြည့်ဆည်းပေးသည်-
-   - `file_read`, `file_write` — `<DATA_DIR>/skills/workspaces/<hashed-key>/` အောက်ရှိ API key တစ်ခုစီအတွက် sandbox workspace
-   - `http_request` — `guard: "public-only"` ပါရှိသော `safeOutboundFetch` မှတစ်ဆင့် အပြင်သို့ပို့သည့် HTTP
-   - `web_search` — caching ပါဝင်သော အစားထိုးတပ်ဆင်နိုင်သည့် search provider (`executeWebSearch`)
-   - `eval_code` — Docker sandbox အတွင်း `node` သို့မဟုတ် `python` လုပ်ဆောင်ခြင်း
-   - `execute_command` — Docker sandbox အတွင်း shell command
-   - `browser` — Playwright အခြေပြု scaffolding ဖြစ်ပြီး ပုံမှန်အားဖြင့် ပိတ်ထားသည် (`builtin/browser.ts`)
-2. **SkillsMP** (OmniRoute Marketplace) — `https://skillsmp.com/api/v1/skills/search` မှ ရယူသည်။ Settings တွင် `skillsmpApiKey` လိုအပ်သည်။
-3. **SkillsSH** (`skills.sh` community catalog) — `https://skills.sh/api/search` မှ ရယူသည်။ အထောက်အထားစိစစ်မှု မလိုအပ်ပါ။ SKILL.md အကြောင်းအရာကို GitHub raw မှ ရယူသည်။
+1. **ပါ၀င်သော အရည်အချင်းများ** (`src/lib/skills/builtins.ts`) — OmniRoute ဖြင့် ပို့သည်။ အဖြစ်များသော ကိစ္စများကို ဖုံးဖိပါ
+   - `file_read`, `file_write` — per-API-key sandbox အလုပ်ခွင် `<DATA_DIR>/skills/workspaces/<hashed-key>/` အောက်တွင်
+   - `http_request` — အပြင်ဘက် HTTP မှတဆင့် `safeOutboundFetch` နှင့် `guard: "public-only"`
+   - cache (`executeWebSearch`) ဖြင့်`web_search` — pluggable search provider
+   - `eval_code` — Docker-sandboxed `node` သို့မဟုတ် `python` လုပ်ဆောင်မှု
+   - `execute_command` — Docker-sandboxed shell အမိန့်
+2. **SkillsMP** ( OmniRoute Marketplace) — `https://skillsmp.com/api/v1/skills/search` မှ ရယူခဲ့သည်။ ဆက်တင်များတွင် `skillsmpApiKey` လိုအပ်သည်။
+3. **SkillsSH** (`skills.sh` community catalog) — `https://skills.sh/api/search` မှ ရယူခဲ့သည်။ အထောက်အထား မလိုအပ်ပါ။ SKILL.md အကြောင်းအရာကို GitHub အကြမ်းမှ ဆွဲယူသည်။
 
-"active provider" တစ်ခုတည်းက dashboard သည် မည်သည့် catalog မှ install လုပ်မည်ကို ထိန်းချုပ်သည် (`src/lib/skills/providerSettings.ts`)။ **Settings → Memory & Skills** အောက်တွင် ၎င်းကို ပြောင်းလဲပါ။ မူလသတ်မှတ်ချက်- `skillsmp`။
+တစ်ခုတည်းသော "တက်ကြွသောဝန်ဆောင်မှုပေးသူ" သည် (`src/lib/skills/providerSettings.ts`) မှ ဒိုင်ခွက်ကို ထည့်သွင်းသည့် ကတ်တလောက်ကို ထိန်းချုပ်သည်။ အောက်သို့ပြောင်းပါ။** ဆက်တင်များ → Memory & Skills** . မူရင်း- `skillsmp`
 
-### Skill အမှတ်အသား
+### Skill Identity
 
-In-memory registry (`src/lib/skills/registry.ts`) တွင် skill များကို `name@version` ဖြင့် key သတ်မှတ်သည်။ Version သည် semver (`^\d+\.\d+\.\d+$`) ဖြစ်ရမည်။ `resolveVersion()` သည် `^`, `~`, `>`, `>=`, `<`, `<=`, `==` နှင့် အတိအကျကိုက်ညီမှု constraint များကို နားလည်သည်။
+စွမ်းရည်များကို in-memory registry (`src/lib/skills/registry.ts`) တွင် `name@version` မှ သော့ခတ်ထားသည်။ ဗားရှင်းသည် semver (`^\d+\.\d+\.\d+$`) ဖြစ်ရမည်။ `resolveVersion()` `^`, `~`, `>`, `>=`, `<`, `<=`, `==` နှင့် အတိအကျ ကိုက်ညီသော ကန့်သတ်ချက်များကို နားလည်သည်။
 
-### Skill Mode
+### ကျွမ်းကျင်မှု မုဒ်
 
-Skill တစ်ခုစီတွင် ၎င်းကို မည်သည့်အချိန်၌ ထည့်သွင်းမည်ကို ထိန်းချုပ်သော runtime mode တစ်ခုရှိသည်-
+ကျွမ်းကျင်မှုတစ်ခုစီတွင် ၎င်းကို ထိုးသွင်းသည့်အခါ ထိန်းချုပ်သည့် runtime မုဒ်တစ်ခုရှိသည်။
 
-| Mode   | လုပ်ဆောင်ပုံ                                                                                                           |
-| ------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `on`   | Tool definition အဖြစ် အမြဲတမ်း ထည့်သွင်းသည်                                                                            |
-| `off`  | မည်သည့်အခါမျှ မထည့်သွင်းဘဲ လုပ်ဆောင်၍လည်း မရနိုင်ပါ                                                                    |
-| `auto` | ဝင်လာသော request နှင့် နှိုင်းယှဉ်ပြီး score ပေးသည်။ Score ≥ `AUTO_MIN_SCORE` (မူလသတ်မှတ်ချက် 3) ဖြစ်မှသာ ထည့်သွင်းသည် |
+| မုဒ်   | အနေအထိုင်                                                                                         |
+| ------ | ------------------------------------------------------------------------------------------------- |
+| `on`   | ကိရိယာအဖြစ် အမြဲထိုးသွင်းသည်ဟု အဓိပ္ပါယ်ရသည်။                                                     |
+| `off`  | ဘယ်တော့မှ မထိုးဘူး၊ ဘယ်တော့မှ အကောင်ထည်မဖော်ဘူး။                                                  |
+| `auto` | ဝင်လာသော တောင်းဆိုချက်နှင့် ဆန့်ကျင်၍ ရမှတ်၊ ရမှတ် ≥ `AUTO_MIN_SCORE` (မူလ 3) ရှိမှသာ ထိုးထည့်သည် |
 
-`auto` သည် marketplace မှ install လုပ်ထားသော skill များအတွက် မူလသတ်မှတ်ချက်ဖြစ်သည်။ `enabled=true` နှင့် `mode="off"` တို့ အတူရှိခြင်းသည် "register လုပ်ထားသော်လည်း inactive ဖြစ်နေသည်" ဟု ဆိုလိုသည် — legacy column မှတစ်ဆင့် `enabled` ကို ပြောင်းလဲခြင်းသည် codepath အဟောင်းများ ကိုက်ညီမှုဆက်ရှိစေရန် `mode` ကိုလည်း ပြောင်းလဲပေးသည် (`src/app/api/skills/[id]/route.ts`)။
+`auto` သည် စျေးကွက်တွင် ထည့်သွင်းထားသော ကျွမ်းကျင်မှုအတွက် မူရင်းဖြစ်သည်။ `enabled=true` နှင့် `mode="off"` "မှတ်ပုံတင်ထားသော်လည်း အသက်မဝင်တော့သော" — အမွေအနှစ်ကော်လံမှတစ်ဆင့် `enabled` ပြောင်းခြင်းမှာလည်း `mode` အဖုအထစ်ဖြစ်စေသောကြောင့် ကုဒ်ပတ်လမ်းကြောင်းအဟောင်းများသည် တသမတ်တည်းရှိနေသည် (`src/app/api/skills/[id]/route.ts`)။
 
-### အခြေအနေ (လုပ်ဆောင်မှုများ)
+OmniRoute တိုက်ရိုက်လွှင့်ခြင်းမဟုတ်သော တောင်းဆိုမှုများတွင်သာ ကျွမ်းကျင်မှုများကို ထည့်သွင်းထားသောကြောင့် `"stream": true` နှင့် တောင်းဆိုချက်တစ်ခုသည် ပုံမှန်အားဖြင့် မည်သည့်မုဒ်တွင်မဆို ရရှိပါသည်။ [Streaming နှင့် Server-Owned Tool Loop ကို](#streaming-and-the-server-owned-tool-loop) ကြည့်ပါ။
 
-Skill လုပ်ဆောင်မှုများကို အောက်ပါ status များဖြင့် `skill_executions` table တွင် မှတ်တမ်းတင်ထားသည် (`src/lib/skills/types.ts`)-
+### အခြေအနေ (ကွပ်မျက်မှုများ)
+
+ကျွမ်းကျင်မှု ကွပ်မျက်ခြင်းကို အောက်ပါအခြေအနေများ (`src/lib/skills/types.ts`) ဖြင့် `skill_executions` ဇယားတွင် ခြေရာခံပါသည်။
 
 ```ts
 enum SkillStatus {
@@ -84,44 +85,55 @@ enum SkillStatus {
 
 ### Registry Cache
 
-`SkillRegistry` သည် 60-second TTL cache ပါရှိသော singleton တစ်ခုဖြစ်သည် (`registry.ts:14`)။ `loadFromDatabase()` သည် idempotent ဖြစ်ပြီး `pendingLoad` မှတစ်ဆင့် တစ်ပြိုင်နက်တည်း call များကို dedupe လုပ်သည်။ Write တစ်ခုခု (`register`/`unregister`/`unregisterById`) သည် cache ကို invalidate လုပ်သည်။ Version များကို `getSkillVersions(name)` နှင့် `resolveVersion(name, constraint)` မှတစ်ဆင့် ရှာဖွေပါ။
+`SkillRegistry` သည် စက္ကန့် 60- TTL cache (`registry.ts:14`) ပါရှိသော singleton တစ်ခုဖြစ်သည်။ `loadFromDatabase()` သည် အစွမ်းထက်ပြီး `pendingLoad` မှတဆင့် တစ်ပြိုင်နက်ခေါ်ဆိုမှုများကို ဖယ်ထုတ်သည်။ မည်သည့်ရေးသားမှုမဆို (`register`/`unregister`/`unregisterById`) သည် cache ကို ပျက်ပြယ်စေသည်။ `getSkillVersions(name)` နှင့် `resolveVersion(name, constraint)` မှတဆင့်ဗားရှင်းများကိုရှာဖွေပါ။
 
-### Provider ကို သိရှိသော ထည့်သွင်းမှု
+### ပံ့ပိုးသူ-အသိပေး ထိုးဆေး
 
-`src/lib/skills/injection.ts` ရှိ `injectSkills()` သည် register လုပ်ထားသော skill များကို provider တစ်ခုချင်းစီအလိုက် tool definition များအဖြစ် ပြောင်းလဲပေးသည့် entry point ဖြစ်သည်-
+`injectSkills()` ရှိ `src/lib/skills/injection.ts` သည် စာရင်းသွင်းထားသောကျွမ်းကျင်မှုများကို ပံ့ပိုးပေးသူ၏ သီးခြားကိရိယာ အဓိပ္ပါယ်ဖွင့်ဆိုချက်များအဖြစ်သို့ ပြောင်းလဲပေးသည့် ဝင်ခွင့်အမှတ်ဖြစ်သည်-
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-မော်ဒယ်က ပြန်လည်ခေါ်ဆိုသည့်အခါ handler သည် မှန်ကန်သော version ကို ရွေးချယ်နိုင်ရန် tool အမည်ကို `name@version` အဖြစ် ကုဒ်သွင်းထားသည်။
+ကိရိယာအမည်ကို `name@version` အဖြစ် ကုဒ်နံပါတ်တပ်ထားသောကြောင့် ကိုင်တွယ်သူသည် မော်ဒယ်ကို ပြန်ခေါ်သောအခါ မှန်ကန်သောဗားရှင်းကို ရွေးချယ်နိုင်သည်။
 
-### AUTO အမှတ်ပေးခြင်း
+### AUTO အမှတ်ပေး
 
-`mode="auto"` ဖြစ်သည့်အခါ candidate skill တစ်ခုစီကို request context နှင့် တိုက်ဆိုင်စစ်ဆေးကာ အမှတ်ပေးသည် (`injection.ts` ရှိ `scoreAutoSkill()`)：
+`mode="auto"` ဖြစ်သောအခါ၊ ကိုယ်စားလှယ်လောင်းတစ်ဦးစီသည် တောင်းဆိုချက်အကြောင်းအရာ (`scoreAutoSkill()` in `injection.ts`) နှင့် ယှဉ်ပြီး အမှတ်ပေးသည်။
 
-| အချက်ပြမှု                                                      | အမှတ်များ           |
-| --------------------------------------------------------------- | ------------------- |
-| Skill အမည်သည် context ထဲတွင် မူရင်းအတိုင်း ပါဝင်သည်             | +6                  |
-| အမည် token တစ်ခုစီသည် context token တစ်ခုနှင့် ကိုက်ညီသည်       | +2                  |
-| Tag substring တစ်ခုစီသည် context နှင့် ကိုက်ညီသည်               | +3                  |
-| Description token တစ်ခုစီသည် context နှင့် ကိုက်ညီသည်           | +1                  |
-| နောက်ခံအကြောင်းရင်းသည် အမည် token တစ်ခုနှင့် ကိုက်ညီသည်         | token တစ်ခုလျှင် +2 |
-| နောက်ခံအကြောင်းရင်းသည် tag တစ်ခုနှင့် ကိုက်ညီသည်                | token တစ်ခုလျှင် +2 |
-| Tag များရှိ provider hint သည် request provider နှင့် ကိုက်ညီသည် | +2 / −2             |
+| အချက်ပြ                                                                             | အမှတ်များ           |
+| ----------------------------------------------------------------------------------- | ------------------- |
+| စကားစပ်ရာတွင် ကျွမ်းကျင်မှုအမည်သည် စကားအပြောအဆို ပေါ်လာသည်။                         | +6                  |
+| အမည်တိုကင်တစ်ခုစီသည် ဆက်စပ်တိုကင်တစ်ခုနှင့် ကိုက်ညီသည်။                             | +2                  |
+| တဂ်စာတန်းခွဲတစ်ခုစီသည် အကြောင်းအရာနှင့် ကိုက်ညီသည်။                                 | +3                  |
+| ဖော်ပြချက် တိုကင်တစ်ခုစီသည် အကြောင်းအရာနှင့် ကိုက်ညီပါသည်။                          | +1                  |
+| နောက်ခံအကြောင်းရင်းသည် အမည်တိုကင်နှင့် ကိုက်ညီသည်။                                  | တိုကင်တစ်ခုလျှင်+ 2 |
+| နောက်ခံအကြောင်းရင်းသည် တဂ်တစ်ခုနှင့် ကိုက်ညီသည်။                                    | တိုကင်တစ်ခုလျှင်+ 2 |
+| တဂ်များတွင် ပံ့ပိုးပေးသူ၏ အရိပ်အမြွက်သည် တောင်းဆိုမှု ပံ့ပိုးပေးသူနှင့် ကိုက်ညီသည်။ | +2 / −2             |
 
-`score >= AUTO_MIN_SCORE = 3` ဖြစ်သည့် skill များထဲမှ ထိပ်ဆုံး `AUTO_MAX_SKILLS = 5` ခုကို ထည့်သွင်းသည်။ အမှတ်တူပါက `installCount` (ကြီးစဉ်ငယ်လိုက်) ဖြင့် ဦးစွာဆုံးဖြတ်ပြီး၊ ထို့နောက် အမည်ကို အက္ခရာစဉ်ဖြင့် ဆုံးဖြတ်သည် (`injection.ts:225-235`)။
+`score >= AUTO_MIN_SCORE = 3` ပါသော ထိပ်တန်း `AUTO_MAX_SKILLS = 5` ကျွမ်းကျင်မှုများကို ထိုးသွင်းသည်။ ကြိုးများကို `installCount` (desc)၊ ထို့နောက် အက္ခရာစဉ်အမည် (`injection.ts:225-235`) ဖြင့် ပိုင်းခြားထားသည်။
 
-### Tool Call ကြားဖြတ်လုပ်ဆောင်ခြင်း
+### ကိရိယာခေါ်ဆိုမှု Interception
 
-Upstream မှ tool-calling response ပြန်လာပြီးနောက် chat handler က `src/lib/skills/interception.ts` ရှိ `handleToolCallExecution()` ကို ခေါ်ဆိုသည်။
+`src/lib/skills/interception.ts` တွင်`handleToolCallExecution()` သည် ကိရိယာခေါ်ဆိုမှုဆိုင်ရာ တုံ့ပြန်မှုကို ပြန်ပေးပြီးနောက် chat handler မှ ခေါ်ဆိုသည်-
 
-1. `extractToolCalls()` သည် provider အလိုက် သီးခြားဖြစ်သော ပုံစံများ (OpenAI `tool_calls` / Responses `function_call`၊ Anthropic `tool_use`၊ Gemini `functionCalls`) ကို ဖတ်ရှုသည်။
-2. Built-in tool alias များ (ဥပမာ `omniroute_web_search` → `web_search`) ကို ဦးစွာ ဖြေရှင်းသည်။ Built-in handler များကို inline ဖြင့် လုပ်ဆောင်သည်။
-3. အခြားအရာအားလုံးကို `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` မှတစ်ဆင့် လမ်းကြောင်းသတ်မှတ်ပေးသည်။
-4. ရလဒ်များကို သင့်လျော်သလို response ထဲသို့ ပြန်လည်ထည့်သွင်းသည် — `tool_results`၊ `function_call_output` item များ သို့မဟုတ် Anthropic `tool_result` block များအဖြစ် ဖြစ်သည်။
+1. `extractToolCalls()` ဝန်ဆောင်မှုပေးသူ၏ သီးခြားပုံစံများကို ဖတ်သည် (OpenAI `tool_calls` / တုံ့ပြန်မှုများ `function_call`၊ Anthropic `tool_use`၊ Gemini `functionCalls`)။
+2. Built-in တူးလ်အမည်များ (ဥပမာ `omniroute_web_search` → `web_search`) ကို ဦးစွာဖြေရှင်းသည်။ တပ်ဆင်ထားသော လက်ကိုင်ကိရိယာများသည် လိုင်းအတွင်း လည်ပတ်သည်။
+3. အခြားမည်သည့်အရာမဆို `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` မှတဆင့်လမ်းကြောင်း။
+4. ရလဒ်များကို တုံ့ပြန်မှုသို့ ပြန်လည်ပေါင်းစပ်ထားသည်- ချက်တင်ပြီးစီးမှုများရှိ `tool_results` အခင်းအကျင်းတစ်ခု၊ တုံ့ပြန်မှု API ရှိ `function_call_output` ဖိုင်များနှင့် Anthropic Messages ရှိ ရိုးရိုးလက်ထောက်စာတိုပိတ်ဆို့ခြင်းများ Anthropic သုံးစွဲသူမက်ဆေ့ချ်များတွင် `tool_result` ပိတ်ဆို့မှုများကိုသာ လက်ခံသောကြောင့်ဖြစ်သည်။ ခြွင်းချက်မှာ `omniroute_web_search` ဖြစ်ပြီး `server_tool_use` + `web_search_tool_result` အတွဲဖြစ်သည်။
 
-အသုံးပြုသူသတ်မှတ် handler များကို ခွင့်ပြုမထားဘဲ built-in interception ကိုသာ ခွင့်ပြုရန် execution context ရှိ `customSkillExecutionEnabled` ကို `false` ဟု သတ်မှတ်နိုင်သည် (အသုံးပြုသူသတ်မှတ် handler များကို အတိအလင်း ပိတ်ထားသည့် request path များတွင် အသုံးပြုသည်)။
+အကောင်အထည်ဖော်မှုအခြေအနေတွင်`customSkillExecutionEnabled` ထည့်သွင်းထားသည့်ကြားဖြတ် `false` သာ ခွင့်ပြုရန် (အသုံးပြုသူသတ်မှတ်ထားသော ကိုင်တွယ်သူများကို ပြတ်သားစွာပိတ်ထားသည့် တောင်းဆိုမှုလမ်းကြောင်းများမှ အသုံးပြုသည်)။
+
+### Streaming နှင့် Server-Owned Tool Loop
+
+ကျွမ်းကျင်မှုများနှင့် တပ်ဆင်ထားသည့် မမ်မိုရီကိရိယာများကို OmniRoute ထုတ်လွှင့်ခြင်းမဟုတ်သော (`open-sse/handlers/chatCore/memorySkillsInjection.ts`) လုပ်ဆောင်သည့် တောင်းဆိုချက်များတွင်သာ ထည့်သွင်းထားသည်။ OmniRoute အသံလွှင့်ခြင်းမဟုတ်သည့်လမ်းကြောင်းတွင်သာ ခေါ်ဆိုမှုများကို ကြားဖြတ်ပြီး streaming client သည် ၎င်း၏ကိရိယာများကို သူ့ဘာသာသူလုပ်ဆောင်သည်၊ ထို့ကြောင့် `"stream": true` နှင့် တောင်းဆိုချက်တစ်ခုသည် ထိုးသွင်းထားသောကိရိယာများကို မည်သည့်အခါမျှ မကြေငြာဘဲ မည်သည့်ကိရိယာကိုမျှ ပေးအပ်မည်မဟုတ်ပါ။ ခြွင်းချက်မှာ streaming တုံ့ပြန်မှု API ကလိုင်းယင့်တစ်ခု သို့မဟုတ် Claude ဖောက်သည်တစ်ဦးသည် Cursor သို့ ဖြတ်သွားသော `web_search` ကိရိယာတစ်ခု OmniRoute ၎င်း၏ကိုယ်ပိုင်အလှည့်ကျဖြင့် အစားထိုးကြောင်းကြေငြာသည်- OmniRoute ထုတ်လွှင့်ခြင်းမဟုတ်သည့်တောင်းဆိုမှုကို လုပ်ဆောင်ပြီး နောက်ဆုံးအဖြေကို SSE (`open-sse/handlers/chatCore.ts`) အဖြစ် ပြန်လည်ပြသသောကြောင့် ၎င်းသည် အောက်ဖော်ပြပါ ထုတ်လွှင့်ခြင်းမရှိသည့်စည်းမျဉ်းများကို လိုက်နာသည်။ ကျွမ်းကျင်မှု သို့မဟုတ် မှတ်ဉာဏ်လိုအပ်သည့် တိုက်ရိုက်လွှင့်အေးဂျင့်သည် ၎င်းတို့ကို `omniroute_skills_*` ကိရိယာများ ( [MCP Tools တွင်](#mcp-tools) ကြည့်ပါ) နှင့် `omniroute_memory_*` တူးလ်များဖြင့် ၎င်းအစား MCP ဖြင့် ခေါ်နိုင်သည်။
+
+တိုက်ရိုက်ထုတ်လွှင့်ခြင်းမဟုတ်သည့် တောင်းဆိုချက်တစ်ခုတွင်၊ မော်ဒယ်သည် ထိုးသွင်းထားသောကျွမ်းကျင်မှုတစ်ခုကို ခေါ်ပြီးနောက် ဘာဖြစ်မည်နည်းဟူသည်မှာ `SERVER_OWNED_TOOL_LOOP_ENABLED` အင်္ဂါရပ်အလံ ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ) ပေါ်တွင်မူတည်ပါသည်-
+
+- **အလံပိတ် (မူလ)။** OmniRoute ကျွမ်းကျင်မှုကို လုပ်ဆောင်ပြီး [Tool Call Interception](#tool-call-interception) တွင်ဖော်ပြထားသည့်အတိုင်း ရလဒ်ကို တုံ့ပြန်မှုတွင် ပေါင်းထည့်သော်လည်း ၎င်းသည် မော်ဒယ်ကို ထပ်မံမခေါ်တော့သောကြောင့် မော်ဒယ်သည် ရလဒ်ကို မည်သည့်အခါမျှ မမြင်ရပါ။ Chat Completions တွင် တုံ့ပြန်မှုသည် မော်ဒယ်၏ ကိရိယာခေါ်ဆိုမှု (`finish_reason: "tool_calls"`) ဖြင့် အဆုံးသတ်ပြီး အထွက်ကို `tool_results` တွင် သယ်ဆောင်သည်။ ရှေ့ဆက်ရန်၊ client သည် ရလဒ်ကို သူ့ဘာသာသူ ပြန်ပို့ရပါမည်။
+- **အလံတင်။** Chat ပြီးမြောက်မှုများ (`/v1/chat/completions`) နှင့် Anthropic Messages (`/v1/messages`) အတွက် OmniRoute ကျွမ်းကျင်မှုရလဒ်များကို မော်ဒယ်သို့ ပြန်ပို့ပေးပြီး မော်ဒယ်၏ နောက်အဖြေ (`src/lib/skills/serverOwnedToolLoop.ts`) ကို ပြန်ပေးသည်။ ၎င်းသည် စက္ကန့် 120 ဘတ်ဂျက် (`LOOP_BUDGET_MS`) အတွင်း အများဆုံး နောက်ဆက်တွဲခေါ်ဆိုမှု 3 ခု (`MAX_FOLLOW_UPS`) ကို ပြုလုပ်သည်။ ကွင်းဆက်သည် စောစီးစွာရပ်သွားပြီး၊ မော်ဒယ်သည် ကလိုင်းယင့်ကြေညာထားသောကိရိယာကို ဖုန်းခေါ်ဆိုသည့်အခါ၊ ကိရိယာ၏အရွယ်အစားကန့်သတ်ချက်သို့ရောက်ရှိသည့်အခါ၊ သို့မဟုတ် နောက်ဆက်တွဲရေတွက်မှု သို့မဟုတ် အချိန်ဘတ်ဂျက်ကုန်သွားသည့်အခါ တုံ့ပြန်မှုသည် စုစည်းထားသည်။
+
+loop သည် ထို APIs နှစ်ခုအတွက်သာ လုပ်ဆောင်သည်။ ၎င်းသည် streaming တောင်းဆိုမှုများအတွက် သို့မဟုတ် တုံ့ပြန်မှု API (`/v1/responses`) အတွက် မည်သည့်အခါမှ လုပ်ဆောင်မည်မဟုတ်ကြောင်း အလံ (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`) ။ streaming တောင်းဆိုမှုများတွင် ၎င်းကို လုပ်ဆောင်ခြင်းအား [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478) တွင် ခြေရာခံပါသည်။
 
 ---
 
@@ -183,12 +195,6 @@ Builtin မဟုတ်သော code path များ (`eval_code`, `execute_c
 
 ---
 
-## ပေါင်းစပ် Executor (အစမ်းကြည့်ရှုမှု)
-
-`src/lib/skills/hybrid.ts` သည် ခေါ်ဆိုမှုတစ်ခုချင်းစီအလိုက် `direct` (လုပ်ငန်းစဉ်အတွင်း) နှင့် `sandbox` လုပ်ဆောင်မှုတို့အကြား ရွေးချယ်ဆုံးဖြတ်ပြီး timeout/memory အမှားများ ဖြစ်ပေါ်သည့်အခါ `autoUpgrade` ဖြင့် ပြန်လည်ကြိုးစားသည့် လမ်းကြောင်းပါဝင်သော `HybridExecutor` ကို သတ်မှတ်ထားသည်။ ချိတ်ဆက်ထည့်သွင်းထားသော `directExecutor` / `sandboxRunner` အကောင်အထည်ဖော်မှုများသည် stub များဖြစ်သည် (`executeDirect`, `executeInSandbox` တို့က placeholder object များကို ပြန်ပေးသည်) — ဤ module ကို တည်ဆောက်ဆဲ contract တစ်ခုအဖြစ် သတ်မှတ်ပါ။ အမှန်တကယ် လုပ်ဆောင်မှုသည် `skillExecutor` + `SandboxRunner` မှတစ်ဆင့်သာ ဆက်လက်လုပ်ဆောင်သည်။
-
----
-
 ## သိုလှောင်မှု
 
 Schema သည် migration နှစ်ခုတွင် ရှိသည်-
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` string သည် a ဖြစ်သည်။** ကိုင်တွယ်သူအမည်ရှာဖွေမှု** — executable code မဟုတ်ပါ။ executor သည် `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) မှတဆင့် မြေပုံဆွဲသည်။ Marketplace သည် မော်ဒယ်ထုတ်လုပ်ထားသော တူးလ်ခေါ်ဆိုမှုများမှတစ်ဆင့် စာရွက်စာတမ်းများနှင့် လမ်းကြောင်းလုပ်ဆောင်မှုအဖြစ် ဤအကွက်တွင် SKILL.md စာသားကို သိမ်းဆည်းသည်။ မထင်သလို အသုံးပြုသူ-ပေးဆောင်သော ရင်းမြစ်သည် အကဲဖြတ်ခြင်းမဟုတ်ပါ။
+`handlerCode` string သည် a ဖြစ်သည်။** ကိုင်တွယ်သူအမည်ရှာဖွေမှု** — executable code မဟုတ်ပါ။ executor သည် `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`) မှတဆင့် မြေပုံဆွဲသည်။ Marketplace သည် ယင်းအစား `SKILL.md` စာသားကို ဤအကွက်တွင် သိမ်းဆည်းထည့်သွင်းသည်- မော်ဒယ်က ထိုသို့သောကိရိယာကို ခေါ်သောအခါ၊ OmniRoute ထိုစာသားကို တူးလ်ရလဒ်အဖြစ်၊ စာလုံးရေ 32,000 အထိ ဖြတ်တောက်လိုက်သောအခါ သတိပေးချက်ဖြင့် ပြန်ပေးသည်။ အများသူငှာ အသုံးပြုသူ-ပေးဆောင်သော ရင်းမြစ်သည် eval'd မဟုတ်ပါ၊ စျေးကွက်တစ်ခုမှ ကုဒ်ကို လုပ်ဆောင်မည်မဟုတ်ပါ။
 
 ---
 
@@ -257,21 +263,15 @@ Transport setup နှင့် scope assignments များအတွက် [M
 
 ---
 
-## A2A ပေါင်းစပ်မှု
+## Built-in Skill အသစ်တစ်ခု ထပ်ထည့်ခြင်း။
 
-`src/lib/skills/a2a.ts` သည် `memory_aware_routing` A2A skill descriptor နှင့် `registerA2ASkill(registry)` helper ကို export လုပ်သည်။ Custom A2A skills များကို `src/lib/a2a/skills/` တွင် ထားရှိပြီး `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`) မှတစ်ဆင့် dispatch လုပ်သည်။ Task lifecycle အပြည့်အစုံအတွက် [A2A-SERVER.md](./A2A-SERVER.md) ကို ကြည့်ပါ။
-
----
-
-## Built-in Skill အသစ်တစ်ခု ထည့်သွင်းခြင်း
-
-1. **Handler ကို သတ်မှတ်ပါ** — `src/lib/skills/builtins.ts` (သို့မဟုတ် `src/lib/skills/builtin/` အောက်ရှိ sibling file တစ်ခု) တွင် သတ်မှတ်ပါ။ Signature: `(input, { apiKeyId, sessionId }) => Promise<output>`။
-2. **Sandboxed code path လား။** `sandboxRunner.run(image, command, env, sandboxConfig({...}))` ကို ခေါ်ပါ။ Allowlist နှင့် တိုက်စစ်ရန် `normalizeImage()` ကို အသုံးပြုပါ။
-3. **Filesystem path လား။** Disk ကို မထိမီ `resolveWorkspacePath(input, context)` မှတစ်ဆင့် အမြဲဖြတ်သန်းပါ။
-4. **Network call လား။** `guard: "public-only"` နှင့်အတူ `safeOutboundFetch` ကို အသုံးပြုပါ။ Headers များကို `sanitizeHeaders()` ဖြင့် sanitize လုပ်ပါ။
-5. **Register လုပ်ပါ** — Entry ကို `builtinSkills` ထဲ ထည့်ပါ (သို့မဟုတ် boot လုပ်ချိန်တွင် `registerBrowserSkill(executor)` ပုံစံဖြင့် ခေါ်ပါ)။
-6. Upstream model က အခြားအမည်တစ်ခု ထုတ်ပေးပါက `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) တွင် **built-in tool aliases များကို ချိတ်ဆက်ပါ** (ရွေးချယ်နိုင်သည်)။
-7. `src/lib/skills/__tests__/` တွင် **Tests** များ ထည့်ပါ (Vitest)။
+1. **ကိုင်တွယ်သူကို သတ်မှတ်ပါ။** `src/lib/skills/builtins.ts` တွင် လက်မှတ်- `(input, { apiKeyId, sessionId }) => Promise<output>`။
+2. **Sandboxed ကုဒ်လမ်းကြောင်း။** `sandboxRunner.run(image, command, env, sandboxConfig({...}))` ခေါ်ပါ။ ခွင့်ပြုစာရင်းနှင့်ဆန့်ကျင်ဘက် `normalizeImage()` သုံးပါ။
+3. **ဖိုင်စနစ်လမ်းကြောင်း။** ဒစ်ကိုမထိမီ `resolveWorkspacePath(input, context)` အမြဲဖြတ်သန်းပါ။
+4. **ကွန်ရက်ခေါ်ဆိုမှု?** `safeOutboundFetch` `guard: "public-only"` ဖြင့် သုံးပါ။ `sanitizeHeaders()` မှတဆင့် ခေါင်းစီးများကို သန့်စင်ပါ။
+5. **မှတ်ပုံတင်ပါ။** `builtinSkills` သို့ entry ကိုပေါင်းထည့်ခြင်းဖြင့်။
+6. **ဝါယာကြိုးပါသော ကိရိယာအမည်တူများ** အထက်စီးကြောင်းမော်ဒယ်သည် အခြားအမည်တစ်ခု ထုတ်လွှတ်ပါက `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) တွင် (ချန်လှပ်ထားနိုင်သည်)။
+7. **စမ်းသပ်မှုများ** `src/lib/skills/__tests__/` (Vitest) တွင်။
 
 ---
 
@@ -297,93 +297,89 @@ Transport setup နှင့် scope assignments များအတွက် [M
 
 ---
 
-## လုပ်ဆောင်မှု အသက်တာစက်ဝန်း (v3.8.16+)
+## အကောင်အထည်ဖော်မှုဘဝသံသရာ (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) သည် skill ခေါ်ယူမှုတိုင်းကို စီမံခန့်ခွဲသည့် **singleton** ဖြစ်သည်။ timeout များ၊ ပြန်လည်ကြိုးစားမှုများနှင့် လုပ်ဆောင်မှုအခြေအနေတို့ကို debug လုပ်ရန် ၎င်း၏ အသက်တာစက်ဝန်းကို နားလည်ထားခြင်းသည် အလွန်အရေးကြီးသည်။
+`SkillExecutor` (`src/lib/skills/executor.ts`) သည် a** singleton** ကျွမ်းကျင်မှု တောင်းခံမှုတိုင်းကို စီမံခန့်ခွဲသည်။ ၎င်း၏ဘဝသံသရာကို နားလည်ရန်မှာ အချိန်ကုန်ခြင်း၊ ပြန်စမ်းခြင်းနှင့် လုပ်ဆောင်ခြင်းအခြေအနေအတွက် အရေးကြီးပါသည်။
 
-### အဆင့် ၅ ဆင့်ပါ အသက်တာစက်ဝန်း
+### 5 အဆင့် ဘဝသံသရာ
 
 ```
-   execute() ကို ခေါ်ဆိုသည်
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← တန်းစီထားပြီး မစတင်ရသေး (DB row ဖန်တီးပြီး)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ handler ကို စတင်သည်
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← timeout ဖြင့် handler ကို ခေါ်ယူသည်
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (အခြားလမ်းကြောင်းမရှိ — parent က ရပ်တန့်လိုက်ခြင်း)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   status၊ output၊ durationMs တို့ဖြင့် DB row ကို အပ်ဒိတ်လုပ်သည်
+   DB row updated with status, output, durationMs
 ```
 
-### မူလသတ်မှတ်ချက်
+### ပုံသေဖွဲ့စည်းမှု
 
-| ဆက်တင်       | မူလတန်ဖိုး    | သတ်မှတ်နိုင်သည့် နည်းလမ်း            |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| ဆက်တင်    | ပုံသေ             | မှတဆင့်ပြင်ဆင်နိုင်သည်။        |
+| --------- | ----------------- | ------------------------------ |
+| `timeout` | `30000` (30 နှစ်) | `skillExecutor.setTimeout(ms)` |
 
-> **အရေးကြီးသည်**: executor သည် singleton ဖြစ်သည် — `setTimeout()` ကို ခေါ်ဆိုခြင်းက နောက်ပိုင်းခေါ်ယူမှုအားလုံးအပေါ် တစ်ကမ္ဘာလုံးအတိုင်းအတာဖြင့် သက်ရောက်သည်။ လက်ရှိတွင် skill တစ်ခုချင်းစီအလိုက် timeout များကို မပံ့ပိုးသေးပါ။ skill တစ်ခုချင်းစီအတွက် မတူညီသော timeout များ လိုအပ်ပါက သီးခြား process များကို ပေးပို့ပါ သို့မဟုတ် executor ကို fork လုပ်ပါ။
+> **အရေးကြီးတယ်။** : executor သည် singleton — ဟုခေါ်သော `setTimeout()` သည် တစ်ကမ္ဘာလုံးရှိ နောက်ဆက်တွဲတောင်းဆိုမှုများအားလုံးကို သက်ရောက်မှုရှိသည်။ ကျွမ်းကျင်မှုအလိုက် အချိန်ကုန်ခြင်းများကို လောလောဆယ် ပံ့ပိုးမထားပါ။ ကျွမ်းကျင်မှုအလိုက် မတူညီသော အချိန်ကုန်မှုများ လိုအပ်ပါက သီးခြားလုပ်ငန်းစဉ်များကို တင်ပြပါ သို့မဟုတ် executor ကို လမ်းခွဲပါ။
 
-### အခြေအနေတန်ဖိုးများ
+### အဆင့်အတန်းတန်ဖိုးများ
 
-`src/lib/skills/types.ts` မှ:
+`src/lib/skills/types.ts` မှ
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // တန်းစီထားပြီး မစတင်ရသေး
-  RUNNING = "running", // Handler ကို ခေါ်ယူပြီး
-  SUCCESS = "success", // Handler က မှန်ကန်သော output ကို ပြန်ပေးပြီး
-  ERROR = "error", // Handler က exception တစ်ခု ပစ်လွှတ်ခဲ့သည်
-  TIMEOUT = "timeout", // Executor ၏ timeout ကို ကျော်လွန်ခဲ့သည်
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **မှတ်ချက်**: `TIMEOUT` အခြေအနေကို enum တွင် သတ်မှတ်ထားသော်လည်း လက်ရှိ executor အကောင်အထည်ဖော်မှုက ၎င်းကို **DB ထဲသို့ အမှန်တကယ် မရေးသားပါ** — timeout များကို `"Skill execution timed out"` မက်ဆေ့ချ်နှင့်အတူ `ERROR` အဖြစ် ဖော်ပြသည်။ status enum ကို အနာဂတ်အသုံးပြုမှုအတွက် သီးသန့်ထားရှိထားသည်။
+> **မှတ်ချက်** `TIMEOUT` အခြေအနေကို enum တွင်သတ်မှတ်ထားသော်လည်း is** DB မှာ တကယ်ရေးခဲ့တာ မဟုတ်ပါဘူး။** လက်ရှိ executor အကောင်အထည်ဖော်မှု — သည် မက်ဆေ့ချ် `"Skill execution timed out"` အဖြစ် `ERROR` အချိန်ကုန်သွားပါသည်။ status enum ကို နောင်အသုံးပြုရန်အတွက် သီးသန့်ထားသည်။
 
-### လုပ်ဆောင်မှုများကို စစ်ဆေးခြင်း
+### သေဒဏ်စီရင်ခြင်းများကို စစ်ဆေးခြင်း။
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// ID ဖြင့် သတ်မှတ်ထားသော execution တစ်ခုကို ရယူသည်
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// API key တစ်ခုအတွက် လတ်တလော execution များကို စာရင်းပြုစုသည်
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// execution စုစုပေါင်းအရေအတွက်ကို ရေတွက်သည်
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### ပြန်လည်ကြိုးစားမှု အပြုအမူ
+### အပြုအမူကို ပြန်ကြိုးစားပါ။
 
-`maxRetries` ဆက်တင်ကို သိမ်းဆည်းထားသော်လည်း executor ၏ `execute()` method က **လက်ရှိတွင် အသုံးမပြုသေးပါ** — ၎င်းသည် တစ်ကြိမ်သာ ကြိုးစားလုပ်ဆောင်သည်။ `maxRetries` တန်ဖိုးကို အနာဂတ်တွင် အကောင်အထည်ဖော်အသုံးပြုရန်နှင့် ၎င်းကို ဖတ်ရှုလိုသည့် hook များအတွက် ထုတ်ဖော်ပေးထားသည်။
+စီမံအုပ်ချုပ်သူသည် ထပ်၍မကြိုးစားပါ။ ၎င်း၏ `execute()` နည်းလမ်းသည် တစ်ကြိမ်တည်း ကြိုးစားသည်။ `maxRetries` သည် skill config (`SkillConfigSchema` in `src/lib/skills/schemas.ts`၊ default `3`) ၏နယ်ပယ်တစ်ခုဖြစ်နေဆဲဖြစ်သော်လည်း executor က ၎င်းကိုမဖတ်ပါ။
 
-လက်ရှိတွင် ပြန်လည်ကြိုးစားမှုများကို skill handler အတွင်း၌ပင် အကောင်အထည်ဖော်ရမည်။ Built-in
-skill များကို executor နှင့် မှတ်ပုံတင်ထားသည် (ဥပမာ `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` ကို `src/lib/skills/builtin/` တွင် တွေ့နိုင်သည်)။ သင်မှတ်ပုံတင်သည့် မည်သည့် handler မဆို
-၎င်း၏ ကိုယ်ပိုင် ပြန်လည်ကြိုးစားမှု loop ဖြင့် wrap လုပ်နိုင်သည်:
+ယခုအချိန်တွင်၊ ထပ်မံကြိုးစားမှုများကို ကျွမ်းကျင်မှုကိုင်တွယ်သူကိုယ်တိုင်အတွင်းတွင် အကောင်အထည်ဖော်ရမည်ဖြစ်သည်။ Built-in ကျွမ်းကျင်မှုများကို executor (ဥပမာ `registerBuiltinSkills(executor)`); သင်မှတ်ပုံတင်ထားသည့် မည်သည့်ကိုင်တွယ်သူသည် ၎င်း၏ကိုယ်ပိုင်ပြန်လည်ကြိုးစားမှု ပတ်ချာလည်ပတ်နိုင်သည်-
 
 ```ts
-// skill handler တစ်ခုအတွင်း
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -440,38 +436,23 @@ enum SkillMode {
 
 ---
 
-## Built-in Skills စာရင်း
+## Built-in Skills Catalog
 
-OmniRoute တွင် `src/lib/skills/builtin/` အတွင်း စိစစ်ရွေးချယ်ထားသော built-in skill အစုတစ်ခု ပါရှိသည်။ အသုံးအများဆုံးများမှာ-
-
-### Browser အလိုအလျောက်လုပ်ဆောင်မှု Skill
-
-browser skill (`src/lib/skills/builtin/browser.ts`) သည် Playwright/Puppeteer မှတစ်ဆင့် headless browser အလိုအလျောက်လုပ်ဆောင်မှုကို ပံ့ပိုးပေးသည်။ **၎င်းကို အကောင်အထည်ဖော်ထားပြီးဖြစ်သော်လည်း မူလ skills catalog တွင် မပါဝင်ပါ** — အသုံးပြုရန် browser extension plugin ကို သီးခြားထည့်သွင်းပါ။
-
-```ts
-// သင့် config တွင် ဖွင့်ပါ
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // တိတိကျကျ ခေါ်ယူမှုကို အမြဲတောင်းဆိုပါ
-  allowedSkills: ["browser"],
-  timeout: 60000, // စာမျက်နှာများ ဖွင့်ရန် 60s
-  maxRetries: 1,
-};
-```
+ပေါင်းစပ်ထည့်သွင်းထားသောကျွမ်းကျင်မှု (`src/lib/skills/builtins.ts`) အစုံပါသောOmniRoute သင်္ဘောများ။ အဖြစ်အများဆုံးများ-
 
 ### အခြား Built-in အမျိုးအစားများ
 
-| အမျိုးအစား        | Skill များ                                         | Mode   |
-| ----------------- | -------------------------------------------------- | ------ |
-| ဖိုင် I/O         | `file_read`, `file_write`                          | AUTO   |
-| HTTP              | `http_request`                                     | AUTO   |
-| ရှာဖွေမှု         | `web_search`                                       | AUTO   |
-| Code လုပ်ဆောင်မှု | `eval_code` (sandbox ထဲရှိ JavaScript/Python)      | HYBRID |
-| စနစ်              | `execute_command` (sandbox ထဲရှိ CLI လုပ်ဆောင်မှု) | MANUAL |
+| အမျိုးအစား | ကျွမ်းကျင်မှု                                  | မုဒ်   |
+| ---------- | ---------------------------------------------- | ------ |
+| ဖိုင် I/O  | `file_read`, `file_write`                      | AUTO   |
+| HTTP       | `http_request`                                 | AUTO   |
+| ရှာရန်     | `web_search`                                   | AUTO   |
+| Code Exec  | `eval_code` (သဲသေတ္တာ JavaScript/Python)       | HYBRID |
+| စနစ်       | `execute_command` (sandboxed CLI လုပ်ဆောင်မှု) | MANUAL |
 
-### စိတ်ကြိုက် Skill တစ်ခု ထည့်သွင်းခြင်း
+### စိတ်ကြိုက်ကျွမ်းကျင်မှုတစ်ခုထည့်ပါ။
 
-plugin စနစ်မှတစ်ဆင့် စိတ်ကြိုက် skill တစ်ခု ထည့်သွင်းနည်းအတွက် [Plugin SDK နှင့် Skills ပေါင်းစည်းမှု](./PLUGIN_SDK.md) ကို ကြည့်ပါ။
+ပလပ်အင်စနစ်မှတစ်ဆင့် စိတ်ကြိုက်ကျွမ်းကျင်မှုတစ်ခုကို ထည့်သွင်းနည်းအတွက် [Plugin SDK & Skills ပေါင်းစပ်မှုကို](./PLUGIN_SDK.md) ကြည့်ပါ။
 
 ---
 
