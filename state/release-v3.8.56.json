@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 661,
-    "ciRuns": 541,
+    "batchSeq": 662,
+    "ciRuns": 542,
     "landedPrs": 1281,
     "landedBatches": 493,
     "redBatches": 51,
@@ -108,19 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T15:42:40.959Z",
-      "type": "land-blessed",
-      "batchId": "b611",
-      "prs": [
-        23788,
-        23749,
-        23741
-      ],
-      "sha": "8aea883ccaf3b2bb06495f67c21a0748c2487d0b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51099068225"
-    },
     {
       "at": "2026-12-22T15:42:43.889Z",
       "type": "landed",
@@ -2749,9 +2736,27 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51487059249"
+    },
+    {
+      "at": "2026-12-24T02:22:50.763Z",
+      "type": "batch-started",
+      "batchId": "b662",
+      "prs": [
+        23972,
+        23961
+      ],
+      "sha": "253d534eadacf4a07d25174e1931059ada45ac6c",
+      "detail": "2 PR(s) on aae4695a7fe1; window 11; stacked on b661, compared with d337e13a5018",
+      "labeledAt": {
+        "23961": "2026-12-24T02:21:14Z",
+        "23972": "2026-12-24T02:21:09Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51490632394"
     }
   ],
-  "updatedAt": "2026-12-24T02:11:45.096Z",
+  "updatedAt": "2026-12-24T02:22:52.498Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2762,5 +2767,42 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-24T02:11:40.466Z"
+  "lastFullReadAt": "2026-12-24T02:22:00.007Z",
+  "stack": [
+    {
+      "batchId": "b662",
+      "candidateRef": "omni-queue/release-v3.8.56/b662-253d534eadac",
+      "candidateSha": "253d534eadacf4a07d25174e1931059ada45ac6c",
+      "baseSha": "aae4695a7fe130433ed16627ab6620401a9f96db",
+      "compareSha": "d337e13a5018976eb62723130833fee525f154ae",
+      "treeSha": "e0c1cd316fd8f558a7797b80df5704e5f906bf61",
+      "prs": [
+        {
+          "n": 23972,
+          "head": "aaa791a4f427980b4573bea479e2a593afa7a0b9",
+          "title": "fix(ci): list sensitive-content findings as warnings on the release pull request",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T02:21:09Z"
+        },
+        {
+          "n": 23961,
+          "head": "0a04e7fe6a02ba43c9fabb7a5738cbfae3c662fc",
+          "title": "docs: document v3.8.56 features that shipped without docs",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T02:21:14Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23973,
+          "head": "ef68fffd3172ef106dc8d4cc0dfb1eeed6cf589f",
+          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T01:57:32Z"
+        }
+      ],
+      "startedAt": "2026-12-24T02:22:45.513Z",
+      "status": "testing"
+    }
+  ]
 }
