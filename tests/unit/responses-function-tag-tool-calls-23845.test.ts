@@ -138,14 +138,43 @@ for (const [label, head, tail] of [
     "</tool_call>",
   ],
 ]) {
-  test(`no call runs inside a block with ${label}, and the call after it does (#23845)`, () => {
-    const broken = `${head}${COMPACT} and ${MULTILINE} and ${COMPACT}${tail} `;
-    const after = COMPACT.replace(">a<", ">b<");
-    const expected = { text: broken, calls: [{ name: "control_probe", args: { marker: "b" } }] };
-    assert.deepEqual(run([broken + after]), expected);
-    assert.deepEqual(run([...(broken + after)]), expected, "one character per chunk");
+  test(`no call runs inside or after a block with ${label} (#23845)`, () => {
+    for (const quoted of ["a", "x </tool_call> y", "x <tool_call> y"]) {
+      const inner = COMPACT.replace(">a<", `>${quoted}<`);
+      const source = `${head}${inner} and ${MULTILINE} and ${COMPACT}${tail} ${COMPACT}`;
+      assert.deepEqual(run([source]), { text: source, calls: [] });
+      assert.deepEqual(run([...source]), { text: source, calls: [] }, "one character per chunk");
+    }
   });
 }
+
+test("a call before a broken block still runs (#23845)", () => {
+  const broken = `<tool_call>oops ${COMPACT} ${COMPACT}</tool_call>`;
+  const calls = [{ name: "control_probe", args: { marker: "a" } }];
+  assert.deepEqual(run([COMPACT + broken]), { text: broken, calls });
+});
+
+test("a long open parameter is read once, not again for every closing tag (#23845)", () => {
+  // Reading it once takes well under 0.1 s here; again for every tag took about 2.5 s.
+  const timeFor = (count: number) => {
+    const state = {};
+    const chunk = `</tool_call>${"x".repeat(20)}`;
+    extractXmlInvokeBlocks(
+      "<tool_call><function=control_probe><parameter=marker>",
+      state,
+      () => true
+    );
+    const start = performance.now();
+    for (let i = 0; i < count; i++) extractXmlInvokeBlocks(chunk, state, () => true);
+    const elapsed = performance.now() - start;
+    const end = "</parameter></function></tool_call>";
+    const { toolCalls } = extractXmlInvokeBlocks(end, state, () => true);
+    assert.equal(toolCalls[0].args.marker, chunk.repeat(count));
+    return elapsed;
+  };
+  timeFor(200);
+  assert.ok(timeFor(8000) < 1500);
+});
 
 test("a parameter keeps its indentation and may contain tool-call tags (#23845)", () => {
   const content = '  if (a < b) {\n    log("</tool_call></function>");\n  }\n';
@@ -289,10 +318,8 @@ for (const [label, broken] of [
   ["an unclosed parameter and function", COMPACT.replace("</parameter></function>", "")],
 ]) {
   test(`${label} does not swallow the next call (#23845)`, () => {
-    const second = COMPACT.replace(">a<", ">b<");
     const calls = [{ name: "control_probe", args: { marker: "b" } }];
     for (const next of [
-      second,
       jsonCall("control_probe", "b"),
       '<invoke name="control_probe"><parameter name="marker">b</parameter></invoke>',
       'TOOL_CALL control_probe: {"marker":"b"}',
@@ -301,16 +328,16 @@ for (const [label, broken] of [
       assert.deepEqual(run([source]), { text: `${broken} then `, calls });
       assert.deepEqual(run([...source]), { text: `${broken} then `, calls });
     }
+    const source = `${broken} then ${COMPACT}`;
+    assert.deepEqual(run([source]), { text: source, calls: [] }, "it may be a part of the first");
+    assert.deepEqual(run([...source]), { text: source, calls: [] });
   });
 }
 
 test("a broken call is not completed by a later call that quotes a closing tag (#23845)", () => {
   const broken = COMPACT.replace("control_probe", "write_file").replace("</parameter>", "");
   const later = COMPACT.replace(">a<", ">x </tool_call> y<");
-  const expected = {
-    text: `${broken} `,
-    calls: [{ name: "control_probe", args: { marker: "x </tool_call> y" } }],
-  };
+  const expected = { text: `${broken} ${later}`, calls: [] };
   assert.deepEqual(run([`${broken} ${later}`]), expected);
   assert.deepEqual(run([...`${broken} ${later}`]), expected, "one character per chunk");
 });

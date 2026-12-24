@@ -27,11 +27,30 @@ const VALUE_TAGS =
 export type FunctionTagScan =
   /** The body is not a `<function=…>` body at all. */
   | { kind: "other" }
-  /** Valid so far; the rest has not arrived yet. */
-  | { kind: "incomplete" }
+  /** Valid so far; the rest has not arrived yet. Pass `progress` to the next scan. */
+  | { kind: "incomplete"; progress?: FunctionTagProgress }
   /** Starts like a call but breaks the format, so it can never become one. */
   | { kind: "malformed" }
   | { kind: "call"; length: number; name: string; args: Record<string, string> };
+
+/** How far a call has been read, so that a longer text is not read from the start again. */
+export type FunctionTagProgress = {
+  name: string;
+  args: Record<string, string>;
+  /** Where the next tag of the function starts. */
+  pos: number;
+  /** The parameter whose value is still open. */
+  value?: OpenValue;
+};
+
+type OpenValue = {
+  param: string;
+  start: number;
+  /** Where to look for the next tag. */
+  pos: number;
+  /** The calls quoted in the value that are open, see closesValue. */
+  nested: boolean[];
+};
 
 function skipWhitespace(text: string, from: number): number {
   let pos = from;
@@ -91,51 +110,78 @@ function closesValue(tag: string, nested: boolean[]): boolean {
  * Find the `</parameter>` that closes a value. A value may quote whole calls, also inside each
  * other, and the `</parameter>` inside such a call is not the end of the value.
  *
+ * @param value - The open value; remembers where the search stopped.
  * @returns The position of the closing tag, or -1 when it has not arrived.
  */
-function findParameterClose(text: string, from: number): number {
-  const nested: boolean[] = [];
-  VALUE_TAGS.lastIndex = from;
+function findParameterClose(text: string, value: OpenValue): number {
+  VALUE_TAGS.lastIndex = value.pos;
   for (let tag = VALUE_TAGS.exec(text); tag; tag = VALUE_TAGS.exec(text)) {
-    if (closesValue(tag[0], nested)) return tag.index;
+    value.pos = VALUE_TAGS.lastIndex;
+    if (closesValue(tag[0], value.nested)) return tag.index;
   }
   return -1;
+}
+
+/** Read the parameters from `call.pos` on. "done" means that another tag has to follow. */
+function readParameters(
+  text: string,
+  call: FunctionTagProgress
+): "done" | "incomplete" | "malformed" {
+  for (;;) {
+    if (!call.value) {
+      call.pos = skipWhitespace(text, call.pos);
+      if (matchLiteral(text, call.pos, PARAMETER_OPEN) !== "full") return "done";
+      const param = readTagName(text, call.pos + PARAMETER_OPEN.length);
+      if (param.kind !== "name") return param.kind;
+      call.value = { param: param.name, start: param.end, pos: param.end, nested: [] };
+    }
+    const close = findParameterClose(text, call.value);
+    if (close === -1) return "incomplete";
+    call.args[call.value.param] = unwrapValue(text.slice(call.value.start, close));
+    call.pos = close + PARAMETER_CLOSE.length;
+    call.value = undefined;
+  }
+}
+
+/** Read `<tool_call><function=NAME>`. */
+function readFunctionOpen(
+  text: string
+): FunctionTagScan | { kind: "open"; end: number; name: string } {
+  const pos = skipWhitespace(text, TOOL_CALL_OPEN.length);
+  const opener = matchLiteral(text, pos, FUNCTION_OPEN);
+  if (opener !== "full") return { kind: opener === "partial" ? "incomplete" : "other" };
+  const fn = readTagName(text, pos + FUNCTION_OPEN.length);
+  return fn.kind === "name" ? { kind: "open", end: fn.end, name: fn.name } : { kind: fn.kind };
 }
 
 /**
  * Read a `<tool_call>` whose body is a `<function=…>` block.
  *
  * @param text - Text that starts with `<tool_call>`.
+ * @param progress - What the last scan returned, when `text` only grew at its end since then.
  * @returns What the text holds; `length` covers the closing `</tool_call>`.
  */
-export function scanFunctionTagCall(text: string): FunctionTagScan {
-  let pos = skipWhitespace(text, TOOL_CALL_OPEN.length);
-  const opener = matchLiteral(text, pos, FUNCTION_OPEN);
-  if (opener !== "full") return { kind: opener === "partial" ? "incomplete" : "other" };
-
-  const fn = readTagName(text, pos + FUNCTION_OPEN.length);
-  if (fn.kind !== "name") return { kind: fn.kind };
-  // No prototype, so a parameter named __proto__ is kept like any other.
-  const args: Record<string, string> = Object.create(null);
-  pos = skipWhitespace(text, fn.end);
-
-  while (matchLiteral(text, pos, PARAMETER_OPEN) === "full") {
-    const param = readTagName(text, pos + PARAMETER_OPEN.length);
-    if (param.kind !== "name") return { kind: param.kind };
-    const close = findParameterClose(text, param.end);
-    if (close === -1) return { kind: "incomplete" };
-    args[param.name] = unwrapValue(text.slice(param.end, close));
-    pos = skipWhitespace(text, close + PARAMETER_CLOSE.length);
+export function scanFunctionTagCall(text: string, progress?: FunctionTagProgress): FunctionTagScan {
+  let call = progress;
+  if (!call) {
+    const fn = readFunctionOpen(text);
+    if (fn.kind !== "open") return fn;
+    // No prototype, so a parameter named __proto__ is kept like any other.
+    call = { name: fn.name, args: Object.create(null), pos: fn.end };
   }
+  const parameters = readParameters(text, call);
+  if (parameters === "malformed") return { kind: "malformed" };
+  if (parameters === "incomplete") return { kind: "incomplete", progress: call };
 
-  const functionClose = matchLiteral(text, pos, FUNCTION_CLOSE);
+  const functionClose = matchLiteral(text, call.pos, FUNCTION_CLOSE);
   if (functionClose !== "full") {
     const mayContinue =
-      functionClose === "partial" || matchLiteral(text, pos, PARAMETER_OPEN) === "partial";
-    return { kind: mayContinue ? "incomplete" : "malformed" };
+      functionClose === "partial" || matchLiteral(text, call.pos, PARAMETER_OPEN) === "partial";
+    return mayContinue ? { kind: "incomplete", progress: call } : { kind: "malformed" };
   }
-  pos = skipWhitespace(text, pos + FUNCTION_CLOSE.length);
-  const callClose = matchLiteral(text, pos, TOOL_CALL_CLOSE);
-  if (callClose !== "full") return { kind: callClose === "partial" ? "incomplete" : "malformed" };
-  return { kind: "call", length: pos + TOOL_CALL_CLOSE.length, name: fn.name, args };
+  const end = skipWhitespace(text, call.pos + FUNCTION_CLOSE.length);
+  const callClose = matchLiteral(text, end, TOOL_CALL_CLOSE);
+  if (callClose === "none") return { kind: "malformed" };
+  if (callClose === "partial") return { kind: "incomplete", progress: call };
+  return { kind: "call", length: end + TOOL_CALL_CLOSE.length, name: call.name, args: call.args };
 }
