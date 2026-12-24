@@ -169,3 +169,20 @@ test("a non-lowercase id before its shutdown date still warns", () => {
     model: "gpt-5.6-terra",
   });
 });
+
+test("prefixed retired ids keep the requested spelling and the vendor replacement", () => {
+  const decision = getModelLifecycleDecision(
+    " Proxy ",
+    " gateway/CLAUDE-OPUS-4-1-20250805 ",
+    CURRENT_DATE
+  );
+  assert.deepEqual(decision, {
+    provider: "proxy",
+    model: "gateway/CLAUDE-OPUS-4-1-20250805",
+    status: "shutdown",
+    action: "reject",
+    shutdownAt: "2026-08-05",
+    replacement: { provider: "anthropic", model: "claude-opus-4-8" },
+    source: "config/quality/model-lifecycle.json",
+  });
+});
