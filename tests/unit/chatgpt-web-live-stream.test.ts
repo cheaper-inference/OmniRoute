@@ -245,7 +245,7 @@ describe("ChatGPT Web partial answers", () => {
     }
   });
 
-  test("a long answer outlives the turn budget; only silence ends it", async (t) => {
+  test("a long answer outlives the turn budget; silence fails it", async (t) => {
     t.mock.timers.enable({ apis: ["Date"] });
     const { stream, send, page } = await streamOf(
       delta({ p: "", o: "add", v: message("x", "Start") })
@@ -270,8 +270,14 @@ describe("ChatGPT Web partial answers", () => {
     });
     const session = new PlaywrightChatGptWebBrowserSession(page);
     (session as unknown as { answerStream: unknown }).answerStream = stream;
-    const text = await session.awaitRenderedAssistantText(10_000);
-    assert.match(text ?? "", /^Start 1 .* 20$/);
+    let seen = "";
+    await assert.rejects(
+      session.awaitRenderedAssistantText(10_000, (progress) => {
+        seen = progress?.text ?? seen;
+      }),
+      /did not finish in time/
+    );
+    assert.match(seen, /^Start 1 .* 20$/);
     assert.ok(polls <= 25);
   });
 });

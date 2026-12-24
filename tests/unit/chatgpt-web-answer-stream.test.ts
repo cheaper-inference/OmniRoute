@@ -164,6 +164,39 @@ describe("ChatGPT Web answer stream", () => {
     }
   });
 
+  test("leaves code with any delimiter alone", () => {
+    for (const text of [
+      "Span ``<escape>x</escape>`` stays",
+      "~~~html\n<escape>x</escape>\n~~~",
+      "````md\n```\n<escape>x</escape>\n```\n````",
+    ]) {
+      assert.equal(readChatGptWebAnswerMarkdown(answerWith(text)), text);
+      assert.equal(hasChatGptWebWidgetMarkup(text.replaceAll("escape", "box")), false);
+    }
+    assert.equal(
+      readChatGptWebAnswerMarkdown(answerWith("A ` tick, then <escape>*x*</escape>")),
+      "A ` tick, then *x*"
+    );
+  });
+
+  test("passes tool arguments through unchanged", () => {
+    const text = "citeturn0search1 <escape>x</escape>";
+    const envelope = `<tool>${JSON.stringify({ name: "write", arguments: { text } })}</tool>`;
+    assert.equal(readChatGptWebAnswerMarkdown(answerWith(envelope)), envelope);
+    assert.equal(
+      readChatGptWebAnswerMarkdown(answerWith(`<escape>${envelope}</escape>`)),
+      envelope
+    );
+  });
+
+  test("scans unmatched markers in linear time", () => {
+    const started = performance.now();
+    for (const marker of ["<escape>", "` `` ", "``` "]) {
+      hasChatGptWebWidgetMarkup(marker.repeat(200_000));
+    }
+    assert.ok(performance.now() - started < 2_000);
+  });
+
   test("returns null when the stream holds no finished answer", () => {
     const unfinished = START + delta({ p: "", o: "add", v: assistant("partial") });
     assert.equal(readChatGptWebAnswerMarkdown(unfinished), null);
@@ -242,6 +275,19 @@ describe("ChatGPT Web rendered wait", () => {
       await ChatGptWebAnswerStream.attach(page);
     assert.equal(await session.awaitRenderedAssistantText(60_000), "## One\n\n|A|\n\n## Two é");
     assert.ok(polls >= 20);
+  });
+
+  test("an answer still arriving at the deadline fails instead of looking complete", async () => {
+    const cdp = new FakeCdp();
+    const page = pageWith(cdp, {
+      waitForTimeout: () => new Promise((resolve) => setTimeout(resolve, 5)),
+      evaluate: async () => ({ count: 1, text: "Half an", streaming: true, emptyNode: false }),
+    });
+    const session = new PlaywrightChatGptWebBrowserSession(page);
+    const stream = await ChatGptWebAnswerStream.attach(page);
+    (session as unknown as { answerStream: unknown }).answerStream = stream;
+    cdp.respond();
+    await assert.rejects(session.awaitRenderedAssistantText(60), /did not finish in time/);
   });
 
   test("recognises a stop button that has a label but no test id", async () => {
