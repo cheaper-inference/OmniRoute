@@ -20,6 +20,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const portability = await import("../../src/lib/inspector/configPortability.ts");
+const configRoute = await import("../../src/app/api/tools/agent-bridge/config/route.ts");
 
 async function resetStorage() {
   core.resetDbInstance();
@@ -121,4 +122,35 @@ test("imported mappings are the ones the MITM proxy resolves", () => {
     aliasConfigShim,
   });
   assert.deepEqual(resolved, { model: "openai/gpt-5.5" });
+});
+
+test("a file that maps a model twice for one agent is refused before anything is stored", async () => {
+  const importFile = (kiro: Array<{ source: string; target: string }>) =>
+    configRoute.POST(
+      new Request("http://localhost/api/tools/agent-bridge/config", {
+        method: "POST",
+        body: JSON.stringify({
+          version: 1,
+          bypassPatterns: ["*.bank.test"],
+          customHosts: [],
+          agentMappings: { antigravity: [{ source: "m1", target: "openai/gpt-5.5" }], kiro },
+        }),
+      })
+    );
+  const kiro = [
+    { source: "m1", target: "openai/gpt-5.5" },
+    { source: "m1", target: "openai/gpt-5.4" },
+  ];
+  const before = portability.exportConfig();
+
+  const refused = await importFile(kiro);
+  assert.deepEqual(portability.exportConfig(), before);
+  assert.equal(refused.status, 400);
+  const { error } = (await refused.json()) as { error: { message: string } };
+  assert.match(error.message, /"m1".*"kiro"/);
+
+  // The same model under two agents is fine, so the corrected file goes through.
+  const accepted = await importFile(kiro.slice(0, 1));
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(portability.exportConfig().agentMappings.kiro, kiro.slice(0, 1));
 });

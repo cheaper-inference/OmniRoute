@@ -29,10 +29,25 @@ export const AgentBridgeConfigSchema = z.object({
       label: z.string().nullable().optional(),
     })
   ),
-  agentMappings: z.record(
-    z.string(),
-    z.array(z.object({ source: z.string(), target: z.string() }))
-  ),
+  agentMappings: z
+    .record(z.string(), z.array(z.object({ source: z.string(), target: z.string() })))
+    // The table holds one row per agent and model: without this check a repeat only
+    // fails halfway through the import, with the agents before it already stored.
+    .superRefine((agents, ctx) => {
+      for (const [agentId, mappings] of Object.entries(agents)) {
+        const seen = new Set<string>();
+        for (const { source } of mappings) {
+          if (seen.has(source)) {
+            ctx.addIssue({
+              code: "custom",
+              path: [agentId],
+              message: `Model "${source}" is mapped more than once for agent "${agentId}"`,
+            });
+          }
+          seen.add(source);
+        }
+      }
+    }),
 });
 
 export type AgentBridgeConfig = z.infer<typeof AgentBridgeConfigSchema>;
