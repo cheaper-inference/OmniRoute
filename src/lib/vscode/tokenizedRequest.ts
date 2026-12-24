@@ -1,4 +1,5 @@
 import { sanitizeVscodeRequest } from "@/app/api/v1/vscode/contextSanitizer";
+import { findPathKeySegment, redactPathKey } from "./pathKey";
 
 // Path-token endpoints carry the API key in the URL (by design, for Ollama/VS Code clients that
 // cannot send an Authorization header). URLs leak via access logs, proxies, and browser history,
@@ -21,26 +22,10 @@ function warnTokenInUrlOnce() {
   );
 }
 
-/** Stands in for the key in the forwarded URL. Same text the API-key audit rows use. */
-const PATH_KEY_PLACEHOLDER = "[redacted]";
-
-/** Position of the key segment in a `/vscode/<key>/…`, `/vscode/raw/<key>/…` or
- *  `/vscode/combos/<key>/…` path split on "/", or -1. Empty segments are skipped. */
-function findKeySegment(segments: string[]): number {
-  const positions = segments.flatMap((segment, index) => (segment.trim() ? [index] : []));
-  const vscodeAt = positions.findIndex((index) => segments[index].trim() === "vscode");
-  if (vscodeAt === -1) return -1;
-
-  const next = positions[vscodeAt + 1];
-  if (next === undefined) return -1;
-  const isGroup = ["raw", "combos"].includes(segments[next].trim());
-  return isGroup ? (positions[vscodeAt + 2] ?? -1) : next;
-}
-
 function inferTokenFromVscodePath(request: Request) {
   try {
     const segments = new URL(request.url, "http://localhost").pathname.split("/");
-    const keyAt = findKeySegment(segments);
+    const keyAt = findPathKeySegment(segments);
     return keyAt === -1 ? null : decodeURIComponent(segments[keyAt].trim());
   } catch {
     return null;
@@ -50,11 +35,9 @@ function inferTokenFromVscodePath(request: Request) {
 /** The request URL with the key segment replaced; everything else stays as the client sent it. */
 function urlWithoutPathKey(requestUrl: string): string {
   const url = new URL(requestUrl, "http://localhost");
-  const segments = url.pathname.split("/");
-  const keyAt = findKeySegment(segments);
-  if (keyAt === -1) return requestUrl;
-  segments[keyAt] = PATH_KEY_PLACEHOLDER;
-  url.pathname = segments.join("/");
+  const pathname = redactPathKey(url.pathname);
+  if (pathname === url.pathname) return requestUrl;
+  url.pathname = pathname;
   return url.toString();
 }
 
