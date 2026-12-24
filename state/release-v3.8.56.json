@@ -2,95 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b659",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b659-1553473c2449",
-    "candidateSha": "1553473c24490f6643328c59cc211908c32bca19",
-    "baseSha": "7cbb3db981903cf41d9d2b4e9bbb8b98d632c33d",
-    "treeSha": "803b6845eb21596c3aed4c4b9230271c69c8e3d0",
-    "prs": [
-      {
-        "n": 23779,
-        "head": "331561d76354482e345fdaa0bfa8f5a2e70f86ac",
-        "title": "fix(api): wake queued chat admission waiters on healthyHeadroom release and log headroom in shed events",
-        "author": "insoln",
-        "labeledAt": "2026-12-24T00:25:38Z"
-      },
-      {
-        "n": 23781,
-        "head": "b10179cd64af4f43add53127d68eaa86cc45a5ab",
-        "title": "fix(api): clear stale quotaPreflightEnabled opt-out on cutoff save and surface opt-out state in UI",
-        "author": "insoln",
-        "labeledAt": "2026-12-24T00:26:08Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-24T00:36:17.198Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
-    "chainPrs": [
-      {
-        "n": 23958,
-        "head": "e14d95f263ecd29a189a592932d153e26902513a",
-        "title": "fix(sse): keep a model answering until its shutdown date",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T23:16:34Z"
-      },
-      {
-        "n": 23936,
-        "head": "67b7f224e5be07db5dd9be80e4c36a3ec0df90ab",
-        "title": "fix(auth): use one model check for the combo targets of OIDC users",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T23:25:06Z"
-      },
-      {
-        "n": 23774,
-        "head": "566df5df9d74869e1319ba0123a7d22ee7a87b0f",
-        "title": "fix(combo): fail over custom nodes on empty-body 5xx and socket resets",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-23T23:26:24Z"
-      },
-      {
-        "n": 23918,
-        "head": "0fd06ebcfd169b9102fa71f62a729002d2451848",
-        "title": "fix(combo): keep the model available when a provider refuses part of the request",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T23:27:08Z"
-      },
-      {
-        "n": 23890,
-        "head": "30ffcc0f9c2ce2f1507a78507080129b4990a35a",
-        "title": "fix(providers): key ChatGPT prompt cache by client session through /v1/messages",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-23T23:53:50Z"
-      },
-      {
-        "n": 23903,
-        "head": "1c98500e1fb69ca82bcb91e4ae9a7aae5067bbd4",
-        "title": "fix(antigravity): resolve opt-in effort tiers from account discovery and support xhigh",
-        "author": "fidelix",
-        "labeledAt": "2026-12-23T23:54:24Z"
-      },
-      {
-        "n": 23962,
-        "head": "48ea74fb5fdfc7bb57a43cba81e18918148bd6a3",
-        "title": "fix(ci): stop two gates from stalling the release merge and failing main after it",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T23:55:25Z"
-      },
-      {
-        "n": 23964,
-        "head": "0360f4ee6cd306dcde94457340a119fb6225c51c",
-        "title": "test(auto-combo): load the combo factory outside the auto/glm test timeout",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T00:20:24Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "1553473c24490f6643328c59cc211908c32bca19",
+      "ref": "omni-queue/release-v3.8.56/b659-1553473c2449",
+      "status": "green",
+      "startedAt": "2026-12-24T00:36:17.198Z",
+      "signatures": []
+    },
     {
       "baseSha": "7cbb3db981903cf41d9d2b4e9bbb8b98d632c33d",
       "ref": "omni-queue/release-v3.8.56/b658-7cbb3db98190",
@@ -153,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-23T21:38:35.922Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e7f99d7974b40b38b483b28fc3dd2f6dbbc6d62a",
-      "ref": "omni-queue/release-v3.8.56/b649-e7f99d7974b4",
-      "status": "green",
-      "startedAt": "2026-12-23T21:14:26.223Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -168,34 +81,13 @@
   "counters": {
     "batchSeq": 659,
     "ciRuns": 539,
-    "landedPrs": 1275,
-    "landedBatches": 491,
+    "landedPrs": 1277,
+    "landedBatches": 492,
     "redBatches": 51,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T14:37:43.075Z",
-      "type": "landed",
-      "batchId": "b609",
-      "prs": [
-        23747,
-        23759
-      ],
-      "sha": "748b26bda1b9624f695539084aa793cc585d0f5c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51084317169"
-    },
-    {
-      "at": "2026-12-22T14:44:16.744Z",
-      "type": "checks-green",
-      "batchId": "b610",
-      "prs": [
-        20367
-      ],
-      "sha": "7684accab2e3267127011207ee25724867d24c57",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51085888499"
-    },
     {
       "at": "2026-12-22T14:44:32.297Z",
       "type": "land-blessed",
@@ -2805,9 +2697,32 @@
       ],
       "sha": "1553473c24490f6643328c59cc211908c32bca19",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51478677303"
+    },
+    {
+      "at": "2026-12-24T01:03:35.322Z",
+      "type": "land-blessed",
+      "batchId": "b659",
+      "prs": [
+        23779,
+        23781
+      ],
+      "sha": "1553473c24490f6643328c59cc211908c32bca19",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51478677303"
+    },
+    {
+      "at": "2026-12-24T01:03:38.354Z",
+      "type": "landed",
+      "batchId": "b659",
+      "prs": [
+        23779,
+        23781
+      ],
+      "sha": "1553473c24490f6643328c59cc211908c32bca19",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51478677303"
     }
   ],
-  "updatedAt": "2026-12-24T01:03:33.215Z",
+  "updatedAt": "2026-12-24T01:03:47.529Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2817,10 +2732,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-24T00:55:02.691Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T01:03:33.215Z"
   }
 }
