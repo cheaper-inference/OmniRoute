@@ -26,21 +26,19 @@ Ufuatiliaji       ← IMEPANGWA UPYA (Kikundi B, mpango wa 16)
 
 ---
 
-## Sehemu ya Gharama (mpya, kiwango cha 1)
+## Sehemu ya gharama (mpya, kiwango cha 1)
 
 Kiambishi awali cha njia: `/dashboard/costs/`
 
-| Kipengee          | URL                                  | Maelezo                                                               |
-| ----------------- | ------------------------------------ | --------------------------------------------------------------------- |
-| Muhtasari         | `/dashboard/costs`                   | Dashibodi ya gharama zilizojumlishwa (imehamishwa kutoka Uchanganuzi) |
-| Bei               | `/dashboard/costs/pricing`           | Jedwali la bei kwa kila modeli                                        |
-| Bajeti            | `/dashboard/costs/budget`            | Viwango vya bajeti + arifa                                            |
-| Kushiriki Mgao    | `/dashboard/costs/quota-share`       | Makundi ya Kushiriki Mgao + matumizi                                  |
-| Usanidi wa Mpango | `/dashboard/costs/quota-share/plans` | Mabadiliko ya mpango kwa kila mtoa huduma                             |
+| Kipengee            | URL                                  | Maelezo                                                            |
+| ------------------- | ------------------------------------ | ------------------------------------------------------------------ |
+| Muhtasari           | `/dashboard/costs`                   | Dashibodi ya gharama iliyojumlishwa (imehamishwa kutoka Analytics) |
+| Kuweka bei          | `/dashboard/costs/pricing`           | Jedwali la bei kwa kila mfano                                      |
+| Bajeti              | `/dashboard/costs/budget`            | Vizingiti vya bajeti + arifa                                       |
+| Kushiriki kwa Kiasi | `/dashboard/costs/quota-share`       | Kiasi Shiriki mabwawa + matumizi                                   |
+| Usanidi wa Mpango   | `/dashboard/costs/quota-share/plans` | Mpango wa kila mtoaji unabatilisha                                 |
 
-**Sababu**: Bei, Bajeti na Kushiriki Mgao hapo awali vilikuwa chini ya
-`Ufuatiliaji > Vigezo vya Gharama`. Kuvihamisha hadi sehemu maalumu ya kiwango cha juu
-kunafanya viwe rahisi kupatikana bila kupitia zana za uangalizi.
+**Mantiki** : Bei, Bajeti na Ugavi wa Kiasi hapo awali ulikuwa chini ya `Monitoring > Costs Parameters`. Kuzihamisha hadi sehemu maalum ya kiwango cha juu kunazifanya ziweze kutambulika bila kuabiri kupitia zana za uangalizi.
 
 ---
 
@@ -76,42 +74,36 @@ Ufuatiliaji
 
 ## Shughuli dhidi ya Kumbukumbu ya Ukaguzi
 
-Hivi viwili sasa ni tofauti:
+Hizi mbili sasa ni tofauti:
 
-| Kipimo                     | Shughuli (`/dashboard/activity`)                                                     | Kumbukumbu ya Ukaguzi (`/dashboard/audit`)              |
-| -------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| **Madhumuni**              | Mlisho wa matukio kwa watumiaji ("nini kilitokea hivi karibuni")                     | Kumbukumbu ya uzingatiaji / usalama                     |
-| **Chanzo cha data**        | `GET /api/compliance/audit-log?level=high`                                           | `GET /api/compliance/audit-log?level=all`               |
-| **Muundo**                 | Ratiba ya matukio, iliyopangwa kwa siku, vitenzi vinavyoeleweka na binadamu + aikoni | Jedwali lenye taarifa nyingi na kurasa, 50/ukurasa      |
-| **Vichujio**               | Aina ya tukio                                                                        | Kitendo, kiwango cha ukali, mhusika, kipindi cha tarehe |
-| **Hamisha**                | Haipatikani                                                                          | Uhamishaji wa JSON                                      |
-| **Kichujio cha mhusika**   | Hakihusiki                                                                           | Inaweza kuchujwa kwa mhusika                            |
-| **Matukio yanayoonyeshwa** | Vitendo vya kiwango cha juu pekee (orodha ya kuruhusu)                               | Matukio yote ya ukaguzi                                 |
+| Dimension                  | Shughuli (`/dashboard/activity`)                                                           | Rekodi ya Ukaguzi (`/dashboard/audit`)    |
+| -------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| **Kusudi**                 | Mlisho wa tukio linalowahusu watumiaji ("kilichotokea hivi majuzi")                        | Rekodi ya kufuata / usalama               |
+| **Chanzo cha data**        | `GET /api/compliance/audit-log?level=high`                                                 | `GET /api/compliance/audit-log?level=all` |
+| **Umbizo**                 | Rekodi ya matukio, iliyopangwa kwa siku, aikoni + vitenzi vinavyoweza kusomeka na binadamu | Jedwali mnene lenye kurasa, 50/page       |
+| **Vichujio**               | Kategoria ya aina ya tukio                                                                 | Kitendo, ukali, mwigizaji, safu ya tarehe |
+| **Hamisha**                | Haipatikani                                                                                | JSON usafirishaji                         |
+| **Kichujio cha mwigizaji** | Haitumiki                                                                                  | Inaweza kuchujwa na mwigizaji             |
+| **Matukio yaliyoonyeshwa** | Vitendo vya kiwango cha juu pekee (orodha ya walioidhinishwa)                              | Matukio yote ya ukaguzi                   |
 
-### Orodha ya kuruhusu ya Vitendo vya Kiwango cha Juu
+### Orodha ya ruhusa ya Vitendo vya Kiwango cha Juu
 
-Imefafanuliwa katika `src/lib/audit/highLevelActions.ts`. Inadhibiti matukio
-yanayoonekana katika mlisho wa Shughuli. Orodha ya kuruhusu inajumuisha:
+Imefafanuliwa katika `src/lib/audit/highLevelActions.ts`. Hudhibiti ni matukio gani yanaonekana kwenye mipasho ya Shughuli. Orodha ya vibali ni pamoja na:
 
-- Matukio ya kuongeza/kuondoa/kujaribu mtoa huduma
-- Kuunda/kusasisha/kufuta mkusanyiko
-- Mzunguko wa maisha wa ufunguo wa API (kuunda, kubatilisha, kuzungusha)
-- Kiwango cha bajeti kufikiwa
-- Kuingia/kutoka kwenye uthibitishaji
-- Uundaji wa kipindi cha wakala wa wingu
-- Usajili wa zana ya MCP
-- Kuunda/kufuta webhook
-- Mabadiliko ya kundi/mpango wa mgao (vitendo vya `quota.*`, Kikundi B)
-- Matukio ya jukwaa (kusasisha, kusambaza)
-- Kusakinisha/kuondoa ujuzi
+- Vitambulisho vya mtoa huduma viliundwa, kutumika, kusasishwa, kubatilishwa, kuingizwa au kusafirishwa nje, na kuzuia majaribio SSRF
+- API funguo zilizoundwa, kuzalishwa upya, kufutwa, kupigwa marufuku, kutopigwa marufuku, kuamilishwa au kulemazwa, na mabadiliko ya upeo
+- Mchanganyiko ambao umepoteza au bado unatumia muundo ulioacha katalogi ya watoa huduma, iliyopatikana kwa usawazishaji wa muundo. Kuunda, kuhariri na kufuta rekodi za mchanganyiko hakuna tukio
+- Kuingia kwa nenosiri, majaribio mengi yasiyofaulu na kuondoka. Matukio ya `auth.passkey.*`, `auth.mfa.*` na `cli.connect.*` yapo kwenye Kumbukumbu ya Ukaguzi pekee
+- Masasisho ya mipangilio, ikiwa ni pamoja na yale ambayo hayakufaulu
+- Mtandao create/update/delete
+- Dimbwi la bei, panga na mabadiliko ya duka (`quota.*` vitendo, Kundi B)
+- Tokeni za kusawazisha zilizoundwa au kubatilishwa, na hufichua ufunguo wa API huduma
 
-Matukio ambayo hayapo katika orodha hii huonekana katika Kumbukumbu ya Ukaguzi pekee.
+Matukio yasiyo katika orodha hii yanaonekana kwenye Kumbukumbu ya Ukaguzi pekee.
 
-### Kuongeza kitendo kipya cha kiwango cha juu
+### Inaongeza kitendo kipya cha hali ya juu
 
-Hariri `src/lib/audit/highLevelActions.ts` na uongeze mfuatano wa kitendo kwenye
-`HIGH_LEVEL_ACTIONS`. Hili linahitaji PR (orodha ni msimbo, haiwezi kusanidiwa kupitia DB).
-Aikoni husika inaweza kuongezwa kwenye `src/lib/audit/activityIcons.ts`.
+Hariri `src/lib/audit/highLevelActions.ts` na ongeza kamba ya kitendo kwa `HIGH_LEVEL_ACTIONS`. Hii inahitaji PR (orodha ni msimbo, sio DB-inayoweza kusanidiwa). Aikoni inayolingana inaweza kuongezwa kwa `src/lib/audit/activityIcons.ts`.
 
 ---
 
