@@ -1,0 +1,1 @@
+- Fish Audio voice routes (`/v1/providers/fishaudio/voices`) now follow the API key endpoint limits: they belong to the `audio` category.
