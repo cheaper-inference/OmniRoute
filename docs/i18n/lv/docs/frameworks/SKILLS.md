@@ -8,7 +8,7 @@
 
 OmniRoute atklāj paplašināmu prasmju ietvaru, kas ļauj valodu modeļiem (un operatoriem) izveidot atkārtoti lietojamas — iespējas no failu sistēmas nolasīšanas un HTTP pieprasījumiem līdz smilškastes koda izpildei un atlasītām tirgus iemaņām.
 
-Prasme ir versijas, shēmā definēta darba vienība. OmniRoute var ievadīt prasmes kā rīku definīcijas izejošajos pieprasījumos, pārtvert rīku izsaukumus, kas nāk atpakaļ no modeļa, palaist atbilstības apdarinātāju un nosūtīt rezultātu atpakaļ modelim, lai saruna varētu turpināties. Modelis nekad neredz ieviešanu — tikai rīka saskarni.
+Prasme ir versijas, shēmā definēta darba vienība. OmniRoute var ievadīt prasmes kā rīku definīcijas izejošajos pieprasījumos, pārtvert rīku izsaukumus, kas nāk atpakaļ no modeļa, palaist atbilstības apdarinātāju un, ja ir ieslēgta serverim piederošā rīka cilpa, nestraumējot pieprasījumus, atgriezt rezultātu modelī, lai saruna varētu turpināties (skatiet [sadaļu Straumēšana un servera rīka cilpa](#streaming-and-the-server-owned-tool-loop) ). Modelis nekad neredz ieviešanu — tikai rīka saskarni.
 
 ---
 
@@ -40,37 +40,38 @@ Aģenta prasmju katalogu, ģeneratoru, MCP rīkus un A2A prasmes skatiet [docs/f
 
 Vienā reģistrā līdzās pastāv trīs prasmju avoti:
 
-1. **Iebūvētās prasmes** (`src/lib/skills/builtins.ts`) — tiek piegādātas kopā ar OmniRoute. Aptver izplatītākos lietojuma gadījumus:
-   - `file_read`, `file_write` — katrai API atslēgai paredzēta izolēta darbvieta ceļā `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — izejošs HTTP, izmantojot `safeOutboundFetch` ar `guard: "public-only"`
-   - `web_search` — nomaināms meklēšanas nodrošinātājs ar kešatmiņu (`executeWebSearch`)
-   - `eval_code` — Docker izolētā vidē izpildāms `node` vai `python` kods
-   - `execute_command` — Docker izolētā vidē izpildāma čaulas komanda
-   - `browser` — uz Playwright balstīta sagatave, pēc noklusējuma atspējota (`builtin/browser.ts`)
-2. **SkillsMP** (OmniRoute tirgus) — tiek izgūtas no `https://skillsmp.com/api/v1/skills/search`. Iestatījumos nepieciešama `skillsmpApiKey`.
-3. **SkillsSH** (`skills.sh` kopienas katalogs) — tiek izgūtas no `https://skills.sh/api/search`. Autentifikācija nav nepieciešama; SKILL.md saturs tiek iegūts no GitHub neapstrādātā satura.
+1. **Iebūvētās prasmes** (`src/lib/skills/builtins.ts`) — piegādāts kopā ar OmniRoute. Apsveriet izplatītākos gadījumus:
+   - `file_read`, `file_write` — per-API atslēgas smilškastes darbvieta zem `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — izejošs HTTP caur `safeOutboundFetch` ar `guard: "public-only"`
+   - `web_search` — pievienojams meklēšanas nodrošinātājs ar kešatmiņu (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` vai `python` izpilde
+   - `execute_command` — Docker-sandboxed čaulas komanda
+2. **SkillsMP** ( OmniRoute Marketplace) — iegūts no `https://skillsmp.com/api/v1/skills/search`. Iestatījumos ir nepieciešams `skillsmpApiKey`.
+3. **SkillsSH** (`skills.sh` kopienas katalogs) — iegūts no `https://skills.sh/api/search`. Nav nepieciešama autorizācija; SKILL.md saturs izvilkts no GitHub raw.
 
-Viens „aktīvais nodrošinātājs” nosaka, no kura kataloga informācijas panelis instalē prasmes (`src/lib/skills/providerSettings.ts`). Mainiet to sadaļā **Iestatījumi → Atmiņa un prasmes**. Noklusējums: `skillsmp`.
+Viens "aktīvais pakalpojumu sniedzējs" kontrolē, no kura kataloga informācijas panelis instalē (`src/lib/skills/providerSettings.ts`). Pārslēdziet to zem** Iestatījumi → Atmiņa un prasmes** . Noklusējums: `skillsmp`.
 
-### Prasmes identitāte
+### Prasmju identitāte
 
-Prasmes atmiņā glabātajā reģistrā (`src/lib/skills/registry.ts`) tiek identificētas pēc `name@version`. Versijai jāatbilst semantiskās versēšanas formātam (`^\d+\.\d+\.\d+$`). `resolveVersion()` atpazīst `^`, `~`, `>`, `>=`, `<`, `<=`, `==` un precīzas atbilstības ierobežojumus.
+Prasmes ir atslēgas `name@version` atmiņas reģistrā (`src/lib/skills/registry.ts`). Versijai ir jābūt semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` saprot `^`, `~`, `>`, `>=`, `<`, `<=`, `==` un precīzās atbilstības ierobežojumus.
 
-### Prasmes režīms
+### Prasmju režīms
 
-Katrai prasmei ir izpildes režīms, kas nosaka, kad tā tiek ievietota:
+Katrai prasmei ir izpildlaika režīms, kas kontrolē, kad tā tiek ievadīta:
 
-| Režīms | Darbība                                                                                                                     |
-| ------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `on`   | Vienmēr tiek ievietota kā rīka definīcija                                                                                   |
-| `off`  | Nekad netiek ievietota un nekad nav izpildāma                                                                               |
-| `auto` | Tiek novērtēta attiecībā pret ienākošo pieprasījumu; ievietota tikai tad, ja vērtējums ≥ `AUTO_MIN_SCORE` (noklusējums — 3) |
+| Režīms | Uzvedība                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------ |
+| `on`   | Vienmēr injicēts kā instrumenta definīcija                                                                   |
+| `off`  | Nekad nav injicēts, nekad nav izpildāms                                                                      |
+| `auto` | Novērtēts pret ienākošo pieprasījumu; injicēts tikai tad, ja rezultāts ir ≥ `AUTO_MIN_SCORE` (noklusējums 3) |
 
-`auto` ir noklusējuma režīms no tirgus instalētām prasmēm. `enabled=true` kopā ar `mode="off"` nozīmē „reģistrēta, bet neaktīva” — pārslēdzot `enabled`, izmantojot mantoto kolonnu, tiek atbilstoši mainīts arī `mode`, lai vecākie koda ceļi saglabātu saskaņotu darbību (`src/app/api/skills/[id]/route.ts`).
+`auto` ir noklusējums tirgū instalētajām prasmēm. `enabled=true` un `mode="off"` kopā nozīmē "reģistrēts, bet neaktīvs" — pārslēgt `enabled` izmantojot mantoto kolonnu, arī izspiež `mode` tāpēc vecāki kodu ceļi paliek konsekventi (`src/app/api/skills/[id]/route.ts`).
+
+Prasmes tiek ievadītas tikai pieprasījumos, kuros OmniRoute nedarbojas straumēšana, tāpēc pieprasījums ar `"stream": true` parasti nesaņem nevienu neatkarīgi no režīma. Skatiet [straumēšanu un servera rīka cilpu](#streaming-and-the-server-owned-tool-loop).
 
 ### Statuss (izpildes)
 
-Prasmju izpildes tiek uzskaitītas tabulā `skill_executions` ar tālāk norādītajiem statusiem (`src/lib/skills/types.ts`):
+Prasmju izpildes tiek izsekotas tabulā `skill_executions` ar šādiem statusiem (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -84,44 +85,55 @@ enum SkillStatus {
 
 ### Reģistra kešatmiņa
 
-`SkillRegistry` ir vienobjekts ar 60 sekunžu TTL kešatmiņu (`registry.ts:14`). `loadFromDatabase()` ir idempotenta un novērš vienlaicīgu izsaukumu dublēšanos, izmantojot `pendingLoad`. Jebkura rakstīšanas darbība (`register`/`unregister`/`unregisterById`) padara kešatmiņu nederīgu. Versiju meklēšanai izmantojiet `getSkillVersions(name)` un `resolveVersion(name, constraint)`.
+`SkillRegistry` ir vienreizējs ar 60 sekunžu TTL kešatmiņu (`registry.ts:14`). `loadFromDatabase()` ir idempotents un noņem vienlaicīgus zvanus, izmantojot `pendingLoad`. Jebkurš ieraksts (`register`/`unregister`/`unregisterById`) padara kešatmiņu nederīgu. Meklējiet versijas, izmantojot `getSkillVersions(name)` un `resolveVersion(name, constraint)`.
 
-### Nodrošinātājam pielāgota ievietošana
+### Injekcijas pakalpojumu sniedzējs
 
-`injectSkills()` failā `src/lib/skills/injection.ts` ir ieejas punkts, kas pārveido reģistrētās prasmes nodrošinātājam specifiskās rīku definīcijās:
+`src/lib/skills/injection.ts` programmā `injectSkills()` ir ievades punkts, kas pārvērš reģistrētās prasmes pakalpojumu sniedzēja specifiskās rīku definīcijās:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Rīka nosaukums tiek kodēts kā `name@version`, lai apstrādātājs varētu izvēlēties pareizo versiju, kad modelis to izsauc.
+Rīka nosaukums ir kodēts kā `name@version`, lai apstrādātājs varētu izvēlēties pareizo versiju, kad modelis to izsauc atpakaļ.
 
-### AUTO vērtēšana
+### AUTO punktu gūšana
 
-Ja `mode="auto"`, katra kandidātprasme tiek novērtēta atbilstoši pieprasījuma kontekstam (`scoreAutoSkill()` failā `injection.ts`):
+Ja `mode="auto"`, katra kandidāta prasme tiek novērtēta atbilstoši pieprasījuma kontekstam (`scoreAutoSkill()` in `injection.ts`):
 
-| Signāls                                                                        | Punkti        |
-| ------------------------------------------------------------------------------ | ------------- |
-| Prasmes nosaukums kontekstā parādās precīzi                                    | +6            |
-| Katrs nosaukuma tokens atbilst konteksta tokenam                               | +2            |
-| Katra taga apakšvirkne atbilst kontekstam                                      | +3            |
-| Katrs apraksta tokens atbilst kontekstam                                       | +1            |
-| Fona iemesls atbilst nosaukuma tokenam                                         | +2 par tokenu |
-| Fona iemesls atbilst tagam                                                     | +2 par tokenu |
-| Pakalpojumu sniedzēja norāde tagos atbilst pieprasījuma pakalpojumu sniedzējam | +2 / −2       |
+| Signāls                                                                 | Punkti                 |
+| ----------------------------------------------------------------------- | ---------------------- |
+| Prasmes nosaukums kontekstā parādās burtiski                            | +6                     |
+| Katrs vārda marķieris atbilst konteksta pilnvarai                       | +2                     |
+| Katra taga apakšvirkne atbilst kontekstam                               | +3                     |
+| Katra apraksta pilnvara atbilst kontekstam                              | +1                     |
+| Fona iemesls atbilst vārda pilnvarai                                    | + 2 par vienu marķieri |
+| Fona iemesls atbilst atzīmei                                            | + 2 par vienu marķieri |
+| Pakalpojumu sniedzēja mājiens tagos atbilst pieprasījuma nodrošinātājam | +2 / −2                |
 
-Tiek ievietotas ne vairāk kā `AUTO_MAX_SKILLS = 5` prasmes, kuru `score >= AUTO_MIN_SCORE = 3`. Vienāda rezultāta gadījumā tās vispirms tiek sakārtotas pēc `installCount` (dilstoši), pēc tam pēc nosaukuma alfabētiskā secībā (`injection.ts:225-235`).
+Top `AUTO_MAX_SKILLS = 5` prasmes ar `score >= AUTO_MIN_SCORE = 3` tiek injicētas. Saites pārtrauc `installCount` (desc), pēc tam alfabētiskais nosaukums (`injection.ts:225-235`).
 
-### Rīku izsaukumu pārtveršana
+### Rīka zvanu pārtveršana
 
-Tērzēšanas apstrādātājs izsauc `handleToolCallExecution()` failā `src/lib/skills/interception.ts` pēc tam, kad ārējais pakalpojums atgriež atbildi ar rīka izsaukumu:
+`handleToolCallExecution()` `src/lib/skills/interception.ts` izsauc tērzēšanas apstrādātājs pēc tam, kad augšējais straume atgriež rīka izsaukšanas atbildi:
 
-1. `extractToolCalls()` nolasa pakalpojumu sniedzējam specifiskās struktūras (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Vispirms tiek atrisināti iebūvēto rīku aizstājvārdi (piem., `omniroute_web_search` → `web_search`). Iebūvētie apstrādātāji tiek izpildīti turpat.
-3. Viss pārējais tiek novirzīts caur `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Rezultāti tiek ievietoti atpakaļ atbildē — attiecīgi kā `tool_results`, `function_call_output` vienumi vai Anthropic `tool_result` bloki.
+1. `extractToolCalls()` nolasa pakalpojumu sniedzējam raksturīgas formas (OpenAI `tool_calls` / Atbildes `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Vispirms tiek atrisināti iebūvētie rīku aizstājvārdi (piemēram `omniroute_web_search` → `web_search`). Iebūvētie apstrādātāji darbojas vienā rindā.
+3. Jebkas cits maršruts ir caur `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Rezultāti tiek apvienoti atbildē: `tool_results` masīvs tērzēšanas pabeigšanai, `function_call_output` vienumi atbildēs API un vienkārši palīga teksta bloki Anthropic ziņojumos, jo Anthropic pieņem `tool_result` blokus tikai lietotāju ziņojumos. Izņēmums ir `omniroute_web_search`, kas kļūst par `server_tool_use` + `web_search_tool_result` pāri.
 
-`customSkillExecutionEnabled` izpildes kontekstā var iestatīt uz `false`, lai atļautu tikai iebūvēto rīku pārtveršanu (to izmanto pieprasījumu ceļi, kas nepārprotami atspējo lietotāja definētos apstrādātājus).
+`customSkillExecutionEnabled` izpildes kontekstā var iestatīt uz `false`, lai atļautu tikai iebūvēto pārtveršanu (to izmanto pieprasījuma ceļi, kas skaidri atspējo lietotāja definētus apstrādātājus).
+
+### Straumēšana un serverim piederošā rīka cilpa
+
+Prasmes un iebūvētie atmiņas rīki tiek ievadīti tikai pieprasījumos, kurus OmniRoute izpilda bez straumēšanas (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute pārtver rīka izsaukumus tikai nestraumēšanas ceļā, un straumēšanas klients pats palaiž savus rīkus, tāpēc pieprasījumam ar `"stream": true` netiek ievadīti rīki un nekad netiek izsniegts rīks, kuru tas nav deklarējis. Izņēmums ir straumēšanas atbilžu API klients vai Claude klients, kas novirzīts uz Cursor, kas deklarē `web_search` rīku OmniRoute aizstāj ar savu atkāpšanos: OmniRoute palaiž pieprasījumu nestraumēt un atkārto galīgo atbildi kā SSE (`open-sse/handlers/chatCore.ts`), tāpēc tas ievēro tālāk norādītos nestraumēšanas noteikumus. Straumēšanas aģents, kuram nepieciešamas prasmes vai atmiņa, var tos izsaukt, izmantojot MCP, izmantojot `omniroute_skills_*` rīkus (skatiet [sadaļu MCP Tools](#mcp-tools) ) un `omniroute_memory_*` rīkus.
+
+Ja pieprasījums nav straumēts, tas, kas notiek pēc tam, kad modelis izsauc ievadīto prasmi, ir atkarīgs no `SERVER_OWNED_TOOL_LOOP_ENABLED` funkcijas karoga ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), kas pēc noklusējuma ir izslēgts:
+
+- **Karogs izslēgts (noklusējums).** OmniRoute izpilda prasmi un pievieno rezultātu atbildei, kā aprakstīts [sadaļā Rīka izsaukuma pārtveršana](#tool-call-interception), taču tā neizsauc modeli vēlreiz, tāpēc modelis nekad neredz rezultātu. Pēc tērzēšanas pabeigšanas atbilde joprojām beidzas ar modeļa rīka izsaukumu (`finish_reason: "tool_calls"`), un izvade tiek veikta `tool_results`. Lai turpinātu, klientam pašam ir jānosūta rezultāts atpakaļ.
+- **Karogs ieslēgts.** Tērzēšanas pabeigšanai (`/v1/chat/completions`) un Anthropic ziņojumiem (`/v1/messages`) OmniRoute nosūta prasmju rezultātus atpakaļ modelim un atgriež modeļa nākamo atbildi (`src/lib/skills/serverOwnedToolLoop.ts`). Tas veic ne vairāk kā 3 papildu zvanus (`MAX_FOLLOW_UPS`) 120 sekunžu budžeta (`LOOP_BUDGET_MS`) ietvaros. Cilpa tiek pārtraukta agri, un atbilde ietver līdz šim apkopotos prasmju rezultātus, kad modelis izsauc arī klienta deklarēto rīku, kad rīka izvade sasniedz lieluma ierobežojumu vai kad beidzas sekošanas skaits vai laika budžets.
+
+Cilpa darbojas tikai tiem diviem APIs. Tas nekad nedarbojas straumēšanas pieprasījumiem vai atbildēm API (`/v1/responses`), neatkarīgi no karoga teiktā (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Tās palaišana straumēšanas pieprasījumos tiek izsekota [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ Pēc noklusējuma atļautie attēli: `alpine:3.20`, `node:22-alpine`, `python:3.
 
 ---
 
-## Hibrīdais izpildītājs (priekšskatījums)
-
-`src/lib/skills/hybrid.ts` definē `HybridExecutor`, kas katram izsaukumam izvēlas starp `direct` (procesa ietvaros) un `sandbox` izpildi, ar `autoUpgrade` atkārtota mēģinājuma ceļu taimauta vai atmiņas kļūdu gadījumā. Iebūvētās `directExecutor` / `sandboxRunner` implementācijas ir aizstājēji (`executeDirect`, `executeInSandbox` atgriež aizstājējobjektus) — uzskatiet šo moduli par izstrādes stadijā esošu līgumu. Reālā izpilde joprojām notiek, izmantojot `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Krātuve
 
 Shēma atrodas divās migrācijās:
@@ -204,7 +210,7 @@ Shēma atrodas divās migrācijās:
 
 Visi galapunkti atrodas zem `src/app/api/skills/`. Nepieciešami pārvaldības galapunkti (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`).** vadības aut** izmantojot `requireManagementAuth()`. marketplace/install plūsmām tiek izmantots gaišāks `isAuthenticated()` (sesija vai API taustiņš).
 
-| Galapunkts | Metode | Mērķis |
+| Gala punkts | Metode | Mērķis |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
 | `/api/skills` | GET | Uzskaitiet reģistrētās prasmes. Atbalsta `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, lappuses |
 | `/api/skills/[id]` | PUT | Atjauniniet `enabled` vai `mode` |
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` virkne ir a** apdarinātāja vārda meklēšana** — nav izpildāms kods. Izpildītājs to kartē, izmantojot `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Marketplace instalācijas saglabā SKILL.md tekstu šajā laukā kā dokumentāciju un maršruta izpildi, izmantojot modeļa ģenerētu rīku izsaukumus. Patvaļīgs lietotāja nodrošināts avots netiek novērtēts.
+`handlerCode` virkne ir a** apdarinātāja vārda meklēšana** — nav izpildāms kods. Izpildītājs to kartē, izmantojot `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Marketplace instalācijas šajā laukā saglabā `SKILL.md` tekstu: kad modelis izsauc šādu rīku, OmniRoute atgriež šo tekstu kā rīka rezultātu, līdz 32 000 rakstzīmēm un ar paziņojumu, kad tas tika saīsināts. Patvaļīgs lietotāja nodrošināts avots netiek novērtēts, un netiek izpildīts kods no tirgus.
 
 ---
 
@@ -257,21 +263,15 @@ Transporta iestatīšanu un tvērumu piešķiršanu skatiet failā [MCP-SERVER.m
 
 ---
 
-## A2A integrācija
-
-`src/lib/skills/a2a.ts` eksportē A2A prasmes `memory_aware_routing` deskriptoru un palīgfunkciju `registerA2ASkill(registry)`. Pielāgotās A2A prasmes atrodas direktorijā `src/lib/a2a/skills/`, un tās tiek novirzītas, izmantojot `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Pilnu uzdevuma dzīves cikla aprakstu skatiet failā [A2A-SERVER.md](./A2A-SERVER.md).
-
----
-
 ## Jaunas iebūvētās prasmes pievienošana
 
-1. **Definējiet apdarinātāju** failā `src/lib/skills/builtins.ts` (vai citā failā direktorijā `src/lib/skills/builtin/`). Signatūra: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Vai nepieciešama izolēta koda izpilde?** Izsauciet `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Izmantojiet `normalizeImage()`, lai pārbaudītu atbilstību atļauto attēlu sarakstam.
-3. **Vai nepieciešams failu sistēmas ceļš?** Pirms piekļuves diskam vienmēr apstrādājiet to ar `resolveWorkspacePath(input, context)`.
-4. **Vai nepieciešams tīkla izsaukums?** Izmantojiet `safeOutboundFetch` ar `guard: "public-only"`; attīriet galvenes, izmantojot `sanitizeHeaders()`.
-5. **Reģistrējiet**, pievienojot ierakstu `builtinSkills` (vai palaišanas laikā izsaucot `registerBrowserSkill(executor)` tipa funkciju).
-6. **Piesaistiet iebūvēto rīku aizstājvārdus** (neobligāti) sadaļā `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), ja augšupējais modelis ģenerē citu nosaukumu.
-7. **Testi** direktorijā `src/lib/skills/__tests__/` (Vitest).
+1. **Definējiet apdarinātāju** in `src/lib/skills/builtins.ts`. Paraksts: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Smilškastes koda ceļš?** Zvaniet uz `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Izmantojiet `normalizeImage()` pret atļaušanas sarakstu.
+3. **Failu sistēmas ceļš?** Pirms pieskaršanās diskam vienmēr izejiet cauri `resolveWorkspacePath(input, context)`.
+4. **Tīkla zvans?** Izmantojiet `safeOutboundFetch` ar `guard: "public-only"`; dezinficējiet galvenes, izmantojot `sanitizeHeaders()`.
+5. **Reģistrēties** pievienojot ierakstu `builtinSkills`.
+6. **Vadu iebūvētie rīku aizstājvārdi** (neobligāti) `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), ja augšējais modelis izstaro citu nosaukumu.
+7. **Pārbaudes** in `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,44 +297,43 @@ Transporta iestatīšanu un tvērumu piešķiršanu skatiet failā [MCP-SERVER.m
 
 ---
 
-## Izpildes dzīves cikls (v3.8.16+)
+## Izpildes dzīves cikls (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) ir **vienobjekta instance**, kas pārvalda katru prasmes izsaukumu. Tā dzīves cikla izpratne ir būtiska taimautu, atkārtotu mēģinājumu un izpildes stāvokļa atkļūdošanai.
+`SkillExecutor` (`src/lib/skills/executor.ts`) ir a** singleton** kas pārvalda katru prasmju piesaukšanu. Izpratne par tā dzīves ciklu ir ļoti svarīga, lai atkļūdotu taimautus, atkārtotus mēģinājumus un izpildes stāvokli.
 
-### 5 posmu dzīves cikls
+### 5 pakāpju dzīves cikls
 
 ```
-   izsaukts execute()
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← ievietots rindā, vēl nav sākts (izveidota DB rinda)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ sākt apstrādātāju
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← apstrādātājs izsaukts ar taimautu
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (cita ceļa nav — pārtrauca vecākprocess)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   DB rinda atjaunināta ar statusu, izvadi, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Noklusējuma konfigurācija
 
-| Iestatījums  | Noklusējums    | Konfigurējams, izmantojot            |
-| ------------ | -------------- | ------------------------------------ |
-| `timeout`    | `30000` (30 s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`            | `skillExecutor.setMaxRetries(count)` |
+| Iestatījums | Noklusējums    | Konfigurējams, izmantojot      |
+| ----------- | -------------- | ------------------------------ |
+| `timeout`   | `30000` (30 s) | `skillExecutor.setTimeout(ms)` |
 
-> **Svarīgi**: Izpildītājs ir vienobjekta instance — `setTimeout()` izsaukšana globāli ietekmē visus turpmākos izsaukumus. Katras prasmes individuāli taimauti pašlaik netiek atbalstīti; ja dažādām prasmēm nepieciešami atšķirīgi taimauti, palaidiet atsevišķus procesus vai izveidojiet izpildītāja atzarojumu.
+> **Svarīgi** : izpildītājs ir viens —, kas izsauc `setTimeout()` ietekmē visas turpmākās izsaukšanas globāli. Katras prasmes noildze pašlaik netiek atbalstīta; ja jums ir nepieciešami dažādi taimauts katrai prasmei, iesniedziet atsevišķus procesus vai norādiet izpildītāju.
 
 ### Statusa vērtības
 
@@ -342,48 +341,45 @@ No `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Ievietots rindā, vēl nav sākts
-  RUNNING = "running", // Apstrādātājs izsaukts
-  SUCCESS = "success", // Apstrādātājs atgrieza derīgu izvadi
-  ERROR = "error", // Apstrādātājs izraisīja izņēmumu
-  TIMEOUT = "timeout", // Pārsniegts izpildītāja taimauts
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Piezīme**: Statuss `TIMEOUT` ir definēts uzskaitījumā, taču pašreizējā izpildītāja implementācija to **faktiski neieraksta DB** — taimauti tiek parādīti kā `ERROR` ar ziņojumu `"Skill execution timed out"`. Statusa uzskaitījums ir rezervēts turpmākai izmantošanai.
+> **Piezīme** : `TIMEOUT` statuss ir definēts sarakstā, bet ir** faktiski nav rakstīts uz DB** Pašreizējā izpildītāja ieviešanas — taimauta virsma tiek parādīta kā `ERROR` ar ziņojumu `"Skill execution timed out"`. Statusa saraksts ir rezervēts izmantošanai nākotnē.
 
-### Izpilžu pārbaude
+### Izpildes pārbaude
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Iegūt konkrētu izpildi pēc ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Uzskaitīt API atslēgas nesenās izpildes
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Saskaitīt visas izpildes
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Atkārtotu mēģinājumu darbība
+### Rīcības mēģinājums vēlreiz
 
-Iestatījums `maxRetries` tiek glabāts, taču izpildītāja metode `execute()` to **pašlaik neizmanto** — tā veic tikai vienu mēģinājumu. Vērtība `maxRetries` ir pieejama turpmākai implementācijai un āķiem, kuri vēlas to nolasīt.
+Izpildītājs nemēģina vēlreiz. Tās `execute()` metode veic vienu mēģinājumu. `maxRetries` joprojām ir prasmju konfigurācijas lauks (`SkillConfigSchema` in `src/lib/skills/schemas.ts`, noklusējuma `3`), bet izpildītājs to nelasa.
 
-Pašlaik atkārtoti mēģinājumi jāimplementē pašā prasmes apstrādātājā. Iebūvētās
-prasmes tiek reģistrētas izpildītājā (piem., `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` direktorijā `src/lib/skills/builtin/`); jebkurš reģistrētais apstrādātājs
-var ietvert savu atkārtotu mēģinājumu ciklu:
+Pagaidām mēģinājumi ir jāievieš pašā prasmju apstrādātājā. Iebūvētās prasmes tiek reģistrētas pret izpildītāju (piem., `registerBuiltinSkills(executor)`); Neatkarīgi no tā, kurš apstrādātājs jūs reģistrējat, tas var ietīt savu atkārtošanas cilpu:
 
 ```ts
-// prasmes apstrādātājā
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ nav decimālskaitļa `0.6` veida sliekšņa, un failā `registry.ts` netiek veik
 
 ---
 
-## Iebūvēto prasmju katalogs
+## Iebūvēts prasmju katalogs
 
-OmniRoute tiek piegādāts ar atlasītu iebūvēto prasmju kopu direktorijā `src/lib/skills/builtin/`. Visbiežāk izmantotās:
-
-### Pārlūkprogrammas automatizācijas prasme
-
-Pārlūkprogrammas prasme (`src/lib/skills/builtin/browser.ts`) nodrošina pārlūkprogrammas automatizāciju bez grafiskās saskarnes, izmantojot Playwright/Puppeteer. **Tā ir implementēta, taču nav iekļauta noklusējuma prasmju katalogā** — lai to izmantotu, atsevišķi instalējiet pārlūkprogrammas paplašinājuma spraudni.
-
-```ts
-// Iespējojiet savā konfigurācijā
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Vienmēr pieprasīt tiešu izsaukšanu
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 s lapu ielādei
-  maxRetries: 1,
-};
-```
+OmniRoute piegādā ar izstrādātu iebūvēto prasmju kopumu (`src/lib/skills/builtins.ts`). Visizplatītākie:
 
 ### Citas iebūvētās kategorijas
 
-| Kategorija   | Prasmes                                 | Režīms |
-| ------------ | --------------------------------------- | ------ |
-| Failu I/O    | `file_read`, `file_write`               | AUTO   |
-| HTTP         | `http_request`                          | AUTO   |
-| Meklēšana    | `web_search`                            | AUTO   |
-| Koda izpilde | `eval_code` (izolēts JavaScript/Python) | HYBRID |
-| Sistēma      | `execute_command` (izolēta CLI izpilde) | MANUAL |
+| Kategorija | Prasmes                                     | Režīms |
+| ---------- | ------------------------------------------- | ------ |
+| Fails I/O  | `file_read`, `file_write`                   | AUTO   |
+| HTTP       | `http_request`                              | AUTO   |
+| Meklēt     | `web_search`                                | AUTO   |
+| Code Exec  | `eval_code` (smilškastes JavaScript/Python) | HYBRID |
+| Sistēma    | `execute_command` (smilškastes CLI izpilde) | MANUAL |
 
 ### Pielāgotas prasmes pievienošana
 
-Informāciju par pielāgotas prasmes pievienošanu, izmantojot spraudņu sistēmu, skatiet sadaļā [Spraudņu SDK un prasmju integrācija](./PLUGIN_SDK.md).
+Skatiet [Plugin SDK & Skills Integration](./PLUGIN_SDK.md), lai uzzinātu, kā pievienot pielāgotas prasmes, izmantojot spraudņu sistēmu.
 
 ---
 

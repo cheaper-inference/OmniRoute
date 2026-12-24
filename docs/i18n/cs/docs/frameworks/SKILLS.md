@@ -8,7 +8,7 @@
 
 OmniRoute odhaluje rozšiřitelný rámec dovedností, který umožňuje jazykovým modelům (a operátorům) skládat znovu použitelné schopnosti — od čtení souborového systému a požadavků HTTP po provádění kódu v izolovaném prostoru a kurátorské dovednosti na trhu.
 
-Dovednost je verzovaná jednotka práce definovaná schématem. OmniRoute může vložit dovednosti jako definice nástrojů do odchozích požadavků, zachytit volání nástrojů přicházející z modelu, spustit obslužný program shody a vrátit výsledek zpět do modelu, aby konverzace mohla pokračovat. Model nikdy nevidí implementaci — pouze rozhraní nástroje.
+Dovednost je verzovaná jednotka práce definovaná schématem. OmniRoute může vkládat dovednosti jako definice nástrojů do odchozích požadavků, zachycovat volání nástrojů přicházející z modelu, spouštět odpovídající obslužnou rutinu a v případě nestreamingových požadavků se zapnutou smyčkou nástrojů vlastněných serverem předávat výsledek zpět do modelu, aby konverzace mohla pokračovat (viz [Streamování a smyčka nástrojů vlastněná serverem](#streaming-and-the-server-owned-tool-loop) ). Model nikdy nevidí implementaci — pouze rozhraní nástroje.
 
 ---
 
@@ -38,39 +38,40 @@ Katalog dovedností agenta, generátor, nástroje MCP a dovednost A2A naleznete 
 
 ### Zdroje dovedností
 
-Ve stejném registru společně existují tři zdroje dovedností:
+Ve stejném registru existují tři zdroje dovedností:
 
-1. **Vestavěné dovednosti** (`src/lib/skills/builtins.ts`) — dodávají se s OmniRoute. Pokrývají běžné případy:
-   - `file_read`, `file_write` — pracovní prostor sandboxu pro jednotlivé API klíče v umístění `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — odchozí HTTP prostřednictvím `safeOutboundFetch` s nastavením `guard: "public-only"`
-   - `web_search` — zaměnitelný poskytovatel vyhledávání s ukládáním do mezipaměti (`executeWebSearch`)
-   - `eval_code` — spouštění `node` nebo `python` v sandboxu Dockeru
-   - `execute_command` — spouštění příkazů shellu v sandboxu Dockeru
-   - `browser` — základní infrastruktura využívající Playwright, ve výchozím nastavení vypnutá (`builtin/browser.ts`)
-2. **SkillsMP** (tržiště OmniRoute) — načítá se z `https://skillsmp.com/api/v1/skills/search`. Vyžaduje `skillsmpApiKey` v Nastavení.
-3. **SkillsSH** (komunitní katalog `skills.sh`) — načítá se z `https://skills.sh/api/search`. Nevyžaduje ověření; obsah SKILL.md se stahuje přímo z GitHubu ve formátu raw.
+1. **Vestavěné dovednosti** (`src/lib/skills/builtins.ts`) — dodáváno se OmniRoute. Popište běžné případy:
+   - `file_read`, `file_write` — karanténa pro každý klíč API pod `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — odchozí HTTP přes `safeOutboundFetch` s `guard: "public-only"`
+   - `web_search` — zásuvný poskytovatel vyhledávání s ukládáním do mezipaměti (`executeWebSearch`)
+   - `eval_code` — provedení `node` nebo `python` v izolovaném prostoru dockeru
+   - `execute_command` — příkaz prostředí Docker v izolovaném prostoru
+2. **SkillsMP** (tržiště OmniRoute ) — získané z `https://skillsmp.com/api/v1/skills/search`. Vyžaduje `skillsmpApiKey` v Nastavení.
+3. **SkillsSH** (`skills.sh` komunitní katalog) — načteno z `https://skills.sh/api/search`. Není potřeba žádné ověření; SKILL.md obsah vytažený z GitHub raw.
 
-Jeden „aktivní poskytovatel“ určuje, ze kterého katalogu bude ovládací panel instalovat (`src/lib/skills/providerSettings.ts`). Změnit jej můžete v části **Nastavení → Paměť a dovednosti**. Výchozí hodnota: `skillsmp`.
+Jediný „aktivní poskytovatel“ řídí, ze kterého katalogu se dashboard instaluje (`src/lib/skills/providerSettings.ts`). Přepněte to pod** Nastavení → Memory & Skills** . Výchozí: `skillsmp`.
 
 ### Identita dovednosti
 
-Dovednosti jsou v registru v paměti (`src/lib/skills/registry.ts`) identifikovány pomocí `name@version`. Verze musí odpovídat formátu semver (`^\d+\.\d+\.\d+$`). Funkce `resolveVersion()` podporuje omezení `^`, `~`, `>`, `>=`, `<`, `<=`, `==` a přesnou shodu.
+Dovednosti jsou klíčovány pomocí `name@version` v registru v paměti (`src/lib/skills/registry.ts`). Verze musí být semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` rozumí omezením `^`, `~`, `>`, `>=`, `<`, `<=`, `==` a přesné shodě.
 
-### Režim dovednosti
+### Režim dovedností
 
-Každá dovednost má režim běhu, který určuje, kdy bude vložena:
+Každá dovednost má režim běhu, který řídí, kdy je aplikována:
 
-| Režim  | Chování                                                                                                        |
-| ------ | -------------------------------------------------------------------------------------------------------------- |
-| `on`   | Vždy vložena jako definice nástroje                                                                            |
-| `off`  | Nikdy nevložena ani spustitelná                                                                                |
-| `auto` | Vyhodnocena vůči příchozímu požadavku; vložena pouze tehdy, pokud skóre ≥ `AUTO_MIN_SCORE` (výchozí hodnota 3) |
+| Režim  | Chování                                                                                        |
+| ------ | ---------------------------------------------------------------------------------------------- |
+| `on`   | Vždy se vstřikuje jako definice nástroje                                                       |
+| `off`  | Nikdy neinjektováno, nikdy nespustitelné                                                       |
+| `auto` | Bodováno proti příchozí žádosti; injektováno, pouze pokud skóre ≥ `AUTO_MIN_SCORE` (výchozí 3) |
 
-`auto` je výchozí režim pro dovednosti nainstalované z tržiště. Kombinace `enabled=true` a `mode="off"` znamená „registrována, ale neaktivní“ — přepnutí `enabled` prostřednictvím staršího sloupce také upraví `mode`, aby starší cesty kódu zůstaly konzistentní (`src/app/api/skills/[id]/route.ts`).
+`auto` je výchozí pro dovednosti nainstalované na trhu. `enabled=true` a `mode="off"` dohromady znamenají "registrované, ale neaktivní" přepínání — `enabled` prostřednictvím staršího sloupce také naráží na `mode` takže starší kódové cesty zůstávají konzistentní (`src/app/api/skills/[id]/route.ts`).
 
-### Stav (spuštění)
+Dovednosti se vkládají pouze do požadavků, které OmniRoute spouští nestreaming, takže požadavek se `"stream": true` normálně nedostane žádné, ať už je režim jakýkoli. Viz [Streamování a smyčka nástrojů vlastněných serverem](#streaming-and-the-server-owned-tool-loop).
 
-Spuštění dovedností jsou sledována v tabulce `skill_executions` s následujícími stavy (`src/lib/skills/types.ts`):
+### Stav (provedení)
+
+Provedení dovedností se sleduje v tabulce `skill_executions` s následujícími stavy (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -84,44 +85,55 @@ enum SkillStatus {
 
 ### Mezipaměť registru
 
-`SkillRegistry` je singleton s mezipamětí a dobou platnosti 60 sekund (`registry.ts:14`). Funkce `loadFromDatabase()` je idempotentní a slučuje souběžná volání prostřednictvím `pendingLoad`. Každý zápis (`register`/`unregister`/`unregisterById`) zneplatní mezipaměť. Verze vyhledávejte pomocí `getSkillVersions(name)` a `resolveVersion(name, constraint)`.
+`SkillRegistry` je singleton s 60sekundovou TTL cache (`registry.ts:14`). `loadFromDatabase()` je idempotentní a odstraňuje duplicitní volání přes `pendingLoad`. Jakýkoli zápis (`register`/`unregister`/`unregisterById`) zneplatní mezipaměť. Vyhledejte verze pomocí `getSkillVersions(name)` a `resolveVersion(name, constraint)`.
 
-### Vkládání s ohledem na poskytovatele
+### Injekce s vědomím poskytovatele
 
-`injectSkills()` v `src/lib/skills/injection.ts` je vstupní bod, který převádí registrované dovednosti na definice nástrojů specifické pro daného poskytovatele:
+`injectSkills()` v `src/lib/skills/injection.ts` je vstupní bod, který mění registrované dovednosti na definice nástrojů specifické pro poskytovatele:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Název nástroje je zakódován jako `name@version`, aby obslužná rutina mohla při zpětném volání modelem vybrat správnou verzi.
+Název nástroje je zakódován jako `name@version`, takže obsluha může vybrat správnou verzi, když ji model zavolá zpět.
 
-### Vyhodnocování AUTO
+### AUTO bodování
 
-Když je nastaveno `mode="auto"`, každá kandidátní dovednost je ohodnocena vůči kontextu požadavku (`scoreAutoSkill()` v `injection.ts`):
+Když `mode="auto"`, každá dovednost kandidáta je hodnocena podle kontextu požadavku (`scoreAutoSkill()` v `injection.ts`):
 
-| Signál                                                              | Body        |
-| ------------------------------------------------------------------- | ----------- |
-| Název dovednosti se doslovně vyskytuje v kontextu                   | +6          |
-| Každý token názvu odpovídá tokenu kontextu                          | +2          |
-| Každý podřetězec štítku odpovídá kontextu                           | +3          |
-| Každý token popisu odpovídá kontextu                                | +1          |
-| Důvod na pozadí odpovídá tokenu názvu                               | +2 za token |
-| Důvod na pozadí odpovídá štítku                                     | +2 za token |
-| Nápověda poskytovatele ve štítcích odpovídá poskytovateli požadavku | +2 / −2     |
+| Signál                                                              | Body         |
+| ------------------------------------------------------------------- | ------------ |
+| Název dovednosti se objevuje doslovně v kontextu                    | +6           |
+| Každý token názvu odpovídá tokenu kontextu                          | +2           |
+| Každý podřetězec značky odpovídá kontextu                           | +3           |
+| Každý token popisu odpovídá kontextu                                | +1           |
+| Důvod pozadí odpovídá tokenu názvu                                  | 2 + za token |
+| Důvod pozadí odpovídá značce                                        | 2 + za token |
+| Nápověda poskytovatele ve značkách odpovídá poskytovateli požadavku | +2 / −2      |
 
-Je vloženo nejvýše `AUTO_MAX_SKILLS = 5` dovedností s `score >= AUTO_MIN_SCORE = 3`. Shody jsou rozhodnuty podle `installCount` (sestupně) a poté podle názvu v abecedním pořadí (`injection.ts:225-235`).
+Nejlepší dovednosti `AUTO_MAX_SKILLS = 5` se `score >= AUTO_MIN_SCORE = 3` jsou aplikovány. Vazby jsou přerušeny `installCount` (desc), pak abecedním názvem (`injection.ts:225-235`).
 
-### Zachytávání volání nástrojů
+### Odposlech volání nástroje
 
-`handleToolCallExecution()` v `src/lib/skills/interception.ts` je volána obslužnou rutinou chatu poté, co upstream vrátí odpověď s voláním nástroje:
+`handleToolCallExecution()` v `src/lib/skills/interception.ts` je vyvoláno obslužným programem chatu poté, co upstream vrátí odpověď na volání nástroje:
 
-1. `extractToolCalls()` čte tvary specifické pro jednotlivé poskytovatele (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Nejprve jsou přeloženy aliasy vestavěných nástrojů (např. `omniroute_web_search` → `web_search`). Vestavěné obslužné rutiny se spouštějí přímo.
-3. Vše ostatní je směrováno přes `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Výsledky jsou vloženy zpět do odpovědi — podle potřeby jako položky `tool_results`, `function_call_output` nebo bloky Anthropic `tool_result`.
+1. `extractToolCalls()` čte tvary specifické pro poskytovatele (OpenAI `tool_calls` / odpovědi `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Nejprve jsou vyřešeny aliasy vestavěných nástrojů (např. `omniroute_web_search` → `web_search`). Vestavěné manipulátory běží inline.
+3. Cokoli jiného vede přes `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Výsledky jsou spojeny zpět do odpovědi: pole `tool_results` v Dokončení chatu, položky `function_call_output` v odpovědích API a prosté pomocné textové bloky ve zprávách Anthropic, protože Anthropic přijímá bloky `tool_result` pouze v uživatelských zprávách. Výjimkou je `omniroute_web_search`, který se stává párem `server_tool_use` + `web_search_tool_result`.
 
-`customSkillExecutionEnabled` v kontextu spuštění lze nastavit na `false`, aby bylo povoleno pouze zachytávání vestavěných nástrojů (používá se u cest požadavků, které explicitně zakazují uživatelsky definované obslužné rutiny).
+`customSkillExecutionEnabled` v kontextu provádění lze nastavit na `false`, aby bylo povoleno pouze vestavěné zachycení (používané cestami požadavků, které explicitně zakazují uživatelem definované ovladače).
+
+### Streamování a nástrojová smyčka vlastněná serverem
+
+Dovednosti a vestavěné paměťové nástroje se vkládají pouze do požadavků, které OmniRoute spouští bez streamování (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute zachycuje volání nástrojů pouze na nestreamovací cestě a streamovací klient sám spouští své nástroje, takže požadavek s `"stream": true` nedostane žádné nástroje a nikdy mu není předán nástroj, který nedeklaroval. Výjimkou je streamovací klient Responses API nebo Claude klient směrovaný do Cursor, který deklaruje `web_search` nástroj, OmniRoute nahradí svým vlastním záložním řešením: OmniRoute se spustí, které vyžaduje nestreamování a přehraje konečnou odpověď jako SSE (`open-sse/handlers/chatCore.ts`), takže se řídí níže uvedenými pravidly pro nestreamování. Streamovací agent, který potřebuje dovednosti nebo paměť, je může místo toho volat přes MCP pomocí nástrojů `omniroute_skills_*` (viz [nástroje MCP](#mcp-tools) ) a `omniroute_memory_*`.
+
+U požadavku bez streamování to, co se stane poté, co model zavolá vloženou dovednost, závisí na příznaku funkce `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), který je ve výchozím nastavení vypnutý:
+
+- **Vypnout příznak (výchozí).** OmniRoute spustí dovednost a přidá výsledek k odpovědi, jak je popsáno v [části Tool Call Interception](#tool-call-interception), ale již nevyvolá model znovu, takže model nikdy neuvidí výsledek. Při dokončení chatu odpověď stále končí voláním nástroje modelu (`finish_reason: "tool_calls"`) a nese výstup v `tool_results`. Aby mohl klient pokračovat, musí výsledek sám poslat zpět.
+- **Vlajka zapnutá.** Pro dokončení chatu (`/v1/chat/completions`) a zprávy Anthropic (`/v1/messages`), OmniRoute odešle výsledky dovedností zpět modelu a vrátí modelovu další odpověď (`src/lib/skills/serverOwnedToolLoop.ts`). Uskuteční maximálně 3 následné hovory (`MAX_FOLLOW_UPS`) v rámci 120sekundového rozpočtu (`LOOP_BUDGET_MS`). Smyčka se zastaví brzy a odezva nese dosavadní výsledky dovedností, když model také volá nástroj, který klient deklaroval, když výstup nástroje dosáhne svého limitu velikosti nebo když se vyčerpá počet následných akcí nebo časový rozpočet.
+
+Smyčka běží pouze pro tyto dvě APIs. Nikdy neběží pro požadavky na streamování nebo pro odpovědi API (`/v1/responses`), ať už říká příznak (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Spuštění na požadavky streamování je sledováno v [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ Výchozí povolené obrazy: `alpine:3.20`, `node:22-alpine`, `python:3.12-alpine
 
 ---
 
-## Hybridní vykonavatel (náhled)
-
-Soubor `src/lib/skills/hybrid.ts` definuje `HybridExecutor`, který pro každé volání rozhoduje mezi spuštěním `direct` (v rámci procesu) a `sandbox`, přičemž při chybách časového limitu nebo nedostatku paměti nabízí cestu opakovaného pokusu `autoUpgrade`. Zapojené implementace `directExecutor` / `sandboxRunner` jsou pouze zástupné (`executeDirect`, `executeInSandbox` vracejí zástupné objekty) — tento modul považujte za rozpracovaný kontrakt. Skutečné spouštění stále probíhá prostřednictvím `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Úložiště
 
 Schéma se nachází ve dvou migracích:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Řetězec `handlerCode` je a** vyhledávání jména handlera** — není spustitelný kód. Exekutor to namapuje přes `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Instalace z Marketplace ukládají text SKILL.md do tohoto pole jako dokumentaci a směrují provádění prostřednictvím volání nástrojů generovaných modelem. Libovolný uživatelsky dodaný zdroj není hodnocen.
+Řetězec `handlerCode` je a** vyhledávání jména handlera** — není spustitelný kód. Exekutor to namapuje přes `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Instalace z Marketplace ukládají místo toho text `SKILL.md` do tohoto pole: když model zavolá takový nástroj, OmniRoute vrátí tento text jako výsledek nástroje, až 32 000 znaků a s upozorněním, že byl zkrácen. Libovolný uživatelsky dodaný zdroj není hodnocen a není spuštěn žádný kód z tržiště.
 
 ---
 
@@ -257,21 +263,15 @@ Nastavení přenosu a přiřazení rozsahů oprávnění naleznete v souboru [MC
 
 ---
 
-## Integrace A2A
-
-`src/lib/skills/a2a.ts` exportuje deskriptor dovednosti A2A `memory_aware_routing` a pomocnou funkci `registerA2ASkill(registry)`. Vlastní dovednosti A2A se nacházejí v `src/lib/a2a/skills/` a jsou směrovány prostřednictvím `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Úplný životní cyklus úlohy naleznete v souboru [A2A-SERVER.md](./A2A-SERVER.md).
-
----
-
 ## Přidání nové vestavěné dovednosti
 
-1. **Definujte obslužnou funkci** v `src/lib/skills/builtins.ts` (nebo v souvisejícím souboru v adresáři `src/lib/skills/builtin/`). Signatura: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Cesta kódu v sandboxu?** Zavolejte `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Pro kontrolu vůči seznamu povolených položek použijte `normalizeImage()`.
-3. **Cesta v souborovém systému?** Před přístupem k disku ji vždy předejte funkci `resolveWorkspacePath(input, context)`.
-4. **Síťové volání?** Použijte `safeOutboundFetch` s `guard: "public-only"`; hlavičky vyčistěte pomocí `sanitizeHeaders()`.
-5. **Zaregistrujte dovednost** přidáním položky do `builtinSkills` (nebo zavoláním funkce ve stylu `registerBrowserSkill(executor)` při spuštění).
-6. **Propojte aliasy vestavěných nástrojů** (volitelné) v `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), pokud nadřazený model používá jiný název.
-7. **Testy** umístěte do `src/lib/skills/__tests__/` (Vitest).
+1. **Definujte handler** v `src/lib/skills/builtins.ts`. Podpis: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Cesta kódu v izolovaném prostoru?** Zavolejte `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Použijte `normalizeImage()` proti seznamu povolených.
+3. **Cesta k souborovému systému?** Než se dotknete disku, vždy projděte skrz `resolveWorkspacePath(input, context)`.
+4. **Síťový hovor?** Použijte `safeOutboundFetch` s `guard: "public-only"`; dezinfikujte hlavičky pomocí `sanitizeHeaders()`.
+5. **Rejstřík** přidáním záznamu do `builtinSkills`.
+6. **Zapojte aliasy vestavěných nástrojů** (nepovinné) v `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), pokud předřazený model vydává jiný název.
+7. **Testy** v `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +297,89 @@ Nastavení přenosu a přiřazení rozsahů oprávnění naleznete v souboru [MC
 
 ---
 
-## Životní cyklus spuštění (v3.8.16+)
+## Životní cyklus provádění (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) je **singleton**, který spravuje každé spuštění dovednosti. Pochopení jeho životního cyklu je zásadní pro ladění časových limitů, opakovaných pokusů a stavu spuštění.
+`SkillExecutor` (`src/lib/skills/executor.ts`) je a** singleton** která zvládá každé vyvolání dovednosti. Pochopení jeho životního cyklu je zásadní pro ladění časových limitů, opakování a stav provádění.
 
-### Pětifázový životní cyklus
+### 5-fázový životní cyklus
 
 ```
-   volání execute()
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← ve frontě, dosud nezahájeno (vytvořen řádek v DB)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ spuštění handleru
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← handler vyvolán s časovým limitem
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (žádná jiná cesta — ukončeno nadřazeným procesem)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Řádek v DB aktualizován o stav, výstup a durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Výchozí konfigurace
 
-| Nastavení    | Výchozí        | Lze konfigurovat pomocí              |
-| ------------ | -------------- | ------------------------------------ |
-| `timeout`    | `30000` (30 s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`            | `skillExecutor.setMaxRetries(count)` |
+| Nastavení | Výchozí       | Konfigurovatelné přes          |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Důležité**: Executor je singleton — volání `setTimeout()` globálně ovlivní všechna následující spuštění. Časové limity pro jednotlivé dovednosti nejsou v současnosti podporovány; pokud pro různé dovednosti potřebujete různé časové limity, spusťte samostatné procesy nebo vytvořte vlastní variantu executoru.
+> **Důležité** : Exekutor je jediný — který volá `setTimeout()` globálně na všechna následující vyvolání. Časové limity pro jednotlivé dovednosti nejsou aktuálně podporovány; pokud potřebujete různé časové limity pro každou dovednost, odešlete samostatné procesy nebo rozdělíte exekutor.
 
-### Hodnoty stavu
+### Stavové hodnoty
 
-Ze souboru `src/lib/skills/types.ts`:
+Od `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Ve frontě, dosud nezahájeno
-  RUNNING = "running", // Handler byl vyvolán
-  SUCCESS = "success", // Handler vrátil platný výstup
-  ERROR = "error", // Handler vyvolal výjimku
-  TIMEOUT = "timeout", // Překročen časový limit executoru
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Poznámka**: Stav `TIMEOUT` je definován ve výčtu, ale současná implementace executoru jej **ve skutečnosti nezapisuje do DB** — překročení časového limitu se projeví jako `ERROR` se zprávou `"Skill execution timed out"`. Hodnota ve výčtu stavů je vyhrazena pro budoucí použití.
+> **Poznámka** : Stav `TIMEOUT` je definován ve výčtu, ale je** není ve skutečnosti zapsáno do DB** podle aktuální implementace exekutoru se časové limity — vynoří jako `ERROR` se zprávou `"Skill execution timed out"`. Výčet stavu je vyhrazen pro budoucí použití.
 
-### Kontrola spuštění
+### Kontrola exekucí
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Získání konkrétního spuštění podle ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Výpis nedávných spuštění pro klíč API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Zjištění celkového počtu spuštění
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Chování opakovaných pokusů
+### Opakovat chování
 
-Nastavení `maxRetries` se ukládá, ale metoda `execute()` executoru jej **v současnosti nepoužívá** — provádí pouze jeden pokus. Hodnota `maxRetries` je zpřístupněna pro budoucí implementaci a pro hooky, které ji chtějí načíst.
+Exekutor to nezkouší znovu. Jeho metoda `execute()` provede jediný pokus. `maxRetries` je stále pole konfigurace dovednosti (`SkillConfigSchema` v `src/lib/skills/schemas.ts`, výchozí `3`), ale exekutor jej nečte.
 
-Prozatím musí být opakované pokusy implementovány přímo v handleru dovednosti. Vestavěné
-dovednosti jsou registrovány v executoru (např. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` v `src/lib/skills/builtin/`); libovolný zaregistrovaný handler
-může obsahovat vlastní smyčku opakovaných pokusů:
+Prozatím musí být opakování implementovány uvnitř samotného ovladače dovedností. Vestavěné dovednosti jsou registrovány vůči exekutorovi (např. `registerBuiltinSkills(executor)`); kterýkoliv handler, který zaregistrujete, může zabalit vlastní opakovací smyčku:
 
 ```ts
-// uvnitř handleru dovednosti
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ neexistuje žádná prahová hodnota ve stylu desetinného čísla `0.6` ani ž�
 
 ---
 
-## Katalog vestavěných dovedností
+## Vestavěný katalog dovedností
 
-OmniRoute se dodává s pečlivě vybranou sadou vestavěných dovedností v `src/lib/skills/builtin/`. Nejběžnější z nich:
-
-### Dovednost automatizace prohlížeče
-
-Dovednost prohlížeče (`src/lib/skills/builtin/browser.ts`) poskytuje automatizaci bezhlavého prohlížeče prostřednictvím Playwright/Puppeteer. **Je implementována, ale není součástí výchozího katalogu dovedností** — chcete-li ji používat, nainstalujte samostatně plugin rozšíření prohlížeče.
-
-```ts
-// Povolte ve své konfiguraci
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Vždy vyžadovat explicitní vyvolání
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 s pro načtení stránek
-  maxRetries: 1,
-};
-```
+OmniRoute lodě s upravenou sadou vestavěných dovedností (`src/lib/skills/builtins.ts`). Ty nejčastější:
 
 ### Další vestavěné kategorie
 
-| Kategorie              | Dovednosti                                   | Režim  |
-| ---------------------- | -------------------------------------------- | ------ |
-| Souborový vstup/výstup | `file_read`, `file_write`                    | AUTO   |
-| HTTP                   | `http_request`                               | AUTO   |
-| Vyhledávání            | `web_search`                                 | AUTO   |
-| Spouštění kódu         | `eval_code` (JavaScript/Python v sandboxu)   | HYBRID |
-| Systém                 | `execute_command` (spouštění CLI v sandboxu) | MANUAL |
+| Kategorie   | Dovednosti                                              | Režim  |
+| ----------- | ------------------------------------------------------- | ------ |
+| Soubor I/O  | `file_read`, `file_write`                               | AUTO   |
+| HTTP        | `http_request`                                          | AUTO   |
+| Vyhledávání | `web_search`                                            | AUTO   |
+| Code Exec   | `eval_code` (izolovaný JavaScript/Python)               | HYBRID |
+| Systém      | `execute_command` (provedení CLI v izolovaném prostoru) | MANUAL |
 
 ### Přidání vlastní dovednosti
 
-Informace o přidání vlastní dovednosti prostřednictvím systému pluginů najdete v dokumentu [SDK pro pluginy a integrace dovedností](./PLUGIN_SDK.md).
+Podívejte se na [Plugin SDK & Skills Integration](./PLUGIN_SDK.md), jak přidat vlastní dovednost prostřednictvím systému pluginů.
 
 ---
 

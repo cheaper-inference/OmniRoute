@@ -15,7 +15,7 @@ Thank you for your interest in contributing! This guide covers everything you ne
 - **Node.js** `>=22.22.2 <23` oder `>=24.0.0 <27` (empfohlen: 24 LTS)
 - **npm** 10 +
 
-> **Windows mit Knoten 24:** Verwenden Sie die aktuelle 24- LTS -Patch-Version (mindestens 24.20.0). Frühere Versionen können nach erfolgreichen Tests abbrechen, wenn `--test-force-exit` den Prozess schließt. [Windows libuv-Fix](https://github.com/nodejs/node/pull/61999) von Node behebt diesen Laufzeitabsturz; Lassen Sie die Testzusicherungen und Runner-Exit-Prüfungen aktiviert.
+> **Windows mit Knoten 24:** Verwenden Sie die aktuelle 24- LTS -Patch-Version (mindestens 24.20.0). Frühere Versionen können nach erfolgreichen Tests abbrechen, wenn `--test-force-exit` den Prozess schließt. [Windows libuv-Fix](https://github.com/nodejs/node/pull/61999) von Node behebt diesen Laufzeitabsturz. Lassen Sie die Testzusicherungen und Runner-Exit-Prüfungen aktiviert.
 
 - **Git**
 
@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Verwenden Sie für die Installation einen Checkout mit eigenem Abhängigkeitsbaum. Um mit der NPM-Version von CI übereinzustimmen, verwenden Sie den Pin in [config/ci/toolchain.json](config/ci/toolchain.json).
+Verwenden Sie für die Installation einen Checkout mit eigenem Abhängigkeitsbaum. Um mit der NPM-Version von CI übereinzustimmen, verwenden Sie den Pin in [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` bereitet die gesperrte ausführbare Bun Datei vor, überprüft die installierten nativen Laufzeiten, synchronisiert `.env` und installiert Husky-Hooks. Bereiten Sie die ausführbare OpenCode vor, bevor Sie die Integrationssuite lokal ausführen.
 
@@ -43,13 +43,13 @@ Führen Sie `npm run env:sync` aus, um `.env` aus der Vorlage zu erstellen oder 
 
 Schlüsselvariablen für die Entwicklung:
 
-| Variable               | Entwicklungsstandard        | Beschreibung                        |
-| ---------------------- | --------------------------- | ----------------------------------- |
-| `PORT`                 | `20128`                     | Server-Port                         |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Basis URL für Frontend              |
-| `JWT_SECRET`           | (wird beim Start generiert) | JWT -Signaturgeheimnis              |
-| `INITIAL_PASSWORD`     | `CHANGEME`                  | Erstes Login-Passwort               |
-| `APP_LOG_LEVEL`        | `info`                      | Ausführlichkeitsgrad des Protokolls |
+| Variable               | Entwicklungsstandard        | Beschreibung                                                                                                                                                              |
+| ---------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                     | Server-Port                                                                                                                                                               |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Basis URL für Frontend                                                                                                                                                    |
+| `JWT_SECRET`           | (wird beim Start generiert) | JWT -Signaturgeheimnis                                                                                                                                                    |
+| `INITIAL_PASSWORD`     | _(unscharf)_                | Optionales Erststart-Passwort; Lassen Sie die Einstellung für den Onboarding-Assistenten deaktiviert (einmaliges Bootstrap-Token in Protokollen außerhalb des Loopbacks). |
+| `APP_LOG_LEVEL`        | `info`                      | Ausführlichkeitsgrad des Protokolls                                                                                                                                       |
 
 ### Dashboard-Einstellungen
 
@@ -107,7 +107,7 @@ npm run build
 
 > **VPS -Bereitstellungshinweis:** Das Remote-Image-Verzeichnis `/usr/lib/node_modules/omniroute/app/` bleibt unverändert. Die Deploy-Skills rsyncen den Inhalt von `dist/` hinein. Nur der In-Repo-Build-Ausgabepfad wurde verschoben (`app/` → `dist/`).
 
-Standard- URLs:
+Standard URLs:
 
 - **Armaturenbrett** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Hinweise zur Deckung:
 
 - `npm run test:coverage` löscht `coverage/` bevor `c8` ausgeführt wird. Es misst die Quellenabdeckung für die Testsuite der Haupteinheit, schließt `tests/**` aus und schließt `open-sse/**` ein.
-- Pull-Anfragen müssen das Coverage-Gate beibehalten** 60 %+** statements/lines/functions/branches
+- Seine `--check-coverage` Flags erzwingen 60 % statements/lines/functions/branches. Das ist die absolute Untergrenze von Hard Rule 9 in [`AGENTS.md`](../../../AGENTS.md), nicht die Leiste, die über eine Pull-Anfrage entscheidet.
+- Der Blockierbalken ist die Abdeckungsratsche: die `coverage.*` Metriken in [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), beurteilt durch den CI** Abdeckung** überprüfen. Lesen Sie die aktuellen Werte aus dieser Datei, nicht aus einem Dokument: Die Version verschärft sie mit `npm run quality:ratchet -- --update`. Bei einem Lauf, der die 60 %-Marke überschreitet, kann die Ratsche immer noch scheitern.
+- Auf einer typischen Entwicklungsmaschine wird der monolithische `npm run test:coverage` möglicherweise nicht fertiggestellt. Die gesamte Suite schreibt Dutzende Gigabyte an roher V8-Abdeckung, und `c8` faltet sie am Ende des Laufs vollständig zusammen. CI führt es nicht auf diese Weise aus. Jeder Unit-Shard faltet seine eigene Coverage, und der Coverage-Job kombiniert die Shard-Ergebnisse in einem Bericht ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), Abschnitte „Unit-Coverage: pro Shard zusammengeführt“ und „Die Coverage-Ratsche läuft in `test-coverage`“).
+- Um das Ergebnis zu lesen, das über eine Pull-Anfrage entscheidet, öffnen Sie diese** Abdeckung** überprüfen. Die Jobzusammenfassung enthält den Abdeckungsbericht und das Ratchet-Ergebnis, und das `coverage-report` Artefakt enthält `coverage-summary.json` und `coverage-report.md`. Der Job wird nur ausgeführt, wenn jeder Unit-Shard ausgeführt und bestanden wurde. Bei einem Pull-Request-Entwurf, bei einem Pull-Request klassifiziert der CI als ohne Codeänderungen vorliegend oder nach einem Red Shard,** Abdeckung** wird als übersprungen angezeigt, ohne Zusammenfassung oder Artefakt. Bei einer Nicht-Entwurfs-Pull-Anfrage, die den Code ändert und aus einem Zweig dieses Repositorys geöffnet wurde, wird die** Kommentar PR -Berichterstattung** job postet den Bericht als Kommentar. Wenn Coverage nicht ausgeführt wurde, heißt es in diesem Kommentar, dass das Coverage-Artefakt nicht verfügbar war.
 - Wenn ein PR den Produktionscode in `src/`, `open-sse/`, `electron/` oder `bin/` ändert, muss er automatisierte Tests im selben PR hinzufügen oder aktualisieren
 - `npm run coverage:report` druckt den detaillierten Datei-für-Datei-Bericht des letzten Coverage-Laufs
 - `npm run test:coverage:legacy` behält die ältere Metrik für den historischen Vergleich bei
@@ -219,7 +222,7 @@ Hinweise zur Deckung:
 
 ### Pull-Request-Anforderungen
 
-Bevor Sie eine PR öffnen, verwenden Sie den [Goldenen Pfad „Beitrag“](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), um die fokussierte Schleife für das auszuführen, was Sie geändert haben. Die vollständige Unit-Suite (4 CI -Shards), Vitest, die** 60 %+** Coverage Gate und der Produktions-Build liegen in der Verantwortung von CI. Wenn — sie lokal ausführt, fügt es kein Signal hinzu, das die PR -Prüfungen nicht bereits liefern, und auf kleineren Maschinen kann es den Host (#8084) überlasten:
+Before opening a PR, use the [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) to run the focused loop for what you changed. The full unit suite (sharded in CI, see [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md)), Vitest, the coverage floor and ratchet (see "Coverage notes" above), and the production build are CI's responsibility — running them locally adds no signal the PR checks will not already give you, and on smaller machines it can saturate the host (#8084):
 
 - Führen Sie die Testdateien aus, die Ihre Änderung abdecken: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Führen Sie `npm run lint` aus
@@ -420,7 +423,7 @@ Unit-Tests in `tests/unit/` schreiben, die mindestens Folgendes abdecken:
 - [ ] Fehlerantworten werden über `buildErrorBody()` / `sanitizeErrorMessage()` — weitergeleitet, keine Rohstack-Traces in den Antworttexten (siehe [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Shell-Befehle (`exec` / `spawn`) übergeben Laufzeitwerte über `env`, nicht über String-Interpolation
 - [ ] Alle Eingaben mit Zod -Schemas validiert
-- [ ] Änderungsprotokoll** Fragment** unter `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` für benutzerseitige Änderungen hinzugefügt (siehe [`changelog.d/README.md`](./changelog.d/README.md) ) — do** nicht** `CHANGELOG.md` direkt bearbeiten; Fragmente werden zum Zeitpunkt der Veröffentlichung aggregiert und stehen niemals in Konflikt zwischen PRs
+- [ ] Änderungsprotokoll** Fragment** unter `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` für benutzerseitige Änderungen hinzugefügt (siehe [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** nicht** `CHANGELOG.md` direkt bearbeiten; Fragmente werden zum Zeitpunkt der Veröffentlichung aggregiert und stehen niemals in Konflikt zwischen PRs
 - [ ] Dokumentation aktualisiert (falls zutreffend)
 - [ ] Es wurden keine neuen CodeQL /Secret-Scanning-Warnungen geöffnet oder jede einzelne wurde mit technischer Begründung unter Bezugnahme auf das entsprechende `docs/security/` -Dokument abgewiesen
 - [ ] Routen, die untergeordnete Prozesse (`/api/mcp/`, `/api/cli-tools/runtime/`) erzeugen, die in `src/server/authz/routeGuard.ts` — als `isLocalOnlyPath()` klassifiziert sind, siehe [Hard Rule #15](docs/security/ROUTE_GUARD_TIERS.md)

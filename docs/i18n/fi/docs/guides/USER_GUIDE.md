@@ -381,7 +381,7 @@ omniroute
 omniroute --port 3000
 ```
 
-CLI lataa `.env` automaattisesti `~/.omniroute/.env` tai `./.env`. Työhakemiston `./.env` voi asettaa vain lyhyen sallittujen näppäinluettelon (`REQUIRE_API_KEY`, locale, aikavyöhyke ja väriasetukset, ei portit); laita kaikki muu `~/.omniroute/.env`. Katso [CLI käynnistyssopimukset](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
+CLI lataa `.env` automaattisesti `~/.omniroute/.env` tai `./.env`. Työhakemiston `./.env` voi asettaa vain lyhyen sallittujen näppäinluettelon (`REQUIRE_API_KEY`, locale, aikavyöhyke ja väriasetukset, ei portit); laita kaikki muu `~/.omniroute/.env`. Katso [CLI julkaisusopimukset](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
 ### Lokerotila
 
@@ -607,28 +607,29 @@ post_install() {
 
 ### Ympäristömuuttujat
 
-| Muuttuva                                | Oletus                    | Kuvaus                                                                                                                                                               |
-| --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(automaattisesti luotu)_ | JWT allekirjoitussalaisuus — luotiin automaattisesti ensimmäisellä kerralla ja säilyi `server.env`:ssä; aseta se nimenomaisesti, kun tietohakemisto on lyhytaikainen |
-| `INITIAL_PASSWORD`                      | _(unset)_                 | Ensimmäinen kirjautumissalasana. npm/source -asennukset alkavat `CHANGEME`:llä: vaihda se. Unset: ohjattu käyttöönottotoiminto                                       |
-| `DATA_DIR`                              | `~/.omniroute`            | Tietohakemisto (db, käyttö, lokit)                                                                                                                                   |
-| `PORT`                                  | kehyksen oletusarvo       | Huoltoportti (`20128` esimerkeissä)                                                                                                                                  |
-| `HOSTNAME`                              | kehyksen oletusarvo       | Sido isäntä (Docker oletuksena `0.0.0.0`)                                                                                                                            |
-| `NODE_ENV`                              | ajonaikainen oletusarvo   | Aseta `production` käyttöönottoa varten                                                                                                                              |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`  | Julkinen perus- URL nousi kojelautaan ja paljastettiin palvelimelle (korvaa vanhan `BASE_URL` n)                                                                     |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`   | Pilvisynkronoinnin päätepisteen perusta URL (korvaa vanhan `CLOUD_URL`)                                                                                              |
-| `API_KEY_SECRET`                        | _(automaattisesti luotu)_ | HMAC salaisuus luoduille API avaimille — luotiin automaattisesti ensimmäisellä kerralla ja säilyi `server.env` ssä                                                   |
-| `REQUIRE_API_KEY`                       | `false`                   | Pakota Bearer API -näppäin `/v1/*`:ssä                                                                                                                               |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                   | Salli todennettujen kojelautakäyttäjien paljastaa kaikki tallennetut API -avainarvot pyynnöstä                                                                       |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                      | Palvelinpuolen päivitystiheys välimuistissa oleville palveluntarjoajan rajoitustiedoille; UI päivityspainikkeet laukaisevat silti manuaalisen synkronoinnin          |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                   | Poista käytöstä automaattiset SQLite -tilanteet ennen writes/import/restore:tä; Manuaalinen varmuuskopiointi toimii edelleen                                         |
-| `APP_LOG_TO_FILE`                       | `true`                    | Sallii sovellusten ja tarkastuslokien tulostuksen levylle                                                                                                            |
-| `AUTH_COOKIE_SECURE`                    | `false`                   | Pakota `Secure` -todennuseväste ( HTTPS -käänteisen välityspalvelimen takana)                                                                                        |
-| `CLOUDFLARED_BIN`                       | pois päältä               | Käytä olemassa olevaa `cloudflared` binaaria hallitun latauksen sijaan                                                                                               |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                   | Kuljetus hallituille pikatunneleille (`http2`, `quic` tai `auto`)                                                                                                    |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                     | Node.js keon raja MB ssä                                                                                                                                             |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                      | Maksimi välimuistin kehotteet                                                                                                                                        |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                     | Enintään semanttinen välimuisti                                                                                                                                      |
+| Muuttuva                                       | Oletus                                             | Kuvaus                                                                                                                                                               |
+| ---------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(automaattisesti luotu)_                          | JWT allekirjoitussalaisuus — luotiin automaattisesti ensimmäisellä kerralla ja säilyi `server.env`:ssä; aseta se nimenomaisesti, kun tietohakemisto on lyhytaikainen |
+| `INITIAL_PASSWORD`                             | _(unset)_                                          | Ensimmäinen kirjautumissalasana. Tyhjä `.env.example` ssa, joten npm/source -asennukset alkavat ilman sitä ja ohjattu käyttöönottotoiminto pyytää sitä               |
+| `DATA_DIR`                                     | `~/.omniroute`                                     | Tietohakemisto (db, käyttö, lokit)                                                                                                                                   |
+| `PORT`                                         | kehyksen oletusarvo                                | Huoltoportti (`20128` esimerkeissä)                                                                                                                                  |
+| `HOSTNAME`                                     | kehyksen oletusarvo                                | Sido isäntä (Docker oletuksena `0.0.0.0`)                                                                                                                            |
+| `NODE_ENV`                                     | ajonaikainen oletusarvo                            | Aseta `production` käyttöönottoa varten                                                                                                                              |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                           | Julkinen perus- URL nousi kojelautaan ja paljastettiin palvelimelle (korvaa vanhan `BASE_URL` n)                                                                     |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                            | Pilvisynkronoinnin päätepisteen perusta URL (korvaa vanhan `CLOUD_URL`)                                                                                              |
+| `API_KEY_SECRET`                               | _(automaattisesti luotu)_                          | HMAC salaisuus luoduille API avaimille — luotiin automaattisesti ensimmäisellä kerralla ja säilyi `server.env` ssä                                                   |
+| `REQUIRE_API_KEY`                              | `false`                                            | Pakota Bearer API -näppäin `/v1/*`:ssä                                                                                                                               |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                            | Salli todennettujen kojelautakäyttäjien paljastaa kaikki tallennetut API -avainarvot pyynnöstä                                                                       |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                               | Palvelinpuolen päivitystiheys välimuistissa oleville palveluntarjoajan rajoitustiedoille; UI päivityspainikkeet laukaisevat silti manuaalisen synkronoinnin          |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(seuraa `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Välimuistissa olevan palveluntarjoajan palvelinpuolen päivitystiheys Rajoittaa API-avain (ei-OAuth) -yhteyksien tietoja; unset seuraa OAuth väliä                    |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                            | Poista käytöstä automaattiset SQLite -tilanteet ennen writes/import/restore:tä; Manuaalinen varmuuskopiointi toimii edelleen                                         |
+| `APP_LOG_TO_FILE`                              | `true`                                             | Sallii sovellusten ja tarkastuslokien tulostuksen levylle                                                                                                            |
+| `AUTH_COOKIE_SECURE`                           | `false`                                            | Pakota `Secure` -todennuseväste ( HTTPS -käänteisen välityspalvelimen takana)                                                                                        |
+| `CLOUDFLARED_BIN`                              | pois päältä                                        | Käytä olemassa olevaa `cloudflared` binaaria hallitun latauksen sijaan                                                                                               |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                            | Kuljetus hallituille pikatunneleille (`http2`, `quic` tai `auto`)                                                                                                    |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                              | Node.js keon raja MB ssä                                                                                                                                             |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                               | Maksimi välimuistin kehotteet                                                                                                                                        |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                              | Enintään semanttinen välimuisti                                                                                                                                      |
 
 Täydellinen ympäristömuuttujaviittaus on kohdassa [README](../README.md).
 
@@ -643,7 +644,7 @@ Täydellinen ympäristömuuttujaviittaus on kohdassa [README](../README.md).
 >
 > Jos palveluntarjoajan sisäänrakennettu luettelo on ajautunut, käytä** Tuo / mallit** tällä sivulla (tai ota käyttöön** Automaattinen synkronointi** ) hakeaksesi live-upstream-luettelon. Tämä varmistettiin versiossa 3.8.50 LLM7.io (`gemini-3.1-flash-lite`) ja UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Pölytysten anonyymi pääsy pysyi ylävirtaan rajoitettuna saman testikierroksen aikana.
 
-**Claude koodi (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude -koodi (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ -työtasot: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
@@ -665,7 +666,7 @@ Täydellinen ympäristömuuttujaviittaus on kohdassa [README](../README.md).
 
 **xAI (`xai/`)** — Grok natiivi: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-isännöity: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral lopettaa Codestralin 31.12.2026; OmniRoute hylkää sen 410:llä kyseisestä päivämäärästä)
+**Mistral (`mistral/`)** — EU:n isännöimä: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (jää eläkkeelle 30.4.2027; käytä `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral lopettaa Codestralin 31.12.2026; OmniRoute hylkää sen 410:llä kyseisestä päivämäärästä)
 
 **hämmennys (`pplx/`)** — Lisätty haku: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -683,7 +684,7 @@ Täydellinen ympäristömuuttujaviittaus on kohdassa [README](../README.md).
 
 **Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)** : Synkronoitu livenä API -näppäimellä Google — stä, ei staattista luetteloa. Liitä avain sisään** Kojelaudan → palveluntarjoajat** käytä sitten** Saatavilla olevat mallit** tuodaksesi nykyisen luettelon (esim. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : Synkronoitu livenä API -näppäimellä Google — ei staattista luetteloa. Liitä avain sisään** Kojelaudan → palveluntarjoajat** käytä sitten** Saatavilla olevat mallit** tuodaksesi nykyisen luettelon (esim. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
 #### Vertex AI sovelluksen oletustunnistetiedoilla
 
@@ -733,6 +734,12 @@ Huomautuksia:
 - OpenRouter ja OpenAI/Anthropic-compatible -palveluntarjoajia hallitaan** Saatavilla olevat mallit** vain. Manuaalinen lisääminen, tuonti ja automaattinen synkronointi ovat kaikki samassa käytettävissä olevien mallien luettelossa, joten näille tarjoajille ei ole erillistä mukautetut mallit -osiota.
 - The** Mukautetut mallit** -osio on tarkoitettu palveluntarjoajille, jotka eivät paljasta hallittujen käytettävissä olevien mallien tuontia.
 
+### Sisäänrakennettu Anthropic mukautetulla Messages-päätepisteellä
+
+Voit lähettää sisäänrakennetun**Anthropic** API-avainyhteys yhdyskäytävän kautta, muokkaa yhteyttä, valitse** Lisäasetukset: Ohita perus- URL** , ja kirjoita yhdyskäytävän täydellinen Viestit-päätepiste, esimerkiksi `https://gateway.example/v1/messages?deployment=blue`. OmniRoute käyttää tätä URL pyyntöihin ja yhteyden tarkistamiseen. Se lisää `beta=true` vain, kun kyselyssä ei ole `beta` parametria ja jättää loput kyselystä kirjoitetuksi, joten allekirjoitettu URL jatkaa toimintaansa. URL, joka ei jäsennä tai joka ei ole `http` tai `https`, epäonnistuu pyynnössä sen sijaan, että se palaisi `api.anthropic.com` ään.
+
+Päätepiste koskee vain API -näppäimiä. Tässä yhteydessä oleva Claude OAuth -tunnus (`sk-ant-oat…`) säilyttää Anthropic oman päätepisteen. Asennustunnukset kuuluvat Claude -koodin toimittajaan, katso [Claude koodi `claude setup-token` tunnuksella](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
 ### Mukautetut OpenAI-yhteensopivat palveluntarjoajat
 
 Mikä tahansa yhdyskäytävä, joka puhuu OpenAI API (itseisännöity välityspalvelin, vLLM, kolmannen osapuolen aggregaattori), voidaan lisätä omaksi palveluntarjoajasolmukseen:
@@ -762,10 +769,12 @@ Nämä näppäimet menevät yhteyden `providerSpecificData` (esimerkiksi `PUT /a
 
 - `toolNameMaxLength` (kokonaisluku, 1–1024) — OpenAI -keskustelumuotoyhteensopiville yhteyksille, joiden yhdyskäytävä hylkää pitkät työkalujen nimet. Pidemmät nimet lähetetään lyhyinä aliaksina ja palautetaan vastaukseen. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go ja Muse Code sisältävät jo yli 64 merkin aliastenimiä ilman asetuksia. Yhteysarvo korvaa Azure OpenAI / Azure AI Foundry -oletusasetuksen (tiukemman yhdyskäytävän takana oleva Azure-yhteys) ja asettaa rajan mukautetulle yhteensopivalle solmulle. OpenAI, Mistral, NVIDIA, OpenCode Zen/Go ja Muse Code pitävät rekisterirajoituksensa ja jättävät sen huomiotta.
 - `quotaEndpoint` — yhdyskäytävän quota/credits päätepiste, lue kojelaudan kiintiönauha ja kiintiötietoinen reititys. Toimii sekä OpenAI- että Anthropic-yhteensopivissa liitännöissä; koko muoto on dokumentoitu `open-sse/services/usage/openaiCompatible.ts` ssä.
+- `cache.cacheControlPassthrough`: aseta se arvoon `"openai-format"` pitääksesi asiakkaan `cache_control` merkit OpenAI-muotoisissa pyynnöissä niitä hyväksyville ylävirtaan, kuten LiteLLM tai Anthropic-yhteensopiva välityspalvelin. Se on oletuksena pois päältä. OpenAI-yhteensopivissa liitännöissä se on myös kojelaudassa, kuten** Välimuistin hallinnan läpivienti** Lisää ja Muokkaa yhteyttä -valintaikkunoissa. Se vaihtoehto ei yksinään riitä. Kanssa** Asiakkaan välimuistin hallinta** automaattisessa (oletus) merkit säilytetään vain Claude -koodipyynnöille ja vain silloin, kun yhteys myös asettaa `cache.supportsPromptCaching` arvoksi `true`, kuten alla olevassa esimerkissä. Jos haluat säilyttää ne jokaiselle asiakkaalle, valitse** Säilytä aina** sen sijaan. `PUT` korvaa koko `cache` objektin, joten lähetä molemmat avaimet.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -778,7 +787,7 @@ Nämä näppäimet menevät yhteyden `providerSpecificData` (esimerkiksi `PUT /a
 
 ### OmniRoute Peersin ketjuttaminen
 
-Toinen OmniRoute yhdyskäytävä voidaan lisätä a** Mukautettu OpenAI-yhteensopiva** tarjoaja. Käytä vertaiskumppanin `/v1` perustaista URL ja kyseisen kumppanin myöntämää API avainta, jolla on vähiten etuoikeus.
+Toinen OmniRoute yhdyskäytävä voidaan lisätä a** Mukautettu OpenAI-yhteensopiva** tarjoaja. Käytä vertaiskumppanin `/v1` perustaista URL ja kyseisen kumppanin myöntämää, vähiten etuoikeutettua API avainta.
 
 Ota käänteis- tai monihyppyketjuissa käyttöön opt-in-silmukan suoja jokaisessa yhdyskäytävässä:
 
@@ -796,9 +805,9 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-Vain sellaiset pyynnöt, jotka on lähetetty nimenomaisesti sallittujen luetteloon lisätylle URL vertaisyritykselle, saavat `X-OmniRoute-Peer-Trace` otsikon. Yhdyskäytävä hylkää toistuvan ilmentymän ID tai käytetyn hyppybudjetin komennolla HTTP `508 Loop Detected`; tavalliset palveluntarjoajat eivät saa vertaismetatietoja.
+Vain sellaiset pyynnöt, jotka on lähetetty nimenomaisesti sallittujen luetteloon merkitylle vertaisryhmälle URL saavat `X-OmniRoute-Peer-Trace` otsikon. Yhdyskäytävä hylkää toistuvan ilmentymän ID tai käytetyn hyppybudjetin komennolla HTTP `508 Loop Detected`; tavalliset palveluntarjoajat eivät saa vertaismetatietoja.
 
-Vertaisketjutus ei ole tietokannan replikointia tai isäntävirheenvaihtoa. Jokainen yhdyskäytävä säilyttää itsenäisen SQLite tilan, välimuistit, nopeuslaskurit ja istunnot. Käytä active/passive tai active/active käytettävyyttä varten tarkistettua käänteistä välityspalvelinta tai asiakkaan vikasietoa, äläkä koskaan liitä yhtä SQLite tietokantaa useisiin käynnissä oleviin OmniRoute esiintymiin.
+Vertaisketjutus ei ole tietokannan replikointia tai isäntävirheenvaihtoa. Jokainen yhdyskäytävä säilyttää itsenäisen SQLite tilan, välimuistit, hintalaskurit ja istunnot. Käytä active/passive tai active/active käytettävyyttä varten tarkistettua käänteistä välityspalvelinta tai asiakkaan vikasietoa, äläkä koskaan liitä yhtä SQLite tietokantaa useisiin käynnissä oleviin OmniRoute esiintymiin.
 
 ### Palveluntarjoajan reitit
 
@@ -892,7 +901,7 @@ Määritä kautta** Dashboard → Asetukset → Reititys** . Kojelauta näyttä�
 | strategia                       | Kuvaus                                                                                                                |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | **Täytä ensin**                 | Käyttää tilejä tärkeysjärjestyksessä — ensisijainen tili käsittelee kaikki pyynnöt, kunnes ne eivät ole käytettävissä |
-| **Round Robin**                 | Selaa kaikkien tilien läpi määritettävissä olevalla rajoituksella (oletus: 3 puhelua tiliä kohden)                    |
+| **Round Robin**                 | Käy läpi kaikki tilit määritettävissä olevalla rajoituksella (oletus: 3 puhelua tiliä kohden)                         |
 | **P2C (Kahden valinnan voima)** | Valitsee 2 satunnaista tiliä ja reitit terveempään — tasapainottaa kuorman terveydestä                                |
 | **Satunnainen**                 | Valitsee satunnaisesti tilin kullekin pyynnölle käyttämällä Fisher-Yates shufflea                                     |
 | **Vähiten käytetty**            | Reitit tilille, jolla on vanhin `lastUsedAt` -aikaleima, jakaa liikenteen tasaisesti                                  |
@@ -955,9 +964,9 @@ Chain: production-fallback
 
 Tässä on esimerkkejä useiden palveluntarjoajien yhdistämisestä ja niiden välisestä reitityksestä OmniRoute ssa:
 
-#### 1. Koodausagenttiyhdistelmä: Huippuluokan päättely Cost/Speed Fallbackin kanssa
+#### 1. Koodausagentin yhdistelmä: Huippuluokan päättely ja Cost/Speed Fallback
 
-Ihanteellinen koodaaville aineille (OpenCode, Claude Code, Cursor, Cline). Reitit alunperin rajapäättelymalleihin, palaten nopeisiin koodausmalleihin kiintiöiden loppuun kulumisen tai virheiden vuoksi.
+Ihanteellinen koodaaville aineille (OpenCode, Claude Code, Cursor, Cline). Reitit alunperin rajapäättelymalleihin, palaten nopeisiin koodausmalleihin kiintiön loppuun kulumisen tai virheiden vuoksi.
 
 - **Kojelauta** : Combos → Uusi Combo → Nimi: `agent-coding` → Strategia: `Priority`
 - **Mallit** :
@@ -1021,11 +1030,10 @@ OmniRoute toteuttaa toimittajatason joustavuutta viidellä komponentilla:
    - **Minimiaika pyyntöjen välillä** — Pienin ero millisekunteina pyyntöjen välillä
    - **Samanaikaisia pyyntöjä enintään** — Samanaikaisten pyyntöjen enimmäismäärä tiliä kohden
 
-2. **Yhteyden jäähdytys** — Auth-tyyppinen konfiguraatio yhdelle yhteydelle uudelleen yritettävissä olevien virheiden jälkeen:
+2. **Yhteyden jäähdytys** — Auth-tyyppinen konfiguraatio yhdelle yhteydelle uudelleenyritettävän epäonnistumisen jälkeen:
    - **Perusjäähdytys** — Oletusjäähdytysikkuna uudelleen yritettävissä oleville alkuvirran virheille
    - **Käytä Upstream Retry Vinkkejä** — Kunnioita arvovaltaisia `Retry-After` tai nollausvinkkejä, jos niitä on saatavilla
    - **Max peruutusvaiheet** — Suurin eksponentiaalinen perääntymistaso toistuvia vikoja varten
-
 3. **Palveluntarjoajan katkaisija** — jäljittää päästä päähän -palveluntarjoajan vikoja, merkitsee palveluntarjoajan heikentyneeksi määritetyllä varoituskynnyksellä ja avaa katkaisijan, kun määritetty vikakynnys saavutetaan:
    - **Hajoamisen kynnys** — Peräkkäiset palveluntarjoajan viat ennen `DEGRADED` syöttämistä
    - **Epäonnistumisen kynnys** — Peräkkäiset palveluntarjoajan viat ennen `OPEN` syöttämistä
@@ -1101,7 +1109,7 @@ Yleiset eivät enää kopioi vain luku -lokia ja välimuistin muistiinpanoja. Ti
 
 ### Kustannusten ja budjetin hallinta
 
-Pääsy kautta** Kojelaudan → kustannukset** .
+Pääsy kautta** Kojelauta → kustannukset** .
 
 | Tab             | Tarkoitus                                                                                                        |
 | --------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -1152,7 +1160,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **Tekstistä puheeksi (`POST /v1/audio/speech`)** palveluntarjoajat:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI sulkee puhemallinsa 2027-01-06)
 - `hyperbolic/`
 - `deepgram/` (aura)
 - `nvidia/` (harakka TTS)
@@ -1182,7 +1190,7 @@ Määritä yhdistelmätasapainotus** Dashboard → Combos → Create/Edit → St
 | **Satunnainen**        | Valitsee satunnaisen mallin yhdistelmästä jokaiselle pyynnölle                         |
 | **Painotettu**         | Reitit suhteellisesti mallikohtaisten painojen perusteella                             |
 | **Vähiten käytetty**   | Reitit malliin, jolla on vähiten viimeaikaisia pyyntöjä (käyttää yhdistelmämittareita) |
-| **Kustannusoptimoitu** | Reitit halvimpaan saatavilla olevaan malliin (käyttää hintataulukkoa)                  |
+| **Kustannusoptimoitu** | Reitit halvimpaan saatavilla olevaan malliin (käyttää hinnoittelutaulukkoa)            |
 
 Yleiset yhdistelmäoletukset voidaan asettaa** Dashboard → Settings → Routing → Combo Oletukset** . Yhdistelmäkohteen aikakatkaisut perivät oletuksena nykyisen pyynnön aikakatkaisun. Käyttää** Tavoitteen aikakatkaisu (sekuntia)** yhdistelmä-oletusasetuksissa tai yksittäisessä yhdistelmässä vain silloin, kun lyhyemmän kohdekohtaisen rajan pitäisi käynnistää nopeampi palautus.
 
@@ -1209,19 +1217,19 @@ Pääsy kautta** Kojelauta → Health** . Reaaliaikainen järjestelmän kunnon y
 
 ---
 
-## 🤖 Automaattinen reititys (ei määrityksiä)
+## 🤖 Auto-Routing (Zero-config)
 
-OmniRoute sisältää **pisteytykseen perustuvan automaattisen reitittimen**, joka valitsee kullekin pyynnölle parhaan mallin kaikista yhdistetyistä palveluntarjoajista — ylläpidettävää yhdistelmää ei tarvita. Lähetä pyyntö jollakin `auto/*`-etuliitteellä, niin OmniRoute kokoaa virtuaalisen yhdistelmän lennossa ja pisteyttää ehdokkaat viiveen, kustannusten, onnistumisprosentin, kontekstiin sopivuuden, mallin tehtäväkohtaisen soveltuvuuden, viimeaikaisten virheiden, kiintiön ja katkaisijan tilan perusteella.
+OmniRoute toimittaa a** tulosohjattu automaattinen reititin** joka valitsee parhaan mallin jokaiselle pyynnölle kaikilta yhdistetyiltä palveluntarjoajilta. — ei yhdistelmää ylläpidettäväksi. Lähetä pyyntö yhdellä `auto/*` -etuliitteistä, ja OmniRoute kokoaa virtuaalisen yhdistelmän lennossa, pisteyttää ehdokkaat viiveen, kustannusten, onnistumisprosentin, kontekstin sopivuuden, mallin sopivuuden tehtävään, viimeaikaiset viat, kiintiön ja katkaisijan tilan perusteella.
 
-| Etuliite       | Optimointikohde                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`         | Tasapainotettu oletus (viive × kustannukset × onnistumisprosentti)                                                              |
-| `auto/coding`  | Ohjelmointitehtävät: suosii Claudea, GPT-5:tä, GLM:ää, Kimiä, Qwen Coderia ja DeepSeek-koodausmalleja                           |
-| `auto/cheap`   | Pienin $/token, hyväksyy suuremman viiveen                                                                                      |
-| `auto/fast`    | Pienin viive, jättää kustannukset huomiotta                                                                                     |
-| `auto/offline` | Vain paikalliset palveluntarjoajat (Ollama, vLLM, llama.cpp) — hyödyllinen eristetyissä ympäristöissä                           |
-| `auto/smart`   | Päättelyn laatu etusijalla (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                                           |
-| `auto/lkgp`    | "Viimeksi toimivaksi todettu palveluntarjoaja" — käyttää viimeksi onnistunutta palveluntarjoajaa ja turvautuu sitten sääntöihin |
+| Etuliite       | Optimoi varten                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`         | Tasapainotettu oletus (latenssi × kustannus × onnistumisprosentti)                                                                                     |
+| `auto/coding`  | Koodaustehtävät: mieluummin Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek kooderit                                                                    |
+| `auto/cheap`   | Pienin $/tunnus, hyväksyy korkeamman latenssin                                                                                                         |
+| `auto/fast`    | Pienin latenssi, ei huomioi kustannuksia                                                                                                               |
+| `auto/offline` | Suosii kiintiötä ja korkorajoitusta (`offline-friendly` paketti). Ei vain paikallinen: pyynnöt lähetetään edelleen yhdistetyille palveluntarjoajillesi |
+| `auto/smart`   | Päättelyn laatu ensin (Opus, GPT-5 xhigh, R1, GLM 5.1 päättely)                                                                                        |
+| `auto/lkgp`    | "Last Known Good Provider" — kiinnittää viimeiseen onnistuneeseen tarjoajaan ja palaa sitten sääntöihin                                                |
 
 Esimerkki:
 
@@ -1236,7 +1244,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Automaattinen reititin kuvataan kattavasti tiedostossa [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — mukaan lukien pisteytyspainojen säätäminen, palveluntarjoajien lisääminen estolistalle ja reitityspäätösten tarkastelu kohdassa **Koontinäyttö → Auto Combo**.
+Automaattinen reititin on kuvattu täydellisesti [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — ssä, mukaan lukien kuinka pisteytyspainot säädetään, mustan listan tarjoajat ja tarkastetaan reitityspäätökset** Kojelauta → Auto Combo** .
 
 ---
 

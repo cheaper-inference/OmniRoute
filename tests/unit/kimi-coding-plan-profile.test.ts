@@ -369,7 +369,7 @@ test("profile deadline cancels a stalled body through the real relay wrapper aft
     if (String(input).endsWith("/me")) callerSignal = init.signal ?? undefined;
     return proxyFetch(input, init, {
       undiciFetch: async (_input, relayInit = {}) => {
-        const relayPath = new Headers(relayInit.headers).get("x-relay-path")!;
+        const relayPath = new Headers(relayInit.headers).get("x-relay-path")!.split("#")[0];
         relayPaths.push(relayPath);
         if (relayPath.endsWith("/usages")) return jsonResponse(payload);
         assert.equal(relayPath, "/coding/v1/me");
@@ -444,7 +444,7 @@ test("profile header deadline survives relay retry backoff and a caller abort st
     if (String(input).endsWith("/me")) callerSignal = init.signal ?? undefined;
     return proxyFetch(input, init, {
       undiciFetch: async (_input, relayInit = {}) => {
-        const relayPath = new Headers(relayInit.headers).get("x-relay-path")!;
+        const relayPath = new Headers(relayInit.headers).get("x-relay-path")!.split("#")[0];
         if (relayPath.endsWith("/usages")) return jsonResponse(payload);
         assert.equal(relayPath, "/coding/v1/me");
         profileAttempts += 1;

@@ -480,18 +480,17 @@ scripts/
 
 | Ճանապարհ                                 | Նպատակը                                                                                                                                  |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | Աջակցվող տեղանքները (լոկերի քանակի աղբյուրը) և դրանց սխեման                                                                              |
+| `i18n.json` / `i18n-schema.json`         | Աջակցվող տեղայնացումներ (լոկերի քանակի աղբյուր) և դրանց սխեման                                                                           |
 | `payloadRules.json`                      | Վերին հոսքի բեռնաթափման կանոններ (`open-sse/services/payloadRules.ts`)                                                                   |
 | `cli-tools-manifest.json`                | Ինտեգրելի CLI գործիքների մանիֆեստ (`bin/cli/cli-manifest.mjs`)                                                                           |
 | `alibaba-free-tier-allowlist.json`       | Alibaba ազատ մակարդակի մոդելի թույլտվության ցուցակ                                                                                       |
 | `ci/toolchain.json`                      | CI Toolchain տարբերակները                                                                                                                |
-| `quality/quality-baseline.json`          | Բազմամետրական ելակետային գիծ (ծածկույթ, նախազգուշացումներ, կրկնօրինակում,…)                                                              |
+| `quality/quality-baseline.json`          | Բազմամետրական զրահների ելակետ (ծածկույթ, նախազգուշացումներ, կրկնօրինակում, ...)                                                          |
 | `quality/*-baseline.json`                | Սառեցված ելակետային գծեր առանձին դարպասների համար (բարդություն, կրկնօրինակում, ֆայլի չափ, տիպի ստուգման հատվածներ, թեստի հայտնաբերում,…) |
 | `quality/*-allowlist.json`               | Դարպասների թույլտվությունների ցուցակներ (կախվածություններ, լիցենզիաներ, AI վերագրում, մոռացված եղբայրների թեստեր,…)                      |
 | `quality/eslint-suppressions.json`       | Սառեցված ESLint ճնշումները, որոնք կիրառվում են `npm run lint` կողմից                                                                     |
 | `quality/gate-manifest.json`             | Դարպասի մանիֆեստը ստուգված է `scripts/quality/gate-manifest.mjs` կողմից                                                                  |
 | `quality/vitest-exclusions.json`         | Կարանտինային գույքագրում `vitest.quarantine.config.ts` համար                                                                             |
-| `quality/skill-templates/`               | SKILL.md կանոնական ձևանմուշները ստուգված են `scripts/quality/check-skill-contract.mjs` ի կողմից                                          |
 | `quality/release-acceptance.schema.json` | Ազատման-ընդունման ապացույցների սխեման — տես [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                 |
 | `release/`                               | Փոփոխությունների մատյանների հաշտեցումները և wreq-js-ի բնօրինակ մանիֆեստը, լիցենզիայի գույքագրումը և ծանուցումները                        |
 

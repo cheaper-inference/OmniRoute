@@ -20,6 +20,17 @@ Ceadaíonn an polasaí réamhshocraithe tras-soláthraí suas le trí iarracht s
   - Fanann iarratas a phionnaítear chuig nasc (`x-omniroute-connection`) air.
   - Ní athródaítear aitheantas réamhshocrú (`provider/model`) go soláthraí eile riamh.
 
+## Mar a roghnaíonn aitheantas samhail lom a soláthraí
+
+Téann samhail id gan réimír `provider/` chuig díoltóir an mhúnla féin nuair is féidir le OmniRoute a insint. Cónaíonn na rialacha i `resolveModelByProviderInference` (`open-sse/services/model.ts`), agus ní ainmníonn siad ach Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic agus Gemini. Ní ainmníonn aon riail soláthraí urraíochta; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` theipeann má dhéanann duine.
+
+- Téann aitheantas i gcatalóg OpenAI, mar `gpt-5.5`, chuig OpenAI fiú nuair nach bhfuil aon nasc OpenAI agat. Is í an eisceacht Codex. Le nasc Codex gníomhach, téann samhlacha réamhshocraithe Codex CLI, mar `gpt-5.5`, go Codex fiú nuair a bhíonn OpenAI ceangailte freisin, agus ids eile téann an dá chatalóg chuig Codex nuair nach bhfuil OpenAI ceangailte.
+- Faigheann Claude Code ids `claude-*` lom ach amháin nuair a chasann tú ar an** Cód réamhshocraithe Claude** scoránaigh ar an leathanach soláthraí Cód Claude. Tá sé múchta de réir réamhshocraithe.
+- Meaitseálann ideanna hyphenated Claude Code, mar `claude-sonnet-4-6`, an fhoirm poncaithe a úsáideann catalóga eile (`claude-sonnet-4.6`). Má fhreastalaíonn soláthraí gníomhach amháin ar an bhfoirm poncaithe, faigheann sé an t-iarratas. Má dhéanann roinnt agus tá Anthropic ar cheann acu, faigheann Anthropic é. Seachas sin is é an soláthraí a cheangail tú a gheobhaidh é ar dtús, agus déantar spriocanna teipthe ar na cinn eile. Coinníonn naisc a chruthaítear sa milleasoicind céanna ord na catalóige. Gan aon cheann gníomhach, tá an t-aitheantas débhríoch agus teastaíonn réimír uaidh.
+- Nuair nach mbíonn aon riail i bhfeidhm, feidhmíonn an chéad soláthraí gníomhach in ord catalóige an t-aitheantas: ord catalóg samhlacha ionsuite OmniRoute, ansin soláthraithe a bhfuil an t-aitheantas ag a liosta samhlacha sioncronaithe. Déanann na soláthraithe gníomhacha eile a fhreastalaíonn air a bheith ina spriocanna teipthe (féach thuas). Le roinnt iarrthóirí agus gan aon duine gníomhach, ní bhíonn an t-iarratas débhríoch.
+- Ordaítear do sholáthraithe nach liostaíonn ach an t-aitheantas ina liosta samhlacha sioncronaithe nó saincheaptha de réir do nasc gníomhach is sine le gach ceann acu, mar sin is é an soláthraí a cheangail tú a bheidh i gceannas ar dtús.
+- Buann réimír `provider/model` i gcónaí.
+
 Is iad na stáit chiorcaid ná `closed`, `open`, agus `half_open`. Déanann fuarú síos taiscéalaí teorantach a sceidealú; Dúnann taiscéalaí rathúil an ciorcad agus athosclaíonn taiscéalaí teipthe é.
 
 Ritheann teip an tsoláthraí laistigh den gheata. Féach [Nuair nach féidir dul i dteagmháil le OmniRoute féin](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) maidir le hiompar cliant le linn briseadh geata.

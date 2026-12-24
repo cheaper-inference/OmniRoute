@@ -1,1 +1,0 @@
-- **feat(dashboard):** in the Microsoft Store edition, the dashboard hides the partner cards on the home page (Kimi, Cheaper Inference and OmniCopilot) and the Kimi Coding preset on the Combos page

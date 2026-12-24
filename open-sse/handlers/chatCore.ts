@@ -222,7 +222,11 @@ import { COOLDOWN_MS, HTTP_STATUS } from "../config/constants.ts";
 
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { classifyProviderError, PROVIDER_ERROR_TYPES } from "../services/errorClassifier.ts";
-import { updateProviderConnection, getProviderConnectionById } from "@/lib/db/providers";
+import {
+  updateProviderConnection,
+  getProviderConnectionById,
+  isCurrentApiKeyFailure,
+} from "@/lib/db/providers";
 import { isConnectionCoolingDisabled } from "../services/coolingOptOut.ts";
 
 import { connectionHasExtraKeys } from "../services/apiKeyRotator.ts";
@@ -711,6 +715,7 @@ async function handleChatCoreInner({
   requestUpstreamStartTimeoutMs = undefined,
   forcedConnectionId = null, // #14116: caller's pinned/requested connection, vs credentials.connectionId below
   allowedConnections = null, // routing allowlist; in-request account rotation must stay inside it
+  usedConnectionIds = null, // connections already marked failover-only in this request (#23766)
   previousResponseResumed = undefined, // rehydrated-continuation flag from chat.ts; noted below, no semantics.
 }) {
   await yieldToEventLoop();
@@ -989,7 +994,12 @@ async function handleChatCoreInner({
     );
   }
 
-  const requestedLifecycleError = checkLifecycle(provider, model, log);
+  const requestedLifecycleError = checkLifecycle(
+    provider,
+    model,
+    log,
+    credentials?.providerSpecificData?.baseUrl
+  );
   if (requestedLifecycleError) return requestedLifecycleError;
 
   // A client error, not a server one: answer 400 instead of letting the translator throw a TypeError.
@@ -1070,7 +1080,8 @@ async function handleChatCoreInner({
   let [resolvedModel, effectiveModel, routedLifecycleError] = resolveLifecycle(
     provider,
     model,
-    log
+    log,
+    credentials?.providerSpecificData?.baseUrl
   );
   if (routedLifecycleError) return routedLifecycleError;
 
@@ -1579,6 +1590,7 @@ async function handleChatCoreInner({
     log,
     persistAttemptLogs,
     apiKeyId: apiKeyInfo?.id ?? undefined,
+    apiKeyInfo,
     cacheDefaultMode: (apiKeyInfo as { cacheDefaultMode?: "legacy" | "bypass" } | null)
       ?.cacheDefaultMode,
     videoTranscriptSensitive: videoBridgeObserved,
@@ -3687,6 +3699,7 @@ async function handleChatCoreInner({
     const errorConnectionId = getCurrentConnectionId() || connectionId;
     const failureFence = errorConnectionId ? getCodexOperationFence(errorConnectionId) : null;
     if (failureFence && !isCodexConnectionFenceCurrent(failureFence)) return;
+    if (errorConnectionId && !(await isCurrentApiKeyFailure(errorConnectionId))) return;
     if (errorConnectionId && errorType) {
       try {
         if (
@@ -4360,6 +4373,7 @@ async function handleChatCoreInner({
     agentGoalPolicy,
     modelInfo,
     forcedConnectionId,
+    usedConnectionIds,
     apiKeyInfo,
     attachCompressionUsageReceiptAfterAnalytics,
     body,

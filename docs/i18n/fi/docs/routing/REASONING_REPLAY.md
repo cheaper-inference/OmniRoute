@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Sieppaus tapahtuu `open-sse/handlers/chatCore.ts` (kahdessa paikassa, kahdessa `cacheReasoningFromAssistantMessage` -puhelupaikassa). Toisto tapahtuu `open-sse/translator/index.ts` ssä skeeman pakottamisen jälkeen, mutta ennen lähettämistä.
 
-Työkalukutsun merkinnät tallennetaan kohtaan `buildToolCallCacheKey()`, pyynnön laajuuden tiivistelmä ja työkalukutsutunnus, joten toisen API -avaimen tai istunnon käyttämä sama id ei valitse merkintää. Laajuus tulee `buildReasoningCacheScope()`:stä: API -avaimen tunnus sekä istuntoavain, kun pyynnöllä on sellainen. Siksi `tool_call_id` sarake ja kojelauta näyttävät tämän tiivistelmän kyseisistä merkinnöistä.
+Työkalukutsun merkinnät tallennetaan kohtaan `buildToolCallCacheKey()`, joka on tiivistelmä pyynnön laajuudesta, toimittajasta ja mallista sekä työkalukutsutunnuksesta, joten toisen API avaimen, istunnon tai kohteen käyttämä sama tunnus ei valitse tai korvaa merkintää. Laajuus tulee `buildReasoningCacheScope()`:stä: API -avaimen tunnus sekä istuntoavain, kun pyynnöllä on sellainen. Siksi `tool_call_id` sarake ja kojelauta näyttävät tämän tiivistelmän kyseisistä merkinnöistä. Sekä sieppaus että toisto käyttävät pyydettyä provider/model identiteettiä, ennen kuin elinkaaren aliakset tai vaihtuvuusmuunnelmien normalisointi muuttavat ylävirran mallia, joten molemmat puolet avaavat ja vahvistavat saman merkinnän.
 
-Pelkät (ei-työkalukutsut) avustajan käännökset on näppäilty eri tavalla: `buildAssistantMessageCacheKey()` sulattaa istunnon laajuuden ja normalisoidun OpenAI-muotoisen transkription siihen vuoroon asti, koska DeepSeek vaatii _jokaisen_ edellisen käännöksen perustelut, kun `tools` on läsnä. Responses-API-kohteissa (esimerkiksi `opencode-go/deepseek-v4-flash`, reititetty `/responses`) ylävirran runko sisältää `input`, ei `messages`, joten `translateRequest()` (`open-sse/translator/index.ts`) raportoi pivot-transkription, joka on sulatettu takaisinsoittovaihtoehdon kautta, ja sieppauspaikat sulattavat saman transkriptin. Responses Replay Pass toimii OpenAI pivotissa jokaisessa lähdemuodossa, joten myös Anthropic Messages -asiakkaat (Claude → OpenAI → Responses) toistetaan uudelleen.
+Pelkät (ei-työkalukutsut) avustajan käännökset on näppäilty eri tavalla: `buildAssistantMessageCacheKey()` sulattaa istunnon laajuuden, palveluntarjoajan ja mallin sekä normalisoidun OpenAI-muodon transkription kyseiseen vuoroon asti, koska DeepSeek vaatii _jokaisen_ edellisen käännöksen perustelut, kun `tools` on läsnä. Responses-API-kohteissa (esimerkiksi `opencode-go/deepseek-v4-flash`, reititetty `/responses`) ylävirran runko sisältää `input`, ei `messages`, joten `translateRequest()` (`open-sse/translator/index.ts`) raportoi pivot-transkription, joka on sulatettu takaisinsoittovaihtoehdon kautta, ja sieppauspaikat sulattavat saman transkriptin. Responses Replay Pass toimii OpenAI pivotissa jokaisessa lähdemuodossa, joten myös Anthropic Messages -asiakkaat (Claude → OpenAI → Responses) toistetaan uudelleen.
 
 ## Tallennustila — Hybridimuisti + SQLite
 
@@ -61,7 +61,7 @@ Kirjoitukset menevät molemmille. Lukemat tarkistavat ensin muistin, sitten pala
 
 ## Tietokantakaavio
 
-Muutto: `src/lib/db/migrations/033_create_reasoning_cache.sql`
+Muuttoliike: `src/lib/db/migrations/033_create_reasoning_cache.sql`
 
 ```sql
 CREATE TABLE IF NOT EXISTS reasoning_cache (
@@ -157,9 +157,10 @@ Välimuisti paljastaa kaksi päätepistettä `src/app/api/cache/reasoning/route.
 ## Operatiiviset huomautukset
 
 - **Puhdistus:** `cleanupReasoningCache()` tyhjentää vanhentuneet muistimerkinnät ja suorittaa `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Terveystarkastuksen työntekijät soittavat tälle säännöllisesti.
-- **Kaatumisista palautuminen:** Uudelleenkäynnistyksen jälkeen muisti on tyhjä, mutta DB sisältää edelleen vanhentumattomia merkintöjä. Ensimmäinen haku tietylle `tool_call_id` :lle on DB osuma; myöhemmät haut ovat muistiosumia.
+- **Vian palautus:** Uudelleenkäynnistyksen jälkeen muisti on tyhjä, mutta DB sisältää edelleen vanhentumattomia merkintöjä. Ensimmäinen haku tietylle `tool_call_id` :lle on DB osuma; myöhemmät haut ovat muistiosumia.
+- **Päivityshuomautus:** merkinnät säilyivät ennen provider/model nimitilan muutosta käyttävät edellistä tiivistelmää eivätkä enää täsmää; ne pysyvät SQLite ssä, kunnes niiden 2 h TTL umpeutuu, ja sitten ne puhdistetaan.
 - **Ei perusteluja, ei välimuistia:** `cacheReasoningFromAssistantMessage` palauttaa `0` kun avustajaviestissä ei ole `reasoning_content` / `reasoning` kenttää, joten ajattelemattomat vastaukset eivät maksa mitään.
-- **Myös kirjoitus on suljettu:** molemmat `chatCore.ts` n soittopaikat (ei-suoratoisto ja suoratoisto) kutsuvat vain `cacheReasoningFromAssistantMessage()`, kun `requiresReasoningReplay(provider, model)` on `true` — sama predikaatti lukupuolen tarkistukset. Asennukset, jotka eivät koskaan koske toiston tarjoajaa, lakkaavat maksamasta kirjoittamisesta, indeksin päivityksestä ja try/catch stä jokaisesta päättelyä sisältävästä vastauksesta.
+- **Myös kirjoitus on aidattu:** molemmat `chatCore.ts` n soittopaikat (ei-suoratoisto ja suoratoisto) kutsuvat vain `cacheReasoningFromAssistantMessage()`, kun `requiresReasoningReplay(provider, model)` on `true` — sama predikaatti lukupuolen tarkistukset. Asennukset, jotka eivät koskaan koske toiston tarjoajaa, lakkaavat maksamasta kirjoittamisesta, indeksin päivityksestä ja try/catch stä jokaisesta päättelyä sisältävästä vastauksesta.
 - **Ei-tiukat palveluntarjoajat:** Kun `requiresReasoningReplay` on `false` ja kohdemuoto on OpenAI, kääntäjä** nauhat** kaikki lähtevien viestien `reasoning_content` -kenttä — OpenAI Chat Completions ei hyväksy sitä.
 
 ## Muse Opaque-Reasoning Omistus

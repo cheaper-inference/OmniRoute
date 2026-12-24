@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## 保存データの暗号化
+## 保存時の暗号化
 
-機密性の高いフィールド（API キー、OAuth トークン、接続文字列）は、**AES-256-GCM** を使用して保存時に暗号化されます。
+機密フィールド (APIキー、 OAuthトークン、接続文字列) は保存時に次の方法で暗号化されます。**AES-256-GCM** 。
 
 ### 仕組み
 
 ```ts
-// src/lib/db/encryption.ts（簡略版）
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### 使用箇所
+### 使用される場所
 
-- `provider_connections.api_key` — アプリケーションレベルで暗号化
-- `provider_connections.access_token`、`refresh_token`、`id_token` — アプリケーションレベルで暗号化
-- `namespace = "secrets"` の `key_value` エントリ — アプリケーションレベルで暗号化
-- `proxy_registry.auth` — 存在する場合、アプリケーションレベルで暗号化
+- `provider_connections.api_key` —アプリケーションレベルで暗号化
+- `provider_connections.access_token`、 `refresh_token`、 `id_token` —アプリケーションレベルで暗号化されます
+- アプリケーション レベルで暗号化された`namespace = "secrets"` —を含む`key_value`エントリ
+- `proxy_registry.password` —アプリケーションレベルで暗号化
+- アプリケーション レベルで暗号化された`webhooks.secret` — (Webhook 署名に使用されたキー)
+
+プロキシ パスワードと Webhook シークレットは、 `STORAGE_ENCRYPTION_KEY`セットで保存されるときに暗号化されます。キーが設定される前に保存された行は起動時に書き換えられません。編集して再度保存するまではプレーンテキストのままであり、その間は機能し続けます。古い行を暗号化するには、ダッシュボードでプロキシまたは Webhook を開いて、再度保存します。
 
 ### 暗号化キー
 
-暗号化キーは、**パスフレーズ**（環境変数 `STORAGE_ENCRYPTION_KEY` で設定）と**ソルト**（DB に保存）から導出されます。データを復号するには、両方が必要です。
+暗号化キーは次から導出されます。**パスフレーズ**( `STORAGE_ENCRYPTION_KEY`環境変数を介して設定) および**塩**( DBに保存されます)。データを復号化するには両方が必要です。
 
 ```bash
-# 安全なパスフレーズを生成
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# .env に設定
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **重要**: 暗号化キーを紛失すると、暗号化されたすべてのデータにアクセスできなくなります。**キーはデータベースとは別にバックアップしてください**。
+> **致命的**: 暗号化キーを失うことは、すべての暗号化されたデータにアクセスできなくなることを意味します。**キーをデータベースとは別にバックアップする**。
 
-### 暗号化されないもの
+### NOT暗号化とは
 
 パフォーマンス上の理由から、以下は平文で保存されます。
 
 - プロバイダーの表示名
-- モデル定義（すでに公開されている情報）
+- モデル定義 (すでに公開されています)
 - ルーティングルール
-- 使用状況レコード（PII なし）
+- 使用記録 ( PIIなし)
 
 ---
 

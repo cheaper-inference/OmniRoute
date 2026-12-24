@@ -1,1 +1,0 @@
-- **fix(i18n):** The translated READMEs under `docs/i18n/<locale>/` get working links again: table-of-contents links reach their translated headings, and `scripts/i18n/rebase-mirror-paths.mjs --record-state --all` repairs the relative links, images and anchors in mirrors already on disk ([#23759](https://github.com/cheaper-inference/OmniRoute/pull/23759)) — thanks @davivargas

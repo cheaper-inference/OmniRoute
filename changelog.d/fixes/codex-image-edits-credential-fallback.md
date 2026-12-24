@@ -1,1 +1,0 @@
-- **fix(api):** `/v1/images/edits` now refreshes expired Codex OAuth credentials and retries the next eligible account after an upstream 401, matching `/v1/images/generations` instead of returning the authentication error immediately.
