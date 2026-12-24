@@ -416,3 +416,29 @@ test("initState(CLAUDE) supports the keyed tool-call state", () => {
   );
   assert.equal(toolUseStarts(events).length, 2);
 });
+
+test("an empty arguments string before the name does not open an unnamed tool block", () => {
+  const state = createState();
+  const chunk = (delta: object, finish_reason: string | null = null) => ({
+    id: "chatcmpl-split",
+    model: "other-model",
+    choices: [{ index: 0, delta, finish_reason }],
+  });
+  const events = [
+    chunk({
+      tool_calls: [{ index: 0, id: "call_1", type: "function", function: { arguments: "" } }],
+    }),
+    chunk({ tool_calls: [{ index: 0, function: { name: "Bash" } }] }),
+    chunk({ tool_calls: [{ index: 0, function: { arguments: '{"command":"ls"}' } }] }),
+    chunk({}, "tool_calls"),
+  ].flatMap((c) => openaiToClaudeResponse(c, state) || []) as ClaudeEvent[];
+
+  const starts = events.filter((e) => e.content_block?.type === "tool_use");
+  assert.equal(starts.length, 1);
+  assert.equal(starts[0].content_block?.name, "Bash");
+  const args = events
+    .filter((e) => e.delta?.type === "input_json_delta")
+    .map((e) => e.delta?.partial_json)
+    .join("");
+  assert.equal(args, '{"command":"ls"}');
+});

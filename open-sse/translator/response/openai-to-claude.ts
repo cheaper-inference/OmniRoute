@@ -802,7 +802,7 @@ export function openaiToClaudeResponse(chunk, state) {
         if (
           !toolInfo.startEmitted &&
           !toolInfo.awaitingIdentity &&
-          (toolInfo.name || tc.function?.arguments != null || toolInfo.argBuffer)
+          (toolInfo.name || tc.function?.arguments || toolInfo.argBuffer)
         ) {
           emitToolUseStart(state, toolInfo, results);
         }
