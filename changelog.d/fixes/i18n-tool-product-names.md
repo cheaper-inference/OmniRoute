@@ -1,0 +1,1 @@
+- **fix(i18n):** the CLI tools page keeps product names such as Claude Code, Cursor, Continue, Factory Droid and Open Claw as written in 29 languages, instead of translating them into common words.
