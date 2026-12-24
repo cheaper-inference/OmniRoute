@@ -210,40 +210,41 @@ OmniRoute-ը յուրաքանչյուր ավարտված հարցմանը վեր
 
 ## CLI
 
-OmniRoute-ի CLI-ն տրամադրում է ծախսերի, օգտագործման և գնագոյացման հրամաններ (գրանցված են
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)-ում)։
+OmniRoute ի CLI բացահայտում է ծախսերի, օգտագործման և գնագոյացման հրամանները (գրանցված է [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ում):
 
 ### `omniroute cost`
 
-Ծախսերի հաշվետվություն՝ համախմբված `/api/usage/analytics`-ից։
+Ծախսերի հաշվետվություն՝ միավորված `/api/usage/analytics` ից:
 
 ```bash
-omniroute cost                          # վերջին 30 օրը՝ խմբավորված ըստ մատակարարի
-omniroute cost --period 7d              # վերջին 7 օրը
-omniroute cost --group-by model         # խմբավորել ըստ provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Սյունակներ՝ խումբ, հարցումներ, մուտքային/ելքային թոքեններ, ծախս (USD) և ընդհանուրի տոկոսը։ Վերջում
-արտածվում է հանրագումարի տողը (չի ցուցադրվում `--quiet` կամ `--output json` տարբերակների դեպքում)։
+Սյունակներ՝ խումբ, հարցումներ, in/out նշաններ, արժեքը (USD) և ընդհանուրի տոկոսը: Վերջում տպագրվում է ընդհանուր տող (զսպված `--quiet` կամ `--output json`):
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # ծախսերի ամփոփում՝ ըստ մատակարարի
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Բյուջեներ
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Գործարկեք `omniroute usage agy` այն մեքենայի վրա, որտեղ դուք մուտք եք գործել Antigravity CLI: Այն փոխանցում է [հայրենի քվոտայի հաշվետվությունը](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) `agy usage` ից: Ե՛վ `--json`, և՛ `--output json` վերադարձնում են բնիկ JSON պատասխանը: Զեկույցը պատկանում է այդ տեղական CLI ում մուտքագրված հաշվին: Գնված վարկային մնացորդների համար բացեք հայրենի [`/credits` վահանակը](https://antigravity.google/docs/cli/commands/credits/) : Վարկի օգտագործումը ընտրվում է: Միացրեք [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) Antigravity CLI կարգավորումներում իրավասու անձնական հաշվի համար՝ ձեր պլանի քվոտան սպառելուց հետո վարկեր ծախսելու համար:
 
 ### `omniroute pricing`
 
@@ -256,8 +257,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show`-ը կարդում է `GET /api/pricing/defaults`-ը։ Փոխարենը առանձին մոդելների
-> գները խմբագրելու համար օգտագործեք կառավարման վահանակի **Գնագոյացում** էջը կամ `PATCH /api/pricing`։
+> `pricing defaults show` կարդում է `GET /api/pricing/defaults`. Փոխարենը առանձին մոդելների գները խմբագրելու համար օգտագործեք** Գնագոյացում** վահանակի էջ կամ `PATCH /api/pricing`:
 
 ---
 

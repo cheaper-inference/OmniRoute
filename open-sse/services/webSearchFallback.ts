@@ -161,17 +161,8 @@ function buildFallbackTool(tool: JsonRecord, targetFormat?: string | null): Json
 // fallback — which these models accept as a normal function tool (#4481). GitHub
 // Copilot serves its claude-* models through an Anthropic-format /v1/messages endpoint,
 // which litellm's Copilot transformation marks as not running web_search natively (#20121).
-const CLAUDE_FORMAT_PROVIDERS_WITHOUT_SERVER_TOOLS = new Set(["minimax", "github"]);
-
-/**
- * Whether a provider with no interception rule stored still sends its built-in web search
- * tool through the omniroute_web_search fallback. For these providers none of the native
- * bypasses in supportsNativeWebSearchFallbackBypass() applies on any route, so the
- * dashboard shows web_search interception as on by default (#20121).
- */
-export function interceptsWebSearchByDefault(provider: string | null | undefined): boolean {
-  return typeof provider === "string" && CLAUDE_FORMAT_PROVIDERS_WITHOUT_SERVER_TOOLS.has(provider);
-}
+// GitHub Copilot Enterprise (ghe-copilot) routes them to the same endpoint on its own host.
+const CLAUDE_FORMAT_PROVIDERS_WITHOUT_SERVER_TOOLS = new Set(["minimax", "github", "ghe-copilot"]);
 
 export function supportsNativeWebSearchFallbackBypass({
   provider,

@@ -26,6 +26,23 @@ Gândiți-vă la un furnizor ca la un **operator de telefonie**. La fel cum ave�
 Consultați **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** pentru instrucțiuni generale de configurare, limitări, depanare și îndrumări de autentificare specifice fiecărui furnizor.
 ---
 
+## compatibilitate Kimi API
+
+Platforma deschisă Moonshot API utilizează furnizorul ID și prefixul modelului `kimi`, de exemplu `kimi/k3`. Solicitările `moonshot/...` existente încă funcționează. Kimi Code, Kimi Code API-key și Kimi Web rămân integrări separate.
+
+Conexiunile Kimi Code și Kimi Code API-key pot folosi, de asemenea, punctul final de răspunsuri al lui Kimi. Editați conexiunea și setați** protocolul API** la** Compatibil cu răspunsuri** . Conexiunile fără această opțiune își păstrează protocolul actual.
+
+La actualizare, migrarea `20261115232030_canonical_kimi_provider` păstrează IDs de conexiune, acreditările și URLs de bază personalizat, în timp ce îmbină setările furnizorului API salvate, țintele de rutare, regulile de acces și bugetele furnizorului. Utilizarea istorică și jurnalele de apeluri își păstrează numele înregistrate. Setările explicite Kimi câștigă conflicte obișnuite; înlocuirile manuale ale modelului păstrează prioritate. Bugetele pentru token ale furnizorului păstrează utilizarea cheltuită și limita mai strictă activată. Politicile modelului de jetoane păstrează în mod independent șirurile de domeniu exacte, IDs, limitele, programele, contoarele și resetarea jurnalelor. Programele de resetare a furnizorilor activate incompatibile, ferestrele de cotă Kimi active conflictuale sau un conflict de selecție Chaos care ar extinde selecția contului oprește migrarea în mod atomic; rezolvați aceste conflicte înainte de a reîncerca actualizarea. Moștenirea de necitit JSON rămâne păstrată. O suprascriere Chaos stocată numită `kimi` sau `moonshot` oprește, de asemenea, migrarea atunci când o conexiune ID se potrivește cu acel nume și o altă conexiune pre-upgrade folosește același nume brut de furnizor, inclusiv suprascrieri dezactivate și conexiuni inactive; redenumiți conexiunea care se ciocnește sau rezolvați anularea înainte de a reîncerca.
+
+Descoperirea modelului utilizează URL de bază a conexiunii selectate, inclusiv punctele finale CN. Atât clienții stream cât și cei nonstream folosesc SSE în amonte; Clienții nonstream primesc JSON tamponat.
+
+## Furnizorii utilizați prin prefix
+
+Acești furnizori folosesc o conexiune cu cheie API, iar modelele lor de chat au nevoie de prefixul furnizorului:
+
+- **LunaRoute** (`lunaroute/` sau `lr/`) acoperă chat, răspunsuri, mesaje, încorporare, reclasificare, transcriere audio, generare de imagini și editare de imagini cu o singură tastă. De exemplu, `lunaroute/glm-5.3-flash` funcționează pe `/v1/chat/completions`. Editarea imaginilor acceptă până la 4 imagini de referință. Modelele sale de decizie sunt listate în [Decizii tipizate](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) oferă `scaledown/summarize` și `scaledown/extract` pe `/v1/chat/completions`.
+
 ## Pornire rapidă: conectați primul furnizor
 
 ### Configurare opțională la prima pornire a furnizorilor gratuiți

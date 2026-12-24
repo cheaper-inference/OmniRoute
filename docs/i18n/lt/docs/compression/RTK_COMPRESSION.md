@@ -402,61 +402,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Intensyvumo lygiai (v3.8.16+)
+## Intensyvumo lygiai (v3.8.16 +)
 
-RTK palaiko **3 intensyvumo lygius**, kurie subalansuoja **glaudinimo agresyvumą** ir **saugumą**. Lygis nustatomas per `config.intensity` variklio konfigūracijoje.
+RTK palaiko** 3 intensyvumo lygiai** kad kompromisas tarp** suspaudimo agresyvumas** ir** saugumo** . Lygis nustatomas per `config.intensity` variklio konfigūracijoje.
 
 ### 3 lygiai
 
-| Lygis                    | Nukirtimo slenkstis          | Žetonų sutaupymas | Rizika     | Geriausiai tinka                          |
-| ------------------------ | ---------------------------- | ----------------- | ---------- | ----------------------------------------- |
-| `minimal`                | 24 eilutės vienoje sekcijoje | ~20-40%           | Labai žema | Produkcijai su kritiniu kontekstu         |
-| `standard` (numatytasis) | 24 eilutės vienoje sekcijoje | ~50-70%           | Žema       | Kasdienėms programavimo sesijoms          |
-| `aggressive`             | 16 eilučių vienoje sekcijoje | ~70-90%           | Vidutinė   | Ilgoms sesijoms, maksimaliems sutaupymams |
+| Lygis                    | Eilutės biudžetas (`maxLinesPerResult` x) | Išlaikyta galva/uodega | Žetonų taupymas | Rizika      | Geriausiai tinka                     |
+| ------------------------ | ----------------------------------------- | ---------------------- | --------------- | ----------- | ------------------------------------ |
+| `minimal`                | x1.5 (180 eilučių, kai numatytoji 120)    | 24 / 24                | ~20-40%         | Labai žemas | Produkcija su kritiniu kontekstu     |
+| `standard` (numatytasis) | x1 (120 eilučių)                          | 24 / 24                | ~50-70%         | Žemas       | Kasdieninės kodavimo sesijos         |
+| `aggressive`             | x0,5 (60 eilučių)                         | 16 / 16                | ~70-90%         | Vidutinis   | Ilgos sesijos, maksimaliai sutaupoma |
 
-### Kur vyksta nukirtimas
+Intensyvumas tik padidina**line/char biudžetas** . Tai nėra saugos jungiklis: kiekviena filtro pakopa veikia kiekviename lygyje, todėl `minimal` vis tiek numeta filtro `dropPatterns` eilutes ir vis tiek taiko `includePatterns`.
 
-Nukirtimo slenkstis veikia `lineFilter.ts`:
+### Kur vyksta sutrumpinimas
+
+Biudžetas apskaičiuojamas `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), skambučio vietoje padidinamas į `maxLinesPerResult` / `maxCharsPerResult` (`index.ts:369-374`) ir vykdomas pagal `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Iš open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Išsaugoma ir kiekvienos sekcijos **pradžia**, ir **pabaiga**; įjungus nukirtimą, vidurio turinys atmetamas.
+Tiek** galva** ir** uodega** išsaugomi kiekvienos sekcijos; Vidurinis turinys atmetamas, kai pradedamas sutrumpinimas. Rimtumo linijos ir eilutės, atitinkančios filtro `preserve.*Patterns` laikomos už tų pjūvių ribų, o `[rtk:truncated N lines]` žymeklis perskaičiuojamas po simbolio perdavimo, todėl skaičius tekste visada atitinka tai, ko trūksta.
 
-### Kas lieka ir kas iškerpama
+### Kas lieka ir kas nupjaunama
 
-| Turinys                                   | minimal      | standard     | aggressive   |
-| ----------------------------------------- | ------------ | ------------ | ------------ |
-| Klaidos / steko pėdsakai                  | ✅ išsaugota | ✅ išsaugota | ✅ išsaugota |
-| Nepavykę testai                           | ✅ išsaugota | ✅ išsaugota | ✅ išsaugota |
-| Kompiliavimo klaidos                      | ✅ išsaugota | ✅ išsaugota | ✅ išsaugota |
-| Sėkmingi testai (išsamūs)                 | ✅ išsaugota | 🟡 sutraukta | 🟡 sutraukta |
-| Įprasta išvestis (informaciniai žurnalai) | 🟡 sutraukta | 🟡 sutraukta | ❌ atmesta   |
-| Eigos juostos                             | 🟡 sutraukta | ❌ atmesta   | ❌ atmesta   |
-| Antraštė / ASCII grafika                  | 🟡 sutraukta | ❌ atmesta   | ❌ atmesta   |
+| Turinys                                  | minimalus     | standartinis  | agresyvus     |
+| ---------------------------------------- | ------------- | ------------- | ------------- |
+| Klaidos / krūvos pėdsakai                | ✅ išsaugotas | ✅ išsaugotas | ✅ išsaugotas |
+| Bandymų gedimai                          | ✅ išsaugotas | ✅ išsaugotas | ✅ išsaugotas |
+| Sukūrimo klaidos                         | ✅ išsaugotas | ✅ išsaugotas | ✅ išsaugotas |
+| Išlaikyti testą (žodžiu)                 | ✅ išsaugotas | 🟡 sugriuvo   | 🟡 sugriuvo   |
+| Įprasta išvestis (informacijos žurnalai) | 🟡 sugriuvo   | 🟡 sugriuvo   | ❌ nukrito    |
+| Pažangos juostos                         | 🟡 sugriuvo   | ❌ nukrito    | ❌ nukrito    |
+| Baneris / ASCII menas                    | 🟡 sugriuvo   | ❌ nukrito    | ❌ nukrito    |
 
-### Kaip išsirinkti tinkamą intensyvumą
+### Linijos etapų garantijos
+
+- **Rezultatų linijos išlieka.** Išėjimo būsenos eilutė (`exit code 0` / `exit code 1`), didžiųjų raidžių būsenos atpažinimo ženklas, pvz., scenarijai, spausdinami sėkmingai patikrinus, ir paties konvejerio `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` žymekliai yra atleisti nuo `dropPatterns`, visada saugomi `includePatterns` ir niekada nesutraukiami,`severityVocabulary.ts:isOutcomeLine` iškviečiami ( `lineFilter.ts`). Išsamus bandymo eilutes (tikrinimui skirtą eilutę, kuri baigiasi `ok`, arba `PASS` eilutę, įvardijančią bandomąjį failą) vis tiek galima išmesti: būtent tam yra skirti jest/cargo įtraukimo sąrašai.
+- **Filtras gali ištrinti eilutes tik tada, kai patvirtinama jo komanda.** Filtro pasirinkimas taip pat grįžta į paties filtro `match.patterns`, o vienas turinio smūgis yra pasitikėjimo `0.25`. Todėl eilutės trynimo etapams (`includePatterns` / `dropPatterns` / `collapsePatterns`) reikalingas detektoriaus patikimumas `>= 0.5` arba paties filtro `commands` šablonas, atitinkantis aptiktą komandą (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Esant silpnesniems įrodymams, filtras vis tiek prisideda prie preserve/priority modelių, jis tiesiog negali nieko ištrinti.
+- **Kelių failų rezultatai panaikinami vienam failui.** Įrankio rezultatas, sujungiantis kelis failus (`--- path ---`, `=== path ===`, `<file path=...>`), yra padalintas į segmentus ir kiekvienas iš jų išsaugo savo antraštę ir savo turinio dalį, kurių kiekvienas turi savo kritimų skaičių (`smartTruncate.ts:splitFileSegments`). Mažiau nei dvi antraštės reiškia, kad nėra padalijimo, todėl vieno failo skaitymas niekada nekeičiamas.
+- **Skaitymas be apvalkalo nėra ribojamas vienam turinio aptikimo įvykiui.** `read`/`glob`/`grep` stiliaus įrankiams klasifikuoti reikia dviejų lygiuotų turinio šablonų, kad būtų taikoma bendroji line/char viršutinė riba (`index.ts:isDocumentLikeRead`).
+
+### Tinkamo intensyvumo pasirinkimas
 
 ```
-                  Ar konteksto praradimas būtų katastrofiškas?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-    TAIP         NE         NEŽINAU
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Kiek svarbus    Pirmiausia išbandykite
-      │      yra našumas?    `standard` (tinka 80 %
-      │           │          atvejų)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │     ŽEMA     AUKŠTA
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -466,7 +476,7 @@ Išsaugoma ir kiekvienos sekcijos **pradžia**, ir **pabaiga**; įjungus nukirti
 
 ### Intensyvumo konfigūravimas
 
-**Pagal combo** (combo konfigūracijoje):
+**Kombinuotas** (kombinuota konfigūracija):
 
 ```json
 {
@@ -479,11 +489,9 @@ Išsaugoma ir kiekvienos sekcijos **pradžia**, ir **pabaiga**; įjungus nukirti
 }
 ```
 
-**Programiniu būdu**:
+**Programiškai** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) yra
-`CompressionEngine` ir neturi `updateConfig` metodo. Vietoj to variklio
-konfigūraciją atnaujinkite per registro pagalbinę funkciją:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) yra `CompressionEngine` ir neturi `updateConfig` metodo. Vietoj to atnaujinkite variklio konfigūraciją naudodami registro pagalbinę priemonę:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -491,9 +499,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Poveikio tikrinimas
+### Poveikio patikrinimas
 
-Naudokite **Verify Gate** (žr. žemiau), kad įsitikintumėte, jog jūsų filtras yra saugus pasirinktu intensyvumu:
+Naudokite** Patvirtinkite vartus** (žr. toliau), kad įsitikintumėte, jog filtras yra saugus pasirinktu intensyvumu:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -506,63 +514,63 @@ if (!result.passed) {
 
 ---
 
-## Pasirinktinių filtrų kūrimas (v3.8.16+)
+## Tinkinto filtro kūrimas (v3.8.16 +)
 
-Kataloge `engines/rtk/filters/` yra **49+ integruoti filtrų JSON failai**. Galite pridėti savo filtrų, kad suspaustumėte pasirinktinių įrankių, kurių neapima numatytieji filtrai, išvestį.
+`engines/rtk/filters/` kataloge yra** 49 + integruotas filtras JSON failai** . Galite pridėti savo, kad suspaustumėte išvestį iš pasirinktinių įrankių, kuriems netaikomi numatytieji nustatymai.
 
-### Filtro schema („Zod“)
+### Filtro schema (Zod)
 
 ```ts
 {
-  "id": "string",                      // Privaloma. Filtro identifikatorius (kebab-case, pvz., "python-traceback")
-  "label": "string",                   // Privaloma. Žmogui suprantamas filtro pavadinimas
-  "description": "string",             // Neprivaloma (numatytoji reikšmė: ""). Trumpas filtro veikimo aprašas
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Neprivaloma (0–100, numatytoji reikšmė: 50). Vykdymo tvarka (didesnė reikšmė = vykdoma anksčiau)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Komandų pavadinimai, kuriuos reikia atitikti (pvz., "python", "pytest")
-    "patterns": ["string"],            // Reguliariųjų reiškinių šablonai išvesčiai atitikti
-    "outputTypes": ["string"]          // Aptiktos išvesties klasės (pvz., "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Neprivaloma (numatytoji reikšmė: false). Pašalinti ANSI spalvų kodus
-    "replace": [                       // Paieškos ir pakeitimo taisyklės (numatytoji reikšmė: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Aptikus šablono atitiktį, toliau nebevykdyti (numatytoji reikšmė: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Praleisti, jei šis šablonas sutampa
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Paliekamos eilutės (reguliariųjų reiškinių šablonai, numatytoji reikšmė: [])
-    "dropPatterns": ["string"],        // Pašalinamos eilutės (reguliariųjų reiškinių šablonai, numatytoji reikšmė: [])
-    "collapsePatterns": ["string"],    // Eilutės, kurių pasikartojimai sujungiami į vieną (numatytoji reikšmė: [])
-    "deduplicate": boolean,            // Neprivaloma (numatytoji reikšmė: false). Pašalinti pasikartojančias eilutes
-    "truncateLineAt": number,          // Neprivaloma (numatytoji reikšmė: 0). Sutrumpinti eilutes iki didžiausio simbolių skaičiaus
-    "maxLines": number,                // Neprivaloma (numatytoji reikšmė: 0). Griežtai apriboti bendrą eilučių skaičių
-    "headLines": number,               // Neprivaloma (numatytoji reikšmė: 20). Palikti pirmąsias N sutapusios išvesties eilučių
-    "tailLines": number,               // Neprivaloma (numatytoji reikšmė: 20). Palikti paskutines N sutapusios išvesties eilučių
-    "onEmpty": "string",               // Neprivaloma (numatytoji reikšmė: ""). Atsarginis pranešimas, jei visos eilutės išfiltruotos
-    "filterStderr": boolean            // Neprivaloma (numatytoji reikšmė: false). Taip pat filtruoti stderr išvestį
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Šablonai, kurie visada turi būti išsaugoti (numatytoji reikšmė: [])
-    "summaryPatterns": ["string"]      // Galutinės suvestinės eilutės šablonai (numatytoji reikšmė: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Įterptieji patikros testai (numatytoji reikšmė: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Privaloma. Testo pavadinimas
-      "input": "sample output",        // Privaloma. Pavyzdinis įvesties tekstas
-      "expected": "expected output",   // Privaloma. Tikėtina suspausta išvestis
-      "command": "optional command"    // Neprivaloma. Komandos kontekstas
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Pavyzdys: „Python“ dėklo išklotinės filtras
+### Pavyzdys: Python Traceback filtras
 
 ```json
 {
@@ -605,74 +613,74 @@ Kataloge `engines/rtk/filters/` yra **49+ integruoti filtrų JSON failai**. Gali
 }
 ```
 
-### Pasirinktinių filtrų įkėlimas
+### Įkeliami pasirinktiniai filtrai
 
 Įdėkite failą į atpažįstamą vietą:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Naudotojo lygmens
-<project>/.rtk/filters/my-filter.json      # Projekto lygmens
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Paleidžiant filtrai automatiškai įkeliami naudojant `loadRtkFilters()`, esantį `open-sse/services/compression/engines/rtk/filterLoader.ts`. Įkėlimo programa aptinka filtrus šiose vietose:
+Filtrai įkeliami automatiškai paleidžiant per `loadRtkFilters()` į `open-sse/services/compression/engines/rtk/filterLoader.ts`. Įkroviklis aptinka filtrus iš:
 
 - Integruotas katalogas: `open-sse/services/compression/engines/rtk/filters/`
-- Naudotojo katalogas: `~/.omniroute/rtk/filters/`
+- Vartotojų katalogas: `~/.omniroute/rtk/filters/`
 - Projekto katalogas: `<project>/.rtk/filters/`
 
-Norėdami įkelti filtrus programiškai:
+Norėdami programiškai įkelti filtrus:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Parinktys: customFiltersEnabled (įkelti naudotojo / projekto filtrus, pagal numatymą įjungta),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### Tikrinimas
+### Patvirtinimas
 
-Įkeliant filtrai tikrinami pagal „Zod“ schemą. Netinkamos struktūros filtro įkelti nepavyks, o žurnale bus užregistruota klaida:
+Filtrai tikrinami pagal Zod schemą įkeliant. Blogos struktūros filtrui nepavyks įkelti ir užregistruoti klaidos:
 
 ```
-RTK_FILTER_LOADER: nepavyko patikrinti filtro "my-filter":
-  - rules.replace.0.pattern: Netinkamas reguliarusis reiškinys
-  - match.commands: negali būti tuščias
+RTK_FILTER_LOADER: filter "my-filter" failed validation:
+  - rules.replace.0.pattern: Invalid regex
+  - match.commands: must not be empty
 ```
 
-Norėdami patikrinti visus įdiegtus filtrus, iškvieskite `runRtkFilterTests()`, eksportuojamą iš `open-sse/services/compression/engines/rtk/verify.ts`.
+Norėdami patvirtinti visus įdiegtus filtrus, skambinkite `runRtkFilterTests()`, kuris eksportuojamas iš `open-sse/services/compression/engines/rtk/verify.ts`.
 
-### Geriausios praktikos
+### Geriausia praktika
 
-1. **Visada įtraukite `tests[]`** — jie įrodo, kad jūsų filtras veikia, ir apsaugo nuo regresijų
-2. **Trumpiesiems sujungimams naudokite `matchOutput`** — jei viena eilutė perteikia esmę, pakeiskite ja visą bloką
-3. **Teikite pirmenybę `keep`, o ne `strip`** — aiškios taisyklės „visada išsaugoti“ yra saugesnės nei „visada pašalinti“
-4. **Testuokite visais 3 intensyvumo lygiais** — `minimal` neturėtų atlikti jokių pakeitimų, o `aggressive` vis tiek turėtų išsaugoti klaidas
-5. **Naudokite lauką `unless`** — apsaugokite trumpuosius sujungimus sąlyga „nesuaktyvinti, jei yra X“
+1. **Visada įtraukite `tests[]`** — jie įrodo, kad jūsų filtras veikia ir užkerta kelią regresijai
+2. **Naudokite `matchOutput` trumpiesiems jungimams** — jei viena eilutė pasakoja istoriją, pakeiskite visą bloką
+3. **Pirmenybę teikite `keep` o ne `strip`** — aiškios „visada išsaugoti“ taisyklės yra saugesnės nei „visada pašalinti“
+4. **Išbandykite visus 3 intensyvumo lygius** — `minimal` tik išplečia eilutės biudžetą, todėl ten taip pat matomas filtras, kuris ištrina per daug; `aggressive` vis tiek turėtų išsaugoti klaidas
+5. **Naudokite `unless` lauką** — apsauginis trumpasis jungimas su "nepaleisti, jei yra X"
 
 ---
 
-## Neapdorotos išvesties atkūrimas ir patikros vartai
+## Neapdorotos išvesties atkūrimas ir patikrinimo vartai
 
-Kai RTK agresyviai glaudina išvestį, galite **atkurti pradinį tekstą**, kad galėtumėte jį derinti, audituoti ar pakartotinai paleisti.
+Kai RTK agresyviai suspaudžia išvestį, galite** atkurti originalų tekstą** derinant, tikrinant ar pakartojant.
 
 ### Kaip veikia neapdorotos išvesties atkūrimas
 
 ```
-Pradinė išvestis (10 tūkst. žetonų)
+Original output (10K tokens)
         │
         ▼
-RTK glaudinimas (su rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Suglaudinta išvestis (2 tūkst. žetonų)  ──▶ į LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Pradinė išvestis (10 tūkst. žetonų)     ──▶ saugoma DB
-                                                        (susieta pagal request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Neapdorotos išvesties saugojimo įjungimas
+### Neapdorotos išvesties saugyklos įgalinimas
 
-**Kiekvienai užklausai** (kombinuotoje konfigūracijoje):
+**Pagal užklausą** (kombinuota konfigūracija):
 
 ```json
 {
@@ -681,43 +689,42 @@ RTK glaudinimas (su rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 1 MB riba
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Numatytoji nuostata**: `rawOutput.enabled: false` (taupoma saugyklos vieta).
+**Numatytoji** : `rawOutput.enabled: false` (taupo saugyklą).
 
-### Saugojimo sąnaudos
+### Sandėliavimo kaina
 
-| Vienai užklausai              | 1 MB riba           | 10 MB riba            |
-| ----------------------------- | ------------------- | --------------------- |
-| Vidutinė suglaudinta išvestis | ~5 KB               | ~5 KB                 |
-| Saugoma neapdorota išvestis   | ~50–500 KB          | ~500 KB–5 MB          |
-| Esant 1000 užklausų per dieną | 50–500 MB per dieną | 500 MB–5 GB per dieną |
+| Pagal užklausą                | 1 MB dangtelis | 10 MB ribos   |
+| ----------------------------- | -------------- | ------------- |
+| Vidutinė suspausta išvestis   | ~ 5KB          | ~ 5KB         |
+| Neapdorota produkcija saugoma | ~ 50-500KB     | ~ 500KB-5MB   |
+| Su 1000 requests/day          | 50-500MB/day   | 500MB-5GB/day |
 
-> **Rekomendacija**: neapdorotą išvestį įjunkite tik per **derinimo seansus** arba vykdydami **atrankinį auditą**, o ne nuolat.
+> **Rekomendacija** : įgalinti tik neapdorotą išvestį** derinimo sesijos** arba** atrinktas auditas** , ne visada įjungtas.
 
-### Pradinės išvesties atkūrimas
+### Originalo atkūrimas
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId iš glaudinimo statistikos
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` po glaudinimo grąžinamas masyve `CompressionStats.rtkRawOutputPointers[]`.
-Funkcijos signatūrą žr. `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
+Po suspaudimo `pointerId` grąžinamas `CompressionStats.rtkRawOutputPointers[]`. Funkcijos parašą žr. `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
 
-### Patikros vartai
+### Patvirtinimo vartai
 
-**RTK filtrų patikra** (`open-sse/services/compression/engines/rtk/verify.ts`) patikrina visus filtrus pagal jų `tests[]` ir užtikrina tinkamą veikimą visuose 3 intensyvumo lygiuose.
+The**RTK filtro patikrinimas** (`open-sse/services/compression/engines/rtk/verify.ts`) patikrina visus filtrus pagal jų `tests[]` ir užtikrina, kad elgesys būtų teisingas visais 3 intensyvumo lygiais.
 
-Norėdami paleisti patikrą, **iškvieskite `runRtkFilterTests()`**:
+**Skambink `runRtkFilterTests()`** kad būtų atliktas patikrinimas:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -737,26 +744,26 @@ if (!result.passed) {
 }
 ```
 
-**Kas patikrinama**:
+**Ką tai patvirtina** :
 
-1. Kiekvienas filtras įkeliamas ir sėkmingai praeina schemos patikrą
-2. Kiekvienas `tests[]` įrašas sukuria tikėtiną išvestį
-3. `minimal` intensyvumas neatlieka pakeitimų (išsaugo pradinį turinį ir taiko tik struktūrinius filtrus)
-4. `aggressive` intensyvumas išsaugo klaidas, testų nesėkmes ir dėklo pėdsakus
-5. Suglaudinta išvestis niekada nebūna didesnė už pradinę įvestį
+1. Kiekvienas filtras įkeliamas ir praeina schemos patvirtinimas
+2. Kiekvienas `tests[]` įrašas sukuria numatomą produkciją
+3. `minimal` intensyvumas padidina linijos biudžetą (x1,5), bet vis tiek taikomas kiekviename filtro etape
+4. `aggressive` intensyvumas išsaugo klaidas, bandymų gedimus ir krūvos pėdsakus
+5. Suspausta išvestis niekada nėra didesnė už pradinę įvestį
 
-- Šaltinis: `open-sse/services/compression/engines/rtk/` (63 failai, ~70 KB)
+- Šaltinis: `open-sse/services/compression/engines/rtk/` (variklio moduliai plius `filters/`)
 
-- **Prieš suliejant filtro pakeitimą** — visada įsitikinkite, kad testai sėkmingai įvykdomi
-- **Atnaujinus RTK variklį** — schema galėjo pasikeisti
-- **Periodiškai stebėsenos metu** — apsaugo nuo testų fiksuotųjų duomenų nuokrypio
-- **Pridedant naują įrankių ar komandų grupę** — įrodo, kad naujasis filtras veikia
+- **Prieš sujungdami pakeiskite filtrą** — visada užtikrina, kad testai būtų sėkmingi
+- **Po RTK variklio atnaujinimo** — schema galėjo pasikeisti
+- **Periodiškai stebint** — apsaugo nuo dreifo bandymo įrenginiuose
+- **Pridedant naują tool/command šeimą** — įrodo, kad naujas filtras veikia
 
 ---
 
-## Taip pat žr.
+## Taip pat žr
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — išsami glaudinimo konvejerio apžvalga
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — variklių registras ir integruotieji varikliai
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — pasirinktiniai varikliai, kalbų paketai, sudėtiniai konvejeriai
-- Šaltinis: `open-sse/services/compression/engines/rtk/` (63 failai, ~70 KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Viso suspaudimo vamzdyno apžvalga
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Variklių registras ir įmontuoti varikliai
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Individualūs varikliai, kalbų paketai, sukrauti vamzdynai
+- Šaltinis: `open-sse/services/compression/engines/rtk/` (variklio moduliai plius `filters/`)

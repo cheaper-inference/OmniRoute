@@ -103,27 +103,20 @@ Indekser opprettes for `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Oppbevaring og opprydding
 
-To separate oppbevaringsperioder brukes:
+To separate oppbevaringsvinduer overholdes:
 
-| Miljøvariabel               | Standard | Gjelder for                                                       |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Begrensning av antall rader for `call_logs`                       |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Begrensning av antall rader for `proxy_logs`                      |
+| Env var                     | Misligholde | Gjelder for                                                       |
+| --------------------------- | ----------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`         | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Row-cap trim for `call_logs`                                      |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Row-cap trim for `proxy_logs`                                     |
 
-`cleanupExpiredLogs()` kjører oppbevaringsprosessen. Den startes ved serveroppstart
-fra `src/instrumentation-node.ts`. Hver kjøring logger en
-`compliance.cleanup`-revisjonshendelse med antall slettede rader per tabell. Beskjæring av proxy-/anropslogger
-utføres satsvis (`BATCH_SIZE = 5000`) for å unngå langvarige skrivelåser.
+`cleanupExpiredLogs()` kjører oppbevaringspasset. Det er planlagt etter serveroppstart fra `src/instrumentation-node.ts` uten å bli avventet, så oppstart venter ikke på at en stor utløpt `usage_history` backlog skal rulles opp og slettes. Passet kjører i bakgrunnen én UTC dag per uttalelse og gir mellom dager (hver dags sammendrag og sletting utføres fortsatt synkront på SQLite), og det planlagte oppbevaringspasset serialiseres bak det i stedet for å overlappe. Hver kjøring logger en `compliance.cleanup` -revisjonshendelse med antall sletteteller per tabell, og brukshistorikkpasset logger én fremdriftslinje per slettet dag. Trimming av proxy-logg er batch (`BATCH_SIZE = 5000`) for å unngå lange skrivelåser. Utløpte `call_logs` -rader og rader over `call_logs` hetten slettes 500 om gangen. Passet gir etter for hendelsessløyfen etter hver av disse batchene, så forespørsler blir servert i mellom.
 
-Manuell opprydding av forespørselshistorikk er atskilt fra oppbevaringsprosessen. Siden Forespørselslogger
-kaller `POST /api/settings/purge-request-history`, som sletter `call_logs`,
-eldre `request_detail_logs` og lokale forespørselsartefakter under
-`${DATA_DIR}/call_logs/`.
+Manuell opprydding av forespørselshistorikk er atskilt fra oppbevaring. Siden Request Logs kaller `POST /api/settings/purge-request-history`, som sletter `call_logs`, eldre `request_detail_logs` og lokale forespørselsartefakter under `${DATA_DIR}/call_logs/`.
 
-Standardverdiene er definert i `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Standarder er definert i `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Opt-out (per API nøkkel)
 

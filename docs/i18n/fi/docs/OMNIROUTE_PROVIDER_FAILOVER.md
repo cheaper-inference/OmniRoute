@@ -13,12 +13,23 @@ Oletusarvoinen palveluntarjoajien välinen käytäntö sallii enintään kolme p
 ## Missä sitä sovelletaan
 
 - **Yhdistelmät** epäonnistua kohteidensa välillä yhdistelmän oman strategian ja asetusten mukaisesti.
-- **Paljas mallitunnus** (ei `provider/` etuliitettä), jota useat aktiiviset palveluntarjoajat palvelevat ilman saman nimen yhdistelmää, lähetetään ensin palveluntarjoajan päättelyvalimiin. Jos tämä yritys epäonnistuu tavalla, jolla käytäntö epäonnistuu, sama pyyntö lähetetään seuraavalle aktiiviselle palveluntarjoajalle, joka palvelee tunnusta. Vastauksessa on `x-omniroute-fallback-attempts`, jossa on ennen vastaajaa yrittäneiden tarjoajien lukumäärä.
+- **Paljas mallitunnus** (ei `provider/` etuliitettä), jota useat aktiiviset palveluntarjoajat palvelevat ilman saman nimen yhdistelmää, lähetetään ensin palveluntarjoajan päätelmävalikoille. Jos tämä yritys epäonnistuu tavalla, jolla käytäntö epäonnistuu, sama pyyntö lähetetään seuraavalle aktiiviselle palveluntarjoajalle, joka palvelee tunnusta. Vastauksessa on `x-omniroute-fallback-attempts`, jossa on ennen vastaajaa yrittäneiden tarjoajien lukumäärä.
   - Jokainen varajäsen on valtuutettu täsmälleen ikään kuin johtopäätös olisi valinnut sen. Kohde, jonka API -näppäin estää tai ei hyväksy, ohitetaan ilman ylävirran puhelua, ja asiakas saa todellisen ylävirran virheen, ei käytäntöjen hylkäämistä kohteelle, jota se ei koskaan nimeänyt.
   - Vain epäonnistunut vastaus siirtyy eteenpäin: mikään ei epäonnistu ensimmäisen suoratoistotavun jälkeen.
   - Varamallin vaihto hätätilanteessa on voimassa vain, kun jokainen pyydetyn mallin toimittaja on epäonnistunut.
   - Yhteyteen kiinnitetty pyyntö (`x-omniroute-connection`) pysyy siinä.
   - Etuliitettyä tunnusta (`provider/model`) ei koskaan reititetä uudelleen toiselle palveluntarjoajalle.
+
+## Kuinka paljas mallitunnus valitsee tarjoajansa
+
+Mallin tunnus ilman `provider/` etuliitettä menee mallin omalle toimittajalle, josta OmniRoute voi kertoa. Säännöt elävät `resolveModelByProviderInference` ssä (`open-sse/services/model.ts`), ja ne nimeävät vain Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic ja Gemini. Mikään sääntö ei nimeä sponsorin tarjoajaa. `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` epäonnistuu, jos joku epäonnistuu.
+
+- OpenAI:n luettelossa oleva tunnus, kuten `gpt-5.5`, menee OpenAI, vaikka sinulla ei olisi OpenAI yhteyttä. Poikkeuksena on Codex. Kun Codex -yhteys on aktiivinen, Codex CLI:n oletusmallit, kuten `gpt-5.5`, siirtyvät kohtaan Codex vaikka myös OpenAI on yhdistetty, ja muut molempien luetteloiden yhteiset tunnukset siirtyvät Codex, kun OpenAI ei ole yhteydessä.
+- Claude Code saa paljaat `claude-*` -tunnukset vain, kun kytket sen päälle**Claude -koodi oletusarvo** Vaihda Claude -koodintarjoajasivulla. Se on oletuksena pois päältä.
+- Claude Coden tavutustunnukset, kuten `claude-sonnet-4-6`, vastaavat myös muiden luetteloiden käyttämää pisteviivamuotoa (`claude-sonnet-4.6`). Jos yksi aktiivinen tarjoaja palvelee katkoviivaa, se vastaanottaa pyynnön. Jos useat tekevät ja Anthropic on yksi niistä, Anthropic saa sen. Muussa tapauksessa ensin yhdistämäsi palveluntarjoaja saa sen, ja muista tulee vikasietokohteita. Samassa millisekunnissa luodut yhteydet säilyttävät luettelon järjestyksen. Kun mikään ei ole aktiivinen, tunnus on moniselitteinen ja vaatii etuliitettä.
+- Jos sääntöä ei sovelleta, luettelojärjestyksessä ensimmäinen aktiivinen toimittaja palvelee tunnusta: OmniRoute sisäänrakennetun malliluettelon järjestys ja sitten palveluntarjoajat, joiden synkronoidulla malliluettelolla on tunnus. Muista aktiivisista palveluntarjoajista, jotka palvelevat sitä, tulee vikasietokohteita (katso yllä). Jos ehdokkaita on useita eikä yksikään ole aktiivinen, pyyntö epäonnistuu epäselvänä.
+- Palveluntarjoajat, jotka ilmoittavat tunnuksen vain synkronoitujen tai mukautettujen mallien luettelossaan, on järjestetty vanhimman aktiivisen yhteytesi mukaan, joten ensimmäisenä yhdistämäsi palveluntarjoaja johtaa.
+- `provider/model` etuliite voittaa aina.
 
 Piirin tilat ovat `closed`, `open` ja `half_open`. Jäähdytys ajoittaa rajoitetun luotain; onnistunut anturi sulkee piirin ja epäonnistunut anturi avaa sen uudelleen.
 
