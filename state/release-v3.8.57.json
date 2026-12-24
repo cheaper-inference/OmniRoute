@@ -2,20 +2,57 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b1",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b1-a99a59b18940",
+    "candidateSha": "a99a59b189402b0e39f1ebb3b682764ff4c773e0",
+    "baseSha": "75cc6eb1b9a5a4f1848dc422ec18eeab2ab4391d",
+    "treeSha": "3fbfd5490ad475b7493c2b10843fa96526521ebc",
+    "prs": [
+      {
+        "n": 23994,
+        "head": "53a45fec03f3dbdd5ca23a4510cd71f9ae31577d",
+        "title": "chore(release): sync the published v3.8.56 back into release/v3.8.57",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-24T12:28:31Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-24T12:29:49.467Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 0,
-    "ciRuns": 0,
+    "batchSeq": 1,
+    "ciRuns": 1,
     "landedPrs": 0,
     "landedBatches": 0,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
   },
-  "history": [],
-  "updatedAt": "2026-12-24T03:59:51.142Z"
+  "history": [
+    {
+      "at": "2026-12-24T12:29:52.108Z",
+      "type": "batch-started",
+      "batchId": "b1",
+      "prs": [
+        23994
+      ],
+      "sha": "a99a59b189402b0e39f1ebb3b682764ff4c773e0",
+      "detail": "1 PR(s) on 75cc6eb1b9a5; window 6",
+      "labeledAt": {
+        "23994": "2026-12-24T12:28:31Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51585065428"
+    }
+  ],
+  "updatedAt": "2026-12-24T12:29:53.693Z"
 }
