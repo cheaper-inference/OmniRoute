@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync, statSync } from "node:fs";
+import {
+  chmodSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -170,8 +178,124 @@ test("runApiCommand streams binary responses and waits for stdout backpressure",
   await runApiCommand("/api/artifact", { method: "GET" }, GLOBAL_OPTS, emitFn);
 
   const expected = Buffer.concat(chunks);
-  assert.deepEqual(Buffer.concat(written).subarray(0, expected.length), expected);
+  assert.deepEqual(Buffer.concat(written), expected);
   assert.equal(emitted.length, 0);
+});
+
+test("runApiCommand rejects binary stdout writes when stdout closes instead of draining", async (t) => {
+  globalThis.fetch = (async () =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array([1, 2, 3]));
+          controller.close();
+        },
+      }),
+      {
+        status: 200,
+        headers: { "content-type": "application/octet-stream" },
+      }
+    )) as typeof fetch;
+  const { emitFn } = captureEmitted();
+  // Invoke only the close listeners the runner registers (emitting a real
+  // "close" on process.stdout would also reach the test reporter's listeners).
+  const priorCloseListeners = new Set(process.stdout.listeners("close"));
+  const stdoutMock = t.mock.method(process.stdout, "write", () => {
+    queueMicrotask(() => {
+      for (const listener of process.stdout.listeners("close")) {
+        if (!priorCloseListeners.has(listener)) listener.call(process.stdout);
+      }
+    });
+    return false;
+  });
+
+  const run = runApiCommand("/api/artifact", { method: "GET" }, GLOBAL_OPTS, emitFn);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const settled = await Promise.race([
+    run.then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : String(error))
+    ),
+    new Promise<string>((resolve) => {
+      timer = setTimeout(() => resolve("timed-out"), 2_000);
+    }),
+  ]);
+  if (timer) clearTimeout(timer);
+  stdoutMock.mock.restore();
+
+  assert.match(settled, /stdout closed/i);
+});
+
+test("runApiCommand parses JSON when content-disposition is inline with an attachment filename", async (t) => {
+  globalThis.fetch = (async () =>
+    new Response('{"inline":true}', {
+      status: 200,
+      headers: {
+        "content-type": "application/json",
+        "content-disposition": 'inline; filename="attachment.json"',
+      },
+    })) as typeof fetch;
+  const { emitted, emitFn } = captureEmitted();
+  const written: Buffer[] = [];
+  const stdoutMock = t.mock.method(process.stdout, "write", (chunk: unknown) => {
+    written.push(Buffer.from(chunk as Buffer));
+    return true;
+  });
+
+  await runApiCommand("/api/items", { method: "GET" }, GLOBAL_OPTS, emitFn);
+  stdoutMock.mock.restore();
+
+  assert.deepEqual(emitted[0]?.data, { inline: true });
+  assert.equal(written.length, 0);
+});
+
+test("runApiCommand preserves the previous --out-file when a binary stream fails mid-response", async (t) => {
+  const workDir = mkdtempSync(join(tmpdir(), "omniroute-cli-runner-"));
+  t.after(() => rmSync(workDir, { recursive: true, force: true }));
+  const outFile = join(workDir, "artifact.bin");
+  writeFileSync(outFile, "previous-contents");
+  globalThis.fetch = (async () =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array([1, 2, 3]));
+          queueMicrotask(() => controller.error(new Error("stream broke")));
+        },
+      }),
+      {
+        status: 200,
+        headers: { "content-type": "application/octet-stream" },
+      }
+    )) as typeof fetch;
+  const { emitFn } = captureEmitted();
+
+  await assert.rejects(
+    runApiCommand("/api/artifact", { method: "GET", outFile }, GLOBAL_OPTS, emitFn),
+    /stream broke/
+  );
+
+  assert.equal(readFileSync(outFile, "utf8"), "previous-contents");
+  assert.deepEqual(readdirSync(workDir), ["artifact.bin"]);
+});
+
+test("runApiCommand replaces a pre-existing --out-file with owner-only permissions", async (t) => {
+  const workDir = mkdtempSync(join(tmpdir(), "omniroute-cli-runner-"));
+  t.after(() => rmSync(workDir, { recursive: true, force: true }));
+  const outFile = join(workDir, "existing.json");
+  writeFileSync(outFile, "stale");
+  chmodSync(outFile, 0o644);
+  globalThis.fetch = (async () =>
+    new Response('{"fresh":true}', {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })) as typeof fetch;
+  const { emitFn } = captureEmitted();
+
+  await runApiCommand("/api/items", { method: "GET", outFile }, GLOBAL_OPTS, emitFn);
+
+  assert.equal(readFileSync(outFile, "utf8"), '{"fresh":true}');
+  assert.equal(statSync(outFile).mode & 0o777, 0o600);
+  assert.deepEqual(readdirSync(workDir), ["existing.json"]);
 });
 
 test("runApiCommand keeps JSON success decoding unchanged", async () => {

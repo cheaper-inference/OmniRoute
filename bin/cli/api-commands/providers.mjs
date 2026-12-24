@@ -184,15 +184,14 @@ export function register_providers(parent) {
   tag
     .command("post-api-providers-agy-auth-zip-extract")
     .description("Extract `.json` token files from an uploaded ZIP for agy bulk import")
-    .option("--file <path>", "Path to raw request body file")
+    .requiredOption("--file <path>", "Path to raw request body file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/providers/agy-auth/zip-extract";
       const headers = {};
-      if (opts.file != null) headers["content-type"] = "application/zip";
-      let rawBody;
-      if (opts.file != null) rawBody = readFileSync(opts.file);
+      headers["content-type"] = "application/zip";
+      const rawBody = readFileSync(opts.file);
       await runApiCommand(url, { method: "POST", body: rawBody, headers }, gOpts, emit);
     });
   tag
@@ -483,15 +482,14 @@ export function register_providers(parent) {
   tag
     .command("post-api-providers-claude-auth-zip-extract")
     .description("POST providers › claude auth › zip extract")
-    .option("--file <path>", "Path to raw request body file")
+    .requiredOption("--file <path>", "Path to raw request body file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/providers/claude-auth/zip-extract";
       const headers = {};
-      if (opts.file != null) headers["content-type"] = "application/zip";
-      let rawBody;
-      if (opts.file != null) rawBody = readFileSync(opts.file);
+      headers["content-type"] = "application/zip";
+      const rawBody = readFileSync(opts.file);
       await runApiCommand(url, { method: "POST", body: rawBody, headers }, gOpts, emit);
     });
   tag
@@ -519,15 +517,14 @@ export function register_providers(parent) {
   tag
     .command("post-api-providers-codex-auth-zip-extract")
     .description("POST providers › codex auth › zip extract")
-    .option("--file <path>", "Path to raw request body file")
+    .requiredOption("--file <path>", "Path to raw request body file")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
       let url = "/api/providers/codex-auth/zip-extract";
       const headers = {};
-      if (opts.file != null) headers["content-type"] = "application/zip";
-      let rawBody;
-      if (opts.file != null) rawBody = readFileSync(opts.file);
+      headers["content-type"] = "application/zip";
+      const rawBody = readFileSync(opts.file);
       await runApiCommand(url, { method: "POST", body: rawBody, headers }, gOpts, emit);
     });
   tag
@@ -544,7 +541,7 @@ export function register_providers(parent) {
   tag
     .command("post-api-providers-command-code-auth-callback")
     .description("POST providers › command code › auth › callback")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
@@ -564,7 +561,7 @@ export function register_providers(parent) {
   tag
     .command("get-api-providers-command-code-auth-status")
     .description("GET providers › command code › auth › status")
-    .option("--state <state>", "Auth flow state token")
+    .requiredOption("--state <state>", "Auth flow state token")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
@@ -767,7 +764,7 @@ export function register_providers(parent) {
   tag
     .command("post-api-providers-zed-import")
     .description("POST providers › zed › import")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;

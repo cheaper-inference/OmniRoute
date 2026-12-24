@@ -404,7 +404,7 @@ export function register_settings(parent) {
   tag
     .command("patch-api-settings-database")
     .description("PATCH settings › database")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
@@ -415,7 +415,7 @@ export function register_settings(parent) {
   tag
     .command("put-api-settings-database")
     .description("PUT settings › database")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
@@ -575,7 +575,7 @@ export function register_settings(parent) {
   tag
     .command("post-api-settings-import-json")
     .description("POST settings › import json")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
@@ -870,7 +870,7 @@ export function register_settings(parent) {
   tag
     .command("patch-api-settings-proxies")
     .description("PATCH settings › proxies")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
@@ -881,7 +881,7 @@ export function register_settings(parent) {
   tag
     .command("post-api-settings-proxies")
     .description("POST settings › proxies")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
@@ -912,7 +912,7 @@ export function register_settings(parent) {
   tag
     .command("put-api-settings-proxies-assignments")
     .description("PUT settings › proxies › assignments")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;
@@ -956,7 +956,7 @@ export function register_settings(parent) {
   tag
     .command("put-api-settings-proxies-bulk-assign")
     .description("PUT settings › proxies › bulk assign")
-    .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
+    .requiredOption("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
       if (cmd.getOptionValueSourceWithGlobals("timeout") !== "cli") delete gOpts.timeout;

@@ -1,5 +1,13 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { closeSync, fchmodSync, openSync, writeFileSync, writeSync } from "node:fs";
+import {
+  closeSync,
+  fchmodSync,
+  openSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
 import { basename, extname } from "node:path";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
 import {
@@ -388,11 +396,41 @@ function isStreamingContentType(contentType) {
 function openPrivateOutFile(file) {
   const fd = openSync(file, "w", 0o600);
   try {
+    // Fail closed: creation mode only applies to new files, so a pre-existing
+    // file with broader permissions stays broader unless fd chmod succeeds.
     fchmodSync(fd, 0o600);
-  } catch {
-    // Filesystems that do not implement fd chmod still get the 0600 creation mode.
+  } catch (error) {
+    closeSync(fd);
+    throw error;
   }
   return fd;
+}
+
+function tempOutFilePath(file) {
+  return `${file}.tmp-${process.pid}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * Stream a response body into a private temp sibling of `outFile`, then rename
+ * it into place only after the stream completes. A mid-stream failure removes
+ * the temp file and leaves any previous output untouched.
+ */
+async function streamToPrivateOutFile(outFile, writeChunk) {
+  const tmpFile = tempOutFilePath(outFile);
+  const fd = openPrivateOutFile(tmpFile);
+  try {
+    await writeChunk(fd);
+  } catch (error) {
+    closeSync(fd);
+    try {
+      unlinkSync(tmpFile);
+    } catch {
+      // Best-effort cleanup; the original stream/write error is what matters.
+    }
+    throw error;
+  }
+  closeSync(fd);
+  renameSync(tmpFile, outFile);
 }
 
 function writeAllFd(fd, buffer) {
@@ -405,12 +443,21 @@ function writeAllFd(fd, buffer) {
 }
 
 function writePrivateFile(file, data) {
-  const fd = openPrivateOutFile(file);
+  const tmpFile = tempOutFilePath(file);
+  const fd = openPrivateOutFile(tmpFile);
   try {
     writeFileSync(fd, data);
-  } finally {
+  } catch (error) {
     closeSync(fd);
+    try {
+      unlinkSync(tmpFile);
+    } catch {
+      // Best-effort cleanup; the original write error is what matters.
+    }
+    throw error;
   }
+  closeSync(fd);
+  renameSync(tmpFile, file);
 }
 
 /** Write to stdout and wait for drain when the pipe/terminal applies backpressure. */
@@ -420,6 +467,7 @@ async function writeStdoutChunk(chunk) {
     const cleanup = () => {
       process.stdout.off("drain", onDrain);
       process.stdout.off("error", onError);
+      process.stdout.off("close", onClose);
     };
     const onDrain = () => {
       cleanup();
@@ -429,15 +477,19 @@ async function writeStdoutChunk(chunk) {
       cleanup();
       reject(error);
     };
+    const onClose = () => {
+      cleanup();
+      reject(new Error("stdout closed before output drained"));
+    };
     process.stdout.once("drain", onDrain);
     process.stdout.once("error", onError);
+    process.stdout.once("close", onClose);
   });
 }
 
 async function emitBinaryResponse(res, contentType, outFile, emitFn, gOpts) {
-  const fd = outFile ? openPrivateOutFile(outFile) : null;
   let bytes = 0;
-  try {
+  const writeBody = async (fd) => {
     if (res.body && typeof res.body[Symbol.asyncIterator] === "function") {
       for await (const chunk of res.body) {
         const buffer = typeof chunk === "string" ? Buffer.from(chunk) : Buffer.from(chunk);
@@ -451,17 +503,16 @@ async function emitBinaryResponse(res, contentType, outFile, emitFn, gOpts) {
       if (fd !== null) writeAllFd(fd, buffer);
       else await writeStdoutChunk(buffer);
     }
-  } finally {
-    if (fd !== null) closeSync(fd);
-  }
+  };
+  if (outFile) await streamToPrivateOutFile(outFile, writeBody);
+  else await writeBody(null);
   if (outFile) {
     emitFn({ ok: true, saved: outFile, bytes, contentType }, gOpts);
   }
 }
 
 async function emitStreamedResponse(res, outFile, emitFn, gOpts) {
-  const fd = outFile ? openPrivateOutFile(outFile) : null;
-  try {
+  const writeBody = async (fd) => {
     if (res.body) {
       for await (const chunk of res.body) {
         const buffer = typeof chunk === "string" ? Buffer.from(chunk) : Buffer.from(chunk);
@@ -469,9 +520,9 @@ async function emitStreamedResponse(res, outFile, emitFn, gOpts) {
         else writeAllFd(fd, buffer);
       }
     }
-  } finally {
-    if (fd !== null) closeSync(fd);
-  }
+  };
+  if (outFile) await streamToPrivateOutFile(outFile, writeBody);
+  else await writeBody(null);
   if (outFile) {
     emitFn({ ok: true, saved: outFile, contentType: res.headers.get("content-type") || "" }, gOpts);
   }
@@ -523,7 +574,9 @@ export async function runApiCommand(url, opts, gOpts, emitFn) {
     return;
   }
   const text = await res.text();
-  const isAttachment = /\battachment\b/i.test(res.headers.get("content-disposition") || "");
+  const isAttachment = /^\s*attachment(?:\s*;|$)/i.test(
+    res.headers.get("content-disposition") || ""
+  );
   if (isAttachment) {
     if (outFile) {
       writePrivateFile(outFile, text);

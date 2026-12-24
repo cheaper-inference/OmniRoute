@@ -2733,7 +2733,7 @@ paths:
       tags: [Providers]
       summary: Extract `.json` token files from an uploaded ZIP for agy bulk import
       requestBody:
-        required: false
+        required: true
         content:
           application/zip:
             schema:
@@ -10639,6 +10639,9 @@ paths:
           multipart/form-data:
             schema:
               type: object
+              required:
+                - file
+                - model_id
               properties:
                 file:
                   type: string
@@ -14013,7 +14016,7 @@ paths:
         - Providers
       summary: "POST providers › claude auth › zip extract"
       requestBody:
-        required: false
+        required: true
         content:
           application/zip:
             schema:
@@ -14044,7 +14047,7 @@ paths:
         - Providers
       summary: "POST providers › codex auth › zip extract"
       requestBody:
-        required: false
+        required: true
         content:
           application/zip:
             schema:
@@ -14067,7 +14070,7 @@ paths:
         - Providers
       summary: "POST providers › command code › auth › callback"
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
@@ -14092,7 +14095,7 @@ paths:
       parameters:
         - name: state
           in: query
-          required: false
+          required: true
           description: Auth flow state token
           schema:
             type: string
@@ -14303,7 +14306,7 @@ paths:
         - Providers
       summary: "POST providers › zed › import"
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
@@ -14973,7 +14976,7 @@ paths:
       summary: "PATCH settings › database"
       x-always-protected: true
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
@@ -14988,7 +14991,7 @@ paths:
       summary: "PUT settings › database"
       x-always-protected: true
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
@@ -15167,7 +15170,7 @@ paths:
       summary: "POST settings › import json"
       x-always-protected: true
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
@@ -15432,7 +15435,7 @@ paths:
         - Settings
       summary: "PATCH settings › proxies"
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
@@ -15446,7 +15449,7 @@ paths:
         - Settings
       summary: "POST settings › proxies"
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
@@ -15489,7 +15492,7 @@ paths:
         - Settings
       summary: "PUT settings › proxies › assignments"
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
@@ -15528,7 +15531,7 @@ paths:
         - Settings
       summary: "PUT settings › proxies › bulk assign"
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:

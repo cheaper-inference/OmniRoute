@@ -441,7 +441,7 @@ test("shipped generated commands match the hardened CodeRabbit fixes", () => {
   );
   assert.match(
     commandBlock(read("settings"), "post-api-settings-import-json"),
-    /\.option\(\s*"--body <jsonOrPath>"/
+    /\.requiredOption\(\s*"--body <jsonOrPath>"/
   );
   assert.match(
     commandBlock(read("pricing"), "post-api-pricing-sync"),
@@ -464,9 +464,8 @@ test("shipped generated commands match the hardened CodeRabbit fixes", () => {
   assert.match(transcriptions, /fileUpload\.contentType/);
 
   const speechToText = commandBlock(read("audio"), "post-api-v1-speech-to-text");
-  assert.match(speechToText, /\.option\(\s*"--file <path>"/);
-  assert.match(speechToText, /\.option\(\s*"--model-id <model_id>"/);
-  assert.doesNotMatch(speechToText, /requiredOption\(\s*"--(?:file|model-id)/);
+  assert.match(speechToText, /\.requiredOption\(\s*"--file <path>"/);
+  assert.match(speechToText, /\.requiredOption\(\s*"--model-id <model_id>"/);
   assert.match(speechToText, /form\.append\("model_id", String\(opts\.modelId\)\)/);
 
   for (const [tag, name] of [
@@ -484,18 +483,24 @@ test("shipped generated commands match the hardened CodeRabbit fixes", () => {
   assert.match(pool, /\.option\(\s*"--scope-id <scopeId>"/);
 
   const zipExtract = commandBlock(read("providers"), "post-api-providers-claude-auth-zip-extract");
-  assert.match(zipExtract, /\.option\(\s*"--file <path>"/);
-  assert.match(zipExtract, /if \(opts\.file != null\) rawBody = readFileSync\(opts\.file\);/);
+  assert.match(zipExtract, /\.requiredOption\(\s*"--file <path>"/);
+  assert.match(zipExtract, /const rawBody = readFileSync\(opts\.file\);/);
   assert.match(zipExtract, /headers\["content-type"\] = "application\/zip"/);
 
   const zedImport = commandBlock(read("providers"), "post-api-providers-zed-import");
-  assert.match(zedImport, /\.option\(\s*"--body <jsonOrPath>"/);
+  assert.match(zedImport, /\.requiredOption\(\s*"--body <jsonOrPath>"/);
+
+  const commandCodeCallback = commandBlock(
+    read("providers"),
+    "post-api-providers-command-code-auth-callback"
+  );
+  assert.match(commandCodeCallback, /\.requiredOption\(\s*"--body <jsonOrPath>"/);
 
   const commandCodeStatus = commandBlock(
     read("providers"),
     "get-api-providers-command-code-auth-status"
   );
-  assert.match(commandCodeStatus, /\.option\(\s*"--state <state>"/);
+  assert.match(commandCodeStatus, /\.requiredOption\(\s*"--state <state>"/);
   assert.match(
     commandBlock(read("providers"), "post-api-providers-command-code-auth-status"),
     /\.option\(\s*"--body <jsonOrPath>"/
@@ -519,15 +524,18 @@ test("shipped generated commands match the hardened CodeRabbit fixes", () => {
     "put-api-settings-proxies-assignments",
     "put-api-settings-proxies-bulk-assign",
   ]) {
-    assert.match(commandBlock(read("settings"), name), /\.option\(\s*"--body <jsonOrPath>"/);
+    assert.match(
+      commandBlock(read("settings"), name),
+      /\.requiredOption\(\s*"--body <jsonOrPath>"/
+    );
   }
   assert.match(
     commandBlock(read("settings"), "patch-api-settings-database"),
-    /\.option\(\s*"--body <jsonOrPath>"/
+    /\.requiredOption\(\s*"--body <jsonOrPath>"/
   );
   assert.match(
     commandBlock(read("settings"), "put-api-settings-database"),
-    /\.option\(\s*"--body <jsonOrPath>"/
+    /\.requiredOption\(\s*"--body <jsonOrPath>"/
   );
 
   const comboHealth = commandBlock(read("usage"), "get-api-usage-combo-health");
