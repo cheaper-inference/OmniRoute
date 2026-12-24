@@ -59,6 +59,7 @@ for (const mode of ["translate", "passthrough"]) {
   for (const [label, wire] of [
     ["before delta", start + delta],
     ["after delta", start + delta + end],
+    ["ended by a bare [DONE]", start + delta + end + "data: [DONE]\n\n"],
   ]) {
     test(`${mode} cut stream ${label} publishes no success terminal`, async () => {
       const r = await run(mode, wire);
@@ -77,6 +78,11 @@ for (const mode of ["translate", "passthrough"]) {
     [
       "malformed stop",
       start + delta + end + "event: message_stop\ndata: {\n\n",
+      "invalid_sse_payload",
+    ],
+    [
+      "[DONE] named message_stop",
+      start + delta + end + "event: message_stop\ndata: [DONE]\n\n",
       "invalid_sse_payload",
     ],
   ]) {
@@ -130,6 +136,16 @@ for (const mode of ["translate", "passthrough"]) {
     assert.deepEqual(r.completed, [200]);
     assert.deepEqual(r.failures, []);
   });
+  // #24005: some Claude-wire gateways append the OpenAI end-of-stream sentinel.
+  for (const tail of ["data: [DONE]\n\n", "data: [DONE]\n", "data: [DONE]"]) {
+    test(`${mode} ignores ${JSON.stringify(tail)} after message_stop`, async () => {
+      const r = await run(mode, start + delta + end + stop + tail);
+      assert.deepEqual(r.completed, [200], JSON.stringify(r));
+      assert.deepEqual(r.failures, []);
+      assert.equal(r.output.match(/event: message_stop/g)?.length, 1);
+      assert.ok(!r.output.includes("[DONE]"));
+    });
+  }
   test(`${mode} retains genuine upstream error`, async () => {
     const r = await run(
       mode,

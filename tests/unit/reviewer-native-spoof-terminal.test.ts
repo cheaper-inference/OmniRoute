@@ -94,6 +94,14 @@ for (const format of [FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES]) {
     assert.deepEqual(r.errors, []);
     assert.equal(r.rejected, false);
   });
+  test(`a bare [DONE] after message_stop still completes for ${format}`, async () => {
+    const wire = prefix() + event("message_stop", { type: "message_stop" }) + "data: [DONE]\n\n";
+    const r = await run(wire, format, { chunk: 1 });
+    assert.match(r.output, success);
+    assert.deepEqual(r.statuses, [200], JSON.stringify(r));
+    assert.deepEqual(r.errors, []);
+    assert.equal(r.rejected, false);
+  });
   for (const nl of ["\n", "\r\n", "\r"]) {
     test(`genuine Claude stop ${JSON.stringify(nl)} with fragmented UTF-8 for ${format}`, async () => {
       const r = await run(

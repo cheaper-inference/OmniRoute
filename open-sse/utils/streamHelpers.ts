@@ -143,16 +143,19 @@ function extractSseDataLine(line: string): string | null {
 
 const MAX_FRAME_BYTES = 64 * 1024 * 1024;
 
-type ClaudeFrameVerdict = { kind: "invalid" } | { kind: "stop"; payload: SSEJsonPayload } | null;
+type ClaudeFrameVerdict =
+  { kind: "invalid" } | { kind: "ignore" } | { kind: "stop"; payload: SSEJsonPayload } | null;
 
 /**
  * Validate one native Claude frame against the shared SSE framing rules.
  * A named `event:` must agree with the payload `type`; an event with no data is
- * only legal when it is not a phantom `message_stop`.
+ * only legal when it is not a phantom `message_stop`. An unnamed `[DONE]` is the
+ * OpenAI sentinel some gateways append: it neither fails nor ends the stream (#24005).
  */
 function claudeFrameVerdict(passthroughLines: string[], dataLines: string[]): ClaudeFrameVerdict {
   const named = passthroughLines.filter((line) => line.startsWith("event:"));
   const event = named.length ? named[named.length - 1].slice(6).trim() : "";
+  if (event === "" && dataLines.join("\n").trim() === "[DONE]") return { kind: "ignore" };
   const parsed = dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
   const badPayload =
     dataLines.length > 0 &&
@@ -257,6 +260,10 @@ export function createSSEDataLineNormalizer(
       const verdict = claudeFrameVerdict(passthroughLines, dataLines);
       if (verdict?.kind === "invalid") {
         invalid = true;
+        resetPending();
+        return;
+      }
+      if (verdict?.kind === "ignore") {
         resetPending();
         return;
       }
