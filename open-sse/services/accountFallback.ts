@@ -2607,9 +2607,8 @@ export function checkFallbackError(
       reason: RateLimitReason.QUOTA_EXHAUSTED,
     };
   }
-  if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider)) {
+  if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider, errorStr))
     return typedAccountCapResult();
-  }
   const isRateLimitStatus = status === HTTP_STATUS.RATE_LIMITED;
   const preserveQuota429 = shouldPreserveQuotaSignals(provider, errorText);
   const shouldUseQuotaSignal = !isRateLimitStatus || preserveQuota429;

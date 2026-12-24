@@ -4,9 +4,9 @@
 
 ---
 
-> Máy chủ Model Context Protocol với 110 công cụ cho các thao tác định tuyến, bộ nhớ đệm, nén, bộ nhớ, kỹ năng, proxy, pool, Radar và nguồn ngữ cảnh.
+> Máy chủ Model Context Protocol với 129 công cụ cho các thao tác định tuyến, bộ nhớ đệm, nén, bộ nhớ, kỹ năng, proxy, pool, Radar và nguồn ngữ cảnh.
 >
-> Nguồn chuẩn: `open-sse/mcp-server/server.ts` tính toán **110 công cụ duy nhất** bằng `countUniqueMcpTools()`: 45 định nghĩa chính thức (bao gồm sáu công cụ vòng đời CCR, bộ ba kỹ năng tác nhân, `omniroute_radar_catalog` và `omniroute_x_search`), cùng với bộ nhớ (3), kỹ năng (4), kỹ năng GitHub (3), pool (6), trò chơi hóa (8), plugin (8), Notion (6), Obsidian (22), kho dữ liệu cục bộ (3) và hai công cụ nén chỉ dành cho RTK.
+> Nguồn sự thật: `open-sse/mcp-server/server.ts` đếm các tên công cụ riêng biệt bằng `countUniqueMcpTools()`. Nó kết hợp các định nghĩa chuẩn trong `schemas/tools.ts` với bộ nhớ, kỹ năng, kỹ năng tác nhân, kỹ năng GitHub, nhóm, trò chơi, plugin, Notion, Obsidian, kho ngữ liệu cục bộ, mô-đun nén và Rosebud. Một công cụ được xác định trong nhiều mô-đun được tính một lần. Đối với số hiện tại, hãy chạy `npm run facts -- --key=code.mcpTools` từ kiểm tra nguồn.
 
 ## Cài đặt
 
@@ -50,6 +50,8 @@ Máy chủ MCP hiển thị ba phương thức vận chuyển, tất cả đều
 Vận chuyển HTTP đang hoạt động (`sse` hoặc `streamable-http`) được chọn theo cài đặt `mcpTransport`. Việc chuyển đổi các phương tiện giao thông sẽ đóng các phiên hiện có trên phương tiện giao thông khác.
 
 ### Truy cập từ xa (bỏ qua phạm vi quản lý)
+
+[Công cụ trò chơi và tài sản Rosebud](../providers/ROSEBUD.md) yêu cầu thông tin xác thực quản lý và người gọi địa phương hoặc LAN. hạn chế kết nối khóa API cũng được áp dụng.
 
 `/api/mcp/*` nằm trong cấp LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Bộ bảo vệ tuyến nhận ra vòng lặp ngược và các mạng LAN riêng tư đáng tin cậy. Các máy khách khác có thể tiếp cận các phương tiện vận chuyển khi tính năng bỏ qua `/api/mcp/` đã định cấu hình được bật và chúng hiển thị `Authorization: Bearer <api-key>` với `mcp:connect`, `manage` hoặc `admin`. Phiên bảng điều khiển được xác thực cũng có thể đáp ứng việc bỏ qua này.
 
@@ -238,9 +240,7 @@ Xem [AGENT-SKILLS.md](./AGENT-SKILLS.md) để biết toàn bộ danh mục và 
 
 ## Các Framework Liên quan (v3.8.0)
 
-Danh mục công cụ MCP ở trên (110 công cụ duy nhất, được tính bởi `countUniqueMcpTools()`) được chủ ý
-giới hạn trong các hoạt động định tuyến/bộ nhớ đệm/nén/bộ nhớ/kỹ năng/proxy/nguồn ngữ cảnh khi chạy. Hai
-framework liền kề được cung cấp cùng máy chủ MCP trong v3.8.0 và được ghi lại riêng:
+Khoảng không quảng cáo công cụ MCP ở trên (được tính bằng `countUniqueMcpTools()`) được cố ý đặt trong phạm vi hoạt động routing/cache/compression/memory/skills/proxy/context-source thời gian chạy. Hai khung liền kề được vận chuyển cùng với máy chủ MCP trong v3.8.0 và được ghi lại riêng biệt:
 
 ### Cloud Agents
 
@@ -434,7 +434,7 @@ Các registry công cụ, prompt và tài nguyên MCP có thể nén phần mô 
 
 Việc nén mô tả giúp thu nhỏ siêu dữ liệu của từng công cụ; **giảm số lượng công cụ** tiến thêm một bước bằng cách giảm _số lượng_ công cụ được công bố. Việc quảng bá ít công cụ hơn trong manifest `tools/list` làm giảm chi phí token trên mỗi yêu cầu mà mô hình của máy khách phải trả cho danh mục công cụ (nén "lớp 5"). Phần triển khai là một bộ lọc thuần túy, không trạng thái trong `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), được tích hợp vào vòng lặp đăng ký trong `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Tùy chọn bật, mặc định tắt.** Bộ lọc chỉ chạy khi có ít nhất một trong hai biến môi trường được thiết lập; khi không có biến nào được thiết lập, toàn bộ 110 công cụ được công bố mà không thay đổi.
+**Tùy chọn bật, mặc định tắt.** Bộ lọc chỉ chạy khi có ít nhất một trong hai biến môi trường được thiết lập; khi không có biến nào được thiết lập, toàn bộ 129 công cụ được công bố mà không thay đổi.
 
 | Biến             | Chế độ                                                                                                                        |
 | :--------------- | :---------------------------------------------------------------------------------------------------------------------------- |

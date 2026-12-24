@@ -1,1 +1,0 @@
-- **fix(mcp):** A combo that is switched off now shows as disabled in `omniroute_list_combos`, `omniroute combo list` and the terminal UI, and `omniroute_simulate_route`, `omniroute_best_combo_for_task`, `omniroute_pick_fastest_model` and `omniroute simulate` no longer pick it on their own ([#23815](https://github.com/cheaper-inference/OmniRoute/pull/23815))

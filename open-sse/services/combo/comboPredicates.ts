@@ -52,6 +52,11 @@ import {
 } from "./comboErrorAggregation.ts";
 import type { ResponseQualityResult } from "./validateQuality.ts";
 import { isModelScoped400 } from "../modelAccessDenied.ts";
+import {
+  isChatGPTSubscriptionSharingQuota,
+  isChatGPTSubscriptionSharingQuotaCode,
+  isChatGPTSubscriptionSharingQuotaFailure,
+} from "../accountFallback/chatgptSubscriptionQuota.ts";
 
 export { isModelScoped400 };
 
@@ -466,6 +471,10 @@ export function classifyQualityFailure(quality: ResponseQualityResult): {
   return { status: upstream.status, kind, requestScoped: upstream.requestScoped };
 }
 
+function isAccountScopedAuthErrorCode(code: string): boolean {
+  return CREDENTIAL_AUTH_ERROR_CODES.has(code) || isChatGPTSubscriptionSharingQuotaCode(code);
+}
+
 export function isRequestScopedUpstreamFailure(error?: {
   code?: string | null;
   type?: string | null;
@@ -500,7 +509,9 @@ export function isRequestScopedUpstreamFailure(error?: {
   // connection-scoped auth failures: the current account must be excluded so
   // sibling-account fallback can continue. Letting the generic type win here
   // stops rotation after the first such account and leaks its 401 to the client.
-  if (CREDENTIAL_AUTH_ERROR_CODES.has(code)) return false;
+  // #23854: a ChatGPT quota-cap code is likewise account scoped even when OpenAI
+  // wraps it in the generic `invalid_request_error` type.
+  if (isAccountScopedAuthErrorCode(code)) return false;
 
   return type === "invalid_request_error";
 }
@@ -587,6 +598,9 @@ export function isComboRequestScopedFailure(
   errorText: string,
   error?: { code?: string | null; type?: string | null }
 ): boolean {
+  if (isChatGPTSubscriptionSharingQuotaFailure(response.status, errorText, error)) {
+    return false;
+  }
   return (
     response.status === 413 ||
     isLocalModelPolicyResponse(response) ||
@@ -735,7 +749,12 @@ export function shouldSkipConnDisable(
       ) &&
       // The codex ChatGPT-account refusal often arrives typed `invalid_request_error`; it is
       // still ACCOUNT-scoped, so it must not skip the rotation the text check above allows.
-      !isCodexChatgptUnsupportedModelText(errorText, provider)) ||
+      !isCodexChatgptUnsupportedModelText(errorText, provider) &&
+      // #23854: ChatGPT's Subscription Sharing usage limit is a connection quota window.
+      !isChatGPTSubscriptionSharingQuota(provider, result.status, errorText, {
+        code: result.errorCode,
+        type: result.errorType,
+      })) ||
     isSelfInflictedUpstreamTimeout(result.status, result.errorType, provider) ||
     // #14948: a ChatGPT Web browser-bridge failure is local, not an account failure.
     isChatGptWebBridgeFailure(provider, result.error) ||

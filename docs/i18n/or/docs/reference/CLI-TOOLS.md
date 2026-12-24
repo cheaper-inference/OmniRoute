@@ -41,28 +41,28 @@ ACP ଏଜେଣ୍ଟ୍ଗୁଡ଼ିକ (ବିପରୀତ ଆରମ୍ଭ 
 
 ---
 
-## `setup-*` ସହିତ ଅଟୋ-ବିନ୍ୟାସ କରନ୍ତୁ \|
+## `setup-*` ସହିତ ଅଟୋ-ବିନ୍ୟାସ କରନ୍ତୁ।
 
-ପ୍ରତ୍ୟେକ ଉପକରଣର ବିନ୍ୟାସକୁ ହାତରେ ଲେଖିବାକୁ ପଡ଼ିବ ନାହିଁ \| OmniRoute ସମର୍ଥିତ CLI ପ୍ରତି `setup-*` ନିର୍ଦ୍ଦେଶ ପଠାଇଥାଏ ଯାହା ପ read େ \|** ଜୀବନ୍ତ** ଚାଲୁଥିବା OmniRoute (ସ୍ଥାନୀୟ କିମ୍ବା ସୁଦୂର) ରୁ ମଡେଲ୍ କାଟାଲଗ୍ ଏବଂ ଆପଣଙ୍କ ଯନ୍ତ୍ରରେ ଉପକରଣର ନିଜସ୍ୱ ବିନ୍ୟାସ ଲେଖେ:
+ପ୍ରତ୍ୟେକ ଉପକରଣର ବିନ୍ୟାସକୁ ହାତରେ ଲେଖିବାକୁ ପଡ଼ିବ ନାହିଁ। OmniRoute ସମର୍ଥିତ CLI ପ୍ରତି `setup-*` ନିର୍ଦ୍ଦେଶ ପଠାଇଥାଏ ଯାହା ପ read େ।** ଜୀବନ୍ତ** ଚାଲୁଥିବା OmniRoute (ସ୍ଥାନୀୟ କିମ୍ବା ସୁଦୂର) ରୁ ମଡେଲ୍ କାଟାଲଗ୍ ଏବଂ ଆପଣଙ୍କ ଯନ୍ତ୍ରରେ ଉପକରଣର ନିଜସ୍ୱ ବିନ୍ୟାସ ଲେଖେ:
 
 ```bash
 omniroute setup-codex        omniroute setup-claude       omniroute setup-opencode
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-ପ୍ରତ୍ୟେକ `--remote <url> --api-key <key>` (ଏକ ସୁଦୂର OmniRoute ବିରୁଦ୍ଧରେ ଏକ ସ୍ଥାନୀୟ ଉପକରଣ ବିନ୍ୟାସ କରନ୍ତୁ), `--dry-run` (ବିନା ଲେଖାରେ ପୂର୍ବାବଲୋକନ), ଏବଂ `--port` ଗ୍ରହଣ କରନ୍ତି \| ମଡେଲ ଅଟୋ-ଆବିଷ୍କାର ବିନା ଉପକରଣଗୁଡ଼ିକ (Cline, କିଲୋ, ରୁଓ, ଗୋସ୍, ଏଡର୍, Qwen, 5dive, WhyCodes) `--model <id>` ନେଇଥାଏ (ଏବଂ ଇଣ୍ଟରାକ୍ଟିଭ୍ ରନ୍ ପାଇଁ `--yes` ) \| `setup-5dive` ହେଉଛି ଏକ ରେସିପି ଯାହା `$HOME` ଅଧୀନରେ ଲେଖେ ନାହିଁ: ଏହା ଫ୍ଲାଇଟ୍ ହୋଷ୍ଟରେ ଏକ ମୂଳ-ମାଲିକାନା auth ପ୍ରୋଫାଇଲ୍ ଲେଖି ଏକ 5dive ଏଜେଣ୍ଟ ଜାହାଜକୁ ବିନ୍ୟାସ କରେ, ତେଣୁ ଏହା `sudo` ମାଧ୍ୟମରେ ପୁନ - ନିର୍ବାହ କରେ ଏବଂ ଏହାର କ remote ଣସି ସୁଦୂର ମୋଡ୍ ନାହିଁ \| ସଠିକ୍ env ଇଞ୍ଜେକ୍ସନ ସହିତ ଏକ CLI ଲଞ୍ଚ କରିବାକୁ ଏବଂ ଆଦ written ଲିଖିତ କ config ଣସି ବିନ୍ୟାସ, ଜେନେରିକ୍ `omniroute run <target>` ଲଞ୍ଚର୍ ବ୍ୟବହାର କରନ୍ତୁ (କ୍ଲାଉଡ୍, କୋଡେକ୍ସ, ସାହାଯ୍ୟକାରୀ, ଗୋସ୍, ଓପନ୍ କୋଡ୍, କ୍ୱେନ, ମିଥୁନ, ୱାଇକୋଡ୍ - ଟାର୍ଗେଟ୍ ଏବଂ ଛଦ୍ମନାମ `bin/cli/cli-manifest.mjs` ରୁ ଆସିଥାଏ); ଟୁଲ୍ ଟୁଲ୍ ଲଞ୍ଚର୍ `omniroute launch` (Claude କୋଡ୍) ଏବଂ `omniroute launch-codex` (Codex) ଉପଲବ୍ଧ ଅଛି \| Gemini CLI କେବଳ ଉନ୍ମୋଚନ: ଏହା ଏକ `omniroute run` ଲକ୍ଷ୍ୟ କିନ୍ତୁ ଏହାର `setup-*`/`configure` ରେସିପି ନାହିଁ \|
+ପ୍ରତ୍ୟେକ `--remote <url> --api-key <key>` (ଏକ ସୁଦୂର OmniRoute ବିରୁଦ୍ଧରେ ଏକ ସ୍ଥାନୀୟ ଉପକରଣ ବିନ୍ୟାସ କରନ୍ତୁ), `--dry-run` (ବିନା ଲେଖାରେ ପୂର୍ବାବଲୋକନ), ଏବଂ `--port` ଗ୍ରହଣ କରନ୍ତି। ମଡେଲ ଅଟୋ-ଆବିଷ୍କାର ବିନା ଉପକରଣଗୁଡ଼ିକ (Cline, କିଲୋ, ରୁଓ, ଗୋସ୍, ଏଡର୍, Qwen, 5dive, WhyCodes) `--model <id>` ନେଇଥାଏ (ଏବଂ ଇଣ୍ଟରାକ୍ଟିଭ୍ ରନ୍ ପାଇଁ `--yes` )। `setup-5dive` ହେଉଛି ଏକ ରେସିପି ଯାହା `$HOME` ଅଧୀନରେ ଲେଖେ ନାହିଁ: ଏହା ଫ୍ଲାଇଟ୍ ହୋଷ୍ଟରେ ଏକ ମୂଳ-ମାଲିକାନା auth ପ୍ରୋଫାଇଲ୍ ଲେଖି ଏକ 5dive ଏଜେଣ୍ଟ ଜାହାଜକୁ ବିନ୍ୟାସ କରେ, ତେଣୁ ଏହା `sudo` ମାଧ୍ୟମରେ ପୁନ - ନିର୍ବାହ କରେ ଏବଂ ଏହାର କ remote ଣସି ସୁଦୂର ମୋଡ୍ ନାହିଁ। ସଠିକ୍ env ଇଞ୍ଜେକ୍ସନ ସହିତ ଏକ CLI ଲଞ୍ଚ କରିବାକୁ ଏବଂ ଆଦ written କ config ଣସି ବିନ୍ୟାସ ଲେଖା ନାହିଁ, ଜେନେରିକ୍ `omniroute run <target>` ଲଞ୍ଚର୍ ବ୍ୟବହାର କରନ୍ତୁ (କ୍ଲାଉଡ୍, କୋଡେକ୍ସ, ସାହାଯ୍ୟକାରୀ, ଗୋସ୍, ଓପନ୍ କୋଡ୍, କ୍ୱେନ, ମିଥୁନ, ୱାଇକୋଡ, ଓମ୍ପ — ଟାର୍ଗେଟ ଏବଂ ଛଦ୍ମନାମ `bin/cli/cli-manifest.mjs` ରୁ ଆସିଥାଏ); ଟୁଲ୍ ଟୁଲ୍ ଲଞ୍ଚର୍ `omniroute launch` (Claude କୋଡ୍) ଏବଂ `omniroute launch-codex` (Codex) ଉପଲବ୍ଧ ଅଛି। Gemini CLI କେବଳ ଉନ୍ମୋଚନ: ଏହା ଏକ `omniroute run` ଲକ୍ଷ୍ୟ କିନ୍ତୁ ଏହାର `setup-*`/`configure` ରେସିପି ନାହିଁ।
 
-> **ପୂର୍ଣ୍ଣ ସନ୍ଦର୍ଭ:** ମୂଖ୍ୟ ସାରଣୀ - ପ୍ରତ୍ୟେକ ନିର୍ଦ୍ଦେଶ ଯାହା ଲେଖେ, ପ୍ରତ୍ୟେକ ପତାକା, ସ୍ଥାନୀୟ ବନାମ ରିମୋଟ, ଏବଂ କେଉଁ ଉପକରଣଗୁଡ଼ିକ `/v1` ସଫିକ୍ସ ଚାହୁଁଛନ୍ତି - ଏଥିରେ ବାସ କରେ \|** [CLI ଏକୀକରଣ](../guides/CLI-INTEGRATIONS.md)** ।
+> **ପୂର୍ଣ୍ଣ ସନ୍ଦର୍ଭ:** ମାଷ୍ଟର ଟେବୁଲ୍ — ପ୍ରତ୍ୟେକ କମାଣ୍ଡ ଯାହା ଲେଖେ, ପ୍ରତ୍ୟେକ ପତାକା, ସ୍ଥାନୀୟ ବନାମ ରିମୋଟ, ଏବଂ କେଉଁ ଉପକରଣଗୁଡ଼ିକ `/v1` ସଫିକ୍ସ — ରେ ରହିବାକୁ ଚାହାଁନ୍ତି।** [CLI ଏକୀକରଣ](../guides/CLI-INTEGRATIONS.md)** ।
 
-### ଏକ ପାତ୍ରରେ ଏଗୁଡିକ ଚଲାଇବା \|
+### ଏକ ପାତ୍ରରେ ଏଗୁଡିକ ଚଲାଇବା।
 
-OmniRoute କଣ୍ଟେନର ଭିତରେ ଏକ `setup-*` କମାଣ୍ଡ କଣ୍ଟେନରର ନିଜ ଘରେ ଲେଖେ, ଯାହା କ host ଣସି ହୋଷ୍ଟ CLI ପ read େ ନାହିଁ ଏବଂ ଯାହା ପାତ୍ର ସହିତ ଅଦୃଶ୍ୟ ହୁଏ \| OmniRoute ତାହା ଚିହ୍ନଟ କରେ ଏବଂ ଲେଖିବା ପରିବର୍ତ୍ତେ ନିର୍ଦ୍ଦେଶ ସହିତ `2` ବାହାରିଥାଏ \| ଆଗକୁ ଦୁଇଟି ସମର୍ଥିତ ଉପାୟ - ହୋଷ୍ଟରେ CLI ଏବଂ `omniroute connect` ପାତ୍ରରେ ସଂସ୍ଥାପନ କରନ୍ତୁ, କିମ୍ବା ବିନ୍ୟାସ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକୁ ବାନ୍ଧ-ମାଉଣ୍ଟ କରନ୍ତୁ ଏବଂ `CLI_CONFIG_HOME` ସେଟ୍ କରନ୍ତୁ ( `host` ପ୍ରୋଫାଇଲ୍ ରଚନା କରନ୍ତୁ) \| ପ୍ରତ୍ୟେକ `setup-*` ନିର୍ଦ୍ଦେଶ, ପ୍ଲସ୍ `omniroute configure` ଏବଂ `omniroute config set`, କଣ୍ଟେନରର ନିଜସ୍ୱ CLIs ବିନ୍ୟାସ କରିବା ସମୟରେ `--allow-container-write` ଗ୍ରହଣ କରେ ଯାହା ତୁମେ ପ୍ରକୃତରେ ବୁ meant ାଉଥିଲ; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ସର୍ଭର ପାଇଁ ସମାନ କରିଥାଏ \| [Docker ଗାଇଡ୍ → ହୋଷ୍ଟ CLI ଉପକରଣଗୁଡ଼ିକୁ ବିନ୍ୟାସ କରୁଅଛି](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) ଦେଖନ୍ତୁ \|
+OmniRoute କଣ୍ଟେନର ଭିତରେ ଏକ `setup-*` କମାଣ୍ଡ କଣ୍ଟେନରର ନିଜ ଘରେ ଲେଖେ, ଯାହା କ host ଣସି ହୋଷ୍ଟ CLI ପ read େ ନାହିଁ ଏବଂ ଯାହା ପାତ୍ର ସହିତ ଅଦୃଶ୍ୟ ହୁଏ। OmniRoute ତାହା ଚିହ୍ନଟ କରେ ଏବଂ ଲେଖିବା ପରିବର୍ତ୍ତେ ନିର୍ଦ୍ଦେଶ ସହିତ `2` ବାହାରିଥାଏ। — କୁ ଦୁଇଟି ସମର୍ଥିତ ଉପାୟ ହୋଷ୍ଟ ଉପରେ CLI ଏବଂ `omniroute connect` ପାତ୍ରରେ ସଂସ୍ଥାପନ କରନ୍ତୁ, କିମ୍ବା ବିନ୍ୟାସ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକୁ ବାନ୍ଧନ୍ତୁ ଏବଂ `CLI_CONFIG_HOME` ସେଟ୍ କରନ୍ତୁ ( `host` ପ୍ରୋଫାଇଲ୍ ରଚନା କରନ୍ତୁ)। ପ୍ରତ୍ୟେକ `setup-*` ନିର୍ଦ୍ଦେଶ, ପ୍ଲସ୍ `omniroute configure` ଏବଂ `omniroute config set`, କଣ୍ଟେନରର ନିଜସ୍ୱ CLIs ବିନ୍ୟାସ କରିବା ସମୟରେ `--allow-container-write` ଗ୍ରହଣ କରେ ଯାହା ତୁମେ ପ୍ରକୃତରେ ବୁ meant ାଇଥିଲ; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ସର୍ଭର ପାଇଁ ସମାନ କରିଥାଏ। [Docker ଗାଇଡ୍ → ହୋଷ୍ଟ CLI ଉପକରଣଗୁଡ଼ିକୁ ବିନ୍ୟାସ କରନ୍ତୁ](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) ଦେଖନ୍ତୁ।
 
-ଡ୍ୟାସବୋର୍ଡର \|** ଶେଷ ପଏଣ୍ଟ ପ୍ରୟୋଗ କରନ୍ତୁ \|** (`POST /api/cli-tools/apply`) ସମାନ ରାକ୍ଷୀକୁ ବାଧ୍ୟତାମୂଳକ କରେ: ଏକ ପାତ୍ରରେ, ଏକ ଲେଖା ଯାହାର ଲକ୍ଷ୍ୟ ହୋଷ୍ଟ ଉତ୍ତରରୁ ବାନ୍ଧାଯାଇ ନାହିଁ \|**`422`** `containerEphemeralTarget: true` ସହିତ, ସୁରକ୍ଷିତ ତ୍ରୁଟି ପାଠ୍ୟ ଏବଂ - ଏକ ହୋଷ୍ଟ ରେସିପି ସହିତ ଉପକରଣଗୁଡ଼ିକ ପାଇଁ (କ୍ଲାଉଡ୍, କୋଡେକ୍ସ, ଓପନ୍ କୋଡ୍, କ୍ଲାଇନ୍, କିଲୋ, ଜାରି ରଖନ୍ତୁ) - ଏହା ବଦଳରେ ହୋଷ୍ଟରେ ଚାଲିବା ପାଇଁ ଏକ `hostSetupCommand` (ଯଥା `omniroute setup-opencode`); କିଛି ଲେଖା ନାହିଁ `dryRun: true` କଣ୍ଟେନର ମୋଡରେ କାମ ଜାରି ରଖେ ଏବଂ ଡିସ୍କକୁ ଛୁଇଁ ନଥିବା ରିଡାକ୍ଟ ପ୍ରିଭ୍ୟୁ + ଟାର୍ଗେଟ ପଥ ଫେରସ୍ତ କରେ \| ପୂର୍ବାବଲୋକନ ବିଷୟବସ୍ତୁ କପି କିମ୍ବା ଆମଦାନୀ କରିବାକୁ ଏକ ପରିଚୟ-ଭାରୀ ସଂରଚନା ନୁହେଁ \| ହୋଷ୍ଟରେ ମୂଳ tool/base URL/API key/model ଇନପୁଟ୍ ସହିତ ପ୍ରୟୋଗ କରନ୍ତୁ, କିମ୍ବା ସୂଚିତ ହୋଷ୍ଟ-ସାଇଡ୍ ସେଟଅପ୍ କମାଣ୍ଡ ବ୍ୟବହାର କରନ୍ତୁ \| ପୂର୍ବାବଲୋକନ ହେଡର୍ ଏବଂ ଅନୁରୋଧ ଚୁକ୍ତି ପାଇଁ [CLI ସଂରଚନା ସୁରକ୍ଷା](../security/CLI-CONFIGURATION.md) ଦେଖନ୍ତୁ \| ଏହି ଆଚରଣ ଉଦ୍ଦେଶ୍ୟମୂଳକ ଏବଂ `tests/unit/api/cli-tools/apply-container-guard.test.ts` ଦ୍ reg ାରା ରିଗ୍ରେସନ୍-ଗାର୍ଡ - ରାକ୍ଷୀ ଅପସାରଣ କରି 422 କୁ କେବେବି “ଠିକ୍” କରନ୍ତୁ ନାହିଁ \|
+ଡ୍ୟାସବୋର୍ଡର।** ଶେଷ ପଏଣ୍ଟ ପ୍ରୟୋଗ କରନ୍ତୁ।** (`POST /api/cli-tools/apply`) ସମାନ ରାକ୍ଷୀକୁ ବାଧ୍ୟତାମୂଳକ କରେ: ଏକ ପାତ୍ରରେ, ଏକ ଲେଖା ଯାହାର ଲକ୍ଷ୍ୟ ହୋଷ୍ଟ ଉତ୍ତରରୁ ବାନ୍ଧାଯାଇ ନାହିଁ।**`422`** `containerEphemeralTarget: true` ସହିତ, ଏକ ହୋଷ୍ଟ ରେସିପି ସହିତ ଉପକରଣଗୁଡ଼ିକ ପାଇଁ ସୁରକ୍ଷିତ ତ୍ରୁଟି ପାଠ୍ୟ ଏବଂ — (କ୍ଲାଉଡ୍, କୋଡେକ୍ସ, ଓପନ୍ କୋଡ୍, କ୍ଲାଇନ୍, କିଲୋ, ଜାରି) — a `hostSetupCommand` (ଯଥା `omniroute setup-opencode`) ହୋଷ୍ଟରେ ଚାଲିବା ପାଇଁ; କିଛି ଲେଖା ନାହିଁ `dryRun: true` କଣ୍ଟେନର ମୋଡରେ କାମ ଜାରି ରଖେ ଏବଂ ଡିସ୍କକୁ ଛୁଇଁ ନଥିବା ରିଡାକ୍ଟ ପ୍ରିଭ୍ୟୁ + ଟାର୍ଗେଟ୍ ପଥ ଫେରସ୍ତ କରେ। ପୂର୍ବାବଲୋକନ ବିଷୟବସ୍ତୁ କପି କିମ୍ବା ଆମଦାନୀ କରିବାକୁ ଏକ ପରିଚୟ-ଭାରୀ ସଂରଚନା ନୁହେଁ। ହୋଷ୍ଟରେ ମୂଳ tool/base URL/API key/model ଇନପୁଟ୍ ସହିତ ପ୍ରୟୋଗ କରନ୍ତୁ, କିମ୍ବା ସୂଚିତ ହୋଷ୍ଟ-ସାଇଡ୍ ସେଟଅପ୍ କମାଣ୍ଡ ବ୍ୟବହାର କରନ୍ତୁ। ପୂର୍ବାବଲୋକନ ହେଡର୍ ଏବଂ ଅନୁରୋଧ ଚୁକ୍ତି ପାଇଁ [CLI ବିନ୍ୟାସ ସୁରକ୍ଷା](../security/CLI-CONFIGURATION.md) ଦେଖନ୍ତୁ। ଏହି ଆଚରଣ ଉଦ୍ଦେଶ୍ୟମୂଳକ ଏବଂ `tests/unit/api/cli-tools/apply-container-guard.test.ts` — ଦ୍ re ାରା ରିଗ୍ରେସନ୍-ଗାର୍ଡ ରାକ୍ଷୀ ଅପସାରଣ କରି 422 କୁ “ଫିକ୍ସ” କରେ ନାହିଁ।
 
 ---
 
@@ -292,17 +292,17 @@ interface ToolBatchStatus {
 
 ## 9 ଶୀଘ୍ର ଆରମ୍ଭ
 
-### ପଦାଙ୍କ 1 — ଏକ OmniRoute API କି ପ୍ରାପ୍ତ କରନ୍ତୁ \|
+### ପଦାଙ୍କ 1 — ଏକ OmniRoute API କି ପ୍ରାପ୍ତ କରନ୍ତୁ।
 
-1. `/dashboard/api-manager` → ଖୋଲନ୍ତୁ \|** API କି ସୃଷ୍ଟି କରନ୍ତୁ \|**
-2. ଏହାକୁ ଏକ ନାମ ଦିଅ (ଯଥା `cli-tools`) ଏବଂ ସମସ୍ତ ଅନୁମତି ଚୟନ କରନ୍ତୁ \|
-3. — ଚାବିକୁ କପି କରନ୍ତୁ ଯାହା ଆପଣ ନିମ୍ନରେ ପ୍ରତ୍ୟେକ CLI ପାଇଁ ଆବଶ୍ୟକ କରିବେ \|
+1. `/dashboard/api-manager` → ଖୋଲନ୍ତୁ।** API କି ସୃଷ୍ଟି କରନ୍ତୁ।**
+2. ଏହାକୁ ଏକ ନାମ ଦିଅ (ଯଥା `cli-tools`) ଏବଂ ସମସ୍ତ ଅନୁମତି ଚୟନ କରନ୍ତୁ।
+3. — ଚାବିକୁ କପି କରନ୍ତୁ ଯାହା ଆପଣ ନିମ୍ନରେ ପ୍ରତ୍ୟେକ CLI ପାଇଁ ଆବଶ୍ୟକ କରିବେ।
 
 > ତୁମର ଚାବି ଦେଖାଯାଉଛି: `sk-xxxxxxxxxxxxxxxx-xxxxxxxxx`
 
 ---
 
-### ପଦାଙ୍କ 2 — CLI ଉପକରଣଗୁଡ଼ିକ ସଂସ୍ଥାପନ କରନ୍ତୁ \|
+### ପଦାଙ୍କ 2 — CLI ଉପକରଣଗୁଡ଼ିକ ସଂସ୍ଥାପନ କରନ୍ତୁ।
 
 ସମସ୍ତ npm- ଆଧାରିତ ଉପକରଣଗୁଡ଼ିକ Node.js 22.22.2 + କିମ୍ବା 24.x ଆବଶ୍ୟକ କରେ:
 
@@ -337,23 +337,26 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
 
 ---
 
-### ଷ୍ଟେପ୍ 3 — ଡ୍ୟାସବୋର୍ଡ ମାଧ୍ୟମରେ ବିନ୍ୟାସ କରନ୍ତୁ \|
+### ଷ୍ଟେପ୍ 3 — ଡ୍ୟାସବୋର୍ଡ ମାଧ୍ୟମରେ ବିନ୍ୟାସ କରନ୍ତୁ।
 
-1. `http://localhost:20128/dashboard/cli-code` କୁ ଯାଆନ୍ତୁ \|
-2. ଗ୍ରୀଡ୍ ରେ ଆପଣଙ୍କର ଉପକରଣ ଖୋଜ \|
-3. ଟୁଲ୍ ସବିଶେଷ ପୃଷ୍ଠା ଖୋଲିବାକୁ କାର୍ଡ କ୍ଲିକ୍ କରନ୍ତୁ \|
-4. ଆପଣଙ୍କର API କି ଏବଂ ଆଧାର URL ଚୟନ କରନ୍ତୁ \|
-5. କ୍ଲିକ୍ କରନ୍ତୁ \|** ବିନ୍ୟାସ ପ୍ରୟୋଗ କରନ୍ତୁ \|** କିମ୍ବା ମାନୁଆଲ୍ ବିନ୍ୟାସ ସ୍ନିପେଟ୍ କପି କରନ୍ତୁ \|
+1. `http://localhost:20128/dashboard/cli-code` କୁ ଯାଆନ୍ତୁ।
+2. ଗ୍ରୀଡ୍ ରେ ଆପଣଙ୍କର ଉପକରଣ ଖୋଜ।
+3. ଟୁଲ୍ ସବିଶେଷ ପୃଷ୍ଠା ଖୋଲିବାକୁ କାର୍ଡ କ୍ଲିକ୍ କରନ୍ତୁ।
+4. ଆପଣଙ୍କର API କି ଏବଂ ଆଧାର URL ଚୟନ କରନ୍ତୁ।
+5. କ୍ଲିକ୍ କରନ୍ତୁ।** ବିନ୍ୟାସ ପ୍ରୟୋଗ କରନ୍ତୁ।** କିମ୍ବା ମାନୁଆଲ୍ ବିନ୍ୟାସ ସ୍ନିପେଟ୍ କପି କରନ୍ତୁ।
 
 ---
 
-### ଷ୍ଟେପ୍ 4 — ଗ୍ଲୋବାଲ୍ ପରିବେଶ ଭେରିଏବଲ୍ ସେଟ୍ କରନ୍ତୁ \|
+### ଷ୍ଟେପ୍ 4 — ଗ୍ଲୋବାଲ୍ ପରିବେଶ ଭେରିଏବଲ୍ ସେଟ୍ କରନ୍ତୁ।
 
 ```bash
 # OmniRoute Universal Endpoint
@@ -366,11 +369,11 @@ export GOOGLE_GEMINI_BASE_URL="http://localhost:20128"
 export GEMINI_API_KEY="sk-your-omniroute-key"
 ```
 
-> ଗୋଟିଏ ପାଇଁ** ସୁଦୂର ସର୍ଭର \|** `localhost:20128` ସର୍ଭର IP କିମ୍ବା ଡୋମେନ୍ ସହିତ ବଦଳାନ୍ତୁ, ଯଥା `http://<your-server-ip>:20128`\|
+> ଗୋଟିଏ ପାଇଁ** ସୁଦୂର ସର୍ଭର।** `localhost:20128` ସର୍ଭର IP କିମ୍ବା ଡୋମେନ୍ ସହିତ ବଦଳାନ୍ତୁ, ଯଥା `http://<your-server-ip>:20128`।
 
 ---
 
-### ଷ୍ଟେପ୍ 4 — ପ୍ରତ୍ୟେକ ଉପକରଣକୁ ବିନ୍ୟାସ କରନ୍ତୁ \|
+### ଷ୍ଟେପ୍ 4 — ପ୍ରତ୍ୟେକ ଉପକରଣକୁ ବିନ୍ୟାସ କରନ୍ତୁ।
 
 #### Claude କୋଡ୍
 
@@ -386,7 +389,7 @@ mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
 EOF
 ```
 
-Claude କୋଡ୍ ପାଇଁ ୟୁନିଫାଏଡ୍ Anthropic ଗେଟୱେ ରୁଟ୍ ବ୍ୟବହାର କରନ୍ତୁ \| `/v1` ଏଠାରେ ଯୋଡନ୍ତୁ ନାହିଁ \|
+Claude କୋଡ୍ ପାଇଁ ୟୁନିଫାଏଡ୍ Anthropic ଗେଟୱେ ରୁଟ୍ ବ୍ୟବହାର କରନ୍ତୁ। `/v1` ଏଠାରେ ଯୋଡନ୍ତୁ ନାହିଁ।
 
 **ପରୀକ୍ଷା:** `claude "say hello"`
 
@@ -394,7 +397,7 @@ Claude କୋଡ୍ ପାଇଁ ୟୁନିଫାଏଡ୍ Anthropic ଗେଟ
 
 #### OpenAI Codex
 
-ଆଧୁନିକ Codex (v0.137 +) `~/.codex/config.toml` ଼ିଥାଏ କେବଳ — ପୁରୁଣା `config.yaml` ଉତ୍ତରାଧିକାରୀ npm CLI ର ଅଟେ ଏବଂ ଚୁପଚାପ୍ ଏହାକୁ ଅଣଦେଖା କରାଯାଏ \| API କି `OMNIROUTE_API_KEY` ପରିବେଶ ଭେରିଏବଲ୍ (`env_key`) ରେ ରହିଥାଏ, ଫାଇଲ୍ ଭିତରେ କେବେବି ନାହିଁ:
+ଆଧୁନିକ Codex (v0.137 +) `~/.codex/config.toml` ଼ିଥାଏ କେବଳ — ପୁରୁଣା `config.yaml` ଉତ୍ତରାଧିକାରୀ npm CLI ର ଅଟେ ଏବଂ ଚୁପଚାପ୍ ଏହାକୁ ଅଣଦେଖା କରାଯାଏ। API କି `OMNIROUTE_API_KEY` ପରିବେଶ ଭେରିଏବଲ୍ (`env_key`) ରେ ରହିଥାଏ, ଫାଇଲ୍ ଭିତରେ କେବେବି ନାହିଁ:
 
 ```bash
 mkdir -p ~/.codex && cat > ~/.codex/config.toml << EOF
@@ -409,7 +412,7 @@ EOF
 export OMNIROUTE_API_KEY="sk-your-omniroute-key"
 ```
 
-ପୂର୍ଣ୍ଣ ସନ୍ଦର୍ଭ (ପ୍ରୋଫାଇଲ୍, `wire_api`, ପ୍ରସଙ୍ଗ ୱିଣ୍ଡୋ): [CODEX-CLI-CONFIGURATION.md](../guides/CODEX-CLI-CONFIGURATION.md) \|
+ପୂର୍ଣ୍ଣ ସନ୍ଦର୍ଭ (ପ୍ରୋଫାଇଲ୍, `wire_api`, ପ୍ରସଙ୍ଗ ୱିଣ୍ଡୋ): [CODEX-CLI-CONFIGURATION.md](../guides/CODEX-CLI-CONFIGURATION.md)।
 
 **ପରୀକ୍ଷା:** `codex "what is 2+2?"`
 
@@ -442,15 +445,73 @@ EOF
 
 **ପରୀକ୍ଷା:** `opencode`
 
-> ଚିନ୍ତାଧାରା ପ୍ରକାର ପଠାଇବାକୁ `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` ବ୍ୟବହାର କରନ୍ତୁ \|
+> ଚିନ୍ତାଧାରା ପ୍ରକାର ପଠାଇବାକୁ `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` ବ୍ୟବହାର କରନ୍ତୁ।
 
 ---
 
-#### ପି କୋଡିଂ ଏଜେଣ୍ଟ \|
+#### ଓ My ମୋ ପି (omp)
 
-`npm install -g --ignore-scripts @earendil-works/pi-coding-agent` ସହିତ ଅଫିସିଆଲ୍ ପି କୋଡିଂ ଏଜେଣ୍ଟ ପ୍ୟାକେଜ୍ ସଂସ୍ଥାପନ କରନ୍ତୁ \| Pi `~/.pi/agent/models.json` ରୁ କଷ୍ଟମ୍ ପ୍ରଦାନକାରୀଙ୍କୁ ପ read େ; ପୁରା ଏଜେଣ୍ଟ ଡିରେକ୍ଟୋରୀକୁ ଘୁଞ୍ଚାଇବା ପାଇଁ `PI_CODING_AGENT_DIR` ସେଟ୍ କରନ୍ତୁ \| ଡ୍ୟାସବୋର୍ଡ ସେହି ଓଭରବାଇଡ୍ ଅନୁସରଣ କରେ \| Pi କଷ୍ଟମ୍ ଏଣ୍ଡପଏଣ୍ଟରୁ ମଡେଲ ଆବିଷ୍କାର କରେ ନାହିଁ, ତେଣୁ OmniRoute ମନୋନୀତ ମଡେଲକୁ `models[]` ରେ Pi ର `openai-completions` API ଏବଂ OmniRoute OpenAI- ସୁସଙ୍ଗତ `/v1` ଶେଷ ପଏଣ୍ଟ ବ୍ୟବହାର କରି ଲେଖେ \|
+[ଓ My ମାଇ ପି](https://github.com/can1357/oh-my-pi) ହେଉଛି ଏକ ଟର୍ମିନାଲ୍ କୋଡିଂ ଏଜେଣ୍ଟ ଯାହା `~/.omp/agent/models.yml` ରୁ କଷ୍ଟମ୍ OpenAI- ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ପ read େ। ସ୍ୱୟଂଚାଳିତ ରେସିପି ହେଉଛି `omniroute setup-omp` ( `omniroute configure omp` ପରି ମଧ୍ୟ ଉପଲବ୍ଧ, ଯାହା ପ୍ରଥମେ ପ୍ରତି ରୋଲ୍ ମଡେଲ୍ ପିକର୍ ଯୋଗ କରେ)। ଏହା `~/.omp/agent/` ଅଧୀନରେ ଦୁଇଟି ଫାଇଲ୍ ଲେଖେ:
 
-ଇନ୍**CLI ଉପକରଣଗୁଡ଼ିକ → Pi \|** , ଏକ ଶେଷ ପଏଣ୍ଟ, API କି, ଏବଂ ମଡେଲ ବାଛନ୍ତୁ, ପ୍ରଦାନକାରୀ ପୂର୍ବାବଲୋକନକୁ ସମୀକ୍ଷା କରନ୍ତୁ, ତାପରେ ପ୍ରୟୋଗ କରନ୍ତୁ \| ପୂର୍ବାବଲୋକନ ହେଉଛି ଏକ ପ୍ରଦାନକାରୀ ଖଣ୍ଡ: Pi କୁ ମାନୁଆଲୀ ବିନ୍ୟାସ କରିବା ସମୟରେ `providers.omniroute` ଆପଣଙ୍କର ବିଦ୍ୟମାନ `models.json` ରେ ମିଶ୍ରଣ କରନ୍ତୁ ତେଣୁ ଅନ୍ୟ ପ୍ରଦାନକାରୀ ଏବଂ ସେଟିଂସମୂହ ଅକ୍ଷୁର୍ଣ୍ଣ ରହିବେ \|
+- `models.yml` ସହିତ `providers.omniroute` —, `baseUrl` ସହିତ `api: openai-completions`, `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (ପରିବେଶ-ପରିବର୍ତ୍ତନଶୀଳ NAME — ଚାବି ମୂଲ୍ୟ କଦାପି ଡିସ୍କରେ ଅବତରଣ କରେ ନାହିଁ) ଏବଂ ଏକ ସଂରଚନା ଆବିଷ୍କାର ସଂରଚନା, ତେଣୁ କାଟାଲଗ୍ ମଡେଲଗୁଡ଼ିକ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ଦେଖାଯାଏ। ବିଦ୍ୟମାନ ପ୍ରଦାନକାରୀ ସଂରକ୍ଷିତ, ଏକ ଉତ୍ତରାଧିକାରୀ `models.json` `models.yml` କୁ ସ୍ଥାନାନ୍ତରିତ ହୋଇଛି (କଦାପି କ୍ଲବ୍ ହୋଇନଥାଏ), ଏବଂ ଏକ ଅବିସ୍ମରଣୀୟ `models.yml` ଓଭର୍ ରାଇଟ୍ ପରିବର୍ତ୍ତେ ମନା କରାଯାଇଥାଏ।
+- `config.yml` — ଇଚ୍ଛାଧୀନ `modelRoles` ମିଶ୍ରଣ। ଆପଣ ଚୟନ କରିଥିବା ଭୂମିକା କେବଳ ଲେଖାଯାଇଛି; ମନୋନୀତ ଭୂମିକା ଏବଂ ସମ୍ପର୍କିତ ସେଟିଂସମୂହ କିଗୁଡ଼ିକ ଅସ୍ପୃଶ୍ୟ ରହିଥାଏ।
+
+**ସଂସ୍ଥାପନ କରନ୍ତୁ।** (ଗୋଟିଏ ବାଛ; [oh-my-pi](https://github.com/can1357/oh-my-pi) ରୁ ସରକାରୀ ପଦ୍ଧତି):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+ଦଶଟି ଭୂମିକା ଏବଂ ପ୍ରତ୍ୟେକକୁ କିପରି ପିନ୍ କରାଯାଏ (ମୂଲ୍ୟଗୁଡ଼ିକ ଏକ ଇଚ୍ଛାଧୀନ `:thinking` ସଫିକ୍ସ ସହିତ `omniroute/<id>` ; `@alias` ରେଫରେନ୍ସଗୁଡିକ YAML ରେ ଗ୍ରହଣ ଏବଂ ଉଦ୍ଧୃତ):
+
+| ଭୂମିକା    | ଏହାକୁ ପିନ୍ କରନ୍ତୁ।                         |
+| --------- | ------------------------------------------ |
+| `default` | `--model <id>` (କିମ୍ବା `--role default=…`) |
+| `smol`    | `--role smol=<id>`                         |
+| `slow`    | `--role slow=<id>`                         |
+| `vision`  | `--role vision=<id>`                       |
+| `plan`    | `--role plan=<id>`                         |
+| `memory`  | `--role memory=<id>`                       |
+| `commit`  | `--role commit=<id>`                       |
+| `tiny`    | `--role tiny=<id>`                         |
+| `task`    | `--role task=<id>`                         |
+| `advisor` | `--role advisor=<id>`                      |
+
+`--roles-all` ଗୋଟିଏ ପାସ୍ ର ପ୍ରତ୍ୟେକ ଭୂମିକା ପାଇଁ `--model` ଚୟନକୁ ନ୍ୟସ୍ତ କରେ। `--dry-run` ଲେଖା ବିନା ଉଭୟ ଫାଇଲକୁ ପୂର୍ବାବଲୋକନ କରେ; `models.yml` ର ଏକ ଟାଇମଷ୍ଟ୍ୟାମ୍ପଡ୍ ବ୍ୟାକଅପ୍ (ଏବଂ `config.yml` ଯେତେବେଳେ ଏଥିରେ ଭୂମିକା ମିଶ୍ରିତ ହୁଏ) ପ୍ରତ୍ୟେକ ଓଭର୍ ରାଇଟ୍ ପୂର୍ବରୁ ଲେଖାଯାଏ (`--no-backup` ଅପ୍ଟ ଆଉଟ୍)।
+
+**ଯାଞ୍ଚ କରନ୍ତୁ:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**ପରୀକ୍ଷା:** `omp -p "reply with the single word OK"` (କିମ୍ବା ଏକ ଥ୍ରୋୱେ ବିଚ୍ଛିନ୍ନ OMP ଘର ବିରୁଦ୍ଧରେ କ write ଣସି ଲେଖା ଲଞ୍ଚ ପାଇଁ `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` )।
+
+**ତ୍ରୁଟି ନିବାରଣ:**
+
+- **ନୀରବ ପତନ:** ଯଦି `models.yml` ଅବ alid ଧ, omp ଏହାର ବିଲ୍ଟ-ଇନ୍ ପ୍ରଦାନକାରୀଙ୍କୁ — ରନ୍ `omp models omniroute` ବିନା ତ୍ରୁଟିରେ ରଖେ। ଏକ ଖାଲି ତାଲିକାର ଅର୍ଥ ହେଉଛି OmniRoute ପ୍ରଦାନକାରୀ ଲୋଡ୍ ହୋଇନାହିଁ। ମରାମତି ପାଇଁ `omniroute setup-omp` ପୁନ run ଚଲାନ୍ତୁ।
+- `omniroute run omp` OMP `OPENAI_*` `ANTHROPIC_*`
+- **ଓମ୍ପ ଯାହା ଦେଖେ:** ଆବିଷ୍କାର ଦର୍ପଣ OmniRoute ର `/v1/models` ଗୋଟିଏ ପରେ ଗୋଟିଏ, ତେଣୁ `/model` ପିକର୍ — image/no-auth ଏବଂ କମ୍ବୋ ଛଦ୍ମନାମ ସହିତ ସର୍ଭର ଗଣନା କରୁଥିବା ପ୍ରତ୍ୟେକ ମଡେଲକୁ ତାଲିକାଭୁକ୍ତ କରେ। କମ୍ବୋସ୍ ଏବଂ ପ୍ରଦାନକାରୀ ଯାହାର କାଟାଲଗ୍ `max_output_tokens` କୁ ଛାଡିଦିଏ (ଉଦାହରଣ ସ୍ୱରୂପ `grok-cli`) ମ୍ୟାକ୍ସ-ଆଉଟ୍ ଏବଂ ଚିନ୍ତା ସ୍ତର ପାଇଁ omp ର ଡିଫଲ୍ଟ ଦେଖାଏ। `omp models find <pattern>` ଏବଂ ପିନ୍ ଭୂମିକା ସହିତ ତାଲିକାକୁ ସଂକୀର୍ଣ୍ଣ କରନ୍ତୁ; ଯଦି ଆପଣ ହାତରେ ଗୋଟିଏ ଯୋଗ କରନ୍ତି ତେବେ ପ୍ରତି ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ ଏକ କ୍ୟୁରେଟେଡ୍ `models:` ଓଭରଡାଇଡ୍ ତଥାପି ସମ୍ମାନିତ।
+
+---
+
+#### ପି କୋଡିଂ ଏଜେଣ୍ଟ।
+
+`npm install -g --ignore-scripts @earendil-works/pi-coding-agent` ସହିତ ଅଫିସିଆଲ୍ ପି କୋଡିଂ ଏଜେଣ୍ଟ ପ୍ୟାକେଜ୍ ସଂସ୍ଥାପନ କରନ୍ତୁ। Pi `~/.pi/agent/models.json` ରୁ କଷ୍ଟମ୍ ପ୍ରଦାନକାରୀଙ୍କୁ ପ read େ; ପୁରା ଏଜେଣ୍ଟ ଡିରେକ୍ଟୋରୀକୁ ଘୁଞ୍ଚାଇବା ପାଇଁ `PI_CODING_AGENT_DIR` ସେଟ୍ କରନ୍ତୁ। ଡ୍ୟାସବୋର୍ଡ ସେହି ଓଭରବାଇଡ୍ ଅନୁସରଣ କରେ। Pi କଷ୍ଟମ୍ ଏଣ୍ଡପଏଣ୍ଟରୁ ମଡେଲ ଆବିଷ୍କାର କରେ ନାହିଁ, ତେଣୁ OmniRoute Pi ର `openai-completions` API ଏବଂ OmniRoute OpenAI- ସୁସଙ୍ଗତ `/v1` ଏଣ୍ଡପଏଣ୍ଟ ବ୍ୟବହାର କରି `models[]` ରେ ମନୋନୀତ ମଡେଲକୁ ଲେଖେ।
+
+ଇନ୍**CLI ଉପକରଣଗୁଡ଼ିକ → Pi।** , ଏକ ଶେଷ ପଏଣ୍ଟ, API କି, ଏବଂ ମଡେଲ ବାଛନ୍ତୁ, ପ୍ରଦାନକାରୀ ପୂର୍ବାବଲୋକନକୁ ସମୀକ୍ଷା କରନ୍ତୁ, ତାପରେ ପ୍ରୟୋଗ କରନ୍ତୁ। ପୂର୍ବାବଲୋକନ ହେଉଛି ଏକ ପ୍ରଦାନକାରୀ ଖଣ୍ଡ: Pi କୁ ମାନୁଆଲୀ ବିନ୍ୟାସ କରିବା ସମୟରେ `providers.omniroute` ଆପଣଙ୍କର ବିଦ୍ୟମାନ `models.json` ରେ ମିଶ୍ରଣ କରନ୍ତୁ ତେଣୁ ଅନ୍ୟ ପ୍ରଦାନକାରୀ ଏବଂ ସେଟିଂସମୂହ ଅକ୍ଷୁର୍ଣ୍ଣ ରହିବେ।
 
 ```json
 {
@@ -467,13 +528,13 @@ EOF
 }
 ```
 
-ଯେତେବେଳେ ଆପଣ `/model` ଖୋଲନ୍ତି, Pi `models.json` ପୁନ o ଲୋଡ୍ କରେ \| ପ୍ରଦାନକାରୀ id ଏବଂ ଆପଣ ଚୟନ କରିଥିବା ମଡେଲ id ସହିତ ବିନ୍ୟାସିତ ମାର୍ଗ ପରୀକ୍ଷା କରନ୍ତୁ:
+ଯେତେବେଳେ ଆପଣ `/model` ଖୋଲନ୍ତି, Pi `models.json` ପୁନ o ଲୋଡ୍ କରେ। ପ୍ରଦାନକାରୀ id ଏବଂ ମଡେଲ id ସହିତ ଆପଣ ବିନ୍ୟାସିତ ମାର୍ଗ ପରୀକ୍ଷା କରନ୍ତୁ:
 
 ```bash
 pi --provider omniroute --model auto/best-coding --print "Reply with a short greeting."
 ```
 
-ସନ୍ଦର୍ଭ: [ପି ମଡେଲ୍ ଏବଂ କଷ୍ଟମ୍ ପ୍ରଦାନକାରୀ](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md), [ପି ପରିବେଶ ଭେରିଏବଲ୍](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md), [ପି ଇନଷ୍ଟଲ୍ ନିର୍ଦ୍ଦେଶାବଳୀ](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md) \|
+ସନ୍ଦର୍ଭ: [ପି ମଡେଲ୍ ଏବଂ କଷ୍ଟମ୍ ପ୍ରଦାନକାରୀ](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md), [ପି ପରିବେଶ ଭେରିଏବଲ୍](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md), [ପି ଇନଷ୍ଟଲ୍ ନିର୍ଦ୍ଦେଶାବଳୀ](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md)।
 
 ---
 
@@ -493,7 +554,7 @@ EOF
 
 **VS କୋଡ୍ ମୋଡ୍:** Cline ବିସ୍ତୃତକରଣ ସେଟିଂସମୂହ → API ପ୍ରଦାନକାରୀ: `OpenAI Compatible` → ଆଧାର URL: `http://localhost:20128/v1`
 
-କିମ୍ବା OmniRoute ଡ୍ୟାସବୋର୍ଡ → ବ୍ୟବହାର କରନ୍ତୁ \|**CLI ଉପକରଣଗୁଡ଼ିକ → Cline → ବିନ୍ୟାସ ପ୍ରୟୋଗ କରନ୍ତୁ \|** ।
+କିମ୍ବା OmniRoute ଡ୍ୟାସବୋର୍ଡ → ବ୍ୟବହାର କରନ୍ତୁ।**CLI ଉପକରଣଗୁଡ଼ିକ → Cline → ବିନ୍ୟାସ ପ୍ରୟୋଗ କରନ୍ତୁ।** ।
 
 ---
 
@@ -514,7 +575,7 @@ kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 }
 ```
 
-କିମ୍ବା OmniRoute ଡ୍ୟାସବୋର୍ଡ → ବ୍ୟବହାର କରନ୍ତୁ \|**CLI ଉପକରଣଗୁଡ଼ିକ → KiloCode → ବିନ୍ୟାସ ପ୍ରୟୋଗ କରନ୍ତୁ \|** ।
+କିମ୍ବା OmniRoute ଡ୍ୟାସବୋର୍ଡ → ବ୍ୟବହାର କରନ୍ତୁ।**CLI ଉପକରଣଗୁଡ଼ିକ → KiloCode → ବିନ୍ୟାସ ପ୍ରୟୋଗ କରନ୍ତୁ।** ।
 
 ---
 
@@ -532,13 +593,13 @@ models:
     default: true
 ```
 
-ସମ୍ପାଦନା ପରେ VS କୋଡ୍ ପୁନ Rest ଆରମ୍ଭ କରନ୍ତୁ \|
+ସମ୍ପାଦନା ପରେ VS କୋଡ୍ ପୁନ Rest ଆରମ୍ଭ କରନ୍ତୁ।
 
 ---
 
 #### VS କୋଡ୍ ଇନସାଇଡର୍ସ (`chatLanguageModels.json`)
 
-ଯେତେବେଳେ VS କୋଡ୍ ଇନସାଇଡର୍ସ କଷ୍ଟମ୍ ଏଣ୍ଡପଏଣ୍ଟ ମଡେଲଗୁଡିକ ପାଇଁ ବିନ୍ୟାସିତ ହୋଇଛି ଏବଂ ଆପଣ OmniRoute କଷ୍ଟମ୍ ହେଡର୍ ଫିଲ୍ଡ ବିନା କାମ କରିବାକୁ ଚାହୁଁଛନ୍ତି \|
+ଯେତେବେଳେ VS କୋଡ୍ ଇନସାଇଡର୍ସ କଷ୍ଟମ୍ ଏଣ୍ଡପଏଣ୍ଟ ମଡେଲଗୁଡିକ ପାଇଁ ବିନ୍ୟାସିତ ହୋଇଛି ଏବଂ ଆପଣ OmniRoute କଷ୍ଟମ୍ ହେଡର୍ ଫିଲ୍ଡ ବିନା କାମ କରିବାକୁ ଚାହୁଁଛନ୍ତି।
 
 **ସୁପାରିଶ କରାଯାଇଥିବା ସ୍ଥାନ:**
 
@@ -569,11 +630,11 @@ models:
 
 **ଟିପ୍ପଣୀ:**
 
-- `sk-your-omniroute-key` OmniRoute ରେ ସୃଷ୍ଟି ହୋଇଥିବା API କି ସହିତ ବଦଳାନ୍ତୁ \|
-- `url` କ୍ଷେତ୍ର `/api/v1/vscode/{token}/chat/completions` କୁ ସୂଚାଇବା ଉଚିତ \|
-- `modelsUrl` କ୍ଷେତ୍ର `/api/v1/vscode/{token}/models` କୁ ସୂଚାଇବା ଉଚିତ \|
-- ଯେତେବେଳେ ଗ୍ରାହକ କଷ୍ଟମ୍ ହେଡର୍ଗୁଡ଼ିକୁ ସମର୍ଥନ କରନ୍ତି ସାଧାରଣ `/v1` + ଧାରଣକାରୀ ହେଡର୍ ପ୍ରବାହକୁ ପସନ୍ଦ କରନ୍ତୁ \|
-- URL- ଏମ୍ବେଡ୍ ଟୋକେନ୍ ଗୁଡିକ ଏକ ସୁସଙ୍ଗତତା ଫଲବ୍ୟାକ୍ ଏବଂ ଏଡିଟର୍ ଲଗ୍ କିମ୍ବା ପ୍ରକ୍ସି ଇତିହାସରେ ଦେଖାଯାଇପାରେ \|
+- `sk-your-omniroute-key` OmniRoute ରେ ସୃଷ୍ଟି ହୋଇଥିବା API କି ସହିତ ବଦଳାନ୍ତୁ।
+- `url` କ୍ଷେତ୍ର `/api/v1/vscode/{token}/chat/completions` କୁ ସୂଚାଇବା ଉଚିତ।
+- `modelsUrl` କ୍ଷେତ୍ର `/api/v1/vscode/{token}/models` କୁ ସୂଚାଇବା ଉଚିତ।
+- ଯେତେବେଳେ ଗ୍ରାହକ କଷ୍ଟମ୍ ହେଡର୍ଗୁଡ଼ିକୁ ସମର୍ଥନ କରନ୍ତି ସାଧାରଣ `/v1` + ବିୟର ହେଡର୍ ପ୍ରବାହକୁ ପସନ୍ଦ କରନ୍ତୁ।
+- URL- ଏମ୍ବେଡ୍ ଟୋକେନ୍ ଗୁଡିକ ଏକ ସୁସଙ୍ଗତତା ଫଲବ୍ୟାକ୍ ଏବଂ ଏଡିଟର୍ ଲଗ୍ କିମ୍ବା ପ୍ରକ୍ସି ଇତିହାସରେ ଦେଖାଯାଇପାରେ।
 
 ---
 
@@ -588,200 +649,182 @@ kiro-cli login
 kiro-cli status
 ```
 
-ପାଇଁ**Kiro IDE** ଡେସ୍କଟପ୍ ଆପ୍, `/dashboard/cli-tools → Kiro` ଅଧୀନରେ OmniRoute ଦ୍ୱାରା ପ୍ରକାଶିତ MITM ଶେଷ ପଏଣ୍ଟ ବ୍ୟବହାର କରନ୍ତୁ \|
+ପାଇଁ**Kiro IDE** ଡେସ୍କଟପ୍ ଆପ୍, `/dashboard/cli-tools → Kiro` ଅଧୀନରେ OmniRoute ଦ୍ୱାରା ପ୍ରକାଶିତ MITM ଶେଷ ପଏଣ୍ଟ ବ୍ୟବହାର କରନ୍ତୁ।
 
 ---
 
-## 10. ଆଭ୍ୟନ୍ତରୀଣ OmniRoute CLI
+## 10। ଆଭ୍ୟନ୍ତରୀଣ OmniRoute CLI
 
-`omniroute` ବାଇନାରୀ ସର୍ଭର ଜୀବନଚକ୍ର, ସେଟ୍ଅପ୍, ନିଦାନ ଏବଂ ପ୍ରଦାତା ପରିଚାଳନା ପାଇଁ କମାଣ୍ଡ୍ଗୁଡ଼ିକ ପ୍ରଦାନ କରେ। ପ୍ରବେଶ ବିନ୍ଦୁ: `bin/omniroute.mjs`।
+`omniroute` ବାଇନାରୀ ସର୍ଭର ଲାଇଫ୍ ସାଇକେଲ, ସେଟଅପ୍, ଡାଇଗ୍ନୋଷ୍ଟିକ୍ ଏବଂ ପ୍ରଦାନକାରୀ ପରିଚାଳନା ପାଇଁ ନିର୍ଦ୍ଦେଶ ପ୍ରଦାନ କରିଥାଏ। ପ୍ରବେଶ ବିନ୍ଦୁ: `bin/omniroute.mjs`
 
 ```bash
-omniroute                              # ସର୍ଭର ଆରମ୍ଭ କରନ୍ତୁ (ଡିଫଲ୍ଟ ପୋର୍ଟ 20128)
-omniroute setup                        # ଇଣ୍ଟରାକ୍ଟିଭ୍ ସେଟ୍ଅପ୍ ୱିଜାର୍ଡ
-omniroute doctor                       # କନଫିଗ୍, DB, ପୋର୍ଟ ଏବଂ ରନ୍ଟାଇମ୍ ଯାଞ୍ଚ କରନ୍ତୁ
-omniroute providers list               # କନଫିଗର୍ କରାଯାଇଥିବା ପ୍ରଦାତା ସଂଯୋଗଗୁଡ଼ିକ
-omniroute providers test-all           # ପ୍ରତ୍ୟେକ ସକ୍ରିୟ ସଂଯୋଗ ପରୀକ୍ଷା କରନ୍ତୁ
-omniroute reset-password               # ଆଡ୍ମିନ୍ ପାସ୍ୱାର୍ଡ ରିସେଟ୍ କରନ୍ତୁ
-omniroute logs                         # ଅନୁରୋଧ ଲଗ୍ଗୁଡ଼ିକ ଷ୍ଟ୍ରିମ୍ କରନ୍ତୁ
-omniroute health                       # ବିସ୍ତୃତ ସ୍ୱାସ୍ଥ୍ୟ ସ୍ଥିତି (ବ୍ରେକର୍, କ୍ୟାଶ୍, ମେମୋରି)
-omniroute --version                    # ସଂସ୍କରଣ ପ୍ରିଣ୍ଟ୍ କରନ୍ତୁ
-omniroute --help                       # ସମସ୍ତ କମାଣ୍ଡ୍ ଦେଖାନ୍ତୁ
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### ସେଟ୍ଅପ୍ ଏବଂ ପ୍ରାରମ୍ଭୀକରଣ
+### ସେଟଅପ୍ ଏବଂ ପ୍ରାରମ୍ଭିକରଣ।
 
 ```bash
-omniroute setup                        # ଇଣ୍ଟରାକ୍ଟିଭ୍ ସେଟ୍ଅପ୍ ୱିଜାର୍ଡ
-omniroute setup --non-interactive      # CI/ସ୍ୱୟଂଚାଳନ ମୋଡ୍ (env vars + flags ପଢ଼େ)
-omniroute setup --password '<value>'   # ଆଡ୍ମିନ୍ ପାସ୍ୱାର୍ଡ ସିଧାସଳଖ ସେଟ୍ କରନ୍ତୁ
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # ଏକାଥରେ ପ୍ରଦାତା ଯୋଡ଼ନ୍ତୁ ଏବଂ ପରୀକ୍ଷା କରନ୍ତୁ
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-ନନ୍-ଇଣ୍ଟରାକ୍ଟିଭ୍ ସେଟ୍ଅପ୍ ପାଇଁ ସ୍ୱୀକୃତ ପରିବେଶ ଭେରିଏବଲ୍ଗୁଡ଼ିକ:
+ଅଣ-ଇଣ୍ଟରାକ୍ଟିଭ୍ ସେଟଅପ୍ ପାଇଁ ଚିହ୍ନିତ ପରିବେଶ ଭେରିଏବଲ୍:
 
-| ଭେରିଏବଲ୍            | ଉଦ୍ଦେଶ୍ୟ                                                              |
-| ------------------- | --------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | ପ୍ରଦାତା API କୀ (Commander `.env()` ମାଧ୍ୟମରେ `--api-key` ସହିତ ବାନ୍ଧିତ) |
-| `DATA_DIR`          | OmniRoute ଡାଟା ଡିରେକ୍ଟୋରିକୁ ଓଭର୍ରାଇଡ୍ କରେ                             |
+| Var                 | ଉଦ୍ଦେଶ୍ୟ                                                             |
+| ------------------- | -------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | ପ୍ରଦାନକାରୀ API କି (କମାଣ୍ଡର `.env()` ମାଧ୍ୟମରେ `--api-key` ସହିତ ବନ୍ଧା) |
+| `DATA_DIR`          | OmniRoute ଡାଟା ଡିରେକ୍ଟୋରୀକୁ ନବଲିଖନ କରନ୍ତୁ।                           |
 
-ଅନ୍ୟ ସମସ୍ତ ନନ୍-ଇଣ୍ଟରାକ୍ଟିଭ୍ ଇନ୍ପୁଟ୍ ପରିବେଶ ଭେରିଏବଲ୍ ଭାବରେ ନୁହେଁ, ଫ୍ଲାଗ୍ ଭାବରେ ପାସ୍ କରାଯାଏ:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(ଉପରେ ଥିବା `omniroute setup` ବିକଳ୍ପଗୁଡ଼ିକ ଦେଖନ୍ତୁ)।
+ଅନ୍ୟ ସମସ୍ତ ଅଣ-ଇଣ୍ଟରାକ୍ଟିଭ୍ ଇନପୁଟ୍ ଗୁଡିକ ଫ୍ଲାଗ୍ ଭାବରେ ପାସ୍ ହୋଇଛି, ପରିବେଶ ଭେରିଏବଲ୍ ନୁହେଁ: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (ଉପରେ `omniroute setup` ବିକଳ୍ପ ଦେଖନ୍ତୁ)।
 
 ### ନିଦାନ
 
 ```bash
-omniroute doctor                       # କନଫିଗ୍, DB, ପୋର୍ଟ, ରନ୍ଟାଇମ୍, ମେମୋରି ଏବଂ ସଜୀବତା ଯାଞ୍ଚ କରନ୍ତୁ
-omniroute doctor --json                # ମେସିନ୍-ପଠନଯୋଗ୍ୟ JSON
-omniroute doctor --no-liveness         # HTTP ସ୍ୱାସ୍ଥ୍ୟ ଯାଞ୍ଚକୁ ଏଡ଼ାଇ ଯାଆନ୍ତୁ
-omniroute doctor --host 0.0.0.0        # ସଜୀବତା ହୋଷ୍ଟକୁ ଓଭର୍ରାଇଡ୍ କରନ୍ତୁ
-omniroute doctor --liveness-url <url>  # ସମ୍ପୂର୍ଣ୍ଣ ସ୍ୱାସ୍ଥ୍ୟ ଏଣ୍ଡପଏଣ୍ଟ୍ URL ଓଭର୍ରାଇଡ୍
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-doctor ଏହି ଯାଞ୍ଚଗୁଡ଼ିକ ଚଲାଏ: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory`, ଏବଂ `Server liveness`। କୌଣସି ଯାଞ୍ଚ `fail` ହେଲେ ଏହା ଏକ ଅଣ-ଶୂନ୍ୟ କୋଡ୍ ସହିତ ପ୍ରସ୍ଥାନ କରେ।
+ଡାକ୍ତର ଏହି ଯାଞ୍ଚଗୁଡିକ ଚଲାନ୍ତି: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory`, ଏବଂ `Server liveness`। ଯଦି କ check ଣସି ଚେକ୍ `fail` ଥାଏ ତେବେ ଏହା ଶୂନ୍ୟ ନୁହେଁ।
 
-### ପ୍ରଦାତା ପରିଚାଳନା
+### ପ୍ରଦାନକାରୀ ପରିଚାଳନା
 
 ```bash
-omniroute providers available                       # OmniRoute ପ୍ରଦାତା କ୍ୟାଟାଲଗ୍
-omniroute providers available --search openai       # id/name/alias/category ଅନୁଯାୟୀ କ୍ୟାଟାଲଗ୍ ଫିଲ୍ଟର୍ କରନ୍ତୁ
-omniroute providers available --category api-key    # ଶ୍ରେଣୀ ଅନୁଯାୟୀ ଫିଲ୍ଟର୍ କରନ୍ତୁ (api-key, oauth, free, ...)
-omniroute providers available --json                # ମେସିନ୍-ପଠନଯୋଗ୍ୟ JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # କନଫିଗର୍ କରାଯାଇଥିବା ପ୍ରଦାତା ସଂଯୋଗଗୁଡ଼ିକ
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # ଗୋଟିଏ କନଫିଗର୍ କରାଯାଇଥିବା ସଂଯୋଗ ପରୀକ୍ଷା କରନ୍ତୁ
-omniroute providers test-all                        # ପ୍ରତ୍ୟେକ ସକ୍ରିୟ ସଂଯୋଗ ପରୀକ୍ଷା କରନ୍ତୁ
-omniroute providers validate                        # କେବଳ-ଲୋକାଲ୍ ଗଠନାତ୍ମକ ବୈଧତା ଯାଞ୍ଚ
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # ବିଦ୍ୟମାନ OAuth ପ୍ରବାହ
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` API-ପ୍ରଥମ ଅଟେ ଏବଂ ସେଥିପାଇଁ
-ସକ୍ରିୟ ଲୋକାଲ୍ କିମ୍ବା ରିମୋଟ୍ କଣ୍ଟେକ୍ସ୍ଟ ବିପରୀତରେ କାମ କରେ। କ୍ରେଡେନ୍ସିଆଲ୍ ଇନ୍ପୁଟ୍ ପାଇଁ
-`--credential-stdin` କିମ୍ବା `--credential-env` ବ୍ୟବହାର କରିବା ଉଚିତ; `--dry-run --json` କେବଳ
-ଗୋପନୀୟ କରାଯାଇଥିବା ଉପସ୍ଥିତି/ଆକୃତି ରିପୋର୍ଟ କରେ। `providers available` OmniRoute କ୍ୟାଟାଲଗ୍ ପଢ଼େ;
-`providers list/test/test-all/validate` ସେମାନଙ୍କର ଲୋକାଲ୍ SQLite ଆଚରଣ ବଜାୟ ରଖେ ଏବଂ
-ସର୍ଭର ଚାଲୁଥିବା ଆବଶ୍ୟକ କରେ ନାହିଁ।
+`providers add/import/auth/edit/remove` ହେଉଛି API- ପ୍ରଥମ ଏବଂ ତେଣୁ ସକ୍ରିୟ ସ୍ଥାନୀୟ କିମ୍ବା ସୁଦୂର ପ୍ରସଙ୍ଗ ବିରୁଦ୍ଧରେ କାର୍ଯ୍ୟ କରେ। ପରିଚୟ ଇନପୁଟ୍ `--credential-stdin` କିମ୍ବା `--credential-env` ବ୍ୟବହାର କରିବା ଉଚିତ୍; `--dry-run --json` ରିପୋର୍ଟଗୁଡିକ କେବଳ ରେଡାକ୍ଟ ହୋଇଥିବା presence/shape. `providers available` OmniRoute କାଟାଲଗ୍ ପ read େ। `providers list/test/test-all/validate` ସେମାନଙ୍କର ସ୍ଥାନୀୟ SQLite ଆଚରଣକୁ ବଜାୟ ରଖେ ଏବଂ ସର୍ଭର ଚାଲିବା ଆବଶ୍ୟକ କରେ ନାହିଁ।
 
-ଏକ କଷ୍ଟମ୍ OpenAI-ସୁସଙ୍ଗତ କିମ୍ବା Anthropic-ସୁସଙ୍ଗତ ନୋଡ୍ ପାଇଁ, `omniroute nodes add` ଦ୍ୱାରା ଫେରସ୍ତ ହୋଇଥିବା
-ନୋଡ୍ ID ସହିତ କ୍ରେଡେନ୍ସିଆଲ୍ ଯୋଡ଼ନ୍ତୁ, ଏଥିପାଇଁ `omniroute keys add "$NODE_ID" --stdin` ବ୍ୟବହାର କରନ୍ତୁ।
-ଏଥିପାଇଁ ସକ୍ରିୟ କଣ୍ଟେକ୍ସ୍ଟରେ ଏକ ଚାଲୁଥିବା ସର୍ଭର ଏବଂ ପରିଚାଳନା ପ୍ରମାଣୀକରଣ ଆବଶ୍ୟକ।
-CLI `POST /api/providers` ବ୍ୟବହାର କରେ, ଯାହା ନୋଡ୍କୁ ବୈଧ କରେ ଏବଂ ଏହାର ଏଣ୍ଡପଏଣ୍ଟ୍
-ସେଟିଂସ୍କୁ ସଂଯୋଗରେ କପି କରେ। ନୋଡ୍ ଅନୁପସ୍ଥିତି, ଅନୁମୋଦନ ବିଫଳତା କିମ୍ବା ଅନୁପଲବ୍ଧ
-ସର୍ଭର କୌଣସି ଲୋକାଲ୍ ଫଲ୍ବ୍ୟାକ୍ କ୍ରେଡେନ୍ସିଆଲ୍ ସୃଷ୍ଟି ନକରି ଏକ ତ୍ରୁଟି ଫେରାଏ।
+ଏକ କଷ୍ଟମ୍ OpenAI- ସୁସଙ୍ଗତ କିମ୍ବା ଆନ୍ଥ୍ରୋପିକ୍-ସୁସଙ୍ଗତ ନୋଡ୍ ପାଇଁ, `omniroute keys add "$NODE_ID" --stdin` ବ୍ୟବହାର କରି `omniroute nodes add` ଦ୍ୱାରା ଫେରସ୍ତ ହୋଇଥିବା ID ପରିଚୟପତ୍ର ସଂଲଗ୍ନ କରନ୍ତୁ। ସକ୍ରିୟ ପ୍ରସଙ୍ଗ ପାଇଁ ଏହା ଏକ ଚାଲୁଥିବା ସର୍ଭର ଏବଂ ପରିଚାଳନା ପ୍ରାମାଣିକିକରଣ ଆବଶ୍ୟକ କରେ। CLI `POST /api/providers` ବ୍ୟବହାର କରେ, ଯାହା ନୋଡକୁ ବ valid ଧ କରିଥାଏ ଏବଂ ଏହାର ଶେଷ ପଏଣ୍ଟ ସେଟିଙ୍ଗକୁ ସଂଯୋଗରେ କପି କରିଥାଏ। ଏକ ନିଖୋଜ ନୋଡ୍, ପ୍ରାଧିକରଣ ବିଫଳତା, କିମ୍ବା ଅନୁପଲବ୍ଧ ସର୍ଭର ଏକ ସ୍ଥାନୀୟ ଫଲବ୍ୟାକ୍ ପରିଚୟ ସୃଷ୍ଟି ନକରି ଏକ ତ୍ରୁଟି ଫେରସ୍ତ କରେ।
 
-`nodes add --base-url` ନୋଡ୍ ଏଣ୍ଡପଏଣ୍ଟ୍ ସେଟ୍ କରେ; ଏହା `OMNIROUTE_BASE_URL` ମଧ୍ୟରେ ଥିବା ସର୍ଭର ଠିକଣାଠାରୁ
-ଭିନ୍ନ। OpenAPI ଫାଇଲ୍ଗୁଡ଼ିକ ପାଇଁ,
-`omniroute openapi dump --format json --out ./openapi.json` ବ୍ୟବହାର କରନ୍ତୁ; ଗ୍ଲୋବାଲ୍ `--output`
-ଏକ ଗନ୍ତବ୍ୟ ଫାଇଲ୍ନାମ ନୁହେଁ, CLI ପ୍ରଦର୍ଶନ ଫର୍ମାଟିଂ ଚୟନ କରେ।
+`nodes add --base-url` ନୋଡ୍ ଶେଷ ପଏଣ୍ଟ ସେଟ୍ କରେ; ଏହା `OMNIROUTE_BASE_URL` ରେ ସର୍ଭର ଠିକଣା ଠାରୁ ଭିନ୍ନ। OpenAPI ଫାଇଲଗୁଡ଼ିକ ପାଇଁ, `omniroute openapi dump --format json --out ./openapi.json` ବ୍ୟବହାର କରନ୍ତୁ; ଗ୍ଲୋବାଲ୍ `--output` CLI ପ୍ରଦର୍ଶନ ଫର୍ମାଟିଂ ଚୟନ କରେ, ଏକ ଗନ୍ତବ୍ୟସ୍ଥଳ ଫାଇଲନାମ ନୁହେଁ।
 
-### ପୁନରୁଦ୍ଧାର ଏବଂ ରିସେଟ୍
+### ପୁନରୁଦ୍ଧାର ଏବଂ ପୁନ et ସେଟ୍ କରନ୍ତୁ।
 
 ```bash
-omniroute reset-password                # ଆଡ୍ମିନ୍ ପାସ୍ୱାର୍ଡ ରିସେଟ୍ କରନ୍ତୁ (ଏହା ମଧ୍ୟ: omniroute-reset-password)
-omniroute reset-encrypted-columns       # ଏନ୍କ୍ରିପ୍ଟ୍ କରାଯାଇଥିବା କ୍ରେଡେନ୍ସିଆଲ୍ ରିସେଟ୍ ପାଇଁ ଚେତାବନୀ + ଡ୍ରାଏ-ରନ୍ ଦେଖାନ୍ତୁ
-omniroute reset-encrypted-columns --force  # SQLite ରେ ଏନ୍କ୍ରିପ୍ଟ୍ କରାଯାଇଥିବା କ୍ରେଡେନ୍ସିଆଲ୍ଗୁଡ଼ିକୁ ପ୍ରକୃତରେ null କରନ୍ତୁ
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### କ୍ରେଡେନ୍ସିଆଲ୍ ରପ୍ତାନି (⚠ ସତର୍କତାର ସହିତ ପରିଚାଳନା କରନ୍ତୁ)
+### ପରିଚୟ ରପ୍ତାନି (ଯତ୍ନ ସହିତ ⚠ ହ୍ୟାଣ୍ଡେଲ)
 
 ```bash
-omniroute auth export                                 # ଚେତାବନୀ + ନିଶ୍ଚିତକରଣ ଗେଟ୍ ଦେଖାନ୍ତୁ — କୌଣସି DB ଆକ୍ସେସ୍ ନାହିଁ
-omniroute auth export --force                          # ସମସ୍ତ ସଂଯୋଗର ଡିକ୍ରିପ୍ଟ୍ କରାଯାଇଥିବା କ୍ରେଡେନ୍ସିଆଲ୍ଗୁଡ଼ିକୁ JSON ଭାବେ stdout କୁ ରପ୍ତାନି କରନ୍ତୁ
-omniroute auth export --force --id <id>                 # କେବଳ ମେଳ ଖାଉଥିବା ସଂଯୋଗକୁ ରପ୍ତାନି କରନ୍ତୁ
-omniroute auth export --force --format env               # OMNIROUTE_<PROVIDER>_<FIELD>=<value> ଧାଡ଼ିଗୁଡ଼ିକ ନିର୍ଗତ କରନ୍ତୁ
-omniroute auth export --force --out creds.json           # ଏକ ଫାଇଲ୍କୁ ଲେଖନ୍ତୁ (0600 ଅନୁମତି ସହିତ ସୃଷ୍ଟି କରାଯାଇଛି)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` **କେବଳ-ଲୋକାଲ୍** ଅଟେ (ସିଧାସଳଖ SQLite ପଠନ, କୌଣସି HTTP ରୁଟ୍ ନାହିଁ) ଏବଂ ଉଦ୍ଦେଶ୍ୟମୂଳକ ଭାବେ
-**ପ୍ଲେନ୍ଟେକ୍ସଟ୍** `apiKey`/`accessToken`/`refreshToken`/`idToken` ମୂଲ୍ୟଗୁଡ଼ିକୁ ପ୍ରିଣ୍ଟ୍/ଲେଖେ — ଏହା ହିଁ ବୈଶିଷ୍ଟ୍ୟ, କୌଣସି
-ବଗ୍ ନୁହେଁ। `--force` ବିନା ଡାଟାବେସ୍ରୁ କିଛି ପଢ଼ାଯାଏ ନାହିଁ ଏବଂ କିଛି ଡିକ୍ରିପ୍ଟ୍ କରାଯାଏ ନାହିଁ। କୌଣସି ପ୍ଲେନ୍ଟେକ୍ସଟ୍ ନିର୍ଗତ ହେବା ପୂର୍ବରୁ ସର୍ବଦା stderr-ରେ
-ଏକ ସତର୍କତା ବ୍ୟାନର୍ ପ୍ରିଣ୍ଟ୍ ହୁଏ। `STORAGE_ENCRYPTION_KEY` ସେଟ୍ ହୋଇଥିବା ଆବଶ୍ୟକ।
-ଡିକ୍ରିପ୍ଟ୍ ହେବାରେ ବିଫଳ ହେଉଥିବା ଫିଲ୍ଡ୍କୁ (ପୁରୁଣା କୀ, ଦୂଷିତ ସାଇଫର୍ଟେକ୍ସଟ୍) ସମଗ୍ର ଏକ୍ସପୋର୍ଟ୍ ବାତିଲ୍ କରିବା କିମ୍ବା ଅନ୍ତର୍ନିହିତ ତ୍ରୁଟିକୁ ପ୍ରକାଶ କରିବା ପରିବର୍ତ୍ତେ
-`<field>DecryptFailed: true` ଭାବେ ରିପୋର୍ଟ୍ କରାଯାଏ।
+`auth export` ହେଉଛି।** ସ୍ଥାନୀୟ-କେବଳ।** (ସିଧାସଳଖ SQLite ପ read ଼ନ୍ତୁ, HTTP ମାର୍ଗ ନାହିଁ) ଏବଂ ଉଦ୍ଦେଶ୍ୟମୂଳକ ଭାବରେ prints/writes** ସରଳ ପାଠ** `apiKey`/`accessToken`/`refreshToken`/`idToken` ମୂଲ୍ୟ — ଯାହା ବ feature ଶିଷ୍ଟ୍ୟ ଅଟେ, ଏକ ତ୍ରୁଟି ନୁହେଁ। ଡାଟାବେସ୍ ରୁ କିଛି ପ read ାଯାଏ ନାହିଁ, ଏବଂ `--force` ବିନା କିଛି ଡିକ୍ରିପ୍ଟ୍ ହୁଏ ନାହିଁ। ଯେକ any ଣସି ସାଧା ପାଠ୍ୟ ନିର୍ଗତ ହେବା ପୂର୍ବରୁ ଏକ stderr ଚେତାବନୀ ବ୍ୟାନର ସର୍ବଦା ମୁଦ୍ରଣ କରିଥାଏ। `STORAGE_ENCRYPTION_KEY` ସେଟ୍ ହେବା ଆବଶ୍ୟକ କରେ। ଏକ କ୍ଷେତ୍ର ଯାହା ଡିକ୍ରିପ୍ଟ କରିବାରେ ବିଫଳ ହୁଏ (ଷ୍ଟଲ୍ କୀ, ଦୁର୍ନୀତିଗ୍ରସ୍ତ ସାଇଫର୍ ଟେକ୍ସଟ୍) ସମଗ୍ର ରପ୍ତାନି ବନ୍ଦ କରିବା କିମ୍ବା ଅନ୍ତର୍ନିହିତ ତ୍ରୁଟି ଲିକ୍ କରିବା ପରିବର୍ତ୍ତେ `<field>DecryptFailed: true` ଭାବରେ ରିପୋର୍ଟ କରାଯାଇଛି।
 
-### ଅନ୍ୟାନ୍ୟ ସବ୍କମାଣ୍ଡ୍
+### ଅନ୍ୟ ସବ୍ କମାଣ୍ଡସ୍।
 
-ଅନ୍ୟଥା ଉଲ୍ଲେଖ ନଥିଲେ, ଏଗୁଡ଼ିକ ଏକ ଚାଲୁଥିବା OmniRoute ସର୍ଭର୍ ଅଛି ବୋଲି ଧରିନିଏ:
+ଅନ୍ୟଥା ଉଲ୍ଲେଖ ନହେଲେ ଏମାନେ ଏକ ଚାଲୁଥିବା OmniRoute ସର୍ଭର ଅନୁମାନ କରନ୍ତି:
 
 ```bash
-omniroute status                       # ବିସ୍ତୃତ ରନ୍ଟାଇମ୍ ସ୍ଥିତି
-omniroute logs                         # ଅନୁରୋଧ ଲଗ୍ଗୁଡ଼ିକୁ ଷ୍ଟ୍ରିମ୍ କରନ୍ତୁ (--json, --search, --follow)
-omniroute config list                  # ବିନ୍ୟାସିତ CLI ଟୁଲ୍ଗୁଡ଼ିକୁ ପ୍ରଦର୍ଶନ କରନ୍ତୁ
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # ଉପଲବ୍ଧ ପ୍ରଦାତାମାନଙ୍କୁ ତାଲିକାଭୁକ୍ତ କରନ୍ତୁ (providers list-ର ଉପନାମ)
-omniroute provider add                 # ଏକ ଟୁଲ୍ରେ OmniRoute-କୁ ପ୍ରଦାତା ଭାବେ ପଞ୍ଜୀକୃତ କରନ୍ତୁ
-omniroute keys add | list | remove     # API କୀଗୁଡ଼ିକୁ ପରିଚାଳନା କରନ୍ତୁ
-omniroute models [provider]            # ମଡେଲ୍ଗୁଡ଼ିକୁ ତାଲିକାଭୁକ୍ତ କରନ୍ତୁ (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # ବିନ୍ୟାସ + DB-ର ସ୍ନାପ୍ସଟ୍ ନିଅନ୍ତୁ
-omniroute restore                      # ପୂର୍ବ ସ୍ନାପ୍ସଟ୍ରୁ ପୁନଃସ୍ଥାପନ କରନ୍ତୁ
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # ବିସ୍ତୃତ ସ୍ୱାସ୍ଥ୍ୟ ସ୍ଥିତି (ବ୍ରେକର୍, କ୍ୟାଶ୍, ମେମୋରି)
-omniroute quota                        # ପ୍ରଦାତା କୋଟା ବ୍ୟବହାର
-omniroute cache                        # କ୍ୟାଶ୍ ସ୍ଥିତି
-omniroute cache clear                  # ସେମାଣ୍ଟିକ୍ + ସିଗ୍ନେଚର୍ କ୍ୟାଶ୍ଗୁଡ଼ିକୁ ସଫା କରନ୍ତୁ
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP ସର୍ଭର୍ ସ୍ଥିତି / ପୁନଃଚାଳନ
-omniroute a2a status | card            # A2A ସର୍ଭର୍ ସ୍ଥିତି / ଏଜେଣ୍ଟ୍ କାର୍ଡ୍
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # ଟନେଲ୍ଗୁଡ଼ିକୁ ପରିଚାଳନା କରନ୍ତୁ (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # ପରିବେଶ ଭେରିଏବଲ୍ଗୁଡ଼ିକୁ ଯାଞ୍ଚ / ସେଟ୍ କରନ୍ତୁ (ଅସ୍ଥାୟୀ)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # ପ୍ରଦାତା ସଂଯୋଗର ସ୍ମୋକ୍ ଟେଷ୍ଟ୍
-omniroute update                       # ଅପଡେଟ୍ ଯାଞ୍ଚ କରନ୍ତୁ
-omniroute completion                   # ଶେଲ୍ କମ୍ପ୍ଲିସନ୍ ସୃଷ୍ଟି କରନ୍ତୁ
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### ସାଧାରଣ ଫ୍ଲାଗ୍
+### ସାଧାରଣ ପତାକା।
 
-| ଫ୍ଲାଗ୍              | ବର୍ଣ୍ଣନା                                                   |
-| ------------------- | ---------------------------------------------------------- |
-| `--no-open`         | ଆରମ୍ଭ ସମୟରେ ବ୍ରାଉଜର୍କୁ ସ୍ୱୟଂଚାଳିତ ଭାବେ ଖୋଲନ୍ତୁ ନାହିଁ       |
-| `--port <n>`        | API ପୋର୍ଟ୍କୁ ଓଭର୍ରାଇଡ୍ କରନ୍ତୁ (ଡିଫଲ୍ଟ୍ 20128)              |
-| `--mcp`             | stdio ମାଧ୍ୟମରେ MCP ସର୍ଭର୍ ଭାବେ ଚଲାନ୍ତୁ (IDEଗୁଡ଼ିକ ପାଇଁ)    |
-| `--non-interactive` | CI ମୋଡ୍ (କୌଣସି ପ୍ରମ୍ପ୍ଟ୍ ନାହିଁ; env/ଫ୍ଲାଗ୍ରୁ ପଢ଼େ)         |
-| `--json`            | ମେସିନ୍-ପଠନଯୋଗ୍ୟ JSON ଆଉଟ୍ପୁଟ୍ (doctor, providers, ଇତ୍ୟାଦି) |
-| `--help`, `-h`      | କମାଣ୍ଡ୍-ନିର୍ଦ୍ଦିଷ୍ଟ ସହାୟତା ଦେଖାନ୍ତୁ                        |
-| `--version`, `-v`   | ଇନ୍ଷ୍ଟଲ୍ ହୋଇଥିବା ସଂସ୍କରଣ ପ୍ରିଣ୍ଟ୍ କରନ୍ତୁ                   |
+| ପତାକା               | ବର୍ଣ୍ଣନା                                                |
+| ------------------- | ------------------------------------------------------- |
+| `--no-open`         | ଆରମ୍ଭରେ ବ୍ରାଉଜରକୁ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ଖୋଲନ୍ତୁ ନାହିଁ।       |
+| `--port <n>`        | API ପୋର୍ଟକୁ ନବଲିଖନ କରନ୍ତୁ (ଡିଫଲ୍ଟ 20128)                |
+| `--mcp`             | Stdio ଉପରେ MCP ସର୍ଭର ଭାବରେ ଚଲାନ୍ତୁ ( IDEs ପାଇଁ)         |
+| `--non-interactive` | CI ମୋଡ୍ (କ prom ଣସି ପ୍ରମ୍ପ୍ଟ ନାହିଁ; env/flags ରୁ ପ s େ) |
+| `--json`            | ମେସିନ୍-ପଠନୀୟ JSON ଆଉଟପୁଟ୍ (ଡାକ୍ତର, ପ୍ରଦାନକାରୀ, ଇତ୍ୟାଦି) |
+| `--help`, `-h`      | ନିର୍ଦ୍ଦେଶ-ନିର୍ଦ୍ଦିଷ୍ଟ ସହାୟତା ଦେଖାନ୍ତୁ।                  |
+| `--version`, `-v`   | ସଂସ୍ଥାପିତ ସଂସ୍କରଣକୁ ମୁଦ୍ରଣ କରନ୍ତୁ।                      |
 
 ---
 
-## ଉପଲବ୍ଧ API ଏଣ୍ଡପଏଣ୍ଟଗୁଡ଼ିକ
+## ଉପଲବ୍ଧ API ଶେଷ ପଏଣ୍ଟଗୁଡିକ।
 
-| ଏଣ୍ଡପଏଣ୍ଟ                  | ବିବରଣୀ                         | ବ୍ୟବହାର କ୍ଷେତ୍ର                       |
-| -------------------------- | ------------------------------ | ------------------------------------- |
-| `/v1/chat/completions`     | ମାନକ ଚାଟ୍ (ସମସ୍ତ ପ୍ରଦାନକାରୀ)   | ସମସ୍ତ ଆଧୁନିକ ଟୁଲ୍                     |
-| `/v1/responses`            | Responses API (OpenAI ଫର୍ମାଟ୍) | Codex, ଏଜେଣ୍ଟିକ୍ କାର୍ଯ୍ୟପ୍ରବାହ        |
-| `/v1/completions`          | ପୁରୁଣା ଟେକ୍ସଟ୍ କମ୍ପ୍ଲିସନ୍      | `prompt:` ବ୍ୟବହାର କରୁଥିବା ପୁରୁଣା ଟୁଲ୍ |
-| `/v1/embeddings`           | ଟେକ୍ସଟ୍ ଏମ୍ବେଡିଂଗୁଡ଼ିକ         | RAG, ସନ୍ଧାନ                           |
-| `/v1/images/generations`   | ପ୍ରତିଛବି ସୃଷ୍ଟି                | GPT-Image, Flux ଇତ୍ୟାଦି               |
-| `/v1/audio/speech`         | ଟେକ୍ସଟ୍ରୁ ବାକ୍ୟ                | ElevenLabs, OpenAI TTS                |
-| `/v1/audio/transcriptions` | ବାକ୍ୟରୁ ଟେକ୍ସଟ୍                | Deepgram, AssemblyAI                  |
+| ଶେଷ ପଏଣ୍ଟ।                 | ବର୍ଣ୍ଣନା                         | ପାଇଁ ବ୍ୟବହାର କରନ୍ତୁ।                      |
+| -------------------------- | -------------------------------- | ----------------------------------------- |
+| `/v1/chat/completions`     | ମାନକ ଚାଟ୍ (ସମସ୍ତ ପ୍ରଦାନକାରୀ)     | ସମସ୍ତ ଆଧୁନିକ ସାଧନ।                        |
+| `/v1/responses`            | ପ୍ରତିକ୍ରିୟା API (OpenAI ଫର୍ମାଟ୍) | Codex, ଏଜେଣ୍ଟିକ୍ ୱାର୍କଫ୍ଲୋ।               |
+| `/v1/completions`          | ପୁରୁଣା ପାଠ୍ୟ ସମାପ୍ତି।            | `prompt:` ବ୍ୟବହାର କରି ପୁରୁଣା ଉପକରଣଗୁଡ଼ିକ। |
+| `/v1/embeddings`           | ପାଠ୍ୟ ଏମ୍ବେଡିଂ।                  | RAG, ଖୋଜ।                                 |
+| `/v1/images/generations`   | ପ୍ରତିଛବି ସୃଷ୍ଟି                  | GPT- ପ୍ରତିଛବି, ଫ୍ଲକ୍ସ, ଇତ୍ୟାଦି।           |
+| `/v1/audio/speech`         | ପାଠ୍ୟ-ରୁ-ବକ୍ତବ୍ୟ।                | ElevenLabs, OpenAI TTS                    |
+| `/v1/audio/transcriptions` | ବାଣୀ-ଟୁ-ଟେକ୍ସଟ୍।                 | ଦୀପଗ୍ରାମ, AssemblyAI                      |
 
-ଟୋକେନ୍ ସମ୍ମିଳିତ OmniRoute URL ସହ ସିଧାସଳଖ ପେଷ୍ଟ କରିବାକୁ ପ୍ରସ୍ତୁତ ଉଦାହରଣଗୁଡ଼ିକ:
+ଏକ ଟୋକେନାଇଜଡ୍ OmniRoute URL ସହିତ ଉଦାହରଣ-ପ୍ରସ୍ତୁତ-ପେଷ୍ଟ:
 
 ```txt
-ଟୋକେନ୍ ଉଦାହରଣ: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-ମାନକ OpenAI ବେସ୍: http://localhost:20128/v1
-VS Code ମଡେଲ୍ଗୁଡ଼ିକ: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code ଚାଟ୍: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code ପ୍ରତିକ୍ରିୟାଗୁଡ଼ିକ: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama ଟ୍ୟାଗ୍ଗୁଡ଼ିକ: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama ଚାଟ୍: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

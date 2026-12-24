@@ -151,73 +151,73 @@ curl -X POST http://localhost:20128/api/pricing/sync
 
 ---
 
-## የቀን ክልል ማጠቃለያ
+## የቀን ክልል ድምር
 
-የ`usageAnalytics.ts` ሞጁል ከጥሬ የአጠቃቀም ውሂብ የዳሽቦርድ መግብሮችን ያሰላል። 7 የጊዜ ክልሎችን ይደግፋል፦
+የ `usageAnalytics.ts` ሞጁል የዳሽቦርድ መግብሮችን ከጥሬ የአጠቃቀም መረጃ ያሰላል። 7 የጊዜ ክልሎችን ይደግፋል-
 
-| ክልል      | የጊዜ መስኮት               | የአጠቃቀም ሁኔታ                    |
-| -------- | ---------------------- | ----------------------------- |
-| `1d`     | ያለፉት 24 ሰዓታት           | የሰዓት ወጪ ጭማሪን መለየት             |
-| `7d`     | ያለፉት 7 ቀናት             | ሳምንታዊ ግምገማ                    |
-| `30d`    | ያለፉት 30 ቀናት            | ወርሃዊ የክፍያ ስሌት                 |
-| `90d`    | ያለፉት 90 ቀናት            | የሩብ ዓመት ትንተና                  |
-| `ytd`    | ከዚህ ዓመት ጃንዋሪ 1 ጀምሮ     | ዓመታዊ በጀትን መከታተል               |
-| `all`    | ሁሉም ጊዜ                 | የአጠቃላይ ዘመን ስታቲስቲክስ            |
-| `custom` | በተጠቃሚ የሚወሰን መጀመሪያ/መጨረሻ | ኦዲቶች፣ እንደ አስፈላጊነቱ የሚቀርቡ መጠይቆች |
+| ክልል      | መስኮት                  | መያዣ ይጠቀሙ              |
+| -------- | --------------------- | --------------------- |
+| `1d`     | ያለፉት 24 ሰዓታት          | የሰዓት ወጪ ጭማሪን መለየት     |
+| `7d`     | ያለፉት 7 ቀናት            | ሳምንታዊ ግምገማ            |
+| `30d`    | ያለፉት 30 ቀናት           | ወርሃዊ ክፍያ              |
+| `90d`    | ያለፉት 90 ቀናት           | የሩብ ዓመት ትንተና          |
+| `ytd`    | ከጃንዋሪ 1 ጀምሮ እ.ኤ.አ     | ዓመታዊ የበጀት ክትትል        |
+| `all`    | ሁል ጊዜ                 | የህይወት ዘመን ስታቲስቲክስ     |
+| `custom` | በተጠቃሚ የተገለጸ start/end | ኦዲቶች፣ ማስታወቂያ-ሆክ መጠይቆች |
 
-### የሚሰሉ የዳሽቦርድ መግብሮች
+### ዳሽቦርድ መግብሮች ይሰላሉ
 
-ለማንኛውም የቀን ክልል፣ የትንታኔ ንብርብሩ የሚከተሉትን ያሰላል፦
+ለማንኛውም የቀን ክልል፣ የትንታኔው ንብርብር ያሰላል፡-
 
-| መግብር                  | መግለጫ                                       |
-| --------------------- | ------------------------------------------ |
-| **የማጠቃለያ ካርዶች**       | ጠቅላላ ጥያቄዎች፣ ጠቅላላ ወጪ፣ ጠቅላላ ቶከኖች፣ የስኬት መጠን   |
-| **የዕለታዊ አዝማሚያ ገበታ**   | በቀን የሚወጣ ወጪ + ቶከኖች፣ በሞዴል ተደራርበው            |
-| **የእንቅስቃሴ ሙቀት ካርታ**   | የቀኑ ሰዓት × የሳምንቱ ቀን ፍርግርግ፣ ቀለም = የጥያቄዎች ብዛት |
-| **በሞዴል የተከፋፈለ ዝርዝር**  | በሞዴል የወጪ ክብ ገበታ                            |
-| **በአቅራቢ የተከፋፈለ ዝርዝር** | በአቅራቢ የጥያቄዎች አሞሌ ገበታ                       |
-| **ከፍተኛ የAPI ቁልፎች**    | በወጪ ከፍተኛ የሆኑ 10 ቁልፎች ሰንጠረዥ                 |
-| **የስህተት ትንተና**        | በጊዜ ሂደት ያለው የስህተት መጠን፣ ዋና ዋና የስህተት ክፍሎች    |
+| መግብር                | መግለጫ                                     |
+| ------------------- | ---------------------------------------- |
+| **ማጠቃለያ ካርዶች**      | ጠቅላላ ጥያቄዎች፣ ጠቅላላ ወጪ፣ ጠቅላላ ቶከኖች፣ የስኬት መጠን |
+| **ዕለታዊ አዝማሚያ ገበታ**  | ወጪ + ማስመሰያዎች በቀን፣ በአምሳያ የተደረደሩ           |
+| **የእንቅስቃሴ ሙቀት ካርታ** | የቀን ሰዓት × የሳምንት ቀን ፍርግርግ፣ የቀለም = ጥያቄ ብዛት |
+| **የሞዴል ብልሽት**       | የወጪ አምባሻ ገበታ በሞዴል                        |
+| **የአቅራቢዎች ብልሽት**    | በአቅራቢው የጥያቄዎች ገበታ                        |
+| **ከፍተኛ API ቁልፎች**   | የከፍተኛ 10 ቁልፎች ሠንጠረዥ በወጪ                  |
+| **የስህተት ትንተና**      | በጊዜ ሂደት የስህተት መጠን፣ ከፍተኛ የስህተት ክፍሎች       |
 
-### በፕሮግራም መድረስ
+### የፕሮግራም መዳረሻ
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // የአጠቃቀም ታሪክ መዝገቦች
-  "7d",                 // የጊዜ ክልል: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // የአቅራቢ ግንኙነት ካርታ (connectionId → የመለያ ስም)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // አማራጭ: ለ"custom" ክልል
-    endDate: "2025-06-01",   // አማራጭ: ለ"custom" ክልል
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (ሳንቲም)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## የኮታ ገደብ ማስከበር
+## Quota Enforcement
 
-ለእያንዳንዱ የAPI ቁልፍ የሚመደበው ኮታ በሁለት ቦታዎች ይከበራል፦
+Per-API-key quota is enforced in two places:
 
-1. **ለስላሳ ገደብ** (`quotaWarnAt`): አጠቃቀሙ ከመነሻ ገደቡ ሲያልፍ በዳሽቦርድ ላይ ማስጠንቀቂያ ይታያል
-2. **ጥብቅ ገደብ** (`quotaLimit`): ገደቡ ሲታለፍ ጥያቄው በHTTP 429 ውድቅ ይደረጋል
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### ውቅር
+### Configuration
 
 ```ts
-// ለእያንዳንዱ የAPI ቁልፍ
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — ማስጠንቀቂያ አሳይ
-  quotaLimit: 10_00,    // $10.00 — ጥብቅ ማቆሚያ
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### የገደብ ማስከበር ፍሰት
+### የማስፈጸሚያ ፍሰት
 
 ```
 Request ──▶ quotaCheck()
@@ -228,30 +228,61 @@ Request ──▶ quotaCheck()
                                    with Retry-After header
 ```
 
-### የኮታ ቅጽበታዊ ቅጂዎች
+### የኮታ ቅጽበተ-ፎቶዎች
 
-የ`quotaSnapshots` ሰንጠረዥ ለአዝማሚያ ትንተና **ታሪካዊ የኮታ ሁኔታን** ያስቀምጣል፦
+`quotaSnapshots` የጠረጴዛ መደብሮች** ታሪካዊ ኮታ ሁኔታ** ለአዝማሚያ ትንተና፡-
 
 | መስክ | መግለጫ |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | እየተከታተለ ያለው ቁልፍ |
+| `apiKeyId` | ቁልፉ እየተከታተለ ነው። |
 | `window` | "ቀን" | "ሳምንት" | "ወር" |
-| `used` | በዚህ የጊዜ መስኮት ውስጥ ጥቅም ላይ የዋለ ወጪ (ሳንቲም) |
-| `limit` | ገደቡ (ሳንቲም) |
-| `resetAt` | የጊዜ መስኮቱ ዳግም የሚጀምርበት ጊዜ |
-| `createdAt` | ቅጽበታዊ ቅጂው የተወሰደበት ጊዜ |
+| `used` | በዚህ መስኮት ውስጥ ጥቅም ላይ የዋለው ወጪ (ሳንቲሞች) |
+| `limit` | ገደቡ (ሳንቲሞች) |
+| `resetAt` | መስኮቱ እንደገና ሲጀመር |
+| `createdAt` | ቅጽበተ-ፎቶው ሲነሳ |
 
-ከ0 በላይ ወጪ በሚጠቀም **በእያንዳንዱ ጥያቄ** ላይ ቅጽበታዊ ቅጂዎች ይወሰዳሉ፣ እናም ለሚከተሉት ያገለግላሉ፦
+ቅጽበተ-ፎቶዎች ተወስደዋል።** በእያንዳንዱ ጥያቄ ላይ** > 0 ወጪን የሚጠቀም እና ጥቅም ላይ የሚውለው፡-
 
-- በዳሽቦርዱ ላይ የኮታ ሂደት አሞሌን ማሳየት
-- የ30 ቀን የኮታ አዝማሚያ ገበታዎችን ማሳየት
-- አጠቃቀሙ ወደ ገደቡ ሲቃረብ ማንቂያዎችን ማስነሳት
+- በዳሽቦርዱ ውስጥ የኮታ ሂደት አሞሌን አሳይ
+- የ30-ቀን የኮታ አዝማሚያ ገበታዎችን አሳይ
+- አጠቃቀም ወደ ገደቡ ሲቃረብ ማንቂያዎችን አስነሳ
+
+---
+
+## SenseNova Token ዕቅድ ኮታ
+
+የ SenseNova Token ፕላን ቀሪ ሒሳብ በ SenseNova ኮንሶል ብቻ የተጋለጠ ነው፣ ይህም የማመዛዘን API ቁልፍን አይቀበልም። እሱን ለማንበብ OmniRoute በግንኙነቱ ላይ ከተከማቸው የኮንሶል መግቢያ (`signin.sensecore.cn`) የማደስ ማስመሰያ ይፈልጋል። አንድ ከሌለ ለግንኙነቱ ምንም ኮታ አይታይም።
+
+**የትኞቹ ግንኙነቶች:** አብሮ የተሰራውን `sensenova` አቅራቢ እና OpenAI- ወይም Anthropic-ተኳሃኝ ብጁ ግንኙነቶች `providerSpecificData.baseUrl` አስተናጋጅ `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`) ነው።
+
+**ማስመሰያውን በማስቀመጥ ላይ፡-** ለእሱ ምንም ዳሽቦርድ መስክ የለም. በአቅራቢው ግንኙነት API በኩል ይፃፉ፣ ይህም የአስተዳደር ማረጋገጫ ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) የሚፈልግ እና `providerSpecificData` አስቀድሞ ከተከማቹ ቁልፎች ጋር ያዋህዳል
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` እና `sensenovaAccessToken` በ `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`) ተዘርዝረዋል፣ ስለዚህ በእረፍት ጊዜ የተመሰጠሩ እና ከአቅራቢው API ምላሾች የተላቀቁ ናቸው።
+
+**ቀጥሎ ምን ይሆናል** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- የኮታ አንባቢው የማደስ ማስመሰያውን `https://signin.sensecore.cn/oauth2/token` ላይ ለኮንሶል መዳረሻ ቶከን (3 ሰአታት አካባቢ፣ ወይም የኮንሶሉ ይመለሳል `expires_in` ) እና የተዞረውን `sensenovaRefreshToken`፣ `sensenovaAccessToken` እና `sensenovaAccessTokenExpiresAt` ወደ ግንኙነቱ ይጽፋል።
+- ኮንሶሉ የማደስ ማስመሰያውን በእያንዳንዱ ልውውጥ ላይ ያሽከረክራል እና የቀደመውን ዋጋ ያሳጣዋል፣ ስለዚህ ተመሳሳዩን ማስመሰያ በሁለት ግኑኝነቶች ወይም በሁለት OmniRoute አጋጣሚዎች ላይ አታከማቹ።
+- ሚዛኑ ከ `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage` ይመጣል; የመለያው ነባሪ ገንዳ እንደ ሁለት መስኮቶች፣ `5h` እና `7d` ሪፖርት ተደርጓል።
+
+---
+
+## OpenAdapter ዕቅድ ኮታ
+
+OpenAdapter ግንኙነቶች የእቅዳቸውን ኮታ በ ውስጥ ያሳያሉ** የአጠቃቀም → አቅራቢ ገደቦች** ፣ ከ `https://api.openadapter.in/v1/usage` እንደ ቻት (`open-sse/services/usage/openadapter.ts`) በተመሳሳይ API ቁልፍ ያንብቡ። OpenAdapter ለአራት መስኮቶች የጥያቄ ብዛት ሳይሆን መቶኛ ሪፖርት ያደርጋል፡ 5-ሰዓት፣ ዕለታዊ፣ ሳምንታዊ እና ወር። የእለታዊ መስኮቱ ማሳያ ብቻ ነው እና መቼም መለያ ከመስመሩ አያወጣም። በሌላ አስተናጋጅ ላይ ካለው ብጁ ቤዝ URL ጋር ያለው ግንኙነት ምንም ኮታ አያሳይም፣ ምክንያቱም ቁልፉ በጭራሽ ወደ OpenAdapter አይላክም።
 
 ---
 
 ## REST API
 
-### የአጠቃቀም መዝገቦችን ዘርዝር
+### የአጠቃቀም መዛግብት ዝርዝር
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -259,7 +290,7 @@ GET /api/usage?apiKeyId=key-123&range=30d
 GET /api/usage?provider=openai&range=1d
 ```
 
-ምላሽ፦
+ምላሽ፡-
 
 ```json
 {
@@ -283,13 +314,13 @@ GET /api/usage?provider=openai&range=1d
 }
 ```
 
-### የትንታኔ ማጠቃለያ አግኝ
+### የትንታኔ ማጠቃለያ ያግኙ
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
 ```
 
-ምላሽ፦
+ምላሽ፡-
 
 ```json
 {
@@ -311,26 +342,26 @@ GET /api/usage/analytics?range=7d&groupBy=model
 }
 ```
 
-### የአጠቃቀም ትንታኔን ጠይቅ
+### የጥያቄ አጠቃቀም ትንታኔ
 
-የአጠቃቀም ውሂብ በቀጥታ በREST የውሂብ ማውጫ መዳረሻዎች ሳይሆን፣ በዳሽቦርዱ ወይም በMCP መሣሪያዎች ይደረስበታል። ያሉ ትንታኔዎች፦
+የአጠቃቀም ዳታ የሚገኘው በዳሽቦርዱ ወይም MCP መሳሪያዎች ነው እንጂ ቀጥተኛ REST ኤክስፖርት የመጨረሻ ነጥብ አይደለም። የሚገኝ ትንታኔ፡-
 
-- **`/api/usage/analytics`** — የተጠቃለሉ የአጠቃቀም መለኪያዎች (በሞዴል፣ በአቅራቢ፣ በቁልፍ የሚመደቡ)
-- **`/api/usage/quota`** — የእያንዳንዱ API ቁልፍ ወቅታዊ የኮታ ሁኔታ
-- **`/api/usage/history`** — የጥያቄ ታሪክ መዝገቦች
+- **`/api/usage/analytics`** — የተዋሃደ የአጠቃቀም መለኪያዎች (ቡድን በሞዴል፣ አቅራቢ፣ ቁልፍ)
+- **`/api/usage/quota`** — የአሁኑ የኮታ ሁኔታ በ API ቁልፍ
+- **`/api/usage/history`** — ጥያቄ ታሪክ ምዝግብ ማስታወሻዎች
 
 ---
 
-## የMCP መሣሪያዎች
+## MCP መሳሪያዎች
 
-ሁለት የMCP መሣሪያዎች የአጠቃቀም ውሂብን ለወኪሎች ያቀርባሉ (`open-sse/mcp-server/tools/`ን ይመልከቱ)፦
+ሁለት MCP መሳሪያዎች የአጠቃቀም መረጃን ለወኪሎች ያጋልጣሉ ( `open-sse/mcp-server/tools/` ይመልከቱ)፡-
 
-| መሣሪያ                    | መግለጫ                                |
-| ----------------------- | ----------------------------------- |
-| `omniroute_cost_report` | ለተወሰነ ጊዜ በእያንዳንዱ ቁልፍ የወጪ ሪፖርት ያመነጫል |
-| `omniroute_check_quota` | የአንድ API ቁልፍ ወቅታዊ የኮታ ሁኔታን ይመልሳል    |
+| መሳሪያ                    | መግለጫ                          |
+| ----------------------- | ----------------------------- |
+| `omniroute_cost_report` | ለተወሰነ ጊዜ የየቁልፍ ወጪ ሪፖርት ያመነጫል። |
+| `omniroute_check_quota` | ለ API ቁልፍ የአሁኑን የኮታ ሁኔታ ይመልሳል |
 
-የወኪል ጥሪ ምሳሌ፦
+የምሳሌ ወኪል ጥሪ፡-
 
 ```json
 {
@@ -341,67 +372,70 @@ GET /api/usage/analytics?range=7d&groupBy=model
 
 ---
 
-## ማቆያ እና ማጽዳት
+## ማቆየት እና ማጽዳት
 
-የአጠቃቀም ውሂብ በእያንዳንዱ ጥያቄ ~1-10KB ያድጋል። በከፍተኛ መጠን ሲሠራ፣ ይህ ከፍተኛ መጠን ሊኖረው ይችላል።
+የአጠቃቀም መረጃ በጥያቄ ~ 1-10KB ያድጋል። በመጠን, ይህ ጉልህ ሊሆን ይችላል.
 
 ### የማቆያ ቅንብሮች
 
-የአጠቃቀም ታሪክ ማቆያ በተጠቃሚ በይነገጹ ውስጥ ባሉት የውሂብ ጎታ ቅንብሮች ወይም በ`/api/settings/database` በኩል ይዋቀራል።
+የአጠቃቀም ታሪክ ማቆየት የተዋቀረው በ UI ውስጥ ባለው የውሂብ ጎታ ቅንጅቶች ወይም በ `/api/settings/database` በኩል ነው።
 
-በነባሪ፣ የአጠቃቀም ታሪክ ለ**90 ቀናት** ይቆያል።
+በነባሪነት የአጠቃቀም ታሪክ ለዚያ ተይዟል።** 90 ቀናት** .
+
+የአቅራቢዎች ኮታ ቅጽበታዊ ገጽ እይታዎች ተለይተው ይታረማሉ፣ አብሮ በተሰራው የ90 ቀናት ቆይታ። የተቀመጠ እሴት ይተካዋል፡-** የኮታ ቅጽበተ-ፎቶዎች (ቀናት)** በዳታ ቤዝ ሴቲንግ ከ1 እስከ 365 ይቀበላል እና `retention.quotaSnapshots` በ API ከ1 እስከ 3650 ይቀበላል።በዚያ ዳሽቦርድ ገፅ ላይ ያለ ማንኛውም ቁጠባ በመስክ ላይ የሚታየውን ዋጋ ያከማቻል።
 
 ### ማጽዳት
 
-የቆዩ መዝገቦች በ`src/lib/db/cleanup.ts` ይጸዳሉ፦
+የድሮ መዝገቦች በ `src/lib/db/cleanup.ts` ይጸዳሉ
 
-- በጀርባ በሚሠራው የcron ሂደት ይቀሰቀሳል
-- ከተዋቀረው የ`usageHistory` ማቆያ ጊዜ በላይ የቆዩ መዝገቦችን ከ`usage_history` ይሰርዛል
+- ከበስተጀርባ ክሮን ሂደት የተነሳ
+- ከተዋቀረው `usageHistory` ማቆያ መቼት በላይ የቆዩ መዝገቦችን ከ `usage_history` ይሰርዛል
+- ረድፎቹን በየሳምንቱ USD ገደብ ወይም የ input/output ማስመሰያ ገደብ እንዲሰራ ያቆያል፣ ምንም እንኳን የማቆያ ቅንብሩ ከዛ ገደብ መስኮት ባጠረ ጊዜም እንኳ።
 
 ### የማከማቻ ግምት
 
-| የጥያቄ መጠን       | የ30 ቀን ማከማቻ | የ90 ቀን ማከማቻ |
-| -------------- | ----------- | ----------- |
-| 100 ጥያቄ/ቀን     | ~3MB        | ~9MB        |
-| 1,000 ጥያቄ/ቀን   | ~30MB       | ~90MB       |
-| 10,000 ጥያቄ/ቀን  | ~300MB      | ~900MB      |
-| 100,000 ጥያቄ/ቀን | ~3GB        | ~9GB        |
+| የጥያቄ መጠን        | የ 30 ቀን ማከማቻ | 90-ቀን ማከማቻ |
+| --------------- | ------------ | ---------- |
+| 100 req/day     | ~ 3MB        | ~ 9MB      |
+| 1,000 req/day   | ~ 30MB       | ~ 90MB     |
+| 10,000 req/day  | ~ 300MB      | ~ 900MB    |
+| 100,000 req/day | ~ 3GB        | ~ 9GB      |
 
-ለእጅግ ከፍተኛ የጥያቄ ፍሰት፣ የሚከተሉትን ያስቡበት፦
+በጣም ከፍተኛ ትራፊክ ለማግኘት፣ የሚከተለውን አስቡበት፦
 
-- በውሂብ ጎታ ቅንብሮች በኩል የማቆያ ጊዜውን መቀነስ
-- ከጥሬ መዝገቦች ይልቅ `aggregated_metrics`ን መጠቀም (ለትንታኔ ብቻ)
+- በመረጃ ቋት ቅንብሮች በኩል የማቆያ ጊዜን በመቀነስ ላይ
+- ከጥሬ መዝገቦች ይልቅ `aggregated_metrics` መጠቀም (ለመተንተን ብቻ)
 
 ---
 
-## ወጪን ለማመቻቸት ጠቃሚ ምክሮች
+## የወጪ ማሻሻያ ምክሮች
 
-### 1. ተገቢውን ሞዴል ይጠቀሙ
+### 1. ትክክለኛውን ሞዴል ተጠቀም
 
 ```bash
-# ፈጣን መልስ — ርካሽ + ፈጣን ይጠቀሙ
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# ውስብስብ ተግባር — ጥራትን ይጠቀሙ
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. መሸጎጥን ያንቁ
+### 2. መሸጎጫ አንቃ
 
-የAnthropic ፕሮምፕት መሸጎጥ **በተደጋጋሚ በሚጠቀሙበት አውድ ላይ 90% ይቆጥባል**፦
+Anthropic ፈጣን መሸጎጫ ያስቀምጣል።** 90% በተደጋጋሚ አውድ ላይ** :
 
 ```ts
-// መሸጎጡ በራስ-ሰር ይከናወናል — ተመሳሳዩን ትልቅ የስርዓት ፕሮምፕት ማካተት ብቻ ይበቃል
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // በራስ-ሰር ይሸጎጣል
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. መጭመቅን ይጠቀሙ
+### 3. መጭመቂያ ይጠቀሙ
 
-የRTK + Caveman መጭመቅ **መሣሪያዎችን በብዛት በሚጠቀሙ ክፍለ ጊዜዎች 15-95% ይቆጥባል**፦
+RTK + Caveman መጭመቂያ ያድናል** በመሳሪያ-ከባድ ክፍለ-ጊዜዎች ላይ 15-95%.** :
 
 ```ts
 const config = {
@@ -412,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. ለእያንዳንዱ ቁልፍ የአጠቃቀም ገደብ ያዘጋጁ
+### 4. የፐር-ቁልፍ ኮታዎችን አዘጋጅ
 
-ከቁጥጥር ውጭ የሆነ ወጪን ለመከላከል ሁልጊዜ `quotaLimit` ያዘጋጁ፦
+የማምለጫ ወጪዎችን ለመከላከል ሁል ጊዜ `quotaLimit` ያዘጋጁ፡-
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // የ$10/ወር ገደብ
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. ከፍተኛ ተጠቃሚዎችን ይመርምሩ
+### 5. ኦዲት ከፍተኛ ሸማቾች
 
-በAPI ቁልፍ ለመቧደን እና በወጪ ለመደርደር ዳሽቦርዱን ወይም **`/api/usage/analytics`** ይጠቀሙ፦
+ዳሽቦርዱን ይጠቀሙ ወይም**`/api/usage/analytics`** በ API ቁልፍ መመደብ እና በወጪ መደርደር፡-
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -430,32 +464,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## ችግሮችን መፍታት
+## መላ መፈለግ
 
-### "ወጪው ከተጠበቀው በላይ ነው"
+### "ዋጋ ከተጠበቀው በላይ ነው"
 
-1. **`/api/usage/analytics?groupBy=model`** ይፈትሹ — ውዱን ሞዴል ያግኙ
-2. **`/api/usage/analytics?groupBy=apiKey`** ይፈትሹ — በብዛት የሚጠቀመውን ያግኙ
-3. የዋጋ ውሂቡ ወቅታዊ መሆኑን ያረጋግጡ፦ `POST /api/pricing/sync`
+1. ይፈትሹ**`/api/usage/analytics?groupBy=model`** — ውድ የሆነውን ሞዴል ያግኙ
+2. ይፈትሹ**`/api/usage/analytics?groupBy=apiKey`** — ከባድ ሸማች ያግኙ
+3. የዋጋ አወጣጥ መረጃ የተዘመነ መሆኑን ያረጋግጡ `POST /api/pricing/sync`
 
-### "መዝገቦች ጎድለዋል"
+### "መዝገቦች ጠፍተዋል"
 
-- በዳሽቦርድ → የውሂብ ጎታ → ማጽዳት ስር ያሉትን የDB ማቆያ ቅንብሮች ይፈትሹ — የቆዩ መዝገቦች በየጊዜው በሚከናወነው የማጽዳት ተግባር ይሰረዛሉ (`src/lib/db/cleanup.ts`)
-- በ`src/lib/db/usage*.ts` ውስጥ ስህተቶች እንዳሉ ይፈትሹ — በDB ላይ የመጻፍ አለመሳካቶች ይመዘገባሉ፣ ግን በግልጽ አይታዩም
-- ጥያቄው በእርግጥ `chatCore` መድረሱን ያረጋግጡ — የcombo ማዘዋወርን ይፈትሹ
+- DB ማቆያ መቼቶችን በዳሽቦርድ → ዳታቤዝ → ማፅዳት — የድሮ መዝገቦች በየወቅቱ የማጽዳት ተግባር ይሰረዛሉ (`src/lib/db/cleanup.ts`)
+- በ `src/lib/db/usage*.ts` — DB ውስጥ ያሉ ስህተቶችን ያረጋግጡ የመፃፍ አለመሳካቶች ገብተዋል ነገር ግን አልታዩም።
+- ጥያቄው በትክክል `chatCore` — መድረሱን ያረጋግጡ ጥምር ማዘዋወርን ያረጋግጡ
 
-### "የአጠቃቀም ገደቡ እየተተገበረ አይደለም"
+### "ኮታ ተፈጻሚ አይደለም"
 
-- የቁልፉን `quotaLimit` ቅንብር ይፈትሹ
+- የቁልፉን `quotaLimit` መቼት ያረጋግጡ
 - `quotaWindow` በትክክል መዘጋጀቱን ያረጋግጡ
-- የ`quotaSnapshots` መዝገቦችን ይፈልጉ — በእያንዳንዱ ጥያቄ መፈጠር አለባቸው
+- `quotaSnapshots` መዝገቦችን ይፈልጉ — በእያንዳንዱ ጥያቄ ላይ መፈጠር አለባቸው
 
 ---
 
-## በተጨማሪ ይመልከቱ
+## በተጨማሪም ተመልከት
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — የአጠቃቀም ሰንጠረዦች መዋቅር
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — የዋጋ ማመሳሰል የአካባቢ ተለዋዋጮች
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — `auto/fast`፣ `auto/cheap` ወጪን እንዴት እንደሚቀንሱ
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — ሙሉ የ`/api/usage/*` ማጣቀሻ
-- ምንጭ፦ `open-sse/services/usage.ts`፣ `src/lib/usageAnalytics.ts`፣ `src/lib/db/usage*.ts`
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — ንድፍ ለአጠቃቀም ጠረጴዛዎች
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — የዋጋ ማመሳሰል env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — እንዴት `auto/fast`, `auto/cheap` ወጪን ይቀንሳል
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — ሙሉ `/api/usage/*` ማጣቀሻ
+- ምንጭ `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

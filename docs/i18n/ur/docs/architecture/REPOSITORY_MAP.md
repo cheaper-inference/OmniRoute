@@ -478,22 +478,21 @@ scripts/
 
 ## `config/` — ورژن شدہ کنفیگریشن اور گیٹ اسٹیٹ
 
-| راستہ                                    | مقصد                                                                                                |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | تعاون یافتہ لوکیلز (مقامی گنتی کا ذریعہ) اور ان کا سکیما                                            |
-| `payloadRules.json`                      | اپ اسٹریم پے لوڈ کے قواعد (`open-sse/services/payloadRules.ts`)                                     |
-| `cli-tools-manifest.json`                | انٹیگریبل CLI ٹولز کا مینی فیسٹ (`bin/cli/cli-manifest.mjs`)                                        |
-| `alibaba-free-tier-allowlist.json`       | Alibaba فری ٹائر ماڈل کی اجازت کی فہرست                                                             |
-| `ci/toolchain.json`                      | CI ٹول چین ورژن                                                                                     |
-| `quality/quality-baseline.json`          | ملٹی میٹرک ریچیٹ بیس لائن (کوریج، انتباہات، نقل، …)                                                 |
-| `quality/*-baseline.json`                | انفرادی دروازوں کے لیے منجمد بیس لائنز (پیچیدگی، نقل، فائل کا سائز، ٹائپ چیک سلائس، ٹیسٹ دریافت، …) |
-| `quality/*-allowlist.json`               | گیٹ کی اجازت دینے والی فہرستیں (انحصار، لائسنس، AI انتساب، بھولے ہوئے بھائی کے ٹیسٹ، …)             |
-| `quality/eslint-suppressions.json`       | منجمد ESLint دبانے کا اطلاق `npm run lint` کے ذریعے کیا جاتا ہے۔                                    |
-| `quality/gate-manifest.json`             | گیٹ مینی فیسٹ کو `scripts/quality/gate-manifest.mjs` نے چیک کیا۔                                    |
-| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` کے لیے قرنطینہ انوینٹری                                               |
-| `quality/skill-templates/`               | کیننیکل SKILL.md ٹیمپلیٹس کو `scripts/quality/check-skill-contract.mjs` کے ذریعے چیک کیا گیا۔       |
-| `quality/release-acceptance.schema.json` | رہائی قبولیت کا ثبوت سکیما — دیکھیں [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)    |
-| `release/`                               | چینج لاگ مفاہمت اور wreq-js مقامی مینی فیسٹ، لائسنس انوینٹری اور نوٹس                               |
+| راستہ                                    | مقصد                                                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | تعاون یافتہ لوکیلز (مقامی گنتی کا ذریعہ) اور ان کا سکیما                                             |
+| `payloadRules.json`                      | اپ اسٹریم پے لوڈ کے قواعد (`open-sse/services/payloadRules.ts`)                                      |
+| `cli-tools-manifest.json`                | انٹیگریبل CLI ٹولز کا مینی فیسٹ (`bin/cli/cli-manifest.mjs`)                                         |
+| `alibaba-free-tier-allowlist.json`       | Alibaba فری ٹائر ماڈل کی اجازت کی فہرست                                                              |
+| `ci/toolchain.json`                      | CI ٹول چین ورژن                                                                                      |
+| `quality/quality-baseline.json`          | ملٹی میٹرک ریچیٹ بیس لائن (کوریج، انتباہات، نقل، …)                                                  |
+| `quality/*-baseline.json`                | انفرادی دروازوں کے لیے منجمد بیس لائنز (پیچیدگی، نقل، فائل کا سائز، ٹائپ چیک سلائسس، ٹیسٹ دریافت، …) |
+| `quality/*-allowlist.json`               | گیٹ کی اجازت دینے والی فہرستیں (انحصار، لائسنس، AI انتساب، بھولے ہوئے بھائی کے ٹیسٹ، …)              |
+| `quality/eslint-suppressions.json`       | منجمد ESLint دبانے کا اطلاق `npm run lint` کے ذریعے کیا جاتا ہے۔                                     |
+| `quality/gate-manifest.json`             | گیٹ مینی فیسٹ کو `scripts/quality/gate-manifest.mjs` نے چیک کیا۔                                     |
+| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` کے لیے قرنطینہ انوینٹری                                                |
+| `quality/release-acceptance.schema.json` | رہائی قبولیت کا ثبوت سکیما — دیکھیں [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)     |
+| `release/`                               | چینج لاگ مفاہمت اور wreq-js مقامی مینی فیسٹ، لائسنس انوینٹری اور نوٹس                                |
 
 ## `changelog.d/` — چینج لاگ کے ٹکڑے
 

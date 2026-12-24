@@ -131,9 +131,9 @@ Toegepast op: `system` blokken, alle `messages[].content` en `tools[].descriptio
 
 Voor Anthropic -relais van derden die alleen 'echte Claude code'-verkeer accepteren:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - standaard `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - De schakelknop 'Redact-denken bèta inschakelen' per verbinding voegt `redact-thinking-2026-02-12` toe wanneer een CC compatibele upstream specifiek geredigeerde denkstromen vereist
 - De schakeloptie "Samenvattende denkweergave inschakelen" per verbinding slaat `providerSpecificData.requestDefaults.summarizeThinking` op en voegt `display: "summarized"` toe aan CC Compatibele denkverzoeken waarvoor nog geen weergavemodus is ingesteld
@@ -164,7 +164,7 @@ De stroomopwaartse handhaving is aan de gang**Google's kant** , niets wat OmniRo
 
 **Waarom dit de detectie van misbruik agressiever maakt dan gebruik van alleen free-tier:**
 
-- Aanhoudende geautomatiseerde uitgaven voor één Google account worden anders gemarkeerd dan gratis hits-quota-and-stops.
+- Aanhoudende geautomatiseerde uitgaven voor één Google -account worden anders gemarkeerd dan hits-quota-and-stops op het gratis niveau.
 - Er is geen tariefplafond voor kredietoverschrijdingen, dus een verkeerd geconfigureerde klant kan in enkele minuten honderden USD verbranden en eruitzien als wederverkoop van API-sleutels of botverkeer.
 - Meerdere OmniRoute gebruikers die parallel te veel kredieten van dezelfde externe IP ontvangen, versterken het signaal.
 
@@ -205,6 +205,30 @@ Aanraakpunten:
 - `open-sse/executors/antigravity.ts` — leest `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — referentieloodgieterswerk
 - Origineel incidentrapport: Bespreking [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Optioneel Go TLS zijspan voor het `cli` profiel
+
+De `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` -functievlag (standaard `false`) verzendt de uitgaande HTTP -verzoeken van het `cli` clientprofiel van de `antigravity` en `agy` -providers via een kleine Go-helper, dus de TLS handshake en de HTTP/1.1 framing komen uit de standaardbibliotheek van Go, net als voor de Antigravity CLI zelf. Andere klantprofielen en andere aanbieders maken er nooit gebruik van. Het werd in #21477 verzonden als een opt-in-transport (ondersteuningsbeoordeling: #22565), en het verandert niets aan de bovenstaande accountrisico-opmerkingen.
+
+**Ondersteunde omgevingen**
+
+- De helper is een afzonderlijk binair bestand opgebouwd uit `open-sse/native/antigravity-go-tls/` met Go 1.22 of nieuwer, voor het platform van de buildhost wanneer dat Linux, macOS of Windows is op x64 of arm64. `npm run build` bouwt het wanneer `go` zich op de PATH bevindt en kopieert het naar de zelfstandige bundel; zonder Go logt de build `Antigravity Go TLS sidecar skipped` en gaat door. In een bronafhandeling bouwt `npm run build:native:antigravity-go-tls` het op zijn plaats.
+- Bij het opstarten zoekt OmniRoute naar `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) onder de hoofdmap van de app: de hoofdmap van het project die is ingesteld in `next.config.mjs`, of de map `server.js` in de zelfstandige build.
+- Afbeeldingen die zijn opgebouwd uit de repository `Dockerfile` bevatten de helper niet, omdat de build-fase geen Go-toolchain heeft. Daar heeft de vlag geen effect.
+
+**Bekende beperkingen**
+
+- De helper start alleen wanneer de server opstart, dus als u de vlag aanzet, moet u opnieuw opstarten.
+- Als het binaire bestand ontbreekt, zich niet binnen 5 seconden gereed meldt of later afsluit, gebruiken verzoeken het standaard `fetch` pad. OmniRoute start de helper pas opnieuw op als de server opnieuw is opgestart.
+- Een verzoek gebruikt ook het standaard `fetch` pad wanneer het via een relay-proxy gaat of een proxy waarvan het schema niet `http`, `https`, `socks5` of `socks5h` is, wanneer de hoofdtekst een stream of `FormData` is, of wanneer het een aangepaste dispatcher of DNS pinning nodig heeft.
+- Een verzoek valt terug op het standaard `fetch` pad wanneer het de helper nooit heeft bereikt, of wanneer de helper een fout rapporteert waaruit blijkt dat er niets stroomopwaarts is verzonden: verbinding geweigerd, host niet gevonden, een afgewezen TLS certificaat, een onbruikbare proxy-instelling of verzoekmetagegevens die het niet kan lezen. Een verzoek dat de beller heeft geannuleerd, een bestemming die is geblokkeerd door de uitgaande bewaker en een omleiding waarbij het verzoek niet kan mislukken. Na elke andere fout, inclusief time-outs, worden alleen `GET`, `HEAD` en `OPTIONS` -verzoeken opnieuw geprobeerd; elk ander verzoek, zoals een chat `POST`, mislukt in plaats van twee keer te worden verzonden.
+- De helper luistert alleen op `127.0.0.1`, op een poort die de OS toewijst, en accepteert alleen verzoeken die het token dragen dat OmniRoute eraan doorgeeft bij het opstarten.
+
+Aanraakpunten:
+
+- `open-sse/utils/antigravityGoFetch.ts` — welke verzoeken de helper gebruiken, en de fallback-regels
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binaire zoekopdracht en opstarten
+- `scripts/build/build-antigravity-go-tls.mjs` — de optionele build
 
 ---
 
@@ -277,14 +301,16 @@ Alle MITM-endpoints vereisen beheerauthenticatie (`requireCliToolsAuth`). Het su
 
 | Variabel            | Standaard                                     |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(niet ingesteld; zie opmerking hieronder)_   |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Verbruikt door `open-sse/executors/base.ts::buildHeaders()` via dynamisch opzoeken.** Stoot deze tegen als providers nieuwe CLI versies uitbrengen** — verouderde UA -strings worden afgewezen als verouderde clients.
+
+Kiro bouwt zijn identiteit op in `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, de machineId a hash van de account-ID) en past `KIRO_USER_AGENT` alleen toe in `open-sse/executors/kiro.ts` als het een Kiro IDE versie noemt die nieuwer is dan de pincode. Om een Kiro -versie-vloerhobbel te volgen, stelt u in plaats daarvan `KIRO_IDE_VERSION` in.
 
 ## Schakelaars voor CLI-compatibiliteitsmodus (`.env.example` sectie 13)
 

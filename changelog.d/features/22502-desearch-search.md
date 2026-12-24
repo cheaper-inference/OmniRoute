@@ -1,1 +1,0 @@
-- Add Desearch as an API-key web search provider with pagination and dashboard key validation.

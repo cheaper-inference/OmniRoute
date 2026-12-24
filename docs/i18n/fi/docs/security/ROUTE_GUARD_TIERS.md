@@ -6,7 +6,9 @@
 
 ## Yleiskatsaus
 
-Kaikki OmniRouten hallinta-API:n reitit luokitellaan johonkin kolmesta suojaustasosta. Luokitus on staattinen, se määritellään tiedostossa `src/server/authz/routeGuard.ts`, ja se arvioidaan ennen minkään muun todennushaaran suorittamista.
+Kaikki OmniRoute management API -reitit on luokiteltu johonkin kolmesta suojaustasosta. Luokitus on staattinen, määritetty `src/server/authz/routeGuard.ts` ssä ja arvioitu ennen muiden todennushaaran suorittamista.
+
+Microsoft Store -versiossa hallintakäytäntö soveltaa ensin `LOCAL_ONLY` ja palauttaa sitten `403 STORE_EDITION_DISABLED` rajoitetuille reiteille. Se estää kaikki menetelmät sulautetuissa palvelunkäsittelijöissä kohdassa `/api/services`, mukaan lukien tilan ja mallin lukemat, sekä CLIProxyAPI -päivityshaussa kohdassa `/api/version-manager/check-update`. Se myös estää mutaatiot `/api/local` (paikalliset palvelunkäynnistimet), `/api/vnc-session`, `/api/system/version` (dashboard-päivitykset) ja `/api/plugins/marketplace/install` alla rajoitetun MITM, liikennetarkastuksen, tunnelin binaaritoiminnon ja versionhallintatoimintojen ohella. Valtuutusputki vastaa suoraan CORS esitarkistuksiin. Sisäänrakennetut taidot `eval_code` ja `execute_command` panevat julkaisurajoituksen täytäntöön ennen hiekkalaatikkorunnerin käynnistämistä.
 
 ## Tasot
 
@@ -28,7 +30,7 @@ Nämä reitit synnyttävät lapsiprosesseja tai suorittavat ajonaikaista koodia.
 | `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Sama `getCliRuntimeStatus()` spawn kuin kuusi yllä olevaa sisarusta (GHSA-35fw-cv32-2373)                   |
 | `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI inventory anturit — spawn `command -v` / `--version` työkalua kohti (GHSA-35fw-cv32-2373)               |
 | `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM -välityspalvelinohjaus (spawns/points järjestelmän välityspalvelin)                        |
-| `/api/modality-bridge/video/`                                                                            | Tiukka luotetun silmukan videosillan ajonaikainen anturi ja sisäinen erotussilta                            |
+| `/api/modality-bridge/video/`                                                                            | Tiukka luotetun silmukan videosillan ajonaikainen anturi ja sisäinen poistosilta                            |
 | `/api/services/`                                                                                         | Sulautetut palvelut (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn                    |
 | `/dashboard/providers/services/`                                                                         | Käänteinen välityspalvelin sulautetun palvelun UIs                                                          |
 | `/api/tunnels/cloudflared`                                                                               | Installs/spawns the cloudflared binääri                                                                     |
@@ -47,6 +49,7 @@ Nämä reitit synnyttävät lapsiprosesseja tai suorittavat ajonaikaista koodia.
 | `/api/jobs`, `/api/jobs/`                                                                                | Job Runner Control — suorittaa ajoitetun isäntäpuolen työn                                                  |
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` ennen krediittien tuontia                                                   |
 | `/api/oauth/kiro/auto-import`                                                                            | Lukee Kiro CLI -tunnistetiedostot isännästä                                                                 |
+| `/api/oauth/cliproxy-import`                                                                             | Lukee CLIProxyAPI auth -tiedostoja isännästä ja tuo ne yhteyksinä                                           |
 | `/api/skills/collect/`                                                                                   | Taitokokoelma — detects/installs paikalliset työkalut                                                       |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Taidonkäsittelijän rekisteröinti + suoritus — saavuttaa hiekkalaatikon kontti spawn (GHSA-jx89)             |
 | `/api/discovery/`                                                                                        | Paikalliset network/provider -luotaimet                                                                     |
@@ -67,28 +70,29 @@ Osajoukkoa LOCAL_ONLY -polkuista MAY voidaan käyttää myös ei-paluupalkasta, 
 
 Oletusarvoiset ohitettavat etuliitteet ovat `/api/mcp/` ja `/api/resilience/connections`. Toinen on vain luku -muotoinen JSON, joka ei synnytä mitään; se on luettelossa, jotta Resilience > Connections latautuu etähallintapaneeliin (hallittu ilmentymä, tunneli, käänteinen välityspalvelin) todennettua kojelautaistuntoa tai `manage` -näppäintä varten, kun taas anonyymi etäsoittaja saa silti `403 LOCAL_ONLY` — myös silloin, kun `requireLogin=false`. Asennus, joka on tallentanut oman luettelonsa, säilyttää tämän luettelon. `/api/cli-tools/runtime/` ja `/api/services/` on tarkoituksella jätetty pois, koska ne voivat synnyttää mielivaltaisia aliprosesseja (`npm install`, `node`), joka on tarkka CVE luokka, jota LOCAL_ONLY taso estää.
 
-#### Lukumenetelmän poikkeukset
+#### Lukumenetelmää koskevat poikkeukset
 
 Muutama LOCAL_ONLY -polku on vapautettu vain `GET`/`HEAD`/`OPTIONS` :lle tarkan polun (`LOCAL_ONLY_API_GET_EXEMPTIONS`) perusteella: luku ei suorita spawnia, kirjoitusmenetelmät tekevät. `GET /api/skills/executions` on yksi niistä — se luettelee tallennetut suoritusrivit (kaksi SQLite lukua), joten Skills > Executions latautuu etähallintapaneeliin, kun taas `POST /api/skills/executions`, joka suorittaa taitoa ja saavuttaa hiekkalaatikon säilön syntyvaiheen, pysyy vain silmukassa. Vapautettu luku kuuluu MANAGEMENT tasolle.
 
-**#7895 — `mcp:connect` kapea alue:** `/api/mcp/` carve-out ALSO hyväksyy siirtotieavaimen, jossa on kapea `mcp:connect` alue (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), joka tarkistetaan `hasMcpConnectOrManageScope()` kautta `src/server/authz/policies/management.ts`:ssä. Tämä koskee `/api/mcp/` ONLY — `mcp:connect` ei myönnä mitään millään muulla hallintareitillä (mukaan lukien joka toinen LOCAL_ONLY ohitusetuliite, jos sellainen koskaan lisätään), ja se on tarkoituksella jätetty pois `MANAGEMENT_API_KEY_SCOPES` sta. Avain, jossa on `manage`/`admin`, välittää edelleen carve-outin täsmälleen kuten ennenkin; `mcp:connect` on alhaisempi etuoikeus vaihtoehto vain etä-MCP-soittajille, joiden ei pitäisi tarvita laajaa hallintaoikeutta.
+**#7895 — `mcp:connect` kapea alue:** `/api/mcp/` carve-out ALSO hyväksyy siirtotieavaimen, jossa on kapea `mcp:connect` alue (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), joka tarkistetaan `hasMcpConnectOrManageScope()` kautta `src/server/authz/policies/management.ts`:ssä. Tämä koskee MCP -kuljetusreittejä ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` käytännössä) — joka toinen `/api/mcp/*` reitti, `/api/mcp/restart` mukaan lukien, tarvitsee `manage`/`admin`. `mcp:connect` ei myönnä mitään millään muulla hallintareitillä (mukaan lukien joka toinen LOCAL_ONLY ohitusetuliite, jos sellainen koskaan lisätään), ja se on tarkoituksella jätetty pois `MANAGEMENT_API_KEY_SCOPES` stä. Avain, jolla on `manage`/`admin`, kulkee edelleen läpileikkauksen täsmälleen kuten ennenkin; `mcp:connect` on alhaisempi etuoikeus vaihtoehto vain etä-MCP-soittajille, joiden ei pitäisi tarvita laajaa hallintaoikeutta.
 
-| Pyytää                                               | Polku                      | Tulos                 |
-| ---------------------------------------------------- | -------------------------- | --------------------- |
-| Non-loopback, ei kantajaa                            | `/api/mcp/*`               | 403 LOCAL_ONLY        |
-| Non loopback, Kantolaite `manage` tähtäimellä        | `/api/mcp/*`               | Salli                 |
-| Non loopback, Kantolaite `mcp:connect` tähtäimellä   | `/api/mcp/*`               | Salli                 |
-| Non-loopback, siirtotie ilman `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY        |
-| Non loopback, Kantolaite `mcp:connect` tähtäimellä   | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY        |
-| Non loopback, Kantolaite `manage` tähtäimellä        | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY        |
-| Loopback, any/no Bearer                              | mikä tahansa LOCAL_ONLY    | Salli (portti kulkee) |
+| Pyytää                                               | Polku                                | Tulos                 |
+| ---------------------------------------------------- | ------------------------------------ | --------------------- |
+| Non-loopback, ei kantajaa                            | `/api/mcp/*`                         | 403 LOCAL_ONLY        |
+| Non loopback, Kantolaite `manage` tähtäimellä        | `/api/mcp/*`                         | Salli                 |
+| Non loopback, Kantolaite `mcp:connect` tähtäimellä   | `/api/mcp/{stream,sse,status,tools}` | Salli                 |
+| Non loopback, Kantolaite `mcp:connect` tähtäimellä   | muu `/api/mcp/*` (esim. `restart`)   | 403 LOCAL_ONLY        |
+| Non-loopback, siirtotie ilman `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY        |
+| Non loopback, Kantolaite `mcp:connect` tähtäimellä   | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY        |
+| Non loopback, Kantolaite `manage` tähtäimellä        | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY        |
+| Loopback, any/no Bearer                              | mikä tahansa LOCAL_ONLY              | Salli (portti kulkee) |
 
 #### Operaattoreiden ohjaus ja auditointi
 
 Jos suoritat OmniRoute käänteisen välityspalvelimen tai tunnelin (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok) takana, silmukkatarkistus silti suojaa spawn-kykyisiä reittejä — yläpuolella. Pyyntö, jonka asiakasosoite on ei-palautus, hylätään komennolla `403 LOCAL_ONLY`** ennen kuin todennus suoritetaan** , joten vuotanut JWT ei pääse kutemaan. Kaksi operaattorin vastuuta säilyy:
 
 - **Älä "korjaa" 403:a väärentämällä asiakas IP silmukaksi.** Asettamalla `X-Forwarded-For: 127.0.0.1` tai välityspalvelin, joka kirjoittaa lähdeosoitteen uudelleen silmukaksi, avaa uudelleen tarkalleen sen RCE luokan, jonka tämä taso sulkee. Paljasta dashboard/API välityspalvelimen — kautta, älä koskaan spawn-kykyisiä reittejä.
-- **Pidä hallinnan laajuuden ohitus minimaalisena.** Oletusarvoisesti vain `/api/mcp/` ja vain luku -muotoinen `/api/resilience/connections` ovat ohitettavissa ja vain `manage` -scoped API -näppäimellä tai todennetulla kojelautaistunnolla. `SPAWN_CAPABLE_PREFIXES` ei voi koskaan lisätä ohituslistalle — zod-skeema hylkää ne ja `isLocalOnlyBypassableByManageScope` kieltää ne ajon aikana (defence-in-depth), mitä kojelauta tarkoittaa "ei voida tehdä ohitettavaksi". Samassa estolistassa on myös muutamia LOCAL_ONLY reittejä, jotka eivät synny, mutta eivät saa koskaan olla etäyhteydessä joko — `/api/oauth/kiro/auto-import` (lukee paikallisia Kiro -tunnistetiedostoja), `/api/discovery/` ja `/api/issue-agent/`. Ajonaikainen tilannevedoslataaja myös pudottaa tällaiset merkinnät tallennetuilta asetusriviltä, ja vanha JSON -tuonti (`/api/settings/import-json`) ei koskaan kirjoita ohitusavaimia. Jokaisen `LOCAL_ONLY_API_PREFIXES` merkinnän on oltava joko estoluettelossa tai tarkistettava ohituskelpoiseksi (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dynaamisen segmentin ja staattisen polun spawn-kykyiset reitit `/api/providers/` alla (esim. `/login`, `/refresh-cursor`) katetaan regex-pohjaisella `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` -kumppanilla `src/shared/constants/spawnCapablePrefixes.ts` ssä, ei litteällä `SPAWN_CAPABLE_PREFIXES` taulukolla — litteän taulukon tulisi kattaa koko `/api/providers/` reitin etäliite to daade. käyttää laillisesti palveluntarjoajalle CRUD.
+- **Pidä hallinnan laajuuden ohitus minimaalisena.** Oletusarvoisesti vain `/api/mcp/` ja vain luku -muotoinen `/api/resilience/connections` ovat ohitettavissa ja vain `manage` -scoped API -näppäimellä tai todennetulla kojelautaistunnolla. `SPAWN_CAPABLE_PREFIXES` ei voi koskaan lisätä ohituslistalle — zod-skeema hylkää ne ja `isLocalOnlyBypassableByManageScope` kieltää ne ajon aikana (defence-in-depth), mitä kojelauta tarkoittaa "ei voida tehdä ohitettavaksi". Samassa estolistassa on myös muutamia LOCAL_ONLY reittejä, jotka eivät synny, mutta eivät saa koskaan olla etäyhteydessä joko — `/api/oauth/kiro/auto-import` (lukee paikallisia Kiro -tunnistetiedostoja), `/api/oauth/cliproxy-import` (lukee CLIProxyAPI auth -hakemiston isännässä), `/api/discovery/` ja `/api/issue-agent/`. Ajonaikainen tilannevedoslataaja myös pudottaa tällaiset merkinnät tallennetuilta asetusriviltä, ja vanha JSON -tuonti (`/api/settings/import-json`) ei koskaan kirjoita ohitusavaimia. Jokaisen `LOCAL_ONLY_API_PREFIXES` merkinnän on oltava joko estoluettelossa tai tarkistettava ohituskelpoiseksi (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dynaamisen segmentin ja staattisen polun synnyttämiseen kykenevät reitit `/api/providers/` alla (esim. `/login`, `/refresh-cursor`) katetaan regex-pohjaisella `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` -kumppanilla `src/shared/constants/spawnCapablePrefixes.ts` ssä, ei litteällä `SPAWN_CAPABLE_PREFIXES` taulukolla — litteän taulukon pitäisi kattaa koko koko reitti, jotta ne saadaan kiinni `/api/providers/` etuliite-br. käyttää laillisesti palveluntarjoajalle CRUD.
 
 **Tarkastusoikeus** — varmistaaksesi, että mikään muu isäntä ei saavuta näitä reittejä:
 
@@ -98,14 +102,16 @@ Jos suoritat OmniRoute käänteisen välityspalvelimen tai tunnelin (nginx, Cadd
 
 #### Kaukosäädettävät reitit soittopaikan luotainportilla
 
-Joidenkin reittien on oltava tavoitettavissa etähallintapaneelista, mutta niissä on suoritettava isäntäpuolen anturi (`which <binary>`, `<binary> --version`, `tailscale status --json`) paikallisia soittajia varten. Ne eivät ole LOCAL_ONLY `GET`; sen sijaan käsittelijä lukee luotetun vertaisarvion komennolla `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) ja suorittaa vain `loopback` / `lan` -soittajien luotauksen. `remote` soittaja saa saman vastausmuodon, joka on rakennettu ei-kuteutuvista lähteistä (pysyvä tila, asetukset, fs-tarkistukset), merkitty `probed: false`.
+Joidenkin reittien on oltava tavoitettavissa etähallintapaneelista, mutta niissä on suoritettava isäntäpuolen anturi (`which <binary>`, `<binary> --version`, `tailscale status --json`) paikallisille soittajille. Ne eivät ole LOCAL_ONLY `GET`; sen sijaan käsittelijä lukee luotetun vertaisarvion komennolla `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) ja suorittaa vain `loopback` / `lan` -soittajien luotauksen. `remote` soittaja saa saman vastausmuodon, joka on rakennettu ei-kuteutuvista lähteistä (pysyvä tila, asetukset, fs-tarkistukset), merkitty `probed: false`.
 
-| Reitti                                                           | Anturi ohitettiin etäsoittajien osalta                            |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) ja CLI-varmistuspawn |
-| `GET /api/headroom/status`                                       | `which headroom` ja python `--version` -koettimet                 |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew` |
-| `GET /api/tunnels/cloudflared` (GET-vapautettu LOCAL_ONLY:stä)   | `which cloudflared` PATH haku                                     |
+| Reitti                                                           | Anturi ohitettiin etäsoittajien osalta                                       |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) ja CLI-varmistuspawn            |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI luettelon löytö; etäsoittaja saa numeron 403                     |
+| `POST /api/v1/images/generations`                                | Rosebud CLI sukupolvi; etäsoittaja saa numeron 403 ennen minkäänlaista työtä |
+| `GET /api/headroom/status`                                       | `which headroom` ja python `--version` -koettimet                            |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`            |
+| `GET /api/tunnels/cloudflared` (GET-vapautettu LOCAL_ONLY:stä)   | `which cloudflared` PATH haku                                                |
 
 Uusi lukureitti, joka tutkii isännän, noudattaa samaa kaavaa tai luokitellaan suoraan LOCAL_ONLY.
 
@@ -205,34 +211,32 @@ vanhentunut tietokanta ei huomaamatta lievennä tulosta muotoon "estä".
 | `tests/unit/authz/routeGuard.test.ts`        | Tasojen apufunktioiden yksikkötestit |
 | `tests/unit/authz/management-policy.test.ts` | evaluate()-funktion yksikkötestit    |
 
-## Tietoturvatasojen dokumentointi OpenAPI:ssa
+## Turvatasojen dokumentointi OpenAPI
 
-Kun lisäät uuden reitin tiedostoon `docs/openapi.yaml`, käytä vastaavaa
-toimittajalaajennusta, jos `routeGuard.ts` luokittelee reitin:
+Kun lisäät uuden reitin `docs/openapi.yaml`, käytä vastaavaa toimittajan laajennusta, jos reitti on luokiteltu `routeGuard.ts` mukaan:
 
-| routeGuard.ts-luokitus               | YAML-annotaatio            | Valvonta                                                 |
-| ------------------------------------ | -------------------------- | -------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`            | `x-loopback-only: true`    | Estetään ehdoitta muista kuin loopback-yhteyksistä       |
-| `ALWAYS_PROTECTED_API_PATHS`         | `x-always-protected: true` | Todennus vaaditaan, vaikka `requireLogin=false`          |
-| Sisäinen ylläpito-/debug-reitti      | `x-internal: true`         | Piilotettu oletuksena /dashboard/api-endpoints-näkymästä |
-| Ei mitään (julkinen / vakiotodennus) | (annotaatiota ei tarvita)  | Normaali `requireLogin`-ohjattu käyttöoikeus             |
+| routeGuard.ts luokitus                     | YAML huomautus                        | Täytäntöönpano                                                                    |
+| ------------------------------------------ | ------------------------------------- | --------------------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`               | Paikkatasoa sovelletaan, ellei poikkeusta ole annettu                             |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`            | ei yhtään vapautetun toiminnan osalta | Turvalliset menetelmät (GET/HEAD/OPTIONS) pysyvät tavoitettavissa näillä poluilla |
+| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true`            | Todennus vaaditaan myös `requireLogin=false` kanssa                               |
+| Sisäinen admin/debug -reitti               | `x-internal: true`                    | Oletuksena piilotettu /dashboard/api-endpointsista                                |
+| Ei mitään (julkinen / tavallinen todennus) | (merkintää ei tarvita)                | Normaali `requireLogin` -controlled -yhteys                                       |
 
 ### Validointi
 
-Kaksi komentosarjaa varmistaa YAML-annotaatioiden ja `routeGuard.ts`-tiedoston yhdenmukaisuuden:
+Kaksi komentosarjaa varmistaa johdonmukaisuuden YAML -merkintöjen ja `routeGuard.ts` välillä:
 
-- `scripts/check/check-openapi-coverage.mjs` — epäonnistuu, jos kattavuus on < 99 %
-- `scripts/check/check-openapi-security-tiers.mjs` — epäonnistuu, jos `x-loopback-only`- tai
-  `x-always-protected`-annotaatiot poikkeavat käännösaikaisista vakioista
+- `scripts/check/check-openapi-coverage.mjs` — epäonnistuu, jos kattavuus < 99 %
+- `scripts/check/check-openapi-security-tiers.mjs` — epäonnistuu, jos `x-loopback-only` tai `x-always-protected` merkinnät poikkeavat käännösaikavakioista
 
-Molemmat komentosarjat suoritetaan ennakkovahvistuskoukussa ja CI:ssä.
+Molemmat skriptit toimivat pre-commit hookissa ja CI-tilassa.
 
-### Väärän positiivisen sääntö
+### Väärä positiivinen sääntö
 
-Jos `x-always-protected` tai `x-loopback-only` on annotoitu reitille, jota EI ole
-`routeGuard.ts`-vakiossa, kattavuuskomentosarja epäonnistuu. Korjaus on aina YAML-tiedoston
-yhdenmukaistaminen sen kanssa, mitä `routeGuard.ts` tosiasiallisesti valvoo — reittejä ei pidä lisätä
-`routeGuard.ts`-tiedostoon toteuttamatta samalla valvontalogiikkaa.
+`LOCAL_ONLY_API_GET_EXEMPTIONS` :ssa lueteltu polku ei saa sisältää `x-loopback-only` sen turvallisen menetelmän toiminnoissa: suoritusaika pitää ne tavoitettavissa tarkoituksella (tunnelin tarjoama kojelauta kyselyt), joten merkintä vaatisi liikaa. Checker valvoo myös tätä suuntaa.
+
+Jos `x-always-protected` tai `x-loopback-only` on merkitty reitillä, joka on NOT `routeGuard.ts` vakiossa, peittokomentosarja epäonnistuu. Korjaus on aina kohdistaa YAML siihen, mikä `routeGuard.ts` todella pakottaa — eikä lisätä reittejä `routeGuard.ts` ilman myös täytäntöönpanologiikkaa.
 
 ---
 

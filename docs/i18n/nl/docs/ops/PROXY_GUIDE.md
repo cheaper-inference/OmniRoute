@@ -131,34 +131,34 @@ De eerste overeenkomst wordt gebruikt. Dit betekent dat u een globale proxy als 
 
 ---
 
-## Proxyregister (CRUD)
+## Proxy-register (CRUD)
 
-Het proxyregister is een SQLite-tabel (`proxy_registry`) waarin al uw proxy's worden opgeslagen. Elke proxy heeft:
+Het proxyregister is een SQLite tabel (`proxy_registry`) waarin al uw proxy's zijn opgeslagen. Elke proxy heeft:
 
-| Veld       | Type    | Beschrijving                                               |
-| ---------- | ------- | ---------------------------------------------------------- |
-| `id`       | UUID    | Unieke identificatie                                       |
-| `name`     | String  | Voor mensen leesbaar label                                 |
-| `type`     | String  | Protocol: `http`, `https`, `socks5`                        |
-| `host`     | String  | Hostnaam of IP-adres van de proxy                          |
-| `port`     | Integer | Poortnummer                                                |
-| `username` | String  | Gebruikersnaam voor authenticatie (versleuteld opgeslagen) |
-| `password` | String  | Wachtwoord voor authenticatie (versleuteld opgeslagen)     |
-| `region`   | String  | Label voor geografische regio                              |
-| `notes`    | String  | Vrije tekst voor opmerkingen                               |
-| `status`   | String  | `active` of `inactive`                                     |
-| `source`   | String  | `manual` of `oneproxy`                                     |
+| Veld       | Type         | Beschrijving                                |
+| ---------- | ------------ | ------------------------------------------- |
+| `id`       | UUID         | Unieke identificatie                        |
+| `name`     | Snaar        | Voor mensen leesbaar etiket                 |
+| `type`     | Snaar        | Protocol: `http`, `https`, `socks5`         |
+| `host`     | Snaar        | Proxy-hostnaam of IP                        |
+| `port`     | Geheel getal | Poortnummer                                 |
+| `username` | Snaar        | Auth-gebruikersnaam (versleuteld in rust)   |
+| `password` | Snaar        | Verificatiewachtwoord (versleuteld in rust) |
+| `region`   | Snaar        | Label voor geografische regio               |
+| `notes`    | Snaar        | Vrije tekst notities                        |
+| `status`   | Snaar        | `active` of `inactive`                      |
+| `source`   | Snaar        | `manual` of `oneproxy`                      |
 
-### Een proxy aanmaken
+### Een proxy maken
 
-**Via het dashboard:**
+**Via Dashboard:**
 
-1. Ga naar **Instellingen → Proxy**
-2. Klik op **Proxy toevoegen**
-3. Vul het type, de host, de poort en optioneel de authenticatiegegevens in
-4. Sla de proxy op
+1. Ga naar** Instellingen → Proxy**
+2. Klik** Proxy toevoegen**
+3. Vul het type, de host, de poort en optionele verificatiereferenties in
+4. Redden
 
-**Via de API:**
+**Via API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -186,44 +186,48 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Opmerking:** Inloggegevens blijven behouden, tenzij u expliciet niet-lege vervangende waarden verzendt. Als u lege tekenreeksen voor `username`/`password` verzendt, blijven de opgeslagen waarden behouden.
+Voor HTTP, HTTPS en SOCKS5 laat `username` en `password` weg om de opgeslagen referenties te behouden. Een expliciete lege tekenreeks wist dat veld.
+
+### Een relais bewerken
+
+Voor Cloudflare, Vercel en Deno wijzigt u de host alleen in een vertrouwd eindpunt voor dezelfde relay. OmniRoute verzendt de inloggegevens van dat relais naar de geconfigureerde host. Bij gewone bewerkingen blijft het behouden, inclusief de gecodeerde weergave ervan. Het dashboard bewerkt de opmerkingen van de operator afzonderlijk. Lege of null-notities wissen alleen die tekst. De limiet van 1000 tekens omvat alle privé-metagegevens. Als u van backend wilt wisselen, maakt u een afzonderlijk item aan.
 
 ### Een proxy verwijderen
 
 ```bash
-# Mislukt als de proxy aan een niveau is toegewezen
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Geforceerd verwijderen (verwijdert ook toewijzingen)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Proxy's weergeven
+### Volmachten vermelden
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Proxy's aan niveaus toewijzen
+### Proxy's toewijzen aan scopes
 
 ```bash
-# Toewijzen aan het globale niveau
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Toewijzen aan een specifieke provider
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Toewijzen aan een specifieke verbinding/sleutel
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### De effectieve proxy bepalen
+### Effectieve proxy oplossen
 
 Controleer welke proxy voor een bepaalde verbinding zou worden gebruikt:
 
@@ -231,11 +235,11 @@ Controleer welke proxy voor een bepaalde verbinding zou worden gebruikt:
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Retourneert de bepaalde proxy met het bijbehorende niveau (`account`, `provider` of `global`) en de bron.
+Retourneert de opgeloste proxy met zijn niveau (`account`, `provider` of `global`) en bron.
 
-### Bulksgewijze toewijzing
+### Bulktoewijzing
 
-Wijs één proxy tegelijk toe aan meerdere providers of verbindingen:
+Wijs één proxy toe aan meerdere providers of verbindingen tegelijk:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -247,25 +251,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Importeren/exporteren
+### Import/Export
 
-Proxy's zijn opgenomen in het systeem voor **back-up/herstel**. Wanneer u uw OmniRoute-configuratie exporteert:
+Volmachten zijn opgenomen in de**Backup/Restore** systeem. Wanneer u uw OmniRoute configuratie exporteert:
 
-1. Ga naar **Dashboard → Instellingen → Back-up**
-2. Klik op **Exporteren** — het proxyregister en de toewijzingen worden meegenomen
-3. Klik om te herstellen op **Importeren** en upload het back-upbestand
+1. Ga naar** Dashboard → Instellingen → -up**
+2. Klik** Exporteren** — proxy register en opdrachten zijn inbegrepen
+3. Klik op om te herstellen** Importeren** en upload het back-upbestand
 
-Het proxyregister ondersteunt ook **upsert op basis van host+poort** — als u een proxy importeert die al bestaat (dezelfde host en poort), wordt deze bijgewerkt in plaats van dat er een duplicaat wordt aangemaakt.
+Het proxyregister ondersteunt ook** upsert door host + poort** — als u een proxy importeert die al bestaat (dezelfde host en poort), wordt deze bijgewerkt in plaats van een duplicaat te maken.
 
-### Migratie van verouderde configuraties
+### Verouderde migratie
 
-Als u proxy's hebt geconfigureerd in een oudere versie (vóór de registry), migreert OmniRoute deze automatisch:
+Als je proxy's in een oudere versie (pre-registratie) hebt geconfigureerd, migreert OmniRoute deze automatisch:
 
 ```
-Verouderde key_value-opslag → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Dit gebeurt eenmalig bij de eerste keer opstarten na de upgrade. Gebruik `migrateLegacyProxyConfigToRegistry({ force: true })` om de migratie opnieuw uit te voeren.
+Dit gebeurt één keer bij de eerste keer opstarten na de upgrade. Gebruik `migrateLegacyProxyConfigToRegistry({ force: true })` om opnieuw uit te voeren.
 
 ---
 

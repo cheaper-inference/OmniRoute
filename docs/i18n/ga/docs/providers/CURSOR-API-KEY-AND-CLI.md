@@ -76,39 +76,35 @@ Ní athraíonn sé seo normalú iarrachta do bhealaí díreacha Claude, do bheal
 comhoiriúnach le Claude, ná do bhealaí Vertex. Braitheann infhaighteacht fós ar chatalóg agus
 ar theidlíocht an chuntais Cursor roghnaithe.
 
-## Seoladh tríd Cursor CLI
+## Úsáid comhartha agus comharthaí i dtaisce
 
-Bealach: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Tá an réimír `/api/cursor-cli/`
-cláraithe in `src/shared/constants/publicApiRoutes.ts` toisc go
-bhforfheidhmíonn an láimhseálaí a fhíordheimhniú féin:
+tuairiscíonn Cursor comhaireamh dearbhán cruinn, léann taisce agus scríobhann taisce ach amháin sa nuashonrú `turn_ended` a dhúnann seal, agus is ionann an nuashonrú sin agus an rith iomlán. Níl nuashonrú den sórt sin ag teascán a stopann ar `tool_calls` agus a thosaíonn ar an sruth céanna, mar sin déanann OmniRoute a úsáid a mheas: `usage.estimated` is `true`, déantar an leid a chomhaireamh ón iarratas, agus is é `prompt_tokens_details.cached_tokens` leid na míre roimhe seo, agus é teoranta ag leid na míre seo (tuairiscíonn an chéad mhír nach bhfuil aon comharthaí i dtaisce). Meastar an mhír dheiridh de sheal atosaithe ar an mbealach céanna: déanann sé neamhaird ar rith iomlán Cursor agus tuairiscíonn sé a leid féin (`buildCursorUsage` in `open-sse/executors/cursor.ts`). Is é an t-iomlán reatha lúide an méid a thuairiscigh na míreanna níos luaithe ná fuílleach billeála, ní méid leid na míre sin, agus méadaíonn cliaint a gcomhthéacs ó `prompt_tokens`. Déan `cached_tokens` ar mhír a chóireáil le `estimated: true` mar mheastachán, ní mar fhigiúr Cursor féin.
 
-| Conair                                                                                                                       | Fíordheimhniú a bhfuiltear ag súil leis ón CLI | An méid a dhéanann OmniRoute                                                                                                                                                                                          |
-| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                           | `Bearer <OmniRoute API key>`                   | Bailíochtaíonn sé an eochair, eisíonn sé JWT HS256 a mhaireann 1u (sínithe le `JWT_SECRET`) agus seolann sé ar ais é                                                                                                  |
-| gach conair eile (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`                            | Fíoraíonn sé an t-eisitheoir/an spriocphobal/an dáta éaga, roghnaíonn sé ceangal gníomhach `cursor-api`, cuireann sé an comhartha Cursor malartaithe sa cheanntásc Authorization agus sruthaíonn sé an freagra ar ais |
+## pasfhocal Cursor CLI
 
-Díchódaíonn an CLI `exp` as cibé comhartha a fhaigheann sé, mar sin má thugtar
-comhartha teimhneach dó, déanann sé malartú arís roimh bheagnach gach iarratas;
-seachnaíonn an JWT eisithe é sin. Má fhaigheann sé 401 ó OmniRoute, déanann an
-CLI malartú arís.
+Bealach: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Tá an réimír `/api/cursor-cli/` cláraithe in `src/shared/constants/publicApiRoutes.ts` toisc go gcuireann an láimhseálaí a fhíordheimhniú féin i bhfeidhm:
+
+| Conair                                                                                                                      | Údar ag súil leis ón CLI     | Cad a dhéanann OmniRoute                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                          | `Bearer <OmniRoute API key>` | Bailíochtaíonn sé an eochair, mionlaigh 1h HS256 JWT (sínithe le `JWT_SECRET`) agus seol ar ais í                                                                                         |
+| gach cosán eile (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | Fíoraíonn issuer/audience/expiry, roghnaíonn sé nasc gníomhach `cursor-api`, malartaíonn sé an ceanntásc Údaraithe don chomhartha Cursor malartaithe agus sruthaíonn sé an freagra ar ais |
+
+Ní chuirtear ar aghaidh ach `/aiserver.v1.*`, `/agent.v1.*` agus `/v1/traces`. Freagraíonn cosán ar bith eile 404 agus ní sheoltar chuig Cursor í riamh . Roghnaítear an nasc ó na naisc `cursor-api` a cheadaítear an eochair OmniRoute API a úsáid (a liosta `allowedConnections`, mar atá le comhrá); féadfaidh eochair gan an liosta sin aon cheann acu a úsáid.
+
+Díchódaíonn an CLI `exp` ó cibé comhartha a fhaigheann sé, agus dá bhrí sin má thugann tú chomhartha teimhneach dó, déantar é a athmhalartú roimh gach iarratas beagnach; seachnaíonn an JWT minted sin. Déanann 401 ó OmniRoute an malartú CLI arís.
 
 ### Socrú
 
-1. Cruthaigh eochair API OmniRoute (Painéal → Eochracha API) agus ceangal
-   `cursor-api`.
-2. Abair leis an CLI HTTP/1.1 a úsáid do shruth an ghníomhaire. In
-   `~/.cursor/cli-config.json`:
+1. Cruthaigh eochair OmniRoute API (eochracha Deais → API ) agus nasc `cursor-api`.
+2. Abair leis an CLI HTTP/1.1 a úsáid don sruth oibreán. i `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Gan é seo, osclaíonn an CLI seal an ghníomhaire thar HTTP/2 chuig óstach
-   gníomhaire atá cumraithe ar leithligh agus ní théann ach RPCanna an phlána
-   rialaithe tríd an gcríochphointe.
+   Gan é seo osclaíonn an CLI an gníomhaire cas anonn HTTP/2 chuig óstach gníomhaire atá cumraithe ar leithligh agus ní théann ach an t-eitleán rialaithe RPCs tríd an gcríochphointe.
 
-3. Rith an CLI in aghaidh OmniRoute:
+3. Rith an CLI i gcoinne OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -116,19 +112,19 @@ CLI malartú arís.
    agent -p --trust "Reply with exactly OK"
    ```
 
-Taispeántar gach céim sna Logaí leis an soláthraí `cursor-api`, leis an gcineál
-iarratais `cursor-cli`, agus leis an gconair `/api/cursor-cli/<rpc>`, agus í
-curtha i leith eochair API OmniRoute agus an cheangail a rinne freastal uirthi.
+Tailte gach hop i Logchomhaid mar sholáthraí `cursor-api`, cineál iarratais `cursor-cli`, cosán `/api/cursor-cli/<rpc>`, curtha i leith an eochair OmniRoute API agus an nasc a sheirbheáil air.
 
-### Módanna teipe
+### Modhanna teip
 
-| Cás                                                     | Freagra don CLI                                      |
-| ------------------------------------------------------- | ---------------------------------------------------- |
-| Eochair anaithnid OmniRoute agus `REQUIRE_API_KEY=true` | 401 `unauthenticated` le linn an mhalartaithe        |
-| `REQUIRE_API_KEY=false`                                 | seisiún gan ainm (ar aon dul le hiompar `/v1/*`)     |
-| JWT seisiúin atá imithe in éag / eachtrach / cúbláilte  | 401, déanann an CLI malartú arís                     |
-| Eochair API OmniRoute cúlghairthe tar éis malartaithe   | 401 ar an gcéad RPC eile                             |
-| Gan aon cheangal gníomhach `cursor-api`                 | 503 `unavailable`                                    |
-| Diúltaíonn Cursor d’eochair an cheangail                | 401 `unauthenticated`, baintear an seisiún ón taisce |
-| Ní féidir an córas réamhtheachtach a bhaint amach       | 502 `unavailable` (teachtaireacht slánaithe)         |
-| `JWT_SECRET` gan socrú                                  | 503 le linn an mhalartaithe                          |
+| Staid                                                           | Freagra ar an CLI                              |
+| --------------------------------------------------------------- | ---------------------------------------------- |
+| Eochair OmniRoute anaithnid agus `REQUIRE_API_KEY=true`         | 401 `unauthenticated` ar mhalartú              |
+| `REQUIRE_API_KEY=false`                                         | seisiún gan ainm (scátháin iompar `/v1/*` )    |
+| Seisiún imithe in éag / eachtrach / ar cuireadh isteach air JWT | 401, an CLI ath-mhalartuithe                   |
+| eochair OmniRoute API a chúlghairm tar éis malartú              | 401 ar an gcéad RPC eile                       |
+| Níl aon nasc `cursor-api` gníomhach                             | 503 `unavailable`                              |
+| Ní cheadaítear eochair ach naisc eile                           | 403 `permission_denied`                        |
+| Conair lasmuigh de na réimíreanna ar aghaidh                    | 404 `unimplemented`                            |
+| diúltaíonn Cursor eochair an cheangail                          | 401 `unauthenticated`, thit seisiún i dtaisce  |
+| In aghaidh srutha dosroichte                                    | 502 `unavailable` (teachtaireacht shláintithe) |
+| `JWT_SECRET` gan socrú                                          | 503 ar mhalartú                                |

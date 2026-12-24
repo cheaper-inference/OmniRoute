@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 การจับภาพเกิดขึ้นใน `open-sse/handlers/chatCore.ts` (สองไซต์ ที่ไซต์การโทร `cacheReasoningFromAssistantMessage` สองแห่ง) การเล่นซ้ำเกิดขึ้นใน `open-sse/translator/index.ts` หลังจากการบังคับสคีมา แต่ก่อนที่จะส่ง
 
-รายการการเรียกเครื่องมือจะถูกเก็บไว้ภายใต้ `buildToolCallCacheKey()` ซึ่งเป็นส่วนย่อยของขอบเขตคำขอและรหัสการเรียกเครื่องมือ ดังนั้น id เดียวกันที่ใช้โดยคีย์ API หรือเซสชันอื่นจึงไม่ได้เลือกรายการ ขอบเขตมาจาก `buildReasoningCacheScope()`: รหัสคีย์ API บวกกับคีย์เซสชันเมื่อคำขอมี คอลัมน์ `tool_call_id` และแดชบอร์ดจึงแสดงรายการย่อยนี้สำหรับรายการเหล่านั้น
+รายการการเรียกเครื่องมือจะถูกเก็บไว้ภายใต้ `buildToolCallCacheKey()` ซึ่งเป็นส่วนย่อยของขอบเขตคำขอ ผู้ให้บริการและโมเดล และรหัสการเรียกเครื่องมือ ดังนั้น id เดียวกันที่ใช้โดยคีย์ API เซสชัน หรือเป้าหมายอื่นจะไม่เลือกหรือเขียนทับรายการ ขอบเขตมาจาก `buildReasoningCacheScope()`: รหัสคีย์ API บวกกับคีย์เซสชันเมื่อคำขอมี คอลัมน์ `tool_call_id` และแดชบอร์ดจึงแสดงรายการย่อยนี้สำหรับรายการเหล่านั้น ทั้งการบันทึกและเล่นซ้ำใช้ข้อมูลระบุตัวตน provider/model ที่ร้องขอ ก่อนที่นามแฝงวงจรการใช้งานหรือการปรับมาตรฐานตัวแปรความพยายามจะเปลี่ยนโมเดลอัปสตรีม ดังนั้นทั้งสองฝ่ายจึงคีย์และตรวจสอบความถูกต้องของรายการเดียวกัน
 
-การเลี้ยวของผู้ช่วยแบบธรรมดา (ไม่ใช่การเรียกใช้เครื่องมือ) จะมีการคีย์ที่แตกต่างกัน: `buildAssistantMessageCacheKey()` ย่อยขอบเขตเซสชันบวกกับการถอดเสียงรูปแบบ OpenAI ที่เป็นมาตรฐานจนถึงเทิร์นนั้น เนื่องจาก DeepSeek ต้องการเหตุผลของ _every_ ก่อนเทิร์นเมื่อมี `tools` ปรากฏ สำหรับเป้าหมาย Responses-API (เช่น `opencode-go/deepseek-v4-flash` ที่ถูกกำหนดเส้นทางไปยัง `/responses`) ส่วนอัปสตรีมจะมี `input` ไม่ใช่ `messages` ดังนั้น `translateRequest()` (`open-sse/translator/index.ts`) จะรายงานการถอดเสียง Pivot ที่ย่อยผ่านตัวเลือกการโทรกลับ และไซต์ที่จับภาพจะย่อยการถอดเสียงเดียวกันนั้น บัตรผ่านการเล่นซ้ำของ Responses ทำงานบน OpenAI pivot สำหรับทุกรูปแบบต้นฉบับ ดังนั้นไคลเอ็นต์ข้อความ Anthropic (Claude → OpenAI → Responses) จะถูกเล่นซ้ำด้วยเช่นกัน
+การหมุนผู้ช่วยแบบธรรมดา (ไม่ใช่การเรียกใช้เครื่องมือ) จะมีการคีย์ที่แตกต่างกัน: `buildAssistantMessageCacheKey()` ย่อยขอบเขตเซสชัน ผู้ให้บริการ และโมเดล บวกกับการถอดเสียงรูปแบบ OpenAI ที่ทำให้เป็นมาตรฐานจนถึงเทิร์นนั้น เนื่องจาก DeepSeek ต้องการเหตุผลของ _every_ ก่อนเทิร์นเมื่อมี `tools` อยู่ สำหรับเป้าหมาย Responses-API (เช่น `opencode-go/deepseek-v4-flash` ที่ถูกกำหนดเส้นทางไปยัง `/responses`) ส่วนอัปสตรีมจะมี `input` ไม่ใช่ `messages` ดังนั้น `translateRequest()` (`open-sse/translator/index.ts`) จะรายงานการถอดเสียง Pivot ที่ย่อยผ่านตัวเลือกการโทรกลับ และไซต์ที่จับภาพจะย่อยการถอดเสียงเดียวกันนั้น บัตรผ่านการเล่นซ้ำของ Responses ทำงานบน OpenAI pivot สำหรับทุกรูปแบบต้นฉบับ ดังนั้นไคลเอ็นต์ข้อความ Anthropic (Claude → OpenAI → Responses) จะถูกเล่นซ้ำด้วยเช่นกัน
 
 ## พื้นที่เก็บข้อมูล — หน่วยความจำไฮบริด + SQLite
 
@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 - **การล้างข้อมูล:** `cleanupReasoningCache()` ล้างรายการหน่วยความจำที่หมดอายุและรัน `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` เจ้าหน้าที่ตรวจสุขภาพโทรมาเป็นระยะๆ
 - **การกู้คืนความเสียหาย:** หลังจากรีสตาร์ท หน่วยความจำจะว่างเปล่า แต่ DB ยังคงมีรายการที่ยังไม่หมดอายุ การค้นหาครั้งแรกสำหรับ `tool_call_id` ที่กำหนดคือการเข้าชม DB การค้นหาครั้งต่อไปคือการเข้าถึงหน่วยความจำ
+- **หมายเหตุการอัพเกรด:** รายการที่มีอยู่ก่อนการเปลี่ยนแปลงเนมสเปซ provider/model ใช้การแยกย่อยก่อนหน้าและไม่ตรงกันอีกต่อไป จะยังคงอยู่ใน SQLite จนกว่า 2 h TTL จะหมดอายุ จากนั้นจึงทำความสะอาด
 - **ไม่มีเหตุผล ไม่มีแคช:** `cacheReasoningFromAssistantMessage` ส่งคืน `0` เมื่อข้อความผู้ช่วยไม่มีฟิลด์ `reasoning_content` / `reasoning` ดังนั้นการตอบกลับโดยไม่คิดจึงไม่มีค่าใช้จ่าย
 - **การเขียนก็มีรั้วรอบขอบชิดเช่นกัน:** ไซต์การโทรทั้งสองใน `chatCore.ts` (ไม่ใช่สตรีมมิ่งและสตรีมมิ่ง) เรียก `cacheReasoningFromAssistantMessage()` เมื่อ `requiresReasoningReplay(provider, model)` คือ `true` — ซึ่งเป็นเพรดิเคตเดียวกันในการตรวจสอบด้านการอ่าน การติดตั้งที่ไม่เคยแตะต้องผู้ให้บริการเล่นซ้ำจะหยุดจ่ายเงินสำหรับการเขียน การอัปเดตดัชนี และ try/catch ในทุกคำตอบที่มีเหตุผล
 - **ผู้ให้บริการที่ไม่เข้มงวด:** เมื่อ `requiresReasoningReplay` คือ `false` และรูปแบบเป้าหมายคือ OpenAI นักแปล** แถบ** ช่อง `reasoning_content` ใดๆ จากข้อความขาออก — OpenAI การแชทเสร็จสิ้นไม่ยอมรับ

@@ -1,1 +1,0 @@
-- **fix(compliance):** the boot retention cleanup pauses between batches while it deletes old `call_logs` rows, so the server keeps answering requests when a large backlog has expired; it used to delete the whole backlog without a pause
