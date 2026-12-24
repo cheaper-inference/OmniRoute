@@ -605,8 +605,11 @@ async function cleanupExpiredLogsUnlocked() {
   const callOverride = getCallLogRetentionDaysOverride();
   const appOverride = getAppLogRetentionDaysOverride();
   let dbRetention: { usageHistory: number; callLogs: number; mcpAudit: number } | null = null;
+  // The clean-up switch stops deletion by age. The row-count limits below still apply.
+  let deleteByAge = true;
   try {
     const r = getUserDatabaseSettings().retention;
+    deleteByAge = r.autoCleanupEnabled !== false;
     dbRetention = { usageHistory: r.usageHistory, callLogs: r.callLogs, mcpAudit: r.mcpAudit };
   } catch {
     /* settings table unavailable (e.g. very early startup) — keep env fallback */
@@ -642,6 +645,7 @@ async function cleanupExpiredLogsUnlocked() {
     batchSize?: number
   ): Promise<number> => {
     const progress = { deleted: 0 };
+    if (!deleteByAge) return 0;
     try {
       await deleteFromTableBeforeInBatches(target, cutoffIso, { batchSize, progress });
     } catch {
@@ -653,6 +657,7 @@ async function cleanupExpiredLogsUnlocked() {
   const AUDIT_LOG_DELETE_BATCH_SIZE = 10_000;
   const deleteAuditLogsBeforeWithPartialCount = async (cutoffIso: string): Promise<number> => {
     let deleted = 0;
+    if (!deleteByAge) return 0;
     try {
       while (true) {
         const batch = auditRepositories.legacySync.deleteAuditLogRowsBefore(
@@ -671,7 +676,7 @@ async function cleanupExpiredLogsUnlocked() {
   };
 
   try {
-    if (tableExists("usage_history")) {
+    if (deleteByAge && tableExists("usage_history")) {
       // This pass runs at boot, before the periodic retention job, and the rows it
       // removes are the only source daily_usage_summary and daily_team_usage_summary
       // are built from. Each UTC day is rolled up into them and deleted before the next
