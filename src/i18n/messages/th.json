@@ -3733,7 +3733,7 @@
       "agent-deck": "ตัวประสานงานหลายเอเจนต์ Agent Deck",
       "5dive": "5dive — ฟลีตเอเจนต์เขียนโค้ดที่โฮสต์เอง; โปรไฟล์ auth เดียวชี้ทั้งหมดไปที่ OmniRoute",
       "whycodes": "เอเจนต์ CLI อัตโนมัติ WhyCodes พร้อม base URL ที่เข้ากันได้กับ OpenAI",
-      "mistral-vibe": "Mistral Vibe CLI & ตัวแทนการเข้ารหัส vibe-acp ผู้ให้บริการที่กำหนดเอง — ผ่าน ~/vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & เอเจนต์เขียนโค้ด vibe-acp — ผู้ให้บริการแบบกำหนดเองผ่าน ~/.vibe/config.toml",
       "zed": "โปรแกรมแก้ไขโค้ด Zed — เอเจนต์ในตัวผ่านผู้ให้บริการที่เข้ากันได้กับ OpenAI"
     },
     "guides": {

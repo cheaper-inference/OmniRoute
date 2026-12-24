@@ -3733,7 +3733,7 @@
       "agent-deck": "Agent Deckマルチエージェントオーケストレーター",
       "5dive": "5dive — セルフホスト型のコーディングエージェント群。1つの認証プロファイルで全体をOmniRouteに向けます",
       "whycodes": "OpenAI互換ベースURLを備えたWhyCodes自律型CLIエージェント",
-      "mistral-vibe": "Mistral Vibe CLIおよび vibe-acp コーディング エージェント~/ 経由の—カスタム プロバイダー。vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI および vibe-acp コーディングエージェント — ~/.vibe/config.toml 経由のカスタムプロバイダー",
       "zed": "Zed コードエディター — OpenAI 互換プロバイダー経由の内蔵エージェント"
     },
     "guides": {

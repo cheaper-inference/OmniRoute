@@ -3733,7 +3733,7 @@
       "agent-deck": "Agent Deck többágenses orkesztrátor",
       "5dive": "5dive — saját üzemeltetésű kódolóügynök-flotta; egyetlen auth profil mindet az OmniRoute-ra irányítja",
       "whycodes": "WhyCodes autonóm CLI ágens OpenAI-kompatibilis alap URL-lel",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp kódoló ügynök — egyéni szolgáltató ~/ segítségével.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp kódoló ágens — egyéni szolgáltató a ~/.vibe/config.toml fájlon keresztül",
       "zed": "Zed kódszerkesztő — beépített ágens OpenAI-kompatibilis szolgáltatón keresztül"
     },
     "guides": {

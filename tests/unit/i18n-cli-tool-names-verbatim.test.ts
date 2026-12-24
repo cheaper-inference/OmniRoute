@@ -87,3 +87,50 @@ test("the short tool names are the same in every locale, letter case aside", () 
   }
   assert.deepEqual(violations, []);
 });
+
+// Keys whose path is still broken in some locale. Fix the strings, then drop the key from here.
+const PATH_STILL_BROKEN = new Set([
+  "cliTools.guides.cline.steps.1.desc",
+  "cliTools.guides.crush.steps.4.desc",
+  "cliTools.guides.omp.notes.0",
+  "cliTools.guides.omp.notes.1",
+  "cliTools.guides.omp.steps.3.desc",
+  "cliTools.ompSaveDescription",
+  "oauthModal.mistralVibePasteDescription",
+  "providers.agyImportLocalSourceCli",
+  "providers.mistralVibeHomePlaceholder",
+  "providers.onboardingProviderDescriptions.mistral-vibe",
+  "quotaSelf.onboardingSettingsHelp",
+]);
+
+function flatten(node: unknown, prefix = "", out = new Map<string, string>()) {
+  if (typeof node === "string") out.set(prefix, node);
+  else if (node && typeof node === "object") {
+    for (const [key, child] of Object.entries(node)) {
+      flatten(child, prefix ? `${prefix}.${key}` : key, out);
+    }
+  }
+  return out;
+}
+
+// Translation used to split a path at "~/" and move the rest to the end of the sentence.
+test("a file path under the home directory is the same in every locale", () => {
+  const paths = [...flatten(load("en"))].flatMap(([key, value]) =>
+    PATH_STILL_BROKEN.has(key)
+      ? []
+      : [...new Set(value.match(/~\/[.\w][\w./-]*\w/g) ?? [])].map((path) => ({ key, path }))
+  );
+  assert.ok(
+    paths.some(({ key }) => key === "cliTools.toolDescriptions.mistral-vibe"),
+    "expected the English catalog to name the Mistral Vibe config file"
+  );
+  const violations: string[] = [];
+  for (const locale of locales) {
+    const messages = flatten(load(locale));
+    for (const { key, path: filePath } of paths) {
+      const value = messages.get(key);
+      if (value && !value.includes(filePath)) violations.push(`${locale} ${key}: ${value}`);
+    }
+  }
+  assert.deepEqual(violations, []);
+});

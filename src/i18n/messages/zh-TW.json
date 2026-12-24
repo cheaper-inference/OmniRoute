@@ -3733,7 +3733,7 @@
       "agent-deck": "Agent Deck 多代理協調器",
       "5dive": "5dive — 自架的編碼代理機群；一個認證設定檔即可將全部指向 OmniRoute",
       "whycodes": "WhyCodes 自主 CLI 代理,使用相容 OpenAI 的 Base URL",
-      "mistral-vibe": "Mistral Vibe CLI和 vibe-acp 編碼代理—透過~/ 客製化提供者。vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI 和 vibe-acp 程式代理 — 透過 ~/.vibe/config.toml 使用自訂提供者",
       "zed": "Zed 程式碼編輯器 — 透過 OpenAI 相容提供者使用內建代理"
     },
     "guides": {

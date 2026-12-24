@@ -3733,7 +3733,7 @@
       "agent-deck": "Agent Deck -moniagenttiorkestraattori",
       "5dive": "5dive — itse isännöity koodausagenttien laivue; yksi auth-profiili ohjaa ne kaikki OmniRouteen",
       "whycodes": "Autonominen WhyCodes-CLI-agentti OpenAI-yhteensopivalla perus-URL:lla",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp koodausagentti — mukautettu palveluntarjoaja ~/:n kautta.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp -koodausagentti — mukautettu palveluntarjoaja tiedoston ~/.vibe/config.toml kautta",
       "zed": "Zed-koodieditori — sisäänrakennettu agentti OpenAI-yhteensopivan palveluntarjoajan kautta"
     },
     "guides": {
