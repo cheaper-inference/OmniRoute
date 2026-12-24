@@ -153,10 +153,20 @@ function stubUpstream(
   };
 }
 
-function jsonRequest(url: string, bearer: string, body: unknown, method = "POST") {
+function jsonRequest(
+  url: string,
+  bearer: string,
+  body: unknown,
+  method = "POST",
+  extraHeaders: Record<string, string> = {}
+) {
   return new Request(`http://localhost${url}`, {
     method,
-    headers: { Authorization: `Bearer ${bearer}`, "Content-Type": "application/json" },
+    headers: {
+      Authorization: `Bearer ${bearer}`,
+      "Content-Type": "application/json",
+      ...extraHeaders,
+    },
     body: method === "GET" ? undefined : JSON.stringify(body),
   });
 }
@@ -494,17 +504,9 @@ for (const routeCase of ROUTE_CASES) {
 
 // ── request-level connection pin (x-omniroute-connection) ────────────────────
 
-/** The same JSON request with a connection pin header, the way the combo test probes. */
+/** The combo test's probe: a JSON request with a connection pin header. */
 function pinnedRequest(url: string, bearer: string, body: unknown, connectionId: string) {
-  return new Request(`http://localhost${url}`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${bearer}`,
-      "Content-Type": "application/json",
-      "x-omniroute-connection": connectionId,
-    },
-    body: JSON.stringify(body),
-  });
+  return jsonRequest(url, bearer, body, "POST", { "x-omniroute-connection": connectionId });
 }
 
 test("x-omniroute-connection pin: /v1/search reaches only the pinned connection", async () => {

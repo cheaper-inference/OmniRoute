@@ -23,10 +23,10 @@ import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
   keyAdmitsKeylessProviders,
-  narrowConnectionScope,
   resolveKeyConnectionScope,
   withoutKeyScopeBlocked,
 } from "@/sse/services/keyConnectionScope";
+import { pinConnectionScope } from "@/app/api/v1/_shared/keyScopedRoute";
 import { v1SearchSchema } from "@/shared/validation/schemas";
 import {
   formatValidationMessage,
@@ -204,12 +204,7 @@ async function postHandler(request: Request, context: unknown) {
   // GHSA-3w2r: provider credentials stay inside the key's connection scope.
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
   if (scope.rejection) return scope.rejection;
-  // A request may pin one connection (`x-omniroute-connection`, chat's contract). The pin can
-  // only narrow the key's scope, never widen it.
-  const pinnedConnectionId = request.headers.get("x-omniroute-connection")?.trim() || null;
-  const allowedConnections = pinnedConnectionId
-    ? narrowConnectionScope(scope.allowedConnections, [pinnedConnectionId])
-    : scope.allowedConnections;
+  const allowedConnections = pinConnectionScope(request, scope.allowedConnections);
 
   const settings = await getSettings().catch(() => ({}));
   if (body.model) {

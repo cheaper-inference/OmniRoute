@@ -4,6 +4,7 @@ import { getComboByName, getCombos } from "@/lib/db/combos";
 import { pickApiKeyForInternalUse } from "@/lib/db/apiKeys";
 import { buildComboTestRequestBody } from "@/lib/combos/testHealth";
 import {
+  createModelTestTimeoutError,
   extractModelTestResponseText,
   extractProviderErrorMessage,
   resolveModelTestTimeoutMs,
@@ -16,6 +17,10 @@ import {
 } from "@/lib/providers/chatProbePolicy";
 import { resolveNestedComboTargets } from "@omniroute/open-sse/services/combo.ts";
 import { resolveComboProviderId } from "@omniroute/open-sse/services/combo/comboStructure.ts";
+import {
+  COMBO_SCHEDULE_INACTIVE_CODE,
+  COMBO_SCHEDULE_INACTIVE_MESSAGE,
+} from "@omniroute/open-sse/services/combo/endpointCapabilities.ts";
 import { summarizeCapabilityRoutes } from "@/lib/combos/capabilityRoutes";
 import {
   CAPABILITY_PROBE_ENDPOINTS,
@@ -44,6 +49,8 @@ import { isAutoComboId, materializeAutoCombo } from "@/lib/combos/autoVirtual";
 import type { ComboRecord } from "@/domain/persistence/comboRepositories";
 
 export const COMBO_TEST_TIMEOUT_MS = 60_000;
+/** Route endpoints the test route can probe. */
+const PROBEABLE_ENDPOINTS = new Set<string>(CAPABILITY_PROBE_ENDPOINTS);
 /**
  * Virtual auto combos can hold every connected model in the pool — probing all
  * of them would create excessive upstream health probes. Cap the smoke test at the
@@ -244,6 +251,8 @@ async function testComboTarget(
       if (isChatProbeRefusal(errBody)) return skippedTarget(target);
       errorMsg = extractProviderErrorMessage(errBody, res.statusText);
     } catch {
+      // A body that stalled past the deadline aborts here, not in the outer catch.
+      if (timedOut) throw createModelTestTimeoutError(timeoutMs);
       errorMsg = res.statusText;
     }
 
@@ -295,7 +304,7 @@ async function testCapabilityComboTarget(
   let timedOut = false;
   const timeoutMs = COMBO_TEST_TIMEOUT_MS;
   try {
-    const probe = buildCapabilityProbeRequest(endpoint, target);
+    const probe = buildCapabilityProbeRequest(endpoint, target.provider);
     const controller = new AbortController();
     const combinedSignal = parentSignal
       ? AbortSignal.any([parentSignal, controller.signal])
@@ -327,7 +336,7 @@ async function testCapabilityComboTarget(
       // Parse before the deadline check so a body read that outlived the deadline is a
       // timeout, not a success; latency then covers the whole response.
       const body = await res.json();
-      if (timedOut) throw new Error("Model test deadline exceeded");
+      if (timedOut) throw createModelTestTimeoutError(timeoutMs);
       const latencyMs = Date.now() - startTime;
       // An explicit provider never falls back, but a provider that answers under another
       // name would attribute a green result to the wrong target. Compare canonical ids: a
@@ -362,7 +371,7 @@ async function testCapabilityComboTarget(
       errorMsg = extractProviderErrorMessage(await res.json(), res.statusText);
     } catch {
       // A body that stalled past the deadline aborts here, not in the outer catch.
-      if (timedOut) throw new Error("Model test deadline exceeded");
+      if (timedOut) throw createModelTestTimeoutError(timeoutMs);
       errorMsg = res.statusText;
     }
     return buildComboTestResult(target, {
@@ -479,25 +488,24 @@ export async function POST(request) {
     const capabilityTargets = capabilityResolution?.targets ?? [];
 
     if (targets.length === 0 && capabilityTargets.length === 0) {
-      // Why a configured route has nothing to probe: a schedule window, or steps the endpoint
-      // cannot serve. A combo whose routes have no probe endpoint at all (embeddings, …) says
-      // so instead of claiming it has no models.
-      const probeable = new Set<string>(CAPABILITY_PROBE_ENDPOINTS);
-      const hasUnprobeableRoutes = summarizeCapabilityRoutes(combo.routes).some(
-        (route) => !probeable.has(route.endpoint)
-      );
-      const scheduleBlocked = capabilityResolution?.hasScheduleExclusions ?? false;
-      if (scheduleBlocked) {
+      if (capabilityResolution?.hasScheduleExclusions) {
         return NextResponse.json(
-          { error: "Combo has no active targets at this time" },
+          { error: COMBO_SCHEDULE_INACTIVE_MESSAGE, code: COMBO_SCHEDULE_INACTIVE_CODE },
           { status: 503 }
         );
       }
+      // A route that has no probe endpoint yet (embeddings, images, …) says so; a probeable
+      // route with nothing left to probe says that instead of claiming there are no models.
+      const summaries = summarizeCapabilityRoutes(combo.routes);
+      const unprobeable = summaries.some((route) => !PROBEABLE_ENDPOINTS.has(route.endpoint));
+      const probeableEmpty = summaries.some((route) => PROBEABLE_ENDPOINTS.has(route.endpoint));
       return NextResponse.json(
         {
-          error: hasUnprobeableRoutes
+          error: unprobeable
             ? "Combo has no testable targets: its routes have no probe endpoint yet"
-            : "Combo has no models",
+            : probeableEmpty
+              ? "Combo has no testable targets at this time"
+              : "Combo has no models",
         },
         { status: 400 }
       );

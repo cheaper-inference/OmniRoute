@@ -112,7 +112,7 @@ test.after(() => {
 });
 
 test("capability route targets resolve in route order and skip routes without a probe", () => {
-  const targets = probeHelpers.resolveCapabilityRouteTargets(
+  const targets = probeHelpers.resolveCapabilityRouteProbe(
     {
       name: "search-only",
       models: [],
@@ -135,7 +135,7 @@ test("capability route targets resolve in route order and skip routes without a 
       },
     },
     []
-  );
+  ).targets;
   assert.equal(targets.length, 1);
   assert.equal(targets[0].endpoint, "search");
   assert.equal(targets[0].target.provider, "keenable-search");
@@ -381,21 +381,15 @@ test("a probe answered by the canonical id of an aliased provider is still healt
 });
 
 test("a context7 fetch probe uses a library reference, not a page URL", () => {
-  const probe = probeHelpers.buildCapabilityProbeRequest("web-fetch", {
-    provider: "context7",
-  } as never);
+  const probe = probeHelpers.buildCapabilityProbeRequest("web-fetch", "context7");
   assert.equal(probe.body.url, "https://context7.com/reactjs/react.dev");
   assert.equal(probe.body.provider, "context7");
 });
 
 test("search probes use a fresh query per call so the search cache cannot answer them", async () => {
   const queries = new Set<string>();
-  const first = probeHelpers.buildCapabilityProbeRequest("search", {
-    provider: "keenable-search",
-  } as never);
-  const second = probeHelpers.buildCapabilityProbeRequest("search", {
-    provider: "keenable-search",
-  } as never);
+  const first = probeHelpers.buildCapabilityProbeRequest("search", "keenable-search");
+  const second = probeHelpers.buildCapabilityProbeRequest("search", "keenable-search");
   queries.add(String(first.body.query));
   queries.add(String(second.body.query));
   assert.equal(queries.size, 2);

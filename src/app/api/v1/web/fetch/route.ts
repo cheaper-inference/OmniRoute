@@ -29,10 +29,12 @@ import * as log from "@/sse/utils/logger";
 import { getSearchCredentialFallbacks } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
-import { enforceApiKeyPolicyWithScope } from "@/app/api/v1/_shared/keyScopedRoute";
+import {
+  enforceApiKeyPolicyWithScope,
+  pinConnectionScope,
+} from "@/app/api/v1/_shared/keyScopedRoute";
 import {
   keyAdmitsKeylessProviders,
-  narrowConnectionScope,
   withoutKeyScopeBlocked,
 } from "@/sse/services/keyConnectionScope";
 import { v1WebFetchSchema } from "@/shared/validation/schemas";
@@ -346,12 +348,7 @@ export async function POST(request: Request) {
   });
   if (scope.rejection) return scope.rejection;
 
-  // A request may pin one connection (`x-omniroute-connection`, chat's contract). The pin can
-  // only narrow the key's scope, never widen it.
-  const pinnedConnectionId = request.headers.get("x-omniroute-connection")?.trim() || null;
-  const allowedConnections = pinnedConnectionId
-    ? narrowConnectionScope(scope.allowedConnections, [pinnedConnectionId])
-    : scope.allowedConnections;
+  const allowedConnections = pinConnectionScope(request, scope.allowedConnections);
 
   if (body.model) {
     return runWebEndpointCombo({

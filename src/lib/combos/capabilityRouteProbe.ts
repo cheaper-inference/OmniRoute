@@ -42,39 +42,21 @@ function fetchProbeUrlFor(provider: string): string {
   return provider === "context7" ? CONTEXT7_PROBE_URL : buildCapabilityFetchProbeUrl();
 }
 
-/** The steps a combo's route holds before projection, or an empty list. */
-function routeSteps(combo: ComboLike, endpoint: CapabilityProbeEndpoint): unknown[] {
-  const routes = combo.routes;
-  if (!routes || typeof routes !== "object") return [];
-  const route = (routes as Record<string, unknown>)[endpoint];
-  if (!route || typeof route !== "object") return [];
-  const models = (route as Record<string, unknown>).models;
-  return Array.isArray(models) ? models : [];
-}
-
 export type CapabilityRouteProbeResolution = {
   /** Every target of the probeable routes, in route order. */
   targets: CapabilityRouteTarget[];
   /** A schedule kept at least one step out of its route. */
   hasScheduleExclusions: boolean;
-  /** Probeable route endpoints that hold configured steps before projection. */
-  configuredEndpoints: CapabilityProbeEndpoint[];
 };
 
-/**
- * Resolve the probeable targets and say why a configured route may have none: a schedule
- * window, or steps the endpoint cannot serve.
- */
+/** Resolve the probeable targets and say whether a schedule emptied any route. */
 export function resolveCapabilityRouteProbe(
   combo: ComboLike,
   allCombos: ComboLike[]
 ): CapabilityRouteProbeResolution {
   const targets: CapabilityRouteTarget[] = [];
-  const configuredEndpoints: CapabilityProbeEndpoint[] = [];
   let hasScheduleExclusions = false;
   for (const endpoint of CAPABILITY_PROBE_ENDPOINTS) {
-    const raw = routeSteps(combo, endpoint);
-    if (raw.length > 0) configuredEndpoints.push(endpoint);
     const projected = projectComboForEndpoint(combo, allCombos, endpoint);
     if (projected.hasScheduleExclusions) hasScheduleExclusions = true;
     if (projected.combo.models.length === 0) continue;
@@ -82,35 +64,27 @@ export function resolveCapabilityRouteProbe(
       targets.push({ endpoint, target });
     }
   }
-  return { targets, hasScheduleExclusions, configuredEndpoints };
-}
-
-/** Every target of the probeable capability routes, in route order. */
-export function resolveCapabilityRouteTargets(
-  combo: ComboLike,
-  allCombos: ComboLike[]
-): CapabilityRouteTarget[] {
-  return resolveCapabilityRouteProbe(combo, allCombos).targets;
+  return { targets, hasScheduleExclusions };
 }
 
 /** Path and body of the internal request that probes one capability target. */
 export function buildCapabilityProbeRequest(
   endpoint: CapabilityProbeEndpoint,
-  target: ResolvedComboTarget
+  provider: string
 ): { path: string; body: Record<string, unknown> } {
   if (endpoint === "search") {
     return {
       path: "/v1/search",
       body: {
         query: buildCapabilitySearchProbeQuery(),
-        provider: target.provider,
+        provider,
         max_results: 1,
       },
     };
   }
   return {
     path: "/v1/web/fetch",
-    body: { url: fetchProbeUrlFor(target.provider), provider: target.provider, format: "markdown" },
+    body: { url: fetchProbeUrlFor(provider), provider, format: "markdown" },
   };
 }
 
@@ -122,11 +96,8 @@ export function capabilityProbeResponseProvider(body: unknown): string | null {
 
 /**
  * Short text describing a healthy probe response, or "" when the body is not a usable answer.
- *
- * Search: a well-formed `results` array is the health signal. The probe query is nonsense, so a
- * healthy provider may legitimately return zero results; that is not a failure.
- * Fetch: the page body (or its link list) must be non-empty. A response that only echoes the URL
- * says the provider answered but not that it fetched anything.
+ * An empty `results` array is healthy — the probe query is nonsense; a fetch that only echoes
+ * its URL is not.
  */
 export function capabilityProbeResponseText(
   endpoint: CapabilityProbeEndpoint,

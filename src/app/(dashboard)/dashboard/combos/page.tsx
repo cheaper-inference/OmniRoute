@@ -1038,8 +1038,9 @@ function CombosPageContent() {
   const [activeProviders, setActiveProviders] = useState([]);
   const [metrics, setMetrics] = useState({});
   const [testResults, setTestResults] = useState(null);
-  // The combo whose test owns the in-flight request. A response for a superseded test must
-  // not land in the results modal, or its step ids become removal evidence for another combo.
+  // The test in flight: its controller is aborted when another test starts, and its combo
+  // name gates the response so a superseded test cannot fill the results modal.
+  const activeTestRef = useRef<AbortController | null>(null);
   const activeTestComboRef = useRef(null);
   const [testingCombo, setTestingCombo] = useState(null);
   const { copied, copy } = useCopyToClipboard();
@@ -1291,6 +1292,11 @@ function CombosPageContent() {
   };
 
   const handleTestCombo = async (combo) => {
+    // A new test supersedes the one in flight: abort it so the server stops probing targets
+    // nobody is waiting for, and its response cannot land in the results modal.
+    activeTestRef.current?.abort();
+    const controller = new AbortController();
+    activeTestRef.current = controller;
     activeTestComboRef.current = combo.name;
     setTestingCombo(combo.name);
     setTestResults(null);
@@ -1299,14 +1305,14 @@ function CombosPageContent() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ comboName: combo.name }),
+        signal: controller.signal,
       });
       const data = await res.json();
-      // Overlapping card tests: a late response for a superseded test must not land in the
-      // results modal, or its step ids become removal evidence for another combo.
       if (activeTestComboRef.current !== combo.name) return;
       if (data?.comboName && data.comboName !== combo.name) return;
       setTestResults(data);
     } catch {
+      if (controller.signal.aborted) return;
       if (activeTestComboRef.current !== combo.name) return;
       setTestResults({ error: t("testFailed") });
       notify.error(t("testFailed"));
