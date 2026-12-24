@@ -53,8 +53,9 @@ export const gemini_webProvider: RegistryEntry = {
       supportsVideo: true,
     },
     // #22589: the current Gemini interface offers Auto, Helium, Neon and Carbon
-    // (the "4 " prefix and "Hydrogen" are the older interface's names; the
-    // executor's mode aliases accept both labels). Auto lets Gemini pick.
+    // (the older interface writes "4 Neon" and "4 Carbon"; the executor's mode
+    // aliases accept both labels). Helium is a different model from the older
+    // interface's Hydrogen. Auto lets Gemini pick.
     {
       id: "gemini-auto",
       name: "Gemini Auto",

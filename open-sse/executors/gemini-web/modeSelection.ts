@@ -67,10 +67,10 @@ export interface GeminiWebModeDescriptor {
   /**
    * Other exact labels the current Gemini interface uses for the same menu
    * option (#22589). The interface now renders the codenames without the
-   * numbered prefix ("Neon", "Carbon", "Helium") where older builds rendered
-   * "4 Neon", "4 Carbon", "4 Hydrogen". Matched exactly
-   * (whitespace-normalized, case-insensitive) — never as a substring or prefix
-   * of another option.
+   * numbered prefix ("Neon", "Carbon") where older builds rendered "4 Neon",
+   * "4 Carbon". Helium is a different model from Hydrogen, never an alias of it.
+   * Matched exactly (whitespace-normalized, case-insensitive) — never as a
+   * substring or prefix of another option.
    */
   readonly menuAliases?: readonly string[];
 }
@@ -82,9 +82,10 @@ export interface GeminiWebModeDescriptor {
  *     title (localized, e.g. "Ajuda no dia a dia") + sublabel ("4 Hydrogen")
  *     aria-checked="true" on the active option
  *     data-test-id contains "upsell" or aria-disabled="true" when locked
- * The current Gemini interface (#22589) labels the same options "Auto",
- * "Helium", "Neon" and "Carbon" instead of "4 Hydrogen"/"4 Neon"/"4 Carbon";
- * `menuAliases` matches those labels on the same menu options.
+ * The current Gemini interface (#22589) lists "Auto", "Helium", "Neon" and
+ * "Carbon". "Neon" and "Carbon" are the older "4 Neon" and "4 Carbon", and
+ * `menuAliases` matches either label. "Helium" is not the older "4 Hydrogen":
+ * it is a different model with its own id.
  */
 export const GEMINI_WEB_MODE_MENU_BUTTON = '[data-test-id="bard-mode-menu-button"]';
 const GEMINI_WEB_MODE_OPTION = '[role="menuitemradio"][data-test-id^="bard-mode-option-"]';
@@ -114,8 +115,7 @@ export const GEMINI_WEB_MODEL_MODES: Readonly<Record<string, GeminiWebModeDescri
   "gemini-4-hydrogen": {
     id: "gemini-4-hydrogen",
     menuSublabel: "4 Hydrogen",
-    // Upstream renamed the everyday-help mode from Hydrogen to Helium (#22589).
-    menuAliases: ["4 Helium", "Hydrogen", "Helium", "Heli"],
+    menuAliases: ["Hydrogen"],
   },
   "gemini-4-hydrogen-thinking": {
     id: "gemini-4-hydrogen-thinking",

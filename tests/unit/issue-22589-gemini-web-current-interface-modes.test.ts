@@ -191,13 +191,16 @@ test("#22589: Helium and Auto are selectable on the current interface", async ()
   }
 });
 
-test("#22589: legacy gemini-4-hydrogen resolves the renamed Helium option on the new interface", async () => {
+test("#22589: legacy gemini-4-hydrogen is refused on the new interface instead of answering as Helium", async () => {
   const page = newMenuPage(
     CURRENT_MENU.map((item) => (item.name === "Neon" ? { ...item, checked: false } : item))
   );
   const result = await selectGeminiModel(page, "gemini-4-hydrogen", 200);
-  assert.equal(result.confirmed, true);
-  assert.ok(page.calls.includes('click [data-test-id="bard-mode-option-helium"]'));
+  assert.deepEqual([result.confirmed, result.reason], [false, "mode_not_offered"]);
+  assert.equal(
+    page.calls.some((call) => call.startsWith("option-click")),
+    false
+  );
 });
 
 test("#22589: legacy menu labels still select the same models", async () => {
@@ -325,17 +328,25 @@ test("#22589: category and New-badge leaves beside the model label still match",
   );
 });
 
-test("#22589: Heli and transitional 4 Helium labels select Helium for both model ids", async () => {
+test("#22589: Heli and transitional 4 Helium labels select Helium only for gemini-4-helium", async () => {
   for (const label of ["Heli", "4 Helium"]) {
-    for (const modelId of ["gemini-4-helium", "gemini-4-hydrogen"]) {
-      const page = newMenuPage([
-        { name: "Neon", testId: "bard-mode-option-neon", checked: true },
-        { name: label, testId: "bard-mode-option-helium" },
-      ]);
-      const result = await selectGeminiModel(page, modelId, 200);
-      assert.equal(result.confirmed, true, `${modelId} via ${label}`);
-      assert.ok(page.calls.includes('click [data-test-id="bard-mode-option-helium"]'));
-    }
+    const items = [
+      { name: "Neon", testId: "bard-mode-option-neon", checked: true },
+      { name: label, testId: "bard-mode-option-helium" },
+    ];
+    const page = newMenuPage(items);
+    const helium = await selectGeminiModel(page, "gemini-4-helium", 200);
+    assert.equal(helium.confirmed, true, label);
+    assert.ok(page.calls.includes('click [data-test-id="bard-mode-option-helium"]'));
+
+    const hydrogenPage = newMenuPage(items);
+    const hydrogen = await selectGeminiModel(hydrogenPage, "gemini-4-hydrogen", 200);
+    assert.deepEqual([hydrogen.confirmed, hydrogen.reason], [false, "mode_not_offered"], label);
+    assert.equal(
+      hydrogenPage.calls.some((call) => call.startsWith("option-click")),
+      false,
+      label
+    );
   }
 });
 
