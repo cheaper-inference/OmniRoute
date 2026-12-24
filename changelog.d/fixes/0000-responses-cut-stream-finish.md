@@ -1,1 +1,0 @@
-- A Responses or Codex stream that is cut off now reaches a Chat client as an error. Before, the client got `finish_reason` `stop`, or `tool_calls` with half of the arguments.
