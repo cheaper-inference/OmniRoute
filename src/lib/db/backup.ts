@@ -4,7 +4,7 @@
 
 import path from "path";
 import fs from "fs";
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import {
   getDbInstance,
   DbRestoreInProgressError,
@@ -621,16 +621,21 @@ export async function listDbBackups() {
 let dbRestoreInProgress = false;
 type RestoreDbBackupOptions = { allowKeyMismatch?: boolean };
 
-async function restoreBackupFile(backupPath: string, sqliteFile: string) {
-  // Stage the copy next to the live file while its connection is still usable.
-  const stagedFile = `${sqliteFile}.restore-${process.pid}.tmp`;
+/**
+ * Replace the live database file with a copy of `sourcePath` (restore and import). The live
+ * file is only touched by the final rename, so a failed copy leaves it as it was.
+ */
+export async function replaceDbFile(sourcePath: string, sqliteFile: string) {
+  // Stage the copy next to the live file while its connection is still usable. The name is
+  // unique so that an overlapping restore and import cannot touch each other's copy.
+  const stagedFile = `${sqliteFile}.restore-${process.pid}-${randomUUID()}.tmp`;
   try {
-    fs.copyFileSync(backupPath, stagedFile);
+    fs.copyFileSync(sourcePath, stagedFile);
     const stagedSize = fs.statSync(stagedFile).size;
-    const sourceSize = fs.statSync(backupPath).size;
+    const sourceSize = fs.statSync(sourcePath).size;
     if (stagedSize !== sourceSize) {
       throw new Error(
-        `Restore copy is incomplete: expected ${sourceSize} bytes, got ${stagedSize}`
+        `Database copy is incomplete: expected ${sourceSize} bytes, got ${stagedSize}`
       );
     }
     const fd = fs.openSync(stagedFile, "r+");
@@ -776,7 +781,7 @@ async function restoreDbBackupFromDisk(backupId: string, options: RestoreDbBacku
     throw new Error("SQLITE_FILE is unavailable in local backup restore");
   }
 
-  const db = await restoreBackupFile(backupPath, sqliteFile);
+  const db = await replaceDbFile(backupPath, sqliteFile);
 
   const connCount =
     (db.prepare("SELECT COUNT(*) as cnt FROM provider_connections").get() as CountRow | undefined)
