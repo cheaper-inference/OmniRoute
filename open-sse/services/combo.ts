@@ -965,7 +965,7 @@ async function handleComboChatInner({
   // falls through to the target iteration loop below. Implementations live in
   // combo/dispatchPrelude.ts; only the chaos + round-robin hand-offs are short
   // enough to stay inline.
-  let failedPin: { modelStr: string; response: Response } | null = null;
+  const failedPin: { modelStr?: string; response?: Response } = {};
   if (pinnedModel && !hasAccountPreferences) {
     const pinnedDispatch = await tryPinnedModelDispatch({
       body,
@@ -983,7 +983,8 @@ async function handleComboChatInner({
       enforceComboMembership: hasScheduleExclusions,
       signal,
       onPinFallback: (info) => {
-        failedPin = info;
+        failedPin.modelStr = info.modelStr;
+        failedPin.response = info.response;
       },
     });
     if (pinnedDispatch) return pinnedDispatch;
@@ -993,7 +994,7 @@ async function handleComboChatInner({
   }
   const skippedModels = [
     ...(nesting?.skippedModels ?? []),
-    ...(failedPin ? [failedPin.modelStr] : []),
+    ...(failedPin.modelStr ? [failedPin.modelStr] : []),
   ];
   const effectiveSkippedModels = skippedModels.length > 0 ? skippedModels : undefined;
   const effectiveNesting = effectiveSkippedModels
@@ -1159,7 +1160,7 @@ async function handleComboChatInner({
       perTargetAdmission,
       heldAttempt,
       skippedModels: effectiveSkippedModels,
-      failedPinnedResult: failedPin?.response ?? null,
+      failedPinnedResult: failedPin.response ?? null,
       scheduleTime,
     });
     return resolveHeldTruncatedResponse(heldAttempt, roundRobinResponse);
@@ -1193,7 +1194,7 @@ async function handleComboChatInner({
     hiddenModelsByProvider,
     traceInvocationId,
     skippedModels: effectiveSkippedModels,
-    failedPinnedResult: failedPin?.response ?? null,
+    failedPinnedResult: failedPin.response ?? null,
   });
   if ("earlyResponse" in targetResolution) return targetResolution.earlyResponse;
   const { stickyWeightedLimit, getWeightedStepKeyForTarget, preScreenMap, compatRejectedTargets } =
@@ -1505,7 +1506,7 @@ async function handleComboChatInner({
       () => dispatchWithCooldownRetry({ state, deps, extra }),
       getSettingsPricing
     );
-    if (failedPin && !state.lastStatus && state.recordedAttempts === 0) {
+    if (failedPin.response && !state.lastStatus && state.recordedAttempts === 0) {
       return failedPin.response;
     }
     return resolveHeldTruncatedResponse(state, dispatched);

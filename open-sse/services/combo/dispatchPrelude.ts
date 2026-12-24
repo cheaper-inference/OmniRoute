@@ -402,21 +402,21 @@ const STRUCTURED_OVERFLOW_CODES = new Set([
   "prompt_too_long",
   "max_tokens_exceeded",
 ]);
+const STRUCTURED_OVERFLOW_KEYS = ["omlx_code", "error_type", "code", "type"] as const;
+
+function recordHasOverflowCode(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return STRUCTURED_OVERFLOW_KEYS.some((key) => {
+    const raw = record[key];
+    return typeof raw === "string" && STRUCTURED_OVERFLOW_CODES.has(raw.trim().toLowerCase());
+  });
+}
 
 function hasStructuredOverflowCode(body: unknown): boolean {
   if (!body || typeof body !== "object" || Array.isArray(body)) return false;
   const rec = body as Record<string, unknown>;
-  for (const obj of [rec, rec.error, rec.detail]) {
-    if (!obj || typeof obj !== "object" || Array.isArray(obj)) continue;
-    const r = obj as Record<string, unknown>;
-    for (const key of ["omlx_code", "error_type", "code", "type"]) {
-      const val = r[key];
-      if (typeof val === "string" && STRUCTURED_OVERFLOW_CODES.has(val.trim().toLowerCase())) {
-        return true;
-      }
-    }
-  }
-  return false;
+  return [rec, rec.error, rec.detail].some(recordHasOverflowCode);
 }
 
 async function isFailoverEligiblePinned400(
@@ -448,6 +448,39 @@ async function isFailoverEligiblePinned400(
 }
 
 type PinFallbackCallback = (info: { modelStr: string; response: Response }) => void;
+
+const PINNED_FALLTHROUGH_STATUSES = new Set([401, 402, 408, 429, 500, 502, 503, 504]);
+
+async function evaluatePinnedErrorResponse(
+  pinnedResult: Response,
+  pinnedModel: string,
+  log: ComboLogger,
+  onPinFallback?: PinFallbackCallback
+): Promise<Response | null> {
+  if (
+    pinnedResult.status === 503 &&
+    isLocalProcessPressureResponse(pinnedResult, (await readAttemptFailure(pinnedResult)).errorBody)
+  ) {
+    return pinnedResult;
+  }
+  const pinnedStatus = pinnedResult.status || 500;
+  // 402 must fall through like 401: handleNoCredentials() surfaces a
+  // credits-exhausted account as 402 (#12441 kept 401 for expired/banned), and
+  // the pinned dispatch is bound to the member's account(s) — returning 402
+  // as-is would fail every following turn of the session while the combo loop
+  // would skip the exhausted account and serve from a healthy target.
+  if (!PINNED_FALLTHROUGH_STATUSES.has(pinnedStatus)) {
+    const canFallback400 =
+      pinnedStatus === 400 && (await isFailoverEligiblePinned400(pinnedResult, pinnedModel));
+    if (!canFallback400) return pinnedResult;
+    onPinFallback?.({ modelStr: pinnedModel, response: pinnedResult });
+  }
+  log.warn(
+    "COMBO",
+    `Pinned model ${pinnedModel} failed (${pinnedStatus}), falling through to combo retry/fallback`
+  );
+  return null;
+}
 
 /**
  * Decide whether the honored pin's response is good enough to return as-is.
@@ -513,28 +546,7 @@ async function evaluatePinnedResponse(args: {
     );
     return null;
   }
-  if (
-    pinnedResult.status === 503 &&
-    isLocalProcessPressureResponse(pinnedResult, (await readAttemptFailure(pinnedResult)).errorBody)
-  )
-    return pinnedResult;
-  const pinnedStatus = pinnedResult.status || 500;
-  // 402 must fall through like 401: handleNoCredentials() surfaces a
-  // credits-exhausted account as 402 (#12441 kept 401 for expired/banned), and
-  // the pinned dispatch is bound to the member's account(s) — returning 402
-  // as-is would fail every following turn of the session while the combo loop
-  // would skip the exhausted account and serve from a healthy target.
-  if (![401, 402, 408, 429, 500, 502, 503, 504].includes(pinnedStatus)) {
-    if (pinnedStatus !== 400 || !(await isFailoverEligiblePinned400(pinnedResult, pinnedModel))) {
-      return pinnedResult;
-    }
-    onPinFallback?.({ modelStr: pinnedModel, response: pinnedResult });
-  }
-  log.warn(
-    "COMBO",
-    `Pinned model ${pinnedModel} failed (${pinnedStatus}), falling through to combo retry/fallback`
-  );
-  return null;
+  return evaluatePinnedErrorResponse(pinnedResult, pinnedModel, log, onPinFallback);
 }
 
 /**
@@ -1262,6 +1274,15 @@ async function orderRuntimeUnitsForStrategy(
   };
 }
 
+function excludeSkippedModelUnits(
+  units: ResolvedComboUnit[],
+  skippedModels?: readonly string[]
+): ResolvedComboUnit[] {
+  if (!skippedModels?.length) return units;
+  const skipped = new Set(skippedModels);
+  return units.filter((unit) => unit.kind !== "model" || !skipped.has(unit.modelStr));
+}
+
 /** Dispatch a runtime unit after resolving its target and request compatibility. */
 export async function tryRuntimeUnitDispatch(
   args: RuntimeUnitDispatchArgs
@@ -1290,13 +1311,10 @@ export async function tryRuntimeUnitDispatch(
   const runtimeUnitsSupported = getStrategyTraits(strategy).runtimeUnitOrder !== "unsupported";
   if (!hasExecutableComboRef || !runtimeUnitsSupported) return null;
 
-  const skippedModels = nestingContext.skippedModels?.length
-    ? new Set(nestingContext.skippedModels)
-    : null;
-  const filteredExecuteUnits = skippedModels
-    ? executeModeUnits.filter((unit) => unit.kind !== "model" || !skippedModels.has(unit.modelStr))
-    : executeModeUnits;
-
+  const filteredExecuteUnits = excludeSkippedModelUnits(
+    executeModeUnits,
+    nestingContext.skippedModels
+  );
   const ordering = await orderRuntimeUnitsForStrategy(args, filteredExecuteUnits);
   if ("earlyResponse" in ordering) return ordering.earlyResponse;
   const {
