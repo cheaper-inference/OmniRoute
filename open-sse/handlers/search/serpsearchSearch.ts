@@ -1,6 +1,10 @@
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
-import type { SearchResult } from "../search.ts";
-import { normalizeOrganicResults, tenResultPage, type MakeSearchResult } from "./organicResults.ts";
+import {
+  normalizeOrganicResults,
+  tenResultPage,
+  type MakeSearchResult,
+  type OrganicPage,
+} from "./organicResults.ts";
 
 interface SerpsearchSearchParams {
   query: string;
@@ -35,7 +39,7 @@ export function normalizeSerpsearchSearchResponse(
   data: unknown,
   makeResult: MakeSearchResult,
   domainFilter?: string[]
-): { results: SearchResult[]; totalResults: null } {
+): OrganicPage {
   return normalizeOrganicResults(
     "serpsearch-search",
     (data as { organic_results?: unknown } | null)?.organic_results,

@@ -60,7 +60,11 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { z } from "zod";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import { isValidContext7LibraryId } from "../executors/context7-fetch.ts";
-import { resolveSearchProxy, executeProviderFetch } from "./search/searchProxy.ts";
+import {
+  resolveSearchProxy,
+  executeProviderFetch,
+  type NormalizedSearchResponse,
+} from "./search/searchProxy.ts";
 import { formatSearchProviderFailure } from "./search/providerFailure.ts";
 import {
   compactProviderRaw,
@@ -1426,7 +1430,7 @@ type SearchResponseNormalizer = (
   query: string,
   searchType: string,
   domainFilter?: string[]
-) => { results: SearchResult[]; totalResults: number | null };
+) => NormalizedSearchResponse;
 
 /** Adapts a normalizer that applies the caller's domain filter to its own results. */
 const withDomainFilter =
@@ -1479,7 +1483,7 @@ function normalizeResponse(
   query: string,
   searchType: string,
   domainFilter?: string[]
-): { results: SearchResult[]; totalResults: number | null } {
+): NormalizedSearchResponse {
   const normalizer = responseNormalizers[providerId];
   if (normalizer) return normalizer(data, query, searchType, domainFilter);
   return { results: [], totalResults: null };

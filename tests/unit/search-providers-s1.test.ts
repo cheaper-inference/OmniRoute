@@ -209,6 +209,16 @@ test("an outcrawl search without hits costs nothing", async (t) => {
   assert.equal(data.usage.search_cost_usd, 0);
 });
 
+test("outcrawl bills the hits it returned, before the domain filter", async (t) => {
+  const hits = Array.from({ length: 11 }, (_, index) => ({ url: `https://example.com/${index}` }));
+  const { data } = await search(t, "outcrawl", () => Response.json({ hits }), {
+    max_results: 20,
+    filters: { exclude_domains: ["example.com"] },
+  });
+  assert.deepEqual(data.results, []);
+  assert.equal(data.usage.search_cost_usd, 0.049);
+});
+
 test("the outcrawl key check reads the credit balance", () => {
   const { url, init } = SEARCH_VALIDATOR_CONFIGS.outcrawl("probe-key");
   assert.equal(url, "https://api.outcrawl.ai/v1/credits");

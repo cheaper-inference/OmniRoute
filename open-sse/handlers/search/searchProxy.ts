@@ -203,6 +203,13 @@ export interface SearchLog {
   warn?: (tag: string, message: string) => void;
 }
 
+export interface NormalizedSearchResponse {
+  results: SearchResult[];
+  totalResults: number | null;
+  /** Results the provider charges for, when `results` leaves some of them out. */
+  billedResults?: number;
+}
+
 export interface ExecuteProviderFetchParams {
   config: SearchProviderConfig;
   url: string;
@@ -229,7 +236,7 @@ export interface ExecuteProviderFetchParams {
     data: unknown,
     query: string,
     searchType: string
-  ) => { results: SearchResult[]; totalResults: number | null };
+  ) => NormalizedSearchResponse;
 }
 
 /** The connection-row read in this file (post-dispatch state, never credential selection). */
@@ -339,7 +346,7 @@ export async function executeProviderFetch(
       data,
       costTrusted,
       log,
-      computeSearchCostUsd(config, init.body, normalized.results.length)
+      computeSearchCostUsd(config, init.body, normalized.billedResults ?? normalized.results.length)
     );
 
     void logCall({

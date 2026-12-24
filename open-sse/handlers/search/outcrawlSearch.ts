@@ -1,6 +1,9 @@
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
-import type { SearchResult } from "../search.ts";
-import { normalizeOrganicResults, type MakeSearchResult } from "./organicResults.ts";
+import {
+  normalizeOrganicResults,
+  type MakeSearchResult,
+  type OrganicPage,
+} from "./organicResults.ts";
 
 interface OutcrawlSearchParams {
   query: string;
@@ -36,7 +39,7 @@ export function normalizeOutcrawlSearchResponse(
   data: unknown,
   makeResult: MakeSearchResult,
   domainFilter?: string[]
-): { results: SearchResult[]; totalResults: null } {
+): OrganicPage {
   return normalizeOrganicResults(
     "outcrawl",
     (data as { hits?: unknown } | null)?.hits,

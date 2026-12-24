@@ -17,6 +17,13 @@ interface OrganicFields {
 
 const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
+export interface OrganicPage {
+  results: SearchResult[];
+  totalResults: null;
+  /** Results the provider returned, which is what it charges for. */
+  billedResults: number;
+}
+
 /** Maps an upstream result list. Unusable links and filtered domains are dropped. */
 export function normalizeOrganicResults(
   providerId: string,
@@ -24,12 +31,13 @@ export function normalizeOrganicResults(
   fields: OrganicFields,
   makeResult: MakeSearchResult,
   domainFilter?: string[]
-): { results: SearchResult[]; totalResults: null } {
+): OrganicPage {
   const now = new Date().toISOString();
   const matchesDomain = createDomainFilter(domainFilter);
   const results: SearchResult[] = [];
 
-  for (const item of Array.isArray(items) ? items : []) {
+  const list = Array.isArray(items) ? items : [];
+  for (const item of list) {
     const url = item?.[fields.url];
     if (!validSearchResultUrl(url) || !matchesDomain(url)) continue;
     results.push(
@@ -41,7 +49,7 @@ export function normalizeOrganicResults(
       )
     );
   }
-  return { results, totalResults: null };
+  return { results, totalResults: null, billedResults: list.length };
 }
 
 /**
