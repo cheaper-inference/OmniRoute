@@ -3847,7 +3847,7 @@
         },
         "notes": {
           "0": "Oh My Pi na-agụ ndị na-eweta OpenAI dakọtara na ~/.omp/agent/models.yml. OmniRoute na-agbakwụnye onwe ya dị ka onye na-eweta ụdị — na-achọpụta akpaaka na-apụta na-akpaghị aka na omp's / model menu.",
-          "1": "Ụzọ nhazi: ~/ .omp/agent/models.yml (ndị na-enye) na ~/ .omp/agent/config.yml (ọrụ nlereanya).",
+          "1": "Ụzọ nhazi: ~/.omp/agent/models.yml (ndị na-enye) na ~/.omp/agent/config.yml (ọrụ nlereanya).",
           "2": "omp's /model picker mirrors OmniRoute's /v1/ụdị otu-na-otu (combos na image/free-tier katalọgụ gụnyere). Jiri `omp models find PATTERN` kpachie ya ma ọ bụ tinye ọrụ na `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
@@ -7972,7 +7972,7 @@
       "codex": "Jikọọ OpenAI Codex site na usoro OAuth dị ugbu a.",
       "qwen": "Jikọọ Qwen Code site na usoro OAuth dị ugbu a.",
       "github-models": "Mepụta GitHub PAT nwere scope 'models: read' na github.com/settings/tokens",
-      "mistral-vibe": "Jikọọ Mistral Vibe CLI site na nbanye PKCE ihe nchọgharị, bubata ~/ mpaghara gị. igodo vibe/.env, ma ọ bụ mado igodo Vibe API.",
+      "mistral-vibe": "Jikọọ Mistral Vibe CLI site na nbanye PKCE nke ihe nchọgharị, bubata igodo ~/.vibe/.env dị na kọmputa gị, ma ọ bụ mado igodo Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} na-anabata ID ụdị nke provider n’onwe ya. Bubata ha site na /models ma ọ bụ tinye ID ahaziri iche maka routing.",

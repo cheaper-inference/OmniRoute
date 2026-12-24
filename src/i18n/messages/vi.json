@@ -7131,7 +7131,7 @@
     "agyImportLocalIntro": "Phát hiện thông tin đăng nhập Google Cloud Code / Antigravity CLI đang hoạt động từ:",
     "agyImportLocalSourceEnv": "Tệp mã thông báo được đặt tên theo biến môi trường AGY_TOKEN_FILE",
     "agyImportLocalSourceKeyring": "Linux Secret Service / móc khóa (service=gemini, user=antigravity)",
-    "agyImportLocalSourceCli": "Hồ sơ mã thông báo CLI cục bộ (~/.gemini/antiGravity-cli/)",
+    "agyImportLocalSourceCli": "Hồ sơ mã thông báo CLI cục bộ (~/.gemini/antigravity-cli/)",
     "agyImportLocalNote": "Không cần đăng nhập trình duyệt, cửa sổ bật lên hoặc sao chép mã OAuth thủ công. Mã thông báo vẫn ở OmniRoute ngay cả khi bạn đăng xuất khỏi CLI.",
     "agyImportLocalOverwrite": "Thay thế/làm mới kết nối hiện có nếu đã được nhập",
     "agyImportLocalSubmit": "Nhập từ Antigravity địa phương",
@@ -7972,7 +7972,7 @@
       "codex": "Kết nối OpenAI Codex bằng luồng OAuth hiện có.",
       "qwen": "Kết nối Qwen Code bằng luồng OAuth hiện có.",
       "github-models": "Tạo GitHub PAT với phạm vi 'models: read' tại github.com/settings/tokens",
-      "mistral-vibe": "Kết nối Mistral Vibe CLI thông qua đăng nhập PKCE trên trình duyệt, nhập ~/. phím vibe/.env hoặc dán phím API Vibe.",
+      "mistral-vibe": "Kết nối Mistral Vibe CLI thông qua đăng nhập PKCE trên trình duyệt, nhập khóa ~/.vibe/.env cục bộ của bạn hoặc dán khóa Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} chấp nhận ID mô hình gốc của nhà cung cấp. Nhập từ /models hoặc thêm ID tùy chỉnh để định tuyến.",

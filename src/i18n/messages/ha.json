@@ -7972,7 +7972,7 @@
       "codex": "Haɗa OpenAI Codex ta amfani da tsarin OAuth na yanzu.",
       "qwen": "Haɗa Qwen Code ta amfani da tsarin OAuth na yanzu.",
       "github-models": "Ƙirƙiri GitHub PAT mai scope na 'models: read' a github.com/settings/tokens",
-      "mistral-vibe": "Haɗa Mistral Vibe CLI ta hanyar shiga PKCE mai lilo, shigo da ~/ na gida. maɓallin vibe/.env, ko manna maɓallin Vibe API.",
+      "mistral-vibe": "Haɗa Mistral Vibe CLI ta hanyar shiga na PKCE a mai lilo, shigo da maɓallin ~/.vibe/.env na gida, ko manna maɓallin Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} yana karɓar ID na samfuri na asali daga provider. Shigo da su daga /models ko ƙara ID na musamman don routing.",

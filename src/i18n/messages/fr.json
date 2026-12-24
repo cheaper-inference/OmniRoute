@@ -7972,7 +7972,7 @@
       "codex": "Connecter OpenAI Codex avec le flux OAuth existant.",
       "qwen": "Connecter Qwen Code avec le flux OAuth existant.",
       "github-models": "Créez un PAT GitHub avec la portée 'models: read' sur github.com/settings/tokens",
-      "mistral-vibe": "Connectez Mistral Vibe CLI via la connexion au navigateur PKCE, importez votre ~/ local.vibe/.env ou collez une clé Vibe API.",
+      "mistral-vibe": "Connectez Mistral Vibe CLI via la connexion PKCE dans le navigateur, importez votre clé locale ~/.vibe/.env ou collez une clé Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} accepte les ID de modèle natifs du fournisseur. Importez depuis /models ou ajoutez des ID personnalisés pour le routage.",

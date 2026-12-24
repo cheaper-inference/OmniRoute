@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "Uzrakstiet pakalpojumu sniedzēju",
-            "desc": "Palaidiet omniroute setup-crush. Tas failam ~/ pievieno openai-compat nodrošinātāju ar nosaukumu omniroute.config/crush/crush.json un saglabā pārējo failu. Pēc tam sāciet simpātiju un izvēlieties OmniRoute modeli."
+            "desc": "Palaidiet omniroute setup-crush. Tas failam ~/.config/crush/crush.json pievieno openai-compat nodrošinātāju ar nosaukumu omniroute un saglabā pārējo faila saturu. Pēc tam palaidiet crush un izvēlieties OmniRoute modeli."
           }
         },
         "notes": {

@@ -7972,7 +7972,7 @@
       "codex": "Hubungkan OpenAI Codex dengan alur OAuth yang ada.",
       "qwen": "Hubungkan Qwen Code dengan alur OAuth yang ada.",
       "github-models": "Buat GitHub PAT dengan cakupan 'models: read' di github.com/settings/tokens",
-      "mistral-vibe": "Hubungkan Mistral Vibe CLI melalui browser PKCE sign-in, impor ~/. kunci vibe/.env, atau tempel kunci Vibe API.",
+      "mistral-vibe": "Hubungkan Mistral Vibe CLI melalui login PKCE di browser, impor kunci lokal ~/.vibe/.env Anda, atau tempel kunci Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} menerima ID model asli penyedia. Impor dari /models atau tambahkan ID khusus untuk perutean.",

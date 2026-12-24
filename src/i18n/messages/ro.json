@@ -7972,7 +7972,7 @@
       "codex": "Conectați OpenAI Codex cu fluxul OAuth existent.",
       "qwen": "Conectați Qwen Code cu fluxul OAuth existent.",
       "github-models": "Creați un GitHub PAT cu scope-ul 'models: read' la github.com/settings/tokens",
-      "mistral-vibe": "Conectați Mistral Vibe CLI prin conectarea la browser PKCE, importați ~/ local. cheie vibe/.env sau inserați o cheie Vibe API.",
+      "mistral-vibe": "Conectați Mistral Vibe CLI prin autentificarea PKCE în browser, importați cheia locală din ~/.vibe/.env sau inserați o cheie Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} acceptă ID-uri de model native ale furnizorului. Importați din /modele sau adăugați ID-uri personalizate pentru rutare.",

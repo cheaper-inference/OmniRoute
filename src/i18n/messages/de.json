@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "Schreiben Sie den Anbieter",
-            "desc": "Führen Sie omniroute setup-crush aus. Es fügt ~/ einen OpenAI-kompatiblen Anbieter namens omniroute hinzu.config/crush/crush.json und behält den Rest der Datei. Dann starten Sie Crush und wählen Sie ein OmniRoute Modell aus."
+            "desc": "Führen Sie omniroute setup-crush aus. Es fügt ~/.config/crush/crush.json einen OpenAI-kompatiblen Anbieter namens omniroute hinzu und behält den Rest der Datei bei. Starten Sie dann crush und wählen Sie ein OmniRoute Modell aus."
           }
         },
         "notes": {
@@ -14466,7 +14466,7 @@
     "onboardingTabClaudeCode": "Claude Code",
     "onboardingTabShell": "Hülse",
     "onboardingTabDesktop": "Claude Desktop",
-    "onboardingSettingsHelp": "Fügen Sie diesen Env-Block zu ~/ hinzu.claude/settings.json und starten Sie dann Claude Code neu.",
+    "onboardingSettingsHelp": "Fügen Sie diesen Env-Block zu ~/.claude/settings.json hinzu und starten Sie dann Claude Code neu.",
     "onboardingSettingsBlockLabel": "Claude Code-Einstellungen",
     "onboardingShellHelp": "Für Bash oder Zsh. Führen Sie diese Zeilen aus, bevor Sie Claude Code starten, oder speichern Sie sie in einer Datei und laden Sie sie mit der Quelle.",
     "onboardingProfilePublic": "Öffentliche Ansprache",

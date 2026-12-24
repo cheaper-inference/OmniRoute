@@ -7972,7 +7972,7 @@
       "codex": "Підключіть OpenAI Codex за допомогою наявного процесу OAuth.",
       "qwen": "Підключіть Qwen Code за допомогою наявного процесу OAuth.",
       "github-models": "Створіть GitHub PAT з областю видимості 'models: read' на github.com/settings/tokens",
-      "mistral-vibe": "Підключіть Mistral Vibe CLI через браузер PKCE входу, імпортуйте свій локальний ~/. ключ vibe/.env або вставте ключ Vibe API.",
+      "mistral-vibe": "Підключіть Mistral Vibe CLI через вхід PKCE у браузері, імпортуйте свій локальний ключ із ~/.vibe/.env або вставте ключ Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} приймає власні ідентифікатори моделі постачальника. Імпортуйте з /models або додайте власні ідентифікатори для маршрутизації.",

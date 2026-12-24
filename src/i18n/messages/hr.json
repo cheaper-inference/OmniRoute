@@ -7100,7 +7100,7 @@
     "mistralVibeAcpBinaryLabel": "ACP binarno nadjačavanje",
     "mistralVibeAcpBinaryPlaceholder": "vibe-acp (automatski otkriven)",
     "mistralVibeHomeLabel": "VIBE_HOME nadjačavanje",
-    "mistralVibeHomePlaceholder": "~/.vibra",
+    "mistralVibeHomePlaceholder": "~/.vibe",
     "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (opt-in)",
     "mistralVibeCallSourceHint": "Primjenjuje se samo u HTTP načinu rada kada je i MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED uključen i whoami javlja plan_type = chat.",
     "mistralVibeCallSourceFlagOffNotice": "Oznaka globalne značajke MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED trenutačno je onemogućena na ovoj instanci OmniRoute, tako da će označavanje HTTP call_source ostati isključeno.",

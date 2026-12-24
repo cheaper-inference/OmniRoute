@@ -3465,7 +3465,7 @@
     "ompRolesWillUpdate": "{count} ભૂમિકા(ઓ) અપડેટ થશે",
     "ompNoModels": "પસંદ કરવા માટે કોઈ સક્રિય OmniRoute મોડલ નથી. પહેલા પ્રદાતાને કનેક્ટ કરો.",
     "ompNotInstalled": "ઓહ માય પાઇ રૂપરેખા {path} પર મળી નથી.",
-    "ompSaveDescription": "~/ ને સર્વરાઉટ પ્રદાતા લખે છે.omp/agent/models.yml અને ~/ માં માત્ર OmniRoute-માલિકીની modelRoles મૂલ્યો.omp/agent/config.yml (ટાઇમસ્ટેમ્પ્ડ બેકઅપ રાખવામાં આવે છે; અનપાર્સેબલ ફાઇલ ક્યારેય ઓવરરાઇટ થતી નથી). અન્ય પ્રદાતાઓ પર નિર્દેશ કરતી ભૂમિકાઓ અસ્પૃશ્ય રહી જાય છે. પ્રોજેક્ટની પોતાની .omp/config.yml હજુ પણ તે પ્રોજેક્ટની અંદર આને ઓવરરાઇડ કરે છે.",
+    "ompSaveDescription": "omniroute પ્રદાતાને ~/.omp/agent/models.yml માં અને ~/.omp/agent/config.yml માં માત્ર OmniRoute-માલિકીની modelRoles મૂલ્યો લખે છે (ટાઇમસ્ટેમ્પ્ડ બેકઅપ રાખવામાં આવે છે; પાર્સ ન થઈ શકે તેવી ફાઇલ ક્યારેય ઓવરરાઇટ થતી નથી). અન્ય પ્રદાતાઓ પર નિર્દેશ કરતી ભૂમિકાઓને સ્પર્શવામાં આવતો નથી. પ્રોજેક્ટની પોતાની .omp/config.yml હજુ પણ તે પ્રોજેક્ટની અંદર આને ઓવરરાઇડ કરે છે.",
     "title": "CLI સાધનો",
     "classifierCompatTitle": "ઓટો-પરમિશન ક્લાસિફાયર સુસંગતતા",
     "classifierCompatDescription": "Claude Code ના <code>--permission-mode auto</code> સિક્યોરિટી ક્લાસિફાયરને સિન્થેટિક એલાઉ રિસ્પોન્સ સાથે શોર્ટ-સર્કિટ કરો જેથી ફોલબેક રૂટ્સ બંધ ન થઈ જાય. ડિફોલ્ટ રૂપે બંધ.",
@@ -3832,7 +3832,7 @@
           },
           "3": {
             "title": "OmniRoute રૂપરેખાંકિત કરો",
-            "desc": "ચલાવો: omniroute સેટઅપ-omp — omniroute પ્રદાતાને ~/ માં લખે છે. ~/ માંomp/agent/models.yml અને મોડેલની ભૂમિકાઓ.omp/agent/config.yml."
+            "desc": "ચલાવો: omniroute setup-omp — omniroute પ્રદાતાને ~/.omp/agent/models.yml માં અને મોડેલ ભૂમિકાઓને ~/.omp/agent/config.yml માં લખે છે."
           },
           "4": {
             "title": "મોડલ પસંદ કરો"
@@ -3846,7 +3846,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi ~/ માંથી કસ્ટમ OpenAI- સુસંગત પ્રદાતાઓ વાંચે છે.omp/agent/models.yml. OmniRoute ઓટો-ડિસ્કવરી સાથે પ્રદાતા તરીકે પોતાને ઉમેરે છે — મોડલ ઓએમપીના /મોડેલ મેનૂમાં આપમેળે દેખાય છે.",
+          "0": "Oh My Pi ~/.omp/agent/models.yml માંથી કસ્ટમ OpenAI-સુસંગત પ્રદાતાઓ વાંચે છે. OmniRoute ઓટો-ડિસ્કવરી સાથે પોતાને પ્રદાતા તરીકે ઉમેરે છે — મોડલ omp ના /model મેનૂમાં આપમેળે દેખાય છે.",
           "1": "રૂપરેખા પાથ: ~/.omp/agent/models.yml (પ્રદાતાઓ) અને ~/.omp/agent/config.yml (મોડેલ ભૂમિકાઓ).",
           "2": "omp ના /મોડેલ પીકર OmniRoute ના /v1/મોડેલ્સ એક-થી-એક મિરર કરે છે (કોમ્બોઝ અને image/free-tier કેટલોગ શામેલ છે). તેને `omp models find PATTERN` સાથે સંકુચિત કરો અથવા `omniroute setup-omp --role ROLE=MODEL_ID` સાથે પિન રોલ કરો."
         }
@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "પ્રદાતા લખો",
-            "desc": "ઓમ્નીરૂટ સેટઅપ-ક્રશ ચલાવો. તે ~/ માં omniroute નામના openai-compat પ્રદાતા ઉમેરે છે.config/crush/crush.json અને બાકીની ફાઈલ રાખે છે. પછી ક્રશ શરૂ કરો અને OmniRoute મોડલ પસંદ કરો."
+            "desc": "omniroute setup-crush ચલાવો. તે ~/.config/crush/crush.json માં omniroute નામનો openai-compat પ્રદાતા ઉમેરે છે અને બાકીની ફાઇલ યથાવત રાખે છે. પછી crush શરૂ કરો અને OmniRoute મોડલ પસંદ કરો."
           }
         },
         "notes": {
@@ -7972,7 +7972,7 @@
       "codex": "OpenAI Codex ને હાલના OAuth ફ્લો સાથે કનેક્ટ કરો.",
       "qwen": "Qwen Code ને હાલના OAuth ફ્લો સાથે કનેક્ટ કરો.",
       "github-models": "github.com/settings/tokens પર 'models: read' સ્કોપ સાથે GitHub PAT બનાવો",
-      "mistral-vibe": "બ્રાઉઝર PKCE સાઇન-ઇન દ્વારા Mistral Vibe CLI કનેક્ટ કરો, તમારું સ્થાનિક ~/ આયાત કરો.vibe/.env કી, અથવા Vibe API કી પેસ્ટ કરો.",
+      "mistral-vibe": "બ્રાઉઝર PKCE સાઇન-ઇન દ્વારા Mistral Vibe CLI કનેક્ટ કરો, તમારી સ્થાનિક ~/.vibe/.env કી આયાત કરો, અથવા Vibe API કી પેસ્ટ કરો.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} પ્રદાતા-મૂળ મોડેલ ID સ્વીકારે છે. /મોડેલ્સમાંથી આયાત કરો અથવા રૂટીંગ માટે કસ્ટમ ID ઉમેરો.",
@@ -14466,7 +14466,7 @@
     "onboardingTabClaudeCode": "ક્લાઉડ કોડ",
     "onboardingTabShell": "શેલ",
     "onboardingTabDesktop": "ક્લાઉડ ડેસ્કટોપ",
-    "onboardingSettingsHelp": "આ env બ્લોકને ~/ માં ઉમેરો.claude/settings.json, પછી ક્લાઉડ કોડ પુનઃપ્રારંભ કરો.",
+    "onboardingSettingsHelp": "આ env બ્લોકને ~/.claude/settings.json માં ઉમેરો, પછી Claude Code પુનઃપ્રારંભ કરો.",
     "onboardingSettingsBlockLabel": "ક્લાઉડ કોડ સેટિંગ્સ",
     "onboardingShellHelp": "bash અથવા zsh માટે. તમે ક્લાઉડ કોડ શરૂ કરો તે પહેલાં આ રેખાઓ ચલાવો, અથવા તેને ફાઇલમાં સાચવો અને તેને સ્રોત સાથે લોડ કરો.",
     "onboardingProfilePublic": "જાહેર સરનામું",

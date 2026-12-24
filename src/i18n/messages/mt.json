@@ -7972,7 +7972,7 @@
       "codex": "Qabbad OpenAI Codex mal-fluss OAuth eżistenti.",
       "qwen": "Qabbad Qwen Code mal-fluss OAuth eżistenti.",
       "github-models": "Oħloq GitHub PAT bl-ambitu 'models: read' fuq github.com/settings/tokens",
-      "mistral-vibe": "Ikkonnettja Mistral Vibe CLI permezz tal-firma tal-browser PKCE, importa ~ lokali tiegħek /. ċavetta vibe/.env, jew paste ċavetta API Vibe.",
+      "mistral-vibe": "Qabbad Mistral Vibe CLI permezz tal-firma PKCE fil-browser, importa ċ-ċavetta lokali tiegħek minn ~/.vibe/.env, jew waħħal ċavetta Vibe API.",
       "opencode-server": "Għaddi t-talbiet mis-server lokali tas-CLI opencode, li juża l-kont opencode tiegħek u mudelli b’xejn."
     },
     "passthroughModelsDescription": "{provider} jaċċetta IDs tal-mudelli nattivi għall-fornitur. Importa minn /models jew żid IDs personalizzati għar-routing.",

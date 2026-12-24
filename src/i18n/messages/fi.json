@@ -3846,7 +3846,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi lukee räätälöityjä OpenAI-yhteensopivia palveluntarjoajia ~/:sta.omp/agent/models.yml. OmniRoute lisää itsensä palveluntarjoajaksi automaattisen haun avulla. — -mallit näkyvät automaattisesti ompin /malli-valikossa.",
+          "0": "Oh My Pi lukee mukautetut OpenAI-yhteensopivat palveluntarjoajat tiedostosta ~/.omp/agent/models.yml. OmniRoute lisää itsensä palveluntarjoajaksi automaattisella haulla — mallit näkyvät automaattisesti ompin /model-valikossa.",
           "1": "Määrityspolut: ~/.omp/agent/models.yml (palveluntarjoajat) ja ~/.omp/agent/config.yml (malliroolit).",
           "2": "ompin /mallivalitsin peilaa OmniRoute:n /v1/modelsin yksitellen (sisältää yhdistelmät ja image/free-tier -luettelot). Rajaa sitä `omp models find PATTERN` llä tai kiinnitä roolit `omniroute setup-omp --role ROLE=MODEL_ID` llä."
         }

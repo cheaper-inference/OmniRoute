@@ -3465,7 +3465,7 @@
     "ompRolesWillUpdate": "{count} դեր(ներ)ը կթարմացվի",
     "ompNoModels": "Ընտրելու համար ակտիվ OmniRoute մոդելներ չկան: Նախ միացրեք մատակարարին:",
     "ompNotInstalled": "Oh My Pi-ի կազմաձևը չի գտնվել {path} ում:",
-    "ompSaveDescription": "Գրում է omniroute մատակարարին ~/:omp/agent/models.yml և միայն OmniRoute-ին պատկանող modelRoles արժեքները ~/-ում:omp/agent/config.yml (ժամանակի դրոշմված կրկնօրինակները պահվում են, անվերլուծելի ֆայլը երբեք չի վերագրվում): Դերերը, որոնք ուղղված են այլ մատակարարների, մնում են անձեռնմխելի: Նախագծի սեփական .omp/config.yml դեռ գերակայում է այդ նախագծի ներսում:",
+    "ompSaveDescription": "Գրում է omniroute մատակարարը ~/.omp/agent/models.yml ֆայլում, իսկ ~/.omp/agent/config.yml ֆայլում՝ միայն OmniRoute-ին պատկանող modelRoles արժեքները (ժամանակի դրոշմով կրկնօրինակները պահվում են, անվերլուծելի ֆայլը երբեք չի վերագրվում): Այլ մատակարարների ուղղված դերերը մնում են անձեռնմխելի: Նախագծի սեփական .omp/config.yml ֆայլը այդ նախագծի ներսում դեռ գերակայում է դրանց:",
     "title": "CLI գործիքներ",
     "classifierCompatTitle": "Ավտոմատ թույլտվության դասակարգչի համատեղելիություն",
     "classifierCompatDescription": "Շրջանցեք Claude Code-ի <code>--permission-mode auto</code> անվտանգության դասակարգիչը՝ օգտագործելով թույլտվությունը հաստատող արհեստական պատասխան, որպեսզի պահուստային երթուղիները չարգելափակվեն։ Լռելյայն անջատված է։",
@@ -3832,7 +3832,7 @@
           },
           "3": {
             "title": "Կարգավորել OmniRoute",
-            "desc": "Գործարկել. omniroute setup-omp — գրում է omniroute մատակարարին ~/:omp/agent/models.yml և մոդելի դերերը ~/.omp/agent/config.yml."
+            "desc": "Գործարկեք՝ omniroute setup-omp — omniroute մատակարարը գրում է ~/.omp/agent/models.yml ֆայլում, իսկ մոդելի դերերը՝ ~/.omp/agent/config.yml ֆայլում:"
           },
           "4": {
             "title": "Ընտրեք մոդել"
@@ -3846,8 +3846,8 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi-ն կարդում է սովորական OpenAI-ի հետ համատեղելի մատակարարներ ~/-ից:omp/agent/models.yml. OmniRoute ինքն իրեն ավելացնում է որպես ավտոմատ հայտնաբերման մատակարար — մոդելները ինքնաբերաբար հայտնվում են omp-ի /model ընտրացանկում:",
-          "1": "Կազմաձևման ուղիներ՝ ~/:omp/agent/models.yml (մատակարարներ) և ~/:omp/agent/config.yml (մոդելի դերեր):",
+          "0": "Oh My Pi-ն OpenAI-ի հետ համատեղելի հատուկ մատակարարները կարդում է ~/.omp/agent/models.yml ֆայլից: OmniRoute-ն ինքն իրեն ավելացնում է որպես ավտոմատ հայտնաբերմամբ մատակարար — մոդելները ինքնաբերաբար հայտնվում են omp-ի /model ընտրացանկում:",
+          "1": "Կազմաձևման ուղիներ՝ ~/.omp/agent/models.yml (մատակարարներ) և ~/.omp/agent/config.yml (մոդելի դերեր):",
           "2": "omp's /model picker-ը արտացոլում է OmniRoute ի /v1/մոդելները մեկ առ մեկ (ներառված են կոմբոները և image/free-tier կատալոգները): Նեղացրեք այն `omp models find PATTERN` ով կամ ամրացրեք դերերը `omniroute setup-omp --role ROLE=MODEL_ID` ով:"
         }
       },
@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "Գրեք մատակարարին",
-            "desc": "Գործարկել omniroute setup-crush-ը: Այն ~/-ին ավելացնում է omniroute անունով openai-compat մատակարար:config/crush/crush.json և պահպանում է ֆայլի մնացած մասը: Այնուհետև սկսեք ջախջախել և ընտրել OmniRoute մոդելը:"
+            "desc": "Գործարկեք omniroute setup-crush: Այն ~/.config/crush/crush.json ֆայլում ավելացնում է omniroute անունով openai-compat մատակարար և պահպանում է ֆայլի մնացած մասը: Այնուհետև գործարկեք crush-ը և ընտրեք OmniRoute մոդել:"
           }
         },
         "notes": {
@@ -7972,7 +7972,7 @@
       "codex": "Միացրեք OpenAI Codex-ը առկա OAuth հոսքով։",
       "qwen": "Միացրեք Qwen Code-ը առկա OAuth հոսքով։",
       "github-models": "Ստեղծեք GitHub PAT՝ 'models: read' տիրույթով, github.com/settings/tokens հասցեում",
-      "mistral-vibe": "Միացրեք Mistral Vibe CLI զննարկիչի PKCE մուտքի միջոցով, ներմուծեք ձեր տեղական ~/-ը:vibe/.env ստեղնը կամ տեղադրեք Vibe API ստեղնը:",
+      "mistral-vibe": "Միացրեք Mistral Vibe CLI-ն դիտարկիչի PKCE մուտքի միջոցով, ներմուծեք ձեր տեղական ~/.vibe/.env բանալին կամ տեղադրեք Vibe API բանալի:",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider}-ն ընդունում է մատակարարին բնորոշ մոդելների ID-ներ։ Ներմուծեք /models-ից կամ երթուղավորման համար ավելացրեք հատուկ ID-ներ։",
@@ -14466,7 +14466,7 @@
     "onboardingTabClaudeCode": "Կլոդ Կոդ",
     "onboardingTabShell": "Շելլ",
     "onboardingTabDesktop": "Claude Desktop",
-    "onboardingSettingsHelp": "Ավելացնել այս env բլոկը ~/-ին:claude/settings.json, ապա վերագործարկեք Claude Code-ը:",
+    "onboardingSettingsHelp": "Ավելացրեք այս env բլոկը ~/.claude/settings.json ֆայլում, ապա վերագործարկեք Claude Code-ը:",
     "onboardingSettingsBlockLabel": "Կլոդ կոդի կարգավորումներ",
     "onboardingShellHelp": "Բաշի կամ զշի համար։ Գործարկեք այս տողերը նախքան Claude Code-ը սկսելը, կամ պահեք դրանք ֆայլում և բեռնեք այն աղբյուրով:",
     "onboardingProfilePublic": "Հանրային հասցե",

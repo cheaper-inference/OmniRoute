@@ -3846,7 +3846,7 @@
           }
         },
         "notes": {
-          "0": "يقرأ Oh My Pi موفري الخدمات المخصصين المتوافقين مع OpenAI من ~/. يضيف omp/agent/models.yml. OmniRoute نفسه كمزود مع نماذج — للاكتشاف التلقائي التي تظهر تلقائيًا في قائمة /model الخاصة بـ omp.",
+          "0": "يقرأ Oh My Pi مزوّدي الخدمة المخصصين المتوافقين مع OpenAI من ~/.omp/agent/models.yml. يضيف OmniRoute نفسه كمزوّد مع الاكتشاف التلقائي — تظهر النماذج تلقائيًا في قائمة /model الخاصة بـ omp.",
           "1": "مسارات التكوين: ~/.omp/agent/models.yml (مقدمو الخدمات) و ~/.omp/agent/config.yml (الأدوار النموذجية).",
           "2": "مرايا منتقي النماذج /model الخاصة بـ OmniRoute/v1/models واحد لواحد (المجموعات وكتالوجات image/free-tier متضمنة). قم بتضييق نطاقها باستخدام أدوار `omp models find PATTERN` أو pin باستخدام `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
@@ -7972,7 +7972,7 @@
       "codex": "ربط OpenAI Codex باستخدام تدفق OAuth الحالي.",
       "qwen": "ربط Qwen Code باستخدام تدفق OAuth الحالي.",
       "github-models": "أنشئ رمز وصول شخصي (PAT) لـ GitHub بنطاق 'models: read' على github.com/settings/tokens",
-      "mistral-vibe": "قم بتوصيل Mistral Vibe CLI عبر تسجيل الدخول إلى المتصفح PKCE ، وقم باستيراد ملف ~/. مفتاح vibe/.env ، أو الصق مفتاح Vibe API.",
+      "mistral-vibe": "قم بتوصيل Mistral Vibe CLI عبر تسجيل الدخول PKCE في المتصفح، أو استورد مفتاحك المحلي من ~/.vibe/.env، أو الصق مفتاح Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} يقبل معرفات النماذج الأصلية للموفر. قم بالاستيراد من /models أو قم بإضافة معرفات مخصصة للتوجيه.",
@@ -13202,7 +13202,7 @@
     "tabPasteRefreshToken": "تحديث الرمز المميز",
     "antigravityRefreshTokenDescription": "قم بلصق رمز التحديث Google OAuth الخاص بـ Antigravity. يقوم OmniRoute بالتحقق من صحته واستبداله قبل الحفظ.",
     "antigravityRefreshTokenPlaceholder": "1//...",
-    "mistralVibePasteDescription": "الصق مفتاح Mistral Vibe API (من console.mistral.ai → Code → Vibe CLI أو MISTRAL_API_KEY في ~vibe/.env). يتحقق OmniRoute من ذلك مقابل نقطة نهاية Mistral whoami قبل الحفظ.",
+    "mistralVibePasteDescription": "الصق مفتاح Mistral Vibe API (من console.mistral.ai → Code → Vibe CLI، أو MISTRAL_API_KEY في ~/.vibe/.env). يتحقق OmniRoute منه عبر نقطة النهاية whoami لدى Mistral قبل الحفظ.",
     "mistralVibeTokenPlaceholder": "لصق MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {

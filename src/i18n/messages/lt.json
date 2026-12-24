@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "Parašykite teikėją",
-            "desc": "Paleiskite omniroute setup-crush. Prie ~/ pridedamas „Openai-Compat“ teikėjas, pavadintas „omniroute“.config/crush/crush.json ir saugo likusią failo dalį. Tada pradėkite traiškyti ir pasirinkite OmniRoute modelį."
+            "desc": "Paleiskite omniroute setup-crush. Komanda prideda „openai-compat“ teikėją, pavadintą „omniroute“, į ~/.config/crush/crush.json ir palieka likusią failo dalį. Tada paleiskite crush ir pasirinkite OmniRoute modelį."
           }
         },
         "notes": {

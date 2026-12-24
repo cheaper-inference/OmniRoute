@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "Pišite ponudniku",
-            "desc": "Zaženite omniroute setup-crush. ~/ doda openai-compat ponudnika z imenom omniroute.config/crush/crush.json in obdrži preostanek datoteke. Nato začnite simpatijo in izberite model OmniRoute."
+            "desc": "Zaženite omniroute setup-crush. V ~/.config/crush/crush.json doda openai-compat ponudnika z imenom omniroute in obdrži preostanek datoteke. Nato zaženite crush in izberite model OmniRoute."
           }
         },
         "notes": {
@@ -7972,7 +7972,7 @@
       "codex": "Povežite OpenAI Codex z obstoječim postopkom OAuth.",
       "qwen": "Povežite Qwen Code z obstoječim postopkom OAuth.",
       "github-models": "Ustvarite GitHub PAT z obsegom »models: read« na github.com/settings/tokens",
-      "mistral-vibe": "Povežite Mistral Vibe CLI prek brskalnika PKCE prijava, uvozite svoj lokalni ~/. ključ vibe/.env ali prilepite ključ API Vibe.",
+      "mistral-vibe": "Povežite Mistral Vibe CLI s prijavo PKCE v brskalniku, uvozite svoj lokalni ključ ~/.vibe/.env ali prilepite ključ Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} sprejema izvorne ID-je modelov ponudnika. Uvozite jih iz /models ali dodajte ID-je po meri za usmerjanje.",

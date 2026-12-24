@@ -3465,7 +3465,7 @@
     "ompRolesWillUpdate": "{count} भूमिकाएँ अद्यतन होंगी",
     "ompNoModels": "चुनने के लिए कोई सक्रिय OmniRoute मॉडल नहीं है। पहले एक प्रदाता कनेक्ट करें.",
     "ompNotInstalled": "ओह मेरा Pi कॉन्फिगरेशन {path} पर नहीं मिला।",
-    "ompSaveDescription": "सर्वव्यापी प्रदाता को ~/ पर लिखता है।omp/agent/models.yml और ~/ में केवल ओमनीरूट के स्वामित्व वाले modelRoles मान।omp/agent/config.yml (टाइमस्टैम्प्ड बैकअप रखे जाते हैं; एक अनपार्सेबल फ़ाइल को कभी भी ओवरराइट नहीं किया जाता है)। अन्य प्रदाताओं की ओर इशारा करने वाली भूमिकाएँ अछूती रह जाती हैं। किसी प्रोजेक्ट का अपना .omp/config.yml अभी भी उस प्रोजेक्ट के अंदर इन्हें ओवरराइड करता है।",
+    "ompSaveDescription": "omniroute प्रदाता को ~/.omp/agent/models.yml में लिखता है और ~/.omp/agent/config.yml में केवल OmniRoute के स्वामित्व वाले modelRoles मान लिखता है (टाइमस्टैम्प्ड बैकअप रखे जाते हैं; पार्स न हो सकने वाली फ़ाइल को कभी भी ओवरराइट नहीं किया जाता)। अन्य प्रदाताओं की ओर इशारा करने वाली भूमिकाएँ अछूती रहती हैं। किसी प्रोजेक्ट का अपना .omp/config.yml अभी भी उस प्रोजेक्ट के अंदर इन्हें ओवरराइड करता है।",
     "title": "सीएलआई उपकरण",
     "classifierCompatTitle": "ऑटो-अनुमति क्लासिफायर संगतता",
     "classifierCompatDescription": "Claude Code के <code>--permission-mode auto</code> सुरक्षा क्लासिफायर को सिंथेटिक allow प्रतिक्रिया के साथ शॉर्ट-सर्किट करें ताकि फ़ॉलबैक रूट फ़ेल क्लोज़ न हों। डिफ़ॉल्ट रूप से बंद।",
@@ -3832,7 +3832,7 @@
           },
           "3": {
             "title": "OmniRoute कॉन्फ़िगर करें",
-            "desc": "चलाएँ: omniroute setup-omp — omniroute प्रदाता को ~/ में लिखता है।omp/agent/models.yml और मॉडल भूमिकाएँ ~/ में।omp/agent/config.yml."
+            "desc": "चलाएँ: omniroute setup-omp — omniroute प्रदाता को ~/.omp/agent/models.yml में और मॉडल भूमिकाएँ ~/.omp/agent/config.yml में लिखता है।"
           },
           "4": {
             "title": "मॉडल का चयन करें"
@@ -3846,8 +3846,8 @@
           }
         },
         "notes": {
-          "0": "ओह माई पाई ~/ से कस्टम ओपनएआई-संगत प्रदाताओं को पढ़ता है।omp/agent/models.yml. OmniRoute स्वयं को ऑटो-डिस्कवरी वाले प्रदाता के रूप में जोड़ता है — मॉडल स्वचालित रूप से omp के /मॉडल मेनू में दिखाई देते हैं।",
-          "1": "कॉन्फ़िग पथ: ~/।omp/agent/models.yml (प्रदाता) और ~/।omp/agent/config.yml (मॉडल भूमिकाएँ)।",
+          "0": "Oh My Pi ~/.omp/agent/models.yml से कस्टम OpenAI-संगत प्रदाताओं को पढ़ता है। OmniRoute स्वयं को ऑटो-डिस्कवरी वाले प्रदाता के रूप में जोड़ता है — मॉडल omp के /model मेनू में स्वचालित रूप से दिखाई देते हैं।",
+          "1": "कॉन्फ़िग पथ: ~/.omp/agent/models.yml (प्रदाता) और ~/.omp/agent/config.yml (मॉडल भूमिकाएँ)।",
           "2": "omp का /मॉडल पिकर OmniRoute के /v1/मॉडल को एक-से-एक प्रतिबिंबित करता है (कॉम्बो और image/free-tier कैटलॉग शामिल हैं)। इसे `omp models find PATTERN` से संक्षिप्त करें या `omniroute setup-omp --role ROLE=MODEL_ID` से भूमिकाओं को पिन करें।"
         }
       },
@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "प्रदाता लिखें",
-            "desc": "ऑम्नीरूट सेटअप-क्रश चलाएँ। यह ~/ में omniroute नाम का एक openai-compat प्रदाता जोड़ता है।config/crush/crush.json और बाकी फ़ाइल रखता है। फिर क्रश शुरू करें और एक OmniRoute मॉडल चुनें।"
+            "desc": "omniroute setup-crush चलाएँ। यह ~/.config/crush/crush.json में omniroute नाम का एक openai-compat प्रदाता जोड़ता है और बाकी फ़ाइल वैसी ही रखता है। फिर crush शुरू करें और एक OmniRoute मॉडल चुनें।"
           }
         },
         "notes": {
@@ -7972,7 +7972,7 @@
       "codex": "OpenAI Codex को मौजूदा OAuth फ़्लो से कनेक्ट करें।",
       "qwen": "Qwen Code को मौजूदा OAuth फ़्लो से कनेक्ट करें।",
       "github-models": "github.com/settings/tokens पर 'models: read' स्कोप के साथ एक GitHub PAT बनाएं",
-      "mistral-vibe": "ब्राउज़र PKCE साइन-इन के माध्यम से Mistral Vibe CLI कनेक्ट करें, अपना स्थानीय ~/ आयात करें।vibe/.env कुंजी, या वाइब API कुंजी चिपकाएँ।",
+      "mistral-vibe": "ब्राउज़र PKCE साइन-इन के माध्यम से Mistral Vibe CLI कनेक्ट करें, अपनी स्थानीय ~/.vibe/.env कुंजी आयात करें, या Vibe API कुंजी चिपकाएँ।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} प्रदाता-मूल मॉडल आईडी स्वीकार करता है। /मॉडल से आयात करें या रूटिंग के लिए कस्टम आईडी जोड़ें।",
@@ -14466,7 +14466,7 @@
     "onboardingTabClaudeCode": "क्लाउड कोड",
     "onboardingTabShell": "शंख",
     "onboardingTabDesktop": "क्लाउड डेस्कटॉप",
-    "onboardingSettingsHelp": "इस env ब्लॉक को ~/ में जोड़ें।claude/settings.json, फिर क्लाउड कोड पुनः प्रारंभ करें।",
+    "onboardingSettingsHelp": "इस env ब्लॉक को ~/.claude/settings.json में जोड़ें, फिर Claude Code पुनः प्रारंभ करें।",
     "onboardingSettingsBlockLabel": "क्लाउड कोड सेटिंग्स",
     "onboardingShellHelp": "बैश या zsh के लिए. क्लाउड कोड शुरू करने से पहले इन पंक्तियों को चलाएँ, या उन्हें एक फ़ाइल में सहेजें और स्रोत के साथ लोड करें।",
     "onboardingProfilePublic": "सार्वजनिक संबोधन",

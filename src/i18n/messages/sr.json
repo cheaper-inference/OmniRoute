@@ -3741,7 +3741,7 @@
         "steps": {
           "1": {
             "title": "Cline CLI 3.к: подесите провајдера са сопственом командом",
-            "desc": "Cline CLI 3.к држи свог провајдера у data/settings/providers.json (под ~/.цлине подразумевано). Приликом покретања увози старије globalState.json и secrets.json само за провајдере које providers.json још нема, тако да горња подешавања можда неће променити провајдера који користи. Да бисте поставили провајдера у Cline ов сопствени фајл, покрените ову команду једном. Подесите OMNIROUTE_API_KEY на свој OmniRoute API кључ и замените MODEL_ID ИД-ом модела из OmniRoute."
+            "desc": "Cline CLI 3.x држи свог провајдера у data/settings/providers.json (подразумевано под ~/.cline). Приликом покретања увози старије globalState.json и secrets.json само за провајдере које providers.json још нема, тако да горња подешавања можда неће променити провајдера који користи. Да бисте поставили провајдера у сопственом фајлу програма Cline, покрените ову команду једном. Подесите OMNIROUTE_API_KEY на свој OmniRoute API кључ и замените MODEL_ID ИД-ом модела из OmniRoute."
           }
         }
       },
@@ -7100,7 +7100,7 @@
     "mistralVibeAcpBinaryLabel": "ACP Бинари Оверриде",
     "mistralVibeAcpBinaryPlaceholder": "вибе-ацп (аутоматски откривен)",
     "mistralVibeHomeLabel": "VIBE_HOME Оверриде",
-    "mistralVibeHomePlaceholder": "~/.вибе",
+    "mistralVibeHomePlaceholder": "~/.vibe",
     "mistralVibeCallSourceLabel": "Печат метадата.цалл_соурце = вибе_цоде (опт-ин)",
     "mistralVibeCallSourceHint": "Примењује се само у HTTP режиму када је MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED укључен и вхоами пријављује план_типе = цхат.",
     "mistralVibeCallSourceFlagOffNotice": "Глобална заставица функције MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED је тренутно онемогућена на овој OmniRoute инстанци, тако да ће HTTP цалл_соурце означавање остати искључено.",
@@ -7131,7 +7131,7 @@
     "agyImportLocalIntro": "Открива активну Google Cloud Code / Antigravity CLI пријаву са:",
     "agyImportLocalSourceEnv": "Датотека токена названа променљивом окружења AGY_TOKEN_FILE",
     "agyImportLocalSourceKeyring": "Linux Secret Service / привезак за кључеве (service=gemini, user=antigravity)",
-    "agyImportLocalSourceCli": "Локални профили CLI токена (~/.гемини/антигравити-цли/)",
+    "agyImportLocalSourceCli": "Локални профили CLI токена (~/.gemini/antigravity-cli/)",
     "agyImportLocalNote": "Није потребна пријава на претраживач, искачући прозор или ручна копија OAuth кода. Токен остаје у OmniRoute чак и ако се одјавите из CLI.",
     "agyImportLocalOverwrite": "Замените / освежите постојећу везу ако је већ увезена",
     "agyImportLocalSubmit": "Увоз из локалне Antigravity",

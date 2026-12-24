@@ -3846,7 +3846,7 @@
           }
         },
         "notes": {
-          "0": "Ang Oh My Pi ay nagbabasa ng mga custom na OpenAI-compatible na provider mula sa ~/. idinaragdag omp/agent/models.yml. OmniRoute ang sarili nito bilang isang provider na may mga auto-discovery — model na awtomatikong lumalabas sa /model menu ng omp.",
+          "0": "Binabasa ng Oh My Pi ang mga custom na OpenAI-compatible na provider mula sa ~/.omp/agent/models.yml. Idinaragdag ng OmniRoute ang sarili nito bilang provider na may auto-discovery — awtomatikong lumalabas ang mga model sa /model menu ng omp.",
           "1": "Mga config path: ~/.omp/agent/models.yml (mga tagapagbigay) at ~/.omp/agent/config.yml (mga tungkulin ng modelo).",
           "2": "Sinasalamin ng tagapili ng /modelo ng omp OmniRoute's /v1/models one-to-one (kasama ang mga combos at image/free-tier catalog). Paliitin ito gamit ang `omp models find PATTERN` o i-pin ang mga tungkulin na may `omniroute setup-omp --role ROLE=MODEL_ID`."
         }

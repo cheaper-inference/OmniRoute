@@ -7972,7 +7972,7 @@
       "codex": "Unganisha OpenAI Codex na mtiririko uliopo wa OAuth.",
       "qwen": "Unganisha Qwen Code na mtiririko uliopo wa OAuth.",
       "github-models": "Unda PAT ya GitHub yenye upeo wa 'models: read' kwenye github.com/settings/tokens",
-      "mistral-vibe": "Unganisha Mistral Vibe CLI kupitia kivinjari PKCE kuingia, ingiza ~/ yako ya ndani.vibe/.env, au ubandike kitufe cha Vibe API.",
+      "mistral-vibe": "Unganisha Mistral Vibe CLI kupitia kuingia kwa PKCE kwenye kivinjari, leta ufunguo wako wa ndani wa ~/.vibe/.env, au ubandike ufunguo wa Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} inakubali vitambulisho vya asili vya mtoa huduma. Ingiza kutoka /miundo au ongeza vitambulisho maalum vya kuelekeza.",

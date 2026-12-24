@@ -3465,7 +3465,7 @@
     "ompRolesWillUpdate": "{count} rolli(d) värskendatakse",
     "ompNoModels": "Valida pole aktiivseid OmniRoute mudeleid. Ühendage esmalt teenusepakkuja.",
     "ompNotInstalled": "Oh My Pi konfiguratsiooni ei leitud aadressilt {path}.",
-    "ompSaveDescription": "Kirjutab omniroute'i pakkuja ~/.omp/agent/models.yml ja ainult OmniRoute'ile kuuluvad modelRoles väärtused ~/-s.omp/agent/config.yml (ajatempliga varukoopiaid säilitatakse; parseerimata faili ei kirjutata kunagi üle). Rollid, mis osutavad teistele pakkujatele, jäetakse puutumata. Projekti enda .omp/config.yml alistab need ikkagi selles projektis.",
+    "ompSaveDescription": "Kirjutab omniroute'i pakkuja faili ~/.omp/agent/models.yml ja ainult OmniRoute'ile kuuluvad modelRoles väärtused faili ~/.omp/agent/config.yml (ajatempliga varukoopiad säilitatakse; parsimatut faili ei kirjutata kunagi üle). Teistele pakkujatele osutavad rollid jäetakse puutumata. Projekti enda .omp/config.yml alistab need selles projektis ikkagi.",
     "title": "CLI-tööriistad",
     "classifierCompatTitle": "Automaatse õiguste klassifikaatori ühilduvus",
     "classifierCompatDescription": "Eirake Claude Code’i <code>--permission-mode auto</code> turbeklassifikaatorit sünteetilise lubamisvastusega, et varumarsruudid ei keelduks tõrke korral toimimast. Vaikimisi välja lülitatud.",
@@ -3832,7 +3832,7 @@
           },
           "3": {
             "title": "Seadistage OmniRoute",
-            "desc": "Käivita: omniroute setup-omp — kirjutab omniroute'i pakkuja kataloogi ~/.omp/agent/models.yml ja mudelirollid ~/-sse.omp/agent/config.yml."
+            "desc": "Käivita: omniroute setup-omp — kirjutab omniroute'i pakkuja faili ~/.omp/agent/models.yml ja mudelirollid faili ~/.omp/agent/config.yml."
           },
           "4": {
             "title": "Valige mudel"
@@ -3846,7 +3846,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi loeb ~/ kohandatud OpenAI-ga ühilduvaid pakkujaid.omp/agent/models.yml. OmniRoute lisab end automaattuvastusega pakkujana. — mudelid ilmuvad automaatselt omp menüüs /mudel.",
+          "0": "Oh My Pi loeb kohandatud OpenAI-ga ühilduvaid pakkujaid failist ~/.omp/agent/models.yml. OmniRoute lisab end automaattuvastusega pakkujana — mudelid ilmuvad automaatselt omp menüüs /model.",
           "1": "Konfiguratsiooniteed: ~/.omp/agent/models.yml (pakkujad) ja ~/.omp/agent/config.yml (mudelrollid).",
           "2": "omp's /model picker peegeldab OmniRoute/v1/models üks-ühele (kaasa arvatud kombinatsioonid ja image/free-tier kataloogid). Kitsendage seda klahviga `omp models find PATTERN` või kinnitage rollid klahviga `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "Kirjutage pakkuja",
-            "desc": "Käivitage omniroute setup-crush. See lisab ~/-le openai-compati pakkuja nimega omniroute.config/crush/crush.json ja säilitab ülejäänud faili. Seejärel alustage purustamist ja valige OmniRoute mudel."
+            "desc": "Käivitage omniroute setup-crush. See lisab faili ~/.config/crush/crush.json openai-compat pakkuja nimega omniroute ja säilitab ülejäänud faili. Seejärel käivitage crush ja valige OmniRoute'i mudel."
           }
         },
         "notes": {

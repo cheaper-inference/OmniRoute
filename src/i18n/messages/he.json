@@ -7972,7 +7972,7 @@
       "codex": "חבר את OpenAI Codex באמצעות תהליך ה-OAuth הקיים.",
       "qwen": "חבר את Qwen Code באמצעות תהליך ה-OAuth הקיים.",
       "github-models": "צור GitHub PAT עם הרשאת 'models: read' ב-github.com/settings/tokens",
-      "mistral-vibe": "חבר Mistral Vibe CLI דרך הכניסה לדפדפן PKCE, ייבא ~/ המקומי שלך. מקש vibe/.env, או הדבק מקש Vibe API.",
+      "mistral-vibe": "חבר את Mistral Vibe CLI דרך כניסת PKCE בדפדפן, ייבא את המפתח המקומי שלך מ-~/.vibe/.env, או הדבק מפתח Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} מקבל מזהי מודל מקוריים של ספק. ייבא מ /models או הוסף מזהים מותאמים אישית לניתוב.",

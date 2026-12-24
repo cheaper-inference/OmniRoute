@@ -3465,7 +3465,7 @@
     "ompRolesWillUpdate": "{count} ভূমিকা(গুলি) আপডেট করা হবে",
     "ompNoModels": "বেছে নেওয়ার জন্য কোন সক্রিয় OmniRoute মডেল নেই। প্রথমে একটি প্রদানকারীকে সংযুক্ত করুন।",
     "ompNotInstalled": "ওহ মাই পাই কনফিগারেশন {path} এ পাওয়া যায়নি।",
-    "ompSaveDescription": "~/ তে omniroute প্রদানকারীকে লেখে।omp/agent/models.yml এবং শুধুমাত্র OmniRoute-এর মালিকানাধীন modelRoles মান ~/তে।omp/agent/config.yml (টাইমস্ট্যাম্পযুক্ত ব্যাকআপগুলি রাখা হয়; একটি অপার্সনযোগ্য ফাইল কখনই ওভাররাইট করা হয় না)। অন্যান্য প্রদানকারীদের দিকে নির্দেশ করে এমন ভূমিকা অস্পৃশ্য রাখা হয়েছে। একটি প্রকল্পের নিজস্ব .omp/config.yml এখনও সেই প্রকল্পের ভিতরে এগুলিকে ওভাররাইড করে।",
+    "ompSaveDescription": "omniroute প্রদানকারীকে ~/.omp/agent/models.yml ফাইলে লেখে এবং ~/.omp/agent/config.yml ফাইলে শুধুমাত্র OmniRoute-এর মালিকানাধীন modelRoles মানগুলো লেখে (টাইমস্ট্যাম্পযুক্ত ব্যাকআপ রাখা হয়; পার্স করা যায় না এমন ফাইল কখনই ওভাররাইট করা হয় না)। অন্যান্য প্রদানকারীকে নির্দেশ করে এমন ভূমিকাগুলো অপরিবর্তিত থাকে। কোনো প্রকল্পের নিজস্ব .omp/config.yml সেই প্রকল্পের ভিতরে এখনও এগুলিকে ওভাররাইড করে।",
     "title": "CLI টুলসমূহ",
     "classifierCompatTitle": "অটো-পারমিশন ক্লাসিফায়ার সামঞ্জস্যতা",
     "classifierCompatDescription": "একটি সিন্থেটিক allow রেসপন্স দিয়ে Claude Code-এর <code>--permission-mode auto</code> সিকিউরিটি ক্লাসিফায়ারকে শর্ট-সার্কিট করুন যাতে ফলব্যাক রুটগুলি ফেইল ক্লোজড না হয়। ডিফল্টভাবে বন্ধ।",
@@ -3832,7 +3832,7 @@
           },
           "3": {
             "title": "OmniRoute কনফিগার করুন",
-            "desc": "চালান: omniroute সেটআপ-omp — omniroute প্রদানকারীকে ~/-এ লেখে।omp/agent/models.yml এবং মডেল ভূমিকা ~/.omp/agent/config.yml."
+            "desc": "চালান: omniroute setup-omp — omniroute প্রদানকারীকে ~/.omp/agent/models.yml ফাইলে এবং মডেল ভূমিকাগুলো ~/.omp/agent/config.yml ফাইলে লেখে।"
           },
           "4": {
             "title": "মডেল নির্বাচন করুন"
@@ -3846,8 +3846,8 @@
           }
         },
         "notes": {
-          "0": "ওহ মাই পাই ~/ থেকে কাস্টম OpenAI-সামঞ্জস্যপূর্ণ প্রদানকারী পড়ে।omp/agent/models.yml. OmniRoute স্বয়ংক্রিয়-আবিষ্কার সহ একটি প্রদানকারী হিসাবে নিজেকে যুক্ত করে — মডেলগুলি omp এর /মডেল মেনুতে স্বয়ংক্রিয়ভাবে উপস্থিত হয়।",
-          "1": "কনফিগার পাথ: ~/.omp/agent/models.yml (প্রোভাইডার) এবং ~/।omp/agent/config.yml (মডেল ভূমিকা)।",
+          "0": "Oh My Pi ~/.omp/agent/models.yml থেকে কাস্টম OpenAI-সামঞ্জস্যপূর্ণ প্রদানকারী পড়ে। OmniRoute স্বয়ংক্রিয়-আবিষ্কার সহ একটি প্রদানকারী হিসাবে নিজেকে যুক্ত করে — মডেলগুলি omp-এর /model মেনুতে স্বয়ংক্রিয়ভাবে উপস্থিত হয়।",
+          "1": "কনফিগার পাথ: ~/.omp/agent/models.yml (প্রোভাইডার) এবং ~/.omp/agent/config.yml (মডেল ভূমিকা)।",
           "2": "omp-এর /মডেল পিকার OmniRoute's /v1/মডেল এক থেকে এক (কম্বো এবং image/free-tier ক্যাটালগ অন্তর্ভুক্ত) মিরর করে। এটিকে `omp models find PATTERN` দিয়ে সংকীর্ণ করুন বা `omniroute setup-omp --role ROLE=MODEL_ID` দিয়ে পিন রোল করুন।"
         }
       },
@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "প্রদানকারী লিখুন",
-            "desc": "omniroute সেটআপ-ক্রাশ চালান. এটি ~/-এ omniroute নামে একটি openai-compat প্রদানকারী যোগ করে।config/crush/crush.json এবং বাকি ফাইল রাখে। তারপর ক্রাশ শুরু করুন এবং একটি OmniRoute মডেল বাছাই করুন।"
+            "desc": "omniroute setup-crush চালান। এটি ~/.config/crush/crush.json-এ omniroute নামে একটি openai-compat প্রদানকারী যোগ করে এবং ফাইলের বাকি অংশ রেখে দেয়। তারপর crush চালু করুন এবং একটি OmniRoute মডেল বাছাই করুন।"
           }
         },
         "notes": {
@@ -7972,7 +7972,7 @@
       "codex": "বিদ্যমান OAuth ফ্লো-এর সাথে OpenAI Codex সংযুক্ত করুন।",
       "qwen": "বিদ্যমান OAuth ফ্লো-এর সাথে Qwen Code সংযুক্ত করুন।",
       "github-models": "github.com/settings/tokens-এ 'models: read' স্কোপ সহ একটি GitHub PAT তৈরি করুন",
-      "mistral-vibe": "ব্রাউজার PKCE সাইন-ইন এর মাধ্যমে Mistral Vibe CLI সংযুক্ত করুন, আপনার স্থানীয় ~/ আমদানি করুন।vibe/.env কী, অথবা একটি Vibe API কী পেস্ট করুন।",
+      "mistral-vibe": "ব্রাউজার PKCE সাইন-ইন এর মাধ্যমে Mistral Vibe CLI সংযুক্ত করুন, আপনার স্থানীয় ~/.vibe/.env কী আমদানি করুন, অথবা একটি Vibe API কী পেস্ট করুন।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} প্রদানকারী-নেটিভ মডেল আইডি গ্রহণ করে। /মডেল থেকে আমদানি করুন বা রাউটিং এর জন্য কাস্টম আইডি যোগ করুন।",
@@ -13202,7 +13202,7 @@
     "tabPasteRefreshToken": "টোকেন রিফ্রেশ করুন",
     "antigravityRefreshTokenDescription": "Antigravity জন্য আপনার Google OAuth রিফ্রেশ টোকেন পেস্ট করুন। OmniRoute সংরক্ষণ করার আগে এটি যাচাই করে এবং বিনিময় করে।",
     "antigravityRefreshTokenPlaceholder": "1//...",
-    "mistralVibePasteDescription": "আপনার Mistral Vibe API কী পেস্ট করুন (console.mistral.ai → কোড → Vibe CLI, অথবা MISTRAL_API_KEY /. ~ এ vibe/.env)। OmniRoute সংরক্ষণ করার আগে Mistral এর whoami এন্ডপয়েন্টের বিরুদ্ধে এটি যাচাই করে।",
+    "mistralVibePasteDescription": "আপনার Mistral Vibe API কী পেস্ট করুন (console.mistral.ai → কোড → Vibe CLI থেকে, অথবা ~/.vibe/.env-এর MISTRAL_API_KEY)। OmniRoute সংরক্ষণ করার আগে Mistral-এর whoami এন্ডপয়েন্টের মাধ্যমে এটি যাচাই করে।",
     "mistralVibeTokenPlaceholder": "পেস্ট MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
@@ -14466,7 +14466,7 @@
     "onboardingTabClaudeCode": "ক্লদ কোড",
     "onboardingTabShell": "শেল",
     "onboardingTabDesktop": "ক্লদ ডেস্কটপ",
-    "onboardingSettingsHelp": "এই env ব্লকটি ~/ এ যোগ করুন।claude/settings.json, তারপর ক্লড কোড পুনরায় চালু করুন।",
+    "onboardingSettingsHelp": "~/.claude/settings.json-এ এই env ব্লকটি যোগ করুন, তারপর Claude Code পুনরায় চালু করুন।",
     "onboardingSettingsBlockLabel": "ক্লড কোড সেটিংস",
     "onboardingShellHelp": "bash বা zsh এর জন্য। আপনি Claude Code শুরু করার আগে এই লাইনগুলি চালান, অথবা সেগুলিকে একটি ফাইলে সংরক্ষণ করুন এবং উত্স সহ লোড করুন৷",
     "onboardingProfilePublic": "পাবলিক ঠিকানা",

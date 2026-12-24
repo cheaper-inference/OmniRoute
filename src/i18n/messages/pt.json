@@ -3741,7 +3741,7 @@
         "steps": {
           "1": {
             "title": "Cline CLI 3. x: defina o fornecedor com o seu próprio comando",
-            "desc": "Cline CLI 3. x mantém o seu fornecedor em data/settings/providers.json (em ~/. cline por defeito). No arranque, importa o globalState.json e secrets.json mais antigos apenas para fornecedores que providers.json ainda não tem, pelo que as definições acima não podem alterar o fornecedor que utiliza. Para definir o fornecedor no próprio ficheiro de Cline, execute este comando uma vez. Defina OMNIROUTE_API_KEY como a sua chave OmniRoute API e substitua MODEL_ID por um ID de modelo de OmniRoute."
+            "desc": "O Cline CLI 3.x mantém o seu fornecedor em data/settings/providers.json (em ~/.cline por predefinição). No arranque, importa os antigos globalState.json e secrets.json apenas para fornecedores que providers.json ainda não tem, pelo que as definições acima podem não alterar o fornecedor que utiliza. Para definir o fornecedor no ficheiro do próprio Cline, execute este comando uma vez. Defina OMNIROUTE_API_KEY como a sua chave de API do OmniRoute e substitua MODEL_ID por um ID de modelo do OmniRoute."
           }
         }
       },

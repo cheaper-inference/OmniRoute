@@ -3846,7 +3846,7 @@
           }
         },
         "notes": {
-          "0": "Léann Oh My Pi soláthraithe saincheaptha OpenAI-comhoiriúnach ó ~/. Cuireann omp/agent/models.yml. OmniRoute é féin leis mar sholáthraí le samhlacha auto-fionnachtain — le feiceáil go huathoibríoch sa roghchlár omp's /model.",
+          "0": "Léann Oh My Pi soláthraithe saincheaptha OpenAI-comhoiriúnach ó ~/.omp/agent/models.yml. Cuireann OmniRoute é féin leis mar sholáthraí le huath-fhionnachtain — feictear na samhlacha go huathoibríoch sa roghchlár /model de chuid omp.",
           "1": "Cosáin cumraíochta: ~/.omp/agent/models.yml (soláthraithe) agus ~/.omp/agent/config.yml (róil mhúnla).",
           "2": "scátháin omp's / roghnóir samhlacha OmniRoute's /v1/ samhlacha duine-le-duine (catalóga combos agus image/free-tier san áireamh). Caolaigh é le `omp models find PATTERN` nó bioráin róil le `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
@@ -7972,7 +7972,7 @@
       "codex": "Ceangail OpenAI Codex leis an sreabhadh OAuth atá ann cheana.",
       "qwen": "Ceangail Qwen Code leis an sreabhadh OAuth atá ann cheana.",
       "github-models": "Cruthaigh PAT GitHub le scóip 'models: read' ag github.com/settings/tokens",
-      "mistral-vibe": "Ceangail Mistral Vibe CLI trí logáil isteach brabhsálaí PKCE, allmhairiú do ~/ áitiúil.vibe/.env eochair, nó greamaigh eochair Vibe API.",
+      "mistral-vibe": "Ceangail Mistral Vibe CLI trí logáil isteach PKCE sa bhrabhsálaí, iompórtáil d'eochair áitiúil ó ~/.vibe/.env, nó greamaigh eochair Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "Glacann {provider} le haitheantais samhlacha atá dúchasach don soláthraí. Iompórtáil ó /models nó cuir aitheantais shaincheaptha leis le haghaidh ródaithe.",
