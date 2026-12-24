@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-24T20:21:49Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-24T20:23:05.589Z",
     "attempts": 0,
     "bisect": null,
@@ -38,7 +38,8 @@
         "author": "pacocartones",
         "labeledAt": "2026-12-24T20:06:29Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -796,9 +797,23 @@
       ],
       "sha": "087002f37f5edf0a84eef261e2973ace728c3aca",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51663415207"
+    },
+    {
+      "at": "2026-12-24T20:50:15.829Z",
+      "type": "checks-green",
+      "batchId": "b14",
+      "prs": [
+        24012
+      ],
+      "sha": "2b506de2c80cde56c4dbd4ed6fd1c5ac314be43f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51664700520"
     }
   ],
-  "updatedAt": "2026-12-24T20:49:10.620Z",
+  "updatedAt": "2026-12-24T20:50:30.823Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2026-12-24T20:49:06.317Z"
+  "lastFullReadAt": "2026-12-24T20:49:06.317Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-24T20:50:30.823Z"
+  }
 }
