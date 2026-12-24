@@ -498,8 +498,9 @@ export default function CostOverviewTab() {
   const dailyTrend = analytics?.dailyTrend || [];
   const todayKey = dateKeyInTimeZone(new Date(), timeZone);
   // The trend lists only days with use, so under a long period its last ones can be months old.
-  // The forecast stays within the last 30 days, like the total it starts from.
-  const forecastStart = shiftDateKey(todayKey, -30);
+  // The forecast averages only the days that fit whole in the 30-day total it starts from: that
+  // window opens 30 days ago at this time of day, so its first day is partial.
+  const forecastStart = shiftDateKey(todayKey, -29);
   const recentDays = dailyTrend.filter((day) => day.date >= forecastStart).slice(-7);
   const avgDailyCost =
     recentDays.length > 0

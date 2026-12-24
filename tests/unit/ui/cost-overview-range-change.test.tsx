@@ -282,6 +282,16 @@ describe("costs dashboard monthly forecast", () => {
     expect(forecast()).toBe("$0.00");
   });
 
+  it("ignores spend from 30 days ago that the 30-day total already left out", async () => {
+    await openAllTime(allTime(0, [["2026-11-24", 100]]));
+    expect(forecast()).toBe("$0.00");
+  });
+
+  it("counts the partial first day in the total, not in the daily average", async () => {
+    await openAllTime(allTime(100, [["2026-11-24", 100]]));
+    expect(forecast()).toBe("$100.00");
+  });
+
   it("leaves days older than 30 days out of the daily average", async () => {
     await openAllTime(
       allTime(3, [
