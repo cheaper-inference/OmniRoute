@@ -452,8 +452,10 @@ these points before the upgrade:
   `<DATA_DIR>/minimax` holds the MiniMax Code sign-in. They contain API keys and OAuth tokens
   in plain text: `STORAGE_ENCRYPTION_KEY` covers the database, not these files. Restrict access
   to the volume and its snapshots as you do for the Secret. To remove the MiniMax Code sign-in,
-  delete `<DATA_DIR>/minimax`: deleting the connection in the dashboard leaves that folder in
-  place. OmniRoute does not revoke the token at MiniMax: do that in your MiniMax account, if it
+  delete `<DATA_DIR>/minimax`, its default place. If you set `MINIMAX_CODE_PROFILE_DIR` or
+  `MINIMAX_CODE_AUTH_FILE`, delete the folder or file it points to instead (the file wins when
+  both are set). Deleting the connection in the dashboard leaves the sign-in in place.
+  OmniRoute does not revoke the token at MiniMax: do that in your MiniMax account, if it
   offers the option. Files in `<DATA_DIR>/plugins` stay too, and active plugins load again on the
   first request after a start: to remove a plugin, uninstall it. Restarting the pod is not
   enough.
