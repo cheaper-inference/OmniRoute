@@ -87,7 +87,19 @@
         "author": "pacocartones",
         "labeledAt": "2026-12-24T22:06:28Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.57/b17-e00ac011a134",
+      "requestedAt": "2026-12-24T23:15:48.253Z",
+      "afterMs": 1798153858000,
+      "runIds": [
+        51676712006
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Unit Tests (15/16)"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -165,11 +177,11 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 17,
-    "ciRuns": 17,
+    "batchSeq": 18,
+    "ciRuns": 18,
     "landedPrs": 33,
     "landedBatches": 16,
-    "redBatches": 0,
+    "redBatches": 1,
     "bisections": 0,
     "culprits": 0
   },
@@ -1030,8 +1042,173 @@
       ],
       "sha": "6720a72e3a00492478a14151f7cf1978a5e504e0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51684487427"
+    },
+    {
+      "at": "2026-12-24T23:15:48.254Z",
+      "type": "checks-red",
+      "batchId": "b17",
+      "prs": [
+        23924,
+        23926,
+        24008
+      ],
+      "sha": "e00ac011a134956462632b44e2abe919ff9f4dc6",
+      "detail": "Gate / CI, Unit Tests (15/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51684629434"
+    },
+    {
+      "at": "2026-12-24T23:15:48.254Z",
+      "type": "flaky-rerun",
+      "batchId": "b17",
+      "prs": [
+        23924,
+        23926,
+        24008
+      ],
+      "sha": "e00ac011a134956462632b44e2abe919ff9f4dc6",
+      "detail": "re-running the failed jobs of b17 once (Gate / CI, Unit Tests (15/16)) before bisecting",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51684629434"
+    },
+    {
+      "at": "2026-12-24T23:16:37.878Z",
+      "type": "batch-started",
+      "batchId": "b18",
+      "prs": [
+        24038,
+        24036,
+        24052
+      ],
+      "sha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
+      "detail": "3 PR(s) on e00ac011a134; window 8; stacked on b17, compared with bc48f521eb9f",
+      "labeledAt": {
+        "24036": "2026-12-24T22:11:33Z",
+        "24038": "2026-12-24T22:11:14Z",
+        "24052": "2026-12-24T23:09:27Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51684629434"
     }
   ],
-  "updatedAt": "2026-12-24T23:15:17.273Z",
-  "batchWindow": 8
+  "updatedAt": "2026-12-24T23:16:39.644Z",
+  "batchWindow": 8,
+  "lastFullReadAt": "2026-12-24T23:15:50.848Z",
+  "stack": [
+    {
+      "batchId": "b18",
+      "candidateRef": "omni-queue/release-v3.8.57/b18-ef178ebfd8d2",
+      "candidateSha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
+      "baseSha": "e00ac011a134956462632b44e2abe919ff9f4dc6",
+      "compareSha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
+      "treeSha": "449cb01fcdf7da43f0596ce63dec9e4e77151b07",
+      "prs": [
+        {
+          "n": 24038,
+          "head": "9ec6512d32c941ce94d68ec9a3018291fbda0876",
+          "title": "docs(i18n): repair broken text and links in eight translated pages",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T22:11:14Z"
+        },
+        {
+          "n": 24036,
+          "head": "4cde578e425248ed65a21d61bc4592dc878f5d3e",
+          "title": "docs(routing): complete the limits of the output headroom option",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T22:11:33Z"
+        },
+        {
+          "n": 24052,
+          "head": "c006943c6e9cae77733177d7148463a8e2fbcdd2",
+          "title": "docs: correct v3.8.56 changelog notes and two guide sentences",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T23:09:27Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23814,
+          "head": "7f13c68fcfad31ac24e2078c494f744a06bbcfe0",
+          "title": "fix(chatgpt-web): preserve latest turn during compaction, cap tool prompt budget, and allow configurable prompt limit",
+          "author": "kundeng",
+          "labeledAt": "2026-12-24T22:04:24Z"
+        },
+        {
+          "n": 24018,
+          "head": "cfde7bddef1c01b90d73321800b3c7a7368d7306",
+          "title": "fix(api): answer 404 when PATCH or PUT names an unknown Agent Bridge agent",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T22:04:45Z"
+        },
+        {
+          "n": 23919,
+          "head": "431da6b83cf36f6b25beb7ae8924375abfc1c070",
+          "title": "fix(dashboard): translate the connect buttons of a provider without connections",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:05:05Z"
+        },
+        {
+          "n": 23920,
+          "head": "411afd684ea573933aa802e0ba5cc6fb8a75fc2b",
+          "title": "fix(dashboard): show the latency, date and case number the Evals tab drops from its labels",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:05:25Z"
+        },
+        {
+          "n": 23921,
+          "head": "8696a8e31290ae8c271f02f998dc5ce44ccf6bdf",
+          "title": "fix(logs): write the date of a proxy log event in the dashboard language",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:05:48Z"
+        },
+        {
+          "n": 23922,
+          "head": "2b5c6b4289edf896ac61f151acc98a2aa5112945",
+          "title": "fix(dashboard): stop the Codex card from showing cliTools.reasoningEffort as a label",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:06:11Z"
+        },
+        {
+          "n": 23923,
+          "head": "7be748e22c34613b8514ab014b5938aa1b7b39a8",
+          "title": "fix(dashboard): stop Agent Bridge from showing agentBridge.resetDone after a restore",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:06:28Z"
+        },
+        {
+          "n": 23924,
+          "head": "c659e08e94c68bfca670510d14a6e3b5d3a67b2c",
+          "title": "fix(cli): accept the yes letter shown by a translated providers rotate prompt",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:06:49Z"
+        },
+        {
+          "n": 23926,
+          "head": "7f9cab4c01f8c5b08a5a373c5f312cfd7eaf7550",
+          "title": "fix(cli): cache the configured providers for shell completion",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:07:11Z"
+        },
+        {
+          "n": 24008,
+          "head": "e9d4e5229cfc1fde9dc01f81f0f122bdfc9248c8",
+          "title": "fix(cli): apply the display language given as --lang=<code>",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:07:27Z"
+        }
+      ],
+      "startedAt": "2026-12-24T23:16:32.695Z",
+      "status": "testing"
+    }
+  ]
 }
